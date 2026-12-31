@@ -1,0 +1,82 @@
+<!-- source: 635bfd2c2e23000d -->
+<h1>Performanță și limite</h1>
+<p>Fluxurile stau pe magistrala de evenimente a serverului, deci costul lor când nimic nu se potrivește este aproape zero, iar un flux ocupat nu trebuie să încetinească publicatorii de evenimente, baza de date sau Consola. Pagina aceasta spune ce face pluginul ca să rămână așa, numerele care au fost <strong>măsurate</strong>, setările pe care le poți schimba și limitele fixe.</p>
+<h2 id="measured">Ce s-a măsurat</h2>
+<p>Acestea sunt singurele numere măsurate până acum. Vin din jurnalul de modificări al pluginului și din testele lui, pe serverul Node cu un stoc SQLite în fișier (verificat pe PostgreSQL 17 pentru corectitudine, nu pentru viteză).</p>
+<table>
+    <thead>
+        <tr><th>Ce</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Rulări pe care o instanță de server le termină pe SQLite când așteaptă o coadă de rulări</td><td>cam <strong>1.000 pe secundă</strong>. Înainte ca workerul să preia din nou imediat după un lot plin, aștepta următorul ciclu după fiecare 10 rulări, ceea ce îl limita la 50 pe secundă</td></tr>
+        <tr><td>Instrucțiuni SQL ale unei rulări de <strong>50 de pași fără efect secundar</strong></td><td><strong>16</strong>; erau 67 înainte ca rândurile pașilor și rulările unui lot de declanșare să fie scrise în instrucțiuni cu mai multe rânduri</td></tr>
+        <tr><td>Tranzacții ale unei rulări de 50 de pași fără efect secundar (set, if, switch, end, fail)</td><td><strong>3</strong>: pornirea rulării, preluarea ei și un punct de control la sfârșit. Cei 50 de pași nu costă niciun drum propriu spre bază, iar rândurile lor se inserează dintr-o dată</td></tr>
+        <tr><td>Tranzacții ale unei rulări de 10 pași cu efecte secundare</td><td>între 10 și 23: un punct de control înaintea fiecărui pas și unul când se termină (ultimele două se unesc cu sfârșitul)</td></tr>
+    </tbody>
+</table>
+<p>Numărul de instrucțiuni este garantat de teste care numără ce primește un stoc (<code ngNonBindable>flows-performance.test.ts</code>, <code ngNonBindable>flows-store.test.ts</code>, <code ngNonBindable>flows-engine.test.ts</code>, <code ngNonBindable>flows-triggers.test.ts</code>), nu de cronometrare, deci nu depinde de mașină. Depozitul pluginului mai are și un script de măsurare, <code ngNonBindable>npm run smoke:flows</code> (200 de fluxuri activate pe un tip de eveniment, cu 2.000 de evenimente publicate, apoi un flux de 50 de pași inline rulat de 500 de ori). Afișează timpul până la terminarea tuturor rulărilor, rulările pe secundă, instrucțiunile pe rulare, cea mai mare coadă de porniri și memoria. Rulează-l pe hardware-ul tău: aici nu publicăm nicio cifră de evenimente pe secundă, pentru că nu s-a înregistrat niciuna în jurnalul de modificări sau în documentația pluginului.</p>
+<h2 id="how">Cum rămâne ieftin</h2>
+<ul>
+    <li><strong>Evenimentele nu costă niciun apel la baza de date.</strong> Declanșatoarele de eveniment active se țin în memorie ca un index (tipul evenimentului către declanșatoare și spațiul de nume <code ngNonBindable>ns:*</code> către declanșatoare, fiecare filtru fiind analizat o singură dată). Un eveniment care nu se potrivește cu niciun flux costă două căutări în dicționar. Indexul se reconstruiește imediat la o modificare locală și se verifică la fiecare 15 secunde față de o ștampilă de modificare, așa că publicarea unei alte instanțe este observată fără ca evenimentele să treacă între procese.</li>
+    <li><strong>Publicatorii nu sunt întârziați niciodată.</strong> Un eveniment care se potrivește intră într-o coadă din memorie de cel mult 10.000 de porniri în așteptare, iar un scriitor din fundal inserează rulările în loturi de până la 100. O coadă plină elimină pornirea și o numără.</li>
+    <li><strong>Pornirile eliminate sunt numărate, nu înregistrate una câte una.</strong> O pornire se elimină când coada este plină, când fluxul are deja <code ngNonBindable>maxQueued</code> rulări în așteptare sau din cauza lui <code ngNonBindable>overlap: skip</code>. Apar ca un singur element la „Necesită atenție” din Consolă („big-orders a eliminat 1.240 de porniri în ultima oră”).</li>
+    <li><strong>Pașii fără efect secundar rulează în memorie.</strong> <code ngNonBindable>set</code>, <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>end</code>, <code ngNonBindable>fail</code>, <code ngNonBindable>log</code>, <code ngNonBindable>check</code> și <code ngNonBindable>loop</code> (și orice pas de plugin care se declară <code ngNonBindable>inline</code>) își scriu rândurile odată cu următorul punct de control. Dacă sunt rulați din nou după o cădere, nu se întâmplă nimic rău.</li>
+    <li><strong>Așteptarea nu costă nimic.</strong> O rulare în așteptare, o sarcină sau o așteptare de eveniment este un rând cu un termen: niciun fir, niciun temporizator și niciun loc din <code ngNonBindable>maxParallelRuns</code>. Așteptarea unui eveniment caută într-un index din memorie după tipul evenimentului, deci un eveniment costă o căutare și, la potrivire, un semnal.</li>
+    <li><strong>Sondarea este ieftină.</strong> La fiecare <code ngNonBindable>workerIntervalMs</code>, o instanță rulează o singură interogare indexată pentru ce a ajuns la termen și preia atâtea rulări câte locuri libere are (cel mult 10 pe ciclu și din nou imediat cât timp ultima preluare a fost plină). Când instanța aceasta creează o rulare sau ajunge la o așteptare care expiră în interval, își trezește direct workerul, în loc să aștepte sondarea.</li>
+    <li><strong>Compilat o singură dată.</strong> O versiune publicată nu se schimbă niciodată, așa că graful ei analizat se ține în cache după flux și versiune (ultimele 200 folosite).</li>
+    <li><strong>Expresiile se analizează o singură dată.</strong> Forma analizată a unei expresii sau a unui text șablon se ține în cache (ultimele 1.000 folosite).</li>
+    <li><strong>Curățarea se face în bucăți mici.</strong> Rulările vechi se șterg în loturi de 500, deci o curățare nu ține niciodată o blocare lungă.</li>
+    <li><strong>Fișierele se citesc o dată la fiecare modificare.</strong> O modificare a unui fișier de flux este amânată puțin (500 ms), iar o reîncărcare citește din nou toată sursa; un flux al cărui hash de conținut nu s-a schimbat este lăsat în pace, deci nu se publică din nou.</li>
+    <li><strong>Programările se resincronizează.</strong> Un declanșator de program este un job al pluginului de joburi. Joburile se actualizează imediat când un flux este publicat, activat, dezactivat sau șters și se compară cu fluxurile la fiecare 5 minute, ceea ce atinge doar programările schimbate.</li>
+    <li><strong>Listele nu citesc documente.</strong> <code ngNonBindable>GET /flows</code> nu citește nicio schiță, <code ngNonBindable>GET /runs</code> nu citește nicio stare, intrare sau ieșire; rândurile pașilor sunt paginate. <code ngNonBindable>GET /steps</code> și <code ngNonBindable>GET /schema</code> se construiesc o dată la fiecare schimbare a registrului și se trimit cu un <code ngNonBindable>ETag</code>, așa că Consola le păstrează pe toată sesiunea.</li>
+    <li><strong>Consola</strong> paginează listele pe server, reîmprospătează detaliul unei rulări cel mult o dată pe secundă, oricâte evenimente sosesc, și încarcă editorul (canava și editorul de cod) doar când îl deschizi.</li>
+</ul>
+<h2 id="settings">Setări</h2>
+<p>Le editezi în Consolă, pe pagina <strong>Pluginuri</strong>, la pagina pluginului Flows. Doar <code ngNonBindable>database</code> cere o repornire.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Implicit</th><th>Interval</th><th>Ce face</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>database</code></td><td>gol</td><td></td><td>O bază de date a pluginului de baze de date, care păstrează fluxurile și rulările (tabelele <code ngNonBindable>QdFlow*</code>). Gol: în memorie, se pierde la repornire (Consola arată o notă)</td></tr>
+        <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400 (o zi)</td><td>1 până la 31.536.000</td><td>O rulare care a fost <strong>activă</strong> (de la pornire sau de la ultima reluare după o așteptare, o sarcină sau o așteptare de eveniment) mai mult de atât se încheie <code ngNonBindable>timed_out</code>. Așteptarea nu consumă din această limită</td></tr>
+        <tr><td><code ngNonBindable>maxRunDays</code></td><td>30</td><td>1 până la 365</td><td>O rulare mai veche de atât, cu așteptări și sarcini cu tot, se încheie <code ngNonBindable>timed_out</code>. Un <code ngNonBindable>due</code> de sarcină, o așteptare sau o așteptare de eveniment mai lungă de atât este o problemă la publicarea fluxului</td></tr>
+        <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000</td><td>10 până la 100.000</td><td>Pașii în care poate intra o rulare (fiecare trecere printr-un loop se numără). O rulare care depășește limita eșuează cu <code ngNonBindable>step_limit</code></td></tr>
+        <tr><td><code ngNonBindable>runRetentionDays</code></td><td>30</td><td>1 până la 3.650</td><td>Rulările terminate mai vechi de atât se șterg o dată pe zi (de jobul <code ngNonBindable>flows:prune-runs</code>, care cere pluginul de joburi; <code ngNonBindable>flows runs prune</code> o face manual)</td></tr>
+        <tr><td><code ngNonBindable>workerIntervalMs</code></td><td>2000</td><td>200 până la 60.000</td><td>Cât de des caută o instanță rulări de avansat (temporizatoare și rulări lăsate de alte instanțe; munca ei proprie o trezește imediat)</td></tr>
+        <tr><td><code ngNonBindable>maxParallelRuns</code></td><td>10</td><td>1 până la 100</td><td>Rulările pe care o instanță de server le avansează simultan</td></tr>
+        <tr><td><code ngNonBindable>httpAllowedHosts</code></td><td>gol</td><td>până la 100 de intrări</td><td>Gazdele pe care le poate apela pasul HTTP (o intrare poate începe cu <code ngNonBindable>*.</code>). Gol: orice gazdă publică</td></tr>
+        <tr><td><code ngNonBindable>definitionFiles</code>, <code ngNonBindable>definitionDirectory</code>, <code ngNonBindable>definitionMode</code></td><td>gol, gol, <code ngNonBindable>code</code></td><td></td><td>Fluxuri din fișiere <code ngNonBindable>*.flow.yaml</code>; vezi <a routerLink="/docs/flows/files-and-code">fișiere și cod</a></td></tr>
+    </tbody>
+</table>
+<p>Mărește <code ngNonBindable>maxParallelRuns</code> când multe rulări așteaptă după pași lenți (un apel HTTP sau o comandă) și serverul are procesor liber; micșorează-l ca să protejezi o mașină mică sau baza de date. Micșorează <code ngNonBindable>workerIntervalMs</code> doar dacă temporizatoarele (un <code ngNonBindable>wait</code>, o pauză între reîncercări) trebuie să se declanșeze mai precis decât la două secunde. Limitele proprii ale unui flux (<code ngNonBindable>limits.maxConcurrentRuns</code> 10, <code ngNonBindable>limits.overlap</code> <code ngNonBindable>queue</code> sau <code ngNonBindable>skip</code>, <code ngNonBindable>limits.maxQueued</code> 1000) apără un flux de o furtună de evenimente; vezi <a routerLink="/docs/flows/definitions">definiții</a>.</p>
+<h2 id="limits">Limite de mărime și de număr</h2>
+<table>
+    <thead>
+        <tr><th>Ce</th><th>Limită</th><th>Când se depășește</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Pași într-un flux</td><td>200</td><td>salvarea este refuzată (<code ngNonBindable>invalid_field</code> pe <code ngNonBindable>definition</code>)</td></tr>
+        <tr><td>Conexiuni într-un flux</td><td>400</td><td>la fel</td></tr>
+        <tr><td>Definiția unui flux</td><td>256 KB</td><td>la fel</td></tr>
+        <tr><td>Text YAML, corpul unui import, corpul unui webhook</td><td>256 KB fiecare</td><td>413 <code ngNonBindable>too_large</code></td></tr>
+        <tr><td>Alte corpuri de API</td><td>2 MB</td><td>413 <code ngNonBindable>too_large</code></td></tr>
+        <tr><td>Ieșirea unui pas</td><td>1 MB</td><td>pasul eșuează cu <code ngNonBindable>step_error</code> („the step output is larger than 1 MB”)</td></tr>
+        <tr><td>Întreaga stare a unei rulări (<code ngNonBindable>vars</code> și ieșirile pașilor)</td><td><strong>4 MB</strong></td><td>rularea eșuează cu <code ngNonBindable>state_too_large</code></td></tr>
+        <tr><td>Intrarea sau ieșirea păstrată într-un rând de pas</td><td>256 KB</td><td>rândul păstrează în schimb o previzualizare a valorii (Consola spune că valoarea a fost prea mare ca să fie păstrată întreagă)</td></tr>
+        <tr><td>Elementele unui <code ngNonBindable>loop</code></td><td>1.000</td><td>loop-ul eșuează (<code ngNonBindable>config_error</code>)</td></tr>
+        <tr><td>Pașii în care poate intra o rulare</td><td><code ngNonBindable>maxRunSteps</code> (10.000)</td><td><code ngNonBindable>step_limit</code>; fiecare trecere printr-un loop se numără, deci un corp de trei pași permite cam 250 de elemente dintr-un loop de 1.000 de elemente când <code ngNonBindable>maxRunSteps</code> este 1.000</td></tr>
+        <tr><td>Un <code ngNonBindable>wait</code>, o așteptare de eveniment sau un <code ngNonBindable>due</code> de sarcină</td><td>cel mult <strong>30 de zile</strong> și nu mai mult de <code ngNonBindable>maxRunDays</code></td><td>o problemă la publicarea fluxului</td></tr>
+        <tr><td>Pauza dintre reîncercări</td><td>cel mult 1 oră</td><td><code ngNonBindable>retryDelay</code> al pasului se verifică la salvare (de la 1 secundă la 1 oră)</td></tr>
+        <tr><td><code ngNonBindable>timeout</code> al pasului</td><td>de la 1 secundă la 1 oră (implicit 5 minute; un pas HTTP are propria valoare implicită)</td><td>o problemă la salvare</td></tr>
+        <tr><td>Niveluri de <code ngNonBindable>run_flow</code> în interiorul unui <code ngNonBindable>run_flow</code></td><td>7</td><td>pasul eșuează cu <code ngNonBindable>too_deep</code></td></tr>
+        <tr><td>Rezultatele unei sarcini</td><td>10</td><td>o problemă la salvare</td></tr>
+        <tr><td>Porniri de eveniment în așteptare</td><td>10.000</td><td>pornirea este eliminată și numărată</td></tr>
+        <tr><td>Rulări pe care le poate avea un flux în același timp</td><td><code ngNonBindable>limits.maxConcurrentRuns</code>, de la 1 la 100 (implicit 10)</td><td>următoarea pornire așteaptă sau este eliminată cu <code ngNonBindable>overlap: skip</code></td></tr>
+        <tr><td>Rulări pe care le poate avea un flux în așteptarea pornirii</td><td><code ngNonBindable>limits.maxQueued</code>, de la 1 la 100.000 (implicit 1000)</td><td>pornirea este eliminată (o rulare manuală primește 409 <code ngNonBindable>flow_busy</code>)</td></tr>
+        <tr><td>Apeluri de webhook</td><td>60 pe minut pentru fiecare token</td><td>429 <code ngNonBindable>rate_limited</code></td></tr>
+        <tr><td>Rulări terminate păstrate în memorie (fără <code ngNonBindable>database</code>)</td><td>cele mai noi 1.000</td><td>cele mai vechi se uită</td></tr>
+    </tbody>
+</table>
+<h2 id="unverified">Nemăsurat</h2>
+<p>Aici nu se dă nicio cifră pentru evenimente pe secundă, pentru timpul dintre un eveniment și pornirea unei rulări, pentru memoria unui server în funcțiune sau pentru costul editorului Consolei la 200 de pași: nu au fost măsurate și publicate. Numerele din această pagină sunt cele din jurnalul de modificări și din testele pluginului; măsoară-ți propria încărcare cu <code ngNonBindable>npm run smoke:flows</code> înainte să plănuiești capacitatea.</p>

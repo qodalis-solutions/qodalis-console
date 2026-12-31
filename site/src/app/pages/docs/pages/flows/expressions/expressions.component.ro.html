@@ -1,0 +1,409 @@
+<!-- source: 4017c04d18e0d8ad -->
+<h1>Expresii</h1>
+<p>Flow-urile folosesc un singur limbaj mic pentru condiții, valori și text. Este același pe serverele Node, Python și .NET și este fixat de cazuri de test comune, așa că un flow se comportă la fel peste tot. Este scris de mână: nu există <code ngNonBindable>eval</code> și nicio bibliotecă în spate, deci printr-o expresie un flow nu poate rula cod.</p>
+<p>Fiecare exemplu de pe această pagină este unul dintre aceste cazuri de test: expresia, contextul pe care îl citește și rezultatul sunt citate așa cum apar în fișierul comun.</p>
+<p>Două reguli dau forma întregului limbaj:</p>
+<ul>
+    <li><strong>Evaluarea nu eșuează niciodată.</strong> Un nume care nu există este <code ngNonBindable>null</code>, un membru al lui <code ngNonBindable>null</code> este <code ngNonBindable>null</code>, <code ngNonBindable>1 / 0</code> este <code ngNonBindable>null</code>. Doar <strong>analiza</strong> poate eșua (o greșeală de scriere, o funcție necunoscută). O expresie greșită se descoperă la salvarea flow-ului, nu în mijlocul unei rulări.</li>
+    <li><strong>Fără conversii.</strong> <code ngNonBindable>1 == "1"</code> este fals, iar <code ngNonBindable>1 + true</code> este <code ngNonBindable>null</code>. Singurele locuri în care o valoare devine text de la sine sunt <code ngNonBindable>+</code> cu un text și șabloanele <code ngNonBindable>&#123;&#123; &#125;&#125;</code>.</li>
+</ul>
+<h2 id="where">Unde se folosesc</h2>
+<table>
+    <thead>
+        <tr><th>Unde</th><th>Ce scrii</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Orice text din setările unui pas</td><td>un <strong>șablon</strong> cu locuri <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (mai jos)</td></tr>
+        <tr><td><code ngNonBindable>condition</code> de la <code ngNonBindable>if</code> și <code ngNonBindable>check</code>, <code ngNonBindable>value</code> de la <code ngNonBindable>switch</code>, <code ngNonBindable>items</code> de la <code ngNonBindable>loop</code></td><td>o <strong>expresie</strong>, fără acolade</td></tr>
+        <tr><td><code ngNonBindable>filter</code> al unui declanșator de eveniment și al lui <code ngNonBindable>wait_for_event</code></td><td>o <strong>expresie</strong>, fără acolade</td></tr>
+        <tr><td><code ngNonBindable>run</code> și <code ngNonBindable>output</code> ale unei acțiuni proprii</td><td>șabloane (<code ngNonBindable>output</code> poate fi și o singură expresie)</td></tr>
+        <tr><td><code ngNonBindable>run</code> al unui job de runtime</td><td>șabloane care citesc <code ngNonBindable>params</code>, vezi <a routerLink="/docs/flows/parameters">parametrii</a></td></tr>
+    </tbody>
+</table>
+<docs-flow-example file="hello.flow.yaml" step="greeting"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" step="how_cold"></docs-flow-example>
+<h2 id="context">Ce poate citi o expresie: rădăcinile</h2>
+<p>Un nume care nu este apel de funcție citește o cheie din <strong>context</strong>. Contextul depinde de locul în care se află expresia:</p>
+<table>
+    <thead>
+        <tr><th>Rădăcină</th><th>Conține</th><th>Disponibilă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>trigger</code></td><td>ce a pornit rularea: <code ngNonBindable>kind</code> și, pentru o rulare manuală, <code ngNonBindable>input</code>, <code ngNonBindable>data</code>, <code ngNonBindable>by</code>; pentru un eveniment <code ngNonBindable>event</code>, <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code>, <code ngNonBindable>source</code>; pentru un program <code ngNonBindable>scheduledAt</code>, <code ngNonBindable>input</code>; pentru un webhook <code ngNonBindable>data</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>input</code>. Vezi <a routerLink="/docs/flows/triggers" fragment="trigger-input">declanșatoarele</a>.</td><td>pașii unui flow</td></tr>
+        <tr><td><code ngNonBindable>steps</code></td><td><code ngNonBindable>steps.&lt;id&gt;.output</code> al fiecărui pas care a rulat și <code ngNonBindable>steps.&lt;id&gt;.error</code> (<code ngNonBindable>&#123; code, message &#125;</code>) al unui pas care a eșuat. O eșuare care poartă un rezultat (un răspuns HTTP cu o stare neașteptată, o comandă care s-a terminat cu cod diferit de zero) îl lasă și în <code ngNonBindable>steps.&lt;id&gt;.output</code>.</td><td>pașii unui flow</td></tr>
+        <tr><td><code ngNonBindable>vars</code></td><td>variabilele flow-ului, ce a scris <code ngNonBindable>set</code> și variabilele buclelor (<code ngNonBindable>vars.&lt;as&gt;</code>, <code ngNonBindable>vars.&lt;as&gt;_index</code>)</td><td>pașii unui flow</td></tr>
+        <tr><td><code ngNonBindable>run</code></td><td><code ngNonBindable>id</code>, <code ngNonBindable>correlationId</code>, <code ngNonBindable>hops</code>, <code ngNonBindable>startedAt</code> și <code ngNonBindable>error</code> (<code ngNonBindable>&#123; step, code, message &#125;</code>) după o eșuare care a dus la o ramură de eroare</td><td>pașii unui flow</td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td><code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>version</code></td><td>pașii unui flow</td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td>secretele serverului, <code ngNonBindable>secrets.NAME</code>. Disponibile în setările unui pas și în câmpurile lui de expresie (și într-un <code ngNonBindable>condition</code>). Indisponibile în filtrul unui declanșator de eveniment sau al unei așteptări de eveniment și în <code ngNonBindable>output</code> al unei acțiuni proprii. Valoarea unui secret este mascată în tot ce stochează rularea (rândurile pașilor, erori, jurnale); o valoare mai scurtă de 4 caractere nu este mascată.</td><td>setările și câmpurile de expresie ale unui pas</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td><strong>tipul</strong> evenimentului ca text, cu <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code>, <code ngNonBindable>source</code> alături</td><td><code ngNonBindable>filter</code> al unui declanșator de eveniment</td></tr>
+        <tr><td><code ngNonBindable>event</code>, <code ngNonBindable>data</code></td><td><code ngNonBindable>event</code> este un obiect (<code ngNonBindable>event.type</code>, <code ngNonBindable>event.id</code>, <code ngNonBindable>event.data</code>, <code ngNonBindable>event.timestamp</code>, <code ngNonBindable>event.source</code>); <code ngNonBindable>data</code> este <code ngNonBindable>event.data</code>; există și <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code> și <code ngNonBindable>source</code></td><td><code ngNonBindable>filter</code> al lui <code ngNonBindable>wait_for_event</code></td></tr>
+        <tr><td><code ngNonBindable>input</code>, <code ngNonBindable>secrets</code>, <code ngNonBindable>run</code>, <code ngNonBindable>flow</code></td><td>intrările acțiunii și rularea</td><td><code ngNonBindable>run</code> al unei acțiuni proprii</td></tr>
+        <tr><td><code ngNonBindable>input</code>, <code ngNonBindable>result</code></td><td>intrările acțiunii și ce a produs <code ngNonBindable>run</code> al ei</td><td><code ngNonBindable>output</code> al unei acțiuni proprii</td></tr>
+        <tr><td><code ngNonBindable>params</code>, <code ngNonBindable>job</code>, <code ngNonBindable>run</code>, <code ngNonBindable>event</code>, <code ngNonBindable>secrets</code></td><td>valorile parametrilor jobului, <code ngNonBindable>&#123; id, name &#125;</code>, <code ngNonBindable>&#123; id &#125;</code>; <code ngNonBindable>event</code> doar pentru un job care pornește la un eveniment; <code ngNonBindable>secrets</code> doar când pluginul flows este instalat</td><td><code ngNonBindable>run</code> al unui job de runtime</td></tr>
+    </tbody>
+</table>
+<p>Un șablon care citește declanșatorul unei rulări:</p>
+<table>
+    <thead>
+        <tr><th>Șablon</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123;&#123; trigger.data.id &#125;&#125;</code></td><td><code ngNonBindable>&#123;"trigger":&#123;"data":&#123;"id":17&#125;&#125;&#125;</code></td><td><code ngNonBindable>17</code></td></tr>
+    </tbody>
+</table>
+<p>Majoritatea exemplelor de mai jos citesc unul dintre două contexte comune. Unde coloana Context spune <strong>context A</strong> sau <strong>context B</strong>, este acest obiect:</p>
+<div class="code-block">
+    <span class="code-label">json context A</span>
+    <pre ngNonBindable><code>&#123;
+  "a": &#123;
+    "b": [
+      10,
+      20,
+      30
+    ],
+    "c": null
+  &#125;,
+  "n": 5,
+  "t": true,
+  "s": "str",
+  "nul": null,
+  "arr": [
+    [
+      1,
+      2
+    ],
+    [
+      3
+    ]
+  ],
+  "o": &#123;
+    "my key": 1,
+    "k": 2
+  &#125;,
+  "list": [
+    &#123;
+      "id": 1
+    &#125;,
+    &#123;
+      "id": 2
+    &#125;
+  ],
+  "keyName": "k",
+  "trueish": 7,
+  "nullable": 8,
+  "len": 9
+&#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json context B</span>
+    <pre ngNonBindable><code>&#123;
+  "x": &#123;
+    "a": 1
+  &#125;,
+  "arr": [
+    1,
+    2
+  ],
+  "o": &#123;
+    "a": 1
+  &#125;,
+  "list": [
+    10,
+    20
+  ]
+&#125;</code></pre>
+</div>
+<h2 id="syntax">Sintaxă</h2>
+<h3 id="literals">Valori și literale</h3>
+<p>Valorile sunt null, boolean, număr (un double), text, listă și obiect. Literale: numere (<code ngNonBindable>42</code>, <code ngNonBindable>3.14</code>, <code ngNonBindable>1e3</code>), text între ghilimele simple sau duble, cu secvențele <code ngNonBindable>\\ \' \" \n \r \t \uXXXX</code>, <code ngNonBindable>true</code>, <code ngNonBindable>false</code>, <code ngNonBindable>null</code> și liste <code ngNonBindable>[1, "a"]</code>. Spațiile, tab-urile și rândurile noi dintre elemente sunt ignorate. Nu există literale de obiect.</p>
+<table>
+    <thead>
+        <tr><th>Expresie</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>42</code></td><td></td><td><code ngNonBindable>42</code></td></tr>
+        <tr><td><code ngNonBindable>3.14</code></td><td></td><td><code ngNonBindable>3.14</code></td></tr>
+        <tr><td><code ngNonBindable>1e3</code></td><td></td><td><code ngNonBindable>1000</code></td></tr>
+        <tr><td><code ngNonBindable>'single'</code></td><td></td><td><code ngNonBindable>"single"</code></td></tr>
+        <tr><td><code ngNonBindable>'it\'s'</code></td><td></td><td><code ngNonBindable>"it's"</code></td></tr>
+        <tr><td><code ngNonBindable>"\u00e9"</code></td><td></td><td><code ngNonBindable>"é"</code></td></tr>
+        <tr><td><code ngNonBindable>[1, "a", null, true]</code></td><td></td><td><code ngNonBindable>[1,"a",null,true]</code></td></tr>
+        <tr><td><code ngNonBindable>[1+1, 2*3, "a"+"b"]</code></td><td></td><td><code ngNonBindable>[2,6,"ab"]</code></td></tr>
+        <tr><td><code ngNonBindable>  7  </code></td><td></td><td><code ngNonBindable>7</code></td></tr>
+    </tbody>
+</table>
+<h3 id="members">Citirea membrilor</h3>
+<p><code ngNonBindable>a.b</code> și <code ngNonBindable>a["b"]</code> citesc o cheie a unui obiect. <code ngNonBindable>a[0]</code> citește un element al unei liste, numărând de la 0. Rezultatul este <code ngNonBindable>null</code> când ceva lipsește sau are alt tip: un text nu are membri, o listă nu are <code ngNonBindable>length</code> (folosește <code ngNonBindable>len</code>), un index negativ sau în afara listei este <code ngNonBindable>null</code>. Există doar cheile proprii ale datelor: <code ngNonBindable>x.constructor</code> și <code ngNonBindable>x.toString</code> sunt <code ngNonBindable>null</code>, afară de cazul în care datele au o asemenea cheie.</p>
+<table>
+    <thead>
+        <tr><th>Expresie</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>missing</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.zzz</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.c.x</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.b</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>[10,20,30]</code></td></tr>
+        <tr><td><code ngNonBindable>a.b[1]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>20</code></td></tr>
+        <tr><td><code ngNonBindable>a.b[3]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.b[-1]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>list[1].id</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>o["my key"]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>o[keyName]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>s.length</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>arr.length</code></td><td><code ngNonBindable>context B</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.constructor</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+    </tbody>
+</table>
+<h3 id="truthiness">Valoarea de adevăr</h3>
+<p>O valoare este <strong>falsă</strong> când este <code ngNonBindable>false</code>, <code ngNonBindable>null</code>, <code ngNonBindable>0</code>, <code ngNonBindable>NaN</code> sau textul gol. Orice altceva este adevărat, inclusiv <code ngNonBindable>"0"</code>, <code ngNonBindable>"false"</code>, lista goală și obiectul gol. <code ngNonBindable>bool(x)</code> dă valoarea de adevăr, iar <code ngNonBindable>!x</code> opusul ei.</p>
+<table>
+    <thead>
+        <tr><th>Expresie</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>bool(null)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>bool(0)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>bool("")</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>bool("0")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>bool("false")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>bool([])</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>!""</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>!!5</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+    </tbody>
+</table>
+<h3 id="logic">Logică: <code ngNonBindable>||</code>, <code ngNonBindable>&amp;&amp;</code>, <code ngNonBindable>?:</code></h3>
+<p><code ngNonBindable>a || b</code> este <code ngNonBindable>a</code> când <code ngNonBindable>a</code> este adevărat, altfel <code ngNonBindable>b</code>. <code ngNonBindable>a &amp;&amp; b</code> este <code ngNonBindable>a</code> când <code ngNonBindable>a</code> este fals, altfel <code ngNonBindable>b</code>. Ele răspund cu operandul însuși, nu cu <code ngNonBindable>true</code> sau <code ngNonBindable>false</code>, și sar peste partea dreaptă când pot. <code ngNonBindable>c ? a : b</code> alege după valoarea de adevăr a lui <code ngNonBindable>c</code>; ternarele se îmbină spre dreapta.</p>
+<table>
+    <thead>
+        <tr><th>Expresie</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>0 || "x"</code></td><td></td><td><code ngNonBindable>"x"</code></td></tr>
+        <tr><td><code ngNonBindable>null || 0 || "z"</code></td><td></td><td><code ngNonBindable>"z"</code></td></tr>
+        <tr><td><code ngNonBindable>[] || 1</code></td><td></td><td><code ngNonBindable>[]</code></td></tr>
+        <tr><td><code ngNonBindable>1 &amp;&amp; 2</code></td><td></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>0 &amp;&amp; 2</code></td><td></td><td><code ngNonBindable>0</code></td></tr>
+        <tr><td><code ngNonBindable>1 &amp;&amp; 0 || 3</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>1 || (1/0)</code></td><td></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>0 ? "y" : "n"</code></td><td></td><td><code ngNonBindable>"n"</code></td></tr>
+        <tr><td><code ngNonBindable>a ? 1 : b ? 2 : 3</code></td><td><code ngNonBindable>&#123;"a":false,"b":true&#125;</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>a ? 1 : b ? 2 : 3</code></td><td><code ngNonBindable>&#123;"a":false,"b":false&#125;</code></td><td><code ngNonBindable>3</code></td></tr>
+    </tbody>
+</table>
+<h3 id="compare">Egalitate și comparare</h3>
+<p><code ngNonBindable>==</code> și <code ngNonBindable>!=</code> nu convertesc niciodată: tipurile diferite sunt diferite, numerele se compară după valoare, listele și obiectele se compară în adâncime (un obiect ignoră ordinea cheilor). <code ngNonBindable>&lt;</code>, <code ngNonBindable>&lt;=</code>, <code ngNonBindable>&gt;</code>, <code ngNonBindable>&gt;=</code> compară două numere după valoare sau două texte după unitățile lor de cod UTF-16; orice altă pereche dă fals. Comparările se înlănțuie spre stânga: <code ngNonBindable>1 &lt; 2 &lt; 3</code> este <code ngNonBindable>(1 &lt; 2) &lt; 3</code>, adică <code ngNonBindable>true &lt; 3</code>, care este fals.</p>
+<table>
+    <thead>
+        <tr><th>Expresie</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1 == "1"</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>null == false</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>missing == null</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>[1,2] == [1,2]</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>[1,2] == [2,1]</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>x == y</code></td><td><code ngNonBindable>&#123;"x":&#123;"a":1,"b":[1,&#123;"c":2&#125;]&#125;,"y":&#123;"b":[1,&#123;"c":2&#125;],"a":1&#125;&#125;</code></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>1 &lt; 2</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"a" &lt; "b"</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"B" &lt; "a"</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"10" &lt; "9"</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"a" &lt; 1</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>true &gt; false</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>1 &lt; 2 &lt; 3</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+    </tbody>
+</table>
+<h3 id="arithmetic">Aritmetică și <code ngNonBindable>+</code></h3>
+<p><code ngNonBindable>-</code>, <code ngNonBindable>*</code>, <code ngNonBindable>/</code>, <code ngNonBindable>%</code> lucrează cu două numere și dau <code ngNonBindable>null</code> pentru orice altceva. <code ngNonBindable>/</code> și <code ngNonBindable>%</code> la zero dau <code ngNonBindable>null</code>, la fel un rezultat care nu este finit. <code ngNonBindable>%</code> păstrează semnul numărului din stânga. <code ngNonBindable>-</code> unar lucrează cu un număr. <code ngNonBindable>+</code> adună două numere; când <strong>una dintre părți este text</strong>, ambele devin text și se lipesc; orice altă pereche dă <code ngNonBindable>null</code>. Precedența, de la cea mai mare la cea mai mică: <code ngNonBindable>!</code> <code ngNonBindable>-</code> unare; <code ngNonBindable>*</code> <code ngNonBindable>/</code> <code ngNonBindable>%</code>; <code ngNonBindable>+</code> <code ngNonBindable>-</code>; <code ngNonBindable>&lt;</code> <code ngNonBindable>&lt;=</code> <code ngNonBindable>&gt;</code> <code ngNonBindable>&gt;=</code>; <code ngNonBindable>==</code> <code ngNonBindable>!=</code>; <code ngNonBindable>&amp;&amp;</code>; <code ngNonBindable>||</code>; <code ngNonBindable>?:</code>.</p>
+<table>
+    <thead>
+        <tr><th>Expresie</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1 + 2</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>2 + 3 * 4</code></td><td></td><td><code ngNonBindable>14</code></td></tr>
+        <tr><td><code ngNonBindable>(2 + 3) * 4</code></td><td></td><td><code ngNonBindable>20</code></td></tr>
+        <tr><td><code ngNonBindable>-7 % 3</code></td><td></td><td><code ngNonBindable>-1</code></td></tr>
+        <tr><td><code ngNonBindable>1 / 0</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>0.1 + 0.2</code></td><td></td><td><code ngNonBindable>0.30000000000000004</code></td></tr>
+        <tr><td><code ngNonBindable>"a" - 1</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>-"a"</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>1 + "a"</code></td><td></td><td><code ngNonBindable>"1a"</code></td></tr>
+        <tr><td><code ngNonBindable>"a" + null</code></td><td></td><td><code ngNonBindable>"a"</code></td></tr>
+        <tr><td><code ngNonBindable>1 + 2 + "x"</code></td><td></td><td><code ngNonBindable>"3x"</code></td></tr>
+        <tr><td><code ngNonBindable>"x" + 1 + 2</code></td><td></td><td><code ngNonBindable>"x12"</code></td></tr>
+        <tr><td><code ngNonBindable>1 + true</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>[1] + [2]</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+    </tbody>
+</table>
+<h3 id="to-text">Cum devine o valoare text</h3>
+<p>Se folosește la <code ngNonBindable>+</code> cu un text, la <code ngNonBindable>string(x)</code> și la un loc <code ngNonBindable>&#123;&#123; &#125;&#125;</code> din interiorul unui text mai lung. <code ngNonBindable>null</code> este textul gol, booleenii sunt <code ngNonBindable>true</code> și <code ngNonBindable>false</code>, numerele se scriu ca în JavaScript (<code ngNonBindable>1</code>, <code ngNonBindable>0.1</code>, <code ngNonBindable>1e+21</code>, iar <code ngNonBindable>-0</code> este <code ngNonBindable>0</code>), listele și obiectele sunt JSON compact: fără spații, cu cheile în ordinea păstrată, cu escape doar pentru <code ngNonBindable>"</code>, <code ngNonBindable>\</code> și caracterele de control.</p>
+<table>
+    <thead>
+        <tr><th>Expresie</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>string(null)</code></td><td></td><td><code ngNonBindable>""</code></td></tr>
+        <tr><td><code ngNonBindable>string(0.1+0.2)</code></td><td></td><td><code ngNonBindable>"0.30000000000000004"</code></td></tr>
+        <tr><td><code ngNonBindable>string(1e21)</code></td><td></td><td><code ngNonBindable>"1e+21"</code></td></tr>
+        <tr><td><code ngNonBindable>string(-0)</code></td><td></td><td><code ngNonBindable>"0"</code></td></tr>
+        <tr><td><code ngNonBindable>string([1,"a"])</code></td><td></td><td><code ngNonBindable>"[1,\"a\"]"</code></td></tr>
+        <tr><td><code ngNonBindable>"" + o</code></td><td><code ngNonBindable>&#123;"o":&#123;"b":1,"a":2&#125;&#125;</code></td><td><code ngNonBindable>"&#123;\"b\":1,\"a\":2&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>"" + [1.5, 0.1 + 0.2]</code></td><td></td><td><code ngNonBindable>"[1.5,0.30000000000000004]"</code></td></tr>
+    </tbody>
+</table>
+<h2 id="functions">Funcții</h2>
+<p>Numele funcțiilor țin cont de majuscule. Un număr greșit de argumente sau o funcție necunoscută este o eroare de analiză care arată spre numele funcției.</p>
+<table>
+    <thead>
+        <tr><th>Funcție</th><th>Răspuns</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>len(x)</code></td><td>text: numărul lui de puncte de cod Unicode; listă: elementele ei; obiect: cheile lui; orice altceva <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>contains(a, b)</code></td><td>text <code ngNonBindable>a</code>: <code ngNonBindable>b</code> este un subșir; listă: un element este egal cu <code ngNonBindable>b</code>; obiect: are cheia <code ngNonBindable>b</code>; orice altceva fals</td></tr>
+        <tr><td><code ngNonBindable>startsWith(s, p)</code></td><td>două texte: rezultatul testului; altfel fals</td></tr>
+        <tr><td><code ngNonBindable>endsWith(s, p)</code></td><td>două texte: rezultatul testului; altfel fals</td></tr>
+        <tr><td><code ngNonBindable>lower(s)</code></td><td>un text cu litere mici; altfel <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>upper(s)</code></td><td>un text cu litere mari; altfel <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>trim(s)</code></td><td>un text fără spațiile, tab-urile și sfârșiturile de rând de la ambele capete; altfel <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>number(x)</code></td><td>un număr: el însuși; un text care arată ca un număr (<code ngNonBindable>-1.5</code>, <code ngNonBindable>1e3</code>, cu spații în jur): valoarea lui; <code ngNonBindable>true</code> este 1, <code ngNonBindable>false</code> este 0; altfel <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>string(x)</code></td><td>textul oricărei valori, ca mai sus</td></tr>
+        <tr><td><code ngNonBindable>bool(x)</code></td><td>valoarea de adevăr</td></tr>
+        <tr><td><code ngNonBindable>coalesce(a, b, ...)</code></td><td>primul argument care nu este <code ngNonBindable>null</code>; cel puțin un argument</td></tr>
+        <tr><td><code ngNonBindable>exists(x)</code></td><td>adevărat când <code ngNonBindable>x</code> nu este <code ngNonBindable>null</code> (<code ngNonBindable>0</code>, <code ngNonBindable>""</code> și <code ngNonBindable>false</code> există)</td></tr>
+        <tr><td><code ngNonBindable>now()</code></td><td>ceasul motorului ca <code ngNonBindable>YYYY-MM-DDTHH:mm:ss.sssZ</code>; se citește din ceas la fiecare apel, deci două apeluri dintr-o expresie pot diferi</td></tr>
+        <tr><td><code ngNonBindable>json(x)</code></td><td>textul JSON compact al lui <code ngNonBindable>x</code> (<code ngNonBindable>null</code> dă textul <code ngNonBindable>"null"</code>)</td></tr>
+        <tr><td><code ngNonBindable>parseJson(s)</code></td><td>valoarea unui text JSON; <code ngNonBindable>null</code> când nu este text sau nu se poate analiza</td></tr>
+    </tbody>
+</table>
+<p>Vectorii de test setează ceasul la <code ngNonBindable>2026-12-24T10:00:00.000Z</code>.</p>
+<table>
+    <thead>
+        <tr><th>Expresie</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>len("abc")</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>len("😀a")</code></td><td></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>len(o)</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":1,"b":2&#125;&#125;</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>len(5)</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>contains("hello","ell")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>contains([1,"2"], 2)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>contains(o,"x")</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":"x"&#125;&#125;</code></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>startsWith("hello","he")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>endsWith("hello","llo")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>lower("ABC")</code></td><td></td><td><code ngNonBindable>"abc"</code></td></tr>
+        <tr><td><code ngNonBindable>upper("abc")</code></td><td></td><td><code ngNonBindable>"ABC"</code></td></tr>
+        <tr><td><code ngNonBindable>trim("  a b  ")</code></td><td></td><td><code ngNonBindable>"a b"</code></td></tr>
+        <tr><td><code ngNonBindable>number(" 42 ")</code></td><td></td><td><code ngNonBindable>42</code></td></tr>
+        <tr><td><code ngNonBindable>number("abc")</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>number(true)</code></td><td></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>string([1,"a"])</code></td><td></td><td><code ngNonBindable>"[1,\"a\"]"</code></td></tr>
+        <tr><td><code ngNonBindable>bool("0")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce(null, null, 3)</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce(null, 0)</code></td><td></td><td><code ngNonBindable>0</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce(missing, a.zzz, "d")</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>"d"</code></td></tr>
+        <tr><td><code ngNonBindable>exists(0)</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>exists(missing)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>now()</code></td><td></td><td><code ngNonBindable>"2026-12-24T10:00:00.000Z"</code></td></tr>
+        <tr><td><code ngNonBindable>json(o)</code></td><td><code ngNonBindable>&#123;"o":&#123;"b":1,"a":&#123;"z":null&#125;&#125;&#125;</code></td><td><code ngNonBindable>"&#123;\"b\":1,\"a\":&#123;\"z\":null&#125;&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>parseJson('&#123;"a":[1,2]&#125;')</code></td><td></td><td><code ngNonBindable>&#123;"a":[1,2]&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>parseJson("[1,2")</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>parseJson(json(x)) == x</code></td><td><code ngNonBindable>&#123;"x":&#123;"a":[1,&#123;"b":null&#125;],"c":"t"&#125;&#125;</code></td><td><code ngNonBindable>true</code></td></tr>
+    </tbody>
+</table>
+<h2 id="templates">Șabloane</h2>
+<p>Un text cu locuri <code ngNonBindable>&#123;&#123; expresie &#125;&#125;</code> este un șablon. Fiecare loc este înlocuit cu valoarea lui transformată în text. <strong>Un text care este exact un singur loc dă valoarea însăși și îi păstrează tipul</strong>: <code ngNonBindable>&#123;&#123; n &#125;&#125;</code> cu <code ngNonBindable>n</code> = 5 este numărul 5, dar <code ngNonBindable> &#123;&#123; n &#125;&#125;</code> (cu un spațiu înainte) este textul <code ngNonBindable>" 5"</code>.</p>
+<ul>
+    <li><code ngNonBindable>\&#123;&#123;</code> scrie un <code ngNonBindable>&#123;&#123;</code> literal.</li>
+    <li>Un loc se termină la primul <code ngNonBindable>&#125;&#125;</code> care nu se află într-un text între ghilimele, deci <code ngNonBindable>&#123;&#123; '&#125;&#125;' &#125;&#125;</code> este permis. Un <code ngNonBindable>&#125;&#125;</code> din afara unui loc este text obișnuit.</li>
+    <li>Spațiile, tab-urile și rândurile noi dintre acolade sunt ignorate.</li>
+    <li>Cheile unui obiect nu sunt niciodată șabloane; doar valorile sunt.</li>
+</ul>
+<table>
+    <thead>
+        <tr><th>Șablon</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>Hi &#123;&#123; name &#125;&#125;!</code></td><td><code ngNonBindable>&#123;"name":"Bob"&#125;</code></td><td><code ngNonBindable>"Hi Bob!"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123;a&#125;&#125;-&#123;&#123;b&#125;&#125;-&#123;&#123; c &#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":1,"b":2,"c":"x"&#125;</code></td><td><code ngNonBindable>"1-2-x"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123;a&#125;&#125;&#123;&#123;b&#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":1,"b":2&#125;</code></td><td><code ngNonBindable>"12"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; n &#125;&#125;</code></td><td><code ngNonBindable>&#123;"n":5&#125;</code></td><td><code ngNonBindable>5</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; o &#125;&#125;</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":[1]&#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":[1]&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; missing &#125;&#125;</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; a ? "yes" : "no" &#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":1&#125;</code></td><td><code ngNonBindable>"yes"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; trigger.data.id &#125;&#125;</code></td><td><code ngNonBindable>&#123;"trigger":&#123;"data":&#123;"id":17&#125;&#125;&#125;</code></td><td><code ngNonBindable>17</code></td></tr>
+        <tr><td><code ngNonBindable> &#123;&#123; n &#125;&#125;</code></td><td><code ngNonBindable>&#123;"n":5&#125;</code></td><td><code ngNonBindable>" 5"</code></td></tr>
+        <tr><td><code ngNonBindable>a&#123;&#123; missing &#125;&#125;b</code></td><td></td><td><code ngNonBindable>"ab"</code></td></tr>
+        <tr><td><code ngNonBindable>o=&#123;&#123; o &#125;&#125;</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":1&#125;&#125;</code></td><td><code ngNonBindable>"o=&#123;\"a\":1&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; upper(name) &#125;&#125;-&#123;&#123; len(name) &#125;&#125;</code></td><td><code ngNonBindable>&#123;"name":"Bob"&#125;</code></td><td><code ngNonBindable>"BOB-3"</code></td></tr>
+        <tr><td><code ngNonBindable>\&#123;&#123; not &#125;&#125;</code></td><td></td><td><code ngNonBindable>"&#123;&#123; not &#125;&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; "&#125;&#125;" &#125;&#125;</code></td><td></td><td><code ngNonBindable>"&#125;&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>a &#125;&#125; b</code></td><td></td><td><code ngNonBindable>"a &#125;&#125; b"</code></td></tr>
+    </tbody>
+</table>
+<h2 id="errors">Erori</h2>
+<p>O expresie sau un șablon greșit primește unul dintre două coduri, cu o <code ngNonBindable>position</code>: indexul, numărat de la 1, al primului caracter al elementului greșit (lungimea plus unu la sfârșitul textului). Pozițiile se numără în unități de cod UTF-16, iar într-un șablon se numără în tot șablonul.</p>
+<table>
+    <thead>
+        <tr><th>Cod</th><th>Înțeles</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>expression_syntax</code></td><td>nu este validă: o paranteză lipsă sau în plus, un caracter necunoscut, un număr care nu este finit (<code ngNonBindable>1e999</code>), o secvență escape necunoscută, o funcție necunoscută sau un număr greșit de argumente (poziția este numele funcției), un text neîncheiat (poziția este ghilimeaua de deschidere), un <code ngNonBindable>&#123;&#123;</code> neînchis</td></tr>
+        <tr><td><code ngNonBindable>expression_limit</code></td><td>prea lungă sau prea adânc imbricată (mai jos). Poziția este 1 sau, într-un șablon, <code ngNonBindable>&#123;&#123;</code> al locului</td></tr>
+    </tbody>
+</table>
+<p>Salvarea, importul sau publicarea unui flow verifică fiecare șablon și fiecare expresie. O problemă este semnalată ca <code ngNonBindable>invalid_expression</code> la calea setării, iar mesajul ei numește poziția. Un flow cu o asemenea problemă nu poate fi publicat.</p>
+<table>
+    <thead>
+        <tr><th>Expresie</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable></code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>1 +</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>(1 + 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 7</code></td></tr>
+        <tr><td><code ngNonBindable>(1 + 2))</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 8</code></td></tr>
+        <tr><td><code ngNonBindable>1 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 3</code></td></tr>
+        <tr><td><code ngNonBindable>[1,]</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>1 ? 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 6</code></td></tr>
+        <tr><td><code ngNonBindable>1 # 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 3</code></td></tr>
+        <tr><td><code ngNonBindable>1 = 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 3</code></td></tr>
+        <tr><td><code ngNonBindable>foo(1)</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>LEN("a")</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>now(1)</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce()</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>"abc</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>"\q"</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>3x</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 2</code></td></tr>
+        <tr><td><code ngNonBindable>-1e999</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 2</code></td></tr>
+    </tbody>
+</table>
+<table>
+    <thead>
+        <tr><th>Șablon</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>Hello &#123;&#123; name</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 7</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; &#125;&#125;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>a &#123;&#123; 1 + &#125;&#125; b</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 10</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; nope(1) &#125;&#125;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; n &#125;&#125; &#123;&#123; ) &#125;&#125;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 12</code></td></tr>
+    </tbody>
+</table>
+<h2 id="limits">Limite</h2>
+<ul>
+    <li>O expresie are cel mult <strong>2.000 de caractere</strong>. Una mai lungă este <code ngNonBindable>expression_limit</code> la poziția 1 (lungimea se verifică prima). O sumă cu 1.000 de termeni este în regulă.</li>
+    <li>Imbricarea are cel mult <strong>32 de niveluri</strong>. Adâncimea crește cu unu pentru fiecare <code ngNonBindable>(</code> sau <code ngNonBindable>[</code> deschis (grupare, apel, literal de listă, index), pentru fiecare operator prefix dintr-un lanț (<code ngNonBindable>!!x</code> înseamnă două) și pentru fiecare ternar aflat într-o ramură a altuia. 32 de niveluri sunt acceptate, 33 nu.</li>
+</ul>
+<table>
+    <thead>
+        <tr><th>Expresie</th><th>Context</th><th>Rezultat</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))</code></td><td></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>(((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))</code></td><td></td><td><code ngNonBindable>error expression_limit, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!0</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!0</code></td><td></td><td><code ngNonBindable>error expression_limit, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]</code></td><td></td><td><code ngNonBindable>[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]</code></td></tr>
+    </tbody>
+</table>
+<p>Cazurile pentru limita de lungime (2.000 de caractere acceptate, 2.001 respinse) sunt și ele în fișierul comun; sunt prea lungi ca să le tipărim aici.</p>

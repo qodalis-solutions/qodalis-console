@@ -1,0 +1,76 @@
+<!-- source: a0e791e139123420 -->
+<h1>Socket</h1>
+<p>La socket degli eventi invia a un browser, alla Console o a qualsiasi client WebSocket gli eventi che una persona può vedere. Usa il pubblico di ogni tipo di evento (<a routerLink="/docs/events/declaring">dichiarare eventi</a>) e i permessi dell'utente con accesso effettuato, ricontrollati mentre la socket è aperta.</p>
+<h2 id="paths">Percorsi</h2>
+<table>
+    <thead>
+        <tr><th>Percorso</th><th>Protocollo</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>/ws/v2/qd/events</code></td><td><strong>v2</strong>: frame JSON. Ti sottoscrivi a ciò che vuoi</td></tr>
+        <tr><td><code ngNonBindable>/ws/v1/qd/events</code>, <code ngNonBindable>/ws/qd/events</code></td><td><strong>v1</strong>, deprecato, mantenuto per i pacchetti di Qodalis CLI per il web: ricevi ogni evento che puoi vedere, come messaggio piatto</td></tr>
+    </tbody>
+</table>
+<p>Usa v2 per qualsiasi cosa nuova. La Console parla v2: le sue pagine chiamano <code ngNonBindable>subscribe(patterns, handler)</code>, e la Console tiene una sola socket per tutte, unisce le loro sottoscrizioni e si sottoscrive di nuovo dopo una riconnessione.</p>
+<h2 id="connect">Connettersi</h2>
+<p>1. <strong>Un ticket.</strong> Quando il server ha l'accesso (il plugin users), una socket richiede un ticket monouso. Chiedine uno con <code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code> (con accesso effettuato, come sessione) e apri la socket con <code ngNonBindable>?ticket=&lt;ticket&gt;</code>. Un ticket dura 30 secondi e funziona una volta sola. Senza di esso la risposta è <code ngNonBindable>401</code>. Vale anche con <code ngNonBindable>protectServer: false</code>. 2. <strong>Un'origine.</strong> Un upgrade il cui <code ngNonBindable>Origin</code> non è quello del server né è in <code ngNonBindable>allowedOrigins</code> riceve <code ngNonBindable>403</code>, con o senza accesso. Una pagina di un altro sito non può aprire una socket per il tuo utente con accesso effettuato. 3. <strong>Un host.</strong> Su un server <strong>senza</strong> accesso, un nome diverso da <code ngNonBindable>localhost</code>, un indirizzo IP o un host in <code ngNonBindable>allowedHosts</code> riceve <code ngNonBindable>403 host_not_allowed</code>. Vedi <a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">sicurezza e distribuzione</a>.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const ticket = (await fetch('/api/v1/qd/sessions/ws-ticket', &#123; method: 'POST', headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125; &#125;).then((r) =&gt; r.json())).ticket;
+const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123;ticket&#125;`);</code></pre>
+</div>
+<h2 id="v2">Protocollo v2, frame per frame</h2>
+<p>Tutti i frame sono oggetti JSON con un <code ngNonBindable>op</code>.</p>
+<table>
+    <thead>
+        <tr><th>Da</th><th>Frame</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>server</td><td><code ngNonBindable>&#123; op: 'hello', v: 2, instanceId, limits &#125;</code></td><td>Inviato una volta all'apertura della socket. <code ngNonBindable>limits</code> contiene i numeri indicati sotto</td></tr>
+        <tr><td>client</td><td><code ngNonBindable>&#123; op: 'subscribe', id, patterns: ['job:*', 'flow:run-failed'] &#125;</code></td><td>Chiede eventi. <code ngNonBindable>id</code> è tuo, per distinguere le sottoscrizioni</td></tr>
+        <tr><td>server</td><td><code ngNonBindable>&#123; op: 'subscribed', id &#125;</code></td><td>La sottoscrizione è attiva</td></tr>
+        <tr><td>client</td><td><code ngNonBindable>&#123; op: 'unsubscribe', id &#125;</code></td><td>La disattiva</td></tr>
+        <tr><td>server</td><td><code ngNonBindable>&#123; op: 'event', subs: [id, ...], event: &#123; id, type, time, source, correlationId?, causationId?, data &#125; &#125;</code></td><td>Un evento. <code ngNonBindable>subs</code> elenca le tue sottoscrizioni a cui corrisponde, quindi un solo frame serve tutte</td></tr>
+        <tr><td>client / server</td><td><code ngNonBindable>&#123; op: 'ping' &#125;</code> / <code ngNonBindable>&#123; op: 'pong' &#125;</code></td><td>Tiene viva la connessione</td></tr>
+        <tr><td>server</td><td><code ngNonBindable>&#123; op: 'lagged', dropped &#125;</code></td><td>La socket era troppo lenta e <code ngNonBindable>dropped</code> eventi sono stati saltati</td></tr>
+        <tr><td>server</td><td><code ngNonBindable>&#123; op: 'error', code &#125;</code></td><td><code ngNonBindable>bad_frame</code>, <code ngNonBindable>bad_pattern</code> o <code ngNonBindable>too_many_subscriptions</code></td></tr>
+    </tbody>
+</table>
+<p>Una socket non riceve <strong>nulla</strong> finché non si sottoscrive. Un pattern è un tipo esatto (<code ngNonBindable>job:failed</code>), un namespace (<code ngNonBindable>job:*</code>) o <code ngNonBindable>*</code>. Al massimo 32 sottoscrizioni di 16 pattern ciascuna. Il server filtra: ricevi solo gli eventi il cui pubblico ti include, e solo i campi dello schema.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "op": "subscribe", "id": "s1", "patterns": ["job:*", "flow:run-failed"] &#125;
+&#123; "op": "subscribed", "id": "s1" &#125;
+&#123; "op": "event", "subs": ["s1"], "event": &#123; "id": "…", "type": "job:failed", "time": "2026-12-25T12:00:00Z", "source": "@qodalis/server-plugin-jobs", "data": &#123; "jobId": "nightly" &#125; &#125; &#125;</code></pre>
+</div>
+<h2 id="v1">Protocollo v1</h2>
+<p>v1 non ha frame da inviare. La socket è sottoscritta a <code ngNonBindable>*</code> nel momento in cui si apre. Ogni messaggio è piatto: i dati dell'evento con <code ngNonBindable>type</code> e <code ngNonBindable>timestamp</code> aggiunti. Valgono gli stessi pubblici, schemi e limiti. I messaggi di controllo <code ngNonBindable>connected</code>, <code ngNonBindable>disconnect</code> e <code ngNonBindable>session-kicked</code> sono come prima.</p>
+<h2 id="limits">Limiti</h2>
+<p>Si impostano con l'opzione del server <code ngNonBindable>sockets</code>:</p>
+<table>
+    <thead>
+        <tr><th>Limite</th><th>Predefinito</th><th>Quando viene raggiunto</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>socket per utente</td><td>20</td><td><code ngNonBindable>429</code> sull'upgrade</td></tr>
+        <tr><td>socket in totale</td><td>1.000</td><td><code ngNonBindable>429</code> sull'upgrade</td></tr>
+        <tr><td>eventi in coda per socket</td><td>1.000 o 4 MB</td><td>gli eventi vengono scartati e contati; v2 lo sa con <code ngNonBindable>lagged</code></td></tr>
+        <tr><td>una socket la cui coda resta piena</td><td>30 secondi</td><td>chiusa con il codice <code ngNonBindable>4409</code></td></tr>
+        <tr><td>un frame in ingresso</td><td>8 KB</td><td>chiusa con il codice <code ngNonBindable>1009</code></td></tr>
+        <tr><td>frame in ingresso</td><td>20 ogni 10 secondi</td><td>chiusa con il codice <code ngNonBindable>4408</code></td></tr>
+    </tbody>
+</table>
+<p>Gli invii non bloccano mai chi pubblica né le altre socket. Una socket la cui sessione è terminata viene chiusa con <code ngNonBindable>4401</code> e il motivo <code ngNonBindable>session ended</code>.</p>
+<h2 id="console">La Console e <code ngNonBindable>/ws/clients</code></h2>
+<p>L'elenco delle socket connesse (utente, indirizzo, protocollo, sottoscrizioni, inviati, scartati) è <code ngNonBindable>GET /api/v1/qd/events/connections</code> e la scheda <strong>Connessioni</strong> della pagina Eventi. Richiede <code ngNonBindable>events:admin</code>, come il <code ngNonBindable>/ws/clients</code> del plugin admin.</p>
+<h2 id="python">Esempio in Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>import httpx, websockets
+
+ticket = httpx.post("https://server.example.com/api/v1/qd/sessions/ws-ticket", headers=&#123;"Authorization": f"Bearer &#123;token&#125;"&#125;).json()["ticket"]
+async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=&#123;ticket&#125;") as ws:
+    await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
+    print(await ws.recv())</code></pre>
+</div>
+<p class="note">Esempi per .NET: arriveranno quando quel port sarà pronto. I percorsi, i frame e i limiti sono gli stessi su tutti e tre i server; un file di test condiviso li verifica.</p>

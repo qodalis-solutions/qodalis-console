@@ -1,0 +1,82 @@
+<!-- source: 9795b8ec782b3cf9 -->
+<h1>Explorador de datos</h1>
+<p>
+    El Explorador de datos es un banco de trabajo de bases de datos dentro de la Console: exploras las tablas de una base de datos, ejecutas consultas y miras los resultados sin salir del navegador.
+    Esta página es para administradores y desarrolladores que necesitan consultar datos. Requiere el permiso <code ngNonBindable>data:query</code>; las consultas guardadas que se comparten con otras personas requieren <code ngNonBindable>data:manage</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/data-explorer-workbench.webp" alt="El Explorador de datos: selector de origen, árbol de objetos a la izquierda, una pestaña de consulta con el editor y una cuadrícula de resultados debajo" loading="lazy" />
+    <figcaption>El Explorador de datos</figcaption>
+</figure>
+
+<h2 id="sources">Orígenes</h2>
+<p>
+    Un origen es una base de datos o un almacén que el servidor puede leer: SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch o cualquier otro que añada un plugin. Los orígenes se configuran en el servidor
+    (<a routerLink="/docs/connections/data-sources">Orígenes del explorador de datos</a>). El selector de origen muestra el lenguaje de cada origen y si es de solo lectura; un resumen de una línea indica cómo actúa la conexión,
+    por ejemplo <em>Se conecta como app_ro · lee algo · sin escritura</em>. Un origen con reglas de enmascaramiento lleva una insignia (<em>Enmascarado: estricto</em>, <em>Enmascarado: solo resultados</em> o <em>Sin enmascaramiento</em>).
+</p>
+
+<h2 id="first-query">Ejecuta tu primera consulta</h2>
+<ol>
+    <li>Abre <strong>Explorador de datos</strong> y elige un origen. El árbol de objetos enumera sus tablas (colecciones, claves o índices, con el nombre que les da el origen).</li>
+    <li>Abre el menú «...» de una tabla y elige <strong>Consultar</strong>, o abre una pestaña nueva con <strong>Alt+N</strong> y escribe una consulta. El editor resalta la sintaxis y autocompleta a partir del esquema.</li>
+    <li>Pulsa <strong>Ctrl+Enter</strong> (Cmd+Enter en un Mac). Verás los resultados en una cuadrícula debajo del editor.</li>
+</ol>
+<p>
+    Ejecuta la selección, el texto completo o la sentencia bajo el cursor (<strong>Ctrl+Shift+Enter</strong>). <em>Cancelar</em> detiene una ejecución; si el origen no puede detenerla, el botón dice <em>Dejar de esperar</em>.
+    <em>Explicar</em> muestra el plan y <em>Formatear</em> ordena el SQL sin tocar cadenas, nombres entrecomillados ni comentarios.
+</p>
+
+<h2 id="parameters">Parámetros</h2>
+<p>
+    Escribe <code ngNonBindable>@name</code> (o <code ngNonBindable>:name</code>) en una consulta y el panel de parámetros añade una fila para él. Rellénalo como <em>Formulario</em> con tipos, como JSON <em>Sin formato</em>, o revisa la <em>Vista previa</em> de la sentencia tal como se envía.
+    Ejecutar no llama al servidor mientras falte un valor, e indica cuál.
+</p>
+
+<h2 id="results">Resultados</h2>
+<ul>
+    <li>Una subpestaña por cada conjunto de resultados, además de los mensajes y el plan. Un gráfico (de barras, de líneas o de anillo) queda a un clic.</li>
+    <li>La cuadrícula filtra, ordena y redimensiona columnas, muestra enteros de 64 bits exactos, decimales, fechas, bytes y JSON, y tiene un panel de registro para una fila.</li>
+    <li>Copia una celda, una fila, una página o todas las filas cargadas como TSV, CSV, JSON o sentencias INSERT. Exporta a CSV, JSON o NDJSON desde el servidor; el límite de filas se indica, y el servidor vuelve a ejecutar el texto, así que una lectura con efectos secundarios se ejecuta dos veces.</li>
+    <li>Un rechazo (permiso, límite de frecuencia, solo lectura, columna enmascarada, tiempo de espera agotado) se explica con palabras.</li>
+</ul>
+
+<h2 id="writes">Las escrituras piden confirmación</h2>
+<p>
+    En un origen que permite escrituras, la página muestra qué tocan las sentencias y cuántas filas cambiarían, y pide confirmación antes de ejecutar. La confirmación vale durante 5 minutos y solo para ese texto exacto; si cambias el texto, se retira.
+</p>
+
+<h2 id="saved-queries">Consultas guardadas e historial</h2>
+<ul>
+    <li>Las <strong>consultas guardadas</strong> vienen del servidor cuando este tiene un almacén (privadas, o compartidas con <code ngNonBindable>data:manage</code>); si no, se quedan en este navegador. Puedes guardar, abrir, renombrar, editar, eliminar y compartir.</li>
+    <li>El <strong>historial</strong> guarda las últimas 200 ejecuciones de cada origen, con Abrir, Insertar, Ejecutar de nuevo, Copiar y Quitar.</li>
+    <li>Las <strong>pestañas</strong> (como máximo 20) se conservan al recargar; haz doble clic o pulsa F2 para renombrar, y clic central para cerrar.</li>
+</ul>
+
+<h2 id="diagram-and-access">Pestañas Diagrama y Acceso</h2>
+<ul>
+    <li>El <strong>diagrama</strong> (Alt+G) dibuja las tablas con sus claves y las relaciones entre ellas. Desplázate, haz zoom, arrastra las cajas, busca, filtra por esquema, exporta como SVG o PNG, o cambia a una <em>Lista</em> de las mismas relaciones. Una base de datos grande dice «los primeros 200 de N».</li>
+    <li>El <strong>acceso</strong> (Alt+A) te dice qué puede hacer la cuenta de base de datos de la conexión: las insignias Lectura, Escritura, DDL y Admin, sus roles y concesiones (se muestran con <code ngNonBindable>data:manage</code>) y sus privilegios por objeto.</li>
+</ul>
+
+<h2 id="shortcuts">Atajos y móviles</h2>
+<p>
+    Pulsa <strong>?</strong> para ver todos los atajos. Los atajos con Alt están desactivados mientras un editor tiene el foco, porque la tecla Option escribe caracteres en algunas distribuciones de Mac. En un móvil la página tiene tres pestañas: Objetos, Consulta y Resultados.
+</p>
+<p>Un enlace puede abrir un origen, una pestaña, un texto o un objeto (<code ngNonBindable>?source=</code>, <code ngNonBindable>tab</code>, <code ngNonBindable>query</code>, <code ngNonBindable>object</code>). Un enlace nunca ejecuta una consulta.</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/connections/data-sources">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Orígenes del explorador de datos</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/connections/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Conexiones</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Terminal y comandos</span>
+    </a>
+</div>

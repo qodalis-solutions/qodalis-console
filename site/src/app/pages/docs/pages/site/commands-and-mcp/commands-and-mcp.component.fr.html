@@ -1,0 +1,72 @@
+<!-- source: 6d1cc5e7197f6426 -->
+<h1>Commandes et outils MCP</h1>
+<p>
+    Tout ce que la Console fait à un site, la commande <code ngNonBindable>site</code> le fait aussi, avec les mêmes permissions et les mêmes vérifications. Cette page s’adresse aux personnes qui
+    travaillent dans le terminal, écrivent des scripts ou connectent un client IA. Elle liste les groupes de commandes ; <code ngNonBindable>help site &lt;group&gt;</code> affiche les commandes d’un groupe, chacune avec ses paramètres et un exemple.
+</p>
+
+<h2 id="start">Pour commencer</h2>
+<ol>
+    <li>Ouvrez la page <a routerLink="/docs/using/terminal-and-commands">Terminal</a> et saisissez <code ngNonBindable>site</code>. Vous voyez les groupes.</li>
+    <li>Saisissez <code ngNonBindable>site sites list</code>. Vous voyez vos sites et leur nombre total.</li>
+    <li>Saisissez <code ngNonBindable>help site pages</code>. Vous voyez les commandes pour les pages.</li>
+</ol>
+
+<h2 id="conventions">Comment fonctionnent les noms et les valeurs</h2>
+<ul>
+    <li>Un site se désigne par son id, son nom ou son adresse. Une page se désigne par <code ngNonBindable>&lt;site&gt;:&lt;path&gt;</code> ou par son id. Une version se désigne par <code ngNonBindable>&lt;site&gt;:&lt;number&gt;</code>. Un nom qui convient à plusieurs éléments est une erreur qui liste les candidats.</li>
+    <li>Les valeurs simples sont des mots <code ngNonBindable>key=value</code> : <code ngNonBindable>site sites set shop name="Shop" language=de</code>.</li>
+    <li>Les valeurs structurées (un document de page, des éléments de menu, des champs de formulaire) se donnent avec <code ngNonBindable>--json '&lt;text&gt;'</code> ou <code ngNonBindable>--file &lt;path in Files&gt;</code>. <code ngNonBindable>show --json</code> affiche exactement ce que <code ngNonBindable>set --json</code> accepte.</li>
+    <li>Les listes sont paginées : <code ngNonBindable>--page</code> et <code ngNonBindable>--size</code> (de 1 à 100, 20 par défaut). <code ngNonBindable>--json</code> affiche le JSON de la route d’API correspondante.</li>
+    <li>Une commande qui supprime ou remplace du contenu en ligne demande <code ngNonBindable>--yes</code>. Sans lui, elle affiche ce qu’elle ferait et se termine avec le code de sortie 1.</li>
+    <li><code ngNonBindable>--revision &lt;n&gt;</code> fait échouer une modification quand l’élément a changé entre-temps.</li>
+</ul>
+
+<h2 id="groups">Les groupes</h2>
+<table>
+    <thead><tr><th>Commande</th><th>Ce qu’elle fait</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site info</code>, <code ngNonBindable>site stats</code></td><td>Le moteur et le mode de rendu ; les totaux.</td></tr>
+        <tr><td><code ngNonBindable>site sites ...</code></td><td>Lister, afficher, créer, modifier (nom, adresse, en-tête, pied de page, <code ngNonBindable>isolate-host</code> ...), supprimer, vérifier une adresse.</td></tr>
+        <tr><td><code ngNonBindable>site pages ...</code></td><td>Lister, afficher, créer, modifier, déplacer, copier, supprimer, publier, dépublier, révisions, restaurer, et le document d’une page.</td></tr>
+        <tr><td><code ngNonBindable>site parts ...</code>, <code ngNonBindable>site menus ...</code></td><td>En-têtes, pieds de page, sections partagées et menus.</td></tr>
+        <tr><td><code ngNonBindable>site media ...</code></td><td>Lier au site des fichiers de Fichiers. Un terminal ne peut pas envoyer de fichier : placez le fichier dans Fichiers, puis liez-le.</td></tr>
+        <tr><td><code ngNonBindable>site forms ...</code></td><td>Les formulaires, leurs envois et un export CSV.</td></tr>
+        <tr><td><code ngNonBindable>site texts ...</code>, <code ngNonBindable>site blocks list</code></td><td>Les textes partagés du site, et les lots de blocs que des plugins ont enregistrés.</td></tr>
+        <tr><td><code ngNonBindable>site data ...</code></td><td>Les collections qu’un site peut afficher, des lignes d’exemple, des jeux de données.</td></tr>
+        <tr><td><code ngNonBindable>site theme ...</code>, <code ngNonBindable>site themes ...</code></td><td>Le thème d’un site, les thèmes installés, la boutique de plugins, la confiance, appliquer, ajouter, prévisualiser, exporter.</td></tr>
+        <tr><td><code ngNonBindable>site publish</code>, <code ngNonBindable>site versions ...</code>, <code ngNonBindable>site redirects ...</code>, <code ngNonBindable>site export</code></td><td>Publier, lister les versions, annuler une publication, redirections, export.</td></tr>
+        <tr><td><code ngNonBindable>site maintenance &lt;site&gt; [on|off]</code></td><td>Afficher ou définir le mode maintenance.</td></tr>
+        <tr><td><code ngNonBindable>site actions ...</code>, <code ngNonBindable>site automations ...</code>, <code ngNonBindable>site flows list</code></td><td>Les boutons qui lancent un flux, et ce qu’un site fait de lui-même.</td></tr>
+        <tr><td><code ngNonBindable>site scripts ...</code></td><td>Lister, préréglages, ajouter, modifier, activer, désactiver, supprimer.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="mcp">Outils MCP</h2>
+<p>
+    Un client IA connecté au point de terminaison MCP du serveur (voir <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI</a> et
+    <code ngNonBindable>&#64;qodalis/mcp-cli</code>) peut utiliser ces outils. Ils suivent les permissions du jeton avec lequel il se connecte.
+</p>
+<table>
+    <thead><tr><th>Type</th><th>Outils</th></tr></thead>
+    <tbody>
+        <tr><td>Lecture</td><td><code ngNonBindable>site_sites_list</code>, <code ngNonBindable>site_pages_list</code>, <code ngNonBindable>site_page_get</code>, <code ngNonBindable>site_parts_list</code>, <code ngNonBindable>site_part_get</code>, <code ngNonBindable>site_blocks_catalog</code>, <code ngNonBindable>site_block_packs_list</code>, <code ngNonBindable>site_actions_list</code>, <code ngNonBindable>site_automations_list</code>, <code ngNonBindable>site_scripts_list</code>, <code ngNonBindable>site_script_presets_list</code>, <code ngNonBindable>site_themes_list</code>, <code ngNonBindable>site_data_collections</code>, <code ngNonBindable>site_datasets_list</code>; <code ngNonBindable>site_form_submissions_list</code> demande <code ngNonBindable>site:forms</code> et <code ngNonBindable>site_themes_store_list</code> demande <code ngNonBindable>site:themes</code></td></tr>
+        <tr><td>Écriture (pas sur un serveur en lecture seule)</td><td><code ngNonBindable>site_theme_apply</code>, <code ngNonBindable>site_page_create</code>, <code ngNonBindable>site_page_update</code>, <code ngNonBindable>site_publish</code> (une erreur là où le serveur ne construit pas les pages), <code ngNonBindable>site_script_set</code> (demande <code ngNonBindable>site:scripts</code>), <code ngNonBindable>site_maintenance_set</code> (demande <code ngNonBindable>site:admin</code>)</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Pour continuer</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Créateur de sites : vue d’ensemble</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Serveurs Python et .NET</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Terminal et commandes</span>
+    </a>
+</div>

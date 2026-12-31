@@ -1,0 +1,222 @@
+<!-- source: 766a579d34bddf0f -->
+<h1>Flows e tarefas</h1>
+<p>Quando o plugin <a routerLink="/docs/flows/overview">Flows</a> e o plugin Tarefas estão no mesmo servidor, um flow pode <strong>trabalhar com tarefas de projetos</strong>: cinco etapas criam, alteram, movem, comentam e esperam tarefas, e um gatilho inicia um flow quando uma tarefa é criada, movida ou comentada. O Flows também adiciona as suas etapas de espera por pessoas a <a href="#approvals">Meu trabalho</a>.</p>
+<p>Nenhum dos plugins depende do outro. Cada um encontra o serviço compartilhado do outro quando o servidor inicia, em qualquer ordem de montagem, e não faz nada na ausência dele: sem Tarefas, o plugin Flows não tem as etapas de <em>Tarefas</em> e se comporta como antes; sem Flows, o plugin Tarefas não tem etapas de flow nem o tipo <code ngNonBindable>approval</code>. As mesmas etapas, o mesmo gatilho e as mesmas regras estão nos servidores Node, Python e .NET.</p>
+<table>
+    <thead>
+        <tr><th>Quem registra</th><th>O quê</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Tarefas, com Flows</td><td>as etapas <code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.update</code>, <code ngNonBindable>tasks.move</code>, <code ngNonBindable>tasks.comment</code> e <code ngNonBindable>tasks.wait</code> (grupo <em>Tasks</em> na lista de etapas) e o tipo de gatilho <code ngNonBindable>trigger.task</code></td></tr>
+        <tr><td>Flows, com Tarefas</td><td>um provedor de Meu trabalho, <code ngNonBindable>source: flows</code>, tipo <code ngNonBindable>approval</code></td></tr>
+    </tbody>
+</table>
+<p>Isso não é a mesma coisa que as etapas de espera do plugin Flows, <a routerLink="/docs/flows/people">pessoas e tarefas</a>, que pedem a uma pessoa que decida. Essas são <em>tarefas de flow</em>; as tarefas do plugin Tarefas são <em>tarefas de projeto</em>. As tarefas de flow aparecem em Meu trabalho como <strong>Aprovações</strong>.</p>
+<h2 id="set-up">Fazer um flow trabalhar com tarefas</h2>
+<p>Um flow não age como a pessoa que o iniciou. Ele age como <strong>ele mesmo</strong>, e você dá a ele duas coisas, uma para cada plugin:</p>
+<ol>
+    <li><strong>A permissão.</strong> Coloque <code ngNonBindable>tasks:use</code> nas <code ngNonBindable>permissions</code> do flow. Quem publica o flow também precisa tê-la (<a routerLink="/docs/flows/permissions">permissões</a>). Uma etapa sem ela falha com <code ngNonBindable>forbidden</code> (<em>requires tasks:use</em>), e a validação informa <code ngNonBindable>missing_permission</code>.</li>
+    <li><strong>A participação.</strong> Adicione o flow a cada projeto em que ele trabalha, como <strong>membro do tipo <code ngNonBindable>flow</code></strong> com uma função. Na Console, isso é <em>Projetos, o projeto, Membros, Adicionar um membro, Fluxo</em>; pela API, é <code ngNonBindable>PUT /projects/&#123;key&#125;/members</code> com uma entrada <code ngNonBindable>&#123; "kind": "flow", "subjectId": "&lt;flow id&gt;", "role": "member" &#125;</code>. Quem faz isso é um administrador do projeto, que precisa de <code ngNonBindable>flows:read</code> para um flow que ainda não está na lista (o seletor é <code ngNonBindable>GET /api/v1/qd/flows?q=</code>, os flows que a pessoa pode ler). Um projeto mantém pelo menos um administrador que é uma pessoa ou um grupo.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-members-flow.webp" alt="A aba Membros de um projeto, com um flow listado como membro com a função Membro" loading="lazy" />
+    <figcaption>Um flow na lista de membros de um projeto</figcaption>
+</figure>
+<h2 id="acts-as-itself">Um flow age como ele mesmo</h2>
+<p>Uma etapa é um chamador do tipo <code ngNonBindable>flow</code>: ela tem as permissões que o flow recebeu e vê um projeto <strong>só quando é membro dele</strong>.</p>
+<table>
+    <thead>
+        <tr><th>O flow é</th><th>Ele pode</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>um <code ngNonBindable>viewer</code> do projeto</td><td>ler tarefas e esperar por elas; não escrever</td></tr>
+        <tr><td>um <code ngNonBindable>member</code></td><td>criar, alterar, mover e comentar, como uma pessoa com essa função</td></tr>
+        <tr><td>um <code ngNonBindable>admin</code></td><td>o mesmo que um administrador do projeto (excluir tarefas, alterar o projeto)</td></tr>
+        <tr><td>não está na lista</td><td>nada: o projeto é <strong>404</strong> para ele, inclusive um projeto que não é privado (um flow não recebe a função de leitor que uma pessoa tem ali)</td></tr>
+        <tr><td>com <code ngNonBindable>tasks:admin</code> concedida</td><td>administrador em todo lugar, como uma conta. Só quem tem <code ngNonBindable>tasks:admin</code> pode publicar uma versão que a concede</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li><strong>O que aparece.</strong> O relator de uma tarefa criada por uma etapa, o autor dos comentários dela e o autor no histórico aparecem como <strong>Fluxo: &lt;nome&gt;</strong>. Um flow que não existe mais aparece como <em>Fluxo (excluído)</em>. Uma tarefa criada por uma etapa tem <code ngNonBindable>source: flows</code>, e o painel da tarefa leva à execução que a criou. Os eventos que uma etapa causa trazem <code ngNonBindable>actor: &#123; id, name, flowId, runId &#125;</code>.</li>
+    <li><strong>Pessoas em uma etapa.</strong> Cada entrada de <code ngNonBindable>assignees</code>, <code ngNonBindable>addAssignees</code> e <code ngNonBindable>removeAssignees</code> é o id de uma conta ou um nome de usuário (um <code ngNonBindable>&#64;</code> inicial é descartado, maiúsculas e minúsculas são ignoradas). Alguém que não pode ver o projeto, ou que não existe, é <code ngNonBindable>invalid_field</code>.</li>
+    <li><strong>Um flow excluído</strong> é removido de todos os projetos de imediato (o evento <code ngNonBindable>flow:deleted</code>), e as suas esperas em suspenso terminam. As participações de flows excluídos enquanto o plugin Tarefas não estava escutando são <strong>podadas</strong>: uma vez depois da inicialização, assim que o plugin Flows diz que está pronto, e de novo pela limpeza diária. Uma participação só é removida quando o plugin Flows respondeu e não listou esse flow; quando ele está ausente, não fica pronto em 30 segundos ou falha, nada é removido e a próxima limpeza tenta de novo.</li>
+    <li><strong>Só o motor de flows pode criar uma identidade de flow.</strong> Uma requisição, um adaptador de autenticação do próprio host ou uma cópia de um chamador é uma conta comum, nunca um flow.</li>
+</ul>
+<h2 id="steps">As etapas</h2>
+<p>As cinco estão no grupo <em>Tasks</em>, exigem <code ngNonBindable>tasks:use</code> nas permissões do flow e aceitam modelos em toda configuração de texto. Os nomes de status, de etiquetas e de pessoas são comparados como os comandos os comparam (<a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">nomes de status</a>); <code ngNonBindable>due</code> e <code ngNonBindable>start</code> aceitam as <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes">palavras e os dias do <code ngNonBindable>dueAt</code></a>. No YAML, as configurações ficam sob <code ngNonBindable>with</code>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-tasks-palette.webp" alt="O construtor de flows com a lista de etapas rolada até o grupo Tasks: Comment on a task, Create a task, Move a task, Update a task, Wait for a task" loading="lazy" />
+    <figcaption>O construtor lista as etapas de Tarefas quando os dois plugins estão no servidor</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th>Etapa (nome no construtor)</th><th>Configurações (* obrigatória)</th><th>Saída</th><th>Portas</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.create</code> (Create a task)</td><td><code ngNonBindable>project</code>*, <code ngNonBindable>title</code>*, <code ngNonBindable>description</code>, <code ngNonBindable>status</code> (um nome; o primeiro status <code ngNonBindable>todo</code> do projeto quando vazio), <code ngNonBindable>priority</code> (de <code ngNonBindable>none</code> a <code ngNonBindable>urgent</code>), <code ngNonBindable>assignees</code>, <code ngNonBindable>labels</code> (nomes), <code ngNonBindable>due</code>, <code ngNonBindable>start</code>, <code ngNonBindable>parent</code> (uma ref)</td><td>a tarefa: <code ngNonBindable>ref</code>, <code ngNonBindable>id</code>, <code ngNonBindable>projectKey</code>, <code ngNonBindable>title</code>, <code ngNonBindable>status</code> (<code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>category</code>), <code ngNonBindable>priority</code>, <code ngNonBindable>assignees</code>, <code ngNonBindable>dueAt</code>, <code ngNonBindable>version</code>, <code ngNonBindable>source</code>, <code ngNonBindable>sourceRef</code>, ...</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.update</code> (Update a task)</td><td><code ngNonBindable>ref</code>*, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>priority</code>, <code ngNonBindable>due</code>, <code ngNonBindable>clearDue</code>, <code ngNonBindable>start</code>, <code ngNonBindable>clearStart</code>, <code ngNonBindable>assignees</code> (os substitui), <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>, <code ngNonBindable>addLabels</code>, <code ngNonBindable>removeLabels</code></td><td>a tarefa</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.move</code> (Move a task)</td><td><code ngNonBindable>ref</code>*, <code ngNonBindable>status</code>* (um nome). A tarefa vai para o fim da coluna</td><td>a tarefa</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code> (Comment on a task)</td><td><code ngNonBindable>ref</code>*, <code ngNonBindable>body</code>* (markdown, no máximo 50.000 caracteres; <code ngNonBindable>&#64;name</code> menciona pessoas que podem ver o projeto)</td><td>o comentário: <code ngNonBindable>id</code>, <code ngNonBindable>author</code>, <code ngNonBindable>body</code>, <code ngNonBindable>ref</code>, ...</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.wait</code> (Wait for a task)</td><td><code ngNonBindable>ref</code>*, <code ngNonBindable>status</code> ou <code ngNonBindable>category</code> (não os dois; a categoria é <code ngNonBindable>done</code> por padrão), <code ngNonBindable>timeout</code></td><td>a tarefa, ou <code ngNonBindable>&#123; ref, id, deleted: true &#125;</code> pela porta <code ngNonBindable>deleted</code></td><td><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>deleted</code> (e <code ngNonBindable>error</code>)</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-tasks-step-settings.webp" alt="O painel de configurações da etapa Comment on a task: a ref da tarefa como modelo e o texto do comentário" loading="lazy" />
+    <figcaption>As configurações de uma etapa de Tarefas. No construtor, as configurações de projeto, status, pessoa e etiqueta são seletores</figcaption>
+</figure>
+<h3 id="step-errors">Quando uma etapa falha</h3>
+<p>Uma falha deixa a etapa com o código da causa no erro dela, então vale o tratamento do próprio flow: <code ngNonBindable>retry</code>, a porta <code ngNonBindable>error</code> ou <code ngNonBindable>on_error</code>. Uma etapa que é interrompida (a execução é cancelada ou excede o tempo) falha com <code ngNonBindable>aborted</code> antes de escrever.</p>
+<table>
+    <thead>
+        <tr><th>Código</th><th>Quando</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>not_found</code></td><td>O projeto ou a tarefa não existe, <strong>ou o flow não pode vê-lo</strong> (não é membro)</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>O flow não tem <code ngNonBindable>tasks:use</code> ou a sua função é baixa demais (um leitor que escreve). Também um <code ngNonBindable>tasks.wait</code> cujo flow não pode mais ler a tarefa</td></tr>
+        <tr><td><code ngNonBindable>invalid_field</code></td><td>Uma configuração está errada, um nome de status ou de etiqueta desconhecido, uma prioridade ou palavra de prazo inválida, um <code ngNonBindable>body</code> vazio, uma pessoa que não pode ver o projeto</td></tr>
+        <tr><td><code ngNonBindable>invalid_request</code></td><td><code ngNonBindable>tasks.update</code> sem nada para alterar</td></tr>
+        <tr><td><code ngNonBindable>project_archived</code></td><td>O projeto está arquivado</td></tr>
+        <tr><td><code ngNonBindable>conflict</code></td><td>A tarefa mudou durante a etapa, e continuou mudando depois de uma nova tentativa</td></tr>
+        <tr><td><code ngNonBindable>limit_reached</code></td><td>O flow criou tarefas demais, veja os <a href="#limits">limites</a> (429)</td></tr>
+        <tr><td><code ngNonBindable>config_error</code></td><td>Um <code ngNonBindable>timeout</code> ou um alvo de espera inválido. Nunca é repetido</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>tasks.update</code> e <code ngNonBindable>tasks.move</code> escrevem sobre a <strong>versão atual</strong> da tarefa e tentam mais uma vez em caso de conflito de versão; <code ngNonBindable>tasks.move</code> é um movimento no quadro, então o último movimento vence.</p>
+<h3 id="wait">tasks.wait</h3>
+<p>A etapa <strong>não consulta repetidamente</strong>. Ela espera pelos eventos da tarefa (<code ngNonBindable>task:moved</code>, <code ngNonBindable>task:updated</code>, <code ngNonBindable>task:deleted</code>) com as esperas por evento do plugin Flows, que são linhas no armazenamento de flows: sobrevivem a uma reinicialização e qualquer cópia do servidor pode entregar o evento. A cada evento, a tarefa é lida de novo como o flow.</p>
+<table>
+    <thead>
+        <tr><th>Porta</th><th>Quando</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>out</code></td><td>A tarefa chegou ao status (um nome, comparado como em <code ngNonBindable>tasks.move</code>) ou à categoria pedida. <strong>Na hora</strong>, quando já está lá</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>O tempo dado em <code ngNonBindable>timeout</code> passou</td></tr>
+        <tr><td><code ngNonBindable>deleted</code></td><td>A tarefa foi excluída. Só nesse caso: uma tarefa que o flow não pode mais ler não é <code ngNonBindable>deleted</code>, veja abaixo</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li><strong>Tempo limite:</strong> padrão de <strong>7 dias</strong>, no máximo <strong>30 dias</strong>. Escreva como <code ngNonBindable>250ms</code>, <code ngNonBindable>30s</code>, <code ngNonBindable>1.5h</code> ou <code ngNonBindable>2d</code>. <code ngNonBindable>0s</code>, <code ngNonBindable>5 m</code>, <code ngNonBindable>5M</code>, um texto que não é uma duração e qualquer valor acima de 30 dias são <code ngNonBindable>config_error</code>.</li>
+    <li>Um evento <code ngNonBindable>task:moved</code> é avaliado por <em>para onde a tarefa foi movida</em>, então uma tarefa que chegou ao status e foi movida adiante antes de a etapa olhar não passa despercebida. <code ngNonBindable>task:updated</code> é avaliado pela tarefa como ela está agora.</li>
+    <li><strong>Acesso perdido durante a espera.</strong> Quando o flow não pode mais ver a tarefa (retirado dos membros do projeto, <code ngNonBindable>tasks:use</code> revogada, projeto tornado privado), a etapa falha com <code ngNonBindable>forbidden</code>. Remover a participação de um flow, ou excluir o flow, encerra assim todas as suas esperas em suspenso, não importa quantas sejam.</li>
+</ul>
+<h2 id="trigger">O gatilho trigger.task</h2>
+<p><code ngNonBindable>trigger.task</code> inicia um flow quando algo acontece com uma tarefa. O construtor o lista como <em>Task</em> entre os gatilhos. No YAML, as configurações dele são escritas direto sob <code ngNonBindable>trigger:</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>on</code>*</td><td>Um ou mais entre <code ngNonBindable>created</code>, <code ngNonBindable>moved</code>, <code ngNonBindable>commented</code>. Um texto único é lido como uma lista</td></tr>
+        <tr><td><code ngNonBindable>project</code>*</td><td>Uma chave de projeto</td></tr>
+        <tr><td><code ngNonBindable>toStatus</code> ou <code ngNonBindable>toCategory</code></td><td>Só com <code ngNonBindable>moved</code>, e não os dois: só os movimentos para esse status (um nome) ou categoria. Quando vários tipos estão listados, eles valem apenas para os eventos moved</td></tr>
+    </tbody>
+</table>
+<p>Um gatilho <code ngNonBindable>commented</code> dispara para um comentário que foi <strong>adicionado</strong>; um comentário editado ou excluído não inicia nada. Uma configuração do gatilho é lida como foi escrita: um modelo nela é <code ngNonBindable>invalid_field</code>.</p>
+<p>A entrada da execução, também <code ngNonBindable>trigger.input</code>, é:</p>
+<div class="code-block">
+    <span class="code-label">json trigger.input</span>
+    <pre ngNonBindable><code>&#123;
+  "event": "created",           // or "moved", "commented"
+  "task": &#123; "ref": "WEB-7", "title": "...", "status": &#123; "name": "To do", "category": "todo" &#125;, ... &#125;,
+  "comment": &#123; "id": "...", "author": ..., "body": "..." &#125;,   // only for "commented"
+  "actor": &#123; "id": "...", "name": "ann", "kind": "user" &#125;   // for a flow: "kind": "flow", "flowId", "runId"
+&#125;</code></pre>
+</div>
+<p>A tarefa é a tarefa <em>como o flow a vê</em>: o flow a lê com a sua própria participação, e uma tarefa que ele não pode ler não inicia nada.</p>
+<h3 id="trigger-rules">Quando dispara, em ordem</h3>
+<ol>
+    <li>O evento é de um dos tipos de <code ngNonBindable>on</code>, para o projeto citado.</li>
+    <li>Para <code ngNonBindable>moved</code>, o status ou a categoria correspondem (o status é resolvido a partir do id do status para o qual a tarefa foi movida).</li>
+    <li><strong>Sem autodisparo.</strong> Uma alteração feita por uma etapa deste flow nunca inicia uma execução deste mesmo flow. Uma alteração feita por <em>outro</em> flow inicia.</li>
+    <li><strong>Profundidade 5.</strong> Todo evento traz uma profundidade (<code ngNonBindable>hops</code>); uma etapa publica os eventos que causa um nível mais fundo que o da sua execução. Uma cadeia de flows iniciada por eventos de tarefa continua enquanto a profundidade é de 0 a 4, e o sexto elo é descartado, contado nos descartes do plugin Flows e auditado (<code ngNonBindable>flows.trigger.refused</code>, no máximo uma vez por minuto).</li>
+    <li>O flow tem <code ngNonBindable>tasks:use</code> (ou <code ngNonBindable>tasks:admin</code>), é <strong>membro</strong> do projeto (ter <code ngNonBindable>tasks:admin</code> concedida ao flow não substitui uma participação) e pode ler a tarefa.</li>
+</ol>
+<p>As verificações baratas (tipo, projeto, status) rodam primeiro, antes de o flow ser contado ou admitido pelos seus limites (sobreposição, taxa), então eventos de outros projetos nunca consomem as vagas de um flow. Os flows com um gatilho de tarefa são listados em <code ngNonBindable>GET /api/v1/qd/events/subscribers</code> como os outros gatilhos de evento.</p>
+<h3 id="last-trigger-error">Quando o gatilho não conseguiu iniciar o flow</h3>
+<p>Um gatilho que é recusado nunca impede os outros flows: o evento segue para eles, e este flow não inicia nada. O flow guarda a recusa como o seu <strong>último erro de gatilho</strong>: <code ngNonBindable>lastTriggerError: &#123; message, at, code? &#125;</code> em <code ngNonBindable>GET /flows/&#123;id&#125;</code> e em cada linha de <code ngNonBindable>GET /flows</code>. A Console marca o flow na lista com um sinal de aviso e mostra um painel na página do flow.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-trigger-warning-list.webp" alt="A lista de Flows filtrada por 'warn': dois flows com um gatilho de tarefa e um sinal de aviso ao lado do estado Ativado" loading="lazy" />
+    <figcaption>O sinal de aviso na lista de Flows</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-trigger-error.webp" alt="A página de um flow: um painel diz que o gatilho não pôde iniciar o flow porque ele não recebeu tasks:use, e lista duas causas comuns" loading="lazy" />
+    <figcaption>A página do flow nomeia a causa</figcaption>
+</figure>
+<p>Há <strong>duas causas comuns</strong>, com os códigos do erro:</p>
+<table>
+    <thead>
+        <tr><th>Código</th><th>Mensagem</th><th>Solução</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>the flow is not granted tasks:use</td><td>Conceda <code ngNonBindable>tasks:use</code> ao flow nas suas permissões e publique</td></tr>
+        <tr><td><code ngNonBindable>not_member</code></td><td>the flow is not a member of the project KEY</td><td>Adicione o flow aos membros do projeto</td></tr>
+    </tbody>
+</table>
+<p>A permissão é avaliada primeiro, e a chave é a das configurações do próprio flow, nunca tirada de um evento. Um gatilho de qualquer plugin também pode registrar <code ngNonBindable>error</code> (o seu <code ngNonBindable>accept</code> lançou uma exceção) ou uma recusa de permissão para um evento que ele escuta (<em>the flow is not granted &lt;permission&gt;</em>). O erro é gravado no máximo uma vez por minuto (uma mensagem alterada também espera), é limpo quando uma execução é iniciada pelo gatilho e quando uma versão é publicada, e é <strong>guardado com o flow</strong>: sobrevive a uma reinicialização e toda cópia do servidor o mostra. Gravá-lo não edita o flow (o rascunho, as versões e a revisão não são tocados). Recusas por sobreposição, fila, taxa e profundidade e um gatilho que simplesmente não correspondeu não são erros.</p>
+<p>A validação avisa antes do primeiro evento: <code ngNonBindable>tasks_use_missing</code> quando há um nó <code ngNonBindable>trigger.task</code> ou <code ngNonBindable>tasks.*</code> e <code ngNonBindable>tasks:use</code> não foi concedida, e <code ngNonBindable>not_a_member</code> quando o flow está salvo e não é membro do projeto que um nó cita (um projeto literal ou o projeto de uma ref literal; modelos são ignorados). Eles voltam em <code ngNonBindable>issues</code> de criar, salvar o rascunho, restaurar, duplicar, <code ngNonBindable>GET /flows/&#123;id&#125;</code>, validar, publicar (<code ngNonBindable>&#123; version, issues &#125;</code>), importar e da verificação de YAML (<a routerLink="/docs/flows/api">API de flows</a>).</p>
+<h2 id="limits">Limites, novas tentativas e duplicatas</h2>
+<ul>
+    <li><strong>Limites.</strong> Um flow cria no máximo <code ngNonBindable>flowTasksPerRun</code> tarefas em uma execução (padrão <strong>100</strong>) e <code ngNonBindable>flowTasksPerHour</code> em uma hora (padrão <strong>1.000</strong>); <code ngNonBindable>0</code> significa sem limite. Os dois são configurações do plugin Tarefas. O próximo <code ngNonBindable>tasks.create</code> falha com <code ngNonBindable>limit_reached</code> (429). A contagem é lida do armazenamento, então é exata entre cópias do servidor, e as tarefas excluídas desde então continuam contando. Uma etapa que é repetida e encontra a própria tarefa não é recusada.</li>
+    <li><strong>Sem duplicatas em uma nova tentativa.</strong> Uma tarefa criada por <code ngNonBindable>tasks.create</code> recebe <code ngNonBindable>sourceRef</code> <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>, a chave de idempotência da etapa. A criação procura essa chave dentro da transação (depois de a linha do projeto ser bloqueada) e responde a tarefa que já criou, sem evento e sem notificação, então uma nova tentativa, uma execução retomada ou duas cópias do servidor que repetem a mesma etapa criam uma só tarefa. Um comentário feito por uma etapa carrega a mesma chave. <code ngNonBindable>tasks.update</code>, <code ngNonBindable>tasks.move</code> e <code ngNonBindable>tasks.wait</code> podem ser repetidos sem risco, pelo conteúdo. O painel da tarefa lê o id da execução como o texto antes do primeiro <code ngNonBindable>:</code>.</li>
+    <li><strong>Só a criação da própria etapa é deduplicada.</strong> Uma tarefa criada por um comando ou uma ferramenta que uma etapa executa recebe <code ngNonBindable>source: flows</code> e <code ngNonBindable>sourceRef: &lt;runId&gt;</code> e nunca é procurada: dois <code ngNonBindable>todo add</code> em uma execução criam duas tarefas.</li>
+    <li><strong>Comandos e ferramentas agem como o flow.</strong> Um comando <code ngNonBindable>todo ...</code> ou uma ferramenta MCP que uma etapa de uma execução executa usa o flow como chamador: as participações dele, <em>Fluxo: &lt;nome&gt;</em> e um nível a mais de profundidade de evento, como as etapas <code ngNonBindable>tasks.*</code>. Uma chamada que um flow faz por HTTP (<code ngNonBindable>action.http</code>) com um token próprio é <strong>a conta desse token</strong> e não é rastreada como o flow.</li>
+</ul>
+<h2 id="publishing">Quem pode publicar um flow que é membro de projetos</h2>
+<p>Um flow faz depois, e sem uma pessoa, o que as suas participações permitem. Assim, uma pessoa não pode alterar o que ele faz em um projeto onde ela não poderia fazer o mesmo.</p>
+<ul>
+    <li>Uma versão de um flow assim só pode ser <strong>publicada</strong>, o flow só pode ser <strong>ativado</strong>, ou as suas permissões concedidas só podem ser alteradas, por quem tem em <strong>cada</strong> um dos seus projetos uma função pelo menos igual à do flow ali, ou por quem tem <code ngNonBindable>tasks:admin</code>. Caso contrário, é 403 <code ngNonBindable>forbidden</code>: <em>the flow acts in projects where you do not have its role: A, Z and 1 they cannot see</em> (ele cita os projetos que a pessoa pode ver e conta os demais). Desativar nunca é recusado.</li>
+    <li>A mesma verificação cobre tudo o que executa algo que não foi publicado como está: uma execução do <strong>rascunho</strong>, uma execução de <strong>depuração</strong>, uma execução com simulações ou substituições, uma execução de uma versão numerada que não é a publicada e uma reexecução com alterações. Iniciar a versão publicada sem alterações (à mão, por um gatilho, por um agendamento, por um job, como subflow) não exige mais do que antes.</li>
+    <li>A importação de YAML com <code ngNonBindable>enabled: true</code> publica e ativa, então também está coberta. Restaurar uma versão antiga só escreve o rascunho e não é verificado.</li>
+    <li>Uma definição que concede <code ngNonBindable>tasks:admin</code> a um flow é recusada para quem não a tem.</li>
+    <li>Essas proteções avaliam a <em>pessoa</em> que iniciou ou publicou, nunca as participações do próprio flow, e valem também para um comando que uma etapa executa.</li>
+</ul>
+<h2 id="hidden-data">Dados de execução de um flow em um projeto privado</h2>
+<p>A entrada de uma execução (<code ngNonBindable>trigger.input</code> traz o título e a descrição da tarefa), as entradas e saídas das etapas, as variáveis, os logs e os textos de erro poderiam revelar o que um projeto privado guarda. Por isso, quando o flow é membro de um projeto <strong>privado</strong>, o plugin Flows os omite de toda resposta para quem não pode ver <strong>todos</strong> esses projetos, e a resposta diz <code ngNonBindable>dataHidden: true</code>.</p>
+<ul>
+    <li>Ocultos: o <code ngNonBindable>input</code>, o <code ngNonBindable>trigger</code>, o <code ngNonBindable>output</code> e as variáveis da execução, a entrada, a saída e o rastreamento de cada etapa, e as mensagens de erro (elas aparecem como <code ngNonBindable>[hidden]</code>), e o que uma execução em espera está aguardando. Mantidos: status, horários, ids de nós, tipos de etapa e códigos de erro.</li>
+    <li>Vale para as rotas de execuções, <code ngNonBindable>explain</code>, as ferramentas MCP e os comandos <code ngNonBindable>flows runs</code>, as estatísticas (<code ngNonBindable>lastError</code> é nulo), as exportações, iniciar uma execução a partir de uma execução antiga e os eventos <code ngNonBindable>flow:run-*</code> (a mensagem de erro deles aparece como <code ngNonBindable>[hidden]</code>).</li>
+    <li><strong>Quem vê:</strong> uma pessoa que pode ver cada projeto privado de que o flow é membro, e qualquer pessoa com <code ngNonBindable>tasks:admin</code>. <strong><code ngNonBindable>flows:admin</code> não contorna isso.</strong> O sistema (um job, o código do próprio host) nunca é barrado.</li>
+</ul>
+<h2 id="approvals">Aprovações em Meu trabalho</h2>
+<p>Com os dois plugins, o plugin Flows registra um provedor de Meu trabalho. Cada tarefa de flow em que uma pessoa pode agir, uma pela qual o flow espera que ela decida, vira um item do tipo <code ngNonBindable>approval</code> (exibido como <strong>Aprovações</strong>, em primeiro lugar na lista): <code ngNonBindable>id</code> é o id da tarefa de flow, <code ngNonBindable>title</code> o título dela, <code ngNonBindable>subtitle</code> o nome do flow, <code ngNonBindable>url</code> a página Flows para essa tarefa, <code ngNonBindable>dueAt</code> o prazo dela quando tem um, <code ngNonBindable>state</code> <code ngNonBindable>open</code> ou <code ngNonBindable>claimed</code>, <code ngNonBindable>source: flows</code>. Só quem tem <code ngNonBindable>flows:tasks</code> e pode agir nela a vê, e uma tarefa que outra pessoa assumiu sai da lista das demais. A contagem está em <code ngNonBindable>totals.approval</code> e em <code ngNonBindable>total</code>, então aparece no contador do menu; <code ngNonBindable>GET /my-work/count</code> descarta a resposta em cache quando uma tarefa de flow é aberta, assumida ou encerrada. Agir nela (assumir, concluir) continua sendo pela página e pelas rotas de Flows, sem mudança. <code ngNonBindable>kind=approval</code> filtra a lista. Veja os <a routerLink="/docs/tasks/my-work-and-notifications" fragment="providers">provedores</a>.</p>
+<h2 id="example">Exemplo prático: um acompanhamento em outro projeto</h2>
+<p><strong>Quando uma tarefa é criada no projeto WEB, criar um acompanhamento no projeto QA, comentar na primeira tarefa, esperar até o acompanhamento ser concluído e então mover a primeira tarefa para Done.</strong> Antes de rodar, o flow precisa de <code ngNonBindable>tasks:use</code> nas suas permissões e ser <strong>membro</strong> de WEB e de QA com a função <code ngNonBindable>member</code>.</p>
+<h3 id="example-builder">No construtor</h3>
+<table>
+    <thead>
+        <tr><th>Nó</th><th>Tipo</th><th>Configurações</th><th>Ligações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>trigger</code></td><td>Task (<code ngNonBindable>trigger.task</code>)</td><td>on: <em>created</em>, project: <code ngNonBindable>WEB</code></td><td><code ngNonBindable>out</code> para <code ngNonBindable>make</code></td></tr>
+        <tr><td><code ngNonBindable>make</code></td><td>Create a task</td><td>project <code ngNonBindable>QA</code>; title <code ngNonBindable>Follow up: &#123;&#123; trigger.input.task.title &#125;&#125;</code>; description <code ngNonBindable>From &#123;&#123; trigger.input.task.ref &#125;&#125;</code>; priority <code ngNonBindable>high</code>; due <code ngNonBindable>+3d</code></td><td><code ngNonBindable>out</code> para <code ngNonBindable>note</code></td></tr>
+        <tr><td><code ngNonBindable>note</code></td><td>Comment on a task</td><td>task <code ngNonBindable>&#123;&#123; trigger.input.task.ref &#125;&#125;</code>; comment <code ngNonBindable>Follow-up &#123;&#123; steps.make.output.ref &#125;&#125; created</code></td><td><code ngNonBindable>out</code> para <code ngNonBindable>hold</code></td></tr>
+        <tr><td><code ngNonBindable>hold</code></td><td>Wait for a task</td><td>task <code ngNonBindable>&#123;&#123; steps.make.output.ref &#125;&#125;</code>; category <code ngNonBindable>done</code>; timeout <code ngNonBindable>7d</code></td><td><code ngNonBindable>out</code> para <code ngNonBindable>close</code>; <code ngNonBindable>timeout</code> e <code ngNonBindable>deleted</code> para <code ngNonBindable>gave_up</code></td></tr>
+        <tr><td><code ngNonBindable>close</code></td><td>Move a task</td><td>task <code ngNonBindable>&#123;&#123; trigger.input.task.ref &#125;&#125;</code>; status <code ngNonBindable>Done</code></td><td><code ngNonBindable>out</code> para o fim do flow</td></tr>
+        <tr><td><code ngNonBindable>gave_up</code></td><td>Fail</td><td>message <code ngNonBindable>the follow-up did not finish</code></td><td></td></tr>
+    </tbody>
+</table>
+<p>Defina a permissão do flow como <code ngNonBindable>tasks:use</code> (<em>Who the flow runs as</em>), salve e publique, e depois adicione o flow a WEB e a QA nas listas de membros deles.</p>
+<h3 id="example-yaml">Em YAML</h3>
+<p>É o mesmo flow. Importe-o na Console, com <code ngNonBindable>flows import</code> ou com <code ngNonBindable>POST /flows/import</code>; <code ngNonBindable>POST /flows/yaml/check</code> o lê sem erros e sem avisos em um servidor com os dois plugins.</p>
+<docs-flow-example file="task-follow-up.flow.yaml"></docs-flow-example>
+<ul>
+    <li>Uma etapa sem <code ngNonBindable>next</code> vai para a etapa seguinte da lista; <code ngNonBindable>hold</code> sai por <code ngNonBindable>out</code> para <code ngNonBindable>close</code>, e as outras portas de uma etapa de plugin são escritas <code ngNonBindable>on_&lt;port&gt;</code> (<code ngNonBindable>on_timeout</code>, <code ngNonBindable>on_deleted</code>).</li>
+    <li><code ngNonBindable>enabled: true</code> publica e ativa o flow na importação, então quem importa precisa ter <code ngNonBindable>flows:publish</code> e todas as permissões que o flow lista. Um flow que é membro de projetos segue também a <a href="#publishing">regra de publicação</a>. Omita <code ngNonBindable>enabled</code> para importar um rascunho desativado.</li>
+</ul>
+<h3 id="example-runs">O que acontece</h3>
+<ol>
+    <li>Uma pessoa cria <code ngNonBindable>WEB-7</code>. <code ngNonBindable>trigger.task</code> dispara: o flow é membro de WEB.</li>
+    <li><code ngNonBindable>make</code> cria <code ngNonBindable>QA-3</code>, com relator <em>Fluxo: follow-up</em>, com <code ngNonBindable>source: flows</code> e <code ngNonBindable>sourceRef</code> <code ngNonBindable>&lt;runId&gt;:make:1</code>. <code ngNonBindable>note</code> comenta em <code ngNonBindable>WEB-7</code> como <em>Fluxo: follow-up</em>.</li>
+    <li>A execução espera por <code ngNonBindable>QA-3</code> com uma espera por evento em suspenso. Nada faz consultas repetidas.</li>
+    <li>Quando alguém move <code ngNonBindable>QA-3</code> para um status <code ngNonBindable>done</code>, a espera sai por <code ngNonBindable>out</code> e <code ngNonBindable>close</code> move <code ngNonBindable>WEB-7</code> para <em>Done</em>. O histórico de <code ngNonBindable>WEB-7</code> diz que o flow fez isso. O flow roda uma só vez: o seu próprio movimento não o inicia de novo (sem autodisparo).</li>
+    <li>Depois de 7 dias sem isso, ou se <code ngNonBindable>QA-3</code> for excluída, a execução termina em <code ngNonBindable>gave_up</code>.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="Uma tarefa no painel com um comentário cujo autor é Fluxo: demo-comment-on-done, exibido com um ícone de flow" loading="lazy" />
+    <figcaption>Um comentário escrito por um flow. O nome dele leva ao flow</figcaption>
+</figure>
+<h2 id="more">Veja também</h2>
+<ul>
+    <li><a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">Os pontos de extensão</a> que o plugin Tarefas usa, para autores de outros plugins.</li>
+    <li><a routerLink="/docs/flows/triggers">Gatilhos</a> e <a routerLink="/docs/flows/steps">etapas</a> do plugin Flows, <a routerLink="/docs/flows/permissions">permissões de flows</a>.</li>
+</ul>

@@ -1,0 +1,99 @@
+<!-- source: 62a3a03887a390dc -->
+<h1>Для авторов плагинов: подключения</h1>
+<p>Плагин, которому нужна база данных, Redis или брокер, объявляет настройку типа <code ngNonBindable>connection</code> и читает разрешённое подключение. Собственной строки подключения у него нет. Примеры даны для Node.js; на других серверах те же понятия называются по-своему.</p>
+<h2 id="setting">Настройка</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import type &#123; QdConfigSettingDefinition, QdPluginContext, QdPluginEntryResult &#125; from '@qodalis/server-abstractions';
+
+export const settings: QdConfigSettingDefinition[] = [
+    &#123;
+        key: 'connection',
+        label: 'Redis',
+        description: 'The Redis connection. Empty: the default Redis connection',
+        type: 'connection',
+        connection: &#123; kind: 'redis', optional: true, noneLabel: 'None (the cache stays in memory)' &#125;,
+        requiresRestart: true,
+    &#125;,
+];
+
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
+    await context.settings(&#123; title: 'My cache', description: 'A cache on Redis', settings &#125;);
+    // context.connections is undefined on a server older than connections and for a plugin of load order 20 or less
+    const resolved = context.connections?.forSetting('connection');
+    if (!resolved?.connectionString) &#123;
+        return context.needsConfiguration(['settings.connection: no Redis connection chosen']);
+    &#125;
+    // resolved: &#123; name, type, kind, settings, connectionString &#125;, secrets resolved
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>connection: &#123; kind?, types?, optional?, noneLabel?, legacy? &#125;</code>. <code ngNonBindable>kind</code> или <code ngNonBindable>types</code> сужает то, что предлагает список выбора и что принимает запись.</li>
+    <li>Сохранённое значение — имя подключения. <code ngNonBindable>''</code> — это подключение по умолчанию для <code ngNonBindable>kind</code>; <code ngNonBindable>none</code> — отсутствие подключения (предлагается, если <code ngNonBindable>optional</code> равно true, а <code ngNonBindable>noneLabel</code> задаёт его текст). В записи API конфигурации есть <code ngNonBindable>resolved: &#123; name, type, isDefault &#125; | null</code>.</li>
+    <li><code ngNonBindable>context.connections.forSetting(key)</code> возвращает подключение, которое называет настройка (подключение по умолчанию, если она пуста, и ничего для <code ngNonBindable>none</code>). У <code ngNonBindable>context.connections</code> есть также <code ngNonBindable>resolve</code>, <code ngNonBindable>get</code>, <code ngNonBindable>list</code>, <code ngNonBindable>defaultOf(kind)</code>, <code ngNonBindable>onChange(listener)</code> и <code ngNonBindable>registerExternal(...)</code>. На сервере старше версии с подключениями и для плагина с порядком загрузки 20 и меньше он не определён: предусмотрите запасной вариант.</li>
+    <li>Настройка с <code ngNonBindable>requiresRestart</code> указывается в ответе на обновление, и Console об этом говорит. Реагировать на изменения без перезапуска можно через <code ngNonBindable>context.connections.onChange</code>.</li>
+    <li>Потребители SQL просят у плагина <code ngNonBindable>databases</code> базу данных подключения (<code ngNonBindable>databases.database(name)</code>), а не открывают её сами.</li>
+    <li>Плагин, который читает ещё и переменную окружения, должен разрешать в таком порядке: названное подключение, затем переменная, затем подключение по умолчанию для вида, затем «нужна настройка».</li>
+    <li><code ngNonBindable>legacy</code> объявляет прежние настройки плагина (строку подключения, URL), чтобы <a routerLink="/docs/connections/upgrade">обновление</a> могло преобразовать их один раз.</li>
+</ul>
+<h2 id="types">Типы и проверки</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import type &#123; QdPluginContext &#125; from '@qodalis/server-abstractions';
+
+export function register(context: QdPluginContext): void &#123;
+    const builder = context.builder;
+    builder.addConnectionType?.(&#123;
+    id: 'nats',
+    title: 'NATS',
+    kind: 'nats',
+    fields: [
+        &#123; key: 'host', label: 'Host', type: 'string', validation: &#123; required: true &#125;, endpoint: true &#125;,
+        &#123; key: 'port', label: 'Port', type: 'number', default: 4222, endpoint: true &#125;,
+        &#123; key: 'token', label: 'Token', type: 'secret' &#125;,
+    ],
+    compose: (s) =&gt; `nats://$&#123;String(s.host)&#125;:$&#123;String(s.port)&#125;`,
+&#125;);
+
+builder.addConnectionTester?.('nats', async (resolved) =&gt; (&#123; ok: true, serverVersion: '2.10' &#125;));
+
+builder.addConnection?.('reporting', &#123;
+    type: 'postgres',
+    settings: &#123; host: 'db.example.com', database: 'reports', username: 'ro', password: &#123; secretRef: 'prod/reporting-db#password' &#125; &#125;,
+    default: true,
+&#125;);
+&#125;</code></pre>
+</div>
+<ul>
+    <li>Поле с <code ngNonBindable>endpoint: true</code> определяет, куда отправляются учётные данные (хост, порт, регион, адрес, TLS и доверие). Если оно меняется у сохранённого подключения, сохранённые секреты не используются повторно и их нужно ввести заново.</li>
+    <li>Проверка подключается, запрашивает версию сервера, закрывается и возвращает <code ngNonBindable>&#123; ok, message?, serverVersion? &#125;</code>. В сообщении никогда не должно быть учётных данных. Без проверки ядро лишь убеждается, что хост отвечает.</li>
+    <li><code ngNonBindable>addConnection</code> объявляет подключение в коде (источник <code ngNonBindable>code</code>, в Console только для чтения). <code ngNonBindable>default: true</code> фиксирует подключение по умолчанию для вида и показывается как <em>Основное задано в коде</em>. Подключение с <code ngNonBindable>opaque: true</code> — это живой объект, который зарегистрировал хост, без полей.</li>
+    <li>Чтобы добавить <code ngNonBindable>endpoint</code>, <code ngNonBindable>group</code> или <code ngNonBindable>visibleWhen</code> к уже существующим определениям, <code ngNonBindable>addConfigHints(settings, &#123; host: &#123; endpoint: true &#125; &#125;)</code> задаёт их по ключу и выбрасывает исключение, если такого ключа в настройках нет.</li>
+    <li>В результате проверки есть <code ngNonBindable>level: 'reachable'</code>, когда ответил только хост (для типа нет проверки); так это отличают от настоящей проверки.</li>
+    <li>Параметры в коде под старыми ключами настроек продолжают работать один выпуск: плагин превращает их в подключение из кода и один раз пишет в журнал предупреждение об устаревании.</li>
+</ul>
+<h2 id="source-type">Тип источника обозревателя данных</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import &#123; DataExplorerLanguage, DataExplorerOutputFormat, dataExplorerConnectionTester, type QdPluginContext, type QdPluginEntryResult, type DataExplorerSourceType &#125; from '@qodalis/server-abstractions';
+
+export const sourceType: DataExplorerSourceType = &#123;
+    type: 'postgres',
+    title: 'PostgreSQL',
+    connectionTypes: ['postgres'],
+    language: DataExplorerLanguage.Sql,
+    dialect: 'postgres',
+    kind: 'relational',
+    defaultOutputFormat: DataExplorerOutputFormat.Table,
+    create: (connection, source) =&gt; new PostgresDataExplorerProvider(&#123; connectionString: connection.connectionString! &#125;),
+    check: async (provider) =&gt; (&#123; serverVersion: '16' &#125;),
+&#125;;
+
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
+    context.builder.addDataExplorerSourceType?.(sourceType);
+    context.builder.addConnectionTester?.('postgres', dataExplorerConnectionTester(sourceType));
+    await context.settings(&#123; title: 'Data explorer: PostgreSQL', description: 'A PostgreSQL source type', settings: [] &#125;);
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>create</code> получает разрешённое подключение и запись источника и возвращает поставщика; пока им не пользуются, он ничего не открывает. Поставщик реализует <code ngNonBindable>disposeAsync()</code>, чтобы закрывать пулы; реестр вызывает его, когда источник заменяется или удаляется. Как этим пользуется человек, см. в разделе <a routerLink="/docs/connections/data-sources">«Источники обозревателя данных»</a>.</p>
+<p>Дальше: <a routerLink="/docs/secrets/for-plugin-authors">«Секреты для авторов плагинов»</a>, <a routerLink="/docs/connections/choices">«Поставщики вариантов»</a>.</p>

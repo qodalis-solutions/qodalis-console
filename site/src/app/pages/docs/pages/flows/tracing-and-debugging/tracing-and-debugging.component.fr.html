@@ -1,0 +1,125 @@
+<!-- source: 4f0a784d2e8d7262 -->
+<h1>Suivi et débogage</h1>
+<p>Une exécution qui ne se termine pas, ou qui fait autre chose que prévu, appelle deux réponses : <strong>qu’attend-elle</strong>, et <strong>qu’a vu et décidé chaque étape</strong>. Toute exécution répond à la première. Une <strong>exécution de débogage</strong> répond à la seconde, et vous permet de vous arrêter avant une étape, d’avancer pas à pas et de sauter une étape avec un résultat fictif.</p>
+<h2 id="waiting">Ce qu’une exécution attend</h2>
+<p>Une exécution <code ngNonBindable>queued</code> ou <code ngNonBindable>waiting</code> dit pourquoi. Elle porte <code ngNonBindable>waitingFor</code> : le type d’attente, l’étape où elle en est, depuis quand, jusqu’à quand (si elle a une fin) et un court détail.</p>
+<table>
+    <thead>
+        <tr><th>Type</th><th>L’exécution attend</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task</code></td><td>qu’une personne termine une tâche (le détail nomme la tâche et qui peut la prendre)</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td>un événement du type que nomme une étape <code ngNonBindable>wait_for_event</code></td></tr>
+        <tr><td><code ngNonBindable>timer</code></td><td>la fin d’un <code ngNonBindable>wait</code>, ou une date</td></tr>
+        <tr><td><code ngNonBindable>retry</code></td><td>la prochaine tentative d’une étape échouée (le détail donne la tentative et l’erreur)</td></tr>
+        <tr><td><code ngNonBindable>subflow</code></td><td>la fin d’une exécution enfant (le détail donne le flow et l’exécution enfant)</td></tr>
+        <tr><td><code ngNonBindable>debugger</code></td><td>une personne, dans une exécution de débogage en pause</td></tr>
+        <tr><td><code ngNonBindable>queue</code></td><td>une place libre : le flow a déjà <code ngNonBindable>max_concurrent_runs</code> exécutions en cours</td></tr>
+        <tr><td><code ngNonBindable>worker</code></td><td>un worker : l’exécution est en file depuis plus de 10 secondes sans autre raison</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-waiting-texts.webp" alt="La colonne d’attente de la liste des exécutions" loading="lazy" />
+    <figcaption>La liste des exécutions dit en toutes lettres ce qu’attend chaque exécution en attente</figcaption>
+</figure>
+<p>La liste des exécutions peut filtrer dessus : <code ngNonBindable>waitingFor</code> accepte un ou plusieurs types, <code ngNonBindable>waitingOver</code> accepte une durée (<code ngNonBindable>1h</code>) et ne montre que les exécutions qui attendent plus longtemps, et <code ngNonBindable>sort=waiting</code> place l’attente la plus longue en premier. Dans la Console, ce sont les filtres <strong>En attente de</strong> et <strong>En attente depuis plus de</strong> de la page <strong>Toutes les exécutions</strong>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-runs-waiting-filter.webp" alt="Le filtre En attente de ouvert sur la liste des exécutions" loading="lazy" />
+    <figcaption>Filtrer les exécutions selon ce qu’elles attendent</figcaption>
+</figure>
+<p>Servez-vous-en pour trouver les exécutions bloquées : <code ngNonBindable>waitingOver=1h</code> avec <code ngNonBindable>waitingFor=event</code> donne la liste des exécutions qui attendent un événement qui n’est jamais venu.</p>
+<h2 id="debug-runs">Exécutions de débogage et trace</h2>
+<p>Une <strong>exécution de débogage</strong> est une exécution normale qui enregistre une <strong>trace</strong> pour chaque étape. Démarrez-en une avec <code ngNonBindable>debug: true</code> (API), <code ngNonBindable>--debug</code> (terminal) ou <strong>Déboguer</strong> dans le créateur (Console). Elle exige <code ngNonBindable>flows:edit</code> en plus de <code ngNonBindable>flows:run</code>, car une trace montre les données de l’exécution. Une exécution ordinaire n’enregistre aucune trace. La trace d’une étape contient :</p>
+<ul>
+    <li><strong>evaluations</strong> : chaque modèle et chaque expression des réglages de l’étape, avec la valeur obtenue (50 au plus par étape)</li>
+    <li><strong>vars</strong> : les variables de l’exécution telles que l’étape les a laissées</li>
+    <li><strong>decision</strong> : ce qu’un <code ngNonBindable>if</code>, un <code ngNonBindable>switch</code>, un <code ngNonBindable>loop</code> ou une tâche a décidé</li>
+    <li><strong>mocked</strong> : si l’étape a été sautée avec une simulation (plus bas)</li>
+    <li><strong>events</strong> : ce que le moteur a fait : démarrage, nouvelle tentative planifiée, mise en attente, reprise, échéance, abandon, simulation</li>
+</ul>
+<p>Les valeurs secrètes sont masquées, et une trace est coupée à 64 Ko.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-run-detail.webp" alt="Le détail d’une exécution de débogage avec la trace" loading="lazy" />
+    <figcaption>Une exécution de débogage : les étapes et, pour chacune, ce qu’elle a vu et ce qu’elle a décidé</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-step-trace.webp" alt="L’entrée et la sortie d’une étape" loading="lazy" />
+    <figcaption>Ouvrez une étape pour voir son entrée, sa sortie et sa trace</figcaption>
+</figure>
+<p>Le flow utilisé dans cette page est <code ngNonBindable>debug-me</code>, l’exemple fourni avec la démo Node. Il fixe deux variables, se ramifie selon le montant, puis attend ou notifie.</p>
+<docs-flow-example file="debug-me.flow.yaml"></docs-flow-example>
+<h2 id="pause">Pause, pas à pas et points d’arrêt</h2>
+<p>Une exécution de débogage peut s’arrêter avant une étape. Le démarrage accepte :</p>
+<ul>
+    <li><code ngNonBindable>pause</code> : <code ngNonBindable>first</code> s’arrête avant la première étape, <code ngNonBindable>each</code> avant chaque étape</li>
+    <li><code ngNonBindable>breakpoints</code> : une liste d’ids d’étapes avant lesquelles s’arrêter</li>
+</ul>
+<p>Une exécution en pause est <code ngNonBindable>waiting</code>, avec un <code ngNonBindable>waitingFor.kind</code> égal à <code ngNonBindable>debugger</code>. <strong>Rien de l’étape ne s’est encore exécuté</strong> : vous pouvez donc examiner les variables et la trace jusqu’ici. Vous répondez ensuite par l’une de trois actions :</p>
+<table>
+    <thead>
+        <tr><th>Action</th><th>Ce qui se passe</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>step</code></td><td>exécute l’étape, puis s’arrête avant la suivante</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>s’exécute jusqu’au prochain point d’arrêt, à la prochaine attente ou à la fin</td></tr>
+        <tr><td><code ngNonBindable>stop</code></td><td>annule l’exécution</td></tr>
+    </tbody>
+</table>
+<p>La pause est une attente comme les autres. Elle survit à un redémarrage du serveur et fonctionne quand le serveur tourne en plusieurs copies. Elle se termine d’elle-même au bout d’<strong>une heure</strong> : l’exécution est annulée avec l’erreur <code ngNonBindable>debug_timeout</code>. Vous pouvez modifier <code ngNonBindable>breakpoints</code> et <code ngNonBindable>mocks</code> dans le même appel qui répond à la pause.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-paused-first.webp" alt="Une exécution de débogage en pause avant sa première étape" loading="lazy" />
+    <figcaption>En pause avant la première étape : Pas à pas, Continuer, Arrêter et Redémarrer</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-breakpoint.webp" alt="Une exécution de débogage en pause à un point d’arrêt" loading="lazy" />
+    <figcaption>Un point d’arrêt sur l’étape pause : les étapes précédentes sont terminées, l’étape elle-même ne s’est pas exécutée</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-panel.webp" alt="Le panneau de débogage avec une étape sélectionnée" loading="lazy" />
+    <figcaption>Le panneau de droite montre les variables de l’exécution et l’étape que vous sélectionnez</figcaption>
+</figure>
+<h2 id="mocks">Simulations (mocks)</h2>
+<p>Une <strong>simulation</strong> (« mock ») saute une étape. L’étape n’est pas exécutée : elle se termine par le port que vous nommez, avec la sortie que vous donnez. Servez-vous-en pour passer une étape qui envoie un e-mail, appelle un service en panne ou attendrait un jour.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "quote": &#123; "port": "out", "output": &#123; "fee": 0 &#125; &#125; &#125;</code></pre>
+</div>
+<p>Une simulation d’un id d’étape inexistant, ou d’un port que l’étape n’a pas, donne <code ngNonBindable>400 invalid_request</code>. Un déclencheur, <code ngNonBindable>end</code> et <code ngNonBindable>fail</code> ne peuvent pas être simulés. Une étape simulée est marquée <code ngNonBindable>mocked</code> dans la trace.</p>
+<h2 id="again">Relancer avec la même entrée</h2>
+<p>Deux façons de réessayer un flow avec les données d’une exécution précédente :</p>
+<ul>
+    <li><code ngNonBindable>fromRun</code> au démarrage reprend l’entrée et les données du déclencheur d’une autre exécution. Cela marche aussi pour les exécutions ordinaires.</li>
+    <li><strong>Relancer avec cette entrée</strong>, sur une exécution dans la Console, fait la même chose et demande s’il faut exécuter le brouillon au lieu de la version publiée, et s’il faut en faire une exécution de débogage.</li>
+</ul>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-run-again.webp" alt="La boîte de dialogue Relancer avec cette entrée" loading="lazy" />
+    <figcaption>Relancer avec cette entrée : le brouillon ou la version publiée, avec ou sans trace</figcaption>
+</figure>
+<p>Exécuter le brouillon exige chaque permission que le brouillon déclare, comme la publication.</p>
+<h2 id="console">Dans la Console</h2>
+<p>Ouvrez le créateur du flow et appuyez sur <strong>Déboguer</strong>. Le créateur montre l’exécution sur le canevas : les étapes terminées sont vertes, l’étape qui attend est entourée, les étapes qui ne se sont pas exécutées sont estompées. Une barre au-dessus du canevas dit ce que fait l’exécution et propose <strong>Pas à pas</strong>, <strong>Continuer</strong>, <strong>Arrêter</strong>, <strong>Redémarrer</strong> et <strong>Fermer le débogage</strong>. Cliquez sur une étape pour voir à droite son entrée, sa sortie et sa trace. Cliquez sur le repère au coin d’une étape pour poser ou retirer un point d’arrêt ; il s’affiche comme un point rouge. Tant qu’une exécution de débogage du flow est ouverte, le flow est en lecture seule : ce que vous déboguez reste ainsi identique à ce que vous voyez.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-dialog.webp" alt="Le créateur avec le bouton Déboguer" loading="lazy" />
+    <figcaption>Le bouton Déboguer se trouve dans la barre d’outils du créateur</figcaption>
+</figure>
+<h2 id="terminal">Terminal et MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows run debug-me --debug --pause first --input '&#123;"amount": 1500&#125;'
+flows run debug &lt;run id&gt; step
+flows run trace &lt;run id&gt;                  # what every step saw and decided
+flows run trace &lt;run id&gt; --step big       # one step
+flows run debug &lt;run id&gt; continue
+flows run debug &lt;run id&gt; stop
+flows run debug-me --debug --break big --mock 'quote=out:&#123;"fee":0&#125;'
+flows run debug-me --from-run &lt;run id&gt;    # same input as an earlier run
+flows runs --waiting-for event --waiting-over 1h</code></pre>
+</div>
+<p>Chaque commande accepte <code ngNonBindable>--json</code>. L’outil MCP <code ngNonBindable>flows_run_explain</code> répond à « pourquoi cette exécution a-t-elle échoué, ou où est-elle bloquée » : il lit l’exécution, ses étapes, ce qu’elle attend et l’erreur, et renvoie une courte explication exploitable par un assistant. <code ngNonBindable>flows_run_get</code> renvoie l’exécution avec ses 100 premières étapes.</p>
+<h2 id="permissions">Qui peut faire quoi</h2>
+<ul>
+    <li>Lire une exécution et ce qu’elle attend exige <code ngNonBindable>flows:read</code>.</li>
+    <li>Démarrer une exécution de débogage, répondre à une pause et lire une trace exigent <code ngNonBindable>flows:edit</code> et <code ngNonBindable>flows:run</code>.</li>
+    <li>Exécuter un brouillon exige chaque permission que le brouillon déclare (sinon <code ngNonBindable>403 permission_escalation</code>).</li>
+</ul>
+<p>Voir la page <a routerLink="/docs/flows/permissions">Autorisations</a> pour le tableau complet et <a routerLink="/docs/flows/runs">Exécutions</a> pour les statuts.</p>

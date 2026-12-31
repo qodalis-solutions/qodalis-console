@@ -1,0 +1,96 @@
+<!-- source: 74f43185ed3e921b -->
+<h1>테마</h1>
+<p>
+    테마는 사이트의 모양을 정합니다. 색상, 글꼴, 헤더와 푸터, 바로 시작할 수 있는 페이지와 섹션이 들어 있고,
+    자체 블록, 스타일, 스크립트가 있는 경우도 있습니다. 이 페이지는 사이트의 모양을 고르는 사람과,
+    서버가 어떤 테마를 제공하고 신뢰할지 정하는 관리자를 위한 것입니다.
+</p>
+
+<h2 id="shipped">기본 제공되는 테마 10개</h2>
+<p>플러그인과 함께 설치되며 다른 것은 필요하지 않습니다.</p>
+<table>
+    <thead><tr><th>테마</th><th>용도</th></tr></thead>
+    <tbody>
+        <tr><td>Atlas</td><td>자문, 금융, 법률, B2B 기업용. 짙은 남색과 따뜻한 석재색에 황동색 포인트 하나.</td></tr>
+        <tr><td>Ember</td><td>레스토랑, 카페, 베이커리, 바용. 숯색과 크림색에 불씨 같은 주황색, 인쇄 메뉴판 스타일 카드와 예약 띠.</td></tr>
+        <tr><td>Folio</td><td>디자이너, 개발자, 사진가의 포트폴리오용. 큼직한 글자와 큰 프로젝트 커버.</td></tr>
+        <tr><td>Harbor</td><td>서비스업과 지역 업체용. 차분하고 여유로우며 사진이 중심이 되는 모양.</td></tr>
+        <tr><td>Lumen</td><td>소프트웨어와 제품 사이트용. 다크 우선, 빛나는 포인트 색 하나, 벤토 그리드, 터미널 블록.</td></tr>
+        <tr><td>Manual</td><td>문서, 고객 센터, 핸드북용. 왼쪽에 탐색, 오른쪽에 "이 페이지의 내용", 검색 필드.</td></tr>
+        <tr><td>Market</td><td>메이커와 소규모 브랜드용. 제품 그리드, 가격표와 배지가 있으며 장바구니와 결제는 없음.</td></tr>
+        <tr><td>Quill</td><td>블로그, 매거진, 뉴스레터용. 따뜻한 종이 느낌의 페이지, 긴 글 읽기에 알맞은 세리프체, 야간 모드.</td></tr>
+        <tr><td>Summit</td><td>콘퍼런스, 출시 행사, 강좌, 밋업용. 채도 높은 색, 큼직한 날짜, 일정 블록.</td></tr>
+        <tr><td>Verde</td><td>의원, 웰니스, 친근한 지역 업종용. 따뜻한 흰색 바탕에 세이지 그린, 큰 글자.</td></tr>
+    </tbody>
+</table>
+<p>기본 제공되는 단순한 모양은 <code ngNonBindable>base</code>라는 테마입니다. 파일이 없고 제거할 수 없습니다.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-themes.webp" alt="설치된 테마와 각 테마의 미리보기가 나열된 테마 화면" loading="lazy" />
+    <figcaption>테마 화면</figcaption>
+</figure>
+
+<h2 id="apply">사이트에 테마 적용하기</h2>
+<ol>
+    <li>사이트를 열고 디자인 그룹에서 <strong>테마</strong>를 선택합니다. 사이트가 지금 사용하는 테마가 표시됩니다.</li>
+    <li><strong>테마 변경</strong>을 선택하고 다른 테마를 고릅니다. 그 테마를 적용한 페이지의 미리보기와 색 구성표가 표시됩니다.</li>
+    <li><em>색상 및 글꼴</em>과 <em>머리글 및 바닥글</em>은 각각 <em>테마의 것 사용</em> 또는 <em>내 것 유지</em>를 고릅니다. 터미널에서는 <code ngNonBindable>--keep-tokens</code>와 <code ngNonBindable>--keep-chrome</code>에 해당합니다.</li>
+    <li><strong>테마 적용</strong>을 선택합니다. 게시되는 것은 없으며, 페이지, 메뉴, 양식, 파일은 그대로 유지됩니다. 새 모양은 다음 게시 때 공개됩니다. Console에서 <strong>실행 취소</strong>도 할 수 있습니다.</li>
+</ol>
+<p>
+    테마에 준비된 페이지와 섹션만 사이트에 추가할 수도 있고(초안으로 들어오며 비어 있는 주소가 배정됩니다),
+    새 사이트 대화 상자에서 테마로 새 사이트를 시작할 수도 있습니다. 터미널에서는
+    <code ngNonBindable>site themes apply</code>, <code ngNonBindable>site themes add</code>, <code ngNonBindable>site themes preview</code>를 사용합니다.
+</p>
+
+<h2 id="more-themes">테마 더 설치하기</h2>
+<p><code ngNonBindable>site:themes</code> 권한이 필요합니다.</p>
+<ul>
+    <li><strong>Plugin store에서.</strong> 테마 화면의 <em>스토어</em> 탭에 테마가 나열되며, 설치와 최신 버전으로의 업데이트를 할 수 있습니다. 설치하기 전에 스토어가 그 테마의 스크립트를 검토했는지 알려 줍니다.</li>
+    <li><strong>zip 파일에서.</strong> 테마 패키지를 업로드합니다. 서버가 먼저 검사하고 문제가 있으면 알려 줍니다. 패키지는 압축 상태로 최대 20MB, 파일 400개까지입니다.</li>
+    <li><strong>내 사이트에서.</strong> 사이트를 테마로 내보낼 수 있습니다. 포함할 페이지와 섹션을 고르고 이름, 버전, 작성자를 지정하면 서버에 설치됩니다.</li>
+</ul>
+<p>서버는 같은 id의 설치된 테마를 바꾸거나 최신 버전 위에 이전 버전을 설치하는 것을 허용하지 않습니다. 명시적으로 지정한 경우는 예외입니다. 사이트에서 사용 중인 테마는 제거할 수 없습니다.</p>
+
+<h2 id="scripts">스크립트와 신뢰</h2>
+<p>
+    대부분의 테마는 스타일뿐이지만 테마가 스크립트를 포함할 수도 있습니다. 테마의 스크립트는 다음 경우에
+    샌드박스 없이 게시된 페이지에서 실행됩니다.
+</p>
+<ul>
+    <li>테마가 플러그인에 포함되어 있는 경우(위의 테마 10개). 포함된 테마는 항상 신뢰합니다.</li>
+    <li>관리자가 테마 화면에서 그 테마를 <strong>신뢰</strong>한 경우(Console이 누가 신뢰했는지와 적용되는 정확한 버전을 보여 줍니다).</li>
+    <li>테마가 Plugin store에서 왔고 중재자가 그 정확한 버전을 승인한 경우. 스크립트가 있는 스토어 테마는 Qodalis Solutions가 게시한 것을 포함해 모든 버전이 이 승인을 받아야 합니다.</li>
+</ul>
+<p>
+    그 밖의 경우에는 테마가 설치되지만 스크립트는 샌드박스에서 실행됩니다. 사이트 자체의 스크립트도 있는 페이지에서는 아예 실행되지 않습니다.
+    서버 설정 <code ngNonBindable>themeScripts</code>가 정책을 정합니다.
+    <code ngNonBindable>allow</code>(기본값), <code ngNonBindable>official</code>, <code ngNonBindable>deny</code> 중 하나이며, 스크립트가 허용되지 않으면 페이지는 스크립트 없이 빌드됩니다.
+    사이트와 Console이 같은 주소에서 응답하면 사이트의 스크립트가 관리자처럼 동작할 수 있습니다.
+    <a routerLink="/docs/site/addresses" fragment="isolate-host">사이트 주소에서 Console 분리하기</a>를 참고하세요.
+</p>
+<p class="note">
+    스토어의 검토는 <code ngNonBindable>https</code>에서만 인정됩니다. 일반 <code ngNonBindable>http</code>에서는 <code ngNonBindable>localhost</code>라도 스토어의 어떤 것도 신뢰하지 않습니다.
+</p>
+
+<h2 id="own-theme">테마 직접 만들기</h2>
+<p>
+    테마는 <code ngNonBindable>theme.json</code>(id, 이름, 버전, 색상, 글꼴)이 있는 폴더이며, 페이지, 섹션, 블록, 스타일, 스크립트는 선택 사항입니다.
+    <code ngNonBindable>site-engine</code> 명령줄로 테마를 검사할 수 있습니다: <code ngNonBindable>npx &#64;qodalis/site-engine theme check &lt;dir&gt;</code>.
+    기본 제공되는 테마 10개가 예제입니다.
+</p>
+
+<h2 id="next">다음 단계</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">페이지와 블록</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">게시와 버전</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">플러그인과 Plugin store</span>
+    </a>
+</div>

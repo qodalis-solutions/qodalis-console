@@ -1,0 +1,119 @@
+<!-- source: e2228f48ecdc6fa5 -->
+<h1>Rulări</h1>
+<p>De fiecare dată când un flux pornește, manual sau printr-un declanșator, el creează o <strong>rulare</strong>: o execuție cu propria intrare, propria stare, propriul istoric de pași și propriul rezultat. Rulările sunt <strong>durabile</strong>. După fiecare pas, motorul salvează locul în care a ajuns rularea, așa că aceasta supraviețuiește unei reporniri a serverului, poate aștepta zile întregi și o ia de unde a rămas. Pagina aceasta descrie viața unei rulări, ce se întâmplă când un pas eșuează, limitele, precum și felul în care rulările așteaptă și își reiau drumul.</p>
+<h2 id="statuses">Stări</h2>
+<table>
+    <thead>
+        <tr><th>Starea rulării</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>queued</code></td><td>pornită, așteaptă un loc liber (vezi <a href="#concurrency">simultaneitatea</a>) și un worker care s-o preia</td></tr>
+        <tr><td><code ngNonBindable>running</code></td><td>o instanță de server o duce înainte</td></tr>
+        <tr><td><code ngNonBindable>waiting</code></td><td>pusă deoparte: pentru o pauză de reîncercare, un <code ngNonBindable>wait</code>, un eveniment, o sarcină sau un subflux</td></tr>
+        <tr><td><code ngNonBindable>completed</code></td><td>încheiată; <code ngNonBindable>output</code> conține rezultatul</td></tr>
+        <tr><td><code ngNonBindable>failed</code></td><td>un pas a eșuat și nimic nu a tratat eroarea, s-a depășit o limită a fluxului sau s-a ajuns la <code ngNonBindable>fail</code>; <code ngNonBindable>error</code> spune de ce</td></tr>
+        <tr><td><code ngNonBindable>cancelled</code></td><td>cineva a anulat-o</td></tr>
+        <tr><td><code ngNonBindable>timed_out</code></td><td>a atins o limită a rulării (<code ngNonBindable>run_timeout</code>)</td></tr>
+    </tbody>
+</table>
+<p>O rulare trece prin <code ngNonBindable>queued</code>, <code ngNonBindable>running</code> (cu treceri înainte și înapoi prin <code ngNonBindable>waiting</code>), apoi într-una dintre cele patru stări finale. <code ngNonBindable>timed_out</code> este anunțată pe magistrala de evenimente ca <code ngNonBindable>flow:run-failed</code>.</p>
+<p>Fiecare trecere printr-un pas scrie un <strong>rând de pas</strong>: tipul lui, setările după randare, ieșirea pe care a părăsit pasul, rezultatul sau eroarea, încercarea și momentele. Un pas care rulează din nou într-o buclă face un rând nou. O reîncercare actualizează același rând.</p>
+<table>
+    <thead>
+        <tr><th>Starea rândului de pas</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>running</code></td><td>pasul se execută</td></tr>
+        <tr><td><code ngNonBindable>waiting</code></td><td>pasul este pus deoparte sau așteaptă următoarea reîncercare</td></tr>
+        <tr><td><code ngNonBindable>completed</code></td><td>pasul s-a terminat; <code ngNonBindable>port</code> arată pe ce drum</td></tr>
+        <tr><td><code ngNonBindable>failed</code></td><td>pasul a eșuat după reîncercările lui; eroarea este pe rând</td></tr>
+        <tr><td><code ngNonBindable>cancelled</code></td><td>rularea a fost anulată cât timp pasul aștepta. Rândul se închide odată cu rularea</td></tr>
+        <tr><td><code ngNonBindable>timed_out</code></td><td>rularea a atins o limită cât timp pasul aștepta. Rândul se închide odată cu rularea și poartă eroarea rulării</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>error</code> al rulării este <code ngNonBindable>&#123; code, message, nodeId? &#125;</code>: codul pasului care a încheiat-o sau <code ngNonBindable>run_timeout</code>, <code ngNonBindable>step_limit</code> și așa mai departe. Valorile secretelor nu apar niciodată în el.</p>
+<h2 id="retries">Reîncercări, timpi limită și ramuri de eroare</h2>
+<p>Fiecare pas are trei setări care hotărăsc ce face un eșec. În YAML sunt chei ale pasului.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>retry.times</code></td><td>Câte încercări în plus după primul eșec: de la 0 (implicit) la 10</td></tr>
+        <tr><td><code ngNonBindable>retry.delay</code></td><td>Pauza de bază dintre încercări, de la 1 secundă la 1 oră. Implicit <code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>retry.strategy</code></td><td><code ngNonBindable>fixed</code> (implicit): mereu pauza de bază. <code ngNonBindable>linear</code>: pauza înmulțită cu numărul încercării. <code ngNonBindable>exponential</code>: pauza se dublează la fiecare încercare. Pauza nu depășește niciodată o oră</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>Cât poate dura o încercare, de la 1 secundă la 1 oră. Implicit <code ngNonBindable>5m</code>; <code ngNonBindable>30s</code> pentru o cerere HTTP. Dacă este depășit, pasul eșuează cu <code ngNonBindable>step_timeout</code> și este reîncercat ca orice eșec</td></tr>
+        <tr><td><code ngNonBindable>on_error</code></td><td>Ce se întâmplă când pasul a eșuat definitiv (mai jos)</td></tr>
+    </tbody>
+</table>
+<p>Cât timp rularea așteaptă între încercări, ea este <code ngNonBindable>waiting</code>; rândul pasului rămâne <code ngNonBindable>waiting</code>, iar <code ngNonBindable>attempt</code> crește. Trei eșecuri nu sunt reîncercate niciodată, fiindcă a încerca din nou nu le-ar schimba: <code ngNonBindable>config_error</code> (setările nu se potrivesc), <code ngNonBindable>permission_denied</code> și <code ngNonBindable>step_unavailable</code> (pluginul pasului a dispărut).</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<p>Acest pas încearcă de cel mult trei ori în total, așteptând 30 de secunde, apoi 60, fiecare încercare fiind limitată la 20 de secunde; dacă tot eșuează, rularea trece la pasul <code ngNonBindable>unavailable</code>.</p>
+<h3 id="on-error">on_error</h3>
+<table>
+    <thead>
+        <tr><th>Valoare</th><th>Efect</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>un id de pas</td><td><strong>ramura de eroare</strong>: rularea continuă la acel pas</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>rularea continuă cu pasul următor obișnuit, ca și cum pasul ar fi reușit. Rândul pasului rămâne <code ngNonBindable>failed</code></td></tr>
+        <tr><td><code ngNonBindable>fail</code></td><td>rularea se încheie <code ngNonBindable>failed</code>, cu eroarea și <code ngNonBindable>nodeId</code> ale pasului</td></tr>
+    </tbody>
+</table>
+<p>Fără <code ngNonBindable>on_error</code>, un pas care are o ramură de eroare o folosește, iar unul care nu are face rularea să eșueze. Într-o ramură de eroare (și după <code ngNonBindable>continue</code>), pasul eșuat poate fi citit ca <code ngNonBindable>steps.&lt;id&gt;.error</code>, cu <code ngNonBindable>code</code> și <code ngNonBindable>message</code>, și cu <code ngNonBindable>output</code> când are unul: un răspuns HTTP, textul unei comenzi. Rularea păstrează și <code ngNonBindable>run.error</code>, adică <code ngNonBindable>&#123; step, code, message &#125;</code> al ultimului eșec care a dus la o ramură de eroare. Rămâne setat până când eșuează alt pas și lipsește înainte de primul eșec. Așadar un singur pas comun poate fi ramura de eroare a mai multor pași și poate spune persoanei care pas a eșuat:</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<p>Pasul <code ngNonBindable>fail</code> și un pas eșuat cu <code ngNonBindable>on_error: fail</code> încheie mereu rularea. O sarcină anulată de un administrator face ca pasul ei să eșueze cu <code ngNonBindable>task_cancelled</code>, pe care <code ngNonBindable>on_error</code> îl tratează ca pe orice alt eșec.</p>
+<h2 id="limits">Limite</h2>
+<p>Aceste setări de server ale pluginului Flows împiedică o rulare să trăiască sau să crească fără sfârșit. Se stabilesc în pagina de setări a pluginului din Consolă.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Implicit (interval)</th><th>Ce limitează</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400 (de la 1 la 31536000)</td><td>cât timp poate fi <strong>activă</strong> o rulare, numărat de la pornire sau de la ultima preluare după o așteptare, o sarcină sau o așteptare de eveniment. <strong>Așteptarea nu îl consumă.</strong> O rulare care îl depășește se încheie <code ngNonBindable>timed_out</code>, cu <code ngNonBindable>run_timeout</code></td></tr>
+        <tr><td><code ngNonBindable>maxRunDays</code></td><td>30 (de la 1 la 365)</td><td>întreaga viață a unei rulări de la pornire, cu tot cu așteptări și sarcini. Dacă este depășit, rularea se încheie <code ngNonBindable>timed_out</code>. Publicarea unui flux în care <code ngNonBindable>due</code> al unei sarcini, un <code ngNonBindable>wait</code> sau o așteptare de eveniment dau o durată mai mare decât aceasta este refuzată cu o problemă</td></tr>
+        <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000 (de la 10 la 100000)</td><td>pașii în care poate intra o rulare. Fiecare trecere printr-o buclă se numără. Dacă este depășit, rularea eșuează cu <code ngNonBindable>step_limit</code></td></tr>
+    </tbody>
+</table>
+<p>Alte limite sunt fixe. Un <code ngNonBindable>loop</code> primește cel mult <strong>1000 de elemente</strong>. Un <code ngNonBindable>wait</code>, o așteptare de eveniment și o sarcină durează cel mult <strong>30 de zile</strong> fiecare. Fluxurile se pot porni unele pe altele pe cel mult 7 niveluri de adâncime (peste această limită apare <code ngNonBindable>too_deep</code>). O ieșire de pas de peste 1 MB face pasul să eșueze, iar intrarea sau ieșirea unui rând de peste 256 KB se stochează ca previzualizare.</p>
+<p>O rulare reîncercată își pornește din nou ceasurile: <code ngNonBindable>startedAt</code> este stabilit de noua execuție.</p>
+<h2 id="cancel-and-retry">Anulare și reîncercare</h2>
+<p>Ambele cer <code ngNonBindable>flows:run</code>. În Consolă sunt butoane în detaliul rulării; în terminal, <code ngNonBindable>flows runs cancel &lt;id&gt;</code> și <code ngNonBindable>flows runs retry &lt;id&gt;</code>; în API, <code ngNonBindable>POST /api/v1/qd/flows/runs/&#123;id&#125;/cancel</code> și <code ngNonBindable>/retry</code>.</p>
+<ul>
+    <li><strong>Anularea</strong> marchează rularea. O rulare aflată în coadă sau în așteptare se încheie <code ngNonBindable>cancelled</code> pe loc. O rulare care rulează este verificată la fiecare 2 secunde: semnalul pasului care se execută este întrerupt, rezultatul pasului este aruncat, iar pasul și rularea se încheie <code ngNonBindable>cancelled</code>. Un pas care ignoră semnalul este lăsat să se termine, dar nimic din ce întoarce nu mai este folosit. O rulare încheiată răspunde 400 <code ngNonBindable>not_cancellable</code>. Anularea unei rulări anulează și subfluxurile pornite de ea și sarcinile deschise de ea și închide pasul care aștepta ca <code ngNonBindable>cancelled</code>.</li>
+    <li><strong>Reîncercarea</strong> funcționează pe o rulare <code ngNonBindable>failed</code> sau <code ngNonBindable>timed_out</code> (orice altceva răspunde 400 <code ngNonBindable>not_retryable</code>). <strong>Aceeași rulare</strong> este pusă din nou în coadă, la pasul care a eșuat, cu o primă încercare proaspătă. Rândurile anterioare rămân ca istoric. O rulare reîncercată își păstrează id-ul și momentul creării.</li>
+</ul>
+<h2 id="concurrency">Simultaneitate și suprapunere</h2>
+<p>Fiecare flux are trei limite, scrise sub <code ngNonBindable>limits</code> în flux (<code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code> în YAML). Ele aparțin versiunii publicate.</p>
+<table>
+    <thead>
+        <tr><th>Limită</th><th>Implicit (interval)</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code></td><td>10 (de la 1 la 100)</td><td>câte rulări ale acestui flux pot fi <code ngNonBindable>running</code> sau <code ngNonBindable>waiting</code> în același timp. Celelalte rămân <code ngNonBindable>queued</code> până se termină una</td></tr>
+        <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code></td><td>ce se face cu o pornire când fluxul este plin. <code ngNonBindable>queue</code>: o ține în așteptare. <code ngNonBindable>skip</code>: o refuză</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code></td><td>1000 (de la 1 la 100000)</td><td>câte rulări pot aștepta în <code ngNonBindable>queued</code>. O pornire peste această limită este refuzată</td></tr>
+    </tbody>
+</table>
+<p>O pornire refuzată primește ca răspuns, pentru o persoană, 409 <code ngNonBindable>flow_busy</code>. Un declanșator o abandonează în liniște, iar Prezentarea fluxurilor arată un avertisment că fluxul a abandonat porniri în ultima oră. O programare care nu trebuie să se aglomereze are nevoie de <code ngNonBindable>overlap: skip</code>. Două setări de server mărginesc munca întregului server: <code ngNonBindable>maxParallelRuns</code> (implicit 10, de la 1 la 100) este câte rulări duce înainte o instanță de server odată, iar <code ngNonBindable>workerIntervalMs</code> (implicit 2000) este cât de des caută rulările care au venit la rând.</p>
+<h2 id="waiting">Așteptare și reluare</h2>
+<p>Un pas care nu se poate termina acum pune rularea deoparte. Rularea este salvată ca <code ngNonBindable>waiting</code>, niciun server nu se ocupă de ea, iar un worker o reia când motivul dispare. Există patru motive.</p>
+<table>
+    <thead>
+        <tr><th>Așteptare</th><th>Pas</th><th>Rularea se reia când</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Timp</td><td><code ngNonBindable>wait</code>: un <code ngNonBindable>duration</code> sau un <code ngNonBindable>until</code> (o oră ISO), cel mult 30 de zile. O oră din trecut merge mai departe pe loc</td><td>vine ora. Ieșirea este <code ngNonBindable>&#123; resumedAt &#125;</code></td></tr>
+        <tr><td>Un eveniment</td><td><code ngNonBindable>wait_for_event</code>: un tip de <code ngNonBindable>event</code>, un <code ngNonBindable>match</code> și un <code ngNonBindable>filter</code>, un <code ngNonBindable>timeout</code> (cel mult 30 de zile)</td><td>sosește primul eveniment potrivit (iese pe <code ngNonBindable>out</code> cu <code ngNonBindable>&#123; event &#125;</code>) sau trece timpul limită (iese pe <code ngNonBindable>timeout</code>)</td></tr>
+        <tr><td>O persoană</td><td><code ngNonBindable>task</code>, vezi <a routerLink="/docs/flows/people">Oameni și sarcini</a></td><td>cineva finalizează sarcina (iese pe rezultat) sau sarcina expiră (<code ngNonBindable>timeout</code>)</td></tr>
+        <tr><td>Un alt flux</td><td><code ngNonBindable>run_flow</code> cu <code ngNonBindable>wait</code> (implicit)</td><td>fluxul pornit se încheie. Ieșirea este ieșirea lui. Dacă nu s-a încheiat cu succes, pasul eșuează cu <code ngNonBindable>subflow_failed</code>. Un părinte care se încheie primul anulează copilul</td></tr>
+    </tbody>
+</table>
+<p>Și un pas al tău poate pune rularea deoparte, cu un rezultat de forma <code ngNonBindable>&#123; wait: &#123; until &#125; &#125;</code> sau <code ngNonBindable>&#123; wait: &#123; signal: true &#125; &#125;</code>; vezi <a routerLink="/docs/flows/your-own-steps">Pașii tăi proprii</a>. Un <strong>semnal</strong> este felul în care pasul de sarcină, pasul de subflux și codul pluginurilor trezesc o rulare care îi așteaptă: rezultatul numește ieșirea pe care pasul o părăsește. Semnalele sunt interne; nu există nicio rută de API pentru a trimite unul. Un semnal care sosește cât pasul încă se execută (sarcina a primit răspuns, copilul s-a terminat sau evenimentul a venit înainte ca rularea să fie pusă deoparte) este păstrat odată cu rularea și dat pasului în clipa în care acesta se oprește, așa că ordinea celor două nu contează. Un semnal pentru o rulare încheiată, anulată sau care a trecut deja de acel pas este ignorat.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<p>Acest pas așteaptă zece minute ca jobul să se încheie din nou cu succes. Când vine evenimentul, rularea iese pe <code ngNonBindable>next</code>; când trec zece minute, iese pe <code ngNonBindable>on_timeout</code>.</p>
+<p>Rulările în așteptare supraviețuiesc repornirilor: evenimentele sunt potrivite printr-un index care se reconstruiește la pornire din rândurile în așteptare. Dacă un server se oprește în timp ce duce o rulare înainte, preluarea rulării expiră după un minut, iar o altă instanță (sau aceeași, repornită) o ia peste. Un pas care s-a executat, dar al cărui rezultat nu a fost salvat, rulează din nou, cu aceeași cheie de idempotență.</p>
+<h2 id="from-cache">Pași la care răspunde cache-ul</h2>
+<p>Un pas cu opțiunea <code ngNonBindable>cache</code> poate primi răspuns fără să ruleze: ieșirea lui este cea stocată plus <code ngNonBindable>cached: true</code>, iar pagina rulării marchează pasul cu <strong>Din cache</strong>. Rezultatul unui pas se stochează doar dacă a reușit. Vezi <a routerLink="/docs/flows/caching">Flow-urile și cache-ul</a>.</p>
+<h2 id="how-long-runs-are-kept">Cât timp se păstrează rulările</h2>
+<p>Rulările încheiate, cu rândurile lor de pași, se șterg o dată pe zi când sunt mai vechi de <code ngNonBindable>runRetentionDays</code> (implicit 30, de la 1 la 3650). Cu pluginul de joburi, curățarea este jobul <code ngNonBindable>flows:prune-runs</code>; fără el, o face un temporizator. O persoană cu <code ngNonBindable>flows:admin</code> poate curăța pe loc: <code ngNonBindable>flows runs prune --older 30d --yes</code> (cel puțin un minut). Rulările care nu s-au încheiat nu sunt curățate niciodată.</p>

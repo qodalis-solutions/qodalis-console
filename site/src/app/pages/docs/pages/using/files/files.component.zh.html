@@ -1,0 +1,50 @@
+<!-- source: a0a0eda2567f13a7 -->
+<h1>文件系统</h1>
+<p>
+    “文件系统”页面（其标题为“文件”）是 Console 的文件管理器，用于服务器所有者开放的文件夹。它也是共享的媒体库：站点构建器等插件让你从这里选取图片，
+    而不是各自保存上传的文件。本页面向所有管理服务器文件的人。打开文件或文件夹需要 <code ngNonBindable>files:read</code>。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/files.webp" alt="“文件系统”页面：一个含有文件的文件夹，以及文件大小和下载、删除操作" loading="lazy" />
+    <figcaption>“文件系统”页面，标题为“文件”</figcaption>
+</figure>
+
+<h2 id="open">开放文件夹</h2>
+<p>
+    文件功能需要主动启用。服务器所有者列出文件 API 可以访问的文件夹（Node 中为 <code ngNonBindable>addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)</code>；.NET 和 Python 见
+    <a routerLink="/docs/console" fragment="add-files-data">导览</a>）。这些文件夹之外的一切都会被拒绝，从而防止路径欺骗。
+    JSON、SQLite 或 S3 等其他存储来自它们各自的插件。
+</p>
+
+<h2 id="use">浏览、上传和下载</h2>
+<ol>
+    <li>在侧边栏中打开<strong>文件系统</strong>。你会看到可以访问的文件夹。</li>
+    <li>打开一个文件夹。你所在的文件夹是地址的一部分，所以可以分享指向它的链接。</li>
+    <li>选择文件或拖放文件即可<strong>上传</strong>。你会看到已发送的字节数，也可以取消上传。</li>
+    <li><strong>下载</strong>文件。在浏览器允许的情况下，大文件会以流的方式写入磁盘。</li>
+    <li>确认后<strong>删除</strong>文件或文件夹。如果某个插件链接了该文件（例如站点的媒体），删除前文件功能会先询问。</li>
+</ol>
+
+<h2 id="preview-edit">预览和编辑</h2>
+<ul>
+    <li>图片和视频可以预览；视频或大图片以流的方式加载，而不是整个载入。PDF 在新标签页中打开。</li>
+    <li>文本文件在编辑器中打开。用 Ctrl+S（Cmd+S）保存。如果你打开文件后有人修改了它，编辑器会同时显示两个版本，让你选择<em>覆盖</em>或<em>重新加载</em>。列表刷新时，未保存的文本会保留，离开页面前也会先询问。</li>
+</ul>
+
+<h2 id="picker">其他页面中的文件选择器</h2>
+<p>
+    其他插件的页面使用同一个文件选择器，它有两列和面包屑导航。发布文件的插件，例如
+    <a routerLink="/docs/site/menus-redirects-languages" fragment="media">站点构建器</a>，会先告知该文件将成为公开文件。
+</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">站点构建器</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Console 导览</span>
+    </a>
+</div>

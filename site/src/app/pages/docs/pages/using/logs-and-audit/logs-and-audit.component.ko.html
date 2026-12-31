@@ -1,0 +1,50 @@
+<!-- source: 6006daf71975405a -->
+<h1>로그와 감사</h1>
+<p>
+    "무슨 일이 있었나?"에는 두 페이지가 답합니다. <strong>로그</strong>는 서버 자체의 로그이고, <strong>감사</strong>는 누가 무엇을 했는지의 기록입니다. 이 페이지는 관리자를 위한 안내입니다.
+</p>
+
+<h2 id="logs">로그</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/logs.webp" alt="로그 페이지: 수준별 양 차트, 필터, 로그 항목" loading="lazy" />
+    <figcaption>로그 페이지</figcaption>
+</figure>
+<ol>
+    <li><strong>로그</strong>를 엽니다. 수준별 항목 수 차트와 그 아래에 실시간 로그가 보입니다.</li>
+    <li><strong>수준</strong>(수준을 클릭하면 표시하거나 숨깁니다), 텍스트, <strong>서비스</strong>, <strong>시간 범위</strong>(실시간, 15분, 1시간, 24시간, 7일 또는 직접 지정한 범위)로 거릅니다. 차트의 막대를 클릭하면 그 시간대를 보여 줍니다.</li>
+    <li><strong>일시 중지</strong>를 누르면 읽는 동안 새 항목을 보류합니다. 그러면 버튼에 새로 도착한 항목 수가 표시되며, <strong>재개</strong>를 누르면 보여 줍니다. <strong>최신으로 이동</strong>은 맨 끝으로 돌아갑니다.</li>
+    <li>위로 스크롤해 <strong>이전 로그 불러오기</strong>를 고르면 더 이전 항목이 나옵니다. 긴 예외는 접혀 있으며, <em>N줄 더 보기</em>로 펼칩니다.</li>
+    <li>항목을 <strong>복사</strong>하거나, 표시된 항목을 텍스트 파일로 <strong>내보내기</strong>할 수 있습니다.</li>
+</ol>
+<p>
+    페이지 아래의 안내문에 로그가 어디에 보관되는지 나옵니다. <em>메모리: 이 프로세스의 최근 항목</em>이거나, 다시 시작해도 남는 저장소입니다(logs-seq 플러그인은 Seq에 보관합니다).
+    서버가 여러 사본으로 실행 중이면 항목에 어느 사본이 기록했는지 <em>사본 …에서</em>로 표시됩니다. 로그 메시지와 수준 이름은 번역되지 않습니다.
+</p>
+
+<h2 id="audit">감사</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/audit.webp" alt="감사 페이지: 활동 차트, 가장 자주 발생한 이벤트와 사용자, 누가 무엇을 했는지의 기록" loading="lazy" />
+    <figcaption>감사 페이지</figcaption>
+</figure>
+<ol>
+    <li><strong>감사</strong>를 엽니다(권한 <code ngNonBindable>audit:read</code>). 이 페이지는 users 플러그인이 추가하는 audit 플러그인과 함께 제공됩니다. 누가 누구에게 무엇을 했는지, 활동 차트, 가장 자주 발생한 이벤트와 사용자가 보입니다.</li>
+    <li>이벤트, 수행자, 사용자로 거릅니다. 새 항목이 기록되면 목록이 실시간으로 갱신됩니다. 첫 페이지가 아닌 곳에서는 첫 페이지로 돌아올 때까지 기다립니다.</li>
+    <li>필터링한 목록을 CSV로 내보냅니다.</li>
+</ol>
+<p>플러그인은 중요한 일에 대해 자체 감사 항목을 기록합니다. 로그인, 설정 변경, 게시, 테마 설치, 토큰 생성이 그 예입니다.</p>
+
+<h2 id="next">다음</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">개요와 상태</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/console">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">이벤트</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">로그인과 보안</span>
+    </a>
+</div>

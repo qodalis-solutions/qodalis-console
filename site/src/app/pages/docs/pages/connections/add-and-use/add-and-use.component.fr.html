@@ -1,0 +1,65 @@
+<!-- source: bcb912efef02d2e0 -->
+<h1>Ajouter et utiliser une connexion</h1>
+<p>Cette page s’adresse à la personne qui exploite le serveur. Vous ajoutez une connexion une fois dans la Console, puis vous la choisissez dans les réglages des plugins qui en ont besoin.</p>
+<h2 id="add">Ajouter une connexion</h2>
+<ol>
+    <li>Ouvrez la Console, la page <strong>Système</strong>, l’onglet <strong>Connexions</strong>, et cliquez sur <strong>Nouvelle connexion</strong>.</li>
+    <li><strong>Choisissez le type.</strong> Les types sont des cartes regroupées en <em>Bases de données</em>, <em>Documents et recherche</em>, <em>Cache et messagerie</em> et <em>Autres</em> ; un champ de recherche les filtre. Une carte indique quand aucun plugin installé ne peut tester le type (« Test impossible : aucun plugin installé n’ouvre ce type »).</li>
+    <li><strong>Renseignez les détails.</strong> Donnez-lui un <strong>nom</strong> (il ne pourra plus être changé) et une description. Puis remplissez les champs (hôte, port, base de données, nom d’utilisateur, mot de passe), ou <strong>collez une chaîne de connexion</strong> et cliquez sur <em>Remplir les champs</em> : elle n’est lue que dans le navigateur, jamais journalisée, et elle remplit les champs qu’elle comprend. Si la chaîne liste plusieurs hôtes, seul le premier est utilisé. Si elle ne peut pas être lue, elle est conservée comme chaîne de connexion. <em>Utiliser plutôt une chaîne de connexion</em> remplace les champs par cette chaîne. Les champs rarement utiles se trouvent sous <strong>Avancé</strong>.</li>
+    <li><strong>Testez-la.</strong> Le bouton <strong>Tester</strong> fonctionne avant l’enregistrement : il ouvre une connexion avec le pilote du type et affiche le résultat sur place : <em>La connexion fonctionne</em> (avec la version du serveur et le temps écoulé), <em>L’hôte répond</em> (seul l’hôte a été atteint, sans connexion, car aucun plugin installé n’ouvre ce type ; dans la liste, le même test dit « l’hôte répond, mais l’authentification n’a pas été vérifiée ») ou <em>Le test a échoué</em> avec une piste (rien n’écoute sur cet hôte et ce port ; le nom d’hôte est introuvable ; l’hôte n’a pas répondu à temps ; le serveur a refusé l’utilisateur ou le mot de passe).</li>
+    <li><strong>Par défaut.</strong> La première connexion d’un genre est toujours celle par défaut de ce genre. Pour une suivante, cochez <strong>Connexion &lt;genre&gt; par défaut</strong> pour en faire la connexion par défaut.</li>
+    <li>Cliquez sur <strong>Créer</strong>. Fermer la fenêtre avec des valeurs saisies demande si vous voulez les abandonner.</li>
+</ol>
+<p>La connexion est disponible tout de suite : rien ne redémarre.</p>
+<p class="note">Utilisez des valeurs de démonstration pour essayer, par exemple une base <code ngNonBindable>app</code> sur <code ngNonBindable>db.example.com</code> avec l’utilisateur <code ngNonBindable>app</code>.</p>
+<h2 id="default">La connexion par défaut</h2>
+<ul>
+    <li>Il y a <strong>une connexion par défaut par genre</strong> (une pour <code ngNonBindable>sql</code>, une pour <code ngNonBindable>redis</code>, etc.), gardée dans le magasin des connexions.</li>
+    <li>Un genre n’a <strong>aucune connexion par défaut</strong> tant que sa première connexion n’existe pas. Rien n’est créé implicitement et il n’y a pas de base de données intégrée.</li>
+    <li>Supprimer la connexion par défaut fait de la <strong>plus ancienne restante</strong> de ce genre la nouvelle connexion par défaut ; s’il n’en reste aucune, le genre n’a de nouveau plus de connexion par défaut.</li>
+    <li>Un hôte peut fixer dans le code la connexion par défaut d’un genre. La Console affiche alors <strong>Défaut fixé dans le code</strong> au lieu de proposer <em>Définir par défaut</em>.</li>
+    <li>Le menu de la ligne propose <strong>Définir par défaut</strong> pour toute autre connexion enregistrée.</li>
+</ul>
+<h2 id="pick">Choisir une connexion dans les réglages d’un plugin</h2>
+<p>Un plugin qui a besoin d’une base de données, d’un cache ou d’un broker a un réglage qui est une <strong>liste de connexions</strong> (dans les réglages du plugin dans la Console, ou dans la fenêtre d’installation depuis la boutique de plugins). Elle propose, dans cet ordre :</p>
+<ul>
+    <li><strong>Par défaut (main)</strong> : le réglage reste vide et le plugin utilise la connexion par défaut de son genre, quelle qu’elle soit. Quand le genre n’a pas encore de connexion, on lit <strong>Par défaut : aucune pour l’instant</strong>.</li>
+    <li><strong>Aucune</strong>, pour un plugin qui fonctionne sans connexion. Ce que <em>Aucune</em> veut dire est la règle propre au plugin et son libellé le dit, par exemple <em>Aucune (le cache reste en mémoire)</em>.</li>
+    <li><strong>Chaque connexion du bon genre</strong>, avec son type et le résultat, réussi ou échoué, de son dernier test.</li>
+    <li><strong>Nouvelle connexion…</strong>, qui ouvre la même fenêtre et sélectionne le résultat quand vous la créez.</li>
+</ul>
+<p>Seules les connexions du genre dont le réglage a besoin sont listées (un réglage Redis propose des connexions Redis), et le serveur refuse un nom qui n’existe pas ou qui est d’un autre genre.</p>
+<h3 id="what-default-and-none-mean-default-none">Ce que veulent dire Par défaut et Aucune &#123;#default-none&#125;</h3>
+<table>
+    <thead>
+        <tr><th>Le réglage indique</th><th>Le plugin utilise</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>(vide, affiché comme <strong>Par défaut (nom)</strong>)</td><td>La connexion par défaut de son genre <strong>à cet instant</strong>. Si vous faites plus tard d’une autre connexion la connexion par défaut, le plugin la suit. Un plugin installé sur un serveur neuf démarre ainsi.</td></tr>
+        <tr><td>Un nom de connexion</td><td>Cette connexion, quelle que soit la connexion par défaut.</td></tr>
+        <tr><td><strong>Aucune</strong></td><td>Aucune connexion. Chaque plugin dit ce que cela signifie : ses données restent en mémoire, ou dans son propre fichier du dossier de données, ou le plugin signale qu’il a besoin d’être configuré.</td></tr>
+    </tbody>
+</table>
+<p>Si vous voulez qu’un plugin ne bouge pas quand la connexion par défaut change, choisissez la connexion par son nom plutôt que de le laisser sur Par défaut.</p>
+<h2 id="manage">Tester, modifier, supprimer</h2>
+<ul>
+    <li><strong>Testez</strong> une connexion enregistrée depuis sa ligne. Le dernier résultat s’affiche dans le tableau (<em>Réussi</em>, <em>Échoué</em> ou <em>Jamais testée</em>) et dans les sélecteurs. Les tests sont limités à 10 par minute et par personne, et à 10 secondes chacun.</li>
+    <li><strong>Modifier</strong> change les champs. Un champ secret laissé tel quel garde sa valeur ; saisissez une nouvelle valeur pour la remplacer, ou effacez-la. <strong>Quand vous changez la destination de la connexion</strong> (l’hôte, le port, SSL ou TLS, les réglages de confiance), les mots de passe enregistrés ne sont <em>pas</em> réutilisés : vous devez les saisir de nouveau, pour qu’une adresse modifiée ne reçoive jamais l’ancien mot de passe. Le formulaire le dit : « L’adresse a changé : saisissez-le à nouveau. »</li>
+    <li>Une connexion venant du code ou d’un plugin ne peut pas être modifiée, seulement testée.</li>
+    <li>Après l’enregistrement, un avis nomme les plugins qui ne lisent leur connexion qu’à leur démarrage (« redémarrez le serveur pour qu’ils prennent la modification en compte »).</li>
+    <li><strong>Supprimer</strong> liste ce qui utilise encore la connexion (réglages, sources de l’explorateur de données, plugins) et vous demande de confirmer ; <em>Supprimer quand même</em> la retire, et ces éléments cessent de fonctionner jusqu’à ce que vous les rattachiez à une autre connexion. Un réglage laissé vide qui ne retombe sur cette connexion que parce qu’elle est la connexion par défaut ne compte pas comme un usage.</li>
+</ul>
+<h2 id="secret">Utiliser un secret enregistré pour un mot de passe</h2>
+<p>Un champ secret de la fenêtre est un champ de mot de passe avec <strong>Utiliser un secret enregistré</strong> : au lieu de saisir le mot de passe, choisissez un secret qui existe déjà dans le <a routerLink="/docs/secrets/overview">coffre</a>. La connexion garde alors une référence, et faire tourner le secret change aussitôt le mot de passe de la connexion. Vous devez avoir le droit d’<strong>utiliser</strong> ce secret ; sinon, le serveur répond que le secret n’existe pas ou que vous ne pouvez pas l’utiliser, sans préciser lequel des deux.</p>
+<h2 id="permissions">Qui peut faire quoi</h2>
+<table>
+    <thead>
+        <tr><th>Permission</th><th>Permet à une personne de</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections:read</code></td><td>Voir la liste, les types et les connexions (jamais un secret)</td></tr>
+        <tr><td><code ngNonBindable>connections:write</code></td><td>Créer, modifier, supprimer, définir par défaut et <strong>tester</strong> (un test fait ouvrir au serveur une connexion réseau vers un hôte choisi par la personne)</td></tr>
+        <tr><td><code ngNonBindable>config:read</code>, <code ngNonBindable>data:admin</code></td><td>Lire la liste des noms pour un sélecteur</td></tr>
+    </tbody>
+</table>
+<p>Les membres du groupe <code ngNonBindable>admin</code> détiennent toutes les permissions. Créer, modifier, supprimer, définir par défaut et tester sont consignés dans le journal d’audit, avec le nom de la connexion et la personne, jamais une valeur.</p>

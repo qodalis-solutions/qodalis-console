@@ -1,0 +1,97 @@
+<!-- source: c4c30760d12a71fa -->
+<h1>API-ul cache-ului</h1>
+<p>Într-un plugin, cache-ul este <code ngNonBindable>context.cache</code>: este deja spațiul de nume al id-ului pluginului. Gazda îl primește de la server (<code ngNonBindable>createQdServer().cache</code>) și este serviciul de plugin <code ngNonBindable>cache</code>.</p>
+<h2 id="methods">Metode</h2>
+<table>
+    <thead>
+        <tr><th>Metoda</th><th>Ce face</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>get&lt;T&gt;(key)</code></td><td>Valoarea sau <code ngNonBindable>undefined</code> când nu există (<code ngNonBindable>null</code> este o valoare)</td></tr>
+        <tr><td><code ngNonBindable>set(key, value, options?)</code></td><td>Stochează o valoare. O valoare care nu poate fi transformată în JSON face ca <code ngNonBindable>set</code> să arunce o eroare</td></tr>
+        <tr><td><code ngNonBindable>delete(key)</code></td><td>Șterge o cheie; răspunde dacă ea exista</td></tr>
+        <tr><td><code ngNonBindable>getOrCreate&lt;T&gt;(key, factory, options?)</code></td><td>Valoarea sau, dacă lipsește, rulează <code ngNonBindable>factory</code>, stochează rezultatul și îl returnează</td></tr>
+        <tr><td><code ngNonBindable>deleteByTag(tag)</code></td><td>Șterge fiecare intrare cu eticheta dată; răspunde câte a șters</td></tr>
+        <tr><td><code ngNonBindable>deleteByPrefix(prefix)</code></td><td>Șterge fiecare cheie care începe cu prefixul dat</td></tr>
+        <tr><td><code ngNonBindable>namespace(name)</code></td><td>O vedere ale cărei chei, prefixe și etichete primesc prefixul <code ngNonBindable>name:</code></td></tr>
+        <tr><td><code ngNonBindable>invalidateOn(pattern, tags)</code></td><td>Când un eveniment (difuzat) se potrivește, șterge etichetele returnate de funcție. Răspunde cu o funcție care oprește acest lucru</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const cache = context.cache;
+
+await cache.set('rates:EUR', rates, &#123; ttl: 600, tags: ['rates'] &#125;);
+const hit = await cache.get&lt;Rates&gt;('rates:EUR');                // undefined: not there
+await cache.deleteByTag('rates');                               // also deleteByPrefix('rates:'), delete(key)
+
+// Delete the 'rates' tag whenever a rates event arrives
+cache.invalidateOn('rates:*', (event) =&gt; ['rates']);</code></pre>
+</div>
+<h2 id="options">Opțiuni</h2>
+<table>
+    <thead>
+        <tr><th>Opțiunea</th><th>Înțeles</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ttl</code></td><td>Secunde de viață. Implicit: <code ngNonBindable>QD_CACHE_DEFAULT_TTL</code> (300). <code ngNonBindable>0</code> sau mai puțin: nu se stochează</td></tr>
+        <tr><td><code ngNonBindable>slidingTtl</code></td><td>Secunde. Fiecare citire mută expirarea, dar nu dincolo de <code ngNonBindable>ttl</code> socotit de la scriere</td></tr>
+        <tr><td><code ngNonBindable>tags</code></td><td>Cel mult 16 etichete (fiecare urmează regula cheilor). Mai mult de 16 face ca <code ngNonBindable>set</code> să arunce o eroare: nimic nu se taie</td></tr>
+        <tr><td><code ngNonBindable>staleWhileRevalidate</code></td><td>Secunde după expirare în care <code ngNonBindable>getOrCreate</code> mai răspunde cu valoarea veche și o reîmprospătează o singură dată</td></tr>
+    </tbody>
+</table>
+<h2 id="flight"><code ngNonBindable>getOrCreate</code> și single flight</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123;
+    ttl: 600,
+    staleWhileRevalidate: 60,
+&#125;);</code></pre>
+</div>
+<p>Când mulți apelanți cer în același timp aceeași cheie lipsă, factory rulează <strong>o singură dată</strong>, iar toți primesc rezultatul. Acesta este single flight și protejează resursa lentă din spate de un val de cereri. Detalii:</p>
+<ul>
+    <li>Cu un stoc partajat (Redis), primul apelant ia și un lacăt în stoc, pentru cel mult 10 secunde. Un apelant care a așteptat lacătul citește cheia din nou înainte să-și ruleze propriul factory.</li>
+    <li>Un factory care aruncă o eroare nu pune <strong>nimic</strong> în cache. Fiecare apelant aflat în așteptare primește eroarea.</li>
+    <li>Un factory care nu s-a încheiat după <code ngNonBindable>factoryTimeout</code> (implicit 30 de secunde) își lasă apelanții cu o eroare de timeout și eliberează cheia.</li>
+    <li>Fiecare apelant al aceluiași zbor primește <strong>propria copie</strong> a valorii.</li>
+    <li>Cu <code ngNonBindable>staleWhileRevalidate</code>, un apelant aflat în fereastră primește imediat valoarea veche, în timp ce o reîmprospătare rulează în fundal. O reîmprospătare eșuată păstrează valoarea veche până se încheie fereastra și nu se mai încearcă 30 de secunde.</li>
+</ul>
+<h2 id="stale">Nu stoca răspunsuri vechi după o ștergere</h2>
+<p>O valoare citită înainte de o invalidare nu se stochează după ea. Fiecare cache numără ștergerile pe spațiu de nume, iar <code ngNonBindable>getOrCreate</code> verifică numărul înainte să stocheze. Așa că un factory lent, pornit înainte de <code ngNonBindable>deleteByTag</code>, nu poate pune la loc valoarea veche.</p>
+<h2 id="counters">Contoare</h2>
+<p>Pe spațiu de nume: <code ngNonBindable>hits</code>, <code ngNonBindable>misses</code>, <code ngNonBindable>sets</code>, <code ngNonBindable>evictions</code>, <code ngNonBindable>rejected</code>, plus numărul și timpul apelurilor factory. Sunt pe proces și se resetează la pornire.</p>
+<h2 id="contract">În Python și .NET</h2>
+<p>Contractul este același: valori JSON, aceleași opțiuni, aceleași reguli pentru chei și spații de nume. Numele urmează fiecare limbaj. În Python, <code ngNonBindable>get</code> returnează sentinela <code ngNonBindable>CACHE_MISS</code> când cheia nu există, pentru că <code ngNonBindable>None</code> este o valoare. În .NET, <code ngNonBindable>GetAsync&lt;T&gt;</code> returnează <code ngNonBindable>QdCacheResult&lt;T&gt;</code> cu <code ngNonBindable>Found</code> și <code ngNonBindable>Value</code>.</p>
+<h2 id="python">Exemplu Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions.cache import CACHE_MISS, QdCacheOptions
+
+cache = context.cache
+
+await cache.set("rates:EUR", rates, QdCacheOptions(ttl=600, tags=["rates"]))
+hit = await cache.get("rates:EUR")                 # CACHE_MISS: not there (None is a value)
+value = await cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, stale_while_revalidate=60))
+await cache.delete_by_tag("rates")                 # also delete_by_prefix("rates:"), delete(key)
+
+# Delete the "rates" tag whenever a rates event arrives
+cache.invalidate_on("rates:*", lambda event: ["rates"])</code></pre>
+</div>
+<p>Opțiunile sunt <code ngNonBindable>ttl</code>, <code ngNonBindable>sliding_ttl</code>, <code ngNonBindable>tags</code>, <code ngNonBindable>stale_while_revalidate</code> și <code ngNonBindable>factory_timeout</code>. Gazda primește cache-ul de la <code ngNonBindable>create_qd_server().cache</code>.</p>
+<h2 id="dotnet">Exemplu .NET</h2>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>using Qodalis.Server.Abstractions.Cache;
+
+// IQdCache is registered by AddQd; a plugin takes its own namespace
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
+
+await cache.SetAsync("rates:EUR", rates, new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+var hit = await cache.GetAsync&lt;Rates&gt;("rates:EUR");          // hit.Found, hit.Value
+var value = await cache.GetOrCreateAsync("rates:EUR", () =&gt; FetchRatesAsync(), new QdCacheOptions &#123; Ttl = 600 &#125;);
+await cache.DeleteByTagAsync("rates");                       // also DeleteByPrefixAsync, DeleteAsync
+
+// Delete the "rates" tag whenever a rates event arrives
+cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);</code></pre>
+</div>
+<p>Opțiunile sunt <code ngNonBindable>Ttl</code>, <code ngNonBindable>SlidingTtl</code>, <code ngNonBindable>Tags</code> și fereastra stale-while-revalidate. Celelalte copii ale aceleiași instalări primesc cache-ul, în orice limbaj, prin <a routerLink="/docs/cache/one-mechanism">mecanismul unic</a>.</p>

@@ -1,0 +1,70 @@
+<!-- source: 8890ffba5ebf3278 -->
+<h1>Python と .NET のサーバー</h1>
+<p>
+    サイトビルダーは、Node、Python、.NET のどのサーバーでも、同じページ、テーマ、フォーム、アドレスのルールで動きます。主な違いは、ページを誰がビルドするかです。このページは、Python や .NET のサーバーの管理者と、スクリプトから公開する人向けです。
+</p>
+
+<h2 id="who-renders">ページを作るのは誰か</h2>
+<table>
+    <thead><tr><th>サーバー</th><th>ビルドする側</th></tr></thead>
+    <tbody>
+        <tr><td>Node</td><td>公開すると、サーバーがサイトエンジンでサイトをビルドします。</td></tr>
+        <tr><td>Python, .NET</td><td>Console がブラウザー内でサイトをビルドし、ファイルをアップロードします。サーバーはそれを保存し、すべてのファイルを検査します。<code ngNonBindable>site-engine</code> コマンドラインは、ターミナルから同じことを行います。</td></tr>
+    </tbody>
+</table>
+<p>
+    Console での操作は変わりません。公開ダイアログに「このサーバーはレンダリングできません。ブラウザーがサイトをビルドしてアップロードします」と表示されるので、いつもどおり公開を押します。
+</p>
+
+<h2 id="publish-from-console">Console から公開する</h2>
+<ol>
+    <li><strong>サイトを公開…</strong>を選び、確定します。</li>
+    <li>Console は、サイトのコンテンツをスタンプ (そのコンテンツのチェックサム) とともにサーバーから取得し、ページをビルドして、同じスタンプつきでファイルをアップロードします。</li>
+    <li><em>バージョン N が公開されました</em>と表示されます。その間に誰かがサイトを変更していた場合、サーバーはアップロードを拒否するので (409、古いスタンプ)、もう一度公開します。</li>
+</ol>
+<p>公開中のバージョンをビルドしたあとにサイトのコンテンツが変わった場合 (たとえばテーマの変更後)、Console は「公開中のページが古くなっています。サイトを再ビルドする必要があります」と表示します。</p>
+
+<h2 id="publish-from-script">スクリプトから公開する</h2>
+<ol>
+    <li>システムページの <em>API トークン</em>タブで、権限 <code ngNonBindable>site:read</code> と <code ngNonBindable>site:publish</code> を持つ API トークンを作成します。</li>
+    <li>
+        npm パッケージ <code ngNonBindable>&#64;qodalis/site-engine</code> のエンジンのコマンドラインを実行します。
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>QD_TOKEN=qd_pat_... npx &#64;qodalis/site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
+</div>
+
+        <code ngNonBindable>Published version &lt;n&gt;</code> と出力します。失敗した場合は、サーバーのエラーを出力し、終了コード 1 で終わります。
+    </li>
+</ol>
+<p>
+    サーバーは <code ngNonBindable>https</code> である必要があります (<code ngNonBindable>http</code> が使えるのは <code ngNonBindable>localhost</code> だけです)。トークンは <code ngNonBindable>--token-file</code> から読み込むこともでき、<code ngNonBindable>--server</code> は
+    <code ngNonBindable>QD_URL</code> から取得することもできます。<code ngNonBindable>--publish</code> と <code ngNonBindable>--unpublish</code> には、カンマ区切りのページ ID を渡します。
+    <code ngNonBindable>site-engine build bundle.json --out ./site</code> は、アップロードせずに、ファイルをフォルダーに書き出します。
+</p>
+
+<h2 id="what-the-server-checks">サーバーが検査すること</h2>
+<p>アップロードされたビルドは、次の条件をすべて満たさない限り拒否されます (400 <code ngNonBindable>invalid_build</code>)。</p>
+<ul>
+    <li>内容が補完され、ページのポリシーが付くのは、<code ngNonBindable>text/html</code> のファイルだけであること。</li>
+    <li>XML ファイルは <code ngNonBindable>/sitemap.xml</code> だけであること。</li>
+    <li><code ngNonBindable>/assets/</code> 以下のハッシュつきファイルは、すべて、名前がそのバイト列のハッシュであること。</li>
+    <li>ファイルは 2,500 個、20 MB までで、パスが安全であること。</li>
+    <li>サイトのすべてのページに、対応するファイルがあること。</li>
+</ul>
+<p>これらの検査により、アップロードによって、サーバーが信頼する場所に独自のスクリプトやページが置かれるのを防ぎます。</p>
+
+<h2 id="terminal">これらのサーバーでのターミナルとプレビュー</h2>
+<p><code ngNonBindable>site</code> コマンドの公開系のコマンドは、終了コード 1 で終わり、Console から、または <code ngNonBindable>site-engine publish</code> で公開するよう案内します。MCP ツール <code ngNonBindable>site_publish</code> はエラーを返します。これらのサーバーでは、テーマのプレビューも Console が描画します。<code ngNonBindable>site themes preview</code> とプレビューのルートは <code ngNonBindable>render_on_client</code> を返し、公開するフローのステップも同じように失敗します。</p>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">公開とバージョン</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">コマンドと MCP ツール</span>
+    </a>
+</div>

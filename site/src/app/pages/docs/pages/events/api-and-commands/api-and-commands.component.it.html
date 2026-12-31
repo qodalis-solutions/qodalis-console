@@ -1,0 +1,51 @@
+<!-- source: 4da50cbd8668c5be -->
+<h1>API e comandi degli eventi</h1>
+<h2 id="routes">Route</h2>
+<p>Tutte le route stanno sotto <code ngNonBindable>/api/v1/qd/events</code>.</p>
+<table>
+    <thead>
+        <tr><th>Route</th><th>Permesso</th><th>Risposta</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /catalog?q&amp;source&amp;page&amp;size</code></td><td><code ngNonBindable>events:read</code></td><td>Le dichiarazioni. Un tipo il cui pubblico non include chi chiama arriva senza <code ngNonBindable>schema</code> né <code ngNonBindable>sample</code></td></tr>
+        <tr><td><code ngNonBindable>POST /publish</code> <code ngNonBindable>&#123; type, data?, delaySeconds?, notBefore? &#125;</code></td><td><code ngNonBindable>events:publish</code></td><td><code ngNonBindable>201 &#123; id, type &#125;</code>. <code ngNonBindable>403 reserved_event_type</code> per un tipo che appartiene a un altro plugin; <code ngNonBindable>400 invalid_data</code>; <code ngNonBindable>400 invalid_event</code> oltre un limite</td></tr>
+        <tr><td><code ngNonBindable>GET /types</code>, <code ngNonBindable>POST /types</code>, <code ngNonBindable>PUT /types/&#123;type&#125;</code>, <code ngNonBindable>DELETE /types/&#123;type&#125;</code></td><td><code ngNonBindable>events:read</code> per elencare, <code ngNonBindable>events:admin</code> per modificare</td><td>Tipi personalizzati <code ngNonBindable>app:...</code> (al massimo 200), conservati nello store di configurazione</td></tr>
+        <tr><td><code ngNonBindable>GET /transport</code></td><td><code ngNonBindable>events:read</code></td><td><code ngNonBindable>&#123; name, durable, instanceId, groups &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /history?type&amp;q&amp;correlationId</code></td><td><code ngNonBindable>events:read</code></td><td>Gli ultimi 1.000 eventi visti da <strong>questa copia</strong>, dal più recente, limitati al pubblico di chi chiama e allo schema. <code ngNonBindable>events:admin</code> vede tutto, con tutti i dati</td></tr>
+        <tr><td><code ngNonBindable>GET /connections</code></td><td><code ngNonBindable>events:admin</code></td><td>Socket aperte: protocollo, utente, indirizzo, sottoscrizioni, inviati, scartati</td></tr>
+        <tr><td><code ngNonBindable>GET /dead-letters?group</code></td><td><code ngNonBindable>events:admin</code></td><td><code ngNonBindable>&#123; items, total &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>, <code ngNonBindable>POST /dead-letters/discard</code> <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; replayed &#125;</code>, <code ngNonBindable>&#123; discarded &#125;</code>; al massimo 500 id (400 <code ngNonBindable>too_many_ids</code>); <code ngNonBindable>confirm=&lt;group&gt;</code> per un gruppo di sistema; senza id, riesegue tutto / scarta tutto per il gruppo, rispondendo <code ngNonBindable>more</code> e <code ngNonBindable>before</code>. Registrato nell'audit. Vedi <a routerLink="/docs/events/queues" fragment="api">I gruppi sono le code</a></td></tr>
+        <tr><td><code ngNonBindable>GET /scheduled</code>, <code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td><code ngNonBindable>events:admin</code> per elencare, <code ngNonBindable>events:operate</code> per annullare</td><td>Gli eventi ritardati in attesa; vedi la <a routerLink="/docs/events/queues" fragment="delay">consegna ritardata</a></td></tr>
+    </tbody>
+</table>
+<p>Un evento pubblicato tramite <code ngNonBindable>POST /publish</code>, <code ngNonBindable>events publish</code> o un passo <code ngNonBindable>publish_event</code> ha l'origine <code ngNonBindable>manual</code> e riceve sempre l'<strong>ora del server</strong>: un <code ngNonBindable>data.timestamp</code> che invii non cambia l'ora dell'evento. Chi lo riceve lo decide il pubblico della dichiarazione.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST https://server.example.com/api/v1/qd/events/publish \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '&#123;"type":"app:deploy-finished","data":&#123;"service":"api","ok":true&#125;&#125;'</code></pre>
+</div>
+<h2 id="commands">Comandi del terminale</h2>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>Permesso</th><th>Che cosa fa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events catalog [--q text] [--page n] [--size n] [--json]</code></td><td><code ngNonBindable>events:read</code></td><td>Elenca i tipi dichiarati</td></tr>
+        <tr><td><code ngNonBindable>events publish &lt;type&gt; [--data '&lt;json&gt;']</code></td><td><code ngNonBindable>events:publish</code></td><td>Pubblica con origine <code ngNonBindable>manual</code> (metti il JSON tra apici singoli)</td></tr>
+        <tr><td><code ngNonBindable>events list</code></td><td><code ngNonBindable>events:read</code></td><td>La cronologia di questa copia; <code ngNonBindable>--json</code> non stampa il pubblico</td></tr>
+        <tr><td><code ngNonBindable>events tail [pattern...]</code></td><td><code ngNonBindable>events:read</code></td><td>Segue gli eventi dal vivo. Usa il pubblico di chi chiama <strong>da quando è partito</strong></td></tr>
+        <tr><td><code ngNonBindable>events transport</code></td><td><code ngNonBindable>events:read</code></td><td>Il trasporto e i suoi gruppi</td></tr>
+        <tr><td><code ngNonBindable>events connections</code></td><td><code ngNonBindable>events:admin</code></td><td>Socket aperte</td></tr>
+        <tr><td><code ngNonBindable>events types [add|update|remove]</code></td><td><code ngNonBindable>events:read</code> / <code ngNonBindable>events:admin</code></td><td>Tipi personalizzati</td></tr>
+        <tr><td><code ngNonBindable>events dead-letters --group &lt;g&gt;</code></td><td><code ngNonBindable>events:admin</code></td><td>Le dead letter di un gruppo</td></tr>
+        <tr><td><code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>Rimette in coda le dead letter (<code ngNonBindable>--all</code>: al massimo 500 per chiamata)</td></tr>
+        <tr><td><code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>Elimina le dead letter</td></tr>
+        <tr><td><code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>, <code ngNonBindable>events cancel &lt;id&gt;</code></td><td><code ngNonBindable>events:admin</code>, <code ngNonBindable>events:operate</code></td><td>Gli eventi ritardati, e l'annullamento di uno</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">Permessi</h2>
+<p><code ngNonBindable>events:read</code> (catalogo, cronologia, trasporto, tipi personalizzati che puoi vedere), <code ngNonBindable>events:publish</code> (pubblicare un tipo <code ngNonBindable>publishable</code>), <code ngNonBindable>events:admin</code> (tipi personalizzati, connessioni, dead letter, l'elenco dei programmati, tutta la cronologia), <code ngNonBindable>events:operate</code> (rieseguire e scartare le dead letter, mettere in pausa, svuotare, annullare un evento programmato; solo per gli amministratori). La pagina della Console richiede <code ngNonBindable>events:read</code>.</p>
+<h2 id="mcp">MCP</h2>
+<p>Con MCP attivo, i comandi qui sopra sono strumenti tramite il provider dei comandi, con gli stessi permessi.</p>
+<p class="note">Python e .NET: le route, i comandi e i permessi sono gli stessi. Un file condiviso di vettori di test verifica i formati sul wire.</p>

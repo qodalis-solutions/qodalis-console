@@ -1,0 +1,56 @@
+<!-- source: 130cc9bc0436dc2f -->
+<h1>キャッシュの概要</h1>
+<p>サーバーには<strong>キャッシュがひとつ</strong>あります。プラグイン、自分のコード、HTTP 層がこれを使って、時間のかかる処理（他のサービスの呼び出し、長いクエリ、描画済みの応答）を繰り返さずに済ませます。API は小さく、グループ単位でエントリを削除できるタグがあり、多数の呼び出し元が同時に同じ処理をするのを防ぎます。メモリにも Redis にも置けるので、サーバーの複数のコピーで共有できます。</p>
+<h2 id="shape">キャッシュの基本</h2>
+<ul>
+    <li>値は <strong>JSON</strong> です。書き込むときにシリアライズし、読み取るたびに解析するため、2 人の読み手が同じオブジェクトを共有することはありません。</li>
+    <li>キーは 1〜512 文字で、制御文字は使えません。<strong>名前空間</strong>は、最初の <code ngNonBindable>:</code> より前の部分です（なければ <code ngNonBindable>default</code>）。</li>
+    <li>すべてのエントリに有効期間があります。既定は 300 秒です（<code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>）。</li>
+    <li>1 MB を超えるエントリは保存されません（<code ngNonBindable>rejected</code> として数えられます）。</li>
+    <li><code ngNonBindable>undefined</code> は「ない」ことを表します。<code ngNonBindable>null</code> は値です。</li>
+    <li>ストアが失敗すると、キャッシュは「ない」と答え、サービス <code ngNonBindable>cache</code> が失敗していると報告します。バックエンドの失敗でキャッシュが例外を投げることはありません。</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const cache = context.cache;   // in a plugin: keys are "&lt;plugin id&gt;:..." underneath
+await cache.set('rates:EUR', rates, &#123; ttl: 600, tags: ['rates'] &#125;);
+const hit = await cache.get&lt;Rates&gt;('rates:EUR');
+const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600 &#125;);
+await cache.deleteByTag('rates');</code></pre>
+</div>
+<p>次のページ: <a routerLink="/docs/cache/api">API</a>、<a routerLink="/docs/cache/one-mechanism">すべての機能のためのひとつの仕組み</a>（プラグイン作成者向けの規則、すべてのコピーに届くもの、キャッシュタブ）、<a routerLink="/docs/cache/stores">ストア</a>、<a routerLink="/docs/cache/http">HTTP キャッシュ</a>、<a routerLink="/docs/cache/configuration">設定、API、コマンド</a>。</p>
+<h2 id="safe">キャッシュしてよいもの、いけないもの</h2>
+<p>キャッシュするのは、尋ねうる誰にとっても同じで、数秒ずれても困らないものです。たとえば為替レート、プラグインストアのプラグイン一覧、データソースのスキーマ、公開ページです。次のものはキャッシュ<strong>してはいけません</strong>。</p>
+<ul>
+    <li><strong>誰であるか。</strong>セッション、API トークン、呼び出し元の権限を、<strong>共有</strong>ストア（Redis）に置いてはいけません。複数のデプロイが共有する Redis や、誰かが書き込める Redis で、呼び出し元をサインインさせられるようではいけないからです。users プラグインはこれを、プロセスのメモリにある <code ngNonBindable>cache.local</code>（下記）に置いています。</li>
+    <li><strong>尋ねる人によって変わる応答。</strong>ただし、キーが尋ねる人を表している場合は別です。<a routerLink="/docs/cache/http" fragment="response">レスポンスキャッシュ</a>は、<code ngNonBindable>Authorization</code>、<code ngNonBindable>Cookie</code>、<code ngNonBindable>X-Api-Key</code> のいずれかを持つリクエストや、サインイン済みの呼び出し元からのリクエストを受け付けません。</li>
+    <li><strong>遅れて困るものすべて。</strong>残高、在庫数、支払いの結果などです。</li>
+    <li><strong>シークレット。</strong>共有ストアは、どこか別の場所に置かれた保存データです。</li>
+</ul>
+<h2 id="local"><code ngNonBindable>cache.local</code></h2>
+<p><code ngNonBindable>cache.local</code> は、すべてのサーバーが持つ 2 つ目のキャッシュです。どのストアがマウントされていても、<strong>常にこのプロセスのメモリ</strong>で、5,000 エントリ、16 MB です。ストア <code ngNonBindable>local</code> として一覧に載り（Console のキャッシュタブでは「ローカル（このプロセス）」と表示されます）、非公開のエントリは値を表示しません。共有ストアに置いてはいけないものは、ここに置きます。users プラグインはこれを<strong>プリンシパル</strong>に使っています。セッションやトークンが誰のもので、何ができるのかを、<code ngNonBindable>users:principal:&lt;token hash&gt;</code> に保持します。保持するのは、リクエストハンドラーがこれまでも受け取ってきたもの（公開フィールドを持つユーザー、有効な権限、セッションまたはトークンの行）だけで、パスワードのハッシュ、トークンのハッシュ、シークレットは決して含みません。保持する長さは <code ngNonBindable>principalCacheSeconds</code>（0〜60、既定 10）で決まります。アクセスを終わらせたり変えたりする変更（サインアウトやキックされたセッション、削除されたトークン、変更されたユーザー、グループ、パスワード、権限）は、変更を行ったコピーでは、キャッシュされたプリンシパルを<strong>その場で</strong>削除します。他のコピーには、<code ngNonBindable>user:*</code>、<code ngNonBindable>group:*</code>、<code ngNonBindable>session:*</code>、<code ngNonBindable>token:*</code> のイベントで届きます。複数のコピーとメモリトランスポートの組み合わせでは、別のコピーが、失効したセッションを最長 <code ngNonBindable>principalCacheSeconds</code> のあいだ受け入れ続けることがあります。データベースか RabbitMQ のトランスポートを使うか、0 にしてください。<a href="https://cli.qodalis.com/docs/security-and-deployment#copies">セキュリティとデプロイ</a>を参照してください。</p>
+<h2 id="used">サーバーが使っている場所</h2>
+<ul>
+    <li>admin プラグインの<strong>プラグインストア</strong>の一覧と詳細（300 秒。<code ngNonBindable>?refresh=1</code> でストアに再度問い合わせますが、一覧または詳細ごとに 10 秒に 1 回までです）</li>
+    <li><strong>データソースのスキーマ</strong>（600 秒。キーには、許可されたオブジェクトと除外された列のハッシュが含まれます。<code ngNonBindable>?refresh=1</code> はソースごとに 10 秒に 1 回まで）</li>
+    <li><strong>天気</strong>の応答（10 分）</li>
+    <li>Console とサーバーの最後の<strong>更新確認</strong>（確認するのは 1 つのコピーで、他のコピーはそれを読みます）と、<code ngNonBindable>GET /flows/stats</code>（10 秒）</li>
+    <li>キャッシュを求めるフローのステップの結果（<a routerLink="/docs/flows/caching">フローとキャッシュ</a>）。非公開の名前空間に置かれます</li>
+    <li>Console の静的ファイルと、フローおよびジョブのスキーマのルート（HTTP キャッシュ）、そして公開コンテンツ API（レスポンスキャッシュ）</li>
+</ul>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/cache/api">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">キャッシュ API</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/one-mechanism">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">ひとつの仕組み、複数のコピー</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/stores">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">ストア</span>
+    </a>
+</div>

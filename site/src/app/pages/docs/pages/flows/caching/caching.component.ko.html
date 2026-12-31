@@ -1,0 +1,112 @@
+<!-- source: 95f3d0c3de9848d4 -->
+<h1>플로와 캐시</h1>
+<p>자주 실행되는 플로우는 같은 질문을 계속 반복하게 될 수 있습니다. 같은 코드에 대해 같은 API를, 같은 입력에 대해 같은 명령을 호출하는 식입니다. 단계는 <strong>결과를 캐시</strong>할 수 있어서, 같은 키로 다음에 실행하면 호출을 건너뜁니다. 결과는 서버의 <a routerLink="/docs/cache/one-mechanism">캐시</a>에 보관되므로, 공유 저장소에 사본이 여러 개 있어도 모든 사본이 이를 볼 수 있습니다. 또 다른 단계인 <strong>캐시 무효화</strong>는 항목을 의도적으로 삭제합니다.</p>
+<p class="note">Node.js, Python, .NET 서버에서 동일합니다. 서버에 캐시 서비스가 없으면(플러그인을 단독으로 사용하는 경우) 아무것도 캐시되지 않습니다.</p>
+<h2 id="picture">한눈에 보기</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="캐시 옵션이 있는 단계: 적중하면 호출을 건너뛰고, 미스이면 호출을 실행해 결과를 저장합니다(좁은 화면에서는 옆으로 스크롤됩니다)">
+        <svg viewBox="0 0 780 392" role="img" aria-labelledby="fc-hit-t fc-hit-d" style="min-width: 640px">
+            <title id="fc-hit-t">캐시 옵션이 있는 단계: 적중하면 호출을 건너뛰고, 미스이면 호출을 실행해 결과를 저장합니다</title>
+            <desc id="fc-hit-d">실행이 캐시 옵션이 있는 HTTP GET 또는 명령 단계에 도달합니다. 서버는 플로우 id, 플로우 버전, 단계 id, 그리고 렌더링된 키와 요청의 키 해시로 항목 키를 만듭니다. 비공개 네임스페이스 flows.steps에서 항목을 찾습니다. 적중하면 호출을 건너뛰고 단계의 출력은 저장된 출력에 cached true를 더한 것이 되며, 실행에는 캐시에서가 표시됩니다. 미스이면 단계가 실행되고, 성공하면 출력이 유지 시간 및 flow와 플로우 id로 된 태그와 함께 저장됩니다. 다만 출력이 없거나, null이거나, 256 킬로바이트를 넘거나, 디버그 실행이면 저장하지 않습니다. 저장된 결과는 유지 시간이 끝나거나, 새 버전이 게시되거나, 플로우가 비활성화 또는 삭제되거나, 캐시 무효화 단계가 실행되면 버려집니다.</desc>
+            <defs><marker id="fc-hit-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="360" height="64" rx="6" class="dg-box dg-key"/>
+            <text x="180" y="26" text-anchor="middle"><tspan x="180" dy="0" class="dg-b">실행이 단계에 도달</tspan><tspan x="180" dy="17" class="dg-s">캐시 옵션이 있는 http GET 또는 명령</tspan></text>
+            <path d="M360,32 L418,32" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
+            <rect x="420" y="0" width="360" height="64" rx="6" class="dg-box "/>
+            <text x="600" y="26" text-anchor="middle"><tspan x="600" dy="0" class="dg-b">항목 키</tspan><tspan x="600" dy="17" class="dg-s">플로우 id : 버전 : 단계 id : (키 + 요청)의 키 해시</tspan></text>
+            <path d="M600,64 L600,84 L390,84 L390,98" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
+            <rect x="210" y="100" width="360" height="48" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="121" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">flows.steps에 있고 만료되지 않았나?</tspan><tspan x="390" dy="17" class="dg-s">캐시의 비공개 네임스페이스</tspan></text>
+            <path d="M300,148 L300,170 L185,170 L185,188" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
+            <text x="190" y="164" text-anchor="start" class="dg-tag"><tspan x="190" dy="0">적중</tspan></text>
+            <path d="M480,148 L480,170 L595,170 L595,188" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
+            <text x="560" y="164" text-anchor="start" class="dg-tag"><tspan x="560" dy="0">미스</tspan></text>
+            <rect x="0" y="190" width="370" height="104" rx="6" class="dg-box dg-ok"/>
+            <text x="185" y="214" text-anchor="middle"><tspan x="185" dy="0" class="dg-b">캐시 적중</tspan><tspan x="185" dy="19" class="dg-s">호출을 건너뜁니다.</tspan><tspan x="185" dy="16" class="dg-s">출력은 저장된 출력에 cached: true를 더한 것입니다.</tspan><tspan x="185" dy="16" class="dg-s">실행에서 단계에 "캐시에서"가 표시됩니다.</tspan></text>
+            <rect x="410" y="190" width="370" height="104" rx="6" class="dg-box "/>
+            <text x="595" y="214" text-anchor="middle"><tspan x="595" dy="0" class="dg-b">캐시 미스</tspan><tspan x="595" dy="19" class="dg-s">단계가 실행되어 API나 명령을 호출합니다.</tspan><tspan x="595" dy="16" class="dg-s">성공하면 유지 시간과 태그 flow:&lt;id&gt;와 함께 저장됩니다.</tspan><tspan x="595" dy="16" class="dg-s">저장 안 함: 실패, null, 256 KB 초과, 디버그 실행.</tspan></text>
+            <rect x="0" y="322" width="780" height="62" rx="6" class="dg-box dg-ghost"/>
+            <text x="14" y="344" text-anchor="start"><tspan x="14" dy="0" class="dg-b">저장된 결과가 버려지는 때</tspan><tspan x="14" dy="17" class="dg-s">유지 시간이 끝남  .  새 버전이 게시되거나 플로우가 비활성화 또는 삭제됨(태그 flow:&lt;id&gt;)</tspan><tspan x="14" dy="16" class="dg-s">캐시 무효화 단계가 지정함  .  누군가 캐시 탭에서 비움</tspan></text>
+        </svg>
+    </div>
+    <figcaption>적중하면 API를 호출하지 않고, 미스이면 호출합니다. 같은 키와 요청으로 다음에 실행하면 항목이 버려질 때까지 적중합니다.</figcaption>
+</figure>
+<h2 id="option">단계의 <code ngNonBindable>cache</code> 옵션</h2>
+<p>두 단계가 이 옵션을 받습니다. <a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a>와 <a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a>입니다. 빌더에서는 단계 설정의 <strong>결과 캐시</strong> 그룹이며, <strong>키</strong>와 <strong>유지 시간(초)</strong>이 있습니다.</p>
+<table>
+    <thead>
+        <tr><th>설정</th><th>YAML</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>cache.key</code></td><td><code ngNonBindable>key</code></td><td>실행마다 평가되는 템플릿으로, 예를 들어 <code ngNonBindable>&#123;&#123; trigger.input.code &#125;&#125;</code>입니다. 자리표시자 하나를 둘러싼 텍스트는 그대로 유지됩니다. 항목 키의 한 부분이며, 같은 요청에 새 항목을 시작하려면 이 값을 바꾸세요</td></tr>
+        <tr><td><code ngNonBindable>cache.ttlSeconds</code></td><td><code ngNonBindable>ttl_seconds</code></td><td>저장된 결과가 유지되는 시간, 1초에서 86,400초(하루)까지</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>action.http</code>에서 이 옵션은 <code ngNonBindable>GET</code> 메서드에만 쓸 수 있습니다(<code ngNonBindable>GET</code>으로 쓰거나 생략). 다른 메서드는 <code ngNonBindable>cache</code>에 대한 <code ngNonBindable>invalid_field</code>이며, 빌더에는 "GET 요청만 캐시할 수 있습니다. 캐시 설정을 제거하거나 GET을 사용하세요."라고 표시됩니다.</p>
+<div class="code-block">
+    <span class="code-label">yaml</span>
+    <pre ngNonBindable><code>steps:
+  - id: rates
+    type: http
+    url: "https://api.example.com/rates?base=&#123;&#123; trigger.input.currency &#125;&#125;"
+    cache:
+      key: "rates:&#123;&#123; trigger.input.currency &#125;&#125;"
+      ttl_seconds: 600
+  - id: tell
+    type: log
+    message: "EUR is &#123;&#123; steps.rates.output.body.EUR &#125;&#125;"</code></pre>
+</div>
+<p>같은 통화로 10분 동안 실행해도 호출은 한 번뿐입니다. 단계의 출력에는 옵션이 없을 때와 같은 필드(<code ngNonBindable>status</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>body</code>, 명령이면 <code ngNonBindable>exitCode</code>, <code ngNonBindable>outputs</code>, <code ngNonBindable>text</code>)가 있고, 적중한 경우에는 <code ngNonBindable>cached: true</code>가 더해집니다. 이후 단계에서 이를 읽을 수 있습니다(예: 조건에서).</p>
+<h2 id="stored">저장되는 것과 저장되지 않는 것</h2>
+<ul>
+    <li><strong>성공한</strong> 결과만 저장됩니다. 실패한 단계나 <code ngNonBindable>error</code> 포트로 끝나는 단계는 아무것도 저장하지 않습니다.</li>
+    <li>JSON이 <strong>256 KB</strong>를 넘는 결과는 저장되지 않으며, 출력이 없거나 <code ngNonBindable>null</code>인 경우도 저장되지 않습니다.</li>
+    <li><strong>디버그 실행</strong>은 적중한 항목을 읽기만 하고 저장하지는 않으므로, 플로우를 시험해 봐도 다음 실제 실행이 보는 내용은 바뀌지 않습니다(<a routerLink="/docs/flows/tracing-and-debugging">추적과 디버깅</a> 참고).</li>
+    <li>항목은 네임스페이스 <code ngNonBindable>flows.steps</code> 아래에 <code ngNonBindable>flow:&lt;flowId&gt;</code> 태그와 함께 보관됩니다.</li>
+</ul>
+<h3 id="key">항목 키의 구성</h3>
+<p>항목 키는 <code ngNonBindable>&lt;flowId&gt;:&lt;version&gt;:&lt;nodeId&gt;:&lt;HMAC&gt;</code>입니다. 앞의 세 부분은 결과가 속한 곳을 나타냅니다. 플로우, <strong>실행이 수행하는 플로우의 버전</strong>(초안은 0), 단계입니다. 마지막 부분은 <strong>렌더링된 키</strong>와, 템플릿과 시크릿을 채운 뒤 단계가 보내려는 <strong>요청</strong>의 다이제스트로 만든 키 해시(HMAC-SHA-256)입니다. <code ngNonBindable>action.http</code>에서는 메서드, URL, 헤더 이름(소문자, 정렬), 헤더 값, 본문이고, <code ngNonBindable>action.command</code>에서는 명령, 인수, 입력입니다.</p>
+<p>그래서 결과를 다른 요청이 읽는 일은 없습니다. 다른 URL, 교체된 시크릿, 수정된 초안, 플로우의 다른 버전, 다른 키는 각각 다른 항목을 만듭니다.</p>
+<p>해시에는 키를 사용하므로 누구도 추측으로 해시를 시험해 볼 수 없습니다. 해시의 키는 flows 플러그인이 처음 필요할 때 만들어 비공개 캐시 네임스페이스 <code ngNonBindable>flows.steps-key</code>에 만료 없이 보관하는 <strong>임의의 값 하나</strong>(32바이트)입니다. 공유 저장소의 사본들은 같은 값을 쓰고, 공유되지 않는 저장소의 사본은 자기만의 값과 항목을 가집니다. 어떤 경로, 명령, 페이지에서도 이 값을 볼 수 없습니다. 프로세스마다 한 번 읽으며, 항목이 사라지면(저장소를 비웠거나 항목이 밀려났을 때) 새로 만들어지고, 이전 결과는 다시 적중하지 않은 채 유지 시간이 지나 만료됩니다. 캐시 탭의 <strong>모두 비우기</strong>가 이렇게 동작하며, 대화상자에도 그렇게 안내됩니다.</p>
+<h2 id="dropped">저장된 결과가 버려지는 때</h2>
+<ul>
+    <li>유지 시간이 끝납니다.</li>
+    <li>플로우의 <strong>새 버전</strong>이 게시되거나 플로우가 <strong>비활성화</strong> 또는 <strong>삭제</strong>됩니다. 플러그인이 태그 <code ngNonBindable>flow:&lt;flowId&gt;</code>를 삭제하고, 공유 저장소에서는, 또는 <a routerLink="/docs/cache/one-mechanism" fragment="clears">알림</a>을 통해 모든 사본이 그 항목을 버립니다.</li>
+    <li><strong>캐시 무효화</strong> 단계가 태그나 키를 지정합니다(아래 참고).</li>
+    <li>누군가 캐시 탭에서, 또는 <code ngNonBindable>cache clear</code>로 네임스페이스, 태그, 또는 전체를 비웁니다.</li>
+</ul>
+<h2 id="run">실행에서: "캐시에서"</h2>
+<p>캐시에서 응답한 단계는 출력에 <code ngNonBindable>cached: true</code>가 있고, 디버그 실행의 추적에는 "캐시에서"라고 표시되며, 실행 페이지는 그 단계에 <strong>캐시에서</strong> 표시를 붙입니다. 표시에는 출력의 <code ngNonBindable>cached: true</code> <em>그리고</em> 단계의 <code ngNonBindable>cache</code> 옵션이 모두 필요하므로, 단지 <code ngNonBindable>cached: true</code>를 출력할 뿐인 단계에는 표시되지 않습니다.</p>
+<h2 id="privacy">개인정보: 저장되는 것과 볼 수 있는 사람</h2>
+<ul>
+    <li><code ngNonBindable>flows.steps</code>는 <a routerLink="/docs/cache/one-mechanism" fragment="private">비공개 네임스페이스</a>입니다. 캐시 탭, <code ngNonBindable>GET /cache/entry</code>, <code ngNonBindable>cache get</code>, MCP는 항목의 키, 크기, 만료, 태그를 보여 주지만 <strong>결과는 절대 보여 주지 않습니다</strong>("이 값은 표시되지 않습니다").</li>
+    <li>결과는 <strong>단계가 만든 그대로</strong> 저장됩니다. 가려진 값은 그것을 쓰는 단계를 망가뜨리므로 가리지 않습니다. API나 명령이 돌려준 모든 내용이 여기에 포함됩니다.</li>
+    <li>Redis 저장소를 쓰면 결과는 다른 캐시된 응답과 마찬가지로 <strong>Redis에 저장된 채 보관됩니다</strong>. 그 Redis는 내 서버만 접근할 수 있는 곳에 두고, 응답이 서버 자체의 메모리나 데이터베이스를 벗어나면 안 되는 단계는 캐시하지 마세요.</li>
+</ul>
+<h2 id="invalidate">단계: 캐시 무효화</h2>
+<p>플로우가 직접 캐시 항목을 삭제할 수 있습니다. 예를 들어 다른 시스템의 변경으로 보관된 응답이 틀려졌을 때입니다. 이 단계는 <code ngNonBindable>cache.invalidate</code>(YAML <code ngNonBindable>type: invalidate_cache</code>)이며, 팔레트에는 <strong>캐시 무효화</strong>로 표시됩니다.</p>
+<table>
+    <thead>
+        <tr><th>설정</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>namespace</code>(<strong>네임스페이스</strong>)</td><td>템플릿이 아니라 그대로 적습니다. <code ngNonBindable>flows.steps</code> 또는 플러그인 설정 <code ngNonBindable>cacheNamespaces</code>가 허용한 네임스페이스</td></tr>
+        <tr><td><code ngNonBindable>tags</code>(<strong>태그</strong>), <code ngNonBindable>keys</code>(<strong>키</strong>)</td><td>각각 최대 50개이며, 둘 중 하나에는 항목이 하나 이상 있어야 합니다. 태그 중 하나를 가진 모든 항목과 지정한 모든 키가 삭제됩니다. 네임스페이스 없이, 그 네임스페이스의 플러그인이 쓴 그대로의 태그와 키입니다</td></tr>
+    </tbody>
+</table>
+<p>출력은 <code ngNonBindable>&#123; namespace, deleted &#125;</code>입니다. 허용되지 않은 네임스페이스는 플로우를 저장할 때 <code ngNonBindable>namespace</code>에 대한 <code ngNonBindable>invalid_field</code>이고, 나중에 설정이 바뀌어 허용되지 않게 되면 <code ngNonBindable>namespace_not_allowed</code>입니다. 캐시를 읽거나 쓰는 단계는 없으며, 캐시 이벤트는 플로우를 시작할 수 없습니다.</p>
+<div class="code-block">
+    <span class="code-label">yaml</span>
+    <pre ngNonBindable><code>permissions: [flows:cache]
+steps:
+  - id: drop_prices
+    type: invalidate_cache
+    namespace: shop
+    tags: [prices]</code></pre>
+</div>
+<h3 id="permission">권한과 설정</h3>
+<ul>
+    <li><strong><code ngNonBindable>flows:cache</code></strong>(그룹 Flows): 플로우가 캐시 항목을 삭제할 수 있습니다. 플로우는 이를 <code ngNonBindable>permissions</code>에 나열하며, 플로우가 실행될 때 쓰는 다른 권한과 마찬가지로 <strong>플로우를 게시하는 사람이 이 권한을 가지고 있어야 합니다</strong>. <a routerLink="/docs/flows/permissions">권한</a>을 참고하세요.</li>
+    <li><strong><code ngNonBindable>cacheNamespaces</code></strong>는 flows 플러그인의 설정입니다(목록, 기본값은 비어 있음). 단계가 <code ngNonBindable>flows.steps</code> 외에 지정할 수 있는 네임스페이스입니다. 기본값이면 플로우는 flows가 저장한 것만 비울 수 있습니다. 플러그인이 자기용으로 보관하는 네임스페이스는 목록에 올리지 않는 한 플로우가 비울 수 없습니다.</li>
+</ul>
+<p>캐시 옵션이나 이 단계가 없으면 flows 플러그인은 캐시를 전혀 건드리지 않습니다. 웹훅 토큰, 정의, 트리거 인덱스는 캐시되지 않습니다.</p>

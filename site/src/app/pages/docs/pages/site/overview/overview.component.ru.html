@@ -1,0 +1,78 @@
+<!-- source: a00d0d484c75985d -->
+<h1>Конструктор сайтов: обзор</h1>
+<p>
+    Конструктор сайтов создаёт веб-сайты из Console. Сайт — это дерево страниц из блоков с общими шапкой и
+    подвалом, меню, формами, изображениями и версиями, которые вы публикуете и откатываете. Сервер отдаёт готовый сайт по
+    выбранному вами адресу. Эта страница для администраторов и редакторов, которые хотят понять, что умеет конструктор, прежде чем
+    начать; следующая страница шаг за шагом создаёт первый сайт.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-overview.webp" alt="Страница «Сайт» в Console: обзор сайта с его состоянием и кнопкой «Опубликовать»" loading="lazy" />
+    <figcaption>Страница «Сайт»: обзор одного сайта</figcaption>
+</figure>
+
+<h2 id="what-you-get">Что вы получаете</h2>
+<ul>
+    <li><strong>Страницы из блоков.</strong> Вы собираете страницу из готовых блоков (заглавный блок, преимущества, форма, галерея) и редактируете текст прямо на странице, с предпросмотром в реальном времени. См. <a routerLink="/docs/site/pages-and-blocks">«Страницы и блоки»</a>.</li>
+    <li><strong>Темы.</strong> С плагином поставляются десять тем; другие можно взять из Plugin store или из zip-архива. См. <a routerLink="/docs/site/themes">«Темы»</a>.</li>
+    <li><strong>Формы.</strong> Форма на странице собирает отправки, которые вы читаете в Console. См. <a routerLink="/docs/site/forms">«Формы и отправки»</a>.</li>
+    <li><strong>Меню, перенаправления и медиа.</strong> Меню связывают страницы, перенаправления сохраняют работу старых адресов, а изображения — это ссылки на файлы в «Файлах». См. <a routerLink="/docs/site/menus-redirects-languages">«Меню, перенаправления и языки»</a>.</li>
+    <li><strong>Версии.</strong> Публикация собирает весь сайт в версию, которая становится опубликованной. Неудачную версию откатывают, снова делая опубликованной более старую. См. <a routerLink="/docs/site/publishing">«Публикация и версии»</a>.</li>
+    <li><strong>Адрес.</strong> Сайт отвечает по пути на сервере, в его корне или на собственных доменных именах. См. <a routerLink="/docs/site/addresses">«Адреса и хосты»</a>.</li>
+</ul>
+
+<h2 id="requirements">Что для этого нужно</h2>
+<ul>
+    <li>Серверный плагин <code ngNonBindable>site</code>: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
+    <li>Плагин filesystem: изображения и документы сайта — это файлы со страницы <a routerLink="/docs/using/files">«Файлы»</a>, а не копии.</li>
+    <li>Для постоянного хранения — подключение SQL: по умолчанию это подключение SQL сервера по умолчанию (или база данных плагина databases). Если его нет или настройка <code ngNonBindable>database</code> равна <code ngNonBindable>none</code>, сайты живут в памяти и теряются при перезапуске.</li>
+    <li>Права. У каждого действия своё право; см. таблицу ниже.</li>
+</ul>
+
+<h2 id="who-renders">Кто собирает страницы</h2>
+<p>
+    Сервер Node собирает страницы сам. Серверы Python и .NET — нет: их собирает Console (или командная строка
+    <code ngNonBindable>site-engine</code>) и загружает результат. На всех трёх вы пользуетесь одной и той же кнопкой «Опубликовать».
+    См. <a routerLink="/docs/site/python-and-dotnet">«Серверы Python и .NET»</a>.
+</p>
+
+<h2 id="three-ways">Три способа работать</h2>
+<table>
+    <thead><tr><th>Где</th><th>Для чего</th></tr></thead>
+    <tbody>
+        <tr><td>Console, страница <strong>Сайт</strong></td><td>Для всего, с визуальным редактором.</td></tr>
+        <tr><td>Терминал, команда <code ngNonBindable>site</code></td><td>Для скриптов и массовых изменений. Всё, что делает Console, делает и команда, с теми же правами. См. <a routerLink="/docs/site/commands-and-mcp">«Команды и инструменты MCP»</a>.</td></tr>
+        <tr><td>ИИ-клиент через MCP</td><td>Читать сайты и страницы, писать страницы, применять тему и публиковать.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="permissions">Права</h2>
+<table>
+    <thead><tr><th>Право</th><th>Что разрешает</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site:read</code></td><td>Читать всё, кроме отправок форм, и открывать страницу «Сайт».</td></tr>
+        <tr><td><code ngNonBindable>site:edit</code></td><td>Страницы, меню, определения форм и загрузки.</td></tr>
+        <tr><td><code ngNonBindable>site:publish</code></td><td>Публиковать, снимать с публикации, откатывать, перенаправления.</td></tr>
+        <tr><td><code ngNonBindable>site:design</code></td><td>Название сайта, тексты, логотип, тема, шапка и подвал.</td></tr>
+        <tr><td><code ngNonBindable>site:forms</code></td><td>Читать, отмечать, удалять и экспортировать отправки.</td></tr>
+        <tr><td><code ngNonBindable>site:admin</code></td><td>Создавать и удалять сайты, задавать адреса, удалять версии, экспортировать.</td></tr>
+        <tr><td><code ngNonBindable>site:themes</code></td><td>Устанавливать, заменять, скачивать и удалять темы.</td></tr>
+        <tr><td><code ngNonBindable>site:scripts</code></td><td>Добавлять на сайт скрипты, например аналитику.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/first-site">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Ваш первый сайт</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Темы</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Адреса и хосты</span>
+    </a>
+</div>

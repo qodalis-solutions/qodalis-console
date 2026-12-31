@@ -1,0 +1,74 @@
+<!-- source: 0e808ac2cd31fdc0 -->
+<h1>Meu trabalho e notificações</h1>
+<p><strong>Meu trabalho</strong> é uma caixa de entrada por pessoa: tudo o que espera por ela, de todos os projetos que ela pode ver. As <strong>notificações</strong> avisam uma pessoa quando algo acontece com uma tarefa e, uma vez por dia, o que vence e o que está atrasado.</p>
+<h2 id="my-work">Meu trabalho</h2>
+<p><code ngNonBindable>GET /my-work</code> responde com os itens de quem chama, os mais urgentes primeiro, como <code ngNonBindable>&#123; total, totals, unavailable, items &#125;</code>: <code ngNonBindable>items</code> é uma página (<code ngNonBindable>kind</code>, <code ngNonBindable>page</code> e <code ngNonBindable>size</code> a restringem e a paginam), e <code ngNonBindable>totals</code> conta cada tipo. Um item tem <code ngNonBindable>kind</code>, <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>subtitle</code>, <code ngNonBindable>url</code>, <code ngNonBindable>dueAt</code>, <code ngNonBindable>priority</code>, <code ngNonBindable>state</code>, <code ngNonBindable>source</code> e <code ngNonBindable>createdAt</code>.</p>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th>O que lista</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>assigned</code></td><td>Tarefas abertas atribuídas a você</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>Suas tarefas abertas atribuídas que vencem em até 3 dias a partir de hoje, e todas as atrasadas (os dias são contados no <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">fuso horário das tarefas</a>)</td></tr>
+        <tr><td><code ngNonBindable>mentioned</code></td><td>Tarefas em que você tem uma menção não lida</td></tr>
+        <tr><td><code ngNonBindable>watching</code></td><td>Tarefas que você acompanha</td></tr>
+        <tr><td><code ngNonBindable>approval</code></td><td>Adicionado pelo plugin Flows quando os dois estão presentes: as tarefas de flow (etapas em espera) em que uma pessoa pode agir, exibidas como <strong>Aprovações</strong>. Veja <a routerLink="/docs/tasks/flows-and-tasks" fragment="approvals">Flows e tarefas</a></td></tr>
+        <tr><td>outros</td><td>Tipos que outros plugins adicionam, veja os <a href="#providers">provedores</a></td></tr>
+    </tbody>
+</table>
+<h3 id="count">A contagem</h3>
+<p><code ngNonBindable>GET /my-work/count</code> responde só com contagens, para um contador no menu: <code ngNonBindable>&#123; total, totals, unavailable, timeZone, today &#125;</code>. <code ngNonBindable>total</code> é o que está esperando pela pessoa: as tarefas atribuídas e mencionadas e todos os tipos dos provedores (aprovações incluídas). <code ngNonBindable>due</code> faz parte de <code ngNonBindable>assigned</code> e <code ngNonBindable>watching</code> é só informativo, então nenhum dos dois é somado de novo. A contagem fica em cache por 10 segundos por pessoa, e o cache é descartado por qualquer escrita em tarefas e quando a pessoa lê as suas menções; <code ngNonBindable>timeZone</code> e <code ngNonBindable>today</code> nunca ficam em cache.</p>
+<h3 id="mentions">Ler as menções</h3>
+<p><strong>Ler nunca escreve.</strong> <code ngNonBindable>GET /tasks/&#123;ref&#125;</code>, <code ngNonBindable>tasks_get</code> e <code ngNonBindable>todo show</code> deixam as suas menções não lidas como estão. Uma menção passa a lida só por <code ngNonBindable>POST /my-work/mentions/read</code>, com <code ngNonBindable>&#123; "refs": ["RB-42"] &#125;</code> (refs ou ids de tarefas; uma tarefa que quem chama não pode ver é ignorada) ou <code ngNonBindable>&#123; "all": true &#125;</code>. Ele responde <code ngNonBindable>&#123; marked, mentioned &#125;</code>: <code ngNonBindable>marked</code> conta apenas as suas próprias menções que mudaram (uma tarefa que você não pode ver, uma excluída ou uma já lida não conta) e <code ngNonBindable>mentioned</code> é o que ainda não foi lido. A Console o chama para a tarefa cujo painel você abre e para <em>Marcar como lido</em>. Você recebe o evento <code ngNonBindable>task:mentions-read</code> para que as suas outras abas atualizem o contador.</p>
+<h3 id="providers">Provedores: outros plugins adicionam tipos</h3>
+<p>Um plugin adiciona os seus próprios tipos a Meu trabalho e à sua contagem registrando um <strong>provedor</strong> no serviço compartilhado <code ngNonBindable>tasks</code>. Um provedor tem um <code ngNonBindable>source</code>, os seus <code ngNonBindable>kinds</code> (letras minúsculas, dígitos, <code ngNonBindable>-</code> e <code ngNonBindable>_</code>, começando com uma letra, até 32 caracteres), uma função <code ngNonBindable>list</code> (para uma pessoa e os tipos pedidos, no máximo <code ngNonBindable>limit</code> itens, os mais urgentes primeiro) e uma função <code ngNonBindable>count</code> (o número de itens por tipo).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// service = context.services.get('tasks') (or builder.pluginServices of the server)
+service.myWork.register(&#123; source, kinds, list, count &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># service = context.services.get("tasks") (or builder.plugin_services of the server)
+service.my_work.register(&#123;"source": ..., "kinds": [...], "list": ..., "count": ...&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// the shared service "tasks" (context.Provide("tasks", ...)), or TasksService from the container
+TasksService.MyWork.Register(provider);</code></pre>
+</div>
+<p>Um provedor que falha, ou que leva mais de <strong>2 segundos</strong>, fica de fora dessa resposta e é citado em <code ngNonBindable>unavailable</code>; o resto continua respondendo. A Console o cita em uma nota discreta. O plugin Flows registra um quando os dois plugins estão presentes (tipo <code ngNonBindable>approval</code>, <code ngNonBindable>source: flows</code>), em qualquer ordem de montagem. Um provedor também pode informar <code ngNonBindable>invalidateOn</code>, tipos de evento que mudam as suas contagens: a contagem em cache é descartada quando um deles é publicado (o provedor de Flows cita os eventos que abrem, assumem e fecham uma tarefa de flow).</p>
+<h2 id="notifications">Notificações</h2>
+<p>As notificações passam pelo serviço de notificações do servidor (o sino da Console e os canais de mensagens da pessoa) até a pessoa indicada, com um link para a tarefa (<code ngNonBindable>/x/tasks?task=RB-42</code>). Cada situação é uma notificação própria, identificada pelo tipo, pela tarefa, pela pessoa e pelo que aconteceu (a versão da tarefa, o comentário), então avisar a mesma coisa duas vezes não muda nada.</p>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th>Quem é avisado</th><th>Quando</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.assigned</code></td><td>As pessoas recém-atribuídas</td><td>Uma tarefa é criada com responsáveis, ou uma atualização, uma alteração em lote ou um comando adiciona alguns</td></tr>
+        <tr><td><code ngNonBindable>tasks.mentioned</code></td><td>As pessoas recém-mencionadas</td><td>Uma descrição ou um comentário cita <code ngNonBindable>&#64;alguém</code> (editar não gera aviso para as menções que já estavam lá). A menção também fica não lida em Meu trabalho até ser marcada como lida</td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code></td><td>Os responsáveis e os acompanhantes da tarefa</td><td>Um comentário é adicionado. Não o autor dele, nem quem ele menciona (essas pessoas recebem <code ngNonBindable>tasks.mentioned</code>)</td></tr>
+        <tr><td><code ngNonBindable>tasks.status</code></td><td>Os acompanhantes da tarefa</td><td>O status dela muda (a rota de mover, um <code ngNonBindable>PUT</code>, uma alteração em lote, <code ngNonBindable>todo done</code>)</td></tr>
+        <tr><td><code ngNonBindable>tasks.reminders</code></td><td>Os responsáveis por tarefas abertas</td><td>Um resumo por pessoa por dia, vindo do job diário, veja abaixo</td></tr>
+    </tbody>
+</table>
+<p>As regras:</p>
+<ul>
+    <li><strong>Nunca pela sua própria ação.</strong> Nunca para quem não pode ver o projeto <em>quando a notificação é enviada</em>: uma pessoa que perdeu o acesso não recebe mais nada, nem uma conta desativada ou uma sem <code ngNonBindable>tasks:use</code>.</li>
+    <li><strong>Uma notificação por pessoa por escrita.</strong> Uma pessoa citada por vários tipos recebe o primeiro tipo da tabela acima.</li>
+    <li><strong>Uma por pessoa por requisição em lote.</strong> Uma alteração em lote avisa cada pessoa uma só vez ("ann atribuiu 12 tarefas a você", com as primeiras refs), não uma vez por tarefa.</li>
+    <li><strong>Elas nunca fazem uma escrita falhar nem atrasar.</strong> São criadas depois que a escrita foi confirmada e respondida, sem serem aguardadas. Cada uma é enviada em uma proteção própria, então uma que falha não impede as outras, e a falha vai para o log.</li>
+    <li><strong>Os interruptores valem para todos.</strong> As configurações <code ngNonBindable>notifyAssigned</code>, <code ngNonBindable>notifyMentioned</code>, <code ngNonBindable>notifyComments</code>, <code ngNonBindable>notifyStatus</code>, <code ngNonBindable>notifyDue</code> e <code ngNonBindable>notifyOverdue</code> ativam ou desativam cada tipo para o plugin inteiro (as duas últimas decidem se o resumo traz "vence amanhã" e "atrasadas"). Os textos estão em inglês. Um interruptor por pessoa, e os textos nos 11 idiomas da Console, aguardam as preferências de notificação por pessoa no serviço de notificações do servidor, que ainda não as tem.</li>
+    <li><strong>O serviço de notificações guarda os seus itens por cópia do servidor</strong> (na memória e em arquivo): no máximo 200 por destinatário e 500 endereçadas a todos, gravadas 250 ms depois de uma alteração e quando o servidor é encerrado. Uma pessoa vê o que a cópia consultada guarda, e uma notificação criada no momento da escrita fica na cópia que atendeu a escrita. Um armazenamento compartilhado é um item futuro. Ninguém é avisado quando o servidor não tem serviço de notificações nem o plugin users.</li>
+</ul>
+<h2 id="reminders">O resumo diário</h2>
+<p>Um job, <code ngNonBindable>tasks.reminders</code>, roda todos os dias às <strong>08:00 no fuso horário das tarefas</strong> (cron <code ngNonBindable>0 8 * * *</code>, registrado com esse fuso). <strong>Ele precisa do plugin jobs</strong>; sem ele não há lembretes, e os outros tipos não são afetados.</p>
+<ul>
+    <li>Cada pessoa recebe <strong>um resumo por dia</strong>: as tarefas abertas atribuídas a ela que vencem amanhã e as que ficaram atrasadas nos últimos 7 dias, por exemplo "2 tarefas vencem amanhã, 1 está atrasada". Ele leva a Meu trabalho e tem a chave <code ngNonBindable>tasks.reminders:&lt;userId&gt;:&lt;day&gt;</code>.</li>
+    <li>Uma tarefa excluída, uma tarefa em um status <code ngNonBindable>done</code>, uma tarefa de um projeto arquivado e um projeto que a pessoa não pode mais ver ficam de fora. Também ficam uma conta desativada e uma conta sem <code ngNonBindable>tasks:use</code>.</li>
+    <li>Quando um novo resumo é enviado, o resumo de um dia anterior é retirado, e também o de uma pessoa que não tem mais nada a dizer.</li>
+    <li><strong>Ele roda uma vez por dia por implantação.</strong> Antes de enviar, o job insere o dia em <code ngNonBindable>QdTasksReminderRuns</code>, e a cópia do servidor cuja inserção falha porque a linha já existe pula a execução. As linhas com mais de 30 dias são removidas pelo mesmo job.</li>
+    <li>Depois de uma indisponibilidade às 08:00, o job roda no horário seguinte e <strong>não recupera</strong> os dias perdidos; uma tarefa atrasada permanece nos resumos por 7 dias.</li>
+    <li>Mudar o fuso do job no plugin jobs altera a hora em que ele dispara, não os dias para os quais o resumo é calculado: esses seguem o <code ngNonBindable>timeZone</code> do plugin.</li>
+</ul>
+<p>O plugin jobs também executa <code ngNonBindable>tasks.cleanup</code>, que remove as tarefas excluídas há mais de <code ngNonBindable>deletedTaskDays</code>. Sem ele, um temporizador diário faz isso.</p>

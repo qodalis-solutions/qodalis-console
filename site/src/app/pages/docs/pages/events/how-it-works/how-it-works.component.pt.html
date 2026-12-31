@@ -1,0 +1,159 @@
+<!-- source: 1d1dceb25dd32efc -->
+<h1>Como os eventos funcionam, em imagem</h1>
+<p>Os eventos são um recurso do sistema. Flows, jobs, o cache, o cache de logins e os sockets da Console são todos construídos sobre eles. Esta página mostra para onde um evento vai, quem o recebe e o que cada parte guarda. As outras páginas desta seção tratam de uma parte cada.</p>
+<p>Não existe, de propósito, <strong>nenhum produto de fila separado</strong>. Um <em>grupo de consumidores</em> em um transporte durável é a fila: veja <a routerLink="/docs/events/queues">Grupos são as filas</a>.</p>
+<h2 id="path">O caminho de um evento</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="O caminho de um evento, da publicação a cada receptor (rola para o lado em uma tela estreita)">
+        <svg viewBox="0 0 740 440" role="img" aria-labelledby="ev-path-t ev-path-d" style="min-width: 640px">
+            <title id="ev-path-t">O caminho de um evento, da publicação a cada receptor</title>
+            <desc id="ev-path-d">Os publicadores enviam um evento ao barramento. O barramento o confere e o entrega aos assinantes broadcast desta cópia, aos sockets de eventos e ao histórico, e ao transporte. O transporte o entrega a um handler de cada grupo de consumidores e às outras cópias, cujo barramento faz o mesmo.</desc>
+            <defs><marker id="ev-path-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="150" width="150" height="150" rx="6" class="dg-box "/>
+            <text x="75" y="178.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Publicadores</tspan><tspan x="75" dy="17" class="dg-s">núcleo do servidor</tspan><tspan x="75" dy="17" class="dg-s">plugins</tspan><tspan x="75" dy="17" class="dg-s">etapa de flow, job</tspan><tspan x="75" dy="17" class="dg-s">events publish</tspan><tspan x="75" dy="17" class="dg-s">POST /events/publish</tspan><tspan x="75" dy="17" class="dg-s">o relay da outbox</tspan></text>
+            <rect x="205" y="175" width="130" height="100" rx="6" class="dg-box dg-key"/>
+            <text x="270" y="205.5" text-anchor="middle"><tspan x="270" dy="0" class="dg-b">Barramento</tspan><tspan x="270" dy="16" class="dg-s">confere tipo, tamanho,</tspan><tspan x="270" dy="16" class="dg-s">quem pode publicar,</tspan><tspan x="270" dy="16" class="dg-s">o limite de 16 saltos</tspan></text>
+            <path d="M150,225 L203,225" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <rect x="440" y="0" width="300" height="56" rx="6" class="dg-box "/>
+            <text x="590" y="24.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">Assinantes broadcast</tspan><tspan x="590" dy="16" class="dg-s">todos os eventos, só esta cópia</tspan></text>
+            <rect x="440" y="70" width="300" height="56" rx="6" class="dg-box "/>
+            <text x="590" y="94.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">Sockets de eventos</tspan><tspan x="590" dy="16" class="dg-s">Console e suas páginas, público conferido</tspan></text>
+            <rect x="440" y="140" width="300" height="56" rx="6" class="dg-box "/>
+            <text x="590" y="164.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">Histórico</tspan><tspan x="590" dy="16" class="dg-s">os últimos 1.000 eventos que esta cópia viu</tspan></text>
+            <rect x="440" y="230" width="300" height="60" rx="6" class="dg-box dg-key"/>
+            <text x="590" y="256.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">Transporte</tspan><tspan x="590" dy="16" class="dg-s">memória · banco de dados · RabbitMQ</tspan></text>
+            <path d="M335,225 C390,225 390,28 438,28" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M335,225 C390,225 390,98 438,98" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M335,225 C390,225 390,168 438,168" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M335,235 C390,235 390,260 438,260" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <rect x="440" y="330" width="140" height="64" rx="6" class="dg-box "/>
+            <text x="510" y="350.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">Grupos de consumidores</tspan><tspan x="510" dy="16" class="dg-s">um handler em</tspan><tspan x="510" dy="16" class="dg-s">uma cópia por grupo</tspan></text>
+            <rect x="600" y="330" width="140" height="64" rx="6" class="dg-box "/>
+            <text x="670" y="350.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-b">Outras cópias</tspan><tspan x="670" dy="16" class="dg-s">repetem o mesmo</tspan><tspan x="670" dy="16" class="dg-s">lado direito</tspan></text>
+            <path d="M510,290 L510,328" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M670,290 L670,328" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <rect x="440" y="408" width="300" height="30" rx="6" class="dg-box dg-system"/>
+            <text x="590" y="427.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-s">também assinantes marcados como sistema</tspan></text>
+            <path d="M510,394 L510,408" class="dg-line dg-dash "/>
+            <path d="M670,394 L670,408" class="dg-line dg-dash "/>
+            <text x="30" y="345" text-anchor="start" class="dg-muted"><tspan x="30" dy="0" class="dg-s">Eventos adiados esperam antes</tspan><tspan x="30" dy="16" class="dg-s">no armazenamento de agendados</tspan></text>
+            <path d="M60,305 L60,330" class="dg-line dg-dash "/>
+            <text x="270" y="330" text-anchor="middle" class="dg-muted"><tspan x="270" dy="0" class="dg-s">No transporte de memória</tspan><tspan x="270" dy="16" class="dg-s">não há outras cópias</tspan></text>
+        </svg>
+    </div>
+    <figcaption>O caminho de um evento. Tudo o que fica à esquerda do transporte acontece na cópia que publicou; as outras cópias repetem o mesmo lado direito.</figcaption>
+</figure>
+<ol>
+    <li><strong>Publicar.</strong> O servidor, um plugin, uma etapa de flow, um job, <code ngNonBindable>events publish</code>, <code ngNonBindable>POST /api/v1/qd/events/publish</code> ou o relay da outbox entrega um evento ao barramento. Uma publicação pode indicar um momento no futuro: o evento espera então no armazenamento de agendados e é liberado depois, com o público que o tipo tem <em>naquele momento</em> (<a routerLink="/docs/events/queues" fragment="delay">eventos adiados</a>). Um evento publicado como <em>local</em> (como as linhas do log) fica neste processo e não conta como tráfego.</li>
+    <li><strong>O barramento o confere.</strong> <code ngNonBindable>type</code> com no máximo 200 caracteres, <code ngNonBindable>data</code> com no máximo 256 KB, o publicador pode publicar aquele tipo e a cadeia tem no máximo 16 eventos. <code ngNonBindable>publish</code> não lança exceção: um evento recusado é registrado no log e o serviço <code ngNonBindable>events</code> passa a ser reportado como com falha (a rota, o comando e a etapa <code ngNonBindable>publish_event</code> usam uma publicação verificada, que informa a recusa a quem chamou).</li>
+    <li><strong>Esta cópia reage na hora.</strong> Os assinantes broadcast rodam, os sockets enviam o evento às pessoas cujas permissões o permitem e o histórico o guarda. O histórico guarda na memória os últimos 1.000 eventos que esta cópia viu.</li>
+    <li><strong>O transporte o leva ao resto.</strong> Ele entrega o evento a um handler de cada grupo de consumidores e às outras cópias. O barramento delas refaz os passos 3 e 4 para o evento, com os seus próprios assinantes e sockets.</li>
+</ol>
+<h2 id="kinds">Assinantes broadcast e grupos de consumidores</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Um assinante broadcast e um grupo de consumidores em três cópias (rola para o lado em uma tela estreita)">
+        <svg viewBox="0 0 740 260" role="img" aria-labelledby="ev-groups-t ev-groups-d" style="min-width: 640px">
+            <title id="ev-groups-t">Um assinante broadcast e um grupo de consumidores em três cópias</title>
+            <desc id="ev-groups-d">Um evento chega ao handler broadcast de cada cópia. O mesmo evento chega ao handler do grupo billing.ledger em uma só cópia; as outras duas não o executam.</desc>
+            <defs><marker id="ev-groups-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="740" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="370" y="26.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Transporte compartilhado pelas cópias (banco de dados ou RabbitMQ): evento invoice:paid</tspan></text>
+            <rect x="4" y="96" width="228" height="124" rx="8" class="dg-ghost"/>
+            <text x="118" y="116" text-anchor="middle"><tspan x="118" dy="0" class="dg-b">Cópia A</tspan></text>
+            <rect x="14" y="130" width="100" height="78" rx="6" class="dg-box "/>
+            <text x="64" y="157.5" text-anchor="middle"><tspan x="64" dy="0" class="dg-b">handler</tspan><tspan x="64" dy="16" class="dg-b">broadcast</tspan><tspan x="64" dy="16" class="dg-s">roda aqui</tspan></text>
+            <rect x="122" y="130" width="100" height="78" rx="6" class="dg-box dg-ghost"/>
+            <text x="172" y="157.5" text-anchor="middle"><tspan x="172" dy="0" class="dg-b">grupo</tspan><tspan x="172" dy="16" class="dg-s">billing.ledger</tspan><tspan x="172" dy="16" class="dg-s">desta vez não</tspan></text>
+            <path d="M64,44 L64,128" class="dg-line  " marker-end="url(#ev-groups-a)"/>
+            <rect x="256" y="96" width="228" height="124" rx="8" class="dg-ghost"/>
+            <text x="370" y="116" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Cópia B</tspan></text>
+            <rect x="266" y="130" width="100" height="78" rx="6" class="dg-box "/>
+            <text x="316" y="157.5" text-anchor="middle"><tspan x="316" dy="0" class="dg-b">handler</tspan><tspan x="316" dy="16" class="dg-b">broadcast</tspan><tspan x="316" dy="16" class="dg-s">roda aqui</tspan></text>
+            <rect x="374" y="130" width="100" height="78" rx="6" class="dg-box dg-ok"/>
+            <text x="424" y="157.5" text-anchor="middle"><tspan x="424" dy="0" class="dg-b">grupo</tspan><tspan x="424" dy="16" class="dg-s">billing.ledger</tspan><tspan x="424" dy="16" class="dg-s">fica com ele</tspan></text>
+            <path d="M316,44 L316,128" class="dg-line  " marker-end="url(#ev-groups-a)"/>
+            <path d="M424,44 L424,128" class="dg-line  dg-accent" marker-end="url(#ev-groups-a)"/>
+            <rect x="508" y="96" width="228" height="124" rx="8" class="dg-ghost"/>
+            <text x="622" y="116" text-anchor="middle"><tspan x="622" dy="0" class="dg-b">Cópia C</tspan></text>
+            <rect x="518" y="130" width="100" height="78" rx="6" class="dg-box "/>
+            <text x="568" y="157.5" text-anchor="middle"><tspan x="568" dy="0" class="dg-b">handler</tspan><tspan x="568" dy="16" class="dg-b">broadcast</tspan><tspan x="568" dy="16" class="dg-s">roda aqui</tspan></text>
+            <rect x="626" y="130" width="100" height="78" rx="6" class="dg-box dg-ghost"/>
+            <text x="676" y="157.5" text-anchor="middle"><tspan x="676" dy="0" class="dg-b">grupo</tspan><tspan x="676" dy="16" class="dg-s">billing.ledger</tspan><tspan x="676" dy="16" class="dg-s">desta vez não</tspan></text>
+            <path d="M568,44 L568,128" class="dg-line  " marker-end="url(#ev-groups-a)"/>
+            <text x="370" y="240" text-anchor="middle" class="dg-muted"><tspan x="370" dy="0" class="dg-s">Setas da esquerda: um handler broadcast roda em todas as cópias. Seta da direita: uma cópia fica com cada entrega do grupo.</tspan></text>
+        </svg>
+    </div>
+    <figcaption>O mesmo evento, dois tipos de assinante. O handler broadcast roda em todas as cópias; o handler do grupo roda uma vez, na cópia que o pegar.</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th></th><th>Assinante broadcast</th><th>Grupo de consumidores</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Quem recebe o evento</td><td>todas as cópias</td><td>um handler em uma cópia</td></tr>
+        <tr><td>Falha</td><td>registrada no log, nunca repetida, nunca bloqueia o publicador</td><td>repetida e, depois, uma mensagem morta (<a routerLink="/docs/events/queues" fragment="life">a vida de uma entrega</a>)</td></tr>
+        <tr><td>Acúmulo</td><td>nenhum</td><td>contagens de pendentes, em andamento e mortas que você pode ver, pausar e esvaziar</td></tr>
+        <tr><td>Use para</td><td>manter atualizada a visão ou o cache desta cópia</td><td>trabalho real feito uma só vez: enviar, gravar, chamar</td></tr>
+    </tbody>
+</table>
+<h2 id="transports">O que leva os eventos entre as cópias</h2>
+<table>
+    <thead>
+        <tr><th>Transporte</th><th>As cópias se veem</th><th>Sobrevive a uma reinicialização</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Memória (padrão)</td><td>não, um só processo</td><td>nada: eventos, novas tentativas, mensagens mortas, uma pausa e eventos adiados se perdem</td></tr>
+        <tr><td>Banco de dados</td><td>sim</td><td>novas tentativas, mensagens mortas, uma pausa e eventos adiados</td></tr>
+        <tr><td>RabbitMQ</td><td>sim</td><td>novas tentativas, mensagens mortas e uma pausa (a pausa é uma fila marcadora no broker); os eventos adiados precisam de um banco de dados (configuração <code ngNonBindable>scheduleDatabase</code>)</td></tr>
+    </tbody>
+</table>
+<p class="note"><strong>Atenção:</strong> com o transporte de memória, uma reinicialização perde o acúmulo de todos os grupos, as mensagens mortas e os eventos adiados, e uma pausa é esquecida. Um grupo em pausa ou com limite de taxa que encher ali (100.000 eventos esperando) não faz a publicação falhar: só esse grupo perde os novos eventos, e o servidor registra um aviso por minuto. Use um transporte de banco de dados ou RabbitMQ para tudo o que você não pode recalcular. <a routerLink="/docs/events/transports">Transportes</a> traz os detalhes e o custo de cada um.</p>
+<h2 id="outbox">A outbox</h2>
+<p>Um evento publicado no meio de uma alteração no banco de dados pode se perder se a alteração for desfeita ou se o servidor parar antes de ele ser enviado. A <a routerLink="/docs/events/outbox">outbox</a> escreve o evento na mesma transação da alteração; depois, um relay publica as linhas em ordem, a partir de uma cópia por vez.</p>
+<h2 id="system">Assinantes do sistema: por que o servidor depende de eventos</h2>
+<p>O servidor assina os seus próprios eventos. Esses <strong>assinantes do sistema</strong> são assinantes comuns com uma marca, e o Mapa e a lista os mostram (<a routerLink="/docs/events/subscribers">quem assina o quê</a>). Só o núcleo e uma lista fixa de plugins oficiais podem ter a marca: um plugin seu não pode se dar uma.</p>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="O que depende de eventos dentro do servidor (rola para o lado em uma tela estreita)">
+        <svg viewBox="0 0 740 250" role="img" aria-labelledby="ev-system-t ev-system-d" style="min-width: 640px">
+            <title id="ev-system-t">O que depende de eventos dentro do servidor</title>
+            <desc id="ev-system-d">Um evento como user:updated chega aos assinantes do sistema: o cache de principais esquece os logins em cache, os sockets de eventos conferem de novo a quem pertencem e o armazenamento de cache Redis descarta as entradas que outra cópia invalidou. Se os eventos param, eles mantêm dados desatualizados.</desc>
+            <defs><marker id="ev-system-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="70" width="170" height="90" rx="6" class="dg-box dg-key"/>
+            <text x="85" y="95.5" text-anchor="middle"><tspan x="85" dy="0" class="dg-b">Eventos</tspan><tspan x="85" dy="16" class="dg-s">user:*, group:*,</tspan><tspan x="85" dy="16" class="dg-s">token:*, session:*,</tspan><tspan x="85" dy="16" class="dg-s">cache:invalidated</tspan></text>
+            <rect x="280" y="10" width="220" height="56" rx="6" class="dg-box dg-system"/>
+            <text x="390" y="34.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Cache de principais</tspan><tspan x="390" dy="16" class="dg-s">Esquece os logins em cache</tspan></text>
+            <path d="M170,115 C225,115 225,38 278,38" class="dg-line  " marker-end="url(#ev-system-a)"/>
+            <rect x="560" y="10" width="180" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="650" y="34.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">login antigo mantido</tspan><tspan x="650" dy="16" class="dg-s">se os eventos param</tspan></text>
+            <path d="M500,38 L558,38" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
+            <rect x="280" y="88" width="220" height="56" rx="6" class="dg-box dg-system"/>
+            <text x="390" y="112.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Sockets de eventos</tspan><tspan x="390" dy="16" class="dg-s">Conferem de novo a quem pertencem</tspan></text>
+            <path d="M170,115 C225,115 225,116 278,116" class="dg-line  " marker-end="url(#ev-system-a)"/>
+            <rect x="560" y="88" width="180" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="650" y="112.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">um socket mantém eventos</tspan><tspan x="650" dy="16" class="dg-s">se os eventos param</tspan></text>
+            <path d="M500,116 L558,116" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
+            <rect x="280" y="166" width="220" height="56" rx="6" class="dg-box dg-system"/>
+            <text x="390" y="190.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Armazenamento de cache Redis</tspan><tspan x="390" dy="16" class="dg-s">Descarta o que outros invalidaram</tspan></text>
+            <path d="M170,115 C225,115 225,194 278,194" class="dg-line  " marker-end="url(#ev-system-a)"/>
+            <rect x="560" y="166" width="180" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="650" y="190.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">entrada de cache antiga</tspan><tspan x="650" dy="16" class="dg-s">se os eventos param</tspan></text>
+            <path d="M500,194 L558,194" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
+        </svg>
+    </div>
+    <figcaption>Os assinantes do sistema são as reações do próprio servidor aos eventos. Cada um aparece no Mapa com a marca "Sistema".</figcaption>
+</figure>
+<ul>
+    <li><strong>Cache de logins.</strong> O plugin users lembra de quem é uma sessão ou um token durante <code ngNonBindable>principalCacheSeconds</code> (0 a 60, padrão 10). Quando um usuário, grupo, token ou sessão muda, ele esquece a entrada. Com várias cópias e o transporte de <em>memória</em>, outra cópia continua aceitando uma sessão encerrada, um token excluído ou uma permissão removida por até esse tempo.</li>
+    <li><strong>Sockets.</strong> Com esses mesmos eventos, os sockets conferem de novo a quem pertence cada conexão.</li>
+    <li><strong>O armazenamento de cache Redis.</strong> O armazenamento híbrido anuncia <code ngNonBindable>cache:invalidated</code> para que as outras cópias descartem a entrada que têm na memória.</li>
+    <li><strong>Outros:</strong> tipos de evento personalizados (<code ngNonBindable>events:types-changed</code>), o aviso de reinicialização, os agendamentos de relatórios e o plugin identity com <code ngNonBindable>user:deleted</code>.</li>
+</ul>
+<p>Só a distribuição única de todos os eventos aos sockets e as assinaturas curtas de <code ngNonBindable>events tail</code> não aparecem na lista.</p>
+<h2 id="next">Para ler em seguida</h2>
+<ul>
+    <li><a routerLink="/docs/events/subscribers">Quem assina o quê</a>: o Mapa, a lista e como um plugin descreve as suas assinaturas</li>
+    <li><a routerLink="/docs/events/monitoring">Ver o que está acontecendo</a>: números por tipo e por assinante</li>
+    <li><a routerLink="/docs/events/queues">Grupos são as filas</a>: atraso, taxa, pausa, esvaziar</li>
+    <li><a routerLink="/docs/events/copies">Várias cópias</a></li>
+    <li><a routerLink="/docs/events/overview">Visão geral</a>: um primeiro evento no código</li>
+</ul>

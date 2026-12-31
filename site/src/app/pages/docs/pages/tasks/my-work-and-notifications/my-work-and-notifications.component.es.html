@@ -1,0 +1,74 @@
+<!-- source: 0e808ac2cd31fdc0 -->
+<h1>Mi trabajo y notificaciones</h1>
+<p><strong>Mi trabajo</strong> es una bandeja por persona: todo lo que la espera, de todos los proyectos que puede ver. Las <strong>notificaciones</strong> avisan a una persona cuando algo ocurre en una tarea y, una vez al día, de lo que vence y de lo vencido.</p>
+<h2 id="my-work">Mi trabajo</h2>
+<p><code ngNonBindable>GET /my-work</code> responde con los elementos de quien llama, los más urgentes primero, como <code ngNonBindable>&#123; total, totals, unavailable, items &#125;</code>: <code ngNonBindable>items</code> es una página (<code ngNonBindable>kind</code>, <code ngNonBindable>page</code> y <code ngNonBindable>size</code> la filtran y la paginan), <code ngNonBindable>totals</code> cuenta cada tipo. Un elemento tiene <code ngNonBindable>kind</code>, <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>subtitle</code>, <code ngNonBindable>url</code>, <code ngNonBindable>dueAt</code>, <code ngNonBindable>priority</code>, <code ngNonBindable>state</code>, <code ngNonBindable>source</code> y <code ngNonBindable>createdAt</code>.</p>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th>Qué enumera</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>assigned</code></td><td>Las tareas abiertas que tienes asignadas</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>Tus tareas abiertas asignadas que vencen en los próximos 3 días, y todas las vencidas (los días se cuentan en la <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">zona horaria de tareas</a>)</td></tr>
+        <tr><td><code ngNonBindable>mentioned</code></td><td>Las tareas en las que tienes una mención sin leer</td></tr>
+        <tr><td><code ngNonBindable>watching</code></td><td>Las tareas que sigues</td></tr>
+        <tr><td><code ngNonBindable>approval</code></td><td>Lo añade el plugin Flows cuando están los dos: las tareas de flujo (pasos en espera) en las que una persona puede actuar, que se muestran como <strong>Aprobaciones</strong>. Consulta <a routerLink="/docs/tasks/flows-and-tasks" fragment="approvals">Flows y tareas</a></td></tr>
+        <tr><td>otros</td><td>Tipos que añaden otros plugins, consulta <a href="#providers">proveedores</a></td></tr>
+    </tbody>
+</table>
+<h3 id="count">El contador</h3>
+<p><code ngNonBindable>GET /my-work/count</code> responde solo con cuentas, para una insignia en el menú: <code ngNonBindable>&#123; total, totals, unavailable, timeZone, today &#125;</code>. <code ngNonBindable>total</code> es lo que espera a la persona: las tareas asignadas y mencionadas y todos los tipos de los proveedores (aprobaciones incluidas). <code ngNonBindable>due</code> forma parte de <code ngNonBindable>assigned</code> y <code ngNonBindable>watching</code> es solo informativo, así que ninguno se suma de nuevo. El contador se guarda en caché 10 segundos por persona, y lo descarta cualquier escritura de tareas y que la persona lea sus menciones; <code ngNonBindable>timeZone</code> y <code ngNonBindable>today</code> nunca se guardan en caché.</p>
+<h3 id="mentions">Leer menciones</h3>
+<p><strong>Una lectura nunca escribe.</strong> <code ngNonBindable>GET /tasks/&#123;ref&#125;</code>, <code ngNonBindable>tasks_get</code> y <code ngNonBindable>todo show</code> dejan tus menciones sin leer como están. Una mención pasa a leída solo con <code ngNonBindable>POST /my-work/mentions/read</code>, con <code ngNonBindable>&#123; "refs": ["RB-42"] &#125;</code> (referencias o ids de tareas; una tarea que quien llama no puede ver se omite) o <code ngNonBindable>&#123; "all": true &#125;</code>. Responde <code ngNonBindable>&#123; marked, mentioned &#125;</code>: <code ngNonBindable>marked</code> cuenta solo tus propias menciones que cambiaron (una tarea que no puedes ver, una eliminada o una ya leída no cuenta) y <code ngNonBindable>mentioned</code> es lo que sigue sin leer. La Console lo llama para la tarea cuyo panel abres y para <em>Marcar como leído</em>. Recibes el evento <code ngNonBindable>task:mentions-read</code> para que tus otras pestañas actualicen su insignia.</p>
+<h3 id="providers">Proveedores: otros plugins añaden tipos</h3>
+<p>Un plugin añade sus propios tipos a Mi trabajo y a su contador registrando un <strong>proveedor</strong> en el servicio compartido <code ngNonBindable>tasks</code>. Un proveedor tiene un <code ngNonBindable>source</code>, sus <code ngNonBindable>kinds</code> (letras minúsculas, dígitos, <code ngNonBindable>-</code> y <code ngNonBindable>_</code>, empezando por una letra, hasta 32 caracteres), una función <code ngNonBindable>list</code> (para una persona y los tipos pedidos, como máximo <code ngNonBindable>limit</code> elementos, los más urgentes primero) y una función <code ngNonBindable>count</code> (el número de elementos por tipo).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// service = context.services.get('tasks') (or builder.pluginServices of the server)
+service.myWork.register(&#123; source, kinds, list, count &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># service = context.services.get("tasks") (or builder.plugin_services of the server)
+service.my_work.register(&#123;"source": ..., "kinds": [...], "list": ..., "count": ...&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// the shared service "tasks" (context.Provide("tasks", ...)), or TasksService from the container
+TasksService.MyWork.Register(provider);</code></pre>
+</div>
+<p>Un proveedor que falla, o que tarda más de <strong>2 segundos</strong>, se deja fuera de esa respuesta y se nombra en <code ngNonBindable>unavailable</code>; el resto sigue respondiendo. La Console lo nombra en una nota discreta. El plugin Flows registra uno cuando están los dos plugins (tipo <code ngNonBindable>approval</code>, <code ngNonBindable>source: flows</code>), sea cual sea el orden de montaje. Un proveedor también puede indicar <code ngNonBindable>invalidateOn</code>, los tipos de evento que cambian sus cuentas: el contador en caché se descarta cuando se publica uno (el proveedor de Flows indica los eventos que abren, reclaman y cierran una tarea de flujo).</p>
+<h2 id="notifications">Notificaciones</h2>
+<p>Las notificaciones pasan por el servicio de notificaciones del servidor (la campana de la Console y los canales de mensajería de la persona) hasta la persona indicada, con un enlace a la tarea (<code ngNonBindable>/x/tasks?task=RB-42</code>). Cada situación es su propia notificación, identificada por el tipo, la tarea, la persona y lo ocurrido (la versión de la tarea, el comentario), así que avisar dos veces de lo mismo no cambia nada.</p>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th>A quién se avisa</th><th>Cuándo</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.assigned</code></td><td>A las personas recién asignadas</td><td>Se crea una tarea con asignados, o una actualización, un cambio en bloque o un comando añade alguno</td></tr>
+        <tr><td><code ngNonBindable>tasks.mentioned</code></td><td>A las personas recién mencionadas</td><td>Una descripción o un comentario nombra a <code ngNonBindable>&#64;alguien</code> (al editar, las menciones que ya estaban no avisan de nuevo). La mención también queda sin leer en Mi trabajo hasta que se marque como leída</td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code></td><td>A los asignados y seguidores de la tarea</td><td>Se añade un comentario. No a su autor, ni a quien menciona (esa persona recibe <code ngNonBindable>tasks.mentioned</code>)</td></tr>
+        <tr><td><code ngNonBindable>tasks.status</code></td><td>A los seguidores de la tarea</td><td>Cambia su estado (la ruta de mover, un <code ngNonBindable>PUT</code>, un cambio en bloque, <code ngNonBindable>todo done</code>)</td></tr>
+        <tr><td><code ngNonBindable>tasks.reminders</code></td><td>A los asignados de tareas abiertas</td><td>Un resumen por persona y día, del trabajo diario; consulta más abajo</td></tr>
+    </tbody>
+</table>
+<p>Las reglas:</p>
+<ul>
+    <li><strong>Nunca por tu propia acción.</strong> Nunca a alguien que no puede ver el proyecto <em>cuando se envía la notificación</em>: una persona que perdió el acceso no recibe nada más, ni tampoco una cuenta desactivada o sin <code ngNonBindable>tasks:use</code>.</li>
+    <li><strong>Una notificación por persona y escritura.</strong> Una persona nombrada por varios tipos recibe el primer tipo de la tabla anterior.</li>
+    <li><strong>Una por persona y petición en bloque.</strong> Un cambio en bloque avisa a cada persona una sola vez («ann te asignó 12 tareas», con las primeras referencias), no una vez por tarea.</li>
+    <li><strong>Nunca hacen fallar ni retrasan una escritura.</strong> Se crean después de confirmar la escritura y de responder, sin esperarlas. Cada una se envía con su propia protección, así que una que falla no detiene a las demás, y el fallo se registra.</li>
+    <li><strong>Los interruptores son para todos.</strong> Los ajustes <code ngNonBindable>notifyAssigned</code>, <code ngNonBindable>notifyMentioned</code>, <code ngNonBindable>notifyComments</code>, <code ngNonBindable>notifyStatus</code>, <code ngNonBindable>notifyDue</code> y <code ngNonBindable>notifyOverdue</code> activan o desactivan cada tipo para todo el plugin (los dos últimos deciden si el resumen incluye «vence mañana» y «vencidas»). Los textos están en inglés. Un interruptor por persona y los textos en los 11 idiomas de la Console esperan a las preferencias de notificación por persona del servicio de notificaciones del servidor, que todavía no las tiene.</li>
+    <li><strong>El servicio de notificaciones guarda sus elementos por cada copia del servidor</strong> (en su memoria y en su archivo): como máximo 200 por destinatario y 500 dirigidas a todos, escritos 250 ms después de un cambio y cuando el servidor se apaga. Una persona ve lo que contiene la copia a la que consulta, y una notificación creada al escribir queda en la copia que atendió la escritura. Un almacén compartido es un punto para más adelante. No se avisa a nadie cuando el servidor no tiene servicio de notificaciones ni plugin users.</li>
+</ul>
+<h2 id="reminders">El resumen diario</h2>
+<p>Un trabajo, <code ngNonBindable>tasks.reminders</code>, se ejecuta cada día a las <strong>08:00 en la zona horaria de tareas</strong> (cron <code ngNonBindable>0 8 * * *</code>, registrado con esa zona). <strong>Necesita el plugin jobs</strong>; sin él no hay recordatorios, y los demás tipos no se ven afectados.</p>
+<ul>
+    <li>Cada persona recibe <strong>un resumen al día</strong>: las tareas abiertas que tiene asignadas y que vencen mañana, y las que vencieron en los últimos 7 días, por ejemplo «2 tareas vencen mañana, 1 está vencida». Enlaza con Mi trabajo y tiene la clave <code ngNonBindable>tasks.reminders:&lt;userId&gt;:&lt;day&gt;</code>.</li>
+    <li>Se dejan fuera una tarea eliminada, una tarea en un estado <code ngNonBindable>done</code>, una tarea de un proyecto archivado y un proyecto que la persona ya no puede ver. También una cuenta desactivada y una cuenta sin <code ngNonBindable>tasks:use</code>.</li>
+    <li>Cuando se envía un resumen nuevo, se retira el de un día anterior, y también el de una persona que ya no tiene nada que decir.</li>
+    <li><strong>Se ejecuta una vez al día por cada despliegue.</strong> Antes de enviar, el trabajo inserta el día en <code ngNonBindable>QdTasksReminderRuns</code>, y la copia del servidor cuya inserción falla porque la fila ya existe omite la ejecución. El mismo trabajo elimina las filas de más de 30 días.</li>
+    <li>Tras una caída a las 08:00, el trabajo se ejecuta a su siguiente hora y <strong>no recupera</strong> los días perdidos; una tarea vencida permanece en los resúmenes durante 7 días.</li>
+    <li>Cambiar la zona del trabajo en el plugin jobs mueve la hora a la que se dispara, no los días para los que se calcula el resumen: esos siguen el <code ngNonBindable>timeZone</code> del plugin.</li>
+</ul>
+<p>El plugin jobs también ejecuta <code ngNonBindable>tasks.cleanup</code>, que elimina las tareas borradas hace más de <code ngNonBindable>deletedTaskDays</code> días. Sin él, un temporizador diario hace esa limpieza.</p>

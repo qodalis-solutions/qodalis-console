@@ -1,0 +1,44 @@
+<!-- source: 7a52155bcf734c02 -->
+<h1>Was beim Upgrade passiert</h1>
+<p>Ein Server, auf dem schon Plugins mit einer eigenen Verbindungszeichenfolge laufen, verliert beim Umstieg auf Verbindungen nichts. <strong>Jedes Plugin verwendet weiter den Speicher, den es vorher verwendet hat</strong>, und nichts wird hinter deinem Rücken verschoben oder angelegt, das ein Plugin von selbst zu verwenden beginnen würde.</p>
+<h2 id="short">Die Kurzfassung</h2>
+<ol>
+    <li>Sichere zuerst den Datenordner. Ein Server, der älter ist als dieses Release, kann Einstellungen, die in den Tresor gewandert sind, nicht lesen. Zu sichern sind die Dateien <code ngNonBindable>connections.json</code> (<code ngNonBindable>QD_CONNECTIONS_FILE</code> verschiebt sie), <code ngNonBindable>data-explorer/sources.json</code>, <code ngNonBindable>secrets.json</code>, <code ngNonBindable>secrets.key</code>, <code ngNonBindable>secret-mounts.json</code> und <code ngNonBindable>secrets-usage.json</code>; ein gemeinsamer Einstellungsspeicher hält dieselben Datensätze selbst.</li>
+    <li>Aktualisiere den Server und starte ihn. Jedes Plugin, das eine Verbindungszeichenfolge hielt, wird <strong>einmalig</strong> beim Laden umgewandelt: Seine Verbindungszeichenfolge wird zu einer Verbindung, sein Passwort wandert in den Tresor, und die Einstellung des Plugins nennt jetzt diese Verbindung.</li>
+    <li>Öffne <strong>System &gt; Verbindungen</strong>: Die Verbindungen, die das Upgrade angelegt hat, stehen dort, benannt nach dem Plugin (bei einem Data-Explorer-Provider nach der Quelle).</li>
+    <li>Du musst nichts tun. Stelle eine Einstellung auf eine andere Verbindung um, wann immer du willst.</li>
+</ol>
+<h2 id="converted">Was umgewandelt wird</h2>
+<table>
+    <thead>
+        <tr><th>Vorher</th><th>Nachher</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Die Verbindungszeichenfolge des Plugins <code ngNonBindable>databases</code></td><td>Eine Verbindung, benannt nach seiner Einstellung <code ngNonBindable>name</code> (Standard <code ngNonBindable>main</code>), vom Typ des Dialekts</td></tr>
+        <tr><td>Die Einstellungen eines Data-Explorer-Providers (eine Quelle)</td><td>Eine Verbindung und eine <strong>gespeicherte Quelle</strong> mit demselben Namen, mit ihrer Beschreibung, Schreibschutz, Zeitlimit und Zeilenlimit</td></tr>
+        <tr><td>URL von <code ngNonBindable>cache-redis</code> und <code ngNonBindable>events-rabbitmq</code>, Verbindungszeichenfolge von <code ngNonBindable>users-postgres</code></td><td>Eine Verbindung, benannt nach dem Plugin, und die Einstellung <code ngNonBindable>connection</code> des Plugins nennt sie</td></tr>
+        <tr><td>Die Verbindungszeichenfolgen der .NET-Plugins <code ngNonBindable>*-efcore</code> und der Treiber-Plugins</td><td>Je eine Verbindung; identische Zeichenfolgen eines Typs teilen sich eine Verbindung</td></tr>
+        <tr><td>Eine Einstellung, die schon einen Datenbanknamen hielt</td><td>Bleibt, wie sie ist</td></tr>
+    </tbody>
+</table>
+<p>Die Secret-Werte (Passwörter, Verbindungszeichenfolgen) gehen als verwaltete Secrets der neuen Verbindungen in den Tresor, und die alte Einstellung wird geleert. Andere Secret-Einstellungen im Klartext warten, bis du im Tab Secrets auf <strong>In den Tresor verschieben</strong> klickst (oder <code ngNonBindable>secrets migrate</code> ausführst).</p>
+<h2 id="nothing-moves">Warum nichts wandert</h2>
+<p>Eine leere Einstellung <code ngNonBindable>connection</code> bedeutet „der Standard ihrer Art“. Auf einem aktualisierten Server würde das ein Plugin, das seine Daten im Arbeitsspeicher hielt, plötzlich eine Datenbank verwenden lassen, sobald es eine Verbindung gibt. Deshalb schreibt das Upgrade in jede Verbindungseinstellung jedes bereits vorhandenen Plugins einen <strong>ausdrücklichen Wert</strong>:</p>
+<ul>
+    <li>den Namen der Verbindung, zu der sein alter Wert geworden ist; oder</li>
+    <li>den Namen, den sie schon hielt, unverändert; oder</li>
+    <li>nichts, wenn der Host den Wert im Code angibt (die Code-Option gewinnt weiterhin); oder</li>
+    <li><strong>Keine</strong>, was bedeutet: <em>was das Plugin vorher tat</em>: Seine Daten bleiben im Arbeitsspeicher oder in einer eigenen Datei, oder es braucht weiterhin Konfiguration. <code ngNonBindable>events-database</code> behält seinen alten Standard, geschrieben als ausdrücklicher Name <code ngNonBindable>main</code>.</li>
+</ul>
+<p>Die Verbindungen, die das Upgrade anlegt, werden angelegt, <strong>ohne zum Standard zu werden</strong>. Sind alle Plugins dieses Starts aktualisiert, erhält jede Art, die gespeicherte Verbindungen und keinen Standard hat, die zuerst angelegte als Standard. Bis dahin hält jedes vorhandene Plugin einen ausdrücklichen Wert, sodass dieser Standard nur Plugins dient, die du <strong>später</strong> installierst, und frischen Servern, bei denen eine leere Einstellung den Standard bedeutet.</p>
+<p>In der Auswahl eines Plugins folgt <strong>Standard (name)</strong> der Verbindung, die gerade der Standard der Art ist (ändere den Standard, und das Plugin folgt), und <strong>Keine</strong> bedeutet keine Verbindung, sodass das Plugin weiter tut, was es vorher tat. Ein nach dem Upgrade installiertes Plugin startet auf <strong>Standard</strong>.</p>
+<p>Eine im Code deklarierte Datenbank wird weiter zu sich selbst aufgelöst, auch wenn du später eine gespeicherte Verbindung mit demselben Namen anlegst (das Anlegen einer mit diesem Namen wird abgelehnt).</p>
+<h2 id="know">Gut zu wissen</h2>
+<ul>
+    <li><strong>Einmal pro Plugin.</strong> Die Umwandlung wird pro Plugin festgehalten und läuft für es nie wieder. Ein nach dem Upgrade installiertes Plugin hat nichts umzuwandeln und wird nur festgehalten.</li>
+    <li><strong>Eine ältere Plugin-Version</strong>, die Verbindungen nicht kennt, behält ihre eigenen Einstellungen, und was sie registriert (eine Data-Explorer-Quelle, eine Datenbank), wird als von einem Plugin stammend und schreibgeschützt aufgeführt. Die Umwandlung geschieht, wenn du auf eine Version aktualisierst, die die neuen Einstellungen deklariert.</li>
+    <li><strong>Ein Fehler lässt die alten Einstellungen bestehen.</strong> Scheitert die Umwandlung eines Plugins, werden seine alten Einstellungen weiter verwendet, es wird nicht festgehalten, und der nächste Start versucht es erneut. Der Server startet trotzdem.</li>
+    <li><strong>Die Daten wandern nicht.</strong> Es werden nur Einstellungen und Verbindungen geschrieben. Hat ein Plugin eine JSON-Datei oder den Arbeitsspeicher verwendet, tut es das weiter, bis du eine Verbindung für es wählst.</li>
+    <li><strong>Optionen im Code</strong> unter den alten Schlüsseln (<code ngNonBindable>connectionString</code> und <code ngNonBindable>dialect</code> bei einer Datenbank, <code ngNonBindable>url</code> bei <code ngNonBindable>cache-redis</code>) funktionieren in diesem Release weiter: Das Plugin macht daraus eine im Code deklarierte Verbindung und schreibt einmal eine Warnung zur Veraltung ins Log.</li>
+    <li>Ob die Plugins eines Starts älter sind als die Verbindungen, wird <strong>einmal für den ganzen Server</strong> entschieden: Ein frischer Server beginnt seine Ära mit seinem ersten Start (jedes Plugin ist neu), ein bereits vorhandener Server lässt jedes Plugin bei dem, was es verwendet hat, bis es aktualisiert wurde.</li>
+</ul>

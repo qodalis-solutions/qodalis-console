@@ -1,0 +1,139 @@
+<!-- source: 43cfe90e6958fed6 -->
+<h1>Rapoarte</h1>
+<p>Un <strong>raport</strong> se definește o singură dată (de unde vin datele, ce parametri are, cum se afișează), apoi se vede în Qodalis Console, se descarcă în mai multe formate și se trimite după un program. Rapoartele vin din <strong>cod</strong> (o aplicație gazdă sau un alt plugin) sau din <strong>Consolă</strong> (le construiește un administrator, fără deploy). Pluginul Reports este construit o singură dată și funcționează la fel pe serverele Node, .NET și Python.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="Pagina Rapoarte din Consolă: o listă cu căutare, filtru pe categorie, favorite și o insignă de origine" loading="lazy" />
+    <figcaption>Lista de rapoarte: cele care vin din cod au insigna Din cod</figcaption>
+</figure>
+<p>Un raport are:</p>
+<ul>
+    <li><strong>parametri</strong>: ce alege cine îl vede (un interval de date, o stare, o limită);</li>
+    <li><strong>seturi de date</strong>: tabele cu nume, formate din rânduri, fiecare citit printr-un <strong>furnizor de date</strong> (o sursă SQL a exploratorului de date, un handler din cod sau un furnizor scris de tine);</li>
+    <li><strong>blocuri</strong>: felul în care se afișează seturile de date pe o grilă cu 12 coloane: <strong>indicator</strong> (un număr cu o comparație și o minigrafică), <strong>tabel</strong>, <strong>grafic</strong> și <strong>text</strong>.</li>
+</ul>
+<p>Serverul calculează cifrele o singură dată (grupare pe zile sau săptămâni, agregare, primele N, procente), așa că Consola, terminalul, fiecare export și e-mailurile programate arată aceleași valori.</p>
+<h2 id="what-you-get">Ce primești</h2>
+<table>
+    <thead>
+        <tr><th>Unde</th><th>Ce</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Consolă</td><td>O pagină Rapoarte (grupul <em>Insights</em>): listă, vizualizare, un constructor vizual și unul SQL, programări, fixări în Prezentare generală. Vezi <a routerLink="/docs/reports/console">Rapoarte în Consolă</a>.</td></tr>
+        <tr><td>Descărcări</td><td>CSV, JSON, HTML și SVG sunt incluse; XLSX cu <code ngNonBindable>reports-xlsx</code>; PDF și PNG cu <code ngNonBindable>reports-pdf</code>. Vezi <a routerLink="/docs/reports/exports">exporturi</a>.</td></tr>
+        <tr><td>Programări</td><td>Cron cu fus orar, livrate de propriul tău hook sau de pluginul de mesagerie, ca atașamente sau linkuri semnate. Vezi <a routerLink="/docs/reports/schedules">programări</a>.</td></tr>
+        <tr><td>Terminal</td><td><code ngNonBindable>reports list</code>, <code ngNonBindable>run</code>, <code ngNonBindable>export</code> și <code ngNonBindable>reports create</code> pentru a crea un raport dintr-un asistent sau din parametri. Vezi <a routerLink="/docs/reports/terminal-and-mcp">terminal și MCP</a>.</td></tr>
+        <tr><td>MCP</td><td>Instrumente cu care un client AI citește, rulează și construiește rapoarte.</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/reports</code>. Vezi <a routerLink="/docs/reports/api">referința API</a>.</td></tr>
+    </tbody>
+</table>
+<h2 id="install">Instalare</h2>
+<p>Reports este un plugin de server, instalat din Magazinul de pluginuri ca oricare altul. Un server fără el nu are pagina Rapoarte, nici comanda <code ngNonBindable>reports</code>, nici rutele <code ngNonBindable>/reports</code>.</p>
+<table>
+    <thead>
+        <tr><th>Pachet</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Reports (obligatoriu)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports</code></td><td><code ngNonBindable>qodalis-server-plugin-reports</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports</code></td></tr>
+        <tr><td>Export Excel</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-xlsx</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-xlsx</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Xlsx</code></td></tr>
+        <tr><td>Export PDF și PNG</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-pdf</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-pdf</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Pdf</code></td></tr>
+        <tr><td>Stocare în baza de date</td><td>setarea <code ngNonBindable>database</code></td><td><code ngNonBindable>qodalis-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.EfCore</code></td></tr>
+    </tbody>
+</table>
+<p>Din Magazinul de pluginuri (pagina Pluginuri a Consolei, fila <em>Store</em>), alege <code ngNonBindable>reports</code>, apoi <code ngNonBindable>reports-xlsx</code> și <code ngNonBindable>reports-pdf</code> dacă vrei aceste formate. Din cod:</p>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-reports &#64;qodalis/server-plugin-reports-xlsx &#64;qodalis/server-plugin-reports-pdf</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports qodalis-server-plugin-reports-xlsx qodalis-server-plugin-reports-pdf
+pip install "qodalis-server-plugin-reports[database]"   # keep reports in a database of the databases plugin</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Reports
+dotnet add package Qodalis.Server.Plugin.Reports.Xlsx
+dotnet add package Qodalis.Server.Plugin.Reports.Pdf
+dotnet add package Qodalis.Server.Plugin.Reports.EfCore   # reports kept in a database</code></pre>
+</div>
+<p>Pluginul alege din server celelalte servicii pe care le poate folosi și funcționează și fără ele: pluginul <strong>jobs</strong> rulează programările, pluginul <strong>messaging</strong> le livrează, <strong>exploratorul de date</strong> (mereu prezent, cu sau fără surse) furnizează datele pentru seturile SQL, iar pluginul <strong>databases</strong> poate păstra rapoartele. Fără o bază de date, rapoartele create în Consolă, rulările și programările rămân în memorie și se pierd la repornire.</p>
+<h2 id="your-first-report-in-five-minutes">Primul tău raport în cinci minute</h2>
+<p>Acest raport numără comenzile pe zi dintr-o sursă SQL a exploratorului de date (aici numită <code ngNonBindable>main</code>). Are un parametru, un interval de date, și un set de date, un indicator și un grafic.</p>
+<div class="code-block">
+    <span class="code-label">json Definition</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "orders-per-day",
+  "title": "Orders per day",
+  "category": "Sales",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "daily",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"
+      &#125;,
+      "columns": [
+        &#123; "key": "day", "type": "date", "label": "Day" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "daily", "value": "orders", "aggregate": "sum", "label": "Orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Orders per day", "width": 8,
+      "chart": &#123; "kind": "line", "x": "day", "series": [&#123; "column": "orders", "label": "Orders" &#125;] &#125; &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>Există trei moduri de a-l aduce pe server.</p>
+<p><strong>1. În Consolă.</strong> Rapoarte, <em>Raport nou</em> sau <em>Importă JSON</em> și lipește JSON-ul. Alege sursa, scrie sau construiește interogarea, adaugă blocuri, Salvează.</p>
+<p><strong>2. Din terminal.</strong> Lipește JSON-ul în <code ngNonBindable>reports import</code>:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports import --json '&#123;"id":"orders-per-day","title":"Orders per day","parameters":[&#123;"key":"range","label":"Period","type":"dateRange","default":"last-30-days"&#125;],"datasets":[&#123;"id":"daily","source":&#123;"provider":"data-explorer","source":"main","query":"SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"&#125;&#125;],"blocks":[&#123;"id":"trend","type":"chart","dataset":"daily","chart":&#123;"kind":"line","x":"day","series":[&#123;"column":"orders"&#125;]&#125;&#125;]&#125;'
+reports run orders-per-day --param range=last-7-days</code></pre>
+</div>
+<p><strong>3. Din cod</strong>, ca să vină odată cu aplicația ta și să aibă insigna <em>Din cod</em>:</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; QdReportsBuilder &#125; from '&#64;qodalis/server-plugin-reports';
+
+const ordersPerDay = &#123; /* the definition above */ &#125;;
+
+builder.addPlugin(reportsEntry, &#123; reports: [ordersPerDay] &#125;);
+// or, with the builder:
+mountPlugin(new QdReportsBuilder().useDatabase(databases, 'main').useJobs(jobsPlugin.scheduler).addReport(ordersPerDay).build());</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>from qodalis_server_reports import QdReportsBuilder
+
+orders_per_day = &#123;...&#125;   # the definition above, as a dict with the same camelCase keys
+
+plugin = QdReportsBuilder().use_database(databases, "main").add_report(orders_per_day).build()
+result.mount_plugin(jobs)      # first: schedules are jobs
+result.mount_plugin(plugin)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddReports(r =&gt; r.AddReport(ordersPerDay));   // a ReportDefinition
+&#125;);</code></pre>
+</div>
+<p>Deschide raportul în Consolă, alege o perioadă, apasă <strong>Rulează</strong>, apoi deschide meniul de export și descarcă CSV-ul. Același raport din terminal:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run orders-per-day --param range=2026-12-01..2026-12-15
+reports export orders-per-day --format csv</code></pre>
+</div>
+<h2 id="where-to-go-next">Mai departe</h2>
+<ul>
+    <li><a routerLink="/docs/reports/definitions">Definiții</a>: fiecare tip de parametru, set de date, bloc și opțiune de grafic.</li>
+    <li><a routerLink="/docs/reports/data-providers">Furnizori de date</a>: furnizorii incluși și cum îți scrii propriul furnizor.</li>
+    <li><a routerLink="/docs/reports/recipes">Rețete</a>: rapoarte complete de copiat.</li>
+</ul>

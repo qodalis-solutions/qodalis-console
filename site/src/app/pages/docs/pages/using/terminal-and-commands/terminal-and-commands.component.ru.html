@@ -1,0 +1,56 @@
+<!-- source: bf9fcb8272a2d087 -->
+<h1>Терминал и команды</h1>
+<p>
+    Каждая функция сервера — это ещё и команда. Страница «Терминал» — это Qodalis CLI, работающий в вашем браузере от вашего имени; страница «Команды» — каталог того, что умеет сервер.
+    Эта страница для администраторов и разработчиков, которые предпочитают набирать команды или которым нужны скрипты.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/terminal.webp" alt="Страница «Терминал» с приглашением CLI и выводом команды help" loading="lazy" />
+    <figcaption>Страница «Терминал»</figcaption>
+</figure>
+
+<h2 id="terminal">Терминал</h2>
+<ol>
+    <li>Откройте <strong>Терминал</strong>. Вы увидите приветствие CLI и приглашение. Терминал работает от вашего имени, поэтому команда разрешена, только если у вашей учётной записи есть соответствующее право.</li>
+    <li>Введите <code ngNonBindable>help</code>, чтобы получить список команд, и <code ngNonBindable>help &lt;command&gt;</code> — справку по одной из них.</li>
+    <li>Попробуйте серверную команду, например <code ngNonBindable>site</code> или <code ngNonBindable>config</code>, в зависимости от ваших плагинов.</li>
+</ol>
+<p>
+    Терминал запускается с полным набором команд CLI, поэтому привычные (<code ngNonBindable>nano</code>, <code ngNonBindable>htop</code>, <code ngNonBindable>json</code>, <code ngNonBindable>cal</code>, <code ngNonBindable>ping</code>, <code ngNonBindable>ps</code> и другие) работают, а ещё есть
+    команды <code ngNonBindable>server</code> и <code ngNonBindable>ssh</code> и подключение к этому серверу. Команды загружаются при первом использовании, поэтому первый запуск может занять немного времени.
+    Если команда относится к неустановленному пакету, терминал подскажет, к какому, например <code ngNonBindable>pkg add guid</code>.
+    Интерактивная оболочка на сервере доступна, только если сервер её включил.
+</p>
+<p>
+    Плагины добавляют команды. Примеры: <code ngNonBindable>token create &lt;name&gt;</code> создаёт API-токен, <code ngNonBindable>site ...</code> управляет сайтами, <code ngNonBindable>docker ...</code> управляет контейнерами.
+    Те же команды может использовать ИИ-клиент через MCP.
+</p>
+
+<h2 id="commands">Страница «Команды»</h2>
+<ol>
+    <li>Откройте <strong>Команды</strong>. Вы увидите все зарегистрированные команды с описанием, модулем, числом параметров и правами.</li>
+    <li>Ищите по имени. Откройте команду, чтобы увидеть её параметры (имя, тип, обязательность, значение по умолчанию, допустимые значения), подкоманды, псевдонимы, примеры и документацию.</li>
+    <li>Сортируйте список <em>По имени</em>, <em>Чаще всего</em> или <em>Больше всего ошибок</em>. Счётчики показывают запуски с момента старта сервера.</li>
+</ol>
+
+<h2 id="tokens">Команды снаружи</h2>
+<p>
+    Скрипты, CI и клиенты MCP вызывают те же команды через API сервера с помощью <strong>API-токена</strong> (Система, вкладка <em>API-токены</em>, или <code ngNonBindable>token create</code>). Токен содержит только те права, которые вы выбрали.
+    Локальный сервер MCP <code ngNonBindable>&#64;qodalis/mcp-cli</code> подключает ИИ-клиент через <code ngNonBindable>QD_URL</code> и <code ngNonBindable>QD_TOKEN</code>.
+</p>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Плагины и Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Команды и инструменты MCP</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/terminal-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Терминал и MCP</span>
+    </a>
+</div>

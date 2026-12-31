@@ -1,0 +1,236 @@
+<!-- source: 3312757c2bfda9ee -->
+<h1>定義ソース</h1>
+<p>レポートは、コードで書かなくても構いません。<strong>定義ソース</strong>は、設定、JSON ファイル、ドロップイン用フォルダー、パッケージやアセンブリ、https の URL、または独自のソースなど、ほかの場所にあるレポート定義の集まりをプラグインに渡します。ソースは読み込みのたびに<strong>全体のセット</strong>を返します。プラグインは各定義を <code ngNonBindable>addReport</code> とまったく同じように検証し、前回の読み込みとセットを比べて（追加、変更、削除）、その差分を反映します。</p>
+<p>定義の JSON は、<code ngNonBindable>reports definition &lt;id&gt;</code>、Console のエクスポート、<code ngNonBindable>reports import</code> で得られるものと同じです。そのため、Console で作ったレポートをエクスポートして、そのままソースに置けます。</p>
+<table>
+    <thead>
+        <tr><th>ソース</th><th>Id（既定）</th><th>定義の場所</th><th>再読み込み</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>configuration</td><td><code ngNonBindable>configuration</code></td><td>appsettings、環境変数、またはオブジェクト</td><td>.NET: セクションが変わったとき。Node と Python: 再読み込みしたとき（Node の関数は毎回読み直されます）</td></tr>
+        <tr><td>files</td><td><code ngNonBindable>files</code></td><td>パスまたは glob（<code ngNonBindable>*</code>、<code ngNonBindable>**</code>）</td><td>ファイル監視。最後の変更から 500 ms 後</td></tr>
+        <tr><td>directory</td><td><code ngNonBindable>directory</code></td><td>フォルダー内のすべての <code ngNonBindable>*.json</code></td><td>ファイル監視</td></tr>
+        <tr><td>embedded</td><td><code ngNonBindable>embedded.&lt;assembly or package&gt;</code></td><td>.NET: アセンブリのリソース。Node と Python: パッケージの <code ngNonBindable>reports</code> フォルダー</td><td>読み込み時</td></tr>
+        <tr><td>url</td><td><code ngNonBindable>url.&lt;host&gt;</code></td><td>https のアドレス</td><td><code ngNonBindable>refreshMinutes</code> ごと（既定は 15、最小 1）</td></tr>
+        <tr><td>独自のソース</td><td>指定した id</td><td>どこでも</td><td>自分で用意する <code ngNonBindable>watch</code> のシグナル</td></tr>
+    </tbody>
+</table>
+<p>ソースの一覧には <code ngNonBindable>code</code> と <code ngNonBindable>plugins</code> も表示されます。これらは、<code ngNonBindable>addReport</code> で追加したレポートと、ほかのプラグイン（jobs、audit、users）が提供するレポートです。再読み込みはできません。</p>
+<h2 id="content">ファイル、URL、設定値に書くもの</h2>
+<p>1 つの定義（オブジェクト）、定義のリスト（配列）、またはエクスポート自身のラッパー <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code> と <code ngNonBindable>&#123; "definitions": [...] &#125;</code> のいずれかです。ファイルは UTF-8 の JSON です（バイトオーダーマークがあっても構いません）。定義でない <code ngNonBindable>.json</code> ファイルはエラーになります。ほかの拡張子は無視されます。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "orders-by-status",
+  "title": "Orders by status",
+  "category": "Sales",
+  "parameters": [&#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;],
+  "datasets": [&#123;
+    "id": "d",
+    "source": &#123; "provider": "data-explorer", "source": "main", "query": "SELECT status, COUNT(*) AS n FROM orders WHERE created_at &gt;= &#64;range_from GROUP BY status" &#125;,
+    "columns": [&#123; "key": "status", "type": "string" &#125;, &#123; "key": "n", "type": "number" &#125;]
+  &#125;],
+  "blocks": [&#123; "id": "t", "type": "table", "dataset": "d" &#125;]
+&#125;</code></pre>
+</div>
+<h2 id="configuration">設定</h2>
+<p>アプリケーションの設定にすでにある定義を、そのままプラグインに渡します。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// an array, one definition, &#123; definitions: [...] &#125; or an object of definitions by key;
+// a function is read again on every reload
+builder.definitionsFromConfig(() =&gt; config.reports);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># a dict of definitions by key (a value may also be a JSON string), a list, or one definition
+builder.definitions_from_config(&#123;"sales": &#123;...&#125;, "ops": json_string&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// appsettings.json, environment variables, a secret store: Qd:Reports:Definitions (the default section)
+cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration());
+
+// or any other section
+cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration(config.GetSection("MyReports")));</code></pre>
+</div>
+<p><strong>.NET の appsettings.json。</strong>セクションの子要素が、それぞれ 1 つの定義です（名前付きのキーか番号）。<code ngNonBindable>IConfiguration</code> はテキストしか持たず、配列を番号付きのキーに変えてしまうため、セクションは定義のスキーマに従って変換されます。モデルに数値や真偽値がある箇所はそれらに、ほかはテキストになり、自由形式のメンバー（<code ngNonBindable>source.options</code>、パラメーターの <code ngNonBindable>default</code>）は値の形で判断されます（<code ngNonBindable>true</code>/<code ngNonBindable>false</code>、数値、それ以外はテキスト）。</p>
+<div class="code-block">
+    <span class="code-label">json .NET appsettings.json</span>
+    <pre ngNonBindable><code>&#123; "Qd": &#123; "Reports": &#123; "Definitions": &#123; "sales": &#123;
+  "Id": "sales", "Title": "Sales", "Category": "Sales",
+  "Parameters": [&#123; "Key": "range", "Label": "Period", "Type": "dateRange", "Default": "last-30-days" &#125;],
+  "Datasets": [&#123; "Id": "d", "Source": &#123; "Provider": "data-explorer", "Source": "main", "Query": "SELECT day, total FROM sales WHERE day &gt;= &#64;range_from" &#125;,
+                 "Columns": [&#123; "Key": "day", "Type": "date" &#125;, &#123; "Key": "total", "Type": "number", "Decimals": 2 &#125;] &#125;],
+  "Blocks": [&#123; "Id": "t", "Type": "table", "Dataset": "d", "PageSize": 25 &#125;]
+&#125; &#125; &#125; &#125; &#125;</code></pre>
+</div>
+<p><strong>環境変数</strong>では、階層の区切りに <code ngNonBindable>__</code> を使います。スキーマの名前は大文字小文字を区別せずに一致します。構造の多い定義は、<strong>1 つの JSON テキスト</strong>にするほうが簡単です。値はそのまま解析されるので、シークレットストアや 1 つの変数に入れるときに正確な形になります。</p>
+<div class="code-block">
+    <span class="code-label">bash .NET environment variables</span>
+    <pre ngNonBindable><code># level by level
+Qd__Reports__Definitions__0__Id=sales
+Qd__Reports__Definitions__0__Title=Sales
+Qd__Reports__Definitions__0__Datasets__0__Source__Provider=data-explorer
+
+# or the whole definition as JSON
+Qd__Reports__Definitions__sales='&#123;"id":"sales","title":"Sales","datasets":[...],"blocks":[...]&#125;'</code></pre>
+</div>
+<h2 id="files">ファイルと glob</h2>
+<p>パスまたは glob（<code ngNonBindable>*</code>、<code ngNonBindable>**</code>）を指定します。相対パスは、.NET では<strong>コンテンツルート</strong>から、Node と Python では<strong>カレントディレクトリ</strong>から読み取ります（<code ngNonBindable>baseDir</code> で変更できます）。ワイルドカードのないパスは存在している必要があり、何にも一致しない glob は問題ありません。編集は最後の変更の 500 ms 後に反映され、glob に一致する新しいファイルは、再起動なしで現れます。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionFiles(['reports/*.json', 'shared/**/*.json'], &#123; baseDir: __dirname &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_files(["reports/*.json", "extra/**/*.json"], base_dir=app_dir)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddDefinitionFiles(["reports/*.json", "shared/**/*.json"]));</code></pre>
+</div>
+<h2 id="directory">ドロップイン用ディレクトリ</h2>
+<p>フォルダー内のすべての <code ngNonBindable>*.json</code> を読み込みます（<code ngNonBindable>recursive</code> を指定するとサブフォルダーも対象）。フォルダーは存在している必要があります。ファイルを置くとレポートが現れ、取り除くとレポートが消えます（<code ngNonBindable>code</code> モードの場合）。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionDirectory('/etc/myapp/reports', &#123; recursive: true &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_directory("/etc/app/reports", recursive=True)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddDefinitionDirectory("reports/drop-in", recursive: true));</code></pre>
+</div>
+<h2 id="packaged">パッケージ化・埋め込みのレポート</h2>
+<p>ライブラリやパッケージの中にレポートを同梱すると、アプリケーションはそれをインストールするだけでレポートを手に入れられます。<strong>.NET</strong> は、アセンブリのマニフェストリソースのうち <code ngNonBindable>.report.json</code> で終わるものを読み取ります（プレフィックスで始まるものだけに絞ることもできます）。ファイルには <code ngNonBindable>&lt;EmbeddedResource Include="reports\*.report.json" /&gt;</code> を指定してください。<strong>Node</strong> は、インストール済みパッケージの <code ngNonBindable>reports/</code> フォルダーを読み取ります（ディレクトリを指定した場合は、<code ngNonBindable>&lt;dir&gt;/reports</code> があればそれを、なければそのディレクトリ自体）。<strong>Python</strong> は、<code ngNonBindable>importlib.resources</code> でパッケージのフォルダーを読み取ります。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addPackageDefinitions('&#64;acme/standard-reports');</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_package_definitions("my_package", "reports")    # id "embedded.my-package"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddEmbeddedDefinitions(typeof(Program).Assembly, "MyApp.Reports."));</code></pre>
+</div>
+<h2 id="url">URL</h2>
+<p>定義またはそのリストを返す https のアドレスです。<code ngNonBindable>refreshMinutes</code> ごとに更新されます（既定は 15、最小 1）。最後に成功したコピーはプラグインの state フォルダーに保存され、起動時にアドレスが落ちていても、そのコピーが使われ、警告がログに出ます。どちらもない場合でも、URL ソースは起動を失敗させません（URL では <code ngNonBindable>failOnError</code> の既定が false です）。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionUrl('https://reports.example.com/defs.json', &#123;
+    refreshMinutes: 30,
+    headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125;,
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_url("https://example.com/reports.json", refresh_minutes=15,
+                           headers=&#123;"Authorization": "Bearer ..."&#125;)
+builder.state_dir("/var/lib/app/reports")      # last good copies and seeded ids</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>var headers = new Dictionary&lt;string, string&gt; &#123; ["Authorization"] = "Bearer ..." &#125;;
+cli.AddReports(r =&gt; r.AddDefinitionUrl("https://example.com/reports.json", refreshMinutes: 15, headers: headers));</code></pre>
+</div>
+<p><code ngNonBindable>reports import --url</code> と同じ制限があります。https のみ。<code ngNonBindable>localhost</code>、<code ngNonBindable>.local</code>、<code ngNonBindable>.internal</code>、およびプライベート、ループバック、リンクローカル、ユニークローカルのアドレスは使えません。名前が解決する<strong>すべての</strong>アドレスが検査され（接続は検査済みのアドレスに対して行われるので、DNS を途中で差し替えることはできません）、リダイレクトは不可、15 秒、1 MB までです。</p>
+<h2 id="custom">独自のソース</h2>
+<p>ソースには <code ngNonBindable>id</code>（<code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code>、サーバー内で一意）、任意の <code ngNonBindable>title</code>（Console のバッジに「From &lt;title&gt;」と表示されます）、任意の <code ngNonBindable>mode</code>、<code ngNonBindable>load</code>（毎回<strong>全体</strong>のセットを返す）、そしてセットが変わったかもしれないときに呼び出してくれる、任意の <code ngNonBindable>watch</code> があります。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionSource(&#123;
+    id: 'crm',
+    title: 'CRM',
+    load: async () =&gt; await crm.reportDefinitions(),          // the whole set, every time
+    watch: (onChange) =&gt; crm.onChange(onChange),               // optional; returns the unsubscribe
+&#125;);
+// another plugin: the plugin option definitionSources, or the shared service
+// context.services.set('reports.definitionSources:crm', source)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class DbSource:
+    id = "db"
+    title = "Reports table"
+    mode = "code"                                   # or "seed"
+
+    async def load(self, ctx):
+        return [json.loads(row.json) for row in await fetch_rows()]
+
+    def watch(self, on_change):                     # optional: call on_change() when the set may have changed
+        return listen(on_change)                    # returns the unsubscribe function
+
+builder.add_definition_source(DbSource())
+
+# another plugin: the plugin option definition_sources=[DbSource()], or share it as the service
+# "reports.definitionSources:db" (one source, or a list of sources)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>public sealed class MyStoreSource(IMyReportStore store) : IReportDefinitionSource
+&#123;
+    public string Id =&gt; "my-store";
+    public string? Title =&gt; "my store";
+    public ReportDefinitionMode Mode =&gt; ReportDefinitionMode.Code;
+    public async Task&lt;IReadOnlyList&lt;ReportDefinition&gt;&gt; LoadAsync(ReportDefinitionLoadContext context, CancellationToken ct) =&gt;
+        (await store.AllAsync(ct)).Select(r =&gt; new ReportDefinition &#123; /* ... */ OriginDetail = $"row &#123;r.Id&#125;" &#125;).ToList();
+    public IChangeToken? Watch() =&gt; store.ChangeToken;      // optional
+&#125;
+
+cli.AddReports(r =&gt; r.AddDefinitionSource&lt;MyStoreSource&gt;());   // or services.AddSingleton&lt;IReportDefinitionSource, MyStoreSource&gt;()
+// on a running server: await reports.AddDefinitionSourceAsync(source);   (IQdReports, loaded at once)</code></pre>
+</div>
+<p>組み込みのソースはどれも、固有のオプションに加えて <code ngNonBindable>id</code>、<code ngNonBindable>title</code>、<code ngNonBindable>mode</code>、<code ngNonBindable>failOnError</code> を受け取ります。同じ種類のソースを複数使うときは、id を別々にしてください。</p>
+<h2 id="modes">code モードと seed モード</h2>
+<table>
+    <thead>
+        <tr><th>モード</th><th>レポートの扱い</th><th>再読み込み</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>code</code>（既定）</td><td><code ngNonBindable>origin: "code"</code>: Console と API では読み取り専用です（編集と削除は 409 <code ngNonBindable>code_report</code> を返します。<strong>複製</strong>すると、編集できる Console のコピーができます）。<code ngNonBindable>originSource</code> はソースの id、<code ngNonBindable>originDetail</code> はそれぞれの出どころです</td><td>変更されたレポートを置き換え、ソースになくなったレポートを削除します。削除されたレポートの実行履歴、スケジュール、お気に入りは残り、そのレポートは「見つからない」と表示されます</td></tr>
+        <tr><td><code ngNonBindable>seed</code></td><td>Console のレポートとして<strong>一度だけ</strong>インポートされます（<code ngNonBindable>origin: "ui"</code>、バージョン 1。<code ngNonBindable>originSource</code> は参考情報として残ります）。そのため人が編集できます</td><td>すでにある id には、ソースが変わっても手を加えません。Console で削除したシードのレポートは、もう一度作られ<strong>ません</strong>。ソースごとにシード済みの id が記憶されているためです（データベースストアでは state フォルダー、メモリストアではプロセス内）</td></tr>
+    </tbody>
+</table>
+<p>アプリケーションが所有するレポートには <code ngNonBindable>code</code> を、人が自分用に作り変えていく出発点には <code ngNonBindable>seed</code> を使ってください。</p>
+<h2 id="reload-conflicts-errors">再読み込み、競合、エラー</h2>
+<ul>
+    <li><strong>再読み込み。</strong>ファイルとフォルダーは監視され、URL は間隔ごとに更新され、設定は変更トークンに従い（.NET）、独自のソースは <code ngNonBindable>watch</code> に従います。今すぐ再読み込みするには、<code ngNonBindable>reports origins reload &lt;id&gt;</code>、Console の<strong>再読み込み</strong>ボタン、または API を使います。</li>
+    <li><strong>競合。</strong>同じ id が 2 つの <code ngNonBindable>code</code> の所有者（2 つのソース、ソースと <code ngNonBindable>addReport</code>、またはプラグインのレポート）にあると、両方の出どころを示すエラーになります。コードのレポートである <code ngNonBindable>seed</code> の id は、警告を出してスキップされます。</li>
+    <li><strong>起動時</strong>に、無効な定義、読めないまたは存在しないファイル、キャッシュのコピーがない到達不能な URL、<code ngNonBindable>load</code> が例外を投げるソース、あるいは競合があると、<strong>サーバーは停止し</strong>、<code ngNonBindable>Reports: source &lt;id&gt;: &lt;file|key|url&gt;: &lt;path&gt;: &lt;message&gt;</code> というメッセージが出ます。例: <code ngNonBindable>Reports: source files: reports/sales.json: datasets[0].source.provider: unknown provider "x"</code>。ソースは全体として読み込まれるため、最初の不具合でその読み込みは失敗します。</li>
+    <li><code ngNonBindable>failOnError: false</code>（URL ソースの既定）の場合は、エラーをログに出し、そのソースのレポートなしで続行します。</li>
+    <li><strong>再読み込み時</strong>は、ソースは前のセットを保持します。エラーは、同じメッセージなら 1 回だけログに出力され、<code ngNonBindable>reports origins</code> と Console のソースに表示され、<strong>要確認の項目</strong>（<code ngNonBindable>reports.source:&lt;id&gt;</code>、レベル <code ngNonBindable>error</code>、次に正常に読み込めると解除）として扱われ、イベント <code ngNonBindable>reports:source-error</code>（<code ngNonBindable>&#123; source, message &#125;</code>）として発行されます。</li>
+</ul>
+<p><code ngNonBindable>reports origins</code> は、ソースの一覧に、モード、レポート数、最後に読み込んだ時刻、エラーを表示します。Console のレポートページには、<code ngNonBindable>reports:admin</code> の権限がある人向けの<strong>定義ソース</strong>タブがあり、同じ表とソースごとの再読み込みボタンが表示されます。レポートのバッジには「From &lt;source title&gt;」と表示され、ツールチップにはファイル、キー、URL が表示されます。</p>
+<h2 id="settings">ストアからのインストールの設定</h2>
+<p>プラグインストアからインストールしたサーバーには、ビルダーを呼び出すコードがありません。次のプラグイン設定（すべて任意。再起動不要で、設定が変わるとソースが作り直されます）で、Console のプラグイン設定ページからソースを追加できます。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>definitionFiles</code></td><td>パスまたは glob のリスト。ソース id は <code ngNonBindable>settings.files</code></td></tr>
+        <tr><td><code ngNonBindable>definitionDirectory</code></td><td>フォルダー。ソース id は <code ngNonBindable>settings.directory</code></td></tr>
+        <tr><td><code ngNonBindable>definitionUrls</code></td><td>https の URL のリスト。ソース id は <code ngNonBindable>settings.url.&lt;host&gt;</code></td></tr>
+        <tr><td><code ngNonBindable>definitionUrlToken</code></td><td>シークレット。それらの URL にだけ <code ngNonBindable>Authorization: Bearer</code> として送られます</td></tr>
+        <tr><td><code ngNonBindable>definitionMode</code></td><td>これらのソースのモード。<code ngNonBindable>code</code>（既定）または <code ngNonBindable>seed</code></td></tr>
+    </tbody>
+</table>
+<p>相対パスは、<strong>サーバーのデータディレクトリ</strong>からの相対パスです（ストアからのインストールにはコンテンツルートがありません）。</p>
+<h2 id="api">API、ターミナル、MCP</h2>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>パス</th><th>権限</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td><code ngNonBindable>[&#123; id, title, kind, mode, reports, lastLoadedAt, error? &#125;]</code>。<code ngNonBindable>code</code> と <code ngNonBindable>plugins</code> も、kind を <code ngNonBindable>code</code> / <code ngNonBindable>plugins</code> として一覧に含まれます</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/api/v1/qd/reports/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>ソースの行。不明な id は 404、<code ngNonBindable>code</code> と <code ngNonBindable>plugins</code> は 409 <code ngNonBindable>not_reloadable</code>、読み込みに失敗したときは 422 <code ngNonBindable>source_error</code>（前のレポートは残ります）</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports?origin=&lt;code|ui|source id&gt;</code></td><td><code ngNonBindable>reports:read</code></td><td>項目には <code ngNonBindable>originSource</code>、<code ngNonBindable>originTitle</code>（ソースの title。<code ngNonBindable>reports:admin</code> がなくても読めます）、<code ngNonBindable>originDetail</code> が含まれます</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>definition-sources</code> は予約済みのレポート id です。ターミナル: <code ngNonBindable>reports origins [--json]</code> と <code ngNonBindable>reports origins reload &lt;id&gt;</code>。MCP: <code ngNonBindable>reports_origins</code>（読み取り専用、<code ngNonBindable>reports:admin</code>）。<code ngNonBindable>reports_list</code> は任意の <code ngNonBindable>origin</code> を受け取ります。</p>
+<p>次へ: <a routerLink="/docs/reports/exports" fragment="api-and-worker">API とワーカーを使うエクスポート</a>。</p>

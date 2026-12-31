@@ -1,0 +1,266 @@
+<!-- source: bdcf2010be0cbc7b -->
+<h1>Определения отчётов</h1>
+<p>Одна модель для кода и для Console. Определение — это JSON (в Python словарь, в .NET объект <code ngNonBindable>ReportDefinition</code> с теми же именами свойств в PascalCase). Сервер проверяет его при сохранении, импорте и предпросмотре: в сообщении об ошибке указан <code ngNonBindable>path</code> поля, которое нужно исправить (<code ngNonBindable>datasets[1].source.source: ...</code>).</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales",
+  "title": "Sales",
+  "description": "Revenue and orders",
+  "category": "Sales",
+  "icon": "💶",
+  "requiredPermission": "billing.view",
+  "parameters": [ ],
+  "datasets": [ ],
+  "blocks": [ ]
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Поле</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>id</code></td><td><code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code>. У отчётов из кода может быть пространство имён (<code ngNonBindable>ratebell.users</code>). Не может совпадать с зарезервированными именами <code ngNonBindable>categories</code>, <code ngNonBindable>preview</code>, <code ngNonBindable>compile</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>providers</code>, <code ngNonBindable>import</code>, <code ngNonBindable>files</code> (это пути API).</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>category</code>, <code ngNonBindable>icon</code></td><td>Показываются в списке; по <code ngNonBindable>category</code> отчёты группируются и фильтруются.</td></tr>
+        <tr><td><code ngNonBindable>requiredPermission</code></td><td>Право, которое нужно пользователю <strong>в дополнение к</strong> <code ngNonBindable>reports:read</code> / <code ngNonBindable>reports:run</code>. См. <a routerLink="/docs/reports/permissions">права</a>.</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>code</code> или <code ngNonBindable>ui</code>; задаёт сервер. Отчёт из кода нельзя изменить или удалить в Console, его можно только дублировать в отчёт <code ngNonBindable>ui</code>.</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>Счётчик для отчётов из Console: при сохранении передаётся версия, которую прочитали, а устаревшая отклоняется ответом 409 <code ngNonBindable>stale_version</code>. Определение без <code ngNonBindable>origin</code> и <code ngNonBindable>version</code> получает <code ngNonBindable>ui</code> и <code ngNonBindable>1</code>.</td></tr>
+    </tbody>
+</table>
+<h2 id="parameters">Параметры</h2>
+<p>То, что выбирает читатель отчёта. У каждого параметра есть <code ngNonBindable>key</code> (<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>), <code ngNonBindable>label</code>, необязательное <code ngNonBindable>description</code>, <code ngNonBindable>required</code> и <code ngNonBindable>default</code>.</p>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>type</code></th><th>Значение</th><th>Примечания</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>string</code></td><td>текст</td><td><code ngNonBindable>min</code> / <code ngNonBindable>max</code> — минимальная и максимальная <strong>длина</strong></td></tr>
+        <tr><td><code ngNonBindable>number</code>, <code ngNonBindable>integer</code></td><td>число</td><td>границы <code ngNonBindable>min</code> / <code ngNonBindable>max</code></td></tr>
+        <tr><td><code ngNonBindable>boolean</code></td><td>true или false</td><td></td></tr>
+        <tr><td><code ngNonBindable>date</code>, <code ngNonBindable>datetime</code></td><td>дата или момент времени в формате ISO</td><td>значение с одной датой означает начало этого дня</td></tr>
+        <tr><td><code ngNonBindable>dateRange</code></td><td><code ngNonBindable>&#123; from, to &#125;</code></td><td>пресет, объект или текст (ниже)</td></tr>
+        <tr><td><code ngNonBindable>enum</code></td><td>одно из <code ngNonBindable>options</code></td><td></td></tr>
+        <tr><td><code ngNonBindable>multiEnum</code></td><td>несколько из <code ngNonBindable>options</code></td><td>массив JSON или текст через запятую</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>options</code> для <code ngNonBindable>enum</code> и <code ngNonBindable>multiEnum</code> — это либо статический список, либо список, прочитанный из набора данных того же отчёта (он запускается первым, без параметров; принадлежность значений списку не проверяется):</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "key": "status", "label": "Status", "type": "enum", "default": "paid",
+  "options": [&#123; "value": "paid", "label": "Paid" &#125;, &#123; "value": "pending", "label": "Pending" &#125;] &#125;
+
+&#123; "key": "country", "label": "Country", "type": "multiEnum",
+  "options": &#123; "dataset": "countries", "value": "code", "label": "name" &#125; &#125;</code></pre>
+</div>
+<p>Необязательный параметр без значения равен <code ngNonBindable>null</code>. Неверное значение вернёт ответ 400 <code ngNonBindable>invalid_parameter</code> с полем <code ngNonBindable>parameter</code>.</p>
+<h3 id="date-ranges">Периоды</h3>
+<p>Параметр <code ngNonBindable>dateRange</code> приводится в <strong>часовом поясе запуска</strong> к виду <code ngNonBindable>&#123; from, to &#125;</code> с моментами в формате ISO: <code ngNonBindable>from</code> входит в период, а <code ngNonBindable>to</code> <strong>не входит</strong>. Имя пресета годится и как <code ngNonBindable>default</code>, и как значение:</p>
+<p><code ngNonBindable>today</code>, <code ngNonBindable>yesterday</code>, <code ngNonBindable>last-7-days</code>, <code ngNonBindable>last-30-days</code>, <code ngNonBindable>last-90-days</code>, <code ngNonBindable>this-week</code>, <code ngNonBindable>last-week</code>, <code ngNonBindable>this-month</code>, <code ngNonBindable>last-month</code>, <code ngNonBindable>this-quarter</code>, <code ngNonBindable>this-year</code>, <code ngNonBindable>last-year</code></p>
+<p><code ngNonBindable>last-N-days</code> включает сегодняшний день (<code ngNonBindable>from</code> — начало сегодняшнего дня минус N-1 дней, <code ngNonBindable>to</code> — начало завтрашнего). Неделя начинается в понедельник, квартал — в январе, апреле, июле или октябре.</p>
+<p>Период принимается как пресет, как <code ngNonBindable>&#123; "from": "2026-01-01", "to": "2026-02-01" &#125;</code>, как строка JSON или как текст <strong><code ngNonBindable>from..to</code></strong>, который люди вводят в терминале и видят в ссылках:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run sales --param range=last-30-days
+reports run sales --param range=2026-01-01..2026-01-31
+reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
+</div>
+<p>В текстовой форме <code ngNonBindable>to</code> с одной датой — это <strong>последний день, он входит в период</strong> (период заканчивается в начале следующего дня), поэтому <code ngNonBindable>2026-01-01..2026-01-31</code> охватывает весь январь. Если у <code ngNonBindable>to</code> есть время, оно по-прежнему не входит в период. Если <code ngNonBindable>from</code> позже <code ngNonBindable>to</code>, это <code ngNonBindable>invalid_parameter</code>.</p>
+<h3 id="using-a-parameter-in-a-dataset">Параметр в наборе данных</h3>
+<p>Параметр <code ngNonBindable>status</code> подставляется в запрос как <code ngNonBindable>&#64;status</code>. Период <code ngNonBindable>range</code> подставляется как <strong><code ngNonBindable>&#64;range_from</code> и <code ngNonBindable>&#64;range_to</code></strong>, потому что в имени заполнителя не может быть точки. В визуальном конструкторе и в сопоставлениях это <code ngNonBindable>range.from</code> и <code ngNonBindable>range.to</code>. Поле <code ngNonBindable>params</code> набора данных сопоставляет собственные имена запроса с параметрами отчёта, если они различаются:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "daily",
+  "source": &#123; "provider": "data-explorer", "source": "main",
+              "query": "SELECT ... WHERE created_at &gt;= &#64;start AND created_at &lt; &#64;end AND country IN (&#64;countries)" &#125;,
+  "params": &#123; "start": "range.from", "end": "range.to", "countries": "country" &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>multiEnum</code>, подставленный в <code ngNonBindable>IN (&#64;countries)</code>, раскрывается в список. Подставляются только те имена, которые использует запрос. Что получает каждый поставщик, см. в разделе <a routerLink="/docs/reports/data-providers">Поставщики данных</a>.</p>
+<h2 id="datasets">Наборы данных</h2>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "daily",
+  "source": &#123; "provider": "data-explorer", "source": "main", "query": "SELECT ..." &#125;,
+  "params": &#123; &#125;,
+  "columns": [ &#123; "key": "day", "type": "date", "label": "Day" &#125; ]
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>id</code> is <code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>. В <code ngNonBindable>source</code> указаны id <strong>поставщика</strong>, <strong>источник</strong> внутри этого поставщика и не более одного из полей:</p>
+<ul>
+    <li><code ngNonBindable>query</code>: запрос на языке поставщика (SQL для обозревателя данных);</li>
+    <li><code ngNonBindable>model</code>: <a href="#visual-builder-model" target="_blank" rel="noopener">модель визуального конструктора</a>, которую компилирует поставщик;</li>
+    <li>ни одного из них, для источников, которым они не нужны (обработчик в коде);</li>
+</ul>
+<p>А также <code ngNonBindable>options</code> — произвольные настройки, понятные только поставщику. Результат набора данных ограничен <code ngNonBindable>maxRows</code> (по умолчанию 50 000), а всё, что сверх лимита, помечается <code ngNonBindable>truncated</code>. Наборы данных выполняются параллельно (не более 4 одновременно), и у каждого своя ошибка: если часть наборов завершилась ошибкой, запуск получает статус <code ngNonBindable>partial</code>, а блоки с этими наборами показывают ошибку. Результаты и все экспорты идут в <strong>порядке определения</strong>.</p>
+<h3 id="columns">Колонки</h3>
+<p>Колонки необязательны: если их нет или описаны не все, типы берутся из типов колонок источника, а иначе определяются по первым 100 значениям, не равным null (number, integer, boolean, дата или дата и время в формате ISO, иначе string). Опишите колонки, чтобы задать подписи, форматы и типы.</p>
+<table>
+    <thead>
+        <tr><th>Поле</th><th>Значения</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>key</code></td><td>имя колонки в результате</td></tr>
+        <tr><td><code ngNonBindable>label</code></td><td>показывается в таблицах, в заголовке CSV и на графиках; по умолчанию — key</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td><code ngNonBindable>string</code>, <code ngNonBindable>number</code>, <code ngNonBindable>integer</code>, <code ngNonBindable>boolean</code>, <code ngNonBindable>date</code>, <code ngNonBindable>datetime</code>, <code ngNonBindable>duration</code></td></tr>
+        <tr><td><code ngNonBindable>format</code></td><td><code ngNonBindable>number</code>, <code ngNonBindable>currency</code>, <code ngNonBindable>percent</code>, <code ngNonBindable>date</code>, <code ngNonBindable>datetime</code>, <code ngNonBindable>duration</code>, <code ngNonBindable>badge</code>, <code ngNonBindable>link</code>, <code ngNonBindable>bytes</code></td></tr>
+        <tr><td><code ngNonBindable>decimals</code></td><td>число знаков после запятой</td></tr>
+        <tr><td><code ngNonBindable>currency</code> / <code ngNonBindable>currencyColumn</code></td><td>код ISO или колонка, в которой для каждой строки хранится код (stat берёт код из первой строки)</td></tr>
+        <tr><td><code ngNonBindable>hidden</code></td><td>остаётся для графиков, в таблицах не показывается</td></tr>
+    </tbody>
+</table>
+<p>О форматах: значения <code ngNonBindable>percent</code> уже выражены в процентах (25 значит 25 %), <code ngNonBindable>duration</code> — миллисекунды, а <code ngNonBindable>bytes</code> считает по 1024. В ответе сервера даты передаются строками ISO, десятичные значения — числами (bigint больше 2^53 — строкой), а пустое значение — <code ngNonBindable>null</code>.</p>
+<h3 id="visual-builder-model">Модель визуального конструктора</h3>
+<p>Для тех, кто не пишет SQL. <code ngNonBindable>source.model</code> описывает запрос, а поставщик его компилирует (обозреватель данных — в SQL для источника с известным диалектом: <code ngNonBindable>postgres</code>, <code ngNonBindable>mssql</code>, <code ngNonBindable>mysql</code>, <code ngNonBindable>sqlite</code>). Идентификаторы должны существовать в схеме источника (иначе 400 <code ngNonBindable>unknown_column</code>) и заключаются в кавычки по правилам диалекта; значения всегда передаются как параметры.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "revenue",
+  "source": &#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123;
+      "from": &#123; "table": "orders", "alias": "o" &#125;,
+      "joins": [
+        &#123; "table": "customers", "alias": "c", "type": "inner", "on": [&#123; "left": "o.customer_id", "right": "c.id" &#125;] &#125;
+      ],
+      "columns": [
+        &#123; "column": "o.created_at", "bucket": "week", "as": "week" &#125;,
+        &#123; "column": "c.country", "as": "country" &#125;,
+        &#123; "column": "o.amount", "aggregate": "sum", "as": "revenue" &#125;
+      ],
+      "where": [
+        &#123; "column": "o.created_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;,
+        &#123; "column": "o.status", "op": "=", "value": "paid" &#125;
+      ],
+      "orderBy": [&#123; "column": "week" &#125;],
+      "limit": 1000
+    &#125;
+  &#125;
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>columns[].aggregate</code>: <code ngNonBindable>count</code>, <code ngNonBindable>countDistinct</code>, <code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>min</code>, <code ngNonBindable>max</code>; <code ngNonBindable>"*"</code> только вместе с <code ngNonBindable>count</code> (колонка называется <code ngNonBindable>count</code>). <code ngNonBindable>bucket</code>: <code ngNonBindable>hour</code>, <code ngNonBindable>day</code>, <code ngNonBindable>week</code>, <code ngNonBindable>month</code>, <code ngNonBindable>quarter</code>, <code ngNonBindable>year</code> (UTC, неделя начинается в понедельник). Колонку либо группируют по периодам, <strong>либо</strong> агрегируют, но не то и другое сразу.</li>
+    <li><strong>Group by</strong> подразумевается: если агрегируется хотя бы одна колонка, группировка идёт по всем неагрегированным.</li>
+    <li><code ngNonBindable>where</code> условия объединяются через AND. Операторы: <code ngNonBindable>=</code>, <code ngNonBindable>!=</code>, <code ngNonBindable>&lt;</code>, <code ngNonBindable>&lt;=</code>, <code ngNonBindable>&gt;</code>, <code ngNonBindable>&gt;=</code>, <code ngNonBindable>in</code>, <code ngNonBindable>notIn</code>, <code ngNonBindable>contains</code>, <code ngNonBindable>startsWith</code>, <code ngNonBindable>endsWith</code>, <code ngNonBindable>isNull</code>, <code ngNonBindable>isNotNull</code>, <code ngNonBindable>between</code> (значение <code ngNonBindable>[low, high]</code>), <code ngNonBindable>inRange</code> (значение <code ngNonBindable>&#123; "param": "range" &#125;</code> — период: <code ngNonBindable>column &gt;= from AND column &lt; to</code>). Значение — это литерал или <code ngNonBindable>&#123; "param": "name" &#125;</code> (<code ngNonBindable>range.from</code> для одного конца периода).</li>
+    <li><code ngNonBindable>contains</code>, <code ngNonBindable>startsWith</code> and <code ngNonBindable>endsWith</code> работают как <code ngNonBindable>LIKE</code> без учёта регистра, а символы <code ngNonBindable>%</code>, <code ngNonBindable>_</code> и <code ngNonBindable>\</code> экранируются.</li>
+    <li>В Console кнопка <em>Показать запрос</em> показывает, во что компилируется модель, а <em>Преобразовать в запрос</em> превращает набор данных в набор с запросом (обратно нельзя).</li>
+</ul>
+<h2 id="blocks">Блоки</h2>
+<p>Блоки показываются по порядку на сетке из 12 колонок (<code ngNonBindable>width</code> от 1 до 12, по умолчанию 12; на телефоне одна колонка). У каждого блока есть <code ngNonBindable>id</code> (<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_-]&#123;0,63&#125;$</code>, необязательные <code ngNonBindable>title</code> и <code ngNonBindable>width</code>.</p>
+<h3 id="stat">stat</h3>
+<p>Одно число из набора данных: значение из первой строки или агрегат по всем строкам.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "revenue", "type": "stat", "dataset": "totals", "value": "revenue", "label": "Revenue",
+  "format": "currency", "compare": "previous-period", "width": 4,
+  "sparkline": &#123; "x": "day", "bucket": "day" &#125; &#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>aggregate</code>: <code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>count</code> (значения, не равные null), <code ngNonBindable>min</code>, <code ngNonBindable>max</code>, <code ngNonBindable>first</code> (по умолчанию), <code ngNonBindable>last</code>.</li>
+    <li><code ngNonBindable>format</code> важнее формата колонки; знаки после запятой и валюта берутся из колонки.</li>
+    <li><code ngNonBindable>compare: "previous-period"</code> требует <strong>ровно один</strong> параметр <code ngNonBindable>dateRange</code>. Набор данных запускается второй раз с периодом, сдвинутым назад на его собственную длину, и stat показывает предыдущее значение и изменение (доля; <code ngNonBindable>null</code>, если предыдущее значение равно 0, а <code ngNonBindable>previous</code> равно <code ngNonBindable>null</code>, если тот запуск завершился ошибкой).</li>
+    <li><code ngNonBindable>sparkline</code> рисует значение по каждому периоду <code ngNonBindable>x</code> (пропуски считаются нулём).</li>
+</ul>
+<h3 id="table">table</h3>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "top", "type": "table", "dataset": "top", "title": "Top customers",
+  "columns": ["customer", "orders", "revenue"], "sort": &#123; "column": "revenue", "desc": true &#125;,
+  "totals": ["orders", "revenue"], "pageSize": 10 &#125;</code></pre>
+</div>
+<p><code ngNonBindable>columns</code> выбирает колонки и задаёт их порядок (по умолчанию все, кроме скрытых), <code ngNonBindable>totals</code> добавляет строку итогов, <code ngNonBindable>pageSize</code> разбивает таблицу в Console на страницы. В экспорт и в HTML-файл попадают все строки (до <code ngNonBindable>maxRows</code>).</p>
+<h3 id="chart">chart</h3>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Revenue per week",
+  "chart": &#123; "kind": "bar", "x": "day", "bucket": "week",
+             "series": [&#123; "column": "revenue", "aggregate": "sum", "label": "Revenue" &#125;],
+             "yFormat": "currency" &#125; &#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Параметр</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>kind</code></td><td><code ngNonBindable>line</code>, <code ngNonBindable>area</code>, <code ngNonBindable>bar</code>, <code ngNonBindable>donut</code>, <code ngNonBindable>scatter</code>, <code ngNonBindable>combo</code></td></tr>
+        <tr><td><code ngNonBindable>x</code></td><td>колонка с категорией, датой или числом</td></tr>
+        <tr><td><code ngNonBindable>series[]</code></td><td><code ngNonBindable>column</code>, <code ngNonBindable>label</code>, <code ngNonBindable>aggregate</code> (<code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>count</code>, <code ngNonBindable>min</code>, <code ngNonBindable>max</code>), а для <code ngNonBindable>combo</code> ещё <code ngNonBindable>kind</code> (<code ngNonBindable>bar</code> или <code ngNonBindable>line</code>) и <code ngNonBindable>axis</code> (<code ngNonBindable>left</code> или <code ngNonBindable>right</code>)</td></tr>
+        <tr><td><code ngNonBindable>splitBy</code></td><td>по одной серии на каждое значение этой колонки: 8 крупнейших по сумме, остальные суммируются в <code ngNonBindable>Other</code></td></tr>
+        <tr><td><code ngNonBindable>bucket</code></td><td><code ngNonBindable>x</code> — дата: группировка по <code ngNonBindable>hour</code>, <code ngNonBindable>day</code>, <code ngNonBindable>week</code>, <code ngNonBindable>month</code>, <code ngNonBindable>quarter</code> или <code ngNonBindable>year</code> в часовом поясе запуска. Пустые периоды внутри диапазона заполняются: <code ngNonBindable>null</code> для линий, 0 для столбцов</td></tr>
+        <tr><td><code ngNonBindable>stacked</code>, <code ngNonBindable>horizontal</code>, <code ngNonBindable>percent</code></td><td>расположение столбцов и областей; <code ngNonBindable>percent</code> показывает долю категории (bar, area) или долю от итога (donut)</td></tr>
+        <tr><td><code ngNonBindable>yFormat</code>, <code ngNonBindable>y2Format</code></td><td>формат колонки для осей</td></tr>
+        <tr><td><code ngNonBindable>limit</code></td><td>bar и donut: N крупнейших категорий по первой серии, остальные объединяются в <code ngNonBindable>Other</code></td></tr>
+    </tbody>
+</table>
+<p>Серия называется по своей колонке (<code ngNonBindable>column.aggregate</code>, если колонка встречается дважды, и <code ngNonBindable>key:value</code> при разбиении). Категория null показывается как <code ngNonBindable>(empty)</code>. Графики считает сервер, поэтому Console, экспорт, HTML и PDF рисуют одни и те же данные.</p>
+<p>Комбинированный график: столбцы и линия на правой оси:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "mix", "type": "chart", "dataset": "daily",
+  "chart": &#123; "kind": "combo", "x": "day", "bucket": "week",
+             "series": [
+               &#123; "column": "revenue", "aggregate": "sum", "kind": "bar", "axis": "left" &#125;,
+               &#123; "column": "orders", "aggregate": "sum", "kind": "line", "axis": "right" &#125; ],
+             "yFormat": "currency" &#125; &#125;</code></pre>
+</div>
+<h3 id="text">text</h3>
+<p>Markdown с шаблоном. Доступные данные: <code ngNonBindable>params</code>, <code ngNonBindable>report</code>, <code ngNonBindable>run &#123; id, startedAt, date, timeZone, user, trigger &#125;</code> and <code ngNonBindable>datasets.&lt;id&gt; &#123; rowCount, truncated, error &#125;</code>.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "note", "type": "text",
+  "markdown": "**&#123;&#123; datasets.daily.rowCount &#125;&#125;** days with sales. Run on &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;) by &#123;&#123; run.user &#125;&#125;, started &#123;&#123; run.startedAt | date:'yyyy-MM-dd HH:mm' &#125;&#125;." &#125;</code></pre>
+</div>
+<p>Синтаксис: <code ngNonBindable>&#123;&#123; name &#125;&#125;</code>, <code ngNonBindable>&#123;&#123; a.b &#125;&#125;</code>, <code ngNonBindable>&#123;&#123;&#123; raw &#125;&#125;&#125;</code>, <code ngNonBindable>&#123;&#123;#if x&#125;&#125;...&#123;&#123;else&#125;&#125;...&#123;&#123;/if&#125;&#125;</code>, <code ngNonBindable>&#123;&#123;#each xs&#125;&#125;&#123;&#123; this.y &#125;&#125;&#123;&#123;/each&#125;&#125;</code> и фильтры <code ngNonBindable>number:2</code>, <code ngNonBindable>date:'yyyy-MM-dd'</code>, <code ngNonBindable>upper</code>, <code ngNonBindable>lower</code>. Это шаблонизатор плагина messaging: никакой код не выполняется. Фильтр <code ngNonBindable>date</code> использует <strong>часовой пояс запуска</strong>, поэтому период, начинающийся в местную полночь в Europe/Chisinau, показывает этот местный день. Ошибка шаблона выводится как <code ngNonBindable>[template error: ...]</code> и не прерывает запуск.</p>
+<h2 id="a-complete-definition">Полное определение</h2>
+<div class="code-block">
+    <span class="code-label">json Sales</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales",
+  "title": "Sales overview",
+  "category": "Sales",
+  "icon": "💶",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123; "id": "totals",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT SUM(amount) AS revenue, COUNT(*) AS orders, AVG(amount) AS average FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to" &#125;,
+      "columns": [
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;,
+        &#123; "key": "average", "type": "number", "format": "currency", "currency": "USD", "label": "Average order" &#125; ] &#125;,
+    &#123; "id": "daily",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, SUM(amount) AS revenue FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day" &#125;,
+      "columns": [ &#123; "key": "day", "type": "date" &#125;, &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125; ] &#125;,
+    &#123; "id": "byCountry",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT c.country AS country, SUM(o.amount) AS revenue FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status = 'paid' AND o.created_at &gt;= &#64;range_from AND o.created_at &lt; &#64;range_to GROUP BY c.country ORDER BY revenue DESC" &#125; &#125;
+  ],
+  "blocks": [
+    &#123; "id": "revenue", "type": "stat", "dataset": "totals", "value": "revenue", "label": "Revenue", "format": "currency", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "orders", "type": "stat", "dataset": "totals", "value": "orders", "label": "Paid orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "average", "type": "stat", "dataset": "totals", "value": "average", "label": "Average order", "format": "currency", "width": 4 &#125;,
+    &#123; "id": "weekly", "type": "chart", "dataset": "daily", "title": "Revenue per week", "width": 8,
+      "chart": &#123; "kind": "bar", "x": "day", "bucket": "week", "series": [&#123; "column": "revenue", "aggregate": "sum" &#125;], "yFormat": "currency" &#125; &#125;,
+    &#123; "id": "countries", "type": "chart", "dataset": "byCountry", "title": "By country", "width": 4,
+      "chart": &#123; "kind": "donut", "x": "country", "series": [&#123; "column": "revenue" &#125;] &#125; &#125;,
+    &#123; "id": "note", "type": "text", "markdown": "&#123;&#123; datasets.daily.rowCount &#125;&#125; days with sales. Run &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;)." &#125;
+  ]
+&#125;</code></pre>
+</div>
+<h2 id="runs">Запуски</h2>
+<p><code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/run</code> with <code ngNonBindable>&#123; "params": &#123; ... &#125;, "timeZone": "Europe/Chisinau" &#125;</code> (зона IANA, по умолчанию <code ngNonBindable>UTC</code>) возвращает <strong>запуск</strong>:</p>
+<table>
+    <thead>
+        <tr><th>Field</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>status</code></td><td><code ngNonBindable>completed</code>, <code ngNonBindable>failed</code> или <code ngNonBindable>partial</code></td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>вычисленные значения (пресет превратился в <code ngNonBindable>&#123; from, to &#125;</code>)</td></tr>
+        <tr><td><code ngNonBindable>datasets</code></td><td>для каждого набора данных <code ngNonBindable>columns</code>, <code ngNonBindable>rows</code>, <code ngNonBindable>rowCount</code>, <code ngNonBindable>truncated</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>charts</code>, <code ngNonBindable>stats</code>, <code ngNonBindable>texts</code></td><td>вычисленные данные для каждого id блока</td></tr>
+        <tr><td><code ngNonBindable>files</code></td><td>экспорты, сделанные из этого запуска</td></tr>
+    </tbody>
+</table>
+<p>Каждый запуск сохраняется <strong>без строк</strong>; строки и файлы хранятся только для запусков, которые экспортировали или запустили по расписанию, чтобы их могли открыть ссылка на скачивание и история запусков. Сохранённые запуски и их файлы удаляются через <code ngNonBindable>runRetentionDays</code> (по умолчанию 30).</p>

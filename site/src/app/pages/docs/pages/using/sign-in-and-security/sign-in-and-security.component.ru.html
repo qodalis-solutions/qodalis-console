@@ -1,0 +1,113 @@
+<!-- source: 2f51b7c42bdbd90a -->
+<h1>Вход и безопасность</h1>
+<p>
+    Эта страница для администратора, который решает, кто может открыть Console и как люди подтверждают, кто они. Она описывает
+    вход, выдачу доступа, вход через GitHub, закрытие серверу доступа для отдельной учётной записи, встраивание Console в
+    другое приложение и то, что Console делает для безопасности.
+</p>
+
+<h2 id="modes">Как люди входят</h2>
+<table>
+    <thead><tr><th>Настройка сервера</th><th>Как войти</th></tr></thead>
+    <tbody>
+        <tr><td>С плагином users</td><td>Учётная запись сервера с правом <code ngNonBindable>admin:access</code>. Оно есть у членов группы <code ngNonBindable>admin</code>.</td></tr>
+        <tr><td>Без плагина users</td><td>Собственная учётная запись плагина admin, заданная в коде или через <code ngNonBindable>QD_ADMIN_USERNAME</code> и <code ngNonBindable>QD_ADMIN_PASSWORD</code> (по умолчанию оба <code ngNonBindable>admin</code>: смените их). <code ngNonBindable>QD_ADMIN_JWT_SECRET</code> подписывает токены (при каждом запуске случайный).</td></tr>
+        <tr><td>Плагин users со своим входом вашего приложения</td><td>В Console нет формы с паролем. Она отправляет людей на вашу страницу входа (параметр <code ngNonBindable>signInUrl</code> плагина admin) и принимает токен, который вы передаёте обратно.</td></tr>
+    </tbody>
+</table>
+<p>Пока используются учётные данные по умолчанию, сервер при запуске записывает в журнал предупреждение.</p>
+
+<h2 id="give-access">Как дать людям доступ</h2>
+<ol>
+    <li>Откройте <strong>Пользователи</strong> (право <code ngNonBindable>users:read</code> — смотреть, для изменений нужно больше). Вы увидите учётные записи с их группами и последним входом.</li>
+    <li>Создайте учётную запись и задайте первый пароль. По умолчанию он временный: человек выберет свой при первом входе.</li>
+    <li>Добавьте учётную запись в группы. Группа хранит права, а у человека есть права всех его групп.</li>
+    <li>Чтобы группа могла открывать Console, дайте ей <code ngNonBindable>admin:access</code>. Для каждой страницы нужно своё право, они перечислены в <a routerLink="/docs/console" fragment="plugin-pages">обзоре</a>. Работают подстановочные знаки: <code ngNonBindable>jobs:*</code> — все права jobs, а <code ngNonBindable>*</code> — всё.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/users.webp" alt="Страница «Пользователи»: четыре учётные записи с группами и последним входом" loading="lazy" />
+    <figcaption>Страница «Пользователи»</figcaption>
+</figure>
+<p>
+    Вкладка <strong>Сеансы</strong> показывает, кто вошёл, с какого клиента и с какого времени, и позволяет завершить сеанс. Если пользователями управляет ваше приложение, страница только показывает их.
+</p>
+
+<h2 id="account">Ваша учётная запись</h2>
+<p>
+    Меню учётной записи внизу боковой панели открывает <strong>Учётная запись</strong>: ваш профиль и почту, пароль, имеющиеся у вас права и, если на сервере есть поставщики входа, ваши <strong>Способы входа</strong>.
+    Если пользователей входит ваше приложение, пароль меняется там.
+</p>
+
+<h2 id="identity">Вход через GitHub</h2>
+<p>
+    Плагины identity позволяют входить через внешний сервис. Основной плагин не содержит поставщиков: каждый поставщик — отдельный плагин, и GitHub первый из них. Если на сервере есть
+    такой плагин, на странице входа рядом с формой пароля появляется <strong>Продолжить через GitHub</strong>.
+</p>
+<ol>
+    <li>Создайте на GitHub приложение OAuth. Задайте адрес обратного вызова <code ngNonBindable>&lt;your server&gt;/api/v1/qd/identity/github/callback</code>.</li>
+    <li>Добавьте плагины <code ngNonBindable>identity</code> и <code ngNonBindable>identity-github</code> рядом с плагином users и передайте плагину GitHub идентификатор и секрет клиента приложения. В Node: <code ngNonBindable>gitHubIdentityProvider(&#123; clientId, clientSecret &#125;)</code>, добавляется через <code ngNonBindable>addProvider(...)</code> у <code ngNonBindable>QdIdentityBuilder</code>; публичный адрес сервера задаётся через <code ngNonBindable>setPublicUrl</code>.</li>
+    <li>Решите, могут ли посторонние создавать учётную запись: <code ngNonBindable>allowSignUp(&#123; groups &#125;)</code> позволяет новому человеку зарегистрироваться и добавляет его в указанные вами группы. Без этого поставщиком могут пользоваться только существующие учётные записи.</li>
+    <li>Откройте страницу входа. Вы увидите кнопку <em>Продолжить через GitHub</em>. После подтверждения на GitHub вы попадёте в Console.</li>
+</ol>
+<p>
+    Человек может привязать учётную запись поставщика к существующей на странице <strong>Учётная запись</strong> (<em>Способы входа</em>) и снова отвязать её.
+    Администраторы видят и удаляют чужие привязки на странице «Пользователи». Маршруты плагина находятся в <code ngNonBindable>/api/v1/qd/identity</code>.
+    Так же в Plugin store входят авторы плагинов.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/sign-in-github.webp" alt="Страница входа в Console с формой пароля и кнопкой «Продолжить через GitHub»" loading="lazy" />
+    <figcaption>Вход через поставщика</figcaption>
+</figure>
+
+<h2 id="server-access">Закрыть учётной записи доступ к серверу</h2>
+<p>
+    У плагина users есть параметр <code ngNonBindable>serverAccessPermission</code> (в Node — <code ngNonBindable>setServerAccessPermission('store:access')</code>): право, которое нужно каждой учётной записи, чтобы вообще пользоваться сервером.
+    Он нужен серверам, где любой может зарегистрироваться через поставщика, а пользоваться сервером должны только некоторые учётные записи. По умолчанию он не задан.
+</p>
+<ul>
+    <li>Учётная запись без этого права получает <code ngNonBindable>403 server_access</code> от любого маршрута и сокета, кроме собственного выхода, пароля, API-токенов и привязок поставщиков, а также <code ngNonBindable>GET /auth/me</code>, который сообщает Console, что у учётной записи нет доступа.</li>
+    <li>В Console такая учётная запись видит <em>Эта учётная запись не может использовать Консоль этого сервера.</em> и кнопку <strong>Выйти</strong>.</li>
+    <li>Члены группы <code ngNonBindable>admin</code> и обладатели <code ngNonBindable>*</code> проходят всегда.</li>
+</ul>
+
+<h2 id="embed">Встраивание Console в другое приложение</h2>
+<p>
+    По умолчанию плагин admin запрещает встраивание во фреймы: он отправляет <code ngNonBindable>Content-Security-Policy: frame-ancestors 'self'</code> и <code ngNonBindable>X-Frame-Options: SAMEORIGIN</code>.
+    Чтобы показать Console во фрейме вашего приложения, перечислите его источник в <code ngNonBindable>setAllowFraming</code> (Node; у плагинов admin для .NET и Python есть такой же параметр). Перечисленные источники добавляются в <code ngNonBindable>frame-ancestors</code>, а <code ngNonBindable>X-Frame-Options</code> тогда не отправляется.
+</p>
+<p>
+    Ваше приложение входит за человека, открывая Console с токеном во фрагменте адреса: <code ngNonBindable>/qd/admin/#token=&lt;token&gt;</code>. Фрагмент никогда не отправляется на сервер и не попадает в журнал.
+    Console принимает токен молча, если сама отправила человека на вход (случайный одноразовый nonce, действует 10 минут) или при полной загрузке страницы, открытой с её собственного источника или с источника вашей страницы входа. В остальных случаях она спросит один раз: <em>Войти по ссылке?</em>
+    Открывайте Console со своего источника без <code ngNonBindable>rel="noreferrer"</code>, чтобы Console могла доверять открывшей её странице.
+</p>
+
+<h2 id="redirect-root">Перенаправить корень сервера в Console</h2>
+<p>
+    У плагина admin есть настройка <code ngNonBindable>redirectRoot</code> (раздел <code ngNonBindable>address</code> настроек <code ngNonBindable>console</code>; по умолчанию выключена), которая перенаправляет <code ngNonBindable>/</code> в Console.
+    Для неё есть билдеры <code ngNonBindable>setRedirectRoot</code> (Node), <code ngNonBindable>set_redirect_root</code> (Python) и <code ngNonBindable>RedirectRoot</code> (.NET). Действующий сайт в корне приоритетнее, а Console остаётся по адресу <code ngNonBindable>/qd/admin</code>: см. <a routerLink="/docs/site/addresses">Адреса и хосты</a>.
+</p>
+
+<h2 id="security">Что обеспечивает безопасность</h2>
+<ul>
+    <li><strong>Выход завершает сеанс.</strong> Если сеанс отозван в другом месте или пользователь отключён, Console выходит при следующем запросе.</li>
+    <li><strong>WebSocket никогда не передают токен в адресе</strong> на защищённом сервере: каждое подключение сначала получает одноразовый билет.</li>
+    <li><strong>Никакого CORS.</strong> Console отдаётся с собственного источника сервера.</li>
+    <li><strong>Строгая политика содержимого.</strong> Страница Console разрешает запросы только к собственному источнику сервера и к хостам пакетов только для чтения, которые использует <code ngNonBindable>pkg add</code> терминала (Plugin store, реестр npm, unpkg и jsDelivr). Поэтому значок брендинга должен приходить с самого сервера, быть адресом <code ngNonBindable>data:</code> или идти из jsDelivr.</li>
+    <li><strong>Установка плагина Console — решение уровня полного администратора.</strong> Его код выполняется на странице Console с вашим сеансом и может вызывать любой API, который доступен вам. Устанавливайте плагины только от издателей, которым доверяете. Нужно право <code ngNonBindable>console:install</code>.</li>
+</ul>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Плагины и Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Оформление и языки</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Журналы и аудит</span>
+    </a>
+</div>

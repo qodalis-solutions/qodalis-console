@@ -1,0 +1,266 @@
+<!-- source: bdcf2010be0cbc7b -->
+<h1>レポート定義</h1>
+<p>コードと Console で共通のモデルです。定義は JSON です（Python では dict、.NET では同じプロパティ名を PascalCase にした <code ngNonBindable>ReportDefinition</code>）。サーバーは保存、インポート、プレビューのときに定義を検証し、エラーには直すべきフィールドの <code ngNonBindable>path</code> が示されます（<code ngNonBindable>datasets[1].source.source: ...</code>）。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales",
+  "title": "Sales",
+  "description": "Revenue and orders",
+  "category": "Sales",
+  "icon": "💶",
+  "requiredPermission": "billing.view",
+  "parameters": [ ],
+  "datasets": [ ],
+  "blocks": [ ]
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>フィールド</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>id</code></td><td><code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code>。コード由来のレポートは名前空間を付けられます（<code ngNonBindable>ratebell.users</code>）。予約名の <code ngNonBindable>categories</code>、<code ngNonBindable>preview</code>、<code ngNonBindable>compile</code>、<code ngNonBindable>sources</code>、<code ngNonBindable>providers</code>、<code ngNonBindable>import</code>、<code ngNonBindable>files</code> は使えません（API のパスです）。</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>category</code>, <code ngNonBindable>icon</code></td><td>一覧に表示されます。<code ngNonBindable>category</code> は一覧のグループ分けと絞り込みに使います。</td></tr>
+        <tr><td><code ngNonBindable>requiredPermission</code></td><td><code ngNonBindable>reports:read</code> / <code ngNonBindable>reports:run</code> に<strong>加えて</strong>ユーザーに必要な権限。<a routerLink="/docs/reports/permissions">権限とセキュリティ</a>をご覧ください。</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>code</code> または <code ngNonBindable>ui</code>。サーバーが設定します。コード由来のレポートは Console で編集も削除もできず、<code ngNonBindable>ui</code> のレポートとして複製することだけができます。</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>UI レポートのカウンター。保存には読み込んだときのバージョンが付き、古いバージョンは 409 <code ngNonBindable>stale_version</code> で拒否されます。<code ngNonBindable>origin</code> と <code ngNonBindable>version</code> のない定義には <code ngNonBindable>ui</code> と <code ngNonBindable>1</code> が入ります。</td></tr>
+    </tbody>
+</table>
+<h2 id="parameters">パラメーター</h2>
+<p>表示する人が選ぶ値です。パラメーターにはそれぞれ <code ngNonBindable>key</code>（<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>）、<code ngNonBindable>label</code>、任意の <code ngNonBindable>description</code>、<code ngNonBindable>required</code>、<code ngNonBindable>default</code> があります。</p>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>type</code></th><th>値</th><th>メモ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>string</code></td><td>テキスト</td><td><code ngNonBindable>min</code> / <code ngNonBindable>max</code> は<strong>文字数</strong>の下限と上限</td></tr>
+        <tr><td><code ngNonBindable>number</code>, <code ngNonBindable>integer</code></td><td>数値</td><td><code ngNonBindable>min</code> / <code ngNonBindable>max</code> は値の範囲</td></tr>
+        <tr><td><code ngNonBindable>boolean</code></td><td>true または false</td><td></td></tr>
+        <tr><td><code ngNonBindable>date</code>, <code ngNonBindable>datetime</code></td><td>ISO 形式の日付または時刻</td><td>日付だけの値は、その日の開始を表します</td></tr>
+        <tr><td><code ngNonBindable>dateRange</code></td><td><code ngNonBindable>&#123; from, to &#125;</code></td><td>プリセット、オブジェクト、またはテキスト（下記）</td></tr>
+        <tr><td><code ngNonBindable>enum</code></td><td><code ngNonBindable>options</code> のうちの 1 つ</td><td></td></tr>
+        <tr><td><code ngNonBindable>multiEnum</code></td><td><code ngNonBindable>options</code> のうちの複数</td><td>JSON 配列またはカンマ区切りのテキスト</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>enum</code> と <code ngNonBindable>multiEnum</code> の <code ngNonBindable>options</code> は、固定のリストか、同じレポートのデータセットから読み込むリストのどちらかです（データセットはパラメーターなしで先に実行され、その値が選択肢に含まれるかは検証されません）。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "key": "status", "label": "Status", "type": "enum", "default": "paid",
+  "options": [&#123; "value": "paid", "label": "Paid" &#125;, &#123; "value": "pending", "label": "Pending" &#125;] &#125;
+
+&#123; "key": "country", "label": "Country", "type": "multiEnum",
+  "options": &#123; "dataset": "countries", "value": "code", "label": "name" &#125; &#125;</code></pre>
+</div>
+<p>値のない任意のパラメーターは <code ngNonBindable>null</code> になります。不正な値には、<code ngNonBindable>parameter</code> を付けた 400 <code ngNonBindable>invalid_parameter</code> が返ります。</p>
+<h3 id="date-ranges">日付範囲</h3>
+<p><code ngNonBindable>dateRange</code> は<strong>実行時のタイムゾーン</strong>で、ISO 形式の <code ngNonBindable>&#123; from, to &#125;</code> に解決されます。<code ngNonBindable>from</code> は含み、<code ngNonBindable>to</code> は<strong>含みません</strong>。プリセット名は <code ngNonBindable>default</code> にも値にも使えます。</p>
+<p><code ngNonBindable>today</code>, <code ngNonBindable>yesterday</code>, <code ngNonBindable>last-7-days</code>, <code ngNonBindable>last-30-days</code>, <code ngNonBindable>last-90-days</code>, <code ngNonBindable>this-week</code>, <code ngNonBindable>last-week</code>, <code ngNonBindable>this-month</code>, <code ngNonBindable>last-month</code>, <code ngNonBindable>this-quarter</code>, <code ngNonBindable>this-year</code>, <code ngNonBindable>last-year</code></p>
+<p><code ngNonBindable>last-N-days</code> は今日を含みます（<code ngNonBindable>from</code> は今日の開始から N-1 日前、<code ngNonBindable>to</code> は明日の開始）。週は月曜日に始まり、四半期は 1 月、4 月、7 月、10 月に始まります。</p>
+<p>範囲は、プリセット、<code ngNonBindable>&#123; "from": "2026-01-01", "to": "2026-02-01" &#125;</code>、JSON 文字列、またはターミナルや共有リンクで人が入力する <strong><code ngNonBindable>from..to</code></strong> というテキストで指定できます。</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run sales --param range=last-30-days
+reports run sales --param range=2026-01-01..2026-01-31
+reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
+</div>
+<p>テキスト形式で、日付だけの <code ngNonBindable>to</code> は<strong>最終日（その日を含む）</strong>を表し、範囲は翌日の開始で終わります。そのため <code ngNonBindable>2026-01-01..2026-01-31</code> は 1 月全体になります。時刻付きの <code ngNonBindable>to</code> はその時刻を含みません。<code ngNonBindable>from</code> が <code ngNonBindable>to</code> より後だと <code ngNonBindable>invalid_parameter</code> になります。</p>
+<h3 id="using-a-parameter-in-a-dataset">データセットでパラメーターを使う</h3>
+<p>パラメーター <code ngNonBindable>status</code> は、クエリに <code ngNonBindable>&#64;status</code> としてバインドされます。日付範囲 <code ngNonBindable>range</code> は、プレースホルダーにドットを入れられないため、<strong><code ngNonBindable>&#64;range_from</code> と <code ngNonBindable>&#64;range_to</code></strong> としてバインドされます。ビジュアルビルダーとマッピングでは <code ngNonBindable>range.from</code> と <code ngNonBindable>range.to</code> です。クエリ側の名前がレポートのパラメーター名と違う場合は、データセットの <code ngNonBindable>params</code> で対応づけます。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "daily",
+  "source": &#123; "provider": "data-explorer", "source": "main",
+              "query": "SELECT ... WHERE created_at &gt;= &#64;start AND created_at &lt; &#64;end AND country IN (&#64;countries)" &#125;,
+  "params": &#123; "start": "range.from", "end": "range.to", "countries": "country" &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>IN (&#64;countries)</code> にバインドした <code ngNonBindable>multiEnum</code> はリストに展開されます。バインドされるのは、クエリが使う名前だけです。各プロバイダーが受け取る内容は、<a routerLink="/docs/reports/data-providers">データプロバイダー</a>をご覧ください。</p>
+<h2 id="datasets">データセット</h2>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "daily",
+  "source": &#123; "provider": "data-explorer", "source": "main", "query": "SELECT ..." &#125;,
+  "params": &#123; &#125;,
+  "columns": [ &#123; "key": "day", "type": "date", "label": "Day" &#125; ]
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>id</code> は <code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code> です。<code ngNonBindable>source</code> には<strong>プロバイダー</strong>の id、そのプロバイダー内の<strong>ソース</strong>、そして次のうち多くても 1 つを指定します。</p>
+<ul>
+    <li><code ngNonBindable>query</code>: プロバイダーの言語で書いたクエリ（データエクスプローラーでは SQL）。</li>
+    <li><code ngNonBindable>model</code>: プロバイダーがコンパイルする<a href="#visual-builder-model" target="_blank" rel="noopener">ビジュアルビルダーのモデル</a>。</li>
+    <li>どちらも指定しない（コードのハンドラーのように、何も必要としないソースの場合）。</li>
+</ul>
+<p>さらに <code ngNonBindable>options</code> があります。これはプロバイダーだけが解釈する自由な設定です。データセットの結果は <code ngNonBindable>maxRows</code>（既定は 50,000）までに制限され、それを超えると <code ngNonBindable>truncated</code> が付きます。データセットは並列に実行され（同時に最大 4 つ）、エラーはそれぞれ別に扱われます。一部が失敗した実行は <code ngNonBindable>partial</code> になり、失敗したデータセットのブロックにエラーが表示されます。結果とすべてのエクスポートは<strong>定義の順</strong>に並びます。</p>
+<h3 id="columns">列</h3>
+<p>列の宣言は任意です。ない場合や一部だけの場合は、ソースの列の型から推定し、それがなければ最初の 100 個の null でない値から推定します（number、integer、boolean、ISO の date または datetime、それ以外は string）。ラベル、形式、型を指定したいときは宣言してください。</p>
+<table>
+    <thead>
+        <tr><th>フィールド</th><th>値</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>key</code></td><td>結果にある列名</td></tr>
+        <tr><td><code ngNonBindable>label</code></td><td>表、CSV のヘッダー、グラフに表示されます。既定はキー</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td><code ngNonBindable>string</code>, <code ngNonBindable>number</code>, <code ngNonBindable>integer</code>, <code ngNonBindable>boolean</code>, <code ngNonBindable>date</code>, <code ngNonBindable>datetime</code>, <code ngNonBindable>duration</code></td></tr>
+        <tr><td><code ngNonBindable>format</code></td><td><code ngNonBindable>number</code>, <code ngNonBindable>currency</code>, <code ngNonBindable>percent</code>, <code ngNonBindable>date</code>, <code ngNonBindable>datetime</code>, <code ngNonBindable>duration</code>, <code ngNonBindable>badge</code>, <code ngNonBindable>link</code>, <code ngNonBindable>bytes</code></td></tr>
+        <tr><td><code ngNonBindable>decimals</code></td><td>数値の小数桁数</td></tr>
+        <tr><td><code ngNonBindable>currency</code> / <code ngNonBindable>currencyColumn</code></td><td>ISO コード、または行ごとにコードを持つ列（stat は最初の行の値を使います）</td></tr>
+        <tr><td><code ngNonBindable>hidden</code></td><td>グラフ用に保持し、表には表示しません</td></tr>
+    </tbody>
+</table>
+<p>形式について: <code ngNonBindable>percent</code> の値はすでにパーセントです（25 は 25 %）。<code ngNonBindable>duration</code> はミリ秒、<code ngNonBindable>bytes</code> は 1024 を基数にします。通信上の値は、日付は ISO 文字列、小数は数値（2^53 を超える bigint は文字列）、null は <code ngNonBindable>null</code> です。</p>
+<h3 id="visual-builder-model">ビジュアルビルダーのモデル</h3>
+<p>SQL を書かない人向けです。<code ngNonBindable>source.model</code> がクエリを記述し、プロバイダーがそれをコンパイルします（データエクスプローラーは、方言が分かるソース（<code ngNonBindable>postgres</code>、<code ngNonBindable>mssql</code>、<code ngNonBindable>mysql</code>、<code ngNonBindable>sqlite</code>）に対して SQL にします）。識別子はソースのスキーマに存在する必要があり（なければ 400 <code ngNonBindable>unknown_column</code>）、方言に合わせて引用符で囲まれます。値は常にバインドパラメーターです。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "revenue",
+  "source": &#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123;
+      "from": &#123; "table": "orders", "alias": "o" &#125;,
+      "joins": [
+        &#123; "table": "customers", "alias": "c", "type": "inner", "on": [&#123; "left": "o.customer_id", "right": "c.id" &#125;] &#125;
+      ],
+      "columns": [
+        &#123; "column": "o.created_at", "bucket": "week", "as": "week" &#125;,
+        &#123; "column": "c.country", "as": "country" &#125;,
+        &#123; "column": "o.amount", "aggregate": "sum", "as": "revenue" &#125;
+      ],
+      "where": [
+        &#123; "column": "o.created_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;,
+        &#123; "column": "o.status", "op": "=", "value": "paid" &#125;
+      ],
+      "orderBy": [&#123; "column": "week" &#125;],
+      "limit": 1000
+    &#125;
+  &#125;
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>columns[].aggregate</code>: <code ngNonBindable>count</code>, <code ngNonBindable>countDistinct</code>, <code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>min</code>, <code ngNonBindable>max</code>。<code ngNonBindable>"*"</code> は <code ngNonBindable>count</code> のときだけ使えます（名前は <code ngNonBindable>count</code>）。<code ngNonBindable>bucket</code>: <code ngNonBindable>hour</code>, <code ngNonBindable>day</code>, <code ngNonBindable>week</code>, <code ngNonBindable>month</code>, <code ngNonBindable>quarter</code>, <code ngNonBindable>year</code>（UTC、週は月曜日始まり）。1 つの列にバケットと集計の<strong>両方</strong>は指定できません。</li>
+    <li><strong>Group by</strong> は自動で決まります。いずれかの列が集計されている場合は、集計されていないすべての列が対象です。</li>
+    <li><code ngNonBindable>where</code> の条件は AND で結合されます。演算子: <code ngNonBindable>=</code>, <code ngNonBindable>!=</code>, <code ngNonBindable>&lt;</code>, <code ngNonBindable>&lt;=</code>, <code ngNonBindable>&gt;</code>, <code ngNonBindable>&gt;=</code>, <code ngNonBindable>in</code>, <code ngNonBindable>notIn</code>, <code ngNonBindable>contains</code>, <code ngNonBindable>startsWith</code>, <code ngNonBindable>endsWith</code>, <code ngNonBindable>isNull</code>, <code ngNonBindable>isNotNull</code>, <code ngNonBindable>between</code>（値は <code ngNonBindable>[low, high]</code>）, <code ngNonBindable>inRange</code>（値は日付範囲を指す <code ngNonBindable>&#123; "param": "range" &#125;</code>。<code ngNonBindable>column &gt;= from AND column &lt; to</code> になります）。値はリテラルか <code ngNonBindable>&#123; "param": "name" &#125;</code> です（範囲の片方の端は <code ngNonBindable>range.from</code>）。</li>
+    <li><code ngNonBindable>contains</code>、<code ngNonBindable>startsWith</code>、<code ngNonBindable>endsWith</code> は、大文字小文字を区別しない <code ngNonBindable>LIKE</code> で、<code ngNonBindable>%</code>、<code ngNonBindable>_</code>、<code ngNonBindable>\</code> はエスケープされます。</li>
+    <li>Console では、<em>クエリを表示</em>でモデルのコンパイル結果を確認でき、<em>クエリに変換</em>でデータセットをクエリのデータセットにできます（元には戻せません）。</li>
+</ul>
+<h2 id="blocks">ブロック</h2>
+<p>ブロックは 12 列のグリッドに順番に表示されます（<code ngNonBindable>width</code> は 1〜12、既定は 12。スマートフォンでは 1 列）。どのブロックにも <code ngNonBindable>id</code>（<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_-]&#123;0,63&#125;$</code>）があり、<code ngNonBindable>title</code> と <code ngNonBindable>width</code> は任意です。</p>
+<h3 id="stat">stat</h3>
+<p>データセットから取り出す 1 つの数値です。最初の行の値、または全行の集計値になります。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "revenue", "type": "stat", "dataset": "totals", "value": "revenue", "label": "Revenue",
+  "format": "currency", "compare": "previous-period", "width": 4,
+  "sparkline": &#123; "x": "day", "bucket": "day" &#125; &#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>aggregate</code>: <code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>count</code>（null でない値の数）, <code ngNonBindable>min</code>, <code ngNonBindable>max</code>, <code ngNonBindable>first</code>（既定）, <code ngNonBindable>last</code>。</li>
+    <li><code ngNonBindable>format</code> は列の形式より優先されます。小数桁数と通貨は列から取ります。</li>
+    <li><code ngNonBindable>compare: "previous-period"</code> には、<code ngNonBindable>dateRange</code> パラメーターが<strong>ちょうど 1 つ</strong>必要です。データセットは、範囲をその長さだけ過去にずらしてもう一度実行され、stat には前の値と変化が表示されます（変化は小数の割合です。前の値が 0 なら <code ngNonBindable>null</code>。その実行が失敗した場合は <code ngNonBindable>previous</code> が <code ngNonBindable>null</code> になります）。</li>
+    <li><code ngNonBindable>sparkline</code> は、<code ngNonBindable>x</code> のバケットごとの値を描きます（値のない区間は 0）。</li>
+</ul>
+<h3 id="table">table</h3>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "top", "type": "table", "dataset": "top", "title": "Top customers",
+  "columns": ["customer", "orders", "revenue"], "sort": &#123; "column": "revenue", "desc": true &#125;,
+  "totals": ["orders", "revenue"], "pageSize": 10 &#125;</code></pre>
+</div>
+<p><code ngNonBindable>columns</code> は表示する列とその順序を選びます（既定は、hidden を除くすべての列）。<code ngNonBindable>totals</code> は合計行を追加し、<code ngNonBindable>pageSize</code> は Console で表をページ分けします。エクスポートと HTML ファイルには、すべての行が含まれます（<code ngNonBindable>maxRows</code> まで）。</p>
+<h3 id="chart">chart</h3>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Revenue per week",
+  "chart": &#123; "kind": "bar", "x": "day", "bucket": "week",
+             "series": [&#123; "column": "revenue", "aggregate": "sum", "label": "Revenue" &#125;],
+             "yFormat": "currency" &#125; &#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>オプション</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>kind</code></td><td><code ngNonBindable>line</code>, <code ngNonBindable>area</code>, <code ngNonBindable>bar</code>, <code ngNonBindable>donut</code>, <code ngNonBindable>scatter</code>, <code ngNonBindable>combo</code></td></tr>
+        <tr><td><code ngNonBindable>x</code></td><td>カテゴリ、日付、または数値の列</td></tr>
+        <tr><td><code ngNonBindable>series[]</code></td><td><code ngNonBindable>column</code>、<code ngNonBindable>label</code>、<code ngNonBindable>aggregate</code>（<code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>count</code>, <code ngNonBindable>min</code>, <code ngNonBindable>max</code>）。<code ngNonBindable>combo</code> では <code ngNonBindable>kind</code>（<code ngNonBindable>bar</code> または <code ngNonBindable>line</code>）と <code ngNonBindable>axis</code>（<code ngNonBindable>left</code> または <code ngNonBindable>right</code>）も指定します</td></tr>
+        <tr><td><code ngNonBindable>splitBy</code></td><td>この列の値ごとに 1 つの系列にします。合計が上位 8 件までを表示し、残りは <code ngNonBindable>Other</code> にまとめます</td></tr>
+        <tr><td><code ngNonBindable>bucket</code></td><td><code ngNonBindable>x</code> が日付のとき、実行のタイムゾーンで <code ngNonBindable>hour</code>、<code ngNonBindable>day</code>、<code ngNonBindable>week</code>、<code ngNonBindable>month</code>、<code ngNonBindable>quarter</code>、<code ngNonBindable>year</code> ごとにまとめます。範囲内の空のバケットは、折れ線では <code ngNonBindable>null</code>、棒では 0 で埋められます</td></tr>
+        <tr><td><code ngNonBindable>stacked</code>, <code ngNonBindable>horizontal</code>, <code ngNonBindable>percent</code></td><td>棒と面のレイアウト。<code ngNonBindable>percent</code> は、カテゴリ内の割合（棒、面）または全体に対する割合（ドーナツ）を表示します</td></tr>
+        <tr><td><code ngNonBindable>yFormat</code>, <code ngNonBindable>y2Format</code></td><td>軸の列形式</td></tr>
+        <tr><td><code ngNonBindable>limit</code></td><td>棒とドーナツで、最初の系列の上位 N カテゴリを表示し、残りは <code ngNonBindable>Other</code> にします</td></tr>
+    </tbody>
+</table>
+<p>系列は列でキー付けされます（同じ列が 2 回出る場合は <code ngNonBindable>column.aggregate</code>、splitBy で分けた場合は <code ngNonBindable>key:value</code>）。null のカテゴリは <code ngNonBindable>(empty)</code> と表示されます。グラフはサーバーが計算するので、Console、エクスポート、HTML、PDF は同じデータで描かれます。</p>
+<p>combo グラフの例です。棒と、右軸の折れ線を組み合わせます。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "mix", "type": "chart", "dataset": "daily",
+  "chart": &#123; "kind": "combo", "x": "day", "bucket": "week",
+             "series": [
+               &#123; "column": "revenue", "aggregate": "sum", "kind": "bar", "axis": "left" &#125;,
+               &#123; "column": "orders", "aggregate": "sum", "kind": "line", "axis": "right" &#125; ],
+             "yFormat": "currency" &#125; &#125;</code></pre>
+</div>
+<h3 id="text">text</h3>
+<p>テンプレート付きの Markdown です。使えるデータは、<code ngNonBindable>params</code>、<code ngNonBindable>report</code>、<code ngNonBindable>run &#123; id, startedAt, date, timeZone, user, trigger &#125;</code>、<code ngNonBindable>datasets.&lt;id&gt; &#123; rowCount, truncated, error &#125;</code> です。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "note", "type": "text",
+  "markdown": "**&#123;&#123; datasets.daily.rowCount &#125;&#125;** days with sales. Run on &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;) by &#123;&#123; run.user &#125;&#125;, started &#123;&#123; run.startedAt | date:'yyyy-MM-dd HH:mm' &#125;&#125;." &#125;</code></pre>
+</div>
+<p>構文: <code ngNonBindable>&#123;&#123; name &#125;&#125;</code>、<code ngNonBindable>&#123;&#123; a.b &#125;&#125;</code>、<code ngNonBindable>&#123;&#123;&#123; raw &#125;&#125;&#125;</code>、<code ngNonBindable>&#123;&#123;#if x&#125;&#125;...&#123;&#123;else&#125;&#125;...&#123;&#123;/if&#125;&#125;</code>、<code ngNonBindable>&#123;&#123;#each xs&#125;&#125;&#123;&#123; this.y &#125;&#125;&#123;&#123;/each&#125;&#125;</code>、フィルターは <code ngNonBindable>number:2</code>、<code ngNonBindable>date:'yyyy-MM-dd'</code>、<code ngNonBindable>upper</code>、<code ngNonBindable>lower</code> です。これは messaging プラグインのレンダラーなので、コードは実行されません。<code ngNonBindable>date</code> フィルターは<strong>実行時のタイムゾーン</strong>を使うため、Europe/Chisinau の現地の午前 0 時に始まる範囲は、その現地の日付で表示されます。テンプレートのエラーは <code ngNonBindable>[template error: ...]</code> と表示され、実行は失敗になりません。</p>
+<h2 id="a-complete-definition">完全な定義の例</h2>
+<div class="code-block">
+    <span class="code-label">json Sales</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales",
+  "title": "Sales overview",
+  "category": "Sales",
+  "icon": "💶",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123; "id": "totals",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT SUM(amount) AS revenue, COUNT(*) AS orders, AVG(amount) AS average FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to" &#125;,
+      "columns": [
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;,
+        &#123; "key": "average", "type": "number", "format": "currency", "currency": "USD", "label": "Average order" &#125; ] &#125;,
+    &#123; "id": "daily",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, SUM(amount) AS revenue FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day" &#125;,
+      "columns": [ &#123; "key": "day", "type": "date" &#125;, &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125; ] &#125;,
+    &#123; "id": "byCountry",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT c.country AS country, SUM(o.amount) AS revenue FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status = 'paid' AND o.created_at &gt;= &#64;range_from AND o.created_at &lt; &#64;range_to GROUP BY c.country ORDER BY revenue DESC" &#125; &#125;
+  ],
+  "blocks": [
+    &#123; "id": "revenue", "type": "stat", "dataset": "totals", "value": "revenue", "label": "Revenue", "format": "currency", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "orders", "type": "stat", "dataset": "totals", "value": "orders", "label": "Paid orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "average", "type": "stat", "dataset": "totals", "value": "average", "label": "Average order", "format": "currency", "width": 4 &#125;,
+    &#123; "id": "weekly", "type": "chart", "dataset": "daily", "title": "Revenue per week", "width": 8,
+      "chart": &#123; "kind": "bar", "x": "day", "bucket": "week", "series": [&#123; "column": "revenue", "aggregate": "sum" &#125;], "yFormat": "currency" &#125; &#125;,
+    &#123; "id": "countries", "type": "chart", "dataset": "byCountry", "title": "By country", "width": 4,
+      "chart": &#123; "kind": "donut", "x": "country", "series": [&#123; "column": "revenue" &#125;] &#125; &#125;,
+    &#123; "id": "note", "type": "text", "markdown": "&#123;&#123; datasets.daily.rowCount &#125;&#125; days with sales. Run &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;)." &#125;
+  ]
+&#125;</code></pre>
+</div>
+<h2 id="runs">実行</h2>
+<p><code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/run</code> に <code ngNonBindable>&#123; "params": &#123; ... &#125;, "timeZone": "Europe/Chisinau" &#125;</code> を送ると（IANA のタイムゾーン、既定は <code ngNonBindable>UTC</code>）、<strong>実行結果</strong>が返ります。</p>
+<table>
+    <thead>
+        <tr><th>フィールド</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>status</code></td><td><code ngNonBindable>completed</code>、<code ngNonBindable>failed</code>、<code ngNonBindable>partial</code> のいずれか</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>解決後の値（プリセットは <code ngNonBindable>&#123; from, to &#125;</code> になります）</td></tr>
+        <tr><td><code ngNonBindable>datasets</code></td><td>データセットごとの <code ngNonBindable>columns</code>、<code ngNonBindable>rows</code>、<code ngNonBindable>rowCount</code>、<code ngNonBindable>truncated</code>、<code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>charts</code>, <code ngNonBindable>stats</code>, <code ngNonBindable>texts</code></td><td>ブロック id ごとの計算済みデータ</td></tr>
+        <tr><td><code ngNonBindable>files</code></td><td>この実行から作ったエクスポート</td></tr>
+    </tbody>
+</table>
+<p>実行結果はすべて<strong>行データなし</strong>で保存されます。行データとファイルが保存されるのは、エクスポートまたはスケジュール実行された実行だけで、ダウンロードリンクや実行履歴から開き直せます。保存された実行結果とそのファイルは、<code ngNonBindable>runRetentionDays</code>（既定は 30）日後に削除されます。</p>

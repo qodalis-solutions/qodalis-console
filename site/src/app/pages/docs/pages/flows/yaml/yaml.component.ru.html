@@ -1,0 +1,156 @@
+<!-- source: 5beeda48f1a30ca0 -->
+<h1>Flow в YAML</h1>
+<p>Сервер хранит flow в виде JSON (см. <a routerLink="/docs/flows/definitions">определения</a>). <strong>YAML — это способ писать flow вручную</strong>, читать их в pull request, показывать как код и переносить между серверами. Формат принадлежит серверу: его собственный читатель превращает YAML в определение, а собственный писатель превращает определение обратно в YAML, поэтому все серверы пишут одни и те же байты. JSON — это тоже YAML, так что текст в JSON тоже читается.</p>
+<p>Вот целый flow в том виде, в каком его пишет писатель и принимает читатель:</p>
+<docs-flow-example file="weather-check.flow.yaml"></docs-flow-example>
+<p>Он запускается каждое утро в 07:00 (по времени Кишинёва), обращается к API погоды, при сбое повторяет вызов дважды, при повторном сбое переходит к <code ngNonBindable>unavailable</code>, а в остальных случаях ветвится по температуре.</p>
+<h2 id="the-document">Документ</h2>
+<p>Документ описывает один flow. Вот его ключи в том порядке, в каком их пишет писатель:</p>
+<table>
+    <thead>
+        <tr><th>Ключ</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Обязателен. Имя flow (шаблон имени см. в <a routerLink="/docs/flows/definitions">определениях</a>). Единственное исключение — вид «Код» в Console для flow, у которого уже есть имя: там отсутствующие <code ngNonBindable>name</code> и <code ngNonBindable>title</code> остаются прежними.</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>По умолчанию совпадает с именем.</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Необязательный текст.</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>Необязателен: <code ngNonBindable>true</code> или <code ngNonBindable>false</code>. Как он применяется, зависит от того, куда попадает текст (см. ниже).</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>Список имён прав, с которыми работает flow.</td></tr>
+        <tr><td><code ngNonBindable>runners</code></td><td>Кто может запускать flow вручную: словарь из <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> и <code ngNonBindable>permission</code>.</td></tr>
+        <tr><td><code ngNonBindable>variables</code></td><td>Словарь: начальные <code ngNonBindable>vars</code>.</td></tr>
+        <tr><td><code ngNonBindable>limits</code></td><td>Словарь из <code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code> и <code ngNonBindable>max_queued</code>.</td></tr>
+        <tr><td><code ngNonBindable>trigger</code></td><td>Обязателен. То, что запускает flow.</td></tr>
+        <tr><td><code ngNonBindable>steps</code></td><td>Список шагов.</td></tr>
+        <tr><td><code ngNonBindable>layout</code></td><td>Необязательные позиции для визуального редактора: словарь от id узла к <code ngNonBindable>[x, y]</code> (<code ngNonBindable>trigger</code> — это id триггера).</td></tr>
+    </tbody>
+</table>
+<p>Ключ, которого нет в этом списке, — ошибка <code ngNonBindable>unknown_key</code>. В одном тексте может быть <strong>несколько flow</strong>, по одному в каждом YAML-документе, разделённых строкой <code ngNonBindable>---</code>. Экспортированные flow писатель разделяет так же, и в одном файле их может быть несколько (см. <a routerLink="/docs/flows/files-and-code">flow из файлов и кода</a>).</p>
+<p><strong>У триггера</strong> есть <code ngNonBindable>type</code> (<code ngNonBindable>manual</code>, <code ngNonBindable>event</code>, <code ngNonBindable>schedule</code> или <code ngNonBindable>webhook</code>), необязательные <code ngNonBindable>name</code> и <code ngNonBindable>lane</code>, затем собственные настройки триггера в snake_case, а затем необязательный <code ngNonBindable>next</code>:</p>
+<docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
+<h2 id="steps">Шаги</h2>
+<p>Каждая запись в <code ngNonBindable>steps</code> — словарь. Писатель пишет его ключи в таком порядке: <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>lane</code>, <code ngNonBindable>type</code>, настройки, связи, <code ngNonBindable>retry</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>on_error</code>. Читатель требует только <code ngNonBindable>id</code> и <code ngNonBindable>type</code> (настройки, которые нужны типу, проверяет валидация).</p>
+<p><strong>Типы.</strong> У встроенных типов есть короткие имена. Полные имена (<code ngNonBindable>control.if</code>) тоже читаются, но писатель пишет короткие. Шаг плагина сохраняет полное имя.</p>
+<table>
+    <thead>
+        <tr><th>YAML</th><th>Полное имя</th><th>YAML</th><th>Полное имя</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>set</code></td><td><code ngNonBindable>control.set</code></td><td><code ngNonBindable>task</code></td><td><code ngNonBindable>human.task</code></td></tr>
+        <tr><td><code ngNonBindable>if</code></td><td><code ngNonBindable>control.if</code></td><td><code ngNonBindable>log</code></td><td><code ngNonBindable>action.log</code></td></tr>
+        <tr><td><code ngNonBindable>switch</code></td><td><code ngNonBindable>control.switch</code></td><td><code ngNonBindable>check</code></td><td><code ngNonBindable>control.assert</code></td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td><code ngNonBindable>control.wait</code></td><td><code ngNonBindable>loop</code></td><td><code ngNonBindable>control.loop</code></td></tr>
+        <tr><td><code ngNonBindable>command</code></td><td><code ngNonBindable>action.command</code></td><td><code ngNonBindable>wait_for_event</code></td><td><code ngNonBindable>control.waitForEvent</code></td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td><code ngNonBindable>action.http</code></td><td><code ngNonBindable>run_flow</code></td><td><code ngNonBindable>control.subflow</code></td></tr>
+        <tr><td><code ngNonBindable>publish_event</code></td><td><code ngNonBindable>action.publishEvent</code></td><td><code ngNonBindable>end</code></td><td><code ngNonBindable>control.end</code></td></tr>
+        <tr><td><code ngNonBindable>notify</code></td><td><code ngNonBindable>action.notify</code></td><td><code ngNonBindable>fail</code></td><td><code ngNonBindable>control.fail</code></td></tr>
+    </tbody>
+</table>
+<p>Типы триггеров: <code ngNonBindable>manual</code>, <code ngNonBindable>event</code>, <code ngNonBindable>schedule</code> и <code ngNonBindable>webhook</code> (<code ngNonBindable>trigger.manual</code> и так далее).</p>
+<p><strong>Настройки.</strong> У встроенного типа настройки пишутся прямо в шаге, в snake_case: настройка <code ngNonBindable>expectStatus</code> превращается в <code ngNonBindable>expect_status</code>, а <code ngNonBindable>timeZone</code> у триггера — в <code ngNonBindable>time_zone</code>. Переименовывается только верхний уровень; всё, что вложено глубже, остаётся как написано. Запись настройки встроенного типа в camelCase — ошибка <code ngNonBindable>unknown_key</code>. У <strong>шага плагина</strong> настройки идут под <code ngNonBindable>with</code> и пишутся так, как их называет плагин (<code ngNonBindable>messaging.send</code>, <code ngNonBindable>jobs.trigger</code>, <code ngNonBindable>custom.&lt;name&gt;</code>). Ключ, которого нет у типа шага, — ошибка <code ngNonBindable>unknown_key</code>; для шага плагина в сообщении сказано, что его настройки нужно писать под <code ngNonBindable>with</code>.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<p>Этот шаг запускает джоб как шаг плагина (<code ngNonBindable>with</code>), пробует его всего три раза (<code ngNonBindable>retry</code>), а если всё равно не получается, переходит к <code ngNonBindable>call_on_call</code> (<code ngNonBindable>on_error</code>).</p>
+<p><strong>Повторы и тайм-аут.</strong> <code ngNonBindable>retry</code> — словарь из <code ngNonBindable>times</code>, <code ngNonBindable>delay</code> и <code ngNonBindable>strategy</code> (в политике это <code ngNonBindable>retries</code>, <code ngNonBindable>retryDelay</code> и <code ngNonBindable>retryStrategy</code>). <code ngNonBindable>timeout</code> — сколько может длиться одна попытка. Оба описаны на странице <a routerLink="/docs/flows/definitions">«Определения flow»</a>. Два шага используют слово <code ngNonBindable>timeout</code> в другом смысле, как показано в следующем разделе.</p>
+<h2 id="wiring">Связи</h2>
+<p>Связи не рисуют, а называют, куда шаг переходит дальше. Каждая цель — это <code ngNonBindable>id</code> шага или <code ngNonBindable>end</code>, что значит «остановить запуск здесь» (связи нет). Поэтому <code ngNonBindable>end</code> и <code ngNonBindable>trigger</code> не могут быть id шага. Цель, которая не называет ни одного шага, — ошибка <code ngNonBindable>unknown_node</code>.</p>
+<table>
+    <thead>
+        <tr><th>Ключ</th><th>У чего</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>(ничего)</td><td>у каждого шага и у триггера</td><td>Переход к <strong>следующему шагу в списке</strong>. Последний шаг завершает flow. Триггер ведёт к первому шагу.</td></tr>
+        <tr><td><code ngNonBindable>next</code></td><td>у каждого шага с одним выходом и у триггера</td><td>Id шага или <code ngNonBindable>end</code> вместо следующего шага в списке.</td></tr>
+        <tr><td><code ngNonBindable>then</code>, <code ngNonBindable>else</code></td><td><code ngNonBindable>if</code></td><td>Куда идти, если условие истинно или ложно. Если ключа нет, это <code ngNonBindable>end</code>.</td></tr>
+        <tr><td><code ngNonBindable>cases</code>, <code ngNonBindable>default</code></td><td><code ngNonBindable>switch</code></td><td><code ngNonBindable>cases</code> — словарь от значения к id шага (он задаёт и список вариантов по порядку, и их связи); <code ngNonBindable>default</code> — куда идти, если ни один вариант не подошёл. <code ngNonBindable>switch</code> без <code ngNonBindable>default</code> завершает запуск, если ничего не подошло.</td></tr>
+        <tr><td><code ngNonBindable>each</code>, <code ngNonBindable>done</code></td><td><code ngNonBindable>loop</code></td><td><code ngNonBindable>each</code> — первый шаг тела цикла (оно возвращается к циклу через <code ngNonBindable>next: &lt;loop id&gt;</code>); <code ngNonBindable>done</code> — куда идти после последнего элемента (если не указан, это следующий шаг в списке).</td></tr>
+        <tr><td><code ngNonBindable>next</code>, <code ngNonBindable>on_timeout</code></td><td><code ngNonBindable>wait_for_event</code></td><td><code ngNonBindable>next</code> — когда событие пришло, <code ngNonBindable>on_timeout</code> — когда время вышло. Здесь <code ngNonBindable>timeout</code> — это настройка (сколько ждать), а не политика.</td></tr>
+        <tr><td>имена исходов, <code ngNonBindable>timeout</code></td><td><code ngNonBindable>task</code></td><td>По одному ключу на каждый исход (по умолчанию <code ngNonBindable>approve</code> и <code ngNonBindable>reject</code>) и <code ngNonBindable>timeout</code> на случай, если никто не ответил вовремя. Либо исходы несут собственные связи (см. ниже).</td></tr>
+        <tr><td><code ngNonBindable>on_error</code></td><td>у каждого шага, кроме <code ngNonBindable>end</code> и <code ngNonBindable>fail</code></td><td>Id шага (перейти к нему, если шаг завершился ошибкой; это <code ngNonBindable>onError: branch</code> и порт <code ngNonBindable>error</code>), либо <code ngNonBindable>continue</code> (продолжить, как будто всё сработало), либо <code ngNonBindable>fail</code> (завершить запуск ошибкой, это значение по умолчанию).</td></tr>
+    </tbody>
+</table>
+<p>У шагов <code ngNonBindable>end</code> и <code ngNonBindable>fail</code> связей нет вообще.</p>
+<p>Ветвь с повтором и выходом по ошибке, а также <code ngNonBindable>switch</code>:</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" step="how_cold"></docs-flow-example>
+<p>Цикл отправляет каждый элемент в своё тело (<code ngNonBindable>each</code>), тело возвращается к циклу, а <code ngNonBindable>done</code> говорит, куда идти после последнего элемента:</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="each_line"></docs-flow-example>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="add_line"></docs-flow-example>
+<p>Задача спрашивает людей и ждёт. Названия её исходов — ключи шага, а <code ngNonBindable>timeout</code> — это место, куда идёт запуск, если никто не ответил до <code ngNonBindable>due</code>:</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<p>Исходы можно записать и списком, который несёт собственные связи. Писатель всегда пишет эту форму, если у шага есть список <code ngNonBindable>outcomes</code>, с <code ngNonBindable>next</code> у каждого исхода. У исхода может быть любое имя, кроме <code ngNonBindable>timeout</code> и <code ngNonBindable>error</code>:</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="review"></docs-flow-example>
+<p>Ожидание события с двумя выходами:</p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<h2 id="reading">Правила чтения</h2>
+<ul>
+    <li><strong>YAML 1.2, основная схема.</strong> Простые значения (без кавычек) сервер разбирает сам, чтобы все три сервера понимали их одинаково. <code ngNonBindable>null</code>, <code ngNonBindable>~</code> или пустое значение — это null; <code ngNonBindable>true</code> и <code ngNonBindable>false</code> (а также <code ngNonBindable>True</code>, <code ngNonBindable>TRUE</code>, ...) — логические значения; <code ngNonBindable>010</code> — число 10, а <code ngNonBindable>0x1F</code> и <code ngNonBindable>0o17</code> — тоже числа. Всё остальное — текст, в том числе <code ngNonBindable>yes</code>, <code ngNonBindable>no</code>, <code ngNonBindable>on</code>, <code ngNonBindable>off</code>, <code ngNonBindable>1_000</code>, <code ngNonBindable>12:30:45</code> и <code ngNonBindable>2026-12-24</code>. Скаляры в кавычках и блочные скаляры всегда текст. <code ngNonBindable>.inf</code> и <code ngNonBindable>.nan</code> — ошибки. Всё, что должно остаться текстом, берите в кавычки, например cron-выражение: <code ngNonBindable>"0 7 * * *"</code>.</li>
+    <li><strong>Отклоняется:</strong> якоря, алиасы, теги и ключи слияния (<code ngNonBindable>yaml_unsupported</code>), ключ, записанный дважды в одном словаре (<code ngNonBindable>yaml_duplicate_key</code>), и текст больше 256 КБ (<code ngNonBindable>too_large</code>). Метка порядка байтов в начале игнорируется. Пустой текст или пустой документ не даёт ни flow, ни ошибки.</li>
+    <li><strong>Хранимая форма</strong> тоже читается: словарь с <code ngNonBindable>name</code>, <code ngNonBindable>title</code> и <code ngNonBindable>definition</code> (JSON-определение из <a routerLink="/docs/flows/definitions">определений flow</a>). Её определение проверяется и приводится к каноническому виду, как любое другое.</li>
+    <li><strong>Документ с ошибкой не даёт flow.</strong> Сначала читается его структура; определение проверяется (все замечания из <a routerLink="/docs/flows/definitions">определений flow</a>) только тогда, когда структура прочитана без ошибок. Предупреждения (например, о недостижимом шаге) flow не останавливают; они возвращаются в его <code ngNonBindable>issues</code>.</li>
+    <li><strong><code ngNonBindable>enabled</code>.</strong> Flow, которым владеет файл или код (режим <code ngNonBindable>code</code>), следует за <code ngNonBindable>enabled</code>: новый flow включён, если в тексте нет <code ngNonBindable>enabled: false</code> (см. <a routerLink="/docs/flows/files-and-code">flow из файлов и кода</a>). Импорт оставляет новый flow <em>черновиком и выключенным</em>, если в тексте нет <code ngNonBindable>enabled: true</code>: тогда он публикуется и включается (для этого нужны <code ngNonBindable>flows:publish</code> и каждое право, которое перечислено во flow).</li>
+</ul>
+<h2 id="writing">Правила записи</h2>
+<p>Писатель — собственный, серверный, а не из библиотеки. Один и тот же flow всегда записывается одним и тем же текстом. Если прочитать то, что написал писатель, получится то же определение, а если записать прочитанное, получится тот же текст.</p>
+<ul>
+    <li>Два пробела на уровень, один перевод строки в конце, а несколько flow разделяются <code ngNonBindable>---</code>. <strong>Комментарии и пустые строки не сохраняются</strong>: flow, который вы прокомментировали вручную, теряет комментарии при экспорте или сохранении из Console. (Комментарии в файле, который сервер только читает, остаются в файле.)</li>
+    <li>Ключи документа и ключи шага идут в порядке, указанном выше. Настройки типа идут в порядке его схемы, а остальные — по алфавиту.</li>
+    <li><strong>Связи пишутся только тогда, когда они отличаются от обычных.</strong> <code ngNonBindable>next</code> опускается, если шаг ведёт к следующему в списке, и пишется как <code ngNonBindable>next: end</code>, если у шага, который не последний, нет выхода. <code ngNonBindable>if</code> всегда пишет <code ngNonBindable>then</code> и <code ngNonBindable>else</code>; <code ngNonBindable>switch</code> всегда пишет каждый вариант и <code ngNonBindable>default</code>; цикл всегда пишет <code ngNonBindable>each</code> (и <code ngNonBindable>done</code>, если он отличается); оба пишут <code ngNonBindable>end</code> там, где связи нет.</li>
+    <li><strong>Что опускается:</strong> пустые <code ngNonBindable>description</code>, <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code>, <code ngNonBindable>limits</code> и <code ngNonBindable>runners</code>; <code ngNonBindable>with</code> шага плагина, если он пуст; <code ngNonBindable>retry</code>, если в политике нет ни одного из трёх его полей; <code ngNonBindable>layout</code>, если ни у одного узла нет позиции.</li>
+    <li><strong>Что пишется всегда:</strong> <code ngNonBindable>name</code> и <code ngNonBindable>title</code> (даже если они равны), <code ngNonBindable>trigger</code> и <code ngNonBindable>steps</code> (<code ngNonBindable>steps: []</code>, если шагов нет). Экспорт сохранённых flow всегда пишет <code ngNonBindable>enabled</code>.</li>
+    <li>Список простых значений пишется в одну строку (<code ngNonBindable>[a, b]</code>); список, в котором лежат словари, пишется элементами <code ngNonBindable>- </code>. Текст пишется без кавычек, если он читается обратно тем же текстом, иначе в двойных кавычках; текст с переводами строк пишется блоком <code ngNonBindable>|</code>.</li>
+</ul>
+<h2 id="check-import-export">Проверка, импорт и экспорт</h2>
+<p>Четыре маршрута и инструменты, построенные на них. Все принимают не больше 256 КБ; тело больше этого даёт 413 <code ngNonBindable>too_large</code>.</p>
+<table>
+    <thead>
+        <tr><th>Что</th><th>API (нужно право)</th><th>Терминал</th><th>Console</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>Проверить</strong> текст. Ничего не записывает.</td><td><code ngNonBindable>POST /yaml/check</code> with <code ngNonBindable>&#123; yaml &#125;</code> отвечает <code ngNonBindable>&#123; flows, errors &#125;</code> (<code ngNonBindable>flows:read</code>)</td><td><code ngNonBindable>flows check --definition '&lt;yaml&gt;'</code></td><td>Вид <em>«Код»</em> проверяет через 400 мс после того, как вы перестали печатать, и показывает проблемы; <em>«Импорт»</em> проверяет сразу при вставке</td></tr>
+        <tr><td><strong>Экспортировать</strong> flow в YAML.</td><td><code ngNonBindable>POST /yaml</code> with <code ngNonBindable>&#123; ids: [...] &#125;</code> (сохранённые flow, по id или имени) или <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code> отвечает <code ngNonBindable>&#123; yaml &#125;</code> (<code ngNonBindable>flows:read</code>)</td><td><code ngNonBindable>flows export &lt;name&gt;</code> (<code ngNonBindable>--json</code> — ответ API как есть), <code ngNonBindable>flows show &lt;name&gt; --yaml</code></td><td><em>«Экспорт»</em> в списке или в редакторе скачивает <code ngNonBindable>&lt;name&gt;.flow.yaml</code></td></tr>
+        <tr><td><strong>Импортировать</strong> flow.</td><td><code ngNonBindable>POST /import</code> with <code ngNonBindable>&#123; yaml, overwrite? &#125;</code> отвечает <code ngNonBindable>&#123; flows: [&#123; id, name, created &#125;] &#125;</code> (<code ngNonBindable>flows:edit</code>)</td><td><code ngNonBindable>flows import --definition '&lt;yaml|json&gt;' [--overwrite]</code></td><td><em>«Импорт»</em>: вставьте текст или выберите файл; Console перечисляет, что будет создано или заменено; пока есть ошибки, кнопка недоступна</td></tr>
+        <tr><td><strong>JSON Schema</strong> документа.</td><td><code ngNonBindable>GET /schema</code> (<code ngNonBindable>flows:read</code>; есть <code ngNonBindable>ETag</code>)</td><td></td><td>Редактор кода использует её для подсказок</td></tr>
+    </tbody>
+</table>
+<p>В MCP есть <code ngNonBindable>flows_schema</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_import</code> и <code ngNonBindable>flows_export</code>, а <code ngNonBindable>flows_save_draft</code> принимает <code ngNonBindable>yaml</code> вместо определения.</p>
+<p>Схема строится из типов шагов, доступных <em>сейчас</em> (по одной записи на тип шага, с его настройками, названиями и описаниями), и меняется при установке или удалении плагинов. Укажите в поддержке YAML вашего редактора адрес <code ngNonBindable>/api/v1/qd/flows/schema</code>, чтобы получать подсказки при написании файлов.</p>
+<p><strong>Импорт выполняется целиком или не выполняется вовсе.</strong></p>
+<ul>
+    <li>Любая ошибка в тексте: 400 <code ngNonBindable>invalid_yaml</code> со списком <code ngNonBindable>errors</code>; ничего не записывается.</li>
+    <li>Имя, которое уже существует: 409 <code ngNonBindable>name_taken</code>, если только <code ngNonBindable>overwrite</code> не равен true: тогда заменяется <em>черновик</em> этого flow (версии и запуски остаются). Одно и то же имя дважды в тексте — тоже <code ngNonBindable>name_taken</code>.</li>
+    <li>Flow, который пришёл из файла или из кода, никогда не заменяется: 409 <code ngNonBindable>code_flow</code>.</li>
+    <li>Текст, в котором нет ни одного flow, даёт 400 <code ngNonBindable>invalid_field</code> для <code ngNonBindable>yaml</code>.</li>
+    <li>Новые flow — черновики, выключенные. Flow с <code ngNonBindable>enabled: true</code> публикуется (с пометкой <em>Imported from YAML</em>) и включается; для этого нужны <code ngNonBindable>flows:publish</code> и каждое право, которое перечислено во flow, иначе 403 <code ngNonBindable>permission_escalation</code> (проверяется до любой записи).</li>
+</ul>
+<h2 id="errors">Ошибки: строка, столбец и код</h2>
+<p>Ошибка выглядит так: <code ngNonBindable>&#123; line, column, code, field?, message &#125;</code>. <code ngNonBindable>line</code> и <code ngNonBindable>column</code> считаются с 1 и указывают на первый символ ключа или значения, в котором ошибка. Строки считаются от начала <em>всего</em> текста, в каком бы документе ни была ошибка; комментарии и пустые строки учитываются.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "flows": [],
+  "errors": [ &#123; "line": 14, "column": 11, "code": "unknown_node",
+               "message": "next names tell_sals, which is not a step" &#125; ] &#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Код</th><th>Значение</th><th>На что указывает</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>yaml_syntax</code></td><td>Текст — не корректный YAML. Несколько ошибок в одном документе дают одну, первую.</td><td>Место, где разбор остановился (контракт — только код)</td></tr>
+        <tr><td><code ngNonBindable>yaml_unsupported</code></td><td>Якорь, алиас, тег или ключ слияния.</td><td>Сам токен, каждый отдельно</td></tr>
+        <tr><td><code ngNonBindable>yaml_duplicate_key</code></td><td>Ключ, записанный дважды в одном словаре.</td><td>Второй ключ</td></tr>
+        <tr><td><code ngNonBindable>too_large</code></td><td>Текст больше 256 КБ.</td><td>Строка 1, столбец 1</td></tr>
+        <tr><td><code ngNonBindable>unknown_key</code></td><td>Ключ, которого нет у flow, шага или типа, в том числе запись настройки встроенного типа в camelCase.</td><td>Ключ</td></tr>
+        <tr><td><code ngNonBindable>invalid_type</code></td><td>Значение не того вида: список там, где нужен словарь, число там, где нужен текст, <code ngNonBindable>.nan</code>.</td><td>Значение</td></tr>
+        <tr><td><code ngNonBindable>missing_field</code></td><td>Нет обязательного ключа: <code ngNonBindable>name</code>, <code ngNonBindable>trigger</code>, <code ngNonBindable>trigger.type</code>, <code ngNonBindable>id</code> или <code ngNonBindable>type</code> шага.</td><td>Начало словаря, в котором его нет (его первый ключ)</td></tr>
+        <tr><td><code ngNonBindable>invalid_id</code></td><td>Id шага нарушает шаблон либо равен <code ngNonBindable>end</code> или <code ngNonBindable>trigger</code>.</td><td>Значение <code ngNonBindable>id</code></td></tr>
+        <tr><td><code ngNonBindable>duplicate_id</code></td><td>Два шага с одним id.</td><td>Второе значение <code ngNonBindable>id</code></td></tr>
+        <tr><td><code ngNonBindable>unknown_node</code></td><td>Цель в <code ngNonBindable>next</code>, <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>cases</code>, <code ngNonBindable>default</code>, <code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>on_timeout</code>, в исходе или в <code ngNonBindable>on_error</code> не называет ни одного шага; ключ в <code ngNonBindable>layout</code> не называет ни одного узла.</td><td>Имя в цели (для <code ngNonBindable>layout</code> — ключ)</td></tr>
+        <tr><td>каждое замечание из <a routerLink="/docs/flows/definitions">определений flow</a> с уровнем «ошибка»</td><td><code ngNonBindable>invalid_field</code>, <code ngNonBindable>missing_permission</code>, <code ngNonBindable>unknown_type</code>, <code ngNonBindable>cycle_without_wait</code> и остальные.</td><td>Ключ, названный в его <code ngNonBindable>field</code>, если он записан (ключ под <code ngNonBindable>with</code> тоже считается; вложенное поле указывает на свой ключ верхнего уровня; <code ngNonBindable>policy.retries</code> указывает на <code ngNonBindable>times</code> под <code ngNonBindable>retry</code>, <code ngNonBindable>policy.onError</code> — на <code ngNonBindable>on_error</code>); <code ngNonBindable>unknown_type</code> — на ключ <code ngNonBindable>type</code> шага; <code ngNonBindable>unknown_permission</code> — на <code ngNonBindable>permissions</code>; в остальных случаях — на ключ <code ngNonBindable>id</code> шага. Замечание уровня flow, ключ которого не записан, указывает на строку 1, столбец 1.</td></tr>
+    </tbody>
+</table>
+<p>Имя flow, которое нарушает шаблон или является зарезервированным словом, даёт <code ngNonBindable>invalid_field</code> для значения <code ngNonBindable>name</code>. <code ngNonBindable>name</code>, <code ngNonBindable>title</code> и <code ngNonBindable>description</code> должны быть текстом, а <code ngNonBindable>enabled</code> — логическим значением (<code ngNonBindable>invalid_type</code>). Одна ошибка даёт одно сообщение.</p>
+<h2 id="where-to-go-next">Что читать дальше</h2>
+<ul>
+    <li><a routerLink="/docs/flows/files-and-code">Flow из файлов и кода</a>: держите файлы <code ngNonBindable>*.flow.yaml</code> рядом с приложением и позвольте серверу следить за ними.</li>
+    <li><a routerLink="/docs/flows/examples">Примеры</a>: каждый канонический flow по шагам.</li>
+    <li><a routerLink="/docs/flows/steps">Шаги</a>: настройки каждого типа шага.</li>
+</ul>

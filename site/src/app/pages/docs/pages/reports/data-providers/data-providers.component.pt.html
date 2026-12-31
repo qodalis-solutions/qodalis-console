@@ -1,0 +1,418 @@
+<!-- source: 042cc0fcc228de31 -->
+<h1>Provedores de dados</h1>
+<p>O plugin de relatórios não conhece nenhuma fonte de dados por si só. Todo conjunto de dados lê por meio de um <strong>provedor de dados</strong>, localizado pelo id <code ngNonBindable>provider</code> em <code ngNonBindable>source: &#123; provider, source, query?, model?, options? &#125;</code>. O plugin mantém um registro de provedores e os chama por uma única interface. Dois já vêm incluídos; qualquer plugin ou host adiciona outros.</p>
+<table>
+    <thead>
+        <tr><th>Provedor</th><th>Lê</th><th>Consulta</th><th>Construtor visual</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>data-explorer</code></td><td>todas as fontes do explorador de dados do servidor: SQL (PostgreSQL, SQL Server, MySQL, SQLite), Mongo, Elasticsearch, Redis, ...</td><td>sim, na linguagem da fonte</td><td>fontes SQL com dialeto conhecido</td></tr>
+        <tr><td><code ngNonBindable>code</code></td><td>uma função handler que você registra no código</td><td>não</td><td>não</td></tr>
+        <tr><td>o seu</td><td>qualquer coisa: uma API REST, o Prometheus, uma planilha, a saída de um comando</td><td>se você oferecer suporte</td><td>se você souber compilar o modelo</td></tr>
+    </tbody>
+</table>
+<p>Os relatórios guardam apenas o id do provedor e o nome da fonte; assim, um provedor removido depois faz falhar só os seus conjuntos de dados (<code ngNonBindable>unknown_source</code>), não o relatório.</p>
+<h2 id="the-data-explorer-provider">O provedor <code ngNonBindable>data-explorer</code></h2>
+<p>Lê pelo serviço <code ngNonBindable>data-explorer</code> do servidor, com o acesso do próprio plugin (origem <code ngNonBindable>reports</code> no log de auditoria), somente leitura. O serviço existe em todo servidor, mesmo sem nenhuma fonte, e <code ngNonBindable>sources</code> então não lista nenhuma.</p>
+<p><strong>Consulta.</strong> SQL (ou a linguagem da fonte) com parâmetros <code ngNonBindable>&#64;name</code>. Só os nomes que a consulta usa são vinculados; os nomes dentro de strings e comentários, e <code ngNonBindable>&#64;&#64;x</code> (variáveis do SQL Server), são ignorados. Um intervalo de datas <code ngNonBindable>range</code> é vinculado como <code ngNonBindable>&#64;range_from</code> e <code ngNonBindable>&#64;range_to</code>; um valor em array (um <code ngNonBindable>multiEnum</code>) é expandido em <code ngNonBindable>IN (&#64;x)</code>.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+<pre ngNonBindable><code>&#123; "id": "failed", "source": &#123; "provider": "data-explorer", "source": "main",
+    "query": "SELECT job, COUNT(*) AS runs FROM job_runs WHERE status = 'failed' AND started_at &gt;= &#64;range_from AND started_at &lt; &#64;range_to GROUP BY job ORDER BY runs DESC" &#125; &#125;</code></pre>
+</div>
+<p>Uma fonte que não consegue vincular parâmetros recusa um conjunto de dados que tenha parâmetros (<code ngNonBindable>parameters_unsupported</code>). Uma consulta é verificada como somente leitura (a verificação do explorador de dados, mais a transação somente leitura da fonte quando o driver tem uma), limitada por <code ngNonBindable>timeoutSeconds</code> e <code ngNonBindable>maxRows</code>.</p>
+<p><strong>Construtor.</strong> Um <a routerLink="/docs/reports/definitions" fragment="visual-builder-model">modelo</a> é compilado em SQL para o dialeto da fonte (<code ngNonBindable>postgres</code>, <code ngNonBindable>mssql</code>, <code ngNonBindable>mysql</code>, <code ngNonBindable>sqlite</code>): o mesmo modelo gera o mesmo SQL nos três servidores. Uma fonte sem dialeto responde <code ngNonBindable>builder_unsupported</code>. <em>Mostrar consulta</em> na Console (e <code ngNonBindable>POST /reports/compile</code>) devolve a consulta compilada e seus parâmetros.</p>
+<p>A página do explorador de dados da Console tem um <strong>painel de parâmetros</strong> (linhas de nome e valor) para o mesmo vínculo <code ngNonBindable>&#64;name</code>, então você pode testar uma consulta antes de usá-la em um relatório.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-data-explorer-parameters.webp" alt="O painel de parâmetros do explorador de dados: uma consulta com &#64;from e &#64;to e seus valores" loading="lazy" />
+    <figcaption>Teste primeiro uma consulta com parâmetros no explorador de dados</figcaption>
+</figure>
+<p><strong>Quem pode usar uma fonte.</strong> Escrever um relatório sobre uma fonte exige o direito do explorador de dados de consultá-la (senão, <code ngNonBindable>source_forbidden</code>); executar um relatório salvo não exige (veja <a routerLink="/docs/reports/permissions">permissões</a>).</p>
+<h2 id="the-code-provider">O provedor <code ngNonBindable>code</code></h2>
+<p>Um handler registrado no código. O relatório então diz <code ngNonBindable>source: &#123; provider: "code", source: "&lt;id&gt;" &#125;</code>, sem consulta.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+<pre ngNonBindable><code>const builder = new QdReportsBuilder()
+    .addDataSource(
+        'app.signups',
+        async (params, ctx) =&gt; &#123;
+            // params: every report parameter, plus range_from / range_to for a dateRange,
+            // and the resolved &#123; from, to &#125; under the parameter's own key
+            const rows = await db.signupsBetween(params.range_from as string, params.range_to as string, ctx.maxRows);
+            return &#123; columns: ['day', 'signups'], rows: rows.map((r) =&gt; [r.day, r.n]) &#125;; // or objects
+        &#125;,
+        &#123;
+            title: 'Sign-ups',
+            description: 'Accounts created per day',
+            params: [&#123; key: 'range', label: 'Period', type: 'dateRange', default: 'last-30-days' &#125;],
+        &#125;,
+    );</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>async def signups(params, ctx):
+    # params: every report parameter, plus range_from / range_to; ctx: user, signal, max_rows, time_zone, services
+    rows = await db.signups_between(params["range_from"], params["range_to"], ctx.max_rows)
+    return &#123;"columns": ["day", "signups"], "rows": [[r.day, r.n] for r in rows]&#125;   # or a list of dicts
+
+builder.add_data_source(
+    "app.signups", signups,
+    &#123;"title": "Sign-ups", "description": "Accounts created per day",
+     "params": [&#123;"key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days"&#125;]&#125;,
+)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+<pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddDataSource(
+    "app.signups",
+    async (p, ctx) =&gt;
+    &#123;
+        // p: every report parameter, plus range_from / range_to; ctx: User, Signal, MaxRows, TimeZone, Services
+        var rows = await db.SignupsBetweenAsync((string)p["range_from"]!, (string)p["range_to"]!, ctx.MaxRows);
+        return ExecutedDataset.Of(["day", "signups"], rows.Select(x =&gt; new object?[] &#123; x.Day, x.N &#125;).ToArray());
+    &#125;,
+    new ReportSourceInfo
+    &#123;
+        Title = "Sign-ups",
+        Description = "Accounts created per day",
+        Capabilities = new ReportSourceCapabilities
+        &#123;
+            Params = [new ReportParameter &#123; Key = "range", Label = "Period", Type = "dateRange" &#125;],
+        &#125;,
+    &#125;));</code></pre>
+</div>
+<ul>
+    <li>Um handler devolve as linhas como arrays (com <code ngNonBindable>columns</code>) ou como objetos (as colunas vêm das chaves do primeiro objeto). Declare colunas mais completas (<code ngNonBindable>&#123; key, type, label, format &#125;</code>) quando a inferência não bastar.</li>
+    <li>Os <code ngNonBindable>params</code> declarados são oferecidos no construtor da Console ("adicionar estes parâmetros ao relatório" com um clique). Eles documentam o handler; não restringem o que ele recebe.</li>
+    <li>O <code ngNonBindable>ctx</code> traz o usuário conectado, um sinal de cancelamento (pare o trabalho quando a execução estourar o tempo ou for cancelada), <code ngNonBindable>maxRows</code>, o <code ngNonBindable>timeZone</code> da execução e os serviços do servidor.</li>
+    <li>Escrever um relatório sobre uma fonte <code ngNonBindable>code</code> exige <code ngNonBindable>reports:admin</code>, porque o handler é código arbitrário com o acesso do servidor. <strong>Executar</strong> um relatório feito a partir dela exige só <code ngNonBindable>reports:run</code>.</li>
+</ul>
+<h2 id="writing-your-own-provider">Escrever o seu próprio provedor</h2>
+<p>Um provedor é um objeto (uma classe em Python e .NET) com:</p>
+<table>
+    <thead>
+        <tr><th>Membro</th><th>Obrigatório</th><th>Finalidade</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>id</code></td><td>sim</td><td><code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code> (<code ngNonBindable>rest</code>, <code ngNonBindable>prometheus</code>, ...)</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>sim</td><td>exibido no seletor de fontes da Console</td></tr>
+        <tr><td><code ngNonBindable>sources(caller?)</code></td><td>sim</td><td>as fontes que este chamador pode usar ao <strong>escrever</strong> relatórios (sem chamador: todas). Cada uma tem <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code> opcional, <code ngNonBindable>language</code> (a linguagem do editor: <code ngNonBindable>sql</code>, <code ngNonBindable>json</code>, <code ngNonBindable>promql</code>, <code ngNonBindable>text</code>), <code ngNonBindable>dialect</code> e <code ngNonBindable>capabilities</code></td></tr>
+        <tr><td><code ngNonBindable>canUse(caller, source)</code></td><td>sim</td><td>este chamador pode escrever relatórios sobre esta fonte? (senão, <code ngNonBindable>source_forbidden</code>)</td></tr>
+        <tr><td><code ngNonBindable>execute(request)</code></td><td>sim</td><td>ler os dados</td></tr>
+        <tr><td><code ngNonBindable>schema(source, caller?)</code></td><td>não</td><td>tabelas e colunas com tipos, para o construtor e os seletores de colunas</td></tr>
+        <tr><td><code ngNonBindable>compile(source, model, params, &#123; lenient &#125;)</code></td><td>não</td><td>transforma um modelo do construtor na sua linguagem de consulta; sem ele, um modelo é recusado (<code ngNonBindable>builder_unsupported</code>)</td></tr>
+        <tr><td><code ngNonBindable>validate(dataset, caller?)</code></td><td>não</td><td>verifica o <code ngNonBindable>query</code> e as <code ngNonBindable>options</code> de um conjunto de dados quando um relatório é salvo; lance um <code ngNonBindable>ReportError</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>capabilities</code> diz à Console o que oferecer: <code ngNonBindable>query</code> (a aba Consulta, com um editor em <code ngNonBindable>language</code>), <code ngNonBindable>builder</code> (a aba Visual), <code ngNonBindable>schema</code>, <code ngNonBindable>parameters</code> (a fonte aceita parâmetros do relatório) e <code ngNonBindable>params</code> (parâmetros que a fonte declara, como um handler de código). Uma fonte sem consulta e sem construtor mostra só os parâmetros que declara. Um provedor sem <code ngNonBindable>capabilities.query</code> recusa uma consulta (<code ngNonBindable>query_unsupported</code>).</p>
+<p>O que <code ngNonBindable>execute</code> recebe:</p>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>source</code>, <code ngNonBindable>query</code>, <code ngNonBindable>model</code>, <code ngNonBindable>options</code></td><td>o <code ngNonBindable>source</code> do conjunto de dados</td></tr>
+        <tr><td><code ngNonBindable>parameters</code></td><td>todos os parâmetros do relatório (um intervalo de datas como <code ngNonBindable>&lt;key&gt;_from</code> e <code ngNonBindable>&lt;key&gt;_to</code>) mais os mapeamentos <code ngNonBindable>params</code> do conjunto de dados</td></tr>
+        <tr><td><code ngNonBindable>resolved</code></td><td>os parâmetros resolvidos (um intervalo de datas como <code ngNonBindable>&#123; from, to &#125;</code>), para os provedores que os preferem</td></tr>
+        <tr><td><code ngNonBindable>maxRows</code>, <code ngNonBindable>timeoutMs</code>, <code ngNonBindable>signal</code></td><td>o limite de linhas, o tempo que resta da execução e um sinal de cancelamento</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code>, <code ngNonBindable>user</code>, <code ngNonBindable>caller</code></td><td>a zona IANA da execução, quem a executa e o chamador (ausente em uma execução agendada)</td></tr>
+        <tr><td><code ngNonBindable>services</code>, <code ngNonBindable>origin</code></td><td>os serviços do servidor; <code ngNonBindable>origin</code> é sempre <code ngNonBindable>reports</code></td></tr>
+    </tbody>
+</table>
+<p>Ele responde <code ngNonBindable>&#123; columns?, rows, truncated? &#125;</code>: linhas como arrays ou objetos, colunas como chaves ou <code ngNonBindable>&#123; key, type, label, format &#125;</code>. Devolva no máximo <code ngNonBindable>maxRows</code> linhas e defina <code ngNonBindable>truncated</code> quando parar antes do fim.</p>
+<h3 id="complete-example-a-rest-json-provider">Exemplo completo: um provedor REST/JSON</h3>
+<p>Um provedor, <code ngNonBindable>rest</code>, lê JSON de endpoints HTTP. O host configura as <strong>fontes</strong> (nome, URL, onde estão as linhas na resposta, os campos, quais parâmetros do relatório viram valores da query string). Um conjunto de dados pode mudar onde estão as linhas com <code ngNonBindable>options.rows</code>. O provedor declara seus parâmetros, fornece um esquema para os seletores de colunas e valida as <code ngNonBindable>options</code> quando um relatório é salvo. Escrever um relatório sobre ele exige <code ngNonBindable>reports:admin</code>.</p>
+<p>Um conjunto de dados que o usa, depois de registrado:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "signups",
+  "source": &#123; "provider": "rest", "source": "signups", "options": &#123; "rows": "data.items" &#125; &#125; &#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123;
+    ReportError,
+    type IReportDataProvider,
+    type ReportDataRequest,
+    type ReportDataResult,
+    type ReportParameter,
+    type ReportSourceInfo,
+    type ReportsCaller,
+    type SourceSchema,
+&#125; from '&#64;qodalis/server-plugin-reports';
+
+interface RestSource &#123;
+    title: string;
+    url: string;
+    /** Dot path to the array of rows in the response ("data.items"); empty: the response is the array. */
+    rows?: string;
+    fields: &#123; name: string; type: 'string' | 'number' | 'integer' | 'boolean' | 'date' | 'datetime' &#125;[];
+    /** Query-string name -&gt; report parameter name as bound ("range_from" for a dateRange "range"). */
+    query?: Record&lt;string, string&gt;;
+    params?: ReportParameter[];
+    headers?: Record&lt;string, string&gt;;
+&#125;
+
+export class RestJsonProvider implements IReportDataProvider &#123;
+    readonly id = 'rest';
+    readonly title = 'REST / JSON';
+
+    constructor(private readonly sources_: Record&lt;string, RestSource&gt;) &#123;&#125;
+
+    sources(caller?: ReportsCaller): ReportSourceInfo[] &#123;
+        if (caller &amp;&amp; !caller.can('reports:admin')) return [];
+        return Object.entries(this.sources_).map(([id, s]) =&gt; (&#123;
+            id,
+            title: s.title,
+            description: s.url,
+            language: 'text',
+            capabilities: &#123; query: false, builder: false, schema: true, parameters: true, params: s.params &#125;,
+        &#125;));
+    &#125;
+
+    canUse(caller: ReportsCaller): boolean &#123;
+        return caller.can('reports:admin');
+    &#125;
+
+    async schema(source: string): Promise&lt;SourceSchema&gt; &#123;
+        const s = this.require(source);
+        return &#123; tables: [&#123; name: source, columns: s.fields.map((f) =&gt; (&#123; name: f.name, type: f.type &#125;)) &#125;] &#125;;
+    &#125;
+
+    validate(dataset: &#123; id: string; source: &#123; source: string; options?: Record&lt;string, unknown&gt; &#125; &#125;): void &#123;
+        this.require(dataset.source.source);
+        const rows = dataset.source.options?.rows;
+        if (rows !== undefined &amp;&amp; typeof rows !== 'string') &#123;
+            throw ReportError.of('invalid_definition', 'options.rows must be a dot path such as "data.items"', &#123; path: `datasets.$&#123;dataset.id&#125;.source.options.rows` &#125;);
+        &#125;
+    &#125;
+
+    async execute(request: ReportDataRequest): Promise&lt;ReportDataResult&gt; &#123;
+        const s = this.require(request.source);
+        const url = new URL(s.url);
+        for (const [name, from] of Object.entries(s.query ?? &#123;&#125;)) &#123;
+            const value = request.parameters[from];
+            if (value !== undefined &amp;&amp; value !== null) url.searchParams.set(name, String(value));
+        &#125;
+        const response = await fetch(url, &#123;
+            headers: &#123; accept: 'application/json', ...s.headers &#125;,
+            signal: AbortSignal.any([request.signal, AbortSignal.timeout(request.timeoutMs)]),
+        &#125;);
+        if (!response.ok) throw ReportError.of('dataset_failed', `$&#123;s.title&#125;: HTTP $&#123;response.status&#125;`);
+        let node: unknown = await response.json();
+        const path = (request.options?.rows as string | undefined) ?? s.rows ?? '';
+        for (const key of path.split('.').filter(Boolean)) node = (node as Record&lt;string, unknown&gt; | undefined)?.[key];
+        if (!Array.isArray(node)) throw ReportError.of('dataset_failed', `$&#123;s.title&#125;: no array at "$&#123;path&#125;"`);
+
+        const truncated = node.length &gt; request.maxRows;
+        const rows = node.slice(0, request.maxRows).map((item) =&gt; s.fields.map((f) =&gt; (item as Record&lt;string, unknown&gt;)[f.name] ?? null));
+        return &#123; columns: s.fields.map((f) =&gt; (&#123; key: f.name, type: f.type &#125;)), rows, truncated &#125;;
+    &#125;
+
+    private require(source: string): RestSource &#123;
+        const s = this.sources_[source];
+        if (!s) throw ReportError.of('unknown_source', `unknown rest source "$&#123;source&#125;"`);
+        return s;
+    &#125;
+&#125;
+
+// Register it: with the builder, ...
+builder.addDataProvider(
+    new RestJsonProvider(&#123;
+        signups: &#123;
+            title: 'Sign-ups API',
+            url: 'https://api.example.com/v1/signups',
+            rows: 'data.items',
+            fields: [&#123; name: 'day', type: 'date' &#125;, &#123; name: 'signups', type: 'integer' &#125;],
+            query: &#123; from: 'range_from', to: 'range_to' &#125;,
+            params: [&#123; key: 'range', label: 'Period', type: 'dateRange', default: 'last-30-days' &#125;],
+        &#125;,
+    &#125;),
+);
+// ... or on the shared service from another plugin: context.services.get&lt;IQdReports&gt;('reports')?.addDataProvider(provider)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>import httpx
+
+from qodalis_server_reports import IReportDataProvider, ReportError
+
+
+class RestJsonProvider(IReportDataProvider):
+    id = "rest"
+    title = "REST / JSON"
+
+    def __init__(self, sources):
+        # name -&gt; &#123;"title", "url", "rows", "fields": [&#123;"name", "type"&#125;], "query": &#123;qs name: parameter name&#125;, "params", "headers"&#125;
+        self._sources = sources
+
+    def sources(self, caller=None):
+        if caller is not None and not caller.can("reports:admin"):
+            return []
+        return [
+            &#123;
+                "id": sid,
+                "title": s["title"],
+                "description": s["url"],
+                "language": "text",
+                "capabilities": &#123;"query": False, "builder": False, "schema": True, "parameters": True, "params": s.get("params")&#125;,
+            &#125;
+            for sid, s in self._sources.items()
+        ]
+
+    def can_use(self, caller, source):
+        return caller.can("reports:admin")
+
+    def schema(self, source, caller=None):
+        s = self._require(source)
+        return &#123;"tables": [&#123;"name": source, "columns": [&#123;"name": f["name"], "type": f["type"]&#125; for f in s["fields"]]&#125;]&#125;
+
+    def validate(self, dataset, caller=None):
+        self._require(dataset["source"]["source"])
+        rows = (dataset["source"].get("options") or &#123;&#125;).get("rows")
+        if rows is not None and not isinstance(rows, str):
+            raise ReportError.of("invalid_definition", 'options.rows must be a dot path such as "data.items"',
+                                 &#123;"path": f'datasets.&#123;dataset["id"]&#125;.source.options.rows'&#125;)
+
+    async def execute(self, request):
+        s = self._require(request.source)
+        query = &#123;name: request.parameters[frm] for name, frm in (s.get("query") or &#123;&#125;).items()
+                 if request.parameters.get(frm) is not None&#125;
+        async with httpx.AsyncClient(timeout=request.timeout_ms / 1000) as client:
+            response = await client.get(s["url"], params=query, headers=&#123;"accept": "application/json", **s.get("headers", &#123;&#125;)&#125;)
+        if response.status_code &gt;= 400:
+            raise ReportError.of("dataset_failed", f'&#123;s["title"]&#125;: HTTP &#123;response.status_code&#125;')
+        node = response.json()
+        path = (request.options or &#123;&#125;).get("rows") or s.get("rows") or ""
+        for key in [k for k in path.split(".") if k]:
+            node = node.get(key) if isinstance(node, dict) else None
+        if not isinstance(node, list):
+            raise ReportError.of("dataset_failed", f'&#123;s["title"]&#125;: no array at "&#123;path&#125;"')
+        truncated = len(node) &gt; request.max_rows
+        rows = [[item.get(f["name"]) for f in s["fields"]] for item in node[: request.max_rows]]
+        return &#123;"columns": [&#123;"key": f["name"], "type": f["type"]&#125; for f in s["fields"]], "rows": rows, "truncated": truncated&#125;
+
+    def _require(self, source):
+        s = self._sources.get(source)
+        if s is None:
+            raise ReportError.of("unknown_source", f'unknown rest source "&#123;source&#125;"')
+        return s
+
+
+builder.add_data_provider(RestJsonProvider(&#123;
+    "signups": &#123;
+        "title": "Sign-ups API", "url": "https://api.example.com/v1/signups", "rows": "data.items",
+        "fields": [&#123;"name": "day", "type": "date"&#125;, &#123;"name": "signups", "type": "integer"&#125;],
+        "query": &#123;"from": "range_from", "to": "range_to"&#125;,
+        "params": [&#123;"key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days"&#125;],
+    &#125;,
+&#125;))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Qodalis.Server.Plugin.Reports;
+
+public sealed record RestSource(
+    string Title, string Url, string Rows, (string Name, string Type)[] Fields,
+    Dictionary&lt;string, string&gt; Query, List&lt;ReportParameter&gt;? Params = null);
+
+public sealed class RestJsonProvider(IHttpClientFactory http, IReadOnlyDictionary&lt;string, RestSource&gt; sources) : IReportDataProvider
+&#123;
+    public string Id =&gt; "rest";
+    public string Title =&gt; "REST / JSON";
+
+    public Task&lt;IReadOnlyList&lt;ReportSourceInfo&gt;&gt; SourcesAsync(ReportsCaller? caller, CancellationToken cancellationToken)
+    &#123;
+        IReadOnlyList&lt;ReportSourceInfo&gt; list = caller is not null &amp;&amp; !caller.Can("reports:admin")
+            ? []
+            : sources.Select(x =&gt; new ReportSourceInfo
+            &#123;
+                Id = x.Key,
+                Title = x.Value.Title,
+                Description = x.Value.Url,
+                Language = "text",
+                Capabilities = new ReportSourceCapabilities &#123; Schema = true, Parameters = true, Params = x.Value.Params &#125;,
+            &#125;).ToList();
+        return Task.FromResult(list);
+    &#125;
+
+    public bool CanUse(ReportsCaller caller, string source) =&gt; caller.Can("reports:admin");
+
+    public Task&lt;SourceSchema?&gt; SchemaAsync(string source, ReportsCaller? caller, CancellationToken cancellationToken)
+    &#123;
+        var s = Require(source);
+        var table = new SourceTable &#123; Name = source, Columns = s.Fields.Select(f =&gt; new SourceColumn &#123; Name = f.Name, Type = f.Type &#125;).ToList() &#125;;
+        return Task.FromResult&lt;SourceSchema?&gt;(new SourceSchema &#123; Tables = [table] &#125;);
+    &#125;
+
+    public void Validate(ReportDataset dataset, ReportsCaller? caller)
+    &#123;
+        Require(dataset.Source.Source);
+        if (dataset.Source.Options?["rows"] is &#123; &#125; rows &amp;&amp; rows.GetValueKind() != JsonValueKind.String)
+            throw ReportException.Of("invalid_definition", "options.rows must be a dot path such as \"data.items\"", ("path", $"datasets.&#123;dataset.Id&#125;.source.options.rows"));
+    &#125;
+
+    public async Task&lt;ExecutedDataset&gt; ExecuteAsync(ReportDataRequest request)
+    &#123;
+        var s = Require(request.Source);
+        var query = string.Join("&amp;", s.Query
+            .Where(q =&gt; request.Parameters.GetValueOrDefault(q.Value) is not null)
+            .Select(q =&gt; $"&#123;Uri.EscapeDataString(q.Key)&#125;=&#123;Uri.EscapeDataString(Convert.ToString(request.Parameters[q.Value], System.Globalization.CultureInfo.InvariantCulture)!)&#125;"));
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(request.Signal);
+        cts.CancelAfter(request.TimeoutMs);
+        var root = await http.CreateClient("reports-rest").GetFromJsonAsync&lt;JsonNode&gt;($"&#123;s.Url&#125;?&#123;query&#125;", cts.Token);
+
+        var path = request.Options?["rows"]?.GetValue&lt;string&gt;() ?? s.Rows;
+        var node = root;
+        foreach (var key in path.Split('.', StringSplitOptions.RemoveEmptyEntries)) node = node?[key];
+        if (node is not JsonArray items) throw ReportException.Of("dataset_failed", $"&#123;s.Title&#125;: no array at \"&#123;path&#125;\"");
+
+        return new ExecutedDataset
+        &#123;
+            Columns = s.Fields.Select(f =&gt; new ReportColumn &#123; Key = f.Name, Type = f.Type &#125;).ToList(),
+            Rows = items.Take(request.MaxRows).Select(i =&gt; s.Fields.Select(f =&gt; Plain(i?[f.Name])).ToArray()).ToList(),
+            Truncated = items.Count &gt; request.MaxRows,
+        &#125;;
+    &#125;
+
+    private RestSource Require(string source) =&gt;
+        sources.TryGetValue(source, out var s) ? s : throw ReportException.Of("unknown_source", $"unknown rest source \"&#123;source&#125;\"");
+
+    private static object? Plain(JsonNode? n) =&gt; n is JsonValue v
+        ? v.GetValue&lt;JsonElement&gt;() switch
+        &#123;
+            &#123; ValueKind: JsonValueKind.Number &#125; e =&gt; e.TryGetInt64(out var l) ? l : e.GetDouble(),
+            &#123; ValueKind: JsonValueKind.True &#125; =&gt; true,
+            &#123; ValueKind: JsonValueKind.False &#125; =&gt; false,
+            &#123; ValueKind: JsonValueKind.Null &#125; =&gt; null,
+            var e =&gt; e.GetString(),
+        &#125;
+        : null;
+&#125;
+
+// Register it: the provider needs the IHttpClientFactory, so register it in DI (the plugin finds every IReportDataProvider of the services)
+builder.Services.AddHttpClient("reports-rest", c =&gt; c.BaseAddress = new Uri("https://api.example.com"));
+var sources = new Dictionary&lt;string, RestSource&gt;
+&#123;
+    ["signups"] = new("Sign-ups API", "/v1/signups", "data.items",
+        [("day", "date"), ("signups", "integer")],
+        new() &#123; ["from"] = "range_from", ["to"] = "range_to" &#125;,
+        [new ReportParameter &#123; Key = "range", Label = "Period", Type = "dateRange" &#125;]),
+&#125;;
+cli.Services.AddSingleton&lt;IReportDataProvider&gt;(sp =&gt; new RestJsonProvider(sp.GetRequiredService&lt;IHttpClientFactory&gt;(), sources));
+// or, with a provider that needs no services: cli.AddReports(r =&gt; r.AddDataProvider(new MyProvider()));</code></pre>
+</div>
+<p>Observações sobre o exemplo:</p>
+<ul>
+    <li><strong>Erros.</strong> Lance <code ngNonBindable>ReportError</code> (<code ngNonBindable>ReportException</code> no .NET) com um código; uma falha em <code ngNonBindable>execute</code> faz falhar só aquele conjunto de dados (a execução fica <code ngNonBindable>partial</code>), com a mensagem exibida nos seus blocos. Um código seu é mostrado como está; sem código, ele é <code ngNonBindable>dataset_failed</code>.</li>
+    <li><strong>Tempo e cancelamento.</strong> <code ngNonBindable>timeoutMs</code> é o tempo que resta da execução (todos os conjuntos de dados compartilham <code ngNonBindable>timeoutSeconds</code>); respeite o <code ngNonBindable>signal</code> para que uma execução que estoura o tempo interrompa a requisição.</li>
+    <li><strong>Segredos.</strong> Guarde tokens na configuração do próprio provedor (ou em uma variável de ambiente), nunca em uma definição de relatório nem em <code ngNonBindable>options</code>: as definições são visíveis a todos que podem ler relatórios.</li>
+    <li><strong>Um esquema</strong> é o que faz os seletores de colunas da Console funcionarem para uma fonte sem consulta nem construtor.</li>
+    <li><strong>Registro.</strong> <code ngNonBindable>addDataProvider</code> no builder (<code ngNonBindable>add_data_provider</code>, <code ngNonBindable>AddDataProvider</code>), no serviço compartilhado <code ngNonBindable>reports</code> a partir de outro plugin que carrega depois do reports ou, para um plugin que carrega <strong>antes</strong> do reports, compartilhando <code ngNonBindable>reports.providers:&lt;id&gt;</code> (o provedor, ou uma função que recebe o serviço e devolve um) no servidor. Um id de provedor registrado duas vezes: o último substitui o primeiro, e isso é registrado no log.</li>
+</ul>
+<h3 id="a-provider-with-a-query-language-or-a-builder">Um provedor com linguagem de consulta ou construtor</h3>
+<p>Defina <code ngNonBindable>capabilities.query</code> e uma <code ngNonBindable>language</code> (<code ngNonBindable>sql</code>, <code ngNonBindable>json</code>, <code ngNonBindable>mongo</code>, <code ngNonBindable>promql</code>, <code ngNonBindable>text</code>): a Console então mostra uma aba Consulta com um editor nessa linguagem e envia o texto como <code ngNonBindable>request.query</code>. Implemente <code ngNonBindable>compile(source, model, params, &#123; lenient &#125;)</code> e defina <code ngNonBindable>capabilities.builder</code> para aceitar o <a routerLink="/docs/reports/definitions" fragment="visual-builder-model">modelo</a> visual: devolva <code ngNonBindable>&#123; query, language, parameters &#125;</code> (<code ngNonBindable>lenient</code> significa que um parâmetro ausente é vinculado como null, o que <em>Mostrar consulta</em> usa; uma execução o recusa). <code ngNonBindable>compile</code> pode ser assíncrono. Um provedor SQL pode reutilizar o compilador que o provedor do explorador de dados usa; qualquer outro pode transformar o modelo em seu próprio filtro ou agregação.</p>
+<p>Um provedor que também aceita parâmetros <code ngNonBindable>&#64;name</code> em sua consulta deve vincular só os nomes que a consulta usa e tratar um nome ausente como erro.</p>

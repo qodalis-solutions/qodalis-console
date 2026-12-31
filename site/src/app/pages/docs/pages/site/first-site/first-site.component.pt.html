@@ -1,0 +1,81 @@
+<!-- source: 759575424a62889c -->
+<h1>O seu primeiro site</h1>
+<p>
+    Esta página constrói um site pequeno do zero e o coloca no ar. Ela é para quem está com a Console aberta e o
+    plugin site instalado. Você precisa das permissões <code ngNonBindable>site:admin</code> (para criar um site) e
+    <code ngNonBindable>site:publish</code>; uma conta do grupo <code ngNonBindable>admin</code> as tem.
+</p>
+
+<h2 id="create">1. Crie o site</h2>
+<ol>
+    <li>Abra <strong>Site</strong> na barra lateral. Você vê a lista de sites ou "Ainda não há sites".</li>
+    <li>Escolha <strong>Novo site</strong>. Abre-se uma janela com etapas.</li>
+    <li><strong>Nome</strong>: digite o nome do site, por exemplo <em>Garden Studio</em>.</li>
+    <li>
+        <strong>Endereço</strong>: escolha onde o site é servido. Para um primeiro teste, escolha <em>Sob um caminho neste servidor</em>
+        e mantenha o caminho que a janela propõe, feito a partir do nome (<code ngNonBindable>/garden-studio</code>). A janela mostra
+        <em>O seu site ficará em:</em> com o endereço completo. Veja <a routerLink="/docs/site/addresses">Endereços e hosts</a> para as outras opções.
+    </li>
+    <li>
+        <strong>Escolha um tema</strong> e, se o tema tiver páginas prontas, marque as que você quer. Se você não escolher um tema, ou se o servidor não tiver nenhum,
+        esta etapa é <strong>Ponto de partida</strong>, com quatro modelos: Em branco, Página de destino, Empresa e Blog.
+    </li>
+    <li><strong>Resumo</strong> e depois criar. A Console escreve a página inicial, as páginas, o menu, o cabeçalho e o rodapé, e abre o site.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-new-site.webp" alt="A janela Novo site na etapa Endereço, mostrando o endereço que o site terá" loading="lazy" />
+    <figcaption>A janela Novo site: a etapa do endereço</figcaption>
+</figure>
+<p>O que você vê: a <strong>Visão geral</strong> do site, com as páginas e um estado que diz que ainda nada foi publicado.</p>
+
+<h2 id="edit">2. Edite a página inicial</h2>
+<ol>
+    <li>Abra <strong>Páginas</strong> na navegação do site e escolha a página inicial. Você vê a página com seus blocos e uma pré-visualização.</li>
+    <li>Clique em um texto da página e altere-o. A alteração é um rascunho: os visitantes ainda não a veem.</li>
+    <li>Adicione um bloco com o seletor de blocos, por exemplo um <em>cta</em> (chamada para ação), e preencha os campos dele.</li>
+    <li>Salve. A página passa a estar <em>alterada</em>: salva depois da última publicação (ou <em>rascunho</em>, quando nunca foi publicada).</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-page-editor.webp" alt="O editor de páginas: a estrutura de blocos, a pré-visualização da página e as configurações do bloco selecionado" loading="lazy" />
+    <figcaption>O editor de páginas</figcaption>
+</figure>
+<p>Mais sobre blocos: <a routerLink="/docs/site/pages-and-blocks">Páginas e blocos</a>.</p>
+
+<h2 id="publish">3. Publique</h2>
+<ol>
+    <li>Escolha <strong>Publicar site…</strong>. Abre-se uma janela.</li>
+    <li>Adicione uma nota, se quiser, e confirme. O site inteiro é montado.</li>
+    <li>Você vê <em>A versão 1 está online</em>. Se a montagem teve avisos, a janela os lista.</li>
+</ol>
+<p>Abra o endereço que você viu na janela da etapa 1. Você vê o seu site.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-done.webp" alt="A janela de publicação depois de uma publicação bem-sucedida: a versão 1 está online" loading="lazy" />
+    <figcaption>Publicando a primeira versão</figcaption>
+</figure>
+
+<h2 id="when-it-does-not-work">Quando algo não funciona</h2>
+<ul>
+    <li><strong>O endereço dá 404.</strong> Ainda não há nada publicado, ou o caminho está errado. Confira a seção <em>Endereço</em> do site.</li>
+    <li><strong>Um nome de domínio é recusado.</strong> Um servidor sem login só aceita nomes de host que conhece. Adicione o nome a <code ngNonBindable>allowedHosts</code> ou <code ngNonBindable>QD_ALLOWED_HOSTS</code>. Veja <a routerLink="/docs/site/addresses">Endereços e hosts</a>.</li>
+    <li><strong>A publicação falha em um servidor Python ou .NET.</strong> A Console monta o site ali: veja <a routerLink="/docs/site/python-and-dotnet">Servidores Python e .NET</a>.</li>
+</ul>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Páginas e blocos</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Temas</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Formulários e envios</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicação e versões</span>
+    </a>
+</div>

@@ -1,0 +1,65 @@
+<!-- source: bcb912efef02d2e0 -->
+<h1>Adăugarea și folosirea unei conexiuni</h1>
+<p>Pagina aceasta este pentru cine administrează serverul. Adaugi o conexiune o singură dată în Consolă, apoi o alegi în setările pluginurilor care au nevoie de ea.</p>
+<h2 id="add">Adaugă o conexiune</h2>
+<ol>
+    <li>Deschide Consola, pagina <strong>Sistem</strong>, fila <strong>Conexiuni</strong>, și apasă <strong>Conexiune nouă</strong>.</li>
+    <li><strong>Alege tipul.</strong> Tipurile sunt carduri grupate în <em>Baze de date</em>, <em>Documente și căutare</em>, <em>Cache și mesagerie</em> și <em>Altele</em>; o casetă de căutare le filtrează. Un card spune când niciun plugin instalat nu poate testa tipul („Nu poate fi testat: niciun plugin instalat nu deschide acest tip”).</li>
+    <li><strong>Completează detaliile.</strong> Dă-i un <strong>nume</strong> (nu mai poate fi schimbat ulterior) și o descriere. Apoi fie completezi câmpurile (gazdă, port, bază de date, nume de utilizator, parolă), fie <strong>lipești un șir de conexiune</strong> și apeși <em>Completează câmpurile</em>: este citit doar în browser, nu este înregistrat nicăieri și completează câmpurile pe care le înțelege. Dacă șirul listează mai multe gazde, se folosește doar prima. Dacă nu poate fi citit, este păstrat ca șir de conexiune. <em>Folosește în schimb un șir de conexiune</em> înlocuiește câmpurile cu această variantă. Câmpurile necesare rar sunt sub <strong>Avansat</strong>.</li>
+    <li><strong>Testeaz-o.</strong> Butonul <strong>Testează</strong> funcționează înainte să salvezi: deschide o conexiune cu driverul tipului și arată rezultatul chiar acolo: <em>Conexiunea funcționează</em> (cu versiunea serverului și timpul scurs), <em>Gazda răspunde</em> (a fost atinsă doar gazda, nu s-a făcut nicio autentificare, pentru că niciun plugin instalat nu deschide acest tip; în listă același test spune „gazda răspunde, dar autentificarea nu a fost verificată”) sau <em>Testul a eșuat</em>, cu un indiciu (nimic nu ascultă pe acea gazdă și port; numele gazdei nu a fost găsit; gazda nu a răspuns la timp; serverul a refuzat utilizatorul sau parola).</li>
+    <li><strong>Implicită.</strong> Prima conexiune de un fel este întotdeauna cea implicită pentru acel fel. Pentru una ulterioară, bifează <strong>Conexiune &lt;fel&gt; implicită</strong> ca să o faci implicită.</li>
+    <li>Apasă <strong>Creează</strong>. Dacă închizi fereastra cu valori introduse, te întreabă dacă renunți la ele.</li>
+</ol>
+<p>Conexiunea este disponibilă imediat: nu repornește nimic.</p>
+<p class="note">Folosește valori de probă cât timp încerci, de exemplu o bază de date <code ngNonBindable>app</code> pe <code ngNonBindable>db.example.com</code>, cu utilizatorul <code ngNonBindable>app</code>.</p>
+<h2 id="default">Conexiunea implicită</h2>
+<ul>
+    <li>Există <strong>o conexiune implicită pentru fiecare fel</strong> (una pentru <code ngNonBindable>sql</code>, una pentru <code ngNonBindable>redis</code> și așa mai departe), ținută în stocul de conexiuni.</li>
+    <li>Un fel nu are <strong>nicio conexiune implicită</strong> până nu există prima lui conexiune. Nimic nu se creează pe ascuns și nu există o bază de date încorporată.</li>
+    <li>Dacă ștergi conexiunea implicită, <strong>cea mai veche</strong> dintre cele rămase de acel fel devine implicită; dacă nu mai rămâne niciuna, felul nu mai are conexiune implicită.</li>
+    <li>O gazdă poate fixa în cod conexiunea implicită a unui fel. Consola spune atunci <strong>Implicita este stabilită în cod</strong>, în loc să ofere <em>Setează ca implicită</em>.</li>
+    <li>Meniul rândului are <strong>Setează ca implicită</strong> pentru orice altă conexiune stocată.</li>
+</ul>
+<h2 id="pick">Alege o conexiune în setările unui plugin</h2>
+<p>Un plugin care are nevoie de o bază de date, de un cache sau de un broker are o setare care este o <strong>listă de conexiuni</strong> (în setările pluginului din Consolă sau în dialogul de instalare din Magazinul de pluginuri). Ea oferă, în această ordine:</p>
+<ul>
+    <li><strong>Implicită (main)</strong>: setarea rămâne goală, iar pluginul folosește conexiunea implicită a felului său. Când felul nu are încă nicio conexiune, scrie <strong>Implicită: încă niciuna</strong>.</li>
+    <li><strong>Niciuna</strong>, pentru un plugin care funcționează și fără conexiune. Ce înseamnă <em>Niciuna</em> este regula pluginului însuși, iar textul o spune, de exemplu <em>Niciuna (cache-ul rămâne în memorie)</em>.</li>
+    <li><strong>Fiecare conexiune de felul potrivit</strong>, cu tipul ei și cu faptul că ultimul test a reușit sau a eșuat.</li>
+    <li><strong>Conexiune nouă…</strong>, care deschide același dialog și selectează rezultatul când îl creezi.</li>
+</ul>
+<p>Sunt listate doar conexiunile de felul de care are nevoie setarea (o setare Redis oferă conexiuni Redis), iar serverul refuză un nume care nu există sau care este de alt fel.</p>
+<h3 id="what-default-and-none-mean-default-none">Ce înseamnă Implicită și Niciuna &#123;#default-none&#125;</h3>
+<table>
+    <thead>
+        <tr><th>Setarea spune</th><th>Pluginul folosește</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>(goală, afișată ca <strong>Implicită (nume)</strong>)</td><td>Conexiunea implicită a felului ei <strong>în momentul de față</strong>. Dacă mai târziu faci implicită altă conexiune, pluginul o urmează. Un plugin instalat pe un server nou pornește așa.</td></tr>
+        <tr><td>Numele unei conexiuni</td><td>Acea conexiune, oricare ar fi cea implicită.</td></tr>
+        <tr><td><strong>Niciuna</strong></td><td>Nicio conexiune. Fiecare plugin spune ce înseamnă asta: datele lui rămân în memorie sau într-un fișier propriu din folderul de date, ori pluginul raportează că are nevoie de configurare.</td></tr>
+    </tbody>
+</table>
+<p>Dacă vrei ca un plugin să rămână pe loc când se schimbă conexiunea implicită, alege conexiunea după nume, în loc să îl lași pe Implicită.</p>
+<h2 id="manage">Testează, modifică, șterge</h2>
+<ul>
+    <li><strong>Testează</strong> o conexiune salvată din rândul ei. Ultimul rezultat apare în tabel (<em>Reușit</em>, <em>Eșuat</em> sau <em>Netestată</em>) și în listele de alegere. Testele sunt limitate la 10 pe minut pentru fiecare persoană și la 10 secunde fiecare.</li>
+    <li><strong>Modifică</strong> schimbă câmpurile. Un câmp secret lăsat neatins își păstrează valoarea; introdu o valoare nouă ca să îl înlocuiești sau șterge-l. <strong>Când schimbi locul spre care arată conexiunea</strong> (gazda, portul, SSL sau TLS, setările de încredere), parolele stocate <em>nu</em> sunt refolosite: trebuie să le introduci din nou, ca o adresă schimbată să nu primească niciodată vechea parolă. Formularul spune asta: „Adresa s-a schimbat, așa că introdu din nou această valoare.”</li>
+    <li>O conexiune venită din cod sau dintr-un plugin nu poate fi modificată, doar testată.</li>
+    <li>După salvare, o notificare numește pluginurile care citesc conexiunea doar la pornire („repornește serverul ca să folosească modificarea”).</li>
+    <li><strong>Șterge</strong> listează ce mai folosește conexiunea (setări, surse ale exploratorului de date, pluginuri) și îți cere confirmarea; <em>Șterge oricum</em> o elimină, iar acele lucruri nu mai funcționează până le îndrepți spre altă conexiune. O setare lăsată goală, care ajunge la această conexiune doar fiindcă este cea implicită, nu se numără ca folosire.</li>
+</ul>
+<h2 id="secret">Folosește un secret salvat pentru o parolă</h2>
+<p>Un câmp secret din dialog este un câmp de parolă cu <strong>Folosește un secret salvat</strong>: în loc să scrii parola, alegi un secret care există deja în <a routerLink="/docs/secrets/overview">seif</a>. Conexiunea ține atunci o referință, iar rotirea secretului schimbă imediat parola conexiunii. Ai nevoie de dreptul de a <strong>folosi</strong> acel secret; dacă nu îl ai, serverul răspunde că secretul nu există sau că nu ai voie să îl folosești, fără să spună care dintre cele două.</p>
+<h2 id="permissions">Cine ce poate face</h2>
+<table>
+    <thead>
+        <tr><th>Permisiunea</th><th>Îi dă unei persoane dreptul să</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections:read</code></td><td>Vadă lista, tipurile și conexiunile (niciodată un secret)</td></tr>
+        <tr><td><code ngNonBindable>connections:write</code></td><td>Creeze, schimbe, șteargă, facă implicită și <strong>testeze</strong> (un test face serverul să deschidă o conexiune de rețea către o gazdă aleasă de persoană)</td></tr>
+        <tr><td><code ngNonBindable>config:read</code>, <code ngNonBindable>data:admin</code></td><td>Citească lista de nume pentru o listă de alegere</td></tr>
+    </tbody>
+</table>
+<p>Membrii grupului <code ngNonBindable>admin</code> au toate permisiunile. Crearea, schimbarea, ștergerea, setarea ca implicită și testul sunt înscrise în audit, cu numele conexiunii și al persoanei, niciodată cu o valoare.</p>

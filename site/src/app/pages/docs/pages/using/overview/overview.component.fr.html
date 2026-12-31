@@ -1,0 +1,45 @@
+<!-- source: 06ddb3c57eb66f34 -->
+<h1>Vue d’ensemble et santé</h1>
+<p>
+    L’Aperçu est la première page que vous voyez. Il répond à une question : le serveur est-il en bonne santé, et quelque chose a-t-il besoin de moi ?
+    Cette page s’adresse à toute personne qui ouvre la Console. Elle explique ce que montre chaque partie de l’Aperçu et où aller quand quelque chose ne va pas.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/screenshots/overview-dark.webp" alt="L’Aperçu de la Console : cartes de disponibilité, de commandes, de connexions et de jobs actifs, graphiques de ressources et liste À surveiller" loading="lazy" />
+    <figcaption>L’Aperçu</figcaption>
+</figure>
+
+<h2 id="what-you-see">Ce que vous voyez</h2>
+<ul>
+    <li>Des <strong>cartes</strong> pour la disponibilité, les processeurs enregistrés (commandes), les connexions actives et les clients WS. Les plugins ajoutent leurs propres cartes : les jobs ajoutent les jobs actifs et leurs exécutions des dernières 24 heures, les bases de données ajoutent un compteur et Docker ajoute ses conteneurs en cours d’exécution.</li>
+    <li><strong>Informations sur le serveur</strong> : le système d’exploitation, la plateforme, le shell, les versions du serveur et de la Console, la mémoire (par rapport à la machine ou à la limite du conteneur) et le nombre de sessions shell.</li>
+    <li><strong>Ressources du serveur</strong> : processeur et mémoire dans le temps. Le serveur les échantillonne toutes les 15 secondes et garde un historique.</li>
+    <li><strong>Services externes</strong> : ce que le serveur atteint en dehors de son propre processus (une base de données, un broker, Docker), chacun <em>Fonctionne</em>, <em>En échec</em> ou <em>Aucun rapport</em>, avec l’heure du dernier succès et les échecs des dernières 24 heures.</li>
+    <li><strong>Événements en direct</strong> : les derniers événements du serveur au fur et à mesure.</li>
+    <li><strong>À surveiller</strong> : les jobs en échec, les erreurs récentes et ce que les plugins signalent, comme une migration de base de données en attente ou un conteneur défaillant. Quand il n’y a rien, la liste dit <em>Tout va bien</em>.</li>
+</ul>
+
+<h2 id="when-something-is-wrong">Quand quelque chose ne va pas</h2>
+<ol>
+    <li>Regardez <strong>À surveiller</strong>. Chaque élément renvoie à la page où le corriger.</li>
+    <li>Si un service externe échoue, ouvrez <strong>Système</strong>, onglet <strong>Santé</strong> : il liste tout ce dont dépend le serveur, avec l’erreur de chacun. Voir <a routerLink="/docs/system/health">État de santé</a>.</li>
+    <li>Pour une erreur dans le journal du serveur, ouvrez <a routerLink="/docs/using/logs-and-audit">Journaux</a> et filtrez par niveau.</li>
+    <li>Pour un job en échec, ouvrez <a routerLink="/docs/jobs/console">Jobs</a>.</li>
+</ol>
+<p>Une carte ou un panneau qui ne se charge pas affiche son erreur sur place avec <strong>Réessayer</strong> ; le reste de l’Aperçu continue de fonctionner.</p>
+
+<h2 id="next">Pour aller plus loin</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">État de santé</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Journaux et audit</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/jobs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Jobs</span>
+    </a>
+</div>

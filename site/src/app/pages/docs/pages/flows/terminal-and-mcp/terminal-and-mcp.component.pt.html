@@ -1,0 +1,162 @@
+<!-- source: 3f859e087a4267b8 -->
+
+<h1>Terminal e MCP</h1>
+<p>Os flows são atendidos por um <strong>comando de servidor</strong>, <code ngNonBindable>flows</code>, registrado pelo plugin. Ele funciona no terminal web de qualquer cliente (a página Terminal da Console, a CLI web, o app para celular) e não precisa de nenhum pacote do web-cli. Tudo o que o construtor da Console faz pode ser feito por comandos, e as mesmas operações são oferecidas a clientes de IA por MCP.</p>
+<p>Todo subcomando aceita <code ngNonBindable>--json</code>, exceto os dois comandos <code ngNonBindable>delete</code>, que imprimem a resposta como a <a routerLink="/docs/flows/api">API</a> a entrega. As listas aceitam <code ngNonBindable>--skip</code> e <code ngNonBindable>--take</code> (no máximo 100 linhas por página). Cada subcomando declara a permissão de que precisa (veja a última coluna das tabelas); o serviço confere de novo as regras mais finas, então quem tem só <code ngNonBindable>flows:run</code> pode executar um flow, mas não editá-lo. As permissões são explicadas na <a routerLink="/docs/flows/permissions">página de permissões</a>.</p>
+<h2 id="flows-and-versions">Flows</h2>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>O que faz</th><th>Permissão</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows list [--q &lt;text&gt;] [--enabled true|false] [--skip n] [--take n] [--json]</code></td><td>os flows: nome, título, estado, versão publicada (um <code ngNonBindable>*</code> depois dela indica que o rascunho tem alterações), gatilho e última execução. <code ngNonBindable>flows</code> sozinho faz o mesmo</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows show &lt;name&gt; [--yaml] [--json]</code></td><td>estado, versão publicada, gatilho, origem, revisão do rascunho, as etapas com o destino de cada uma e os problemas do rascunho. <code ngNonBindable>--yaml</code> imprime o flow como YAML</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows validate &lt;name&gt; [--json]</code></td><td>verifica o rascunho e lista os problemas; código de saída 1 quando ele não é válido</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows steps [--json]</code></td><td>o catálogo de etapas: tipo, grupo, título, disponibilidade e as permissões de que cada etapa precisa</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows publish &lt;name&gt; [--note &lt;text&gt;]</code></td><td>publica o rascunho como uma nova versão</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows enable &lt;name&gt;</code>, <code ngNonBindable>flows disable &lt;name&gt;</code></td><td>liga ou desliga os gatilhos automáticos do flow. Para ativar, é preciso ter uma versão publicada</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows duplicate &lt;name&gt; --as &lt;new-name&gt;</code></td><td>copia o rascunho com um novo nome (também um flow que vem de código)</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows delete &lt;name&gt; --yes [--force]</code></td><td>exclui o flow, as versões e as execuções dele. <code ngNonBindable>--force</code> também quando há execuções ativas (elas são canceladas). Sem <code ngNonBindable>--yes</code>, ele recusa</td><td><code ngNonBindable>flows:edit</code></td></tr>
+    </tbody>
+</table>
+<h2 id="running">Executar e acompanhar</h2>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>O que faz</th><th>Permissão</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows run &lt;name&gt; --debug [--pause first|each] [--break &lt;step&gt;] [--mock '&lt;step&gt;=&lt;port&gt;[:&lt;json&gt;]'] [--from-run &lt;id&gt;]</code>, <code ngNonBindable>flows run trace &lt;id&gt; [--step &lt;id&gt;]</code>, <code ngNonBindable>flows run debug &lt;id&gt; step|continue|stop</code></td><td>execuções de depuração: veja <a routerLink="/docs/flows/tracing-and-debugging">rastreamento e depuração</a> </td><td><code ngNonBindable>flows:edit</code> e <code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows run &lt;name&gt; [--input '&lt;json&gt;'] [--draft] [--wait]</code></td><td>inicia uma execução. <code ngNonBindable>--input</code> é a entrada do gatilho manual, <code ngNonBindable>--draft</code> executa o rascunho em vez da versão publicada (exige também <code ngNonBindable>flows:edit</code>), <code ngNonBindable>--wait</code> espera o fim, imprime o status, a saída ou o erro, e sai com código 1 se a execução não terminou com sucesso</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows stats [--range 1h|24h|7d]</code></td><td>a visão geral de <code ngNonBindable>GET /stats</code> como texto: os flows, o que acontece agora, as execuções, as durações e, depois, os flows mais ocupados e os que falham, em tabelas. <code ngNonBindable>--json</code> imprime a própria resposta. Veja <a routerLink="/docs/flows/stats">a visão geral de Flows</a></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs [--flow &lt;name&gt;] [--status &lt;s&gt;] [--skip n] [--take n]</code></td><td>as execuções, da mais recente para a mais antiga. <code ngNonBindable>--status</code> é um status ou uma lista separada por vírgulas de <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>timed_out</code>. <code ngNonBindable>flows runs list</code> faz o mesmo</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs show &lt;id&gt;</code></td><td>uma execução com as primeiras 100 etapas</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs cancel &lt;id&gt;</code></td><td>cancela uma execução que não terminou (uma etapa em andamento recebe o sinal de abortar)</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs retry &lt;id&gt;</code></td><td>tenta de novo uma execução que falhou ou estourou o tempo, a partir da etapa que falhou</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs prune --older &lt;duration&gt; --yes</code></td><td>exclui as execuções terminadas há mais tempo que uma duração como <code ngNonBindable>30d</code>, <code ngNonBindable>12h</code> ou <code ngNonBindable>90m</code> (no mínimo <code ngNonBindable>1m</code>)</td><td><code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows run hello --input '&#123;"name":"Ana"&#125;' --wait
+flows run refund-approval --input '&#123;"amount":120,"order":"A-17"&#125;'
+flows runs --flow refund-approval --status waiting
+flows runs show 3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10
+flows runs prune --older 30d --yes</code></pre>
+</div>
+<p>O primeiro exemplo é o flow <a routerLink="/docs/flows/examples" fragment="hello">hello</a>: com <code ngNonBindable>--wait</code>, o terminal termina com <code ngNonBindable>Run &lt;id&gt;: completed</code> e a saída <code ngNonBindable>&#123;"greeting":"Hello, Ana!"&#125;</code>.</p>
+<h2 id="yaml">YAML: verificar, exportar, importar</h2>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>O que faz</th><th>Permissão</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows check --definition '&lt;yaml&gt;' [--json]</code></td><td>lê o texto e lista os problemas como <code ngNonBindable>line:column code message</code>; nada é salvo; código de saída 1 quando há problemas</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows export &lt;name&gt; [--json]</code></td><td>imprime o flow como YAML (com <code ngNonBindable>--json</code>: <code ngNonBindable>&#123; yaml &#125;</code>)</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows import --definition '&lt;yaml or json&gt;' [--overwrite] [--json]</code></td><td>importa os flows do texto como rascunhos, todos ou nenhum. <code ngNonBindable>--overwrite</code> substitui o rascunho de um flow da Console com o mesmo nome. Um documento com <code ngNonBindable>enabled: true</code> é publicado e ativado, o que exige também <code ngNonBindable>flows:publish</code> e todas as permissões que o flow lista</td><td><code ngNonBindable>flows:edit</code></td></tr>
+    </tbody>
+</table>
+<p>Veja <a routerLink="/docs/flows/yaml">YAML</a> para o formato. Um flow que vem de um arquivo ou de código nunca é sobrescrito.</p>
+<h2 id="sources">Fontes de definição</h2>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>O que faz</th><th>Permissão</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows sources [--json]</code></td><td>as fontes de definição (código, arquivos, diretórios, pacotes, plugins) com o tipo, o modo, o número de flows, quando cada uma foi carregada e o erro dela</td><td><code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td><code ngNonBindable>flows sources reload &lt;id&gt;</code></td><td>recarrega uma fonte agora; uma falha mantém os flows anteriores e sai com código 1</td><td><code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<p>As fontes são explicadas em <a routerLink="/docs/flows/files-and-code">arquivos e código</a>.</p>
+<h2 id="tasks">Tarefas para pessoas</h2>
+<p>Uma tarefa é uma etapa que espera por uma pessoa (veja <a routerLink="/docs/flows/people">pessoas</a>). Tudo aqui exige <code ngNonBindable>flows:tasks</code>.</p>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>O que faz</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows tasks [--all] [--status &lt;s&gt;] [--skip n] [--take n]</code></td><td>suas tarefas abertas (as destinadas a você e as que você assumiu). <code ngNonBindable>--status</code> é <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code> ou <code ngNonBindable>expired</code> (uma lista separada por vírgulas também funciona). <code ngNonBindable>--all</code> lista todas as tarefas de todos os flows e exige <code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td><code ngNonBindable>flows tasks show &lt;id&gt;</code></td><td>o título, o flow e a execução, o status, quem pode agir, os resultados, quem a assumiu, quando vence, a descrição e o formulário</td></tr>
+        <tr><td><code ngNonBindable>flows tasks claim &lt;id&gt;</code></td><td>assume a tarefa: ninguém mais pode concluí-la até você liberá-la</td></tr>
+        <tr><td><code ngNonBindable>flows tasks release &lt;id&gt;</code></td><td>desiste de ter assumido a tarefa</td></tr>
+        <tr><td><code ngNonBindable>flows tasks complete &lt;id&gt; --outcome &lt;name&gt; [--values '&lt;json&gt;'] [--comment &lt;text&gt;]</code></td><td>conclui a tarefa com um dos resultados dela; a execução continua por esse resultado. Os valores são conferidos com o formulário da tarefa</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows tasks
+flows tasks show 8a1d3c70
+flows tasks claim 8a1d3c70
+flows tasks complete 8a1d3c70 --outcome approve --values '&#123;"note":"Checked with the customer"&#125;'
+flows tasks --all --status open,expired</code></pre>
+</div>
+<h2 id="actions">Ações personalizadas</h2>
+<p>As ações personalizadas são etapas definidas sem código (veja <a routerLink="/docs/flows/custom-actions">ações personalizadas</a>). A definição é um texto YAML ou JSON.</p>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>O que faz</th><th>Permissão</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows actions [list]</code></td><td>as ações: nome, título, grupo, origem e revisão (as primeiras 100)</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions show &lt;name&gt;</code></td><td>tipo da etapa, título, grupo, origem, revisão e a definição</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions create --definition '&lt;yaml or json&gt;'</code></td><td>cria uma ação; nada é salvo quando a definição tem problemas, que são listados</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions update &lt;name&gt; --definition '&lt;yaml or json&gt;'</code></td><td>substitui a definição (o nome não pode mudar)</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions delete &lt;name&gt; --yes [--force]</code></td><td>exclui uma ação; <code ngNonBindable>--force</code> também quando flows a usam</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions test &lt;name&gt; [--input '&lt;json&gt;']</code></td><td>executa a ação uma vez como você; nada é guardado; código de saída 1 quando ela falha</td><td><code ngNonBindable>flows:run</code> e a permissão do tipo da ação</td></tr>
+    </tbody>
+</table>
+<h2 id="mcp">MCP</h2>
+<p>O plugin adiciona ferramentas ao endpoint MCP do servidor (<code ngNonBindable>/api/qd/mcp</code>, opcional: <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code> no Node, <code ngNonBindable>QdServerOptions(mcp=True)</code> no Python, <code ngNonBindable>cli.AddMcp()</code> no .NET), para que o Claude Code (pelo <code ngNonBindable>&#64;qodalis/mcp-cli</code>) ou qualquer cliente MCP possa ler, criar, executar e acompanhar flows com a mesma validação da Console. As permissões são as das rotas da API correspondentes. Não há nenhuma ferramenta que exclua um flow.</p>
+<table>
+    <thead>
+        <tr><th>Ferramenta</th><th>Faz</th><th>Permissão</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows_list</code></td><td>flows: nome, título, ativado, versão publicada, gatilho, última execução. Argumentos <code ngNonBindable>q</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_get</code></td><td>um flow com a definição do rascunho, o <code ngNonBindable>draftRevision</code> e os problemas do rascunho</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_steps</code></td><td>o catálogo de etapas com o esquema de configuração, as portas, o grupo, a disponibilidade e as permissões de cada tipo. Leia-o antes de escrever um flow</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_schema</code></td><td>o JSON Schema de um flow escrito como YAML, montado a partir dos tipos de etapa disponíveis agora</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_check_yaml</code></td><td>verifica um YAML (ou JSON) e responde <code ngNonBindable>&#123; flows, errors &#125;</code> com linha, coluna, código e mensagem; nada é salvo</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_export</code></td><td>um flow como texto YAML</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_validate</code></td><td>verifica o rascunho de um flow, ou uma <code ngNonBindable>definition</code> que você passar, e responde <code ngNonBindable>&#123; valid, issues &#125;</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_import</code></td><td>importa os flows de um texto YAML como rascunhos, todos ou nenhum. <code ngNonBindable>overwrite</code> substitui um rascunho existente; um documento com <code ngNonBindable>enabled: true</code> é publicado e ativado</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_save_draft</code></td><td>cria um flow, ou salva o rascunho de um existente, a partir de um objeto <code ngNonBindable>definition</code> ou de <code ngNonBindable>yaml</code>. Para um flow existente, passe <code ngNonBindable>expectedRevision</code> (o <code ngNonBindable>draftRevision</code> de <code ngNonBindable>flows_get</code>)</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_publish</code></td><td>publica o rascunho; quem publica precisa ter todas as permissões que o flow lista</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows_set_enabled</code></td><td>ativa ou desativa um flow publicado</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run</code></td><td>executa um flow com um <code ngNonBindable>input</code> opcional (<code ngNonBindable>draft: true</code> executa o rascunho). Com <code ngNonBindable>wait: true</code>, espera até 60 segundos e responde a execução e os status das etapas dela; senão, responde o id da execução</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows_stats</code></td><td>a visão geral: flows, o que está em execução agora, execuções por status, durações, os flows mais ocupados e os que falham. <code ngNonBindable>range</code> é <code ngNonBindable>1h</code>, <code ngNonBindable>24h</code> ou <code ngNonBindable>7d</code>; <code ngNonBindable>null</code> é o padrão</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_runs</code></td><td>execuções, da mais recente para a mais antiga, filtradas por <code ngNonBindable>flow</code> ou <code ngNonBindable>status</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_get</code></td><td>uma execução (status, entrada, saída, erro, estado) com as primeiras 100 etapas</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_explain</code></td><td>por que uma execução falhou, ou onde ela está travada: o erro, o que ela espera e as etapas que levaram até ali, em um texto curto</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_retry</code></td><td>tenta de novo uma execução que falhou ou estourou o tempo, a partir da etapa que falhou</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_cancel</code></td><td>cancela uma execução que não terminou</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows_sources</code></td><td>as fontes de definição com o estado e os erros delas</td><td><code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td><code ngNonBindable>flows_actions_list</code>, <code ngNonBindable>flows_action_get</code></td><td>as ações personalizadas, e uma delas com a definição</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_action_save</code></td><td>cria uma ação personalizada, ou a substitui quando ela existe; um objeto <code ngNonBindable>definition</code> ou um texto <code ngNonBindable>yaml</code></td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_action_delete</code></td><td>exclui uma ação personalizada; 409 <code ngNonBindable>in_use</code> a menos que <code ngNonBindable>force</code> seja true</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_action_test</code></td><td>executa uma ação personalizada uma vez como quem chama, com <code ngNonBindable>input</code>; não é guardado</td><td><code ngNonBindable>flows:run</code> e a permissão própria da ação</td></tr>
+        <tr><td><code ngNonBindable>flows_tasks</code></td><td>suas tarefas abertas; <code ngNonBindable>status</code>, <code ngNonBindable>flow</code>, <code ngNonBindable>scope: "all"</code> (exige <code ngNonBindable>flows:admin</code>)</td><td><code ngNonBindable>flows:tasks</code></td></tr>
+        <tr><td><code ngNonBindable>flows_task_get</code></td><td>uma tarefa: descrição, formulário, resultados, responsáveis e estado</td><td><code ngNonBindable>flows:tasks</code></td></tr>
+        <tr><td><code ngNonBindable>flows_task_complete</code></td><td>conclui uma tarefa em que você pode agir, com um <code ngNonBindable>outcome</code>, e <code ngNonBindable>values</code> e <code ngNonBindable>comment</code> opcionais</td><td><code ngNonBindable>flows:tasks</code></td></tr>
+    </tbody>
+</table>
+<p>Quando o endpoint MCP do servidor é somente leitura, só são oferecidas as ferramentas que leem (as marcadas como somente leitura: todas as <code ngNonBindable>flows_list</code>, <code ngNonBindable>_get</code>, <code ngNonBindable>_steps</code>, <code ngNonBindable>_schema</code>, <code ngNonBindable>_check_yaml</code>, <code ngNonBindable>_export</code>, <code ngNonBindable>_validate</code>, <code ngNonBindable>_runs</code>, <code ngNonBindable>_run_get</code>, <code ngNonBindable>_sources</code>, <code ngNonBindable>_actions_list</code>, <code ngNonBindable>_action_get</code>, <code ngNonBindable>_tasks</code> e <code ngNonBindable>_task_get</code>). Uma chamada que falha é um resultado de erro com o corpo da API <code ngNonBindable>&#123; error, message, field?, ... &#125;</code>, para que um modelo possa corrigir a definição e tentar de novo.</p>
+<h3 id="an-ai-client-building-a-flow">Um cliente de IA criando um flow</h3>
+<p>Você pede: "Quando um job falhar, avise-me, com um link para o job." O cliente trabalha assim:</p>
+<div class="code-block">
+    <span class="code-label">MCP calls</span>
+    <pre ngNonBindable><code>flows_steps                       -&gt; the catalog: trigger.event, control.if, action.notify, ...
+flows_schema                      -&gt; the JSON Schema of a flow written as YAML
+flows_check_yaml &#123; yaml: "..." &#125;  -&gt; errors: [ &#123; line: 9, column: 5, code: "unknown_port", ... &#125; ]   (it fixes it)
+flows_check_yaml &#123; yaml: "..." &#125;  -&gt; errors: []
+flows_save_draft &#123; name: "failed-job-alert", yaml: "..." &#125;
+flows_validate   &#123; name: "failed-job-alert" &#125;   -&gt; &#123; valid: true, issues: [] &#125;
+flows_publish    &#123; name: "failed-job-alert", note: "first version" &#125;
+flows_set_enabled &#123; name: "failed-job-alert", enabled: true &#125;</code></pre>
+</div>
+<p>O flow que ele escreve é o da <a routerLink="/docs/flows/examples" fragment="failed-job-alert">página de exemplos</a>. Para testar um flow antes de confiar no gatilho dele, chame <code ngNonBindable>flows_run</code> com <code ngNonBindable>wait: true</code>; a resposta lista o status de cada etapa, de modo que o cliente vê qual etapa falhou e pode ler essa etapa com <code ngNonBindable>flows_run_get</code>.</p>
+<p>Conecte o cliente assim (crie o token com <code ngNonBindable>token create &lt;name&gt;</code> na CLI web):</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>claude mcp add qd -e QD_URL=https://server -e QD_TOKEN=&lt;token&gt; -- npx -y &#64;qodalis/mcp-cli</code></pre>
+</div>
+<p>Dê a um token que cria flows <code ngNonBindable>flows:read</code>, <code ngNonBindable>flows:edit</code> e <code ngNonBindable>flows:publish</code>; dê a ele <code ngNonBindable>flows:run</code> só quando ele deve iniciar execuções. Um token que apenas acompanha precisa de <code ngNonBindable>flows:read</code>. Tudo o que o flow lista em <code ngNonBindable>permissions</code> deve ser mantido pelo token que o publica, de modo que um cliente de IA não pode publicar um flow mais poderoso do que ele mesmo.</p>

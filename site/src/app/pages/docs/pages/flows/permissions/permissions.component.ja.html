@@ -1,0 +1,142 @@
+<!-- source: 010759e8f1e9b7bb -->
+<h1>権限</h1>
+<h2 id="the-permissions">Flows の 7 つの権限</h2>
+<p>プラグインは、サーバーの権限カタログに、グループ <strong>Flows</strong> の 7 つの権限を追加します（users プラグイン、または Console のユーザーページで、グループに付与します）。サインインのないサーバーでは、すべての呼び出し元が、何でもできる信頼されたコードとして扱われます。</p>
+<table>
+    <thead>
+        <tr><th>権限</th><th>できること</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows:read</code></td><td>フローのページと読み取り API: フローとそのバージョン、実行、ステップの一覧と表示、ステップのカタログ、YAML スキーマ、YAML の確認とエクスポート、カスタムアクション（読み取り）、このグループのイベント。フロー API の入り口になる権限です（タスクのルートには独自の入り口 <code ngNonBindable>flows:tasks</code> があります）。下書きの検証と <code ngNonBindable>flow:*</code> イベントの受信もできます</td></tr>
+        <tr><td><code ngNonBindable>flows:edit</code></td><td>フローの作成、下書きの編集、複製、復元、削除、インポート。カスタムアクションの作成、変更、削除。webhook トークンの表示と再発行。フローの<strong>下書き</strong>の実行</td></tr>
+        <tr><td><code ngNonBindable>flows:publish</code></td><td>フローのバージョンの公開、フローの有効化と無効化</td></tr>
+        <tr><td><code ngNonBindable>flows:run</code></td><td>フローの手動実行、実行のキャンセルと再試行、カスタムアクションのテスト。フローが別のフローを開始する（<code ngNonBindable>run_flow</code>）ために必要な権限でもあります</td></tr>
+        <tr><td><code ngNonBindable>flows:cache</code></td><td>フローが <code ngNonBindable>cache.invalidate</code> ステップでキャッシュのエントリを削除できるようにします。フローは自分の <code ngNonBindable>permissions</code> にこれを挙げ、公開する人もこれを持っている必要があります。ほかには必要ありません。ステップの <code ngNonBindable>cache</code> オプションは、そのステップの結果を読み書きするだけです</td></tr>
+        <tr><td><code ngNonBindable>flows:tasks</code></td><td>人向けのタスクの表示と対応: 対応できるタスクの担当、担当の解除、完了。<code ngNonBindable>flow:task-*</code> イベントの受信</td></tr>
+        <tr><td><code ngNonBindable>flows:admin</code></td><td>管理者に必要なすべて: 定義ソース（一覧と再読み込み）、実行の削除、すべてのフローのすべてのタスクの表示（<code ngNonBindable>scope=all</code>）、タスクの再割り当てとキャンセル。<code ngNonBindable>flows:run</code> と合わせると、runners の指定にかかわらずフローを開始できます</td></tr>
+    </tbody>
+</table>
+<p>API の入り口が求めるのは <code ngNonBindable>flows:read</code> だけです（タスクのルートは <code ngNonBindable>flows:tasks</code> を求めます）。そのうえで、サービスが各操作に必要なより細かい権限を確認します。そのため、<code ngNonBindable>flows:run</code> と <code ngNonBindable>flows:read</code> を持つトークンは、フローを実行できますが、編集はできません。組み込みのグループ <code ngNonBindable>admin</code> は、すべての権限を持っています。</p>
+<table>
+    <thead>
+        <tr><th>ロール</th><th>権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>閲覧者</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td>オペレーター</td><td>閲覧者 + <code ngNonBindable>flows:run</code></td></tr>
+        <tr><td>作成者</td><td>オペレーター + <code ngNonBindable>flows:edit</code>（フローを本番に出せる場合は <code ngNonBindable>flows:publish</code> も）</td></tr>
+        <tr><td>承認者</td><td><code ngNonBindable>flows:tasks</code>（Console でフローのページを開くには <code ngNonBindable>flows:read</code> も）</td></tr>
+        <tr><td>管理者</td><td><code ngNonBindable>flows:admin</code> を含むすべて</td></tr>
+    </tbody>
+</table>
+<h2 id="what-a-flow-does">フローにできること: フロー自身の権限</h2>
+<p>フローは、それを開始した人の権限では実行されません。各フローは、必要な権限を自分の <code ngNonBindable>permissions</code> に挙げ、<strong>まさにそのリストだけ</strong>で実行されます。これが<strong>実行時のアイデンティティ</strong>です。ユーザー <code ngNonBindable>flow:&lt;name&gt;</code>（たとえば <code ngNonBindable>flow:welcome-user</code>）が、定義の権限を持って実行します。人、イベント、スケジュール、webhook のどれが開始した実行でも、アイデンティティは常に同じです。</p>
+<ul>
+    <li>ステップは、実行されるときに、自分に必要なものをそのリストと照合します。コマンドのステップは、実行するコマンド自身の権限も確認します。権限が足りないステップは <code ngNonBindable>permission_denied</code> で失敗し、メッセージに足りないものが示されます。</li>
+    <li>エディターは、その前に問題を示します。検証は、必要なものがリストでまかなえないステップについて <code ngNonBindable>missing_permission</code>（メッセージにステップと権限が示されます）を、権限カタログにない名前について <code ngNonBindable>unknown_permission</code> を報告します。</li>
+</ul>
+<h3 id="which-steps-need-which">どのステップにどの権限が必要か</h3>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>フローの <code ngNonBindable>permissions</code> に必要なもの</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>action.command</code>（<code ngNonBindable>command</code>）</td><td><code ngNonBindable>commands:execute</code>。加えて、コマンド自身が必要とするもの（実行時に確認されます）</td></tr>
+        <tr><td><code ngNonBindable>action.http</code>（<code ngNonBindable>http</code>）</td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>action.publishEvent</code>（<code ngNonBindable>publish_event</code>）</td><td><code ngNonBindable>events:publish</code></td></tr>
+        <tr><td><code ngNonBindable>cache.invalidate</code>（<code ngNonBindable>invalidate_cache</code>）</td><td><code ngNonBindable>flows:cache</code></td></tr>
+        <tr><td><code ngNonBindable>control.subflow</code>（<code ngNonBindable>run_flow</code>）</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>databases.query</code></td><td><code ngNonBindable>databases:query</code>。<code ngNonBindable>write: true</code> の場合は <code ngNonBindable>databases:migrate</code> も</td></tr>
+        <tr><td><code ngNonBindable>filesystem.read</code></td><td><code ngNonBindable>files:read</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.write</code></td><td><code ngNonBindable>files:write</code></td></tr>
+        <tr><td><code ngNonBindable>docker.container</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
+        <tr><td><code ngNonBindable>users.notify</code></td><td><code ngNonBindable>users:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports.generate</code></td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>messaging.send</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
+        <tr><td><code ngNonBindable>jobs.trigger</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>、種類 <code ngNonBindable>http</code></td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>、種類 <code ngNonBindable>flow</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>、種類 <code ngNonBindable>command</code></td><td><code ngNonBindable>commands:execute</code> とコマンド自身の権限。どちらもステップの実行時に確認されます（公開時にフローがそれらを挙げている必要はありません）</td></tr>
+        <tr><td><code ngNonBindable>set</code>、<code ngNonBindable>if</code>、<code ngNonBindable>switch</code>、<code ngNonBindable>wait</code>、<code ngNonBindable>wait_for_event</code>、<code ngNonBindable>loop</code>、<code ngNonBindable>check</code>、<code ngNonBindable>log</code>、<code ngNonBindable>notify</code>、<code ngNonBindable>end</code>、<code ngNonBindable>fail</code>、<code ngNonBindable>task</code></td><td>なし</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>flows steps</code>（または Console のステップのパレット）には、プラグインが追加するものを含め、お使いのサーバーのすべてのステップの権限が表示されます。<code ngNonBindable>databases.query</code> など、ほかのプラグインのステップの種類は、そのプラグインがインストールされているときだけ一覧に出ます。<a routerLink="/docs/flows/steps">ステップ</a>を参照してください。</p>
+<h3 id="the-example">例</h3>
+<p><a routerLink="/docs/flows/examples" fragment="welcome-user">welcome-user</a> フローはコマンドを実行してイベントを発行するので、<code ngNonBindable>commands:execute</code> と <code ngNonBindable>events:publish</code> を挙げています。<a routerLink="/docs/flows/examples" fragment="weather-check">weather-check</a> フローは HTTP API を呼び出すので、<code ngNonBindable>http:request</code> を挙げています。<a routerLink="/docs/flows/examples" fragment="order-fulfilment">order-fulfilment</a> フローはジョブを開始してメールを送るので、<code ngNonBindable>jobs:manage</code> と <code ngNonBindable>messaging:send</code> です。</p>
+<h2 id="who-may-publish">持っていない権限は誰にも貸せない</h2>
+<p>フローは、後で、人を介さずに処理を行う仕組みです。そのため、自分が持っていない権限をフローに入れることは、誰にもできません。</p>
+<ul>
+    <li><strong>公開</strong>では、フローの <code ngNonBindable>permissions</code> にあるすべての権限を公開する人が持っているかが確認されます。持っていなければ 403 <code ngNonBindable>permission_escalation</code> になり、応答にその一覧が入ります（<code ngNonBindable>permissions</code>）。Console には「このフローが付与する権限をすべては持っていません」と、その権限名が表示されます。</li>
+    <li><code ngNonBindable>enabled: true</code> のドキュメントの<strong>インポート</strong>（公開と有効化を行います）も、何かが書き込まれる前に同じ確認を行い、<code ngNonBindable>flows:publish</code> も必要です。</li>
+    <li>確認は保存時ではなく<strong>公開</strong>時に行われます。下書きには持っていない権限を挙げてもかまいませんが、本番には出せません。公開時の確認の順序は、権限 <code ngNonBindable>flows:publish</code>、次に <code ngNonBindable>code_flow</code>、<code ngNonBindable>invalid_definition</code>、<code ngNonBindable>nothing_to_publish</code>、最後に <code ngNonBindable>permission_escalation</code> です。</li>
+    <li><strong>ファイルとコード</strong>から読み込まれたフローは、ホスト自身の設定であり信頼されます。確認は行われません。</li>
+    <li>カスタムアクションのテスト（<code ngNonBindable>POST /actions/&#123;id&#125;/test</code>）は<strong>あなたとして</strong>実行されるので、<code ngNonBindable>flows:run</code> とそのアクションの種類の権限が必要です。テストで、あなたにできないことはできません。</li>
+</ul>
+<h2 id="who-may-start">フローを手動で開始できる人: runners</h2>
+<p>フローは、定義の中で <strong>runners</strong>（ユーザー、グループ、または権限）を指定できます。runners がなければ、<code ngNonBindable>flows:run</code> を持つ全員が開始できます。runners がある場合は、当てはまる人だけが開始でき、<code ngNonBindable>flows:run</code> と <code ngNonBindable>flows:admin</code> の両方を持つ人は常に開始できます。当てはまらない人には 403 <code ngNonBindable>not_runner</code> が返ります。フローの一覧とフロー自体が、呼び出した人について <code ngNonBindable>canRun</code> を返すので、Console は実行ボタンを非表示にできます。</p>
+<p>runners は人のためのものです。自動のトリガー（スケジュール、イベント、webhook）が runners で確認されることはありません。<strong>種類 <code ngNonBindable>flow</code> のジョブ、種類 <code ngNonBindable>flow</code> のカスタムアクション、<code ngNonBindable>run_flow</code> ステップ<strong>も、実行時には確認されません。そのため、確認は、それらが<strong>保存</strong>されるときに移ります</strong>。ジョブやアクションを保存する人、またはフローを公開する人は、対象のフローを開始できる必要があります（明記された名前の場合。テンプレートは対象外）。できない場合は 403 <code ngNonBindable>permission_escalation</code> になり、<code ngNonBindable>details.flow</code> にそのフローの名前が入ります（「フロー X を開始できないため、それを開始するものは保存できません」）。これにより、runners の制限がジョブ経由で回避されることを防ぎます。</p>
+<p>プラグインは、これらの上に独自のガードを追加できます（<a routerLink="/docs/flows/your-own-steps" fragment="guards">ガード</a>を参照）。tasks プラグインがそうです。プロジェクトのメンバーであるフローは、そのプロジェクトでの自分のロールを持つ人だけが公開、有効化、下書きの実行をでき、非公開プロジェクトのフローの実行は、<code ngNonBindable>flows:admin</code> を含め、そのプロジェクトが見えない人にはデータが隠されます。<a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">フローとタスク</a>を参照してください。</p>
+<h2 id="jobs-permissions">実行時に定義するジョブの権限</h2>
+<p>フローと、実行時に定義するジョブは、同じサーバーの 2 つの機能で、フローがジョブを、ジョブがフローを開始することもできます。ジョブの権限は次のとおりです。</p>
+<table>
+    <thead>
+        <tr><th>権限</th><th>できること</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs:read</code></td><td>ジョブ、その実行と定義の表示。定義の確認とエクスポート</td></tr>
+        <tr><td><code ngNonBindable>jobs:edit</code></td><td>実行時に定義するジョブの<strong>作成、変更、削除、復元、インポート</strong>（定義 API、<code ngNonBindable>jobs definitions create|update|delete|restore|import</code>、MCP ツール <code ngNonBindable>jobs_definitions_save</code> と <code ngNonBindable>jobs_definitions_delete</code>）</td></tr>
+        <tr><td><code ngNonBindable>jobs:manage</code></td><td>ジョブのトリガー、一時停止、再開、停止、キャンセル、スケジュール、およびジョブ定義の<strong>テスト</strong>。フローのステップ <code ngNonBindable>jobs.trigger</code> に必要です</td></tr>
+    </tbody>
+</table>
+<p>ジョブは、フローと同じように、自分が挙げた <code ngNonBindable>permissions</code> だけを持つ <code ngNonBindable>job:&lt;name&gt;</code> として実行され、編集者は、自分が持っていない権限をジョブに付与できません（403 <code ngNonBindable>permission_escalation</code>）。<a routerLink="/docs/jobs/runtime">ジョブの定義</a>を参照してください。</p>
+<p><strong>既存のインストール。</strong>実行時のジョブを保存するのに、以前は <code ngNonBindable>jobs:manage</code> が必要でしたが、現在は新しい権限である <strong><code ngNonBindable>jobs:edit</code></strong> が必要です。組み込みのグループ <code ngNonBindable>admin</code> は <code ngNonBindable>*</code> を持つので、管理者は何もしなくても使えます。<strong>それ以外で、<code ngNonBindable>jobs:manage</code> でジョブを保存していたグループや API トークンには、<code ngNonBindable>jobs:edit</code> を付与する必要があります</strong>。付与しないと、保存は 403 で拒否されます。<code ngNonBindable>jobs:manage</code> は、ジョブのトリガー、一時停止、再開、停止、キャンセル、スケジュール、定義のテストを引き続き担います。読み取り、スキーマ、YAML の確認、エクスポートは <code ngNonBindable>jobs:read</code> のままです。</p>
+<p><code ngNonBindable>databases:query</code> は、databases プラグインでクエリを実行するための権限です。<code ngNonBindable>databases.query</code> ステップでデータベースを読むフローは、これを <code ngNonBindable>permissions</code> に挙げる必要があり、<code ngNonBindable>write: true</code> のステップには <code ngNonBindable>databases:migrate</code> も必要です。</p>
+<h2 id="secrets">シークレット</h2>
+<p>ステップは、設定が展開されるときに、<code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> で名前付きのシークレットを読みます。シークレットは、次の順で取得されます。ホストの <code ngNonBindable>secrets</code> オプション（マップまたは関数）、環境変数 <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code>、そして別のプラグインが提供している場合はプラグインのサービス <code ngNonBindable>flows.secrets</code> です。存在しないシークレットは空になります。</p>
+<ul>
+    <li>実行中に読み取られた 4 文字以上のシークレットの値は、ステップ行、実行のエラー、ログ、実行の状態、出力のなかで <code ngNonBindable>***</code> に置き換えられます。</li>
+    <li>シークレットが <code ngNonBindable>steps</code>、<code ngNonBindable>vars</code>、定義に含まれることはないので、フローのエクスポートやバージョン管理で漏れることはありません。シークレットは、それを保持する設定に入れ、フローのテキストには書かないでください。</li>
+    <li><code ngNonBindable>secret</code>（<code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> でもかまいません）を持つ webhook トリガーでは、<code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code> で署名された呼び出しが必要です。署名が正しくなければ 401 です。</li>
+</ul>
+<h2 id="webhooks">webhook は公開されている</h2>
+<p><code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> にはサインインが不要です。16 進 64 文字のトークン<strong>が認証情報そのもの</strong>です。サーバーは <code ngNonBindable>/api/v1/qd</code> の下に公開プレフィックスを作らないため、このルートはその外にあります。トークンが見える人（<code ngNonBindable>flows:edit</code> を持つ人にだけ表示されます）は誰でもフローを開始できるので、パスワードのように扱ってください。トリガーに <code ngNonBindable>secret</code> を追加し、HTTPS でだけ送り、漏れたら再発行します（<code ngNonBindable>POST /flows/&#123;id&#125;/webhook/rotate</code>。古いトークンは無効になります）。本文は最大 256 KB、ヘッダー <code ngNonBindable>authorization</code> と <code ngNonBindable>cookie</code> はフローに渡されず、トークンごとの呼び出しは 1 分に最大 60 回です（超えると 429）。不明なトークン、無効または未公開のフローは 404 です。</p>
+<h2 id="other-limits">そのほかの保護</h2>
+<ul>
+    <li><strong>HTTP ステップ</strong>: 公開ホストだけ。公開されていないアドレスは拒否されます（<code ngNonBindable>http_blocked</code>）。設定 <code ngNonBindable>httpAllowedHosts</code> で、許可するホストをさらに絞り込めます（項目は <code ngNonBindable>*.</code> で始めてもかまいません）。空なら、公開ホストならどれでも可能です。</li>
+    <li><strong>データベースステップ</strong>: 読み取りは、書き込みを行うキーワードを含まない SELECT、WITH、SHOW、DESCRIBE、EXPLAIN、VALUES のいずれか 1 文で、読み取り専用トランザクションがあるデータベースではその中で実行されます。SQL Server では、キーワードの確認が唯一の防御なので、その接続には読み取り専用のログインを使ってください。値はパラメーターとしてバインドされ、SQL に埋め込まれることはありません。</li>
+    <li><strong>ファイルステップ</strong>: サーバーのファイルストレージを経由するので、許可されたフォルダーと読み取り専用のルールが適用されます。</li>
+    <li><strong>実行の状態</strong>: 実行のデータには上限があるので（<a routerLink="/docs/flows/performance">性能と制限</a>を参照）、フローがデータベースをいっぱいにすることはありません。</li>
+    <li><strong>定義は見える</strong>: <code ngNonBindable>flows:read</code> を持つ全員に定義が見えるので、定義にシークレットを書かないでください。</li>
+    <li><strong>タスク</strong>: タスクの通知が見えるのは、その <code ngNonBindable>actors</code> に指定された人だけです。対応できる人でも管理者でもない人がタスクを開くと 404 になります。</li>
+</ul>
+<h2 id="review-rules">フローが作成者にできる以上のことをしないためのルール</h2>
+<ul>
+    <li><strong>下書き。</strong>下書きの実行には、公開と同じく、下書きが宣言するすべての権限が必要です（<code ngNonBindable>403 permission_escalation</code>）。デバッグ実行には <code ngNonBindable>flows:edit</code> も必要です（<a routerLink="/docs/flows/tracing-and-debugging">トレースとデバッグ</a>を参照）。</li>
+    <li><strong>runners</strong> は、どのバージョンを実行する場合でも、最新の公開済みバージョンのものです。再試行でも確認されます（<code ngNonBindable>403 not_runner</code>）。テンプレートで指定されたフロー（<code ngNonBindable>run_flow</code> ステップ、または種類 flow のアクションやジョブ）は、保存時に確認できないので、実行時には runners を指定していないフローだけが開始されます（そうでなければ <code ngNonBindable>permission_denied</code>）。</li>
+    <li><strong>カスタムアクション</strong>には独自の <code ngNonBindable>permissions</code> のリストがあります。<a routerLink="/docs/flows/custom-actions" fragment="permissions">カスタムアクション</a>を参照してください。</li>
+    <li><strong>シークレット</strong>は<strong>単独の参照</strong>、つまり波括弧の中にそれだけを書いた形（<code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>）でのみ読めます。関数、演算子、インデックスで囲むと <code ngNonBindable>secret_expression</code> になります。シークレットを読めるのは、値を外へ送るステップだけです。<code ngNonBindable>http</code>、<code ngNonBindable>command</code>、<code ngNonBindable>messaging.send</code>、<code ngNonBindable>databases.query</code>、カスタムアクションの <code ngNonBindable>run</code>、そして実行時に定義するジョブの HTTP と command の種類です。それ以外の場所では <code ngNonBindable>secret_not_allowed</code> です。webhook の <code ngNonBindable>secret</code> は、ちょうど <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> でなければなりません（文字列を直接入力すると <code ngNonBindable>secret_literal</code>）。</li>
+    <li><strong>コマンドの単語。</strong>コマンドラインは、値が入る<em>前</em>に単語へ分割され、各値は自分の単語の中にとどまります。値ひとつだけの単語が、<code ngNonBindable>-</code> で始まる文字列（かつ数値ではない）に展開されると、ステップは <code ngNonBindable>config_error</code>「a value cannot be a flag」で失敗します。そのため、入力によってコマンドにオプションを追加することはできません。</li>
+    <li><strong>SQL はテンプレートにならない。</strong><code ngNonBindable>databases.query</code> の <code ngNonBindable>sql</code> は書いたままのテキストです（波括弧が含まれると <code ngNonBindable>sql_template</code>）。値は <code ngNonBindable>parameters</code> に入れ、バインドされます。読み取り専用の確認は、各データベースの引用符の規則を読み取り、確実に読めないものは拒否します。</li>
+    <li><strong>イベント。</strong><code ngNonBindable>events publish</code> と <code ngNonBindable>publish_event</code> ステップは、別のプラグインが宣言した種類を、その宣言が <code ngNonBindable>publishable: true</code> でない限り発行できません（<code ngNonBindable>reserved_event_type</code>）。フローを開始できるのは、自分が見ることを許されたイベントだけです。<a routerLink="/docs/flows/triggers" fragment="event-permissions">トリガー</a>を参照してください。</li>
+</ul>
+<h2 id="audit">監査</h2>
+<p>audit プラグインがあるときは、すべての変更と手動の操作が監査ログに書き込まれます。ユーザーは、その人（または <code ngNonBindable>system</code>）です。</p>
+<table>
+    <thead>
+        <tr><th>イベント</th><th>いつ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows.create</code>、<code ngNonBindable>flows.update</code>、<code ngNonBindable>flows.delete</code></td><td>フローの作成または複製、下書きの保存、フローの削除（<code ngNonBindable>force</code> が記録されます）</td></tr>
+        <tr><td><code ngNonBindable>flows.import</code>、<code ngNonBindable>flows.restore</code></td><td>YAML のインポート、バージョンの下書きへの復元</td></tr>
+        <tr><td><code ngNonBindable>flows.publish</code>、<code ngNonBindable>flows.enable</code>、<code ngNonBindable>flows.disable</code></td><td>バージョンの公開、フローの有効化または無効化</td></tr>
+        <tr><td><code ngNonBindable>flows.run</code></td><td>手動（Console、API、ターミナル、MCP）、または別のフロー、ジョブ、カスタムアクションによる実行の開始。トリガーが開始した実行は 1 件ずつは監査されません</td></tr>
+        <tr><td><code ngNonBindable>flows.run.cancel</code>、<code ngNonBindable>flows.run.retry</code></td><td>実行のキャンセルまたは再試行</td></tr>
+        <tr><td><code ngNonBindable>flows.runs.prune</code></td><td>終了した実行の手動での削除</td></tr>
+        <tr><td><code ngNonBindable>flows.trigger.refused</code></td><td>イベントトリガーが、イベントの連鎖が深すぎるためにイベントを拒否した（イベントを発行するフローが、フローを開始するイベントを発行して...）。1 つのフローにつき 1 分に最大 1 件</td></tr>
+        <tr><td><code ngNonBindable>flows.source.reload</code></td><td>定義ソースの手動での再読み込み</td></tr>
+        <tr><td><code ngNonBindable>flows.action.create</code>、<code ngNonBindable>.update</code>、<code ngNonBindable>.delete</code>、<code ngNonBindable>.test</code></td><td>カスタムアクション</td></tr>
+        <tr><td><code ngNonBindable>flows.task.claim</code>、<code ngNonBindable>.release</code>、<code ngNonBindable>.complete</code>、<code ngNonBindable>.reassign</code>、<code ngNonBindable>.cancel</code></td><td>タスク</td></tr>
+    </tbody>
+</table>
+<p>ジョブ自身の変更は、<code ngNonBindable>jobs.definition.create</code>、<code ngNonBindable>update</code>、<code ngNonBindable>delete</code>、<code ngNonBindable>restore</code>、<code ngNonBindable>import</code>、<code ngNonBindable>test</code> として監査されます。</p>
+<p>プラグインは、サーバーのバスにもイベントを発行します（ソース <code ngNonBindable>flows</code>）。<code ngNonBindable>flow:created</code>、<code ngNonBindable>flow:updated</code>、<code ngNonBindable>flow:deleted</code>、<code ngNonBindable>flow:published</code>、<code ngNonBindable>flow:enabled</code>、<code ngNonBindable>flow:disabled</code>、<code ngNonBindable>flow:run-started</code>、<code ngNonBindable>flow:run-waiting</code>、<code ngNonBindable>flow:run-completed</code>、<code ngNonBindable>flow:run-failed</code>（タイムアウトした実行も failed として送られます）、<code ngNonBindable>flow:run-cancelled</code>、タスクのイベント <code ngNonBindable>flow:task-created</code>、<code ngNonBindable>flow:task-claimed</code>、<code ngNonBindable>flow:task-completed</code>、<code ngNonBindable>flow:task-expired</code>、<code ngNonBindable>flow:task-cancelled</code>、アクションのイベント <code ngNonBindable>flow:action-created</code>、<code ngNonBindable>flow:action-updated</code>、<code ngNonBindable>flow:action-deleted</code>、そして <code ngNonBindable>flow:source-error</code> です。人には、自分が権限を持つものが見えます。フロー、実行、アクションは <code ngNonBindable>flows:read</code>、タスクは <code ngNonBindable>flows:tasks</code>、ソースのエラーは <code ngNonBindable>flows:admin</code> です。</p>

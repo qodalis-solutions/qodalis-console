@@ -1,0 +1,127 @@
+<!-- source: 85348777659132fb -->
+<h1>Sănătate: de ce depinde serverul</h1>
+<p>Un server lucrează rareori singur: are nevoie de un transport de evenimente, un cache, un depozit de setări, baze de date, un motor precum Docker, un furnizor care trimite e-mailuri. Pagina <strong>Sistem</strong> a Consolei, fila <strong>Stare</strong>, enumeră aceste dependențe și spune pentru fiecare dacă funcționează. Este locul unde te uiți mai întâi când ceva „nu merge” și este aceeași listă pe serverele Node.js, Python și .NET.</p>
+<p>Pagina Sistem are trei file: <strong>Server</strong> (ce este serverul: nume, versiune, sistem de operare, timp de funcționare, memorie și CPU, transportul de evenimente și depozitul cache, plus <a routerLink="/docs/events/copies" fragment="list">copiile care rulează</a>), <strong>Stare</strong> (această pagină) și <strong>Cache</strong> (<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">ce păstrează serverul pentru mai târziu</a>).</p>
+<h2 id="never-empty">Lista nu este niciodată goală</h2>
+<p>Ce depinde de server este înregistrat <strong>la pornire</strong>, fiecare intrare cu un id, un nume și o descriere care spune ce este, așa că un server sănătos își arată dependențele și spune „Toate serviciile funcționează (7)”. O listă goală nu ar spune nimic: nu ai putea deosebi „totul e în regulă” de „nu s-a verificat nimic”. O intrare are una dintre trei stări:</p>
+<table>
+    <thead>
+        <tr><th>Stare</th><th>Consola spune</th><th>Înseamnă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ok</code></td><td><strong>Funcționează</strong></td><td>Ultima utilizare sau verificare a <strong>primit răspuns</strong>. O intrare nu este niciodată <code ngNonBindable>ok</code> înainte ca lucrul pe care îl descrie să fi fost cu adevărat pornit sau contactat</td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td><strong>În eroare</strong></td><td>Ultimul raport a fost un eșec. Intrarea arată eroarea (cel mult 500 de caractere), „Ultima eroare ...” și „N din M au eșuat în 24 h”</td></tr>
+        <tr><td><code ngNonBindable>unknown</code></td><td><strong>Încă niciun raport</strong></td><td>Este înregistrată, dar nu a fost încă folosită sau verificată. Rămâne așa până la prima utilizare; nimic nu interoghează singur rețeaua pentru asta</td></tr>
+    </tbody>
+</table>
+<p>Fiecare intrare arată și <strong>Din</strong> (de când se află în starea curentă), „Ultima reușită ...” și, cu mai multe copii, intrările în eroare ale celorlalte copii, marcate „în &lt;copy&gt;”. Deasupra listei, un rezumat spune „Toate serviciile funcționează (N)”, „M din N cu erori” sau, când unele nu sunt verificate, „X din N funcționează, Y încă neverificate”. Numărul include intrările în eroare ale celorlalte copii, când sunt listate. Un server prea vechi ca să raporteze starea spune „Acest server nu raportează intrări de stare.”</p>
+<h2 id="listed">Ce este listat de la început</h2>
+<p>Serverul le înregistrează singur. Id-urile, numele și regulile sunt aceleași pe toate trei serverele.</p>
+<table>
+    <thead>
+        <tr><th>Id</th><th>Nume</th><th>Descriere</th><th><code ngNonBindable>ok</code> când</th><th><code ngNonBindable>failing</code> când</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events</code></td><td>Events</td><td>transportul: <code ngNonBindable>memory</code>, <code ngNonBindable>database (PostgreSQL)</code>, <code ngNonBindable>RabbitMQ</code></td><td>transportul a pornit (transporturile de bază de date și RabbitMQ se conectează la pornire)</td><td>nu poate porni sau o publicare ori o citire eșuează; revine la <code ngNonBindable>ok</code> după ce își revine</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>Cache</td><td>depozitul: <code ngNonBindable>memory</code>, <code ngNonBindable>Redis</code>, <code ngNonBindable>hybrid (memory and Redis)</code></td><td>depozitul a pornit; pentru Redis și depozitul hibrid doar după ce un <strong>ping la pornire</strong> a primit răspuns</td><td>ping-ul a eșuat sau un apel către depozit eșuează</td></tr>
+        <tr><td><code ngNonBindable>config</code></td><td>Depozit de setări</td><td>depozitul folosit, de exemplu <code ngNonBindable>JSON file (qd-config.json)</code> sau Redis</td><td>depozitul a fost citit</td><td>nu a putut fi citit. Este listat doar când setările sunt stocate, nu cât timp rămân în memorie</td></tr>
+        <tr><td><code ngNonBindable>config:reload</code></td><td>Reîncărcarea setărilor</td><td></td><td></td><td>o secțiune a setărilor nu a putut fi reîncărcată din depozit; este listată doar cât timp o secțiune rămâne în urmă. Vezi <a routerLink="/docs/cache/one-mechanism" fragment="settings">un singur mecanism de cache</a></td></tr>
+        <tr><td><code ngNonBindable>copies:&lt;key&gt;</code></td><td></td><td></td><td></td><td>este valabilă una dintre <a routerLink="/docs/events/copies" fragment="problems">problemele mai multor copii</a>; listată doar atunci</td></tr>
+    </tbody>
+</table>
+<p>Pluginul de administrare listează locurile în care caută actualizări: <code ngNonBindable>plugin-store</code> (Plugin store) și registrul pachetului propriu al serverului: <code ngNonBindable>npm-registry</code> pe serverul Node.js, <code ngNonBindable>pypi-registry</code> pe serverul Python, <code ngNonBindable>nuget-registry</code> pe serverul .NET. Sunt <code ngNonBindable>ok</code> după ce o verificare a actualizărilor le-a citit și <code ngNonBindable>failing</code> după ce una nu a reușit.</p>
+<h3 id="plugins">Pluginuri care depind de ceva din exterior</h3>
+<table>
+    <thead>
+        <tr><th>Plugin</th><th>Id</th><th>Nume</th><th><code ngNonBindable>ok</code> după</th><th><code ngNonBindable>failing</code> după</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>databases</td><td><code ngNonBindable>databases:&lt;name&gt;</code></td><td>Bază de date: &lt;name&gt;</td><td>s-a deschis o sesiune pe ea (de oricine: depozitele de joburi, fluxuri, rapoarte, conținut, mesagerie și utilizatori, transportul de evenimente)</td><td>deschiderea unei sesiuni a eșuat (conexiunea; o interogare care eșuează în interiorul unei sesiuni nu se numără)</td></tr>
+        <tr><td>messaging</td><td><code ngNonBindable>messaging:&lt;provider id&gt;</code></td><td>Mesagerie: &lt;provider id&gt;</td><td>furnizorul a acceptat o trimitere</td><td>o trimitere a eșuat cu o eroare temporară (una permanentă ține de mesaj, nu de furnizor). Nu este listat pentru furnizorii <code ngNonBindable>console</code> și <code ngNonBindable>capture</code></td></tr>
+        <tr><td>docker</td><td><code ngNonBindable>docker:&lt;host&gt;</code></td><td>Docker: &lt;host&gt;</td><td>motorul a răspuns (orice stare)</td><td>motorul nu a putut fi atins: o conexiune eșuată. O depășire de timp sau o întrerupere pe o conexiune care a funcționat nu se numără. O gazdă ștearsă din setări iese din listă</td></tr>
+        <tr><td>weather</td><td><code ngNonBindable>weather</code></td><td>Weather</td><td>un apel către Open-Meteo a primit răspuns</td><td>un apel a eșuat sau a răspuns 5xx</td></tr>
+        <tr><td>identity</td><td><code ngNonBindable>identity:&lt;provider id&gt;</code></td><td>Autentificare: &lt;title&gt;</td><td>s-a citit un profil</td><td>furnizorul a eșuat (nu este vorba de refuzul unei persoane)</td></tr>
+    </tbody>
+</table>
+<p>Depozitele de joburi, fluxuri, rapoarte, conținut și utilizatori și transportul de evenimente prin bază de date își ating baza de date printr-o intrare <code ngNonBindable>databases:&lt;name&gt;</code>; depozitele Redis de cache și de setări și transportul RabbitMQ sunt <code ngNonBindable>cache</code>, <code ngNonBindable>config</code> și <code ngNonBindable>events</code>. Așadar, un server cu o bază de date SQLite demo și transportul în memorie listează „Bază de date: demo”, „Cache”, „Evenimente”, „Depozit de setări”, „Plugin store”, registrul și, odată folosit, „Weather”.</p>
+<h3 id="not-listed">Ce nu este listat</h3>
+<p>Lucrurile care nu au un loc ieftin în care să li se vadă prima utilizare și care se folosesc la fiecare cerere, cu credențialele apelantului, nu sunt listate: browserul generatorului de PDF, sistemul de fișiere S3, comenzile AWS, sursele exploratorului de date, API-ul public și preluarea de URL-uri. Dacă eșuează, cererea care le-a folosit spune asta.</p>
+<h2 id="register">Cum își înregistrează un plugin dependența</h2>
+<p>Un plugin care depinde de ceva din afara procesului său îl înregistrează <strong>la pornire</strong>, raportează <code ngNonBindable>ok</code> după primul succes real (sau după o verificare ieftină existentă), raportează un eșec când o utilizare eșuează și <strong>se dezînregistrează la oprire</strong>. Intrarea este <code ngNonBindable>unknown</code> până la primul raport.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: the mounted plugin object receives the services (setServices)
+import &#123; registerPluginHealth, type QdPluginHealthHandle &#125; from '@qodalis/server-abstractions';
+
+let health: QdPluginHealthHandle | undefined;
+const plugin = &#123;
+    // ...router, services...
+    setServices: (services) =&gt; &#123;
+        health?.unregister();
+        health = registerPluginHealth(services, 'billing', 'Billing', 'invoices.example.com');   // id, name, what it is
+    &#125;,
+    dispose: () =&gt; health?.unregister(),
+&#125;;
+// where the plugin calls the outside service
+try &#123; await callBilling(); health?.ok(); &#125; catch (error) &#123; health?.failing(error); throw error; &#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python: on_mount(server) of the mounted plugin object
+from qodalis_server_server_abstractions import register_plugin_health
+
+def on_mount(self, server):
+    services = getattr(getattr(server, "builder", None), "plugin_services", None)
+    self._health = register_plugin_health(services, "billing", "Billing", "invoices.example.com")
+
+# where the plugin calls the outside service
+try:
+    await call_billing()
+    self._health.ok()
+except Exception as error:
+    self._health.failing(error)
+    raise
+
+def dispose(self):
+    self._health.unregister()</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET: resolve IQdServiceHealth (also the plugin service "health") when the plugin starts
+using Qodalis.Server.Abstractions.Health;
+
+var handle = QdPluginHealth.Register(sp.GetService&lt;IQdServiceHealth&gt;(), "billing", "Billing", "invoices.example.com");
+try &#123; await CallBillingAsync(); handle.Ok(); &#125;
+catch (Exception error) &#123; handle.Failing(error); throw; &#125;
+// when the plugin stops
+handle.Unregister();</code></pre>
+</div>
+<ul>
+    <li><strong>Id-urile</strong> sunt scurte și stabile: <code ngNonBindable>&lt;plugin&gt;</code> sau <code ngNonBindable>&lt;plugin&gt;:&lt;what&gt;</code>. Descrierea spune ce este intrarea (o adresă, un tip de furnizor), <strong>niciodată un șir de conexiune sau un secret</strong>.</li>
+    <li>Fără un registru (un plugin montat singur într-un test), handle-ul nu face nimic.</li>
+    <li><strong>O intrare nu supraviețuiește a ceea ce descrie.</strong> După <code ngNonBindable>unregister</code>, rapoartele pentru acel id (o cerere încă în desfășurare) sunt ignorate până când este înregistrat din nou. Un raport pentru un id care nu a fost niciodată înregistrat îl creează, cu numele egal cu id-ul.</li>
+    <li>Nu adăuga pentru asta o verificare periodică proprie în rețea. Intrarea reflectă utilizarea reală; <code ngNonBindable>unknown</code> este un răspuns cinstit pentru ceva încă nefolosit.</li>
+</ul>
+<h2 id="api">Ruta</h2>
+<p><code ngNonBindable>GET /api/v1/qd/status/services</code> (<code ngNonBindable>admin:access</code>) răspunde cu <code ngNonBindable>&#123; items &#125;</code>: întâi intrările în eroare, apoi după nume. Fiecare element are <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>description</code>, <code ngNonBindable>state</code> (<code ngNonBindable>ok</code>, <code ngNonBindable>failing</code> or <code ngNonBindable>unknown</code>), <code ngNonBindable>lastOkAt</code>, <code ngNonBindable>lastFailureAt</code>, <code ngNonBindable>lastError</code>, <code ngNonBindable>failuresInRow</code>, <code ngNonBindable>since</code>, <code ngNonBindable>checks24h</code> and <code ngNonBindable>failures24h</code> (intervale orare ale ultimelor 24 de ore). Registrul trăiește în memoria fiecărui proces: după o repornire, istoricul începe din nou.</p>
+<h2 id="attention">Necesită atenție și probele publice</h2>
+<ul>
+    <li><strong>Necesită atenție.</strong> Lista din Prezentare generală și lista de atenție a serverului arată <strong>doar intrările în eroare</strong>. Un server sănătos nu arată nimic acolo, iar o intrare <code ngNonBindable>unknown</code> nu este o problemă. Fila Stare este lista completă; Necesită atenție este partea care cere acțiune.</li>
+    <li><strong>Probele.</strong> <code ngNonBindable>GET /api/v1/qd/status/live</code> și <code ngNonBindable>/status/ready</code> sunt pentru un load balancer sau un orchestrator: sunt <strong>publice</strong> (fără credențiale) și nu dezvăluie nimic. <em>Live</em> spune că procesul servește. <em>Ready</em> spune că serverul a terminat de pornit (depozitele, transportul de evenimente, cache-ul și hook-ul de pornire al fiecărui plugin): 200, sau 503 înainte de asta ori cât timp pornirea unui plugin a eșuat. Nu enumeră dependențele, iar lista de stare nu este publică: cere <code ngNonBindable>admin:access</code>. O intrare în eroare este pentru oameni și pentru Necesită atenție; nu scoate de la sine o copie din rotație. Vezi <a routerLink="/docs/events/copies" fragment="probes">rularea mai multor copii</a> pentru detalii despre probe.</li>
+</ul>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Pagina Sistem</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Prezentare și stare</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/copies">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Mai multe copii</span>
+    </a>
+</div>

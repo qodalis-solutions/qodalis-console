@@ -1,0 +1,71 @@
+<!-- source: f2ab437c9092d5ef -->
+<h1>菜单、重定向与语言</h1>
+<p>
+    本页介绍把站点各页面联系在一起的内容：菜单、重定向、图片、共享文本和站点语言。本页面向编辑。
+</p>
+
+<h2 id="menus">菜单</h2>
+<ol>
+    <li>在“内容”组中打开<strong>菜单</strong>，创建一个带名称的菜单。</li>
+    <li>添加菜单项：一个标签和一个链接（页面、地址、电子邮件或电话号码）。菜单项可以有子项，最多一层。一个菜单最多包含 50 项。</li>
+    <li>使用菜单：在页面中添加 <em>menu</em> 区块，或在<em>常规</em>中把它选为站点的页眉或页脚菜单。</li>
+</ol>
+<p>被页面或页眉使用的菜单无法删除。</p>
+
+<h2 id="redirects">重定向</h2>
+<p>重定向会把旧地址指向新地址。</p>
+<ul>
+    <li><strong>自动。</strong>发布时如果某个页面被移到了新路径，旧路径会得到一个指向新路径的重定向。如果某个重定向的路径重新成为已上线的页面，该重定向会被移除。</li>
+    <li><strong>手动。</strong>在<strong>重定向</strong>中，添加一个路径以及它的去向：站点的另一个路径，或绝对的 <code ngNonBindable>http</code> 或 <code ngNonBindable>https</code> 地址。手动添加的重定向永远不会被覆盖。</li>
+</ul>
+<p>访问者得到的是永久重定向（301）。创建重定向需要 <code ngNonBindable>site:publish</code>。</p>
+
+<h2 id="media">图片和文件</h2>
+<p>
+    站点不会保存图片的副本，而是<strong>链接</strong>到<a routerLink="/docs/using/files">文件</a>中的文件。
+</p>
+<ol>
+    <li>打开<strong>媒体</strong>，上传一张图片，或链接一个已经在“文件”中的文件。链接之前，Console 会告知该文件将在站点的媒体地址上公开。</li>
+    <li>为每张图片写上替代文本。图片都需要有替代文本；装饰性图片则标记为装饰性。</li>
+    <li>在区块中使用它。</li>
+</ol>
+<p>
+    接受的格式：PNG、JPEG、GIF、WebP、AVIF 和 PDF，按文件开头的字节识别，而不是按文件名。SVG 只有通过安全检查才会被接受。
+    取消链接绝不会删除文件。在“文件”中移动或重命名文件，站点会跟着更新。
+    被页面使用的文件无法取消链接：Console 会列出它的使用位置。上传所存放的文件夹，是站点的<em>媒体文件夹</em>设置。
+</p>
+
+<h2 id="texts">共享文本</h2>
+<p>
+    <strong>文本</strong>是你只需写一次的命名语句（营业时间、电话号码、横幅文字）。在区块的任意文本设置中，
+    选择<em>使用站点文本</em>。修改该文本后，显示它的每个页面都会在下次发布时重新构建。
+</p>
+
+<h2 id="language">站点语言</h2>
+<p>
+    每个站点都有一种语言，在<em>常规</em>中设置（在终端中用 <code ngNonBindable>site sites set &lt;site&gt; language=de</code>）。
+    Console 自身的文字是另外的：它们跟随用户的语言，参见
+    <a routerLink="/docs/using/appearance">外观与语言</a>。
+</p>
+
+<h2 id="search">搜索引擎</h2>
+<p>
+    管理员在<em>设置</em>下的<em>搜索引擎</em>中决定站点是否可以被收录。站点有公开地址时会发布
+    <code ngNonBindable>sitemap.xml</code>；站点不可被收录时，会发布一个禁止一切抓取的 <code ngNonBindable>robots.txt</code>。
+</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">表单与提交</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">发布与版本</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">地址与主机</span>
+    </a>
+</div>

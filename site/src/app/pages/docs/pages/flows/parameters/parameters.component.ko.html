@@ -1,0 +1,303 @@
+<!-- source: 6171165c35a890c7 -->
+<h1>매개변수</h1>
+<p>사람이 시작할 수 있는 모든 것은 같은 방식으로 값을 요청합니다. 바로 <strong>매개변수 목록</strong>입니다. 플로우의 수동 트리거, 사용자 지정 액션, 작업의 폼, 런타임 잡이 모두 같은 목록을 선언하고, 서버는 같은 코드로 값을 검사하며, Console은 그 목록에서 같은 폼을 그립니다.</p>
+<table>
+    <thead>
+        <tr><th>위치</th><th>키</th><th>값이 전달되는 형태</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>플로우의 수동 트리거</td><td><code ngNonBindable>params</code>(YAML에서는 <code ngNonBindable>trigger.params</code>)</td><td><code ngNonBindable>trigger.input</code></td></tr>
+        <tr><td>사용자 지정 액션</td><td><code ngNonBindable>inputs</code></td><td>단계의 설정이며, 액션의 <code ngNonBindable>run</code>이 <code ngNonBindable>input.&lt;name&gt;</code>으로 읽습니다</td></tr>
+        <tr><td>작업 폼(<code ngNonBindable>human.task</code>)</td><td><code ngNonBindable>form</code></td><td>단계 출력의 <code ngNonBindable>values</code>이며 <code ngNonBindable>steps.&lt;id&gt;.output.values</code>로 읽습니다</td></tr>
+        <tr><td>런타임 잡</td><td><code ngNonBindable>params</code></td><td>잡의 템플릿 안의 <code ngNonBindable>params.&lt;name&gt;</code></td></tr>
+    </tbody>
+</table>
+<p>리포트에는 더 풍부한 자체 매개변수(날짜 범위, 데이터셋에서 읽어 오는 목록)가 있습니다. <a routerLink="/docs/reports/definitions" fragment="parameters">정의</a>를 참고하세요. 이 페이지는 플로우, 액션, 작업, 잡이 공유하는 목록을 다룹니다.</p>
+<docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<docs-flow-example file="greet.job.yaml"></docs-flow-example>
+<h2 id="definition">매개변수 하나</h2>
+<table>
+    <thead>
+        <tr><th>필드</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>필수입니다. <code ngNonBindable>^[a-z][a-zA-Z0-9_]&#123;0,39&#125;$</code>: 소문자 하나로 시작하고 이어서 영문자, 숫자, <code ngNonBindable>_</code>를 쓰며 최대 40자입니다. 목록 안에서 고유해야 합니다.</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>폼에 표시되는 레이블이며 기본값은 이름입니다. 최대 200자입니다.</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>도움말 텍스트입니다. 최대 2,000자입니다.</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>필수입니다. 아래 여섯 가지 유형 중 하나입니다.</td></tr>
+        <tr><td><code ngNonBindable>required</code></td><td><code ngNonBindable>true</code> 또는 <code ngNonBindable>false</code>입니다. 값도 기본값도 없는 필수 매개변수가 있으면 입력이 거부됩니다.</td></tr>
+        <tr><td><code ngNonBindable>default</code></td><td>값이 주어지지 않았을 때 쓰는 값입니다. 유형에 맞아야 하며, <code ngNonBindable>select</code>이면 옵션 중 하나여야 합니다. <code ngNonBindable>null</code>은 기본값이 없다는 뜻입니다.</td></tr>
+        <tr><td><code ngNonBindable>options</code></td><td><code ngNonBindable>select</code>에만 쓰며, 서로 다르고 비어 있지 않은 텍스트의 목록입니다.</td></tr>
+    </tbody>
+</table>
+<p>목록에는 매개변수를 최대 <strong>30</strong>개까지 둘 수 있습니다.</p>
+<h3 id="types">유형</h3>
+<table>
+    <thead>
+        <tr><th>유형</th><th>받는 값</th><th>폼 필드와 JSON Schema</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>string</code></td><td>텍스트</td><td>한 줄, <code ngNonBindable>type: string</code></td></tr>
+        <tr><td><code ngNonBindable>text</code></td><td>텍스트</td><td>여러 줄, <code ngNonBindable>type: string</code>, <code ngNonBindable>format: multiline</code></td></tr>
+        <tr><td><code ngNonBindable>number</code></td><td>유한한 숫자(<code ngNonBindable>"5"</code> 같은 텍스트는 안 됨)</td><td><code ngNonBindable>type: number</code></td></tr>
+        <tr><td><code ngNonBindable>boolean</code></td><td><code ngNonBindable>true</code> 또는 <code ngNonBindable>false</code>(<code ngNonBindable>"true"</code>는 안 됨)</td><td><code ngNonBindable>type: boolean</code></td></tr>
+        <tr><td><code ngNonBindable>select</code></td><td><code ngNonBindable>options</code> 중 하나</td><td><code ngNonBindable>type: string</code>, <code ngNonBindable>enum: [...]</code></td></tr>
+        <tr><td><code ngNonBindable>json</code></td><td>객체 또는 목록(텍스트, 숫자, 불리언은 안 됨)</td><td><code ngNonBindable>type</code> 없음</td></tr>
+    </tbody>
+</table>
+<h2 id="check">값 검사</h2>
+<p>무언가 시작될 때 값은 목록과 대조해 검사됩니다. 결과는 기본값이 적용된 값이며, 값도 기본값도 없는 매개변수는 빠집니다. 실패하면 <code ngNonBindable>field</code>와 함께 <code ngNonBindable>invalid_input</code>(HTTP 400)이 되며, <code ngNonBindable>field</code>는 매개변수의 이름이거나 값이 객체가 아닐 때는 비어 있습니다. 작업의 폼은 <code ngNonBindable>values.&lt;name&gt;</code>으로 보고합니다.</p>
+<ul>
+    <li><strong>목록에 없는 이름은 거부됩니다.</strong> 이름의 오타가 눈에 띄지 않고 넘어가는 일이 없습니다.</li>
+    <li><strong>`null`과 빈 텍스트는 모든 유형에서 값이 없는 것으로 칩니다.</strong> 기본값이 쓰이고, 기본값이 없는 필수 매개변수는 누락된 것이 됩니다. 따라서 필수 <code ngNonBindable>string</code>에 빈 텍스트를 줄 수 없습니다.</li>
+    <li><strong>`false`와 `0`은 값</strong>이며 없음이 아닙니다.</li>
+    <li><strong>변환하지 않습니다.</strong> <code ngNonBindable>"5"</code>로 준 <code ngNonBindable>number</code>, <code ngNonBindable>"true"</code>로 준 <code ngNonBindable>boolean</code>, <code ngNonBindable>5</code>로 준 <code ngNonBindable>string</code>은 거부됩니다. 옵션에 없는 <code ngNonBindable>select</code> 값도 거부됩니다.</li>
+    <li><strong>`json`</strong>은 객체와 목록을 있는 그대로 받습니다.</li>
+    <li><strong>목록이 없으면</strong> 빈 입력만 이 검사를 통과합니다. 트리거에 <code ngNonBindable>params</code>도 <code ngNonBindable>inputSchema</code>도 없는 수동 플로우는 어떤 입력이든 검사 없이 받습니다.</li>
+</ul>
+<p>아래 사례는 <strong>목록 L</strong>이라고 부르는 다음 목록을 사용합니다.</p>
+<div class="code-block">
+    <span class="code-label">json list L</span>
+    <pre ngNonBindable><code>[
+  &#123;
+    "name": "name",
+    "type": "string",
+    "required": true
+  &#125;,
+  &#123;
+    "name": "times",
+    "type": "number",
+    "default": 3
+  &#125;,
+  &#123;
+    "name": "loud",
+    "type": "boolean"
+  &#125;,
+  &#123;
+    "name": "color",
+    "type": "select",
+    "options": [
+      "red",
+      "green"
+    ],
+    "default": "red"
+  &#125;,
+  &#123;
+    "name": "extra",
+    "type": "json"
+  &#125;,
+  &#123;
+    "name": "note",
+    "type": "text"
+  &#125;
+]</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>매개변수</th><th>값</th><th>결과</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana"&#125;</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":3,"color":"red"&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":5,"loud":true,"color":"green","extra":&#123;"a":[1]&#125;,"note":"multi\nline"&#125;</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":5,"loud":true,"color":"green","extra":&#123;"a":[1]&#125;,"note":"multi\nline"&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>no values</code></td><td><code ngNonBindable>error invalid_input, field "name"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>null</code></td><td><code ngNonBindable>error invalid_input, field "name"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","nope":1&#125;</code></td><td><code ngNonBindable>error invalid_input, field "nope"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","color":""&#125;</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":3,"color":"red"&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":""&#125;</code></td><td><code ngNonBindable>error invalid_input, field "name"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":null&#125;</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":3,"color":"red"&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":"5"&#125;</code></td><td><code ngNonBindable>error invalid_input, field "times"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","loud":"true"&#125;</code></td><td><code ngNonBindable>error invalid_input, field "loud"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":5&#125;</code></td><td><code ngNonBindable>error invalid_input, field "name"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","color":"blue"&#125;</code></td><td><code ngNonBindable>error invalid_input, field "color"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","extra":"x"&#125;</code></td><td><code ngNonBindable>error invalid_input, field "extra"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","extra":[1,2]&#125;</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":3,"color":"red","extra":[1,2]&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>[]</code></td><td><code ngNonBindable>error invalid_input, field ""</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>"x"</code></td><td><code ngNonBindable>error invalid_input, field ""</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string","required":true,"default":"z"&#125;]</code></td><td><code ngNonBindable>&#123;&#125;</code></td><td><code ngNonBindable>&#123;"a":"z"&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"boolean","default":true&#125;,&#123;"name":"b","type":"number","default":9&#125;]</code></td><td><code ngNonBindable>&#123;"a":false,"b":0&#125;</code></td><td><code ngNonBindable>&#123;"a":false,"b":0&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>no list</code></td><td><code ngNonBindable>&#123;&#125;</code></td><td><code ngNonBindable>&#123;&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>no list</code></td><td><code ngNonBindable>&#123;"a":1&#125;</code></td><td><code ngNonBindable>error invalid_input, field "a"</code></td></tr>
+    </tbody>
+</table>
+<h2 id="validate">저장할 때 목록 검사</h2>
+<p>목록은 플로우, 액션, 잡을 저장하거나 가져올 때 검사됩니다. 모든 문제가 보고되며, 각각 <code ngNonBindable>code</code>와 <code ngNonBindable>field</code> 경로가 있습니다(<code ngNonBindable>params.1.name</code>은 두 번째 매개변수의 이름이며, 사용자 지정 액션은 <code ngNonBindable>inputs</code>, 작업은 <code ngNonBindable>form</code>으로 표시됩니다). 코드는 두 가지입니다. 값이 잘못되었으면 <code ngNonBindable>invalid_field</code>, 꼭 필요한 값이 없으면 <code ngNonBindable>missing_field</code>입니다. select의 옵션 문제(없음, 빈 목록, 중복, 빈 텍스트, 텍스트가 아닌 값)는 모두 <code ngNonBindable>options</code>에 대한 <code ngNonBindable>missing_field</code>입니다.</p>
+<table>
+    <thead>
+        <tr><th>목록</th><th>문제</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123;"name":"a"&#125;</code></td><td><code ngNonBindable>invalid_field at params</code></td></tr>
+        <tr><td><code ngNonBindable>["a"]</code></td><td><code ngNonBindable>invalid_field at params.0</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"type":"string"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.name</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"Bad","type":"string"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.name</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a-b","type":"string"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.name</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","type":"string"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.name</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","type":"string"&#125;]</code></td><td><code ngNonBindable>no issue</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string"&#125;,&#123;"name":"a","type":"number"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.1.name</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"date"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.type</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.type</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string","required":"yes"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.required</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"select"&#125;]</code></td><td><code ngNonBindable>missing_field at params.0.options</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"select","options":["x","x"]&#125;]</code></td><td><code ngNonBindable>missing_field at params.0.options</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"select","options":["x",""]&#125;]</code></td><td><code ngNonBindable>missing_field at params.0.options</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string","options":["x"]&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.options</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string","default":1&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.default</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"number","default":"1"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.default</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"number","default":null&#125;]</code></td><td><code ngNonBindable>no issue</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"boolean","default":"true"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.default</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"select","options":["x"],"default":"z"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.default</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"select","options":["x"],"default":"x"&#125;]</code></td><td><code ngNonBindable>no issue</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"json","default":&#123;"k":[1]&#125;&#125;,&#123;"name":"b","type":"json","default":[1]&#125;]</code></td><td><code ngNonBindable>no issue</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"json","default":"x"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.default</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string"&#125;,&#123;"name":"B","type":"nope"&#125;,&#123;"name":"c","type":"select","options":[],"default":1&#125;]</code></td><td><code ngNonBindable>invalid_field at params.1.name; invalid_field at params.1.type; missing_field at params.2.options; invalid_field at params.2.default</code></td></tr>
+    </tbody>
+</table>
+<p>매개변수가 30개를 넘으면 목록 자체에 대한 <code ngNonBindable>invalid_field</code>입니다. 30개까지는 괜찮습니다. 제목이나 설명이 제한을 넘으면 해당 키에 대한 <code ngNonBindable>invalid_field</code>입니다.</p>
+<p>이 검사에 추가되는 곳이 두 군데 있습니다. 사용자 지정 액션은 <code ngNonBindable>string</code>이나 <code ngNonBindable>text</code> 기본값의 텍스트가 올바른 템플릿인지도 검사합니다. 일정, 주기, 이벤트로 시작하는 잡은 채워 줄 사람이 없으므로 기본값이 없는 필수 매개변수를 거부합니다.</p>
+<h2 id="canonical">표준 형태와 JSON Schema</h2>
+<p>목록을 저장하거나 내보낼 때는 표준 형태로 기록됩니다. 비어 있는 항목은 빠지고, <code ngNonBindable>required</code>는 true일 때만 나타나며, 항목은 <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code>, <code ngNonBindable>required</code>, <code ngNonBindable>default</code>, <code ngNonBindable>options</code> 순서로 놓입니다. 공통으로 쓰는 다음 두 사례가 이를 보여 줍니다.</p>
+<div class="code-block">
+    <span class="code-label">json empty members are dropped, required only when true</span>
+    <pre ngNonBindable><code>parameters: [&#123;"name":"a","title":"","description":"","type":"string","required":false,"default":null&#125;]
+result:     [&#123;"name":"a","type":"string"&#125;]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json order of members is name, title, description, type, required, default, options</span>
+    <pre ngNonBindable><code>parameters: [&#123;"options":["x","y"],"default":"x","required":true,"type":"select","description":"d","title":"t","name":"a"&#125;]
+result:     [&#123;"name":"a","title":"t","description":"d","type":"select","required":true,"default":"x","options":["x","y"]&#125;]</code></pre>
+</div>
+<p>Console의 폼과 플로우의 <code ngNonBindable>inputSchema</code>를 읽는 모든 것은 이 목록에서 만든 JSON Schema를 받습니다. <code ngNonBindable>required</code>에는 기본값이 없는 것만 들어가고, text는 <code ngNonBindable>format: multiline</code>, select는 <code ngNonBindable>enum</code>이며, <code ngNonBindable>json</code> 매개변수에는 <code ngNonBindable>type</code>이 없습니다.</p>
+<div class="code-block">
+    <span class="code-label">json parameters</span>
+    <pre ngNonBindable><code>[
+  &#123;
+    "name": "a",
+    "type": "string",
+    "title": "A",
+    "description": "the a",
+    "default": "x"
+  &#125;,
+  &#123;
+    "name": "b",
+    "type": "text"
+  &#125;,
+  &#123;
+    "name": "c",
+    "type": "number",
+    "default": 2
+  &#125;,
+  &#123;
+    "name": "d",
+    "type": "boolean",
+    "default": false
+  &#125;,
+  &#123;
+    "name": "e",
+    "type": "select",
+    "options": [
+      "x",
+      "y"
+    ]
+  &#125;,
+  &#123;
+    "name": "f",
+    "type": "json",
+    "description": "any json"
+  &#125;
+]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json schema</span>
+    <pre ngNonBindable><code>&#123;
+  "type": "object",
+  "properties": &#123;
+    "a": &#123;
+      "type": "string",
+      "title": "A",
+      "description": "the a",
+      "default": "x"
+    &#125;,
+    "b": &#123;
+      "type": "string",
+      "format": "multiline",
+      "title": "b"
+    &#125;,
+    "c": &#123;
+      "type": "number",
+      "title": "c",
+      "default": 2
+    &#125;,
+    "d": &#123;
+      "type": "boolean",
+      "title": "d",
+      "default": false
+    &#125;,
+    "e": &#123;
+      "type": "string",
+      "enum": [
+        "x",
+        "y"
+      ],
+      "title": "e"
+    &#125;,
+    "f": &#123;
+      "title": "f",
+      "description": "any json"
+    &#125;
+  &#125;
+&#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json parameters</span>
+    <pre ngNonBindable><code>[
+  &#123;
+    "name": "a",
+    "type": "string",
+    "required": true
+  &#125;,
+  &#123;
+    "name": "b",
+    "type": "string",
+    "required": true,
+    "default": "x"
+  &#125;,
+  &#123;
+    "name": "c",
+    "type": "number"
+  &#125;
+]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json schema</span>
+    <pre ngNonBindable><code>&#123;
+  "type": "object",
+  "properties": &#123;
+    "a": &#123;
+      "type": "string",
+      "title": "a"
+    &#125;,
+    "b": &#123;
+      "type": "string",
+      "title": "b",
+      "default": "x"
+    &#125;,
+    "c": &#123;
+      "type": "number",
+      "title": "c"
+    &#125;
+  &#125;,
+  "required": [
+    "a"
+  ]
+&#125;</code></pre>
+</div>
+<h2 id="using">사용하기</h2>
+<h3 id="using-flows">플로우에서</h3>
+<p>수동 트리거는 <code ngNonBindable>params</code> 또는 직접 쓴 <code ngNonBindable>input_schema</code>를 받으며 둘을 함께 쓸 수는 없습니다. 플로우 상세는 <code ngNonBindable>inputSchema</code>(<code ngNonBindable>params</code>에서 만들었거나 직접 쓴 것)를 응답하고, Console의 실행 대화상자는 이를 바탕으로 그려집니다. 실행의 입력은 목록과 대조해 검사되고(기본값 적용, 오류는 <code ngNonBindable>field</code>와 함께 400 <code ngNonBindable>invalid_input</code>) <code ngNonBindable>trigger.input</code>으로 전달되며, 단계는 <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>로 읽습니다. <code ngNonBindable>run_flow</code> 단계로 시작한 플로우도 같은 검사를 거칩니다.</p>
+<h3 id="using-tasks">작업에서</h3>
+<p><code ngNonBindable>human.task</code>의 <code ngNonBindable>form</code>은 목록입니다. 사람이 작업을 완료할 때 이를 채우며, 답변은 같은 방식으로 검사되어 단계 출력의 <code ngNonBindable>values</code>가 됩니다.</p>
+<h3 id="using-actions">사용자 지정 액션에서</h3>
+<p>사용자 지정 액션의 <code ngNonBindable>inputs</code>가 이 목록입니다. 단계 편집기에서 <code ngNonBindable>custom.&lt;name&gt;</code> 단계의 설정이 되고, 액션의 <code ngNonBindable>run</code>은 이를 <code ngNonBindable>input.&lt;name&gt;</code>으로 읽으며, 값이 없으면 기본값을 씁니다. <a routerLink="/docs/flows/custom-actions">사용자 지정 액션</a>을 참고하세요.</p>
+<h3 id="using-jobs">런타임 잡에서</h3>
+<p>잡 정의에는 <code ngNonBindable>params</code>가 있습니다. 잡의 템플릿은 <code ngNonBindable>params.&lt;name&gt;</code>을 읽습니다. 터미널(<code ngNonBindable>jobs trigger &lt;id&gt; --params '&#123;"name":"Ana"&#125;'</code>), API(<code ngNonBindable>POST /jobs/&#123;id&#125;/trigger</code>에 <code ngNonBindable>&#123; "params": &#123; ... &#125; &#125;</code>), Console에서 값을 넣어 시작할 수 있으며, 잘못된 값은 400 <code ngNonBindable>invalid_input</code>입니다. 일정이나 이벤트로 시작하는 실행은 물어볼 사람이 없으므로 기본값을 씁니다. <code ngNonBindable>jobs.trigger</code> 단계는 시작하는 잡의 <code ngNonBindable>params</code>를 받습니다.</p>

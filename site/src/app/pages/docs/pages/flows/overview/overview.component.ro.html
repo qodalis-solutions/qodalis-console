@@ -1,0 +1,59 @@
+<!-- source: dc000ec1077b0ca2 -->
+<h1>Fluxuri</h1>
+<p>Un <strong>flux</strong> (flow) este o mică automatizare pe care o definești o dată și pe care serverul o rulează pentru tine: <em>când se întâmplă ceva, sau la o anumită oră, fă aceste lucruri, în funcție de situație</em>. Un flux are un singur <strong>declanșator</strong> (ce îl pornește) și o listă de <strong>pași</strong> (ce face). Pașii execută comenzi, apelează API-uri HTTP, publică evenimente, trimit notificări, așteaptă o oră sau un eveniment, cer oamenilor să decidă și se ramifică după condiții. De fiecare dată când un flux pornește, serverul înregistrează o <strong>rulare</strong>: starea acelei execuții și istoricul fiecărui pas.</p>
+<p>Fluxurile vin din <strong>Qodalis Console</strong> (un administrator le construiește, fără deploy), din <strong>fișiere YAML</strong> de lângă aplicația ta sau din <strong>cod</strong> (o aplicație gazdă sau alt plugin). Pluginul Flows este un plugin de server, instalat din Magazinul de pluginuri ca oricare altul. Serverul Node este implementarea de referință; serverele Python și .NET sunt portate după el.</p>
+<h2 id="the-picture">Imaginea de ansamblu: declanșator, pași, rulare</h2>
+<p>Un flux este un graf. Pe scurt:</p>
+<ul>
+    <li><strong>Declanșatorul</strong> este intrarea. Poate fi o pornire <code ngNonBindable>manual</code> (cineva apasă Rulează sau o comandă ori un apel API), un <code ngNonBindable>event</code> (s-a întâmplat ceva pe server, de exemplu <code ngNonBindable>job:failed</code> sau <code ngNonBindable>user:created</code>), un <code ngNonBindable>schedule</code> (o oră cron) sau un <code ngNonBindable>webhook</code> (un apel HTTP din exterior).</li>
+    <li>Declanșatorul duce la primul <strong>pas</strong>. Un pas face un singur lucru și se încheie pe unul dintre <strong>porturile</strong> lui. Majoritatea pașilor au un singur port, <code ngNonBindable>out</code>. O condiție are două (<code ngNonBindable>true</code> și <code ngNonBindable>false</code>), un switch are câte unul pentru fiecare caz, iar orice pas se poate încheia și pe <code ngNonBindable>error</code>.</li>
+    <li>O <strong>legătură</strong> (o muchie) unește un port cu pasul următor. Un port fără legătură încheie rularea acolo.</li>
+</ul>
+<p>Când se declanșează, serverul creează o <strong>rulare</strong>. Rularea trece de la un pas la altul: <em>în coadă</em>, apoi <em>în execuție</em>, uneori <em>în așteptare</em> (a unei întârzieri, a unui eveniment sau a unei persoane) și, în final, <em>terminată</em>, <em>eșuată</em>, <em>anulată</em> sau <em>expirată</em>. Rularea păstrează datele declanșatorului, variabilele și rezultatul fiecărui pas, așa că pașii următori le pot folosi prin șabloane <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (vezi <a routerLink="/docs/flows/expressions">expresiile</a>). Rulările sunt durabile: reîncercările, așteptările și istoricul supraviețuiesc unei reporniri a serverului (când fluxurile sunt ținute într-o bază de date; vezi <a routerLink="/docs/flows/quick-start">pornirea rapidă</a>).</p>
+<p>Un flux este o <strong>ciornă</strong> pe care o editezi și <strong>versiuni publicate</strong> care rulează. Publicarea îngheață ciorna ca versiune numerotată; o rulare în curs păstrează versiunea cu care a pornit. Vezi <a routerLink="/docs/flows/definitions">definițiile</a>.</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>Acesta este un flux întreg: un declanșator manual, trei pași (<code ngNonBindable>set</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>) și nicio legătură scrisă, pentru că fiecare pas merge la următorul din listă.</p>
+<h2 id="flow-job-or-command">Flux, job sau comandă?</h2>
+<p>Serverul are trei căi de a face ceva să se întâmple. Alege-o pe cea mai mică, care face treaba.</p>
+<table>
+    <thead>
+        <tr><th></th><th>Comandă</th><th>Job</th><th>Flux</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Ce este</td><td>O linie pe care o scrie o persoană în terminal (sau pe care o trimite un client API ori MCP)</td><td>O acțiune pe care serverul o rulează după un program, la un interval, la un eveniment sau manual</td><td>Un graf de pași cu un declanșator, ramuri, așteptări și oameni</td></tr>
+        <tr><td>Pornește</td><td>Când o trimiți</td><td>Cron, interval, eveniment sau la cerere</td><td>Manual, eveniment, program sau webhook</td></tr>
+        <tr><td>Pași</td><td>Unul</td><td>Unul (o comandă, un apel HTTP sau pornirea unui flux)</td><td>Până la 200 de noduri (declanșatorul și pașii), în orice combinație</td></tr>
+        <tr><td>Decide după ce s-a întâmplat</td><td>Nu</td><td>Doar un filtru pe evenimentul care îl pornește</td><td>Da: condiții, switch-uri, ramuri de eroare, bucle</td></tr>
+        <tr><td>Așteaptă</td><td>Nu</td><td>Nu</td><td>Da: o oră, un eveniment sau decizia unei persoane, chiar zile</td></tr>
+        <tr><td>Istoric</td><td>Istoricul de derulare al terminalului</td><td>Rulările jobului, cu jurnalul lor</td><td>Fiecare pas al fiecărei rulări, cu intrarea, ieșirea și eroarea lui</td></tr>
+        <tr><td>Folosește-l când</td><td>Faci ceva o singură dată, acum</td><td>Un singur lucru trebuie să se întâmple la un moment dat (curățarea datelor vechi la 03:00, un ping către un site în fiecare minut)</td><td>Mai multe lucruri depind unele de altele sau trebuie să decidă o persoană</td></tr>
+    </tbody>
+</table>
+<p>Cele două lucrează împreună. Un job de tip <code ngNonBindable>flow</code> pune pe program un flux pe care altfel l-ai rula manual, iar un flux poate rula un job cu pasul <code ngNonBindable>jobs.trigger</code>. Un flux cu declanșator de tip program face același lucru fără job și îți dă în plus ramuri și un istoric al pașilor. Începe cu un job; treci la un flux când observi că vrei un al doilea pas.</p>
+<h2 id="what-you-get">Ce primești</h2>
+<table>
+    <thead>
+        <tr><th>Unde</th><th>Ce</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Consolă</td><td>O pagină Flows (grupul <em>Operations</em>): o prezentare a felului în care se descurcă fluxurile, o listă cu căutare și insigne de origine, un constructor vizual, o vedere de cod, versiuni, rulări cu drumul parcurs de fiecare, sarcini pentru oameni, import și export și sursele de definiții. Vezi <a routerLink="/docs/flows/console">Flow-uri în Consolă</a>.</td></tr>
+        <tr><td>Terminal</td><td>Comanda <code ngNonBindable>flows</code>: list, show, check, import, export, publish, run, runs, tasks. Vezi <a routerLink="/docs/flows/terminal-and-mcp">terminal și MCP</a>.</td></tr>
+        <tr><td>MCP</td><td>Instrumente cu care un client AI citește, verifică, importă, rulează și repară fluxuri (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code> și altele).</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. Vezi <a routerLink="/docs/flows/api">referința API</a>.</td></tr>
+        <tr><td>YAML</td><td>Formatul pentru a scrie fluxuri de mână, a le revizui într-un pull request și a le muta între servere. Vezi <a routerLink="/docs/flows/yaml">fluxuri în YAML</a>.</td></tr>
+        <tr><td>Fișiere și cod</td><td>Fluxuri citite din fișiere <code ngNonBindable>*.flow.yaml</code>, dintr-un folder, un pachet sau din propriul tău cod sursă, și fluxuri adăugate în cod. Vezi <a routerLink="/docs/flows/files-and-code">fișiere și cod</a>.</td></tr>
+        <tr><td>Evenimente</td><td>Fluxurile publică <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> și altele, ca alte fluxuri, joburi și pagini ale Consolei să poată reacționa. Un flux nu pornește niciodată la evenimentele de rulare ale propriului flux.</td></tr>
+    </tbody>
+</table>
+<h2 id="install">Instalare</h2>
+<p>Flows este un plugin de server. Un server fără el nu are pagina Flows, nici comanda <code ngNonBindable>flows</code>, nici rutele <code ngNonBindable>/flows</code>. Instalează-l din Magazinul de pluginuri (pagina Plugins a Consolei, fila <em>Store</em>) sau din cod. Pașii pentru Node, Python și .NET sunt în <a routerLink="/docs/flows/quick-start">pornirea rapidă</a>.</p>
+<h2 id="where-to-go-next">Mai departe</h2>
+<ul>
+    <li><a routerLink="/docs/flows/quick-start">Pornire rapidă</a>: instalează, construiește primul flux, rulează-l.</li>
+    <li><a routerLink="/docs/flows/definitions">Definiții de flow</a>: pași, porturi, variabile, permisiuni, limite, versiuni și validare.</li>
+    <li><a routerLink="/docs/flows/yaml">Flow-uri în YAML</a>: formatul, regulile și erorile lui.</li>
+    <li><a routerLink="/docs/flows/files-and-code">Flow-uri din fișiere și cod</a>: ține fluxurile lângă aplicația ta.</li>
+    <li><a routerLink="/docs/flows/caching">Flow-urile și cache-ul</a>: păstrează rezultatul unui pas lent și șterge-l când e învechit.</li>
+    <li><a routerLink="/docs/flows/stats">Cum stau flow-urile</a>: sănătate, încărcare și eșecuri dintr-o privire.</li>
+    <li><a routerLink="/docs/flows/examples">Exemple</a>: fluxuri complete de copiat.</li>
+</ul>

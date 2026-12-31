@@ -1,0 +1,236 @@
+<!-- source: 3312757c2bfda9ee -->
+<h1>Surse de definiții</h1>
+<p>Un raport nu trebuie scris neapărat în cod. O <strong>sursă de definiții</strong> dă pluginului un set de definiții de raport din altă parte: configurație, fișiere JSON, un folder în care pui fișiere, un pachet sau un assembly, o adresă https ori o sursă proprie. O sursă răspunde cu <strong>întregul set</strong> la fiecare încărcare; pluginul validează fiecare definiție exact ca pe <code ngNonBindable>addReport</code>, compară setul cu încărcarea anterioară (adăugate, modificate, eliminate) și aplică diferența.</p>
+<p>JSON-ul unei definiții este același pe care ți-l dau <code ngNonBindable>reports definition &lt;id&gt;</code>, exportul din Consolă și <code ngNonBindable>reports import</code>, deci un raport construit în Consolă poate fi exportat și pus într-o sursă.</p>
+<table>
+    <thead>
+        <tr><th>Sursa</th><th>Id (implicit)</th><th>Unde sunt definițiile</th><th>Reîncărcare</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>configuration</td><td><code ngNonBindable>configuration</code></td><td>appsettings, variabile de mediu sau un obiect</td><td>.NET: când se schimbă secțiunea; Node și Python: când reîncarci (o funcție Node este citită din nou de fiecare dată)</td></tr>
+        <tr><td>files</td><td><code ngNonBindable>files</code></td><td>căi sau glob-uri (<code ngNonBindable>*</code>, <code ngNonBindable>**</code>)</td><td>urmărirea fișierelor, la 500 ms după ultima modificare</td></tr>
+        <tr><td>directory</td><td><code ngNonBindable>directory</code></td><td>fiecare <code ngNonBindable>*.json</code> dintr-un folder</td><td>urmărirea fișierelor</td></tr>
+        <tr><td>embedded</td><td><code ngNonBindable>embedded.&lt;assembly or package&gt;</code></td><td>.NET: resursele unui assembly; Node și Python: folderul <code ngNonBindable>reports</code> al unui pachet</td><td>la încărcare</td></tr>
+        <tr><td>url</td><td><code ngNonBindable>url.&lt;host&gt;</code></td><td>o adresă https</td><td>la fiecare <code ngNonBindable>refreshMinutes</code> (implicit 15, cel puțin 1)</td></tr>
+        <tr><td>propria ta</td><td>id-ul pe care îl dai</td><td>orice</td><td>semnalul tău <code ngNonBindable>watch</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>code</code> și <code ngNonBindable>plugins</code> apar și ele în lista de surse: sunt rapoartele adăugate cu <code ngNonBindable>addReport</code> și cele livrate de alte pluginuri (jobs, audit, users). Nu pot fi reîncărcate.</p>
+<h2 id="content">Ce conține un fișier, un URL sau o valoare de configurație</h2>
+<p>O definiție (un obiect), o listă de definiții (un array) sau învelișurile proprii ale exportului <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code> și <code ngNonBindable>&#123; "definitions": [...] &#125;</code>. Fișierele sunt JSON UTF-8 (un byte order mark nu deranjează). Un fișier <code ngNonBindable>.json</code> care nu este o definiție este o eroare; celelalte extensii sunt ignorate.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "orders-by-status",
+  "title": "Orders by status",
+  "category": "Sales",
+  "parameters": [&#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;],
+  "datasets": [&#123;
+    "id": "d",
+    "source": &#123; "provider": "data-explorer", "source": "main", "query": "SELECT status, COUNT(*) AS n FROM orders WHERE created_at &gt;= &#64;range_from GROUP BY status" &#125;,
+    "columns": [&#123; "key": "status", "type": "string" &#125;, &#123; "key": "n", "type": "number" &#125;]
+  &#125;],
+  "blocks": [&#123; "id": "t", "type": "table", "dataset": "d" &#125;]
+&#125;</code></pre>
+</div>
+<h2 id="configuration">Configurație</h2>
+<p>Dă-i pluginului definițiile pe care le ții deja în setările aplicației tale.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// an array, one definition, &#123; definitions: [...] &#125; or an object of definitions by key;
+// a function is read again on every reload
+builder.definitionsFromConfig(() =&gt; config.reports);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># a dict of definitions by key (a value may also be a JSON string), a list, or one definition
+builder.definitions_from_config(&#123;"sales": &#123;...&#125;, "ops": json_string&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// appsettings.json, environment variables, a secret store: Qd:Reports:Definitions (the default section)
+cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration());
+
+// or any other section
+cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration(config.GetSection("MyReports")));</code></pre>
+</div>
+<p><strong>.NET appsettings.json.</strong> Fiecare copil al secțiunii este o definiție (o cheie cu nume sau un număr). <code ngNonBindable>IConfiguration</code> conține doar text și transformă array-urile în chei numerotate, așa că secțiunea este convertită după schema definiției: numere și valori booleene unde le are modelul, text în rest, iar membrii cu formă liberă (<code ngNonBindable>source.options</code>, <code ngNonBindable>default</code> al unui parametru) după forma valorii (<code ngNonBindable>true</code>/<code ngNonBindable>false</code>, un număr, altfel text).</p>
+<div class="code-block">
+    <span class="code-label">json .NET appsettings.json</span>
+    <pre ngNonBindable><code>&#123; "Qd": &#123; "Reports": &#123; "Definitions": &#123; "sales": &#123;
+  "Id": "sales", "Title": "Sales", "Category": "Sales",
+  "Parameters": [&#123; "Key": "range", "Label": "Period", "Type": "dateRange", "Default": "last-30-days" &#125;],
+  "Datasets": [&#123; "Id": "d", "Source": &#123; "Provider": "data-explorer", "Source": "main", "Query": "SELECT day, total FROM sales WHERE day &gt;= &#64;range_from" &#125;,
+                 "Columns": [&#123; "Key": "day", "Type": "date" &#125;, &#123; "Key": "total", "Type": "number", "Decimals": 2 &#125;] &#125;],
+  "Blocks": [&#123; "Id": "t", "Type": "table", "Dataset": "d", "PageSize": 25 &#125;]
+&#125; &#125; &#125; &#125; &#125;</code></pre>
+</div>
+<p><strong>Variabilele de mediu</strong> folosesc <code ngNonBindable>__</code> pentru niveluri, iar numele din schemă se potrivesc indiferent de majuscule. O definiție cu multă structură este mai ușor de dat ca <strong>un singur text JSON</strong>: valoarea este interpretată ca atare, forma exactă pentru un depozit de secrete sau pentru o singură variabilă.</p>
+<div class="code-block">
+    <span class="code-label">bash .NET environment variables</span>
+    <pre ngNonBindable><code># level by level
+Qd__Reports__Definitions__0__Id=sales
+Qd__Reports__Definitions__0__Title=Sales
+Qd__Reports__Definitions__0__Datasets__0__Source__Provider=data-explorer
+
+# or the whole definition as JSON
+Qd__Reports__Definitions__sales='&#123;"id":"sales","title":"Sales","datasets":[...],"blocks":[...]&#125;'</code></pre>
+</div>
+<h2 id="files">Fișiere și glob-uri</h2>
+<p>Căi sau glob-uri (<code ngNonBindable>*</code>, <code ngNonBindable>**</code>). Căile relative se citesc din <strong>content root</strong> în .NET și din <strong>directorul curent</strong> în Node și Python (<code ngNonBindable>baseDir</code> îl schimbă). O cale fără wildcard trebuie să existe; un glob care nu se potrivește cu nimic este în regulă. Modificările se preiau la 500 ms după ultima schimbare, iar un fișier nou care se potrivește cu glob-ul apare fără repornire.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionFiles(['reports/*.json', 'shared/**/*.json'], &#123; baseDir: __dirname &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_files(["reports/*.json", "extra/**/*.json"], base_dir=app_dir)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddDefinitionFiles(["reports/*.json", "shared/**/*.json"]));</code></pre>
+</div>
+<h2 id="directory">Un folder în care pui fișiere</h2>
+<p>Fiecare <code ngNonBindable>*.json</code> dintr-un folder (subfolderele lui, cu <code ngNonBindable>recursive</code>). Folderul trebuie să existe. Pui un fișier și raportul apare; îl scoți și raportul dispare (în modul <code ngNonBindable>code</code>).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionDirectory('/etc/myapp/reports', &#123; recursive: true &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_directory("/etc/app/reports", recursive=True)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddDefinitionDirectory("reports/drop-in", recursive: true));</code></pre>
+</div>
+<h2 id="packaged">Rapoarte împachetate sau încorporate</h2>
+<p>Livrează rapoarte în interiorul unei biblioteci sau al unui pachet, ca o aplicație să le primească instalându-l. <strong>.NET</strong> citește resursele manifestului unui assembly care se termină în <code ngNonBindable>.report.json</code> (opțional doar cele care încep cu un prefix); marchează fișierele cu <code ngNonBindable>&lt;EmbeddedResource Include="reports\*.report.json" /&gt;</code>. <strong>Node</strong> citește folderul <code ngNonBindable>reports/</code> al unui pachet instalat (sau al unui director: <code ngNonBindable>&lt;dir&gt;/reports</code> dacă există, altfel directorul). <strong>Python</strong> citește un folder al unui pachet cu <code ngNonBindable>importlib.resources</code>.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addPackageDefinitions('&#64;acme/standard-reports');</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_package_definitions("my_package", "reports")    # id "embedded.my-package"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddEmbeddedDefinitions(typeof(Program).Assembly, "MyApp.Reports."));</code></pre>
+</div>
+<h2 id="url">Un URL</h2>
+<p>O adresă https care răspunde cu o definiție sau cu o listă. Se reîmprospătează la fiecare <code ngNonBindable>refreshMinutes</code> (implicit 15, cel puțin 1). Ultima copie bună se păstrează în folderul de stare al pluginului: când adresa nu răspunde la pornire, copia aceea o înlocuiește și se scrie un avertisment în jurnal. O sursă URL nu oprește pornirea când nu are nici adresa, nici copia (<code ngNonBindable>failOnError</code> este implicit false pentru URL-uri).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionUrl('https://reports.example.com/defs.json', &#123;
+    refreshMinutes: 30,
+    headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125;,
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_url("https://example.com/reports.json", refresh_minutes=15,
+                           headers=&#123;"Authorization": "Bearer ..."&#125;)
+builder.state_dir("/var/lib/app/reports")      # last good copies and seeded ids</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>var headers = new Dictionary&lt;string, string&gt; &#123; ["Authorization"] = "Bearer ..." &#125;;
+cli.AddReports(r =&gt; r.AddDefinitionUrl("https://example.com/reports.json", refreshMinutes: 15, headers: headers));</code></pre>
+</div>
+<p>Aceleași limite ca la <code ngNonBindable>reports import --url</code>: doar https; fără <code ngNonBindable>localhost</code>, <code ngNonBindable>.local</code>, <code ngNonBindable>.internal</code> sau adrese private, de loopback, link-local ori unique-local, iar <strong>fiecare</strong> adresă în care se rezolvă numele este verificată (conexiunea merge la una verificată, deci DNS-ul nu poate fi înlocuit pe sub ea); fără redirecționări; 15 secunde; 1 MB.</p>
+<h2 id="custom">O sursă proprie</h2>
+<p>O sursă are un <code ngNonBindable>id</code> (<code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code>, unic pe server), un <code ngNonBindable>title</code> opțional (insigna din Consolă spune „Din &lt;title&gt;”), un <code ngNonBindable>mode</code> opțional, <code ngNonBindable>load</code> (<strong>întregul</strong> set, de fiecare dată) și un <code ngNonBindable>watch</code> opțional care te apelează înapoi când setul s-ar putea să se fi schimbat.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionSource(&#123;
+    id: 'crm',
+    title: 'CRM',
+    load: async () =&gt; await crm.reportDefinitions(),          // the whole set, every time
+    watch: (onChange) =&gt; crm.onChange(onChange),               // optional; returns the unsubscribe
+&#125;);
+// another plugin: the plugin option definitionSources, or the shared service
+// context.services.set('reports.definitionSources:crm', source)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class DbSource:
+    id = "db"
+    title = "Reports table"
+    mode = "code"                                   # or "seed"
+
+    async def load(self, ctx):
+        return [json.loads(row.json) for row in await fetch_rows()]
+
+    def watch(self, on_change):                     # optional: call on_change() when the set may have changed
+        return listen(on_change)                    # returns the unsubscribe function
+
+builder.add_definition_source(DbSource())
+
+# another plugin: the plugin option definition_sources=[DbSource()], or share it as the service
+# "reports.definitionSources:db" (one source, or a list of sources)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>public sealed class MyStoreSource(IMyReportStore store) : IReportDefinitionSource
+&#123;
+    public string Id =&gt; "my-store";
+    public string? Title =&gt; "my store";
+    public ReportDefinitionMode Mode =&gt; ReportDefinitionMode.Code;
+    public async Task&lt;IReadOnlyList&lt;ReportDefinition&gt;&gt; LoadAsync(ReportDefinitionLoadContext context, CancellationToken ct) =&gt;
+        (await store.AllAsync(ct)).Select(r =&gt; new ReportDefinition &#123; /* ... */ OriginDetail = $"row &#123;r.Id&#125;" &#125;).ToList();
+    public IChangeToken? Watch() =&gt; store.ChangeToken;      // optional
+&#125;
+
+cli.AddReports(r =&gt; r.AddDefinitionSource&lt;MyStoreSource&gt;());   // or services.AddSingleton&lt;IReportDefinitionSource, MyStoreSource&gt;()
+// on a running server: await reports.AddDefinitionSourceAsync(source);   (IQdReports, loaded at once)</code></pre>
+</div>
+<p>Fiecare sursă inclusă primește, pe lângă opțiunile ei, <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>mode</code> și <code ngNonBindable>failOnError</code>, deci mai multe surse de același fel au nevoie de id-uri diferite.</p>
+<h2 id="modes">Modurile code și seed</h2>
+<table>
+    <thead>
+        <tr><th>Modul</th><th>Rapoartele sunt</th><th>O reîncărcare</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>code</code> (implicit)</td><td><code ngNonBindable>origin: "code"</code>: doar pentru citire în Consolă și în API (editarea și ștergerea răspund cu 409 <code ngNonBindable>code_report</code>; <strong>Duplică</strong> face o copie editabilă în Consolă). <code ngNonBindable>originSource</code> este id-ul sursei, iar <code ngNonBindable>originDetail</code> locul de unde a venit fiecare</td><td>înlocuiește rapoartele modificate și le elimină pe cele pe care sursa nu le mai are; rulările, programările și favoritele unui raport eliminat rămân, iar raportul apare ca lipsă</td></tr>
+        <tr><td><code ngNonBindable>seed</code></td><td>importate <strong>o singură dată</strong> ca rapoarte din Consolă (<code ngNonBindable>origin: "ui"</code>, versiunea 1, <code ngNonBindable>originSource</code> păstrat doar informativ), ca oamenii să le poată edita</td><td>un id care există nu este atins niciodată, nici când sursa îl schimbă. Un raport seed șters în Consolă <strong>nu</strong> este creat din nou: id-urile semănate pe fiecare sursă sunt ținute minte (în folderul de stare cu un depozit în baza de date, în proces cu depozitul în memorie)</td></tr>
+    </tbody>
+</table>
+<p>Folosește <code ngNonBindable>code</code> pentru rapoartele pe care le deține aplicația și <code ngNonBindable>seed</code> pentru punctele de pornire pe care oamenii le fac apoi ale lor.</p>
+<h2 id="reload-conflicts-errors">Reîncărcare, conflicte și erori</h2>
+<ul>
+    <li><strong>Reîncărcare.</strong> Fișierele și folderele sunt urmărite, URL-urile se reîmprospătează la intervalul lor, configurația urmează tokenul ei de schimbare (.NET), iar sursa ta proprie urmează <code ngNonBindable>watch</code>. Reîncarcă una chiar acum cu <code ngNonBindable>reports origins reload &lt;id&gt;</code>, cu butonul <strong>Reload</strong> din Consolă sau prin API.</li>
+    <li><strong>Conflicte.</strong> Același id la doi proprietari <code ngNonBindable>code</code> (două surse, sau o sursă și <code ngNonBindable>addReport</code>, sau raportul unui plugin) este o eroare care numește ambele origini. Un id <code ngNonBindable>seed</code> care este un raport din cod este omis, cu un avertisment.</li>
+    <li><strong>La pornire</strong>, o definiție invalidă, un fișier ilizibil sau lipsă, un URL inaccesibil fără copie păstrată, o sursă al cărei <code ngNonBindable>load</code> aruncă o excepție sau un conflict <strong>oprește serverul</strong> cu <code ngNonBindable>Reports: source &lt;id&gt;: &lt;file|key|url&gt;: &lt;path&gt;: &lt;message&gt;</code>, de exemplu <code ngNonBindable>Reports: source files: reports/sales.json: datasets[0].source.provider: unknown provider "x"</code>. O sursă se încarcă în întregime: prima ei greșeală face ca încărcarea să eșueze.</li>
+    <li><code ngNonBindable>failOnError: false</code> (valoarea implicită a surselor URL) scrie eroarea în jurnal și merge mai departe fără rapoartele acelei surse.</li>
+    <li><strong>La o reîncărcare</strong>, sursa își păstrează setul anterior. Eroarea este scrisă în jurnal o singură dată pentru fiecare mesaj distinct, afișată la sursă în <code ngNonBindable>reports origins</code> și în Consolă, ridicată ca <strong>element care cere atenție</strong> (<code ngNonBindable>reports.source:&lt;id&gt;</code>, nivel <code ngNonBindable>error</code>, șters de următoarea încărcare reușită) și publicată ca evenimentul <code ngNonBindable>reports:source-error</code> (<code ngNonBindable>&#123; source, message &#125;</code>).</li>
+</ul>
+<p><code ngNonBindable>reports origins</code> listează sursele, modul lor, câte rapoarte are fiecare, când s-a încărcat ultima oară și eroarea ei. În Consolă, pagina Rapoarte are o filă <strong>Definition sources</strong> (pentru <code ngNonBindable>reports:admin</code>) cu același tabel și un buton Reload pentru fiecare sursă, iar insigna unui raport spune „Din &lt;titlul sursei&gt;”, cu fișierul, cheia sau URL-ul ca tooltip.</p>
+<h2 id="settings">Setări pentru instalările din magazin</h2>
+<p>Un server instalat din Magazinul de pluginuri nu are cod din care să apeleze builderul. Aceste setări ale pluginului (toate opționale, fără repornire: sursele se reconstruiesc când se schimbă o setare) adaugă surse în pagina de setări a pluginului din Consolă:</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Sens</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>definitionFiles</code></td><td>o listă de căi sau glob-uri; id-ul sursei <code ngNonBindable>settings.files</code></td></tr>
+        <tr><td><code ngNonBindable>definitionDirectory</code></td><td>un folder; id-ul sursei <code ngNonBindable>settings.directory</code></td></tr>
+        <tr><td><code ngNonBindable>definitionUrls</code></td><td>o listă de URL-uri https; id-urile surselor <code ngNonBindable>settings.url.&lt;host&gt;</code></td></tr>
+        <tr><td><code ngNonBindable>definitionUrlToken</code></td><td>un secret, trimis ca <code ngNonBindable>Authorization: Bearer</code> doar acestor URL-uri</td></tr>
+        <tr><td><code ngNonBindable>definitionMode</code></td><td><code ngNonBindable>code</code> (implicit) sau <code ngNonBindable>seed</code>, pentru aceste surse</td></tr>
+    </tbody>
+</table>
+<p>Căile relative sunt relative la <strong>directorul de date al serverului</strong> (o instalare din magazin nu are content root).</p>
+<h2 id="api">API, terminal și MCP</h2>
+<table>
+    <thead>
+        <tr><th>Metodă</th><th>Cale</th><th>Permisiune</th><th>Răspunde cu</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td><code ngNonBindable>[&#123; id, title, kind, mode, reports, lastLoadedAt, error? &#125;]</code>; <code ngNonBindable>code</code> și <code ngNonBindable>plugins</code> sunt în listă cu kind <code ngNonBindable>code</code> / <code ngNonBindable>plugins</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/api/v1/qd/reports/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>rândul sursei. 404 pentru un id necunoscut, 409 <code ngNonBindable>not_reloadable</code> pentru <code ngNonBindable>code</code> și <code ngNonBindable>plugins</code>, 422 <code ngNonBindable>source_error</code> când încărcarea eșuează (rapoartele anterioare rămân)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports?origin=&lt;code|ui|source id&gt;</code></td><td><code ngNonBindable>reports:read</code></td><td>elementele conțin <code ngNonBindable>originSource</code>, <code ngNonBindable>originTitle</code> (titlul sursei, lizibil fără <code ngNonBindable>reports:admin</code>) și <code ngNonBindable>originDetail</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>definition-sources</code> este un id de raport rezervat. Terminal: <code ngNonBindable>reports origins [--json]</code> și <code ngNonBindable>reports origins reload &lt;id&gt;</code>. MCP: <code ngNonBindable>reports_origins</code> (doar citire, <code ngNonBindable>reports:admin</code>), iar <code ngNonBindable>reports_list</code> primește un <code ngNonBindable>origin</code> opțional.</p>
+<p>Mai departe: <a routerLink="/docs/reports/exports" fragment="api-and-worker">Exporturi cu un API și un worker</a>.</p>

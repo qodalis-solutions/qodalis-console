@@ -1,0 +1,58 @@
+<!-- source: bddc74a7e7ce09e2 -->
+<h1>Nachrichten</h1>
+<p>
+    Die Seite „Messaging“ zeigt, was der Server an Personen gesendet hat (E-Mail, SMS, Push und Chat), und lässt dich verwalten, wie. Sie richtet sich an Administratoren und an Entwickler, die aus Plugins Nachrichten senden.
+    Zum Lesen braucht man <code ngNonBindable>messaging:read</code>; Senden, Verwalten und der Status der Anbieter haben eigene Berechtigungen.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/messaging.webp" alt="Die Seite „Messaging“ auf dem Tab „Protokoll“: gesendete Nachrichten mit Kanal, Empfänger, Status und Zeit" loading="lazy" />
+    <figcaption>Die Seite „Messaging“</figcaption>
+</figure>
+
+<h2 id="how-it-works">So funktioniert das Senden</h2>
+<p>
+    Ein Plugin oder der Host sendet eine Nachricht mit einer Vorlage oder einem Text an einen Kanal. Die Nachricht wird eingereiht, bei einem Fehler erneut versucht und von einem Anbieter zugestellt. Fällt ein Anbieter aus, kann ein anderer Anbieter desselben Kanals übernehmen.
+    Anbieter sind eigene Pakete (SMTP, Resend, FCM, Telegram). Jeder Empfänger hat ein Ratenlimit, und Bounces und Beschwerden füllen eine Sperrliste, damit du keine Adresse anschreibst, die dich abweist.
+</p>
+
+<h2 id="tabs">Die Tabs</h2>
+<table>
+    <thead><tr><th>Tab</th><th>Wofür er da ist</th></tr></thead>
+    <tbody>
+        <tr><td>Protokoll</td><td>Das Zustellprotokoll: jede Nachricht mit ihrem Status. Filtere nach Status, Kanal, Empfänger, Vorlage und Tag. Öffne eine Nachricht für ihre Details.</td></tr>
+        <tr><td>Vorlagen</td><td>Die Vorlagen pro Typ, Kanal und Sprache. Bearbeite eine und sieh sie gerendert.</td></tr>
+        <tr><td>Anbieter</td><td>Die Anbieter, die du aus den Anbietertypen des Servers erstellt hast, mit ihrem Zustand. Secrets der Anbieter werden verschlüsselt gespeichert, wenn das Plugin ein <code ngNonBindable>secret</code> hat (setze es und behalte es über Neustarts hinweg).</td></tr>
+        <tr><td>Sperrliste</td><td>Adressen, an die der Server nicht schreibt.</td></tr>
+        <tr><td>Capture-Posteingang</td><td>Nachrichten, die hier gesammelt werden, wenn der Server statt eines echten Anbieters mit dem Entwicklungsanbieter <code ngNonBindable>capture</code> läuft (Einstellung <code ngNonBindable>devProvider</code>).</td></tr>
+    </tbody>
+</table>
+
+<h2 id="send-a-message">Eine Nachricht aus dem Code senden</h2>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>await messaging.service.send(&#123;
+    channel: 'email', to: ['ana@example.com'],
+    template: 'order.shipped', data: &#123; id: 42, name: 'Ana' &#125;,
+    idempotencyKey: 'order-42-shipped',
+&#125;);</code></pre>
+</div>
+<p>
+    Der Idempotenzschlüssel verhindert, dass dieselbe Nachricht zweimal gesendet wird. Zum Builder, zu den Anbietern und zu den Abmelde-Links von Marketing-E-Mails siehe die README des Plugins.
+    Aus einem <a routerLink="/docs/flows/overview">Flow</a> sendet der Schritt <code ngNonBindable>messaging.send</code> eine Nachricht.
+</p>
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins und der Plugin-Store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Protokolle und Audit</span>
+    </a>
+</div>

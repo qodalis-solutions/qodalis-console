@@ -1,0 +1,45 @@
+<!-- source: 69e152e9dde7d717 -->
+<h1>設定と API</h1>
+<h2 id="config">設定</h2>
+<table>
+    <thead>
+        <tr><th>オプション / 変数</th><th>既定値</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>QD_CACHE_BACKEND</code></td><td>マウントされているプラグイン。なければ <code ngNonBindable>memory</code></td><td><code ngNonBindable>memory</code>、<code ngNonBindable>redis</code>、<code ngNonBindable>hybrid</code> のいずれか</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_MAX_ENTRIES</code></td><td>10,000</td><td>メモリストア: エントリ数の上限</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_MAX_BYTES</code></td><td>67,108,864</td><td>メモリストア: 値の合計バイト数の上限</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_DEFAULT_TTL</code></td><td>300</td><td>呼び出しで <code ngNonBindable>ttl</code> を指定しなかったときの秒数</td></tr>
+        <tr><td><code ngNonBindable>cache.maxEntryBytes</code>（オプション）</td><td>1,048,576</td><td>1 エントリの最大サイズ</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_REDIS_URL</code></td><td>なし</td><td><code ngNonBindable>cache-redis</code> の設定 <code ngNonBindable>url</code> の既定値</td></tr>
+        <tr><td><code ngNonBindable>QD_DEPLOYMENT_ID</code></td><td>なし</td><td>同じ Redis やブローカーを共有するデプロイ同士を区別します</td></tr>
+        <tr><td><code ngNonBindable>principalCacheSeconds</code>（users プラグイン）</td><td>10</td><td>0〜60。セッションやトークンの持ち主をキャッシュしておく秒数で、0 にするとオフになります</td></tr>
+    </tbody>
+</table>
+<p>サーバーのすべての変数を 1 つの表にまとめたものは、<a href="https://cli.qodalis.com/docs/security-and-deployment#env">セキュリティとデプロイ</a>を参照してください。</p>
+<h2 id="api">API</h2>
+<p><code ngNonBindable>/api/v1/qd/cache</code> 以下のルートです。</p>
+<table>
+    <thead>
+        <tr><th>ルート</th><th>権限</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /stats</code></td><td><code ngNonBindable>cache:read</code></td><td><code ngNonBindable>backend</code>、<code ngNonBindable>shared</code>、<code ngNonBindable>lists</code>、<code ngNonBindable>entries</code>、<code ngNonBindable>bytes</code>、各上限、<code ngNonBindable>defaultTtl</code>、そして全名前空間のカウンター</td></tr>
+        <tr><td><code ngNonBindable>GET /keys?namespace&amp;q&amp;page&amp;size</code></td><td><code ngNonBindable>cache:read</code></td><td><code ngNonBindable>&#123; items: [&#123; key, bytes, expiresAt, tags &#125;], total &#125;</code>（キー順）。ストアが一覧に対応していない場合は空になります</td></tr>
+        <tr><td><code ngNonBindable>GET /entry?key</code></td><td><code ngNonBindable>cache:manage</code></td><td>値つきのエントリ。値は 4,096 文字で切られます（<code ngNonBindable>truncated</code>）</td></tr>
+        <tr><td><code ngNonBindable>POST /clear</code></td><td><code ngNonBindable>cache:manage</code></td><td>本文は、<code ngNonBindable>&#123; key &#125;</code>、<code ngNonBindable>&#123; tag &#125;</code>、<code ngNonBindable>&#123; namespace &#125;</code>、<code ngNonBindable>&#123; all: true &#125;</code>、<code ngNonBindable>&#123; registered: "&lt;name&gt;" &#125;</code>（プラグインが自分のメモリに持つキャッシュで、このコピーのみ）のうち、ちょうど 1 つだけを指定します。応答は <code ngNonBindable>&#123; deleted &#125;</code> で、<code ngNonBindable>registered</code> の場合は <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code> です。監査では <code ngNonBindable>cache.clear</code> として記録されます</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>cache.local</code> は、他のストアと同じように一覧に載ります。<code ngNonBindable>GET /cache/stats</code> は <code ngNonBindable>stores</code> として <code ngNonBindable>main</code>、<code ngNonBindable>memory</code>（2 段階モード）、<code ngNonBindable>local</code> を返します。キャッシュのすべてのルートと <code ngNonBindable>cache</code> コマンドは <code ngNonBindable>store</code>（<code ngNonBindable>--store</code>）を受け取り、未知のストアを指定すると 400 <code ngNonBindable>unknown_store</code> になります。<code ngNonBindable>memory</code> や <code ngNonBindable>local</code> のクリアは、このコピーにだけ作用します。非公開のエントリ（プリンシパル、1 つのトークン専用に保持された応答、<code ngNonBindable>flows.steps</code> のような非公開の名前空間にあるものすべて）は、値を一切表示しません。代わりに <code ngNonBindable>private</code> とサイズを返します。<code ngNonBindable>stores</code> には、プラグインが自分のメモリに持つ<strong>登録済み</strong>のキャッシュ（<code ngNonBindable>kind: "registered"</code>、数値のみ）も含まれ、<code ngNonBindable>announceFailures</code> は、他のコピーに通知できなかったクリアの件数を表します。詳しくは<a routerLink="/docs/cache/one-mechanism">ひとつのキャッシュの仕組み</a>を参照してください。</p>
+<h2 id="commands">コマンド</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>cache stats [--namespace &lt;n&gt;]
+cache keys [--namespace &lt;n&gt;] [--q &lt;text&gt;] [--page &lt;n&gt;] [--size &lt;n&gt;]
+cache get &lt;key&gt;
+cache clear (--key &lt;k&gt; | --tag &lt;t&gt; | --namespace &lt;n&gt; | --all | --registered &lt;name&gt;) --yes
+# every command also takes --store main|memory|local</code></pre>
+</div>
+<p>これらのコマンドは、コマンドプロバイダー経由で MCP ツールとしても使えます。必要な権限は同じです。</p>
+<h2 id="console">キャッシュタブ</h2>
+<p>Console の<strong>システム</strong>ページには<strong>キャッシュ</strong>タブがあります（<code ngNonBindable>/system/cache</code>、<code ngNonBindable>cache:read</code> が必要）。ここには次のものが並びます。バックエンドとそれが共有かどうか。エントリ数、サイズ、ヒット率のタイル。名前空間ごとにエントリ、サイズ、ヒット、ミス、ヒット率、追い出しを示す表と、名前空間ごとの<strong>クリア</strong>。キーの一覧（名前空間での絞り込み、検索、ページ分割あり）では、行を開くとエントリが表示され、削除もできます（<code ngNonBindable>cache:manage</code>）。<strong>タグでクリア</strong>と<strong>すべてクリア</strong>は、どちらも確認を挟みます。切り替えスイッチでストアを選べます（<strong>メイン</strong>、2 段階モードではこのコピーのメモリ、<strong>ローカル（このプロセス）</strong>）。<strong>このプロセス内に保持</strong>というグループには、プラグインが自分のメモリに持つものが一覧され、クリアを他のコピーに通知できなかったときは通知が表示されます。すべて<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">ひとつのキャッシュの仕組み</a>で説明しています。このタブは Console の 11 言語で表示されます。</p>

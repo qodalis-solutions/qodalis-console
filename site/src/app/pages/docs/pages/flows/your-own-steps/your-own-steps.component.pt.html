@@ -1,0 +1,264 @@
+<!-- source: 688748651f9177fc -->
+
+<h1>Suas próprias etapas</h1>
+<p>As etapas embutidas cobrem comandos, chamadas HTTP, eventos, notificações, esperas e ramificações. Quando um flow precisa de algo seu, como chamar um sistema interno ou rolar um dado, você adiciona um <strong>tipo de etapa</strong>: um pequeno registro que diz como a etapa se chama, quais configurações ela aceita e o que ela faz quando uma execução chega até ela. Ela então aparece na paleta do construtor e no YAML como qualquer outra etapa.</p>
+<h2 id="where-steps-come-from">De onde vêm as etapas</h2>
+<table>
+    <thead>
+        <tr><th>Origem</th><th>Nome do tipo</th><th>Para</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Embutida</td><td><code ngNonBindable>trigger.*</code>, <code ngNonBindable>control.*</code>, <code ngNonBindable>action.*</code></td><td>o que o plugin Flows traz</td></tr>
+        <tr><td>Um plugin</td><td><code ngNonBindable>&lt;pluginId&gt;.&lt;name&gt;</code></td><td>etapas que você distribui a partir de um plugin, sem depender do pacote Flows. <code ngNonBindable>messaging.send</code> e <code ngNonBindable>jobs.trigger</code> são feitas assim</td></tr>
+        <tr><td>O host</td><td><code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code></td><td>o código da sua própria aplicação: <code ngNonBindable>addStep</code> no builder</td></tr>
+        <tr><td>Uma ação personalizada</td><td><code ngNonBindable>custom.&lt;name&gt;</code></td><td>uma pessoa a define na Console, sem código. Veja <a routerLink="/docs/flows/custom-actions">ações personalizadas</a></td></tr>
+    </tbody>
+</table>
+<p>Experimente primeiro uma <a routerLink="/docs/flows/custom-actions">ação personalizada</a>: se a etapa só executa um comando, chama uma API HTTP ou inicia um flow, ela não precisa de código.</p>
+<h2 id="the-step-contract">O contrato da etapa</h2>
+<p>Um tipo de etapa tem estes membros. Os tipos <code ngNonBindable>FlowStepType</code>, <code ngNonBindable>FlowStepContext</code>, <code ngNonBindable>FlowStepResult</code> e <code ngNonBindable>FlowStepError</code> vêm de <code ngNonBindable>&#64;qodalis/server-abstractions</code>.</p>
+<table>
+    <thead>
+        <tr><th>Membro</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>type</code></td><td>O id, <code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code>. O nome começa com uma letra, seguida de letras, dígitos e sublinhados, com no máximo 40 caracteres. Os prefixos <code ngNonBindable>trigger</code>, <code ngNonBindable>control</code> e <code ngNonBindable>action</code> são reservados; <code ngNonBindable>custom</code> é o prefixo das ações personalizadas, então não o use para as suas etapas também</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>icon</code>, <code ngNonBindable>description</code></td><td>O que a paleta mostra. <code ngNonBindable>group</code> é o título</td></tr>
+        <tr><td><code ngNonBindable>ports</code></td><td>As portas de saída, uma lista ou uma função das configurações da etapa. Uma etapa normal tem <code ngNonBindable>['out']</code>. Cada porta é um ramo que o flow pode ligar. Veja <a routerLink="/docs/flows/steps">etapas</a></td></tr>
+        <tr><td><code ngNonBindable>configSchema</code></td><td>As configurações, em um pequeno JSON Schema: um <code ngNonBindable>object</code> com <code ngNonBindable>properties</code> do tipo <code ngNonBindable>string</code>, <code ngNonBindable>number</code>, <code ngNonBindable>integer</code>, <code ngNonBindable>boolean</code>, uma lista de strings ou um <code ngNonBindable>object</code> livre; além de <code ngNonBindable>required</code>, <code ngNonBindable>enum</code>, <code ngNonBindable>default</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>minimum</code>, <code ngNonBindable>maximum</code> e, em strings, um <code ngNonBindable>format</code> como <code ngNonBindable>multiline</code>, <code ngNonBindable>duration</code> ou <code ngNonBindable>permission</code>. A Console monta o formulário de configurações a partir dele, e o YAML e a validação o usam</td></tr>
+        <tr><td><code ngNonBindable>outputSchema</code></td><td>Opcional. Descreve a saída, para o construtor</td></tr>
+        <tr><td><code ngNonBindable>requiredPermissions</code></td><td>Permissões que um flow deve listar em <code ngNonBindable>permissions</code> para usar a etapa (abaixo)</td></tr>
+        <tr><td><code ngNonBindable>available</code></td><td>Função opcional. Devolva false para ocultar o tipo dos novos flows</td></tr>
+        <tr><td><code ngNonBindable>inline</code></td><td><code ngNonBindable>true</code> marca uma etapa pura: sem efeito colateral, segura para executar de novo. O motor então a executa sem uma gravação própria no banco de dados</td></tr>
+        <tr><td><code ngNonBindable>execute(ctx)</code></td><td>O que a etapa faz</td></tr>
+    </tbody>
+</table>
+<h2 id="what-execute-receives-and-returns">O que execute recebe e devolve</h2>
+<p>O contexto <code ngNonBindable>ctx</code> contém:</p>
+<table>
+    <thead>
+        <tr><th>Membro</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>config</code></td><td>As configurações da etapa, com os templates renderizados e conferidos com <code ngNonBindable>configSchema</code>. Uma configuração que não se encaixa faz a etapa falhar com <code ngNonBindable>config_error</code> antes de <code ngNonBindable>execute</code> ser executado</td></tr>
+        <tr><td><code ngNonBindable>context</code></td><td>O que as expressões leem: <code ngNonBindable>trigger</code>, <code ngNonBindable>steps</code>, <code ngNonBindable>vars</code>, <code ngNonBindable>run</code>, <code ngNonBindable>flow</code></td></tr>
+        <tr><td><code ngNonBindable>caller</code></td><td>A identidade da execução: <code ngNonBindable>flow:&lt;name&gt;</code>, com as permissões que o flow lista. Use-a quando chamar outro serviço em nome do flow</td></tr>
+        <tr><td><code ngNonBindable>idempotencyKey</code></td><td><code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>. A mesma em cada nova tentativa e depois de uma reinicialização</td></tr>
+        <tr><td><code ngNonBindable>signal</code></td><td>Um <code ngNonBindable>AbortSignal</code> (abaixo)</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code></td><td>O tempo limite da etapa em milissegundos, para repassar a uma chamada que você fizer</td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td><code ngNonBindable>secrets.&lt;NAME&gt;</code> para uma etapa que renderiza templates próprios. Ler um nome o resolve</td></tr>
+        <tr><td><code ngNonBindable>logger</code>, <code ngNonBindable>now()</code>, <code ngNonBindable>flow</code>, <code ngNonBindable>runId</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>visit</code></td><td>auxiliares e identidade desta visita</td></tr>
+    </tbody>
+</table>
+<p>Ele devolve um de três resultados:</p>
+<table>
+    <thead>
+        <tr><th>Resultado</th><th>Efeito</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123; port, output?, vars? &#125;</code></td><td>A etapa termina. A execução sai por <code ngNonBindable>port</code>. <code ngNonBindable>output</code> é o que as etapas seguintes leem como <code ngNonBindable>steps.&lt;id&gt;.output</code>. <code ngNonBindable>vars</code> são mescladas nas <code ngNonBindable>vars</code> da execução</td></tr>
+        <tr><td><code ngNonBindable>&#123; wait: &#123; until?, signal?, note? &#125; &#125;</code></td><td>A execução espera. Com <code ngNonBindable>until</code> (um horário ISO), ela retoma nesse momento e a etapa termina por <code ngNonBindable>out</code>. Com <code ngNonBindable>signal: true</code>, ela retoma quando outra parte do servidor a sinaliza, e se <code ngNonBindable>until</code> passar antes, ela sai pela porta <code ngNonBindable>timeout</code>. <code ngNonBindable>note</code> aparece como a saída da linha em espera. Esperar não consome <code ngNonBindable>maxRunSeconds</code>. Veja <a routerLink="/docs/flows/runs" fragment="waiting">esperar e retomar</a></td></tr>
+        <tr><td><code ngNonBindable>&#123; end: 'completed' | 'failed', output?, error? &#125;</code></td><td>Encerra a execução inteira</td></tr>
+    </tbody>
+</table>
+<p>Para falhar, lance <code ngNonBindable>new FlowStepError(code, message, output?)</code>. Qualquer outra exceção vira o código <code ngNonBindable>step_error</code>. O <code ngNonBindable>output</code> opcional continua legível no ramo de erro, como a resposta HTTP de <code ngNonBindable>action.http</code>. Os códigos <code ngNonBindable>config_error</code>, <code ngNonBindable>permission_denied</code> e <code ngNonBindable>step_unavailable</code> nunca são repetidos; qualquer outra falha segue o <code ngNonBindable>retry</code> e o <code ngNonBindable>on_error</code> da etapa.</p>
+<h2 id="add-a-step-to-the-host">Adicione uma etapa ao seu host</h2>
+<p>O host adiciona uma etapa em código com <code ngNonBindable>addStep</code> no builder do Flows. Use qualquer prefixo, exceto os reservados. O servidor de demonstração usa <code ngNonBindable>demo.</code>.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; FlowStepError, type FlowStepType &#125; from '&#64;qodalis/server-abstractions';
+
+export const rollDice: FlowStepType = &#123;
+    type: 'demo.roll_dice',
+    title: 'Roll the dice',
+    group: 'Demo',
+    ports: ['out'],
+    inline: true,                       // pure: no side effect
+    configSchema: &#123;
+        type: 'object',
+        properties: &#123; sides: &#123; type: 'integer', title: 'Sides', minimum: 2, maximum: 100 &#125; &#125;,
+    &#125;,
+    outputSchema: &#123; type: 'object', properties: &#123; value: &#123; type: 'integer' &#125; &#125; &#125;,
+    async execute(ctx) &#123;
+        const sides = typeof ctx.config.sides === 'number' ? ctx.config.sides : 6;
+        if (sides < 2) throw new FlowStepError('config_error', 'a die has at least two sides');
+        return &#123; port: 'out', output: &#123; value: 1 + Math.floor(Math.random() * sides) &#125; &#125;;
+    &#125;,
+&#125;;
+
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory()
+        .addStep(rollDice)
+        .build(),
+);</code></pre>
+</div>
+<p>Em um flow, ela é <code ngNonBindable>type: demo.roll_dice</code> com as configurações em <code ngNonBindable>with</code>, e a etapa seguinte lê <code ngNonBindable>steps.&lt;id&gt;.output.value</code>.</p>
+<docs-flow-example file="roll-dice.flow.yaml"></docs-flow-example>
+<p class="docs-pending"><em>Python e .NET: em portagem a partir da referência em Node; os trechos foram escritos a partir da especificação e ainda não foram verificados.</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class RollDice:
+    type = "demo.roll_dice"
+    title = "Roll the dice"
+    group = "Demo"
+    ports = ["out"]
+    inline = True
+    config_schema = &#123;"type": "object", "properties": &#123;"sides": &#123;"type": "integer"&#125;&#125;&#125;
+
+    async def execute(self, ctx):
+        sides = ctx.config.get("sides", 6)
+        return &#123;"port": "out", "output": &#123;"value": random.randint(1, sides)&#125;&#125;
+
+flows.add_step(RollDice())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a class that implements the step contract (type, title, ports, configSchema, execute)
+services.AddFlowStep&lt;RollDiceStep&gt;();   // constructed through DI</code></pre>
+</div>
+<h2 id="ship-steps-from-a-plugin">Distribua etapas a partir de um plugin</h2>
+<p>Um plugin compartilha as etapas dele como o serviço de plugin <code ngNonBindable>flows.steps:&lt;pluginId&gt;</code>, uma lista ou uma função que devolve uma. O plugin precisa apenas do pacote de abstrações, não do pacote Flows. O Flows as coleta ao montar e de novo sempre que os plugins mudam (<code ngNonBindable>server:plugins-changed</code>), então uma etapa aparece quando o plugin dela é instalado.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// in a plugin entry
+context.services.set('flows.steps:acme', [shout]);
+
+// or when mounting a plugin yourself
+mountPlugin(&#123; /* ... */ flowSteps: &#123; plugin: 'acme', steps: [shout] &#125; &#125;);</code></pre>
+</div>
+<ul>
+    <li>Todo tipo deve começar com o id do plugin: um plugin <code ngNonBindable>acme</code> pode compartilhar <code ngNonBindable>acme.shout</code> e não <code ngNonBindable>other.shout</code>. Um nome errado é um erro na montagem que nomeia o plugin.</li>
+    <li>Quando o plugin é removido depois, as etapas dele continuam no catálogo com <code ngNonBindable>available: false</code> e o motivo (<em>o plugin acme não está instalado</em>). Os flows que as usam ainda podem ser lidos; publicar um deles falha com <code ngNonBindable>unknown_type</code>; uma execução em andamento faz a etapa falhar com <code ngNonBindable>step_unavailable</code>.</li>
+    <li>Uma etapa que não funciona sem um serviço (sem notificações, sem o plugin jobs) pode devolver false em <code ngNonBindable>available</code> e dizer o porquê em <code ngNonBindable>unavailableReason</code>.</li>
+</ul>
+<p class="docs-pending"><em>Python e .NET: em portagem a partir da referência em Node; os trechos foram escritos a partir da especificação e ainda não foram verificados.</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># a plugin shares its steps as the plugin service "flows.steps:acme"
+context.services.set("flows.steps:acme", [Shout()])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a plugin registers an IFlowStepProvider in DI
+services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
+</div>
+<h2 id="plugin-extension-points">Pontos de extensão para plugins</h2>
+<p>Além das etapas simples, um plugin pode fazer uma etapa <strong>esperar por eventos</strong>, adicionar um <strong>tipo de gatilho</strong>, verificar as configurações de uma etapa quando um flow é validado, adicionar <strong>guards</strong> para os dados e a publicação das execuções e dar aos comandos e ferramentas que uma etapa executa a <strong>identidade do flow</strong>. O plugin tasks usa todos eles (<code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> e as regras em <a routerLink="/docs/tasks/flows-and-tasks">Flows e tarefas</a>). Todos são genéricos: o plugin Flows não cita nenhum plugin, e o plugin precisa apenas do pacote de abstrações. Funciona nas duas ordens de montagem, porque o Flows olha de novo quando outro plugin é montado. Os detalhes abaixo são para Node; a tabela no final dá os nomes em Python e .NET.</p>
+<h3 id="steps-that-wait-for-events">Uma etapa que espera por eventos</h3>
+<p>Uma etapa pode estacionar a execução em eventos. Defina <code ngNonBindable>parksOnEvents: true</code>, registre as esperas em <code ngNonBindable>execute</code> com <code ngNonBindable>ctx.events</code> e julgue cada evento em <code ngNonBindable>resolveWait</code>.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const waitForStock: FlowStepType = &#123;
+    type: 'acme.wait_for_stock',
+    title: 'Wait for stock',
+    group: 'acme',
+    ports: ['out'],                         // timeout is the clock: the engine leaves by "timeout" when until passes
+    parksOnEvents: true,                    // "waiting for an event" on the run page; the run's end drops the waits
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    async execute(ctx) &#123;
+        if (!ctx.events) throw new FlowStepError('step_unavailable', 'this host has no event waits');
+        const until = new Date(ctx.now().getTime() + 3_600_000).toISOString();
+        // one wait per event type, for this visit; the earlier ones of the visit are replaced
+        await ctx.events.wait([&#123; event: 'acme:stock-changed', match: &#123; 'data.sku': ctx.config.sku &#125; &#125;], &#123; until, data: &#123; sku: ctx.config.sku &#125; &#125;);
+        return &#123; wait: &#123; signal: true, until &#125; &#125;;
+    &#125;,
+    // called for each event that reaches a row (after match and filter); a result resumes the run, undefined keeps waiting
+    async resolveWait(event, wait) &#123;
+        return Number(event.data.quantity) > 0 ? &#123; port: 'out', output: &#123; event &#125; &#125; : undefined;
+    &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>ctx.events.wait(specs, &#123; until, data &#125;)</code> registra uma espera por spec, cada uma com um <strong>tipo de evento exato</strong> e, opcionalmente, <code ngNonBindable>match</code> (igualdade em <code ngNonBindable>data.*</code>) e <code ngNonBindable>filter</code> (uma expressão), como em <code ngNonBindable>control.waitForEvent</code>. <code ngNonBindable>ctx.events.clear()</code> as descarta. As esperas são linhas no armazenamento do Flows (<code ngNonBindable>QdFlowEventWaits</code>), então sobrevivem a uma reinicialização e qualquer cópia do servidor consegue entregar.</li>
+    <li><code ngNonBindable>resolveWait(event, wait)</code> recebe a espera estacionada: <code ngNonBindable>runId</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>visit</code>, <code ngNonBindable>flow</code> (<code ngNonBindable>id</code>, <code ngNonBindable>name</code>), as <code ngNonBindable>permissions</code> do flow e os <code ngNonBindable>data</code> que você guardou. Devolva <code ngNonBindable>&#123; port, output &#125;</code> (qualquer porta da etapa) para retomar, ou nada para continuar esperando. Quando um resultado retoma a execução, <strong>todas as linhas dessa visita</strong> são excluídas. Um <code ngNonBindable>resolveWait</code> que lança uma exceção mantém a sua linha e faz a entrega falhar, então o evento chega de novo.</li>
+    <li>Se <code ngNonBindable>until</code> passar antes de um resultado, o motor sai da etapa pela porta <code ngNonBindable>timeout</code> e descarta as linhas da visita. Uma etapa que quer essa porta a lista em <code ngNonBindable>ports</code>.</li>
+    <li>No YAML, as portas diferentes de <code ngNonBindable>out</code> são escritas como <code ngNonBindable>on_&lt;port&gt;</code> (<code ngNonBindable>on_timeout</code>, <code ngNonBindable>on_deleted</code>).</li>
+    <li>Para encerrar de fora as esperas estacionadas de um flow (o flow perdeu o lugar em algum ponto), o plugin flows oferece <code ngNonBindable>failEventWaits(flowId, stepType, error, filter?)</code> no serviço compartilhado <code ngNonBindable>flows</code>: a etapa de cada execução correspondente falha com o erro e o <code ngNonBindable>on_error</code> do flow se aplica. Ele encerra todas, não importa quantas, e responde quantas foram.</li>
+</ul>
+<h3 id="trigger-types-from-plugins">Um tipo de gatilho</h3>
+<p>Um tipo de gatilho é um tipo de etapa do grupo <code ngNonBindable>trigger</code> com um <code ngNonBindable>eventTrigger</code>. O nome dele pode ser <code ngNonBindable>trigger.&lt;name&gt;</code>, o único uso desse prefixo por um plugin (os quatro nomes embutidos são recusados).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const stockTrigger: FlowStepType = &#123;
+    type: 'trigger.stock',
+    title: 'Stock changed',
+    group: 'trigger',
+    ports: ['out'],
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    eventTrigger: &#123;
+        events: (config) =&gt; ['acme:stock-changed'],             // exact types or ns:*
+        maxHops: 5,                                              // default 8: an event this many links deep is dropped and audited
+        matches: (event, config, flow) =&gt; event.data.sku === config.sku,   // synchronous, pure, cheap
+        accept: async (event, config, flow) =&gt; (await mayRun(flow)) ? &#123; input: &#123; sku: event.data.sku &#125; &#125; : undefined,
+    &#125;,
+    async execute() &#123; return &#123; port: 'out' &#125;; &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li>O índice dos flows publicados escuta os tipos que <code ngNonBindable>events(config)</code> devolve. A configuração é lida da versão publicada, uma vez por versão, e é o que o flow escreveu: uma configuração de gatilho não é um template.</li>
+    <li><strong>A ordem</strong> para um evento: <code ngNonBindable>matches</code> (o pré-filtro barato, antes de o flow ser contado ou admitido, para que eventos sem interesse nunca consumam as vagas dele), depois a verificação de que o flow pode ver esse tipo de evento, depois a verificação de profundidade (<code ngNonBindable>maxHops</code>), depois a admissão (sobreposição, fila, taxa) e, por fim, <code ngNonBindable>accept</code>.</li>
+    <li><code ngNonBindable>accept(event, config, flow)</code> pode ler um armazenamento. Ele responde <code ngNonBindable>&#123; input &#125;</code>, que vira <code ngNonBindable>trigger.input</code> (o gatilho da execução também tem o evento), ou <code ngNonBindable>undefined</code> para nenhuma execução, ou <code ngNonBindable>&#123; refused: &#123; code, message &#125; &#125;</code> para dizer <em>por que</em> não iniciou nada. O objeto flow é <code ngNonBindable>&#123; id, name, permissions &#125;</code>.</li>
+    <li><strong>Um <code ngNonBindable>accept</code> que falha nunca prejudica os outros flows.</strong> Ele não inicia nada para esse flow, é contado como falho, registrado no log uma vez por mensagem e guardado como o <code ngNonBindable>lastTriggerError</code> do flow; o lote de eventos continua. Uma falha do próprio armazenamento (ao ler as permissões do flow) ainda faz a entrega falhar, então os eventos chegam de novo.</li>
+    <li>Os flows com um gatilho de plugin aparecem em <code ngNonBindable>GET /events/subscribers</code> como os outros gatilhos de evento.</li>
+    <li>No YAML, as configurações do gatilho são escritas <strong>planas sob <code ngNonBindable>trigger:</code></strong>, como nos tipos embutidos.</li>
+</ul>
+<h3 id="check-config">checkConfig</h3>
+<p><code ngNonBindable>checkConfig(config)</code> em um tipo de etapa adiciona problemas dos valores <em>como foram escritos</em> quando um flow é validado. Ele devolve uma lista de <code ngNonBindable>&#123; field, message &#125;</code>, informada como <code ngNonBindable>invalid_field</code> no nó. As configurações que contêm um template só são conhecidas durante a execução, então ignore esses valores (<code ngNonBindable>tasks.wait</code> faz isso).</p>
+<h3 id="guards">Guards: dados da execução e publicação</h3>
+<p>Há perguntas que o plugin flows não consegue responder, por exemplo <em>quem pode ler o que as execuções deste flow guardam</em> quando o flow trabalha em um projeto privado. Um plugin compartilha um objeto (ou uma função que o devolve) como o serviço de plugin <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>; o Flows consulta todos. Todo membro é opcional.</p>
+<table>
+    <thead>
+        <tr><th>Membro</th><th>Consultado quando</th><th>Efeito</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>canSeeRunData(caller, flow)</code></td><td>uma execução, as etapas dela, <code ngNonBindable>explain</code>, as estatísticas ou uma lista de execuções é respondida</td><td><code ngNonBindable>false</code> oculta os dados: a resposta diz <code ngNonBindable>dataHidden: true</code> e omite entradas, saídas, variáveis, logs e textos de erro. Basta um guard dizer não; um guard que lança uma exceção também oculta; <code ngNonBindable>flows:admin</code> não o contorna</td></tr>
+        <tr><td><code ngNonBindable>restrictsRunData(flow)</code></td><td>um evento <code ngNonBindable>flow:run-*</code> é publicado</td><td><code ngNonBindable>true</code> quando os dados podem ser ocultados de alguém: os eventos desse flow passam então a trazer <code ngNonBindable>[hidden]</code> como texto do erro</td></tr>
+        <tr><td><code ngNonBindable>canPublish(caller, flow, definition?)</code></td><td>publicar, ativar, uma execução do rascunho, uma execução de depuração, uma execução com mocks ou substituições, uma execução de uma versão nomeada que não é a publicada, uma repetição com alterações</td><td>devolver <code ngNonBindable>&#123; message &#125;</code> recusa com 403 <code ngNonBindable>forbidden</code>; um guard que lança uma exceção recusa. Iniciar a versão publicada sem alterações não consulta nada. <code ngNonBindable>definition.permissions</code> é o que o flow concederia</td></tr>
+        <tr><td><code ngNonBindable>validate(flow, definition)</code></td><td>um flow é validado ou respondido</td><td>avisos <code ngNonBindable>&#123; nodeId?, field?, code, message &#125;</code>; o flow ainda é salvo</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Quem chama sem um usuário (o sistema: um job, código do host) nunca passa por um guard.</li>
+    <li>O caller do guard é <code ngNonBindable>&#123; userId?, userName?, permissions?, can(permission) &#125;</code>. Um comando <code ngNonBindable>todo</code> que uma etapa executa chega a um guard como uma conta comum chamada <code ngNonBindable>flow:&lt;name&gt;</code>: os guards julgam a pessoa que iniciou ou publicou, nunca as participações do próprio flow.</li>
+</ul>
+<h3 id="flow-identity">A identidade do flow para comandos e ferramentas</h3>
+<p>O motor dá ao caller de cada etapa um campo <code ngNonBindable>flow</code>: <code ngNonBindable>&#123; id, name, runId, hops, correlationId &#125;</code>, com <code ngNonBindable>userId: 'flow:&lt;name&gt;'</code> e as permissões concedidas ao flow. Um plugin que atende a uma etapa, um comando ou uma ferramenta MCP pode lê-lo para agir como o flow: o plugin tasks procura o flow entre os membros de um projeto, escreve <em>Flow: &lt;name&gt;</em> no histórico e publica os eventos que uma etapa causa com <code ngNonBindable>hops</code> um nível mais fundo, que é como os laços de flows são cortados.</p>
+<ul>
+    <li><strong>Só o motor pode criar uma identidade de flow.</strong> As abstrações têm <code ngNonBindable>markFlowCaller(caller)</code> e <code ngNonBindable>isFlowCaller(caller)</code>; o motor marca o objeto que monta, e a marca pertence a esse objeto. Um plugin só respeita <code ngNonBindable>flow</code> quando <code ngNonBindable>isFlowCaller</code> confirma: um objeto que vem de uma requisição, do adaptador de autenticação de um host, ou uma cópia de um caller é uma conta comum.</li>
+    <li>O <code ngNonBindable>ctx.idempotencyKey</code> de uma etapa (<code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>) é a chave para deduplicar uma criação repetida, veja <a href="#timeouts-retries-and-idempotency">tempos limite, novas tentativas e idempotência</a>. Uma chamada que um flow faz por HTTP com um token próprio é a conta desse token, não o flow.</li>
+</ul>
+<h3 id="my-work-and-names">Meu trabalho e nomes de flows</h3>
+<p>Quando há um serviço <code ngNonBindable>tasks</code>, em qualquer ordem, o plugin flows registra um provedor de Meu trabalho (<code ngNonBindable>source: flows</code>, tipo <code ngNonBindable>approval</code>, <code ngNonBindable>invalidateOn</code> os eventos que abrem, assumem ou encerram uma tarefa de flow) com <code ngNonBindable>tasks.myWork.register</code>. Em troca, o plugin tasks lê o serviço compartilhado <code ngNonBindable>flows</code>: <code ngNonBindable>flowNames(ids)</code> (os nomes dos flows que existem, por id; responde apenas ids que existem) e <code ngNonBindable>ready()</code> (resolve quando o armazenamento dos flows está aberto e migrado, e é rejeitado quando ele não conseguiu abrir), e <code ngNonBindable>failEventWaits</code>, acima.</p>
+<h3 id="extension-names">Os nomes em cada servidor</h3>
+<table>
+    <thead>
+        <tr><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>parksOnEvents</code>, <code ngNonBindable>ctx.events.wait</code>, <code ngNonBindable>resolveWait</code></td><td><code ngNonBindable>parks_on_events=True</code>, <code ngNonBindable>events.wait(specs, until=..., data=...)</code>, <code ngNonBindable>resolve_wait(event, parked)</code></td><td><code ngNonBindable>ParksOnEvents = true</code>, <code ngNonBindable>Events.WaitAsync(specs, until, data)</code>, <code ngNonBindable>ResolveWait(event, parked)</code></td></tr>
+        <tr><td><code ngNonBindable>eventTrigger: &#123; events, maxHops, matches, accept &#125;</code></td><td><code ngNonBindable>event_trigger=FlowEventTriggerSpec(events=..., max_hops=..., matches=..., accept=...)</code></td><td><code ngNonBindable>EventTrigger = new FlowEventTriggerSpec &#123; Events, MaxHops, Matches?, Accept &#125;</code>; <code ngNonBindable>Accept</code> responde <code ngNonBindable>FlowTriggerStart(input)</code> ou <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>checkConfig</code></td><td><code ngNonBindable>check_config</code></td><td><code ngNonBindable>CheckConfig</code></td></tr>
+        <tr><td>serviço <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>: <code ngNonBindable>canSeeRunData</code>, <code ngNonBindable>restrictsRunData</code>, <code ngNonBindable>canPublish</code>, <code ngNonBindable>validate</code></td><td>serviço <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code> com <code ngNonBindable>FlowGuards</code>: <code ngNonBindable>can_see_run_data</code>, <code ngNonBindable>restricts_run_data</code>, <code ngNonBindable>can_publish</code>, <code ngNonBindable>validate</code></td><td><code ngNonBindable>IFlowGuards</code> registrado no DI: <code ngNonBindable>CanSeeRunDataAsync</code>, <code ngNonBindable>RestrictsRunDataAsync</code>, <code ngNonBindable>CanPublishAsync</code>, <code ngNonBindable>ValidateAsync</code></td></tr>
+        <tr><td><code ngNonBindable>QdCaller.flow</code>, <code ngNonBindable>markFlowCaller</code>, <code ngNonBindable>isFlowCaller</code></td><td><code ngNonBindable>flow</code> do caller, <code ngNonBindable>mark_flow_caller</code>, <code ngNonBindable>is_flow_caller</code></td><td><code ngNonBindable>QdPrincipal.Flow</code></td></tr>
+        <tr><td><code ngNonBindable>flowNames</code>, <code ngNonBindable>ready</code>, <code ngNonBindable>failEventWaits</code></td><td><code ngNonBindable>flow_names</code></td><td><code ngNonBindable>IFlowsNames</code> (<code ngNonBindable>NamesAsync</code>, o encerramento das esperas de um flow)</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">Permissões</h2>
+<p>Uma execução não tem uma pessoa autenticada. Ela é executada como <code ngNonBindable>flow:&lt;name&gt;</code> com as permissões que o flow lista em <code ngNonBindable>permissions</code>, que uma pessoa precisou ter para publicá-lo. Uma etapa lista o que precisa em <code ngNonBindable>requiredPermissions</code> (por exemplo, <code ngNonBindable>['acme:shout']</code>):</p>
+<ul>
+    <li>Quando um flow é <strong>publicado</strong>, uma etapa cuja permissão o flow não lista é um problema, <code ngNonBindable>missing_permission</code>.</li>
+    <li>Quando uma execução chega à etapa, o motor confere de novo, antes de renderizar as configurações. Uma permissão ausente faz a etapa falhar com <code ngNonBindable>permission_denied</code>, e ela não é repetida.</li>
+    <li>Dentro de <code ngNonBindable>execute</code>, <code ngNonBindable>ctx.caller</code> traz as mesmas permissões. Se a sua etapa chama um comando ou outro serviço, repasse o caller para que esse serviço aplique as próprias verificações.</li>
+</ul>
+<h2 id="secrets">Segredos</h2>
+<p>As configurações podem ler segredos nomeados com <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> (da opção <code ngNonBindable>secrets</code> do host, das variáveis de ambiente <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code> ou de um plugin de segredos). Uma etapa recebe o valor renderizado em <code ngNonBindable>ctx.config</code>. Todo valor secreto de quatro caracteres ou mais que uma execução leu é substituído por <code ngNonBindable>***</code> nas linhas das etapas, nos erros, nos logs, no estado e na saída que a execução guarda. O mascaramento cobre o que o motor guarda, não o que o seu código escreve em outro lugar, então não registre um segredo no log por conta própria. Uma etapa que renderiza templates próprios lê <code ngNonBindable>ctx.secrets.&lt;NAME&gt;</code>, que é mascarado do mesmo modo.</p>
+<h2 id="timeouts-retries-and-idempotency">Tempos limite, novas tentativas e idempotência</h2>
+<ul>
+    <li><strong>Tempo limite.</strong> Cada etapa tem um tempo limite: 5 minutos por padrão (30 segundos para <code ngNonBindable>action.http</code>), configurável de 1 segundo a 1 hora com o <code ngNonBindable>timeout</code> da etapa. Se <code ngNonBindable>execute</code> não terminar a tempo, a etapa falha com <code ngNonBindable>step_timeout</code> e <code ngNonBindable>ctx.signal</code> é abortado. Um tempo limite é repetido como qualquer outra falha.</li>
+    <li><strong>Novas tentativas e retomadas.</strong> Uma etapa pode ser executada mais de uma vez: ela é repetida pela configuração <code ngNonBindable>retry</code> do flow, e uma etapa que foi executada mas cujo resultado não foi salvo (o servidor parou) é executada de novo. As etapas são executadas pelo menos uma vez (at-least-once).</li>
+    <li><strong>Idempotência.</strong> Passe <code ngNonBindable>ctx.idempotencyKey</code> ao serviço que você chama, para que uma segunda tentativa não faça o trabalho duas vezes. <code ngNonBindable>messaging.send</code> faz isso. Uma etapa sem efeito colateral deve declarar <code ngNonBindable>inline: true</code>.</li>
+    <li><strong>Cancelamento.</strong> <code ngNonBindable>ctx.signal</code> é abortado quando a etapa estoura o tempo limite, quando o servidor é desligado, quando este servidor perdeu a execução e quando a execução é cancelada (o worker confere a cada 2 segundos). Passe-o às suas chamadas <code ngNonBindable>fetch</code>. Depois de um cancelamento, a linha da etapa e a execução terminam como <code ngNonBindable>cancelled</code> em alguns segundos; uma etapa que ignora o sinal é deixada para terminar, mas o resultado dela é descartado.</li>
+</ul>
+<h2 id="see-your-step">Veja no catálogo</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/steps</code> (e <code ngNonBindable>flows steps</code> no terminal) lista todos os tipos de etapa com o título, o grupo, as portas, o <code ngNonBindable>configSchema</code>, os <code ngNonBindable>requiredPermissions</code>, o <code ngNonBindable>available</code> e o plugin que a fornece. Confira se a sua está lá, adicione-a a um rascunho no construtor e execute-a; as linhas de etapa da execução mostram as configurações renderizadas e a saída.</p>

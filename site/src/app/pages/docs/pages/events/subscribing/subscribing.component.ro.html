@@ -1,0 +1,72 @@
+<!-- source: 5dde3d27bc57f7eb -->
+<h1>Abonarea în cod</h1>
+<p>Codul din server reacționează la evenimente prin magistrală. Există trei feluri de abonați, iar diferența contează când serverul rulează în mai multe copii.</p>
+<h2 id="kinds">Broadcast, grup și grup în lot</h2>
+<table>
+    <thead>
+        <tr><th>Fel</th><th>Primești</th><th>Folosește-l pentru</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>Broadcast</strong></td><td>fiecare eveniment potrivit publicat de <strong>această copie</strong></td><td>a ține o vedere la zi, jurnalizare, orice trebuie să facă singură fiecare copie</td></tr>
+        <tr><td><strong>Grup</strong></td><td>fiecare eveniment potrivit pe <strong>o singură</strong> copie, cel puțin o dată, cu reîncercări</td><td>muncă reală: trimiterea e-mailului, scrierea înregistrării, apelarea serviciului</td></tr>
+        <tr><td><strong>Grup în lot</strong></td><td>o listă cu ce este gata, un apel o dată pe copie, care reușește sau eșuează în întregime</td><td>munca mai ieftină în masă: o folosește pluginul flows</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Broadcast: '*', 'job:*' or an exact type
+eventBus.subscribe('job:failed', async (event) =&gt; alerts.send(`Job $&#123;event.data.jobId&#125; failed`));
+
+// Group: of all copies that subscribe with this name, one handles each event
+eventBus.subscribe('invoice:paid', async (event) =&gt; ledger.record(event.id, event.data), &#123;
+    group: 'billing.ledger',
+    maxAttempts: 5,
+&#125;);
+
+// Batch group: a list, 1 to 200 events (default 50)
+eventBus.subscribeBatch('order:*', async (events) =&gt; store.insertMany(events), &#123; group: 'billing.orders', maxBatch: 100 &#125;);</code></pre>
+</div>
+<p>Numele unui grup este <code ngNonBindable>&lt;plugin&gt;.&lt;purpose&gt;</code>. Există un handler pe grup în fiecare proces.</p>
+<h2 id="delivery">Când reușește un handler de grup?</h2>
+<p>Un handler <strong>returnează</strong> când și-a terminat munca și <strong>aruncă o excepție</strong> când a eșuat. Dacă aruncă o excepție, rulează mai mult de 60 de secunde sau copia lui se oprește, evenimentul este încercat din nou după <strong>5 secunde, 30 de secunde, 3 minute, 18 minute și încă 18 minute</strong>. După <code ngNonBindable>maxAttempts</code> (implicit 5) devine un <strong>dead letter</strong> al grupului. Fiindcă livrarea este <em>cel puțin o dată</em>, scrie handlerul astfel încât să poată rula de două ori fără pagube: folosește <code ngNonBindable>id</code>-ul evenimentului drept cheie (<code ngNonBindable>ledger.record(event.id, ...)</code>). Pluginul flows face așa: rulările lui poartă o cheie de deduplicare, deci o repetare nu pornește nimic de două ori. Pluginul jobs dă jobul planificatorului și apoi confirmă, deci după o cădere între cele două un job poate porni de două ori. Opțiunea <code ngNonBindable>parallel</code> a unui grup (1 până la 100, implicit 10) este câte dintre livrările lui rulează o copie în același timp, pe un transport cu bază de date sau RabbitMQ.</p>
+<h2 id="dead">Dead letters</h2>
+<p>Un dead letter păstrează evenimentul, grupul, încercările și ultima eroare. Le listezi, apoi le reiei sau le elimini:</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>events dead-letters --group billing.ledger
+events replay --group billing.ledger --all
+events discard --group billing.ledger --id &lt;event id&gt; --yes</code></pre>
+</div>
+<p>Reluarea pune evenimentul la loc, fără încercări. Eliminarea îl șterge. În Consolă aceasta este <strong>Evenimente</strong>, <strong>Cozi</strong>. Vezi <a routerLink="/docs/events/transports">transporturile</a> pentru ce păstrează fiecare transport după o repornire.</p>
+<h2 id="publish">Publicarea</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42' &#125;);
+
+// Name the user for a &#123; user: true &#125; audience, or continue a chain
+await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42' &#125;, &#123; userId: 'ann' &#125;);</code></pre>
+</div>
+<p><code ngNonBindable>publish</code> nu respinge promisiunea. Dacă transportul refuză evenimentul, serviciul <code ngNonBindable>events</code> este raportat ca eșuat, iar evenimentul ajunge totuși la abonații broadcast ai acestei copii. Evenimentele publicate înainte ca serverul să termine pornirea sunt ținute (cel mult 10.000) și trimise în ordine când pornește. În interiorul unui handler, un eveniment pe care îl publici continuă singur lanțul. Dintr-un plugin primești o magistrală care îți pune pluginul ca <code ngNonBindable>source</code>. Vezi <a routerLink="/docs/events/declaring" fragment="ownership">declararea evenimentelor</a>.</p>
+<h2 id="cache">Reacția la schimbările din cache</h2>
+<p><code ngNonBindable>cache.invalidateOn(pattern, tags)</code> este un abonat broadcast care șterge etichetele de cache când sosește un eveniment. Vezi <a routerLink="/docs/cache/api">API-ul cache-ului</a>.</p>
+<h2 id="python">Exemplu în Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventSubscribeOptions
+
+# Broadcast: "*", "job:*" or an exact type
+event_bus.subscribe("job:failed", lambda event: alerts.send(f"Job &#123;event.data['jobId']&#125; failed"))
+
+# Group: of all copies that subscribe with this name, one handles each event
+async def record(event):
+    await ledger.record(event.id, event.data)
+
+event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(group="billing.ledger", max_attempts=5))
+
+# Batch group: a list, 1 to 200 events (default 50)
+event_bus.subscribe_batch("order:*", store.insert_many, QdEventSubscribeOptions(group="billing.orders", max_batch=100))
+
+# Publishing; name the user for a &#123;"user": True&#125; audience
+await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, QdEventAudience(user_id="ann"))</code></pre>
+</div>
+<p class="note">Exemplele pentru .NET vor fi adăugate când este gata portul. Regulile de livrare, intervalele de reîncercare și numele grupurilor sunt aceleași; fișierul de test comun <code ngNonBindable>events-cache-vectors.json</code> le verifică.</p>

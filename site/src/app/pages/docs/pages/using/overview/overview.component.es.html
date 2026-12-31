@@ -1,0 +1,45 @@
+<!-- source: 06ddb3c57eb66f34 -->
+<h1>Resumen y estado</h1>
+<p>
+    El Resumen es la primera página que ves. Responde a una sola pregunta: ¿el servidor está sano y hay algo que requiera mi atención?
+    Esta página es para todas las personas que abren la Console. Explica qué muestra cada parte del Resumen y adónde ir cuando algo va mal.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/screenshots/overview-dark.webp" alt="El Resumen de la Console: tarjetas de tiempo de actividad, comandos, conexiones y trabajos activos, gráficos de recursos y la lista Requiere atención" loading="lazy" />
+    <figcaption>El Resumen</figcaption>
+</figure>
+
+<h2 id="what-you-see">Qué ves</h2>
+<ul>
+    <li><strong>Tarjetas</strong> de tiempo de actividad, procesadores registrados (comandos), conexiones activas y clientes WS. Los plugins añaden tarjetas propias: jobs añade los trabajos activos y sus ejecuciones de las últimas 24 horas, databases añade un recuento y Docker añade sus contenedores en ejecución.</li>
+    <li><strong>Información del servidor</strong>: el sistema operativo, la plataforma, el shell, las versiones del servidor y de la Console, la memoria (respecto a la máquina o al límite del contenedor) y el número de sesiones de shell.</li>
+    <li><strong>Recursos del servidor</strong>: CPU y memoria a lo largo del tiempo. El servidor los mide cada 15 segundos y guarda un historial.</li>
+    <li><strong>Servicios externos</strong>: lo que el servidor alcanza fuera de su propio proceso (una base de datos, un broker, Docker), cada uno <em>Funciona</em>, <em>Con fallos</em> o <em>Sin informes aún</em>, con la hora del último éxito y los fallos de las últimas 24 horas.</li>
+    <li><strong>Eventos en vivo</strong>: los últimos eventos del servidor a medida que ocurren.</li>
+    <li><strong>Requiere atención</strong>: trabajos con fallos, errores recientes y lo que informan los plugins, como una migración de base de datos pendiente o un contenedor en mal estado. Cuando no hay nada, dice <em>Todo en orden</em>.</li>
+</ul>
+
+<h2 id="when-something-is-wrong">Cuando algo va mal</h2>
+<ol>
+    <li>Mira <strong>Requiere atención</strong>. Cada elemento enlaza a la página donde lo resuelves.</li>
+    <li>Si falla un servicio externo, abre <strong>Sistema</strong>, pestaña <strong>Estado de salud</strong>: enumera todo aquello de lo que depende el servidor, con el error de cada uno. Consulta <a routerLink="/docs/system/health">Estado de salud</a>.</li>
+    <li>Para un error en el registro del propio servidor, abre <a routerLink="/docs/using/logs-and-audit">Registros</a> y filtra por nivel.</li>
+    <li>Para un trabajo que falla, abre <a routerLink="/docs/jobs/console">Trabajos</a>.</li>
+</ol>
+<p>Una tarjeta o un panel que no se carga muestra su error en el mismo sitio con <strong>Reintentar</strong>; el resto del Resumen sigue funcionando.</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Estado de salud</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Registros y auditoría</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/jobs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Trabajos</span>
+    </a>
+</div>

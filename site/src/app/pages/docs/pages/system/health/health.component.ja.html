@@ -1,0 +1,127 @@
+<!-- source: 85348777659132fb -->
+<h1>ヘルス: サーバーが依存するもの</h1>
+<p>サーバーが単独で動くことはまれです。イベントトランスポート、キャッシュ、設定ストア、データベース、Docker のようなエンジン、メールを送るプロバイダーが必要です。Console の<strong>システム</strong>ページの<strong>ヘルス</strong>タブには、これらの依存先が一覧表示され、それぞれが動作しているかどうかが示されます。何かが「動かない」ときに最初に見る場所で、Node.js、Python、.NET のサーバーで同じ一覧になります。</p>
+<p>システムページには 3 つのタブがあります。<strong>サーバー</strong> (サーバーそのものの情報: 名前、バージョン、オペレーティングシステム、稼働時間、メモリと CPU、イベントトランスポートとキャッシュストア、<a routerLink="/docs/events/copies" fragment="list">動作しているコピー</a>)、<strong>ヘルス</strong> (このページ)、<strong>キャッシュ</strong> (<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">サーバーが後のために保持しているもの</a>) です。</p>
+<h2 id="never-empty">一覧が空になることはない</h2>
+<p>サーバーが依存するものは、<strong>起動時に</strong>登録されます。各エントリには、ID、名前、それが何かを説明する説明があります。そのため、正常なサーバーでも依存先が表示され、「すべてのサービスが正常です (7)」と示されます。一覧が空だと何も伝わりません。「すべて問題なし」と「何も確認していない」を区別できなくなるからです。エントリの状態は 3 つのうちのどれかです。</p>
+<table>
+    <thead>
+        <tr><th>状態</th><th>Console の表示</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ok</code></td><td><strong>正常</strong></td><td>直近の使用または確認に<strong>応答がありました</strong>。エントリが説明する対象が実際に起動または接続される前に、<code ngNonBindable>ok</code> になることはありません</td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td><strong>失敗中</strong></td><td>直近の報告が失敗でした。エントリには、エラー (500 文字まで)、「最後の失敗 ...」、「24時間で M 件中 N 件が失敗」が表示されます</td></tr>
+        <tr><td><code ngNonBindable>unknown</code></td><td><strong>報告なし</strong></td><td>登録されていますが、まだ使用も確認もされていません。最初に使われるまでこの状態が続きます。そのためにネットワークを自動でポーリングすることはありません</td></tr>
+    </tbody>
+</table>
+<p>各エントリには、<strong>開始</strong> (現在の状態になった時刻)、「最後の成功 ...」も表示されます。複数のコピーがある場合は、ほかのコピーで失敗しているエントリに「&lt;copy&gt; で」という印が付きます。一覧の上の要約は、「すべてのサービスが正常です (N)」、「N 件中 M 件が失敗」、未確認のものがあるときは「N 件中 X 件が正常、Y 件は未確認」と表示されます。ほかのコピーの失敗したエントリが一覧にあるときは、件数にそれも含まれます。ヘルスを報告できないほど古いサーバーでは、「このサーバーはヘルス情報を報告しません。」と表示されます。</p>
+<h2 id="listed">最初から一覧にあるもの</h2>
+<p>これらはサーバーが自分で登録します。ID、名前、ルールは、3 つのサーバーすべてで同じです。</p>
+<table>
+    <thead>
+        <tr><th>ID</th><th>名前</th><th>説明</th><th><code ngNonBindable>ok</code> になる条件</th><th><code ngNonBindable>failing</code> になる条件</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events</code></td><td>イベント</td><td>トランスポート: <code ngNonBindable>memory</code>, <code ngNonBindable>database (PostgreSQL)</code>, <code ngNonBindable>RabbitMQ</code></td><td>トランスポートが起動した (データベースと RabbitMQ のトランスポートは起動時に接続します)</td><td>起動できない、または発行や読み取りが失敗した。回復すると再び <code ngNonBindable>ok</code> になります</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>キャッシュ</td><td>ストア: <code ngNonBindable>memory</code>, <code ngNonBindable>Redis</code>, <code ngNonBindable>hybrid (memory and Redis)</code></td><td>ストアが起動した。Redis とハイブリッドのストアでは、<strong>起動時の ping</strong> に応答があった後だけ</td><td>ping が失敗した、またはストアの呼び出しが失敗した</td></tr>
+        <tr><td><code ngNonBindable>config</code></td><td>設定ストア</td><td>使用中のストア。例: <code ngNonBindable>JSON file (qd-config.json)</code> や Redis</td><td>ストアを読み込めた</td><td>読み込めなかった。設定が保存されている場合だけ一覧に載り、メモリ上にあるだけの間は載りません</td></tr>
+        <tr><td><code ngNonBindable>config:reload</code></td><td>設定の再読み込み</td><td></td><td></td><td>設定のあるセクションをストアから再読み込みできなかった。セクションが遅れている間だけ一覧に載ります。<a routerLink="/docs/cache/one-mechanism" fragment="settings">ひとつの仕組み</a>を参照</td></tr>
+        <tr><td><code ngNonBindable>copies:&lt;key&gt;</code></td><td></td><td></td><td></td><td><a routerLink="/docs/events/copies" fragment="problems">複数のコピーの問題</a>のどれかが起きている。その間だけ一覧に載ります</td></tr>
+    </tbody>
+</table>
+<p>admin プラグインは、更新を確認する場所を一覧に載せます。 <code ngNonBindable>plugin-store</code> (Plugin store) と、サーバー自身のパッケージのレジストリです。Node.js のサーバーでは <code ngNonBindable>npm-registry</code>、Python のサーバーでは <code ngNonBindable>pypi-registry</code>、.NET のサーバーでは <code ngNonBindable>nuget-registry</code> です。更新の確認で読み取れた後は <code ngNonBindable>ok</code>、読み取れなかった後は <code ngNonBindable>failing</code> になります。</p>
+<h3 id="plugins">外部に依存するプラグイン</h3>
+<table>
+    <thead>
+        <tr><th>プラグイン</th><th>ID</th><th>名前</th><th><code ngNonBindable>ok</code> になる契機</th><th><code ngNonBindable>failing</code> になる契機</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>databases</td><td><code ngNonBindable>databases:&lt;name&gt;</code></td><td>データベース: &lt;name&gt;</td><td>セッションが開かれた (誰が開いたかは問わない: jobs、flows、reports、content、messaging、users の各ストア、イベントトランスポート)</td><td>セッションを開けなかった (接続の失敗。セッション内でクエリが失敗しても数えない)</td></tr>
+        <tr><td>messaging</td><td><code ngNonBindable>messaging:&lt;provider id&gt;</code></td><td>メッセージング: &lt;provider id&gt;</td><td>プロバイダーが送信を受け付けた</td><td>一時的なエラーで送信に失敗した (恒久的なエラーはプロバイダーではなくメッセージ側の問題)。<code ngNonBindable>console</code> と <code ngNonBindable>capture</code> のプロバイダーは一覧に載りません</td></tr>
+        <tr><td>docker</td><td><code ngNonBindable>docker:&lt;host&gt;</code></td><td>Docker: &lt;host&gt;</td><td>エンジンが応答した (ステータスは問わない)</td><td>エンジンに到達できなかった (接続の失敗)。接続できていた状態でのタイムアウトや中断は数えない。設定から削除されたホストは一覧から消える</td></tr>
+        <tr><td>weather</td><td><code ngNonBindable>weather</code></td><td>天気</td><td>Open-Meteo への呼び出しに応答があった</td><td>呼び出しが失敗した、または 5xx が返った</td></tr>
+        <tr><td>identity</td><td><code ngNonBindable>identity:&lt;provider id&gt;</code></td><td>サインイン: &lt;title&gt;</td><td>プロファイルを読み取れた</td><td>プロバイダーが失敗した (本人の拒否は含まない)</td></tr>
+    </tbody>
+</table>
+<p>jobs、flows、reports、content、users の各ストアと、データベースのイベントトランスポートは、<code ngNonBindable>databases:&lt;name&gt;</code> のエントリを通じてデータベースに到達します。Redis のキャッシュと設定のストア、RabbitMQ のトランスポートは、<code ngNonBindable>cache</code>、<code ngNonBindable>config</code>、<code ngNonBindable>events</code> です。そのため、デモ用の SQLite データベースとメモリのトランスポートを使うサーバーには、「データベース: demo」、「キャッシュ」、「イベント」、「設定ストア」、「Plugin store」、レジストリ、そして使われた後は「天気」が表示されます。</p>
+<h3 id="not-listed">一覧にないもの</h3>
+<p>最初の使用を手軽に観測できる場所がなく、リクエストごとに呼び出し元自身の資格情報で使われるものは、一覧に載りません。PDF レンダラーのブラウザー、S3 ファイルシステム、AWS のコマンド、データエクスプローラーのソース、公開 API、URL の取得です。これらが失敗した場合は、それを使ったリクエストがそう報告します。</p>
+<h2 id="register">プラグインが依存先を登録する方法</h2>
+<p>プロセスの外にあるものに依存するプラグインは、<strong>起動時に</strong>それを登録し、最初に実際に成功したとき (または既存の手軽な確認の後) に <code ngNonBindable>ok</code> を報告し、使用が失敗したときに失敗を報告し、<strong>停止時に登録を解除</strong>します。最初の報告までは、エントリは <code ngNonBindable>unknown</code> です。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: the mounted plugin object receives the services (setServices)
+import &#123; registerPluginHealth, type QdPluginHealthHandle &#125; from '@qodalis/server-abstractions';
+
+let health: QdPluginHealthHandle | undefined;
+const plugin = &#123;
+    // ...router, services...
+    setServices: (services) =&gt; &#123;
+        health?.unregister();
+        health = registerPluginHealth(services, 'billing', 'Billing', 'invoices.example.com');   // id, name, what it is
+    &#125;,
+    dispose: () =&gt; health?.unregister(),
+&#125;;
+// where the plugin calls the outside service
+try &#123; await callBilling(); health?.ok(); &#125; catch (error) &#123; health?.failing(error); throw error; &#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python: on_mount(server) of the mounted plugin object
+from qodalis_server_server_abstractions import register_plugin_health
+
+def on_mount(self, server):
+    services = getattr(getattr(server, "builder", None), "plugin_services", None)
+    self._health = register_plugin_health(services, "billing", "Billing", "invoices.example.com")
+
+# where the plugin calls the outside service
+try:
+    await call_billing()
+    self._health.ok()
+except Exception as error:
+    self._health.failing(error)
+    raise
+
+def dispose(self):
+    self._health.unregister()</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET: resolve IQdServiceHealth (also the plugin service "health") when the plugin starts
+using Qodalis.Server.Abstractions.Health;
+
+var handle = QdPluginHealth.Register(sp.GetService&lt;IQdServiceHealth&gt;(), "billing", "Billing", "invoices.example.com");
+try &#123; await CallBillingAsync(); handle.Ok(); &#125;
+catch (Exception error) &#123; handle.Failing(error); throw; &#125;
+// when the plugin stops
+handle.Unregister();</code></pre>
+</div>
+<ul>
+    <li><strong>ID</strong> は短く、変わらないものにします: <code ngNonBindable>&lt;plugin&gt;</code> または <code ngNonBindable>&lt;plugin&gt;:&lt;what&gt;</code>。説明には、エントリが何か (アドレス、プロバイダーの種類) を書き、<strong>接続文字列やシークレットは決して書きません</strong>。</li>
+    <li>レジストリがない場合 (テストで単独でマウントされたプラグインなど)、ハンドルは何もしません。</li>
+    <li><strong>エントリは、それが説明する対象より長く残りません。</strong> <code ngNonBindable>unregister</code> の後、その ID への報告 (まだ処理中のリクエストなど) は、再び登録されるまで無視されます。一度も登録されていない ID への報告は、その ID を名前にしてエントリを作成します。</li>
+    <li>このために独自の定期的なネットワーク確認を追加しないでください。エントリは実際の使用を反映します。まだ使われていないものが <code ngNonBindable>unknown</code> なのは、実態に即しています。</li>
+</ul>
+<h2 id="api">ルート</h2>
+<p><code ngNonBindable>GET /api/v1/qd/status/services</code> (<code ngNonBindable>admin:access</code>) は <code ngNonBindable>&#123; items &#125;</code> を返します。失敗中のエントリが先で、その後は名前順です。各項目には <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>description</code>, <code ngNonBindable>state</code> (<code ngNonBindable>ok</code>, <code ngNonBindable>failing</code> or <code ngNonBindable>unknown</code>), <code ngNonBindable>lastOkAt</code>, <code ngNonBindable>lastFailureAt</code>, <code ngNonBindable>lastError</code>, <code ngNonBindable>failuresInRow</code>, <code ngNonBindable>since</code>, <code ngNonBindable>checks24h</code> と <code ngNonBindable>failures24h</code> (直近 24 時間の 1 時間ごとの集計) があります。レジストリは各プロセスのメモリにあるため、再起動すると履歴は最初からになります。</p>
+<h2 id="attention">要確認と公開プローブ</h2>
+<ul>
+    <li><strong>要確認。</strong> 概要の一覧とサーバーの要確認リストには、<strong>失敗中のエントリだけ</strong>が表示されます。正常なサーバーでは何も表示されず、<code ngNonBindable>unknown</code> のエントリは問題ではありません。ヘルスタブは完全な一覧で、要確認は、対応が必要な部分です。</li>
+    <li><strong>プローブ。</strong> <code ngNonBindable>GET /api/v1/qd/status/live</code> と <code ngNonBindable>/status/ready</code> は、ロードバランサーやオーケストレーター向けです。<strong>公開</strong>されていて (資格情報は不要)、何も明かしません。<em>Live</em> は、プロセスが応答していることを示します。<em>Ready</em> は、サーバーが起動を完了したこと (ストア、イベントトランスポート、キャッシュ、すべてのプラグインの起動フック) を示し、完了していれば 200、その前やプラグインの起動が失敗している間は 503 です。依存先は一覧に出ず、ヘルスの一覧は公開されません。<code ngNonBindable>admin:access</code> が必要です。失敗中のエントリは、人が読むためと要確認のためのもので、それだけでコピーをローテーションから外すことはありません。プローブの詳細は、<a routerLink="/docs/events/copies" fragment="probes">複数のコピーで動かす</a>を参照してください。</li>
+</ul>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">システムページ</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">概要とヘルス</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/copies">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">複数のコピー</span>
+    </a>
+</div>

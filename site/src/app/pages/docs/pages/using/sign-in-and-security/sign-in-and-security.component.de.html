@@ -1,0 +1,113 @@
+<!-- source: 2f51b7c42bdbd90a -->
+<h1>Anmeldung und Sicherheit</h1>
+<p>
+    Die Seite richtet sich an die Administratorin oder den Administrator, die oder der entscheidet, wer die Console öffnen darf und wie sich die Personen ausweisen. Sie behandelt
+    die Anmeldung, das Vergeben von Zugriff, die Anmeldung mit GitHub, das Aussperren eines Kontos vom Server, das Einbetten der Console in
+    eine andere Anwendung und was die Console tut, um sicher zu bleiben.
+</p>
+
+<h2 id="modes">Wie sich Personen anmelden</h2>
+<table>
+    <thead><tr><th>Server-Einrichtung</th><th>So meldest du dich an</th></tr></thead>
+    <tbody>
+        <tr><td>Mit dem Benutzer-Plugin</td><td>Ein Serverkonto mit <code ngNonBindable>admin:access</code>. Mitglieder der Gruppe <code ngNonBindable>admin</code> haben es.</td></tr>
+        <tr><td>Ohne das Benutzer-Plugin</td><td>Das eigene Konto des Admin-Plugins, im Code oder mit <code ngNonBindable>QD_ADMIN_USERNAME</code> und <code ngNonBindable>QD_ADMIN_PASSWORD</code> gesetzt (beide standardmäßig <code ngNonBindable>admin</code>: Ändere sie). <code ngNonBindable>QD_ADMIN_JWT_SECRET</code> signiert die Tokens (bei jedem Start zufällig).</td></tr>
+        <tr><td>Benutzer-Plugin mit der eigenen Anmeldung deiner Anwendung</td><td>Die Console hat kein Passwortformular. Sie schickt die Personen zu deiner Anmeldeseite (die <code ngNonBindable>signInUrl</code> des Admin-Plugins) und nimmt das Token entgegen, das du zurückgibst.</td></tr>
+    </tbody>
+</table>
+<p>Der Server protokolliert beim Start eine Warnung, solange die Standard-Zugangsdaten gelten.</p>
+
+<h2 id="give-access">Zugriff vergeben</h2>
+<ol>
+    <li>Öffne <strong>Benutzer</strong> (Berechtigung <code ngNonBindable>users:read</code> zum Ansehen, mehr zum Ändern). Du siehst die Konten mit ihren Gruppen und der letzten Anmeldung.</li>
+    <li>Lege ein Konto an und setze ein erstes Passwort. Es ist standardmäßig vorläufig: Die Person wählt bei der ersten Anmeldung ein eigenes.</li>
+    <li>Nimm das Konto in Gruppen auf. Eine Gruppe hält Berechtigungen, und eine Person hat die Berechtigungen aller ihrer Gruppen.</li>
+    <li>Damit eine Gruppe die Console öffnen darf, gib ihr <code ngNonBindable>admin:access</code>. Jede Seite braucht ihre eigene Berechtigung, aufgelistet in <a routerLink="/docs/console" fragment="plugin-pages">der Tour</a>. Platzhalter funktionieren: <code ngNonBindable>jobs:*</code> ist jede Jobs-Berechtigung und <code ngNonBindable>*</code> ist alles.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/users.webp" alt="Die Seite „Benutzer“: vier Konten mit ihren Gruppen und der letzten Anmeldung" loading="lazy" />
+    <figcaption>Die Seite „Benutzer“</figcaption>
+</figure>
+<p>
+    Der Tab <strong>Sitzungen</strong> zeigt, wer angemeldet ist, mit welchem Client und seit wann, und meldet eine Sitzung ab. Wo deine Anwendung die Benutzer verwaltet, zeigt die Seite sie nur an.
+</p>
+
+<h2 id="account">Dein eigenes Konto</h2>
+<p>
+    Das Kontomenü unten in der Seitenleiste öffnet <strong>Konto</strong>: dein Profil und deine E-Mail-Adresse, dein Passwort, die Berechtigungen, die du hast, und, wenn der Server Identitätsanbieter hat, deine <strong>Anmeldemethoden</strong>.
+    Meldet deine Anwendung die Benutzer an, änderst du das Passwort dort.
+</p>
+
+<h2 id="identity">Mit GitHub anmelden</h2>
+<p>
+    Die Identity-Plugins lassen Personen sich mit einem externen Anbieter anmelden. Das Kern-Plugin liefert keinen Anbieter mit: Jeder Anbieter ist ein eigenes Plugin, und GitHub ist das erste. Hat der Server
+    einen, zeigt die Anmeldeseite neben dem Passwortformular <strong>Continue with GitHub</strong>.
+</p>
+<ol>
+    <li>Erstelle auf GitHub eine OAuth-App. Setze ihre Callback-Adresse auf <code ngNonBindable>&lt;your server&gt;/api/v1/qd/identity/github/callback</code>.</li>
+    <li>Füge die Plugins <code ngNonBindable>identity</code> und <code ngNonBindable>identity-github</code> neben dem Benutzer-Plugin hinzu und gib dem GitHub-Plugin die Client-ID und das Secret der App. In Node: <code ngNonBindable>gitHubIdentityProvider(&#123; clientId, clientSecret &#125;)</code>, hinzugefügt mit <code ngNonBindable>addProvider(...)</code> auf <code ngNonBindable>QdIdentityBuilder</code>; setze die öffentliche Adresse des Servers mit <code ngNonBindable>setPublicUrl</code>.</li>
+    <li>Entscheide, ob Fremde ein Konto anlegen dürfen: <code ngNonBindable>allowSignUp(&#123; groups &#125;)</code> lässt eine neue Person sich registrieren und nimmt sie in die Gruppen auf, die du nennst. Ohne das können nur bestehende Konten den Anbieter nutzen.</li>
+    <li>Öffne die Anmeldeseite. Du siehst die Schaltfläche <em>Continue with GitHub</em>. Nachdem du auf GitHub zugestimmt hast, landest du in der Console.</li>
+</ol>
+<p>
+    Eine Person kann auf der Seite <strong>Konto</strong> (<em>Anmeldemethoden</em>) ein Anbieterkonto mit einem bestehenden Konto verknüpfen und die Verknüpfung wieder lösen.
+    Administratoren sehen und entfernen die Verknüpfungen einer Person auf der Seite „Benutzer“. Die Routen des Plugins liegen unter <code ngNonBindable>/api/v1/qd/identity</code>.
+    Der Plugin-Store selbst meldet Autoren auf diese Weise an.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/sign-in-github.webp" alt="Die Anmeldeseite der Console mit dem Passwortformular und einer Schaltfläche „Continue with GitHub“" loading="lazy" />
+    <figcaption>Anmeldung mit einem Anbieter</figcaption>
+</figure>
+
+<h2 id="server-access">Ein Konto vom Server fernhalten</h2>
+<p>
+    Das Benutzer-Plugin hat die Option <code ngNonBindable>serverAccessPermission</code> (<code ngNonBindable>setServerAccessPermission('store:access')</code> in Node): eine Berechtigung, die jedes Konto braucht, um den Server überhaupt zu nutzen.
+    Sie gibt es für Server, auf denen sich jeder mit einem Anbieter registrieren darf, aber nur einige Konten den Server nutzen dürfen. Standardmäßig ist keine gesetzt.
+</p>
+<ul>
+    <li>Ein Konto ohne sie bekommt von jeder Route und jedem Socket <code ngNonBindable>403 server_access</code>, außer bei der eigenen Abmeldung, dem Passwort, den API-Tokens und den Identitätsverknüpfungen sowie bei <code ngNonBindable>GET /auth/me</code>, das der Console mitteilt, dass das Konto keinen Zugriff hat.</li>
+    <li>In der Console sieht dieses Konto <em>Dieses Konto kann die Konsole dieses Servers nicht verwenden.</em> und eine Schaltfläche <strong>Abmelden</strong>.</li>
+    <li>Mitglieder der Gruppe <code ngNonBindable>admin</code> und Inhaber von <code ngNonBindable>*</code> kommen immer durch.</li>
+</ul>
+
+<h2 id="embed">Die Console in eine andere Anwendung einbetten</h2>
+<p>
+    Standardmäßig verbietet das Admin-Plugin das Einbetten in Frames: Es sendet <code ngNonBindable>Content-Security-Policy: frame-ancestors 'self'</code> und <code ngNonBindable>X-Frame-Options: SAMEORIGIN</code>.
+    Um die Console in einem Frame deiner Anwendung zu zeigen, trage deren Origin mit <code ngNonBindable>setAllowFraming</code> ein (Node; die Admin-Plugins für .NET und Python haben dieselbe Option). Die eingetragenen Origins kommen zu <code ngNonBindable>frame-ancestors</code> hinzu, und <code ngNonBindable>X-Frame-Options</code> entfällt dann.
+</p>
+<p>
+    Deine Anwendung meldet die Person an, indem sie die Console mit dem Token im Adressfragment öffnet: <code ngNonBindable>/qd/admin/#token=&lt;token&gt;</code>. Ein Fragment wird nie an einen Server gesendet oder in ein Protokoll geschrieben.
+    Die Console übernimmt das Token stillschweigend, wenn sie die Person selbst zur Anmeldung geschickt hat (ein zufälliger Einmal-Nonce, 10 Minuten gültig), oder bei einem vollständigen Seitenaufruf, der vom eigenen Origin oder vom Origin deiner Anmeldeseite aus geöffnet wurde. Sonst fragt sie einmal: <em>Über einen Link anmelden?</em>
+    Öffne die Console von deinem eigenen Origin aus ohne <code ngNonBindable>rel="noreferrer"</code>, damit die Console dem Opener vertrauen kann.
+</p>
+
+<h2 id="redirect-root">Das Root des Servers zur Console weiterleiten</h2>
+<p>
+    Das Admin-Plugin hat die Einstellung <code ngNonBindable>redirectRoot</code> (Abschnitt <code ngNonBindable>address</code> der Einstellungen <code ngNonBindable>console</code>; standardmäßig aus), die <code ngNonBindable>/</code> zur Console weiterleitet.
+    Die Builder heißen <code ngNonBindable>setRedirectRoot</code> (Node), <code ngNonBindable>set_redirect_root</code> (Python) und <code ngNonBindable>RedirectRoot</code> (.NET). Eine aktive Website am Root hat Vorrang, und die Console bleibt unter <code ngNonBindable>/qd/admin</code>: siehe <a routerLink="/docs/site/addresses">Adressen und Hosts</a>.
+</p>
+
+<h2 id="security">Was sie sicher hält</h2>
+<ul>
+    <li><strong>Abmelden beendet die Sitzung.</strong> Wird eine Sitzung anderswo widerrufen oder der Benutzer deaktiviert, wird die Console bei ihrer nächsten Anfrage abgemeldet.</li>
+    <li><strong>WebSockets tragen das Token nie in der Adresse</strong>, wenn der Server geschützt ist: Jede Verbindung erhält zuerst ein Einmal-Ticket.</li>
+    <li><strong>Kein CORS.</strong> Die Console wird vom eigenen Origin des Servers ausgeliefert.</li>
+    <li><strong>Eine strenge Content-Richtlinie.</strong> Die Seite der Console erlaubt Anfragen nur an den eigenen Origin des Servers sowie an die schreibgeschützten Paket-Hosts, die das <code ngNonBindable>pkg add</code> des Terminals nutzt (der Plugin-Store, die npm-Registry, unpkg und jsDelivr). Ein Branding-Icon muss daher vom Server selbst kommen, eine <code ngNonBindable>data:</code>-Adresse sein oder von jsDelivr stammen.</li>
+    <li><strong>Ein Console-Plugin zu installieren ist eine Entscheidung auf Vollzugriffsebene.</strong> Sein Code läuft in der Console-Seite mit deiner Sitzung und kann jede API aufrufen, die du darfst. Installiere Plugins nur von Herausgebern, denen du vertraust. Braucht <code ngNonBindable>console:install</code>.</li>
+</ul>
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins und der Plugin-Store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Aussehen und Sprachen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Protokolle und Audit</span>
+    </a>
+</div>

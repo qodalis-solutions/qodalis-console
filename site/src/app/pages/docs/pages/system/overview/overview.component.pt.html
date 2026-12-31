@@ -1,0 +1,49 @@
+<!-- source: 9006661540fc02ca -->
+<h1>A página Sistema</h1>
+<p>
+    Sistema é onde você olha para o próprio servidor, e não para um plugin. É uma página com até oito abas, e uma aba só é mostrada a quem pode usá-la.
+    Esta página é para administradores: ela diz o que cada aba responde e onde fica o guia próprio dela.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/system-server.webp" alt="A página Sistema na aba Servidor: o que o servidor é e as cópias em execução" loading="lazy" />
+    <figcaption>A página Sistema, aba Servidor</figcaption>
+</figure>
+
+<h2 id="how-it-works">Como as abas funcionam</h2>
+<ul>
+    <li>A aba faz parte do endereço: <code ngNonBindable>/system/&lt;tab&gt;</code>, por exemplo <code ngNonBindable>/system/health</code>. O endereço antigo <code ngNonBindable>/config</code> leva à aba Configuração.</li>
+    <li>Uma aba que você não pode usar não aparece na barra, e o endereço dela leva você à aba Servidor.</li>
+    <li>A aba Tokens de API pode ser ocultada do menu por um administrador; o endereço dela continua abrindo-a.</li>
+    <li>Cada aba falha por conta própria: um erro aparece no próprio lugar, com um botão Tentar novamente, e as outras abas continuam funcionando.</li>
+</ul>
+
+<h2 id="tabs">Qual aba para qual pergunta</h2>
+<table>
+    <thead><tr><th>Pergunta</th><th>Aba</th></tr></thead>
+    <tbody>
+        <tr><td>O que é este servidor, qual versão e quantas cópias estão em execução?</td><td><strong>Servidor</strong>. Com várias cópias, lista cada cópia, os plugins dela e o que ela executa, e problemas como um plugin que não roda em lugar nenhum. Veja <a routerLink="/docs/events/copies">Várias cópias</a>.</td></tr>
+        <tr><td>Qual é o valor de uma configuração e como eu o altero?</td><td><strong>Configuração</strong> (<code ngNonBindable>config:read</code>): as configurações do servidor e de seus plugins, agrupadas por provedor. As configurações que podem mudar em tempo de execução são editáveis.</td></tr>
+        <tr><td>Quais bancos de dados, caches e brokers o servidor usa?</td><td><strong>Conexões</strong>. Veja <a routerLink="/docs/connections/overview">Conexões</a>.</td></tr>
+        <tr><td>Onde ficam guardadas as senhas e as chaves?</td><td><strong>Segredos</strong>. Veja <a routerLink="/docs/secrets/overview">Segredos</a>.</td></tr>
+        <tr><td>Como um script ou um cliente de IA faz login?</td><td><strong>Tokens de API</strong>. Um token tem apenas as permissões que você escolher. Os seus são listados; os de todos, com <code ngNonBindable>tokens:read</code>.</td></tr>
+        <tr><td>Tudo de que o servidor precisa está funcionando?</td><td><strong>Saúde</strong>. Veja <a routerLink="/docs/system/health">Saúde</a>.</td></tr>
+        <tr><td>O que o servidor guarda para depois?</td><td><strong>Cache</strong>: seus namespaces e entradas, com a possibilidade de limpá-los. Veja <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">um mecanismo de cache</a>.</td></tr>
+        <tr><td>O que um visitante vê quando algo falha?</td><td><strong>Páginas de erro</strong>: as páginas de 404, 403, 500 e manutenção (503), com uma pré-visualização para computador e celular, e a chave <em>Modo de manutenção</em>. Salvar exige a permissão de gravar configurações.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Saúde</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Visão geral e saúde</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">A Console: um tour</span>
+    </a>
+</div>

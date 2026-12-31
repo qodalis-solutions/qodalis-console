@@ -1,0 +1,52 @@
+<!-- source: 0859367f073572b1 -->
+<h1>Relatórios na Console</h1>
+<p>O plugin de relatórios traz uma página própria para o <a routerLink="/docs/console">Qodalis Console</a>: <strong>Relatórios</strong>, no grupo <em>Insights</em> do menu à esquerda, exibida para todos que têm <code ngNonBindable>reports:read</code>. Ela está disponível nos onze idiomas da Console. A página faz parte do pacote do plugin; um servidor sem o plugin (ou sem o build da Console dentro do pacote) não tem a página Relatórios.</p>
+<h2 id="the-list">A lista</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="A lista de relatórios" loading="lazy" />
+    <figcaption>Pesquisa, filtro de categoria, favoritos, selos de origem, Novo relatório e Importar JSON</figcaption>
+</figure>
+<ul>
+    <li>A <strong>pesquisa</strong> procura no id, no título e na descrição; o filtro de <strong>categoria</strong> e a estrela de <strong>favoritos</strong> reduzem a lista; a lista é paginada e a página fica guardada na URL.</li>
+    <li>Um relatório criado no código tem o selo <strong>Do código</strong>. Ele não pode ser editado nem excluído, só duplicado em um relatório seu.</li>
+    <li><strong>Novo relatório</strong> abre o construtor e <strong>Importar JSON</strong> recebe um arquivo de definição (JSON), perguntando antes de substituir um relatório com o mesmo id. O terminal faz o mesmo: veja <a routerLink="/docs/reports/terminal-and-mcp" fragment="import-export-duplicate">terminal e MCP</a>.</li>
+</ul>
+<h2 id="the-viewer">O visualizador</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-viewer-with-charts.webp" alt="Um relatório com indicadores, gráficos e uma tabela" loading="lazy" />
+    <figcaption>Um relatório com indicadores (comparação e sparkline), gráficos e uma tabela</figcaption>
+</figure>
+<p>Abra um relatório para ver:</p>
+<ul>
+    <li>o <strong>formulário de parâmetros</strong>: um intervalo de datas com presets (hoje, últimos 7 dias, este mês, ...) e um intervalo personalizado, seletores para <code ngNonBindable>enum</code>, chips para <code ngNonBindable>multiEnum</code>, campos de número e de texto com seus limites. <strong>Executar</strong> executa o relatório com o fuso horário do navegador;</li>
+    <li>os <strong>blocos</strong> na grade de 12 colunas (uma coluna no celular). Um bloco que falha mostra o seu próprio erro e o resto do relatório continua sendo desenhado; um conjunto de dados que falha marca a execução como <em>parcial</em>;</li>
+    <li>o <strong>menu de exportação</strong>: todos os formatos que o servidor anuncia (CSV, JSON, HTML, SVG e, quando os plugins estão instalados, XLSX, PDF e PNG). Ao escolher um, o arquivo é baixado com o nome que o servidor lhe dá. Cada bloco de <strong>gráfico</strong> também tem o seu próprio menu de exportação (SVG e, com o plugin de PDF, PNG);</li>
+    <li><strong>Copiar link</strong>: copia uma URL com os parâmetros dentro, para que um colega abra a mesma visão (um intervalo de datas na forma de texto <code ngNonBindable>from..to</code>);</li>
+    <li><strong>Duplicar</strong> e, para relatórios criados na Console, <strong>Editar</strong>;</li>
+    <li>as abas <strong>Execuções</strong> (o histórico, cada uma com seu status, duração, usuário e origem; uma execução que foi exportada ou agendada pode ser reaberta com suas linhas, e seus arquivos podem ser baixados de novo) e <strong>Agendamentos</strong>.</li>
+</ul>
+<h2 id="the-builder">O construtor</h2>
+<p><em>Novo relatório</em> ou <em>Editar</em> abre o construtor. Ele valida enquanto você digita, e <strong>Salvar fica desativado enquanto o formulário é inválido</strong> (o erro indica o campo).</p>
+<ol>
+    <li><strong>Detalhes</strong>: id, título, categoria, ícone, descrição e a <strong>permissão necessária</strong>, escolhida na lista de permissões do servidor (não digitada).</li>
+    <li><strong>Parâmetros</strong>: adicione um parâmetro, seu tipo, padrão, <code ngNonBindable>required</code>, limites e opções (fixas ou vindas de um conjunto de dados).</li>
+    <li><strong>Conjuntos de dados</strong>: escolha o <strong>provedor</strong> e a <strong>fonte</strong> (o seletor agrupa as fontes por provedor) e depois use o modo que a fonte permite: - <strong>Visual</strong>, para fontes SQL com dialeto conhecido: escolha uma tabela (do esquema da fonte), adicione junções (tabela, tipo, as colunas correspondentes), escolha as colunas com uma agregação ou um bucket de data, adicione condições (coluna, operador, um valor ou um parâmetro do relatório, ou <em>está no intervalo de datas</em> para um intervalo de datas), ordem e limite. <strong>Mostrar consulta</strong> compila o modelo e exibe a consulta; <strong>Converter em consulta</strong> o transforma em um conjunto de dados de consulta, sem volta; - <strong>Consulta</strong>: o editor SQL da Console (o mesmo do explorador de dados) com autocompletar de <code ngNonBindable>&#64;parameter</code>; - em uma fonte <strong>code</strong>, nenhum dos dois: os parâmetros que ela declara podem ser adicionados ao relatório com um clique.</li>
+    <li><strong>Blocos</strong>: escolha o tipo e o conjunto de dados; o formulário do gráfico é alimentado pelas colunas da pré-visualização (tipo, x, séries, divisão, bucket, empilhado, formatos). Defina a <code ngNonBindable>width</code> e mova os blocos para cima e para baixo.</li>
+    <li><strong>Pré-visualização</strong>: cada conjunto de dados tem uma pré-visualização das suas primeiras 200 linhas, e o relatório inteiro tem uma pré-visualização ao vivo.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-visual-builder.webp" alt="O construtor visual de consultas" loading="lazy" />
+    <figcaption>O construtor visual: tabela, junções, colunas com agregação e bucket, condições, ordem e limite</figcaption>
+</figure>
+<p>O construtor também exporta a definição como JSON e importa uma, que é como os relatórios são movidos entre servidores ou mantidos em um repositório (o terminal tem <code ngNonBindable>reports definition</code> e <code ngNonBindable>reports import</code> para o mesmo fim).</p>
+<p>Salvar um relatório exige <code ngNonBindable>reports:write</code> <strong>e</strong> o direito de consultar cada fonte que ele usa (a verificação própria do explorador de dados); um conjunto de dados de handler (<code ngNonBindable>code</code>) exige <code ngNonBindable>reports:admin</code>. Se alguém salvou uma versão mais nova nesse meio-tempo, o salvamento é recusado (<code ngNonBindable>stale_version</code>): recarregue, mescle e salve de novo. Veja <a routerLink="/docs/reports/permissions">permissões</a>.</p>
+<h2 id="schedules">Agendamentos</h2>
+<p>A aba <strong>Agendamentos</strong> de um relatório (exibida quando o plugin de jobs está presente) lista os agendamentos dele com a última execução e seu status, e permite adicionar, editar, ativar, desativar, excluir e <strong>executar um agora</strong>. Um agendamento tem um nome, uma expressão cron (com presets para diário, semanal e mensal), um fuso horário, os valores dos parâmetros (um preset como <em>últimos 7 dias</em> é resolvido quando o agendamento é executado), os formatos e a entrega: nenhuma, o hook do seu app ou um canal de mensageria (e-mail, SMS, push, chat) com os destinatários e <em>anexar os arquivos</em>. Veja <a routerLink="/docs/reports/schedules">agendamentos e entrega</a>.</p>
+<h2 id="pin-to-the-overview">Fixar na Visão geral</h2>
+<p>Um bloco de <strong>indicador</strong> (stat) ou de <strong>gráfico</strong> tem um botão <em>Fixar na Visão geral</em>, que o coloca na página Visão geral da Console. Os itens fixados pertencem à pessoa conectada e ficam guardados <strong>no navegador</strong> (armazenamento local), então não acompanham a pessoa em outro navegador. A Visão geral executa cada relatório fixado uma vez, com os parâmetros com que ele foi fixado, e os blocos fixados de um mesmo relatório compartilham essa execução. Um link acima dos blocos abre o relatório; um bloco cujo relatório ou bloco foi excluído mostra um aviso com <em>Desafixar</em>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-overview-pin.webp" alt="Um bloco de relatório fixado na Visão geral" loading="lazy" />
+    <figcaption>Um indicador e um gráfico fixados na Visão geral, ao lado dos cartões do servidor</figcaption>
+</figure>
+<h2 id="settings">Configurações</h2>
+<p>As configurações do plugin (banco de dados, limite de linhas, tempo limite, retenção, diretório de arquivos, segredo dos links) são editadas na página <strong>Plugins</strong> da Console, na página do próprio plugin. Veja <a routerLink="/docs/reports/overview" fragment="install">visão geral</a> e <a routerLink="/docs/reports/exports">exportações</a>.</p>

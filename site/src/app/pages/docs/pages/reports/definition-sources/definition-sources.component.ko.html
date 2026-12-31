@@ -1,0 +1,236 @@
+<!-- source: 3312757c2bfda9ee -->
+<h1>정의 소스</h1>
+<p>리포트를 꼭 코드로 작성해야 하는 것은 아닙니다. <strong>정의 소스</strong>는 설정, JSON 파일, 드롭인 폴더, 패키지나 어셈블리, https URL, 또는 직접 만든 소스처럼 다른 곳에서 리포트 정의 묶음을 플러그인에 건네줍니다. 소스는 불러올 때마다 <strong>전체 묶음</strong>을 답합니다. 플러그인은 각 정의를 <code ngNonBindable>addReport</code>와 똑같이 검증하고, 묶음을 이전에 불러온 것과 비교해(추가, 변경, 삭제) 차이를 적용합니다.</p>
+<p>정의의 JSON은 <code ngNonBindable>reports definition &lt;id&gt;</code>, Console의 내보내기, <code ngNonBindable>reports import</code>가 주는 것과 같습니다. 그래서 Console에서 만든 리포트를 내보내 소스에 넣어 둘 수 있습니다.</p>
+<table>
+    <thead>
+        <tr><th>소스</th><th>ID(기본값)</th><th>정의가 있는 곳</th><th>다시 불러오기</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>configuration</td><td><code ngNonBindable>configuration</code></td><td>appsettings, 환경 변수 또는 객체</td><td>.NET: 섹션이 바뀔 때. Node와 Python: 다시 불러올 때(Node 함수는 매번 다시 읽습니다)</td></tr>
+        <tr><td>files</td><td><code ngNonBindable>files</code></td><td>경로 또는 glob(<code ngNonBindable>*</code>, <code ngNonBindable>**</code>)</td><td>파일 감시, 마지막 변경 후 500 ms</td></tr>
+        <tr><td>directory</td><td><code ngNonBindable>directory</code></td><td>폴더의 모든 <code ngNonBindable>*.json</code></td><td>파일 감시</td></tr>
+        <tr><td>embedded</td><td><code ngNonBindable>embedded.&lt;assembly or package&gt;</code></td><td>.NET: 어셈블리 리소스. Node와 Python: 패키지의 <code ngNonBindable>reports</code> 폴더</td><td>로드할 때</td></tr>
+        <tr><td>url</td><td><code ngNonBindable>url.&lt;host&gt;</code></td><td>https 주소</td><td><code ngNonBindable>refreshMinutes</code>마다(기본 15, 최소 1)</td></tr>
+        <tr><td>직접 만든 소스</td><td>지정한 ID</td><td>무엇이든</td><td>직접 만든 <code ngNonBindable>watch</code> 신호</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>code</code>와 <code ngNonBindable>plugins</code>도 소스 목록에 나타납니다. <code ngNonBindable>addReport</code>로 추가한 리포트와 다른 플러그인(jobs, audit, users)이 제공하는 리포트입니다. 이 둘은 다시 불러올 수 없습니다.</p>
+<h2 id="content">파일, URL, 설정 값에 담기는 내용</h2>
+<p>정의 하나(객체), 정의 목록(배열), 또는 내보내기가 쓰는 래퍼 <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code>와 <code ngNonBindable>&#123; "definitions": [...] &#125;</code>입니다. 파일은 UTF-8 JSON입니다(바이트 순서 표시는 있어도 됩니다). 정의가 아닌 <code ngNonBindable>.json</code> 파일은 오류이고, 다른 확장자는 무시합니다.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "orders-by-status",
+  "title": "Orders by status",
+  "category": "Sales",
+  "parameters": [&#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;],
+  "datasets": [&#123;
+    "id": "d",
+    "source": &#123; "provider": "data-explorer", "source": "main", "query": "SELECT status, COUNT(*) AS n FROM orders WHERE created_at &gt;= &#64;range_from GROUP BY status" &#125;,
+    "columns": [&#123; "key": "status", "type": "string" &#125;, &#123; "key": "n", "type": "number" &#125;]
+  &#125;],
+  "blocks": [&#123; "id": "t", "type": "table", "dataset": "d" &#125;]
+&#125;</code></pre>
+</div>
+<h2 id="configuration">설정</h2>
+<p>애플리케이션의 설정에 이미 보관하고 있는 정의를 플러그인에 넘겨 줍니다.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// an array, one definition, &#123; definitions: [...] &#125; or an object of definitions by key;
+// a function is read again on every reload
+builder.definitionsFromConfig(() =&gt; config.reports);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># a dict of definitions by key (a value may also be a JSON string), a list, or one definition
+builder.definitions_from_config(&#123;"sales": &#123;...&#125;, "ops": json_string&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// appsettings.json, environment variables, a secret store: Qd:Reports:Definitions (the default section)
+cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration());
+
+// or any other section
+cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration(config.GetSection("MyReports")));</code></pre>
+</div>
+<p><strong>.NET appsettings.json.</strong> 섹션의 각 하위 항목이 정의 하나입니다(이름 있는 키 또는 숫자). <code ngNonBindable>IConfiguration</code>은 텍스트만 담고 배열을 번호가 붙은 키로 바꿔 버리므로, 섹션은 정의의 스키마에 따라 변환됩니다. 모델에 숫자와 불리언이 있는 곳은 그 형식으로, 나머지는 텍스트로 바뀝니다. 자유 형식 멤버(<code ngNonBindable>source.options</code>, 매개변수의 <code ngNonBindable>default</code>)는 값의 모양으로 판단합니다(<code ngNonBindable>true</code>/<code ngNonBindable>false</code>, 숫자, 그 외는 텍스트).</p>
+<div class="code-block">
+    <span class="code-label">json .NET appsettings.json</span>
+    <pre ngNonBindable><code>&#123; "Qd": &#123; "Reports": &#123; "Definitions": &#123; "sales": &#123;
+  "Id": "sales", "Title": "Sales", "Category": "Sales",
+  "Parameters": [&#123; "Key": "range", "Label": "Period", "Type": "dateRange", "Default": "last-30-days" &#125;],
+  "Datasets": [&#123; "Id": "d", "Source": &#123; "Provider": "data-explorer", "Source": "main", "Query": "SELECT day, total FROM sales WHERE day &gt;= &#64;range_from" &#125;,
+                 "Columns": [&#123; "Key": "day", "Type": "date" &#125;, &#123; "Key": "total", "Type": "number", "Decimals": 2 &#125;] &#125;],
+  "Blocks": [&#123; "Id": "t", "Type": "table", "Dataset": "d", "PageSize": 25 &#125;]
+&#125; &#125; &#125; &#125; &#125;</code></pre>
+</div>
+<p><strong>환경 변수</strong>는 단계를 <code ngNonBindable>__</code>로 구분하며, 스키마 이름은 대소문자를 가리지 않고 일치합니다. 구조가 복잡한 정의는 <strong>JSON 텍스트 하나</strong>로 두는 편이 쉽습니다. 값을 그대로 파싱하므로, 시크릿 저장소나 변수 하나에 담을 때 가장 정확한 형태입니다.</p>
+<div class="code-block">
+    <span class="code-label">bash .NET environment variables</span>
+    <pre ngNonBindable><code># level by level
+Qd__Reports__Definitions__0__Id=sales
+Qd__Reports__Definitions__0__Title=Sales
+Qd__Reports__Definitions__0__Datasets__0__Source__Provider=data-explorer
+
+# or the whole definition as JSON
+Qd__Reports__Definitions__sales='&#123;"id":"sales","title":"Sales","datasets":[...],"blocks":[...]&#125;'</code></pre>
+</div>
+<h2 id="files">파일과 glob</h2>
+<p>경로 또는 glob(<code ngNonBindable>*</code>, <code ngNonBindable>**</code>)입니다. 상대 경로는 .NET에서는 <strong>콘텐츠 루트</strong>, Node와 Python에서는 <strong>현재 디렉터리</strong>를 기준으로 읽습니다(<code ngNonBindable>baseDir</code>로 바꿀 수 있습니다). 와일드카드가 없는 경로는 반드시 존재해야 하고, 아무것도 일치하지 않는 glob은 괜찮습니다. 수정한 내용은 마지막 변경 500 ms 뒤에 반영되며, glob에 맞는 새 파일은 재시작 없이 나타납니다.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionFiles(['reports/*.json', 'shared/**/*.json'], &#123; baseDir: __dirname &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_files(["reports/*.json", "extra/**/*.json"], base_dir=app_dir)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddDefinitionFiles(["reports/*.json", "shared/**/*.json"]));</code></pre>
+</div>
+<h2 id="directory">드롭인 디렉터리</h2>
+<p>폴더의 모든 <code ngNonBindable>*.json</code>입니다(하위 폴더는 <code ngNonBindable>recursive</code>를 켜면 포함). 폴더는 존재해야 합니다. 파일을 넣으면 리포트가 나타나고, 파일을 빼면 리포트가 사라집니다(<code ngNonBindable>code</code> 모드에서).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionDirectory('/etc/myapp/reports', &#123; recursive: true &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_directory("/etc/app/reports", recursive=True)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddDefinitionDirectory("reports/drop-in", recursive: true));</code></pre>
+</div>
+<h2 id="packaged">패키지에 담거나 내장한 리포트</h2>
+<p>리포트를 라이브러리나 패키지 안에 넣어 배포하면, 애플리케이션은 그것을 설치하는 것만으로 리포트를 얻습니다. <strong>.NET</strong>은 어셈블리의 매니페스트 리소스 중 <code ngNonBindable>.report.json</code>으로 끝나는 것(원하면 특정 접두사로 시작하는 것만)을 읽습니다. 파일에는 <code ngNonBindable>&lt;EmbeddedResource Include="reports\*.report.json" /&gt;</code>를 지정하세요. <strong>Node</strong>는 설치된 패키지의 <code ngNonBindable>reports/</code> 폴더를 읽습니다(디렉터리인 경우 <code ngNonBindable>&lt;dir&gt;/reports</code>가 있으면 그것을, 없으면 디렉터리 자체를). <strong>Python</strong>은 <code ngNonBindable>importlib.resources</code>로 패키지의 폴더를 읽습니다.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addPackageDefinitions('&#64;acme/standard-reports');</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_package_definitions("my_package", "reports")    # id "embedded.my-package"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddEmbeddedDefinitions(typeof(Program).Assembly, "MyApp.Reports."));</code></pre>
+</div>
+<h2 id="url">URL</h2>
+<p>정의 하나 또는 목록을 응답하는 https 주소입니다. <code ngNonBindable>refreshMinutes</code>마다 갱신합니다(기본 15, 최소 1). 마지막으로 정상 수신한 사본은 플러그인의 상태 폴더에 보관됩니다. 시작할 때 주소가 응답하지 않으면 그 사본을 사용하고 경고를 기록합니다. 사본도 없는 경우에도 URL 소스는 시작을 실패시키지 않습니다(URL의 <code ngNonBindable>failOnError</code> 기본값은 false).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionUrl('https://reports.example.com/defs.json', &#123;
+    refreshMinutes: 30,
+    headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125;,
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_url("https://example.com/reports.json", refresh_minutes=15,
+                           headers=&#123;"Authorization": "Bearer ..."&#125;)
+builder.state_dir("/var/lib/app/reports")      # last good copies and seeded ids</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>var headers = new Dictionary&lt;string, string&gt; &#123; ["Authorization"] = "Bearer ..." &#125;;
+cli.AddReports(r =&gt; r.AddDefinitionUrl("https://example.com/reports.json", refreshMinutes: 15, headers: headers));</code></pre>
+</div>
+<p><code ngNonBindable>reports import --url</code>과 같은 제한이 적용됩니다. https만 허용하고, <code ngNonBindable>localhost</code>, <code ngNonBindable>.local</code>, <code ngNonBindable>.internal</code>이나 사설, 루프백, 링크 로컬, 유니크 로컬 주소는 허용하지 않습니다. 이름이 가리키는 <strong>모든</strong> 주소를 검사하며(연결은 검사를 통과한 주소로 가므로 DNS를 중간에 바꿔치기할 수 없습니다), 리디렉션은 따르지 않고, 제한 시간은 15초, 크기는 1 MB입니다.</p>
+<h2 id="custom">직접 만든 소스</h2>
+<p>소스에는 <code ngNonBindable>id</code>(<code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code>, 서버 안에서 고유), 선택 사항인 <code ngNonBindable>title</code>(Console 배지에 “From &lt;title&gt;”로 표시), 선택 사항인 <code ngNonBindable>mode</code>, <code ngNonBindable>load</code>(매번 <strong>전체</strong> 묶음을 반환), 그리고 묶음이 바뀌었을지 모를 때 호출해 주는 선택 사항인 <code ngNonBindable>watch</code>가 있습니다.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionSource(&#123;
+    id: 'crm',
+    title: 'CRM',
+    load: async () =&gt; await crm.reportDefinitions(),          // the whole set, every time
+    watch: (onChange) =&gt; crm.onChange(onChange),               // optional; returns the unsubscribe
+&#125;);
+// another plugin: the plugin option definitionSources, or the shared service
+// context.services.set('reports.definitionSources:crm', source)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class DbSource:
+    id = "db"
+    title = "Reports table"
+    mode = "code"                                   # or "seed"
+
+    async def load(self, ctx):
+        return [json.loads(row.json) for row in await fetch_rows()]
+
+    def watch(self, on_change):                     # optional: call on_change() when the set may have changed
+        return listen(on_change)                    # returns the unsubscribe function
+
+builder.add_definition_source(DbSource())
+
+# another plugin: the plugin option definition_sources=[DbSource()], or share it as the service
+# "reports.definitionSources:db" (one source, or a list of sources)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>public sealed class MyStoreSource(IMyReportStore store) : IReportDefinitionSource
+&#123;
+    public string Id =&gt; "my-store";
+    public string? Title =&gt; "my store";
+    public ReportDefinitionMode Mode =&gt; ReportDefinitionMode.Code;
+    public async Task&lt;IReadOnlyList&lt;ReportDefinition&gt;&gt; LoadAsync(ReportDefinitionLoadContext context, CancellationToken ct) =&gt;
+        (await store.AllAsync(ct)).Select(r =&gt; new ReportDefinition &#123; /* ... */ OriginDetail = $"row &#123;r.Id&#125;" &#125;).ToList();
+    public IChangeToken? Watch() =&gt; store.ChangeToken;      // optional
+&#125;
+
+cli.AddReports(r =&gt; r.AddDefinitionSource&lt;MyStoreSource&gt;());   // or services.AddSingleton&lt;IReportDefinitionSource, MyStoreSource&gt;()
+// on a running server: await reports.AddDefinitionSourceAsync(source);   (IQdReports, loaded at once)</code></pre>
+</div>
+<p>기본 제공 소스는 모두 자체 옵션 외에 <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>mode</code>, <code ngNonBindable>failOnError</code>를 받으므로, 같은 종류의 소스를 여러 개 쓰려면 ID를 서로 다르게 지정해야 합니다.</p>
+<h2 id="modes">code 모드와 seed 모드</h2>
+<table>
+    <thead>
+        <tr><th>모드</th><th>리포트의 성격</th><th>다시 불러오면</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>code</code>(기본값)</td><td><code ngNonBindable>origin: "code"</code>: Console과 API에서 읽기 전용입니다(편집과 삭제는 409 <code ngNonBindable>code_report</code>로 응답하며, <strong>복제</strong>하면 편집할 수 있는 Console 사본이 만들어집니다). <code ngNonBindable>originSource</code>는 소스 ID이고, <code ngNonBindable>originDetail</code>은 각 리포트가 어디서 왔는지를 나타냅니다</td><td>바뀐 리포트를 교체하고 소스에서 사라진 리포트는 삭제합니다. 삭제된 리포트의 실행 기록, 일정, 즐겨찾기는 남으며 그 리포트는 누락된 것으로 표시됩니다</td></tr>
+        <tr><td><code ngNonBindable>seed</code></td><td><strong>한 번만</strong> Console 리포트로 가져옵니다(<code ngNonBindable>origin: "ui"</code>, 버전 1, <code ngNonBindable>originSource</code>는 참고용으로 유지). 그래서 사람들이 편집할 수 있습니다</td><td>이미 있는 ID는 소스가 바꿔도 건드리지 않습니다. 시드로 만든 리포트를 Console에서 삭제하면 다시 만들어지지 <strong>않습니다</strong>. 소스별로 시드한 ID를 기억하기 때문입니다(데이터베이스 저장소에서는 상태 폴더에, 메모리 저장소에서는 프로세스 안에)</td></tr>
+    </tbody>
+</table>
+<p>애플리케이션이 소유하는 리포트에는 <code ngNonBindable>code</code>를, 사람들이 가져다 자기 것으로 만들 출발점에는 <code ngNonBindable>seed</code>를 쓰세요.</p>
+<h2 id="reload-conflicts-errors">다시 불러오기, 충돌, 오류</h2>
+<ul>
+    <li><strong>다시 불러오기.</strong> 파일과 폴더는 감시하고, URL은 정해 둔 간격으로 갱신하고, 설정은 변경 토큰(.NET)을 따르며, 직접 만든 소스는 <code ngNonBindable>watch</code>를 따릅니다. 지금 바로 다시 불러오려면 <code ngNonBindable>reports origins reload &lt;id&gt;</code>, Console의 <strong>Reload</strong> 버튼, 또는 API를 사용하세요.</li>
+    <li><strong>충돌.</strong> 같은 ID가 <code ngNonBindable>code</code> 소유자 둘(소스 둘, 소스와 <code ngNonBindable>addReport</code>, 또는 플러그인의 리포트)에 있으면 두 출처를 모두 밝힌 오류가 납니다. 코드 리포트와 ID가 같은 <code ngNonBindable>seed</code>는 경고와 함께 건너뜁니다.</li>
+    <li><strong>시작할 때</strong> 잘못된 정의, 읽을 수 없거나 없는 파일, 캐시된 사본이 없는 접근 불가 URL, <code ngNonBindable>load</code>가 예외를 던지는 소스, 또는 충돌이 있으면 <strong>서버가 멈추고</strong> <code ngNonBindable>Reports: source &lt;id&gt;: &lt;file|key|url&gt;: &lt;path&gt;: &lt;message&gt;</code> 형식의 메시지를 냅니다. 예: <code ngNonBindable>Reports: source files: reports/sales.json: datasets[0].source.provider: unknown provider "x"</code>. 소스는 통째로 불러오므로, 첫 번째 오류에서 그 로드 전체가 실패합니다.</li>
+    <li><code ngNonBindable>failOnError: false</code>(URL 소스의 기본값)이면 오류를 기록하고 그 소스의 리포트 없이 계속 진행합니다.</li>
+    <li><strong>다시 불러올 때</strong>는 소스가 이전 묶음을 유지합니다. 오류는 서로 다른 메시지마다 한 번씩 기록되고, <code ngNonBindable>reports origins</code>와 Console의 해당 소스에 표시되며, <strong>확인 필요 항목</strong>(<code ngNonBindable>reports.source:&lt;id&gt;</code>, 수준 <code ngNonBindable>error</code>, 다음 정상 로드에서 해제)으로 올라오고, 이벤트 <code ngNonBindable>reports:source-error</code>(<code ngNonBindable>&#123; source, message &#125;</code>)로 발행됩니다.</li>
+</ul>
+<p><code ngNonBindable>reports origins</code>는 소스 목록과 모드, 소스별 리포트 수, 마지막으로 불러온 시각, 오류를 보여줍니다. Console의 리포트 페이지에는 (<code ngNonBindable>reports:admin</code> 권한이 있으면) <strong>Definition sources</strong> 탭이 있어 같은 표와 소스별 Reload 버튼을 제공하며, 리포트의 배지에는 “From &lt;source title&gt;”가 표시되고 파일, 키, URL이 툴팁으로 나옵니다.</p>
+<h2 id="settings">스토어로 설치한 서버의 설정</h2>
+<p>플러그인 스토어에서 설치한 서버에는 빌더를 호출할 코드가 없습니다. 아래 플러그인 설정(모두 선택 사항이며 재시작 불필요: 설정이 바뀌면 소스를 다시 구성합니다)으로 Console의 플러그인 설정 페이지에서 소스를 추가합니다.</p>
+<table>
+    <thead>
+        <tr><th>설정</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>definitionFiles</code></td><td>경로 또는 glob 목록. 소스 ID는 <code ngNonBindable>settings.files</code></td></tr>
+        <tr><td><code ngNonBindable>definitionDirectory</code></td><td>폴더 하나. 소스 ID는 <code ngNonBindable>settings.directory</code></td></tr>
+        <tr><td><code ngNonBindable>definitionUrls</code></td><td>https URL 목록. 소스 ID는 <code ngNonBindable>settings.url.&lt;host&gt;</code></td></tr>
+        <tr><td><code ngNonBindable>definitionUrlToken</code></td><td>시크릿. 해당 URL에만 <code ngNonBindable>Authorization: Bearer</code>로 보냅니다</td></tr>
+        <tr><td><code ngNonBindable>definitionMode</code></td><td>이 소스들의 모드. <code ngNonBindable>code</code>(기본값) 또는 <code ngNonBindable>seed</code></td></tr>
+    </tbody>
+</table>
+<p>상대 경로는 <strong>서버의 데이터 디렉터리</strong>를 기준으로 합니다(스토어로 설치한 서버에는 콘텐츠 루트가 없습니다).</p>
+<h2 id="api">API, 터미널, MCP</h2>
+<table>
+    <thead>
+        <tr><th>메서드</th><th>경로</th><th>권한</th><th>응답</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td><code ngNonBindable>[&#123; id, title, kind, mode, reports, lastLoadedAt, error? &#125;]</code>. <code ngNonBindable>code</code>와 <code ngNonBindable>plugins</code>도 목록에 있으며 kind는 각각 <code ngNonBindable>code</code> / <code ngNonBindable>plugins</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/api/v1/qd/reports/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>소스 행. 알 수 없는 ID는 404, <code ngNonBindable>code</code>와 <code ngNonBindable>plugins</code>는 409 <code ngNonBindable>not_reloadable</code>, 로드가 실패하면 422 <code ngNonBindable>source_error</code>(이전 리포트는 유지)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports?origin=&lt;code|ui|source id&gt;</code></td><td><code ngNonBindable>reports:read</code></td><td>항목에 <code ngNonBindable>originSource</code>, <code ngNonBindable>originTitle</code>(소스의 제목, <code ngNonBindable>reports:admin</code> 없이도 읽을 수 있음), <code ngNonBindable>originDetail</code>이 담깁니다</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>definition-sources</code>는 예약된 리포트 ID입니다. 터미널: <code ngNonBindable>reports origins [--json]</code>과 <code ngNonBindable>reports origins reload &lt;id&gt;</code>. MCP: <code ngNonBindable>reports_origins</code>(읽기 전용, <code ngNonBindable>reports:admin</code>)가 있고, <code ngNonBindable>reports_list</code>는 선택적으로 <code ngNonBindable>origin</code>을 받습니다.</p>
+<p>다음: <a routerLink="/docs/reports/exports" fragment="api-and-worker">API와 워커를 쓰는 내보내기</a>.</p>

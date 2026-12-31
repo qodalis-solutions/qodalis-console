@@ -1,0 +1,81 @@
+<!-- source: 759575424a62889c -->
+<h1>Ваш первый сайт</h1>
+<p>
+    На этой странице с нуля собирается небольшой сайт и выкладывается в сеть. Она для тех, у кого открыта Console и установлен
+    плагин site. Вам нужны права <code ngNonBindable>site:admin</code> (чтобы создать сайт) и
+    <code ngNonBindable>site:publish</code>; они есть у учётной записи из группы <code ngNonBindable>admin</code>.
+</p>
+
+<h2 id="create">1. Создайте сайт</h2>
+<ol>
+    <li>Откройте <strong>Сайт</strong> в боковой панели. Вы увидите список сайтов или надпись «Сайтов пока нет».</li>
+    <li>Нажмите <strong>Новый сайт</strong>. Откроется диалог с шагами.</li>
+    <li><strong>Название</strong>: введите название сайта, например <em>Garden Studio</em>.</li>
+    <li>
+        <strong>Адрес</strong>: выберите, где будет доступен сайт. Для первой попытки выберите <em>По пути на этом сервере</em>
+        и оставьте путь, который предлагает диалог, составленный из названия (<code ngNonBindable>/garden-studio</code>). Диалог показывает
+        <em>Ваш сайт будет доступен по адресу:</em> и полный адрес. Другие варианты описаны в разделе <a routerLink="/docs/site/addresses">«Адреса и хосты»</a>.
+    </li>
+    <li>
+        <strong>Выберите тему</strong> и, если у темы есть готовые страницы, отметьте те, что нужны. Если вы не выберете тему или на сервере их нет,
+        этот шаг называется <strong>Начать с</strong>, и на нём четыре заготовки: «Пустой сайт», «Лендинг», «Компания» и «Блог».
+    </li>
+    <li><strong>Итог</strong>, затем создание. Console записывает главную страницу, остальные страницы, меню, шапку и подвал и открывает сайт.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-new-site.webp" alt="Диалог «Новый сайт» на шаге «Адрес», где показан адрес, который получит сайт" loading="lazy" />
+    <figcaption>Диалог «Новый сайт»: шаг с адресом</figcaption>
+</figure>
+<p>Что вы видите: <strong>Обзор</strong> сайта с его страницами и состоянием, которое говорит, что пока ничего не опубликовано.</p>
+
+<h2 id="edit">2. Измените главную страницу</h2>
+<ol>
+    <li>Откройте <strong>Страницы</strong> в навигации сайта и выберите главную страницу. Вы увидите страницу с её блоками и предпросмотр.</li>
+    <li>Щёлкните текст на странице и измените его. Ваше изменение — черновик: посетители пока его не видят.</li>
+    <li>Добавьте блок через выбор блоков, например <em>cta</em> (призыв к действию), и заполните его поля.</li>
+    <li>Сохраните. Теперь у страницы статус <em>Изменено</em>: она сохранена после последней публикации (или <em>Черновик</em>, если её ещё не публиковали).</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-page-editor.webp" alt="Редактор страницы: структура блоков, предпросмотр страницы и настройки выбранного блока" loading="lazy" />
+    <figcaption>Редактор страницы</figcaption>
+</figure>
+<p>Подробнее о блоках: <a routerLink="/docs/site/pages-and-blocks">«Страницы и блоки»</a>.</p>
+
+<h2 id="publish">3. Опубликуйте</h2>
+<ol>
+    <li>Нажмите <strong>Опубликовать сайт…</strong>. Откроется диалог.</li>
+    <li>При желании добавьте заметку и подтвердите. Весь сайт собирается.</li>
+    <li>Вы увидите <em>Версия 1 опубликована</em>. Если при сборке были предупреждения, диалог их перечислит.</li>
+</ol>
+<p>Откройте адрес, который вы видели в диалоге на шаге 1. Вы увидите свой сайт.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-done.webp" alt="Диалог публикации после успешной публикации: версия 1 опубликована" loading="lazy" />
+    <figcaption>Публикация первой версии</figcaption>
+</figure>
+
+<h2 id="when-it-does-not-work">Если что-то не работает</h2>
+<ul>
+    <li><strong>По адресу ошибка 404.</strong> Либо ничего ещё не опубликовано, либо путь неверен. Проверьте раздел сайта <em>Адрес</em>.</li>
+    <li><strong>Доменное имя отклоняется.</strong> Сервер без входа принимает только знакомые ему имена хостов. Добавьте имя в <code ngNonBindable>allowedHosts</code> или <code ngNonBindable>QD_ALLOWED_HOSTS</code>. См. <a routerLink="/docs/site/addresses">«Адреса и хосты»</a>.</li>
+    <li><strong>Публикация не удаётся на сервере Python или .NET.</strong> Там сайт собирает Console: см. <a routerLink="/docs/site/python-and-dotnet">«Серверы Python и .NET»</a>.</li>
+</ul>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Страницы и блоки</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Темы</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Формы и отправки</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Публикация и версии</span>
+    </a>
+</div>

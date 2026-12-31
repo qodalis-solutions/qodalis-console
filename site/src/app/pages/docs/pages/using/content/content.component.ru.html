@@ -1,0 +1,50 @@
+<!-- source: 96e89d7d3c001002 -->
+<h1>Контент</h1>
+<p>
+    Страница «Контент» управляет статьями и новостными ссылками: категориями, тегами, импортом лент и комментариями. Эта страница для редакторов и администраторов.
+    Чтобы смотреть, нужно право <code ngNonBindable>content:read</code>; у записи, публикации, управления источниками, модерации комментариев и настроек свои права
+    (<code ngNonBindable>content:write</code>, <code ngNonBindable>content:publish</code>, <code ngNonBindable>content:sources</code>, <code ngNonBindable>comments:moderate</code>, <code ngNonBindable>content:admin</code>).
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/content.webp" alt="Страница «Контент» на вкладке «Статьи»: список статей со статусом, языком, категорией и тегами" loading="lazy" />
+    <figcaption>Страница «Контент»</figcaption>
+</figure>
+
+<h2 id="tabs">Вкладки</h2>
+<table>
+    <thead><tr><th>Вкладка</th><th>Для чего нужна</th></tr></thead>
+    <tbody>
+        <tr><td>Статьи</td><td>Пишите статьи и управляйте ими. Фильтруйте по статусу, виду, языку, категории, тегу и источнику, ищите и сортируйте. Фильтры сохраняются в адресе.</td></tr>
+        <tr><td>Источники</td><td>Ленты, из которых сервер импортирует статьи (RSS 2.0 и Atom 1.0).</td></tr>
+        <tr><td>Комментарии</td><td>Модерация комментариев: ожидают одобрения, одобренные, спам или удалённые.</td></tr>
+        <tr><td>Настройки</td><td>Настройки плагина.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="write">Написать и опубликовать статью</h2>
+<ol>
+    <li>Откройте <strong>Контент</strong>, вкладку <strong>Статьи</strong>, и создайте статью. Откроется редактор.</li>
+    <li>Напишите заголовок и текст, выберите язык, категорию и теги.</li>
+    <li>Выберите статус: <em>Черновик</em>, <em>Запланировано</em>, <em>Опубликовано</em>, <em>Скрыто</em> или <em>В архиве</em>.</li>
+    <li>Сохраните. Опубликованная статья доступна через публичный API для чтения (JSON, ленты RSS и Atom и карта сайта).</li>
+</ol>
+<p>
+    Массовые действия в списке публикуют (<code ngNonBindable>content:publish</code>) или удаляют (<code ngNonBindable>content:admin</code>) сразу несколько статей.
+    Статьи можно показывать и на сайте: блоки данных конструктора сайтов используют их как коллекцию. См. <a routerLink="/docs/site/pages-and-blocks" fragment="data">Страницы и блоки</a>.
+</p>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Страницы и блоки</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/messaging">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Сообщения</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Плагины и Plugin store</span>
+    </a>
+</div>

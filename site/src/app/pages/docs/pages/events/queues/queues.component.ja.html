@@ -1,0 +1,362 @@
+<!-- source: 2495d7a2d2878361 -->
+<h1>グループがキュー</h1>
+<p>Qodalis には、独立したキュー製品はありません。永続トランスポート上のイベントの<strong>コンシューマーグループ</strong>が、そのままキューです。待っているものを保持し、各アイテムをひとつのハンドラーに渡し、再試行し、失敗したものを残し、速度を落としたり、一時停止したり、空にしたりできます。フロー、ジョブ、サインインのリンク、あなた自身のハンドラーはどれもグループを使うので、同じ道具立てですべてを扱えます。</p>
+<h2 id="choose">用途ごとの使い分け</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="ジョブ、フロー、グループハンドラーの選び方（狭い画面では横にスクロールします）">
+        <svg viewBox="0 0 760 370" role="img" aria-labelledby="ev-choose-t ev-choose-d" style="min-width: 640px">
+            <title id="ev-choose-t">ジョブ、フロー、グループハンドラーの選び方</title>
+            <desc id="ev-choose-d">イベントが起きたときに何をさせたいかから始めます。サーバープラグインでコードを書き、再試行つきですべてのコピーを通して 1 回だけ実行したいなら、グループハンドラーを使います。各コピーが自分のために実行する必要があるなら、ブロードキャスト購読者を使います。プラグインのコードを書かない場合は、複数のステップ、待機、分岐があるならフロー、単一のコマンドやタスクならジョブを使います。</desc>
+            <defs><marker id="ev-choose-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="215" y="0" width="330" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="380" y="24.5" text-anchor="middle"><tspan x="380" dy="0" class="dg-b">イベントが起きたら何かをさせたい</tspan></text>
+            <rect x="215" y="70" width="330" height="40" rx="6" class="dg-box "/>
+            <text x="380" y="94.5" text-anchor="middle"><tspan x="380" dy="0">サーバープラグインでコードを書きますか？</tspan></text>
+            <path d="M380,40 L380,68" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <rect x="20" y="160" width="270" height="44" rx="6" class="dg-box "/>
+            <text x="155" y="186.5" text-anchor="middle"><tspan x="155" dy="0">複数のステップ、待機、分岐がありますか？</tspan></text>
+            <rect x="470" y="160" width="270" height="44" rx="6" class="dg-box "/>
+            <text x="605" y="186.5" text-anchor="middle"><tspan x="605" dy="0">全コピーを通して 1 回だけ実行しますか？</tspan></text>
+            <path d="M215,90 C150,90 160,120 160,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="130" y="112" text-anchor="middle" class="dg-label"><tspan x="130" dy="0" class="dg-s">いいえ</tspan></text>
+            <path d="M545,90 C610,90 600,120 600,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="630" y="112" text-anchor="middle" class="dg-label"><tspan x="630" dy="0" class="dg-s">はい</tspan></text>
+            <rect x="0" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="75" y="298.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">フロー</tspan><tspan x="75" dy="16" class="dg-s">ステップ、待機、再試行、</tspan><tspan x="75" dy="16" class="dg-s">実行ごとのデバッグ</tspan></text>
+            <rect x="180" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="255" y="298.5" text-anchor="middle"><tspan x="255" dy="0" class="dg-b">ジョブ</tspan><tspan x="255" dy="16" class="dg-s">1 つのコマンドやタスク、</tspan><tspan x="255" dy="16" class="dg-s">実行履歴、停止</tspan></text>
+            <path d="M90,204 C90,235 75,240 75,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="40" y="236" text-anchor="middle" class="dg-label"><tspan x="40" dy="0" class="dg-s">はい</tspan></text>
+            <path d="M230,204 C230,235 255,240 255,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="268" y="236" text-anchor="middle" class="dg-label"><tspan x="268" dy="0" class="dg-s">いいえ</tspan></text>
+            <rect x="430" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="510" y="298.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">グループハンドラー</tspan><tspan x="510" dy="16" class="dg-s">1 回、少なくとも 1 回、</tspan><tspan x="510" dy="16" class="dg-s">再試行、デッドレター</tspan></text>
+            <rect x="600" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="680" y="298.5" text-anchor="middle"><tspan x="680" dy="0" class="dg-b">ブロードキャスト購読者</tspan><tspan x="680" dy="16" class="dg-s">各コピーが自分の</tspan><tspan x="680" dy="16" class="dg-s">状態のために実行</tspan></text>
+            <path d="M560,204 C560,235 510,240 510,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="520" y="236" text-anchor="middle" class="dg-label"><tspan x="520" dy="0" class="dg-s">はい</tspan></text>
+            <path d="M650,204 C650,235 680,240 680,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="690" y="236" text-anchor="middle" class="dg-label"><tspan x="690" dy="0" class="dg-s">いいえ</tspan></text>
+        </svg>
+    </div>
+    <figcaption>どの選択も同じバスから始まります。ジョブとフローは Console で設定し、ハンドラーはサーバープラグインのコードです。</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th>やりたいこと</th><th>使うもの</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>スケジュールでタスクを実行する、またはイベントが起きたときに 1 つのコマンドを開始して、停止できる実行履歴を残したい</td><td>イベントトリガーを持つ<strong>ジョブ</strong></td></tr>
+        <tr><td>複数のステップを実行し、人や別のイベントを待ち、分岐し、実行ごとにデバッグしたい</td><td>イベントで開始する<strong>フロー</strong></td></tr>
+        <tr><td>イベントごとに 1 回だけ処理を行い、再試行とデッドレターを使うコードを書きたい</td><td>サーバープラグインの<strong>グループハンドラー</strong>（<a routerLink="/docs/events/subscribing">コードでの購読</a>）</td></tr>
+        <tr><td>各コピー自身のキャッシュやビューを最新に保ちたい</td><td><strong>ブロードキャスト購読者</strong></td></tr>
+        <tr><td>処理を後で送りたい</td><td><a href="#delay">遅延イベント</a></td></tr>
+        <tr><td>コンシューマーを遅くして、その呼び出し先を守りたい</td><td>グループの<a href="#rate">レート制限</a></td></tr>
+        <tr><td>コンシューマーをしばらく止めたい</td><td><a href="#pause">一時停止</a></td></tr>
+    </tbody>
+</table>
+<h2 id="life">配信のライフサイクル</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="グループにおける配信のライフサイクル（狭い画面では横にスクロールします）">
+        <svg viewBox="0 0 760 330" role="img" aria-labelledby="ev-states-t ev-states-d" style="min-width: 640px">
+            <title id="ev-states-t">グループにおける配信のライフサイクル</title>
+            <desc id="ev-states-d">配信は待機中から始まります。コピーが取得すると処理中になります。ハンドラーが戻れば完了です。例外を投げる、60 秒でタイムアウトする、またはコピーが落ちると、その試行は失敗です。配信は 5 秒、30 秒、3 分、18 分、そのあとは再び 18 分待ってから、待機中に戻ります。試行回数が maxAttempts（既定は 5）に達して失敗すると、デッドレターになります。デッドレターは、試行回数をリセットして待機中に再実行するか、破棄されます。</desc>
+            <defs><marker id="ev-states-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="20" width="150" height="56" rx="6" class="dg-box dg-key"/>
+            <text x="75" y="44.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">待機中</tspan><tspan x="75" dy="16" class="dg-s">コピーを待つ</tspan></text>
+            <rect x="270" y="20" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="345" y="44.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">処理中</tspan><tspan x="345" dy="16" class="dg-s">ハンドラーが実行中</tspan></text>
+            <rect x="610" y="20" width="150" height="56" rx="6" class="dg-box dg-ok"/>
+            <text x="685" y="44.5" text-anchor="middle"><tspan x="685" dy="0" class="dg-b">完了</tspan><tspan x="685" dy="16" class="dg-s">行を削除</tspan></text>
+            <path d="M150,48 L268,48" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="209" y="40" text-anchor="middle" class="dg-label"><tspan x="209" dy="0" class="dg-s">コピーが取得</tspan></text>
+            <path d="M420,48 L608,48" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="514" y="40" text-anchor="middle" class="dg-label"><tspan x="514" dy="0" class="dg-s">ハンドラーが戻る</tspan></text>
+            <rect x="270" y="150" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="345" y="174.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">再試行待ち</tspan><tspan x="345" dy="16" class="dg-s">試行が失敗</tspan></text>
+            <path d="M345,76 L345,148" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="352" y="118" text-anchor="start" class="dg-label"><tspan x="352" dy="0" class="dg-s">例外、60 秒、または</tspan><tspan x="352" dy="16" class="dg-s">コピーが落ちる</tspan></text>
+            <path d="M270,178 C100,178 75,140 75,78" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="160" y="198" text-anchor="middle" class="dg-label"><tspan x="160" dy="0" class="dg-s">待機終了</tspan></text>
+            <rect x="270" y="260" width="150" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="345" y="284.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">デッドレター</tspan><tspan x="345" dy="16" class="dg-s">エラーとともに保持</tspan></text>
+            <path d="M345,206 L345,258" class="dg-line  dg-bad" marker-end="url(#ev-states-a)"/>
+            <text x="352" y="238" text-anchor="start" class="dg-label"><tspan x="352" dy="0" class="dg-s">maxAttempts 回目の試行が失敗</tspan></text>
+            <path d="M270,288 C20,288 20,150 20,78" class="dg-line dg-dash " marker-end="url(#ev-states-a)"/>
+            <text x="150" y="304" text-anchor="middle" class="dg-label"><tspan x="150" dy="0" class="dg-s">再実行: 待機中に戻り、試行回数をリセット</tspan></text>
+            <rect x="610" y="260" width="150" height="56" rx="6" class="dg-box dg-ghost"/>
+            <text x="685" y="284.5" text-anchor="middle"><tspan x="685" dy="0" class="dg-b">削除済み</tspan><tspan x="685" dy="16" class="dg-s">破棄</tspan></text>
+            <path d="M420,288 L608,288" class="dg-line dg-dash " marker-end="url(#ev-states-a)"/>
+            <rect x="470" y="150" width="290" height="76" rx="6" class="dg-box dg-ghost"/>
+            <text x="615" y="176.5" text-anchor="middle"><tspan x="615" dy="0" class="dg-b">n 回目の失敗後の待ち時間</tspan><tspan x="615" dy="16" class="dg-s">5 秒 · 30 秒 · 3 分 · 18 分 · 18 分</tspan><tspan x="615" dy="16" class="dg-s">maxAttempts: 既定 5、1 から 10</tspan></text>
+        </svg>
+    </div>
+    <figcaption>配信の状態。一時停止は、待機中から処理中への移行を止めます。それ以外の矢印には影響しません。</figcaption>
+</figure>
+<ul>
+    <li><strong>ハンドラーが戻る</strong>のは処理が完了したときで、失敗したときは<strong>例外を投げます</strong>。60 秒を超えて動いたハンドラーや、コピーが落ちたハンドラーも、失敗として扱われます。</li>
+    <li>n 回目の試行が失敗したあと、配信は <strong>5 秒、30 秒、3 分、18 分</strong>待ち、それ以降の試行ではそのつど 18 分待って、待機中に戻ります。</li>
+    <li>試行回数が <code ngNonBindable>maxAttempts</code>（既定は 5、1 から 10）に達して失敗すると、<strong>デッドレター</strong>になります。イベント、グループ、試行回数、最後のエラーが保持されます。</li>
+    <li><strong>再実行</strong>すると、デッドレターは試行回数ゼロで戻されます。<strong>破棄</strong>すると削除されます。</li>
+    <li>配信は<em>少なくとも 1 回</em>です。ハンドラーは 2 回実行されても安全になるように作ってください。イベントの <code ngNonBindable>id</code> をキーに使います。</li>
+</ul>
+<h2 id="delay">遅延配信</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="遅延配信（狭い画面では横にスクロールします）">
+        <svg viewBox="0 0 760 270" role="img" aria-labelledby="ev-delay-t ev-delay-d" style="min-width: 640px">
+            <title id="ev-delay-t">遅延配信</title>
+            <desc id="ev-delay-d">notBefore または delaySeconds を指定した発行は、トランスポートではなく予約ストアに保存されます。5 秒ごとの走査で、いずれか 1 つのコピーが、期限の来た行を 20 件ずつのページで 60 秒間確保します。その行は、同じ id、解放時刻を時刻とし、要求時刻を requestedAt に持ち、その時点でその種類が持つ受信者を宛先とする通常のイベントとして解放され、そのあと削除されます。それまでの間、管理者は予約済みイベントを一覧し、取り消すことができます。</desc>
+            <defs><marker id="ev-delay-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="40" width="160" height="80" rx="6" class="dg-box dg-key"/>
+            <text x="80" y="60.5" text-anchor="middle"><tspan x="80" dy="0" class="dg-b">リクエスト</tspan><tspan x="80" dy="16" class="dg-s">notBefore または</tspan><tspan x="80" dy="16" class="dg-s">delaySeconds</tspan><tspan x="80" dy="16" class="dg-s">最大 7 日先まで</tspan></text>
+            <rect x="230" y="20" width="200" height="120" rx="6" class="dg-box "/>
+            <text x="330" y="52.5" text-anchor="middle"><tspan x="330" dy="0" class="dg-b">予約ストア</tspan><tspan x="330" dy="16" class="dg-s">id、type、data（16 KB）</tspan><tspan x="330" dy="16" class="dg-s">notBefore、requestedAt</tspan><tspan x="330" dy="16" class="dg-s">メモリ: 10,000 行、16 MB</tspan><tspan x="330" dy="16" class="dg-s">データベース、RabbitMQ: 100,000 行</tspan></text>
+            <path d="M160,80 L228,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
+            <rect x="500" y="40" width="130" height="80" rx="6" class="dg-box "/>
+            <text x="565" y="60.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">走査</tspan><tspan x="565" dy="16" class="dg-s">5 秒ごと</tspan><tspan x="565" dy="16" class="dg-s">1 つのコピーが</tspan><tspan x="565" dy="16" class="dg-s">期限の行を確保（60 秒）</tspan></text>
+            <path d="M430,80 L498,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
+            <text x="464" y="70" text-anchor="middle" class="dg-label"><tspan x="464" dy="0" class="dg-s">期限</tspan></text>
+            <rect x="660" y="40" width="100" height="80" rx="6" class="dg-box "/>
+            <text x="710" y="76.5" text-anchor="middle"><tspan x="710" dy="0" class="dg-b">イベントバス</tspan><tspan x="710" dy="16" class="dg-s">通常どおり</tspan></text>
+            <path d="M630,80 L658,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
+            <text x="500" y="172" text-anchor="start" class="dg-muted"><tspan x="500" dy="0" class="dg-s">解放されるイベント: 同じ id、</tspan><tspan x="500" dy="16" class="dg-s">timestamp = 解放時刻、</tspan><tspan x="500" dy="16" class="dg-s">requestedAt = 要求時刻、</tspan><tspan x="500" dy="16" class="dg-s">受信者 = その種類の現在の設定</tspan></text>
+            <rect x="0" y="190" width="430" height="64" rx="6" class="dg-box dg-ghost"/>
+            <text x="215" y="218.5" text-anchor="middle"><tspan x="215" dy="0" class="dg-s">それまでの間: GET /events/scheduled で一覧（events:admin）、</tspan><tspan x="215" dy="16" class="dg-s">DELETE /events/scheduled/&lt;id&gt; で取り消し（events:operate）</tspan></text>
+            <path d="M330,140 L330,188" class="dg-line dg-dash "/>
+        </svg>
+    </div>
+    <figcaption>遅延イベントは、期限が来るまでトランスポート上にありません。解放されると、同じ id で、その時点でその種類が持つ受信者を宛先とする通常のイベントになります。</figcaption>
+</figure>
+<p>時刻を指定して発行すると、イベントは<strong>予約ストア</strong>で待機します。トランスポート上にはないため、早まって配信やブロードキャストされることはありません。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code># in 30 seconds
+events publish invoice:reminder --data '&#123;"invoiceId":"inv-42"&#125;' --delay 30
+
+# over HTTP: delaySeconds, or notBefore (an ISO time with a zone), not both
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123;"type":"invoice:reminder","data":&#123;"invoiceId":"inv-42"&#125;,"notBefore":"2026-12-27T09:00:00+02:00"&#125;' \
+  https://server.example/api/v1/qd/events/publish</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>await eventBus.publish('invoice:reminder', &#123; invoiceId: 'inv-42' &#125;, undefined, &#123;
+    notBefore: new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString(),
+&#125;);</code></pre>
+</div>
+<p>フローの <code ngNonBindable>publish_event</code> ステップは <code ngNonBindable>delaySeconds</code> を受け取り（出力には <code ngNonBindable>notBefore</code> が入ります）、アウトボックスも同様です。HTTP ルートの応答は 201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code> です。</p>
+<h3>ルールと制限</h3>
+<ul>
+    <li><code ngNonBindable>notBefore</code> は、タイムゾーン付きの実在する日時で、最大 <strong>7 日</strong>先までです。現在以前の時刻はすぐに発行されます。タイムゾーンがない場合や、<code ngNonBindable>2026-02-30</code> のような日付は 400 <code ngNonBindable>invalid_event</code> です。<code ngNonBindable>delaySeconds</code> には小数を指定でき、0 はすぐに発行します。</li>
+    <li>データは UTF-8 のバイト数で最大 <strong>16 KB</strong> です（400 <code ngNonBindable>invalid_event</code>）。サインインしている 1 人のユーザーまたは 1 つのトークンが保持できる予約イベントは最大 <strong>500</strong> 件です（429 <code ngNonBindable>too_many_scheduled</code>）。予約を行うコード（プラグインやフローのステップ）は、ストア自身の上限にしか縛られません。メモリストアが保持するデータも最大 16 MB です。上限はすべて、先に数えるのではなく挿入そのものがチェックするため、2 つのコピーが同時にすり抜けることはありません（PostgreSQL では、ちょうどそのとき挿入しているコピーの数だけ上限を超えることがあります。上限は安全のための境界であり、厳密なクォータではありません）。</li>
+    <li>解放されるイベントの <strong>id は同じ</strong>です。その <code ngNonBindable>timestamp</code> は解放時刻、<code ngNonBindable>requestedAt</code> は要求された時刻です（CloudEvents では <code ngNonBindable>qdrequestedat</code>）。受信者は、その種類を今すぐ発行した場合の受信者で、<em>解放の時点</em>のものです。予約したあとにその種類が変更または削除されていても同様です（存在しなくなった種類は、宣言されていない種類と同じように、サーバー上のコード向けにだけ解放されます）。</li>
+    <li><strong>アウトボックスを使う場合、</strong>トランスポートが保持できない遅延（16 KB を超えるデータ、または <code ngNonBindable>scheduleDatabase</code> のない RabbitMQ）は、イベントをキューに入れる時点で拒否され、あとからではありません。トランスポートが恒久的に拒否した行は削除され、後ろの行は処理が続きます。ストアが満杯（429）の場合は、その行だけがしばらく先送りされ、後ろの行は処理が続きます。</li>
+    <li>走査は 5 秒ごとに実行されます。1 つのコピーが期限の来た行を 20 件ずつのページで 60 秒間確保し、トランスポートがイベントを受け取った時点で行を削除します。失敗した発行は残り、次の走査で再試行されます。データベースストアは「期限」をデータベースの時計で判断するため、時計のずれたコピーどうしでも判断が一致します。</li>
+</ul>
+<table>
+    <thead>
+        <tr><th>トランスポート</th><th>遅延イベントが待つ場所</th><th>上限</th><th>再起動後も残る</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>メモリ</td><td>プロセス内</td><td>10,000 イベントとデータ 16 MB</td><td><strong>いいえ</strong></td></tr>
+        <tr><td>データベース</td><td>イベントデータベースのテーブル <code ngNonBindable>QdScheduledEvents</code></td><td>100,000 イベント</td><td>はい</td></tr>
+        <tr><td>RabbitMQ</td><td>databases プラグインのデータベースにあるテーブル。設定は <code ngNonBindable>scheduleDatabase</code>（データベーストランスポートと同じテーブル）</td><td>100,000 イベント（超えると 429 <code ngNonBindable>too_many_scheduled</code>）</td><td>はい。この設定がないと、遅延発行は 409 <code ngNonBindable>delay_needs_database</code> になります</td></tr>
+    </tbody>
+</table>
+<p class="note"><strong>警告:</strong> メモリトランスポートでは、サーバーを再起動すると遅延イベントは失われます。</p>
+<p>待機中のものを確認するには、<code ngNonBindable>GET /events/scheduled?type=&amp;page=&amp;size=</code> と <code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code> を使います。<strong>どちらも <code ngNonBindable>events:admin</code> が必要です</strong>（<code ngNonBindable>events:read</code> だけでは 403）。管理者はデータと <code ngNonBindable>requestedBy</code> を含むすべての予約イベントを見られるため、受信者による絞り込みは行われません。一覧は期限の近い順で、ページ分割されます。取り消すには <code ngNonBindable>DELETE /events/scheduled/&lt;id&gt;</code> または <code ngNonBindable>events cancel &lt;id&gt;</code>（<code ngNonBindable>events:operate</code>）を使います。成功すると 204、すでに解放済み、または見えない場合は 404 <code ngNonBindable>unknown_scheduled</code> です。Console には、概要ページの<strong>予約済み</strong>タイル、キューの下の<strong>予約済みイベント</strong>一覧（キャンセルボタンは <code ngNonBindable>events:admin</code> がある場合だけ表示され、キャンセルには <code ngNonBindable>events:operate</code> が必要です）、発行ダイアログの「後で配信」の選択肢があります。</p>
+<h2 id="rate">レート制限と並列数</h2>
+<p>購読に 2 つの設定があり、グループが動く速さを制限します。どちらも<strong>コピーごと</strong>の設定です。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>eventBus.subscribe('invoice:paid', async (e) =&gt; ledger.record(e.id, e.data), &#123;
+    group: 'billing.ledger',
+    parallel: 4,          // at most 4 deliveries at the same time on this copy (1 to 100, default 10)
+    ratePerSecond: 5,     // starts at most 5 deliveries a second on this copy (0.1 to 1,000)
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>options = QdEventSubscribeOptions(group="billing.ledger", parallel=4, rate_per_second=5)
+event_bus.subscribe("invoice:paid", record, options)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new QdEventSubscribeOptions
+&#123; Group = "billing.ledger", Parallel = 4, RatePerSecond = 5 &#125;);</code></pre>
+</div>
+<p class="note"><strong>コピーごと:</strong> <code ngNonBindable>ratePerSecond: 5</code> のコピーが 3 つあると、1 秒あたり最大 15 件の配信が始まります。合計で制限したい場合は、コピーの数で割ってください。</p>
+<ul>
+    <li>レートはトークンバケットです。0.1 から 1,000 の範囲外の値は、購読時に例外になります。バッチグループは、イベントごとに 1 トークンを消費し、<code ngNonBindable>min(maxBatch, tokens)</code> 件までを受け取ります。</li>
+    <li>データベーストランスポートでは、コピーはいま開始できる数の配信だけを確保します。そのため、レートが低くても、まだ始まっていない作業のリースが期限切れになることはありません。RabbitMQ はプリフェッチを <code ngNonBindable>ceil(rate)</code> に制限します。</li>
+    <li>制限はコードで設定します。キューのタブには「制限」列として表示されます。実行時に変更する設定はありません。</li>
+</ul>
+<h2 id="pause">一時停止と再開</h2>
+<p>一時停止中のグループは、<strong>新しい配信を開始しません</strong>。実行中のものは最後まで終わります。コピーが確保したがまだ開始していない配信は、試行回数に数えずに戻されます。イベントは届き続け、待機します。一時停止中やレート制限中のグループが、待機中のイベントをデッドレターにすることはありません。待機は試行ではないからです。</p>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="トランスポートごとの、グループの一時停止の保存場所（狭い画面では横にスクロールします）">
+        <svg viewBox="0 0 780 250" role="img" aria-labelledby="ev-pausewhere-t ev-pausewhere-d" style="min-width: 640px">
+            <title id="ev-pausewhere-t">トランスポートごとの、グループの一時停止の保存場所</title>
+            <desc id="ev-pausewhere-d">メモリトランスポートでは、一時停止は 1 つのプロセスのメモリ上にあり、再起動で失われます。データベーストランスポートでは、イベントデータベースにあるグループの列で、各コピーがポーリングで読み取り、再起動後も残ります。RabbitMQ では、ブローカー内の、exchange 名、paused、グループ名から付けた永続マーカーキューで、すべてのホストのすべてのコピーが同じキューを読み、再起動後も残ります。設定ストアや設定ファイルは関係しません。</desc>
+            <rect x="0" y="0" width="240" height="150" rx="6" class="dg-box dg-warn"/>
+            <text x="120" y="28" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">メモリ</tspan><tspan x="120" dy="20" class="dg-s">プロセスのメモリ</tspan><tspan x="120" dy="18" class="dg-s">このコピーだけ</tspan><tspan x="120" dy="18" class="dg-s">再起動で失われる</tspan><tspan x="120" dy="18" class="dg-s">durable: false</tspan></text>
+            <rect x="270" y="0" width="240" height="150" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="28" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">データベース</tspan><tspan x="390" dy="20" class="dg-s">グループの列</tspan><tspan x="390" dy="18" class="dg-s">各コピーがポーリングで読む</tspan><tspan x="390" dy="18" class="dg-s">通常 1 秒以内、最長 5 秒以内</tspan><tspan x="390" dy="18" class="dg-s">再起動後も残る</tspan></text>
+            <rect x="540" y="0" width="240" height="150" rx="6" class="dg-box dg-ok"/>
+            <text x="660" y="28" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">RabbitMQ</tspan><tspan x="660" dy="20" class="dg-s">ブローカー内のマーカーキュー</tspan><tspan x="660" dy="18" class="dg-s">あれば一時停止、なければ実行中</tspan><tspan x="660" dy="18" class="dg-s">全ホストの全コピーが読む</tspan><tspan x="660" dy="18" class="dg-s">再起動後も残る、durable: true</tspan></text>
+            <text x="14" y="176" text-anchor="start" class="dg-muted"><tspan x="14" dy="0" class="dg-s">マーカーキュー: qd.events.&lt;deployment&gt;.paused.&lt;group&gt;。起動時、グループの追加時、</tspan><tspan x="14" dy="17" class="dg-s">events:group-changed の通知時、および 60 秒ごとに読みます。読めないコピーは何も処理しません。</tspan><tspan x="14" dy="17" class="dg-s">設定ストアも設定ファイルも使わないので、2 つの一時停止が互いを上書きすることはありません。</tspan></text>
+        </svg>
+    </div>
+    <figcaption>一時停止の保存場所。再起動で忘れるのはメモリトランスポートだけです。</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th>トランスポート</th><th>一時停止の保存場所</th><th>再起動後も残る</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>メモリ</td><td>このコピーだけ</td><td><strong>いいえ</strong>（<code ngNonBindable>durable: false</code>）</td></tr>
+        <tr><td>データベース</td><td>グループの列。既定では各コピーが 1 秒以内に、最長でも 5 秒以内に気づき、起動後の最初の配信より前にも読み取ります</td><td>はい</td></tr>
+        <tr><td>RabbitMQ</td><td>ブローカー内の永続マーカーキュー <code ngNonBindable>qd.events.&lt;deployment&gt;.paused.&lt;group&gt;</code>。グループが一時停止中は存在し、再開すると削除されます。どのホストのコピーも、起動時、グループの追加時、イベント <code ngNonBindable>events:group-changed</code> の受信時、そして 60 秒ごとに読み取ります</td><td>はい、常に（<code ngNonBindable>durable: true</code>）</td></tr>
+    </tbody>
+</table>
+<p class="note"><strong>警告:</strong> メモリトランスポートでの一時停止は、再起動で忘れられます。一時停止の応答は <code ngNonBindable>durable</code> でそれを伝え、Console には「保存されません」と表示されます。RabbitMQ では、ブローカーの外には何も保存されません。設定ストアも設定ファイルも使わないので、一時停止はすべてのホストのすべてのコピーで同じになり、そのために共有すべき設定はありません。異なるグループの 2 つの一時停止が互いを上書きすることもありません。グループの状態を読めないコピー（ブローカーに到達できない場合）は、読めるようになるまで、そのグループを何も処理しません。<code ngNonBindable>durable: false</code> があるのはメモリトランスポートだけです。</p>
+<p>グループ名を <strong><code ngNonBindable>paused.</code> で始めることはできません</strong>。RabbitMQ では、そのキューが別のグループのマーカーキューになってしまうためです。3 つのサーバーはいずれも、そのような名前のグループの購読を拒否します。</p>
+<h3>メモリトランスポートが満杯のとき</h3>
+<p>メモリトランスポートで一時停止中またはレート制限中のグループは、待機中のイベントをメモリに最大 100,000 件まで保持します。満杯になっても、<strong>発行は失敗しません</strong>。新しいイベントを受け取れないのはそのグループだけで、他のグループとすべてのブロードキャスト購読者には届き、発行者にもエラーは返りません（エラーにすると、アウトボックスが再試行して、他の購読者に同じイベントが 2 回配信されてしまいます）。サーバーは、そのグループについて 1 分に 1 回警告をログに出し、グループの数値にも表示します。グループを再開するか、取りこぼしてはならない処理にはデータベースまたは RabbitMQ のトランスポートを使ってください。</p>
+<h3>一時停止がシステムグループに与える影響</h3>
+<p>公式のグループは、それぞれ、一時停止するとサーバーの他の部分にどんな影響が出るかを 1 文で宣言しています（<code ngNonBindable>pauseEffect</code>）。Console は、確認の前にそれを表示します。たとえば「一時停止中は、イベントによるフローの開始が行われません」といった具合です。</p>
+<table>
+    <thead>
+        <tr><th>グループ</th><th>運ぶもの</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows.triggers</code></td><td>フローを開始するイベント</td></tr>
+        <tr><td><code ngNonBindable>flows.waits</code></td><td>イベントを待っている実行を再開するイベント</td></tr>
+        <tr><td><code ngNonBindable>jobs.events</code></td><td>ジョブを開始するイベント</td></tr>
+        <tr><td><code ngNonBindable>identity.links</code></td><td>削除されたユーザーのサインインアカウントのリンク解除（削除は拒否されます: <code ngNonBindable>purge: false</code>）</td></tr>
+    </tbody>
+</table>
+<p>各グループの文は、そのグループ自身の宣言から取られます。この一覧に頼らず、<code ngNonBindable>GET /events/groups</code> で確認してください。<code ngNonBindable>jobs.run-requests</code> はシステムグループの一覧にありますが、その名前のグループはまだ存在しません。</p>
+<h2 id="purge">削除、すべて再実行、すべて破棄</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="一時停止、削除、すべて再実行、すべて破棄が対象とするもの（狭い画面では横にスクロールします）">
+        <svg viewBox="0 0 780 330" role="img" aria-labelledby="ev-ops-t ev-ops-d" style="min-width: 640px">
+            <title id="ev-ops-t">一時停止、削除、すべて再実行、すべて破棄が対象とするもの</title>
+            <desc id="ev-ops-d">操作ごとに 1 行、グループの部分ごとに 1 列の表です。一時停止は、待機中の配信の開始を止め、それ以外には触れません。削除は待機中の配信を取り除きます。再試行待ちのものは、メモリと RabbitMQ では一緒に取り除かれますが、データベーストランスポートでは取り除かれません。すべて再実行は、デッドレターを待機中に戻します。すべて破棄は、デッドレターを削除します。どの操作も、イベントそのものや他のグループには触れません。</desc>
+            <defs><marker id="ev-ops-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <text x="175" y="22" text-anchor="middle"><tspan x="175" dy="0" class="dg-b">待機中</tspan></text>
+            <text x="309" y="22" text-anchor="middle"><tspan x="309" dy="0" class="dg-b">再試行待ち</tspan></text>
+            <text x="443" y="22" text-anchor="middle"><tspan x="443" dy="0" class="dg-b">処理中</tspan></text>
+            <text x="577" y="22" text-anchor="middle"><tspan x="577" dy="0" class="dg-b">デッドレター</tspan></text>
+            <text x="711" y="22" text-anchor="middle"><tspan x="711" dy="0" class="dg-b">他のグループ</tspan></text>
+            <text x="0" y="71" text-anchor="start"><tspan x="0" dy="0" class="dg-b">一時停止</tspan></text>
+            <rect x="110" y="40" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="173" y="66.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">開始されない</tspan></text>
+            <rect x="244" y="40" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="307" y="66.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">開始されない</tspan></text>
+            <rect x="378" y="40" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="66.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">最後まで実行</tspan></text>
+            <rect x="512" y="40" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="575" y="66.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">保持</tspan></text>
+            <rect x="646" y="40" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="66.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">動き続ける</tspan></text>
+            <text x="0" y="125" text-anchor="start"><tspan x="0" dy="0" class="dg-b">削除</tspan></text>
+            <rect x="110" y="94" width="126" height="44" rx="6" class="dg-box dg-warn"/>
+            <text x="173" y="120.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">取り除かれる</tspan></text>
+            <rect x="244" y="94" width="126" height="44" rx="6" class="dg-box dg-warn"/>
+            <text x="307" y="120.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">取り除かれる *</tspan></text>
+            <rect x="378" y="94" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="120.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">最後まで実行</tspan></text>
+            <rect x="512" y="94" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="575" y="120.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">保持</tspan></text>
+            <rect x="646" y="94" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="120.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">動き続ける</tspan></text>
+            <text x="0" y="179" text-anchor="start"><tspan x="0" dy="0" class="dg-b">すべて再実行</tspan></text>
+            <rect x="110" y="148" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="173" y="174.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">受け取る</tspan></text>
+            <rect x="244" y="148" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="307" y="174.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">保持</tspan></text>
+            <rect x="378" y="148" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="174.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">保持</tspan></text>
+            <rect x="512" y="148" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="575" y="174.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">待機中に戻る</tspan></text>
+            <rect x="646" y="148" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="174.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">動き続ける</tspan></text>
+            <text x="0" y="233" text-anchor="start"><tspan x="0" dy="0" class="dg-b">すべて破棄</tspan></text>
+            <rect x="110" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="173" y="228.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">保持</tspan></text>
+            <rect x="244" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="307" y="228.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">保持</tspan></text>
+            <rect x="378" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="228.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">保持</tspan></text>
+            <rect x="512" y="202" width="126" height="44" rx="6" class="dg-box dg-warn"/>
+            <text x="575" y="228.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">削除される</tspan></text>
+            <rect x="646" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="228.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">動き続ける</tspan></text>
+            <text x="0" y="288" text-anchor="start" class="dg-muted"><tspan x="0" dy="0" class="dg-s">* メモリと RabbitMQ のトランスポートでは取り除かれます。データベーストランスポートは再試行待ちのものを残します。</tspan><tspan x="0" dy="16" class="dg-s">メモリ上の一時停止は再起動で失われます。削除と破棄は元に戻せません。</tspan></text>
+        </svg>
+    </div>
+    <figcaption>強調されたセルが、その操作で変わるものです。イベントそのものや、それを受け取る他のグループは、どの操作でも変わりません。</figcaption>
+</figure>
+<ul>
+    <li><strong>削除</strong>は、グループの待機中の配信を取り除きます。処理中の配信、デッドレター、イベントそのもの、そのイベントを受け取る他のグループには触れません。メモリトランスポートでは、再試行待ちの配信と、誰も処理していないグループが保持しているイベントも取り除きます。RabbitMQ ではグループのキューと 4 つの再試行キューを空にします。データベーストランスポートでは、有効なリースのある行（再試行待ちの配信を含む）は残します。<code ngNonBindable>purge: false</code> と宣言されたグループは、削除を拒否します（409 <code ngNonBindable>not_purgeable</code>）。</li>
+    <li><strong>すべて再実行</strong>と<strong>すべて破棄</strong>（後述の、id を指定しない従来のルートとコマンドも同じ）は、デッドレターを対象にし、1 回の呼び出しで最大 <strong>500 件</strong>です。応答は <code ngNonBindable>&#123; group, count, more, before &#125;</code> です。<code ngNonBindable>more</code> が true の間は、応答の <code ngNonBindable>before</code> を送り返して再度呼び出します（クエリまたは JSON 本文。コマンドでは <code ngNonBindable>--before</code>）。実行の開始前に失敗したデッドレターだけが処理されるので、すぐに失敗するハンドラーが実行を延々と続けさせることはありません。Console はこれを自動で行い、中止ボタンもあります。</li>
+</ul>
+<p class="note"><strong>警告:</strong> 削除と破棄は元に戻せません。削除は、グループがまだ処理していないイベントを取り除きます。他のグループや履歴は変わりませんが、取り除かれた作業を再計算できない場合、それは失われます。</p>
+<h2 id="api">ルート、コマンド、権限</h2>
+<p><code ngNonBindable>/api/v1/qd/events</code> 配下です。読み取りには <code ngNonBindable>events:admin</code> が必要で、<strong>操作には <code ngNonBindable>events:operate</code> が必要です</strong>。この権限を持つのは管理者だけです（<code ngNonBindable>events:admin</code> だけでは 403）。サインインのないサーバーは、匿名の呼び出し元を拒否します（<code ngNonBindable>allowAnonymousAdmin</code> がオンの場合を除く）。</p>
+<table>
+    <thead>
+        <tr><th>ルート</th><th>権限</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /groups?q&amp;page&amp;size</code></td><td><code ngNonBindable>events:admin</code></td><td>グループごと: <code ngNonBindable>group, pattern, source, title?, system?, purge, pauseEffect?, state, durable, parallel, ratePerSecond?, maxAttempts, pending, inFlight, dead, consumers</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/pause</code>, <code ngNonBindable>/resume</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, state, previous, durable, pauseEffect? &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/purge</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, purged &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/dead-letters/replay-all</code>, <code ngNonBindable>/discard-all</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, count, more, before &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /scheduled</code></td><td><code ngNonBindable>events:admin</code></td><td>前述のとおり</td></tr>
+        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>, <code ngNonBindable>/discard</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>ids</code> あり: <code ngNonBindable>&#123; replayed &#125;</code> または <code ngNonBindable>&#123; discarded &#125;</code>。なし: <code ngNonBindable>&#123; replayed|discarded, more, before &#125;</code>（後述）</td></tr>
+        <tr><td><code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td><code ngNonBindable>events:operate</code></td><td>204</td></tr>
+        <tr><td><code ngNonBindable>POST /publish</code>（<code ngNonBindable>notBefore</code> または <code ngNonBindable>delaySeconds</code> つき）</td><td><code ngNonBindable>events:publish</code></td><td>201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>コマンド: <code ngNonBindable>events groups</code>、<code ngNonBindable>events group pause|resume|purge|replay-all|discard-all &lt;group&gt; [--confirm &lt;group&gt;]</code>、<code ngNonBindable>events scheduled</code>（<code ngNonBindable>events:admin</code>）、<code ngNonBindable>events cancel &lt;id&gt;</code>、<code ngNonBindable>events publish &lt;type&gt; --delay &lt;seconds&gt;</code>、そして従来の <code ngNonBindable>events replay</code> と <code ngNonBindable>events discard</code>。</p>
+<h3>従来のデッドレターのルートとコマンド</h3>
+<p><code ngNonBindable>POST /events/dead-letters/replay</code> と <code ngNonBindable>/discard</code>（本文 <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code>）、およびコマンド <code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code> と <code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes</code> は、グループの操作と同じルールに従います。</p>
+<ul>
+    <li><code ngNonBindable>events:operate</code> が必要です（<code ngNonBindable>events:admin</code> だけでは不足です）。サインインのないサーバーは匿名の呼び出し元を拒否します。</li>
+    <li>システムグループのレターには <code ngNonBindable>confirm=&lt;group&gt;</code> が必要です（409 <code ngNonBindable>confirm_required</code>）。</li>
+    <li>1 回の呼び出しで最大 <strong>500 件の id</strong> です。それを超えると 400 <code ngNonBindable>too_many_ids</code> になります（黙って切り捨てることはありません）。</li>
+    <li>すべての試行が監査されます（<code ngNonBindable>events.replay</code>、<code ngNonBindable>events.discard</code>）。拒否された場合や失敗した場合も同じです。</li>
+    <li>id を指定しない場合は、グループのすべて再実行 / すべて破棄になり、<code ngNonBindable>&#123; replayed|discarded, more, before &#125;</code> を返します。グループの操作と同じように、<code ngNonBindable>before</code> を付けて繰り返します。</li>
+</ul>
+<p><code ngNonBindable>consumers</code> は、ハートビートにそのグループを載せているコピーの数です（ハートビートを送るサーバーの場合。<a routerLink="/docs/events/copies">複数のコピーで動かす</a>を参照）。ハートビートがない場合は、このコピーが処理していれば 1、そうでなければ 0 です。コピー自身のブロードキャストグループ（<code ngNonBindable>instance.*</code>）は一覧に出ず、これに対する操作はすべて 404 <code ngNonBindable>unknown_group</code> になります。</p>
+<h3>システムグループには確認が必要</h3>
+<p>システムグループでは、一時停止、再開、削除、すべて再実行、すべて破棄のいずれにも <code ngNonBindable>confirm=&lt;group name&gt;</code>（クエリまたは JSON 本文）が必要です。これはアクセス制御ではなく、確認の意思表示です。Console では、グループ名を入力します。</p>
+<h3>すべてのエラーコード</h3>
+<table>
+    <thead>
+        <tr><th>ステータス</th><th><code ngNonBindable>code</code></th><th>発生する場合</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>403</td><td>（forbidden）</td><td>操作に <code ngNonBindable>events:operate</code> がなく <code ngNonBindable>events:admin</code> だけの場合。予約済み一覧に <code ngNonBindable>events:admin</code> がなく <code ngNonBindable>events:read</code> だけの場合。発行時の <code ngNonBindable>reserved_event_type</code> など</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>unknown_group</code></td><td>そのようなグループがない、または <code ngNonBindable>instance.*</code> グループ</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>unknown_scheduled</code></td><td>すでに解放済み、または見えない</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_purgeable</code></td><td>グループが <code ngNonBindable>purge: false</code> と宣言されている</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>confirm_required</code></td><td>システムグループで <code ngNonBindable>confirm</code> がない</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_supported_by_transport</code></td><td>トランスポートがその操作に対応していない</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>delay_needs_database</code></td><td><code ngNonBindable>scheduleDatabase</code> のない RabbitMQ</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>too_many_ids</code></td><td>id を指定したデッドレターの呼び出しで、id が 500 件を超える</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_event</code></td><td><code ngNonBindable>notBefore</code> または <code ngNonBindable>delaySeconds</code>（またはその両方）が不正、データが 16 KB を超える、制御文字を含む種類、または不正な種類</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>too_many_scheduled</code></td><td>このユーザーまたはトークンがすでに 500 件の予約イベントを保持している</td></tr>
+        <tr><td>500</td><td><code ngNonBindable>action_failed</code></td><td>操作が例外を投げた。監査される</td></tr>
+    </tbody>
+</table>
+<p>すべての試行が監査されます。<code ngNonBindable>events.group.pause|resume|purge|replay-all|discard-all</code>（従来のルートでは <code ngNonBindable>events.replay</code> / <code ngNonBindable>events.discard</code>）に、グループと、変更前後の状態または件数が記録され、拒否や失敗の場合は <code ngNonBindable>refused &lt;code&gt;</code> または <code ngNonBindable>failed &lt;message&gt;</code> が記録されます。予約イベントの取り消しは <code ngNonBindable>events.scheduled.cancel</code>、発行は <code ngNonBindable>events.publish</code> で、遅延がある場合は <code ngNonBindable>notBefore=</code> が付きます。呼び出し元が指定したテキストは、監査に書き込まれる前に、制御文字と双方向文字が取り除かれ、長さが切り詰められます。</p>
+<h2 id="console">キューのタブ</h2>
+<ul>
+    <li><strong>イベント、キュー</strong>（以前の配信タブ。以前のアドレスも引き続き使えます）。グループごとに 1 行で、名前（リンク）、タイトルまたはパターン、<strong>システム</strong>バッジ、<strong>実行中</strong>または<strong>一時停止中</strong>、待機中、処理中、デッド（警告バッジつき）、レート、制限、コンシューマーを表示します。検索とページはアドレスに入ります。</li>
+    <li><strong>グループのページ</strong>は、購読者のページに<strong>操作</strong>を加えたものです。一時停止または再開、削除、すべて再実行、すべて破棄があります。一時停止中のグループには、その <code ngNonBindable>pauseEffect</code> を示すバナーが表示されます。動作できないボタン（デッドレターがない、<code ngNonBindable>purge: false</code>、待機中のものがない）は、理由つきで無効になります。<code ngNonBindable>events:operate</code> がない場合はボタンがなく、誰が操作できるかを説明する文が表示されます。</li>
+    <li>再実行と破棄（選択したデッドレターに対しても、すべてに対しても）は、<code ngNonBindable>events:operate</code> がある場合だけ表示され、ない場合、一覧は読み取り専用です。システムグループでは、Console がグループ名の入力を求めます（<code ngNonBindable>confirm</code>）。予約済みの一覧には <code ngNonBindable>events:admin</code> が必要で、ない場合、Console はリクエストを送らず、その旨を表示します。</li>
+    <li><code ngNonBindable>/groups</code> のない古いサーバーでは、タブは以前の内容に戻ります。</li>
+</ul>

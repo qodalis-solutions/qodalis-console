@@ -1,0 +1,209 @@
+<!-- source: 45c7e66bed062494 -->
+<h1>API 参考</h1>
+<p>管理 API 位于每台服务器的 <strong><code ngNonBindable>/api/v1/qd/flows</code></strong>，路由、请求体和错误都相同。它使用服务器的登录方式（会话，或用于脚本和 CI 的 API 令牌 <code ngNonBindable>qd_pat_...</code>）以及下面的权限。请求体为 JSON（最大 2 MB；YAML 路由最多 256 KB）。列表用 <code ngNonBindable>page</code>（从 1 开始）和 <code ngNonBindable>size</code>（默认 20，最大 100）分页，返回 <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>；值不合法时返回 400 <code ngNonBindable>invalid_field</code> 以及 <code ngNonBindable>field</code>。错误的形式是 <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code>，另加该错误码的详情（见<a routerLink="/docs/flows/api" fragment="errors">错误码</a>）。</p>
+<p>API 入口要求 <code ngNonBindable>flows:read</code>（任务路由要求 <code ngNonBindable>flows:tasks</code>）；之后每条路由还需要表中的权限（见<a routerLink="/docs/flows/permissions">权限</a>）。指明某个流程的路由，既接受它的 <strong>id，也接受它的名称</strong>。</p>
+<h2 id="flows">流程与版本</h2>
+<table>
+    <thead>
+        <tr><th>方法</th><th>路径</th><th>权限</th><th>查询参数</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>q</code>（名称、标题）、<code ngNonBindable>enabled</code>、<code ngNonBindable>origin</code>（<code ngNonBindable>ui</code>、<code ngNonBindable>code</code> 或某个来源 id）、<code ngNonBindable>page</code>、<code ngNonBindable>size</code></td><td>一页流程行（见下文）</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>201，返回该流程。请求体 <code ngNonBindable>&#123; name, title?, description?, definition? &#125;</code>；没有 definition 时，只有一个手动触发器。409 <code ngNonBindable>name_taken</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>流程行，加上草稿的 <code ngNonBindable>definition</code>、<code ngNonBindable>draftRevision</code>、草稿的 <code ngNonBindable>issues</code>，以及手动触发器需要输入时的 <code ngNonBindable>inputSchema</code></td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>该流程。请求体 <code ngNonBindable>&#123; title?, description?, definition?, expectedRevision &#125;</code>。409 <code ngNonBindable>conflict</code>（返回当前的 <code ngNonBindable>draftRevision</code>）、409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td><code ngNonBindable>force=true</code></td><td>204。除非加 <code ngNonBindable>force</code>（会取消这些运行），否则返回 409 <code ngNonBindable>has_active_runs</code>（带 <code ngNonBindable>runs</code>）；409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>201，一个草稿相同的新流程。请求体 <code ngNonBindable>&#123; name, title? &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/validate</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td><code ngNonBindable>&#123; valid, issues &#125;</code>。请求体 <code ngNonBindable>&#123; definition? &#125;</code>（没有时检查草稿）；不保存任何内容</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/publish</code></td><td><code ngNonBindable>flows:publish</code></td><td></td><td><code ngNonBindable>&#123; version &#125;</code>。请求体 <code ngNonBindable>&#123; note? &#125;</code>（最多 500 个字符）</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/enable</code>、<code ngNonBindable>/&#123;id&#125;/disable</code></td><td><code ngNonBindable>flows:publish</code></td><td></td><td>流程行。启用未发布的流程返回 400 <code ngNonBindable>not_published</code>；文件设置了 <code ngNonBindable>enabled</code> 时返回 409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>page</code>、<code ngNonBindable>size</code></td><td>一页版本，最新的在前：<code ngNonBindable>version</code>、<code ngNonBindable>note</code>、<code ngNonBindable>publishedAt</code>、<code ngNonBindable>publishedBy</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>该版本及其 <code ngNonBindable>definition</code>；编号不存在时返回 404 <code ngNonBindable>not_found</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;/restore</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>该流程，并把那个版本复制到草稿中（一个新的修订）</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td>202 <code ngNonBindable>&#123; runId &#125;</code>。请求体 <code ngNonBindable>&#123; input?, version? &#125;</code>（见<a href="#runs-api">运行</a>）</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/webhook</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>该流程 webhook 触发器的 <code ngNonBindable>&#123; token, path, url, signed &#125;</code>；流程没有这种触发器时返回 400 <code ngNonBindable>invalid_field</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/webhook/rotate</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>同上，但令牌是新的；旧令牌不再有效</td></tr>
+    </tbody>
+</table>
+<p><strong>流程行</strong>包含 <code ngNonBindable>id</code>、<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>enabled</code>、<code ngNonBindable>publishedVersion</code>（尚未发布时为 null）、<code ngNonBindable>hasDraftChanges</code>、<code ngNonBindable>trigger</code>（<code ngNonBindable>type</code>，以及触发器有的 <code ngNonBindable>event</code>、<code ngNonBindable>filter</code>、<code ngNonBindable>cron</code>、<code ngNonBindable>timeZone</code>：取自已发布的版本，没有则取自草稿）、<code ngNonBindable>limits</code>（<code ngNonBindable>maxConcurrentRuns</code>、<code ngNonBindable>overlap</code>、<code ngNonBindable>maxQueued</code>）、<code ngNonBindable>runners</code>、<code ngNonBindable>origin</code>（<code ngNonBindable>ui</code> 或 <code ngNonBindable>code</code>）、<code ngNonBindable>originSource</code>、<code ngNonBindable>originTitle</code>、<code ngNonBindable>originDetail</code>、<code ngNonBindable>missing</code>、<code ngNonBindable>lastRun</code>（<code ngNonBindable>id</code>、<code ngNonBindable>status</code>、<code ngNonBindable>startedAt</code>）、针对调用者的 <code ngNonBindable>canRun</code>，以及 <code ngNonBindable>createdAt</code>、<code ngNonBindable>createdBy</code>、<code ngNonBindable>updatedAt</code>、<code ngNonBindable>updatedBy</code> 字段。列表从不加载文档，所以在大型服务器上开销很小。</p>
+<p>有两个成员来自插件。<strong><code ngNonBindable>lastTriggerError</code></strong>（<code ngNonBindable>&#123; message, at, code? &#125;</code>，<code ngNonBindable>code</code> 为 <code ngNonBindable>forbidden</code>、<code ngNonBindable>not_member</code> 或 <code ngNonBindable>error</code>）出现在流程行和 <code ngNonBindable>GET /&#123;id&#125;</code> 中，表示 <code ngNonBindable>trigger.task</code> 这样的插件触发器未能启动该流程；它与流程一起保存（重启后依然存在，每个副本都能看到），每个流程每分钟最多写一次，发布一次或触发器启动一次运行后即清除。写入它不算对流程的编辑。<strong><code ngNonBindable>dataHidden: true</code></strong> 出现在运行、运行行或步骤页上，表示插件守卫对调用者隐藏了运行的数据（输入、输出、变量、日志和错误文本都被省略）。守卫还可以拒绝 <code ngNonBindable>publish</code>、<code ngNonBindable>enable</code>，以及草稿的运行、调试运行或指定版本的运行，返回 403 <code ngNonBindable>forbidden</code>。见<a routerLink="/docs/flows/your-own-steps" fragment="guards">守卫</a>和 <a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">Flows 与任务</a>。带有插件触发器的流程列在 <code ngNonBindable>GET /events/subscribers</code> 中。</p>
+<p><strong>来自守卫的警告</strong>（对 tasks 插件是 <code ngNonBindable>tasks_use_missing</code> 和 <code ngNonBindable>not_a_member</code>，严重程度为 <code ngNonBindable>warning</code>）会出现在每个带 issues 的应答的 <code ngNonBindable>issues</code> 中：创建、保存草稿、还原、复制、<code ngNonBindable>GET /&#123;id&#125;</code>、校验、发布（<code ngNonBindable>&#123; version, issues &#125;</code>）、导入（<code ngNonBindable>flows</code> 中的每个流程都有 <code ngNonBindable>issues</code>）和 <code ngNonBindable>POST /yaml/check</code>（每个流程的 <code ngNonBindable>issues</code> 是读取器的警告加上守卫的警告，不重复；对于同名且已保存的流程，守卫判断它的成员关系，否则只判断缺少的权限）。警告永远不会使流程无效。</p>
+<h3 id="creating-and-saving">创建、保存、发布</h3>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BASE=https://server/api/v1/qd/flows
+curl -X POST $BASE -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "name": "hello", "title": "Say hello" &#125;'
+
+# save the draft: send the draftRevision you read
+curl -X PUT $BASE/hello -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "title": "Say hello", "expectedRevision": 1, "definition": &#123; "schema": 1, "nodes": [ ... ], "edges": [ ... ] &#125; &#125;'
+
+curl -X POST $BASE/hello/publish -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '&#123; "note": "first version" &#125;'</code></pre>
+</div>
+<p><code ngNonBindable>draftRevision</code> 从 1 开始，每次保存都会增加。草稿可以带着问题保存（问题以 <code ngNonBindable>issues</code> 返回）；只有完全不可用的定义（不是 schema 1、没有节点和连线列表、超过 200 个节点、400 条连线或 256 KB）才会返回 400，并在 <code ngNonBindable>definition</code> 上报 <code ngNonBindable>invalid_field</code>。标题最多 200 个字符，描述最多 2000 个。YAML 通常更容易写：见 <a routerLink="/docs/flows/yaml">YAML</a>。</p>
+<p>发布时的定义错误返回 400 <code ngNonBindable>invalid_definition</code>，并附上问题列表：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "invalid_definition", "message": "the definition has errors",
+  "issues": [ &#123; "severity": "error", "code": "missing_permission", "nodeId": "greet", "field": "permissions",
+                "message": "the flow must grant commands:execute for greet" &#125; ] &#125;</code></pre>
+</div>
+<h2 id="runs-api">运行</h2>
+<table>
+    <thead>
+        <tr><th>方法</th><th>路径</th><th>权限</th><th>查询参数</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/stats</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>range</code>（<code ngNonBindable>1h</code>、默认 <code ngNonBindable>24h</code>、<code ngNonBindable>7d</code>）</td><td>概况：流程、当前正在运行的内容、按状态统计的运行、时长、分时段的图表、最繁忙的和失败的流程。其他范围或重复的范围返回 400 <code ngNonBindable>invalid_field</code>（字段 <code ngNonBindable>range</code>）。在服务器缓存中保留 10 秒。见<a routerLink="/docs/flows/stats">流程运行概况</a></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>flow</code>（id 或名称）、<code ngNonBindable>status</code>（一个，或逗号分隔的列表）、<code ngNonBindable>from</code>、<code ngNonBindable>to</code>（针对 <code ngNonBindable>createdAt</code> 的 ISO 时间）、<code ngNonBindable>page</code>、<code ngNonBindable>size</code></td><td>一页运行，最新的在前（不含状态、输入或输出）</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;id&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>该运行，含它的 <code ngNonBindable>input</code>、<code ngNonBindable>output</code>、<code ngNonBindable>state</code>、<code ngNonBindable>error</code>，以及它所运行的 <code ngNonBindable>definition</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;id&#125;/steps</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>page</code>、<code ngNonBindable>size</code></td><td>一页步骤行，按 <code ngNonBindable>seq</code> 排序</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/runs/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td><code ngNonBindable>&#123; runId, cancelRequested: true &#125;</code>；对已结束的运行返回 400 <code ngNonBindable>not_cancellable</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/runs/&#123;id&#125;/retry</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td><code ngNonBindable>&#123; runId &#125;</code>；除非运行为 <code ngNonBindable>failed</code> 或 <code ngNonBindable>timed_out</code>，否则返回 400 <code ngNonBindable>not_retryable</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>POST /&#123;id&#125;/run</code> 接受 <code ngNonBindable>&#123; "input"?: &#123;...&#125;, "version"?: 3 | "draft" &#125;</code>。没有 <code ngNonBindable>version</code> 时运行已发布的版本。<code ngNonBindable>"draft"</code> 运行草稿的一份副本，并且还需要 <code ngNonBindable>flows:edit</code>。输入会按手动触发器的 <code ngNonBindable>params</code> 检查（会补上默认值，列表中没有的名称会被拒绝）：返回 400 <code ngNonBindable>invalid_input</code> 以及 <code ngNonBindable>field</code>。其他应答：400 <code ngNonBindable>not_published</code>、403 <code ngNonBindable>not_runner</code>、409 <code ngNonBindable>flow_busy</code>（流程的 <code ngNonBindable>overlap: skip</code> 或 <code ngNonBindable>maxQueued</code> 限制）。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST $BASE/hello/run -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "input": &#123; "name": "Ana" &#125; &#125;'
+# &#123; "runId": "3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10" &#125;
+
+curl -H "Authorization: Bearer $TOKEN" $BASE/runs/3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10", "flowName": "hello", "flowVersion": 1, "status": "completed",
+  "error": null, "correlationId": "...", "hops": 0, "startedBy": &#123; "userId": "u1", "userName": "ana" &#125;,
+  "createdAt": "2026-12-25T09:00:00.000Z", "startedAt": "2026-12-25T09:00:00.120Z", "completedAt": "2026-12-25T09:00:00.310Z",
+  "input": &#123; "name": "Ana" &#125;, "output": &#123; "greeting": "Hello, Ana!" &#125;, "state": &#123; ... &#125;, "definition": &#123; ... &#125;
+&#125;</code></pre>
+</div>
+<p>运行的 <code ngNonBindable>status</code> 是 <code ngNonBindable>queued</code>、<code ngNonBindable>running</code>、<code ngNonBindable>waiting</code>、<code ngNonBindable>completed</code>、<code ngNonBindable>failed</code>、<code ngNonBindable>cancelled</code> 或 <code ngNonBindable>timed_out</code>；对草稿的运行，<code ngNonBindable>flowVersion</code> 为 0。<strong>步骤行</strong>包含 <code ngNonBindable>seq</code>、<code ngNonBindable>nodeId</code>、<code ngNonBindable>type</code>、<code ngNonBindable>status</code>（<code ngNonBindable>running</code>、<code ngNonBindable>waiting</code>、<code ngNonBindable>completed</code>、<code ngNonBindable>failed</code>、<code ngNonBindable>skipped</code>、<code ngNonBindable>cancelled</code>、<code ngNonBindable>timed_out</code>）、<code ngNonBindable>visit</code>、<code ngNonBindable>attempt</code>、<code ngNonBindable>port</code>、<code ngNonBindable>input</code>、<code ngNonBindable>output</code>、<code ngNonBindable>error</code>（<code ngNonBindable>code</code>、<code ngNonBindable>message</code>）、<code ngNonBindable>startedAt</code> 和 <code ngNonBindable>completedAt</code>。见<a routerLink="/docs/flows/runs">运行</a>。</p>
+<h2 id="catalog-and-yaml">步骤目录、Schema 与 YAML</h2>
+<table>
+    <thead>
+        <tr><th>方法</th><th>路径</th><th>权限</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/steps</code></td><td><code ngNonBindable>flows:read</code></td><td>步骤目录（每种步骤类型，含 <code ngNonBindable>title</code>、<code ngNonBindable>group</code>、<code ngNonBindable>icon</code>、<code ngNonBindable>description</code>、<code ngNonBindable>ports</code>、<code ngNonBindable>configSchema</code>、<code ngNonBindable>outputSchema</code>、端口、<code ngNonBindable>requiredPermissions</code>、<code ngNonBindable>available</code>、<code ngNonBindable>unavailableReason</code>、<code ngNonBindable>plugin</code>）；带 <code ngNonBindable>ETag</code> 发送，对 <code ngNonBindable>If-None-Match</code> 返回 304</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/schema</code></td><td><code ngNonBindable>flows:read</code></td><td>以 YAML 编写的流程的 JSON Schema，根据当前可用的步骤类型生成；带 <code ngNonBindable>ETag</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml/check</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flows, errors &#125;</code>；请求体 <code ngNonBindable>&#123; yaml &#125;</code>；从不写入。每个错误都有 <code ngNonBindable>line</code>、<code ngNonBindable>column</code>、<code ngNonBindable>code</code> 和 <code ngNonBindable>message</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; yaml &#125;</code>；对已保存的流程，请求体为 <code ngNonBindable>&#123; ids: [...] &#125;</code>，对某个定义则为 <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>flows:edit</code></td><td>200 <code ngNonBindable>&#123; flows: [ &#123; id, name, created &#125; ] &#125;</code>；请求体 <code ngNonBindable>&#123; yaml, overwrite? &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>导入是<strong>要么全部成功，要么全部不导入</strong>：任何读取错误都返回 400 <code ngNonBindable>invalid_yaml</code> 和 <code ngNonBindable>errors</code>，并且不写入任何内容；名称已存在返回 409 <code ngNonBindable>name_taken</code>，除非 <code ngNonBindable>overwrite</code> 替换它的草稿；来自文件或代码的流程永远不会被覆盖（409 <code ngNonBindable>code_flow</code>）。带 <code ngNonBindable>enabled: true</code> 的文档会被发布并启用，这还需要 <code ngNonBindable>flows:publish</code> 以及流程列出的每一项权限（403 <code ngNonBindable>permission_escalation</code>，在写入任何内容之前检查）。超过 256 KB 的请求体返回 413 <code ngNonBindable>too_large</code>。</p>
+<h2 id="tasks-api">交给人的任务</h2>
+<p>所有任务路由都需要 <code ngNonBindable>flows:tasks</code>。一个人能看到点了他名的任务（按用户 id 或名称、按所在的用户组，或按他持有的权限），以及他已领取的任务；<code ngNonBindable>flows:admin</code> 能看到全部。</p>
+<table>
+    <thead>
+        <tr><th>方法</th><th>路径</th><th>权限</th><th>查询参数</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks</code></td><td><code ngNonBindable>flows:tasks</code></td><td><code ngNonBindable>status</code>（默认 <code ngNonBindable>open</code>；<code ngNonBindable>open</code>、<code ngNonBindable>completed</code>、<code ngNonBindable>cancelled</code>、<code ngNonBindable>expired</code>，或逗号分隔的列表）、<code ngNonBindable>flow</code>（流程名称）、<code ngNonBindable>run</code>（运行 id）、<code ngNonBindable>scope=all</code>（需要 <code ngNonBindable>flows:admin</code>）、<code ngNonBindable>page</code>、<code ngNonBindable>size</code></td><td>一页任务记录</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks/count</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td><code ngNonBindable>&#123; open, claimedByMe &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks/&#123;id&#125;</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>一个任务；对无权处理它且不是管理员的人返回 404</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/claim</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>被你领取的任务；别人已持有时返回 409 <code ngNonBindable>conflict</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/release</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>已释放的任务</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/complete</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>已完成的任务。请求体 <code ngNonBindable>&#123; outcome, values?, comment? &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/reassign</code></td><td><code ngNonBindable>flows:tasks</code> + <code ngNonBindable>flows:admin</code></td><td></td><td>该任务。请求体 <code ngNonBindable>&#123; actors: &#123; users?, groups?, permission? &#125; &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:tasks</code> + <code ngNonBindable>flows:admin</code></td><td></td><td>已取消的任务；等待它的步骤以 <code ngNonBindable>task_cancelled</code> 失败</td></tr>
+    </tbody>
+</table>
+<p><strong>任务记录</strong>包含 <code ngNonBindable>id</code>、<code ngNonBindable>runId</code>、<code ngNonBindable>flowId</code>、<code ngNonBindable>flowName</code>、<code ngNonBindable>nodeId</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>form</code>（参数）、<code ngNonBindable>outcomes</code>（<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>style</code>）、<code ngNonBindable>actors</code>、<code ngNonBindable>status</code>、<code ngNonBindable>claimedBy</code>、<code ngNonBindable>claimedAt</code>、<code ngNonBindable>completedBy</code>、<code ngNonBindable>completedAt</code>、<code ngNonBindable>outcome</code>、<code ngNonBindable>values</code>、<code ngNonBindable>comment</code>、<code ngNonBindable>dueAt</code>、<code ngNonBindable>remindAt</code> 和 <code ngNonBindable>createdAt</code>。已关闭的任务返回 409 <code ngNonBindable>task_closed</code>（带 <code ngNonBindable>status</code>）；无权处理的人返回 403 <code ngNonBindable>not_actor</code>；不合法的结果或表单值返回 400 <code ngNonBindable>invalid_input</code>。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "$BASE/tasks?status=open,expired&amp;flow=refund-approval&amp;page=1&amp;size=20"
+curl -X POST $BASE/tasks/8a1d3c70/complete -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "outcome": "approve", "values": &#123; "note": "Checked" &#125; &#125;'</code></pre>
+</div>
+<h2 id="actions-api">自定义动作</h2>
+<table>
+    <thead>
+        <tr><th>方法</th><th>路径</th><th>权限</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/actions</code></td><td><code ngNonBindable>flows:read</code></td><td>一页动作（<code ngNonBindable>q</code>、<code ngNonBindable>page</code>、<code ngNonBindable>size</code>）：<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>group</code>、<code ngNonBindable>origin</code>（<code ngNonBindable>ui</code> 或 <code ngNonBindable>code</code>）、<code ngNonBindable>revision</code>、<code ngNonBindable>type</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/actions/&#123;idOrName&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td>该动作及其 <code ngNonBindable>definition</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions/validate</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; issues &#125;</code>；请求体 <code ngNonBindable>&#123; definition &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions</code></td><td><code ngNonBindable>flows:edit</code></td><td>201，返回该动作；请求体 <code ngNonBindable>&#123; definition &#125;</code>；409 <code ngNonBindable>name_taken</code></td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/actions/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td>该动作；请求体 <code ngNonBindable>&#123; definition, expectedRevision &#125;</code>；409 <code ngNonBindable>conflict</code>（返回当前的 <code ngNonBindable>revision</code>）、409 <code ngNonBindable>code_action</code></td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/actions/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td>204；除非加 <code ngNonBindable>?force=true</code>，否则返回 409 <code ngNonBindable>in_use</code>（带 <code ngNonBindable>flows</code>）；409 <code ngNonBindable>code_action</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions/&#123;id&#125;/test</code></td><td><code ngNonBindable>flows:run</code></td><td><code ngNonBindable>&#123; status, output?, error?, durationMs &#125;</code>；请求体 <code ngNonBindable>&#123; input &#125;</code>；还需要该动作类型的权限</td></tr>
+    </tbody>
+</table>
+<p>见<a routerLink="/docs/flows/custom-actions">自定义动作</a>。</p>
+<h2 id="sources-api">定义来源</h2>
+<table>
+    <thead>
+        <tr><th>方法</th><th>路径</th><th>权限</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>flows:admin</code></td><td><code ngNonBindable>[ &#123; id, title, kind, mode, flows, lastLoadedAt, error? &#125; ]</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>flows:admin</code></td><td>重新加载后的来源；加载失败时返回 422 <code ngNonBindable>source_error</code>（之前的流程保留），对在代码中添加的流程返回 409 <code ngNonBindable>not_reloadable</code></td></tr>
+    </tbody>
+</table>
+<h2 id="webhook-api">Webhook</h2>
+<table>
+    <thead>
+        <tr><th>方法</th><th>路径</th><th>权限</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>POST</td><td><code ngNonBindable>/api/qd/flows/hooks/&#123;token&#125;</code></td><td>无：令牌就是凭据</td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>该路径在 <code ngNonBindable>/api/v1/qd</code> 之外。JSON 请求体（最大 256 KB）会成为 <code ngNonBindable>trigger.data</code> 和 <code ngNonBindable>trigger.input</code>；请求头（小写，不含 <code ngNonBindable>authorization</code> 和 <code ngNonBindable>cookie</code>）会成为 <code ngNonBindable>trigger.headers</code>。当触发器设置了 <code ngNonBindable>secret</code> 时，请发送 <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code>（否则返回 401 <code ngNonBindable>bad_signature</code>）。其他应答：令牌未知，或流程已停用或未发布，返回 404 <code ngNonBindable>not_found</code>；413 <code ngNonBindable>too_large</code>；每个令牌每分钟超过 60 次调用返回 429 <code ngNonBindable>rate_limited</code>；流程的限制拒绝运行时返回 429 <code ngNonBindable>flow_busy</code>。见<a routerLink="/docs/flows/triggers">触发器</a>。</p>
+<h2 id="events">事件</h2>
+<p>插件会在服务器的事件总线上发布这些事件（来源 <code ngNonBindable>flows</code>）。客户端只有持有第二列中的权限，才能看到相应的事件。</p>
+<table>
+    <thead>
+        <tr><th>类型</th><th>受众</th><th>数据</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow:created</code>、<code ngNonBindable>flow:updated</code>、<code ngNonBindable>flow:deleted</code>、<code ngNonBindable>flow:enabled</code>、<code ngNonBindable>flow:disabled</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:published</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name, version &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:run-started</code>、<code ngNonBindable>flow:run-waiting</code>、<code ngNonBindable>flow:run-completed</code>、<code ngNonBindable>flow:run-failed</code>、<code ngNonBindable>flow:run-cancelled</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name, runId, status, error? &#125;</code>；超时的运行以 <code ngNonBindable>flow:run-failed</code> 发送，带 <code ngNonBindable>status: "timed_out"</code></td></tr>
+        <tr><td><code ngNonBindable>flow:task-created</code>、<code ngNonBindable>flow:task-claimed</code>、<code ngNonBindable>flow:task-completed</code>、<code ngNonBindable>flow:task-expired</code>、<code ngNonBindable>flow:task-cancelled</code></td><td><code ngNonBindable>flows:tasks</code></td><td><code ngNonBindable>&#123; taskId, runId, flowName, ... &#125;</code>（created 带 <code ngNonBindable>title</code>，claimed 带 <code ngNonBindable>claimedBy</code>，completed 带 <code ngNonBindable>outcome</code> 和 <code ngNonBindable>completedBy</code>）</td></tr>
+        <tr><td><code ngNonBindable>flow:action-created</code>、<code ngNonBindable>flow:action-updated</code>、<code ngNonBindable>flow:action-deleted</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; name, type, revision? &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:source-error</code></td><td><code ngNonBindable>flows:admin</code></td><td><code ngNonBindable>&#123; source, detail, message &#125;</code></td></tr>
+    </tbody>
+</table>
+<h2 id="errors">错误码</h2>
+<table>
+    <thead>
+        <tr><th>状态</th><th><code ngNonBindable>error</code></th><th>含义与附加成员</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>400</td><td><code ngNonBindable>invalid_field</code></td><td>某个值有误；<code ngNonBindable>field</code> 指出是哪一个（也包括不合法的 <code ngNonBindable>page</code> 或 <code ngNonBindable>size</code>、不存在的状态、保留或格式错误的名称：<code ngNonBindable>stats</code>、<code ngNonBindable>runs</code>、<code ngNonBindable>tasks</code> 和 <code ngNonBindable>actions</code> 是保留的）</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>请求体不是合法的 JSON</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_definition</code></td><td>定义有错误；<code ngNonBindable>issues</code> 列出它们（每项有 <code ngNonBindable>severity</code>、<code ngNonBindable>code</code>、<code ngNonBindable>nodeId</code>、<code ngNonBindable>field</code>、<code ngNonBindable>message</code>）</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_yaml</code></td><td>YAML 有问题，没有导入任何内容；<code ngNonBindable>errors</code> 列出 <code ngNonBindable>line</code>、<code ngNonBindable>column</code>、<code ngNonBindable>code</code>、<code ngNonBindable>message</code></td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_input</code></td><td>运行的输入或任务的值不符合参数；<code ngNonBindable>field</code> 指出是哪个值</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>nothing_to_publish</code></td><td>草稿与已发布的定义相同</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_published</code></td><td>流程没有已发布的版本（无法运行或启用）</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_cancellable</code></td><td>运行已结束</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_retryable</code></td><td>只有失败或超时的运行才能重试</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>forbidden</code></td><td>调用者缺少某项权限；<code ngNonBindable>permission</code> 指出是哪一项</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>permission_escalation</code></td><td>流程列出了发布者没有的权限（<code ngNonBindable>permissions</code>），或保存者无权启动某个作业、动作或 <code ngNonBindable>run_flow</code> 步骤所启动的流程（<code ngNonBindable>flow</code>）</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>not_runner</code></td><td>流程指定了运行者，而调用者不是其中之一</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>not_actor</code></td><td>该任务不是分给调用者的</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>没有这样的流程、版本、运行、任务、动作或来源</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>name_taken</code></td><td>流程或动作的名称已被使用</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>conflict</code></td><td>自你读取之后草稿已改变（<code ngNonBindable>draftRevision</code>）、动作已改变（<code ngNonBindable>revision</code>），或任务已被别人领取（<code ngNonBindable>claimedBy</code>）</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>code_flow</code>、<code ngNonBindable>code_action</code></td><td>它来自文件或代码，不能在这里修改</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>has_active_runs</code></td><td>流程有未结束的运行（<code ngNonBindable>runs</code>）；请使用 <code ngNonBindable>force</code></td></tr>
+        <tr><td>409</td><td><code ngNonBindable>in_use</code></td><td>动作正被流程使用（<code ngNonBindable>flows</code>）；请使用 <code ngNonBindable>force</code></td></tr>
+        <tr><td>409</td><td><code ngNonBindable>flow_busy</code></td><td>流程的 <code ngNonBindable>overlap: skip</code> 或 <code ngNonBindable>maxQueued</code> 限制拒绝了一次运行</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>task_closed</code></td><td>任务已不再是开放状态（<code ngNonBindable>status</code>）</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_reloadable</code></td><td>该来源无法重新加载</td></tr>
+        <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>请求体超过了限制</td></tr>
+        <tr><td>422</td><td><code ngNonBindable>source_error</code></td><td>某个定义来源加载失败（<code ngNonBindable>source</code>）</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>rate_limited</code>、<code ngNonBindable>flow_busy</code></td><td>每分钟 60 次调用的 webhook 限制，或流程的限制（仅限 webhook）</td></tr>
+        <tr><td>503</td><td><code ngNonBindable>unavailable</code></td><td>步骤注册表不可用（MCP 工具 <code ngNonBindable>flows_schema</code>）</td></tr>
+    </tbody>
+</table>
+<p><strong>步骤</strong>失败时使用的错误码（<code ngNonBindable>command_failed</code>、<code ngNonBindable>http_status</code>、<code ngNonBindable>http_blocked</code>、<code ngNonBindable>http_error</code>、<code ngNonBindable>step_timeout</code>、<code ngNonBindable>step_unavailable</code>、<code ngNonBindable>config_error</code>、<code ngNonBindable>permission_denied</code>、<code ngNonBindable>step_error</code>、<code ngNonBindable>check_failed</code>、<code ngNonBindable>subflow_failed</code>、<code ngNonBindable>too_deep</code>、<code ngNonBindable>task_cancelled</code>），以及结束<strong>运行</strong>的错误码（<code ngNonBindable>step_limit</code>、<code ngNonBindable>run_timeout</code>、<code ngNonBindable>state_too_large</code>、<code ngNonBindable>definition_missing</code>、<code ngNonBindable>failed</code>），位于运行和步骤的 <code ngNonBindable>error</code> 中，而不在 HTTP 应答里；见<a routerLink="/docs/flows/runs">运行</a>。</p>

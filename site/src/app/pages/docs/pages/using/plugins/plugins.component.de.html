@@ -1,0 +1,92 @@
+<!-- source: 94549da02a52137d -->
+<h1>Plugins und der Plugin-Store</h1>
+<p>
+    Die Seite „Plugins“ zeigt, woraus der Server besteht, und lässt Administratoren Plugins hinzufügen, aktualisieren und entfernen, ohne
+    Code zu ändern. Sie richtet sich an Administratoren. Es gibt zwei Arten von Plugins: <strong>Server-Plugins</strong> führen Code im Server aus
+    und bringen eine API, Befehle und meist eine Seite mit; <strong>Console-Plugins</strong> sind nur Seiten.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/plugins-installed.webp" alt="Die Seite „Plugins“, Tab „Installiert“: Server-Plugins mit ihren Icons und die Befehlsmodule" loading="lazy" />
+    <figcaption>Die Seite „Plugins“</figcaption>
+</figure>
+
+<h2 id="tabs">Die Tabs</h2>
+<table>
+    <thead><tr><th>Tab</th><th>Was er zeigt</th></tr></thead>
+    <tbody>
+        <tr><td>Installiert</td><td>Die auf dem Server installierten Server-Plugins, die Befehlsmodule sowie die aus dem Plugin-Store installierten Console- und Server-Plugins mit ihrem Status. Öffne ein Plugin, um seine Befehle, seine Console-Seiten und seine Einstellungen zu sehen und um seine Seite im linken Menü ein- oder auszublenden.</td></tr>
+        <tr><td>Store</td><td>Der Plugin-Store unter <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>. Ein Schalter wählt <em>Console-Plugins</em> oder <em>Server-Plugins</em>; du kannst suchen, nach installiert oder nicht filtern und bei Server-Plugins nach Plattform.</td></tr>
+        <tr><td>Updates</td><td>Die Version des Servers und die aus dem Store installierten Plugins, für die es eine neuere Version gibt, mit <strong>Jetzt prüfen</strong> und <strong>Alle aktualisieren</strong>. Der Server prüft alle 6 Stunden. Im Code des Servers hinzugefügte Plugins stehen mit dem Befehl da, mit dem du sie dort aktualisierst.</td></tr>
+        <tr><td>Abhängigkeiten</td><td>Ein Graph dessen, was jedes Plugin benötigt und was es benötigt, gefärbt nach Status (OK, Fehlt, Inkompatibel, Nicht geladen, Zyklus).</td></tr>
+    </tbody>
+</table>
+
+<h2 id="install">Ein Plugin aus dem Plugin-Store installieren</h2>
+<p>Zum Installieren eines Server-Plugins braucht man die Berechtigung <code ngNonBindable>plugins:install</code>; zum Installieren eines Console-Plugins <code ngNonBindable>console:install</code>. Das Installieren lässt sich auf einem Server abschalten; dann kannst du nur stöbern.</p>
+<ol>
+    <li>Öffne <strong>Plugins</strong>, Tab <strong>Store</strong>, und wähle <em>Server-Plugins</em> oder <em>Console-Plugins</em>.</li>
+    <li>Suche das Plugin und wähle <strong>Details</strong>. Du siehst seine README, Versionen, Dateien und bei einem Server-Plugin die Plattformen, für die es ein Paket gibt.</li>
+    <li>Wähle <strong>Installieren</strong>. Eine Bestätigung öffnet sich. Sie nennt den Herausgeber und sagt, was das Plugin kann:
+        Ein Console-Plugin <em>läuft in deiner Console mit deinen Berechtigungen</em>; ein Server-Plugin <em>führt Code im Serverprozess mit dessen vollen Rechten aus</em>. Seit 3.4 listet sie auch auf, was ein Server-Plugin zu tun angibt (Blöcke für den Website-Baukasten, Skripte für Besucher, anonyme Routen, Aufrufe anderer Server).</li>
+    <li>Hat das Plugin Einstellungen, kannst du sie im selben Dialog ändern.</li>
+    <li>Bestätige. Die Seite eines Console-Plugins steht sofort im Menü. Ein Server-Plugin läuft <strong>nach dem Neustart des Servers</strong>: Die Console sagt das und zeigt bis dahin <em>Läuft nach einem Neustart</em>.</li>
+</ol>
+<p>
+    Ein Plugin braucht andere Plugins, wenn seine Seite das sagt. <strong>Fehlende installieren</strong> sucht sie im Store.
+    Ein Plugin, dessen Herausgeber nicht verifiziert ist, wird auf einem Server abgelehnt, der nur Plugins verifizierter Herausgeber installiert.
+    Ein Server-Plugin, das sich zur Laufzeit nicht installieren lässt, sagt <em>Einrichtung im Code nötig</em> und verlinkt darauf, wie du es im Code des Servers hinzufügst.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-store-confirm.webp" alt="Die Installationsbestätigung für ein Server-Plugin, mit Herausgeber, Risikotext und dem, was das Plugin zu tun angibt" loading="lazy" />
+    <figcaption>Die Installationsbestätigung</figcaption>
+</figure>
+
+<h2 id="setup-wizard">Der Einrichtungsassistent</h2>
+<p>Ein Server-Plugin, das Einstellungen braucht, öffnet direkt nach der Installation einen Assistenten (seit 3.2). Die Schritte ergeben sich aus den Einstellungen, die das Plugin deklariert.</p>
+<ol>
+    <li><strong>Verbindungen</strong>: Wähle die Verbindung, die jede Einstellung nutzt, oder lass den Standard ihrer Art.</li>
+    <li><strong>Geheimnisse</strong>: Tippe einen Wert ein oder wähle ein gespeichertes Secret. Werte kommen in den Secrets-Tresor und werden nie wieder angezeigt.</li>
+    <li><strong>Einstellungen</strong>: die übrigen Einstellungen; erweiterte stehen hinter <em>Erweiterte anzeigen</em>.</li>
+    <li><strong>Berechtigungen</strong>: Wähle die Gruppen, die jede vom Plugin hinzugefügte Berechtigung erhalten.</li>
+    <li><strong>Fertig</strong>: Der Schritt listet auf, was gesetzt wurde und was noch fehlt, und hat <strong>Server neu starten</strong>.</li>
+</ol>
+<p>
+    <strong>Einrichtung überspringen</strong> (oder die Schließen-Schaltfläche oder Esc) verschiebt sie auf später: Die Karte des Plugins zeigt dann
+    <em>Einrichtung nicht abgeschlossen</em> und <strong>Einrichtung fortsetzen</strong>. Ein Plugin, das zuerst einmal geladen werden muss, sagt
+    <em>Vor der Einrichtung einmal neu starten</em>. Deine Angaben bleiben erhalten und werden angewendet, wenn das Plugin nach dem Neustart geladen wird.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-setup-wizard.webp" alt="Der Einrichtungsassistent im Schritt „Verbindungen“ für ein Plugin, das eine Datenbankverbindung braucht" loading="lazy" />
+    <figcaption>Der Einrichtungsassistent</figcaption>
+</figure>
+
+<h2 id="update-remove">Aktualisieren und entfernen</h2>
+<ul>
+    <li><strong>Aktualisieren</strong>: auf der Karte eines Plugins oder mit <em>Alle aktualisieren</em> im Tab „Updates“. Ein Console-Plugin wird sofort ersetzt und behält seine Einstellungen; ein Wert, der nicht mehr passt, kehrt zu seinem Standard zurück. Ein Server-Plugin gilt nach einem Neustart.</li>
+    <li><strong>Entfernen</strong>: Die Seite verschwindet für alle Benutzer aus der Console. Ein entferntes Server-Plugin läuft weiter, bis der Server neu startet.</li>
+    <li>Ein im Code des Servers hinzugefügtes Plugin zeigt <em>Im Code hinzugefügt</em>: Aktualisiere oder entferne es dort.</li>
+</ul>
+<p>Die Einstellungen eines Server-Plugins änderst du unter <strong>System</strong>, Tab <strong>Konfiguration</strong> (der Tab „Installiert“ verlinkt darauf).</p>
+
+<h2 id="dependencies">Abhängigkeiten</h2>
+<p>
+    Ein Plugin kann andere Plugins oder Fähigkeiten voraussetzen. Öffne den Tab „Abhängigkeiten“, um den Graphen zu sehen. Vor einer Installation, einem Update oder einem Entfernen
+    listet die Bestätigung auf, was dabei mitkommt oder kaputtgeht. Ein Plugin, das etwas Fehlendes voraussetzt, hat den Status <em>Benötigt andere Plugins</em>: Es lädt, sobald die benötigten Plugins nach einem Neustart installiert und geladen sind.
+    Für Plugin-Autoren: <a href="https://cli.qodalis.com/docs/publishing-plugins#dependencies" target="_blank" rel="noopener">Plugin-Abhängigkeiten</a>.
+</p>
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Anmeldung und Sicherheit</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Eine Console-Seite schreiben</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Aktualisieren und Neuerungen</span>
+    </a>
+</div>

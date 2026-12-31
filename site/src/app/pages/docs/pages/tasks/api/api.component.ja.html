@@ -1,0 +1,104 @@
+<!-- source: cc66de01c46c87ff -->
+<h1>API リファレンス</h1>
+<p>API は、どのサーバーでも <code ngNonBindable>/api/v1/qd/tasks</code> にあり、ルート、本文、エラーは共通です。サーバーのサインイン（セッション、またはスクリプトや CI 用の API トークン <code ngNonBindable>qd_pat_...</code>）と、<a routerLink="/docs/tasks/permissions">権限のページ</a>で説明した権限とプロジェクトのロールを使います。本文は JSON です。API が知らない本文のフィールドは無視されるので、クライアントは読み取ったものをそのまま送り返せます。</p>
+<h2 id="conventions">規約</h2>
+<ul>
+    <li><strong>一覧</strong>は <code ngNonBindable>&#123; items, total &#125;</code> を返し、<code ngNonBindable>page</code> と <code ngNonBindable>size</code>（初期値 20、最大 100）を受け付けます。以下のフィルターは各ルートに示してあります。<code ngNonBindable>q</code> は検索、<code ngNonBindable>sort</code> は並び順です。</li>
+    <li><strong>タスクの指定</strong>は、<code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code>（<code ngNonBindable>RB-42</code>。大文字小文字は問いません）または id で行います。</li>
+    <li><strong>エラー</strong>は、コードつきのサーバーのエラー形式で返ります。400 <code ngNonBindable>invalid_field</code>（フィールド名を示します）、403 <code ngNonBindable>forbidden</code>（どちらの権限もないアカウントも 403）、404 <code ngNonBindable>not_found</code>（呼び出し元が見られないものも同じ）、409 <code ngNonBindable>conflict</code>（その間にバージョンまたはステータスが変わった場合。応答に現在のタスクが含まれます）、409 <code ngNonBindable>key_taken</code>、409 <code ngNonBindable>project_archived</code>、429 <code ngNonBindable>limit_reached</code>（フローが作成したタスクが多すぎる場合）です。</li>
+    <li><strong>バージョン。</strong>書き込みでは、読み取った <code ngNonBindable>version</code> を <code ngNonBindable>expectedVersion</code> として送ります。ボードでの移動と一括変更には不要です。<a routerLink="/docs/tasks/projects-and-tasks" fragment="versions">バージョンと競合</a>を参照してください。</li>
+    <li><strong>作成</strong>は新しい項目とともに 201 を返します。プロジェクトとタスクの<strong>削除</strong>は 204 を返します。</li>
+</ul>
+<h2 id="routes">ルート</h2>
+<p><em>必要なもの</em>の列は、プロジェクトでの最も低いロール、または権限です。</p>
+<table>
+    <thead>
+        <tr><th>メソッドとパス</th><th>必要なもの</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /projects</code></td><td><code ngNonBindable>tasks:use</code></td><td>呼び出し元が見られるプロジェクト。それぞれに <code ngNonBindable>role</code> と <code ngNonBindable>member</code> が付きます。<code ngNonBindable>?archived=true|false|all</code></td></tr>
+        <tr><td><code ngNonBindable>POST /projects</code></td><td><code ngNonBindable>tasks:use</code></td><td>プロジェクトを作成します（呼び出し元がその管理者になります）。キーが存在する場合は 409 <code ngNonBindable>key_taken</code>。<code ngNonBindable>allowProjectCreation</code> が <code ngNonBindable>admins</code> のときは <code ngNonBindable>tasks:admin</code> のみ</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;</code></td><td>viewer</td><td>プロジェクトを 1 件。<code ngNonBindable>role</code> と <code ngNonBindable>member</code> が付きます</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;</code></td><td>admin</td><td>プロジェクトを変更します（<code ngNonBindable>expectedVersion</code>）</td></tr>
+        <tr><td><code ngNonBindable>DELETE /projects/&#123;key&#125;?confirm=&#123;key&#125;</code></td><td><code ngNonBindable>tasks:admin</code></td><td>プロジェクトをタスクごと削除します。204</td></tr>
+        <tr><td><code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>, <code ngNonBindable>/unarchive</code></td><td>admin</td><td>アーカイブしたプロジェクトは、書き込みを 409 <code ngNonBindable>project_archived</code> で拒否します</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/members</code></td><td>viewer</td><td>メンバー（ユーザー、グループ、フロー）。それぞれにロールが付きます</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/members</code></td><td>admin</td><td>メンバー一覧全体を保存します。エントリは <code ngNonBindable>&#123; kind: 'user' | 'group' | 'flow', subjectId, role &#125;</code> です。<code ngNonBindable>flow</code> のエントリには、そのフローが存在し、呼び出し元が <code ngNonBindable>flows:read</code> を持っていることが必要です（一覧にすでにあるフローは、別の人が保存してもそのまま残ります）。Flows プラグインがない場合は 400 <code ngNonBindable>invalid_field</code> です。応答にはフローの名前が含まれます。プロジェクトには、人またはグループの管理者が 1 つ必要です</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/statuses</code></td><td>viewer</td><td>ワークフローを順番どおりに返します</td></tr>
+        <tr><td><code ngNonBindable>POST /projects/&#123;key&#125;/statuses</code></td><td>admin</td><td>ステータスを追加します（名前、カテゴリ、色）。201</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/statuses/&#123;id&#125;</code></td><td>admin</td><td>ステータスを変更します。カテゴリを変更すると、そのタスクの <code ngNonBindable>completedAt</code> が設定またはクリアされます</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/statuses/order</code></td><td>admin</td><td>順序を設定します</td></tr>
+        <tr><td><code ngNonBindable>DELETE /projects/&#123;key&#125;/statuses/&#123;id&#125;?moveTo=</code></td><td>admin</td><td>ステータスを削除し、そのタスクを <code ngNonBindable>moveTo</code> に移動します。<code ngNonBindable>todo</code> と <code ngNonBindable>done</code> のステータスは常に 1 つずつ残ります</td></tr>
+        <tr><td><code ngNonBindable>GET</code> と <code ngNonBindable>POST /projects/&#123;key&#125;/labels</code></td><td>viewer, admin</td><td>ラベルの一覧、追加（名前、色）。201</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> と <code ngNonBindable>DELETE /projects/&#123;key&#125;/labels/&#123;id&#125;</code></td><td>admin</td><td>ラベルの変更、削除</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/board</code></td><td>viewer</td><td>ボード: 順番どおりのステータス。それぞれにランク順の最初の 50 件のタスクと合計が付きます</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/board/&#123;statusId&#125;?page=</code></td><td>viewer</td><td>1 つのステータスの続きのタスク</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks</code></td><td>viewer</td><td>呼び出し元が見られるプロジェクト全体の一覧。<a href="#list-filters">フィルター</a>を参照してください</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks</code></td><td>member</td><td>タスクを作成します。201</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code></td><td>viewer</td><td>タスクを 1 件。呼び出し元のメンションは既読になりません</td></tr>
+        <tr><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td><td>member</td><td>タスクを変更します（<code ngNonBindable>expectedVersion</code>）。<code ngNonBindable>addAssignees</code>、<code ngNonBindable>removeAssignees</code>、<code ngNonBindable>addLabels</code>、<code ngNonBindable>removeLabels</code> も受け付けます（人とラベルは id または名前で指定します。同じ本文に <code ngNonBindable>assignees</code> や <code ngNonBindable>labels</code> の全体があれば、そちらが優先されます）</td></tr>
+        <tr><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;?expectedVersion=</code></td><td>admin</td><td>削除します（論理削除）。204</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td><td>member</td><td><code ngNonBindable>&#123; statusId, before?, after? &#125;</code>: ステータスとボード上の位置を 1 回の書き込みで指定します。バージョンは不要です</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/bulk</code></td><td>member（タスクごと）</td><td><a href="#bulk">一括変更</a>を参照してください</td></tr>
+        <tr><td><code ngNonBindable>GET</code> と <code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td><td>viewer, member</td><td>コメントの一覧、追加。201</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> と <code ngNonBindable>DELETE /tasks/&#123;ref&#125;/comments/&#123;id&#125;</code></td><td>member</td><td>コメントの変更、削除。作成者本人ができます。プロジェクトの管理者は誰のコメントでも削除できます</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;ref&#125;/activity</code></td><td>viewer</td><td>履歴: フィールドの変更ごとに 1 行（誰が、いつ、フィールド、変更前、変更後）</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> と <code ngNonBindable>DELETE /tasks/&#123;ref&#125;/watch</code></td><td>viewer</td><td>ウォッチの開始、解除</td></tr>
+        <tr><td><code ngNonBindable>GET /my-work</code></td><td><code ngNonBindable>tasks:use</code></td><td>呼び出し元の受信箱（<code ngNonBindable>kind</code> は <code ngNonBindable>assigned</code>、<code ngNonBindable>due</code>、<code ngNonBindable>mentioned</code>、<code ngNonBindable>watching</code>、Flows プラグインがある場合の <code ngNonBindable>approval</code>、またはほかのプラグインが追加した種類）。<a routerLink="/docs/tasks/my-work-and-notifications" fragment="my-work">自分の作業</a>を参照してください</td></tr>
+        <tr><td><code ngNonBindable>GET /my-work/count</code></td><td><code ngNonBindable>tasks:use</code></td><td>メニューバッジ用の <code ngNonBindable>&#123; total, totals, unavailable, timeZone, today &#125;</code>。<code ngNonBindable>timeZone</code> はタスクのタイムゾーン、<code ngNonBindable>today</code> はその暦の日で、クライアントはサーバーの数え方に合わせて日にラベルを付けられます</td></tr>
+        <tr><td><code ngNonBindable>POST /my-work/mentions/read</code></td><td><code ngNonBindable>tasks:use</code></td><td>メンションを既読にします: <code ngNonBindable>&#123; refs &#125;</code> または <code ngNonBindable>&#123; all: true &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /people?project=</code></td><td>viewer</td><td>プロジェクトで担当者やメンションに指定できる人を、ピッカー用に返します（id、名前）。<code ngNonBindable>q</code> で名前を絞り込みます。ページ分割あり</td></tr>
+    </tbody>
+</table>
+<h2 id="list-filters">タスクの絞り込み</h2>
+<p><code ngNonBindable>GET /tasks</code> は、次のクエリパラメーターを受け付けます。複数指定すると<em>かつ</em>で組み合わされます。</p>
+<table>
+    <thead>
+        <tr><th>パラメーター</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>project</code></td><td>プロジェクトのキー</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td>ステータスの<strong>名前または id</strong>。名前は、大文字小文字、スペース、ダッシュ、アンダースコアを区別せずに照合され（<code ngNonBindable>in-progress</code> は「In progress」に一致します）、1 つのプロジェクトでも、複数のプロジェクトにまたがっても使えます。id は完全一致です。<a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">ステータス名</a>を参照してください</td></tr>
+        <tr><td><code ngNonBindable>category</code></td><td><code ngNonBindable>todo</code>、<code ngNonBindable>active</code>、<code ngNonBindable>done</code>、または <code ngNonBindable>open</code>（<code ngNonBindable>done</code> でないすべてのステータス）</td></tr>
+        <tr><td><code ngNonBindable>assignee</code></td><td>人、または <code ngNonBindable>me</code></td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>人</td></tr>
+        <tr><td><code ngNonBindable>label</code></td><td>ラベル</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>、<code ngNonBindable>low</code>、<code ngNonBindable>medium</code>、<code ngNonBindable>high</code>、<code ngNonBindable>urgent</code> のいずれか</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td><strong>期限を表す語</strong>: <code ngNonBindable>overdue</code>（その日が今日より前で、ステータスが <code ngNonBindable>done</code> でない）、<code ngNonBindable>today</code>（その日が今日）、<code ngNonBindable>week</code>（今日から今日 + 6 日まで）、<code ngNonBindable>none</code>（期限なし）。日は<a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">タスクのタイムゾーン</a>で数えます</td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>親タスク: そのサブタスクを一覧表示します</td></tr>
+        <tr><td><code ngNonBindable>q</code></td><td>検索テキスト</td></tr>
+        <tr><td><code ngNonBindable>sort</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>並び順とページ指定</td></tr>
+    </tbody>
+</table>
+<p>期限の<em>フィルター</em>は、この 4 つの語を使います。書き込む期限の<em>値</em>（<code ngNonBindable>POST /tasks</code>、<code ngNonBindable>PUT /tasks/&#123;ref&#125;</code>、一括変更の <code ngNonBindable>dueAt</code> と <code ngNonBindable>startAt</code>）には、日付、または <code ngNonBindable>today</code>、<code ngNonBindable>tomorrow</code>、<code ngNonBindable>yesterday</code>、曜日、<code ngNonBindable>+3d</code> のようなオフセットを指定できます。<a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes">dueAt に指定できるもの</a>を参照してください。</p>
+<h2 id="bulk">一括変更</h2>
+<p><code ngNonBindable>POST /tasks/bulk</code> は、1 回のリクエストで最大 200 件のタスクを変更します。</p>
+<div class="code-block">
+    <span class="code-label">json Body</span>
+    <pre ngNonBindable><code>&#123;
+  "refs": ["RB-41", "RB-42"],
+  "set": &#123; "priority": "high", "addAssignees": ["ann"], "dueAt": "friday" &#125;
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>set</code> には <code ngNonBindable>statusId</code>、<code ngNonBindable>priority</code>、<code ngNonBindable>addAssignees</code>、<code ngNonBindable>removeAssignees</code>、<code ngNonBindable>addLabels</code>、<code ngNonBindable>removeLabels</code>、<code ngNonBindable>dueAt</code> を指定でき、少なくとも 1 つは必要です。各タスクは個別に検査され、個別に結果が返ります。応答は <code ngNonBindable>&#123; results, succeeded, failed &#125;</code> で、各結果には <code ngNonBindable>ref</code>、<code ngNonBindable>ok</code>、そしてタスクまたはエラーが含まれます。各項目は、読み取り、検査し、読み取ったばかりのバージョンに対して書き込まれます。バージョンが競合した場合は、読み直してもう一度適用し、2 回目も競合すると、その項目は <code ngNonBindable>conflict</code> になります。その間にステータスが削除されていた場合は、<code ngNonBindable>statusId</code> に対する <code ngNonBindable>invalid_field</code> になります。予期しないエラーが起きた項目は <code ngNonBindable>&#123; ref, ok: false, error: "internal" &#125;</code> になり（メッセージはなく、ログに記録されます）、ほかの項目は処理が続きます。期限を表す語はリクエストごとに 1 回だけ解決されるので、すべてのタスクが同じ日になります。各人への通知は、リクエスト全体で 1 回だけです。</p>
+<h2 id="events">イベント</h2>
+<p>プラグインは、サーバーのイベントカタログ（グループ <em>Tasks</em>）にイベントを宣言し、対象 <code ngNonBindable>authenticated</code> でイベントバスに発行します。対象は<strong>イベントごとに絞り込まれ</strong>、プロジェクトを見られるアカウント、つまりそのメンバー、そのグループ、<code ngNonBindable>tasks:admin</code>、そして非公開でないプロジェクトでは <code ngNonBindable>tasks:use</code> を持つ全員に限られます。イベントには値が含まれることはないので、フィールドを見る権限のない人にその内容が伝わることはありません。</p>
+<table>
+    <thead>
+        <tr><th>イベント</th><th>タイミング</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task:created</code></td><td>タスクが作成された</td></tr>
+        <tr><td><code ngNonBindable>task:updated</code></td><td>タスクが変更された。<code ngNonBindable>fields</code> に変更されたフィールドの名前が入ります</td></tr>
+        <tr><td><code ngNonBindable>task:moved</code></td><td>タスクのステータスまたは位置が変わった。ステータスの変更はすべて移動で、<code ngNonBindable>fromStatusId</code>、<code ngNonBindable>toStatusId</code>、<code ngNonBindable>fromCategory</code>、<code ngNonBindable>toCategory</code> が付きます。<code ngNonBindable>moveTo</code> を指定してステータスを削除すると、タスクごとに 1 つ発行されます</td></tr>
+        <tr><td><code ngNonBindable>task:deleted</code></td><td>タスクが削除された</td></tr>
+        <tr><td><code ngNonBindable>task:commented</code></td><td>コメントが追加、編集、削除された。<code ngNonBindable>commentId</code> と <code ngNonBindable>commentAction</code>（<code ngNonBindable>added</code>、<code ngNonBindable>edited</code>、<code ngNonBindable>deleted</code>）も付きます。id と語だけで、テキストは含まれません</td></tr>
+        <tr><td><code ngNonBindable>task:project-changed</code></td><td>プロジェクト、そのメンバー、ワークフロー、ラベルが変更された。ステータスのカテゴリを変更したときにも、タスクごとの <code ngNonBindable>task:moved</code> の代わりにこれが発行されます</td></tr>
+        <tr><td><code ngNonBindable>task:mentions-read</code></td><td>人が自分のメンションを読んだ。その人にだけ送られます（<code ngNonBindable>actor</code>、<code ngNonBindable>marked</code>）</td></tr>
+    </tbody>
+</table>
+<p>そのほかのイベントのデータは、<code ngNonBindable>projectId</code>、<code ngNonBindable>projectKey</code>、<code ngNonBindable>ref</code>、<code ngNonBindable>taskId</code>、<code ngNonBindable>actor</code>、<code ngNonBindable>version</code>、<code ngNonBindable>fields</code> です。Console のボードと一覧はこれらを購読し、変更のあったものを読み直します。ほかのプラグインも、ほかのイベントと同じように購読できます。<a routerLink="/docs/events/subscribing">購読</a>を参照してください。フローのステップによる変更には <code ngNonBindable>actor: &#123; id, name, flowId, runId &#125;</code> が付き、<code ngNonBindable>hops</code> は実行のものより 1 つ大きくなります。これによって、フローの連鎖が深さ 5 で止まります。フローのトリガー <code ngNonBindable>trigger.task</code> は、<code ngNonBindable>task:created</code>、<code ngNonBindable>task:moved</code>、<code ngNonBindable>task:commented</code> を購読します。<a routerLink="/docs/tasks/flows-and-tasks">Flows とタスク</a>を参照してください。</p>
+<h2 id="flows-api">Flows API に属するもの</h2>
+<p>タスクに由来する 2 つのものは、Flows プラグインが <code ngNonBindable>/api/v1/qd/flows</code> で返します（<a routerLink="/docs/flows/api">その API リファレンス</a>を参照）。フローの <strong><code ngNonBindable>lastTriggerError</code></strong>（<code ngNonBindable>&#123; message, at, code? &#125;</code>、<code ngNonBindable>GET /flows</code> と <code ngNonBindable>GET /flows/&#123;id&#125;</code> にあります）と、非公開プロジェクトのメンバーであるフローの実行にある <strong><code ngNonBindable>dataHidden: true</code></strong> です。ステップカタログ（<code ngNonBindable>GET /flows/steps</code>）には、両方のプラグインがあるときに <code ngNonBindable>tasks.*</code> のステップと <code ngNonBindable>trigger.task</code> が含まれます。</p>
+<h2 id="deleted-tasks">削除したタスク</h2>
+<p>削除したタスクは、API からはすぐに見えなくなり、<code ngNonBindable>deletedTaskDays</code> 日後に、毎日のジョブ <code ngNonBindable>tasks.cleanup</code> によってストアから削除されます。</p>

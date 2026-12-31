@@ -1,0 +1,34 @@
+<!-- source: 483806af9c97968e -->
+<h1>La page Événements</h1>
+<p>La page <strong>Événements</strong> de la <a routerLink="/docs/console">Qodalis Console</a> montre ce que le serveur annonce. Elle demande <code ngNonBindable>events:read</code>. L’onglet et les filtres sont conservés dans l’adresse : vous pouvez donc envoyer un lien. Un serveur plus ancien que le protocole v2 reçoit l’ancienne page.</p>
+<h2 id="live">En direct</h2>
+<p>Choisissez ce qu’il faut surveiller : des motifs de type sous forme de pastilles (<code ngNonBindable>job:*</code>), ou des types choisis dans le catalogue, regroupés par plugin. <strong>Rien n’est surveillé tant que vous n’avez pas choisi.</strong> La Console mémorise votre dernier choix dans le navigateur. Le serveur fait le filtrage : la page ne reçoit donc jamais ce que vous n’avez pas demandé. Une ligne a l’heure, le type, la source et un résumé. Ouvrez-la pour voir l’enveloppe, les données, <strong>Copier en JSON</strong> et <strong>Événements liés</strong> : les événements ayant le même id de corrélation, dessinés comme la chaîne des causes. Quand la chaîne est l’exécution d’un flux ou d’un job, un lien y mène. Vous pouvez mettre en pause, effacer, et voir un compteur des événements abandonnés parce que le navigateur était trop lent.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-live-picker.webp" alt="Choisir dans le catalogue les types à surveiller" loading="lazy" />
+    <figcaption>En direct : choisissez des motifs ou des types dans le catalogue</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-detail.webp" alt="Le détail d’un événement" loading="lazy" />
+    <figcaption>Un événement : l’enveloppe, les données et les événements liés</figcaption>
+</figure>
+<h2 id="history">Historique</h2>
+<p>Les 1 000 derniers événements <strong>de cette copie du serveur</strong>, avec des filtres sur le motif de type, le texte et l’id de corrélation, paginés. Le détail est le même. C’est une vue pour les personnes, pas un journal : elle est gardée en mémoire et limitée par votre audience.</p>
+<h2 id="catalog">Catalogue</h2>
+<p>Chaque type, regroupé par plugin et consultable par recherche : la description, qui peut le voir en toutes lettres (« Utilisateurs connectés », « Personnes disposant de jobs:read », « Seulement l’utilisateur concerné », « Serveur uniquement »), des badges (local, publiable, ne déclenche pas d’automatisation, personnalisé), les champs, un exemple, et <strong>qui y réagit</strong> (les groupes de livraison dont le motif correspond, avec leur plugin). Avec <code ngNonBindable>events:publish</code>, un type publiable a <strong>Publier un événement de test</strong> : un formulaire construit à partir de ses champs ; le résultat apparaît dans En direct. Avec <code ngNonBindable>events:admin</code>, il y a <strong>Nouveau type d’événement</strong>, ainsi que la modification et la suppression des types personnalisés.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-catalog.webp" alt="Le catalogue des types d’événements" loading="lazy" />
+    <figcaption>Le catalogue : les types, l’audience en toutes lettres et les badges</figcaption>
+</figure>
+<h2 id="delivery">Files</h2>
+<p>Le transport (son nom, s’il est durable, l’id de cette copie et le nombre de copies quand il est connu) et le tableau des groupes : groupe, motif, plugin, en attente, en cours, dead letters et dernière livraison. Un groupe qui a des dead letters les ouvre (<code ngNonBindable>events:admin</code>) : paginées, avec type, heure, tentatives, erreur et données, et, pour une personne qui a <code ngNonBindable>events:operate</code>, <strong>Rejouer</strong> et <strong>Écarter</strong> pour la sélection ou pour tout le groupe, chacun derrière une confirmation (un groupe système demande de saisir son nom). Sur un transport non durable, une note indique que les groupes et les dead letters sont perdus au redémarrage.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-dead-letters.webp" alt="Les dead letters d’un groupe" loading="lazy" />
+    <figcaption>Les dead letters d’un groupe, avec Rejouer et Écarter</figcaption>
+</figure>
+<h2 id="connections">Connexions</h2>
+<p>Qui est connecté (<code ngNonBindable>events:admin</code>) : utilisateur, depuis quand, adresse, protocole, abonnements, envoyés et abandonnés, paginé.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-connections.webp" alt="L’onglet Connexions" loading="lazy" />
+    <figcaption>Connexions : chaque socket ouvert</figcaption>
+</figure>
+<p>La page existe dans les onze langues de la Console, ses listes sont paginées et chaque onglet a sa propre limite d’erreur.</p>

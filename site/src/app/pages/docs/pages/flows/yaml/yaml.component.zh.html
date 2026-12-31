@@ -1,0 +1,156 @@
+<!-- source: 5beeda48f1a30ca0 -->
+<h1>用 YAML 编写流程</h1>
+<p>服务器把流程存储为 JSON（参见<a routerLink="/docs/flows/definitions">流程定义</a>）。<strong>YAML 是你手写流程的方式</strong>：用它来手写、在拉取请求中阅读、作为代码展示，以及在服务器之间迁移流程。格式由服务器掌控：它自己的读取器把 YAML 转成定义，自己的写入器把定义转回 YAML，所以每台服务器写出的字节都完全相同。JSON 本身就是 YAML，所以 JSON 文本也能读取。</p>
+<p>下面是一个完整的流程，既是写入器会生成的样子，也是读取器能接受的样子：</p>
+<docs-flow-example file="weather-check.flow.yaml"></docs-flow-example>
+<p>它每天早上 07:00（基希讷乌时间）运行，调用天气 API；调用失败时重试两次，仍然失败就转到 <code ngNonBindable>unavailable</code>，否则根据气温分支。</p>
+<h2 id="the-document">文档</h2>
+<p>一份文档描述一个流程。下面是它的键，顺序与写入器写出的顺序一致：</p>
+<table>
+    <thead>
+        <tr><th>键</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>必填。流程的名称（命名规则参见<a routerLink="/docs/flows/definitions">流程定义</a>）。唯一的例外是 Console 中已有名称的流程的代码视图：在那里省略 <code ngNonBindable>name</code> 和 <code ngNonBindable>title</code> 会保留流程原有的值。</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>默认为名称。</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>可选的文本。</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>可选，<code ngNonBindable>true</code> 或 <code ngNonBindable>false</code>。如何使用取决于这段文本的去向（见下文）。</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>流程运行时所用权限名称的列表。</td></tr>
+        <tr><td><code ngNonBindable>runners</code></td><td>谁可以手动启动流程：由 <code ngNonBindable>users</code>、<code ngNonBindable>groups</code> 和 <code ngNonBindable>permission</code> 组成的映射。</td></tr>
+        <tr><td><code ngNonBindable>variables</code></td><td>一个映射：起始的 <code ngNonBindable>vars</code>。</td></tr>
+        <tr><td><code ngNonBindable>limits</code></td><td>由 <code ngNonBindable>max_concurrent_runs</code>、<code ngNonBindable>overlap</code> 和 <code ngNonBindable>max_queued</code> 组成的映射。</td></tr>
+        <tr><td><code ngNonBindable>trigger</code></td><td>必填。启动流程的触发器。</td></tr>
+        <tr><td><code ngNonBindable>steps</code></td><td>步骤列表。</td></tr>
+        <tr><td><code ngNonBindable>layout</code></td><td>可视化构建器用的可选位置：从节点 id 到 <code ngNonBindable>[x, y]</code> 的映射（<code ngNonBindable>trigger</code> 是触发器的 id）。</td></tr>
+    </tbody>
+</table>
+<p>不在此列表中的键会产生 <code ngNonBindable>unknown_key</code> 错误。一段文本可以包含<strong>多个流程</strong>，每个流程是一份 YAML 文档，之间用单独一行 <code ngNonBindable>---</code> 分隔。写入器导出多个流程时也用同样的方式分隔，一个文件也可以包含多个流程（参见<a routerLink="/docs/flows/files-and-code">来自文件和代码的流程</a>）。</p>
+<p><strong>触发器</strong>有一个 <code ngNonBindable>type</code>（<code ngNonBindable>manual</code>、<code ngNonBindable>event</code>、<code ngNonBindable>schedule</code> 或 <code ngNonBindable>webhook</code>），可选的 <code ngNonBindable>name</code> 和 <code ngNonBindable>lane</code>，然后是触发器自己的设置（snake_case 写法），最后是可选的 <code ngNonBindable>next</code>：</p>
+<docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
+<h2 id="steps">步骤</h2>
+<p><code ngNonBindable>steps</code> 的每一项都是一个映射。写入器按这个顺序写它的键：<code ngNonBindable>id</code>、<code ngNonBindable>name</code>、<code ngNonBindable>lane</code>、<code ngNonBindable>type</code>、设置、连线、<code ngNonBindable>retry</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>on_error</code>。读取器只要求 <code ngNonBindable>id</code> 和 <code ngNonBindable>type</code>（某个类型所需的设置由校验来检查）。</p>
+<p><strong>类型。</strong>内置类型有简短的名称。完整名称（<code ngNonBindable>control.if</code>）同样可以读取，但写入器写的是简短名称。插件的步骤保留完整名称。</p>
+<table>
+    <thead>
+        <tr><th>YAML</th><th>完整名称</th><th>YAML</th><th>完整名称</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>set</code></td><td><code ngNonBindable>control.set</code></td><td><code ngNonBindable>task</code></td><td><code ngNonBindable>human.task</code></td></tr>
+        <tr><td><code ngNonBindable>if</code></td><td><code ngNonBindable>control.if</code></td><td><code ngNonBindable>log</code></td><td><code ngNonBindable>action.log</code></td></tr>
+        <tr><td><code ngNonBindable>switch</code></td><td><code ngNonBindable>control.switch</code></td><td><code ngNonBindable>check</code></td><td><code ngNonBindable>control.assert</code></td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td><code ngNonBindable>control.wait</code></td><td><code ngNonBindable>loop</code></td><td><code ngNonBindable>control.loop</code></td></tr>
+        <tr><td><code ngNonBindable>command</code></td><td><code ngNonBindable>action.command</code></td><td><code ngNonBindable>wait_for_event</code></td><td><code ngNonBindable>control.waitForEvent</code></td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td><code ngNonBindable>action.http</code></td><td><code ngNonBindable>run_flow</code></td><td><code ngNonBindable>control.subflow</code></td></tr>
+        <tr><td><code ngNonBindable>publish_event</code></td><td><code ngNonBindable>action.publishEvent</code></td><td><code ngNonBindable>end</code></td><td><code ngNonBindable>control.end</code></td></tr>
+        <tr><td><code ngNonBindable>notify</code></td><td><code ngNonBindable>action.notify</code></td><td><code ngNonBindable>fail</code></td><td><code ngNonBindable>control.fail</code></td></tr>
+    </tbody>
+</table>
+<p>触发器类型有 <code ngNonBindable>manual</code>、<code ngNonBindable>event</code>、<code ngNonBindable>schedule</code> 和 <code ngNonBindable>webhook</code>（完整名称为 <code ngNonBindable>trigger.manual</code> 等）。</p>
+<p><strong>设置。</strong>内置类型的设置直接写在步骤上，采用 snake_case：设置 <code ngNonBindable>expectStatus</code> 写作 <code ngNonBindable>expect_status</code>，触发器上的 <code ngNonBindable>timeZone</code> 写作 <code ngNonBindable>time_zone</code>。只有最上层会改名，嵌套在下面的内容保持原样。内置设置的 camelCase 写法会产生 <code ngNonBindable>unknown_key</code> 错误。<strong>插件步骤</strong>的设置放在 <code ngNonBindable>with</code> 下，拼写与插件给它们起的名称一致（<code ngNonBindable>messaging.send</code>、<code ngNonBindable>jobs.trigger</code>、<code ngNonBindable>custom.&lt;name&gt;</code>）。步骤类型没有的键会产生 <code ngNonBindable>unknown_key</code> 错误；对于插件步骤，错误消息会提示它的设置应放在 <code ngNonBindable>with</code> 下。</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<p>这个步骤以插件步骤的方式运行一个作业（<code ngNonBindable>with</code>），一共尝试三次（<code ngNonBindable>retry</code>），仍然失败就转到 <code ngNonBindable>call_on_call</code>（<code ngNonBindable>on_error</code>）。</p>
+<p><strong>重试与超时。</strong><code ngNonBindable>retry</code> 是由 <code ngNonBindable>times</code>、<code ngNonBindable>delay</code> 和 <code ngNonBindable>strategy</code> 组成的映射（对应策略中的 <code ngNonBindable>retries</code>、<code ngNonBindable>retryDelay</code> 和 <code ngNonBindable>retryStrategy</code>）。<code ngNonBindable>timeout</code> 是一次尝试最多可以花多长时间。两者都在<a routerLink="/docs/flows/definitions">流程定义</a>中说明。有两种步骤把 <code ngNonBindable>timeout</code> 这个词用于别的含义，下一节会说明。</p>
+<h2 id="wiring">连线</h2>
+<p>你不需要画连线，只需指出一个步骤接下来去哪里。每个目标都是某个步骤的 <code ngNonBindable>id</code>，或者是 <code ngNonBindable>end</code>，表示“运行到此结束”（没有连线）。因此 <code ngNonBindable>end</code> 和 <code ngNonBindable>trigger</code> 不能用作步骤的 id。目标没有对应的步骤会产生 <code ngNonBindable>unknown_node</code> 错误。</p>
+<table>
+    <thead>
+        <tr><th>键</th><th>用于</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>（无）</td><td>每个步骤和触发器</td><td>转到<strong>列表中的下一个步骤</strong>。最后一个步骤结束流程。触发器转到第一个步骤。</td></tr>
+        <tr><td><code ngNonBindable>next</code></td><td>只有一个出口的每个步骤，以及触发器</td><td>一个步骤 id，或 <code ngNonBindable>end</code>，用来替代列表中的下一个步骤。</td></tr>
+        <tr><td><code ngNonBindable>then</code>, <code ngNonBindable>else</code></td><td><code ngNonBindable>if</code></td><td>条件为真或为假时去哪里。省略的那个等于 <code ngNonBindable>end</code>。</td></tr>
+        <tr><td><code ngNonBindable>cases</code>, <code ngNonBindable>default</code></td><td><code ngNonBindable>switch</code></td><td><code ngNonBindable>cases</code> 是从值到步骤 id 的映射（它既给出按顺序排列的各个分支，也给出它们的连线）；<code ngNonBindable>default</code> 是没有分支匹配时的去向。没有 <code ngNonBindable>default</code> 的 <code ngNonBindable>switch</code> 在没有任何匹配时结束运行。</td></tr>
+        <tr><td><code ngNonBindable>each</code>, <code ngNonBindable>done</code></td><td><code ngNonBindable>loop</code></td><td><code ngNonBindable>each</code> 是循环体的第一个步骤（循环体通过 <code ngNonBindable>next: &lt;loop id&gt;</code> 回到循环）；<code ngNonBindable>done</code> 是处理完最后一项之后的去向（省略时为列表中的下一个步骤）。</td></tr>
+        <tr><td><code ngNonBindable>next</code>, <code ngNonBindable>on_timeout</code></td><td><code ngNonBindable>wait_for_event</code></td><td>事件到达时走 <code ngNonBindable>next</code>，时间用完时走 <code ngNonBindable>on_timeout</code>。这里的 <code ngNonBindable>timeout</code> 是设置（等待多久），不是策略。</td></tr>
+        <tr><td>各结果的名称、<code ngNonBindable>timeout</code></td><td><code ngNonBindable>task</code></td><td>每个结果一个键（默认是 <code ngNonBindable>approve</code> 和 <code ngNonBindable>reject</code>），以及在没人及时回答时使用的 <code ngNonBindable>timeout</code>。或者让各结果自带连线（见下文）。</td></tr>
+        <tr><td><code ngNonBindable>on_error</code></td><td>除 <code ngNonBindable>end</code> 和 <code ngNonBindable>fail</code> 外的每个步骤</td><td>一个步骤 id（步骤失败时转到那里；这对应 <code ngNonBindable>onError: branch</code> 和 <code ngNonBindable>error</code> 端口），或 <code ngNonBindable>continue</code>（当作成功继续往下走），或 <code ngNonBindable>fail</code>（让运行失败，这是默认值）。</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>end</code> 和 <code ngNonBindable>fail</code> 步骤完全没有连线。</p>
+<p>一个带重试和错误出口的分支，以及一个 <code ngNonBindable>switch</code>：</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" step="how_cold"></docs-flow-example>
+<p>循环把每一项送入循环体（<code ngNonBindable>each</code>），循环体再回到循环，<code ngNonBindable>done</code> 说明处理完最后一项之后去哪里：</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="each_line"></docs-flow-example>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="add_line"></docs-flow-example>
+<p>任务会询问人员并等待。它的结果名称就是步骤的键，<code ngNonBindable>timeout</code> 是在 <code ngNonBindable>due</code> 之前没人回答时运行的去向：</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<p>结果也可以写成自带连线的列表。步骤有 <code ngNonBindable>outcomes</code> 列表时，写入器总是用这种形式，并在每个结果上写 <code ngNonBindable>next</code>。结果可以取任何名称，只有 <code ngNonBindable>timeout</code> 和 <code ngNonBindable>error</code> 不行：</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="review"></docs-flow-example>
+<p>等待事件，有两个出口：</p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<h2 id="reading">读取规则</h2>
+<ul>
+    <li><strong>YAML 1.2，核心模式（core schema）。</strong>服务器自己解析普通（不带引号）的值，以保证三台服务器的结果一致。<code ngNonBindable>null</code>、<code ngNonBindable>~</code> 或空值是 null；<code ngNonBindable>true</code> 和 <code ngNonBindable>false</code>（还有 <code ngNonBindable>True</code>、<code ngNonBindable>TRUE</code> 等）是布尔值；<code ngNonBindable>010</code> 是数字 10，<code ngNonBindable>0x1F</code> 和 <code ngNonBindable>0o17</code> 也是数字。其他一切都是文本，包括 <code ngNonBindable>yes</code>、<code ngNonBindable>no</code>、<code ngNonBindable>on</code>、<code ngNonBindable>off</code>、<code ngNonBindable>1_000</code>、<code ngNonBindable>12:30:45</code> 和 <code ngNonBindable>2026-12-24</code>。带引号的标量和块标量始终是文本。<code ngNonBindable>.inf</code> 和 <code ngNonBindable>.nan</code> 是错误。必须保持为文本的内容要加引号，例如 cron 表达式：<code ngNonBindable>"0 7 * * *"</code>。</li>
+    <li><strong>会被拒绝的：</strong>锚点、别名、标签和合并键（<code ngNonBindable>yaml_unsupported</code>），同一个映射中重复写的键（<code ngNonBindable>yaml_duplicate_key</code>），以及超过 256 KB 的文本（<code ngNonBindable>too_large</code>）。开头的字节顺序标记（BOM）会被忽略。空文本或空文档既不产生流程，也不报错。</li>
+    <li><strong>存储形式</strong>同样可以读取：包含 <code ngNonBindable>name</code>、<code ngNonBindable>title</code> 和 <code ngNonBindable>definition</code> 的映射（即<a routerLink="/docs/flows/definitions">流程定义</a>中的 JSON 定义）。它的定义和其他定义一样会被检查并转成规范形式。</li>
+    <li><strong>有错误的文档不会产生流程。</strong>先读取它的结构；只有结构读取无误时，才会校验定义（即<a routerLink="/docs/flows/definitions">流程定义</a>中的所有问题）。警告（例如无法到达的步骤）不会阻止流程，它们会出现在流程的 <code ngNonBindable>issues</code> 中。</li>
+    <li><strong><code ngNonBindable>enabled</code>。</strong>由文件或代码拥有的流程（模式为 <code ngNonBindable>code</code>）遵循 <code ngNonBindable>enabled</code>：除非文本写了 <code ngNonBindable>enabled: false</code>，否则新流程是启用的（参见<a routerLink="/docs/flows/files-and-code">来自文件和代码的流程</a>）。导入时，新流程保持为<em>草稿且已禁用</em>，除非文本写了 <code ngNonBindable>enabled: true</code>，这会发布并启用它（并且需要 <code ngNonBindable>flows:publish</code> 以及流程列出的每一项权限）。</li>
+</ul>
+<h2 id="writing">写入规则</h2>
+<p>写入器是服务器自己的，而不是某个库的。同一个流程总是生成同样的文本。读取写入器写出的内容会得到同样的定义，写出读取到的内容也会得到同样的文本。</p>
+<ul>
+    <li>每级缩进两个空格，末尾一个换行，多个流程之间用 <code ngNonBindable>---</code> 分隔。<strong>注释和空行不会保留</strong>：你手写了注释的流程，在从 Console 导出或保存时会丢失注释。（服务器只读取的文件中的注释会留在文件里。）</li>
+    <li>文档的键和步骤的键按上文给出的顺序排列。类型的设置按它的 schema 顺序排列，其余的按字母顺序排列。</li>
+    <li><strong>只有连线与默认不同时才会写出。</strong>步骤转到列表中的下一个时，省略 <code ngNonBindable>next</code>；不是最后一个的步骤没有出口时，写作 <code ngNonBindable>next: end</code>。<code ngNonBindable>if</code> 总是写出 <code ngNonBindable>then</code> 和 <code ngNonBindable>else</code>；<code ngNonBindable>switch</code> 总是写出每个分支和 <code ngNonBindable>default</code>；循环总是写出 <code ngNonBindable>each</code>（<code ngNonBindable>done</code> 与默认不同时才写）；这几种步骤在没有连线的地方都写 <code ngNonBindable>end</code>。</li>
+    <li><strong>会省略的内容：</strong>为空的 <code ngNonBindable>description</code>、<code ngNonBindable>permissions</code>、<code ngNonBindable>variables</code>、<code ngNonBindable>limits</code> 和 <code ngNonBindable>runners</code>；为空时插件步骤的 <code ngNonBindable>with</code>；策略的三个成员都没有时的 <code ngNonBindable>retry</code>；没有任何节点有位置时的 <code ngNonBindable>layout</code>。</li>
+    <li><strong>总会写出的内容：</strong><code ngNonBindable>name</code> 和 <code ngNonBindable>title</code>（即使相同）、<code ngNonBindable>trigger</code> 和 <code ngNonBindable>steps</code>（没有步骤时为 <code ngNonBindable>steps: []</code>）。导出已存储的流程时总会写出 <code ngNonBindable>enabled</code>。</li>
+    <li>由普通值组成的列表写在一行（<code ngNonBindable>[a, b]</code>）；包含映射的列表用 <code ngNonBindable>- </code> 项来写。文本在读回来仍是同一文本时不加引号，否则加双引号；含有换行的文本写成 <code ngNonBindable>|</code> 块。</li>
+</ul>
+<h2 id="check-import-export">检查、导入和导出</h2>
+<p>四条路由，以及基于它们构建的工具。每条最多接受 256 KB；更大的请求体返回 413 <code ngNonBindable>too_large</code>。</p>
+<table>
+    <thead>
+        <tr><th>操作</th><th>API（所需权限）</th><th>终端</th><th>Console</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>检查</strong>文本。不写入任何内容。</td><td><code ngNonBindable>POST /yaml/check</code> with <code ngNonBindable>&#123; yaml &#125;</code> 返回 <code ngNonBindable>&#123; flows, errors &#125;</code>（<code ngNonBindable>flows:read</code>）</td><td><code ngNonBindable>flows check --definition '&lt;yaml&gt;'</code></td><td><em>代码</em>视图在你停止输入 400 毫秒后检查并显示问题；<em>导入</em>在你粘贴时检查</td></tr>
+        <tr><td>把流程<strong>导出</strong>为 YAML。</td><td><code ngNonBindable>POST /yaml</code> with <code ngNonBindable>&#123; ids: [...] &#125;</code> （已存储的流程，按 id 或名称）或 <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code> 返回 <code ngNonBindable>&#123; yaml &#125;</code>（<code ngNonBindable>flows:read</code>）</td><td><code ngNonBindable>flows export &lt;name&gt;</code> （<code ngNonBindable>--json</code> 输出 API 的响应）, <code ngNonBindable>flows show &lt;name&gt; --yaml</code></td><td>列表或构建器上的<em>导出</em>会下载 <code ngNonBindable>&lt;name&gt;.flow.yaml</code></td></tr>
+        <tr><td><strong>导入</strong>流程。</td><td><code ngNonBindable>POST /import</code> with <code ngNonBindable>&#123; yaml, overwrite? &#125;</code> 返回 <code ngNonBindable>&#123; flows: [&#123; id, name, created &#125;] &#125;</code>（<code ngNonBindable>flows:edit</code>）</td><td><code ngNonBindable>flows import --definition '&lt;yaml|json&gt;' [--overwrite]</code></td><td><em>导入</em>：粘贴或选择文件；它会列出将要创建或替换的内容；有错误时按钮不可用</td></tr>
+        <tr><td>文档的 <strong>JSON Schema</strong>。</td><td><code ngNonBindable>GET /schema</code> （<code ngNonBindable>flows:read</code>；带有 <code ngNonBindable>ETag</code>）</td><td></td><td>代码编辑器用它来做自动补全</td></tr>
+    </tbody>
+</table>
+<p>MCP 提供 <code ngNonBindable>flows_schema</code>、<code ngNonBindable>flows_check_yaml</code>、<code ngNonBindable>flows_import</code> 和 <code ngNonBindable>flows_export</code>，而 <code ngNonBindable>flows_save_draft</code> 可以接受 <code ngNonBindable>yaml</code> 来代替定义。</p>
+<p>这份 schema 由<em>当前</em>可用的步骤类型生成（每个步骤类型一项，含它的设置、标题和说明），并会在安装或移除插件时变化。把编辑器的 YAML 支持指向 <code ngNonBindable>/api/v1/qd/flows/schema</code>，就能在写文件时获得自动补全。</p>
+<p><strong>导入要么全部成功，要么全部不做。</strong></p>
+<ul>
+    <li>文本中有任何错误：返回 400 <code ngNonBindable>invalid_yaml</code> 和 <code ngNonBindable>errors</code> 列表；不会写入任何内容。</li>
+    <li>名称已存在：返回 409 <code ngNonBindable>name_taken</code>，除非 <code ngNonBindable>overwrite</code> 为 true，此时会替换该流程的<em>草稿</em>（版本和运行记录保留）。文本中同一名称出现两次也是 <code ngNonBindable>name_taken</code>。</li>
+    <li>来自文件或代码的流程永远不会被替换：返回 409 <code ngNonBindable>code_flow</code>。</li>
+    <li>不含任何流程的文本：返回 400 <code ngNonBindable>invalid_field</code>，字段为 <code ngNonBindable>yaml</code>。</li>
+    <li>新流程是草稿，且已禁用。带有 <code ngNonBindable>enabled: true</code> 的流程会被发布（备注为 <em>Imported from YAML</em>）并启用；这需要 <code ngNonBindable>flows:publish</code> 以及流程列出的每一项权限，否则返回 403 <code ngNonBindable>permission_escalation</code>（在写入任何内容之前检查）。</li>
+</ul>
+<h2 id="errors">错误：行、列和代码</h2>
+<p>一个错误的形式是 <code ngNonBindable>&#123; line, column, code, field?, message &#125;</code>。<code ngNonBindable>line</code> 和 <code ngNonBindable>column</code> 从 1 开始计数，指向出错的键或值的第一个字符。行号从<em>整段</em>文本的开头算起，无论错误位于哪份文档中；注释和空行也计算在内。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "flows": [],
+  "errors": [ &#123; "line": 14, "column": 11, "code": "unknown_node",
+               "message": "next names tell_sals, which is not a step" &#125; ] &#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>代码</th><th>含义</th><th>指向</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>yaml_syntax</code></td><td>文本不是合法的 YAML。一份文档中有多处错误时只报告第一个。</td><td>解析器放弃的位置（只有代码是约定的）</td></tr>
+        <tr><td><code ngNonBindable>yaml_unsupported</code></td><td>锚点、别名、标签或合并键。</td><td>该词元，每个单独报告</td></tr>
+        <tr><td><code ngNonBindable>yaml_duplicate_key</code></td><td>同一个映射中重复写的键。</td><td>第二个键</td></tr>
+        <tr><td><code ngNonBindable>too_large</code></td><td>文本超过 256 KB。</td><td>第 1 行第 1 列</td></tr>
+        <tr><td><code ngNonBindable>unknown_key</code></td><td>流程、步骤或类型没有的键，包括内置设置的 camelCase 写法。</td><td>该键</td></tr>
+        <tr><td><code ngNonBindable>invalid_type</code></td><td>值的种类不对：需要映射的地方给了列表，需要文本的地方给了数字，<code ngNonBindable>.nan</code>。</td><td>该值</td></tr>
+        <tr><td><code ngNonBindable>missing_field</code></td><td>缺少必需的键：<code ngNonBindable>name</code>、<code ngNonBindable>trigger</code>、<code ngNonBindable>trigger.type</code>、步骤的 <code ngNonBindable>id</code> 或 <code ngNonBindable>type</code>。</td><td>缺少该键的映射的开头（它的第一个键）</td></tr>
+        <tr><td><code ngNonBindable>invalid_id</code></td><td>步骤 id 不符合命名规则，或是 <code ngNonBindable>end</code> 或 <code ngNonBindable>trigger</code>。</td><td><code ngNonBindable>id</code> 的值</td></tr>
+        <tr><td><code ngNonBindable>duplicate_id</code></td><td>两个步骤使用同一个 id。</td><td>第二个 <code ngNonBindable>id</code> 的值</td></tr>
+        <tr><td><code ngNonBindable>unknown_node</code></td><td><code ngNonBindable>next</code>、<code ngNonBindable>then</code>、<code ngNonBindable>else</code>、<code ngNonBindable>cases</code>、<code ngNonBindable>default</code>、<code ngNonBindable>each</code>、<code ngNonBindable>done</code>, <code ngNonBindable>on_timeout</code>、结果或 <code ngNonBindable>on_error</code> 的目标没有对应的步骤；<code ngNonBindable>layout</code> 的键没有对应的节点。</td><td>目标中的名称（对 <code ngNonBindable>layout</code> 则是键）</td></tr>
+        <tr><td><a routerLink="/docs/flows/definitions">流程定义</a>中严重程度为错误的每个问题</td><td><code ngNonBindable>invalid_field</code>, <code ngNonBindable>missing_permission</code>, <code ngNonBindable>unknown_type</code>, <code ngNonBindable>cycle_without_wait</code> 等等。</td><td>由其 <code ngNonBindable>field</code> 指明的键（已写出时；<code ngNonBindable>with</code> 下的键也算；嵌套字段指向它最上层的键；<code ngNonBindable>policy.retries</code> 指向 <code ngNonBindable>retry</code> 下的 <code ngNonBindable>times</code>，<code ngNonBindable>policy.onError</code> 指向 <code ngNonBindable>on_error</code>）；<code ngNonBindable>unknown_type</code> 指向步骤的 <code ngNonBindable>type</code> 键；<code ngNonBindable>unknown_permission</code> 指向 <code ngNonBindable>permissions</code>；其他情况指向步骤的 <code ngNonBindable>id</code> 键。键未写出的流程级问题指向第 1 行第 1 列。</td></tr>
+    </tbody>
+</table>
+<p>流程名称不符合命名规则或是保留字时，会在 <code ngNonBindable>name</code> 的值上报 <code ngNonBindable>invalid_field</code>。<code ngNonBindable>name</code>、<code ngNonBindable>title</code> 和 <code ngNonBindable>description</code> 必须是文本，<code ngNonBindable>enabled</code> 必须是布尔值（否则为 <code ngNonBindable>invalid_type</code>）。一个错误只报告一次。</p>
+<h2 id="where-to-go-next">下一步</h2>
+<ul>
+    <li><a routerLink="/docs/flows/files-and-code">来自文件和代码的流程</a>：把 <code ngNonBindable>*.flow.yaml</code> 文件放在你的应用旁边，让服务器跟踪它们。</li>
+    <li><a routerLink="/docs/flows/examples">示例</a>：每个标准流程，逐步讲解。</li>
+    <li><a routerLink="/docs/flows/steps">步骤</a>：每种步骤类型的设置。</li>
+</ul>

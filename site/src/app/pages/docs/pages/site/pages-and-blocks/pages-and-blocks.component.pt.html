@@ -1,0 +1,91 @@
+<!-- source: e3ab3f62d80fc99f -->
+<h1>Páginas e blocos</h1>
+<p>
+    Uma página é uma lista de blocos. Esta página explica como as páginas são organizadas, quais blocos existem, como funciona o salvamento e o que
+    são o cabeçalho e o rodapé. Ela é para editores que criam e alteram o conteúdo de um site.
+</p>
+
+<h2 id="pages">Páginas</h2>
+<ul>
+    <li>Um site tem uma <strong>página inicial</strong>. Ela é criada junto com o site e não pode ser excluída nem movida.</li>
+    <li>As outras páginas formam uma <strong>árvore</strong> de até quatro níveis de profundidade, com no máximo 2.000 páginas. O endereço de uma página é o endereço da página-mãe mais o <em>slug</em> dela.</li>
+    <li>Um <strong>slug</strong> tem letras minúsculas, dígitos e hifens. Ele é gerado a partir do título quando você não informa nenhum, com <code ngNonBindable>-2</code>, <code ngNonBindable>-3</code> em caso de conflito. As palavras <code ngNonBindable>api</code>, <code ngNonBindable>ws</code>, <code ngNonBindable>qd</code>, <code ngNonBindable>assets</code> e <code ngNonBindable>404</code> são recusadas no nível superior.</li>
+    <li>Uma página é <strong>rascunho</strong> (nunca publicada), <strong>publicada</strong> ou <strong>alterada</strong> (salva depois da última publicação).</li>
+</ul>
+
+<h2 id="blocks">Blocos</h2>
+<p>Os blocos vêm em cinco grupos.</p>
+<table>
+    <thead><tr><th>Grupo</th><th>Blocos</th></tr></thead>
+    <tbody>
+        <tr><td>Disposição</td><td>section, columns, spacer, container, grid, divider, shared</td></tr>
+        <tr><td>Marketing</td><td>hero, features, cta, pricing, testimonials, logos, stats, team, banner</td></tr>
+        <tr><td>Conteúdo</td><td>richText, cards, faq, heading, buttons, iconList, quote, table, tabs, steps, breadcrumbs, social, menu, data-list, data-text</td></tr>
+        <tr><td>Mídia</td><td>image, gallery, video, carousel, logo, data-image</td></tr>
+        <tr><td>Formulário</td><td>form</td></tr>
+    </tbody>
+</table>
+<p>
+    Um bloco pode ser ocultado no celular, no tablet ou no computador. Os vídeos só são incorporados do YouTube (o endereço sem cookies) e do Vimeo;
+    qualquer outro endereço de vídeo aparece como um link. Um tema pode trazer blocos próprios, e um plugin de servidor pode adicionar um
+    pacote de blocos (o plugin weather adiciona um bloco de previsão do tempo).
+</p>
+
+<h2 id="editing">Edição</h2>
+<ol>
+    <li>Abra <strong>Páginas</strong> e depois uma página. O editor mostra a estrutura dos blocos, uma pré-visualização e as configurações do bloco selecionado.</li>
+    <li>Clique em um texto na pré-visualização para alterá-lo ali mesmo, ou use as configurações.</li>
+    <li>Use o seletor de blocos para adicionar um bloco.</li>
+    <li>Salve. Um salvamento que encontra a página alterada por outra pessoa nesse meio tempo é recusado com um conflito: recarregue e aplique a sua alteração de novo.</li>
+</ol>
+<p>O editor não executa nenhum script da página enquanto você edita; os scripts de que um bloco precisa só rodam no site publicado.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-block-picker.webp" alt="O seletor de blocos aberto sobre uma página, agrupado em Disposição, Marketing, Conteúdo, Mídia e Formulário" loading="lazy" />
+    <figcaption>Adicionando um bloco</figcaption>
+</figure>
+
+<h2 id="revisions">Revisões</h2>
+<p>
+    Cada salvamento grava uma revisão. As últimas 50 e a publicada são mantidas. Em um terminal,
+    <code ngNonBindable>site pages revisions &lt;page&gt;</code> as lista e <code ngNonBindable>site pages restore &lt;page&gt; &lt;n&gt;</code> traz uma de volta.
+</p>
+
+<h2 id="header-footer">Cabeçalho, rodapé e partes reutilizáveis</h2>
+<p>
+    O cabeçalho e o rodapé são documentos feitos com os mesmos blocos; o site escolhe um padrão, e uma página pode usar outro
+    ou nenhum. Os <strong>Blocos reutilizáveis</strong> são seções compartilhadas: edite um uma vez e toda página que o mostra o segue na
+    próxima publicação. Os <strong>Modelos de página</strong> são páginas salvas a partir das quais você cria novas páginas. O grupo Design da
+    navegação do site os lista (<em>Cabeçalho e rodapé</em>, <em>Blocos reutilizáveis</em>, <em>Modelos de página</em>); alterar o cabeçalho
+    ou o rodapé exige <code ngNonBindable>site:design</code>. Uma parte em uso não pode ser excluída: a Console lista onde ela é usada.
+</p>
+
+<h2 id="data">Blocos que mostram dados</h2>
+<p>
+    Os blocos <em>data-list</em>, <em>data-text</em> e <em>data-image</em> mostram linhas de uma <strong>coleção</strong>: artigos do
+    <a routerLink="/docs/using/content">plugin de conteúdo</a>, um conjunto de dados (uma consulta salva do explorador de dados), os envios aprovados de um formulário
+    ou qualquer coisa que outro plugin compartilhe. Um administrador indica as coleções que um site pode usar na seção <em>Dados</em> dele.
+    Uma <em>página de item</em> serve uma linha em <code ngNonBindable>&lt;parent path&gt;/&lt;key&gt;</code>, por exemplo <code ngNonBindable>/blog/&lt;slug&gt;</code>.
+</p>
+
+<h2 id="block-packs">Blocos de plugins</h2>
+<p>
+    Um plugin de servidor pode adicionar blocos. Eles aparecem em <em>De &lt;pack&gt;</em> no seletor de blocos, e só em um site cujo
+    servidor tem o pacote. Desative pacotes por site em <em>Configurações</em>, <em>Blocos de plugins</em>. Se você escreve um plugin que adiciona blocos, veja
+    <a routerLink="/docs/extensions" fragment="more-components">Escrever uma página da Console</a> para <code ngNonBindable>registerSiteBuilderExtension</code>.
+</p>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Temas</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Formulários e envios</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicação e versões</span>
+    </a>
+</div>

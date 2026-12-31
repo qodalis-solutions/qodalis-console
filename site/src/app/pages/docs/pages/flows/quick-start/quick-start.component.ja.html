@@ -1,0 +1,121 @@
+<!-- source: 0b6987a797fca8c9 -->
+<h1>クイックスタート</h1>
+<p>このページでは、Flows プラグインをインストールし、Qodalis Console で最初のフローを作り、同じフローを YAML で表示して、Console、ターミナル、API から実行します。所要時間は 5 分ほどです。フローとは何かを知りたい方は、先に<a routerLink="/docs/flows/overview">概要</a>を読んでください。</p>
+<h2 id="install">インストール</h2>
+<p>プラグインストアから: Console の Plugins ページを開き、<em>Store</em> タブで <code ngNonBindable>flows</code> をインストールします。メニュー（グループ <em>Operations</em>）に Flows ページが現れます。コードでは、サーバーごとに次のとおりです。</p>
+<table>
+    <thead>
+        <tr><th>パッケージ</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Flows（必須）</td><td><code ngNonBindable>&#64;qodalis/server-plugin-flows</code></td><td><code ngNonBindable>qodalis-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows</code></td></tr>
+        <tr><td>データベースへの保存</td><td><code ngNonBindable>database</code> 設定（databases プラグインのデータベース）</td><td><code ngNonBindable>database</code> 設定</td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows.EfCore</code>（SQLite、PostgreSQL、SQL Server）</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-flows</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdFlowsBuilder &#125; from '&#64;qodalis/server-plugin-flows';
+
+const &#123; app, builder, mountPlugin &#125; = createQdServer(&#123; /* ... */ &#125;);
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory() // or .useDatabase(databasesPlugin, 'main')
+        .setExecutor(() =&gt; builder.pluginServices.get('commands.executor'))
+        .setNotifications(() =&gt; builder.notifications)
+        .build(),
+);
+// or as a plugin entry, the same package installed from the Plugin store:
+// builder.addPlugin(flowsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p class="docs-pending"><em>Python と .NET: Node のリファレンス実装から移植中です。スニペットは仕様をもとに書いたもので、まだ検証していません。</em></p>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
+</div>
+<p class="docs-pending"><em>Python と .NET: Node のリファレンス実装から移植中です。スニペットは仕様をもとに書いたもので、まだ検証していません。</em></p>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows
+dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in a database</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddFlows();   // in memory; add the EfCore package to keep flows and runs in a database
+&#125;);</code></pre>
+</div>
+<p>保存先と、ほかのプラグインとの関係について、知っておくことが 2 つあります。</p>
+<ul>
+    <li><strong>メモリかデータベースか。</strong> <code ngNonBindable>database</code> 設定が空（コードでは <code ngNonBindable>useMemory()</code>）の場合、フローと実行はメモリ上にあり、再起動すると失われます。Console にもその旨が表示されます。保存しておくには、<code ngNonBindable>database</code> に databases プラグインのデータベース名を設定します（テーブルは <code ngNonBindable>QdFlow*</code>）。待機、リトライ、履歴が再起動後も残るのは、データベースを使う場合だけです。</li>
+    <li><strong>ほかのプラグイン。</strong> Flows は見つかったものを利用し、なくても動作します。<strong>jobs</strong> プラグイン（flows より先に追加します）は、スケジュールトリガーと、古い実行を毎日削除する処理を実行します。<strong>messaging</strong> プラグインを入れると <code ngNonBindable>messaging.send</code> ステップが加わります。</li>
+</ul>
+<p>ページを見るにはアカウントに <code ngNonBindable>flows:read</code>、作成には <code ngNonBindable>flows:edit</code>、公開には <code ngNonBindable>flows:publish</code>、実行には <code ngNonBindable>flows:run</code> が必要です。<a routerLink="/docs/flows/permissions">権限</a>を参照してください。</p>
+<h2 id="build-a-flow-in-the-console">Console でフローを作る</h2>
+<p><code ngNonBindable>hello</code> というフローを作ります。名前を渡して実行すると、あいさつ文を組み立て、通知を送り、そのあいさつ文を出力として終了します。</p>
+<ol>
+    <li><strong>Flows</strong> を開き、<strong>新しいフロー</strong>を押します。ダイアログで名前とタイトルを聞かれるので、名前に <code ngNonBindable>hello</code>（英小文字、数字、<code ngNonBindable>-</code> が使え、先頭は英字）、タイトルに <em>Say hello</em> を入力します。</li>
+    <li>ビルダーが<strong>ビジュアル</strong>ビューで開き、キャンバスにはトリガーがすでに置かれています。トリガーは <em>manual</em> です。その設定でパラメーターを 1 つ追加します。名前は <code ngNonBindable>name</code>、型は string、デフォルト値は <code ngNonBindable>world</code> です。（下の YAML では同じ入力を <code ngNonBindable>input_schema</code> で記述していますが、パラメーターのリストのほうが簡単な書き方です。<a routerLink="/docs/flows/parameters">パラメーター</a>を参照してください。）</li>
+    <li><strong>ステップ</strong>パレットから <em>変数を設定</em>ステップ（<code ngNonBindable>control.set</code>）を追加し、<code ngNonBindable>text</code> = <code ngNonBindable>Hello, &#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;!</code> を値に設定します。式を受け付けるフィールドには、そのステップで使えるデータが候補として表示されます。</li>
+    <li><em>通知</em>ステップ（<code ngNonBindable>action.notify</code>）を追加し、タイトルを <em>Flows demo</em>、メッセージを <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code> にします。</li>
+    <li><em>終了</em>ステップ（<code ngNonBindable>control.end</code>）を追加し、出力を <code ngNonBindable>greeting</code> = <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code> にします。</li>
+    <li>各ステップの <code ngNonBindable>out</code> ポートから次のステップへドラッグしてつなぎます。トリガーから set、set から notify、notify から end の順です。</li>
+    <li><strong>検証</strong>を押します。<em>問題は見つかりませんでした</em>と表示されるか、直すべき点の一覧が出てノードに印が付きます。そのあと<strong>保存</strong>し、<strong>公開</strong>します（メモは任意です）。公開するとバージョン 1 ができます。</li>
+</ol>
+<p>設定に不正な値があるあいだは、保存は押せません。保存は下書きを残し、公開は実行できるバージョンを作ります。手動実行には公開済みのバージョンが必要ですが、フローが<em>有効</em>である必要はありません。有効にするかどうかが関係するのは、自動のトリガー（イベント、スケジュール、webhook）だけです。</p>
+<h2 id="the-same-flow-in-yaml">同じフローを YAML で見る</h2>
+<p>ビルダーを<strong>コード</strong>ビューに切り替えると、フローが YAML で表示されます。これは同じ下書きです。ビジュアルに戻るとテキストの内容が反映されますが、テキストにエラーがあるあいだは戻れません。次が、正規のサンプルファイルとしてのこのフローです。</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>上から読んでいきましょう。<code ngNonBindable>name</code> と <code ngNonBindable>title</code> がフローを識別します。<code ngNonBindable>trigger</code> は manual で、その入力を記述しています。<code ngNonBindable>steps</code> の各項目には <code ngNonBindable>id</code> と <code ngNonBindable>type</code> があります。配線はありません。<code ngNonBindable>next</code> のないステップは下のステップへ進み、<code ngNonBindable>end</code> が実行を終わらせます。詳しくは<a routerLink="/docs/flows/yaml">YAMLで書くフロー</a>を参照してください。</p>
+<p>ファイルから始めることもできます。Console で<strong>インポート</strong>を押して貼り付ける、API で検証してインポートする（下記）、またはサーバーが読み込むフォルダーに置く（<a routerLink="/docs/flows/files-and-code">ファイルとコードからのフロー</a>）、のいずれかです。</p>
+<h2 id="run-it">実行する</h2>
+<p><strong>Console から。</strong> フローを開き、<strong>実行</strong>を押します。ダイアログはトリガーのパラメーターから作られるので、名前を入力して実行します。実行はフローの<em>実行</em>タブに現れ、進行中は自動で更新されます。</p>
+<p><strong>ターミナルから</strong>（サーバーに接続した Qodalis CLI で）。<code ngNonBindable>--wait</code> を付けると最終ステータスまで待ち、実行が completed でなければ終了コード 1 で終わります。</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows run hello --input '&#123;"name":"Ana"&#125;' --wait
+flows runs --flow hello
+flows runs show &lt;run-id&gt;</code></pre>
+</div>
+<p><strong>API から。</strong> ベースは <code ngNonBindable>/api/v1/qd/flows</code> です。保護されたサーバーでは、必要な権限を持つ API トークンを使って <code ngNonBindable>-H "Authorization: Bearer $TOKEN"</code> を追加します。次の例は、YAML ファイルからフローを作成し（コマンドに YAML を直接書く必要はなく、<code ngNonBindable>jq</code> がファイルを JSON の本文に包みます）、公開して、実行します。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BASE=http://localhost:8047/api/v1/qd/flows
+
+# check the file first: nothing is written, problems come back with line and column
+jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/yaml/check \
+  -H 'content-type: application/json' -d &#64;-
+
+# import it (a new flow is a draft, disabled), then publish it
+jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/import \
+  -H 'content-type: application/json' -d &#64;-
+curl -s -X POST $BASE/hello/publish -H 'content-type: application/json' -d '&#123;&#125;'
+
+# run it: 202 &#123; "runId": "..." &#125;
+curl -s -X POST $BASE/hello/run -H 'content-type: application/json' \
+  -d '&#123;"input":&#123;"name":"Ana"&#125;&#125;'
+
+# read the run: status, output and state; then its steps
+curl -s $BASE/runs/&lt;runId&gt;
+curl -s $BASE/runs/&lt;runId&gt;/steps</code></pre>
+</div>
+<p>エラーは <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code> の形です。一覧は <code ngNonBindable>&#123; items, total &#125;</code> の形です。<a routerLink="/docs/flows/api">APIリファレンス</a>を参照してください。</p>
+<h2 id="what-to-look-at-in-the-run">実行で確認すること</h2>
+<ul>
+    <li><strong>ステータス。</strong> このフローでは <code ngNonBindable>completed</code> です。ほかのフローでは、<code ngNonBindable>failed</code>（エラー分岐のないステップが失敗した）、<code ngNonBindable>cancelled</code>、<code ngNonBindable>timed_out</code> で終わったり、<code ngNonBindable>waiting</code> のまま止まったりすることがあります。</li>
+    <li><strong>出力。</strong> 実行の <code ngNonBindable>output</code> は、<code ngNonBindable>end</code> ステップが書いた内容です: <code ngNonBindable>&#123; "greeting": "Hello, Ana!" &#125;</code>。</li>
+    <li><strong>ステップ。</strong> ステップを通過するたびに 1 行ずつ記録されます。ステータス、<em>展開後</em>の入力（テンプレートが埋められたあとの設定）、出力、出たポート、試行回数、エラーです。トリガーの行はなく、そのデータは実行に載っています。Console では、実行のグラフで実行されたノードに色が付き、たどった経路が分かります。</li>
+    <li><strong>通知。</strong> <code ngNonBindable>notify</code> ステップは、<em>Flows demo: Hello, Ana!</em> を、閲覧できる人に Console の通知として送りました。</li>
+    <li><strong>バージョン。</strong> この実行はバージョン 1 に属します。編集してもう一度公開すると、新しい実行はバージョン 2 を使い、すでに動いている実行はバージョン 1 のまま続きます。</li>
+</ul>
+<h2 id="where-to-go-next">次に読むページ</h2>
+<ul>
+    <li><a routerLink="/docs/flows/definitions">フローの定義</a>: 下書き、バージョン、権限、制限とは何か。</li>
+    <li><a routerLink="/docs/flows/triggers">トリガー</a>: イベントやスケジュールでフローを開始します。</li>
+    <li><a routerLink="/docs/flows/examples">例</a>: 人の判断、ループ、エラー処理を含む大きめのフロー。</li>
+</ul>

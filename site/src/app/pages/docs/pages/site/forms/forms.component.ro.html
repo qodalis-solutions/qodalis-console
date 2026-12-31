@@ -1,0 +1,64 @@
+<!-- source: 9f84fc404a5d014d -->
+<h1>Formulare și trimiteri</h1>
+<p>
+    Un formular dintr-o pagină le permite vizitatorilor să îți scrie. Pagina este pentru editorii care adaugă formulare și pentru cei care citesc
+    ce trimit vizitatorii. Trimiterile sunt date personale: le pot citi doar cei care au <code ngNonBindable>site:forms</code>.
+</p>
+
+<h2 id="add-form">Adaugă un formular</h2>
+<ol>
+    <li>Deschide site-ul și alege <strong>Formulare</strong> în grupul Conținut. Vezi formularele site-ului.</li>
+    <li>Creează un formular: dă-i un nume și de la 1 la 30 de câmpuri cu tip (de exemplu un nume, o adresă de e-mail și un mesaj).</li>
+    <li>Stabilește ce văd vizitatorii: eticheta butonului de trimitere, un mesaj de succes, un mesaj de eroare și, dacă ai nevoie, o linie de consimțământ.</li>
+    <li>Deschide o pagină, adaugă blocul <em>form</em> și alege formularul tău.</li>
+    <li>Publică site-ul. Vizitatorii văd acum formularul.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-forms.webp" alt="Secțiunea Formulare a unui site: lista formularelor, cu numărul de trimiteri" loading="lazy" />
+    <figcaption>Formularele unui site</figcaption>
+</figure>
+
+<h2 id="what-happens">Ce se întâmplă când un vizitator îl trimite</h2>
+<ul>
+    <li>Serverul verifică fiecare câmp, elimină câmpurile pe care formularul nu le declară și stochează trimiterea. Vizitatorii nu se autentifică.</li>
+    <li>Vizitatorul revine în pagină cu un mesaj „trimis” sau cu un mesaj de eroare afișat de aceeași pagină.</li>
+    <li>Formularul are un câmp ascuns pe care oamenii nu îl completează niciodată. O trimitere care îl completează este stocată ca <em>spam</em> și primește răspuns ca la o reușită.</li>
+    <li>Peste 10 trimiteri pe oră de la o adresă către un formular sunt refuzate (setarea <code ngNonBindable>submissionsPerHour</code>). Serverul păstrează un hash cu sare al adresei, nu adresa.</li>
+    <li>O trimitere are cel mult 64 KB.</li>
+    <li>Cei care au <code ngNonBindable>site:forms</code> primesc o notificare când formularul are <em>notify</em> activat.</li>
+</ul>
+
+<h2 id="read">Citește trimiterile</h2>
+<ol>
+    <li>Deschide un formular și <strong>Trimiterile</strong> lui. Le vezi începând cu cele mai noi, fiecare cu o stare.</li>
+    <li>Deschide una ca s-o citești. Marcheaz-o: <em>Nouă</em>, <em>Citită</em>, <em>Aprobată</em>, <em>Respinsă</em>, <em>Rezolvată</em> sau <em>Spam</em>.</li>
+    <li>Exportă lista ca CSV. Celulele care încep cu un caracter pe care un tabel l-ar rula ca formulă sunt făcute sigure.</li>
+    <li>Șterge-le pe cele de care nu mai ai nevoie. Un formular le poate șterge și după un număr de zile (<em>Păstrează trimiterile (zile)</em>).</li>
+</ol>
+
+<h2 id="after-submit">Fă ceva când se trimite un formular</h2>
+<p>
+    Consola arată ca propoziții ce se întâmplă după ce cineva trimite formularul. Poate să îți trimită un e-mail, să te notifice, să creeze o sarcină,
+    să apeleze o adresă sau să ruleze un flux, pornind de la rețete gata făcute. Pentru asta ai nevoie de pluginul flows. Evenimentul
+    <code ngNonBindable>site:form-submitted</code> poate porni și un <a routerLink="/docs/flows/triggers">flux</a> al tău.
+    Și un <em>buton</em> poate porni un flux: secțiunea Fluxuri enumeră ce face site-ul, fiecare element cu un comutator.
+</p>
+
+<h2 id="delete">Ștergerea unui formular</h2>
+<p>Un formular folosit de o pagină nu poate fi șters: Consola enumeră paginile care îl folosesc.</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicare și versiuni</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Fluxuri</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Comenzi și instrumente MCP</span>
+    </a>
+</div>

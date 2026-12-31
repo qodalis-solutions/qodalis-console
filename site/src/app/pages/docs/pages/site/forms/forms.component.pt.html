@@ -1,0 +1,64 @@
+<!-- source: 9f84fc404a5d014d -->
+<h1>Formulários e envios</h1>
+<p>
+    Um formulário em uma página permite que os visitantes escrevam para você. Esta página é para os editores que adicionam formulários e para as pessoas que leem
+    o que os visitantes enviam. Os envios são dados pessoais: só quem tem <code ngNonBindable>site:forms</code> pode lê-los.
+</p>
+
+<h2 id="add-form">Adicione um formulário</h2>
+<ol>
+    <li>Abra o site e escolha <strong>Formulários</strong> no grupo Conteúdo. Você vê os formulários do site.</li>
+    <li>Crie um formulário: dê a ele um nome e de 1 a 30 campos tipados (por exemplo um nome, um endereço de e-mail e uma mensagem).</li>
+    <li>Defina o que os visitantes veem: o rótulo do botão de envio, uma mensagem de sucesso, uma mensagem de erro e, se precisar, uma linha de consentimento.</li>
+    <li>Abra uma página, adicione o bloco <em>form</em> e escolha o seu formulário.</li>
+    <li>Publique o site. Os visitantes passam a ver o formulário.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-forms.webp" alt="A seção Formulários de um site: a lista de formulários com o número de envios" loading="lazy" />
+    <figcaption>Formulários de um site</figcaption>
+</figure>
+
+<h2 id="what-happens">O que acontece quando um visitante o envia</h2>
+<ul>
+    <li>O servidor verifica cada campo, descarta os campos que o formulário não declara e guarda o envio. Os visitantes não fazem login.</li>
+    <li>O visitante volta à página com uma mensagem de "enviado" ou com uma mensagem de erro exibida pela própria página.</li>
+    <li>O formulário tem um campo oculto que as pessoas nunca preenchem. Um envio que o preenche é guardado como <em>spam</em> e respondido como se tivesse dado certo.</li>
+    <li>Mais de 10 envios por hora de um mesmo endereço para um mesmo formulário são recusados (a configuração <code ngNonBindable>submissionsPerHour</code>). O servidor guarda um hash com salt do endereço, e não o endereço.</li>
+    <li>Um envio tem no máximo 64 KB.</li>
+    <li>Quem tem <code ngNonBindable>site:forms</code> recebe uma notificação quando o formulário tem <em>notify</em> ativado.</li>
+</ul>
+
+<h2 id="read">Leia os envios</h2>
+<ol>
+    <li>Abra um formulário e suas <strong>Submissões</strong>. Você as vê das mais recentes às mais antigas, cada uma com um estado.</li>
+    <li>Abra uma para lê-la. Marque-a: <em>Nova</em>, <em>Lida</em>, <em>Aprovada</em>, <em>Rejeitada</em>, <em>Concluída</em> ou <em>Spam</em>.</li>
+    <li>Exporte a lista em CSV. As células que começam com um caractere que uma planilha executaria como fórmula são neutralizadas.</li>
+    <li>Exclua as que você não precisa mais. Um formulário também pode excluí-las depois de um número de dias (<em>Manter as submissões durante (dias)</em>).</li>
+</ol>
+
+<h2 id="after-submit">Faça algo quando um formulário é enviado</h2>
+<p>
+    A Console mostra, em frases, o que acontece depois que alguém envia. Ela pode enviar um e-mail para você, notificar você, criar uma tarefa,
+    chamar um endereço ou executar um flow, a partir de receitas prontas. Isso exige o plugin flows. O evento
+    <code ngNonBindable>site:form-submitted</code> também pode iniciar um <a routerLink="/docs/flows/triggers">flow</a> seu.
+    Um <em>botão</em> também pode iniciar um flow: a seção Fluxos lista o que o site faz, cada item com uma chave.
+</p>
+
+<h2 id="delete">Excluir um formulário</h2>
+<p>Um formulário que uma página usa não pode ser excluído: a Console lista as páginas que o usam.</p>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicação e versões</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Comandos e ferramentas MCP</span>
+    </a>
+</div>

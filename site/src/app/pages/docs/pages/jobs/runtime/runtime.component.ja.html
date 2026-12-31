@@ -1,0 +1,167 @@
+<!-- source: 7ce289a7df58e5c5 -->
+<h1>実行時に定義するジョブ</h1>
+<p><strong>ジョブ</strong>とは、サーバーが自分で実行する作業のことです。cron で、数分おきに、イベントが起きたときに、または誰かが開始したときに動きます。jobs プラグインは、これまでもコードで書かれたジョブを実行してきました。それに加えて、<strong>実行時に定義するジョブ</strong>も保持します。Qodalis Console、API、ターミナル、MCP、または <code ngNonBindable>*.job.yaml</code> ファイルから作成できます。デプロイもコードも不要です。コードのジョブと同じスケジューラー、実行履歴、再試行、イベント、Console のページを使います。</p>
+<p>実行時に定義するジョブは、スケジューラーに <code ngNonBindable>def:&lt;name&gt;</code> として登録され、それぞれに<strong>由来</strong>があります。</p>
+<table>
+    <thead>
+        <tr><th>由来</th><th>どこから来るか</th><th>編集できるか</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>code</code></td><td>ホストのコードまたは他のプラグイン</td><td>スケジュールとオプションだけ (ジョブのページから)。実行時に定義するジョブではありません。</td></tr>
+        <tr><td><code ngNonBindable>ui</code></td><td>Console、API、ターミナル、MCP、またはインポート</td><td>はい。権限 <code ngNonBindable>jobs:edit</code> が必要です</td></tr>
+        <tr><td><code ngNonBindable>file</code></td><td><code ngNonBindable>*.job.yaml</code> ファイル</td><td>いいえ。読み取り専用で、ファイルに従います。</td></tr>
+    </tbody>
+</table>
+<p>完全なジョブの例です。毎晩コマンドを実行し、2 回再試行し、失敗すると通知を出します。</p>
+<docs-flow-example file="prune-flow-runs.job.yaml"></docs-flow-example>
+<p>キーはこの順に書きます: <code ngNonBindable>name</code> (英小文字、数字、ハイフン。先頭は英字で、最大 60 文字。保存したジョブの名前は変更できません)、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>enabled</code> (既定は true)、実行のタイミング、<code ngNonBindable>permissions</code>、<code ngNonBindable>params</code>、<code ngNonBindable>run</code>、<code ngNonBindable>retry</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>overlap</code>、<code ngNonBindable>notify_on_failure</code>、<code ngNonBindable>group</code>、<code ngNonBindable>tags</code>。無効なジョブは停止状態で登録されます。YAML のキーは <code ngNonBindable>snake_case</code> (<code ngNonBindable>time_zone</code>)、API の JSON は camelCase (<code ngNonBindable>timeZone</code>) です。</p>
+<h2 id="kinds">種類: ジョブが行うこと</h2>
+<p><code ngNonBindable>run.type</code> が、ジョブの行うことを決めます。</p>
+<table>
+    <thead>
+        <tr><th>種類</th><th>行うこと</th><th>設定</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td>ターミナルと同じように、サーバーのコマンドを順に実行します。</td><td><code ngNonBindable>commands</code> (1 つ以上)、<code ngNonBindable>continue_on_error</code></td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td>HTTP リクエストを送り、応答を確認します。プライベートアドレスは拒否され、設定 <code ngNonBindable>httpAllowedHosts</code> で、指定したホストだけに制限できます。</td><td><code ngNonBindable>method</code>、<code ngNonBindable>url</code>、<code ngNonBindable>headers</code>、<code ngNonBindable>body</code>、<code ngNonBindable>expect_status</code></td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td>公開済みの<a routerLink="/docs/flows/overview">フロー</a>を開始し、終了を待ちます。ジョブの実行をキャンセルすると、フローの実行もキャンセルされます。flows プラグインが必要です。</td><td><code ngNonBindable>flow</code>、<code ngNonBindable>input</code>、<code ngNonBindable>wait</code></td></tr>
+        <tr><td>任意のアクション</td><td>flows プラグインがインストールされていれば、ジョブは任意の<a routerLink="/docs/flows/steps">アクションステップ</a>を 1 回実行できます。<code ngNonBindable>action.notify</code>、<code ngNonBindable>action.publishEvent</code> のほか、プラグイン、ホスト、<a routerLink="/docs/flows/custom-actions">カスタムアクション</a>のすべてが対象で、<code ngNonBindable>messaging.send</code>、<code ngNonBindable>jobs.trigger</code>、<code ngNonBindable>custom.&lt;name&gt;</code> などがあります。設定は <code ngNonBindable>with</code> の下に書きます。</td><td><code ngNonBindable>with</code></td></tr>
+    </tbody>
+</table>
+<p>ステップが「種類」になるのは、そのポートが <code ngNonBindable>out</code>、または <code ngNonBindable>out</code> と <code ngNonBindable>error</code> の場合だけです。トリガーと制御ステップ (条件、ループ、待機) は種類ではありません。<code ngNonBindable>action.command</code> と <code ngNonBindable>action.http</code> は、種類 <code ngNonBindable>command</code> と <code ngNonBindable>http</code> そのものなので、別には挙げていません。アクションが失敗すると、ジョブの実行も、そのコードとメッセージとともに失敗します。ジョブの権限は、その種類が必要とするものを満たしていなければなりません。HTTP には <code ngNonBindable>http:request</code>、フローには <code ngNonBindable>flows:run</code>、アクションにはそのステップ自身の権限が必要です。満たしていないと保存は拒否され、実行時にも再び拒否されます。command ジョブの一覧に <code ngNonBindable>commands:execute</code> は不要です。各コマンドが、実行時に自分の権限を確認するためです。</p>
+<p><code ngNonBindable>command</code> ジョブは、上で見たものです。<code ngNonBindable>http</code> ジョブは次のようになります。15 分ごとに URL を呼び出し、応答が 2xx でなければ失敗として通知します。</p>
+<docs-flow-example file="ping-site.job.yaml"></docs-flow-example>
+<p><code ngNonBindable>expect_status</code> にはコードまたはクラス (<code ngNonBindable>200</code>、<code ngNonBindable>2xx</code>) を指定します。値が 1 つだけの場合は、要素が 1 つのリストとして扱われます。<code ngNonBindable>flow</code> ジョブは、手動で開始するフローをスケジュールに載せる、いちばん簡単な方法です。</p>
+<docs-flow-example file="daily-hello.job.yaml"></docs-flow-example>
+<p>このジョブは、毎日 09:00 にフロー <code ngNonBindable>hello</code> を入力つきで開始し、フローの実行の状態で終わります。<code ngNonBindable>wait: false</code> にすると、フローを開始するだけで、その後は追いません。フローを待つジョブは、暗黙の <code ngNonBindable>flows:read</code> で実行を読み取ります。</p>
+<h2 id="parameters">パラメーター</h2>
+<p>ジョブは、開始時に値を求めることができます。<code ngNonBindable>params</code> は、フローと同じパラメーターのリストです (<a routerLink="/docs/flows/parameters">パラメーター</a>をご覧ください)。各パラメーターには、<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>type</code> (<code ngNonBindable>string</code>、<code ngNonBindable>text</code>、<code ngNonBindable>number</code>、<code ngNonBindable>boolean</code>、<code ngNonBindable>select</code>、<code ngNonBindable>json</code>)、<code ngNonBindable>required</code>、<code ngNonBindable>default</code>、そして <code ngNonBindable>select</code> の場合は <code ngNonBindable>options</code> があります。</p>
+<docs-flow-example file="greet.job.yaml"></docs-flow-example>
+<p><code ngNonBindable>run</code> の中のテキスト (キーではなく値) はすべてテンプレートです。ここでは <code ngNonBindable>&#123;&#123; params.name &#125;&#125;</code> が、ジョブの開始時に渡された値になります。値を付けて開始すると、その人にあいさつします。スケジュールされた実行には尋ねる相手がいないので、既定値の <code ngNonBindable>world</code> が使われます。</p>
+<div class="code-block">
+    <span class="code-label">text</span>
+    <pre ngNonBindable><code>jobs trigger greet --params '&#123;"name":"Ana"&#125;'
+jobs definitions test greet --params '&#123;"name":"Ana"&#125;'</code></pre>
+</div>
+<p>同じ <code ngNonBindable>&#123; "params": ... &#125;</code> のボディを、<code ngNonBindable>POST /api/v1/qd/jobs/&#123;id&#125;/trigger</code> と <code ngNonBindable>POST /api/v1/qd/jobs/definitions/&#123;id&#125;/test</code>、そして MCP ツール <code ngNonBindable>jobs_trigger</code> と <code ngNonBindable>jobs_definitions_test</code> に送れます。不正な値は、フィールド名つきの 400 <code ngNonBindable>invalid_input</code> になり、残りは既定値で補われます。実行のプロパティには、受け取った値が記録されます。</p>
+<p>必須パラメーターが機能するのは、誰かがその値を渡す場合だけです。自分で開始するジョブ (cron、間隔、イベント) は既定値しか使えないため、<strong>そのようなジョブで既定値のない必須パラメーターがあると、保存時に問題になります</strong>。スケジュールがなく、手動またはフローから開始されるジョブには、必須パラメーターを設定できます。</p>
+<docs-flow-example file="pack-order.job.yaml"></docs-flow-example>
+<p>このジョブにはスケジュールがありません。サンプルのフロー <code ngNonBindable>order-fulfilment</code> が、承認された注文ごとにこのジョブを開始し、コマンドが出力する注文番号を渡します。Console では、実行ボタンを押すと、パラメーターのリストから作られたフォームが開きます。</p>
+<p>テンプレートからは、<code ngNonBindable>params</code>、<code ngNonBindable>job</code> (<code ngNonBindable>id</code>、<code ngNonBindable>name</code>)、<code ngNonBindable>run</code> (<code ngNonBindable>id</code>) が見えます。イベントで開始されたジョブでは <code ngNonBindable>event</code> (<code ngNonBindable>type</code>、<code ngNonBindable>data</code>、<code ngNonBindable>id</code>) も見え、flows プラグインがあれば <code ngNonBindable>secrets</code> も見えます (実行ログではマスクされます)。テンプレートは flows プラグインがなくても使えます。<code ngNonBindable>flow</code> ジョブは、テンプレート化した <code ngNonBindable>input</code> をフローに渡し、アクション <code ngNonBindable>jobs.trigger</code> は、開始するジョブ用の <code ngNonBindable>params</code> を受け取ります。コードのジョブも <code ngNonBindable>params</code> を宣言でき、検証済みの値を <code ngNonBindable>context.params</code> から読み取ります。</p>
+<h2 id="when-it-runs">ジョブが実行されるタイミング</h2>
+<p>次のうち、書けるのは多くても 1 つです。どれも書かなければ、ジョブは誰かが開始したときだけ実行されます。</p>
+<table>
+    <thead>
+        <tr><th>キー</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>schedule</code></td><td>5 つのフィールド (分、時、日、月、曜日) の cron。<code ngNonBindable>time_zone</code> は <code ngNonBindable>Europe/Bucharest</code> のような IANA 名で、cron はそのタイムゾーンで評価され、夏時間の切り替えにも対応します。指定しなければサーバーのタイムゾーンが使われます。</td></tr>
+        <tr><td><code ngNonBindable>interval</code></td><td><code ngNonBindable>30s</code>、<code ngNonBindable>15m</code>、<code ngNonBindable>1h</code> のような期間で、最短は <code ngNonBindable>10s</code> です。次の実行は、前回の実行にこの間隔を足した時刻です。</td></tr>
+        <tr><td><code ngNonBindable>on_event</code></td><td>イベントの種類、または <code ngNonBindable>store:*</code> のような名前空間。任意の <code ngNonBindable>filter</code> は、イベントに対する式です (<code ngNonBindable>data.total &gt; 100</code>)。<code ngNonBindable>filter</code> には flows プラグインが必要です。ない場合、filter 付きのジョブを保存すると 400 <code ngNonBindable>flows_required</code> になります。ジョブは、自分自身のジョブ ID を持つイベントを無視します。</td></tr>
+    </tbody>
+</table>
+<p>その他のキーは、実行そのものを制御します。</p>
+<ul>
+    <li><code ngNonBindable>retry</code>: <code ngNonBindable>times</code> (既定は 0 なので、頼まない限り実行時のジョブは再試行しません)、<code ngNonBindable>delay</code>、<code ngNonBindable>strategy</code> (<code ngNonBindable>fixed</code>、<code ngNonBindable>linear</code>、<code ngNonBindable>exponential</code>)。</li>
+    <li><code ngNonBindable>timeout</code>: 実行時に定義するジョブには必ずあります。既定は <code ngNonBindable>5m</code>、最大は <code ngNonBindable>24h</code> です。</li>
+    <li><code ngNonBindable>overlap</code>: 実行中に次の実行の時刻になったときの動作です。<code ngNonBindable>skip</code> (既定) は破棄し、<code ngNonBindable>queue</code> は 1 件だけ待たせ、<code ngNonBindable>cancel</code> は実行中のものをキャンセルします。</li>
+    <li><code ngNonBindable>notify_on_failure</code>: <em>最後の</em>試行が失敗したあとに、重要度エラーのシステム通知を出します (キー <code ngNonBindable>jobs:failed:&lt;name&gt;</code>)。次に成功した実行で解決されます。</li>
+    <li><code ngNonBindable>group</code> と <code ngNonBindable>tags</code>: ジョブページが絞り込みに使うラベルです。</li>
+</ul>
+<h2 id="identity-and-permissions">ID と権限</h2>
+<p>実行時に定義するジョブは、保存した人としては実行されません。<code ngNonBindable>job:&lt;name&gt;</code> として、<code ngNonBindable>permissions</code> のリストにある権限だけで実行され、それ以上は持ちません。ジョブを保存する人は、自分が持っていない権限をジョブに与えられません。その場合は 403 <code ngNonBindable>permission_escalation</code> になります。ファイルから読み込まれたジョブとシステムのジョブは信頼されており、このチェックは行われません。</p>
+<table>
+    <thead>
+        <tr><th>権限</th><th>できること</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs:read</code></td><td>ジョブ、定義、バージョン、スキーマの閲覧、YAML のチェック、YAML のエクスポート</td></tr>
+        <tr><td><code ngNonBindable>jobs:edit</code></td><td>実行時に定義するジョブの作成、編集、削除、復元、およびインポート (API、ターミナル、MCP、Console のボタン)</td></tr>
+        <tr><td><code ngNonBindable>jobs:manage</code></td><td>任意のジョブの開始、一時停止、再開、停止、キャンセル、スケジュールの変更、定義のテスト実行</td></tr>
+    </tbody>
+</table>
+<p><strong>すでにある環境では:</strong> <code ngNonBindable>jobs:edit</code> は新しい権限です。アップグレード前に <code ngNonBindable>jobs:manage</code> を持っていたグループや API トークンには、自動では付与されません。そのため、これらのユーザーはジョブの開始と停止はできますが、<code ngNonBindable>jobs:edit</code> をそのグループに付与するまで、実行時に定義するジョブの作成や変更はできません。サインインのないサーバーでは、すべての呼び出し元が信頼されるので、何も変わりません。</p>
+<h2 id="yaml">YAML</h2>
+<p>どのジョブも YAML として表示、記述できます。Console には<em>コード</em>ビューがあり、入力中にテキストをチェックして、問題を行と列つきで表示します。<code ngNonBindable>POST /yaml/check</code> は、保存せずに同じチェックを行い、<code ngNonBindable>POST /yaml</code> は定義を YAML に変換します。どちらも <code ngNonBindable>jobs:read</code> だけで使え、何も変更しません。チェックは、すべての問題を一度に、コード、フィールド、メッセージつきで報告します。</p>
+<h2 id="files">ファイル</h2>
+<p><code ngNonBindable>*.job.yaml</code>、<code ngNonBindable>*.job.yml</code>、<code ngNonBindable>*.job.json</code> という名前のファイルは、由来 <code ngNonBindable>file</code> のジョブを定義します。これらはリポジトリで管理し、サーバーと一緒にデプロイしてください。このページの例はすべて、そのようなファイルです。jobs プラグインには 2 つの設定があります (パスはサーバーのデータディレクトリからの相対パスです)。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>definitionFiles</code></td><td>パスまたはグロブ (<code ngNonBindable>*</code>、<code ngNonBindable>**</code>)。ファイルが変更されると、ジョブは再読み込みされます。</td></tr>
+        <tr><td><code ngNonBindable>definitionDirectory</code></td><td>ジョブファイルを読み込むディレクトリ</td></tr>
+    </tbody>
+</table>
+<p>コードからは <code ngNonBindable>addJobFiles(globs)</code>、<code ngNonBindable>addJobDirectory(dir)</code>、<code ngNonBindable>addPackageJobs</code> でファイルを追加できます。ファイルから読み込まれたジョブは読み取り専用で、編集するのはジョブではなくファイルです。壊れたファイルがあっても、そのジョブは最後の正常なバージョンのまま残り、要対応項目 <code ngNonBindable>jobs.source</code> と通知 <code ngNonBindable>jobs:source:&lt;id&gt;</code> が発生します。ファイルを削除すると、そのジョブの登録は解除されますが、履歴は残ります。flows プラグインには、自身のファイルのための設定 <code ngNonBindable>definitionMode</code> (<code ngNonBindable>code</code> または <code ngNonBindable>seed</code>) があります。jobs プラグインにはそのような設定はなく、そのファイルは常に読み取り専用です。</p>
+<h2 id="test-runs">テスト実行</h2>
+<p><strong>テスト実行</strong>は、ジョブを今すぐ直接 1 回だけ実行し、結果とログを表示します。<code ngNonBindable>jobs:manage</code> が必要です。テスト実行は実行履歴に保存されず、再試行も重複時のルールもありません。最長でもジョブのタイムアウトまで実行され、状態 <code ngNonBindable>completed</code>、<code ngNonBindable>failed</code>、<code ngNonBindable>timed_out</code>、<code ngNonBindable>cancelled</code> のいずれかで終わります。ジョブを有効にする前、特に何かを送信するジョブでは、これを使ってください。</p>
+<h2 id="versions">バージョン</h2>
+<p>保存のたびに<strong>バージョン</strong>が作られ、各実行は、実行した <code ngNonBindable>definitionVersion</code> を記録します。バージョンタブには、誰がいつ保存したかとともに一覧が表示されます。<strong>復元</strong>は、古いバージョンを新しいバージョンとして保存し直すので、何も失われません。同じジョブを 2 人が編集しても、互いに上書きすることはありません。更新には、基にした <code ngNonBindable>expectedRevision</code> が含まれ、古いものは現在の <code ngNonBindable>revision</code> つきの 409 <code ngNonBindable>conflict</code> になります。その場合、Console は入力した内容を保持し、再読み込みか上書きを選べるようにします。</p>
+<p>定義は <code ngNonBindable>&lt;dataDir&gt;/jobs/definitions.json</code> に保存されます (アトミックに書き込まれます)。設定 <code ngNonBindable>database</code> を使うと、そのデータベースのテーブル <code ngNonBindable>QdJobDefinitions</code> と <code ngNonBindable>QdJobDefinitionVersions</code> に保存されます。ジョブを削除しても、スケジューラーが保持する範囲で履歴は残ります。Node では、プラグインにストレージプロバイダーを渡さない限り、実行履歴はメモリ上にあります。</p>
+<h2 id="console">Console のジョブページ</h2>
+<p>ジョブページには、すべてのジョブが、由来と種類のバッジとともに一覧表示されます。<strong>新しいジョブ</strong>でエディターが開きます。ジョブが行うこと、実行のタイミング、その種類の設定 (サーバーのスキーマから作られるフォーム)、権限、パラメーター、オプションを選びます。<em>コード</em>ビューには、リアルタイムにチェックされる YAML が表示されます。ジョブ自身のページには<strong>編集</strong>と<strong>テスト実行</strong> (ログと結果) があり、<em>バージョン</em>セクションにはバージョンの一覧と<strong>復元</strong>があります。フォームに問題があるあいだ、保存はできません。flow の種類には、サーバーのフローが一覧表示されます。flows プラグインがない場合は、その理由とともに無効の状態で表示されます。<code ngNonBindable>jobs:edit</code> を持たない人は、ジョブを見られますが、変更はできません。コードやファイルから読み込まれたジョブには、編集の代わりに<strong>定義を見る</strong>があります。ジョブがファイル (またはコード) から来ていて、ここでは編集できないという注記の下に、読み取り専用のフォームが開きます。</p>
+<h2 id="api">API</h2>
+<p>すべてのルートは <code ngNonBindable>/api/v1/qd/jobs/definitions</code> の下にあります。<code ngNonBindable>&#123;id&#125;</code> は、名前または <code ngNonBindable>def:&lt;name&gt;</code> です。</p>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>パス</th><th>権限</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/schema</code></td><td><code ngNonBindable>jobs:read</code></td><td>ジョブの JSON Schema と <code ngNonBindable>kinds</code> (type、title、<code ngNonBindable>configSchema</code>、<code ngNonBindable>available</code>)。<code ngNonBindable>ETag</code> つき</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml/check</code></td><td><code ngNonBindable>jobs:read</code></td><td>行と列つきの <code ngNonBindable>&#123; jobs, errors &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml</code></td><td><code ngNonBindable>jobs:read</code></td><td><code ngNonBindable>definition</code> または <code ngNonBindable>ids</code> に対する <code ngNonBindable>&#123; yaml &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>jobs:edit</code></td><td>201 <code ngNonBindable>&#123; definitions &#125;</code>。すべてか何もないか。<code ngNonBindable>overwrite</code> で置き換え</td></tr>
+        <tr><td>GET, POST</td><td><code ngNonBindable>/</code></td><td>read, edit</td><td>ページ <code ngNonBindable>&#123; items, total &#125;</code> (<code ngNonBindable>q</code>、<code ngNonBindable>origin</code>)。201 と定義</td></tr>
+        <tr><td>GET, PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td>read, edit, edit</td><td>定義。更新には <code ngNonBindable>expectedRevision</code> が必要。204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/test</code></td><td><code ngNonBindable>jobs:manage</code></td><td><code ngNonBindable>&#123; status, duration, error?, logs &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions[/&#123;n&#125;]</code></td><td><code ngNonBindable>jobs:read</code></td><td>バージョン</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;/restore</code></td><td><code ngNonBindable>jobs:edit</code></td><td>定義</td></tr>
+    </tbody>
+</table>
+<p>作成は <code ngNonBindable>POST /</code> に <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code> を送り、更新は <code ngNonBindable>PUT /&#123;id&#125;</code> に <code ngNonBindable>&#123; "definition": ..., "expectedRevision": 3 &#125;</code> を送ります。定義の応答には、<code ngNonBindable>id</code>、<code ngNonBindable>name</code>、<code ngNonBindable>origin</code>、<code ngNonBindable>kind</code>、<code ngNonBindable>revision</code>、<code ngNonBindable>enabled</code>、<code ngNonBindable>definitionVersion</code>、<code ngNonBindable>definition</code> が含まれます。ジョブの一覧と詳細 (<code ngNonBindable>GET /api/v1/qd/jobs</code>) には、<code ngNonBindable>origin</code>、<code ngNonBindable>kind</code>、<code ngNonBindable>definitionVersion</code>、<code ngNonBindable>params</code> が含まれます。コードやファイルから読み込まれたジョブを編集または削除すると、409 <code ngNonBindable>code_job</code> になります。</p>
+<p>エラーには、ステータスと <code ngNonBindable>code</code> があります。</p>
+<table>
+    <thead>
+        <tr><th>コード</th><th>ステータス</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>invalid_definition</code>、<code ngNonBindable>invalid_field</code>、<code ngNonBindable>invalid_input</code>、<code ngNonBindable>invalid_yaml</code></td><td>400</td><td>定義、フィールド、実行の入力、または YAML に問題があります (問題の一覧が返されます)</td></tr>
+        <tr><td><code ngNonBindable>flows_required</code></td><td>400</td><td>ジョブに flows プラグインが必要です</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code>、<code ngNonBindable>permission_escalation</code></td><td>403</td><td>権限が足りないか、編集者が持っていない権限をジョブが持つことになります</td></tr>
+        <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>そのようなジョブまたはバージョンはありません</td></tr>
+        <tr><td><code ngNonBindable>name_taken</code>、<code ngNonBindable>conflict</code>、<code ngNonBindable>code_job</code></td><td>409</td><td>名前がすでにあるか、リビジョンが古いか、ジョブがここでは編集できません</td></tr>
+    </tbody>
+</table>
+<p>イベント <code ngNonBindable>job:created</code>、<code ngNonBindable>job:updated</code>、<code ngNonBindable>job:deleted</code> は、<code ngNonBindable>jobs:read</code> を持つすべての人に送られ、<code ngNonBindable>job:source-error</code> は <code ngNonBindable>jobs:manage</code> を持つすべての人に送られます。保存、削除、復元、インポート、テストは、<code ngNonBindable>jobs.definition.create</code>、<code ngNonBindable>update</code>、<code ngNonBindable>delete</code>、<code ngNonBindable>restore</code>、<code ngNonBindable>import</code>、<code ngNonBindable>test</code> として監査されます。</p>
+<h2 id="terminal-and-mcp">ターミナルと MCP</h2>
+<p>コマンド <code ngNonBindable>jobs definitions</code> で定義を扱います。<code ngNonBindable>delete</code> (<code ngNonBindable>--yes</code> を取ります) を除くすべての形式で <code ngNonBindable>--json</code> が使えます。</p>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs definitions list</code>、<code ngNonBindable>show &lt;name&gt; [--yaml]</code>、<code ngNonBindable>versions &lt;name&gt;</code>、<code ngNonBindable>check</code>、<code ngNonBindable>export</code></td><td><code ngNonBindable>jobs:read</code></td></tr>
+        <tr><td><code ngNonBindable>create --definition &lt;yaml|json&gt;</code>、<code ngNonBindable>update &lt;name&gt; --definition</code>、<code ngNonBindable>delete &lt;name&gt; --yes</code>、<code ngNonBindable>restore &lt;name&gt; &lt;n&gt;</code>、<code ngNonBindable>import [--overwrite]</code></td><td><code ngNonBindable>jobs:edit</code></td></tr>
+        <tr><td><code ngNonBindable>test &lt;name&gt; [--params &lt;json&gt;]</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+    </tbody>
+</table>
+<p>MCP ツールは、<code ngNonBindable>jobs_definitions_list</code>、<code ngNonBindable>_get</code>、<code ngNonBindable>_schema</code>、<code ngNonBindable>_check_yaml</code>、<code ngNonBindable>_save</code>、<code ngNonBindable>_delete</code>、<code ngNonBindable>_test</code> です (すべて先頭に <code ngNonBindable>jobs_definitions</code> が付きます)。AI クライアントは、まずスキーマを読み、次に YAML をチェックし、それから保存してください。</p>
+<p>関連: <a routerLink="/docs/flows/overview">フロー</a>、<a routerLink="/docs/flows/parameters">パラメーター</a>、<a routerLink="/docs/flows/permissions">フローの権限</a>。</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/jobs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Console のジョブ</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">フロー</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">イベント</span>
+    </a>
+</div>

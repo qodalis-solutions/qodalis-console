@@ -1,0 +1,159 @@
+<!-- source: 1d1dceb25dd32efc -->
+<h1>Как работают события, на картинке</h1>
+<p>События — системная возможность. На них построены потоки, задания, кэш, кэш входов и сокеты Console. На этой странице показано, куда идёт событие, кто его получает и что хранит каждая часть. Остальные страницы раздела разбирают по одной части.</p>
+<p>Отдельного <strong>продукта-очереди</strong> здесь намеренно нет. Очередь — это <em>группа потребителей</em> на надёжном транспорте: см. <a routerLink="/docs/events/queues">«Группы — это очереди»</a>.</p>
+<h2 id="path">Путь события</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Путь события от публикации до каждого получателя (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 740 440" role="img" aria-labelledby="ev-path-t ev-path-d" style="min-width: 640px">
+            <title id="ev-path-t">Путь события от публикации до каждого получателя</title>
+            <desc id="ev-path-d">Издатели отправляют событие на шину. Шина проверяет его и передаёт широковещательным подписчикам этой копии, сокетам событий, истории и транспорту. Транспорт отдаёт его одному обработчику каждой группы потребителей и другим копиям, у которых шина делает то же самое.</desc>
+            <defs><marker id="ev-path-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="150" width="150" height="150" rx="6" class="dg-box "/>
+            <text x="75" y="178.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Издатели</tspan><tspan x="75" dy="17" class="dg-s">ядро сервера</tspan><tspan x="75" dy="17" class="dg-s">плагины</tspan><tspan x="75" dy="17" class="dg-s">шаг потока, задание</tspan><tspan x="75" dy="17" class="dg-s">events publish</tspan><tspan x="75" dy="17" class="dg-s">POST /events/publish</tspan><tspan x="75" dy="17" class="dg-s">ретранслятор outbox</tspan></text>
+            <rect x="205" y="175" width="130" height="100" rx="6" class="dg-box dg-key"/>
+            <text x="270" y="205.5" text-anchor="middle"><tspan x="270" dy="0" class="dg-b">Шина событий</tspan><tspan x="270" dy="16" class="dg-s">проверяет тип, размер,</tspan><tspan x="270" dy="16" class="dg-s">права издателя,</tspan><tspan x="270" dy="16" class="dg-s">предел в 16 переходов</tspan></text>
+            <path d="M150,225 L203,225" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <rect x="440" y="0" width="300" height="56" rx="6" class="dg-box "/>
+            <text x="590" y="24.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">Широковещательные подписчики</tspan><tspan x="590" dy="16" class="dg-s">каждое событие, только эта копия</tspan></text>
+            <rect x="440" y="70" width="300" height="56" rx="6" class="dg-box "/>
+            <text x="590" y="94.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">Сокеты событий</tspan><tspan x="590" dy="16" class="dg-s">Console и ваши страницы, аудитория проверена</tspan></text>
+            <rect x="440" y="140" width="300" height="56" rx="6" class="dg-box "/>
+            <text x="590" y="164.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">История</tspan><tspan x="590" dy="16" class="dg-s">последние 1000 событий этой копии</tspan></text>
+            <rect x="440" y="230" width="300" height="60" rx="6" class="dg-box dg-key"/>
+            <text x="590" y="256.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">Транспорт</tspan><tspan x="590" dy="16" class="dg-s">память · база данных · RabbitMQ</tspan></text>
+            <path d="M335,225 C390,225 390,28 438,28" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M335,225 C390,225 390,98 438,98" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M335,225 C390,225 390,168 438,168" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M335,235 C390,235 390,260 438,260" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <rect x="440" y="330" width="140" height="64" rx="6" class="dg-box "/>
+            <text x="510" y="350.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">Группы потребителей</tspan><tspan x="510" dy="16" class="dg-s">один обработчик</tspan><tspan x="510" dy="16" class="dg-s">на группу</tspan></text>
+            <rect x="600" y="330" width="140" height="64" rx="6" class="dg-box "/>
+            <text x="670" y="350.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-b">Другие копии</tspan><tspan x="670" dy="16" class="dg-s">повторяют всё</tspan><tspan x="670" dy="16" class="dg-s">справа от шины</tspan></text>
+            <path d="M510,290 L510,328" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M670,290 L670,328" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <rect x="440" y="408" width="300" height="30" rx="6" class="dg-box dg-system"/>
+            <text x="590" y="427.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-s">и подписчики с пометкой «системный»</tspan></text>
+            <path d="M510,394 L510,408" class="dg-line dg-dash "/>
+            <path d="M670,394 L670,408" class="dg-line dg-dash "/>
+            <text x="30" y="345" text-anchor="start" class="dg-muted"><tspan x="30" dy="0" class="dg-s">Отложенные события сначала</tspan><tspan x="30" dy="16" class="dg-s">ждут в хранилище расписаний</tspan></text>
+            <path d="M60,305 L60,330" class="dg-line dg-dash "/>
+            <text x="270" y="330" text-anchor="middle" class="dg-muted"><tspan x="270" dy="0" class="dg-s">В транспорте «память»</tspan><tspan x="270" dy="16" class="dg-s">других копий нет</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Путь события. Всё, что слева от транспорта, происходит на копии, которая опубликовала событие; остальные копии повторяют то, что справа.</figcaption>
+</figure>
+<ol>
+    <li><strong>Публикация.</strong> Сервер, плагин, шаг потока, задание, <code ngNonBindable>events publish</code>, <code ngNonBindable>POST /api/v1/qd/events/publish</code> или ретранслятор outbox передаёт событие шине. При публикации можно указать время в будущем: тогда событие сначала ждёт в хранилище расписаний, а позже выпускается с той аудиторией, которая будет у его типа <em>к тому моменту</em> (<a routerLink="/docs/events/queues" fragment="delay">отложенные события</a>). Событие, опубликованное как <em>локальное</em> (например, строки журнала), остаётся в этом процессе и не учитывается как трафик.</li>
+    <li><strong>Шина проверяет событие.</strong> <code ngNonBindable>type</code> — не больше 200 символов, <code ngNonBindable>data</code> — не больше 256 КБ, издателю разрешено публиковать этот тип, а цепочка не длиннее 16 событий. <code ngNonBindable>publish</code> не бросает исключение: отклонённое событие попадает в журнал, а сервис <code ngNonBindable>events</code> помечается как сбойный (маршрут, команда и шаг <code ngNonBindable>publish_event</code> используют проверяемую публикацию, которая сообщает об отказе вызывающему).</li>
+    <li><strong>Эта копия реагирует сразу.</strong> Широковещательные подписчики запускаются, сокеты отправляют событие людям, чьи права это позволяют, а история его запоминает. В истории в памяти хранятся последние 1000 событий, которые видела эта копия.</li>
+    <li><strong>Транспорт несёт событие остальным.</strong> Он отдаёт его одному обработчику каждой группы потребителей и другим копиям. Их шина заново выполняет шаги 3 и 4 для своих подписчиков и сокетов.</li>
+</ol>
+<h2 id="kinds">Широковещательные подписчики и группы потребителей</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Широковещательный подписчик и группа потребителей на трёх копиях (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 740 260" role="img" aria-labelledby="ev-groups-t ev-groups-d" style="min-width: 640px">
+            <title id="ev-groups-t">Широковещательный подписчик и группа потребителей на трёх копиях</title>
+            <desc id="ev-groups-d">Одно событие доходит до широковещательного обработчика каждой копии. То же событие доходит до обработчика группы billing.ledger только на одной копии; две другие его не запускают.</desc>
+            <defs><marker id="ev-groups-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="740" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="370" y="26.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Транспорт, общий для копий (база данных или RabbitMQ): событие invoice:paid</tspan></text>
+            <rect x="4" y="96" width="228" height="124" rx="8" class="dg-ghost"/>
+            <text x="118" y="116" text-anchor="middle"><tspan x="118" dy="0" class="dg-b">Копия A</tspan></text>
+            <rect x="14" y="130" width="100" height="78" rx="6" class="dg-box "/>
+            <text x="64" y="157.5" text-anchor="middle"><tspan x="64" dy="0" class="dg-b">широковещат.</tspan><tspan x="64" dy="16" class="dg-b">обработчик</tspan><tspan x="64" dy="16" class="dg-s">работает здесь</tspan></text>
+            <rect x="122" y="130" width="100" height="78" rx="6" class="dg-box dg-ghost"/>
+            <text x="172" y="157.5" text-anchor="middle"><tspan x="172" dy="0" class="dg-b">группа</tspan><tspan x="172" dy="16" class="dg-s">billing.ledger</tspan><tspan x="172" dy="16" class="dg-s">на этот раз нет</tspan></text>
+            <path d="M64,44 L64,128" class="dg-line  " marker-end="url(#ev-groups-a)"/>
+            <rect x="256" y="96" width="228" height="124" rx="8" class="dg-ghost"/>
+            <text x="370" y="116" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Копия B</tspan></text>
+            <rect x="266" y="130" width="100" height="78" rx="6" class="dg-box "/>
+            <text x="316" y="157.5" text-anchor="middle"><tspan x="316" dy="0" class="dg-b">широковещат.</tspan><tspan x="316" dy="16" class="dg-b">обработчик</tspan><tspan x="316" dy="16" class="dg-s">работает здесь</tspan></text>
+            <rect x="374" y="130" width="100" height="78" rx="6" class="dg-box dg-ok"/>
+            <text x="424" y="157.5" text-anchor="middle"><tspan x="424" dy="0" class="dg-b">группа</tspan><tspan x="424" dy="16" class="dg-s">billing.ledger</tspan><tspan x="424" dy="16" class="dg-s">берёт событие</tspan></text>
+            <path d="M316,44 L316,128" class="dg-line  " marker-end="url(#ev-groups-a)"/>
+            <path d="M424,44 L424,128" class="dg-line  dg-accent" marker-end="url(#ev-groups-a)"/>
+            <rect x="508" y="96" width="228" height="124" rx="8" class="dg-ghost"/>
+            <text x="622" y="116" text-anchor="middle"><tspan x="622" dy="0" class="dg-b">Копия C</tspan></text>
+            <rect x="518" y="130" width="100" height="78" rx="6" class="dg-box "/>
+            <text x="568" y="157.5" text-anchor="middle"><tspan x="568" dy="0" class="dg-b">широковещат.</tspan><tspan x="568" dy="16" class="dg-b">обработчик</tspan><tspan x="568" dy="16" class="dg-s">работает здесь</tspan></text>
+            <rect x="626" y="130" width="100" height="78" rx="6" class="dg-box dg-ghost"/>
+            <text x="676" y="157.5" text-anchor="middle"><tspan x="676" dy="0" class="dg-b">группа</tspan><tspan x="676" dy="16" class="dg-s">billing.ledger</tspan><tspan x="676" dy="16" class="dg-s">на этот раз нет</tspan></text>
+            <path d="M568,44 L568,128" class="dg-line  " marker-end="url(#ev-groups-a)"/>
+            <text x="370" y="240" text-anchor="middle" class="dg-muted"><tspan x="370" dy="0" class="dg-s">Левые стрелки: широковещательный обработчик работает на каждой копии. Правая стрелка: каждую доставку группе берёт одна копия.</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Одно событие, два вида подписчиков. Широковещательный обработчик работает на каждой копии; обработчик группы — один раз, на той копии, которая его взяла.</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th></th><th>Широковещательный подписчик</th><th>Группа потребителей</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Кто получает событие</td><td>каждая копия</td><td>один обработчик на одной копии</td></tr>
+        <tr><td>Сбой</td><td>пишется в журнал, не повторяется и никогда не задерживает издателя</td><td>повторяется, затем попадает в мёртвые (<a routerLink="/docs/events/queues" fragment="life">жизнь доставки</a>)</td></tr>
+        <tr><td>Накопление</td><td>нет</td><td>видны числа ожидающих, обрабатываемых и мёртвых сообщений; можно приостановить и очистить</td></tr>
+        <tr><td>Для чего нужен</td><td>поддерживать актуальным собственное представление или кэш этой копии</td><td>настоящая работа, выполняемая один раз: отправить, записать, вызвать</td></tr>
+    </tbody>
+</table>
+<h2 id="transports">Что переносит события между копиями</h2>
+<table>
+    <thead>
+        <tr><th>Транспорт</th><th>Копии видят друг друга</th><th>Переживает перезапуск</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Память (по умолчанию)</td><td>нет, один процесс</td><td>ничего: события, повторы, мёртвые сообщения, пауза и отложенные события теряются</td></tr>
+        <tr><td>База данных</td><td>да</td><td>повторы, мёртвые сообщения, пауза и отложенные события</td></tr>
+        <tr><td>RabbitMQ</td><td>да</td><td>повторы, мёртвые сообщения и пауза (пауза — это очередь-маркер в брокере); отложенным событиям нужна база данных (настройка <code ngNonBindable>scheduleDatabase</code>)</td></tr>
+    </tbody>
+</table>
+<p class="note"><strong>Предупреждение:</strong> в транспорте «память» перезапуск теряет все накопленные события групп, мёртвые и отложенные события, а пауза забывается. Если приостановленная группа или группа с ограничением скорости переполняется (100 000 ожидающих событий), публикация не завершается ошибкой: новые события пропускает только эта группа, а сервер раз в минуту пишет предупреждение. Для всего, что нельзя пересчитать, используйте транспорт «база данных» или RabbitMQ. Подробности и цену каждого варианта см. на странице <a routerLink="/docs/events/transports">«Транспорты»</a>.</p>
+<h2 id="outbox">Outbox</h2>
+<p>Событие, опубликованное посреди изменения в базе данных, может потеряться, если изменение откатили или сервер остановился до отправки. <a routerLink="/docs/events/outbox">Outbox</a> записывает событие в той же транзакции, что и изменение; затем ретранслятор публикует строки по порядку, каждый раз с одной копии.</p>
+<h2 id="system">Системные подписчики: почему сервер зависит от событий</h2>
+<p>Сервер подписывается на собственные события. Эти <strong>системные подписчики</strong> — обычные подписчики с пометкой, и карта с списком их показывают (<a routerLink="/docs/events/subscribers">кто на что подписан</a>). Пометку могут носить только ядро и фиксированный список официальных плагинов: ваш плагин назначить её себе не может.</p>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Что внутри сервера зависит от событий (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 740 250" role="img" aria-labelledby="ev-system-t ev-system-d" style="min-width: 640px">
+            <title id="ev-system-t">Что внутри сервера зависит от событий</title>
+            <desc id="ev-system-d">Событие вроде user:updated доходит до системных подписчиков: кэш субъектов забывает закэшированные входы, сокеты событий заново проверяют, кому они принадлежат, а хранилище кэша Redis сбрасывает записи, которые сделала недействительными другая копия. Если события прекратятся, эти части сохранят устаревшие данные.</desc>
+            <defs><marker id="ev-system-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="70" width="170" height="90" rx="6" class="dg-box dg-key"/>
+            <text x="85" y="95.5" text-anchor="middle"><tspan x="85" dy="0" class="dg-b">События</tspan><tspan x="85" dy="16" class="dg-s">user:*, group:*,</tspan><tspan x="85" dy="16" class="dg-s">token:*, session:*,</tspan><tspan x="85" dy="16" class="dg-s">cache:invalidated</tspan></text>
+            <rect x="280" y="10" width="220" height="56" rx="6" class="dg-box dg-system"/>
+            <text x="390" y="34.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Кэш субъектов</tspan><tspan x="390" dy="16" class="dg-s">Забывает закэшированные входы</tspan></text>
+            <path d="M170,115 C225,115 225,38 278,38" class="dg-line  " marker-end="url(#ev-system-a)"/>
+            <rect x="560" y="10" width="180" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="650" y="34.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">устаревший вход остаётся,</tspan><tspan x="650" dy="16" class="dg-s">если события прекратятся</tspan></text>
+            <path d="M500,38 L558,38" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
+            <rect x="280" y="88" width="220" height="56" rx="6" class="dg-box dg-system"/>
+            <text x="390" y="112.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Сокеты событий</tspan><tspan x="390" dy="16" class="dg-s">Заново проверяют, кому принадлежат</tspan></text>
+            <path d="M170,115 C225,115 225,116 278,116" class="dg-line  " marker-end="url(#ev-system-a)"/>
+            <rect x="560" y="88" width="180" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="650" y="112.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">сокет продолжает получать</tspan><tspan x="650" dy="16" class="dg-s">события, если они прекратятся</tspan></text>
+            <path d="M500,116 L558,116" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
+            <rect x="280" y="166" width="220" height="56" rx="6" class="dg-box dg-system"/>
+            <text x="390" y="190.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Хранилище кэша Redis</tspan><tspan x="390" dy="16" class="dg-s">Сбрасывает то, что сбросили другие</tspan></text>
+            <path d="M170,115 C225,115 225,194 278,194" class="dg-line  " marker-end="url(#ev-system-a)"/>
+            <rect x="560" y="166" width="180" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="650" y="190.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">устаревшая запись кэша,</tspan><tspan x="650" dy="16" class="dg-s">если события прекратятся</tspan></text>
+            <path d="M500,194 L558,194" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
+        </svg>
+    </div>
+    <figcaption>Системные подписчики — собственные реакции сервера на события. Каждый указан на карте с пометкой «Системный».</figcaption>
+</figure>
+<ul>
+    <li><strong>Кэш входов.</strong> Плагин users запоминает, кому принадлежит сессия или токен, на <code ngNonBindable>principalCacheSeconds</code> (от 0 до 60, по умолчанию 10). При изменении пользователя, группы, токена или сессии он забывает запись. Если копий несколько, а транспорт — «память», другая копия может до этого срока продолжать признавать завершённую сессию, удалённый токен или отозванное право.</li>
+    <li><strong>Сокеты.</strong> По тем же событиям сокеты заново проверяют, кому принадлежит каждое соединение.</li>
+    <li><strong>Хранилище кэша Redis.</strong> Гибридное хранилище объявляет <code ngNonBindable>cache:invalidated</code>, чтобы другие копии сбросили свою запись в памяти.</li>
+    <li><strong>Прочие:</strong> собственные типы событий (<code ngNonBindable>events:types-changed</code>), уведомление о перезапуске, расписания отчётов, плагин identity по <code ngNonBindable>user:deleted</code>.</li>
+</ul>
+<p>Не перечислены только единая рассылка каждого события сокетам и короткие подписки <code ngNonBindable>events tail</code>.</p>
+<h2 id="next">Что читать дальше</h2>
+<ul>
+    <li><a routerLink="/docs/events/subscribers">Кто на что подписан</a>: карта, список и то, как плагин описывает свои подписки</li>
+    <li><a routerLink="/docs/events/monitoring">Что происходит</a>: числа по типам и по подписчикам</li>
+    <li><a routerLink="/docs/events/queues">Группы — это очереди</a>: задержка, скорость, пауза, очистка</li>
+    <li><a routerLink="/docs/events/copies">Несколько копий</a></li>
+    <li><a routerLink="/docs/events/overview">Обзор</a>: первое событие в коде</li>
+</ul>

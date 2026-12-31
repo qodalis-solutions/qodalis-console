@@ -1,0 +1,99 @@
+<!-- source: 62a3a03887a390dc -->
+<h1>プラグイン作成者向け: 接続</h1>
+<p>データベース、Redis、ブローカーを必要とするプラグインは、<code ngNonBindable>connection</code> 型の設定を宣言し、解決された接続を読み取ります。独自の接続文字列は持ちません。例は Node.js のものですが、他のサーバーにも同じ考え方があり、名前だけがそれぞれのものになります。</p>
+<h2 id="setting">設定</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import type &#123; QdConfigSettingDefinition, QdPluginContext, QdPluginEntryResult &#125; from '@qodalis/server-abstractions';
+
+export const settings: QdConfigSettingDefinition[] = [
+    &#123;
+        key: 'connection',
+        label: 'Redis',
+        description: 'The Redis connection. Empty: the default Redis connection',
+        type: 'connection',
+        connection: &#123; kind: 'redis', optional: true, noneLabel: 'None (the cache stays in memory)' &#125;,
+        requiresRestart: true,
+    &#125;,
+];
+
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
+    await context.settings(&#123; title: 'My cache', description: 'A cache on Redis', settings &#125;);
+    // context.connections is undefined on a server older than connections and for a plugin of load order 20 or less
+    const resolved = context.connections?.forSetting('connection');
+    if (!resolved?.connectionString) &#123;
+        return context.needsConfiguration(['settings.connection: no Redis connection chosen']);
+    &#125;
+    // resolved: &#123; name, type, kind, settings, connectionString &#125;, secrets resolved
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>connection: &#123; kind?, types?, optional?, noneLabel?, legacy? &#125;</code>。<code ngNonBindable>kind</code> または <code ngNonBindable>types</code> で、選択画面に出るものと、書き込みで受け付けるものを絞り込みます。</li>
+    <li>保存される値は接続の名前です。<code ngNonBindable>''</code> は <code ngNonBindable>kind</code> の既定を表し、<code ngNonBindable>none</code> は接続なしを表します（<code ngNonBindable>optional</code> が true のときに選べ、その表示文言が <code ngNonBindable>noneLabel</code> です）。設定 API のエントリには <code ngNonBindable>resolved: &#123; name, type, isDefault &#125; | null</code> が付きます。</li>
+    <li><code ngNonBindable>context.connections.forSetting(key)</code> は、その設定が指す接続を返します（空なら既定、<code ngNonBindable>none</code> なら何も返しません）。<code ngNonBindable>context.connections</code> には、ほかに <code ngNonBindable>resolve</code>、<code ngNonBindable>get</code>、<code ngNonBindable>list</code>、<code ngNonBindable>defaultOf(kind)</code>、<code ngNonBindable>onChange(listener)</code>、<code ngNonBindable>registerExternal(...)</code> があります。接続に対応する前のサーバーや、読み込み順が 20 以下のプラグインでは undefined です。フォールバックを用意してください。</li>
+    <li><code ngNonBindable>requiresRestart</code> の設定は、更新の応答に一覧され、Console もそのことを示します。再起動せずに変更へ対応するには、<code ngNonBindable>context.connections.onChange</code> を使います。</li>
+    <li>SQL を使うプラグインは、自分で開く代わりに、<code ngNonBindable>databases</code> プラグインに接続のデータベースを尋ねます（<code ngNonBindable>databases.database(name)</code>）。</li>
+    <li>環境変数も読むプラグインは、次の順で解決するとよいでしょう。名前で指定された接続、次に環境変数、次にその系統の既定、最後に「設定が必要」です。</li>
+    <li><code ngNonBindable>legacy</code> は、プラグインの古い設定（接続文字列、URL）を宣言するもので、<a routerLink="/docs/connections/upgrade">アップグレード</a>がそれらを 1 回だけ変換できるようにします。</li>
+</ul>
+<h2 id="types">種類とテスター</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import type &#123; QdPluginContext &#125; from '@qodalis/server-abstractions';
+
+export function register(context: QdPluginContext): void &#123;
+    const builder = context.builder;
+    builder.addConnectionType?.(&#123;
+    id: 'nats',
+    title: 'NATS',
+    kind: 'nats',
+    fields: [
+        &#123; key: 'host', label: 'Host', type: 'string', validation: &#123; required: true &#125;, endpoint: true &#125;,
+        &#123; key: 'port', label: 'Port', type: 'number', default: 4222, endpoint: true &#125;,
+        &#123; key: 'token', label: 'Token', type: 'secret' &#125;,
+    ],
+    compose: (s) =&gt; `nats://$&#123;String(s.host)&#125;:$&#123;String(s.port)&#125;`,
+&#125;);
+
+builder.addConnectionTester?.('nats', async (resolved) =&gt; (&#123; ok: true, serverVersion: '2.10' &#125;));
+
+builder.addConnection?.('reporting', &#123;
+    type: 'postgres',
+    settings: &#123; host: 'db.example.com', database: 'reports', username: 'ro', password: &#123; secretRef: 'prod/reporting-db#password' &#125; &#125;,
+    default: true,
+&#125;);
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>endpoint: true</code> を付けた項目は、認証情報の送り先を決めます（ホスト、ポート、リージョン、アドレス、TLS と信頼の設定）。保存済みの接続でこれが変わると、保存済みのシークレットは再利用されず、もう一度入力しなければなりません。</li>
+    <li>テスターは、接続し、サーバーのバージョンを尋ね、閉じてから、<code ngNonBindable>&#123; ok, message?, serverVersion? &#125;</code> を返します。メッセージに認証情報を含めてはいけません。テスターがない場合、コアはホストが応答するかどうかだけを確認します。</li>
+    <li><code ngNonBindable>addConnection</code> は、コードで接続を宣言します（由来は <code ngNonBindable>code</code>、Console では読み取り専用）。<code ngNonBindable>default: true</code> はその系統の既定を固定し、<em>既定はコードで設定済み</em>と表示されます。<code ngNonBindable>opaque: true</code> の接続は、ホストが登録した、項目を持たない実行中のオブジェクトです。</li>
+    <li>すでにある定義に <code ngNonBindable>endpoint</code>、<code ngNonBindable>group</code>、<code ngNonBindable>visibleWhen</code> を加えるには、<code ngNonBindable>addConfigHints(settings, &#123; host: &#123; endpoint: true &#125; &#125;)</code> がキーを指定して設定します。設定にないキーを指定すると例外を投げます。</li>
+    <li>テストの結果には、ホストが応答しただけのとき（その種類にテスターがないとき）に <code ngNonBindable>level: 'reachable'</code> が付き、本物のテストと区別できます。</li>
+    <li>古い設定キーでコードに書かれたオプションは、1 リリースのあいだ動作し続けます。プラグインがそれをコードの接続に変換し、非推奨の警告を 1 回ログに残します。</li>
+</ul>
+<h2 id="source-type">データエクスプローラーのソースの種類</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import &#123; DataExplorerLanguage, DataExplorerOutputFormat, dataExplorerConnectionTester, type QdPluginContext, type QdPluginEntryResult, type DataExplorerSourceType &#125; from '@qodalis/server-abstractions';
+
+export const sourceType: DataExplorerSourceType = &#123;
+    type: 'postgres',
+    title: 'PostgreSQL',
+    connectionTypes: ['postgres'],
+    language: DataExplorerLanguage.Sql,
+    dialect: 'postgres',
+    kind: 'relational',
+    defaultOutputFormat: DataExplorerOutputFormat.Table,
+    create: (connection, source) =&gt; new PostgresDataExplorerProvider(&#123; connectionString: connection.connectionString! &#125;),
+    check: async (provider) =&gt; (&#123; serverVersion: '16' &#125;),
+&#125;;
+
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
+    context.builder.addDataExplorerSourceType?.(sourceType);
+    context.builder.addConnectionTester?.('postgres', dataExplorerConnectionTester(sourceType));
+    await context.settings(&#123; title: 'Data explorer: PostgreSQL', description: 'A PostgreSQL source type', settings: [] &#125;);
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>create</code> は、解決された接続とソースのレコードを受け取り、プロバイダーを返します。使われるまでは何も開きません。プロバイダーは、プールを閉じるために <code ngNonBindable>disposeAsync()</code> を実装します。ソースが置き換えられたり削除されたりすると、レジストリがこれを呼びます。利用者がどう使うかは、<a routerLink="/docs/connections/data-sources">データエクスプローラーのソース</a>を参照してください。</p>
+<p>次は、<a routerLink="/docs/secrets/for-plugin-authors">プラグイン作成者向けのシークレット</a>と、<a routerLink="/docs/connections/choices">選択肢プロバイダー</a>です。</p>

@@ -1,0 +1,104 @@
+<!-- source: a94b16530bc7fcc9 -->
+<h1>Proiecte și sarcini</h1>
+<p>Pagina aceasta descrie ce păstrează pluginul și regulile pe care le urmează: proiectele și workflow-ul lor, sarcinile și câmpurile lor, versiunile și conflictele, ordinea de pe tablă și termenele, care sunt zile calendaristice într-un singur fus orar. Rutele care citesc și scriu toate acestea sunt pe <a routerLink="/docs/tasks/api">pagina API</a>.</p>
+<h2 id="projects">Proiecte</h2>
+<p>Un proiect are o <strong>cheie</strong>, un nume, o descriere, un indicator <code ngNonBindable>private</code> (vezi <a routerLink="/docs/tasks/permissions" fragment="private-projects">permisiuni</a>), <strong>membri</strong> (persoane sau grupuri, fiecare cu rolul <code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> sau <code ngNonBindable>admin</code>), <strong>stări</strong> și <strong>etichete</strong>.</p>
+<ul>
+    <li>Cheia are 2 până la 10 litere mari și cifre, începe cu o literă și este unică pe server. Sarcinile sunt adresate prin ea.</li>
+    <li>Un proiect este <strong>arhivat</strong> (<code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>), nu șters. Un proiect arhivat poate fi citit, dar orice scriere este refuzată cu 409 <code ngNonBindable>project_archived</code> până este dezarhivat. Ștergerea unui proiect, cu sarcinile, comentariile și istoricul lui, cere <code ngNonBindable>tasks:admin</code> și cheia tastată drept confirmare (<code ngNonBindable>?confirm=&#123;key&#125;</code>).</li>
+    <li>Un proiect și o sarcină au un <code ngNonBindable>version</code> (vezi mai jos).</li>
+</ul>
+<h3 id="workflow">Workflow-ul: stările</h3>
+<p>Stările unui proiect sunt o listă ordonată. Fiecare are un nume, o <strong>categorie</strong> (<code ngNonBindable>todo</code>, <code ngNonBindable>active</code> sau <code ngNonBindable>done</code>), o poziție și o culoare. Un proiect nou primește stările din opțiunea <code ngNonBindable>defaultStatuses</code>: <em>Backlog</em> (<code ngNonBindable>todo</code>), <em>To do</em> (<code ngNonBindable>todo</code>), <em>In progress</em> (<code ngNonBindable>active</code>), <em>Review</em> (<code ngNonBindable>active</code>), <em>Done</em> (<code ngNonBindable>done</code>) și <em>Cancelled</em> (<code ngNonBindable>done</code>).</p>
+<ul>
+    <li>Un proiect păstrează cel puțin o stare <code ngNonBindable>todo</code> și una <code ngNonBindable>done</code> și are cel mult 20 de stări.</li>
+    <li>Ștergerea unei stări cere o altă stare în care să fie mutate sarcinile ei (<code ngNonBindable>DELETE .../statuses/&#123;id&#125;?moveTo=</code>).</li>
+    <li><strong><code ngNonBindable>completedAt</code></strong> al unei sarcini se setează când intră într-o stare <code ngNonBindable>done</code> și se șterge când iese. Schimbarea categoriei unei stări îl setează sau îl șterge pentru sarcinile din acea stare.</li>
+    <li>Într-un filtru sau într-o comandă, o stare este un <strong>nume sau un id</strong>, potrivit așa cum este descris la <a href="#status-names">numele stărilor</a>.</li>
+</ul>
+<h2 id="tasks">Sarcini</h2>
+<table>
+    <thead>
+        <tr><th>Câmp</th><th>Ce conține</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ref</code></td><td><code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code>, de exemplu <code ngNonBindable>RB-42</code>. Scrisă cu orice litere (<code ngNonBindable>rb-42</code>) într-o rută, comandă sau instrument, sau în loc de ea id-ul sarcinii (un UUID). Numărul vine de la proiect, în aceeași tranzacție cu inserarea, deci numerele nu sunt refolosite niciodată, iar o inserare eșuată nu consumă niciunul</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>Până la 300 de caractere</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Markdown, până la 50.000 de caractere. Consola îl afișează printr-un randator care curăță conținutul, niciodată ca HTML venit de la server</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td>O stare a proiectului</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>, <code ngNonBindable>high</code> sau <code ngNonBindable>urgent</code></td></tr>
+        <tr><td><code ngNonBindable>assignees</code></td><td>Până la 20 de persoane</td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>Cine a creat-o</td></tr>
+        <tr><td><code ngNonBindable>labels</code></td><td>Până la 10 etichete ale proiectului (un proiect are până la 50)</td></tr>
+        <tr><td><code ngNonBindable>dueAt</code>, <code ngNonBindable>startAt</code></td><td>Date, vezi <a href="#due-dates">termene</a></td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>O sarcină din același proiect. Subsarcinile au <strong>un singur nivel</strong>: o sarcină care are părinte nu poate fi părinte</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>Blocarea optimistă, vezi <a href="#versions">versiuni</a></td></tr>
+        <tr><td><code ngNonBindable>completedAt</code></td><td>Când a intrat într-o stare <code ngNonBindable>done</code>, sau null</td></tr>
+    </tbody>
+</table>
+<p>O sarcină păstrează și <code ngNonBindable>source</code> și <code ngNonBindable>sourceRef</code>, care spun ce a creat-o atunci când nu a fost o persoană. O sarcină făcută de un flux are <code ngNonBindable>source: flows</code>; un pas <code ngNonBindable>tasks.create</code> setează <code ngNonBindable>sourceRef</code> la <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>, iar o comandă sau un instrument rulat de un pas setează id-ul rulării (vezi <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows și sarcini</a>). <code ngNonBindable>source</code> din corpul cererii este ignorat. Sunt arătate ca un link către rulare și nu decid niciodată cine poate vedea sau modifica sarcina.</p>
+<p><strong>Ștergerea unei sarcini este o ștergere logică.</strong> Sarcina este păstrată <code ngNonBindable>deletedTaskDays</code> zile (implicit 30), apoi eliminată de jobul zilnic de curățare.</p>
+<h3 id="comments">Comentarii, mențiuni, istoric și urmăritori</h3>
+<ul>
+    <li><strong>Comentariile</strong> sunt markdown, până la 50.000 de caractere. Le poate scrie și un flux: autorul apare atunci ca <em>Flux: &lt;nume&gt;</em>. <code ngNonBindable>&#64;name</code> menționează persoane; fiecare mențiune este verificată când este adăugată (vezi <a routerLink="/docs/tasks/permissions" fragment="people">permisiuni</a>) și apare în Munca mea a acelei persoane până o citește. Autorul își editează și își șterge propriul comentariu; un administrator de proiect le șterge pe ale oricui.</li>
+    <li><strong>Istoricul</strong> are un rând pentru fiecare schimbare de câmp: cine, când, câmpul, valoarea veche și cea nouă.</li>
+    <li><strong>Urmăritorii</strong> sunt anunțați când se schimbă starea sau se adaugă un comentariu. Raportorul și responsabilii urmăresc automat; oricine poate vedea sarcina poate începe sau înceta să o urmărească.</li>
+</ul>
+<h2 id="versions">Versiuni și conflicte</h2>
+<p>Fiecare proiect și fiecare sarcină au un <code ngNonBindable>version</code> întreg, care crește la fiecare schimbare. O scriere trimite versiunea pe care a citit-o ca <code ngNonBindable>expectedVersion</code>; dacă între timp cineva a modificat sarcina, răspunsul este <strong>409 <code ngNonBindable>conflict</code></strong> împreună cu sarcina curentă, ca clientul să poată combina modificările. Câteva scrieri sunt scutite intenționat:</p>
+<ul>
+    <li><strong>O mutare pe tablă</strong> (<code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code>) nu are nevoie de versiune. Dacă doi oameni mută același card, câștigă scrierea ulterioară, iar ambele table converg pe eveniment.</li>
+    <li><strong>O modificare în masă</strong> aplică fiecare schimbare pe versiunea curentă a sarcinii (o reîncercare la un conflict de versiune, apoi elementul respectiv este <code ngNonBindable>conflict</code>) și răspunde pentru fiecare sarcină separat.</li>
+    <li>În <code ngNonBindable>todo</code>, <strong>comenzile</strong> scriu pe versiunea pe care au citit-o și citesc din nou când cineva a scris între timp. Instrumentul MCP <code ngNonBindable>tasks_update</code> primește <code ngNonBindable>expectedVersion</code> ca să eșueze cu un conflict.</li>
+</ul>
+<p><strong>Orice schimbare de stare este o mutare</strong>, indiferent de unde vine: ruta de mutare, un <code ngNonBindable>PUT</code> cu o stare nouă, o modificare în masă, o stare ștearsă cu <code ngNonBindable>moveTo</code> sau o comandă. Fiecare crește <code ngNonBindable>version</code> al sarcinii și publică <code ngNonBindable>task:moved</code>. O scriere într-o stare care a fost ștearsă între timp este refuzată cu 409 <code ngNonBindable>conflict</code>, deci nicio sarcină nu arată vreodată spre o stare care nu există.</p>
+<h2 id="board-order">Ordinea pe tablă</h2>
+<p>Sarcinile sunt ordonate în interiorul unei stări după un <strong>rang</strong>, un index fracționar păstrat ca text, așa că o mutare scrie un singur rând. O mutare numește vecinii (<code ngNonBindable>before</code> sau <code ngNonBindable>after</code>); rangul este calculat în tranzacția de scriere, iar dacă un vecin nu mai există în acea stare, sarcina merge la sfârșit. Când două mutări dau același rang, egalitatea se rezolvă după id, iar un rang care devine prea lung renumerotează coloana respectivă o singură dată, într-o singură tranzacție. Rangurile se compară ca text simplu, unitate de cod cu unitate de cod, pe orice bază de date.</p>
+<h2 id="due-dates">Termene și fusul orar</h2>
+<p><strong>Un termen este o zi calendaristică, nu un moment.</strong> <code ngNonBindable>dueAt</code> nu are oră. Este stocat și returnat ca <code ngNonBindable>YYYY-MM-DDT00:00:00.000Z</code>, care numește ziua, așa că toată lumea vede aceeași zi, indiferent de fusul orar.</p>
+<h3 id="what-dueat-takes">Ce acceptă dueAt</h3>
+<p>Fiecare intrare acceptă aceleași texte: rutele (<code ngNonBindable>POST /tasks</code>, <code ngNonBindable>PUT /tasks/&#123;ref&#125;</code>, modificările în masă), instrumentele MCP, comenzile <code ngNonBindable>todo</code> și pluginul de terminal. Serviciul rezolvă textul și răspunde cu ziua rezolvată.</p>
+<table>
+    <thead>
+        <tr><th>Text</th><th>Înseamnă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>2026-12-30</code></td><td>Ziua respectivă</td></tr>
+        <tr><td><code ngNonBindable>2026-12-30T23:15-08:00</code></td><td>Orice dată și oră ISO: <strong>se păstrează doar data, exact cum este scrisă</strong> (aceasta este 30 decembrie)</td></tr>
+        <tr><td><code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code></td><td>Numărate de la azi, în fusul orar al sarcinilor</td></tr>
+        <tr><td><code ngNonBindable>fri</code>, <code ngNonBindable>friday</code></td><td>Următoarea după azi (într-o zi de vineri, peste 7 zile)</td></tr>
+        <tr><td><code ngNonBindable>+3d</code>, <code ngNonBindable>-2d</code>, <code ngNonBindable>+2w</code></td><td>Un decalaj în zile sau în săptămâni (până la 4 cifre)</td></tr>
+        <tr><td><code ngNonBindable>null</code></td><td>Șterge data</td></tr>
+    </tbody>
+</table>
+<p>Majusculele și spațiile din jur sunt ignorate. Orice alt text dă 400 <code ngNonBindable>invalid_field</code> pe <code ngNonBindable>dueAt</code>. Cuvintele <code ngNonBindable>none</code>, <code ngNonBindable>clear</code> și <code ngNonBindable>-</code> sunt doar felul în care linia de comandă spune <code ngNonBindable>null</code>; API-ul le refuză. <code ngNonBindable>startAt</code> acceptă aceleași cuvinte și zile, dar rămâne un moment: o dată și oră ISO își păstrează ora, iar un început după ziua termenului este refuzat.</p>
+<h3 id="time-zone">Fusul orar al sarcinilor</h3>
+<p>Opțiunea <code ngNonBindable>timeZone</code> (un nume IANA, implicit fusul serverului) decide ce înseamnă „azi”. Pentru tot ce judecă pluginul, azi este ziua calendaristică <strong>din acel fus</strong>:</p>
+<ul>
+    <li>o sarcină este <strong>întârziată</strong> când ziua ei este înainte de azi, iar starea ei nu este în categoria <code ngNonBindable>done</code>. O sarcină cu termen azi nu este întârziată;</li>
+    <li><code ngNonBindable>due=today</code> este ziua egală cu azi, <code ngNonBindable>due=week</code> este de azi până la azi plus 6 zile;</li>
+    <li>felul <code ngNonBindable>due</code> din Munca mea cuprinde fiecare sarcină deschisă și atribuită cu termen până la azi plus 3 zile, cele întârziate incluse;</li>
+    <li>cuvintele <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code> și celelalte sunt numărate de la el, iar jobul de mementouri rulează în el la 08:00.</li>
+</ul>
+<p><code ngNonBindable>GET /my-work/count</code> răspunde cu <code ngNonBindable>timeZone</code> și <code ngNonBindable>today</code>, ca un client să poată denumi zilele („azi”, „întârziat”) așa cum le numără serverul.</p>
+<h2 id="status-names">Numele stărilor</h2>
+<p>O stare dintr-un filtru, o comandă sau un instrument este un nume sau un id, potrivit după o singură regulă peste tot: majusculele sunt ignorate, iar spațiile, cratimele și liniile de subliniere sunt același separator (un șir de ele contează ca unul). <code ngNonBindable>in-progress</code>, <code ngNonBindable>IN_PROGRESS</code> și <code ngNonBindable>in  progress</code> sunt „In progress”; <code ngNonBindable>inprogress</code> nu este. Funcționează pentru un proiect și între proiecte (același nume în mai multe proiecte le găsește pe toate), în memorie și în orice bază de date. Un id se potrivește exact. <code ngNonBindable>GET /tasks?status=</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>todo ls --status</code> și <code ngNonBindable>todo move</code> se înțeleg toate.</p>
+<h2 id="limits">Limite</h2>
+<table>
+    <thead>
+        <tr><th>Ce</th><th>Limita</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Titlu</td><td>300 de caractere</td></tr>
+        <tr><td>Descriere, comentariu</td><td>50.000 de caractere (numărate ca puncte de cod Unicode)</td></tr>
+        <tr><td>Stări pe proiect</td><td>20</td></tr>
+        <tr><td>Etichete pe proiect</td><td>50</td></tr>
+        <tr><td>Responsabili pe sarcină</td><td>20</td></tr>
+        <tr><td>Etichete pe sarcină</td><td>10</td></tr>
+        <tr><td>Referințe la un apel în masă</td><td>200</td></tr>
+        <tr><td>O pagină dintr-o listă</td><td>20 implicit, cel mult 100</td></tr>
+    </tbody>
+</table>
+<p>O valoare peste limită dă 400 <code ngNonBindable>invalid_field</code>, care numește câmpul. Subsarcinile au un singur nivel, în același proiect.</p>
+<h2 id="cache">Cache</h2>
+<p>Tablele și listele trec prin cache-ul serverului 10 secunde, sub eticheta <code ngNonBindable>tasks:project:&lt;id&gt;</code> (listele din mai multe proiecte sub <code ngNonBindable>tasks:lists</code>), iar cheia include contul care întreabă. Scrierile pluginului însuși și evenimentele <code ngNonBindable>task:*</code> le elimină. Directorul de utilizatori (nume, grupuri, permisiuni) este citit prin cache 30 de secunde pentru fiecare copie a serverului și invalidat când se schimbă un utilizator sau un grup, așa că o modificare în masă de 200 de sarcini îl citește o singură dată. Vezi <a routerLink="/docs/cache/overview">cache-ul</a>. Spațiul de nume de cache .NET <code ngNonBindable>tasks</code> este privat: pagina Cache îi listează cheile și dimensiunile, niciodată listele din cache, care conțin titluri ale proiectelor private.</p>

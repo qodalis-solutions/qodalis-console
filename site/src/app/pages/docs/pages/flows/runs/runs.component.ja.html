@@ -1,0 +1,119 @@
+<!-- source: e2228f48ecdc6fa5 -->
+<h1>実行</h1>
+<p>フローが開始されるたびに、手動でもトリガーでも、<strong>実行</strong>（run）が作られます。実行とは、固有の入力、状態、ステップの履歴、結果を持つ 1 回の処理です。実行は<strong>永続的</strong>です。エンジンは各ステップの後に実行の現在位置を保存するので、実行はサーバーの再起動を乗り越え、何日でも待機でき、止まったところから再開します。このページでは、実行のライフサイクル、ステップが失敗したときの動作、制限、そして実行がどのように待機して再開するかを説明します。</p>
+<h2 id="statuses">状態</h2>
+<table>
+    <thead>
+        <tr><th>実行の状態</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>queued</code></td><td>開始済みで、空きの枠（<a href="#concurrency">同時実行</a>を参照）とワーカーによる取得を待っている</td></tr>
+        <tr><td><code ngNonBindable>running</code></td><td>サーバーのインスタンスが処理を進めている</td></tr>
+        <tr><td><code ngNonBindable>waiting</code></td><td>保留中: 再試行の間隔、<code ngNonBindable>wait</code>、イベント、タスク、サブフローのいずれかを待っている</td></tr>
+        <tr><td><code ngNonBindable>completed</code></td><td>終了。<code ngNonBindable>output</code> に結果が入る</td></tr>
+        <tr><td><code ngNonBindable>failed</code></td><td>ステップが失敗して誰も処理しなかった、フローの制限を超えた、または <code ngNonBindable>fail</code> に到達した。理由は <code ngNonBindable>error</code> に入る</td></tr>
+        <tr><td><code ngNonBindable>cancelled</code></td><td>誰かがキャンセルした</td></tr>
+        <tr><td><code ngNonBindable>timed_out</code></td><td>実行の制限（<code ngNonBindable>run_timeout</code>）に達した</td></tr>
+    </tbody>
+</table>
+<p>実行は <code ngNonBindable>queued</code>、<code ngNonBindable>running</code>（<code ngNonBindable>waiting</code> との行き来を含む）と進み、最後に 4 つの終了状態のどれかになります。<code ngNonBindable>timed_out</code> は、イベントバスには <code ngNonBindable>flow:run-failed</code> として通知されます。</p>
+<p>ステップが実行されるたびに、<strong>ステップ行</strong>が 1 つ書き込まれます。ステップの種類、展開後の設定、出たポート、出力またはエラー、試行回数、時刻が入ります。ループの中で再び実行されるステップは、新しい行を作ります。再試行は同じ行を更新します。</p>
+<table>
+    <thead>
+        <tr><th>ステップ行の状態</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>running</code></td><td>ステップを実行中</td></tr>
+        <tr><td><code ngNonBindable>waiting</code></td><td>ステップが保留中、または次の再試行を待っている</td></tr>
+        <tr><td><code ngNonBindable>completed</code></td><td>ステップが終了した。どちらへ進んだかは <code ngNonBindable>port</code> に入る</td></tr>
+        <tr><td><code ngNonBindable>failed</code></td><td>再試行しても失敗した。エラーは行に入る</td></tr>
+        <tr><td><code ngNonBindable>cancelled</code></td><td>ステップの待機中に実行がキャンセルされた。行は実行とともに閉じられる</td></tr>
+        <tr><td><code ngNonBindable>timed_out</code></td><td>ステップの待機中に実行が制限に達した。行は実行とともに閉じられ、実行のエラーを持つ</td></tr>
+    </tbody>
+</table>
+<p>実行の <code ngNonBindable>error</code> は <code ngNonBindable>&#123; code, message, nodeId? &#125;</code> です。実行を終わらせたステップのコード、または <code ngNonBindable>run_timeout</code>、<code ngNonBindable>step_limit</code> などが入ります。シークレットの値が入ることはありません。</p>
+<h2 id="retries">再試行、タイムアウト、エラー分岐</h2>
+<p>どのステップにも、失敗時の動作を決める 3 つの設定があります。YAML では、ステップのキーとして書きます。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>retry.times</code></td><td>最初の失敗の後に、あと何回試すか。0（既定）から 10 まで</td></tr>
+        <tr><td><code ngNonBindable>retry.delay</code></td><td>試行の間の基本の待ち時間。1 秒から 1 時間。既定は <code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>retry.strategy</code></td><td><code ngNonBindable>fixed</code>（既定）: 常に同じ間隔。<code ngNonBindable>linear</code>: 間隔に試行の回数を掛ける。<code ngNonBindable>exponential</code>: 試行のたびに間隔が倍になる。待ち時間が 1 時間を超えることはありません</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>1 回の試行にかけられる時間。1 秒から 1 時間。既定は <code ngNonBindable>5m</code>、HTTP リクエストは <code ngNonBindable>30s</code>。超えると、ステップは <code ngNonBindable>step_timeout</code> で失敗し、ほかの失敗と同じように再試行されます</td></tr>
+        <tr><td><code ngNonBindable>on_error</code></td><td>ステップが最終的に失敗したときの動作（下記）</td></tr>
+    </tbody>
+</table>
+<p>実行が試行の間で待機している間は <code ngNonBindable>waiting</code> で、ステップ行も <code ngNonBindable>waiting</code> のまま、<code ngNonBindable>attempt</code> が増えていきます。次の 3 つの失敗は、もう一度試しても変わらないので、再試行されません。<code ngNonBindable>config_error</code>（設定が合っていない）、<code ngNonBindable>permission_denied</code>、<code ngNonBindable>step_unavailable</code>（ステップのプラグインがない）です。</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<p>このステップは合計で最大 3 回試します。待ち時間は 30 秒、次が 60 秒で、各試行は 20 秒までに制限されています。それでも失敗した場合、実行はステップ <code ngNonBindable>unavailable</code> に進みます。</p>
+<h3 id="on-error">on_error</h3>
+<table>
+    <thead>
+        <tr><th>値</th><th>効果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>ステップの ID</td><td><strong>エラー分岐</strong>: 実行はそのステップから続く</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>ステップが成功したかのように、実行は通常の次のステップへ進む。ステップ行は <code ngNonBindable>failed</code> のまま</td></tr>
+        <tr><td><code ngNonBindable>fail</code></td><td>実行はステップのエラーと <code ngNonBindable>nodeId</code> を持って <code ngNonBindable>failed</code> で終わる</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>on_error</code> がない場合、エラー分岐のあるステップはそれを使い、ない場合は実行が失敗します。エラー分岐の中（と <code ngNonBindable>continue</code> の後）では、失敗したステップを <code ngNonBindable>steps.&lt;id&gt;.error</code> として、その <code ngNonBindable>code</code> と <code ngNonBindable>message</code> を読めます。出力があった場合は <code ngNonBindable>output</code> も読めます（HTTP の応答、コマンドのテキストなど）。また、実行は <code ngNonBindable>run.error</code>、つまりエラー分岐につながった直近の失敗の <code ngNonBindable>&#123; step, code, message &#125;</code> も保持します。別のステップが失敗するまでその値のままで、最初の失敗が起きる前は存在しません。そのため、ひとつの共有ステップを多数のエラー分岐にして、どのステップが失敗したかを人に伝えることができます。</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<p>ステップ <code ngNonBindable>fail</code> と、<code ngNonBindable>on_error: fail</code> を持つ失敗したステップは、必ず実行を終わらせます。管理者がキャンセルしたタスクは、ステップを <code ngNonBindable>task_cancelled</code> で失敗させ、<code ngNonBindable>on_error</code> はこれをほかの失敗と同じように扱います。</p>
+<h2 id="limits">制限</h2>
+<p>Flows プラグインの次のサーバー設定により、実行が無限に生き続けたり、大きくなり続けたりすることを防ぎます。Console のプラグインの設定ページで設定します。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>既定値（範囲）</th><th>制限する対象</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400（1〜31536000）</td><td>実行が<strong>稼働</strong>していてよい時間。開始時、または待機・タスク・イベント待ちの後に最後に取得された時点から数えます。<strong>待機している時間は消費されません。</strong>超えると、実行は <code ngNonBindable>run_timeout</code> とともに <code ngNonBindable>timed_out</code> で終わります</td></tr>
+        <tr><td><code ngNonBindable>maxRunDays</code></td><td>30（1〜365）</td><td>開始からの実行の寿命全体。待機やタスクも含みます。超えると、実行は <code ngNonBindable>timed_out</code> で終わります。タスクの <code ngNonBindable>due</code>、<code ngNonBindable>wait</code>、イベント待ちがこれより長いフローは、公開が問題として拒否されます</td></tr>
+        <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000（10〜100000）</td><td>1 回の実行が入れるステップの数。ループの 1 周ごとに数えます。超えると、実行は <code ngNonBindable>step_limit</code> で失敗します</td></tr>
+    </tbody>
+</table>
+<p>ほかの制限は固定です。<code ngNonBindable>loop</code> が扱えるのは最大 <strong>1000 件</strong>です。<code ngNonBindable>wait</code>、イベント待ち、タスクは、それぞれ最大 <strong>30 日</strong>です。フロー同士が互いを開始できるのは最大 7 階層までです（それを超えると <code ngNonBindable>too_deep</code>）。ステップの出力が 1 MB を超えるとそのステップが失敗し、行の入力や出力が 256 KB を超えるとプレビューとして保存されます。</p>
+<p>再試行された実行は、時計を最初からやり直します。<code ngNonBindable>startedAt</code> は新しい実行で設定されます。</p>
+<h2 id="cancel-and-retry">キャンセルと再試行</h2>
+<p>どちらも <code ngNonBindable>flows:run</code> が必要です。Console では実行の詳細にあるボタン、ターミナルでは <code ngNonBindable>flows runs cancel &lt;id&gt;</code> と <code ngNonBindable>flows runs retry &lt;id&gt;</code>、API では <code ngNonBindable>POST /api/v1/qd/flows/runs/&#123;id&#125;/cancel</code> と <code ngNonBindable>/retry</code> です。</p>
+<ul>
+    <li><strong>キャンセル</strong>は実行に印を付けます。<code ngNonBindable>queued</code> または <code ngNonBindable>waiting</code> の実行は、すぐに <code ngNonBindable>cancelled</code> で終わります。<code ngNonBindable>running</code> の実行は 2 秒ごとに確認され、実行中のステップのシグナルが中断され、そのステップの結果は破棄され、ステップと実行は <code ngNonBindable>cancelled</code> で終わります。シグナルを無視するステップは終了するまで放置されますが、返した値は使われません。終了済みの実行に対しては 400 <code ngNonBindable>not_cancellable</code> が返ります。実行をキャンセルすると、その実行が開始したサブフローと開いたタスクもキャンセルされ、待機していたステップは <code ngNonBindable>cancelled</code> として閉じられます。</li>
+    <li><strong>再試行</strong>は、<code ngNonBindable>failed</code> または <code ngNonBindable>timed_out</code> の実行に対して使えます（それ以外は 400 <code ngNonBindable>not_retryable</code>）。<strong>同じ実行</strong>が、失敗したステップから、最初の試行として改めてキューに入ります。以前の行は履歴として残ります。再試行された実行は、ID と作成時刻を保ちます。</li>
+</ul>
+<h2 id="concurrency">同時実行と重複</h2>
+<p>各フローには 3 つの制限があり、フローの <code ngNonBindable>limits</code> の下に書きます（YAML では <code ngNonBindable>max_concurrent_runs</code>、<code ngNonBindable>overlap</code>、<code ngNonBindable>max_queued</code>）。これらは公開済みバージョンに属します。</p>
+<table>
+    <thead>
+        <tr><th>制限</th><th>既定値（範囲）</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code></td><td>10（1〜100）</td><td>このフローの実行を、<code ngNonBindable>running</code> または <code ngNonBindable>waiting</code> の状態で同時にいくつ持てるか。それ以上は、どれかが終わるまで <code ngNonBindable>queued</code> のまま</td></tr>
+        <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code></td><td>フローが満杯のときに開始をどう扱うか。<code ngNonBindable>queue</code>: 待機させる。<code ngNonBindable>skip</code>: 拒否する</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code></td><td>1000（1〜100000）</td><td><code ngNonBindable>queued</code> で待機できる実行の数。これを超える開始は拒否される</td></tr>
+    </tbody>
+</table>
+<p>拒否された開始は、人には 409 <code ngNonBindable>flow_busy</code> として返ります。トリガーは黙って破棄し、フローの概要には、そのフローが過去 1 時間に開始を取りこぼしたという警告が表示されます。積み重なってはいけないスケジュールには、<code ngNonBindable>overlap: skip</code> を使います。サーバー全体の処理量を制限する設定が 2 つあります。<code ngNonBindable>maxParallelRuns</code>（既定 10、1〜100）は 1 つのサーバーインスタンスが同時に進める実行の数、<code ngNonBindable>workerIntervalMs</code>（既定 2000）は実行すべき実行を探す間隔です。</p>
+<h2 id="waiting">待機と再開</h2>
+<p>いま終えられないステップは、実行を保留にします。実行は <code ngNonBindable>waiting</code> として保存され、どのサーバーもそれにかかりきりにならず、理由が終わるとワーカーが再開します。理由は 4 つあります。</p>
+<table>
+    <thead>
+        <tr><th>待機</th><th>ステップ</th><th>実行が再開するとき</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>時間</td><td><code ngNonBindable>wait</code>: <code ngNonBindable>duration</code> または <code ngNonBindable>until</code>（ISO 形式の時刻）。最大 30 日。過去の時刻ならすぐに続行します</td><td>その時刻になったとき。出力は <code ngNonBindable>&#123; resumedAt &#125;</code></td></tr>
+        <tr><td>イベント</td><td><code ngNonBindable>wait_for_event</code>: <code ngNonBindable>event</code> の種類、<code ngNonBindable>match</code> と <code ngNonBindable>filter</code>、<code ngNonBindable>timeout</code>（最大 30 日）</td><td>最初に一致するイベントが届いたとき（<code ngNonBindable>&#123; event &#125;</code> とともに <code ngNonBindable>out</code> から出る）、またはタイムアウトを過ぎたとき（<code ngNonBindable>timeout</code> から出る）</td></tr>
+        <tr><td>人</td><td><code ngNonBindable>task</code>。<a routerLink="/docs/flows/people">人とタスク</a>を参照</td><td>誰かがタスクを完了したとき（決定に応じたポートから出る）、または期限が切れたとき（<code ngNonBindable>timeout</code>）</td></tr>
+        <tr><td>別のフロー</td><td><code ngNonBindable>wait</code>（既定）を使った <code ngNonBindable>run_flow</code></td><td>開始したフローが終わったとき。出力はそのフローの出力です。完了しなかった場合、ステップは <code ngNonBindable>subflow_failed</code> で失敗します。親が先に終わると、子はキャンセルされます</td></tr>
+    </tbody>
+</table>
+<p>独自のステップも、<code ngNonBindable>&#123; wait: &#123; until &#125; &#125;</code> または <code ngNonBindable>&#123; wait: &#123; signal: true &#125; &#125;</code> の形の結果で、実行を保留にできます。<a routerLink="/docs/flows/your-own-steps">独自のステップ</a>を参照してください。<strong>シグナル</strong>は、タスクのステップ、サブフローのステップ、プラグインのコードが、自分を待っている実行を起こす仕組みです。結果には、ステップが出るポートの名前を指定します。シグナルは内部のもので、送るための API ルートはありません。ステップがまだ実行中のうちに届いたシグナル（実行が保留になる前にタスクへの回答、子の終了、イベントの到着があった場合）は、実行とともに保持され、保留になるときにステップへ渡されるので、2 つの順序は問題になりません。すでに終了した、キャンセルされた、またはそのステップをすでに過ぎた実行へのシグナルは無視されます。</p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<p>このステップは、ジョブが再び完了するのを 10 分間待ちます。イベントが届くと、実行は <code ngNonBindable>next</code> から出ます。10 分が過ぎると <code ngNonBindable>on_timeout</code> から出ます。</p>
+<p>待機中の実行は再起動を乗り越えます。イベントは、起動時に待機中の行から作り直されるインデックスで照合されます。実行を進めている最中にサーバーが止まった場合、実行の取得権は 1 分後に切れ、別のインスタンス（または再起動した同じインスタンス）が引き継ぎます。実行されたものの結果が保存されなかったステップは、同じ冪等キーでもう一度実行されます。</p>
+<h2 id="from-cache">キャッシュから返されるステップ</h2>
+<p><code ngNonBindable>cache</code> オプションを持つステップは、実行せずに答えが返ることがあります。その場合、出力は保存されている値に <code ngNonBindable>cached: true</code> を加えたもので、実行のページではそのステップに<strong>キャッシュから</strong>と表示されます。ステップの結果が保存されるのは、成功したときだけです。<a routerLink="/docs/flows/caching">フローとキャッシュ</a>を参照してください。</p>
+<h2 id="how-long-runs-are-kept">実行の保存期間</h2>
+<p>終了した実行は、ステップ行とともに、<code ngNonBindable>runRetentionDays</code>（既定 30、1〜3650）より古くなると 1 日 1 回削除されます。jobs プラグインがある場合、削除はジョブ <code ngNonBindable>flows:prune-runs</code> が行い、ない場合はタイマーが行います。<code ngNonBindable>flows:admin</code> を持つ人は、すぐに削除もできます: <code ngNonBindable>flows runs prune --older 30d --yes</code>（最短 1 分）。終了していない実行が削除されることはありません。</p>

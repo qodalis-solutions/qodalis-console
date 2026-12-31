@@ -1,0 +1,50 @@
+<!-- source: 96e89d7d3c001002 -->
+<h1>Conteúdo</h1>
+<p>
+    A página Conteúdo gerencia artigos e links de notícias, com categorias, tags, importadores de feeds e comentários. Esta página é para editores e administradores.
+    Para consultar, é preciso <code ngNonBindable>content:read</code>; escrever, publicar, gerenciar fontes, moderar comentários e mexer nas configurações têm permissões próprias
+    (<code ngNonBindable>content:write</code>, <code ngNonBindable>content:publish</code>, <code ngNonBindable>content:sources</code>, <code ngNonBindable>comments:moderate</code>, <code ngNonBindable>content:admin</code>).
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/content.webp" alt="A página Conteúdo na aba Artigos: uma lista de artigos com status, idioma, categoria e tags" loading="lazy" />
+    <figcaption>A página Conteúdo</figcaption>
+</figure>
+
+<h2 id="tabs">As abas</h2>
+<table>
+    <thead><tr><th>Aba</th><th>Para que serve</th></tr></thead>
+    <tbody>
+        <tr><td>Artigos</td><td>Escrever e gerenciar artigos. Filtre por status, tipo, idioma, categoria, tag e fonte, pesquise e ordene. Os filtros ficam no endereço.</td></tr>
+        <tr><td>Fontes</td><td>Feeds dos quais o servidor importa artigos (RSS 2.0 e Atom 1.0).</td></tr>
+        <tr><td>Comentários</td><td>Moderar comentários: aguardando aprovação, aprovados, spam ou excluídos.</td></tr>
+        <tr><td>Configurações</td><td>As configurações do plugin.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="write">Escrever e publicar um artigo</h2>
+<ol>
+    <li>Abra <strong>Conteúdo</strong>, aba <strong>Artigos</strong>, e crie um artigo. Um editor é exibido.</li>
+    <li>Escreva o título e o corpo, e escolha um idioma, uma categoria e tags.</li>
+    <li>Escolha o status: <em>Rascunho</em>, <em>Agendado</em>, <em>Publicado</em>, <em>Oculto</em> ou <em>Arquivado</em>.</li>
+    <li>Salve. Um artigo publicado fica disponível na API pública de leitura (JSON, feeds RSS e Atom e um sitemap).</li>
+</ol>
+<p>
+    As ações em massa da lista publicam (<code ngNonBindable>content:publish</code>) ou excluem (<code ngNonBindable>content:admin</code>) vários artigos de uma vez.
+    Os artigos também podem aparecer em um site: os blocos de dados do construtor de sites os usam como coleção. Veja <a routerLink="/docs/site/pages-and-blocks" fragment="data">Páginas e blocos</a>.
+</p>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Páginas e blocos</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/messaging">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Mensagens</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins e a Loja de plugins</span>
+    </a>
+</div>

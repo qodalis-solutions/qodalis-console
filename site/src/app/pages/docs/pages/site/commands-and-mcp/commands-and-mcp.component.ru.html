@@ -1,0 +1,72 @@
+<!-- source: 6d1cc5e7197f6426 -->
+<h1>Команды и инструменты MCP</h1>
+<p>
+    Всё, что Console делает с сайтом, умеет и команда <code ngNonBindable>site</code>, с теми же правами и теми же проверками. Эта страница для тех, кто
+    работает в терминале, пишет скрипты или подключает ИИ-клиент. Здесь перечислены группы команд; <code ngNonBindable>help site &lt;group&gt;</code> выводит команды группы, каждую с параметрами и примером.
+</p>
+
+<h2 id="start">С чего начать</h2>
+<ol>
+    <li>Откройте страницу <a routerLink="/docs/using/terminal-and-commands">«Терминал»</a> и введите <code ngNonBindable>site</code>. Вы увидите группы.</li>
+    <li>Введите <code ngNonBindable>site sites list</code>. Вы увидите свои сайты и их общее число.</li>
+    <li>Введите <code ngNonBindable>help site pages</code>. Вы увидите команды для страниц.</li>
+</ol>
+
+<h2 id="conventions">Как устроены имена и значения</h2>
+<ul>
+    <li>Сайт называется по его id, имени или адресу. Страница — это <code ngNonBindable>&lt;site&gt;:&lt;path&gt;</code> или её id. Версия — это <code ngNonBindable>&lt;site&gt;:&lt;number&gt;</code>. Если имени соответствует несколько объектов, команда завершается ошибкой со списком кандидатов.</li>
+    <li>Простые значения — это слова вида <code ngNonBindable>key=value</code>: <code ngNonBindable>site sites set shop name="Shop" language=de</code>.</li>
+    <li>Структурированные значения (документ страницы, пункты меню, поля формы) передаются как <code ngNonBindable>--json '&lt;text&gt;'</code> или <code ngNonBindable>--file &lt;path in Files&gt;</code>. <code ngNonBindable>show --json</code> выводит ровно то, что принимает <code ngNonBindable>set --json</code>.</li>
+    <li>Списки постраничные: <code ngNonBindable>--page</code> и <code ngNonBindable>--size</code> (от 1 до 100, по умолчанию 20). <code ngNonBindable>--json</code> выводит JSON соответствующего маршрута API.</li>
+    <li>Команда, которая удаляет или заменяет опубликованное содержимое, требует <code ngNonBindable>--yes</code>. Без него она печатает, что собирается сделать, и завершается с кодом 1.</li>
+    <li><code ngNonBindable>--revision &lt;n&gt;</code> делает так, что изменение не проходит, если объект тем временем изменился.</li>
+</ul>
+
+<h2 id="groups">Группы</h2>
+<table>
+    <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site info</code>, <code ngNonBindable>site stats</code></td><td>Движок и режим рендеринга; счётчики.</td></tr>
+        <tr><td><code ngNonBindable>site sites ...</code></td><td>Список, показ, создание, изменение (имя, адрес, шапка, подвал, <code ngNonBindable>isolate-host</code> ...), удаление, проверка адреса.</td></tr>
+        <tr><td><code ngNonBindable>site pages ...</code></td><td>Список, показ, создание, изменение, перемещение, копирование, удаление, публикация, снятие с публикации, ревизии, восстановление и документ страницы.</td></tr>
+        <tr><td><code ngNonBindable>site parts ...</code>, <code ngNonBindable>site menus ...</code></td><td>Шапки, подвалы, общие секции и меню.</td></tr>
+        <tr><td><code ngNonBindable>site media ...</code></td><td>Связывают файлы из «Файлов» с сайтом. Из терминала загрузить файл нельзя: положите его в «Файлы», а затем свяжите.</td></tr>
+        <tr><td><code ngNonBindable>site forms ...</code></td><td>Формы, их отправки и экспорт в CSV.</td></tr>
+        <tr><td><code ngNonBindable>site texts ...</code>, <code ngNonBindable>site blocks list</code></td><td>Общие тексты сайта и наборы блоков, которые зарегистрировали плагины.</td></tr>
+        <tr><td><code ngNonBindable>site data ...</code></td><td>Коллекции, которые может показывать сайт, примеры строк, наборы данных.</td></tr>
+        <tr><td><code ngNonBindable>site theme ...</code>, <code ngNonBindable>site themes ...</code></td><td>Тема сайта, установленные темы, Plugin store, доверие, применение, добавление, предпросмотр, экспорт.</td></tr>
+        <tr><td><code ngNonBindable>site publish</code>, <code ngNonBindable>site versions ...</code>, <code ngNonBindable>site redirects ...</code>, <code ngNonBindable>site export</code></td><td>Публикация, список версий, откат, перенаправления, экспорт.</td></tr>
+        <tr><td><code ngNonBindable>site maintenance &lt;site&gt; [on|off]</code></td><td>Показывает или задаёт режим обслуживания.</td></tr>
+        <tr><td><code ngNonBindable>site actions ...</code>, <code ngNonBindable>site automations ...</code>, <code ngNonBindable>site flows list</code></td><td>Кнопки, которые запускают flow, и то, что сайт делает сам.</td></tr>
+        <tr><td><code ngNonBindable>site scripts ...</code></td><td>Список, готовые шаблоны, добавление, изменение, включение, выключение, удаление.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="mcp">Инструменты MCP</h2>
+<p>
+    ИИ-клиент, подключённый к MCP-конечной точке сервера (см. <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI</a> и
+    <code ngNonBindable>&#64;qodalis/mcp-cli</code>), может использовать эти инструменты. Они подчиняются правам токена, с которым клиент входит.
+</p>
+<table>
+    <thead><tr><th>Вид</th><th>Инструменты</th></tr></thead>
+    <tbody>
+        <tr><td>Чтение</td><td><code ngNonBindable>site_sites_list</code>, <code ngNonBindable>site_pages_list</code>, <code ngNonBindable>site_page_get</code>, <code ngNonBindable>site_parts_list</code>, <code ngNonBindable>site_part_get</code>, <code ngNonBindable>site_blocks_catalog</code>, <code ngNonBindable>site_block_packs_list</code>, <code ngNonBindable>site_actions_list</code>, <code ngNonBindable>site_automations_list</code>, <code ngNonBindable>site_scripts_list</code>, <code ngNonBindable>site_script_presets_list</code>, <code ngNonBindable>site_themes_list</code>, <code ngNonBindable>site_data_collections</code>, <code ngNonBindable>site_datasets_list</code>; для <code ngNonBindable>site_form_submissions_list</code> нужно <code ngNonBindable>site:forms</code>, а для <code ngNonBindable>site_themes_store_list</code> — <code ngNonBindable>site:themes</code></td></tr>
+        <tr><td>Запись (не на сервере только для чтения)</td><td><code ngNonBindable>site_theme_apply</code>, <code ngNonBindable>site_page_create</code>, <code ngNonBindable>site_page_update</code>, <code ngNonBindable>site_publish</code> (ошибка там, где сервер не рендерит), <code ngNonBindable>site_script_set</code> (нужно <code ngNonBindable>site:scripts</code>), <code ngNonBindable>site_maintenance_set</code> (нужно <code ngNonBindable>site:admin</code>)</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Конструктор сайтов: обзор</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Серверы Python и .NET</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Терминал и команды</span>
+    </a>
+</div>

@@ -1,0 +1,91 @@
+<!-- source: e3ab3f62d80fc99f -->
+<h1>Страницы и блоки</h1>
+<p>
+    Страница — это список блоков. Здесь объясняется, как устроены страницы, какие бывают блоки, как работает сохранение и что
+    такое шапка и подвал. Страница для редакторов, которые создают и меняют содержимое сайта.
+</p>
+
+<h2 id="pages">Страницы</h2>
+<ul>
+    <li>У сайта есть <strong>главная страница</strong>. Она создаётся вместе с сайтом, и её нельзя удалить или переместить.</li>
+    <li>Остальные страницы образуют <strong>дерево</strong> глубиной до четырёх уровней, не больше 2000 страниц. Адрес страницы — это адрес родителя плюс её <em>слаг</em> (slug).</li>
+    <li><strong>Слаг</strong> состоит из строчных букв, цифр и дефисов. Если вы его не задали, он строится из заголовка, а при совпадении получает <code ngNonBindable>-2</code>, <code ngNonBindable>-3</code>. Слова <code ngNonBindable>api</code>, <code ngNonBindable>ws</code>, <code ngNonBindable>qd</code>, <code ngNonBindable>assets</code> и <code ngNonBindable>404</code> на верхнем уровне отклоняются.</li>
+    <li>Страница бывает в состоянии <strong>Черновик</strong> (никогда не публиковалась), <strong>Опубликовано</strong> или <strong>Изменено</strong> (сохранена после последней публикации).</li>
+</ul>
+
+<h2 id="blocks">Блоки</h2>
+<p>Блоки делятся на пять групп.</p>
+<table>
+    <thead><tr><th>Группа</th><th>Блоки</th></tr></thead>
+    <tbody>
+        <tr><td>Макет</td><td>section, columns, spacer, container, grid, divider, shared</td></tr>
+        <tr><td>Маркетинг</td><td>hero, features, cta, pricing, testimonials, logos, stats, team, banner</td></tr>
+        <tr><td>Содержимое</td><td>richText, cards, faq, heading, buttons, iconList, quote, table, tabs, steps, breadcrumbs, social, menu, data-list, data-text</td></tr>
+        <tr><td>Медиа</td><td>image, gallery, video, carousel, logo, data-image</td></tr>
+        <tr><td>Форма</td><td>form</td></tr>
+    </tbody>
+</table>
+<p>
+    Блок можно скрыть на телефоне, планшете или компьютере. Видео встраиваются только с YouTube (адрес без cookie) и Vimeo;
+    любой другой адрес видео показывается как ссылка. Тема может приносить собственные блоки, а серверный плагин может добавить
+    набор блоков (плагин weather добавляет блок прогноза).
+</p>
+
+<h2 id="editing">Редактирование</h2>
+<ol>
+    <li>Откройте <strong>Страницы</strong>, затем нужную страницу. В редакторе вы увидите структуру блоков, предпросмотр и настройки выбранного блока.</li>
+    <li>Щёлкните текст в предпросмотре, чтобы изменить его на месте, или воспользуйтесь настройками.</li>
+    <li>Чтобы добавить блок, воспользуйтесь выбором блоков.</li>
+    <li>Сохраните. Если за это время страницу изменил кто-то другой, сохранение отклоняется с конфликтом: перезагрузите страницу и примените изменение заново.</li>
+</ol>
+<p>Пока вы редактируете, редактор не выполняет скрипты страницы; скрипты, нужные блоку, работают только на опубликованном сайте.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-block-picker.webp" alt="Выбор блоков поверх страницы, сгруппированный как «Макет», «Маркетинг», «Содержимое», «Медиа» и «Форма»" loading="lazy" />
+    <figcaption>Добавление блока</figcaption>
+</figure>
+
+<h2 id="revisions">Ревизии</h2>
+<p>
+    Каждое сохранение записывает ревизию. Хранятся последние 50 и опубликованная. В терминале
+    <code ngNonBindable>site pages revisions &lt;page&gt;</code> перечисляет их, а <code ngNonBindable>site pages restore &lt;page&gt; &lt;n&gt;</code> возвращает одну из них.
+</p>
+
+<h2 id="header-footer">Шапка, подвал и общие части</h2>
+<p>
+    Шапка и подвал — это документы из тех же блоков; сайт выбирает вариант по умолчанию, а страница может взять другой
+    или не брать никакого. <strong>Общие блоки</strong> — это общие секции: измените один раз, и каждая страница, которая его показывает, обновится
+    при следующей публикации. <strong>Шаблоны страниц</strong> — это сохранённые страницы, с которых начинают новые. Их перечисляет группа «Оформление»
+    в навигации сайта (<em>Шапка и подвал</em>, <em>Общие блоки</em>, <em>Шаблоны страниц</em>); чтобы изменить шапку
+    или подвал, нужно право <code ngNonBindable>site:design</code>. Часть, которая используется, удалить нельзя: Console перечисляет, где она используется.
+</p>
+
+<h2 id="data">Блоки, показывающие данные</h2>
+<p>
+    Блоки <em>data-list</em>, <em>data-text</em> и <em>data-image</em> показывают строки <strong>коллекции</strong>: статьи
+    <a routerLink="/docs/using/content">плагина content</a>, набор данных (сохранённый запрос обозревателя данных), одобренные отправки формы
+    или всё, чем делится другой плагин. Администратор называет коллекции, которые может использовать сайт, в его разделе <em>Данные</em>.
+    <em>Страница элемента</em> отдаёт одну строку по адресу <code ngNonBindable>&lt;parent path&gt;/&lt;key&gt;</code>, например <code ngNonBindable>/blog/&lt;slug&gt;</code>.
+</p>
+
+<h2 id="block-packs">Блоки из плагинов</h2>
+<p>
+    Серверный плагин может добавлять блоки. Они появляются в выборе блоков под заголовком <em>Из &lt;набор&gt;</em> и только на сайте, сервер которого
+    содержит этот набор. Наборы отключаются для каждого сайта в разделе <em>Настройки</em>, <em>Блоки плагинов</em>. Если вы пишете плагин, добавляющий блоки, см.
+    <a routerLink="/docs/extensions" fragment="more-components">«Написание страницы Console»</a>, где описан <code ngNonBindable>registerSiteBuilderExtension</code>.
+</p>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Темы</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Формы и отправки</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Публикация и версии</span>
+    </a>
+</div>

@@ -1,0 +1,108 @@
+<!-- source: c47a833f6a3483af -->
+<h1>Aussehen und Sprachen</h1>
+<p>
+    Die Console kann wie dein eigenes Produkt aussehen: Farben, Name und Icon legst du im Server fest, und sie spricht elf Sprachen.
+    Die Seite richtet sich an Administratoren, die das einrichten, und an alle, die die Sprache ändern möchten.
+</p>
+
+<h2 id="theme">Hell, dunkel und Farben</h2>
+<p>
+    Jede Farbe der Console ist ein Token, sodass du sie deinem Design anpassen kannst. Das Farbschema ist eine Option des Admin-Plugins; dieselbe Form gilt auf allen drei Servern.
+</p>
+<ol>
+    <li>
+        Lege das Schema im Admin-Plugin fest. Gib nur die Tokens an, die du ändern willst:
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>new QdAdminBuilder().setTheme(&#123;
+    mode: 'system',   // 'dark' (default), 'light' or 'system' (follows the browser)
+    light: &#123; primary: '#2a6bba', background: '#f1f6fa' &#125;,
+    dark:  &#123; primary: '#4f9be0', background: '#0d1823' &#125;,
+&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre ngNonBindable><code>qd.AddAdmin(o =>
+&#123;
+    o.Theme.Mode = AdminThemeMode.System;
+    o.Theme.Light = new AdminThemeColors &#123; Primary = "#2a6bba", Background = "#f1f6fa" &#125;;
+    o.Theme.Dark = new AdminThemeColors &#123; Primary = "#4f9be0", Background = "#0d1823" &#125;;
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre ngNonBindable><code>QdAdminBuilder().set_theme(&#123;
+    "mode": "system",
+    "light": &#123;"primary": "#2a6bba", "background": "#f1f6fa"&#125;,
+    "dark": &#123;"primary": "#4f9be0", "background": "#0d1823"&#125;,
+&#125;)</code></pre>
+</div>
+    </li>
+    <li>Starte den Server neu und lade die Console neu. Deine Farben siehst du auch auf der Anmeldeseite: Der Server veröffentlicht das Schema unter <code ngNonBindable>/qd/admin/theme.json</code>, ohne dass eine Anmeldung nötig ist.</li>
+</ol>
+<p>
+    Ein Wert muss eine einfache CSS-Farbe sein: Hex, <code ngNonBindable>rgb()</code>, <code ngNonBindable>hsl()</code> und die anderen Farbfunktionen oder ein Farbname. Der Server lehnt beim Start alles andere ab
+    (<code ngNonBindable>var()</code>, <code ngNonBindable>url()</code>, <code ngNonBindable>;</code>), damit ein Theme kein CSS einschleusen kann. Ein Token, das du weglässt, behält seinen Standardwert.
+</p>
+<table>
+    <thead><tr><th>Token</th><th>Verwendet für</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>primary</code>, <code ngNonBindable>primaryHover</code>, <code ngNonBindable>onPrimary</code></td><td>Primäre Schaltflächen, aktive Navigation, Schalter, Fokusrahmen und der Text darauf</td></tr>
+        <tr><td><code ngNonBindable>accent</code></td><td>Links, Befehlsnamen und aktive Einträge</td></tr>
+        <tr><td><code ngNonBindable>background</code>, <code ngNonBindable>backgroundAccent</code>, <code ngNonBindable>sidebar</code></td><td>Die Seite, der Anfang ihres Verlaufs und die Seitenleiste</td></tr>
+        <tr><td><code ngNonBindable>surface</code>, <code ngNonBindable>popover</code>, <code ngNonBindable>overlay</code></td><td>Karten und Tabellen, Dialoge und Menüs, der Hintergrund hinter Dialogen</td></tr>
+        <tr><td><code ngNonBindable>control</code>, <code ngNonBindable>controlHover</code>, <code ngNonBindable>field</code>, <code ngNonBindable>fieldBorder</code>, <code ngNonBindable>border</code></td><td>Eingaben, sekundäre Schaltflächen, Felder und Rahmen</td></tr>
+        <tr><td><code ngNonBindable>heading</code>, <code ngNonBindable>text</code>, <code ngNonBindable>muted</code>, <code ngNonBindable>subtle</code></td><td>Überschriften, Fließtext, Nebentext, Hinweise</td></tr>
+        <tr><td><code ngNonBindable>success</code>, <code ngNonBindable>warning</code>, <code ngNonBindable>error</code>, <code ngNonBindable>info</code></td><td>Statusfarben</td></tr>
+    </tbody>
+</table>
+<p>Python akzeptiert die Token-Namen auch in snake_case (<code ngNonBindable>primary_hover</code>). Das eingebettete Terminal folgt dem hellen oder dunklen Schema der Console: Im hellen Schema übernimmt es die Farben der Console. Die eigenen Themes der CLI sind weiterhin mit dem Befehl <code ngNonBindable>theme</code> verfügbar.</p>
+
+<h2 id="branding">Dein eigener Name und dein Icon</h2>
+<p>
+    Standardmäßig heißt die Console „Qodalis Console“ und trägt das Logo von Qodalis Solutions. Eine Anwendung, die sie unter eigenem Namen ausliefert, legt das Branding fest: Es ändert Name und Icon des Browser-Tabs, der Seitenleiste und der Anmeldeseite.
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>new QdAdminBuilder().setBranding(&#123; name: 'RateBell', iconUrl: '/favicon.svg', qdName: 'RateBell CLI' &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre ngNonBindable><code>qd.AddAdmin(o => &#123; o.Branding.Name = "RateBell"; o.Branding.IconUrl = "/favicon.svg"; o.Branding.QdName = "RateBell CLI"; &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre ngNonBindable><code>QdAdminBuilder().set_branding(&#123;"name": "RateBell", "icon_url": "/favicon.svg", "qd_name": "RateBell CLI"&#125;)</code></pre>
+</div>
+<p>
+    Das Icon ist eine absolute <code ngNonBindable>http(s)</code>-Adresse, ein Pfad relativ zum Root oder eine Base64-Adresse <code ngNonBindable>data:image</code>. Wegen der Content-Richtlinie der Console muss es vom Server selbst ausgeliefert werden, eine
+    <code ngNonBindable>data:</code>-Adresse sein oder von jsDelivr kommen; alles andere fällt auf das Logo von Qodalis Solutions zurück. <code ngNonBindable>qdName</code> (Python <code ngNonBindable>qd_name</code>, .NET <code ngNonBindable>QdName</code>) ist der Name, den das Terminal in seinem Begrüßungsbanner zeigt.
+    Copyright-Zeile, Docs-Link und <code ngNonBindable>version</code> des Terminals bleiben die von Qodalis CLI.
+</p>
+
+<h2 id="languages">Sprachen</h2>
+<p>Die Console spricht English, Español, Français, Deutsch, Português, Italiano, 日本語, 한국어, 中文, Русский und Română.</p>
+<ol>
+    <li>Die Console startet in der Sprache deines Browsers, und auf Englisch, wenn sie diese nicht hat.</li>
+    <li>Zum Ändern nutzt du die Sprachauswahl unten in der Seitenleiste (auf dem Smartphone in der Navigationsschublade). Die Wahl merkt sich dieser Browser.</li>
+    <li>Datum, Zahlen und relative Zeitangaben folgen der Sprache, und auch das eingebettete Terminal wechselt, über die Sprachpakete der CLI.</li>
+</ol>
+<p>
+    Die Übersetzungen der Console-Texte wurden nicht alle von Muttersprachlern geprüft. Plugin-Seiten bringen ihre eigenen Texte mit; fehlt einem Plugin eine Sprache, fällt sie auf Englisch zurück.
+</p>
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Anmeldung und Sicherheit</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Eine Console-Seite schreiben</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Die Console: eine Tour</span>
+    </a>
+</div>

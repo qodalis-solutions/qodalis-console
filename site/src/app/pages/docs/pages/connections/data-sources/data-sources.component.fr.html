@@ -1,0 +1,51 @@
+<!-- source: 2fb0a052b0a83f93 -->
+<h1>Sources de l’explorateur de données</h1>
+<p>Une <strong>source</strong> de l’explorateur de données est un enregistrement stocké qui pointe vers une <a routerLink="/docs/connections/overview">connexion</a>. Un seul plugin fournisseur sert autant de sources qu’on veut, et les sources sont ajoutées, modifiées et retirées pendant que le serveur tourne.</p>
+<h2 id="what">Ce qui a changé</h2>
+<p>Les plugins fournisseurs (<code ngNonBindable>data-explorer-postgres</code>, <code ngNonBindable>-mysql</code>, <code ngNonBindable>-mssql</code>, <code ngNonBindable>-sql</code> pour SQLite, <code ngNonBindable>-mongo</code>, <code ngNonBindable>-redis</code>, <code ngNonBindable>-elasticsearch</code>) n’ont plus de réglages propres. Chacun enregistre un <strong>type de source</strong> et un testeur de connexion. Une source dit quelle connexion elle lit et comment :</p>
+<table>
+    <thead>
+        <tr><th>Champ</th><th>Signification</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Lettres, chiffres, <code ngNonBindable>.</code>, <code ngNonBindable>-</code>, <code ngNonBindable>_</code> ; ne peut plus changer ensuite</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Texte libre</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>Le type de source (<code ngNonBindable>postgres</code>, <code ngNonBindable>mongo</code>, etc.) ; nécessaire seulement quand plusieurs conviennent à la connexion</td></tr>
+        <tr><td><code ngNonBindable>connection</code></td><td>Le nom de la connexion qu’elle lit. Jamais vide. Plusieurs sources peuvent partager une connexion (l’une en lecture seule avec masquage, une autre pour les administrateurs)</td></tr>
+        <tr><td><code ngNonBindable>readOnly</code></td><td>Activé par défaut : le serveur refuse les requêtes qui modifient des données</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code>, <code ngNonBindable>maxRows</code></td><td>Limites (30000 ms et 1000 lignes par défaut)</td></tr>
+        <tr><td><code ngNonBindable>masking</code>, <code ngNonBindable>maskColumns</code>, <code ngNonBindable>dropColumns</code>, <code ngNonBindable>allowedObjects</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>exportPermissions</code>, <code ngNonBindable>audit</code></td><td>Options d’accès, de masquage et d’audit de la source (les mêmes que pour les sources déclarées dans le code)</td></tr>
+    </tbody>
+</table>
+<h2 id="console">Dans la Console</h2>
+<p>Le sélecteur de source de la page <strong>Explorateur de données</strong> se termine par <strong>Ajouter une source de données…</strong> et <strong>Gérer les sources…</strong> (les deux exigent <code ngNonBindable>data:admin</code>).</p>
+<ul>
+    <li><strong>Ajouter une source de données</strong> est la fenêtre de connexion avec une dernière étape : choisissez ou créez la connexion, puis le nom, la description, le type de source (seulement quand plusieurs conviennent), <em>Lecture seule</em>, <em>Lignes au plus</em>, <em>Délai (ms)</em>, et le groupe <em>Limites et protection</em> avec l’audit et le masquage. <strong>Tester</strong> affiche « La source de données s’ouvre. » avec la version du serveur, ou « L’hôte répond ; l’authentification n’a pas été vérifiée. » pour un type sans testeur.</li>
+    <li><strong>Gérer les sources</strong> liste les sources enregistrées et celles du code avec leur <strong>état</strong> (<em>Prête</em>, ou <em>Erreur</em> avec un message), et modifie ou supprime les sources enregistrées. Les sources déclarées dans le code affichent <em>Du code</em> et ne peuvent pas être modifiées (« Définie par le code du serveur : modifiez-la là. »).</li>
+    <li>Supprimer une source : les onglets ouverts et les requêtes enregistrées gardent leur texte mais ne peuvent plus s’exécuter tant que vous n’avez pas choisi une autre source.</li>
+</ul>
+<p>Une source qui ne peut pas être ouverte (la connexion a disparu, le plugin fournisseur manque, un secret est illisible) reste dans la liste avec l’état <em>Erreur</em> et un message qui ne contient aucun identifiant, et elle n’est pas proposée pour les requêtes. Créer, modifier ou supprimer une source s’applique aussitôt, sans redémarrage.</p>
+<h2 id="terminal">Dans le terminal et l’API</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>data sources types
+data sources list
+data sources add billing --connection main --max-rows 500
+data sources set billing --read-write
+data sources rm billing</code></pre>
+</div>
+<p>Les routes sont sous <code ngNonBindable>/api/qd/data-explorer</code> (<code ngNonBindable>data:query</code> pour le préfixe, <code ngNonBindable>data:admin</code> pour la gestion) :</p>
+<table>
+    <thead>
+        <tr><th>Route</th><th>Remarques</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /source-types</code></td><td>Les types de source installés et les types de connexion qu’ils ouvrent</td></tr>
+        <tr><td><code ngNonBindable>GET /admin/sources</code>, <code ngNonBindable>POST /admin/sources</code></td><td>Lister (paginé) et créer</td></tr>
+        <tr><td><code ngNonBindable>GET</code>, <code ngNonBindable>PUT</code>, <code ngNonBindable>DELETE /admin/sources/&#123;name&#125;</code></td><td><code ngNonBindable>PUT</code> exige <code ngNonBindable>expectedVersion</code> ; une mise à jour ne nomme que ce qu’elle change ; une source du code répond 409 <code ngNonBindable>read_only_origin</code></td></tr>
+        <tr><td><code ngNonBindable>POST /admin/sources/test</code></td><td><code ngNonBindable>&#123; connection, type? &#125;</code>, essaie une source avant de l’enregistrer</td></tr>
+        <tr><td><code ngNonBindable>GET /sources</code></td><td>Inchangée pour les personnes qui interrogent ; chaque élément gagne <code ngNonBindable>type</code> et <code ngNonBindable>origin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="upgrade">Mise à jour</h2>
+<p>Un fournisseur qui avait une source issue de ses réglages est converti une fois : sa chaîne de connexion devient une connexion et ses options deviennent une source enregistrée du même nom. Voir <a routerLink="/docs/connections/upgrade">Ce qui se passe à la mise à jour</a>.</p>

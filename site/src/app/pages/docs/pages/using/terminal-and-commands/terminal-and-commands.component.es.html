@@ -1,0 +1,56 @@
+<!-- source: bf9fcb8272a2d087 -->
+<h1>Terminal y comandos</h1>
+<p>
+    Cada función del servidor es también un comando. La página Terminal es Qodalis CLI ejecutándose en tu navegador, con tu sesión iniciada; la página Comandos es el catálogo de lo que puede hacer el servidor.
+    Esta página es para administradores y desarrolladores que prefieren escribir, o que necesitan automatizar con scripts.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/terminal.webp" alt="La página Terminal con el prompt de la CLI y la salida del comando help" loading="lazy" />
+    <figcaption>La página Terminal</figcaption>
+</figure>
+
+<h2 id="terminal">El terminal</h2>
+<ol>
+    <li>Abre <strong>Terminal</strong>. Verás el banner de bienvenida de la CLI y un prompt. Tiene tu sesión iniciada, así que un comando se permite solo cuando tu cuenta tiene su permiso.</li>
+    <li>Escribe <code ngNonBindable>help</code> para ver la lista de comandos, y <code ngNonBindable>help &lt;command&gt;</code> para uno concreto.</li>
+    <li>Prueba un comando del servidor, por ejemplo <code ngNonBindable>site</code> o <code ngNonBindable>config</code>, según los plugins que tengas.</li>
+</ol>
+<p>
+    El terminal arranca con el conjunto completo de comandos de la CLI, así que funcionan los habituales (<code ngNonBindable>nano</code>, <code ngNonBindable>htop</code>, <code ngNonBindable>json</code>, <code ngNonBindable>cal</code>, <code ngNonBindable>ping</code>, <code ngNonBindable>ps</code> y otros), además de los
+    comandos <code ngNonBindable>server</code> y <code ngNonBindable>ssh</code> y de la conexión con este servidor. Los comandos se cargan la primera vez que se usan, así que la primera ejecución de uno puede tardar un momento.
+    Un comando de un paquete que no está instalado te dice a qué paquete pertenece, por ejemplo <code ngNonBindable>pkg add guid</code>.
+    Un shell interactivo en el servidor solo está disponible cuando el servidor lo habilita.
+</p>
+<p>
+    Los plugins añaden comandos. Ejemplos: <code ngNonBindable>token create &lt;name&gt;</code> crea un token de API, <code ngNonBindable>site ...</code> gestiona sitios y <code ngNonBindable>docker ...</code> gestiona contenedores.
+    Un cliente de IA puede usar los mismos comandos a través de MCP.
+</p>
+
+<h2 id="commands">La página Comandos</h2>
+<ol>
+    <li>Abre <strong>Comandos</strong>. Verás cada comando registrado con su descripción, su módulo, su número de parámetros y sus permisos.</li>
+    <li>Busca por nombre. Abre un comando para ver sus parámetros (nombre, tipo, obligatorio, valor por defecto, valores permitidos), sus subcomandos, alias, ejemplos y documentación.</li>
+    <li>Ordena la lista <em>Por nombre</em>, <em>Más usados</em> o <em>Más fallos</em>. Los recuentos son ejecuciones desde que arrancó el servidor.</li>
+</ol>
+
+<h2 id="tokens">Usar los comandos desde fuera</h2>
+<p>
+    Los scripts, la CI y los clientes MCP llaman a los mismos comandos a través de la API del servidor con un <strong>token de API</strong> (Sistema, pestaña <em>Tokens de API</em>, o <code ngNonBindable>token create</code>). Un token tiene solo los permisos que elijas.
+    El servidor MCP local <code ngNonBindable>&#64;qodalis/mcp-cli</code> conecta un cliente de IA con <code ngNonBindable>QD_URL</code> y <code ngNonBindable>QD_TOKEN</code>.
+</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins y la tienda de plugins</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Comandos y herramientas MCP</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/terminal-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Terminal y MCP</span>
+    </a>
+</div>

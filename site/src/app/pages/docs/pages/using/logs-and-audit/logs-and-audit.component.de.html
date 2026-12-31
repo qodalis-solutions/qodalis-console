@@ -1,0 +1,50 @@
+<!-- source: 6006daf71975405a -->
+<h1>Protokolle und Audit</h1>
+<p>
+    Zwei Seiten beantworten die Frage „Was ist passiert?“. <strong>Protokolle</strong> ist das eigene Protokoll des Servers; <strong>Audit</strong> hält fest, wer was getan hat. Die Seite richtet sich an Administratoren.
+</p>
+
+<h2 id="logs">Protokolle</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/logs.webp" alt="Die Seite „Protokolle“: ein Mengendiagramm nach Stufe, Filter und die Protokolleinträge" loading="lazy" />
+    <figcaption>Die Seite „Protokolle“</figcaption>
+</figure>
+<ol>
+    <li>Öffne <strong>Protokolle</strong>. Du siehst ein Diagramm der Einträge pro Stufe und darunter das Protokoll, live.</li>
+    <li>Filtere nach <strong>Stufe</strong> (klicke auf eine Stufe, um sie ein- oder auszublenden), nach Text, nach <strong>Dienst</strong> und nach <strong>Zeitraum</strong> (Live, 15 Minuten, 1 Stunde, 24 Stunden, 7 Tage oder ein eigener Zeitraum). Klicke auf eine Säule des Diagramms, um diese Zeit anzuzeigen.</li>
+    <li>Drücke <strong>Pausieren</strong>, um neue Einträge zurückzuhalten, während du liest. Die Schaltfläche zeigt dann, wie viele eingetroffen sind; <strong>Fortsetzen</strong> zeigt sie an. <strong>Zu den neuesten</strong> bringt dich zurück ans Ende.</li>
+    <li>Scrolle nach oben und wähle <strong>Ältere Protokolle laden</strong> für frühere Einträge. Lange Exceptions sind eingeklappt: <em>Show N more lines</em> öffnet sie.</li>
+    <li>Einen Eintrag <strong>kopieren</strong> oder die angezeigten Einträge als Textdatei <strong>exportieren</strong>.</li>
+</ol>
+<p>
+    Ein Hinweis unter der Seite sagt, wo das Protokoll liegt: <em>in memory: this process's latest entries</em> oder in einem Speicher, der es über Neustarts hinweg behält (das Plugin logs-seq legt es in Seq ab).
+    Läuft der Server in mehreren Kopien, sagt ein Eintrag mit <em>Von der Kopie</em>, welche ihn geschrieben hat. Protokollmeldungen und Stufennamen werden nicht übersetzt.
+</p>
+
+<h2 id="audit">Audit</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/audit.webp" alt="Die Seite „Audit“: ein Aktivitätsdiagramm, die häufigsten Ereignisse und Benutzer und das Protokoll darüber, wer was getan hat" loading="lazy" />
+    <figcaption>Die Seite „Audit“</figcaption>
+</figure>
+<ol>
+    <li>Öffne <strong>Audit</strong> (Berechtigung <code ngNonBindable>audit:read</code>). Die Seite kommt mit dem Audit-Plugin, das das Benutzer-Plugin hinzufügt. Du siehst, wer was mit wem getan hat, ein Aktivitätsdiagramm sowie die häufigsten Ereignisse und Benutzer.</li>
+    <li>Filtere nach Ereignis, Akteur und Benutzer. Die Liste aktualisiert sich live, sobald neue Einträge aufgezeichnet werden; auf einer späteren Seite wartet sie, bis du zur ersten zurückkehrst.</li>
+    <li>Exportiere die gefilterte Liste als CSV.</li>
+</ol>
+<p>Plugins schreiben eigene Audit-Einträge für das, was zählt: eine Anmeldung, eine Änderung der Einstellungen, eine Veröffentlichung, die Installation eines Themes, ein erstelltes Token.</p>
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Übersicht und Zustand</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/console">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">Events</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Anmeldung und Sicherheit</span>
+    </a>
+</div>

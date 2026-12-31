@@ -1,0 +1,112 @@
+<!-- source: 187edb05f0cf6314 -->
+<h1>Sehen, was passiert</h1>
+<p>Wenn ein Event nicht tut, was du erwartest, stehen drei Fragen am Anfang: Wurde es veröffentlicht, wer hat es empfangen, und hat das funktioniert? Der Server führt dazu Zahlen, pro Event-Typ und pro Subscriber, und zeigt sie im Tab <strong>Übersicht</strong> der Events-Seite, auf einer Seite für jeden Typ und jeden Subscriber, in der API und im Terminal. Alles davon braucht <code ngNonBindable>events:admin</code>, außer dem Teil einer Typ-Seite, der keine Zahlen zeigt.</p>
+<h2 id="where">Woher jede Zahl kommt</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Woher jede Zahl der Übersicht kommt (scrollt auf einem schmalen Bildschirm seitwärts)">
+        <svg viewBox="0 0 740 360" role="img" aria-labelledby="ev-numbers-t ev-numbers-d" style="min-width: 640px">
+            <title id="ev-numbers-t">Woher jede Zahl der Übersicht kommt</title>
+            <desc id="ev-numbers-d">Veröffentlicht und zugestellt pro Typ sowie zugestellt, fehlgeschlagen, wiederholt und als Dead Letter abgelegt pro Subscriber werden im Speicher von der Kopie gezählt, die die Arbeit getan hat. Ausstehend, in Bearbeitung und tot werden aus dem Transport gelesen und bei einem dauerhaften Transport von den Kopien geteilt. Gesendete und verworfene Sockets zählen die Sockets. Als lokal veröffentlichte Events (etwa die Logzeilen) werden nicht gezählt. Ein Sampler nimmt alle 10 Sekunden die Summen für die Diagramme.</desc>
+            <defs><marker id="ev-numbers-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="130" width="130" height="60" rx="6" class="dg-box dg-key"/>
+            <text x="65" y="148.5" text-anchor="middle"><tspan x="65" dy="0" class="dg-b">Publish</tspan><tspan x="65" dy="16" class="dg-s">Typ-Zähler:</tspan><tspan x="65" dy="16" class="dg-s">published</tspan></text>
+            <rect x="190" y="130" width="120" height="60" rx="6" class="dg-box "/>
+            <text x="250" y="164.5" text-anchor="middle"><tspan x="250" dy="0" class="dg-b">Event-Bus</tspan></text>
+            <path d="M130,160 L188,160" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <rect x="390" y="0" width="350" height="70" rx="6" class="dg-box dg-key"/>
+            <text x="565" y="23.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Broadcast- und Gruppen-Handler</tspan><tspan x="565" dy="16" class="dg-s">pro Subscriber: delivered, failed, retried,</tspan><tspan x="565" dy="16" class="dg-s">dead-lettered · pro Typ: delivered</tspan></text>
+            <rect x="390" y="100" width="350" height="70" rx="6" class="dg-box "/>
+            <text x="565" y="123.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Transport-Gruppen</tspan><tspan x="565" dy="16" class="dg-s">pending, in flight, dead, scheduled</tspan><tspan x="565" dy="16" class="dg-s">aus dem Transport gelesen, nicht gezählt</tspan></text>
+            <rect x="390" y="200" width="350" height="56" rx="6" class="dg-box dg-key"/>
+            <text x="565" y="224.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Events-Sockets</tspan><tspan x="565" dy="16" class="dg-s">gesendete und verworfene Frames, Verbindungen</tspan></text>
+            <path d="M310,150 C350,150 350,35 388,35" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <path d="M310,160 L388,135" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <path d="M310,172 C350,172 350,228 388,228" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <rect x="0" y="290" width="740" height="56" rx="6" class="dg-box dg-ghost"/>
+            <text x="370" y="314.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Sampler: alle 10 Sekunden werden die Summen und die 50 aktivsten Typen und Subscriber zu einem Punkt</tspan><tspan x="370" dy="16" class="dg-s">10-Sekunden-Punkte für die letzte Stunde, danach 5-Minuten-Punkte · im Speicher, beim Neustart verloren</tspan></text>
+            <text x="65" y="212" text-anchor="middle" class="dg-muted"><tspan x="65" dy="0" class="dg-s">lokale Events (log:entry)</tspan><tspan x="65" dy="16" class="dg-s">werden nicht gezählt</tspan></text>
+            <text x="120" y="256" text-anchor="middle" class="dg-muted"><tspan x="120" dy="0" class="dg-s">Nicht erfasst: die Events,</tspan><tspan x="120" dy="16" class="dg-s">die ein Subscriber empfing</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Zähler liegen im Speicher jeder Kopie; die Größen der Queues liegen im Transport. Der Server addiert die Kopien, wenn er antwortet. Ein als lokal veröffentlichtes Event ist kein Traffic und wird nicht gezählt.</figcaption>
+</figure>
+<p>Die Zähler liegen im Speicher jeder Kopie und zählen, was diese Kopie getan hat. Die Größen der Queues (<em>pending</em>, <em>in flight</em>, <em>dead</em>) werden nicht gezählt: Sie werden aus dem Transport gelesen, bei einem Datenbank- oder RabbitMQ-Transport sieht also jede Kopie dieselbe Zahl. Wenn der Server antwortet, addiert er die Kopien (<a routerLink="/docs/events/copies">Mehrere Kopien</a>).</p>
+<h2 id="overview">Der Tab Übersicht</h2>
+<p>Er ist der erste Tab für Personen mit <code ngNonBindable>events:admin</code>; bei allen anderen bleibt Live zuerst.</p>
+<ul>
+    <li><strong>Kacheln</strong> für die Summen: <em>Veröffentlicht</em>, <em>Zugestellt</em> und <em>Fehler</em> (jeweils mit ihrer Rate pro Sekunde über die letzte Minute und einer Zahl seit dem Start), <em>Rückstand</em> (ausstehend und in Bearbeitung), <em>Dead Letters</em>, <em>Verbindungen</em> (mit gesendeten und verworfenen Sockets) und <em>Transport</em> (sein Name und „Nicht dauerhaft“, wenn ein Neustart seine Queues verliert). Eine Kachel <em>Kopien</em> (mit der Zahl der Probleme) und eine Kachel <em>Geplant</em> erscheinen, wenn der Server sie hat.</li>
+    <li><strong>Diagramme</strong> über 10 Minuten, 1 Stunde oder 24 Stunden (<code ngNonBindable>range</code> in der Adresse), aktualisiert alle 5, 10 oder 30 Sekunden oder gar nicht (im Browser gespeichert). Eine Rate ist eine Zahl geteilt durch die Schrittweite des Diagramms; ein fehlendes Intervall wird als 0 gezeichnet. Die Seite fragt erst wieder an, wenn die vorige Antwort da ist, wartet nach jedem Fehler länger (doppelt so lange, bis zu einer Minute, bis eine Antwort kommt) und fragt nicht mehr an, solange ihr Browser-Tab verborgen ist.</li>
+    <li><strong>Aktivste Typen</strong> und <strong>Subscriber</strong>. Subscriber mit Fehlern, Dead Letters oder Rückstand stehen zuerst. Typen, die der Server für sich selbst nutzt (mit internem Publikum deklariert, etwa <code ngNonBindable>server:heartbeat</code>), bleiben verborgen, bis du <strong>Systemtypen anzeigen</strong> einschaltest (<code ngNonBindable>systypes=1</code> in der Adresse); sie tragen dann ein Abzeichen System.</li>
+    <li><strong>Braucht Aufmerksamkeit</strong> listet einen Subscriber mit Dead Letters, einem Fehler in der letzten Stunde, einem Rückstand, der seit der vorigen Messung gewachsen ist, oder einem Rückstand, den 60 Sekunden lang nichts bedient hat. Der Server hat kein Feld „Rückstand wächst“: Die Console berechnet es aus zwei Messungen, direkt nach dem Öffnen der Seite hat sie also nur eine.</li>
+</ul>
+<h2 id="pages">Eine Seite für einen Typ, eine Seite für einen Subscriber</h2>
+<ul>
+    <li><strong><code ngNonBindable>/events/types/&lt;type&gt;</code></strong>: veröffentlicht, zugestellt, Rate, letzter Veröffentlichungszeitpunkt; ein Diagramm; die an ihn gebundenen Subscriber; jüngste Events; die geplanten Events des Typs; und <strong>Test-Event veröffentlichen</strong> (<code ngNonBindable>events:publish</code>; mit Begründung deaktiviert, wenn sich der Typ nicht veröffentlichen lässt). Sie öffnet sich aus einer Zeile des Katalogs, der Karte, dem Tab Live und dem Event-Dialog. Wer <code ngNonBindable>events:admin</code> nicht hat, bekommt die Seite trotzdem, ohne Zahlen und Bindungen, und sie sagt das.</li>
+    <li><strong><code ngNonBindable>/events/subscribers/&lt;key&gt;</code></strong>: zugestellt, fehlgeschlagen, wiederholt, als Dead Letter abgelegt, Rate, letzte Zustellung, letzter Fehler samt Meldung (höchstens 300 Zeichen, nie ein Stack); Diagramme; die Typen, auf die er passt; jüngste Events; bei einer Gruppe ihre Dead Letters und ihre <a routerLink="/docs/events/queues" fragment="console">Aktionen</a>. Ein Schlüssel, den die Liste nicht hat (zum Beispiel <code ngNonBindable>flows.triggers</code>, den die Liste durch einen Eintrag pro Flow ersetzt), zeigt nur Zahlen.</li>
+</ul>
+<h2 id="meaning">Was die Zahlen bedeuten</h2>
+<table>
+    <thead>
+        <tr><th>Zahl</th><th>Zählt</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>published</strong> (pro Typ)</td><td>Events, die der Bus angenommen hat, auf dieser Kopie. <strong>Lokale Events werden nicht gezählt</strong>: Ein als <code ngNonBindable>local</code> veröffentlichtes Event verlässt den Prozess nie und ist kein Traffic des Deployments. Das bekannteste ist <code ngNonBindable>log:entry</code>, eines pro erfasster Logzeile; es ist in den Zahlen weder veröffentlicht noch zugestellt. <code ngNonBindable>server:heartbeat</code> und <code ngNonBindable>log:remote</code> sind echte Events und werden gezählt (als interne Typen)</td></tr>
+        <tr><td><strong>delivered</strong></td><td>pro Subscriber: Aufrufe eines aufgelisteten Broadcast-Handlers, die zurückgekehrt sind, und erfolgreiche Gruppen-Zustellungen. Pro Typ: dieselbe Summe für diesen Typ. Ein Flow oder Job zählt <em>gestartet</em> und <em>fortgesetzt</em> als zugestellt. Die Verteilung an Sockets ist kein Subscriber; ihre Frames stehen in <em>sockets sent</em></td></tr>
+        <tr><td><strong>failed</strong></td><td>jeder fehlgeschlagene Versuch, Wiederholungen eingeschlossen: ein Handler, der eine Ausnahme warf oder in den Timeout lief. Ein Flow oder Job, der nicht starten oder fortsetzen konnte</td></tr>
+        <tr><td><strong>retried</strong>, <strong>dead-lettered</strong></td><td>Versuche, die erneut eingeplant wurden; Zustellungen, die zum Dead Letter wurden</td></tr>
+        <tr><td><strong>pending</strong>, <strong>in flight</strong>, <strong>dead</strong></td><td>die Sicht des Transports auf eine Gruppe, genau jetzt (nicht von der Kopie gezählt; bei einem dauerhaften Transport zwischen Kopien geteilt)</td></tr>
+        <tr><td><strong>scheduled</strong></td><td>wartende verzögerte Events, in den Summen und pro Typ</td></tr>
+        <tr><td><strong>rate</strong></td><td>pro Sekunde: veröffentlicht bei einem Typ, zugestellt bei einem Subscriber, aus den letzten sechs Samples zu 10 Sekunden</td></tr>
+        <tr><td><strong>CPU</strong> (Seite System, Kopien)</td><td>ein Prozentwert eines <strong>einzelnen Kerns</strong>, er kann also über 100 liegen (zwei ausgelastete Kerne zeigen 200). Der Server meldet auch die Kerne, die er nutzen darf (<code ngNonBindable>cpuCores</code> in <code ngNonBindable>GET /status</code>, <code ngNonBindable>status.cores</code> in einem Heartbeat), und die Console zeigt „14,5 % von 8 Kernen“</td></tr>
+        <tr><td><strong>versions</strong></td><td><code ngNonBindable>GET /version</code>, <code ngNonBindable>capabilities.version</code> und <code ngNonBindable>serverVersion</code> von <code ngNonBindable>GET /api/qd/versions</code> sind die Paketversion des Servers. <code ngNonBindable>supportedVersions</code> und <code ngNonBindable>preferredVersion</code> sind Versionen der API. Ein Heartbeat meldet die Version deiner Anwendung, wenn du eine angibst</td></tr>
+        <tr><td><strong>since</strong></td><td>wann die antwortende Kopie gestartet ist. Zähler beginnen bei einem Neustart bei null</td></tr>
+    </tbody>
+</table>
+<h2 id="not-recorded">Was nicht erfasst wird</h2>
+<ul>
+    <li><strong>Welche Events ein Subscriber empfangen hat.</strong> Die Subscriber-Seite sagt „kein Zustellungsprotokoll“. <code ngNonBindable>GET /events/history?subscriber=&lt;key&gt;</code> antwortet <code ngNonBindable>&#123; "items": [], "total": 0, "recorded": false &#125;</code>, weil keiner der mitgelieferten Transporte eine Zustellung behält, nachdem sie bearbeitet wurde. Ein Transport, der das tut, kann es anbieten.</li>
+    <li><strong>Eine Zeitreihe über die letzten 24 Stunden hinaus</strong> und alles über einen Neustart hinweg: Die Zahlen und die Samples liegen im Speicher.</li>
+    <li><strong>Ein Diagramm für einen ruhigen Typ.</strong> Bei jedem 10-Sekunden-Sample bekommen nur die 50 aktivsten Typen und Subscriber einen Punkt (die mit Aktivität oder Rückstand). Wer nie dazugehörte, hat keinen Verlauf (404 <code ngNonBindable>no_history</code>); seine Seite zeigt dann die letzte Stunde aus der eigenen Antwort.</li>
+    <li><strong>Typen, die niemand deklariert hat</strong>: Höchstens <strong>200 verschiedene Namen</strong> werden einzeln gezählt, auf allen drei Servern gleich, und der Rest wird zusammen als <code ngNonBindable>(other undeclared)</code> gezählt, sodass erfundene Typnamen echte nicht verdrängen können. Ein deklarierter Typ wird nie fallen gelassen, um Platz für einen nicht deklarierten zu machen. Dasselbe Budget gilt für die über die Kopien summierten Typen.</li>
+</ul>
+<h2 id="api">Routen und Befehle</h2>
+<p>Alle unter <code ngNonBindable>/api/v1/qd</code>, alle <code ngNonBindable>events:admin</code>. Jede antwortet 200 <code ngNonBindable>&#123; "enabled": false &#125;</code>, wenn die Zahlen aus sind.</p>
+<table>
+    <thead>
+        <tr><th>Route</th><th>Antwort</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /events/stats?types=&amp;subscribers=&amp;copy=&amp;internal=</code></td><td>Summen, aktivste Typen und Subscriber (jeweils 1 bis 100, Standard 10), summiert über die Kopien (<code ngNonBindable>copy=&lt;instanceId&gt;</code> liest eine, siehe <a routerLink="/docs/events/copies" fragment="summed">Mehrere Kopien</a>). Eine Zeile von <code ngNonBindable>types</code> hat <code ngNonBindable>internal: true</code>, wenn der Typ mit internem Publikum deklariert ist; <code ngNonBindable>internal=0</code> (oder <code ngNonBindable>false</code>) lässt diese Zeilen aus <code ngNonBindable>types</code> weg, die nächsten rücken nach, während die Summen sie weiter zählen; <code ngNonBindable>1</code>, <code ngNonBindable>true</code> oder nichts behält sie; jeder andere Wert ist 400</td></tr>
+        <tr><td><code ngNonBindable>GET /events/stats/history?from=&amp;to=&amp;step=&amp;type=&amp;subscriber=</code></td><td>Punkte <code ngNonBindable>&#123; t, published, delivered, failed, pending, inFlight, dead &#125;</code>. <code ngNonBindable>from</code>, <code ngNonBindable>to</code> in Epoch-Sekunden, Standard die letzte Stunde; <code ngNonBindable>step</code> 10 innerhalb der letzten Stunde, sonst 300, oder 10 bis 86400. Die ersten drei sind Zählungen im Intervall, das bei <code ngNonBindable>t</code> endet, die anderen sind Momentwerte</td></tr>
+        <tr><td><code ngNonBindable>GET /events/types/&lt;type&gt;/stats</code></td><td>ein Typ (mit <code ngNonBindable>internal</code>, wenn er es ist), mit der letzten Stunde; 404 <code ngNonBindable>unknown_type</code></td></tr>
+        <tr><td><code ngNonBindable>GET /events/subscribers/&lt;key&gt;/stats</code></td><td>ein Subscriber; 404 <code ngNonBindable>unknown_subscriber</code>, auch für einen Flow oder Job, den du nicht lesen darfst (die Antwort ist genau wie bei einem, den es nicht gibt)</td></tr>
+        <tr><td><code ngNonBindable>GET /events/history?subscriber=&lt;key&gt;</code></td><td>siehe oben</td></tr>
+    </tbody>
+</table>
+<p>Der Verlauf der 50 aktivsten Typen, die alle 10 Sekunden einen Punkt bekommen, nennt zuerst deklarierte Typen, die nicht intern sind, dann deklarierte interne, dann nicht deklarierte. Eine fehlerhafte Anfrage ist 400 <code ngNonBindable>&#123; "error", "field", "code": "invalid_request" &#125;</code>. Im Terminal: <code ngNonBindable>events stats [--type &lt;type&gt;] [--subscriber &lt;key&gt;] [--top &lt;n&gt;] [--json]</code>.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://server.example/api/v1/qd/events/stats?types=5&amp;subscribers=5"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "enabled": true, "instanceId": "230a82a6-…", "instances": 1, "copies": 1, "since": "2026-12-25T23:16:10.431Z",
+  "totals": &#123; "published": 5, "delivered": 4, "failed": 1, "pending": 0, "inFlight": 0, "dead": 1,
+             "socketsSent": 0, "socketsDropped": 0, "connections": 0,
+             "rates": &#123; "published": 0.5, "delivered": 0.4, "failed": 0.1 &#125; &#125;,
+  "types": [ &#123; "type": "order:created", "published": 3, "delivered": 3, "rate": 0.3 &#125; ],
+  "subscribers": [ &#123; "key": "shop.fails", "kind": "handler", "source": "shop", "group": "shop.fails",
+                    "delivered": 0, "failed": 1, "deadLettered": 1, "dead": 1, "lastError": "nope" &#125; ]
+&#125;</code></pre>
+</div>
+<h2 id="off">Die Zahlen ausschalten</h2>
+<p>Das Zählen kostet pro Publish und pro Handler-Aufruf einen Uhrenzugriff, einen Map-Lookup und Ganzzahl-Inkremente. Um es und den Sampler zu stoppen, setze die Option <code ngNonBindable>eventStats: false</code> (Node.js), <code ngNonBindable>event_stats=False</code> (Python) oder <code ngNonBindable>EventStats = false</code> (.NET) oder die Umgebungsvariable <code ngNonBindable>QD_EVENT_STATS=0</code>. Die Routen antworten dann <code ngNonBindable>&#123; "enabled": false &#125;</code>.</p>
+<h2 id="debugging">Wenn etwas nicht passiert</h2>
+<ol>
+    <li>Öffne die Seite des Typs. <strong>Veröffentlicht 0</strong>: Auf keiner Kopie, die du dir ansiehst, hat es jemand veröffentlicht; prüfe den Veröffentlichenden, die <a routerLink="/docs/events/declaring">Deklaration</a> und <code ngNonBindable>events publish</code>.</li>
+    <li>Veröffentlicht, aber kein Subscriber ist gebunden: Kein Muster passt. <a routerLink="/docs/events/subscribers">Die Karte</a> zeigt Typen ohne Reaktion.</li>
+    <li>Ein gebundener Subscriber mit <strong>failed</strong> über 0: Lies den <em>letzten Fehler</em>, dann die Dead Letters seiner Gruppe.</li>
+    <li><strong>pending</strong> wächst und <strong>in flight</strong> ist 0: Die Gruppe ist pausiert, ratenbegrenzt, oder keine Kopie verarbeitet sie. Siehe <a routerLink="/docs/events/queues">Gruppen sind die Queues</a> und <a routerLink="/docs/events/copies">Mehrere Kopien</a>.</li>
+</ol>

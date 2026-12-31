@@ -1,0 +1,65 @@
+<!-- source: bcb912efef02d2e0 -->
+<h1>Aggiungere e usare una connessione</h1>
+<p>Questa pagina è per chi gestisce il server. Aggiungi una connessione una volta nella Console, poi la scegli nelle impostazioni dei plugin che ne hanno bisogno.</p>
+<h2 id="add">Aggiungere una connessione</h2>
+<ol>
+    <li>Apri la Console, la pagina <strong>Sistema</strong>, la scheda <strong>Connessioni</strong>, e premi <strong>Nuova connessione</strong>.</li>
+    <li><strong>Scegli il tipo.</strong> I tipi sono schede raggruppate in <em>Database</em>, <em>Documenti e ricerca</em>, <em>Cache e messaggistica</em> e <em>Altri</em>; un campo di ricerca li filtra. Una scheda avvisa quando nessun plugin installato può testare il tipo («Non testabile: nessun plugin installato apre questo tipo»).</li>
+    <li><strong>Compila i dettagli.</strong> Dai un <strong>nome</strong> (non si può cambiare in seguito) e una descrizione. Poi compila i campi (host, porta, database, nome utente, password), oppure <strong>incolla una stringa di connessione</strong> e premi <em>Compila i campi</em>: viene letta solo nel browser, non viene mai registrata, e riempie i campi che riconosce. Se la stringa elenca più host, si usa solo il primo. Se non si riesce a leggerla, viene mantenuta come stringa di connessione. <em>Usa invece una stringa di connessione</em> sostituisce i campi con quella stringa. I campi che servono di rado sono sotto <strong>Avanzate</strong>.</li>
+    <li><strong>Provala.</strong> Il pulsante <strong>Prova</strong> funziona prima di salvare: apre una connessione con il driver del tipo e mostra il risultato nella finestra: <em>La connessione funziona</em> (con la versione del server e il tempo impiegato), <em>L'host risponde</em> (si è raggiunto solo l'host, senza alcun accesso, perché nessun plugin installato apre questo tipo; nell'elenco lo stesso test dice «l'host risponde, ma l'accesso non è stato verificato») oppure <em>La prova è fallita</em> con un suggerimento (nessuno è in ascolto su quell'host e porta; il nome host non è stato trovato; l'host non ha risposto in tempo; il server ha rifiutato nome utente o password).</li>
+    <li><strong>Predefinita.</strong> La prima connessione di un genere è sempre la predefinita di quel genere. Per una successiva, spunta <strong>Connessione &lt;kind&gt; predefinita</strong> per renderla la predefinita.</li>
+    <li>Premi <strong>Crea</strong>. Chiudendo la finestra con valori digitati, ti viene chiesto se scartarli.</li>
+</ol>
+<p>La connessione è disponibile subito: nulla si riavvia.</p>
+<p class="note">Usa valori di prova mentre fai pratica, per esempio un database <code ngNonBindable>app</code> su <code ngNonBindable>db.example.com</code> con l'utente <code ngNonBindable>app</code>.</p>
+<h2 id="default">La predefinita</h2>
+<ul>
+    <li>C'è <strong>una predefinita per genere</strong> (una per <code ngNonBindable>sql</code>, una per <code ngNonBindable>redis</code> e così via), conservata nello store delle connessioni.</li>
+    <li>Un genere <strong>non ha una predefinita</strong> finché non esiste la sua prima connessione. Nulla viene creato in modo implicito e non c'è alcun database incorporato.</li>
+    <li>Eliminando la predefinita, la connessione <strong>più vecchia rimasta</strong> di quel genere diventa la predefinita; se non ne resta nessuna, il genere torna a non avere una predefinita.</li>
+    <li>Un host può fissare nel codice la predefinita di un genere. La Console allora dice <strong>Predefinita fissata nel codice</strong> invece di offrire <em>Imposta come predefinita</em>.</li>
+    <li>Il menu della riga ha <strong>Imposta come predefinita</strong> per ogni altra connessione salvata.</li>
+</ul>
+<h2 id="pick">Scegliere una connessione nelle impostazioni di un plugin</h2>
+<p>Un plugin che ha bisogno di un database, di una cache o di un broker ha un'impostazione che è una <strong>selezione di connessioni</strong> (nelle impostazioni del plugin nella Console, o nella finestra di installazione dallo store dei plugin). Offre, in quest'ordine:</p>
+<ul>
+    <li><strong>Predefinita (main)</strong>: l'impostazione resta vuota e il plugin usa quella che è la predefinita del suo genere. Quando il genere non ha ancora connessioni, legge <strong>Predefinita: ancora nessuna</strong>.</li>
+    <li><strong>Nessuna</strong>, per un plugin che funziona senza. Cosa significhi <em>Nessuna</em> lo decide il plugin e la sua dicitura lo dice, per esempio <em>Nessuna (la cache resta in memoria)</em>.</li>
+    <li><strong>Ogni connessione del genere giusto</strong>, con il suo tipo e l'esito dell'ultima prova, riuscita o fallita.</li>
+    <li><strong>Nuova connessione…</strong>, che apre la stessa finestra e seleziona il risultato quando la crei.</li>
+</ul>
+<p>Sono elencate solo le connessioni del genere che l'impostazione richiede (un'impostazione Redis offre connessioni Redis), e il server rifiuta un nome che non esiste o è di un altro genere.</p>
+<h3 id="what-default-and-none-mean-default-none">Cosa significano Predefinita e Nessuna &#123;#default-none&#125;</h3>
+<table>
+    <thead>
+        <tr><th>L'impostazione dice</th><th>Il plugin usa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>(vuota, mostrata come <strong>Predefinita (name)</strong>)</td><td>La connessione predefinita del suo genere <strong>adesso</strong>. Se in seguito rendi predefinita un'altra connessione, il plugin la segue. Un plugin installato su un server nuovo parte così.</td></tr>
+        <tr><td>Il nome di una connessione</td><td>Quella connessione, qualunque sia la predefinita.</td></tr>
+        <tr><td><strong>Nessuna</strong></td><td>Nessuna connessione. Ogni plugin dice cosa significa: i suoi dati restano in memoria, o in un suo file nella cartella dei dati, oppure il plugin segnala che ha bisogno di configurazione.</td></tr>
+    </tbody>
+</table>
+<p>Se vuoi che un plugin resti com'è quando cambia la predefinita, scegli la connessione per nome invece di lasciarlo su Predefinita.</p>
+<h2 id="manage">Testare, modificare, eliminare</h2>
+<ul>
+    <li><strong>Testa</strong> una connessione salvata dalla sua riga. L'ultimo risultato compare nella tabella (<em>Riuscito</em>, <em>Fallito</em> o <em>Mai testata</em>) e nei selettori. I test sono limitati a 10 al minuto per persona e a 10 secondi ciascuno.</li>
+    <li><strong>Modifica</strong> cambia i campi. Un campo segreto lasciato com'è mantiene il suo valore; digita un nuovo valore per sostituirlo, oppure cancellalo. <strong>Quando cambi dove punta la connessione</strong> (l'host, la porta, SSL o TLS, le impostazioni di fiducia) le password salvate <em>non</em> vengono riusate: devi inserirle di nuovo, così un indirizzo cambiato non riceve mai la vecchia password. Il modulo lo dice: «L'indirizzo è cambiato, quindi inseriscilo di nuovo.»</li>
+    <li>Una connessione che viene dal codice o da un plugin non si può modificare, solo testare.</li>
+    <li>Dopo il salvataggio, un avviso nomina i plugin che leggono la connessione solo all'avvio («riavvia il server perché usino la modifica»).</li>
+    <li><strong>Elimina</strong> elenca ciò che usa ancora la connessione (impostazioni, origini dell'esploratore dati, plugin) e chiede conferma; <em>Elimina comunque</em> la rimuove e quelle cose smettono di funzionare finché non le indirizzi a un'altra connessione. Un'impostazione lasciata vuota che ripiega su questa connessione solo come predefinita non conta come utilizzo.</li>
+</ul>
+<h2 id="secret">Usare un segreto salvato per una password</h2>
+<p>Un campo segreto nella finestra è un campo password con <strong>Usa un segreto salvato</strong>: invece di digitare la password, scegli un segreto che esiste già nel <a routerLink="/docs/secrets/overview">caveau</a>. La connessione conserva allora un riferimento, e ruotare il segreto cambia subito la password della connessione. Ti serve il diritto di <strong>usare</strong> quel segreto; se non ce l'hai, il server risponde che il segreto non esiste o che non puoi usarlo, senza dire quale dei due.</p>
+<h2 id="permissions">Chi può fare cosa</h2>
+<table>
+    <thead>
+        <tr><th>Permesso</th><th>Consente a una persona di</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections:read</code></td><td>Vedere l'elenco, i tipi e le connessioni (mai un segreto)</td></tr>
+        <tr><td><code ngNonBindable>connections:write</code></td><td>Creare, modificare, eliminare, rendere predefinita e <strong>testare</strong> (un test fa aprire al server una connessione di rete verso un host scelto dalla persona)</td></tr>
+        <tr><td><code ngNonBindable>config:read</code>, <code ngNonBindable>data:admin</code></td><td>Leggere l'elenco dei nomi per un selettore</td></tr>
+    </tbody>
+</table>
+<p>I membri del gruppo <code ngNonBindable>admin</code> hanno ogni permesso. Creare, modificare, eliminare, impostare la predefinita e testare finiscono nell'audit, con il nome della connessione e la persona, mai un valore.</p>

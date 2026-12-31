@@ -1,0 +1,48 @@
+<!-- source: 4583c649f932ad17 -->
+<h1>缓存存储</h1>
+<p>缓存类负责各处都相同的工作：JSON、命名空间、单次执行、stale-while-revalidate 和计数器。<strong>存储</strong>负责保存条目。由你来选择其中一种。</p>
+<table>
+    <thead>
+        <tr><th>存储</th><th>副本之间共享</th><th>需要</th><th>适用于</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>memory</strong>（默认）</td><td>否</td><td>无</td><td>单个副本、开发</td></tr>
+        <tr><td><strong>redis</strong></td><td>是</td><td>Redis，插件 <code ngNonBindable>cache-redis</code></td><td>必须看到同一个缓存的多个副本</td></tr>
+        <tr><td><strong>hybrid</strong>（两级）</td><td>是</td><td>Redis，插件 <code ngNonBindable>cache-redis</code></td><td>多个副本，并从内存快速读取</td></tr>
+    </tbody>
+</table>
+<p>可以用 <code ngNonBindable>QD_CACHE_BACKEND</code>、插件的设置 <code ngNonBindable>mode</code>，或在代码中用 <code ngNonBindable>builder.setCacheStore(store)</code> 来选择。未设置时，已挂载的存储插件优先，否则使用内存。<code ngNonBindable>memory</code> 会忽略存储插件。未挂载 <code ngNonBindable>cache-redis</code> 插件时，<code ngNonBindable>redis</code> 或 <code ngNonBindable>hybrid</code> 会使启动失败。只能挂载一个存储插件：挂载第二个会失败。</p>
+<h2 id="memory">内存</h2>
+<p>有上限。最近最少使用的条目最先被移除。限制有：<code ngNonBindable>maxEntries</code>（默认 10,000，<code ngNonBindable>QD_CACHE_MAX_ENTRIES</code>）和 <code ngNonBindable>maxBytes</code>（默认值占用 64 MB，<code ngNonBindable>QD_CACHE_MAX_BYTES</code>）。过期的条目在被读取时移除，并由每 30 秒一次的清扫移除。它维护一个标签索引。</p>
+<h2 id="redis">Redis</h2>
+<p>插件 <code ngNonBindable>@qodalis/server-plugin-cache-redis</code>。每个条目是一个键 <code ngNonBindable>&lt;keyPrefix&gt;&lt;key&gt;</code>（默认前缀 <code ngNonBindable>qd:cache:&lt;id&gt;:</code>，未设置时部署 id 为 <code ngNonBindable>default</code>），其值是带过期时间的 JSON 条目。标签是一个由这些键组成的有序集合 <code ngNonBindable>&lt;keyPrefix&gt;~tag:&lt;tag&gt;</code>，以其条目结束的时间为分值。写入和删除以 Lua 脚本运行，使条目和集合保持一致。<code ngNonBindable>deleteByTag</code> 按每批 500 个成员移除。按前缀删除和列出使用 <code ngNonBindable>SCAN</code>。单次执行所用的锁是 <code ngNonBindable>SET NX PX</code>，由一个比较并删除的脚本释放，因此迟到的释放绝不会释放别的持有者的锁。</p>
+<ul>
+    <li>以 <code ngNonBindable>~</code> 开头的键会被所有操作拒绝：它们会与插件自己的键冲突。</li>
+    <li><strong>不支持 Redis Cluster。</strong>这些脚本会访问其参数之外的键。请使用单个 Redis，或者一个主节点加若干副本。</li>
+    <li>设置：<code ngNonBindable>url</code>（机密；默认值为 <code ngNonBindable>QD_CACHE_REDIS_URL</code>）、<code ngNonBindable>keyPrefix</code>、<code ngNonBindable>mode</code>（<code ngNonBindable>redis</code> 或 <code ngNonBindable>hybrid</code>，默认 <code ngNonBindable>hybrid</code>）。</li>
+</ul>
+<h2 id="hybrid">两级</h2>
+<p>前面是一个小的内存存储（最多 2,000 个条目，每个最多 30 秒），后面是 Redis。读取时先试内存，再试 Redis，并填充内存。每次写入和删除都先到 Redis，然后从本副本的内存中丢弃该键，并发布事件 <code ngNonBindable>cache:invalidated</code>（<code ngNonBindable>keys</code>、<code ngNonBindable>tags</code> 和 <code ngNonBindable>prefixes</code>）。其他每个副本都会从自己的内存中丢弃这些内容。<strong>有多个副本时，请使用共享的事件传输层</strong>（<a routerLink="/docs/events/transports">传输层</a>）。使用内存传输层时，其他副本听不到这个事件，它们的内存最多可能过时 30 秒。如果 Redis 拒绝某次删除，这些键、标签或前缀会保持待处理状态：对它们的读取会未命中，直到删除成功。</p>
+<h2 id="deployment">部署 id</h2>
+<p>共用一个 Redis 的预发布环境和生产环境会看到彼此的键。请在每个部署中把 <code ngNonBindable>QD_DEPLOYMENT_ID</code>（字母、数字、<code ngNonBindable>-</code> 和 <code ngNonBindable>_</code>，最多 32 个字符）设为不同的值。它会成为默认键前缀的一部分，也是 RabbitMQ 交换机名称的一部分。见<a href="https://cli.qodalis.com/docs/security-and-deployment#copies">安全与部署</a>。</p>
+<h2 id="write-your-own">编写你自己的存储</h2>
+<p>存储是一个插件。可以为 Node.js 生成脚手架，并通过 <code ngNonBindable>--platform</code> 同时生成 Python 和 .NET 的：</p>
+<div class="code-block">
+    <span class="code-label">shell</span>
+    <pre ngNonBindable><code>qd init my-cache --kind server --template cache-store --scope acme --platform node,python,dotnet</code></pre>
+</div>
+<p>生成的项目可以直接构建并通过测试，因为它的存储在真实约定之下把条目保存在内存中。每处与你的后端交互的地方都标有 <code ngNonBindable>BACKEND:</code>；替换这些地方，然后再次运行测试，因为测试是按约定编写的。存储必须做到：</p>
+<ul>
+    <li><strong>读取和写入</strong>条目（<code ngNonBindable>get</code>、<code ngNonBindable>set</code>）。条目一直存在到 <code ngNonBindable>staleUntil</code>；在 <code ngNonBindable>expiresAt</code> 与该时间之间，只有 <code ngNonBindable>getOrCreate</code> 可以返回它，所以存储要保留它。</li>
+    <li>按键、按标签和按前缀<strong>删除</strong>（按键删除时返回它是否存在；按标签和前缀删除时返回删除了多少个；空前缀会删除存储中的全部内容）。<code ngNonBindable>quiet</code> 表示这次删除是在响应一个每个副本都已收到的事件，因此会宣告自己删除的存储不能再宣告它。</li>
+    <li>为“缓存”页面<strong>列出键</strong>：已排序，按前缀和文本筛选，一页（页码从 1 起），并附带总数（<code ngNonBindable>lists</code>）；以及<strong>统计</strong>：条目、字节数，以及按命名空间（第一个 <code ngNonBindable>:</code> 之前的文本）分开的同样数据。</li>
+    <li><strong>说明自己是什么：</strong><code ngNonBindable>name</code>（除 <code ngNonBindable>memory</code>、<code ngNonBindable>redis</code>、<code ngNonBindable>hybrid</code> 和 <code ngNonBindable>distributed</code> 外都原样显示），以及供健康列表使用的可选 <code ngNonBindable>describe</code>。绝不要把连接字符串放进去。</li>
+    <li><strong>响应 ping。</strong>服务器在 <code ngNonBindable>start</code> 之后调用一次 <code ngNonBindable>ping</code>；只有它作出响应时，健康条目 <code ngNonBindable>cache</code> 才是 <code ngNonBindable>ok</code>，没有响应时是 <code ngNonBindable>failing</code>。<code ngNonBindable>start</code> 返回时还没准备好的存储（延迟连接），在准备好之前必须让 <code ngNonBindable>ping</code> 抛出异常。</li>
+    <li><strong>说明它是否共享。</strong>只有服务器的每个副本都看到同一个后端时，<code ngNonBindable>shared</code> 才是 <code ngNonBindable>true</code>。共享的存储不需要 <code ngNonBindable>cache:invalidated</code> 宣告，并且应当实现 <code ngNonBindable>lock</code>（<code ngNonBindable>getOrCreate</code> 跨副本的单次执行）。不共享的存储，在事件传输层共享时，它的显式删除会被宣告给其他副本。</li>
+</ul>
+<p>插件通过其结果上的 <code ngNonBindable>cacheStore</code>（Python 为 <code ngNonBindable>cache_store</code>；.NET 为 <code ngNonBindable>services.AddQdCacheStore(...)</code>）交出存储；在用代码构建的服务器中则用 <code ngNonBindable>builder.setCacheStore(store)</code>。每个服务器一个存储：第二个插件会使挂载失败，并指出两者的名称；<code ngNonBindable>QD_CACHE_BACKEND=memory</code> 会让服务器忽略它。生成的入口会读取设置 <code ngNonBindable>connectionString</code>（机密；默认是以插件命名的环境变量）和 <code ngNonBindable>keyPrefix</code>（默认 <code ngNonBindable>qd:cache:&lt;deployment id&gt;:</code>，这样共用一个后端的各个部署绝不会看到彼此的条目）。生成的 README 会说明如何挂载它，包括在代码中挂载，以及从 Plugin store 安装。</p>
+<h2 id="local"><code ngNonBindable>cache.local</code></h2>
+<p>无论挂载了什么存储，<code ngNonBindable>cache.local</code> 始终是此进程的内存。见<a routerLink="/docs/cache/overview" fragment="local">什么适合缓存</a>。</p>
+<h2 id="health">健康状态</h2>
+<p>服务 <code ngNonBindable>cache</code> 从一开始就列在<a routerLink="/docs/system/health">健康状况</a>选项卡中。Redis 或 hybrid 存储只有在启动时的 ping 得到响应后才是 <code ngNonBindable>ok</code>。无法访问的存储会报告服务 <code ngNonBindable>cache</code> 故障。此时缓存的表现就像空的一样：<code ngNonBindable>get</code> 未命中，<code ngNonBindable>set</code> 什么也不做，<code ngNonBindable>getOrCreate</code> 运行 factory。它绝不会因为后端而抛出异常。</p>
+<p class="note">Python 和 .NET：存储遵循同样的约定。.NET 还可以包装 <code ngNonBindable>IDistributedCache</code>（<code ngNonBindable>AddQdCacheOverDistributedCache</code>），它无法列出键。</p>

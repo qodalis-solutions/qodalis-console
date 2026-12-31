@@ -1,0 +1,82 @@
+<!-- source: 635bfd2c2e23000d -->
+<h1>성능과 제한</h1>
+<p>Flows는 서버의 이벤트 버스 위에서 동작하므로, 일치하는 것이 없을 때의 비용은 거의 0에 가깝습니다. 바쁜 플로우가 이벤트를 발행하는 쪽이나 데이터베이스, Console을 느리게 해서도 안 됩니다. 이 페이지에서는 플러그인이 이를 지키기 위해 하는 일, <strong>실제로 측정한</strong> 수치, 바꿀 수 있는 설정, 그리고 넘을 수 없는 한도를 설명합니다.</p>
+<h2 id="measured">측정한 것</h2>
+<p>아래는 지금까지 측정한 수치의 전부입니다. 플러그인의 changelog와 테스트에서 가져왔으며, SQLite 파일 스토어를 쓰는 Node 서버에서 측정했습니다(PostgreSQL 17에서는 속도가 아니라 정확성만 확인했습니다).</p>
+<table>
+    <thead>
+        <tr><th>항목</th><th>결과</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>밀린 실행이 대기 중일 때 서버 인스턴스 하나가 SQLite에서 끝내는 실행 수</td><td>초당 약 <strong>1,000개</strong>. 예전에는 배치를 가득 채워 처리한 뒤에도 바로 다시 가져오지 않고 실행 10개마다 폴링을 기다렸기 때문에 초당 50개가 한계였습니다</td></tr>
+        <tr><td><strong>부수 효과가 없는 단계 50개</strong>로 이루어진 실행 하나의 SQL 문 수</td><td><strong>16</strong>개. 단계 행과 트리거 배치의 실행을 여러 행을 한 번에 넣는 문으로 쓰기 전에는 67개였습니다</td></tr>
+        <tr><td>부수 효과가 없는 단계(set, if, switch, end, fail) 50개로 이루어진 실행 하나의 트랜잭션 수</td><td><strong>3</strong>개: 실행 시작, 가져오기(claim), 끝에서의 체크포인트 한 번. 단계 50개는 왕복을 따로 쓰지 않으며, 그 행들은 한 번의 insert입니다</td></tr>
+        <tr><td>부수 효과가 있는 단계 10개로 이루어진 실행 하나의 트랜잭션 수</td><td>10개에서 23개 사이: 각 단계 전의 체크포인트와 끝날 때의 체크포인트(마지막 둘은 종료 처리와 합쳐집니다)</td></tr>
+    </tbody>
+</table>
+<p>SQL 문 수는 스토어가 받는 것을 세는 테스트(<code ngNonBindable>flows-performance.test.ts</code>, <code ngNonBindable>flows-store.test.ts</code>, <code ngNonBindable>flows-engine.test.ts</code>, <code ngNonBindable>flows-triggers.test.ts</code>)로 보증합니다. 시간을 재는 것이 아니므로 기계에 따라 달라지지 않습니다. 플러그인 저장소에는 측정 스크립트 <code ngNonBindable>npm run smoke:flows</code>도 있습니다(한 이벤트 유형에 플로우 200개를 활성화하고 이벤트 2,000개를 발행한 다음, 인라인 단계 50개짜리 플로우 하나를 500번 실행합니다). 모든 실행이 끝날 때까지의 시간, 초당 실행 수, 실행당 SQL 문 수, 가장 큰 시작 대기열, 메모리를 출력합니다. 직접 쓰는 하드웨어에서 실행해 보세요. 초당 이벤트 수는 플러그인의 changelog와 문서 어디에도 기록되어 있지 않아 여기에 싣지 않았습니다.</p>
+<h2 id="how">비용을 낮게 유지하는 방법</h2>
+<ul>
+    <li><strong>이벤트는 데이터베이스 호출을 쓰지 않습니다.</strong> 활성화된 이벤트 트리거는 메모리에 인덱스로 보관됩니다(이벤트 유형에서 트리거로, 네임스페이스 <code ngNonBindable>ns:*</code>에서 트리거로, 각 필터는 한 번만 파싱). 어떤 플로우와도 일치하지 않는 이벤트는 딕셔너리 조회 두 번이면 끝납니다. 인덱스는 로컬에서 변경이 생기면 즉시 다시 만들고, 변경 스탬프와 비교해 15초마다 확인합니다. 그래서 이벤트가 프로세스 사이를 오가지 않아도 다른 인스턴스의 발행을 알아챕니다.</li>
+    <li><strong>발행하는 쪽은 절대 지연되지 않습니다.</strong> 일치하는 이벤트는 대기 중인 시작을 최대 10,000개까지 담는 메모리 대기열에 들어가고, 백그라운드 기록기가 실행을 최대 100개씩 묶어서 넣습니다. 대기열이 가득 차면 그 시작을 버리고 개수를 셉니다.</li>
+    <li><strong>버려진 시작은 하나씩 로그로 남기지 않고 개수만 셉니다.</strong> 대기열이 가득 찼을 때, 플로우에 이미 <code ngNonBindable>maxQueued</code>개의 실행이 대기 중일 때, <code ngNonBindable>overlap: skip</code> 때문에 시작이 버려집니다. Console의 "주의가 필요한 항목"에는 하나의 항목으로 표시됩니다("big-orders dropped 1,240 starts in the last hour").</li>
+    <li><strong>부수 효과가 없는 단계는 메모리에서 실행됩니다.</strong> <code ngNonBindable>set</code>, <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>end</code>, <code ngNonBindable>fail</code>, <code ngNonBindable>log</code>, <code ngNonBindable>check</code>, <code ngNonBindable>loop</code>(그리고 스스로 <code ngNonBindable>inline</code>이라고 선언한 플러그인 단계)는 다음 체크포인트와 함께 행을 기록합니다. 충돌 뒤에 다시 실행되어도 문제가 없습니다.</li>
+    <li><strong>기다리는 데는 비용이 들지 않습니다.</strong> 대기 중인 실행, 작업, 이벤트 대기는 만료 시각이 있는 행일 뿐입니다. 스레드도 타이머도 없고 <code ngNonBindable>maxParallelRuns</code>의 자리도 차지하지 않습니다. 이벤트 대기는 이벤트 유형으로 메모리 인덱스를 조회하므로, 이벤트 하나는 조회 한 번이고 일치하면 신호 하나가 더해집니다.</li>
+    <li><strong>폴링은 가볍습니다.</strong> 인스턴스는 <code ngNonBindable>workerIntervalMs</code>마다 만료된 것을 찾는 인덱스 쿼리를 한 번 실행하고, 비어 있는 자리만큼 실행을 가져옵니다(한 번에 최대 10개이며, 직전에 가져온 수가 가득 찼으면 바로 다시 가져옵니다). 이 인스턴스가 실행을 만들거나 간격 안에 만료되는 대기에 이르면, 폴링을 기다리지 않고 워커를 직접 깨웁니다.</li>
+    <li><strong>한 번만 컴파일합니다.</strong> 게시된 버전은 바뀌지 않으므로, 파싱한 그래프를 플로우와 버전별로 캐시합니다(가장 최근에 쓴 200개).</li>
+    <li><strong>표현식은 한 번만 파싱합니다.</strong> 표현식이나 템플릿 텍스트의 파싱 결과를 캐시합니다(가장 최근에 쓴 1,000개).</li>
+    <li><strong>정리는 조금씩 합니다.</strong> 오래된 실행은 500개씩 지워서, 정리 작업이 긴 잠금을 잡지 않습니다.</li>
+    <li><strong>파일은 변경 때마다 한 번만 읽습니다.</strong> 플로우 파일의 변경은 디바운스(500ms)하고, 다시 불러올 때는 소스 전체를 다시 읽습니다. 내용 해시가 바뀌지 않은 플로우는 건드리지 않으므로 다시 게시되지 않습니다.</li>
+    <li><strong>일정은 다시 동기화됩니다.</strong> 일정 트리거는 jobs 플러그인의 잡 하나입니다. 플로우를 게시, 활성화, 비활성화, 삭제하면 잡이 즉시 갱신되고, 5분마다 플로우와 대조해 확인합니다. 이때 바뀐 일정만 건드립니다.</li>
+    <li><strong>목록은 문서를 읽지 않습니다.</strong> <code ngNonBindable>GET /flows</code>는 초안을 읽지 않고, <code ngNonBindable>GET /runs</code>는 상태, 입력, 출력을 읽지 않습니다. 단계 행은 페이지로 나뉩니다. <code ngNonBindable>GET /steps</code>와 <code ngNonBindable>GET /schema</code>는 레지스트리가 바뀔 때마다 한 번만 만들어 <code ngNonBindable>ETag</code>와 함께 보내므로, Console은 세션 동안 이를 보관합니다.</li>
+    <li><strong>Console</strong>은 목록을 서버에서 페이지로 나누고, 이벤트가 아무리 많이 들어와도 실행 상세를 초당 최대 한 번만 새로 고치며, 빌더(캔버스와 코드 편집기)는 열 때만 불러옵니다.</li>
+</ul>
+<h2 id="settings">설정</h2>
+<p>Console의 <strong>플러그인</strong> 페이지에서 Flows 플러그인의 페이지를 열어 수정합니다. 다시 시작이 필요한 것은 <code ngNonBindable>database</code>뿐입니다.</p>
+<table>
+    <thead>
+        <tr><th>설정</th><th>기본값</th><th>범위</th><th>하는 일</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>database</code></td><td>비어 있음</td><td></td><td>플로우와 실행을 보관하는, databases 플러그인의 데이터베이스(테이블 <code ngNonBindable>QdFlow*</code>). 비어 있으면 메모리에만 두며 다시 시작하면 사라집니다(Console에 안내가 표시됩니다)</td></tr>
+        <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400 (하루)</td><td>1 ~ 31,536,000</td><td>실행이 <strong>활성</strong> 상태였던 시간(시작한 뒤, 또는 대기, 작업, 이벤트 대기 뒤에 마지막으로 재개한 뒤부터)이 이 값을 넘으면 <code ngNonBindable>timed_out</code>으로 끝납니다. 기다리는 시간은 소모되지 않습니다</td></tr>
+        <tr><td><code ngNonBindable>maxRunDays</code></td><td>30</td><td>1 ~ 365</td><td>대기와 작업을 포함해 이보다 오래된 실행은 <code ngNonBindable>timed_out</code>으로 끝납니다. 이보다 긴 작업 <code ngNonBindable>due</code>, 대기, 이벤트 대기는 플로우를 게시할 때 문제로 표시됩니다</td></tr>
+        <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000</td><td>10 ~ 100,000</td><td>실행 하나가 거칠 수 있는 단계 수(loop를 한 번 돌 때마다 하나로 셉니다). 이를 넘은 실행은 <code ngNonBindable>step_limit</code>으로 실패합니다</td></tr>
+        <tr><td><code ngNonBindable>runRetentionDays</code></td><td>30</td><td>1 ~ 3,650</td><td>이보다 오래된 완료된 실행은 하루에 한 번 삭제됩니다(jobs 플러그인이 필요한 잡 <code ngNonBindable>flows:prune-runs</code>가 합니다. <code ngNonBindable>flows runs prune</code>은 직접 삭제합니다)</td></tr>
+        <tr><td><code ngNonBindable>workerIntervalMs</code></td><td>2000</td><td>200 ~ 60,000</td><td>인스턴스가 진행시킬 실행(타이머와 다른 인스턴스가 남긴 실행)을 찾는 주기. 자신의 작업은 즉시 워커를 깨웁니다</td></tr>
+        <tr><td><code ngNonBindable>maxParallelRuns</code></td><td>10</td><td>1 ~ 100</td><td>서버 인스턴스 하나가 동시에 진행시키는 실행 수</td></tr>
+        <tr><td><code ngNonBindable>httpAllowedHosts</code></td><td>비어 있음</td><td>최대 100개 항목</td><td>HTTP 단계가 호출할 수 있는 호스트(항목은 <code ngNonBindable>*.</code>로 시작할 수 있습니다). 비어 있으면 모든 공개 호스트</td></tr>
+        <tr><td><code ngNonBindable>definitionFiles</code>, <code ngNonBindable>definitionDirectory</code>, <code ngNonBindable>definitionMode</code></td><td>비어 있음, 비어 있음, <code ngNonBindable>code</code></td><td></td><td><code ngNonBindable>*.flow.yaml</code> 파일에서 가져오는 플로우. <a routerLink="/docs/flows/files-and-code">파일과 코드</a>를 참고하세요</td></tr>
+    </tbody>
+</table>
+<p>느린 단계(HTTP 호출이나 명령)에서 기다리는 실행이 많고 서버에 CPU 여유가 있다면 <code ngNonBindable>maxParallelRuns</code>를 올리세요. 작은 기계나 데이터베이스를 보호하려면 내리세요. 타이머(<code ngNonBindable>wait</code>, 재시도 지연)가 2초보다 정확하게 동작해야 할 때만 <code ngNonBindable>workerIntervalMs</code>를 낮추세요. 플로우 자체의 한도(<code ngNonBindable>limits.maxConcurrentRuns</code> 10, <code ngNonBindable>limits.overlap</code> <code ngNonBindable>queue</code> 또는 <code ngNonBindable>skip</code>, <code ngNonBindable>limits.maxQueued</code> 1000)는 이벤트가 몰릴 때 플로우 하나를 보호합니다. <a routerLink="/docs/flows/definitions">플로우 정의</a>를 참고하세요.</p>
+<h2 id="limits">크기와 개수 한도</h2>
+<table>
+    <thead>
+        <tr><th>항목</th><th>한도</th><th>넘으면</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>플로우의 단계 수</td><td>200</td><td>저장이 거부됩니다(<code ngNonBindable>definition</code>의 <code ngNonBindable>invalid_field</code>)</td></tr>
+        <tr><td>플로우의 연결 수</td><td>400</td><td>위와 같습니다</td></tr>
+        <tr><td>플로우 정의의 크기</td><td>256 KB</td><td>위와 같습니다</td></tr>
+        <tr><td>YAML 텍스트, 가져오기 본문, 웹훅 본문</td><td>각각 256 KB</td><td>413 <code ngNonBindable>too_large</code></td></tr>
+        <tr><td>그 밖의 API 본문</td><td>2 MB</td><td>413 <code ngNonBindable>too_large</code></td></tr>
+        <tr><td>단계 하나의 출력</td><td>1 MB</td><td>단계가 <code ngNonBindable>step_error</code>로 실패합니다("the step output is larger than 1 MB")</td></tr>
+        <tr><td>실행 전체의 상태(<code ngNonBindable>vars</code>와 단계의 출력)</td><td><strong>4 MB</strong></td><td>실행이 <code ngNonBindable>state_too_large</code>로 실패합니다</td></tr>
+        <tr><td>단계 행 하나에 보관하는 입력 또는 출력</td><td>256 KB</td><td>행에는 값 대신 미리보기를 보관합니다(Console은 값이 너무 커서 전부 보관하지 못했다고 알려 줍니다)</td></tr>
+        <tr><td><code ngNonBindable>loop</code>의 항목 수</td><td>1,000</td><td>loop가 실패합니다(<code ngNonBindable>config_error</code>)</td></tr>
+        <tr><td>실행 하나가 거칠 수 있는 단계 수</td><td><code ngNonBindable>maxRunSteps</code> (10,000)</td><td><code ngNonBindable>step_limit</code>. loop를 한 번 돌 때마다 센다는 점에 주의하세요. <code ngNonBindable>maxRunSteps</code>가 1,000이면 본문이 세 단계인 loop는 1,000개 항목 중 약 250개까지만 처리할 수 있습니다</td></tr>
+        <tr><td><code ngNonBindable>wait</code>, 이벤트 대기, 작업 <code ngNonBindable>due</code></td><td>최대 <strong>30일</strong>이며 <code ngNonBindable>maxRunDays</code>를 넘을 수 없음</td><td>플로우를 게시할 때 문제로 표시됩니다</td></tr>
+        <tr><td>재시도 사이의 지연</td><td>최대 1시간</td><td>단계의 <code ngNonBindable>retryDelay</code>는 저장할 때 검사합니다(1초 ~ 1시간)</td></tr>
+        <tr><td>단계의 <code ngNonBindable>timeout</code></td><td>1초 ~ 1시간(기본 5분. HTTP 단계는 자체 기본값이 있습니다)</td><td>저장할 때 문제로 표시됩니다</td></tr>
+        <tr><td><code ngNonBindable>run_flow</code> 안에 <code ngNonBindable>run_flow</code>를 넣을 수 있는 깊이</td><td>7</td><td>단계가 <code ngNonBindable>too_deep</code>으로 실패합니다</td></tr>
+        <tr><td>작업의 결과(outcome) 수</td><td>10</td><td>저장할 때 문제로 표시됩니다</td></tr>
+        <tr><td>대기 중인 이벤트 시작</td><td>10,000</td><td>시작을 버리고 개수를 셉니다</td></tr>
+        <tr><td>플로우 하나가 동시에 가질 수 있는 실행 수</td><td><code ngNonBindable>limits.maxConcurrentRuns</code>, 1 ~ 100 (기본 10)</td><td>다음 시작은 기다리거나, <code ngNonBindable>overlap: skip</code>이면 버려집니다</td></tr>
+        <tr><td>플로우 하나에서 시작을 기다릴 수 있는 실행 수</td><td><code ngNonBindable>limits.maxQueued</code>, 1 ~ 100,000 (기본 1000)</td><td>시작을 버립니다(수동 실행은 409 <code ngNonBindable>flow_busy</code>)</td></tr>
+        <tr><td>웹훅 호출</td><td>토큰당 분당 60회</td><td>429 <code ngNonBindable>rate_limited</code></td></tr>
+        <tr><td>메모리에 보관하는 완료된 실행(<code ngNonBindable>database</code>가 없을 때)</td><td>최신 1,000개</td><td>오래된 것은 잊힙니다</td></tr>
+    </tbody>
+</table>
+<h2 id="unverified">측정하지 않은 것</h2>
+<p>초당 이벤트 수, 이벤트가 발생한 뒤 실행이 시작될 때까지의 시간, 실행 중인 서버의 메모리, 단계 200개일 때 Console 빌더의 비용은 측정해서 공개한 적이 없으므로 여기에 수치를 싣지 않습니다. 이 페이지의 수치는 플러그인의 changelog와 테스트에 있는 것뿐입니다. 용량을 계획하기 전에 <code ngNonBindable>npm run smoke:flows</code>로 직접 부하를 측정하세요.</p>

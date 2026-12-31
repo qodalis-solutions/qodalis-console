@@ -1,0 +1,139 @@
+<!-- source: 43cfe90e6958fed6 -->
+<h1>리포트</h1>
+<p><strong>리포트</strong>는 한 번만 정의하면 됩니다. 데이터를 어디서 가져오는지, 매개변수는 무엇인지, 어떻게 보여줄지를 정해 두면 Qodalis Console에서 보고, 여러 형식으로 내려받고, 일정에 따라 보낼 수 있습니다. 리포트는 <strong>코드</strong>(호스트 앱이나 다른 플러그인)에서 오거나 <strong>Console</strong>에서 옵니다. Console에서는 관리자가 배포 없이 직접 만듭니다. Reports 플러그인은 한 번 만들어 두면 Node, .NET, Python 서버에서 똑같이 동작합니다.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="Console의 리포트 페이지: 검색, 카테고리 필터, 즐겨찾기, 출처 배지가 있는 목록" loading="lazy" />
+    <figcaption>리포트 목록: 코드에서 온 리포트에는 “코드에서” 배지가 붙습니다</figcaption>
+</figure>
+<p>리포트는 다음으로 구성됩니다.</p>
+<ul>
+    <li><strong>매개변수</strong>: 보는 사람이 고르는 값(기간, 상태, 개수 제한 등)</li>
+    <li><strong>데이터셋</strong>: 이름이 붙은 행의 표. 각 데이터셋은 <strong>데이터 공급자</strong>(데이터 탐색기의 SQL 소스, 코드 핸들러, 직접 만든 공급자)를 통해 읽습니다.</li>
+    <li><strong>블록</strong>: 데이터셋을 12열 그리드에 보여주는 방식. <strong>stat</strong>(비교와 스파크라인이 있는 숫자), <strong>table</strong>, <strong>chart</strong>, <strong>text</strong>가 있습니다.</li>
+</ul>
+<p>숫자는 서버가 한 번만 계산합니다(일 또는 주 단위 묶기, 집계, 상위 N, 백분율). 그래서 Console, 터미널, 모든 내보내기, 예약 이메일이 같은 수치를 보여줍니다.</p>
+<h2 id="what-you-get">제공되는 기능</h2>
+<table>
+    <thead>
+        <tr><th>위치</th><th>내용</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>리포트 페이지(<em>Insights</em> 그룹): 목록, 뷰어, 비주얼 빌더와 SQL 빌더, 일정, 개요에 고정. <a routerLink="/docs/reports/console">Console의 리포트</a>를 참고하세요.</td></tr>
+        <tr><td>다운로드</td><td>CSV, JSON, HTML, SVG는 기본 제공. XLSX는 <code ngNonBindable>reports-xlsx</code>, PDF와 PNG는 <code ngNonBindable>reports-pdf</code>가 필요합니다. <a routerLink="/docs/reports/exports">내보내기</a>를 참고하세요.</td></tr>
+        <tr><td>일정</td><td>시간대를 지정하는 cron. 직접 만든 hook이나 메시징 플러그인이 첨부 파일이나 서명된 링크로 전달합니다. <a routerLink="/docs/reports/schedules">예약과 전송</a>을 참고하세요.</td></tr>
+        <tr><td>터미널</td><td><code ngNonBindable>reports list</code>, <code ngNonBindable>run</code>, <code ngNonBindable>export</code>, 그리고 마법사나 플래그로 리포트를 만드는 <code ngNonBindable>reports create</code>. <a routerLink="/docs/reports/terminal-and-mcp">터미널과 MCP</a>를 참고하세요.</td></tr>
+        <tr><td>MCP</td><td>AI 클라이언트가 리포트를 읽고, 실행하고, 만드는 데 쓰는 도구.</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/reports</code>. <a routerLink="/docs/reports/api">API 레퍼런스</a>를 참고하세요.</td></tr>
+    </tbody>
+</table>
+<h2 id="install">설치</h2>
+<p>Reports는 서버 플러그인이며, 다른 플러그인과 마찬가지로 플러그인 스토어에서 설치합니다. 이 플러그인이 없는 서버에는 리포트 페이지도, <code ngNonBindable>reports</code> 명령도, <code ngNonBindable>/reports</code> 경로도 없습니다.</p>
+<table>
+    <thead>
+        <tr><th>패키지</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Reports (필수)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports</code></td><td><code ngNonBindable>qodalis-server-plugin-reports</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports</code></td></tr>
+        <tr><td>Excel 내보내기</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-xlsx</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-xlsx</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Xlsx</code></td></tr>
+        <tr><td>PDF와 PNG 내보내기</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-pdf</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-pdf</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Pdf</code></td></tr>
+        <tr><td>데이터베이스 저장</td><td><code ngNonBindable>database</code> 설정</td><td><code ngNonBindable>qodalis-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.EfCore</code></td></tr>
+    </tbody>
+</table>
+<p>플러그인 스토어(Console의 플러그인 페이지, <em>스토어</em> 탭)에서 <code ngNonBindable>reports</code>를 고르고, 해당 형식이 필요하면 <code ngNonBindable>reports-xlsx</code>와 <code ngNonBindable>reports-pdf</code>도 고릅니다. 코드로 설치하려면 다음과 같이 합니다.</p>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-reports &#64;qodalis/server-plugin-reports-xlsx &#64;qodalis/server-plugin-reports-pdf</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports qodalis-server-plugin-reports-xlsx qodalis-server-plugin-reports-pdf
+pip install "qodalis-server-plugin-reports[database]"   # keep reports in a database of the databases plugin</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Reports
+dotnet add package Qodalis.Server.Plugin.Reports.Xlsx
+dotnet add package Qodalis.Server.Plugin.Reports.Pdf
+dotnet add package Qodalis.Server.Plugin.Reports.EfCore   # reports kept in a database</code></pre>
+</div>
+<p>플러그인은 서버에 있는 다른 서비스 중 쓸 수 있는 것을 알아서 골라 쓰며, 없어도 동작합니다. <strong>jobs</strong> 플러그인은 일정을 실행하고, <strong>messaging</strong> 플러그인은 전달하며, <strong>데이터 탐색기</strong>(소스가 있든 없든 항상 존재)는 SQL 데이터셋의 데이터가 되고, <strong>databases</strong> 플러그인은 리포트를 저장할 수 있습니다. 데이터베이스가 없으면 Console에서 만든 리포트, 실행 기록, 일정은 메모리에만 있다가 재시작하면 사라집니다.</p>
+<h2 id="your-first-report-in-five-minutes">5분 만에 만드는 첫 리포트</h2>
+<p>이 리포트는 데이터 탐색기의 SQL 소스(여기서는 이름이 <code ngNonBindable>main</code>)에서 일별 주문 수를 셉니다. 매개변수는 기간 하나, 데이터셋은 하나이고, 블록은 stat과 차트입니다.</p>
+<div class="code-block">
+    <span class="code-label">json Definition</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "orders-per-day",
+  "title": "Orders per day",
+  "category": "Sales",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "daily",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"
+      &#125;,
+      "columns": [
+        &#123; "key": "day", "type": "date", "label": "Day" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "daily", "value": "orders", "aggregate": "sum", "label": "Orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Orders per day", "width": 8,
+      "chart": &#123; "kind": "line", "x": "day", "series": [&#123; "column": "orders", "label": "Orders" &#125;] &#125; &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>서버에 넣는 방법은 세 가지입니다.</p>
+<p><strong>1. Console에서.</strong> 리포트에서 <em>새 리포트</em>를 누르거나 <em>JSON 가져오기</em>를 눌러 JSON을 붙여넣습니다. 소스를 고르고, 쿼리를 쓰거나 만들고, 블록을 추가한 뒤 저장합니다.</p>
+<p><strong>2. 터미널에서.</strong> JSON을 <code ngNonBindable>reports import</code>에 붙여넣습니다.</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports import --json '&#123;"id":"orders-per-day","title":"Orders per day","parameters":[&#123;"key":"range","label":"Period","type":"dateRange","default":"last-30-days"&#125;],"datasets":[&#123;"id":"daily","source":&#123;"provider":"data-explorer","source":"main","query":"SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"&#125;&#125;],"blocks":[&#123;"id":"trend","type":"chart","dataset":"daily","chart":&#123;"kind":"line","x":"day","series":[&#123;"column":"orders"&#125;]&#125;&#125;]&#125;'
+reports run orders-per-day --param range=last-7-days</code></pre>
+</div>
+<p><strong>3. 코드에서.</strong> 앱과 함께 배포되며 <em>코드에서</em> 배지가 표시됩니다.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; QdReportsBuilder &#125; from '&#64;qodalis/server-plugin-reports';
+
+const ordersPerDay = &#123; /* the definition above */ &#125;;
+
+builder.addPlugin(reportsEntry, &#123; reports: [ordersPerDay] &#125;);
+// or, with the builder:
+mountPlugin(new QdReportsBuilder().useDatabase(databases, 'main').useJobs(jobsPlugin.scheduler).addReport(ordersPerDay).build());</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>from qodalis_server_reports import QdReportsBuilder
+
+orders_per_day = &#123;...&#125;   # the definition above, as a dict with the same camelCase keys
+
+plugin = QdReportsBuilder().use_database(databases, "main").add_report(orders_per_day).build()
+result.mount_plugin(jobs)      # first: schedules are jobs
+result.mount_plugin(plugin)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddReports(r =&gt; r.AddReport(ordersPerDay));   // a ReportDefinition
+&#125;);</code></pre>
+</div>
+<p>Console에서 리포트를 열고 기간을 고른 뒤 <strong>실행</strong>을 누르고, 내보내기 메뉴를 열어 CSV를 내려받습니다. 같은 리포트를 터미널에서는 이렇게 실행합니다.</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run orders-per-day --param range=2026-12-01..2026-12-15
+reports export orders-per-day --format csv</code></pre>
+</div>
+<h2 id="where-to-go-next">다음으로 볼 내용</h2>
+<ul>
+    <li><a routerLink="/docs/reports/definitions">정의</a>: 모든 매개변수 유형, 데이터셋, 블록, 차트 옵션.</li>
+    <li><a routerLink="/docs/reports/data-providers">데이터 공급자</a>: 기본 제공 공급자와 직접 만드는 방법.</li>
+    <li><a routerLink="/docs/reports/recipes">레시피</a>: 그대로 가져다 쓸 수 있는 완성된 리포트.</li>
+</ul>

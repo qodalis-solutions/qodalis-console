@@ -1,0 +1,112 @@
+<!-- source: 187edb05f0cf6314 -->
+<h1>何が起きているかを見る</h1>
+<p>イベントが期待どおりに動かないとき、まず確かめたいことは 3 つあります。発行されたか、誰が受け取ったか、その処理は成功したか、です。サーバーは、イベントの種類ごと、購読者ごとに、それぞれの数値を保持しています。数値は、イベントページの<strong>概要</strong>タブ、すべての種類と購読者それぞれのページ、API、ターミナルで確認できます。いずれも <code ngNonBindable>events:admin</code> が必要です。ただし、種類のページのうち、数値を表示しない部分は例外です。</p>
+<h2 id="where">各数値の出どころ</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="概要の各数値の出どころ（狭い画面では横にスクロールします）">
+        <svg viewBox="0 0 740 360" role="img" aria-labelledby="ev-numbers-t ev-numbers-d" style="min-width: 640px">
+            <title id="ev-numbers-t">概要の各数値の出どころ</title>
+            <desc id="ev-numbers-d">種類ごとの発行数と配信数、購読者ごとの配信数、失敗数、再試行数、デッドレター化数は、処理を行ったコピーがメモリ上で数えます。待機中、処理中、デッドの数はトランスポートから読み取り、永続トランスポートではコピー間で共有されます。ソケットの送信数と破棄数はソケットが数えます。ローカルとして発行されたイベント（ログ行など）は数えません。サンプラーが 10 秒ごとに合計を取り、グラフに使います。</desc>
+            <defs><marker id="ev-numbers-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="130" width="130" height="60" rx="6" class="dg-box dg-key"/>
+            <text x="65" y="148.5" text-anchor="middle"><tspan x="65" dy="0" class="dg-b">発行</tspan><tspan x="65" dy="16" class="dg-s">種類のカウンター:</tspan><tspan x="65" dy="16" class="dg-s">published</tspan></text>
+            <rect x="190" y="130" width="120" height="60" rx="6" class="dg-box "/>
+            <text x="250" y="164.5" text-anchor="middle"><tspan x="250" dy="0" class="dg-b">イベントバス</tspan></text>
+            <path d="M130,160 L188,160" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <rect x="390" y="0" width="350" height="70" rx="6" class="dg-box dg-key"/>
+            <text x="565" y="23.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">ブロードキャストとグループのハンドラー</tspan><tspan x="565" dy="16" class="dg-s">購読者ごと: 配信、失敗、再試行、</tspan><tspan x="565" dy="16" class="dg-s">デッドレター化 · 種類ごと: 配信</tspan></text>
+            <rect x="390" y="100" width="350" height="70" rx="6" class="dg-box "/>
+            <text x="565" y="123.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">トランスポートのグループ</tspan><tspan x="565" dy="16" class="dg-s">待機中、処理中、デッド、予約済み</tspan><tspan x="565" dy="16" class="dg-s">トランスポートから読み取り、数えない</tspan></text>
+            <rect x="390" y="200" width="350" height="56" rx="6" class="dg-box dg-key"/>
+            <text x="565" y="224.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">イベントのソケット</tspan><tspan x="565" dy="16" class="dg-s">送信フレーム、破棄フレーム、接続数</tspan></text>
+            <path d="M310,150 C350,150 350,35 388,35" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <path d="M310,160 L388,135" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <path d="M310,172 C350,172 350,228 388,228" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <rect x="0" y="290" width="740" height="56" rx="6" class="dg-box dg-ghost"/>
+            <text x="370" y="314.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">サンプラー: 10 秒ごとに、合計と最も多い 50 の種類・購読者が 1 つのポイントになる</tspan><tspan x="370" dy="16" class="dg-s">直近 1 時間は 10 秒間隔、それ以前は 5 分間隔 · メモリに保持、再起動で失われる</tspan></text>
+            <text x="65" y="212" text-anchor="middle" class="dg-muted"><tspan x="65" dy="0" class="dg-s">ローカルイベント（log:entry）</tspan><tspan x="65" dy="16" class="dg-s">は数えない</tspan></text>
+            <text x="120" y="256" text-anchor="middle" class="dg-muted"><tspan x="120" dy="0" class="dg-s">記録しない: 購読者が</tspan><tspan x="120" dy="16" class="dg-s">受け取ったイベント</tspan></text>
+        </svg>
+    </div>
+    <figcaption>カウンターは各コピーのメモリ上にあり、キューのサイズはトランスポートにあります。サーバーは、応答するときにコピーの数値を合算します。ローカルとして発行されたイベントはトラフィックではないため、数えません。</figcaption>
+</figure>
+<p>カウンターは各コピーのメモリ上にあり、そのコピーが行ったことを数えます。キューのサイズ（<em>待機中</em>、<em>処理中</em>、<em>デッド</em>）は数えるものではなく、トランスポートから読み取ります。そのため、データベースや RabbitMQ のトランスポートでは、どのコピーにも同じ数値が見えます。サーバーは応答するときに、コピーの数値を合算します（<a routerLink="/docs/events/copies">複数のコピーで動かす</a>）。</p>
+<h2 id="overview">概要タブ</h2>
+<p><code ngNonBindable>events:admin</code> を持つ人にとっては最初のタブです。それ以外の人は、ライブが最初のままです。</p>
+<ul>
+    <li>合計を示す<strong>タイル</strong>: <em>発行</em>、<em>配信</em>、<em>失敗中</em>（それぞれ直近 1 分の毎秒レートと、起動後の件数つき）、<em>滞留</em>（待機中と処理中）、<em>デッドレター</em>、<em>接続</em>（ソケットの送信数と破棄数つき）、<em>トランスポート</em>（その名前と、再起動でキューが失われる場合は「非永続」）。サーバーに該当するものがあれば、<em>コピー</em>タイル（問題の数つき）と<em>予約済み</em>タイルも表示されます。</li>
+    <li>10 分、1 時間、24 時間の<strong>グラフ</strong>（アドレスの <code ngNonBindable>range</code>）。更新間隔は 5 秒、10 秒、30 秒、またはなしです（ブラウザーに保存されます）。レートは件数をグラフの間隔で割ったもので、データのない区間は 0 として描かれます。ページは前の応答が届いてからはじめて再度問い合わせ、エラーのたびに待ち時間を延ばし（2 倍ずつ、最大 1 分、応答が届くまで）、ブラウザーのタブが隠れている間は問い合わせを止めます。</li>
+    <li>最も多い<strong>種類</strong>と<strong>購読者</strong>。失敗、デッドレター、滞留のある購読者が先頭に並びます。サーバー自身が使う種類（<code ngNonBindable>server:heartbeat</code> のように、内部向けの受信者で宣言されたもの）は、<strong>システムの種類を表示</strong>をオンにするまで表示されません（アドレスの <code ngNonBindable>systypes=1</code>）。オンにすると、システムのバッジが付きます。</li>
+    <li><strong>要確認</strong>には、デッドレターがある購読者、直近 1 時間に失敗があった購読者、前回の読み取りから滞留が増えた購読者、60 秒間誰にも処理されていない滞留がある購読者が並びます。サーバーに「滞留が増加」というフィールドはなく、Console が 2 回の読み取りから判断します。そのため、ページを開いた直後は、読み取りが 1 回しかありません。</li>
+</ul>
+<h2 id="pages">1 つの種類のページ、1 つの購読者のページ</h2>
+<ul>
+    <li><strong><code ngNonBindable>/events/types/&lt;type&gt;</code></strong>: 発行、配信、レート、最後に発行された時刻、グラフ、その種類に結び付いた購読者、最近のイベント、その種類の予約済みイベント、<strong>テストイベントを発行</strong>（<code ngNonBindable>events:publish</code>。その種類が発行できない場合は、理由つきで無効になります）。カタログの行、マップ、ライブタブ、イベントのダイアログから開けます。<code ngNonBindable>events:admin</code> のない人にもページは表示されますが、数値とバインディングはなく、その旨が表示されます。</li>
+    <li><strong><code ngNonBindable>/events/subscribers/&lt;key&gt;</code></strong>: 配信、失敗、再試行、デッドレター化、レート、最後の配信、最後の失敗とそのエラー（最大 300 文字、スタックトレースは含みません）、グラフ、一致する種類、最近のイベント。グループの場合は、そのデッドレターと<a routerLink="/docs/events/queues" fragment="console">操作</a>も表示されます。一覧にないキー（たとえば <code ngNonBindable>flows.triggers</code> は、一覧ではフローごとに 1 つのエントリに置き換えられます）では、数値だけが表示されます。</li>
+</ul>
+<h2 id="meaning">数値の意味</h2>
+<table>
+    <thead>
+        <tr><th>数値</th><th>数えるもの</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>published</strong>（種類ごと）</td><td>このコピーで、バスが受け付けたイベント。<strong>ローカルイベントは数えません</strong>。<code ngNonBindable>local</code> として発行されたイベントはプロセスの外に出ず、デプロイメントのトラフィックではないためです。最もよく知られているのは <code ngNonBindable>log:entry</code> で、取り込まれたログ行ごとに 1 件あり、数値の上では発行も配信もされません。<code ngNonBindable>server:heartbeat</code> と <code ngNonBindable>log:remote</code> は実際のイベントなので、数えられます（内部の種類として）</td></tr>
+        <tr><td><strong>delivered</strong></td><td>購読者ごと: 一覧にあるブロードキャストハンドラーの呼び出しのうち正常に戻ったものと、成功したグループ配信。種類ごと: その種類についての同じ合計。フローやジョブは、<em>開始</em>と<em>再開</em>を配信として数えます。ソケットへのファンアウトは購読者ではなく、そのフレームは<em>ソケットの送信数</em>に入ります</td></tr>
+        <tr><td><strong>failed</strong></td><td>再試行を含む、失敗したすべての試行。例外を投げた、またはタイムアウトしたハンドラー。開始や再開ができなかったフローやジョブ</td></tr>
+        <tr><td><strong>retried</strong>、<strong>dead-lettered</strong></td><td>再スケジュールされた試行、デッドレターになった配信</td></tr>
+        <tr><td><strong>pending</strong>、<strong>in flight</strong>、<strong>dead</strong></td><td>グループについて、いま現在のトランスポートから見た状態（コピーが数えたものではなく、永続トランスポートではコピー間で共有）</td></tr>
+        <tr><td><strong>scheduled</strong></td><td>待機中の遅延イベント。合計と種類ごとの両方にあります</td></tr>
+        <tr><td><strong>rate</strong></td><td>毎秒。種類は発行、購読者は配信で、直近 6 回の 10 秒サンプルから算出</td></tr>
+        <tr><td><strong>CPU</strong>（システムページ、コピー）</td><td><strong>1 コア</strong>に対する割合なので、100 を超えることがあります（2 コアが忙しければ 200）。サーバーは使えるコア数も報告し（<code ngNonBindable>GET /status</code> の <code ngNonBindable>cpuCores</code>、ハートビートの <code ngNonBindable>status.cores</code>）、Console は「8 コア中 14.5 %」のように表示します</td></tr>
+        <tr><td><strong>versions</strong></td><td><code ngNonBindable>GET /version</code>、<code ngNonBindable>capabilities.version</code>、<code ngNonBindable>GET /api/qd/versions</code> の <code ngNonBindable>serverVersion</code> は、サーバーのパッケージのバージョンです。<code ngNonBindable>supportedVersions</code> と <code ngNonBindable>preferredVersion</code> は API のバージョンです。ハートビートは、アプリケーションのバージョンを指定した場合はそれを報告します</td></tr>
+        <tr><td><strong>since</strong></td><td>応答したコピーが起動した時刻。カウンターは再起動でゼロから始まります</td></tr>
+    </tbody>
+</table>
+<h2 id="not-recorded">記録されないもの</h2>
+<ul>
+    <li><strong>購読者がどのイベントを受け取ったか。</strong>購読者のページには「配信ログではありません」と表示されます。<code ngNonBindable>GET /events/history?subscriber=&lt;key&gt;</code> は <code ngNonBindable>&#123; "items": [], "total": 0, "recorded": false &#125;</code> を返します。標準のトランスポートはどれも、処理済みの配信を保持しないためです。保持するトランスポートなら、これを提供できます。</li>
+    <li><strong>直近 24 時間より前の時系列</strong>、および再起動をまたぐすべてのもの。数値とサンプルはメモリ上にあります。</li>
+    <li><strong>動きの少ない種類のグラフ。</strong>10 秒ごとのサンプルで、ポイントが付くのは、最も多い 50 の種類と購読者（動きがある、または滞留があるもの）だけです。一度もそこに入らなかったものには履歴がありません（404 <code ngNonBindable>no_history</code>）。そのページには、自身の応答から直近 1 時間が表示されます。</li>
+    <li><strong>誰も宣言していない種類</strong>: 個別に数えるのは最大 <strong>200 の異なる名前</strong>までで、3 つのサーバーで同じです。残りは <code ngNonBindable>(other undeclared)</code> としてまとめて数えられるため、でたらめな種類名で本物を押し出すことはできません。宣言された種類が、宣言されていない種類のために捨てられることはありません。コピーをまたいで合算した種類にも、同じ枠が適用されます。</li>
+</ul>
+<h2 id="api">ルートとコマンド</h2>
+<p>すべて <code ngNonBindable>/api/v1/qd</code> 配下で、すべて <code ngNonBindable>events:admin</code> が必要です。数値がオフのときは、どれも 200 <code ngNonBindable>&#123; "enabled": false &#125;</code> を返します。</p>
+<table>
+    <thead>
+        <tr><th>ルート</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /events/stats?types=&amp;subscribers=&amp;copy=&amp;internal=</code></td><td>合計、最も多い種類と購読者（それぞれ 1 から 100、既定は 10）を、コピー間で合算したもの（<code ngNonBindable>copy=&lt;instanceId&gt;</code> で 1 つのコピーだけを読み取ります。<a routerLink="/docs/events/copies" fragment="summed">複数のコピーで動かす</a>を参照）。内部向けの受信者で宣言された種類の <code ngNonBindable>types</code> の行には <code ngNonBindable>internal: true</code> が付きます。<code ngNonBindable>internal=0</code>（または <code ngNonBindable>false</code>）にすると、それらの行は <code ngNonBindable>types</code> から外れて後続の行が繰り上がりますが、合計には含まれたままです。<code ngNonBindable>1</code>、<code ngNonBindable>true</code>、または指定なしだと残ります。それ以外の値は 400 です</td></tr>
+        <tr><td><code ngNonBindable>GET /events/stats/history?from=&amp;to=&amp;step=&amp;type=&amp;subscriber=</code></td><td>ポイント <code ngNonBindable>&#123; t, published, delivered, failed, pending, inFlight, dead &#125;</code>。<code ngNonBindable>from</code> と <code ngNonBindable>to</code> はエポック秒で、既定は直近 1 時間です。<code ngNonBindable>step</code> は直近 1 時間なら 10、それ以外は 300、または 10 から 86400 です。最初の 3 つは <code ngNonBindable>t</code> で終わる区間の件数で、それ以外は時点の値です</td></tr>
+        <tr><td><code ngNonBindable>GET /events/types/&lt;type&gt;/stats</code></td><td>1 つの種類（内部向けなら <code ngNonBindable>internal</code> 付き）と直近 1 時間。404 <code ngNonBindable>unknown_type</code></td></tr>
+        <tr><td><code ngNonBindable>GET /events/subscribers/&lt;key&gt;/stats</code></td><td>1 人の購読者。404 <code ngNonBindable>unknown_subscriber</code>。読み取る権限のないフローやジョブでも同じです（存在しないものとまったく同じ応答になります）</td></tr>
+        <tr><td><code ngNonBindable>GET /events/history?subscriber=&lt;key&gt;</code></td><td>前述のとおり</td></tr>
+    </tbody>
+</table>
+<p>10 秒ごとにポイントが付く、最も多い 50 の種類の履歴は、内部向けでない宣言済みの種類、内部向けの宣言済みの種類、宣言されていない種類の順に並びます。不正なクエリは 400 <code ngNonBindable>&#123; "error", "field", "code": "invalid_request" &#125;</code> です。ターミナルでは <code ngNonBindable>events stats [--type &lt;type&gt;] [--subscriber &lt;key&gt;] [--top &lt;n&gt;] [--json]</code> を使います。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://server.example/api/v1/qd/events/stats?types=5&amp;subscribers=5"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "enabled": true, "instanceId": "230a82a6-…", "instances": 1, "copies": 1, "since": "2026-12-25T23:16:10.431Z",
+  "totals": &#123; "published": 5, "delivered": 4, "failed": 1, "pending": 0, "inFlight": 0, "dead": 1,
+             "socketsSent": 0, "socketsDropped": 0, "connections": 0,
+             "rates": &#123; "published": 0.5, "delivered": 0.4, "failed": 0.1 &#125; &#125;,
+  "types": [ &#123; "type": "order:created", "published": 3, "delivered": 3, "rate": 0.3 &#125; ],
+  "subscribers": [ &#123; "key": "shop.fails", "kind": "handler", "source": "shop", "group": "shop.fails",
+                    "delivered": 0, "failed": 1, "deadLettered": 1, "dead": 1, "lastError": "nope" &#125; ]
+&#125;</code></pre>
+</div>
+<h2 id="off">数値をオフにする</h2>
+<p>数えるコストは、発行ごと、ハンドラー呼び出しごとに、時計の読み取り 1 回、マップの検索 1 回、整数のインクリメントです。これとサンプラーを止めるには、オプション <code ngNonBindable>eventStats: false</code>（Node.js）、<code ngNonBindable>event_stats=False</code>（Python）、<code ngNonBindable>EventStats = false</code>（.NET）、または環境変数 <code ngNonBindable>QD_EVENT_STATS=0</code> を設定します。その後、各ルートは <code ngNonBindable>&#123; "enabled": false &#125;</code> を返します。</p>
+<h2 id="debugging">何も起きないとき</h2>
+<ol>
+    <li>その種類のページを開きます。<strong>発行が 0</strong> なら、見ているどのコピーでも、何もそれを発行していません。発行元、<a routerLink="/docs/events/declaring">宣言</a>、<code ngNonBindable>events publish</code> を確認してください。</li>
+    <li>発行されているのに、結び付いた購読者がいない場合、誰のパターンにも一致していません。<a routerLink="/docs/events/subscribers">マップ</a>には、反応するものがない種類が表示されます。</li>
+    <li>結び付いた購読者の<strong>失敗</strong>が 0 より大きい場合は、<em>最後のエラー</em>を読み、次にそのグループのデッドレターを確認します。</li>
+    <li><strong>待機中</strong>が増えていて<strong>処理中</strong>が 0 の場合、グループが一時停止中か、レート制限中か、処理するコピーがありません。<a routerLink="/docs/events/queues">グループがキュー</a>と<a routerLink="/docs/events/copies">複数のコピーで動かす</a>を参照してください。</li>
+</ol>

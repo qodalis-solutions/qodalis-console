@@ -1,0 +1,35 @@
+<!-- source: 8d931936a1af0a1a -->
+<h1>A outbox</h1>
+<p>Às vezes você altera dados e o anuncia. Se a alteração é confirmada e o anúncio se perde (o processo morreu no meio), as outras partes nunca ficam sabendo. Se você anuncia primeiro e a alteração falha, elas ficam sabendo de algo que não aconteceu. A <strong>outbox</strong> resolve os dois casos: você escreve o evento <strong>na mesma transação</strong> da alteração, e o servidor o publica depois.</p>
+<h2 id="how">Como funciona</h2>
+<p>1. Na transação do seu banco de dados, você chama <code ngNonBindable>enqueue</code> na outbox. Ela insere uma linha na mesma transação. 2. Se a transação é desfeita, a linha vai junto. Se é confirmada, a linha fica. 3. Um relay lê até 100 linhas por segundo, na ordem em que foram escritas, a partir de <strong>uma cópia por vez</strong> em cada banco de dados, e entrega cada uma ao transporte de eventos. Uma linha só é excluída depois que o transporte a aceitou, e continua ali enquanto o transporte a recusar. Se o servidor parar no meio, o relay continua na próxima inicialização. O evento chega <strong>pelo menos uma vez</strong>.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// in a plugin: context.outbox(databaseName); in your own server code: databases.outbox(databaseName)
+const outbox = context.outbox('main');
+
+await connection.session(async (db) =&gt; &#123;
+    await db.exec('BEGIN');
+    await db.query('INSERT INTO orders ...', [/* ... */]);
+    await outbox.enqueue(db, 'order:placed', &#123; id &#125;, &#123; permission: 'orders:read' &#125;);   // you own the transaction
+    await db.exec('COMMIT');   // ROLLBACK on an error: the row goes with the change
+&#125;);</code></pre>
+</div>
+<p><code ngNonBindable>enqueue(session, type, data?, audience?, options?)</code>: <code ngNonBindable>options</code> são os campos do envelope (<code ngNonBindable>source</code>, <code ngNonBindable>id</code>, <code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code>, <code ngNonBindable>hops</code>, <code ngNonBindable>local</code>).</p>
+<h2 id="source">De quem é o evento</h2>
+<p>O handle que um plugin recebe <strong>grava o id desse plugin</strong> na linha. Um plugin não pode indicar outra origem, não importa o que coloque em <code ngNonBindable>options</code>. O handle do próprio host pode indicar uma origem. O relay publica cada linha com a origem gravada e confere a <strong>propriedade</strong> como em qualquer publicação. Uma linha gravada como <code ngNonBindable>store</code> com um tipo que <code ngNonBindable>store</code> declarou é enviada. Uma linha gravada como <code ngNonBindable>store</code> com <code ngNonBindable>user:deleted</code> (declarado pelo plugin users, que não pode ser publicado) é <strong>recusada</strong>: é registrada no log, removida para não travar o relay e contada. Um plugin não pode usar a outbox para publicar o tipo de outro plugin.</p>
+<h2 id="when">Quando usar</h2>
+<p>Use-a quando perder o anúncio seria um bug: um pagamento foi registrado e um flow precisa começar, um usuário foi criado e uma mensagem de boas-vindas precisa sair. Para eventos que são só um aviso (um cache deve ser atualizado, uma tela deve ser recarregada), um <code ngNonBindable>publish</code> simples basta.</p>
+<h2 id="python">Exemplo em Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># in a plugin: context.outbox(database_name); in your own server code: databases.outbox(database_name)
+outbox = context.outbox("main")
+
+async with connection.session() as db:
+    await db.exec("BEGIN")
+    await db.query("INSERT INTO orders ...", [])
+    await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
+    await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
+</div>
+<p class="note">Exemplos em .NET: serão acrescentados quando essa versão estiver pronta. </p>

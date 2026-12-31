@@ -1,0 +1,74 @@
+<!-- source: 2657f5cd053aaca5 -->
+<h1>이벤트 선언</h1>
+<p>플러그인은 발행하는 이벤트 타입마다 <strong>선언</strong>합니다. 누가 이벤트를 받는지, 어떤 필드가 서버 밖으로 나가는지는 선언만으로 정해집니다. 아무도 선언하지 않은 타입은 <strong>내부용</strong>입니다. 서버 안의 코드는 들을 수 있지만 어떤 소켓도 받지 못합니다.</p>
+<h2 id="audience">이벤트를 받는 사람</h2>
+<table>
+    <thead>
+        <tr><th>선언의 <code ngNonBindable>audience</code></th><th>전달 대상</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>'internal'</code>(또는 선언 없음)</td><td>서버 안의 코드만</td></tr>
+        <tr><td><code ngNonBindable>'authenticated'</code></td><td>로그인한 모든 소켓(로그인이 없는 서버에서는 모든 소켓)</td></tr>
+        <tr><td><code ngNonBindable>&#123; permission: 'jobs:read' &#125;</code></td><td>사용자가 그 권한을 가진 소켓</td></tr>
+        <tr><td><code ngNonBindable>&#123; user: true &#125;</code></td><td>발행할 때 <code ngNonBindable>&#123; userId &#125;</code>로 지정한 사용자</td></tr>
+        <tr><td><code ngNonBindable>&#123; permission, user: true &#125;</code></td><td>그 사용자 <strong>또는</strong> 그 권한을 가진 모든 사람</td></tr>
+    </tbody>
+</table>
+<p>발행자는 이 범위를 <strong>좁히기만</strong> 할 수 있습니다. <code ngNonBindable>publish</code>의 <code ngNonBindable>audience</code> 인자는 사용자를 지정할 뿐(<code ngNonBindable>&#123; userId &#125;</code>) 수신자를 늘리지는 않습니다. <code ngNonBindable>&#123; userId: '' &#125;</code>와 <code ngNonBindable>userIds: []</code>는 아무도 받지 않는다는 뜻입니다. 소켓이 무엇을 받을 수 있는지는 <strong>지금</strong> 사용자의 권한으로 확인합니다. 사용자, 그룹, 토큰이 바뀔 때와 30초마다 서버가 이를 다시 확인하므로, 권한을 제거하면 이벤트가 즉시 끊깁니다.</p>
+<h2 id="fields">서버 밖으로 나가는 필드</h2>
+<p><code ngNonBindable>schema</code>는 <code ngNonBindable>data</code>에 대한 JSON Schema입니다. <strong>여기에 이름이 있는 최상위 속성만 서버 밖으로 나갑니다.</strong> <code ngNonBindable>data</code>의 나머지는 모두 안에 남습니다. 결과가 16 KB를 넘으면 <code ngNonBindable>&#123; "truncated": true &#125;</code>로 보냅니다. <code ngNonBindable>schema</code>가 없는 선언은 <code ngNonBindable>sample</code>의 필드를 그대로 씁니다. <code ngNonBindable>eventFields('a', 'b')</code>는 필드 두 개짜리 스키마를 간단히 쓰는 방법입니다.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>&#123;
+    type: 'invoice:paid',
+    description: 'An invoice was paid',
+    group: 'Billing',
+    audience: &#123; permission: 'billing:read' &#125;,
+    schema: eventFields('invoiceId', 'actor'),
+    sample: &#123; invoiceId: 'inv-42', actor: 'alice' &#125;,
+&#125;</code></pre>
+</div>
+<p>이벤트는 발행할 때도 검사합니다. <code ngNonBindable>type</code>은 200자, <code ngNonBindable>id</code>는 64자, <code ngNonBindable>source</code>는 100자까지, <code ngNonBindable>data</code>는 JSON으로 256 KB까지입니다. 더 큰 이벤트는 거부되어 로그에 남습니다. HTTP 라우트와 <code ngNonBindable>events publish</code> 명령은 <code ngNonBindable>400 invalid_event</code>로 응답합니다.</p>
+<h2 id="flags">그 밖의 설정</h2>
+<table>
+    <thead>
+        <tr><th>설정</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>local: true</code></td><td>이벤트가 이 프로세스를 벗어나지 않습니다. 그룹도, 다른 복사본도 받지 않습니다</td></tr>
+        <tr><td><code ngNonBindable>triggers: false</code></td><td>플로우나 잡이 이 이벤트로 시작하지 않습니다. 대상이 한 명의 사용자인 타입도 시작시키지 못합니다</td></tr>
+        <tr><td><code ngNonBindable>publishable: true</code></td><td>사람이나 플로우가 <code ngNonBindable>events publish</code> 또는 <code ngNonBindable>publish_event</code> 단계로 발행할 수 있습니다</td></tr>
+        <tr><td><code ngNonBindable>description</code>, <code ngNonBindable>group</code></td><td>카탈로그와 Console에 표시되는 텍스트</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>permission: 'x'</code>를 쓰는 예전 선언도 <code ngNonBindable>audience: &#123; permission: 'x' &#125;</code>로 계속 동작하고, 둘 다 없는 선언은 <code ngNonBindable>internal</code>입니다. 플러그인마다 지원 중단 경고가 한 번 표시됩니다.</p>
+<h2 id="ownership">소유권</h2>
+<p>버스가 <code ngNonBindable>source</code>를 직접 기록합니다. 플러그인이 보는 버스는 <strong>언제나</strong> 그 플러그인의 id를 쓰며, 다른 id를 지정할 수 없습니다. 선언된 타입은 그것을 선언한 플러그인에 <strong>속합니다</strong>. 다른 소스가 그 타입을 발행하면, 선언에 <code ngNonBindable>publishable: true</code>가 없는 한 버스가 거부합니다. 두 플러그인이 같은 타입을 선언할 수는 없습니다. 두 번째 마운트가 실패하고 둘의 이름을 알려 줍니다. 플러그인이 <code ngNonBindable>user:deleted</code>를 위조할 수 없는 것도 이 때문입니다. <a routerLink="/docs/events/outbox">아웃박스</a>에도 같은 규칙이 적용됩니다. 행에는 그것을 기록한 플러그인이 들어 있고, 릴레이는 그 플러그인이 소유하지 않은 타입을 거부합니다.</p>
+<h2 id="triggers">플로우와 잡을 시작시키는 이벤트</h2>
+<p>이벤트로 시작하는 플로우나 잡은 그 이벤트의 대상 범위를 따라야 합니다.</p>
+<ul>
+    <li><code ngNonBindable>triggers: false</code>인 타입과 한 사용자를 위한 타입은 아무것도 시작시킬 수 없습니다. 그런 플로우를 저장하면 거부되고(<code ngNonBindable>event_not_triggerable</code>), 그런 이벤트를 만난 잡이나 실행은 건너뜁니다.</li>
+    <li>대상이 권한인 타입(<code ngNonBindable>job:failed</code>에는 <code ngNonBindable>jobs:read</code>가 필요합니다)은 그 권한을 가진 플로우와 잡만 시작시킵니다(<code ngNonBindable>event_permission</code>). 플로우의 <strong>플로우가 실행되는 신원</strong>에 그 권한을 주세요.</li>
+</ul>
+<p>플로우 쪽은 <a routerLink="/docs/flows/triggers" fragment="event">트리거</a>를 참고하세요.</p>
+<h2 id="custom">사용자 지정 타입</h2>
+<p>관리자(<code ngNonBindable>events:admin</code>)는 코드 없이 런타임에 자신만의 타입을 선언할 수 있습니다. 이름은 <code ngNonBindable>app:...</code> 형식으로 최대 200개까지이며 설정 저장소에 보관되므로 서버의 모든 복사본이 볼 수 있습니다(복사본은 1분마다, 그리고 하나가 바뀌면 즉시 다시 불러옵니다). 사용자 지정 타입에는 필드 목록과 대상이 있습니다. <code ngNonBindable>publishable</code>이므로 사람이나 플로우가 발행할 수 있습니다. 플로우 자신의 이벤트가 Console에 도달하는 방법이 이것입니다. Console에서는 <strong>이벤트</strong>, <strong>카탈로그</strong>, <strong>새 이벤트 유형</strong>을 차례로 엽니다. 터미널에서는 <code ngNonBindable>events types add</code>, API에서는 <code ngNonBindable>POST /api/v1/qd/events/types</code>입니다.</p>
+<h2 id="catalog">카탈로그</h2>
+<p>카탈로그에는 선언된 모든 타입이 나열됩니다. 타입, 설명, 그룹, 타입을 가져온 플러그인, 대상, 그리고 호출자가 볼 수 있다면 스키마와 샘플이 나옵니다. 타입의 대상이 아닌 호출자는 <code ngNonBindable>schema</code>와 <code ngNonBindable>sample</code>이 없는 타입 정보를 받습니다. 코드에서는 플러그인 서비스 <code ngNonBindable>events.catalog</code>이며 <code ngNonBindable>add(source, entries)</code>, <code ngNonBindable>all()</code>, <code ngNonBindable>find(type)</code>이 있습니다. 코어와 jobs, users, audit, admin, messaging, reports, flows, docker, databases 플러그인이 각자 선언합니다. flows 플러그인은 <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code>, <code ngNonBindable>flow:source-error</code>를 선언합니다.</p>
+<h2 id="python">Python 예제</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventDeclaration, event_fields
+
+QdEventDeclaration(
+    type="invoice:paid",
+    description="An invoice was paid",
+    group="Billing",
+    audience=&#123;"permission": "billing:read"&#125;,
+    schema=event_fields("invoiceId", "actor"),
+    sample=&#123;"invoiceId": "inv-42", "actor": "alice"&#125;,
+    # local=True, triggers=False, publishable=True, history=False: the other settings
+)</code></pre>
+</div>
+<p>플러그인 결과의 <code ngNonBindable>events</code> 목록에 선언이 들어 있습니다. 호스트는 <code ngNonBindable>plugin_services.get("events.catalog").add(source, entries)</code>로 자신의 선언을 추가합니다.</p>
+<p class="note">.NET 예제는 해당 포트가 끝나면 추가할 예정입니다. 선언의 필드는 세 서버 모두 같습니다.</p>

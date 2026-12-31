@@ -1,0 +1,44 @@
+<!-- source: 7a52155bcf734c02 -->
+<h1>Ce se întâmplă la actualizare</h1>
+<p>Un server care rulează deja pluginuri cu propriul șir de conexiune nu pierde nimic când trece la conexiuni. <strong>Fiecare plugin continuă să folosească stocarea pe care o folosea înainte</strong>, iar nimic nu se mută și nu se creează pe la spatele tău în așa fel încât un plugin să înceapă să îl folosească de la sine.</p>
+<h2 id="short">Pe scurt</h2>
+<ol>
+    <li>Fă mai întâi o copie de rezervă a folderului de date. Un server mai vechi decât această versiune nu poate citi setările care au trecut în seif. Fișierele de salvat sunt <code ngNonBindable>connections.json</code> (<code ngNonBindable>QD_CONNECTIONS_FILE</code> îl mută), <code ngNonBindable>data-explorer/sources.json</code>, <code ngNonBindable>secrets.json</code>, <code ngNonBindable>secrets.key</code>, <code ngNonBindable>secret-mounts.json</code> și <code ngNonBindable>secrets-usage.json</code>; un stoc de setări comun ține singur aceleași înregistrări.</li>
+    <li>Actualizează serverul și pornește-l. Fiecare plugin care avea un șir de conexiune este convertit <strong>o singură dată</strong>, când se încarcă: șirul lui de conexiune devine o conexiune, parola trece în seif, iar setarea pluginului numește de acum acea conexiune.</li>
+    <li>Deschide <strong>Sistem &gt; Conexiuni</strong>: conexiunile făcute de actualizare sunt acolo, numite după plugin (sau după sursă, pentru un furnizor al exploratorului de date).</li>
+    <li>Nu trebuie făcut nimic. Schimbă o setare pe altă conexiune oricând vrei.</li>
+</ol>
+<h2 id="converted">Ce se convertește</h2>
+<table>
+    <thead>
+        <tr><th>Înainte</th><th>După</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Șirul de conexiune al pluginului <code ngNonBindable>databases</code></td><td>O conexiune numită după setarea lui <code ngNonBindable>name</code> (implicit <code ngNonBindable>main</code>), de tipul dialectului</td></tr>
+        <tr><td>Setările unui furnizor al exploratorului de date (o sursă)</td><td>O conexiune și o <strong>sursă stocată</strong> cu același nume, cu descrierea, modul doar pentru citire, timpul limită și limita de rânduri ale ei</td></tr>
+        <tr><td>URL-ul din <code ngNonBindable>cache-redis</code> și <code ngNonBindable>events-rabbitmq</code>, șirul de conexiune din <code ngNonBindable>users-postgres</code></td><td>O conexiune numită după plugin, pe care o numește setarea <code ngNonBindable>connection</code> a pluginului</td></tr>
+        <tr><td>Șirurile de conexiune ale pluginurilor .NET <code ngNonBindable>*-efcore</code> și ale pluginurilor de drivere</td><td>Câte o conexiune; șirurile identice de același tip împart o singură conexiune</td></tr>
+        <tr><td>O setare care ținea deja numele unei baze de date</td><td>Lăsată cum este</td></tr>
+    </tbody>
+</table>
+<p>Valorile secrete (parole, șiruri de conexiune) intră în seif ca secrete gestionate ale noilor conexiuni, iar vechea setare este ștearsă. Celelalte setări secrete în text simplu așteaptă până apeși <strong>Mută-le în seif</strong> în fila Secrete (sau rulezi <code ngNonBindable>secrets migrate</code>).</p>
+<h2 id="nothing-moves">De ce nu se mută nimic</h2>
+<p>O setare <code ngNonBindable>connection</code> goală înseamnă „conexiunea implicită a felului”. Pe un server actualizat, asta ar face ca un plugin care își ținea datele în memorie să folosească deodată o bază de date, de îndată ce există o conexiune. De aceea actualizarea scrie o <strong>valoare explicită</strong> în fiecare setare de conexiune a fiecărui plugin care exista:</p>
+<ul>
+    <li>numele conexiunii în care s-a transformat vechea lui valoare; sau</li>
+    <li>numele pe care îl ținea deja, păstrat cum este; sau</li>
+    <li>nimic, când gazda dă valoarea în cod (opțiunea din cod câștigă în continuare); sau</li>
+    <li><strong>Niciuna</strong>, ceea ce înseamnă <em>ce făcea pluginul înainte</em>: datele lui rămân în memorie sau într-un fișier propriu ori continuă să aibă nevoie de configurare. <code ngNonBindable>events-database</code> își păstrează vechea valoare implicită, scrisă ca nume explicit <code ngNonBindable>main</code>.</li>
+</ul>
+<p>Conexiunile create de actualizare sunt create <strong>fără să devină implicite</strong>. Când toate pluginurile acelei porniri au fost actualizate, fiecare fel care are conexiuni stocate și nu are una implicită primește ca implicită prima conexiune creată. Până atunci, fiecare plugin existent ține o valoare explicită, deci acea conexiune implicită servește doar pluginurilor pe care le instalezi <strong>mai târziu</strong> și serverelor noi, unde o setare lăsată goală înseamnă conexiunea implicită.</p>
+<p>În lista de alegere a unui plugin, <strong>Implicită (nume)</strong> urmează conexiunea care este implicită pentru fel (schimbi conexiunea implicită și pluginul o urmează), iar <strong>Niciuna</strong> înseamnă nicio conexiune, deci pluginul face în continuare ce făcea înainte. Un plugin instalat după actualizare pornește pe <strong>Implicită</strong>.</p>
+<p>O bază de date declarată în cod continuă să se rezolve la ea însăși, chiar dacă mai târziu creezi o conexiune stocată cu același nume (crearea uneia cu acel nume este refuzată).</p>
+<h2 id="know">De știut</h2>
+<ul>
+    <li><strong>O singură dată pentru fiecare plugin.</strong> Conversia se înregistrează pe plugin și nu mai rulează niciodată pentru el. Un plugin instalat după actualizare nu are nimic de convertit și este doar înregistrat.</li>
+    <li><strong>O versiune mai veche a unui plugin</strong> care nu cunoaște conexiunile își păstrează propriile setări, iar ce înregistrează (o sursă a exploratorului de date, o bază de date) apare ca venit dintr-un plugin, doar pentru citire. Conversia are loc când îl actualizezi la o versiune care declară noile setări.</li>
+    <li><strong>O eroare lasă vechile setări pe loc.</strong> Dacă conversia unui plugin eșuează, vechile lui setări continuă să fie folosite, pluginul nu este înregistrat, iar la următoarea pornire se încearcă din nou. Serverul tot pornește.</li>
+    <li><strong>Datele nu se mută.</strong> Se scriu doar setări și conexiuni. Dacă un plugin folosea un fișier JSON sau memoria, tot așa face până îi alegi o conexiune.</li>
+    <li><strong>Opțiunile din cod</strong> sub vechile chei (<code ngNonBindable>connectionString</code> și <code ngNonBindable>dialect</code> pentru o bază de date, <code ngNonBindable>url</code> pentru <code ngNonBindable>cache-redis</code>) continuă să funcționeze în această versiune: pluginul le transformă într-o conexiune declarată în cod și scrie o singură dată un avertisment de depreciere.</li>
+    <li>Dacă pluginurile unei porniri sunt anterioare conexiunilor se hotărăște <strong>o singură dată pentru tot serverul</strong>: un server nou își începe era la prima pornire (fiecare plugin este nou), iar un server care exista înainte ține fiecare plugin pe ce folosea până când a fost actualizat.</li>
+</ul>

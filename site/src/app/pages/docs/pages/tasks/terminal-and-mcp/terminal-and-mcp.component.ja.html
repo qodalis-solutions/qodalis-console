@@ -1,0 +1,80 @@
+<!-- source: ddc32e0440ed180c -->
+<h1>ターミナルと MCP</h1>
+<p>タスクには、Console のほかに 3 つの入り口があります。<strong>サーバーコマンド</strong> <code ngNonBindable>todo</code>、<code ngNonBindable>todo</code> <strong>Web プラグイン（サーバーモード）</strong>、そして AI クライアント向けの <strong>MCP ツール</strong>です。どれもルートと同じサービスを通るので、権限とプロジェクトのロールも同じです。</p>
+<h2 id="server-commands">サーバーコマンド <code ngNonBindable>todo</code></h2>
+<p>プラグインはサーバーにコマンドツリー <code ngNonBindable>todo</code> を登録するので、<code ngNonBindable>server exec</code>、スクリプト、エージェントは、ルートと同じ動詞を使えます。<code ngNonBindable>tasks:use</code> も <code ngNonBindable>tasks:admin</code> も持たないアカウントは <code ngNonBindable>requires tasks:use</code> で拒否され、見られないプロジェクトは <code ngNonBindable>not found</code> になります。どのコマンドも <code ngNonBindable>--json</code>（対応するルートの応答）を受け付けます。指定しない場合、出力は表またはキーと値です（<a href="https://cli.qodalis.com/docs/server-plugin-commands">output v2</a>）。</p>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>内容</th><th>ルート</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>todo ls</code></td><td>自分の未完了のタスクを、期限の近い順に表示します。<code ngNonBindable>--project KEY</code>（<code ngNonBindable>-p</code>）、<code ngNonBindable>--all</code>（自分のものや未完了のものだけでなく、見られるプロジェクトのすべてのタスク）、<code ngNonBindable>--status NAME</code>、<code ngNonBindable>--label NAME</code>（<code ngNonBindable>-l</code>）、<code ngNonBindable>--assignee &#64;user</code>（<code ngNonBindable>-a</code>。<code ngNonBindable>me</code>）、<code ngNonBindable>--priority</code>、<code ngNonBindable>--pending</code>（未完了）、<code ngNonBindable>--completed</code>、<code ngNonBindable>--overdue</code>、テキストまたは参照、<code ngNonBindable>--sort</code>、<code ngNonBindable>--page</code>、<code ngNonBindable>--size</code></td><td><code ngNonBindable>GET /tasks</code></td></tr>
+        <tr><td><code ngNonBindable>todo add "title"</code></td><td><code ngNonBindable>-p KEY</code>（省略時: 書き込める有効なプロジェクトが 1 つだけならそれ。ロールは member または admin）、<code ngNonBindable>-a &#64;user</code>（繰り返し指定またはカンマ区切り）、<code ngNonBindable>-l label</code>、<code ngNonBindable>--due DATE</code>、<code ngNonBindable>--start DATE</code>、<code ngNonBindable>--priority</code>、<code ngNonBindable>--status</code>、<code ngNonBindable>--description</code>、<code ngNonBindable>--parent</code></td><td><code ngNonBindable>POST /tasks</code></td></tr>
+        <tr><td><code ngNonBindable>todo edit &lt;ref&gt; ["title"]</code></td><td><code ngNonBindable>--due DATE|none</code>、<code ngNonBindable>--start DATE|none</code>、<code ngNonBindable>--priority</code>、<code ngNonBindable>--status</code>、<code ngNonBindable>--description</code>、<code ngNonBindable>-l +x -y</code>、<code ngNonBindable>-a +&#64;u -&#64;u</code>（<code ngNonBindable>+</code> は追加、<code ngNonBindable>-</code> は削除、記号なしは追加）</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo done &lt;ref&gt;</code></td><td>プロジェクトの最初の <code ngNonBindable>done</code> ステータスに移動します</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo toggle &lt;ref&gt;</code></td><td>完了しているタスクは最初の <code ngNonBindable>todo</code> ステータスへ、それ以外は最初の <code ngNonBindable>done</code> ステータスへ移動します</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo rm &lt;ref&gt; --yes</code></td><td>タスクを削除します（プロジェクトのロールが admin）</td><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo show &lt;ref&gt;</code></td><td>タスク、その説明、最初の 20 件のコメントを表示します。自分のメンションは既読になりません</td><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code>、<code ngNonBindable>.../comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo move &lt;ref&gt; &lt;status&gt;</code></td><td>プロジェクトのステータスを名前（<code ngNonBindable>in-progress</code>、<code ngNonBindable>"In progress"</code>）または id で指定します</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo assign &lt;ref&gt; &#64;user ...</code></td><td>人を追加します。<code ngNonBindable>--only</code> を付けると、その人たちだけが担当者になります</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo comment &lt;ref&gt; "text"</code></td><td>コメントを追加します。<code ngNonBindable>&#64;name</code> でメンションします</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo board [KEY]</code></td><td>ステータスごとの表（最初の 50 件のタスク）。キーを省略すると、唯一のプロジェクトが対象です</td><td><code ngNonBindable>GET /projects/&#123;key&#125;/board</code></td></tr>
+        <tr><td><code ngNonBindable>todo projects</code></td><td>キー、名前、自分のロール、未完了のタスクと全タスクの数</td><td><code ngNonBindable>GET /projects</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>todo ls --project DEMO --overdue
+todo add "Fix the login" -p DEMO -a &#64;ann -l bug --due fri --priority high
+todo move DEMO-12 "in progress"
+todo board DEMO
+todo comment DEMO-12 "Looks good &#64;ann"</code></pre>
+</div>
+<h3 id="the-rules">コマンドの規則</h3>
+<ul>
+    <li><strong>参照</strong>は、大文字小文字を問わず（<code ngNonBindable>rb-42</code>）、または id で指定できます。</li>
+    <li><strong>日付</strong>は、ISO の日付または日時（<code ngNonBindable>2026-12-30</code>、<code ngNonBindable>2026-12-30T08:15Z</code>）、<code ngNonBindable>today</code>、<code ngNonBindable>tomorrow</code>、<code ngNonBindable>yesterday</code>、曜日（<code ngNonBindable>fri</code>、<code ngNonBindable>friday</code>: 今日の後で最初に来るその曜日）、<code ngNonBindable>+3d</code>、<code ngNonBindable>-1d</code>、<code ngNonBindable>+2w</code> です。<code ngNonBindable>edit</code> では <code ngNonBindable>none</code> で日付をクリアします。語は<a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">タスクのタイムゾーン</a>での今日から数え、ISO のテキストは日付の部分が保持されます。</li>
+    <li><strong>コマンドが知らないオプションはエラーです</strong>（<code ngNonBindable>unknown option --asignee</code>、終了コード 1）。無視されることはありません。</li>
+    <li><strong>ステータス</strong>は id または名前で指定し、大文字小文字、スペース、ダッシュ、アンダースコアは区別されません。すべてのコマンドとツールで同じです。</li>
+    <li><code ngNonBindable>add</code>、<code ngNonBindable>edit</code>、<code ngNonBindable>assign</code> は生のコマンドラインを読むので、繰り返されたフラグ、符号つきの値、ダッシュで始まるタイトルもそのまま扱われます。構造化された引数だけを送る呼び出し元も認識されます。</li>
+    <li>コマンドは、読み取ったバージョンに対して書き込み、その間に他の人が書き込んでいれば読み直します。ステータスの変更はすべて移動として扱われ、ルートと同じく、バージョンを上げて <code ngNonBindable>task:moved</code> を発行します。</li>
+</ul>
+<p>Web ターミナルでは、素の名前 <code ngNonBindable>todo</code> はターミナル自身の todo プラグインのものです（ローカルのコマンドがサーバーのコマンドより優先されます）。そのため、サーバーのコマンドは <code ngNonBindable>&lt;server-name&gt;:todo ...</code> または <code ngNonBindable>server exec ... todo ...</code> として実行するか、下で説明するようにプラグインをサーバーモードに切り替えてください。</p>
+<h2 id="server-mode">サーバーモードの todo プラグイン</h2>
+<p>Web プラグイン <a href="https://cli.qodalis.com/docs/plugins/todo"><code ngNonBindable>&#64;qodalis/cli-todo</code></a> は、ブラウザ内にローカルの一覧を保持します。接続したサーバーの tasks プラグインを、同じコマンドで操作することもできます。これには、Tasks プラグインのある接続済みのサーバーと、<code ngNonBindable>tasks:use</code> を持つアカウントが必要です。切り替えは、常に自分で決めます。</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>todo use              # prints the mode
+todo use server       # checks the server first, then switches
+todo use local</code></pre>
+</div>
+<ul>
+    <li>サーバーモードでは、<code ngNonBindable>ls</code>、<code ngNonBindable>add</code>、<code ngNonBindable>edit</code>、<code ngNonBindable>done</code>、<code ngNonBindable>toggle</code>、<code ngNonBindable>rm</code> がサインイン中のセッションで tasks の API を呼び出し、<code ngNonBindable>show</code>、<code ngNonBindable>move</code>、<code ngNonBindable>assign</code>、<code ngNonBindable>comment</code>、<code ngNonBindable>board</code>、<code ngNonBindable>projects</code> が加わります。期限は入力したとおりに送られ、サーバーが語を解決して日を返します。</li>
+    <li>サーバーに届かないリクエストは失敗し、<code ngNonBindable>todo use local</code> を案内します。ローカルの一覧に切り替わることはありません。</li>
+    <li><code ngNonBindable>todo push</code> は、ローカルの一覧をプロジェクトにコピーします（<code ngNonBindable>--project KEY</code>。省略時は自分の非公開プロジェクト <em>Personal</em> で、なければ作成されます）。プロジェクトを自分のものとして再利用するのは、それが非公開で、自分のアカウントが管理者のメンバーとして載っている場合だけです。2 回目の push で、同じものが二重にコピーされることはありません。</li>
+</ul>
+<p>詳しくはプラグインのページ <a href="https://cli.qodalis.com/docs/plugins/todo">Todo</a> を参照してください。</p>
+<h2 id="mcp">MCP ツール</h2>
+<p>サーバーの MCP エンドポイントがオンのとき（Node は <code ngNonBindable>mcp: true</code>、Python は <code ngNonBindable>mcp=True</code>、.NET は <code ngNonBindable>cli.AddMcp()</code>）、プラグインは 8 つのツールを追加します。権限とプロジェクトのロールはルートと同じです。ツールは呼び出し元が見られないプロジェクトを見ることはなく、拒否されたときは、ルートの本文（<code ngNonBindable>&#123; error: "forbidden", ... &#125;</code>）を持つエラー結果になります。<code ngNonBindable>tasks:use</code> を持たないスコープ付き API トークン（<code ngNonBindable>qd_pat_…</code>）は、所有者がその権限を持っていても、すべてのツールで拒否されます。</p>
+<table>
+    <thead>
+        <tr><th>ツール</th><th>内容</th><th>書き込み</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks_my_work</code></td><td>呼び出し元の「自分の作業」</td><td>なし</td></tr>
+        <tr><td><code ngNonBindable>tasks_list</code></td><td><code ngNonBindable>GET /tasks</code> のフィルターでタスクを一覧表示</td><td>なし</td></tr>
+        <tr><td><code ngNonBindable>tasks_get</code></td><td>タスクを 1 件取得。呼び出し元のメンションは既読になりません</td><td>なし</td></tr>
+        <tr><td><code ngNonBindable>tasks_projects</code></td><td>プロジェクトの一覧。それぞれにステータスとラベルが付き、書き込みで指定する名前になります</td><td>なし</td></tr>
+        <tr><td><code ngNonBindable>tasks_create</code></td><td>タスクを作成</td><td>あり</td></tr>
+        <tr><td><code ngNonBindable>tasks_update</code></td><td>タスクを変更。<code ngNonBindable>expectedVersion</code> を指定すると、その間に他の人がタスクを変更していた場合に競合で失敗します。<code ngNonBindable>dueAt: null</code> で日付をクリアします</td><td>あり</td></tr>
+        <tr><td><code ngNonBindable>tasks_move</code></td><td>タスクをステータスに移動。<code ngNonBindable>before</code> と <code ngNonBindable>after</code> で列内の位置を指定します</td><td>あり</td></tr>
+        <tr><td><code ngNonBindable>tasks_comment</code></td><td>コメントを追加</td><td>あり</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>4 つの読み取りには <code ngNonBindable>readOnlyHint: true</code> が付いています。4 つの書き込みには付いていないので、サーバーの<strong>読み取り専用スイッチ</strong>がこれらを隠して拒否します（Node では <code ngNonBindable>mcp: &#123; readOnly: true &#125;</code> または <code ngNonBindable>QD_READ_ONLY</code>、Python では <code ngNonBindable>QdMcpOptions(read_only=True)</code> または <code ngNonBindable>QD_READ_ONLY</code>、.NET では MCP の読み取り専用オプション）。</li>
+    <li>人、ラベル、ステータスは<strong>名前で</strong>指定します。日付は <code ngNonBindable>YYYY-MM-DD</code>、ISO の日時（日付の部分が使われます）、<code ngNonBindable>today</code>、<code ngNonBindable>tomorrow</code>、曜日、<code ngNonBindable>+3d</code> で、タスクのタイムゾーンで数えます。スキーマには制限が含まれています（タイトル 300、説明とコメント 50,000、担当者 20、ラベル 10、ページサイズ 1〜100）。</li>
+    <li><code ngNonBindable>todo</code> コマンドは、これらと並べて MCP ツールとして提供<strong>されません</strong>。そのため、MCP 経由の削除はありません。</li>
+</ul>
+<p><strong>フローの中では。</strong>実行のステップが実行する <code ngNonBindable>todo ...</code> コマンドや MCP ツールは、そのフローとして動作します。つまり、フローのプロジェクトのメンバーシップが使われ、履歴には <em>フロー: &lt;名前&gt;</em> と表示され、イベントの深さがもう 1 段階増えます。<a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows とタスク</a>を参照してください。</p>
+<p>プラグイン開発用のローカルの <a href="https://cli.qodalis.com/docs/ai-plugin-development">MCP サーバー</a>も、サーバーのアドレスとトークンを渡せば、これらを含むサーバーの MCP ツールを中継します。</p>

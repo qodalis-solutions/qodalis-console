@@ -1,0 +1,64 @@
+<!-- source: 9f84fc404a5d014d -->
+<h1>Formularios y envíos</h1>
+<p>
+    Un formulario en una página permite a los visitantes escribirte. Esta página es para quienes editan y añaden formularios y para las personas que leen
+    lo que envían los visitantes. Los envíos son datos personales: solo quienes tienen <code ngNonBindable>site:forms</code> pueden leerlos.
+</p>
+
+<h2 id="add-form">Añade un formulario</h2>
+<ol>
+    <li>Abre el sitio y elige <strong>Formularios</strong> en el grupo Contenido. Verás los formularios del sitio.</li>
+    <li>Crea un formulario: ponle un nombre y de 1 a 30 campos con tipo (por ejemplo un nombre, un correo electrónico y un mensaje).</li>
+    <li>Define lo que ven los visitantes: la etiqueta del botón de envío, un mensaje de éxito, un mensaje de error y, si lo necesitas, una línea de consentimiento.</li>
+    <li>Abre una página, añade el bloque <em>form</em> y elige tu formulario.</li>
+    <li>Publica el sitio. Los visitantes ya ven el formulario.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-forms.webp" alt="La sección Formularios de un sitio: la lista de formularios con el número de envíos" loading="lazy" />
+    <figcaption>Formularios de un sitio</figcaption>
+</figure>
+
+<h2 id="what-happens">Qué pasa cuando un visitante lo envía</h2>
+<ul>
+    <li>El servidor comprueba cada campo, descarta los campos que el formulario no declara y guarda el envío. Los visitantes no inician sesión.</li>
+    <li>El visitante vuelve a la página con un mensaje de «enviado», o con un mensaje de error que muestra la misma página.</li>
+    <li>El formulario tiene un campo oculto que las personas nunca rellenan. Un envío que lo rellena se guarda como <em>spam</em> y se responde como si hubiera tenido éxito.</li>
+    <li>Se rechazan más de 10 envíos por hora desde una misma dirección a un mismo formulario (el ajuste <code ngNonBindable>submissionsPerHour</code>). El servidor guarda un hash con sal de la dirección, no la dirección.</li>
+    <li>Un envío pesa como máximo 64 KB.</li>
+    <li>Quienes tienen <code ngNonBindable>site:forms</code> reciben una notificación cuando el formulario tiene <em>notify</em> activado.</li>
+</ul>
+
+<h2 id="read">Lee los envíos</h2>
+<ol>
+    <li>Abre un formulario y sus <strong>Envíos</strong>. Los verás del más reciente al más antiguo, con un estado.</li>
+    <li>Abre uno para leerlo. Márcalo: <em>Nuevo</em>, <em>Leído</em>, <em>Aprobado</em>, <em>Rechazado</em>, <em>Hecho</em> o <em>Spam</em>.</li>
+    <li>Exporta la lista como CSV. Las celdas que empiezan por un carácter que una hoja de cálculo ejecutaría como fórmula se neutralizan.</li>
+    <li>Elimina los que ya no necesites. Un formulario también puede eliminarlos pasado un número de días (<em>días de retención</em>).</li>
+</ol>
+
+<h2 id="after-submit">Haz algo cuando se envía un formulario</h2>
+<p>
+    La Console muestra, con frases, lo que ocurre después de un envío. Puede enviarte un correo, notificarte, crear una tarea,
+    llamar a una dirección o ejecutar un flujo, a partir de recetas ya hechas. Esto requiere el plugin de flujos. El evento
+    <code ngNonBindable>site:form-submitted</code> también puede iniciar un <a routerLink="/docs/flows/triggers">flujo</a> propio.
+    Un <em>botón</em> también puede iniciar un flujo: la sección Flujos enumera lo que hace el sitio, cada cosa con su interruptor.
+</p>
+
+<h2 id="delete">Eliminar un formulario</h2>
+<p>Un formulario que usa una página no se puede eliminar: la Console enumera las páginas que lo usan.</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicación y versiones</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Comandos y herramientas MCP</span>
+    </a>
+</div>

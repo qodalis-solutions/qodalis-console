@@ -1,0 +1,56 @@
+<!-- source: bf9fcb8272a2d087 -->
+<h1>Terminal e comandos</h1>
+<p>
+    Cada recurso do servidor também é um comando. A página Terminal é o Qodalis CLI rodando no seu navegador, com login feito como você; a página Comandos é o catálogo do que o servidor sabe fazer.
+    Esta página é para administradores e desenvolvedores que preferem digitar ou que precisam criar scripts.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/terminal.webp" alt="A página Terminal com o prompt do CLI e a saída do comando help" loading="lazy" />
+    <figcaption>A página Terminal</figcaption>
+</figure>
+
+<h2 id="terminal">O Terminal</h2>
+<ol>
+    <li>Abra <strong>Terminal</strong>. Você vê o banner de boas-vindas do CLI e um prompt. Ele está com login feito como você, então um comando só é permitido quando a sua conta tem a permissão dele.</li>
+    <li>Digite <code ngNonBindable>help</code> para listar os comandos, e <code ngNonBindable>help &lt;command&gt;</code> para ver um deles.</li>
+    <li>Experimente um comando do servidor, por exemplo <code ngNonBindable>site</code> ou <code ngNonBindable>config</code>, conforme os plugins que você tem.</li>
+</ol>
+<p>
+    O terminal começa com o conjunto completo de comandos do CLI, então os de sempre (<code ngNonBindable>nano</code>, <code ngNonBindable>htop</code>, <code ngNonBindable>json</code>, <code ngNonBindable>cal</code>, <code ngNonBindable>ping</code>, <code ngNonBindable>ps</code> e outros) funcionam, além dos comandos
+    <code ngNonBindable>server</code> e <code ngNonBindable>ssh</code> e da conexão com este servidor. Os comandos são carregados no primeiro uso, então a primeira execução de um deles pode demorar um instante.
+    Um comando de um pacote que não está instalado diz a qual pacote ele pertence, por exemplo <code ngNonBindable>pkg add guid</code>.
+    Um shell interativo no servidor só está disponível quando o servidor o habilita.
+</p>
+<p>
+    Os plugins adicionam comandos. Exemplos: <code ngNonBindable>token create &lt;name&gt;</code> cria um token de API, <code ngNonBindable>site ...</code> gerencia sites, <code ngNonBindable>docker ...</code> gerencia contêineres.
+    Os mesmos comandos podem ser usados por um cliente de IA por meio do MCP.
+</p>
+
+<h2 id="commands">A página Comandos</h2>
+<ol>
+    <li>Abra <strong>Comandos</strong>. Você vê todos os comandos registrados, com descrição, módulo, número de parâmetros e permissões.</li>
+    <li>Pesquise pelo nome. Abra um comando para ver seus parâmetros (nome, tipo, obrigatório, padrão, valores permitidos), seus subcomandos, apelidos, exemplos e documentação.</li>
+    <li>Ordene a lista <em>Por nome</em>, <em>Mais usados</em> ou <em>Mais falhas</em>. As contagens são de execuções desde que o servidor iniciou.</li>
+</ol>
+
+<h2 id="tokens">Use os comandos de fora</h2>
+<p>
+    Scripts, CI e clientes MCP chamam os mesmos comandos pela API do servidor com um <strong>token de API</strong> (Sistema, aba <em>Tokens de API</em>, ou <code ngNonBindable>token create</code>). Um token tem apenas as permissões que você escolher.
+    O servidor MCP local <code ngNonBindable>&#64;qodalis/mcp-cli</code> conecta um cliente de IA com <code ngNonBindable>QD_URL</code> e <code ngNonBindable>QD_TOKEN</code>.
+</p>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins e a Loja de plugins</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Comandos e ferramentas MCP do site</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/terminal-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows no terminal</span>
+    </a>
+</div>

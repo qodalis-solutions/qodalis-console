@@ -1,0 +1,161 @@
+<!-- source: 3f859e087a4267b8 -->
+<h1>터미널과 MCP</h1>
+<p>Flows는 플러그인이 등록하는 <strong>서버 명령</strong> <code ngNonBindable>flows</code>로 사용합니다. 어떤 클라이언트의 웹 터미널(Console의 터미널 페이지, 웹 CLI, 모바일 앱)에서도 동작하며 web-cli 패키지가 필요 없습니다. Console의 빌더로 할 수 있는 일은 모두 명령으로도 할 수 있고, 같은 작업을 MCP로 AI 클라이언트에도 제공합니다.</p>
+<p>두 개의 <code ngNonBindable>delete</code> 명령을 제외한 모든 하위 명령은 <code ngNonBindable>--json</code>을 지원하며, 이때 <a routerLink="/docs/flows/api">API</a>가 주는 응답을 그대로 출력합니다. 목록 명령은 <code ngNonBindable>--skip</code>과 <code ngNonBindable>--take</code>를 받습니다(페이지당 최대 100행). 각 하위 명령은 필요한 권한을 선언합니다(표의 마지막 열). 서비스는 더 세부적인 규칙을 다시 검사하므로, <code ngNonBindable>flows:run</code>만 가진 사람은 플로우를 실행할 수 있어도 편집할 수는 없습니다. 권한은 <a routerLink="/docs/flows/permissions">권한 페이지</a>에서 설명합니다.</p>
+<h2 id="flows-and-versions">플로우</h2>
+<table>
+    <thead>
+        <tr><th>명령</th><th>하는 일</th><th>권한</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows list [--q &lt;text&gt;] [--enabled true|false] [--skip n] [--take n] [--json]</code></td><td>플로우 목록: 이름, 제목, 상태, 게시된 버전(뒤에 <code ngNonBindable>*</code>가 붙으면 초안에 변경이 있음), 트리거, 마지막 실행. <code ngNonBindable>flows</code>만 입력해도 같습니다</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows show &lt;name&gt; [--yaml] [--json]</code></td><td>상태, 게시된 버전, 트리거, 출처, 초안 리비전, 각 단계와 그 단계가 향하는 곳, 초안의 문제. <code ngNonBindable>--yaml</code>은 플로우를 YAML로 출력합니다</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows validate &lt;name&gt; [--json]</code></td><td>초안을 검사하고 문제를 나열합니다. 유효하지 않으면 종료 코드 1</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows steps [--json]</code></td><td>단계 카탈로그: 유형, 그룹, 제목, 사용 가능 여부, 각 단계에 필요한 권한</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows publish &lt;name&gt; [--note &lt;text&gt;]</code></td><td>초안을 새 버전으로 게시합니다</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows enable &lt;name&gt;</code>, <code ngNonBindable>flows disable &lt;name&gt;</code></td><td>플로우의 자동 트리거를 켜거나 끕니다. 켜려면 게시된 버전이 필요합니다</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows duplicate &lt;name&gt; --as &lt;new-name&gt;</code></td><td>초안을 새 이름으로 복사합니다(코드에서 온 플로우도 가능)</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows delete &lt;name&gt; --yes [--force]</code></td><td>플로우와 그 버전, 실행을 삭제합니다. <code ngNonBindable>--force</code>는 활성 실행이 있어도 삭제합니다(실행은 취소됩니다). <code ngNonBindable>--yes</code>가 없으면 거부합니다</td><td><code ngNonBindable>flows:edit</code></td></tr>
+    </tbody>
+</table>
+<h2 id="running">실행하고 지켜보기</h2>
+<table>
+    <thead>
+        <tr><th>명령</th><th>하는 일</th><th>권한</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows run &lt;name&gt; --debug [--pause first|each] [--break &lt;step&gt;] [--mock '&lt;step&gt;=&lt;port&gt;[:&lt;json&gt;]'] [--from-run &lt;id&gt;]</code>, <code ngNonBindable>flows run trace &lt;id&gt; [--step &lt;id&gt;]</code>, <code ngNonBindable>flows run debug &lt;id&gt; step|continue|stop</code></td><td>디버그 실행: <a routerLink="/docs/flows/tracing-and-debugging">추적과 디버깅</a>을 참고하세요 </td><td><code ngNonBindable>flows:edit</code>와 <code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows run &lt;name&gt; [--input '&lt;json&gt;'] [--draft] [--wait]</code></td><td>실행을 시작합니다. <code ngNonBindable>--input</code>은 수동 트리거의 입력이고, <code ngNonBindable>--draft</code>는 게시된 버전 대신 초안을 실행하며(<code ngNonBindable>flows:edit</code>도 필요), <code ngNonBindable>--wait</code>는 끝날 때까지 기다린 뒤 상태, 출력 또는 오류를 출력합니다. 실행이 완료되지 않으면 종료 코드 1</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows stats [--range 1h|24h|7d]</code></td><td><code ngNonBindable>GET /stats</code>의 현황을 텍스트로 보여 줍니다. 플로우, 지금 일어나는 일, 실행, 소요 시간에 이어 가장 바쁜 플로우와 실패하는 플로우를 표로 보여 줍니다. <code ngNonBindable>--json</code>은 응답 자체를 출력합니다. <a routerLink="/docs/flows/stats">플로우 현황</a>을 참고하세요</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs [--flow &lt;name&gt;] [--status &lt;s&gt;] [--skip n] [--take n]</code></td><td>실행 목록(최신순). <code ngNonBindable>--status</code>는 <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>timed_out</code> 중 하나이거나 쉼표로 구분한 목록입니다. <code ngNonBindable>flows runs list</code>도 같습니다</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs show &lt;id&gt;</code></td><td>실행 하나와 처음 100개의 단계</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs cancel &lt;id&gt;</code></td><td>끝나지 않은 실행을 취소합니다(실행 중인 단계는 중단 신호를 받습니다)</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs retry &lt;id&gt;</code></td><td>실패했거나 시간 초과된 실행을 실패한 단계부터 다시 시도합니다</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs prune --older &lt;duration&gt; --yes</code></td><td><code ngNonBindable>30d</code>, <code ngNonBindable>12h</code>, <code ngNonBindable>90m</code>처럼 지정한 기간보다 오래된 완료된 실행을 삭제합니다(최소 <code ngNonBindable>1m</code>)</td><td><code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows run hello --input '&#123;"name":"Ana"&#125;' --wait
+flows run refund-approval --input '&#123;"amount":120,"order":"A-17"&#125;'
+flows runs --flow refund-approval --status waiting
+flows runs show 3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10
+flows runs prune --older 30d --yes</code></pre>
+</div>
+<p>첫 번째 예제는 <a routerLink="/docs/flows/examples" fragment="hello">hello</a> 플로우입니다. <code ngNonBindable>--wait</code>를 쓰면 터미널은 <code ngNonBindable>Run &lt;id&gt;: completed</code>와 출력 <code ngNonBindable>&#123;"greeting":"Hello, Ana!"&#125;</code>로 끝납니다.</p>
+<h2 id="yaml">YAML: 검사, 내보내기, 가져오기</h2>
+<table>
+    <thead>
+        <tr><th>명령</th><th>하는 일</th><th>권한</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows check --definition '&lt;yaml&gt;' [--json]</code></td><td>텍스트를 읽고 문제를 <code ngNonBindable>line:column code message</code> 형식으로 나열합니다. 아무것도 저장하지 않으며, 문제가 있으면 종료 코드 1</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows export &lt;name&gt; [--json]</code></td><td>플로우를 YAML로 출력합니다(<code ngNonBindable>--json</code>이면 <code ngNonBindable>&#123; yaml &#125;</code>)</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows import --definition '&lt;yaml or json&gt;' [--overwrite] [--json]</code></td><td>텍스트에 있는 플로우를 초안으로 가져오며, 모두 가져오거나 하나도 가져오지 않습니다. <code ngNonBindable>--overwrite</code>는 이름이 같은 Console 플로우의 초안을 교체합니다. <code ngNonBindable>enabled: true</code>인 문서는 게시되고 활성화되는데, 이때는 <code ngNonBindable>flows:publish</code>와 플로우가 나열한 모든 권한도 필요합니다</td><td><code ngNonBindable>flows:edit</code></td></tr>
+    </tbody>
+</table>
+<p>형식은 <a routerLink="/docs/flows/yaml">YAML</a>을 참고하세요. 파일이나 코드에서 온 플로우는 덮어쓰지 않습니다.</p>
+<h2 id="sources">정의 소스</h2>
+<table>
+    <thead>
+        <tr><th>명령</th><th>하는 일</th><th>권한</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows sources [--json]</code></td><td>정의 소스(코드, 파일, 디렉터리, 패키지, 플러그인)와 종류, 모드, 플로우 수, 각각 불러온 시각과 오류</td><td><code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td><code ngNonBindable>flows sources reload &lt;id&gt;</code></td><td>소스 하나를 지금 다시 불러옵니다. 오류가 나면 이전 플로우를 유지하고 종료 코드 1</td><td><code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<p>소스는 <a routerLink="/docs/flows/files-and-code">파일과 코드에서 가져오는 플로우</a>에서 설명합니다.</p>
+<h2 id="tasks">사람을 위한 작업</h2>
+<p>작업은 사람을 기다리는 단계입니다(<a routerLink="/docs/flows/people">사람과 작업</a> 참고). 여기 있는 모든 명령에는 <code ngNonBindable>flows:tasks</code>가 필요합니다.</p>
+<table>
+    <thead>
+        <tr><th>명령</th><th>하는 일</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows tasks [--all] [--status &lt;s&gt;] [--skip n] [--take n]</code></td><td>내 열린 작업(나에게 배정된 것과 내가 맡은 것). <code ngNonBindable>--status</code>는 <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>expired</code>입니다(쉼표로 구분한 목록도 됩니다). <code ngNonBindable>--all</code>은 모든 플로우의 모든 작업을 나열하며 <code ngNonBindable>flows:admin</code>이 필요합니다</td></tr>
+        <tr><td><code ngNonBindable>flows tasks show &lt;id&gt;</code></td><td>제목, 플로우와 실행, 상태, 처리할 수 있는 사람, 결과(outcome), 맡은 사람, 기한, 설명, 폼</td></tr>
+        <tr><td><code ngNonBindable>flows tasks claim &lt;id&gt;</code></td><td>작업을 맡습니다. 내가 놓을 때까지 다른 사람은 완료할 수 없습니다</td></tr>
+        <tr><td><code ngNonBindable>flows tasks release &lt;id&gt;</code></td><td>맡은 작업을 놓습니다</td></tr>
+        <tr><td><code ngNonBindable>flows tasks complete &lt;id&gt; --outcome &lt;name&gt; [--values '&lt;json&gt;'] [--comment &lt;text&gt;]</code></td><td>작업의 결과 중 하나로 작업을 완료합니다. 실행은 그 결과를 따라 이어집니다. 값은 작업의 폼에 맞는지 검사합니다</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows tasks
+flows tasks show 8a1d3c70
+flows tasks claim 8a1d3c70
+flows tasks complete 8a1d3c70 --outcome approve --values '&#123;"note":"Checked with the customer"&#125;'
+flows tasks --all --status open,expired</code></pre>
+</div>
+<h2 id="actions">사용자 지정 액션</h2>
+<p>사용자 지정 액션은 코드 없이 정의하는 단계입니다(<a routerLink="/docs/flows/custom-actions">사용자 지정 액션</a> 참고). 정의는 YAML 또는 JSON 텍스트입니다.</p>
+<table>
+    <thead>
+        <tr><th>명령</th><th>하는 일</th><th>권한</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows actions [list]</code></td><td>액션 목록: 이름, 제목, 그룹, 출처, 리비전(처음 100개)</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions show &lt;name&gt;</code></td><td>단계 유형, 제목, 그룹, 출처, 리비전, 정의</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions create --definition '&lt;yaml or json&gt;'</code></td><td>액션을 만듭니다. 정의에 문제가 있으면 문제를 나열하고 아무것도 저장하지 않습니다</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions update &lt;name&gt; --definition '&lt;yaml or json&gt;'</code></td><td>정의를 교체합니다(이름은 바꿀 수 없습니다)</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions delete &lt;name&gt; --yes [--force]</code></td><td>액션을 삭제합니다. <code ngNonBindable>--force</code>는 플로우가 사용 중이어도 삭제합니다</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions test &lt;name&gt; [--input '&lt;json&gt;']</code></td><td>액션을 나로서 한 번 실행합니다. 아무것도 저장하지 않으며, 실패하면 종료 코드 1</td><td><code ngNonBindable>flows:run</code>과 액션 종류의 권한</td></tr>
+    </tbody>
+</table>
+<h2 id="mcp">MCP</h2>
+<p>플러그인은 서버의 MCP 엔드포인트(<code ngNonBindable>/api/qd/mcp</code>, 선택 사항: Node에서는 <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code>, Python에서는 <code ngNonBindable>QdServerOptions(mcp=True)</code>, .NET에서는 <code ngNonBindable>cli.AddMcp()</code>)에 도구를 추가합니다. 그래서 Claude Code(<code ngNonBindable>&#64;qodalis/mcp-cli</code> 사용)나 다른 MCP 클라이언트가 Console과 같은 검증을 거쳐 플로우를 읽고, 만들고, 실행하고, 지켜볼 수 있습니다. 권한은 해당하는 API 경로와 같습니다. 플로우를 삭제하는 도구는 없습니다.</p>
+<table>
+    <thead>
+        <tr><th>도구</th><th>하는 일</th><th>권한</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows_list</code></td><td>플로우: 이름, 제목, 활성화 여부, 게시된 버전, 트리거, 마지막 실행. 인자는 <code ngNonBindable>q</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_get</code></td><td>초안 정의, <code ngNonBindable>draftRevision</code>, 초안의 문제와 함께 플로우 하나</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_steps</code></td><td>각 유형의 설정 스키마, 포트, 그룹, 사용 가능 여부, 권한이 담긴 단계 카탈로그. 플로우를 쓰기 전에 읽으세요</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_schema</code></td><td>YAML로 쓰는 플로우의 JSON Schema. 지금 사용할 수 있는 단계 유형으로 만듭니다</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_check_yaml</code></td><td>YAML(또는 JSON)을 검사하고 줄, 열, 코드, 메시지가 담긴 <code ngNonBindable>&#123; flows, errors &#125;</code>로 응답합니다. 아무것도 저장하지 않습니다</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_export</code></td><td>플로우를 YAML 텍스트로</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_validate</code></td><td>플로우의 초안, 또는 전달한 <code ngNonBindable>definition</code>을 검사하고 <code ngNonBindable>&#123; valid, issues &#125;</code>로 응답합니다</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_import</code></td><td>YAML 텍스트의 플로우를 초안으로 가져오며, 모두 가져오거나 하나도 가져오지 않습니다. <code ngNonBindable>overwrite</code>는 기존 초안을 교체하고, <code ngNonBindable>enabled: true</code>인 문서는 게시되고 활성화됩니다</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_save_draft</code></td><td><code ngNonBindable>definition</code> 객체나 <code ngNonBindable>yaml</code>로 플로우를 만들거나 기존 플로우의 초안을 저장합니다. 기존 플로우에는 <code ngNonBindable>expectedRevision</code>(<code ngNonBindable>flows_get</code>의 <code ngNonBindable>draftRevision</code>)을 전달하세요</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_publish</code></td><td>초안을 게시합니다. 게시하는 쪽이 플로우가 나열한 모든 권한을 가지고 있어야 합니다</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows_set_enabled</code></td><td>게시된 플로우를 활성화하거나 비활성화합니다</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run</code></td><td>선택 사항인 <code ngNonBindable>input</code>으로 플로우를 실행합니다(<code ngNonBindable>draft: true</code>이면 초안을 실행). <code ngNonBindable>wait: true</code>이면 최대 60초 기다렸다가 실행과 각 단계의 상태로 응답하고, 아니면 실행 id로 응답합니다</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows_stats</code></td><td>현황: 플로우, 지금 실행 중인 것, 상태별 실행, 소요 시간, 가장 바쁜 플로우와 실패하는 플로우. <code ngNonBindable>range</code>는 <code ngNonBindable>1h</code>, <code ngNonBindable>24h</code>, <code ngNonBindable>7d</code>이며 <code ngNonBindable>null</code>이 기본값입니다</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_runs</code></td><td>실행 목록(최신순). <code ngNonBindable>flow</code>나 <code ngNonBindable>status</code>로 거를 수 있습니다</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_get</code></td><td>실행 하나(상태, 입력, 출력, 오류, 상태 값)와 처음 100개의 단계</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_explain</code></td><td>실행이 왜 실패했는지, 어디에서 멈췄는지를 짧은 글로 설명합니다. 오류, 기다리는 대상, 거기까지 이른 단계를 담습니다</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_retry</code></td><td>실패했거나 시간 초과된 실행을 실패한 단계부터 다시 시도합니다</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_cancel</code></td><td>끝나지 않은 실행을 취소합니다</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows_sources</code></td><td>정의 소스와 그 상태, 오류</td><td><code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td><code ngNonBindable>flows_actions_list</code>, <code ngNonBindable>flows_action_get</code></td><td>사용자 지정 액션 목록, 정의가 포함된 액션 하나</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_action_save</code></td><td>사용자 지정 액션을 만들거나, 이미 있으면 교체합니다. <code ngNonBindable>definition</code> 객체 또는 <code ngNonBindable>yaml</code> 텍스트</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_action_delete</code></td><td>사용자 지정 액션을 삭제합니다. <code ngNonBindable>force</code>가 true가 아니면 409 <code ngNonBindable>in_use</code></td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_action_test</code></td><td><code ngNonBindable>input</code>으로 사용자 지정 액션을 호출한 사람으로서 한 번 실행합니다. 저장하지 않습니다</td><td><code ngNonBindable>flows:run</code>과 액션 자체의 권한</td></tr>
+        <tr><td><code ngNonBindable>flows_tasks</code></td><td>내 열린 작업. <code ngNonBindable>status</code>, <code ngNonBindable>flow</code>, <code ngNonBindable>scope: "all"</code>(<code ngNonBindable>flows:admin</code> 필요)</td><td><code ngNonBindable>flows:tasks</code></td></tr>
+        <tr><td><code ngNonBindable>flows_task_get</code></td><td>작업 하나: 설명, 폼, 결과, 처리하는 사람, 상태</td><td><code ngNonBindable>flows:tasks</code></td></tr>
+        <tr><td><code ngNonBindable>flows_task_complete</code></td><td>내가 처리할 수 있는 작업을 <code ngNonBindable>outcome</code>으로 완료합니다. <code ngNonBindable>values</code>와 <code ngNonBindable>comment</code>는 선택 사항입니다</td><td><code ngNonBindable>flows:tasks</code></td></tr>
+    </tbody>
+</table>
+<p>서버의 MCP 엔드포인트가 읽기 전용이면 읽는 도구(읽기 전용으로 표시된 것: 모든 <code ngNonBindable>flows_list</code>, <code ngNonBindable>_get</code>, <code ngNonBindable>_steps</code>, <code ngNonBindable>_schema</code>, <code ngNonBindable>_check_yaml</code>, <code ngNonBindable>_export</code>, <code ngNonBindable>_validate</code>, <code ngNonBindable>_runs</code>, <code ngNonBindable>_run_get</code>, <code ngNonBindable>_sources</code>, <code ngNonBindable>_actions_list</code>, <code ngNonBindable>_action_get</code>, <code ngNonBindable>_tasks</code>, <code ngNonBindable>_task_get</code>)만 제공됩니다. 호출이 실패하면 API의 본문 <code ngNonBindable>&#123; error, message, field?, ... &#125;</code>를 담은 오류 결과가 돌아오므로, 모델이 정의를 고쳐 다시 시도할 수 있습니다.</p>
+<h3 id="an-ai-client-building-a-flow">플로우를 만드는 AI 클라이언트</h3>
+<p>"잡이 실패하면 잡 링크와 함께 알려 줘"라고 요청한다고 해 봅시다. 클라이언트는 이렇게 작업합니다.</p>
+<div class="code-block">
+    <span class="code-label">MCP calls</span>
+    <pre ngNonBindable><code>flows_steps                       -&gt; the catalog: trigger.event, control.if, action.notify, ...
+flows_schema                      -&gt; the JSON Schema of a flow written as YAML
+flows_check_yaml &#123; yaml: "..." &#125;  -&gt; errors: [ &#123; line: 9, column: 5, code: "unknown_port", ... &#125; ]   (it fixes it)
+flows_check_yaml &#123; yaml: "..." &#125;  -&gt; errors: []
+flows_save_draft &#123; name: "failed-job-alert", yaml: "..." &#125;
+flows_validate   &#123; name: "failed-job-alert" &#125;   -&gt; &#123; valid: true, issues: [] &#125;
+flows_publish    &#123; name: "failed-job-alert", note: "first version" &#125;
+flows_set_enabled &#123; name: "failed-job-alert", enabled: true &#125;</code></pre>
+</div>
+<p>클라이언트가 작성하는 플로우는 <a routerLink="/docs/flows/examples" fragment="failed-job-alert">예제 페이지</a>에 있는 것입니다. 트리거에 의존하기 전에 플로우를 테스트하려면 <code ngNonBindable>flows_run</code>을 <code ngNonBindable>wait: true</code>로 호출하세요. 응답에 각 단계의 상태가 나열되므로 클라이언트는 어느 단계가 실패했는지 알 수 있고, <code ngNonBindable>flows_run_get</code>으로 그 단계를 읽을 수 있습니다.</p>
+<p>클라이언트는 다음과 같이 연결합니다(토큰은 웹 CLI에서 <code ngNonBindable>token create &lt;name&gt;</code>으로 만듭니다).</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>claude mcp add qd -e QD_URL=https://server -e QD_TOKEN=&lt;token&gt; -- npx -y &#64;qodalis/mcp-cli</code></pre>
+</div>
+<p>플로우를 만드는 토큰에는 <code ngNonBindable>flows:read</code>, <code ngNonBindable>flows:edit</code>, <code ngNonBindable>flows:publish</code>를 주세요. <code ngNonBindable>flows:run</code>은 실행을 시작해야 할 때만 주세요. 지켜보기만 하는 토큰에는 <code ngNonBindable>flows:read</code>가 필요합니다. 플로우가 <code ngNonBindable>permissions</code>에 나열한 권한은 그 플로우를 게시하는 토큰이 모두 가지고 있어야 하므로, AI 클라이언트가 자신보다 강력한 플로우를 게시할 수는 없습니다.</p>

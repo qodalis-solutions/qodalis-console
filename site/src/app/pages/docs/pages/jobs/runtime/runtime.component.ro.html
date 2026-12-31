@@ -1,0 +1,167 @@
+<!-- source: 7ce289a7df58e5c5 -->
+<h1>Joburi definite la rulare</h1>
+<p>Un <strong>job</strong> este o muncă pe care serverul o face singur: după un cron, la câteva minute, când se petrece un eveniment sau când îl pornește cineva. Pluginul jobs a rulat dintotdeauna joburi scrise în cod. Păstrează și <strong>joburi definite la rulare</strong>: le creezi în Qodalis Console, prin API, din terminal, prin MCP sau ca fișiere <code ngNonBindable>*.job.yaml</code>. Fără deploy, fără cod. Folosesc același planificator, același istoric al rulărilor, aceleași reîncercări, evenimente și aceeași pagină din Consolă ca joburile din cod.</p>
+<p>Fiecare job definit la rulare este înregistrat în planificator ca <code ngNonBindable>def:&lt;name&gt;</code> și are o <strong>origine</strong>:</p>
+<table>
+    <thead>
+        <tr><th>Origine</th><th>De unde vine</th><th>Îl poți edita?</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>code</code></td><td>codul aplicației gazdă sau alt plugin</td><td>Doar programul și opțiunile lui (din pagina jobului). Nu este un job definit la rulare.</td></tr>
+        <tr><td><code ngNonBindable>ui</code></td><td>Consola, API-ul, terminalul, MCP sau un import</td><td>Da, cu permisiunea <code ngNonBindable>jobs:edit</code></td></tr>
+        <tr><td><code ngNonBindable>file</code></td><td>un fișier <code ngNonBindable>*.job.yaml</code></td><td>Nu. Este doar pentru citire și urmează fișierul lui.</td></tr>
+    </tbody>
+</table>
+<p>Iată un job complet. Rulează o comandă în fiecare noapte, reîncearcă de două ori și ridică o notificare când eșuează.</p>
+<docs-flow-example file="prune-flow-runs.job.yaml"></docs-flow-example>
+<p>Cheile se scriu în această ordine: <code ngNonBindable>name</code> (litere mici, cifre și cratime, începând cu o literă, cel mult 60; un job salvat nu poate fi redenumit), <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>enabled</code> (implicit true), când rulează, <code ngNonBindable>permissions</code>, <code ngNonBindable>params</code>, <code ngNonBindable>run</code>, <code ngNonBindable>retry</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>notify_on_failure</code>, <code ngNonBindable>group</code> și <code ngNonBindable>tags</code>. Un job dezactivat este înregistrat ca oprit. YAML folosește chei <code ngNonBindable>snake_case</code> (<code ngNonBindable>time_zone</code>); JSON-ul API-ului folosește camelCase (<code ngNonBindable>timeZone</code>).</p>
+<h2 id="kinds">Tipuri: ce face un job</h2>
+<p><code ngNonBindable>run.type</code> spune ce face jobul.</p>
+<table>
+    <thead>
+        <tr><th>Tip</th><th>Ce face</th><th>Setări</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td>Rulează comenzi ale serverului, în ordine, ca terminalul.</td><td><code ngNonBindable>commands</code> (cel puțin una), <code ngNonBindable>continue_on_error</code></td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td>Trimite o cerere HTTP și verifică răspunsul. Refuză adresele private, iar setarea <code ngNonBindable>httpAllowedHosts</code> îl poate limita la gazdele numite.</td><td><code ngNonBindable>method</code>, <code ngNonBindable>url</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>body</code>, <code ngNonBindable>expect_status</code></td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td>Pornește un <a routerLink="/docs/flows/overview">flow</a> publicat și așteaptă să se termine. Anularea rulării jobului anulează rularea flow-ului. Cere pluginul flows.</td><td><code ngNonBindable>flow</code>, <code ngNonBindable>input</code>, <code ngNonBindable>wait</code></td></tr>
+        <tr><td>orice acțiune</td><td>Cu pluginul flows instalat, un job poate rula o dată orice <a routerLink="/docs/flows/steps">pas de tip acțiune</a>: <code ngNonBindable>action.notify</code>, <code ngNonBindable>action.publishEvent</code> și orice acțiune de plugin, de aplicație gazdă sau <a routerLink="/docs/flows/custom-actions">proprie</a>, precum <code ngNonBindable>messaging.send</code>, <code ngNonBindable>jobs.trigger</code> sau <code ngNonBindable>custom.&lt;name&gt;</code>. Setările ei se pun sub <code ngNonBindable>with</code>.</td><td><code ngNonBindable>with</code></td></tr>
+    </tbody>
+</table>
+<p>Un pas este un tip doar când porturile lui sunt <code ngNonBindable>out</code> sau <code ngNonBindable>out</code> și <code ngNonBindable>error</code>. Declanșatoarele și pașii de control (condiții, bucle, așteptări) nu sunt tipuri. <code ngNonBindable>action.command</code> și <code ngNonBindable>action.http</code> nu sunt listate separat, pentru că sunt tipurile <code ngNonBindable>command</code> și <code ngNonBindable>http</code>. Un eșec al acțiunii face să eșueze rularea jobului, cu codul și mesajul ei. Permisiunile jobului trebuie să acopere ce are nevoie tipul: <code ngNonBindable>http:request</code> pentru HTTP, <code ngNonBindable>flows:run</code> pentru un flow și permisiunile proprii ale pasului pentru o acțiune; altfel salvarea este refuzată, iar rularea este refuzată din nou la momentul rulării. Un job de tip command nu are nevoie de <code ngNonBindable>commands:execute</code> în listă: fiecare comandă își verifică propriile permisiuni când rulează.</p>
+<p>Un job <code ngNonBindable>command</code> este cel de mai sus. Un job <code ngNonBindable>http</code> arată așa: apelează un URL la fiecare 15 minute și eșuează, și notifică, atunci când răspunsul nu este 2xx.</p>
+<docs-flow-example file="ping-site.job.yaml"></docs-flow-example>
+<p><code ngNonBindable>expect_status</code> primește coduri sau clase (<code ngNonBindable>200</code>, <code ngNonBindable>2xx</code>); o singură valoare este citită ca o listă cu un element. Un job <code ngNonBindable>flow</code> este cea mai simplă cale de a pune pe un program un flow pe care îl pornești de obicei manual:</p>
+<docs-flow-example file="daily-hello.job.yaml"></docs-flow-example>
+<p>Acest job pornește flow-ul <code ngNonBindable>hello</code> la 09:00 în fiecare zi, cu o intrare, și se încheie cu starea rulării flow-ului. Cu <code ngNonBindable>wait: false</code> doar pornește flow-ul și nu îl urmărește. Un job care așteaptă un flow citește rularea cu un <code ngNonBindable>flows:read</code> implicit.</p>
+<h2 id="parameters">Parametri</h2>
+<p>Un job poate cere valori atunci când îl pornește cineva. <code ngNonBindable>params</code> este aceeași listă de parametri pe care o folosesc flow-urile (vezi <a routerLink="/docs/flows/parameters">Parametri</a>): fiecare are un <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, un <code ngNonBindable>type</code> (<code ngNonBindable>string</code>, <code ngNonBindable>text</code>, <code ngNonBindable>number</code>, <code ngNonBindable>boolean</code>, <code ngNonBindable>select</code> sau <code ngNonBindable>json</code>), <code ngNonBindable>required</code>, un <code ngNonBindable>default</code> și, pentru <code ngNonBindable>select</code>, <code ngNonBindable>options</code>.</p>
+<docs-flow-example file="greet.job.yaml"></docs-flow-example>
+<p>Fiecare text din <code ngNonBindable>run</code> (valorile, nu cheile) este un șablon. Aici <code ngNonBindable>&#123;&#123; params.name &#125;&#125;</code> devine valoarea dată când pornește jobul. Pornește-l cu o valoare și salută acea persoană. O rulare programată nu are pe cine întreba, așa că folosește valoarea implicită, <code ngNonBindable>world</code>.</p>
+<div class="code-block">
+    <span class="code-label">text</span>
+    <pre ngNonBindable><code>jobs trigger greet --params '&#123;"name":"Ana"&#125;'
+jobs definitions test greet --params '&#123;"name":"Ana"&#125;'</code></pre>
+</div>
+<p>Același corp <code ngNonBindable>&#123; "params": ... &#125;</code> se trimite la <code ngNonBindable>POST /api/v1/qd/jobs/&#123;id&#125;/trigger</code> și la <code ngNonBindable>POST /api/v1/qd/jobs/definitions/&#123;id&#125;/test</code>, precum și instrumentelor MCP <code ngNonBindable>jobs_trigger</code> și <code ngNonBindable>jobs_definitions_test</code>. O valoare greșită dă 400 <code ngNonBindable>invalid_input</code>, cu numele câmpului; valorile implicite completează restul. Proprietățile rulării rețin valorile pe care le-a primit.</p>
+<p>Un parametru obligatoriu funcționează doar când ceva îi dă o valoare. Un job care pornește singur (cron, interval sau eveniment) folosește doar valorile implicite, așa că <strong>un parametru obligatoriu fără valoare implicită pe un asemenea job este o problemă la salvare</strong>. Un job fără program, pornit manual sau de un flow, poate avea parametri obligatorii:</p>
+<docs-flow-example file="pack-order.job.yaml"></docs-flow-example>
+<p>Acest job nu are program. Flow-ul de exemplu <code ngNonBindable>order-fulfilment</code> îl pornește pentru fiecare comandă aprobată și îi trimite numărul comenzii, pe care comanda îl afișează. În Consolă, butonul Pornește deschide un formular construit din lista de parametri.</p>
+<p>Șabloanele văd <code ngNonBindable>params</code>, <code ngNonBindable>job</code> (<code ngNonBindable>id</code>, <code ngNonBindable>name</code>) și <code ngNonBindable>run</code> (<code ngNonBindable>id</code>). Un job pornit de un eveniment vede și <code ngNonBindable>event</code> (<code ngNonBindable>type</code>, <code ngNonBindable>data</code>, <code ngNonBindable>id</code>) și, cu pluginul flows, <code ngNonBindable>secrets</code>, pe care jurnalul rulării le maschează. Șabloanele funcționează și fără pluginul flows. Un job <code ngNonBindable>flow</code> trimite flow-ului <code ngNonBindable>input</code>-ul său șablonat, iar acțiunea <code ngNonBindable>jobs.trigger</code> primește <code ngNonBindable>params</code> pentru jobul pe care îl pornește. Un job din cod poate declara și el <code ngNonBindable>params</code> și citește valorile verificate din <code ngNonBindable>context.params</code>.</p>
+<h2 id="when-it-runs">Când rulează un job</h2>
+<p>Scrie cel mult una dintre ele. Fără niciuna, jobul rulează doar când îl pornește cineva.</p>
+<table>
+    <thead>
+        <tr><th>Cheie</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>schedule</code></td><td>Un cron cu cinci câmpuri (minut, oră, ziua lunii, luna, ziua săptămânii). <code ngNonBindable>time_zone</code> este un nume IANA, precum <code ngNonBindable>Europe/Bucharest</code>; cronul este evaluat în el, inclusiv la trecerea între ora de vară și cea de iarnă. Fără el se folosește fusul orar al serverului.</td></tr>
+        <tr><td><code ngNonBindable>interval</code></td><td>O durată precum <code ngNonBindable>30s</code>, <code ngNonBindable>15m</code> sau <code ngNonBindable>1h</code>, de cel puțin <code ngNonBindable>10s</code>. Următoarea rulare este ultima rulare plus intervalul.</td></tr>
+        <tr><td><code ngNonBindable>on_event</code></td><td>Un tip de eveniment sau un spațiu de nume precum <code ngNonBindable>store:*</code>. Un <code ngNonBindable>filter</code> opțional este o expresie pe eveniment (<code ngNonBindable>data.total &gt; 100</code>). <code ngNonBindable>filter</code> cere pluginul flows: fără el, salvarea unui job cu filtru dă 400 <code ngNonBindable>flows_required</code>. Un job ignoră evenimentele care poartă propriul lui id de job.</td></tr>
+    </tbody>
+</table>
+<p>Alte chei controlează rularea însăși:</p>
+<ul>
+    <li><code ngNonBindable>retry</code>: <code ngNonBindable>times</code> (implicit 0, deci un job definit la rulare nu reîncearcă dacă nu ceri), <code ngNonBindable>delay</code> și <code ngNonBindable>strategy</code> (<code ngNonBindable>fixed</code>, <code ngNonBindable>linear</code> sau <code ngNonBindable>exponential</code>).</li>
+    <li><code ngNonBindable>timeout</code>: un job definit la rulare are întotdeauna unul. Valoarea implicită este <code ngNonBindable>5m</code>, iar maximul este <code ngNonBindable>24h</code>.</li>
+    <li><code ngNonBindable>overlap</code>: ce se întâmplă când o rulare ar trebui să înceapă cât timp alta este în curs. <code ngNonBindable>skip</code> (implicit) o renunță, <code ngNonBindable>queue</code> ține una în așteptare, <code ngNonBindable>cancel</code> o anulează pe cea în curs.</li>
+    <li><code ngNonBindable>notify_on_failure</code>: după ce eșuează <em>ultima</em> încercare, ridică o notificare de sistem cu gravitatea eroare (cheia <code ngNonBindable>jobs:failed:&lt;name&gt;</code>). Următoarea rulare reușită o rezolvă.</li>
+    <li><code ngNonBindable>group</code> și <code ngNonBindable>tags</code>: etichete după care filtrează pagina Joburi.</li>
+</ul>
+<h2 id="identity-and-permissions">Identitate și permisiuni</h2>
+<p>Un job definit la rulare nu rulează ca persoana care l-a salvat. Rulează ca <code ngNonBindable>job:&lt;name&gt;</code>, cu exact permisiunile din lista lui <code ngNonBindable>permissions</code>, nimic în plus. O persoană care salvează un job nu îi poate da o permisiune pe care nu o are: aceasta este 403 <code ngNonBindable>permission_escalation</code>. Joburile citite din fișiere și cele ale sistemului sunt de încredere și nu sunt verificate astfel.</p>
+<table>
+    <thead>
+        <tr><th>Permisiune</th><th>Permite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs:read</code></td><td>Să vezi joburi, definiții, versiuni și schema; să verifici YAML; să exporți YAML</td></tr>
+        <tr><td><code ngNonBindable>jobs:edit</code></td><td>Să creezi, editezi, ștergi și restaurezi joburi definite la rulare și să le imporți (API-ul, terminalul, MCP și butoanele Consolei)</td></tr>
+        <tr><td><code ngNonBindable>jobs:manage</code></td><td>Să pornești, pui pe pauză, reiei, oprești și anulezi orice job, să îi schimbi programul și să rulezi un test al unei definiții</td></tr>
+    </tbody>
+</table>
+<p><strong>Pentru o instalare care există deja:</strong> <code ngNonBindable>jobs:edit</code> este nouă. Un grup sau un token API care avea <code ngNonBindable>jobs:manage</code> înainte de actualizare nu o primește singur, așa că acei oameni pot în continuare să pornească și să oprească joburi, dar nu mai pot crea sau schimba joburi definite la rulare până când le dai grupului lor <code ngNonBindable>jobs:edit</code>. Pe un server fără autentificare orice apelant este de încredere și nu se schimbă nimic.</p>
+<h2 id="yaml">YAML</h2>
+<p>Orice job poate fi văzut și scris ca YAML. Consola are o vizualizare <em>Cod</em> care verifică textul pe măsură ce scrii și arată fiecare problemă cu linia și coloana ei. <code ngNonBindable>POST /yaml/check</code> face aceeași verificare fără să salveze, iar <code ngNonBindable>POST /yaml</code> transformă o definiție în YAML. Amândouă cer doar <code ngNonBindable>jobs:read</code> și nu schimbă nimic. Verificarea raportează toate problemele odată, fiecare cu un cod, câmpul și un mesaj.</p>
+<h2 id="files">Fișiere</h2>
+<p>Un fișier numit <code ngNonBindable>*.job.yaml</code>, <code ngNonBindable>*.job.yml</code> sau <code ngNonBindable>*.job.json</code> definește un job cu originea <code ngNonBindable>file</code>. Ține-le în depozitul tău și lansează-le odată cu serverul. Toate exemplele de pe această pagină sunt asemenea fișiere. Pluginul jobs are două setări (căile sunt relative la directorul de date al serverului):</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>definitionFiles</code></td><td>Căi sau glob-uri (<code ngNonBindable>*</code>, <code ngNonBindable>**</code>). Joburile se reîncarcă atunci când se schimbă un fișier.</td></tr>
+        <tr><td><code ngNonBindable>definitionDirectory</code></td><td>Un director ale cărui fișiere de joburi sunt încărcate</td></tr>
+    </tbody>
+</table>
+<p>Codul poate adăuga fișiere cu <code ngNonBindable>addJobFiles(globs)</code>, <code ngNonBindable>addJobDirectory(dir)</code> și <code ngNonBindable>addPackageJobs</code>. Un job dintr-un fișier este doar pentru citire: editezi fișierul, nu jobul. Un fișier stricat păstrează ultima versiune bună a jobului său și ridică elementul de atenție <code ngNonBindable>jobs.source</code> și notificarea <code ngNonBindable>jobs:source:&lt;id&gt;</code>. Ștergerea unui fișier scoate jobul din planificator și îi păstrează istoricul. Pluginul flows are o setare <code ngNonBindable>definitionMode</code> (<code ngNonBindable>code</code> sau <code ngNonBindable>seed</code>) pentru propriile fișiere. Pluginul jobs nu are o asemenea setare: fișierele lui sunt întotdeauna doar pentru citire.</p>
+<h2 id="test-runs">Rulări de probă</h2>
+<p><strong>Rularea de probă</strong> rulează jobul o dată, chiar acum, direct, și arată rezultatul și jurnalul. Cere <code ngNonBindable>jobs:manage</code>. O rulare de probă nu este salvată în istoricul rulărilor și nu are reîncercări, nici regulă de suprapunere. Durează cel mult timpul limită al jobului și se încheie cu starea <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>timed_out</code> sau <code ngNonBindable>cancelled</code>. Folosește-o înainte să activezi un job, mai ales unul care trimite ceva.</p>
+<h2 id="versions">Versiuni</h2>
+<p>Fiecare salvare este o <strong>versiune</strong>, iar fiecare rulare reține <code ngNonBindable>definitionVersion</code> pe care a rulat-o. Tabul Versiuni le listează, cu cine a salvat fiecare și când. <strong>Restaurează</strong> readuce o versiune veche salvând-o ca pe una nouă, așa că nu se pierde nimic. Doi oameni care editează același job nu își suprascriu munca: o actualizare poartă <code ngNonBindable>expectedRevision</code> pe care s-a bazat, iar una învechită dă 409 <code ngNonBindable>conflict</code>, cu <code ngNonBindable>revision</code> curentă. Consola păstrează atunci ce ai scris și îți oferă să reîncarci sau să suprascrii.</p>
+<p>Definițiile sunt păstrate în <code ngNonBindable>&lt;dataDir&gt;/jobs/definitions.json</code> (scris atomic). Cu setarea <code ngNonBindable>database</code> sunt păstrate în tabelele <code ngNonBindable>QdJobDefinitions</code> și <code ngNonBindable>QdJobDefinitionVersions</code> ale acelei baze de date. Ștergerea unui job îi păstrează istoricul atât cât îl păstrează planificatorul, iar în Node istoricul rulărilor rămâne în memorie dacă nu dai pluginului un furnizor de stocare.</p>
+<h2 id="console">Pagina Joburi din Consolă</h2>
+<p>Pagina Joburi listează toate joburile, cu insigne pentru origine și tip. <strong>Job nou</strong> deschide editorul: alegi ce face jobul, când rulează, setările tipului respectiv (un formular construit din schema serverului), permisiunile, parametrii și opțiunile. Vizualizarea <em>Cod</em> arată YAML-ul, cu verificare în timp real. Pagina proprie a jobului are <strong>Editează</strong> și <strong>Rulează acum</strong> (rulare de probă, cu jurnalul și rezultatul) și o secțiune <em>Versiuni</em> care listează versiunile cu <strong>Restaurează</strong>. Salvarea este dezactivată cât timp formularul are probleme. Tipul flow listează flow-urile serverului; fără pluginul flows este arătat dezactivat, cu motivul. Cei fără <code ngNonBindable>jobs:edit</code> pot vedea un job, dar nu îl pot schimba. Un job din cod sau dintr-un fișier are <strong>Vezi definiția</strong> în loc de Editează: deschide formularul doar pentru citire, sub nota că jobul vine dintr-un fișier (sau din cod) și nu poate fi editat aici.</p>
+<h2 id="api">API</h2>
+<p>Toate rutele sunt sub <code ngNonBindable>/api/v1/qd/jobs/definitions</code>. <code ngNonBindable>&#123;id&#125;</code> este un nume sau <code ngNonBindable>def:&lt;name&gt;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Metodă</th><th>Cale</th><th>Permisiune</th><th>Răspuns</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/schema</code></td><td><code ngNonBindable>jobs:read</code></td><td>Schema JSON a unui job și <code ngNonBindable>kinds</code> (type, title, <code ngNonBindable>configSchema</code>, <code ngNonBindable>available</code>), cu un <code ngNonBindable>ETag</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml/check</code></td><td><code ngNonBindable>jobs:read</code></td><td><code ngNonBindable>&#123; jobs, errors &#125;</code> cu linie și coloană</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml</code></td><td><code ngNonBindable>jobs:read</code></td><td><code ngNonBindable>&#123; yaml &#125;</code> pentru un <code ngNonBindable>definition</code> sau pentru <code ngNonBindable>ids</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>jobs:edit</code></td><td>201 <code ngNonBindable>&#123; definitions &#125;</code>; toate sau niciuna; <code ngNonBindable>overwrite</code> înlocuiește</td></tr>
+        <tr><td>GET, POST</td><td><code ngNonBindable>/</code></td><td>read, edit</td><td>O pagină <code ngNonBindable>&#123; items, total &#125;</code> (<code ngNonBindable>q</code>, <code ngNonBindable>origin</code>); 201 și definiția</td></tr>
+        <tr><td>GET, PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td>read, edit, edit</td><td>Definiția; o actualizare cere <code ngNonBindable>expectedRevision</code>; 204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/test</code></td><td><code ngNonBindable>jobs:manage</code></td><td><code ngNonBindable>&#123; status, duration, error?, logs &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions[/&#123;n&#125;]</code></td><td><code ngNonBindable>jobs:read</code></td><td>Versiunile</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;/restore</code></td><td><code ngNonBindable>jobs:edit</code></td><td>Definiția</td></tr>
+    </tbody>
+</table>
+<p>O creare este <code ngNonBindable>POST /</code> cu <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code>; o actualizare este <code ngNonBindable>PUT /&#123;id&#125;</code> cu <code ngNonBindable>&#123; "definition": ..., "expectedRevision": 3 &#125;</code>. O definiție răspunde cu <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>origin</code>, <code ngNonBindable>kind</code>, <code ngNonBindable>revision</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>definitionVersion</code> și <code ngNonBindable>definition</code>. Lista și detaliul joburilor (<code ngNonBindable>GET /api/v1/qd/jobs</code>) poartă <code ngNonBindable>origin</code>, <code ngNonBindable>kind</code>, <code ngNonBindable>definitionVersion</code> și <code ngNonBindable>params</code>. Editarea sau ștergerea unui job din cod sau dintr-un fișier dă 409 <code ngNonBindable>code_job</code>.</p>
+<p>Erorile au un status și un <code ngNonBindable>code</code>:</p>
+<table>
+    <thead>
+        <tr><th>Cod</th><th>Status</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>invalid_definition</code>, <code ngNonBindable>invalid_field</code>, <code ngNonBindable>invalid_input</code>, <code ngNonBindable>invalid_yaml</code></td><td>400</td><td>Definiția, un câmp, intrarea unei rulări sau YAML-ul au probleme (problemele sunt listate)</td></tr>
+        <tr><td><code ngNonBindable>flows_required</code></td><td>400</td><td>Jobul cere pluginul flows</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code>, <code ngNonBindable>permission_escalation</code></td><td>403</td><td>Lipsește o permisiune sau jobul ar avea una pe care editorul nu o are</td></tr>
+        <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>Nu există un asemenea job sau o asemenea versiune</td></tr>
+        <tr><td><code ngNonBindable>name_taken</code>, <code ngNonBindable>conflict</code>, <code ngNonBindable>code_job</code></td><td>409</td><td>Numele există deja, revizia este învechită sau jobul nu poate fi editat aici</td></tr>
+    </tbody>
+</table>
+<p>Evenimentele <code ngNonBindable>job:created</code>, <code ngNonBindable>job:updated</code> și <code ngNonBindable>job:deleted</code> ajung la toți cei cu <code ngNonBindable>jobs:read</code>; <code ngNonBindable>job:source-error</code> ajunge la toți cei cu <code ngNonBindable>jobs:manage</code>. Salvările, ștergerile, restaurările, importurile și testele sunt auditate ca <code ngNonBindable>jobs.definition.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>restore</code>, <code ngNonBindable>import</code> și <code ngNonBindable>test</code>.</p>
+<h2 id="terminal-and-mcp">Terminal și MCP</h2>
+<p>Comanda <code ngNonBindable>jobs definitions</code> lucrează cu definițiile. Fiecare formă primește <code ngNonBindable>--json</code>, cu excepția lui <code ngNonBindable>delete</code> (care primește <code ngNonBindable>--yes</code>).</p>
+<table>
+    <thead>
+        <tr><th>Comandă</th><th>Permisiune</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs definitions list</code>, <code ngNonBindable>show &lt;name&gt; [--yaml]</code>, <code ngNonBindable>versions &lt;name&gt;</code>, <code ngNonBindable>check</code>, <code ngNonBindable>export</code></td><td><code ngNonBindable>jobs:read</code></td></tr>
+        <tr><td><code ngNonBindable>create --definition &lt;yaml|json&gt;</code>, <code ngNonBindable>update &lt;name&gt; --definition</code>, <code ngNonBindable>delete &lt;name&gt; --yes</code>, <code ngNonBindable>restore &lt;name&gt; &lt;n&gt;</code>, <code ngNonBindable>import [--overwrite]</code></td><td><code ngNonBindable>jobs:edit</code></td></tr>
+        <tr><td><code ngNonBindable>test &lt;name&gt; [--params &lt;json&gt;]</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+    </tbody>
+</table>
+<p>Instrumentele MCP sunt <code ngNonBindable>jobs_definitions_list</code>, <code ngNonBindable>_get</code>, <code ngNonBindable>_schema</code>, <code ngNonBindable>_check_yaml</code>, <code ngNonBindable>_save</code>, <code ngNonBindable>_delete</code> și <code ngNonBindable>_test</code> (toate cu prefixul <code ngNonBindable>jobs_definitions</code>). Un client AI ar trebui să citească mai întâi schema, apoi să-și verifice YAML-ul și abia apoi să salveze.</p>
+<p>Vezi și: <a routerLink="/docs/flows/overview">Flows</a>, <a routerLink="/docs/flows/parameters">Parametri</a> și <a routerLink="/docs/flows/permissions">permisiunile flow-urilor</a>.</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/jobs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Joburi în Consolă</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">Evenimente</span>
+    </a>
+</div>

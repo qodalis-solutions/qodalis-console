@@ -1,0 +1,90 @@
+<!-- source: 68f76d13ac5d4449 -->
+<h1>Console 中的流程</h1>
+<p>Flows 插件为 <a routerLink="/docs/console">Qodalis Console</a> 带来了自己的页面：<strong>流程</strong>，位于左侧菜单中（在作业旁边；手机菜单把它列在<em>活动</em>下），拥有 <code ngNonBindable>flows:read</code> 的人都能看到。它支持 Console 的十一种语言，每个页面都包在错误边界里（Console 工具包的表格和卡片也各有自己的错误边界），所以某个视图出错时，会显示一条带<em>重试</em>的消息，而不是一片空白。这个页面是插件包的一部分：没有该插件的服务器（或插件包里没有 Console 构建）就没有流程页面，连接到这样的服务器时，Console 会提示插件缺失。页面地址为 <code ngNonBindable>/x/flows</code>。下面的一切也都可以在<a routerLink="/docs/flows/terminal-and-mcp">终端</a>和 <a routerLink="/docs/flows/api">API</a> 中完成。</p>
+<p>你能看到什么取决于你的权限（见<a routerLink="/docs/flows/permissions">权限</a>）。没有 <code ngNonBindable>flows:read</code> 时，页面会告诉你没有访问权限。你无权使用的按钮会被隐藏或禁用。</p>
+<h2 id="the-list">列表</h2>
+<p><strong>流程</strong>打开流程列表，由服务器分页（页码和每页数量保存在 URL 中）。</p>
+<ul>
+    <li><strong>列</strong>：名称、标题、触发器、状态、来源和上次运行。触发器显示为一段简短文字：“手动运行”、“在 store:order.created 时”、带时区的 cron 文本（没有时显示“按计划”）。状态是<strong>已启用</strong>、<strong>已停用</strong>、<strong>仅草稿</strong>（从未发布过）或<strong>缺失</strong>（来自文件的流程，而文件里已不再有它）；当草稿与已发布版本不同时，还会加一条<strong>有未发布的更改</strong>的提示。来源是<strong>控制台</strong>、<strong>来自代码</strong>，或<strong>来自</strong>某个定义来源的名称；上次运行显示它的状态和开始时间。</li>
+    <li><strong>搜索</strong>匹配名称和标题；<strong>状态</strong>筛选可以只看已启用或已停用的流程。“清除筛选”会重置这两项。</li>
+    <li><strong>页面按钮</strong>按权限显示：<strong>概览</strong>（<a href="#flows-overview">流程概览</a>，拥有 <code ngNonBindable>flows:read</code> 的人都有）、<strong>新建流程</strong>和<strong>导入</strong>（<code ngNonBindable>flows:edit</code>）、<strong>所有运行</strong>、<strong>我的任务</strong>（<code ngNonBindable>flows:tasks</code>；附带待处理任务的数量）、<strong>动作</strong>（自定义动作）和<strong>来源</strong>（<code ngNonBindable>flows:admin</code>）。</li>
+    <li><strong>行内操作</strong>：<strong>运行</strong>（<code ngNonBindable>flows:run</code>；当流程指定了运行者而你不是其中之一时会隐藏；在有版本之前显示为禁用并提示“请先发布该流程”，但持有 <code ngNonBindable>flows:edit</code> 的人可以运行草稿）、<strong>启用</strong>或<strong>停用</strong>（<code ngNonBindable>flows:publish</code>；从未发布或已缺失的流程不可用），以及该行 <em>⋯</em> 菜单中的<strong>复制</strong>（<code ngNonBindable>flows:edit</code>；会要求输入由小写字母、数字和连字符组成的新名称）、<strong>导出</strong>（下载 <code ngNonBindable>&lt;name&gt;.flow.yaml</code>）和<strong>删除</strong>（<code ngNonBindable>flows:edit</code>；会先确认，流程有进行中的运行时还会提供<strong>删除并取消运行</strong>）。来自文件或代码的流程没有“删除”，打开后为只读。</li>
+    <li>当 <code ngNonBindable>flow:*</code> 事件到达时，列表会自动重新加载，所以在别处启动的运行也会显示出来。</li>
+</ul>
+<h2 id="flows-overview">流程概览</h2>
+<p>列表上的<strong>概览</strong>（<code ngNonBindable>/x/flows/overview</code>，<code ngNonBindable>flows:read</code>）回答这些问题：“流程是否健康？现在在运行什么？什么在失败？什么很慢？”它有一个时间范围开关（1 小时、24 小时、7 天）；磁贴分别显示已启用的流程、当前运行中和等待中的数量、运行次数、失败占比、时长和待处理任务；还有随时间变化的运行图表、最活跃和出错的流程，以及等待最久的运行。每个数字都会打开对应的列表。它会自动重新加载。全部内容连同背后的路由，都在<a routerLink="/docs/flows/stats">流程概览</a>一页。</p>
+<h2 id="the-builder">构建器</h2>
+<p><strong>新建流程</strong>会要求输入名称（小写字母、数字和连字符，以字母开头，最多 60 个字符），然后打开构建器。流程上的<strong>编辑</strong>会在 <code ngNonBindable>/x/flows/&lt;id&gt;/edit</code> 打开同一个构建器。来自某个来源的流程，或没有 <code ngNonBindable>flows:edit</code> 的人，看到的是只读视图（来自某个来源的流程提供<strong>复制</strong>，可得到一份可编辑的副本）。构建器对同一份草稿有两种视图，保存在地址的 <code ngNonBindable>?view=</code> 中：<strong>可视化</strong>和<strong>代码</strong>。</p>
+<h3 id="visual-view">可视化视图</h3>
+<ul>
+    <li><strong>面板</strong>列出服务器报告的步骤类型（<code ngNonBindable>GET /flows/steps</code>），并分组：触发器、控制、操作，以及每个添加了步骤的插件各一组。插件缺失的步骤显示为灰色，并给出原因（“不可用：插件未安装或已关闭”）。点击步骤即可添加，也可以把它拖到画布上。选择一种触发器类型会替换原来的触发器。面板显示服务器报告的所有步骤（回答不分页）。<strong>新建动作</strong>按钮会打开自定义动作编辑器。</li>
+    <li><strong>画布</strong>把每个步骤显示为一张卡片，带有名称、类型和一行摘要，每条连线是从输出端口到下一个步骤的一根线。从控制点拖出即可连接；一个端口只通向一个步骤。<strong>删除</strong>会移除所选步骤。<strong>撤销</strong>和<strong>重做</strong>（Ctrl+Z）、<strong>整理</strong>以及缩放按钮对大型流程很有帮助。整理会把步骤按层从上到下排布，并让每条泳道各占一列；在你无权编辑的流程中，它只重排视图，不保存任何内容。卡片在每个端口下方显示端口名称，所以连线上没有标签；端口超过三个的卡片会更宽。连线沿各自的轨道走，从不穿过卡片下方；<code ngNonBindable>error</code> 端口的红色连线沿图的外侧延伸。右下角的 <em>▦</em> 按钮会打开一张小的概览图。打开较高的流程时，画布会按宽度缩放，使文字保持清晰可读，你向下滚动即可。
+    <li>步骤的<strong>设置面板</strong>包含这些部分：<em>步骤</em>（它的名称和 ID；ID 在流程首次保存前可以更改，必须由小写字母、数字和下划线组成，且不能是 <code ngNonBindable>trigger</code> 或 <code ngNonBindable>end</code>）、<em>设置</em>（根据步骤类型的模式生成的表单；表达式和模板字段提供一个菜单，列出在该步骤上存在的变量：触发器的数据、可能在它之前运行的步骤的输出，以及 <code ngNonBindable>vars</code>）、<em>失败时</em>（重试次数、两次尝试之间的间隔、策略和超时，以及出错时怎么办：转到另一个步骤、继续执行，或停止运行）和<em>接下来</em>（每个端口通向哪里，这样无需拖动就能把一切接好）。面向人的步骤还有处理人、表单和结果。每个步骤都有一条<strong>泳道</strong>（负责该步骤的角色；同一泳道的步骤绘制在各自的带上，各带并排、互不重叠，对运行没有影响；把步骤拖到另一条带中就能更改它的泳道）。</li>
+    <li><strong>流程设置</strong>包括标题、描述、<strong>流程以谁的身份运行</strong>（流程的步骤运行时使用的权限；发布时你也必须持有这些权限）、<strong>谁可以启动</strong>（流程的 <code ngNonBindable>runners</code>：用户、用户组或某个权限；留空表示拥有 <code ngNonBindable>flows:run</code> 的任何人，对其他人则隐藏“运行”按钮）和<strong>限制</strong>。其中<strong>变量</strong>是每次运行开始时的值，以 <code ngNonBindable>vars.&lt;name&gt;</code> 读取；此外还有同时运行数、最多等待的运行数，以及一个运行开始而其他运行仍在进行时怎么办。</li>
+    <li><strong>webhook</strong> 触发器有一个区块，可按需显示它的地址和令牌、复制它们，并生成新令牌。它需要 <code ngNonBindable>flows:edit</code> 和已保存的流程。见<a routerLink="/docs/flows/triggers">触发器</a>。</li>
+    <li>验证发现的问题列在<strong>问题</strong>下，并标在对应的步骤上。</li>
+</ul>
+<h3 id="code-view">代码视图</h3>
+<p><strong>代码</strong>把流程显示为 YAML，由服务器生成（与 <code ngNonBindable>flows export</code> 的文本相同），编辑器会根据流程的 JSON Schema 补全键和值。你停止输入 400 毫秒后，服务器会检查文本；问题会加下划线并列在编辑器下方，点击其中一个会把光标移到那里。没有 <code ngNonBindable>name</code> 或 <code ngNonBindable>title</code> 的文本会保留流程原有的名称和标题。</p>
+<ul>
+    <li>回到<strong>可视化</strong>、<strong>保存</strong>和<strong>导出</strong>会把文本应用到草稿（算作一步撤销）。<strong>当文本有问题、仍在检查、包含多个流程，或会给流程改名时，这些操作会被拒绝</strong>，并显示原因。</li>
+    <li>来自某个来源的流程以只读方式显示它的 YAML，不做检查。</li>
+    <li>YAML 只能按 <a routerLink="/docs/flows/yaml">YAML 页面</a>的描述来写；编辑器接受 YAML 和 JSON。</li>
+</ul>
+<h3 id="toolbar">保存、验证、发布、运行</h3>
+<ul>
+    <li>当某项设置无效（会指出相关步骤：“请修正以下步骤的设置：……”）或代码有错误时，<strong>保存</strong>为禁用状态。它会发送你加载时的修订版本；如果有人保存了更新的版本，Console 会保留你的修改，并提供<strong>重新加载（放弃我的修改）</strong>或<strong>用我的覆盖</strong>。带着未保存的修改离开时会先询问。</li>
+    <li><strong>验证</strong>请服务器检查草稿，并告诉你发现了多少个问题。</li>
+    <li><strong>发布</strong>（<code ngNonBindable>flows:publish</code>）先要求输入一条可选的备注，然后生成新版本。当草稿就是已发布的版本（“没有新内容可发布”）、有步骤不可用，或存在问题时，它是禁用的。如果你没有持有流程列出的全部权限，Console 会提示“你没有此流程授予的全部权限”并指出是哪些。</li>
+    <li><strong>运行草稿</strong>（<code ngNonBindable>flows:run</code> 和 <code ngNonBindable>flows:edit</code>）不发布就运行草稿，用来测试（既能运行又能编辑的人在构建器中始终可用；保存期间或存在问题时禁用）。当草稿与已发布版本不同时，流程页面的运行对话框也提供草稿。草稿的运行在运行列表中显示为 <code ngNonBindable>draft</code>。</li>
+    <li><strong>导出</strong>下载 YAML。</li>
+</ul>
+<h3 id="how-to-build">一步一步构建流程</h3>
+<ol>
+    <li>打开<strong>流程</strong>，点击<strong>新建流程</strong>，给它起个名字。</li>
+    <li>选择<strong>触发器</strong>：手动（手动运行）、事件（事件类型和可选的过滤条件）、计划（cron 表达式和时区）或 webhook。手动触发器可以要求输入（它的参数）；“运行”表单就是根据这些参数生成的。</li>
+    <li>从面板添加步骤并连接它们。先从你需要的步骤开始：命令、HTTP 调用、通知、等待、条件。给它们起好名字，运行历史读起来才清楚。</li>
+    <li>打开<strong>权限</strong>部分，列出步骤需要的权限（例如 HTTP 步骤需要 <code ngNonBindable>http:request</code>）。<strong>验证</strong>会告诉你缺少哪个权限。</li>
+    <li><strong>保存</strong>，然后点击<strong>运行草稿</strong>试一试。</li>
+    <li>打开这次运行（运行详情会显示每个步骤的输入和输出），修复失败的地方，再次保存。</li>
+    <li>带备注<strong>发布</strong>。只有已发布的版本才会真正运行。</li>
+    <li>如果触发器是事件、计划或 webhook，请<strong>启用</strong>流程。已停用的流程仍然可以手动运行。</li>
+</ol>
+<p>用文件构建的这类流程中的第一个是 <a routerLink="/docs/flows/examples" fragment="hello">hello</a>；<a routerLink="/docs/flows/quick-start">快速开始</a>用终端带你走过同样的步骤。</p>
+<h2 id="the-detail">流程详情</h2>
+<p>点击某一行会在 <code ngNonBindable>/x/flows/&lt;id&gt;</code> 打开该流程，操作与列表相同，并有三个标签页，保存在 <code ngNonBindable>?tab=</code> 中：</p>
+<ul>
+    <li><strong>概览</strong>：已发布的图（只读；尚未发布时显示草稿并附一条说明，草稿有未发布的更改时也会附一条说明）、触发器、流程运行时使用的权限、它的限制（没有指定时显示“服务器默认值”）和最近的运行。</li>
+    <li><strong>版本</strong>：每个已发布的版本，最新的在前，附带备注、发布者和发布时间。打开其中一个可查看它的图和 YAML。<strong>恢复到草稿</strong>（<code ngNonBindable>flows:edit</code>，需确认）会把该版本复制到草稿中；草稿里尚未发布的更改会丢失。来自某个来源的流程不能恢复。</li>
+    <li><strong>运行</strong>：这个流程的运行，分页，可按状态筛选。</li>
+</ul>
+<p><strong>运行</strong>会打开运行对话框：根据手动触发器的参数生成的表单；没有参数时则是一个输入 JSON 的文本框。对于事件触发器，输入代替该事件的数据（<code ngNonBindable>trigger.data</code>），对话框还提供一个示例。拥有 <code ngNonBindable>flows:edit</code> 时，会提供<strong>运行草稿而不是已发布的版本</strong>。启动后会返回运行的 ID（“运行 ... 已开始”）。</p>
+<h2 id="runs">运行与运行详情</h2>
+<p><strong>所有运行</strong>（<code ngNonBindable>/x/flows/runs</code>）列出所有流程的运行，列有<em>状态</em>、<em>流程</em>、<em>版本</em>（草稿运行显示 <code ngNonBindable>draft</code>）、<em>启动者</em>、<em>开始</em>、<em>时长</em>和<em>错误</em>，并可按流程名称和状态筛选。流程的“运行”标签页是同一份列表，只针对一个流程。点击某一行即可打开该运行。</p>
+<p><strong>运行详情</strong>在列表之上打开（<code ngNonBindable>?run=&lt;id&gt;</code>），显示：</p>
+<ul>
+    <li>状态；创建、开始和完成的时间；启动者；触发器（手动运行、事件、计划或其他）；输入和输出；关联 ID；以及错误和它发生在哪个步骤；</li>
+    <li>该运行所用定义的<strong>图</strong>，已运行的步骤按状态着色，并标出它走过的路径；</li>
+    <li><strong>步骤</strong>：每个步骤的时间线（一次 100 个，<strong>加载更多</strong>），每项带有状态、尝试次数和访问次数、端口，以及 JSON 形式的输入、输出和错误。太大而无法保存的值会显示预览，并说明这一点；</li>
+    <li><strong>取消运行</strong>和<strong>重试</strong>（<code ngNonBindable>flows:run</code>）：取消会先询问；正在运行的步骤会在几秒内收到中止信号，步骤和运行都以已取消结束（运行结束时仍在等待的步骤随之关闭，状态为<em>已取消</em>，或者在运行限制导致结束时为<em>已超时</em>）；重试会从失败的步骤重新启动失败或超时的运行；</li>
+    <li>当运行在<code ngNonBindable>waiting</code> 人工处理时，显示<strong>等待人工处理</strong>框（见下文）。</li>
+</ul>
+<p>详情会跟随该运行的 <code ngNonBindable>flow:run-*</code> 事件，每秒最多重新加载一次，运行结束后即停止。<strong>打开流程</strong>会转到该流程。</p>
+<p><strong>等待人工处理。</strong>当运行停在某个任务上时，一个警告框会列出该运行的每个待处理任务：它的标题、谁可以处理（“用户：……；用户组：……；权限：……”，或“未指定：拥有 flows:tasks 的任何人”），以及<strong>打开任务</strong>。拥有 <code ngNonBindable>flows:tasks</code> 的人能看到它；当 <code ngNonBindable>flow:task-*</code> 事件到达时，这个框会刷新。管理员能看到该运行的所有待处理任务，其他人只能看到自己的。步骤上方的图会整个缩放到框内，已运行的步骤按状态着色（绿色为已完成，红色为失败，琥珀色为等待或超时，虚线为已取消），没有走到的步骤则变暗。</p>
+<h2 id="tasks">任务</h2>
+<p><strong>我的任务</strong>（<code ngNonBindable>/x/flows/tasks</code>，<code ngNonBindable>flows:tasks</code>；按钮上显示有多少待处理）列出等待你处理的流程步骤。它有两个范围：<strong>我的</strong>（指定了你、你所在的用户组、你持有的权限，或已被你认领的任务），以及对 <code ngNonBindable>flows:admin</code> 可用的<strong>所有任务</strong>；列有<em>任务</em>、<em>流程</em>、<em>状态</em>（待处理、已认领、已完成、已取消、已过期）、<em>认领人</em>、<em>截止</em>和<em>创建时间</em>；并可按状态和流程筛选。没有等你处理的内容时显示“没有等你处理的任务”。</p>
+<p>任务在 <code ngNonBindable>/x/flows/tasks/&lt;id&gt;</code> 打开：标题、指向流程的链接和<strong>打开运行</strong>、谁可以处理、谁认领了它、截止时间、说明、一个要填写内容的表单、一条备注，以及每个<strong>结果</strong>各一个按钮（例如“批准”和“拒绝”）。<strong>认领</strong>会把任务据为己有，在你<strong>释放</strong>它之前，其他人都不能完成它。被别人认领的任务会提示只有对方可以完成；如果有人刚刚更改或完成了它，页面会重新加载并显示一条消息。拥有 <code ngNonBindable>flows:admin</code> 时，还有<strong>重新分配</strong>（谁可以处理）和<strong>取消任务</strong>（等待中的步骤会以 <code ngNonBindable>task_cancelled</code> 失败）。同样的操作也有<a routerLink="/docs/flows/terminal-and-mcp" fragment="tasks">终端命令</a>。</p>
+<h2 id="actions">自定义动作</h2>
+<p><strong>动作</strong>（<code ngNonBindable>/x/flows/actions</code>）列出自定义动作，也就是你无需写代码就能定义的步骤，带搜索，以及它们的分组、类型（运行命令、HTTP 请求、启动流程）和更新时间。<strong>新建动作</strong>（<code ngNonBindable>flows:edit</code>）会打开编辑器，包含这些部分：<em>常规</em>（名称、标题、说明、图标、分组）、<em>参数</em>（步骤要求的设置）、<em>它做什么</em>（类型及其文本，这些文本是针对 <code ngNonBindable>input</code> 和 <code ngNonBindable>secrets</code> 的模板）、<em>结果</em>（针对 <code ngNonBindable>input</code> 和 <code ngNonBindable>result</code> 的表达式）和<em>测试</em>。<strong>运行测试</strong>会以你的身份把已保存的动作运行一次，并显示状态、耗时、输出或错误；不会保存任何内容。来自代码的动作是只读的，可以复制。删除被流程使用的动作时，会列出这些流程，并提供<strong>仍然删除</strong>。已保存的动作会出现在面板中。见<a routerLink="/docs/flows/custom-actions">自定义动作</a>。</p>
+<h2 id="sources">来源</h2>
+<p><strong>来源</strong>（<code ngNonBindable>/x/flows/sources</code>，<code ngNonBindable>flows:admin</code>）列出定义来源，即来自文件和代码的流程从哪里来：ID、标题、类型、模式（<em>代码（只读）</em>或<em>种子（可编辑的副本）</em>）、流程数、各来源上次加载的时间及其状态。出错的来源会连同错误消息一起高亮显示。<strong>重新加载</strong>会立即加载一个来源；加载失败的来源会保留之前的流程。见<a routerLink="/docs/flows/files-and-code">文件和代码</a>。</p>
+<h2 id="import">导入与导出</h2>
+<p><strong>导入</strong>（<code ngNonBindable>/x/flows/import</code>，<code ngNonBindable>flows:edit</code>）接受粘贴的或从文件（<code ngNonBindable>.yaml</code>、<code ngNonBindable>.yml</code>、<code ngNonBindable>.json</code>，最大 256 KB）选择的 YAML 或 JSON。文本会在你输入时检查，一张表列出其中的流程，以及每个流程会发生什么：<em>新建</em>、<em>替换“name”</em>、<em>已存在</em>，或<em>来自某个来源：不能替换</em>。<strong>覆盖已有流程</strong>会替换它们的草稿。存在问题时<strong>导入</strong>为禁用状态，并且要么全部导入，要么都不导入。流程上的<strong>导出</strong>会下载 <code ngNonBindable>&lt;name&gt;.flow.yaml</code>。</p>
+<h2 id="overview">概览、需要关注与搜索</h2>
+<ul>
+    <li>Console 的<strong>概览</strong>会多出一张<strong>流程</strong>卡片：已启用的流程、今日运行和今日失败的运行（自本地午夜起失败和超时的），并且在拥有 <code ngNonBindable>flows:tasks</code> 时，还有待你处理的任务。每个数字都会打开对应的列表；失败的数字会打开状态为<em>失败或超时</em>的运行，也就是它统计的内容。</li>
+    <li><strong>需要关注</strong>为过去 24 小时内有运行失败的每个流程列出一项（失败最多的在前，最多 10 项），链接到该流程失败的运行。服务器会在这个列表中添加它自己的项目：最近一小时内启动次数下降的流程、无法使用的触发器。</li>
+    <li><strong>命令面板</strong>为每个流程提供一个“流程：&lt;title&gt;”条目（按名称排序的前 50 个，外加按你输入的内容向服务器发起的搜索）。</li>
+</ul>
+<h2 id="messages">步骤失败时 Console 的提示</h2>
+<p>运行详情中的错误，会在错误码旁边配上一句通俗的话：<code ngNonBindable>command_failed</code>（“命令失败”）、<code ngNonBindable>permission_denied</code>（“运行缺少此步骤所需的权限”）、<code ngNonBindable>http_blocked</code>（“该地址不被允许”）、<code ngNonBindable>http_status</code>（“服务器返回了错误状态”）、<code ngNonBindable>http_error</code>（“请求失败”）、<code ngNonBindable>step_timeout</code>（“步骤耗时过长”）、<code ngNonBindable>step_unavailable</code>（“该步骤的插件不可用”）、<code ngNonBindable>config_error</code>（“该步骤的设置无效”）、<code ngNonBindable>step_limit</code>（“运行达到了步骤数上限”）、<code ngNonBindable>run_timeout</code>（“运行耗时过长”）、<code ngNonBindable>state_too_large</code>（“运行的数据变得过大”）和 <code ngNonBindable>failed</code>（“流程在一个失败步骤处结束”）。见<a routerLink="/docs/flows/runs">运行</a>。</p>

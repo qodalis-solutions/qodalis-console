@@ -1,0 +1,112 @@
+<!-- source: 187edb05f0cf6314 -->
+<h1>Что происходит с событиями</h1>
+<p>Когда событие делает не то, чего вы ждёте, первыми возникают три вопроса: опубликовано ли оно, кто его получил и сработала ли эта работа? Сервер ведёт числа по каждому из них, по типам событий и по подписчикам, и показывает их на вкладке <strong>Обзор</strong> страницы «События», на странице каждого типа и подписчика, в API и в терминале. Для всего этого нужно <code ngNonBindable>events:admin</code>, кроме той части страницы типа, где нет чисел.</p>
+<h2 id="where">Откуда берётся каждое число</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Откуда берётся каждое число на вкладке «Обзор» (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 740 360" role="img" aria-labelledby="ev-numbers-t ev-numbers-d" style="min-width: 640px">
+            <title id="ev-numbers-t">Откуда берётся каждое число на вкладке «Обзор»</title>
+            <desc id="ev-numbers-d">Опубликованные и доставленные по типам, а также доставленные, неудачные, повторённые и переведённые в мёртвые по подписчикам считает в памяти копия, которая выполнила работу. Ожидающие, в работе и мёртвые читаются из транспорта и на устойчивом транспорте общие для копий. Отправленные и потерянные кадры сокетов считают сами сокеты. События, опубликованные как локальные (например, строки журнала), не считаются. Раз в 10 секунд сборщик снимает итоги для графиков.</desc>
+            <defs><marker id="ev-numbers-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="130" width="130" height="60" rx="6" class="dg-box dg-key"/>
+            <text x="65" y="148.5" text-anchor="middle"><tspan x="65" dy="0" class="dg-b">публикация</tspan><tspan x="65" dy="16" class="dg-s">счётчик типа:</tspan><tspan x="65" dy="16" class="dg-s">published</tspan></text>
+            <rect x="190" y="130" width="120" height="60" rx="6" class="dg-box "/>
+            <text x="250" y="164.5" text-anchor="middle"><tspan x="250" dy="0" class="dg-b">Шина событий</tspan></text>
+            <path d="M130,160 L188,160" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <rect x="390" y="0" width="350" height="70" rx="6" class="dg-box dg-key"/>
+            <text x="565" y="23.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Широковещательные и групповые обработчики</tspan><tspan x="565" dy="16" class="dg-s">по подписчику: доставлено, неудачно, повторено,</tspan><tspan x="565" dy="16" class="dg-s">в мёртвые · по типу: доставлено</tspan></text>
+            <rect x="390" y="100" width="350" height="70" rx="6" class="dg-box "/>
+            <text x="565" y="123.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Группы транспорта</tspan><tspan x="565" dy="16" class="dg-s">ожидают, в работе, мёртвые, запланированы</tspan><tspan x="565" dy="16" class="dg-s">читаются из транспорта, не считаются</tspan></text>
+            <rect x="390" y="200" width="350" height="56" rx="6" class="dg-box dg-key"/>
+            <text x="565" y="224.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Сокеты событий</tspan><tspan x="565" dy="16" class="dg-s">отправлено кадров, потеряно кадров, подключения</tspan></text>
+            <path d="M310,150 C350,150 350,35 388,35" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <path d="M310,160 L388,135" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <path d="M310,172 C350,172 350,228 388,228" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <rect x="0" y="290" width="740" height="56" rx="6" class="dg-box dg-ghost"/>
+            <text x="370" y="314.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Сборщик: раз в 10 секунд итоги и 50 самых активных типов и подписчиков превращаются в одну точку</tspan><tspan x="370" dy="16" class="dg-s">точки по 10 секунд за последний час, дальше по 5 минут · хранятся в памяти, при перезапуске теряются</tspan></text>
+            <text x="65" y="212" text-anchor="middle" class="dg-muted"><tspan x="65" dy="0" class="dg-s">локальные события (log:entry)</tspan><tspan x="65" dy="16" class="dg-s">не считаются</tspan></text>
+            <text x="120" y="256" text-anchor="middle" class="dg-muted"><tspan x="120" dy="0" class="dg-s">Не записывается: события,</tspan><tspan x="120" dy="16" class="dg-s">полученные подписчиком</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Счётчики живут в памяти каждой копии; размеры очередей — в транспорте. Сервер складывает копии, когда отвечает. Событие, опубликованное как локальное, не считается трафиком и не учитывается.</figcaption>
+</figure>
+<p>Счётчики живут в памяти каждой копии и считают то, что сделала эта копия. Размеры очередей (<em>ожидают</em>, <em>в работе</em>, <em>мёртвые</em>) не считаются: они читаются из транспорта, поэтому на транспорте на базе данных или RabbitMQ каждая копия видит одно и то же число. Когда сервер отвечает, он складывает числа копий (<a routerLink="/docs/events/copies">несколько копий</a>).</p>
+<h2 id="overview">Вкладка «Обзор»</h2>
+<p>Для человека с <code ngNonBindable>events:admin</code> это первая вкладка; у остальных первой остаётся «В реальном времени».</p>
+<ul>
+    <li><strong>Плитки</strong> с итогами: <em>Опубликовано</em>, <em>Доставлено</em> и <em>Ошибки</em> (у каждой скорость в секунду за последнюю минуту и счётчик с запуска), <em>Очередь</em> (ожидают и в работе), <em>Недоставленные</em>, <em>Подключения</em> (с отправленными и потерянными кадрами сокетов) и <em>Транспорт</em> (его название и «Недолговечный», если при перезапуске его очереди теряются). Плитка <em>Копии</em> (с числом проблем) и плитка <em>Запланировано</em> появляются, если они есть на сервере.</li>
+    <li><strong>Графики</strong> за 10 минут, 1 час или 24 часа (<code ngNonBindable>range</code> в адресе), с обновлением каждые 5, 10 или 30 секунд или без него (значение хранится в браузере). Скорость — это количество, делённое на шаг графика; отсутствующий интервал рисуется как 0. Страница спрашивает снова только после того, как пришёл предыдущий ответ, после каждой ошибки ждёт дольше (вдвое, до одной минуты, пока не придёт ответ) и перестаёт спрашивать, пока вкладка браузера скрыта.</li>
+    <li><strong>Самые активные типы</strong> и <strong>подписчики</strong>. Подписчики с ошибками, мёртвыми сообщениями или очередью идут первыми. Типы, которые сервер использует для себя (объявленные с внутренней аудиторией, например <code ngNonBindable>server:heartbeat</code>), скрыты, пока вы не включите <strong>Показывать системные типы</strong> (<code ngNonBindable>systypes=1</code> в адресе); тогда у них появляется метка «Система».</li>
+    <li><strong>Требует внимания</strong> перечисляет подписчика с мёртвыми сообщениями, сбоем за последний час, очередью, которая выросла с прошлого чтения, или очередью, которую 60 секунд никто не обслуживал. В сервере нет поля «очередь растёт»: Console вычисляет это по двум чтениям, поэтому сразу после открытия страницы у неё есть только одно.</li>
+</ul>
+<h2 id="pages">Страница одного типа, страница одного подписчика</h2>
+<ul>
+    <li><strong><code ngNonBindable>/events/types/&lt;type&gt;</code></strong>: опубликовано, доставлено, скорость, время последней публикации; график; привязанные к нему подписчики; последние события; запланированные события этого типа; и <strong>Опубликовать тестовое событие</strong> (<code ngNonBindable>events:publish</code>; кнопка недоступна, с указанием причины, если тип нельзя публиковать). Она открывается из строки каталога, с карты, из вкладки «В реальном времени» и из диалога события. Человек без <code ngNonBindable>events:admin</code> всё равно получает страницу, но без чисел и привязок, и она об этом сообщает.</li>
+    <li><strong><code ngNonBindable>/events/subscribers/&lt;key&gt;</code></strong>: доставлено, неудачно, повторено, в мёртвые, скорость, последняя доставка, последний сбой и его ошибка (не больше 300 символов, без стека); графики; типы, которым он соответствует; последние события; для группы — её мёртвые сообщения и её <a routerLink="/docs/events/queues" fragment="console">действия</a>. Для ключа, которого нет в списке (например, <code ngNonBindable>flows.triggers</code>: список заменяет его одной записью на каждый поток), показываются только числа.</li>
+</ul>
+<h2 id="meaning">Что значат числа</h2>
+<table>
+    <thead>
+        <tr><th>Число</th><th>Что считает</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>published</strong> (по типу)</td><td>события, которые шина приняла на этой копии. <strong>Локальные события не считаются</strong>: событие, опубликованное как <code ngNonBindable>local</code>, не покидает процесс и не является трафиком развёртывания. Самое известное — <code ngNonBindable>log:entry</code>, по одному на каждую записанную строку журнала; в числах оно не публикуется и не доставляется. <code ngNonBindable>server:heartbeat</code> и <code ngNonBindable>log:remote</code> — настоящие события и считаются (как внутренние типы)</td></tr>
+        <tr><td><strong>delivered</strong></td><td>по подписчику: вызовы перечисленного широковещательного обработчика, которые вернулись, и успешные доставки в группе. По типу: та же сумма для этого типа. Поток или джоб считает <em>запущен</em> и <em>возобновлён</em> как доставленные. Рассылка в сокеты — не подписчик; её кадры учтены в <em>отправлено кадров сокетов</em></td></tr>
+        <tr><td><strong>failed</strong></td><td>каждая неудачная попытка, включая повторы: обработчик, который выбросил ошибку или не уложился во время. Поток или джоб, которые не удалось запустить или возобновить</td></tr>
+        <tr><td><strong>retried</strong>, <strong>dead-lettered</strong></td><td>попытки, назначенные заново; доставки, ставшие мёртвыми сообщениями</td></tr>
+        <tr><td><strong>pending</strong>, <strong>in flight</strong>, <strong>dead</strong></td><td>вид группы со стороны транспорта прямо сейчас (копия их не считает; на устойчивом транспорте они общие для копий)</td></tr>
+        <tr><td><strong>scheduled</strong></td><td>ожидающие отложенные события, в итогах и по типам</td></tr>
+        <tr><td><strong>rate</strong></td><td>в секунду: опубликовано для типа, доставлено для подписчика, по последним шести отсчётам по 10 секунд</td></tr>
+        <tr><td><strong>CPU</strong> (страница «Система», копии)</td><td>процент <strong>одного ядра</strong>, поэтому значение может превышать 100 (два занятых ядра дают 200). Сервер также сообщает доступные ему ядра (<code ngNonBindable>cpuCores</code> в <code ngNonBindable>GET /status</code>, <code ngNonBindable>status.cores</code> в сигнале), а Console показывает «14,5 % от 8 ядер»</td></tr>
+        <tr><td><strong>versions</strong></td><td><code ngNonBindable>GET /version</code>, <code ngNonBindable>capabilities.version</code> и <code ngNonBindable>serverVersion</code> в <code ngNonBindable>GET /api/qd/versions</code> — это версия пакета сервера. <code ngNonBindable>supportedVersions</code> и <code ngNonBindable>preferredVersion</code> — версии API. Сигнал сообщает версию вашего приложения, если вы её задали</td></tr>
+        <tr><td><strong>since</strong></td><td>когда запустилась отвечающая копия. При перезапуске счётчики начинаются с нуля</td></tr>
+    </tbody>
+</table>
+<h2 id="not-recorded">Что не записывается</h2>
+<ul>
+    <li><strong>Какие события получил подписчик.</strong> На странице подписчика написано «не журнал доставки». <code ngNonBindable>GET /events/history?subscriber=&lt;key&gt;</code> отвечает <code ngNonBindable>&#123; "items": [], "total": 0, "recorded": false &#125;</code>, потому что ни один из входящих в комплект транспортов не хранит доставку после её обработки. Транспорт, который хранит, может это предложить.</li>
+    <li><strong>Временной ряд длиннее последних 24 часов</strong> и всё, что пережило бы перезапуск: числа и отсчёты хранятся в памяти.</li>
+    <li><strong>График для тихого типа.</strong> При каждом 10-секундном отсчёте точку получают только 50 самых активных типов и подписчиков (те, у кого есть активность или очередь). У того, кто никогда в их число не входил, истории нет (404 <code ngNonBindable>no_history</code>); тогда его страница показывает последний час по его собственному ответу.</li>
+    <li><strong>Типы, которые никто не объявлял</strong>: не более <strong>200 различных имён</strong> считаются по отдельности, одинаково на всех трёх серверах, а остальные считаются вместе как <code ngNonBindable>(other undeclared)</code>, поэтому выдуманные имена типов не могут вытеснить настоящие. Объявленный тип никогда не отбрасывается ради необъявленного. Тот же бюджет действует для типов, просуммированных по копиям.</li>
+</ul>
+<h2 id="api">Маршруты и команды</h2>
+<p>Все находятся под <code ngNonBindable>/api/v1/qd</code>, для всех нужно <code ngNonBindable>events:admin</code>. Каждый отвечает 200 <code ngNonBindable>&#123; "enabled": false &#125;</code>, когда числа выключены.</p>
+<table>
+    <thead>
+        <tr><th>Маршрут</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /events/stats?types=&amp;subscribers=&amp;copy=&amp;internal=</code></td><td>итоги, самые активные типы и подписчики (от 1 до 100 каждых, по умолчанию 10), просуммированные по копиям (<code ngNonBindable>copy=&lt;instanceId&gt;</code> читает одну, см. <a routerLink="/docs/events/copies" fragment="summed">копии</a>). У строки в <code ngNonBindable>types</code> стоит <code ngNonBindable>internal: true</code>, когда тип объявлен с внутренней аудиторией; <code ngNonBindable>internal=0</code> (или <code ngNonBindable>false</code>) убирает такие строки из <code ngNonBindable>types</code>, и следующие поднимаются выше, а итоги их по-прежнему учитывают; <code ngNonBindable>1</code>, <code ngNonBindable>true</code> или отсутствие значения их оставляет; любое другое значение — 400</td></tr>
+        <tr><td><code ngNonBindable>GET /events/stats/history?from=&amp;to=&amp;step=&amp;type=&amp;subscriber=</code></td><td>точки <code ngNonBindable>&#123; t, published, delivered, failed, pending, inFlight, dead &#125;</code>. <code ngNonBindable>from</code> и <code ngNonBindable>to</code> — в секундах эпохи, по умолчанию последний час; <code ngNonBindable>step</code> — 10 в пределах последнего часа, иначе 300, либо от 10 до 86400. Первые три — количества за интервал, заканчивающийся в <code ngNonBindable>t</code>, остальные — мгновенные значения</td></tr>
+        <tr><td><code ngNonBindable>GET /events/types/&lt;type&gt;/stats</code></td><td>один тип (с <code ngNonBindable>internal</code>, если он внутренний), с последним часом; 404 <code ngNonBindable>unknown_type</code></td></tr>
+        <tr><td><code ngNonBindable>GET /events/subscribers/&lt;key&gt;/stats</code></td><td>один подписчик; 404 <code ngNonBindable>unknown_subscriber</code>, в том числе для потока или джоба, которых вам читать нельзя (ответ точно такой же, как для несуществующего)</td></tr>
+        <tr><td><code ngNonBindable>GET /events/history?subscriber=&lt;key&gt;</code></td><td>см. выше</td></tr>
+    </tbody>
+</table>
+<p>История 50 самых активных типов, получающих точку каждые 10 секунд, перечисляет сначала объявленные типы, не являющиеся внутренними, затем объявленные внутренние, затем необъявленные. Неверный запрос — 400 <code ngNonBindable>&#123; "error", "field", "code": "invalid_request" &#125;</code>. В терминале: <code ngNonBindable>events stats [--type &lt;type&gt;] [--subscriber &lt;key&gt;] [--top &lt;n&gt;] [--json]</code>.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://server.example/api/v1/qd/events/stats?types=5&amp;subscribers=5"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "enabled": true, "instanceId": "230a82a6-…", "instances": 1, "copies": 1, "since": "2026-12-25T23:16:10.431Z",
+  "totals": &#123; "published": 5, "delivered": 4, "failed": 1, "pending": 0, "inFlight": 0, "dead": 1,
+             "socketsSent": 0, "socketsDropped": 0, "connections": 0,
+             "rates": &#123; "published": 0.5, "delivered": 0.4, "failed": 0.1 &#125; &#125;,
+  "types": [ &#123; "type": "order:created", "published": 3, "delivered": 3, "rate": 0.3 &#125; ],
+  "subscribers": [ &#123; "key": "shop.fails", "kind": "handler", "source": "shop", "group": "shop.fails",
+                    "delivered": 0, "failed": 1, "deadLettered": 1, "dead": 1, "lastError": "nope" &#125; ]
+&#125;</code></pre>
+</div>
+<h2 id="off">Как выключить числа</h2>
+<p>Подсчёт стоит одного чтения часов, одного поиска в таблице и целочисленных приращений на каждую публикацию и каждый вызов обработчика. Чтобы остановить его вместе со сборщиком, задайте параметр <code ngNonBindable>eventStats: false</code> (Node.js), <code ngNonBindable>event_stats=False</code> (Python) или <code ngNonBindable>EventStats = false</code> (.NET) либо переменную окружения <code ngNonBindable>QD_EVENT_STATS=0</code>. Маршруты тогда отвечают <code ngNonBindable>&#123; "enabled": false &#125;</code>.</p>
+<h2 id="debugging">Когда что-то не происходит</h2>
+<ol>
+    <li>Откройте страницу типа. <strong>Опубликовано 0</strong>: на копиях, которые вы смотрите, никто его не публиковал; проверьте издателя, <a routerLink="/docs/events/declaring">объявление</a> и <code ngNonBindable>events publish</code>.</li>
+    <li>Опубликовано, но ни один подписчик не привязан: ничей шаблон не подходит. <a routerLink="/docs/events/subscribers">Карта</a> показывает типы без реакции.</li>
+    <li>У привязанного подписчика <strong>failed</strong> больше 0: прочитайте <em>последнюю ошибку</em>, затем мёртвые сообщения его группы.</li>
+    <li><strong>pending</strong> растёт, а <strong>in flight</strong> равно 0: группа на паузе, с ограничением скорости или её не обрабатывает ни одна копия. См. <a routerLink="/docs/events/queues">Группы — это очереди</a> и <a routerLink="/docs/events/copies">копии</a>.</li>
+</ol>

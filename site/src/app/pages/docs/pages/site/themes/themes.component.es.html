@@ -1,0 +1,96 @@
+<!-- source: 74f43185ed3e921b -->
+<h1>Temas</h1>
+<p>
+    Un tema da a un sitio su aspecto: colores, tipografías, un encabezado y un pie de página, páginas y secciones ya hechas para empezar y,
+    a veces, bloques, estilos y scripts propios. Esta página es para quien elige el aspecto de un sitio y para
+    la persona administradora que decide qué temas ofrece y en cuáles confía un servidor.
+</p>
+
+<h2 id="shipped">Los diez temas incluidos</h2>
+<p>Se instalan con el plugin y no necesitan nada más.</p>
+<table>
+    <thead><tr><th>Tema</th><th>Para</th></tr></thead>
+    <tbody>
+        <tr><td>Atlas</td><td>Consultoras, finanzas, despachos de abogados y empresas B2B: azul marino profundo y piedra cálida con un único acento latón.</td></tr>
+        <tr><td>Ember</td><td>Restaurantes, cafeterías, panaderías y bares: carbón y crema con naranja brasa, una tarjeta de carta impresa y una franja de reservas.</td></tr>
+        <tr><td>Folio</td><td>Portafolios de diseñadores, desarrolladores y fotógrafos: tipografía enorme y grandes portadas de proyecto.</td></tr>
+        <tr><td>Harbor</td><td>Servicios y negocios locales: un aspecto sereno, amplio y centrado en las fotos.</td></tr>
+        <tr><td>Lumen</td><td>Sitios de software y de producto: oscuro por defecto, un acento luminoso, cuadrículas bento y un bloque de terminal.</td></tr>
+        <tr><td>Manual</td><td>Documentación, centros de ayuda y manuales: navegación a la izquierda, «En esta página» a la derecha, un campo de búsqueda.</td></tr>
+        <tr><td>Market</td><td>Artesanos y marcas pequeñas: cuadrículas de productos, etiquetas de precio e insignias, sin carrito ni pago.</td></tr>
+        <tr><td>Quill</td><td>Blogs, revistas y boletines: una página de papel cálido, una tipografía con serifa para la lectura larga y un modo nocturno.</td></tr>
+        <tr><td>Summit</td><td>Conferencias, lanzamientos, cursos y encuentros: color saturado, fechas enormes, un bloque de programa.</td></tr>
+        <tr><td>Verde</td><td>Clínicas, bienestar y oficios locales cercanos: verde salvia sobre blanco cálido, texto grande.</td></tr>
+    </tbody>
+</table>
+<p>El aspecto sencillo integrado es un tema llamado <code ngNonBindable>base</code>. No tiene archivos y no se puede quitar.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-themes.webp" alt="La pantalla Temas con la lista de temas instalados y una vista previa de cada uno" loading="lazy" />
+    <figcaption>La pantalla Temas</figcaption>
+</figure>
+
+<h2 id="apply">Pon un tema en un sitio</h2>
+<ol>
+    <li>Abre el sitio y elige <strong>Tema</strong> en el grupo Diseño. Verás el tema que usa ahora el sitio.</li>
+    <li>Elige <strong>Cambiar el tema</strong> y escoge otro tema. Verás una vista previa de las páginas con él y sus combinaciones de color.</li>
+    <li>Para <em>Colores y tipografías</em> y para <em>Encabezado y pie de página</em>, elige <em>Usar los del tema</em> o <em>Conservar los míos</em>. En un terminal son <code ngNonBindable>--keep-tokens</code> y <code ngNonBindable>--keep-chrome</code>.</li>
+    <li>Elige <strong>Aplicar el tema</strong>. No se publica nada, y tus páginas, menús, formularios y archivos se quedan como están. El aspecto nuevo se publica en la siguiente publicación. La Console ofrece <strong>Deshacer</strong>.</li>
+</ol>
+<p>
+    También puedes añadir a un sitio solo las páginas y secciones ya hechas de un tema (llegan como borradores, con direcciones
+    libres), y puedes empezar un sitio nuevo a partir de un tema en el diálogo Nuevo sitio. En un terminal:
+    <code ngNonBindable>site themes apply</code>, <code ngNonBindable>site themes add</code> y <code ngNonBindable>site themes preview</code>.
+</p>
+
+<h2 id="more-themes">Instala más temas</h2>
+<p>Necesitas <code ngNonBindable>site:themes</code>.</p>
+<ul>
+    <li><strong>Desde la tienda de plugins.</strong> La pestaña <em>Tienda</em> de la pantalla Temas lista temas con Instalar y Actualizar a una versión más reciente. Antes de instalar indica si la tienda revisó los scripts del tema.</li>
+    <li><strong>Desde un zip.</strong> Sube un paquete de tema. El servidor lo comprueba primero y te dice qué falla. Un paquete pesa como máximo 20 MB comprimido y tiene 400 archivos.</li>
+    <li><strong>Desde tu propio sitio.</strong> Un sitio se puede exportar como tema: eliges qué páginas y secciones entran, le das un nombre, una versión y un autor, y se instala en el servidor.</li>
+</ul>
+<p>El servidor se niega a reemplazar un tema instalado con el mismo id, o a instalar una versión anterior sobre una más reciente, salvo que lo indiques. Un tema que usa un sitio no se puede quitar.</p>
+
+<h2 id="scripts">Scripts y confianza</h2>
+<p>
+    La mayoría de los temas son solo estilos. Un tema también puede incluir un script. El script de un tema se ejecuta en las páginas publicadas
+    sin entorno aislado cuando:
+</p>
+<ul>
+    <li>el tema viene con el plugin (los diez temas de arriba): los temas incluidos son siempre de confianza;</li>
+    <li>una persona administradora <strong>confió</strong> en el tema en la pantalla Temas (la Console muestra quién dio la confianza y la versión exacta a la que se aplica); o</li>
+    <li>el tema viene de la tienda de plugins y un moderador aprobó esa versión exacta. Cada versión de un tema de la tienda con scripts necesita esa aprobación, incluidas las que publica Qodalis Solutions.</li>
+</ul>
+<p>
+    En otro caso, el tema se instala y su script se ejecuta en un entorno aislado. En una página que además tiene los scripts propios del sitio, no se ejecuta en absoluto.
+    El ajuste del servidor <code ngNonBindable>themeScripts</code> define la política:
+    <code ngNonBindable>allow</code> (por defecto), <code ngNonBindable>official</code> o <code ngNonBindable>deny</code>; cuando no se permiten scripts, las páginas se construyen sin ellos.
+    Cuando un sitio y la Console responden en la misma dirección, un script del sitio podría actuar como administrador: consulta
+    <a routerLink="/docs/site/addresses" fragment="isolate-host">Mantén la Console fuera de la dirección de un sitio</a>.
+</p>
+<p class="note">
+    La revisión de la tienda solo cuenta por <code ngNonBindable>https</code>. Por <code ngNonBindable>http</code> simple, incluso en <code ngNonBindable>localhost</code>, no se confía en nada de la tienda.
+</p>
+
+<h2 id="own-theme">Escribe un tema</h2>
+<p>
+    Un tema es una carpeta con un <code ngNonBindable>theme.json</code> (id, nombre, versión, colores, tipografías) y, opcionalmente, páginas, secciones, bloques, estilos y scripts. La
+    línea de comandos <code ngNonBindable>site-engine</code> comprueba uno: <code ngNonBindable>npx &#64;qodalis/site-engine theme check &lt;dir&gt;</code>.
+    Los diez temas incluidos sirven de ejemplo.
+</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Páginas y bloques</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicación y versiones</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins y la tienda de plugins</span>
+    </a>
+</div>

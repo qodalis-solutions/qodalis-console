@@ -1,0 +1,142 @@
+<!-- source: 873aa226e427fab0 -->
+<h1>Personas y tareas</h1>
+<p>Un flujo puede detenerse y preguntar a una persona. El paso <code ngNonBindable>human.task</code> (<code ngNonBindable>type: task</code> en YAML) crea una <strong>tarea</strong>, un elemento pendiente que las personas ven en la Console, en el terminal y en sus notificaciones. La ejecución espera hasta que una de ellas la completa con un <strong>resultado</strong> como <em>approve</em> o <em>reject</em>, y entonces sale del paso por el puerto que lleva el nombre de ese resultado. Mientras espera, la ejecución no consume <code ngNonBindable>maxRunSeconds</code>; solo <code ngNonBindable>maxRunDays</code> (30 por defecto) limita cuánto puede esperar. Consulta <a routerLink="/docs/flows/runs" fragment="limits">Ejecuciones</a>.</p>
+<h2 id="actors">Actores: quién puede actuar</h2>
+<p>Una tarea nombra a sus <strong>actores</strong>, las personas que pueden trabajar en ella. Los actores son un objeto con tres listas opcionales, y al menos una debe estar definida.</p>
+<table>
+    <thead>
+        <tr><th>Clave</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>users</code></td><td>Usuarios del plugin de usuarios, por id o por nombre. No importan las mayúsculas</td></tr>
+        <tr><td><code ngNonBindable>groups</code></td><td>Grupos (roles) del plugin de usuarios. Todas las personas del grupo son actores. No importan las mayúsculas</td></tr>
+        <tr><td><code ngNonBindable>permission</code></td><td>El nombre de un permiso. Todas las personas que lo tienen son actores</td></tr>
+    </tbody>
+</table>
+<p>Una persona es actor cuando coincide con cualquiera de las tres. Cada texto puede ser una plantilla, así que el actor puede salir de la propia ejecución: <code ngNonBindable>users: ["&#123;&#123; trigger.input.manager &#125;&#125;"]</code>. Las plantillas se resuelven cuando se crea la tarea. Una tarea cuyos actores quedan vacíos al resolverse hace fallar el paso.</p>
+<p>Toda persona que trabaja en una tarea también necesita el permiso <code ngNonBindable>flows:tasks</code>. Quien tiene <code ngNonBindable>flows:admin</code> ve todas las tareas y puede reasignarlas o cancelarlas, pero no completa una tarea a menos que sea uno de sus actores.</p>
+<h2 id="the-task-step">El paso de tarea</h2>
+<table>
+    <thead>
+        <tr><th>Ajuste</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>title</code></td><td>Lo que se le pide a la persona. Una plantilla. Obligatorio. Un texto de más de 200 caracteres se recorta</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Detalles. Una plantilla. Un texto de más de 2000 caracteres se recorta</td></tr>
+        <tr><td><code ngNonBindable>actors</code></td><td>Quién puede actuar (arriba). Obligatorio</td></tr>
+        <tr><td><code ngNonBindable>form</code></td><td>Lo que rellena la persona: una lista de <a routerLink="/docs/flows/parameters">parámetros</a> (nombre, título, tipo, obligatorio, valor por defecto, opciones). Los valores se comprueban cuando se completa la tarea</td></tr>
+        <tr><td><code ngNonBindable>outcomes</code></td><td>Los botones. Una lista de 1 a 10 resultados, cada uno con un <code ngNonBindable>name</code>, un <code ngNonBindable>title</code> opcional (como máximo 100 caracteres) y un <code ngNonBindable>style</code> opcional: <code ngNonBindable>default</code>, <code ngNonBindable>primary</code>, <code ngNonBindable>success</code>, <code ngNonBindable>warning</code> o <code ngNonBindable>danger</code>. Sin lista, los resultados son <code ngNonBindable>approve</code> (principal) y <code ngNonBindable>reject</code> (peligro)</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>Cuánto tiempo permanece abierta la tarea, por ejemplo <code ngNonBindable>2d</code>. Como máximo 30 días. Cuando pasa, la tarea caduca y la ejecución sale por el puerto <code ngNonBindable>timeout</code></td></tr>
+        <tr><td><code ngNonBindable>remind</code></td><td>Cuándo enviar un recordatorio a los actores. Solo se usa cuando es más corto que <code ngNonBindable>due</code></td></tr>
+    </tbody>
+</table>
+<p>El nombre de un resultado empieza por una letra minúscula, seguida de letras, dígitos o guiones bajos (máximo 40). Los nombres <code ngNonBindable>timeout</code> y <code ngNonBindable>error</code> están reservados. Cada resultado es un puerto del paso. El paso tiene el puerto <code ngNonBindable>timeout</code> solo cuando <code ngNonBindable>due</code> está definido. Como todos los pasos, también admite <code ngNonBindable>retry</code> y <code ngNonBindable>on_error</code> (en YAML, la clave <code ngNonBindable>timeout</code> de una tarea es la rama que se toma cuando pasa <code ngNonBindable>due</code>, no un tiempo límite del paso); consulta <a routerLink="/docs/flows/steps">Pasos</a>.</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<p>Este paso pide al grupo <code ngNonBindable>admin</code> que apruebe un reembolso. <code ngNonBindable>approve</code>, <code ngNonBindable>reject</code> y <code ngNonBindable>timeout</code> nombran, cada uno, el paso que sigue. Si nadie responde en dos días, la tarea caduca y la ejecución sale por <code ngNonBindable>timeout</code>. Al cabo de un día, el grupo recibe un recordatorio.</p>
+<h3 id="outcomes-and-wiring">Resultados y conexiones</h3>
+<p>Con resultados propios, cada resultado lleva en <code ngNonBindable>next</code> el paso al que conduce (un id de paso o <code ngNonBindable>end</code>). La rama <code ngNonBindable>timeout</code> sigue siendo una clave del paso.</p>
+<docs-flow-example file="employee-onboarding.flow.yaml" step="equipment"></docs-flow-example>
+<p>Aquí la tarea es para un solo usuario, nombrado en la entrada de la ejecución. Ambos resultados llevan al paso siguiente. El lector también acepta el nombre de un resultado como clave del paso (<code ngNonBindable>approve: pay</code>) cuando el nombre no choca con otra clave del paso.</p>
+<h3 id="what-the-step-gives-back">Qué devuelve el paso</h3>
+<p>La salida de una tarea completada se puede leer en los pasos siguientes como <code ngNonBindable>steps.&lt;id&gt;.output</code>:</p>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>outcome</code></td><td>el resultado elegido</td></tr>
+        <tr><td><code ngNonBindable>values</code></td><td>lo que rellenó la persona (el formulario), o <code ngNonBindable>null</code> cuando no había formulario</td></tr>
+        <tr><td><code ngNonBindable>comment</code></td><td>el comentario de la persona, o <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>completedBy</code></td><td><code ngNonBindable>&#123; id, name &#125;</code> de la persona</td></tr>
+        <tr><td><code ngNonBindable>completedAt</code></td><td>la hora, como texto ISO</td></tr>
+    </tbody>
+</table>
+<p>El ejemplo del reembolso los lee en sus mensajes: <code ngNonBindable>&#123;&#123; steps.decide.output.values.note &#125;&#125;</code> y <code ngNonBindable>&#123;&#123; steps.decide.output.completedBy.name &#125;&#125;</code>. Cuando la tarea caduca, la salida es <code ngNonBindable>&#123; timedOut: true &#125;</code> y la ejecución sale por <code ngNonBindable>timeout</code>.</p>
+<h2 id="the-life-of-a-task">La vida de una tarea</h2>
+<p>Una tarea está <code ngNonBindable>open</code> y termina como <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code> o <code ngNonBindable>expired</code>. Una tarea abierta también puede estar <em>reclamada</em>.</p>
+<table>
+    <thead>
+        <tr><th>Qué ocurre</th><th>Quién</th><th>Efecto</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Creación</td><td>la ejecución llega al paso</td><td>la tarea se abre, se notifica a los actores y se publica el evento <code ngNonBindable>flow:task-created</code>. Una ejecución que se reanuda encuentra la tarea que ya creó</td></tr>
+        <tr><td>Reclamar</td><td>un actor</td><td>la tarea es <em>tuya</em>: nadie más puede completarla hasta que la sueltes. Reclamar es opcional; un actor puede completar una tarea sin reclamar</td></tr>
+        <tr><td>Soltar</td><td>la persona que la reclamó, o <code ngNonBindable>flows:admin</code></td><td>se renuncia a la reclamación</td></tr>
+        <tr><td>Completar</td><td>un actor (quien la reclamó, cuando está reclamada)</td><td>se guardan el resultado, los valores del formulario y el comentario, se borran las notificaciones de la tarea y la ejecución se reanuda por el puerto del resultado</td></tr>
+        <tr><td>Reasignar</td><td><code ngNonBindable>flows:admin</code></td><td>se sustituyen los actores (al menos un usuario, grupo o permiso) y se notifica a los nuevos actores</td></tr>
+        <tr><td>Cancelar</td><td><code ngNonBindable>flows:admin</code></td><td>la tarea se cierra como <code ngNonBindable>cancelled</code> y el paso falla con el código <code ngNonBindable>task_cancelled</code>, así que su <code ngNonBindable>on_error</code> decide qué sigue</td></tr>
+        <tr><td>Caducar</td><td>el reloj</td><td>pasado <code ngNonBindable>due</code>, la tarea se cierra como <code ngNonBindable>expired</code> y la ejecución sale por <code ngNonBindable>timeout</code>. Las tareas se revisan cada 30 segundos, y una persona que intenta reclamar, soltar, completar o reasignar una tarea vencida (o una persona administradora que la cancela) la encuentra caducada: el servidor la hace caducar primero y responde 409 <code ngNonBindable>task_closed</code> con el estado <code ngNonBindable>expired</code>; leer nunca escribe, así que las listas de tareas, el recuento y una tarea individual ya muestran una tarea vencida como <code ngNonBindable>expired</code> (nunca como abierta) mientras la tarea guardada la cierra el siguiente barrido o la siguiente acción</td></tr>
+        <tr><td>La ejecución termina</td><td>la ejecución</td><td>se cancelan todas las tareas abiertas de la ejecución (<code ngNonBindable>reason: run_ended</code>): una ejecución cancelada o con el tiempo agotado no deja tareas atrás</td></tr>
+    </tbody>
+</table>
+<p>Completar necesita un <code ngNonBindable>outcome</code> válido (uno de los resultados de la tarea). Si la tarea tiene un formulario, los valores se comprueban contra él: un campo obligatorio ausente o un tipo incorrecto se rechaza nombrando el campo (<code ngNonBindable>values.&lt;name&gt;</code>). Un comentario es un texto opcional de como máximo 4000 caracteres.</p>
+<p>Las tareas también publican <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-cancelled</code> y <code ngNonBindable>flow:task-expired</code> en el bus de eventos del servidor (audiencia <code ngNonBindable>flows:tasks</code>), y el registro de auditoría anota <code ngNonBindable>flows.task.claim</code>, <code ngNonBindable>release</code>, <code ngNonBindable>complete</code>, <code ngNonBindable>reassign</code> y <code ngNonBindable>cancel</code>.</p>
+<h2 id="errors">Errores</h2>
+<p>Las rutas de tareas responden <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Estado y código</th><th>Cuándo</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>403 <code ngNonBindable>forbidden</code></td><td>te falta <code ngNonBindable>flows:tasks</code>, o <code ngNonBindable>flows:admin</code> para <code ngNonBindable>scope=all</code>, reasignar y cancelar. La respuesta nombra el permiso</td></tr>
+        <tr><td>404 <code ngNonBindable>not_found</code></td><td>no existe la tarea, o abres una tarea de la que no eres actor y no tienes <code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td>403 <code ngNonBindable>not_actor</code></td><td>reclamas o completas una tarea que no es para ti (o sueltas una que nadie reclamó, sin ser administrador)</td></tr>
+        <tr><td>409 <code ngNonBindable>task_closed</code></td><td>la tarea ya no está abierta; <code ngNonBindable>status</code> dice cómo terminó</td></tr>
+        <tr><td>409 <code ngNonBindable>conflict</code></td><td>otra persona la reclamó; <code ngNonBindable>claimedBy</code> la nombra. La Console recarga la tarea con un mensaje (hace lo mismo con <code ngNonBindable>task_closed</code>)</td></tr>
+        <tr><td>400 <code ngNonBindable>invalid_input</code></td><td>el resultado no es uno de los de la tarea, los valores del formulario son incorrectos (<code ngNonBindable>field</code> es <code ngNonBindable>values.&lt;name&gt;</code>), el comentario no es texto, o los nuevos actores de una reasignación están vacíos o mal formados</td></tr>
+        <tr><td>403 <code ngNonBindable>not_runner</code></td><td>inicias a mano un flujo que nombra a quienes pueden ejecutarlo y tú no eres una de esas personas (véase abajo)</td></tr>
+        <tr><td>403 <code ngNonBindable>permission_escalation</code></td><td>guardas algo que inicia un flujo que no puedes iniciar (véase abajo)</td></tr>
+    </tbody>
+</table>
+<h2 id="my-tasks-in-the-console">Mis tareas en la Console</h2>
+<p>La página de Flujos tiene un botón <strong>Mis tareas</strong> con el número de tareas que te esperan. Abre la lista de tus tareas: las que se nombran para ti (por usuario, por grupo o por permiso) y las que reclamaste. La lista se puede filtrar por estado y por flujo, y una persona con <code ngNonBindable>flows:admin</code> puede pasar de <em>Mías</em> a <em>Todas las tareas</em>. La tarjeta de Flujos de la página Resumen de la Console también muestra las tareas para ti.</p>
+<p>Una tarea se abre en su propia página con la descripción, quién puede actuar, la hora de vencimiento, el formulario, un cuadro de comentario y un botón por resultado, con el estilo del <code ngNonBindable>style</code> del resultado (en el editor, el <em>Aspecto</em> del resultado: Normal, Principal, Positivo, Cuidado o Rechazo para <code ngNonBindable>default</code>, <code ngNonBindable>primary</code>, <code ngNonBindable>success</code>, <code ngNonBindable>warning</code> y <code ngNonBindable>danger</code>; un estilo que la Console no conoce se dibuja normal). <strong>Reclamar</strong> y <strong>Soltar</strong> toman o dejan la tarea; cuando otra persona la reclamó, los botones lo indican y solo esa persona puede completarla. <strong>Reasignar</strong> y <strong>Cancelar la tarea</strong> aparecen para <code ngNonBindable>flows:admin</code>. La página enlaza con la ejecución, y el detalle de la ejecución muestra un bloque <em>Esperando a una persona</em> con un enlace a la tarea abierta.</p>
+<h2 id="tasks-in-the-terminal">Las tareas en el terminal</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows tasks                          # your open tasks (add --all as flows:admin, --status completed)
+flows tasks show &lt;id&gt;                # description, form and outcomes
+flows tasks claim &lt;id&gt;
+flows tasks release &lt;id&gt;
+flows tasks complete &lt;id&gt; --outcome approve --values '&#123;"note":"ok"&#125;' --comment "Checked"</code></pre>
+</div>
+<p>Todos necesitan <code ngNonBindable>flows:tasks</code>. <code ngNonBindable>--values</code> es un objeto JSON que coincide con el formulario. Añade <code ngNonBindable>--json</code> para ver la respuesta de la API.</p>
+<h2 id="the-api">La API</h2>
+<p>Bajo <code ngNonBindable>/api/v1/qd/flows/tasks</code>, todas con <code ngNonBindable>flows:tasks</code>:</p>
+<table>
+    <thead>
+        <tr><th>Ruta</th><th>Qué hace</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /tasks</code></td><td>tus tareas. Consulta: <code ngNonBindable>status</code> (<code ngNonBindable>open</code> por defecto; <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>expired</code>, separados por comas), <code ngNonBindable>flow</code>, <code ngNonBindable>run</code>, paginación. <code ngNonBindable>scope=all</code> enumera todas las tareas y necesita <code ngNonBindable>flows:admin</code>. La respuesta es <code ngNonBindable>&#123; items, total &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/count</code></td><td><code ngNonBindable>&#123; open, claimedByMe &#125;</code>, lo que muestra el botón</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;id&#125;</code></td><td>una tarea, con su formulario y sus resultados</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/claim</code>, <code ngNonBindable>/release</code></td><td>tomar y dejar</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/complete</code></td><td>cuerpo <code ngNonBindable>&#123; "outcome": "approve", "values": &#123;...&#125;, "comment": "..." &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/reassign</code></td><td><code ngNonBindable>flows:admin</code>; cuerpo <code ngNonBindable>&#123; "actors": &#123; "groups": ["finance"] &#125; &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="notifications">Notificaciones</h2>
+<p>Una tarea nueva envía una notificación (clave <code ngNonBindable>flows:task:&lt;id&gt;</code>, tipo <code ngNonBindable>flows.task</code>) con el título y la descripción de la tarea y el enlace <code ngNonBindable>/x/flows/tasks/&lt;id&gt;</code>, que abre la tarea en la Console. Quién la ve:</p>
+<ul>
+    <li>Los <strong>usuarios</strong> nombrados en <code ngNonBindable>actors</code> y los <strong>miembros de sus grupos</strong>, resueltos cuando se crea la tarea, la ven. Nadie más. Una persona que se une al grupo más tarde no recibe la notificación (la tarea sí aparece en su lista).</li>
+    <li>Cuando los actores nombran un <strong>permiso</strong>, se avisa a todas las personas que lo tienen; si también se nombran usuarios o grupos, quienes tienen el permiso reciben una segunda notificación propia.</li>
+    <li>Si el servidor no puede buscar personas (no hay plugin de usuarios), la tarea notifica solo por permiso: a quienes tienen su <code ngNonBindable>permission</code> o, si no, <code ngNonBindable>flows:tasks</code>.</li>
+    <li>Cuando los actores nombran personas a las que nadie puede encontrar, no se envía ninguna notificación; la tarea sigue apareciendo en las listas.</li>
+</ul>
+<p><code ngNonBindable>remind</code> vuelve a enviar la misma notificación con la gravedad <em>warning</em> y el título que empieza por <em>Reminder:</em>. Completar, cancelar o hacer caducar la tarea borra sus notificaciones. Una reasignación notifica a los nuevos actores.</p>
+<h2 id="who-may-start-a-flow">Quién puede iniciar un flujo</h2>
+<p>Además de las tareas, <code ngNonBindable>runners</code> usa la misma forma de actores (<code ngNonBindable>users</code>, <code ngNonBindable>groups</code>, <code ngNonBindable>permission</code>) para limitar quién puede iniciar un flujo <strong>a mano</strong>: desde el botón Ejecutar, la API, el terminal o MCP. Es una clave del documento del flujo (al mismo nivel que <code ngNonBindable>permissions</code>). Sin runners, cualquiera con <code ngNonBindable>flows:run</code> puede iniciar el flujo. Una persona que tiene <code ngNonBindable>flows:run</code> y <code ngNonBindable>flows:admin</code> siempre puede. Cualquier otra recibe 403 <code ngNonBindable>not_runner</code>.</p>
+<ul>
+    <li><strong>Los disparadores no se comprueban.</strong> Una programación, un evento o un webhook inicia el flujo diga lo que diga su lista de runners.</li>
+    <li><code ngNonBindable>GET /flows</code> y <code ngNonBindable>GET /flows/&#123;id&#125;</code> responden <code ngNonBindable>canRun</code> para quien llama, y la Console oculta el botón Ejecutar cuando es falso.</li>
+    <li><strong>Los runners son para personas.</strong> Un trabajo de tipo <code ngNonBindable>flow</code>, una acción personalizada de tipo <code ngNonBindable>flow</code> y un paso <code ngNonBindable>run_flow</code> no se comprueban cuando se ejecutan. Se comprueban <strong>cuando se guardan</strong> (un trabajo o una acción al crearse o actualizarse, un flujo al publicarse o al importarse como publicado): la persona que guarda debe poder iniciar el flujo de destino, con su nombre escrito explícitamente. Si no, el guardado se rechaza con 403 <code ngNonBindable>permission_escalation</code> y <code ngNonBindable>details.flow</code> nombra el flujo. Nadie puede prestar un inicio que no tiene. Un flujo nombrado mediante una plantilla solo se conoce al ejecutarse y no se comprueba.</li>
+</ul>
+<h2 id="lanes">Carriles</h2>
+<p>Un paso puede llevar un <code ngNonBindable>lane</code> (<code ngNonBindable>lane: Finance</code> en YAML), un texto corto que nombra el rol o el equipo que hace el paso. El editor tiene un campo <em>Carril</em> en cada paso (elige uno que exista o escribe uno nuevo) y dibuja los pasos de un carril en una banda propia, las bandas una junto a otra; arrastrar un paso a otra banda cambia su carril, y Ordenar da a cada carril su propia columna. Un carril es una etiqueta para quien lee: no tiene ningún efecto en una ejecución, y quién puede actuar lo deciden los actores de la tarea.</p>
+<h2 id="examples">Ejemplos</h2>
+<p>El flujo de reembolso pregunta a un grupo con un formulario y una hora de vencimiento, y tiene una rama para cada resultado y otra para la caducidad:</p>
+<docs-flow-example file="refund-approval.flow.yaml"></docs-flow-example>
+<p>El flujo de incorporación toma el actor de la entrada, crea una tarea por cada elemento de una lista de comprobación en un bucle (el resultado <code ngNonBindable>blocked</code> sale del bucle) y espera hasta el primer día antes de dar la bienvenida a la persona:</p>
+<docs-flow-example file="employee-onboarding.flow.yaml"></docs-flow-example>

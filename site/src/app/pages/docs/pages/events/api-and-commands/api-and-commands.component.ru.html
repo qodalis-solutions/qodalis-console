@@ -1,0 +1,51 @@
+<!-- source: 4da50cbd8668c5be -->
+<h1>API событий и команды</h1>
+<h2 id="routes">Маршруты</h2>
+<p>Все маршруты находятся под <code ngNonBindable>/api/v1/qd/events</code>.</p>
+<table>
+    <thead>
+        <tr><th>Маршрут</th><th>Право</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /catalog?q&amp;source&amp;page&amp;size</code></td><td><code ngNonBindable>events:read</code></td><td>Объявления. Тип, в аудиторию которого вызывающий не входит, приходит без <code ngNonBindable>schema</code> и <code ngNonBindable>sample</code></td></tr>
+        <tr><td><code ngNonBindable>POST /publish</code> <code ngNonBindable>&#123; type, data?, delaySeconds?, notBefore? &#125;</code></td><td><code ngNonBindable>events:publish</code></td><td><code ngNonBindable>201 &#123; id, type &#125;</code>. <code ngNonBindable>403 reserved_event_type</code> для типа, которым владеет другой плагин; <code ngNonBindable>400 invalid_data</code>; <code ngNonBindable>400 invalid_event</code> при превышении лимита</td></tr>
+        <tr><td><code ngNonBindable>GET /types</code>, <code ngNonBindable>POST /types</code>, <code ngNonBindable>PUT /types/&#123;type&#125;</code>, <code ngNonBindable>DELETE /types/&#123;type&#125;</code></td><td><code ngNonBindable>events:read</code> для списка, <code ngNonBindable>events:admin</code> для изменений</td><td>Собственные типы <code ngNonBindable>app:...</code> (не больше 200), хранятся в хранилище конфигурации</td></tr>
+        <tr><td><code ngNonBindable>GET /transport</code></td><td><code ngNonBindable>events:read</code></td><td><code ngNonBindable>&#123; name, durable, instanceId, groups &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /history?type&amp;q&amp;correlationId</code></td><td><code ngNonBindable>events:read</code></td><td>Последние 1000 событий, которые видела <strong>эта копия</strong>, сначала новые, с учётом аудитории вызывающего и схемы. <code ngNonBindable>events:admin</code> видит всё, со всеми данными</td></tr>
+        <tr><td><code ngNonBindable>GET /connections</code></td><td><code ngNonBindable>events:admin</code></td><td>Открытые сокеты: протокол, пользователь, адрес, подписки, отправлено, отброшено</td></tr>
+        <tr><td><code ngNonBindable>GET /dead-letters?group</code></td><td><code ngNonBindable>events:admin</code></td><td><code ngNonBindable>&#123; items, total &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>, <code ngNonBindable>POST /dead-letters/discard</code> <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; replayed &#125;</code>, <code ngNonBindable>&#123; discarded &#125;</code>; не больше 500 id (400 <code ngNonBindable>too_many_ids</code>); <code ngNonBindable>confirm=&lt;group&gt;</code> для системной группы; без id — повтор или отбрасывание всех сообщений группы, с ответом <code ngNonBindable>more</code> и <code ngNonBindable>before</code>. Записывается в аудит. См. <a routerLink="/docs/events/queues" fragment="api">«Группы — это очереди»</a></td></tr>
+        <tr><td><code ngNonBindable>GET /scheduled</code>, <code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td><code ngNonBindable>events:admin</code> для списка, <code ngNonBindable>events:operate</code> для отмены</td><td>Ожидающие отложенные события; см. <a routerLink="/docs/events/queues" fragment="delay">отложенную доставку</a></td></tr>
+    </tbody>
+</table>
+<p>Событие, опубликованное через <code ngNonBindable>POST /publish</code>, <code ngNonBindable>events publish</code> или шаг <code ngNonBindable>publish_event</code>, получает источник <code ngNonBindable>manual</code> и всегда получает <strong>время сервера</strong>: присланный вами <code ngNonBindable>data.timestamp</code> время события не меняет. Кто его получит, определяет аудитория из объявления.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST https://server.example.com/api/v1/qd/events/publish \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '&#123;"type":"app:deploy-finished","data":&#123;"service":"api","ok":true&#125;&#125;'</code></pre>
+</div>
+<h2 id="commands">Команды терминала</h2>
+<table>
+    <thead>
+        <tr><th>Команда</th><th>Право</th><th>Что делает</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events catalog [--q text] [--page n] [--size n] [--json]</code></td><td><code ngNonBindable>events:read</code></td><td>Перечисляет объявленные типы</td></tr>
+        <tr><td><code ngNonBindable>events publish &lt;type&gt; [--data '&lt;json&gt;']</code></td><td><code ngNonBindable>events:publish</code></td><td>Публикует с источником <code ngNonBindable>manual</code> (JSON берите в одинарные кавычки)</td></tr>
+        <tr><td><code ngNonBindable>events list</code></td><td><code ngNonBindable>events:read</code></td><td>История этой копии; <code ngNonBindable>--json</code> не выводит аудиторию</td></tr>
+        <tr><td><code ngNonBindable>events tail [pattern...]</code></td><td><code ngNonBindable>events:read</code></td><td>Следит за событиями в реальном времени. Использует аудиторию вызывающего <strong>на момент запуска</strong></td></tr>
+        <tr><td><code ngNonBindable>events transport</code></td><td><code ngNonBindable>events:read</code></td><td>Транспорт и его группы</td></tr>
+        <tr><td><code ngNonBindable>events connections</code></td><td><code ngNonBindable>events:admin</code></td><td>Открытые сокеты</td></tr>
+        <tr><td><code ngNonBindable>events types [add|update|remove]</code></td><td><code ngNonBindable>events:read</code> / <code ngNonBindable>events:admin</code></td><td>Собственные типы</td></tr>
+        <tr><td><code ngNonBindable>events dead-letters --group &lt;g&gt;</code></td><td><code ngNonBindable>events:admin</code></td><td>Мёртвые сообщения группы</td></tr>
+        <tr><td><code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>Возвращает мёртвые сообщения в очередь (<code ngNonBindable>--all</code>: не больше 500 за вызов)</td></tr>
+        <tr><td><code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>Удаляет мёртвые сообщения</td></tr>
+        <tr><td><code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>, <code ngNonBindable>events cancel &lt;id&gt;</code></td><td><code ngNonBindable>events:admin</code>, <code ngNonBindable>events:operate</code></td><td>Отложенные события и отмена одного из них</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">Права</h2>
+<p><code ngNonBindable>events:read</code> (каталог, история, транспорт, доступные вам собственные типы), <code ngNonBindable>events:publish</code> (публикация типа с <code ngNonBindable>publishable</code>), <code ngNonBindable>events:admin</code> (собственные типы, подключения, мёртвые сообщения, список отложенных, вся история), <code ngNonBindable>events:operate</code> (повтор и отбрасывание мёртвых сообщений, пауза, очистка, отмена отложенного события; есть только у администраторов). Для страницы Console нужно <code ngNonBindable>events:read</code>.</p>
+<h2 id="mcp">MCP</h2>
+<p>Когда MCP включён, перечисленные выше команды становятся инструментами через поставщика команд, с теми же правами.</p>
+<p class="note">Python и .NET: маршруты, команды и права те же. Форматы обмена проверяет общий файл тестовых векторов.</p>

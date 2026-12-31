@@ -1,0 +1,45 @@
+<!-- source: 69e152e9dde7d717 -->
+<h1>Configurazione e API</h1>
+<h2 id="config">Configurazione</h2>
+<table>
+    <thead>
+        <tr><th>Opzione / variabile</th><th>Predefinito</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>QD_CACHE_BACKEND</code></td><td>il plugin montato, altrimenti <code ngNonBindable>memory</code></td><td><code ngNonBindable>memory</code>, <code ngNonBindable>redis</code> o <code ngNonBindable>hybrid</code></td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_MAX_ENTRIES</code></td><td>10.000</td><td>store in memoria: numero massimo di voci</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_MAX_BYTES</code></td><td>67.108.864</td><td>store in memoria: numero massimo di byte di valori</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_DEFAULT_TTL</code></td><td>300</td><td>Secondi, quando una chiamata non indica <code ngNonBindable>ttl</code></td></tr>
+        <tr><td><code ngNonBindable>cache.maxEntryBytes</code> (opzione)</td><td>1.048.576</td><td>La voce più grande</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_REDIS_URL</code></td><td>nessuno</td><td>Valore predefinito dell'impostazione <code ngNonBindable>url</code> di <code ngNonBindable>cache-redis</code></td></tr>
+        <tr><td><code ngNonBindable>QD_DEPLOYMENT_ID</code></td><td>nessuno</td><td>Tiene separati i deployment che condividono un Redis o un broker</td></tr>
+        <tr><td><code ngNonBindable>principalCacheSeconds</code> (plugin users)</td><td>10</td><td>Da 0 a 60. Per quanto tempo resta in cache chi è una sessione o un token; 0 la disattiva</td></tr>
+    </tbody>
+</table>
+<p>Vedi <a href="https://cli.qodalis.com/docs/security-and-deployment#env">sicurezza e deployment</a> per tutte le variabili del server in una sola tabella.</p>
+<h2 id="api">API</h2>
+<p>Le route sotto <code ngNonBindable>/api/v1/qd/cache</code>:</p>
+<table>
+    <thead>
+        <tr><th>Route</th><th>Permesso</th><th>Risposta</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /stats</code></td><td><code ngNonBindable>cache:read</code></td><td><code ngNonBindable>backend</code>, <code ngNonBindable>shared</code>, <code ngNonBindable>lists</code>, <code ngNonBindable>entries</code>, <code ngNonBindable>bytes</code>, i limiti, <code ngNonBindable>defaultTtl</code> e i contatori di ogni namespace</td></tr>
+        <tr><td><code ngNonBindable>GET /keys?namespace&amp;q&amp;page&amp;size</code></td><td><code ngNonBindable>cache:read</code></td><td><code ngNonBindable>&#123; items: [&#123; key, bytes, expiresAt, tags &#125;], total &#125;</code> ordinato per chiave. Vuoto quando lo store non sa elencare</td></tr>
+        <tr><td><code ngNonBindable>GET /entry?key</code></td><td><code ngNonBindable>cache:manage</code></td><td>La voce con il suo valore, tagliato a 4.096 caratteri (<code ngNonBindable>truncated</code>)</td></tr>
+        <tr><td><code ngNonBindable>POST /clear</code></td><td><code ngNonBindable>cache:manage</code></td><td>Corpo: esattamente uno tra <code ngNonBindable>&#123; key &#125;</code>, <code ngNonBindable>&#123; tag &#125;</code>, <code ngNonBindable>&#123; namespace &#125;</code>, <code ngNonBindable>&#123; all: true &#125;</code> o <code ngNonBindable>&#123; registered: "&lt;name&gt;" &#125;</code> (una cache che un plugin tiene nella propria memoria, solo questa copia). Risponde <code ngNonBindable>&#123; deleted &#125;</code>, e <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code> per <code ngNonBindable>registered</code>; finisce nell'audit come <code ngNonBindable>cache.clear</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>cache.local</code> è elencato come ogni store. <code ngNonBindable>GET /cache/stats</code> risponde con <code ngNonBindable>stores</code>: <code ngNonBindable>main</code>, <code ngNonBindable>memory</code> (modalità a due livelli) e <code ngNonBindable>local</code>. Ogni route della cache e il comando <code ngNonBindable>cache</code> accettano <code ngNonBindable>store</code> (<code ngNonBindable>--store</code>); uno sconosciuto dà 400 <code ngNonBindable>unknown_store</code>. Svuotare <code ngNonBindable>memory</code> o <code ngNonBindable>local</code> agisce solo su questa copia. Una voce privata (un principal, una risposta tenuta per un solo token, qualsiasi cosa in un namespace privato come <code ngNonBindable>flows.steps</code>) non mostra mai il suo valore: risponde <code ngNonBindable>private</code> e la sua dimensione. <code ngNonBindable>stores</code> elenca anche le cache <strong>registrate</strong> che i plugin tengono nella propria memoria (<code ngNonBindable>kind: "registered"</code>, solo numeri), e <code ngNonBindable>announceFailures</code> conta gli svuotamenti che non si sono potuti annunciare alle altre copie. Vedi <a routerLink="/docs/cache/one-mechanism">un solo meccanismo di cache</a>.</p>
+<h2 id="commands">Comandi</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>cache stats [--namespace &lt;n&gt;]
+cache keys [--namespace &lt;n&gt;] [--q &lt;text&gt;] [--page &lt;n&gt;] [--size &lt;n&gt;]
+cache get &lt;key&gt;
+cache clear (--key &lt;k&gt; | --tag &lt;t&gt; | --namespace &lt;n&gt; | --all | --registered &lt;name&gt;) --yes
+# every command also takes --store main|memory|local</code></pre>
+</div>
+<p>I comandi sono anche strumenti MCP tramite il provider dei comandi, con gli stessi permessi.</p>
+<h2 id="console">La scheda Cache</h2>
+<p>La pagina <strong>Sistema</strong> della Console ha una scheda <strong>Cache</strong> (<code ngNonBindable>/system/cache</code>, per <code ngNonBindable>cache:read</code>): il backend e se è condiviso, riquadri per voci, dimensione e percentuale di hit, una tabella dei namespace con voci, dimensione, hit, miss, percentuale di hit e rimozioni, <strong>Svuota</strong> per ogni namespace, un elenco di chiavi (filtro per namespace, ricerca, a pagine) in cui una riga apre la voce e può eliminarla (<code ngNonBindable>cache:manage</code>), e <strong>Svuota per tag</strong> e <strong>Svuota tutto</strong>, ciascuno dietro una conferma. Un selettore sceglie lo store (<strong>Principale</strong>, la memoria di questa copia nella modalità a due livelli, <strong>Locale (questo processo)</strong>). Un gruppo <strong>Tenuto in questo processo</strong> elenca ciò che i plugin tengono nella propria memoria, e compare un avviso quando degli svuotamenti non si sono potuti annunciare alle altre copie. Tutto questo è descritto in <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">un solo meccanismo di cache</a>. La scheda è nelle undici lingue della Console.</p>

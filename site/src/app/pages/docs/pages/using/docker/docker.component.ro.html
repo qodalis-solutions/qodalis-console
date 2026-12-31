@@ -1,0 +1,47 @@
+<!-- source: b30428a2da31de3a -->
+<h1>Docker</h1>
+<p>
+    Pagina Docker gestionează din Consolă containerele, imaginile, stack-urile, volumele și rețelele uneia sau mai multor gazde Docker. Pagina este pentru administratorii care rulează Docker lângă server.
+    Socketul Docker este echivalent cu root pe gazda lui, așa că pluginul este opt-in, iar proprietarul serverului stabilește ce motor poate folosi. Citirea cere <code ngNonBindable>docker:read</code>. Pornirea, oprirea și descărcarea (pull) cer <code ngNonBindable>docker:manage</code>, exec cere <code ngNonBindable>docker:exec</code>, iar ștergerea, curățarea (prune) și oprirea stack-urilor cer <code ngNonBindable>docker:admin</code>.
+</p>
+
+<h2 id="enable">Pornește-l</h2>
+<ol>
+    <li>Adaugă pluginul <code ngNonBindable>&#64;qodalis/server-plugin-docker</code> (în Python <code ngNonBindable>qodalis-server-plugin-docker</code>, în .NET <code ngNonBindable>Qodalis.Server.Plugin.Docker</code>).</li>
+    <li>Dă-i un <code ngNonBindable>endpoint</code>, de exemplu <code ngNonBindable>unix:///var/run/docker.sock</code> sau <code ngNonBindable>tcp://host:2376</code> cu fișiere TLS. Fără endpoint, pluginul are starea <em>necesită configurare</em> și nu înregistrează nimic.</li>
+    <li>Repornește serverul. Vezi <strong>Docker</strong> în bara laterală.</li>
+</ol>
+<p>
+    Setări de siguranță: <code ngNonBindable>readOnly</code> refuză orice modificare; <code ngNonBindable>hide</code> listează containerele pe care nu le vede nimeni; <code ngNonBindable>protect</code> listează containerele care pot fi citite, dar nu modificate; <code ngNonBindable>hosts</code> adaugă alte gazde Docker.
+    Modificările de setări se aplică fără repornire, cu excepția gazdelor și a fișierelor TLS, care se aplică conexiunilor noi.
+</p>
+
+<h2 id="tabs">Taburile</h2>
+<table>
+    <thead><tr><th>Tab</th><th>Ce faci</th></tr></thead>
+    <tbody>
+        <tr><td>Prezentare generală</td><td>Containerele în execuție și totalul lor, tendințele procesorului și ale memoriei, containerele nesănătoase sau în repornire.</td></tr>
+        <tr><td>Containere</td><td>Listezi, pornești, oprești, repornești, ștergi, citești jurnalele, deschizi o sesiune interactivă exec și creezi un container dintr-un formular.</td></tr>
+        <tr><td>Stack-uri</td><td>Stack-uri Compose: le creezi, editezi fișierul compose, le lansezi și le oprești. Fișierele compose se citesc numai din dosarele din <code ngNonBindable>composeRoots</code>.</td></tr>
+        <tr><td>Imagini, Volume, Rețele</td><td>Listezi, inspectezi, descarci (pull), cureți (prune) și ștergi.</td></tr>
+        <tr><td>Registre</td><td>Registrele la care te-ai autentificat, ca gazda să poată descărca imagini private (administratori; parolele nu se arată niciodată).</td></tr>
+        <tr><td>Sistem</td><td>Informațiile motorului și utilizarea discului.</td></tr>
+    </tbody>
+</table>
+<p>Cu mai multe gazde, alege gazda din partea de sus a paginii. Gazda și containerul se văd în adresă, așa că poți partaja un link.</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Prezentare și stare</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Sănătate</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Pluginuri și Plugin store</span>
+    </a>
+</div>

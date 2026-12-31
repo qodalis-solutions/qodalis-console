@@ -1,0 +1,119 @@
+<!-- source: e2228f48ecdc6fa5 -->
+<h1>Запуски</h1>
+<p>Каждый раз, когда поток стартует вручную или от триггера, создаётся <strong>запуск</strong>: одно выполнение со своими входными данными, состоянием, историей шагов и результатом. Запуски <strong>долговечны</strong>. После каждого шага движок сохраняет, где остановился запуск, поэтому он переживает перезапуск сервера, может ждать днями и продолжается с того места, где остановился. На этой странице — жизнь запуска, что происходит при сбое шага, лимиты и то, как запуски ждут и возобновляются.</p>
+<h2 id="statuses">Статусы</h2>
+<table>
+    <thead>
+        <tr><th>Статус запуска</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>queued</code></td><td>запущен, ждёт свободного места (см. <a href="#concurrency">параллельность</a>) и пока его не взял воркер</td></tr>
+        <tr><td><code ngNonBindable>running</code></td><td>экземпляр сервера его продвигает</td></tr>
+        <tr><td><code ngNonBindable>waiting</code></td><td>отложен: на паузу перед повтором, на <code ngNonBindable>wait</code>, событие, задачу или подпоток</td></tr>
+        <tr><td><code ngNonBindable>completed</code></td><td>завершён; результат лежит в <code ngNonBindable>output</code></td></tr>
+        <tr><td><code ngNonBindable>failed</code></td><td>шаг упал, и никто не обработал ошибку, превышен лимит потока или достигнут <code ngNonBindable>fail</code>; причина в <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>cancelled</code></td><td>его отменили</td></tr>
+        <tr><td><code ngNonBindable>timed_out</code></td><td>он упёрся в лимит запуска (<code ngNonBindable>run_timeout</code>)</td></tr>
+    </tbody>
+</table>
+<p>Запуск идёт по статусам <code ngNonBindable>queued</code>, <code ngNonBindable>running</code> (и туда-обратно с <code ngNonBindable>waiting</code>), а затем переходит в один из четырёх конечных. <code ngNonBindable>timed_out</code> объявляется на шине событий как <code ngNonBindable>flow:run-failed</code>.</p>
+<p>Каждый заход в шаг пишет <strong>строку шага</strong>: его тип, подставленные настройки, порт, которым он вышел, результат или ошибку, номер попытки и время. Шаг, который выполняется снова в цикле, создаёт новую строку. Повтор обновляет ту же строку.</p>
+<table>
+    <thead>
+        <tr><th>Статус строки шага</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>running</code></td><td>шаг выполняется</td></tr>
+        <tr><td><code ngNonBindable>waiting</code></td><td>шаг отложен или ждёт следующего повтора</td></tr>
+        <tr><td><code ngNonBindable>completed</code></td><td>шаг завершён; <code ngNonBindable>port</code> говорит, каким путём</td></tr>
+        <tr><td><code ngNonBindable>failed</code></td><td>шаг упал после всех повторов; ошибка записана в строке</td></tr>
+        <tr><td><code ngNonBindable>cancelled</code></td><td>запуск отменили, пока шаг ждал. Строка закрывается вместе с запуском</td></tr>
+        <tr><td><code ngNonBindable>timed_out</code></td><td>запуск упёрся в лимит, пока шаг ждал. Строка закрывается вместе с запуском и несёт его ошибку</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>error</code> запуска имеет вид <code ngNonBindable>&#123; code, message, nodeId? &#125;</code>: это код шага, который его завершил, либо <code ngNonBindable>run_timeout</code>, <code ngNonBindable>step_limit</code> и так далее. Значения секретов в нём никогда не появляются.</p>
+<h2 id="retries">Повторы, тайм-ауты и ветки ошибок</h2>
+<p>У каждого шага есть три настройки, которые решают, что делает сбой. В YAML это ключи шага.</p>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>retry.times</code></td><td>Сколько ещё попыток после первого сбоя: от 0 (по умолчанию) до 10</td></tr>
+        <tr><td><code ngNonBindable>retry.delay</code></td><td>Базовая пауза между попытками, от 1 секунды до 1 часа. По умолчанию <code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>retry.strategy</code></td><td><code ngNonBindable>fixed</code> (по умолчанию): всегда одна и та же пауза. <code ngNonBindable>linear</code>: пауза, умноженная на номер попытки. <code ngNonBindable>exponential</code>: пауза удваивается с каждой попыткой. Пауза никогда не длиннее часа</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>Сколько может длиться одна попытка, от 1 секунды до 1 часа. По умолчанию <code ngNonBindable>5m</code>; для HTTP-запроса <code ngNonBindable>30s</code>. При превышении шаг падает с <code ngNonBindable>step_timeout</code> и повторяется, как при любом сбое</td></tr>
+        <tr><td><code ngNonBindable>on_error</code></td><td>Что происходит, когда шаг упал окончательно (см. ниже)</td></tr>
+    </tbody>
+</table>
+<p>Пока запуск ждёт между попытками, он в статусе <code ngNonBindable>waiting</code>; строка шага остаётся <code ngNonBindable>waiting</code>, а её <code ngNonBindable>attempt</code> растёт. Три сбоя не повторяются никогда, потому что новая попытка ничего не изменит: <code ngNonBindable>config_error</code> (настройки не подходят), <code ngNonBindable>permission_denied</code> и <code ngNonBindable>step_unavailable</code> (плагина шага больше нет).</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<p>Этот шаг пробует не больше трёх раз: ждёт 30 секунд, потом 60, каждая попытка ограничена 20 секундами, а если сбой остаётся, запуск переходит к шагу <code ngNonBindable>unavailable</code>.</p>
+<h3 id="on-error">on_error</h3>
+<table>
+    <thead>
+        <tr><th>Значение</th><th>Действие</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>идентификатор шага</td><td><strong>ветка ошибки</strong>: запуск продолжается с этого шага</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>запуск идёт дальше по обычному следующему шагу, как будто шаг удался. Строка шага остаётся <code ngNonBindable>failed</code></td></tr>
+        <tr><td><code ngNonBindable>fail</code></td><td>запуск завершается как <code ngNonBindable>failed</code> с ошибкой шага и его <code ngNonBindable>nodeId</code></td></tr>
+    </tbody>
+</table>
+<p>Без <code ngNonBindable>on_error</code> шаг с веткой ошибки использует её, а шаг без неё роняет запуск. В ветке ошибки (и после <code ngNonBindable>continue</code>) упавший шаг доступен как <code ngNonBindable>steps.&lt;id&gt;.error</code> с его <code ngNonBindable>code</code> и <code ngNonBindable>message</code>, а также с <code ngNonBindable>output</code>, если он был: ответ HTTP, текст команды. Кроме того, запуск хранит <code ngNonBindable>run.error</code> — <code ngNonBindable>&#123; step, code, message &#125;</code> последнего сбоя, который привёл в ветку ошибки. Значение остаётся, пока не упадёт другой шаг, а до первого сбоя его нет. Поэтому один общий шаг может быть веткой ошибки для многих и сообщать человеку, какой шаг упал:</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<p>Шаг <code ngNonBindable>fail</code> и упавший шаг с <code ngNonBindable>on_error: fail</code> всегда завершают запуск. Задача, отменённая администратором, роняет свой шаг с <code ngNonBindable>task_cancelled</code>, и <code ngNonBindable>on_error</code> обрабатывает её, как любой другой сбой.</p>
+<h2 id="limits">Лимиты</h2>
+<p>Эти серверные настройки плагина Flows не дают запуску жить или расти бесконечно. Их задают на странице настроек плагина в Console.</p>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>По умолчанию (диапазон)</th><th>Что ограничивает</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400 (от 1 до 31536000)</td><td>как долго запуск может быть <strong>активным</strong>: отсчёт идёт с его начала или с того момента, когда его в последний раз взяли после ожидания, задачи или ожидания события. <strong>Ожидание этот лимит не расходует.</strong> Запуск, превысивший его, завершается как <code ngNonBindable>timed_out</code> с <code ngNonBindable>run_timeout</code></td></tr>
+        <tr><td><code ngNonBindable>maxRunDays</code></td><td>30 (от 1 до 365)</td><td>вся жизнь запуска с начала, включая ожидания и задачи. При превышении запуск завершается как <code ngNonBindable>timed_out</code>. Публикация потока, у которого <code ngNonBindable>due</code> задачи, <code ngNonBindable>wait</code> или ожидание события длиннее этого значения, отклоняется с сообщением о проблеме</td></tr>
+        <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000 (от 10 до 100000)</td><td>сколько шагов может пройти один запуск. Считается каждый проход цикла. При превышении запуск падает с <code ngNonBindable>step_limit</code></td></tr>
+    </tbody>
+</table>
+<p>Остальные лимиты фиксированы. <code ngNonBindable>loop</code> берёт не больше <strong>1000 элементов</strong>. <code ngNonBindable>wait</code>, ожидание события и задача длятся не больше <strong>30 дней</strong> каждые. Потоки могут запускать друг друга на глубину не больше 7 уровней (дальше — <code ngNonBindable>too_deep</code>). Результат шага больше 1 МБ роняет шаг, а вход или результат строки больше 256 КБ сохраняется как краткий просмотр.</p>
+<p>У повторённого запуска часы идут заново: <code ngNonBindable>startedAt</code> задаёт новое выполнение.</p>
+<h2 id="cancel-and-retry">Отмена и повтор</h2>
+<p>Для обоих нужно <code ngNonBindable>flows:run</code>. В Console это кнопки на странице запуска, в терминале — <code ngNonBindable>flows runs cancel &lt;id&gt;</code> и <code ngNonBindable>flows runs retry &lt;id&gt;</code>, в API — <code ngNonBindable>POST /api/v1/qd/flows/runs/&#123;id&#125;/cancel</code> и <code ngNonBindable>/retry</code>.</p>
+<ul>
+    <li><strong>Отмена</strong> помечает запуск. Запуск в статусе queued или waiting сразу завершается как <code ngNonBindable>cancelled</code>. За выполняющимся запуском следят каждые 2 секунды: сигнал выполняющегося шага прерывается, результат шага отбрасывается, а шаг и запуск завершаются как <code ngNonBindable>cancelled</code>. Шаг, который игнорирует свой сигнал, дают закончить, но ничего из того, что он вернул, не используется. Для завершённого запуска ответ — 400 <code ngNonBindable>not_cancellable</code>. Отмена запуска отменяет и подпотоки, которые он запустил, и задачи, которые он открыл, а шаг, который ждал, закрывается как <code ngNonBindable>cancelled</code>.</li>
+    <li><strong>Повтор</strong> работает для запуска в статусе <code ngNonBindable>failed</code> или <code ngNonBindable>timed_out</code> (для любого другого ответ — 400 <code ngNonBindable>not_retryable</code>). <strong>Тот же запуск</strong> снова ставится в очередь на шаге, который упал, с новой первой попыткой. Прежние строки остаются как история. У повторённого запуска сохраняются идентификатор и время создания.</li>
+</ul>
+<h2 id="concurrency">Параллельность и перекрытие</h2>
+<p>У каждого потока есть три лимита, они записываются в <code ngNonBindable>limits</code> потока (в YAML — <code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code>). Они относятся к опубликованной версии.</p>
+<table>
+    <thead>
+        <tr><th>Лимит</th><th>По умолчанию (диапазон)</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code></td><td>10 (от 1 до 100)</td><td>сколько запусков этого потока могут одновременно быть в статусе <code ngNonBindable>running</code> или <code ngNonBindable>waiting</code>. Остальные остаются <code ngNonBindable>queued</code>, пока один не завершится</td></tr>
+        <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code></td><td>что делать со стартом, когда поток заполнен. <code ngNonBindable>queue</code>: оставить его ждать. <code ngNonBindable>skip</code>: отказать</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code></td><td>1000 (от 1 до 100000)</td><td>сколько запусков могут ждать в статусе <code ngNonBindable>queued</code>. Старт сверх этого отклоняется</td></tr>
+    </tbody>
+</table>
+<p>Отклонённый старт человеку отвечает 409 <code ngNonBindable>flow_busy</code>. Триггер молча его отбрасывает, а обзор потоков показывает предупреждение, что поток за последний час отбросил старты. Расписанию, запуски которого не должны накапливаться, нужен <code ngNonBindable>overlap: skip</code>. Две серверные настройки ограничивают работу всего сервера: <code ngNonBindable>maxParallelRuns</code> (по умолчанию 10, от 1 до 100) — сколько запусков один экземпляр сервера продвигает одновременно, а <code ngNonBindable>workerIntervalMs</code> (по умолчанию 2000) — как часто он ищет запуски, которым пора.</p>
+<h2 id="waiting">Ожидание и возобновление</h2>
+<p>Шаг, который не может завершиться сейчас, откладывает запуск. Запуск сохраняется как <code ngNonBindable>waiting</code>, ни один сервер им не занят, а воркер возобновляет его, когда причина исчезает. Причин четыре.</p>
+<table>
+    <thead>
+        <tr><th>Ожидание</th><th>Шаг</th><th>Запуск возобновляется, когда</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Время</td><td><code ngNonBindable>wait</code>: <code ngNonBindable>duration</code> или <code ngNonBindable>until</code> (время в формате ISO), не больше 30 дней. Время в прошлом пропускается сразу</td><td>наступает время. Результат <code ngNonBindable>&#123; resumedAt &#125;</code></td></tr>
+        <tr><td>Событие</td><td><code ngNonBindable>wait_for_event</code>: тип <code ngNonBindable>event</code>, <code ngNonBindable>match</code> и <code ngNonBindable>filter</code>, <code ngNonBindable>timeout</code> (не больше 30 дней)</td><td>приходит первое подходящее событие (выход через <code ngNonBindable>out</code> с <code ngNonBindable>&#123; event &#125;</code>) или проходит тайм-аут (выход через <code ngNonBindable>timeout</code>)</td></tr>
+        <tr><td>Человек</td><td><code ngNonBindable>task</code>, см. <a routerLink="/docs/flows/people">люди и задачи</a></td><td>кто-то выполняет задачу (выход по исходу) или она истекает (<code ngNonBindable>timeout</code>)</td></tr>
+        <tr><td>Другой поток</td><td><code ngNonBindable>run_flow</code> с <code ngNonBindable>wait</code> (по умолчанию)</td><td>запущенный поток завершается. Результат — его результат. Если он не завершился успешно, шаг падает с <code ngNonBindable>subflow_failed</code>. Родитель, который закончил раньше, отменяет дочерний запуск</td></tr>
+    </tbody>
+</table>
+<p>Отложить запуск может и ваш собственный шаг, вернув результат вида <code ngNonBindable>&#123; wait: &#123; until &#125; &#125;</code> или <code ngNonBindable>&#123; wait: &#123; signal: true &#125; &#125;</code>; см. <a routerLink="/docs/flows/your-own-steps">свои шаги</a>. <strong>Сигнал</strong> — это способ, которым шаг задачи, шаг подпотока и код плагинов будят запуск, ждущий их: в результате указан порт, которым выходит шаг. Сигналы внутренние; маршрута API для их отправки нет. Сигнал, пришедший, пока шаг ещё выполняется (на задачу ответили, дочерний запуск завершился или пришло событие раньше, чем запуск отложили), сохраняется вместе с запуском и передаётся шагу в момент откладывания, так что порядок этих двух событий не важен. Сигнал для запуска, который закончился, был отменён или уже ушёл дальше этого шага, игнорируется.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<p>Этот шаг десять минут ждёт, пока задание снова завершится успешно. Когда приходит событие, запуск выходит через <code ngNonBindable>next</code>; когда проходят десять минут — через <code ngNonBindable>on_timeout</code>.</p>
+<p>Ждущие запуски переживают перезапуски: события сопоставляются через индекс, который при старте перестраивается по ждущим строкам. Если сервер остановился, пока продвигал запуск, захват запуска истекает через минуту, и его подхватывает другой экземпляр (или тот же, после перезапуска). Шаг, который выполнился, но чей результат не сохранился, выполняется снова с тем же ключом идемпотентности.</p>
+<h2 id="from-cache">Шаги, на которые ответил кеш</h2>
+<p>На шаг с параметром <code ngNonBindable>cache</code> можно ответить, не выполняя его: результат — сохранённый плюс <code ngNonBindable>cached: true</code>, а страница запуска помечает такой шаг <strong>Из кеша</strong>. Результат шага сохраняется, только если он удался. См. <a routerLink="/docs/flows/caching">Flow и кеш</a>.</p>
+<h2 id="how-long-runs-are-kept">Как долго хранятся запуски</h2>
+<p>Завершённые запуски вместе со строками шагов удаляются раз в сутки, если они старше <code ngNonBindable>runRetentionDays</code> (по умолчанию 30, от 1 до 3650). При плагине jobs очистку выполняет задание <code ngNonBindable>flows:prune-runs</code>; без него — таймер. Человек с <code ngNonBindable>flows:admin</code> может очистить запуски сразу: <code ngNonBindable>flows runs prune --older 30d --yes</code> (не меньше одной минуты). Незавершённые запуски никогда не удаляются.</p>

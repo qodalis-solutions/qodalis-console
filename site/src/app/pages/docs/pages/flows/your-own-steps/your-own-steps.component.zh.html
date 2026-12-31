@@ -1,0 +1,263 @@
+<!-- source: 688748651f9177fc -->
+<h1>自定义步骤</h1>
+<p>内置步骤涵盖命令、HTTP 调用、事件、通知、等待和分支。当流程需要你自己的东西，比如调用内部系统或掷骰子时，你就添加一种<strong>步骤类型</strong>：一条小小的记录，说明这个步骤叫什么、接受哪些设置，以及运行到它时做什么。之后它会像其他步骤一样出现在构建器的面板和 YAML 中。</p>
+<h2 id="where-steps-come-from">步骤从哪里来</h2>
+<table>
+    <thead>
+        <tr><th>来源</th><th>类型名称</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>内置</td><td><code ngNonBindable>trigger.*</code>、<code ngNonBindable>control.*</code>、<code ngNonBindable>action.*</code></td><td>Flows 插件自带的内容</td></tr>
+        <tr><td>插件</td><td><code ngNonBindable>&lt;pluginId&gt;.&lt;name&gt;</code></td><td>你从插件提供的步骤，不依赖 Flows 软件包。<code ngNonBindable>messaging.send</code> 和 <code ngNonBindable>jobs.trigger</code> 就是这样做出来的</td></tr>
+        <tr><td>宿主</td><td><code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code></td><td>你的应用自己的代码：构建器上的 <code ngNonBindable>addStep</code></td></tr>
+        <tr><td>自定义动作</td><td><code ngNonBindable>custom.&lt;name&gt;</code></td><td>由人在 Console 中定义，不需要代码。见<a routerLink="/docs/flows/custom-actions">自定义动作</a></td></tr>
+    </tbody>
+</table>
+<p>先试试<a routerLink="/docs/flows/custom-actions">自定义动作</a>：如果步骤只是运行命令、调用 HTTP API 或启动流程，就不需要代码。</p>
+<h2 id="the-step-contract">步骤约定</h2>
+<p>步骤类型有这些成员。类型 <code ngNonBindable>FlowStepType</code>、<code ngNonBindable>FlowStepContext</code>、<code ngNonBindable>FlowStepResult</code> 和 <code ngNonBindable>FlowStepError</code> 来自 <code ngNonBindable>&#64;qodalis/server-abstractions</code>。</p>
+<table>
+    <thead>
+        <tr><th>成员</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>type</code></td><td>标识，形式为 <code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code>。名称以字母开头，后面是字母、数字和下划线，最多 40 个字符。前缀 <code ngNonBindable>trigger</code>、<code ngNonBindable>control</code> 和 <code ngNonBindable>action</code> 是保留的；<code ngNonBindable>custom</code> 是自定义动作的前缀，所以自己的步骤也不要用它</td></tr>
+        <tr><td><code ngNonBindable>title</code>、<code ngNonBindable>group</code>、<code ngNonBindable>icon</code>、<code ngNonBindable>description</code></td><td>面板中显示的内容。<code ngNonBindable>group</code> 是分组标题</td></tr>
+        <tr><td><code ngNonBindable>ports</code></td><td>输出端口，可以是一个列表，也可以是以步骤设置为参数的函数。普通步骤是 <code ngNonBindable>['out']</code>。每个端口都是流程可以连线的一个分支。见<a routerLink="/docs/flows/steps">步骤</a></td></tr>
+        <tr><td><code ngNonBindable>configSchema</code></td><td>设置，一个小型 JSON Schema：一个 <code ngNonBindable>object</code>，其 <code ngNonBindable>properties</code> 的类型为 <code ngNonBindable>string</code>、<code ngNonBindable>number</code>、<code ngNonBindable>integer</code>、<code ngNonBindable>boolean</code>、字符串数组或自由的 <code ngNonBindable>object</code>；另有 <code ngNonBindable>required</code>、<code ngNonBindable>enum</code>、<code ngNonBindable>default</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>minimum</code>、<code ngNonBindable>maximum</code>，字符串还可以有 <code ngNonBindable>format</code>，如 <code ngNonBindable>multiline</code>、<code ngNonBindable>duration</code> 或 <code ngNonBindable>permission</code>。Console 据此生成设置表单，YAML 和校验也使用它</td></tr>
+        <tr><td><code ngNonBindable>outputSchema</code></td><td>可选。为构建器描述输出</td></tr>
+        <tr><td><code ngNonBindable>requiredPermissions</code></td><td>流程要使用该步骤，必须在它的 <code ngNonBindable>permissions</code> 中列出的权限（见下文）</td></tr>
+        <tr><td><code ngNonBindable>available</code></td><td>可选函数。返回 false 时，新流程里不再显示这个类型</td></tr>
+        <tr><td><code ngNonBindable>inline</code></td><td><code ngNonBindable>true</code> 表示纯步骤：没有副作用，可以安全地重复运行。引擎运行它时不会为它单独写一次数据库</td></tr>
+        <tr><td><code ngNonBindable>execute(ctx)</code></td><td>步骤做什么</td></tr>
+    </tbody>
+</table>
+<h2 id="what-execute-receives-and-returns">execute 接收什么、返回什么</h2>
+<p>上下文 <code ngNonBindable>ctx</code> 包含：</p>
+<table>
+    <thead>
+        <tr><th>成员</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>config</code></td><td>步骤的设置，其中的模板已渲染，并已按 <code ngNonBindable>configSchema</code> 检查。不符合的设置会在 <code ngNonBindable>execute</code> 运行之前，使步骤以 <code ngNonBindable>config_error</code> 失败</td></tr>
+        <tr><td><code ngNonBindable>context</code></td><td>表达式读取的内容：<code ngNonBindable>trigger</code>、<code ngNonBindable>steps</code>、<code ngNonBindable>vars</code>、<code ngNonBindable>run</code>、<code ngNonBindable>flow</code></td></tr>
+        <tr><td><code ngNonBindable>caller</code></td><td>运行的身份：<code ngNonBindable>flow:&lt;name&gt;</code>，持有流程列出的权限。当你代表流程调用其他服务时用它</td></tr>
+        <tr><td><code ngNonBindable>idempotencyKey</code></td><td><code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>。每次重试以及重启之后都相同</td></tr>
+        <tr><td><code ngNonBindable>signal</code></td><td>一个 <code ngNonBindable>AbortSignal</code>（见下文）</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code></td><td>步骤的超时时间，单位毫秒，可传给你发起的调用</td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td>给自己渲染模板的步骤用的 <code ngNonBindable>secrets.&lt;NAME&gt;</code>。读取一个名称就会解析它</td></tr>
+        <tr><td><code ngNonBindable>logger</code>、<code ngNonBindable>now()</code>、<code ngNonBindable>flow</code>、<code ngNonBindable>runId</code>、<code ngNonBindable>nodeId</code>、<code ngNonBindable>visit</code></td><td>辅助方法，以及本次访问的身份信息</td></tr>
+    </tbody>
+</table>
+<p>它返回三种结果之一：</p>
+<table>
+    <thead>
+        <tr><th>结果</th><th>效果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123; port, output?, vars? &#125;</code></td><td>步骤完成。运行从 <code ngNonBindable>port</code> 离开。<code ngNonBindable>output</code> 是后面的步骤以 <code ngNonBindable>steps.&lt;id&gt;.output</code> 读取的内容。<code ngNonBindable>vars</code> 会合并到运行的 <code ngNonBindable>vars</code> 中</td></tr>
+        <tr><td><code ngNonBindable>&#123; wait: &#123; until?, signal?, note? &#125; &#125;</code></td><td>运行进入等待。给出 <code ngNonBindable>until</code>（ISO 时间）时，到时恢复，步骤从 <code ngNonBindable>out</code> 完成。给出 <code ngNonBindable>signal: true</code> 时，服务器的其他部分发出信号后恢复；如果 <code ngNonBindable>until</code> 先到，就从端口 <code ngNonBindable>timeout</code> 离开。<code ngNonBindable>note</code> 显示为等待行的输出。等待不会消耗 <code ngNonBindable>maxRunSeconds</code>。见<a routerLink="/docs/flows/runs" fragment="waiting">等待与恢复</a></td></tr>
+        <tr><td><code ngNonBindable>&#123; end: 'completed' | 'failed', output?, error? &#125;</code></td><td>结束整个运行</td></tr>
+    </tbody>
+</table>
+<p>要让步骤失败，就抛出 <code ngNonBindable>new FlowStepError(code, message, output?)</code>。其他任何异常都会变成错误码 <code ngNonBindable>step_error</code>。可选的 <code ngNonBindable>output</code> 在错误分支上依然可读，就像 <code ngNonBindable>action.http</code> 的 HTTP 应答一样。错误码 <code ngNonBindable>config_error</code>、<code ngNonBindable>permission_denied</code> 和 <code ngNonBindable>step_unavailable</code> 永远不会重试；其他失败遵循步骤的 <code ngNonBindable>retry</code> 和 <code ngNonBindable>on_error</code>。</p>
+<h2 id="add-a-step-to-the-host">给宿主添加步骤</h2>
+<p>宿主在代码中用 Flows 构建器上的 <code ngNonBindable>addStep</code> 添加步骤。除保留前缀外，任何前缀都可以用。演示服务器使用 <code ngNonBindable>demo.</code>。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; FlowStepError, type FlowStepType &#125; from '&#64;qodalis/server-abstractions';
+
+export const rollDice: FlowStepType = &#123;
+    type: 'demo.roll_dice',
+    title: 'Roll the dice',
+    group: 'Demo',
+    ports: ['out'],
+    inline: true,                       // pure: no side effect
+    configSchema: &#123;
+        type: 'object',
+        properties: &#123; sides: &#123; type: 'integer', title: 'Sides', minimum: 2, maximum: 100 &#125; &#125;,
+    &#125;,
+    outputSchema: &#123; type: 'object', properties: &#123; value: &#123; type: 'integer' &#125; &#125; &#125;,
+    async execute(ctx) &#123;
+        const sides = typeof ctx.config.sides === 'number' ? ctx.config.sides : 6;
+        if (sides < 2) throw new FlowStepError('config_error', 'a die has at least two sides');
+        return &#123; port: 'out', output: &#123; value: 1 + Math.floor(Math.random() * sides) &#125; &#125;;
+    &#125;,
+&#125;;
+
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory()
+        .addStep(rollDice)
+        .build(),
+);</code></pre>
+</div>
+<p>在流程中写作 <code ngNonBindable>type: demo.roll_dice</code>，设置放在 <code ngNonBindable>with</code> 下面，下一个步骤读取 <code ngNonBindable>steps.&lt;id&gt;.output.value</code>。</p>
+<docs-flow-example file="roll-dice.flow.yaml"></docs-flow-example>
+<p class="docs-pending"><em>Python 和 .NET：正在从 Node 参考实现移植；这些代码片段按规范编写，尚未验证。</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class RollDice:
+    type = "demo.roll_dice"
+    title = "Roll the dice"
+    group = "Demo"
+    ports = ["out"]
+    inline = True
+    config_schema = &#123;"type": "object", "properties": &#123;"sides": &#123;"type": "integer"&#125;&#125;&#125;
+
+    async def execute(self, ctx):
+        sides = ctx.config.get("sides", 6)
+        return &#123;"port": "out", "output": &#123;"value": random.randint(1, sides)&#125;&#125;
+
+flows.add_step(RollDice())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a class that implements the step contract (type, title, ports, configSchema, execute)
+services.AddFlowStep&lt;RollDiceStep&gt;();   // constructed through DI</code></pre>
+</div>
+<h2 id="ship-steps-from-a-plugin">从插件提供步骤</h2>
+<p>插件把自己的步骤作为插件服务 <code ngNonBindable>flows.steps:&lt;pluginId&gt;</code> 共享出来，可以是一个列表，也可以是返回列表的函数。插件只需要 abstractions 包，不需要 Flows 包。Flows 会在挂载时收集它们，并且在插件变化时（<code ngNonBindable>server:plugins-changed</code>）再收集一次，所以插件一安装，它的步骤就会出现。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// in a plugin entry
+context.services.set('flows.steps:acme', [shout]);
+
+// or when mounting a plugin yourself
+mountPlugin(&#123; /* ... */ flowSteps: &#123; plugin: 'acme', steps: [shout] &#125; &#125;);</code></pre>
+</div>
+<ul>
+    <li>每个类型都必须以插件的 id 开头：插件 <code ngNonBindable>acme</code> 可以共享 <code ngNonBindable>acme.shout</code>，但不能共享 <code ngNonBindable>other.shout</code>。名称错误会在挂载时报错，并指出是哪个插件。</li>
+    <li>插件之后被移除时，它的步骤仍留在目录中，带有 <code ngNonBindable>available: false</code> 和原因（<em>the plugin acme is not installed</em>）。使用它们的流程仍然可读；发布这样的流程会以 <code ngNonBindable>unknown_type</code> 失败；正在进行的运行会使该步骤以 <code ngNonBindable>step_unavailable</code> 失败。</li>
+    <li>没有某个服务就无法工作的步骤（没有通知，没有作业插件），可以让 <code ngNonBindable>available</code> 返回 false，并在 <code ngNonBindable>unavailableReason</code> 中说明原因。</li>
+</ul>
+<p class="docs-pending"><em>Python 和 .NET：正在从 Node 参考实现移植；这些代码片段按规范编写，尚未验证。</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># a plugin shares its steps as the plugin service "flows.steps:acme"
+context.services.set("flows.steps:acme", [Shout()])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a plugin registers an IFlowStepProvider in DI
+services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
+</div>
+<h2 id="plugin-extension-points">插件的扩展点</h2>
+<p>除了普通步骤，插件还可以让步骤<strong>等待事件</strong>，添加<strong>触发器类型</strong>，在校验流程时检查步骤的设置，为运行的数据和发布添加<strong>守卫</strong>，并让步骤所运行的命令和工具带上<strong>流程的身份</strong>。tasks 插件把这些全部用上了（<code ngNonBindable>tasks.wait</code>、<code ngNonBindable>trigger.task</code>，以及 <a routerLink="/docs/tasks/flows-and-tasks">Flows 与任务</a>中的规则）。每一项都是通用的：Flows 插件不点名任何插件，插件也只需要 abstractions 包。两种挂载顺序下都能工作，因为挂载了其他插件时，Flows 会再看一遍。下面的细节针对 Node；末尾的表格给出了 Python 和 .NET 上的名称。</p>
+<h3 id="steps-that-wait-for-events">等待事件的步骤</h3>
+<p>步骤可以让它的运行停在事件上。设置 <code ngNonBindable>parksOnEvents: true</code>，在 <code ngNonBindable>execute</code> 中用 <code ngNonBindable>ctx.events</code> 注册等待，并在 <code ngNonBindable>resolveWait</code> 中判断每个事件。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const waitForStock: FlowStepType = &#123;
+    type: 'acme.wait_for_stock',
+    title: 'Wait for stock',
+    group: 'acme',
+    ports: ['out'],                         // timeout is the clock: the engine leaves by "timeout" when until passes
+    parksOnEvents: true,                    // "waiting for an event" on the run page; the run's end drops the waits
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    async execute(ctx) &#123;
+        if (!ctx.events) throw new FlowStepError('step_unavailable', 'this host has no event waits');
+        const until = new Date(ctx.now().getTime() + 3_600_000).toISOString();
+        // one wait per event type, for this visit; the earlier ones of the visit are replaced
+        await ctx.events.wait([&#123; event: 'acme:stock-changed', match: &#123; 'data.sku': ctx.config.sku &#125; &#125;], &#123; until, data: &#123; sku: ctx.config.sku &#125; &#125;);
+        return &#123; wait: &#123; signal: true, until &#125; &#125;;
+    &#125;,
+    // called for each event that reaches a row (after match and filter); a result resumes the run, undefined keeps waiting
+    async resolveWait(event, wait) &#123;
+        return Number(event.data.quantity) > 0 ? &#123; port: 'out', output: &#123; event &#125; &#125; : undefined;
+    &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>ctx.events.wait(specs, &#123; until, data &#125;)</code> 为每个 spec 注册一个等待，每个 spec 是一个<strong>确切的事件类型</strong>，可带 <code ngNonBindable>match</code>（对 <code ngNonBindable>data.*</code> 的相等判断）和 <code ngNonBindable>filter</code>（一个表达式），与 <code ngNonBindable>control.waitForEvent</code> 相同。<code ngNonBindable>ctx.events.clear()</code> 会清除它们。这些等待是 flows 存储（<code ngNonBindable>QdFlowEventWaits</code>）中的行，所以它们在重启后依然保留，服务器的任何一个副本都能投递。</li>
+    <li><code ngNonBindable>resolveWait(event, wait)</code> 收到已挂起的等待：<code ngNonBindable>runId</code>、<code ngNonBindable>nodeId</code>、<code ngNonBindable>visit</code>、<code ngNonBindable>flow</code>（<code ngNonBindable>id</code>、<code ngNonBindable>name</code>）、流程的 <code ngNonBindable>permissions</code>，以及你保存的 <code ngNonBindable>data</code>。返回 <code ngNonBindable>&#123; port, output &#125;</code>（步骤的任一端口）就恢复运行，什么都不返回则继续等待。当某个结果使运行恢复时，<strong>该次访问的所有行</strong>都会被删除。抛出异常的 <code ngNonBindable>resolveWait</code> 会保留它的行并使这次投递失败，因此事件会再次到来。</li>
+    <li>如果在得到结果之前 <code ngNonBindable>until</code> 到了，引擎会从端口 <code ngNonBindable>timeout</code> 离开该步骤，并删除这次访问的行。需要这个端口的步骤要把它列在 <code ngNonBindable>ports</code> 中。</li>
+    <li>在 YAML 中，除 <code ngNonBindable>out</code> 以外的端口写作 <code ngNonBindable>on_&lt;port&gt;</code>（<code ngNonBindable>on_timeout</code>、<code ngNonBindable>on_deleted</code>）。</li>
+    <li>要从外部结束某个流程已挂起的等待（流程在别处丢失了位置），flows 插件在它的共享服务 <code ngNonBindable>flows</code> 上提供 <code ngNonBindable>failEventWaits(flowId, stepType, error, filter?)</code>：每个匹配的运行的步骤都会带着这个错误失败，并应用流程的 <code ngNonBindable>on_error</code>。无论有多少个，它都会全部结束，并返回结束了多少个。</li>
+</ul>
+<h3 id="trigger-types-from-plugins">触发器类型</h3>
+<p>触发器类型是分组为 <code ngNonBindable>trigger</code>、带有 <code ngNonBindable>eventTrigger</code> 的步骤类型。它的名称可以是 <code ngNonBindable>trigger.&lt;name&gt;</code>，这是插件唯一可以使用该前缀的情形（四个内置名称会被拒绝）。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const stockTrigger: FlowStepType = &#123;
+    type: 'trigger.stock',
+    title: 'Stock changed',
+    group: 'trigger',
+    ports: ['out'],
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    eventTrigger: &#123;
+        events: (config) =&gt; ['acme:stock-changed'],             // exact types or ns:*
+        maxHops: 5,                                              // default 8: an event this many links deep is dropped and audited
+        matches: (event, config, flow) =&gt; event.data.sku === config.sku,   // synchronous, pure, cheap
+        accept: async (event, config, flow) =&gt; (await mayRun(flow)) ? &#123; input: &#123; sku: event.data.sku &#125; &#125; : undefined,
+    &#125;,
+    async execute() &#123; return &#123; port: 'out' &#125;; &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li>已发布流程的索引会监听 <code ngNonBindable>events(config)</code> 返回的类型。config 读取自已发布的版本，每个版本读取一次，内容就是流程中写的：触发器的设置不是模板。</li>
+    <li>一个事件的<strong>处理顺序</strong>：<code ngNonBindable>matches</code>（低开销的预过滤，在流程被计数或被接纳之前，所以没兴趣的事件从不占用它的名额），然后检查流程是否可以看到这个事件类型，再检查深度（<code ngNonBindable>maxHops</code>），然后是准入（重叠、队列、速率），最后是 <code ngNonBindable>accept</code>。</li>
+    <li><code ngNonBindable>accept(event, config, flow)</code> 可以读取存储。它返回 <code ngNonBindable>&#123; input &#125;</code>，成为 <code ngNonBindable>trigger.input</code>（运行的触发器里也有事件）；返回 <code ngNonBindable>undefined</code> 表示不运行；返回 <code ngNonBindable>&#123; refused: &#123; code, message &#125; &#125;</code> 则说明<em>为什么</em>没有启动任何运行。flow 对象是 <code ngNonBindable>&#123; id, name, permissions &#125;</code>。</li>
+    <li><strong>出错的 <code ngNonBindable>accept</code> 从不影响其他流程。</strong>它对该流程不启动任何运行，被计为失败，每条消息只记录一次日志，并保存为该流程的 <code ngNonBindable>lastTriggerError</code>；这批事件继续处理。存储本身出错（读取流程的权限）时，仍会使这次投递失败，因此事件会再次到来。</li>
+    <li>带有插件触发器的流程，和其他事件触发器一样列在 <code ngNonBindable>GET /events/subscribers</code> 中。</li>
+    <li>在 YAML 中，触发器的设置与内置类型一样，<strong>平铺写在 <code ngNonBindable>trigger:</code> 下面</strong>。</li>
+</ul>
+<h3 id="check-config">checkConfig</h3>
+<p>步骤类型上的 <code ngNonBindable>checkConfig(config)</code> 会在校验流程时，针对<em>写下来的</em>值补充问题。它返回一个 <code ngNonBindable>&#123; field, message &#125;</code> 列表，在节点上以 <code ngNonBindable>invalid_field</code> 报告。包含模板的设置要到运行时才知道，所以要跳过这些值（<code ngNonBindable>tasks.wait</code> 就是这样做的）。</p>
+<h3 id="guards">守卫：运行数据与发布</h3>
+<p>有些问题 flows 插件自己回答不了，例如流程在私有项目中工作时，<em>谁可以读取这个流程的运行所保存的内容</em>。插件把一个对象（或返回该对象的函数）作为插件服务 <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code> 共享出来；flows 会询问每一个守卫。每个成员都是可选的。</p>
+<table>
+    <thead>
+        <tr><th>成员</th><th>何时询问</th><th>效果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>canSeeRunData(caller, flow)</code></td><td>回答某次运行、它的步骤、<code ngNonBindable>explain</code>、统计或运行列表时</td><td><code ngNonBindable>false</code> 会隐藏数据：应答中带 <code ngNonBindable>dataHidden: true</code>，并省略输入、输出、变量、日志和错误文本。有一个守卫说不就足够了；抛出异常的守卫同样会隐藏；<code ngNonBindable>flows:admin</code> 不能绕过它</td></tr>
+        <tr><td><code ngNonBindable>restrictsRunData(flow)</code></td><td>发布 <code ngNonBindable>flow:run-*</code> 事件时</td><td>数据可能需要对某人隐藏时返回 <code ngNonBindable>true</code>：该流程的事件会以 <code ngNonBindable>[hidden]</code> 作为错误文本</td></tr>
+        <tr><td><code ngNonBindable>canPublish(caller, flow, definition?)</code></td><td>发布、启用、运行草稿、调试运行、带模拟或覆盖的运行、运行不是已发布版本的指定版本、带更改的重放</td><td>返回 <code ngNonBindable>&#123; message &#125;</code> 会以 403 <code ngNonBindable>forbidden</code> 拒绝；抛出异常的守卫同样拒绝。原样启动已发布的版本不会询问。<code ngNonBindable>definition.permissions</code> 是流程将要授予的权限</td></tr>
+        <tr><td><code ngNonBindable>validate(flow, definition)</code></td><td>校验流程或应答流程时</td><td>警告 <code ngNonBindable>&#123; nodeId?, field?, code, message &#125;</code>；流程仍然可以保存</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>没有用户的调用者（系统：作业、宿主代码）从不受守卫约束。</li>
+    <li>守卫的调用者是 <code ngNonBindable>&#123; userId?, userName?, permissions?, can(permission) &#125;</code>。步骤运行的 <code ngNonBindable>todo</code> 命令到达守卫时，是一个名为 <code ngNonBindable>flow:&lt;name&gt;</code> 的普通账户：守卫判断的是启动或发布的人，而不是流程自己的成员关系。</li>
+</ul>
+<h3 id="flow-identity">命令和工具的流程身份</h3>
+<p>引擎会给每个步骤的调用者加上 <code ngNonBindable>flow</code> 字段：<code ngNonBindable>&#123; id, name, runId, hops, correlationId &#125;</code>，其中 <code ngNonBindable>userId: 'flow:&lt;name&gt;'</code>，并带有流程被授予的权限。为步骤提供服务的插件、命令或 MCP 工具可以读取它，以流程的身份行事：tasks 插件会在项目成员中查找该流程，在历史中写上 <em>Flow: &lt;name&gt;</em>，并在发布步骤引起的事件时把 <code ngNonBindable>hops</code> 加深一层，流程之间的循环就是这样被切断的。</p>
+<ul>
+    <li><strong>只有引擎能创建流程身份。</strong>abstractions 包里有 <code ngNonBindable>markFlowCaller(caller)</code> 和 <code ngNonBindable>isFlowCaller(caller)</code>；引擎为它构建的对象打上标记，标记属于那个对象。只有当 <code ngNonBindable>isFlowCaller</code> 认可时，插件才会承认 <code ngNonBindable>flow</code>：来自请求的对象、宿主的认证适配器，或调用者的副本，都是普通账户。</li>
+    <li>步骤的 <code ngNonBindable>ctx.idempotencyKey</code>（<code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>）是对重试的创建操作去重所用的键，见<a href="#timeouts-retries-and-idempotency">超时、重试与幂等</a>。流程用自己的令牌通过 HTTP 发起的调用，属于该令牌的账户，而不是流程。</li>
+</ul>
+<h3 id="my-work-and-names">我的工作与流程名称</h3>
+<p>当服务 <code ngNonBindable>tasks</code> 存在时（无论先后顺序），flows 插件会用 <code ngNonBindable>tasks.myWork.register</code> 注册一个“我的工作”提供者（<code ngNonBindable>source: flows</code>，类型 <code ngNonBindable>approval</code>，在流程任务被打开、领取或关闭的事件上 <code ngNonBindable>invalidateOn</code>）。作为回报，tasks 插件会读取共享服务 <code ngNonBindable>flows</code>：<code ngNonBindable>flowNames(ids)</code>（按 id 返回存在的流程的名称；只回答存在的 id）和 <code ngNonBindable>ready()</code>（flows 存储已打开并完成迁移时 resolve，打开失败时 reject），以及上文的 <code ngNonBindable>failEventWaits</code>。</p>
+<h3 id="extension-names">各服务器上的名称</h3>
+<table>
+    <thead>
+        <tr><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>parksOnEvents</code>, <code ngNonBindable>ctx.events.wait</code>, <code ngNonBindable>resolveWait</code></td><td><code ngNonBindable>parks_on_events=True</code>, <code ngNonBindable>events.wait(specs, until=..., data=...)</code>, <code ngNonBindable>resolve_wait(event, parked)</code></td><td><code ngNonBindable>ParksOnEvents = true</code>, <code ngNonBindable>Events.WaitAsync(specs, until, data)</code>, <code ngNonBindable>ResolveWait(event, parked)</code></td></tr>
+        <tr><td><code ngNonBindable>eventTrigger: &#123; events, maxHops, matches, accept &#125;</code></td><td><code ngNonBindable>event_trigger=FlowEventTriggerSpec(events=..., max_hops=..., matches=..., accept=...)</code></td><td><code ngNonBindable>EventTrigger = new FlowEventTriggerSpec &#123; Events, MaxHops, Matches?, Accept &#125;</code>；<code ngNonBindable>Accept</code> 返回 <code ngNonBindable>FlowTriggerStart(input)</code> 或 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>checkConfig</code></td><td><code ngNonBindable>check_config</code></td><td><code ngNonBindable>CheckConfig</code></td></tr>
+        <tr><td>服务 <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>：<code ngNonBindable>canSeeRunData</code>、<code ngNonBindable>restrictsRunData</code>、<code ngNonBindable>canPublish</code>、<code ngNonBindable>validate</code></td><td>带 <code ngNonBindable>FlowGuards</code> 的服务 <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>：<code ngNonBindable>can_see_run_data</code>、<code ngNonBindable>restricts_run_data</code>、<code ngNonBindable>can_publish</code>、<code ngNonBindable>validate</code></td><td>在 DI 中注册的 <code ngNonBindable>IFlowGuards</code>：<code ngNonBindable>CanSeeRunDataAsync</code>、<code ngNonBindable>RestrictsRunDataAsync</code>、<code ngNonBindable>CanPublishAsync</code>、<code ngNonBindable>ValidateAsync</code></td></tr>
+        <tr><td><code ngNonBindable>QdCaller.flow</code>、<code ngNonBindable>markFlowCaller</code>、<code ngNonBindable>isFlowCaller</code></td><td>调用者的 <code ngNonBindable>flow</code>、<code ngNonBindable>mark_flow_caller</code>、<code ngNonBindable>is_flow_caller</code></td><td><code ngNonBindable>QdPrincipal.Flow</code></td></tr>
+        <tr><td><code ngNonBindable>flowNames</code>、<code ngNonBindable>ready</code>、<code ngNonBindable>failEventWaits</code></td><td><code ngNonBindable>flow_names</code></td><td><code ngNonBindable>IFlowsNames</code>（<code ngNonBindable>NamesAsync</code>，结束流程的等待）</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">权限</h2>
+<p>运行没有已登录的人。它以 <code ngNonBindable>flow:&lt;name&gt;</code> 的身份，带着流程在 <code ngNonBindable>permissions</code> 中列出的权限运行；要发布这个流程，发布的人自己必须持有这些权限。步骤在 <code ngNonBindable>requiredPermissions</code> 中列出它需要的权限（例如 <code ngNonBindable>['acme:shout']</code>）：</p>
+<ul>
+    <li><strong>发布</strong>流程时，如果某个步骤的权限没有出现在流程的列表中，就是一个问题，<code ngNonBindable>missing_permission</code>。</li>
+    <li>运行到达该步骤时，引擎会在渲染设置之前再检查一次。缺少权限会使步骤以 <code ngNonBindable>permission_denied</code> 失败，并且不会重试。</li>
+    <li>在 <code ngNonBindable>execute</code> 内部，<code ngNonBindable>ctx.caller</code> 带有相同的权限。如果你的步骤调用命令或其他服务，请把调用者传下去，让那个服务应用它自己的检查。</li>
+</ul>
+<h2 id="secrets">密钥</h2>
+<p>设置可以用 <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> 读取具名密钥（来自宿主的 <code ngNonBindable>secrets</code> 选项、环境变量 <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code>，或密钥插件）。步骤在 <code ngNonBindable>ctx.config</code> 中收到渲染后的值。运行读取过的、长度达到四个字符或以上的每个密钥值，在运行保存的步骤行、错误、日志、状态和输出中都会被替换为 <code ngNonBindable>***</code>。遮盖只覆盖引擎保存的内容，不包括你的代码写到别处的内容，所以不要自己把密钥写进日志。自己渲染模板的步骤读取 <code ngNonBindable>ctx.secrets.&lt;NAME&gt;</code>，它以同样的方式被遮盖。</p>
+<h2 id="timeouts-retries-and-idempotency">超时、重试与幂等</h2>
+<ul>
+    <li><strong>超时。</strong>每个步骤都有超时：默认 5 分钟（<code ngNonBindable>action.http</code> 为 30 秒），可用步骤的 <code ngNonBindable>timeout</code> 设置为 1 秒到 1 小时。如果 <code ngNonBindable>execute</code> 没有及时完成，步骤会以 <code ngNonBindable>step_timeout</code> 失败，并且 <code ngNonBindable>ctx.signal</code> 会中止。超时和其他失败一样会被重试。</li>
+    <li><strong>重试与恢复。</strong>步骤可能运行不止一次：流程的 <code ngNonBindable>retry</code> 设置会重试它，运行过但结果没有保存下来的步骤（服务器停了）会再运行一次。步骤是“至少一次”的。</li>
+    <li><strong>幂等。</strong>把 <code ngNonBindable>ctx.idempotencyKey</code> 传给你调用的服务，这样第二次尝试就不会把工作做两遍。<code ngNonBindable>messaging.send</code> 就是这样做的。没有副作用的步骤应该写 <code ngNonBindable>inline: true</code>。</li>
+    <li><strong>取消。</strong>步骤超时、服务器关闭、这台服务器丢失了运行、以及运行被取消时（worker 每 2 秒检查一次），<code ngNonBindable>ctx.signal</code> 都会中止。把它传给你的 <code ngNonBindable>fetch</code> 调用。取消之后，步骤行和运行会在几秒内以 <code ngNonBindable>cancelled</code> 结束；无视信号的步骤会被放任跑完，但它的结果会被丢弃。</li>
+</ul>
+<h2 id="see-your-step">在目录中查看</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/steps</code>（终端中是 <code ngNonBindable>flows steps</code>）会列出每种步骤类型的标题、分组、端口、<code ngNonBindable>configSchema</code>、<code ngNonBindable>requiredPermissions</code>、<code ngNonBindable>available</code> 以及提供它的插件。确认你的类型在其中，在构建器里把它加入草稿并运行；运行的步骤行会显示渲染后的设置和输出。</p>

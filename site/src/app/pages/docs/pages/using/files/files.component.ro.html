@@ -1,0 +1,50 @@
+<!-- source: a0a0eda2567f13a7 -->
+<h1>Filesystem</h1>
+<p>
+    Pagina Filesystem (titlul ei spune Fișiere) este managerul de fișiere al Consolei pentru dosarele pe care proprietarul serverului le-a deschis. Este și depozitul comun de media: pluginuri precum constructorul de site-uri te lasă să alegi o imagine de aici
+    în loc să-și țină propriile încărcări. Pagina este pentru oricine gestionează fișiere pe server. Pentru a deschide un fișier sau un dosar ai nevoie de <code ngNonBindable>files:read</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/files.webp" alt="Pagina Filesystem: un dosar cu fișiere, dimensiunile lor și acțiunile de descărcare și ștergere" loading="lazy" />
+    <figcaption>Pagina Filesystem, cu titlul Fișiere</figcaption>
+</figure>
+
+<h2 id="open">Pune dosare la dispoziție</h2>
+<p>
+    Fișierele sunt opt-in. Proprietarul serverului listează dosarele pe care API-ul de fișiere le poate atinge (în Node <code ngNonBindable>addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)</code>; pentru .NET și Python vezi
+    <a routerLink="/docs/console" fragment="add-files-data">turul</a>). Tot ce este în afara lor este refuzat, ceea ce previne trucurile cu căi.
+    Alte tipuri de stocare, precum JSON, SQLite sau S3, vin de la propriile pluginuri.
+</p>
+
+<h2 id="use">Răsfoiește, încarcă și descarcă</h2>
+<ol>
+    <li>Deschide <strong>Filesystem</strong> în bara laterală. Vezi dosarele pe care ai voie să le atingi.</li>
+    <li>Deschide un dosar. Dosarul în care te afli face parte din adresă, așa că poți partaja un link către el.</li>
+    <li><strong>Încarcă</strong> alegând fișiere sau trăgându-le pe pagină. Vezi octeții trimiși și poți anula o încărcare.</li>
+    <li><strong>Descarcă</strong> un fișier. Descărcările mari curg direct pe disc acolo unde browserul permite.</li>
+    <li><strong>Șterge</strong> un fișier sau un dosar după confirmare. Dacă un plugin leagă fișierul (de exemplu media unui site), Fișiere întreabă înainte să-l șteargă.</li>
+</ol>
+
+<h2 id="preview-edit">Previzualizează și editează</h2>
+<ul>
+    <li>Imaginile și videoclipurile se previzualizează; un videoclip sau o imagine mare curge în flux în loc să se încarce întreagă. Un PDF se deschide într-un tab.</li>
+    <li>Un fișier text se deschide într-un editor. Salvează cu Ctrl+S (Cmd+S). Dacă cineva a schimbat fișierul după ce l-ai deschis, editorul arată ambele versiuni și te lasă să alegi <em>Suprascrie</em> sau <em>Reîncarcă</em>. Textul nesalvat rămâne când lista se reîmprospătează, iar pagina întreabă înainte să pleci.</li>
+</ul>
+
+<h2 id="picker">Selectorul de fișiere din alte pagini</h2>
+<p>
+    Paginile altor pluginuri folosesc același selector de fișiere, cu două coloane și o cale de navigare (breadcrumbs). Un plugin care publică un fișier, precum
+    <a routerLink="/docs/site/menus-redirects-languages" fragment="media">constructorul de site-uri</a>, spune mai întâi că fișierul devine public.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Constructor de site-uri</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Consola: un tur ghidat</span>
+    </a>
+</div>

@@ -1,0 +1,108 @@
+<!-- source: c47a833f6a3483af -->
+<h1>外观与语言</h1>
+<p>
+    Console 可以呈现为你自己产品的样子：颜色、名称和图标都在服务器上设置，并支持十一种语言。
+    本页面向负责配置的管理员，也面向想切换语言的所有人。
+</p>
+
+<h2 id="theme">浅色、深色和颜色</h2>
+<p>
+    Console 中的每一种颜色都是一个令牌，所以你可以与自己的设计保持一致。配色方案是 admin 插件的一个选项，三种服务器上的写法相同。
+</p>
+<ol>
+    <li>
+        在 admin 插件中设置配色方案。只需给出你想修改的令牌：
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>new QdAdminBuilder().setTheme(&#123;
+    mode: 'system',   // 'dark' (default), 'light' or 'system' (follows the browser)
+    light: &#123; primary: '#2a6bba', background: '#f1f6fa' &#125;,
+    dark:  &#123; primary: '#4f9be0', background: '#0d1823' &#125;,
+&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre ngNonBindable><code>qd.AddAdmin(o =>
+&#123;
+    o.Theme.Mode = AdminThemeMode.System;
+    o.Theme.Light = new AdminThemeColors &#123; Primary = "#2a6bba", Background = "#f1f6fa" &#125;;
+    o.Theme.Dark = new AdminThemeColors &#123; Primary = "#4f9be0", Background = "#0d1823" &#125;;
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre ngNonBindable><code>QdAdminBuilder().set_theme(&#123;
+    "mode": "system",
+    "light": &#123;"primary": "#2a6bba", "background": "#f1f6fa"&#125;,
+    "dark": &#123;"primary": "#4f9be0", "background": "#0d1823"&#125;,
+&#125;)</code></pre>
+</div>
+    </li>
+    <li>重启服务器并重新加载 Console。登录页面上同样会显示你的颜色：服务器在 <code ngNonBindable>/qd/admin/theme.json</code> 发布该配色方案，访问它不需要登录。</li>
+</ol>
+<p>
+    取值必须是普通的 CSS 颜色：十六进制、<code ngNonBindable>rgb()</code>、<code ngNonBindable>hsl()</code> 以及其他颜色函数，或颜色名称。服务器在启动时会拒绝其他任何内容
+    （<code ngNonBindable>var()</code>、<code ngNonBindable>url()</code>、<code ngNonBindable>;</code>），因此主题无法注入 CSS。没有给出的令牌保持默认值。
+</p>
+<table>
+    <thead><tr><th>令牌</th><th>用于</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>primary</code>, <code ngNonBindable>primaryHover</code>, <code ngNonBindable>onPrimary</code></td><td>主要按钮、当前导航项、开关、焦点环，以及其上的文字</td></tr>
+        <tr><td><code ngNonBindable>accent</code></td><td>链接、命令名称和当前项目</td></tr>
+        <tr><td><code ngNonBindable>background</code>, <code ngNonBindable>backgroundAccent</code>, <code ngNonBindable>sidebar</code></td><td>页面、其渐变的起点，以及侧边栏</td></tr>
+        <tr><td><code ngNonBindable>surface</code>, <code ngNonBindable>popover</code>, <code ngNonBindable>overlay</code></td><td>卡片和表格、对话框和菜单、对话框后面的遮罩</td></tr>
+        <tr><td><code ngNonBindable>control</code>, <code ngNonBindable>controlHover</code>, <code ngNonBindable>field</code>, <code ngNonBindable>fieldBorder</code>, <code ngNonBindable>border</code></td><td>输入框、次要按钮、字段和边框</td></tr>
+        <tr><td><code ngNonBindable>heading</code>, <code ngNonBindable>text</code>, <code ngNonBindable>muted</code>, <code ngNonBindable>subtle</code></td><td>标题、正文、次要文字、提示</td></tr>
+        <tr><td><code ngNonBindable>success</code>, <code ngNonBindable>warning</code>, <code ngNonBindable>error</code>, <code ngNonBindable>info</code></td><td>状态颜色</td></tr>
+    </tbody>
+</table>
+<p>Python 也接受 snake_case 形式的令牌名称（<code ngNonBindable>primary_hover</code>）。内嵌终端跟随 Console 的浅色或深色方案：在浅色下，它采用 Console 的颜色。CLI 自己的主题仍可通过 <code ngNonBindable>theme</code> 命令使用。</p>
+
+<h2 id="branding">你自己的名称和图标</h2>
+<p>
+    默认情况下，Console 名为“Qodalis Console”，使用 Qodalis Solutions 的徽标。以自己的名称发布 Console 的应用可以设置品牌：它会改变浏览器标签页、侧边栏和登录页面上的名称与图标。
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>new QdAdminBuilder().setBranding(&#123; name: 'RateBell', iconUrl: '/favicon.svg', qdName: 'RateBell CLI' &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre ngNonBindable><code>qd.AddAdmin(o => &#123; o.Branding.Name = "RateBell"; o.Branding.IconUrl = "/favicon.svg"; o.Branding.QdName = "RateBell CLI"; &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre ngNonBindable><code>QdAdminBuilder().set_branding(&#123;"name": "RateBell", "icon_url": "/favicon.svg", "qd_name": "RateBell CLI"&#125;)</code></pre>
+</div>
+<p>
+    图标可以是绝对的 <code ngNonBindable>http(s)</code> 地址、以根开头的相对路径，或 base64 的 <code ngNonBindable>data:image</code> 地址。由于 Console 的内容策略，图标必须由服务器自己提供、是
+    <code ngNonBindable>data:</code> 地址，或来自 jsDelivr；其他情况都会回退为 Qodalis Solutions 的徽标。<code ngNonBindable>qdName</code>（Python 为 <code ngNonBindable>qd_name</code>，.NET 为 <code ngNonBindable>QdName</code>）是终端欢迎横幅中显示的名称。
+    终端的版权行、文档链接和 <code ngNonBindable>version</code> 仍属于 Qodalis CLI。
+</p>
+
+<h2 id="languages">语言</h2>
+<p>Console 支持 English、Español、Français、Deutsch、Português、Italiano、日本語、한국어、中文、Русский 和 Română。</p>
+<ol>
+    <li>Console 启动时使用浏览器的语言；没有该语言时使用英语。</li>
+    <li>要更改语言，请使用侧边栏底部的语言选择器（在手机上位于导航抽屉中）。你的选择会保存在这个浏览器中。</li>
+    <li>日期、数字和相对时间会跟随语言，内嵌终端也会通过 CLI 语言包一起切换。</li>
+</ol>
+<p>
+    Console 文本的翻译并非全部经过母语人士审校。插件页面自带文本；插件缺少的语言会回退为英语。
+</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">登录与安全</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">编写 Console 页面</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Console 导览</span>
+    </a>
+</div>

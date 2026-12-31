@@ -1,0 +1,50 @@
+<!-- source: a0a0eda2567f13a7 -->
+<h1>Dateisystem</h1>
+<p>
+    Die Seite „Filesystem“ (ihre Überschrift lautet „Dateien“) ist der Dateimanager der Console für die Ordner, die der Eigentümer des Servers geöffnet hat. Sie ist auch der gemeinsame Medienspeicher: Plugins wie der Website-Baukasten lassen dich hier ein Bild auswählen,
+    statt eigene Uploads zu führen. Die Seite richtet sich an alle, die Dateien auf dem Server verwalten. Zum Öffnen einer Datei oder eines Ordners braucht man <code ngNonBindable>files:read</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/files.webp" alt="Die Seite „Filesystem“: ein Ordner mit Dateien, ihren Größen und den Aktionen Herunterladen und Löschen" loading="lazy" />
+    <figcaption>Die Seite „Filesystem“ mit der Überschrift „Dateien“</figcaption>
+</figure>
+
+<h2 id="open">Ordner verfügbar machen</h2>
+<p>
+    „Dateien“ ist opt-in. Der Eigentümer des Servers listet die Ordner auf, die die Datei-API erreichen darf (in Node <code ngNonBindable>addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)</code>; für .NET und Python siehe
+    <a routerLink="/docs/console" fragment="add-files-data">die Tour</a>). Alles außerhalb davon wird abgelehnt, das verhindert Pfadtricks.
+    Andere Speicher, etwa JSON, SQLite oder S3, kommen von eigenen Plugins.
+</p>
+
+<h2 id="use">Durchsuchen, hochladen und herunterladen</h2>
+<ol>
+    <li>Öffne <strong>Filesystem</strong> in der Seitenleiste. Du siehst die Ordner, die du erreichen darfst.</li>
+    <li>Öffne einen Ordner. Der aktuelle Ordner ist Teil der Adresse, sodass du einen Link darauf teilen kannst.</li>
+    <li><strong>Hochladen</strong>: Wähle Dateien aus oder ziehe sie hinein. Du siehst die gesendeten Bytes und kannst einen Upload abbrechen.</li>
+    <li>Eine Datei <strong>herunterladen</strong>. Große Downloads werden, wo der Browser es erlaubt, direkt auf die Platte gestreamt.</li>
+    <li>Eine Datei oder einen Ordner <strong>löschen</strong>, nach der Bestätigung. Verlinkt ein Plugin die Datei (zum Beispiel die Medien einer Website), fragt „Dateien“ vor dem Löschen nach.</li>
+</ol>
+
+<h2 id="preview-edit">Vorschau und Bearbeiten</h2>
+<ul>
+    <li>Bilder und Videos haben eine Vorschau; ein Video oder ein großes Bild wird gestreamt, statt ganz geladen zu werden. Ein PDF öffnet sich in einem Tab.</li>
+    <li>Eine Textdatei öffnet sich in einem Editor. Speichere mit Strg+S (Cmd+S). Hat jemand die Datei geändert, nachdem du sie geöffnet hast, zeigt der Editor beide Versionen und lässt dich <em>Overwrite</em> oder <em>Reload</em> wählen. Ungespeicherter Text bleibt beim Aktualisieren der Liste erhalten, und die Seite fragt, bevor du sie verlässt.</li>
+</ul>
+
+<h2 id="picker">Die Dateiauswahl in anderen Seiten</h2>
+<p>
+    Seiten anderer Plugins nutzen dieselbe Dateiauswahl, mit zwei Spalten und Brotkrumenpfad. Ein Plugin, das eine Datei veröffentlicht, etwa der
+    <a routerLink="/docs/site/menus-redirects-languages" fragment="media">Website-Baukasten</a>, sagt zuerst, dass die Datei öffentlich wird.
+</p>
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Website-Baukasten</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Die Console: eine Tour</span>
+    </a>
+</div>

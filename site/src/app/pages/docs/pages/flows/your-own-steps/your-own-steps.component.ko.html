@@ -1,0 +1,263 @@
+<!-- source: 688748651f9177fc -->
+<h1>직접 만드는 단계</h1>
+<p>기본 제공 단계로는 명령, HTTP 호출, 이벤트, 알림, 대기, 분기를 처리할 수 있습니다. 내부 시스템을 호출하거나 주사위를 굴리는 것처럼 플로우에 직접 만든 기능이 필요하면 <strong>단계 유형</strong>을 추가합니다. 단계 유형은 단계의 이름, 받는 설정, 실행이 그 단계에 도달했을 때 하는 일을 적은 작은 레코드입니다. 추가하면 다른 단계와 마찬가지로 빌더의 팔레트와 YAML에 나타납니다.</p>
+<h2 id="where-steps-come-from">단계의 출처</h2>
+<table>
+    <thead>
+        <tr><th>출처</th><th>유형 이름</th><th>용도</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>기본 제공</td><td><code ngNonBindable>trigger.*</code>, <code ngNonBindable>control.*</code>, <code ngNonBindable>action.*</code></td><td>Flows 플러그인에 들어 있는 것</td></tr>
+        <tr><td>플러그인</td><td><code ngNonBindable>&lt;pluginId&gt;.&lt;name&gt;</code></td><td>Flows 패키지에 의존하지 않고 플러그인에서 제공하는 단계. <code ngNonBindable>messaging.send</code>와 <code ngNonBindable>jobs.trigger</code>가 이렇게 만들어졌습니다</td></tr>
+        <tr><td>호스트</td><td><code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code></td><td>애플리케이션 자체의 코드: 빌더의 <code ngNonBindable>addStep</code></td></tr>
+        <tr><td>사용자 지정 액션</td><td><code ngNonBindable>custom.&lt;name&gt;</code></td><td>코드 없이 Console에서 사람이 정의합니다. <a routerLink="/docs/flows/custom-actions">사용자 지정 액션</a>을 참고하세요</td></tr>
+    </tbody>
+</table>
+<p>먼저 <a routerLink="/docs/flows/custom-actions">사용자 지정 액션</a>을 써 보세요. 단계가 명령을 실행하거나 HTTP API를 호출하거나 플로우를 시작하기만 한다면 코드가 필요 없습니다.</p>
+<h2 id="the-step-contract">단계 계약</h2>
+<p>단계 유형에는 다음 멤버가 있습니다. <code ngNonBindable>FlowStepType</code>, <code ngNonBindable>FlowStepContext</code>, <code ngNonBindable>FlowStepResult</code>, <code ngNonBindable>FlowStepError</code> 타입은 <code ngNonBindable>&#64;qodalis/server-abstractions</code>에서 가져옵니다.</p>
+<table>
+    <thead>
+        <tr><th>멤버</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>type</code></td><td>id이며 <code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code> 형식입니다. 이름은 문자로 시작하고 이어서 문자, 숫자, 밑줄을 쓸 수 있으며 최대 40자입니다. 접두사 <code ngNonBindable>trigger</code>, <code ngNonBindable>control</code>, <code ngNonBindable>action</code>은 예약되어 있습니다. <code ngNonBindable>custom</code>은 사용자 지정 액션의 접두사이므로 직접 만드는 단계에도 쓰지 마세요</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>icon</code>, <code ngNonBindable>description</code></td><td>팔레트에 표시되는 내용입니다. <code ngNonBindable>group</code>은 제목입니다</td></tr>
+        <tr><td><code ngNonBindable>ports</code></td><td>출력 포트이며 목록이거나 단계 설정을 받는 함수입니다. 일반 단계는 <code ngNonBindable>['out']</code>입니다. 각 포트는 플로우가 연결할 수 있는 분기입니다. <a routerLink="/docs/flows/steps">단계</a>를 참고하세요</td></tr>
+        <tr><td><code ngNonBindable>configSchema</code></td><td>설정이며 작은 JSON Schema입니다. <code ngNonBindable>properties</code>가 있는 <code ngNonBindable>object</code>이고, 속성의 타입은 <code ngNonBindable>string</code>, <code ngNonBindable>number</code>, <code ngNonBindable>integer</code>, <code ngNonBindable>boolean</code>, 문자열 배열, 자유 형식의 <code ngNonBindable>object</code> 중 하나입니다. 여기에 <code ngNonBindable>required</code>, <code ngNonBindable>enum</code>, <code ngNonBindable>default</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>minimum</code>, <code ngNonBindable>maximum</code>을 쓸 수 있고, 문자열에는 <code ngNonBindable>multiline</code>, <code ngNonBindable>duration</code>, <code ngNonBindable>permission</code> 같은 <code ngNonBindable>format</code>도 쓸 수 있습니다. Console은 이것으로 설정 폼을 만들고, YAML과 유효성 검사도 이것을 사용합니다</td></tr>
+        <tr><td><code ngNonBindable>outputSchema</code></td><td>선택 사항입니다. 빌더를 위해 출력을 설명합니다</td></tr>
+        <tr><td><code ngNonBindable>requiredPermissions</code></td><td>플로우가 이 단계를 쓰려면 <code ngNonBindable>permissions</code>에 나열해야 하는 권한(아래 참고)</td></tr>
+        <tr><td><code ngNonBindable>available</code></td><td>선택 사항인 함수입니다. false를 반환하면 새 플로우에서 이 유형을 숨깁니다</td></tr>
+        <tr><td><code ngNonBindable>inline</code></td><td><code ngNonBindable>true</code>는 순수한 단계를 뜻합니다. 부수 효과가 없고 다시 실행해도 안전합니다. 그러면 엔진은 자체 데이터베이스 쓰기 없이 이 단계를 실행합니다</td></tr>
+        <tr><td><code ngNonBindable>execute(ctx)</code></td><td>단계가 하는 일</td></tr>
+    </tbody>
+</table>
+<h2 id="what-execute-receives-and-returns">execute가 받는 것과 반환하는 것</h2>
+<p>컨텍스트 <code ngNonBindable>ctx</code>에는 다음이 들어 있습니다.</p>
+<table>
+    <thead>
+        <tr><th>멤버</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>config</code></td><td>템플릿이 렌더링되고 <code ngNonBindable>configSchema</code>에 맞는지 검사된 단계의 설정입니다. 맞지 않는 설정이 있으면 <code ngNonBindable>execute</code>가 실행되기 전에 단계가 <code ngNonBindable>config_error</code>로 실패합니다</td></tr>
+        <tr><td><code ngNonBindable>context</code></td><td>표현식이 읽는 것: <code ngNonBindable>trigger</code>, <code ngNonBindable>steps</code>, <code ngNonBindable>vars</code>, <code ngNonBindable>run</code>, <code ngNonBindable>flow</code></td></tr>
+        <tr><td><code ngNonBindable>caller</code></td><td>실행의 신원: <code ngNonBindable>flow:&lt;name&gt;</code>이며 플로우가 나열한 권한을 가집니다. 플로우를 대신해 다른 서비스를 호출할 때 사용하세요</td></tr>
+        <tr><td><code ngNonBindable>idempotencyKey</code></td><td><code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>. 재시도할 때마다, 그리고 다시 시작한 뒤에도 같은 값입니다</td></tr>
+        <tr><td><code ngNonBindable>signal</code></td><td><code ngNonBindable>AbortSignal</code>(아래 참고)</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code></td><td>단계의 타임아웃(밀리초). 직접 하는 호출에 넘겨 줄 때 씁니다</td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td>자체 템플릿을 렌더링하는 단계를 위한 <code ngNonBindable>secrets.&lt;NAME&gt;</code>. 이름을 읽으면 값을 가져옵니다</td></tr>
+        <tr><td><code ngNonBindable>logger</code>, <code ngNonBindable>now()</code>, <code ngNonBindable>flow</code>, <code ngNonBindable>runId</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>visit</code></td><td>도우미와 이번 방문의 신원</td></tr>
+    </tbody>
+</table>
+<p>세 가지 결과 중 하나를 반환합니다.</p>
+<table>
+    <thead>
+        <tr><th>결과</th><th>효과</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123; port, output?, vars? &#125;</code></td><td>단계가 완료됩니다. 실행은 <code ngNonBindable>port</code>로 나갑니다. <code ngNonBindable>output</code>은 이후 단계가 <code ngNonBindable>steps.&lt;id&gt;.output</code>으로 읽는 값입니다. <code ngNonBindable>vars</code>는 실행의 <code ngNonBindable>vars</code>에 병합됩니다</td></tr>
+        <tr><td><code ngNonBindable>&#123; wait: &#123; until?, signal?, note? &#125; &#125;</code></td><td>실행이 기다립니다. <code ngNonBindable>until</code>(ISO 시각)을 지정하면 그 시각에 재개되고 단계는 <code ngNonBindable>out</code>으로 완료됩니다. <code ngNonBindable>signal: true</code>이면 서버의 다른 부분이 신호를 보낼 때 재개되고, 그전에 <code ngNonBindable>until</code>이 지나면 <code ngNonBindable>timeout</code> 포트로 나갑니다. <code ngNonBindable>note</code>는 대기 행의 출력으로 표시됩니다. 기다리는 시간은 <code ngNonBindable>maxRunSeconds</code>를 소모하지 않습니다. <a routerLink="/docs/flows/runs" fragment="waiting">대기와 재개</a>를 참고하세요</td></tr>
+        <tr><td><code ngNonBindable>&#123; end: 'completed' | 'failed', output?, error? &#125;</code></td><td>실행 전체를 끝냅니다</td></tr>
+    </tbody>
+</table>
+<p>실패시키려면 <code ngNonBindable>new FlowStepError(code, message, output?)</code>를 throw하세요. 다른 예외는 모두 코드 <code ngNonBindable>step_error</code>가 됩니다. 선택 사항인 <code ngNonBindable>output</code>은 <code ngNonBindable>action.http</code>의 HTTP 응답처럼 오류 분기에서도 읽을 수 있습니다. <code ngNonBindable>config_error</code>, <code ngNonBindable>permission_denied</code>, <code ngNonBindable>step_unavailable</code> 코드는 재시도하지 않으며, 그 밖의 실패는 단계의 <code ngNonBindable>retry</code>와 <code ngNonBindable>on_error</code>를 따릅니다.</p>
+<h2 id="add-a-step-to-the-host">호스트에 단계 추가하기</h2>
+<p>호스트는 Flows 빌더의 <code ngNonBindable>addStep</code>으로 코드에서 단계를 추가합니다. 예약된 것을 제외한 어떤 접두사든 쓸 수 있습니다. 데모 서버는 <code ngNonBindable>demo.</code>를 씁니다.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; FlowStepError, type FlowStepType &#125; from '&#64;qodalis/server-abstractions';
+
+export const rollDice: FlowStepType = &#123;
+    type: 'demo.roll_dice',
+    title: 'Roll the dice',
+    group: 'Demo',
+    ports: ['out'],
+    inline: true,                       // pure: no side effect
+    configSchema: &#123;
+        type: 'object',
+        properties: &#123; sides: &#123; type: 'integer', title: 'Sides', minimum: 2, maximum: 100 &#125; &#125;,
+    &#125;,
+    outputSchema: &#123; type: 'object', properties: &#123; value: &#123; type: 'integer' &#125; &#125; &#125;,
+    async execute(ctx) &#123;
+        const sides = typeof ctx.config.sides === 'number' ? ctx.config.sides : 6;
+        if (sides < 2) throw new FlowStepError('config_error', 'a die has at least two sides');
+        return &#123; port: 'out', output: &#123; value: 1 + Math.floor(Math.random() * sides) &#125; &#125;;
+    &#125;,
+&#125;;
+
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory()
+        .addStep(rollDice)
+        .build(),
+);</code></pre>
+</div>
+<p>플로우에서는 <code ngNonBindable>type: demo.roll_dice</code>로 쓰고 설정은 <code ngNonBindable>with</code> 아래에 둡니다. 다음 단계는 <code ngNonBindable>steps.&lt;id&gt;.output.value</code>를 읽습니다.</p>
+<docs-flow-example file="roll-dice.flow.yaml"></docs-flow-example>
+<p class="docs-pending"><em>Python과 .NET: Node 참조 구현에서 이식하는 중이며, 아래 코드 조각은 명세를 바탕으로 작성했고 아직 검증하지 않았습니다.</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class RollDice:
+    type = "demo.roll_dice"
+    title = "Roll the dice"
+    group = "Demo"
+    ports = ["out"]
+    inline = True
+    config_schema = &#123;"type": "object", "properties": &#123;"sides": &#123;"type": "integer"&#125;&#125;&#125;
+
+    async def execute(self, ctx):
+        sides = ctx.config.get("sides", 6)
+        return &#123;"port": "out", "output": &#123;"value": random.randint(1, sides)&#125;&#125;
+
+flows.add_step(RollDice())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a class that implements the step contract (type, title, ports, configSchema, execute)
+services.AddFlowStep&lt;RollDiceStep&gt;();   // constructed through DI</code></pre>
+</div>
+<h2 id="ship-steps-from-a-plugin">플러그인에서 단계 제공하기</h2>
+<p>플러그인은 단계를 플러그인 서비스 <code ngNonBindable>flows.steps:&lt;pluginId&gt;</code>로 공유합니다. 목록이거나 목록을 반환하는 함수입니다. 플러그인에는 abstractions 패키지만 필요하고 Flows 패키지는 필요 없습니다. Flows는 마운트할 때와 플러그인이 바뀔 때마다(<code ngNonBindable>server:plugins-changed</code>) 이를 다시 수집하므로, 플러그인을 설치하면 그 단계가 나타납니다.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// in a plugin entry
+context.services.set('flows.steps:acme', [shout]);
+
+// or when mounting a plugin yourself
+mountPlugin(&#123; /* ... */ flowSteps: &#123; plugin: 'acme', steps: [shout] &#125; &#125;);</code></pre>
+</div>
+<ul>
+    <li>모든 유형은 플러그인의 id로 시작해야 합니다. 플러그인 <code ngNonBindable>acme</code>은 <code ngNonBindable>acme.shout</code>을 공유할 수 있고 <code ngNonBindable>other.shout</code>은 공유할 수 없습니다. 잘못된 이름은 마운트할 때 그 플러그인을 지목하는 오류가 됩니다.</li>
+    <li>나중에 플러그인을 제거해도 그 단계는 <code ngNonBindable>available: false</code>와 이유(<em>the plugin acme is not installed</em>)와 함께 카탈로그에 남습니다. 그 단계를 쓰는 플로우는 계속 읽을 수 있고, 게시하면 <code ngNonBindable>unknown_type</code>으로 실패하며, 진행 중인 실행에서는 단계가 <code ngNonBindable>step_unavailable</code>로 실패합니다.</li>
+    <li>서비스 없이는 동작할 수 없는 단계(알림이 없거나 jobs 플러그인이 없는 경우)는 <code ngNonBindable>available</code>에서 false를 반환하고 <code ngNonBindable>unavailableReason</code>에 이유를 적을 수 있습니다.</li>
+</ul>
+<p class="docs-pending"><em>Python과 .NET: Node 참조 구현에서 이식하는 중이며, 아래 코드 조각은 명세를 바탕으로 작성했고 아직 검증하지 않았습니다.</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># a plugin shares its steps as the plugin service "flows.steps:acme"
+context.services.set("flows.steps:acme", [Shout()])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a plugin registers an IFlowStepProvider in DI
+services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
+</div>
+<h2 id="plugin-extension-points">플러그인을 위한 확장 지점</h2>
+<p>일반 단계 외에도 플러그인은 단계가 <strong>이벤트를 기다리게</strong> 하고, <strong>트리거 유형</strong>을 추가하고, 플로우를 검증할 때 단계의 설정을 검사하고, 실행의 데이터와 게시에 대한 <strong>가드</strong>를 추가하고, 단계가 실행하는 명령과 도구에 <strong>플로우의 신원</strong>을 줄 수 있습니다. tasks 플러그인은 이를 모두 사용합니다(<code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code>, 그리고 <a routerLink="/docs/tasks/flows-and-tasks">플로우와 작업</a>의 규칙). 모두 범용입니다. Flows 플러그인은 어떤 플러그인의 이름도 알지 못하며, 플러그인에는 abstractions 패키지만 필요합니다. 다른 플러그인이 마운트될 때 flows가 다시 확인하므로 어떤 순서로 마운트해도 동작합니다. 아래 설명은 Node 기준이며, 마지막 표에 Python과 .NET에서의 이름이 있습니다.</p>
+<h3 id="steps-that-wait-for-events">이벤트를 기다리는 단계</h3>
+<p>단계는 실행을 이벤트에 보류해 둘 수 있습니다. <code ngNonBindable>parksOnEvents: true</code>를 설정하고, <code ngNonBindable>execute</code>에서 <code ngNonBindable>ctx.events</code>로 대기를 등록하고, 각 이벤트는 <code ngNonBindable>resolveWait</code>에서 판단합니다.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const waitForStock: FlowStepType = &#123;
+    type: 'acme.wait_for_stock',
+    title: 'Wait for stock',
+    group: 'acme',
+    ports: ['out'],                         // timeout is the clock: the engine leaves by "timeout" when until passes
+    parksOnEvents: true,                    // "waiting for an event" on the run page; the run's end drops the waits
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    async execute(ctx) &#123;
+        if (!ctx.events) throw new FlowStepError('step_unavailable', 'this host has no event waits');
+        const until = new Date(ctx.now().getTime() + 3_600_000).toISOString();
+        // one wait per event type, for this visit; the earlier ones of the visit are replaced
+        await ctx.events.wait([&#123; event: 'acme:stock-changed', match: &#123; 'data.sku': ctx.config.sku &#125; &#125;], &#123; until, data: &#123; sku: ctx.config.sku &#125; &#125;);
+        return &#123; wait: &#123; signal: true, until &#125; &#125;;
+    &#125;,
+    // called for each event that reaches a row (after match and filter); a result resumes the run, undefined keeps waiting
+    async resolveWait(event, wait) &#123;
+        return Number(event.data.quantity) > 0 ? &#123; port: 'out', output: &#123; event &#125; &#125; : undefined;
+    &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>ctx.events.wait(specs, &#123; until, data &#125;)</code>는 spec마다 대기를 하나씩 등록합니다. 각 spec은 <strong>정확한 이벤트 유형</strong>이며, <code ngNonBindable>control.waitForEvent</code>와 같이 선택 사항인 <code ngNonBindable>match</code>(<code ngNonBindable>data.*</code>의 동등 비교)와 <code ngNonBindable>filter</code>(표현식)를 둘 수 있습니다. <code ngNonBindable>ctx.events.clear()</code>는 대기를 지웁니다. 대기는 flows 스토어(<code ngNonBindable>QdFlowEventWaits</code>)의 행이므로 다시 시작해도 유지되고, 서버의 어떤 복사본이든 전달할 수 있습니다.</li>
+    <li><code ngNonBindable>resolveWait(event, wait)</code>는 보류된 대기를 받습니다. <code ngNonBindable>runId</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>visit</code>, <code ngNonBindable>flow</code>(<code ngNonBindable>id</code>, <code ngNonBindable>name</code>), 플로우의 <code ngNonBindable>permissions</code>, 그리고 저장해 둔 <code ngNonBindable>data</code>가 들어 있습니다. 재개하려면 <code ngNonBindable>&#123; port, output &#125;</code>(단계의 어느 포트든)을 반환하고, 계속 기다리려면 아무것도 반환하지 않습니다. 결과 하나로 실행이 재개되면 <strong>그 방문의 모든 행</strong>이 삭제됩니다. <code ngNonBindable>resolveWait</code>가 throw하면 그 행은 남고 전달이 실패하므로 이벤트가 다시 옵니다.</li>
+    <li>결과가 나오기 전에 <code ngNonBindable>until</code>이 지나면 엔진은 <code ngNonBindable>timeout</code> 포트로 단계를 나가고 그 방문의 행을 지웁니다. 그 포트가 필요한 단계는 <code ngNonBindable>ports</code>에 나열합니다.</li>
+    <li>YAML에서 <code ngNonBindable>out</code> 이외의 포트는 <code ngNonBindable>on_&lt;port&gt;</code>(<code ngNonBindable>on_timeout</code>, <code ngNonBindable>on_deleted</code>)로 씁니다.</li>
+    <li>플로우의 보류된 대기를 밖에서 끝내려면(플로우가 어딘가에서 위치를 잃은 경우) flows 플러그인의 공유 서비스 <code ngNonBindable>flows</code>가 <code ngNonBindable>failEventWaits(flowId, stepType, error, filter?)</code>를 제공합니다. 일치하는 각 실행의 단계가 그 오류로 실패하고 플로우의 <code ngNonBindable>on_error</code>가 적용됩니다. 몇 개든 모두 끝내며 끝낸 개수를 반환합니다.</li>
+</ul>
+<h3 id="trigger-types-from-plugins">트리거 유형</h3>
+<p>트리거 유형은 그룹이 <code ngNonBindable>trigger</code>이고 <code ngNonBindable>eventTrigger</code>가 있는 단계 유형입니다. 이름은 <code ngNonBindable>trigger.&lt;name&gt;</code>일 수 있으며, 플러그인이 이 접두사를 쓸 수 있는 유일한 경우입니다(기본 제공 이름 네 개는 거부됩니다).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const stockTrigger: FlowStepType = &#123;
+    type: 'trigger.stock',
+    title: 'Stock changed',
+    group: 'trigger',
+    ports: ['out'],
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    eventTrigger: &#123;
+        events: (config) =&gt; ['acme:stock-changed'],             // exact types or ns:*
+        maxHops: 5,                                              // default 8: an event this many links deep is dropped and audited
+        matches: (event, config, flow) =&gt; event.data.sku === config.sku,   // synchronous, pure, cheap
+        accept: async (event, config, flow) =&gt; (await mayRun(flow)) ? &#123; input: &#123; sku: event.data.sku &#125; &#125; : undefined,
+    &#125;,
+    async execute() &#123; return &#123; port: 'out' &#125;; &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li>게시된 플로우의 인덱스는 <code ngNonBindable>events(config)</code>가 반환하는 유형을 구독합니다. config는 게시된 버전에서 버전마다 한 번 읽으며, 플로우가 쓴 그대로입니다. 트리거 설정은 템플릿이 아닙니다.</li>
+    <li>이벤트 처리 <strong>순서</strong>는 이렇습니다. <code ngNonBindable>matches</code>(플로우를 세거나 받아들이기 전의 가벼운 사전 필터이므로 관심 없는 이벤트가 플로우의 자리를 쓰지 않습니다), 그다음 플로우가 이 이벤트 유형을 볼 수 있는지 확인, 깊이 확인(<code ngNonBindable>maxHops</code>), 접수(overlap, 대기열, 속도 제한), 마지막으로 <code ngNonBindable>accept</code>입니다.</li>
+    <li><code ngNonBindable>accept(event, config, flow)</code>는 스토어를 읽을 수 있습니다. <code ngNonBindable>&#123; input &#125;</code>으로 응답하면 이것이 <code ngNonBindable>trigger.input</code>이 되고(실행의 트리거에는 이벤트도 들어 있습니다), 실행하지 않으려면 <code ngNonBindable>undefined</code>, 아무것도 시작하지 않은 <em>이유</em>를 알리려면 <code ngNonBindable>&#123; refused: &#123; code, message &#125; &#125;</code>로 응답합니다. flow 객체는 <code ngNonBindable>&#123; id, name, permissions &#125;</code>입니다.</li>
+    <li><strong>실패한 <code ngNonBindable>accept</code>가 다른 플로우에 해를 끼치는 일은 없습니다.</strong> 그 플로우에서는 아무것도 시작하지 않고, 실패로 집계되고, 메시지마다 한 번 로그에 남고, 플로우의 <code ngNonBindable>lastTriggerError</code>로 보관됩니다. 이벤트 배치는 계속 진행됩니다. 스토어 자체의 실패(플로우의 권한 읽기)는 여전히 전달을 실패시키므로 이벤트가 다시 옵니다.</li>
+    <li>플러그인 트리거가 있는 플로우도 다른 이벤트 트리거처럼 <code ngNonBindable>GET /events/subscribers</code>에 나열됩니다.</li>
+    <li>YAML에서 트리거의 설정은 기본 제공 종류와 마찬가지로 <strong><code ngNonBindable>trigger:</code> 아래에 평평하게</strong> 씁니다.</li>
+</ul>
+<h3 id="check-config">checkConfig</h3>
+<p>단계 유형의 <code ngNonBindable>checkConfig(config)</code>는 플로우를 검증할 때 <em>쓰여 있는 그대로의</em> 값에 대한 문제를 추가합니다. <code ngNonBindable>&#123; field, message &#125;</code>의 목록을 반환하며, 노드의 <code ngNonBindable>invalid_field</code>로 보고됩니다. 템플릿이 들어 있는 설정은 실행할 때까지 값을 알 수 없으므로 그런 값은 건너뛰세요(<code ngNonBindable>tasks.wait</code>가 그렇게 합니다).</p>
+<h3 id="guards">가드: 실행 데이터와 게시</h3>
+<p>flows 플러그인이 답할 수 없는 질문도 있습니다. 예를 들어 플로우가 비공개 프로젝트에서 동작할 때 <em>이 플로우의 실행이 담고 있는 것을 누가 읽을 수 있는가</em> 같은 것입니다. 플러그인은 객체(또는 객체를 반환하는 함수)를 플러그인 서비스 <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>로 공유하고, flows는 모든 가드에 묻습니다. 모든 멤버는 선택 사항입니다.</p>
+<table>
+    <thead>
+        <tr><th>멤버</th><th>묻는 때</th><th>효과</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>canSeeRunData(caller, flow)</code></td><td>실행, 그 단계, <code ngNonBindable>explain</code>, 통계, 실행 목록에 응답할 때</td><td><code ngNonBindable>false</code>이면 데이터를 숨깁니다. 응답에 <code ngNonBindable>dataHidden: true</code>가 표시되고 입력, 출력, 변수, 로그, 오류 텍스트는 빠집니다. 가드 하나가 거부하면 충분하며, throw하는 가드도 숨기고, <code ngNonBindable>flows:admin</code>도 이를 우회하지 못합니다</td></tr>
+        <tr><td><code ngNonBindable>restrictsRunData(flow)</code></td><td><code ngNonBindable>flow:run-*</code> 이벤트를 발행할 때</td><td>누군가에게 데이터를 숨길 수 있으면 <code ngNonBindable>true</code>입니다. 그러면 그 플로우의 이벤트는 오류 텍스트로 <code ngNonBindable>[hidden]</code>을 담습니다</td></tr>
+        <tr><td><code ngNonBindable>canPublish(caller, flow, definition?)</code></td><td>게시, 활성화, 초안 실행, 디버그 실행, 모의 결과나 재정의가 있는 실행, 게시된 것이 아닌 이름 있는 버전의 실행, 변경을 포함한 재실행</td><td><code ngNonBindable>&#123; message &#125;</code>를 반환하면 403 <code ngNonBindable>forbidden</code>으로 거부하고, throw하는 가드도 거부합니다. 게시된 버전을 그대로 시작하는 경우에는 묻지 않습니다. <code ngNonBindable>definition.permissions</code>는 플로우가 부여하게 될 권한입니다</td></tr>
+        <tr><td><code ngNonBindable>validate(flow, definition)</code></td><td>플로우를 검증하거나 응답할 때</td><td>경고 <code ngNonBindable>&#123; nodeId?, field?, code, message &#125;</code>. 플로우는 그래도 저장됩니다</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>사용자가 없는 호출자(시스템: 잡, 호스트 코드)에는 가드를 적용하지 않습니다.</li>
+    <li>가드의 호출자는 <code ngNonBindable>&#123; userId?, userName?, permissions?, can(permission) &#125;</code>입니다. 단계가 실행하는 <code ngNonBindable>todo</code> 명령은 <code ngNonBindable>flow:&lt;name&gt;</code>이라는 일반 계정으로 가드에 전달됩니다. 가드는 플로우 자체의 멤버십이 아니라 플로우를 시작했거나 게시한 사람을 판단합니다.</li>
+</ul>
+<h3 id="flow-identity">명령과 도구를 위한 플로우 신원</h3>
+<p>엔진은 모든 단계의 호출자에게 <code ngNonBindable>flow</code> 필드를 줍니다. <code ngNonBindable>&#123; id, name, runId, hops, correlationId &#125;</code>이며, <code ngNonBindable>userId: 'flow:&lt;name&gt;'</code>과 플로우에 부여된 권한이 함께 있습니다. 단계, 명령, MCP 도구를 제공하는 플러그인은 이를 읽어 플로우로서 동작할 수 있습니다. tasks 플러그인은 프로젝트의 멤버에서 플로우를 찾고, 기록에 <em>Flow: &lt;name&gt;</em>이라고 쓰고, 단계가 일으키는 이벤트를 <code ngNonBindable>hops</code>를 하나 더 깊게 해서 발행합니다. 플로우의 순환이 끊기는 것이 이 덕분입니다.</p>
+<ul>
+    <li><strong>플로우 신원은 엔진만 만들 수 있습니다.</strong> abstractions에 <code ngNonBindable>markFlowCaller(caller)</code>와 <code ngNonBindable>isFlowCaller(caller)</code>가 있습니다. 엔진이 자신이 만든 객체에 표시를 하고, 그 표시는 그 객체에만 속합니다. 플러그인은 <code ngNonBindable>isFlowCaller</code>가 그렇다고 할 때만 <code ngNonBindable>flow</code>를 인정합니다. 요청이나 호스트의 인증 어댑터에서 온 객체, 호출자를 복사한 것은 일반 계정입니다.</li>
+    <li>단계의 <code ngNonBindable>ctx.idempotencyKey</code>(<code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>)는 재시도된 생성 요청의 중복을 제거하는 키입니다. <a href="#timeouts-retries-and-idempotency">타임아웃, 재시도, 멱등성</a>을 참고하세요. 플로우가 자체 토큰으로 HTTP 호출을 하면 그것은 플로우가 아니라 그 토큰의 계정입니다.</li>
+</ul>
+<h3 id="my-work-and-names">내 작업과 플로우 이름</h3>
+<p>서비스 <code ngNonBindable>tasks</code>가 있으면(어느 쪽이 먼저 마운트되든) flows 플러그인은 <code ngNonBindable>tasks.myWork.register</code>로 내 작업 제공자를 등록합니다(<code ngNonBindable>source: flows</code>, 종류 <code ngNonBindable>approval</code>, 플로우 작업을 열거나 맡거나 닫는 이벤트가 <code ngNonBindable>invalidateOn</code>). 그 대가로 tasks 플러그인은 공유 서비스 <code ngNonBindable>flows</code>를 읽습니다. <code ngNonBindable>flowNames(ids)</code>(존재하는 플로우의 이름을 id로 조회하며 존재하는 id에만 응답합니다), <code ngNonBindable>ready()</code>(flows 스토어가 열리고 마이그레이션되면 resolve되고, 열지 못하면 reject됩니다), 그리고 위의 <code ngNonBindable>failEventWaits</code>입니다.</p>
+<h3 id="extension-names">서버별 이름</h3>
+<table>
+    <thead>
+        <tr><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>parksOnEvents</code>, <code ngNonBindable>ctx.events.wait</code>, <code ngNonBindable>resolveWait</code></td><td><code ngNonBindable>parks_on_events=True</code>, <code ngNonBindable>events.wait(specs, until=..., data=...)</code>, <code ngNonBindable>resolve_wait(event, parked)</code></td><td><code ngNonBindable>ParksOnEvents = true</code>, <code ngNonBindable>Events.WaitAsync(specs, until, data)</code>, <code ngNonBindable>ResolveWait(event, parked)</code></td></tr>
+        <tr><td><code ngNonBindable>eventTrigger: &#123; events, maxHops, matches, accept &#125;</code></td><td><code ngNonBindable>event_trigger=FlowEventTriggerSpec(events=..., max_hops=..., matches=..., accept=...)</code></td><td><code ngNonBindable>EventTrigger = new FlowEventTriggerSpec &#123; Events, MaxHops, Matches?, Accept &#125;</code>. <code ngNonBindable>Accept</code>는 <code ngNonBindable>FlowTriggerStart(input)</code> 또는 <code ngNonBindable>null</code>로 응답합니다</td></tr>
+        <tr><td><code ngNonBindable>checkConfig</code></td><td><code ngNonBindable>check_config</code></td><td><code ngNonBindable>CheckConfig</code></td></tr>
+        <tr><td>서비스 <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>: <code ngNonBindable>canSeeRunData</code>, <code ngNonBindable>restrictsRunData</code>, <code ngNonBindable>canPublish</code>, <code ngNonBindable>validate</code></td><td>서비스 <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>와 <code ngNonBindable>FlowGuards</code>: <code ngNonBindable>can_see_run_data</code>, <code ngNonBindable>restricts_run_data</code>, <code ngNonBindable>can_publish</code>, <code ngNonBindable>validate</code></td><td>DI에 등록한 <code ngNonBindable>IFlowGuards</code>: <code ngNonBindable>CanSeeRunDataAsync</code>, <code ngNonBindable>RestrictsRunDataAsync</code>, <code ngNonBindable>CanPublishAsync</code>, <code ngNonBindable>ValidateAsync</code></td></tr>
+        <tr><td><code ngNonBindable>QdCaller.flow</code>, <code ngNonBindable>markFlowCaller</code>, <code ngNonBindable>isFlowCaller</code></td><td>호출자의 <code ngNonBindable>flow</code>, <code ngNonBindable>mark_flow_caller</code>, <code ngNonBindable>is_flow_caller</code></td><td><code ngNonBindable>QdPrincipal.Flow</code></td></tr>
+        <tr><td><code ngNonBindable>flowNames</code>, <code ngNonBindable>ready</code>, <code ngNonBindable>failEventWaits</code></td><td><code ngNonBindable>flow_names</code></td><td><code ngNonBindable>IFlowsNames</code>(<code ngNonBindable>NamesAsync</code>, 플로우의 대기를 끝내는 기능)</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">권한</h2>
+<p>실행에는 로그인한 사람이 없습니다. 실행은 <code ngNonBindable>flow:&lt;name&gt;</code>으로서 플로우가 <code ngNonBindable>permissions</code>에 나열한 권한으로 동작하며, 이 권한은 게시하는 사람이 직접 가지고 있어야 합니다. 단계는 필요한 권한을 <code ngNonBindable>requiredPermissions</code>에 나열합니다(예: <code ngNonBindable>['acme:shout']</code>).</p>
+<ul>
+    <li>플로우를 <strong>게시</strong>할 때, 플로우가 나열하지 않은 권한이 필요한 단계가 있으면 <code ngNonBindable>missing_permission</code> 문제가 됩니다.</li>
+    <li>실행이 단계에 도달하면 엔진은 설정을 렌더링하기 전에 다시 검사합니다. 권한이 없으면 단계가 <code ngNonBindable>permission_denied</code>로 실패하며 재시도하지 않습니다.</li>
+    <li><code ngNonBindable>execute</code> 안에서 <code ngNonBindable>ctx.caller</code>는 같은 권한을 가집니다. 단계가 명령이나 다른 서비스를 호출한다면 호출자를 그대로 넘겨서 그 서비스가 자체 검사를 적용하게 하세요.</li>
+</ul>
+<h2 id="secrets">시크릿</h2>
+<p>설정은 <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>으로 이름이 있는 시크릿을 읽을 수 있습니다(호스트의 <code ngNonBindable>secrets</code> 옵션, 환경 변수 <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code>, 또는 시크릿 플러그인에서). 단계는 렌더링된 값을 <code ngNonBindable>ctx.config</code>에서 받습니다. 실행이 읽은 네 글자 이상의 모든 시크릿 값은 실행이 저장하는 단계 행, 오류, 로그, 상태, 출력에서 <code ngNonBindable>***</code>로 바뀝니다. 마스킹은 엔진이 저장하는 것에만 적용되고 코드가 다른 곳에 쓰는 것에는 적용되지 않으므로, 시크릿을 직접 로그에 남기지 마세요. 자체 템플릿을 렌더링하는 단계는 <code ngNonBindable>ctx.secrets.&lt;NAME&gt;</code>을 읽으며, 이 값도 같은 방식으로 가려집니다.</p>
+<h2 id="timeouts-retries-and-idempotency">타임아웃, 재시도, 멱등성</h2>
+<ul>
+    <li><strong>타임아웃.</strong> 모든 단계에는 타임아웃이 있습니다. 기본값은 5분(<code ngNonBindable>action.http</code>는 30초)이며 단계의 <code ngNonBindable>timeout</code>으로 1초에서 1시간까지 설정할 수 있습니다. <code ngNonBindable>execute</code>가 시간 안에 끝나지 않으면 단계는 <code ngNonBindable>step_timeout</code>으로 실패하고 <code ngNonBindable>ctx.signal</code>이 중단됩니다. 타임아웃도 다른 실패와 똑같이 재시도합니다.</li>
+    <li><strong>재시도와 재개.</strong> 단계는 한 번보다 많이 실행될 수 있습니다. 플로우의 <code ngNonBindable>retry</code> 설정으로 재시도하고, 실행은 되었지만 결과가 저장되지 않은 단계(서버가 멈춘 경우)는 다시 실행됩니다. 단계는 최소 한 번(at-least-once) 실행됩니다.</li>
+    <li><strong>멱등성.</strong> 호출하는 서비스에 <code ngNonBindable>ctx.idempotencyKey</code>를 넘겨서 두 번째 시도가 같은 일을 두 번 하지 않게 하세요. <code ngNonBindable>messaging.send</code>가 이렇게 합니다. 부수 효과가 없는 단계는 <code ngNonBindable>inline: true</code>라고 선언해야 합니다.</li>
+    <li><strong>취소.</strong> <code ngNonBindable>ctx.signal</code>은 단계가 타임아웃되었을 때, 서버가 종료될 때, 이 서버가 실행을 잃었을 때, 실행이 취소되었을 때(워커가 2초마다 확인합니다) 중단됩니다. 이를 <code ngNonBindable>fetch</code> 호출에 넘기세요. 취소한 뒤 단계 행과 실행은 몇 초 안에 <code ngNonBindable>cancelled</code>로 끝납니다. 신호를 무시하는 단계는 끝까지 실행되도록 두지만 그 결과는 버려집니다.</li>
+</ul>
+<h2 id="see-your-step">카탈로그에서 확인하기</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/steps</code>(터미널에서는 <code ngNonBindable>flows steps</code>)는 모든 단계 유형을 제목, 그룹, 포트, <code ngNonBindable>configSchema</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>available</code>, 제공하는 플러그인과 함께 나열합니다. 내 단계가 있는지 확인하고, 빌더에서 초안에 추가해 실행해 보세요. 실행의 단계 행에 렌더링된 설정과 출력이 표시됩니다.</p>

@@ -1,0 +1,51 @@
+<!-- source: 2fb0a052b0a83f93 -->
+<h1>Origini dell'esploratore dati</h1>
+<p>Un'<strong>origine</strong> dell'esploratore dati è un record salvato che punta a una <a routerLink="/docs/connections/overview">connessione</a>. Un solo plugin provider serve un numero qualsiasi di origini, e le origini si aggiungono, si modificano e si rimuovono mentre il server è in esecuzione.</p>
+<h2 id="what">Cosa è cambiato</h2>
+<p>I plugin provider (<code ngNonBindable>data-explorer-postgres</code>, <code ngNonBindable>-mysql</code>, <code ngNonBindable>-mssql</code>, <code ngNonBindable>-sql</code> per SQLite, <code ngNonBindable>-mongo</code>, <code ngNonBindable>-redis</code>, <code ngNonBindable>-elasticsearch</code>) non hanno più impostazioni proprie. Ciascuno registra un <strong>tipo di origine</strong> e un tester di connessione. Un'origine dice quale connessione legge e come:</p>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Lettere, cifre, <code ngNonBindable>.</code>, <code ngNonBindable>-</code>, <code ngNonBindable>_</code>; non si può cambiare in seguito</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Testo libero</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>Il tipo di origine (<code ngNonBindable>postgres</code>, <code ngNonBindable>mongo</code> e così via); serve solo quando ne esistono più d'uno adatti alla connessione</td></tr>
+        <tr><td><code ngNonBindable>connection</code></td><td>Il nome della connessione che legge. Mai vuoto. Più origini possono condividere una connessione (una in sola lettura con mascheramento, una per gli amministratori)</td></tr>
+        <tr><td><code ngNonBindable>readOnly</code></td><td>Attivo per impostazione predefinita: il server rifiuta le query che modificano i dati</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code>, <code ngNonBindable>maxRows</code></td><td>Limiti (30000 ms e 1000 righe per impostazione predefinita)</td></tr>
+        <tr><td><code ngNonBindable>masking</code>, <code ngNonBindable>maskColumns</code>, <code ngNonBindable>dropColumns</code>, <code ngNonBindable>allowedObjects</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>exportPermissions</code>, <code ngNonBindable>audit</code></td><td>Le opzioni di accesso, mascheramento e audit dell'origine (le stesse delle origini dichiarate nel codice)</td></tr>
+    </tbody>
+</table>
+<h2 id="console">Nella Console</h2>
+<p>Il selettore delle origini della pagina <strong>Esplora dati</strong> termina con <strong>Aggiungi origine dati…</strong> e <strong>Gestisci origini…</strong> (entrambe richiedono <code ngNonBindable>data:admin</code>).</p>
+<ul>
+    <li><strong>Aggiungi origine dati</strong> è la finestra delle connessioni con un ultimo passo: scegli o crea la connessione, poi il nome, la descrizione, il tipo di origine (solo quando ne esistono più d'uno adatti), <em>Sola lettura</em>, <em>Righe al massimo</em>, <em>Timeout (ms)</em> e il gruppo <em>Limiti e protezione</em> con audit e mascheramento. <strong>Prova</strong> mostra «L'origine dati si apre.» con la versione del server, oppure «L'host risponde; l'accesso non è stato verificato.» per un tipo senza tester.</li>
+    <li><strong>Gestisci origini</strong> elenca le origini salvate e quelle del codice con il loro <strong>stato</strong> (<em>Pronta</em>, oppure <em>Errore</em> con un messaggio), e modifica o elimina quelle salvate. Le origini dichiarate nel codice mostrano <em>Dal codice</em> e non si possono cambiare («Definita dal codice del server: modificala lì.»).</li>
+    <li>Eliminare un'origine: le schede aperte e le query salvate mantengono il loro testo, ma non si possono eseguire finché non scegli un'altra origine.</li>
+</ul>
+<p>Un'origine che non si può aprire (la connessione non c'è più, manca il plugin provider, un segreto non è leggibile) resta nell'elenco con lo stato <em>Errore</em> e un messaggio che non contiene credenziali, e non viene offerta per le query. Creare, modificare o eliminare un'origine ha effetto subito, senza riavvio.</p>
+<h2 id="terminal">Nel terminale e nell'API</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>data sources types
+data sources list
+data sources add billing --connection main --max-rows 500
+data sources set billing --read-write
+data sources rm billing</code></pre>
+</div>
+<p>Le route sono sotto <code ngNonBindable>/api/qd/data-explorer</code> (<code ngNonBindable>data:query</code> per il prefisso, <code ngNonBindable>data:admin</code> per la gestione):</p>
+<table>
+    <thead>
+        <tr><th>Route</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /source-types</code></td><td>I tipi di origine installati e quali tipi di connessione aprono</td></tr>
+        <tr><td><code ngNonBindable>GET /admin/sources</code>, <code ngNonBindable>POST /admin/sources</code></td><td>Elenco (a pagine) e creazione</td></tr>
+        <tr><td><code ngNonBindable>GET</code>, <code ngNonBindable>PUT</code>, <code ngNonBindable>DELETE /admin/sources/&#123;name&#125;</code></td><td><code ngNonBindable>PUT</code> richiede <code ngNonBindable>expectedVersion</code>; un aggiornamento nomina solo ciò che cambia; un'origine del codice risponde 409 <code ngNonBindable>read_only_origin</code></td></tr>
+        <tr><td><code ngNonBindable>POST /admin/sources/test</code></td><td><code ngNonBindable>&#123; connection, type? &#125;</code>, prova un'origine prima di salvarla</td></tr>
+        <tr><td><code ngNonBindable>GET /sources</code></td><td>Invariata per chi interroga; ogni elemento acquista <code ngNonBindable>type</code> e <code ngNonBindable>origin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="upgrade">Aggiornamento</h2>
+<p>Un provider che aveva un'origine dalle sue impostazioni viene convertito una volta: la sua stringa di connessione diventa una connessione e le sue opzioni diventano un'origine salvata con lo stesso nome. Vedi <a routerLink="/docs/connections/upgrade">Cosa succede all'aggiornamento</a>.</p>

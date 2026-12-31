@@ -1,0 +1,75 @@
+<!-- source: a00d0d484c75985d -->
+<h1>サイトビルダー: 概要</h1>
+<p>
+    サイトビルダーでは、Console からウェブサイトを作れます。サイトは、ブロックで作ったページのツリーで、共有のヘッダーとフッター、メニュー、フォーム、画像、公開やロールバックができるバージョンを備えています。完成したサイトは、サーバーが選んだアドレスで公開します。このページは、使い始める前にビルダーでできることを知りたい管理者や編集者向けです。次のページでは、最初のサイトを手順に沿って作ります。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-overview.webp" alt="Console のサイトページ: サイトの概要。状態と公開ボタンがある" loading="lazy" />
+    <figcaption>サイトページ: 1 つのサイトの概要</figcaption>
+</figure>
+
+<h2 id="what-you-get">できること</h2>
+<ul>
+    <li><strong>ブロックのページ。</strong> 用意されたブロック (ヒーロー、特長、フォーム、ギャラリー) でページを組み立て、ライブプレビューを見ながら、ページ上で直接テキストを編集します。<a routerLink="/docs/site/pages-and-blocks">ページとブロック</a>を参照してください。</li>
+    <li><strong>テーマ。</strong> プラグインには 10 種類のテーマが付属し、ほかにも Plugin store や zip から追加できます。<a routerLink="/docs/site/themes">テーマ</a>を参照してください。</li>
+    <li><strong>フォーム。</strong> ページのフォームが送信内容を集め、Console で読めます。<a routerLink="/docs/site/forms">フォームと送信内容</a>を参照してください。</li>
+    <li><strong>メニュー、リダイレクト、メディア。</strong> メニューがページをつなぎ、リダイレクトが古いアドレスを使えるまま保ち、画像はファイルページのファイルへのリンクです。<a routerLink="/docs/site/menus-redirects-languages">メニュー、リダイレクト、言語</a>を参照してください。</li>
+    <li><strong>バージョン。</strong> 公開すると、サイト全体がビルドされ、1 つのバージョンとして公開されます。問題のあるバージョンは、古いバージョンを再び公開してロールバックします。<a routerLink="/docs/site/publishing">公開とバージョン</a>を参照してください。</li>
+    <li><strong>アドレス。</strong> サイトは、サーバーのパスの下、ルート、または独自のドメイン名で応答します。<a routerLink="/docs/site/addresses">アドレスとホスト</a>を参照してください。</li>
+</ul>
+
+<h2 id="requirements">必要なもの</h2>
+<ul>
+    <li>サーバープラグイン <code ngNonBindable>site</code>: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
+    <li>filesystem プラグイン。サイトの画像やドキュメントは<a routerLink="/docs/using/files">ファイル</a>ページのファイルで、コピーではありません。</li>
+    <li>永続的な保存には、SQL 接続が必要です。既定ではサーバーの既定の SQL 接続 (または databases プラグインのデータベース) を使います。接続がない場合や、設定 <code ngNonBindable>database</code> を <code ngNonBindable>none</code> にした場合、サイトはメモリ上にだけ存在し、再起動すると失われます。</li>
+    <li>権限。操作ごとに権限があります。下の表を参照してください。</li>
+</ul>
+
+<h2 id="who-renders">ページを作るのは誰か</h2>
+<p>
+    Node のサーバーは、ページを自分でビルドします。Python と .NET のサーバーはビルドしません。代わりに Console (または
+    <code ngNonBindable>site-engine</code> コマンドライン) がビルドして、結果をアップロードします。3 つのどのサーバーでも、同じ公開ボタンを使います。
+    <a routerLink="/docs/site/python-and-dotnet">Python と .NET のサーバー</a>を参照してください。
+</p>
+
+<h2 id="three-ways">3 つの作業方法</h2>
+<table>
+    <thead><tr><th>場所</th><th>用途</th></tr></thead>
+    <tbody>
+        <tr><td>Console の<strong>サイト</strong>ページ</td><td>すべて。ビジュアルエディターで作業します。</td></tr>
+        <tr><td>ターミナルのコマンド <code ngNonBindable>site</code></td><td>スクリプトと一括変更。Console にできることは、すべてコマンドでもでき、権限も同じです。<a routerLink="/docs/site/commands-and-mcp">コマンドと MCP ツール</a>を参照してください。</td></tr>
+        <tr><td>MCP 経由の AI クライアント</td><td>サイトとページの読み取り、ページの書き込み、テーマの適用、公開。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="permissions">権限</h2>
+<table>
+    <thead><tr><th>権限</th><th>できること</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site:read</code></td><td>フォームの送信内容以外のすべてを読み取り、サイトページを開く。</td></tr>
+        <tr><td><code ngNonBindable>site:edit</code></td><td>ページ、メニュー、フォームの定義、アップロード。</td></tr>
+        <tr><td><code ngNonBindable>site:publish</code></td><td>公開、非公開、ロールバック、リダイレクト。</td></tr>
+        <tr><td><code ngNonBindable>site:design</code></td><td>サイトの名前、テキスト、ロゴ、テーマ、ヘッダー、フッター。</td></tr>
+        <tr><td><code ngNonBindable>site:forms</code></td><td>送信内容の読み取り、状態の設定、削除、エクスポート。</td></tr>
+        <tr><td><code ngNonBindable>site:admin</code></td><td>サイトの作成と削除、アドレスの設定、バージョンの削除、エクスポート。</td></tr>
+        <tr><td><code ngNonBindable>site:themes</code></td><td>テーマのインストール、置き換え、ダウンロード、削除。</td></tr>
+        <tr><td><code ngNonBindable>site:scripts</code></td><td>アクセス解析などのスクリプトをサイトに追加する。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/first-site">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">最初のサイト</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">テーマ</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">アドレスとホスト</span>
+    </a>
+</div>

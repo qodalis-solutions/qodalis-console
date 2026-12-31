@@ -1,0 +1,82 @@
+<!-- source: 9795b8ec782b3cf9 -->
+<h1>Explorateur de données</h1>
+<p>
+    L’Explorateur de données est un poste de travail pour bases de données intégré à la Console : vous parcourez les tables d’une base, exécutez des requêtes et consultez les résultats sans quitter le navigateur.
+    Cette page s’adresse aux administrateurs et aux développeurs qui doivent regarder des données. Elle demande la permission <code ngNonBindable>data:query</code> ; les requêtes enregistrées partagées avec d’autres demandent <code ngNonBindable>data:manage</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/data-explorer-workbench.webp" alt="L’Explorateur de données : sélecteur de source, arbre des objets à gauche, un onglet de requête avec l’éditeur et une grille de résultats en dessous" loading="lazy" />
+    <figcaption>L’Explorateur de données</figcaption>
+</figure>
+
+<h2 id="sources">Sources</h2>
+<p>
+    Une source est une base de données ou un magasin que le serveur peut lire : SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, ou tout ce qu’un plugin ajoute. Les sources se configurent dans le serveur
+    (<a routerLink="/docs/connections/data-sources">Sources de l’explorateur de données</a>). Le sélecteur de source montre le langage de chaque source et si elle est en lecture seule ; un résumé d’une ligne dit comment la connexion agit,
+    par exemple <em>Se connecte en tant que app_ro · lit une partie · aucune écriture</em>. Une source dotée de règles de masquage porte un badge (<em>Masqué : strict</em>, <em>Masqué : résultats seulement</em> ou <em>Masquage désactivé</em>).
+</p>
+
+<h2 id="first-query">Exécuter votre première requête</h2>
+<ol>
+    <li>Ouvrez <strong>Explorateur de données</strong> et choisissez une source. L’arbre des objets liste ses tables (collections, clés ou index, nommés comme la source les appelle).</li>
+    <li>Ouvrez le menu « ... » d’une table et choisissez <strong>Interroger</strong>, ou ouvrez un nouvel onglet avec <strong>Alt+N</strong> et saisissez une requête. L’éditeur colore la syntaxe et complète à partir du schéma.</li>
+    <li>Appuyez sur <strong>Ctrl+Entrée</strong> (Cmd+Entrée sur Mac). Les résultats s’affichent dans une grille sous l’éditeur.</li>
+</ol>
+<p>
+    Exécutez la sélection, tout le texte ou l’instruction sous le curseur (<strong>Ctrl+Maj+Entrée</strong>). <em>Annuler</em> arrête une exécution ; quand la source ne peut pas l’arrêter, le bouton affiche <em>Ne plus attendre</em>.
+    <em>Expliquer</em> montre le plan, <em>Formater</em> remet le SQL en forme sans toucher aux chaînes, aux noms entre guillemets ni aux commentaires.
+</p>
+
+<h2 id="parameters">Paramètres</h2>
+<p>
+    Écrivez <code ngNonBindable>@name</code> (ou <code ngNonBindable>:name</code>) dans une requête et le panneau des paramètres reçoit une ligne pour lui. Renseignez-la dans un <em>Formulaire</em> typé, en JSON <em>Brut</em>, ou vérifiez l’<em>Aperçu</em> de l’instruction telle qu’elle sera envoyée.
+    Exécuter n’appelle pas le serveur tant qu’une valeur manque, et dit laquelle.
+</p>
+
+<h2 id="results">Résultats</h2>
+<ul>
+    <li>Un sous-onglet par jeu de résultats, plus les messages et le plan. Un graphique (barres, courbe ou anneau) est à un clic.</li>
+    <li>La grille filtre, trie et redimensionne les colonnes, affiche les entiers 64 bits exacts, les décimaux, les dates, les octets et le JSON, et offre un panneau d’enregistrement pour une ligne.</li>
+    <li>Copiez une cellule, une ligne, une page ou toutes les lignes chargées en TSV, CSV, JSON ou instructions INSERT. Exportez en CSV, JSON ou NDJSON depuis le serveur ; la limite de lignes est indiquée, et le serveur réexécute le texte : une lecture à effets de bord s’exécute donc deux fois.</li>
+    <li>Un refus (permission, limite de débit, lecture seule, colonne masquée, délai dépassé) est expliqué en toutes lettres.</li>
+</ul>
+
+<h2 id="writes">Les écritures demandent confirmation</h2>
+<p>
+    Sur une source qui autorise les écritures, la page montre ce que les instructions touchent et combien de lignes elles modifieraient, et demande confirmation avant d’exécuter. La confirmation vaut 5 minutes et pour ce texte exact ; modifier le texte la retire.
+</p>
+
+<h2 id="saved-queries">Requêtes enregistrées et historique</h2>
+<ul>
+    <li>Les <strong>requêtes enregistrées</strong> viennent du serveur quand il a un magasin (privées, ou partagées avec <code ngNonBindable>data:manage</code>) ; sinon elles restent dans ce navigateur. Enregistrez, ouvrez, renommez, modifiez, supprimez et partagez.</li>
+    <li>L’<strong>historique</strong> garde les 200 dernières exécutions de chaque source, avec Ouvrir, Insérer, Exécuter à nouveau, Copier et Retirer.</li>
+    <li>Les <strong>onglets</strong> (20 au plus) sont conservés d’un rechargement à l’autre ; double-clic ou F2 pour renommer, clic du milieu pour fermer.</li>
+</ul>
+
+<h2 id="diagram-and-access">Les onglets Diagramme et Accès</h2>
+<ul>
+    <li><strong>Diagramme</strong> (Alt+G) dessine les tables avec leurs clés et les relations entre elles. Déplacez la vue, zoomez, faites glisser les boîtes, cherchez, filtrez par schéma, exportez en SVG ou PNG, ou passez à une <em>Liste</em> des mêmes relations. Une grande base indique « 200 premiers sur N ».</li>
+    <li><strong>Accès</strong> (Alt+A) vous dit ce que le compte de base de données de la connexion peut faire : les badges Lecture, Écriture, DDL et Admin, ses rôles et droits accordés (affichés avec <code ngNonBindable>data:manage</code>) et ses privilèges par objet.</li>
+</ul>
+
+<h2 id="shortcuts">Raccourcis et téléphones</h2>
+<p>
+    Appuyez sur <strong>?</strong> pour lister tous les raccourcis. Les raccourcis Alt sont désactivés quand un éditeur a le focus, car la touche Option saisit des caractères sur certaines dispositions Mac. Sur un téléphone, la page a trois onglets : Objets, Requête et Résultats.
+</p>
+<p>Un lien peut ouvrir une source, un onglet, un texte ou un objet (<code ngNonBindable>?source=</code>, <code ngNonBindable>tab</code>, <code ngNonBindable>query</code>, <code ngNonBindable>object</code>). Un lien n’exécute jamais de requête.</p>
+
+<h2 id="next">Pour aller plus loin</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/connections/data-sources">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Sources de l’explorateur de données</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/connections/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Connexions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Terminal et commandes</span>
+    </a>
+</div>

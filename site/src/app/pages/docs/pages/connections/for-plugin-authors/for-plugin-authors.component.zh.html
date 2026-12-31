@@ -1,0 +1,99 @@
+<!-- source: 62a3a03887a390dc -->
+<h1>面向插件作者：连接</h1>
+<p>需要数据库、Redis 或消息代理的插件，声明一个类型为 <code ngNonBindable>connection</code> 的设置项，并读取解析后的连接。它自己不保存任何连接字符串。示例使用 Node.js；其他服务器有相同的概念，只是名称各自不同。</p>
+<h2 id="setting">设置项</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import type &#123; QdConfigSettingDefinition, QdPluginContext, QdPluginEntryResult &#125; from '@qodalis/server-abstractions';
+
+export const settings: QdConfigSettingDefinition[] = [
+    &#123;
+        key: 'connection',
+        label: 'Redis',
+        description: 'The Redis connection. Empty: the default Redis connection',
+        type: 'connection',
+        connection: &#123; kind: 'redis', optional: true, noneLabel: 'None (the cache stays in memory)' &#125;,
+        requiresRestart: true,
+    &#125;,
+];
+
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
+    await context.settings(&#123; title: 'My cache', description: 'A cache on Redis', settings &#125;);
+    // context.connections is undefined on a server older than connections and for a plugin of load order 20 or less
+    const resolved = context.connections?.forSetting('connection');
+    if (!resolved?.connectionString) &#123;
+        return context.needsConfiguration(['settings.connection: no Redis connection chosen']);
+    &#125;
+    // resolved: &#123; name, type, kind, settings, connectionString &#125;, secrets resolved
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>connection: &#123; kind?, types?, optional?, noneLabel?, legacy? &#125;</code>。<code ngNonBindable>kind</code> 或 <code ngNonBindable>types</code> 会限定选择框提供什么，以及写入时接受什么。</li>
+    <li>保存的值是连接名称。<code ngNonBindable>''</code> 表示 <code ngNonBindable>kind</code> 的默认连接；<code ngNonBindable>none</code> 表示没有连接（<code ngNonBindable>optional</code> 为 true 时提供，其文字由 <code ngNonBindable>noneLabel</code> 给出）。配置 API 的条目带有 <code ngNonBindable>resolved: &#123; name, type, isDefault &#125; | null</code>。</li>
+    <li><code ngNonBindable>context.connections.forSetting(key)</code> 返回该设置项所指的连接（为空时是默认连接，<code ngNonBindable>none</code> 时没有）。<code ngNonBindable>context.connections</code> 还有 <code ngNonBindable>resolve</code>、<code ngNonBindable>get</code>、<code ngNonBindable>list</code>、<code ngNonBindable>defaultOf(kind)</code>、<code ngNonBindable>onChange(listener)</code> 和 <code ngNonBindable>registerExternal(...)</code>。在早于 connections 的服务器上，以及对加载顺序为 20 或更小的插件，它是 undefined：请保留后备方案。</li>
+    <li>带 <code ngNonBindable>requiresRestart</code> 的设置项会列在更新的响应中，Console 也会说明这一点。可以用 <code ngNonBindable>context.connections.onChange</code> 在不重启的情况下响应更改。</li>
+    <li>SQL 的使用方向 <code ngNonBindable>databases</code> 插件索取某个连接的数据库（<code ngNonBindable>databases.database(name)</code>），而不是自己去打开它。</li>
+    <li>同时还读取环境变量的插件，应按这个顺序解析：指名的连接，然后是该变量，然后是该类型的默认连接，最后是“需要配置”。</li>
+    <li><code ngNonBindable>legacy</code> 声明插件的旧设置项（连接字符串、URL），以便<a routerLink="/docs/connections/upgrade">升级</a>时可以一次性转换它们。</li>
+</ul>
+<h2 id="types">类型和测试器</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import type &#123; QdPluginContext &#125; from '@qodalis/server-abstractions';
+
+export function register(context: QdPluginContext): void &#123;
+    const builder = context.builder;
+    builder.addConnectionType?.(&#123;
+    id: 'nats',
+    title: 'NATS',
+    kind: 'nats',
+    fields: [
+        &#123; key: 'host', label: 'Host', type: 'string', validation: &#123; required: true &#125;, endpoint: true &#125;,
+        &#123; key: 'port', label: 'Port', type: 'number', default: 4222, endpoint: true &#125;,
+        &#123; key: 'token', label: 'Token', type: 'secret' &#125;,
+    ],
+    compose: (s) =&gt; `nats://$&#123;String(s.host)&#125;:$&#123;String(s.port)&#125;`,
+&#125;);
+
+builder.addConnectionTester?.('nats', async (resolved) =&gt; (&#123; ok: true, serverVersion: '2.10' &#125;));
+
+builder.addConnection?.('reporting', &#123;
+    type: 'postgres',
+    settings: &#123; host: 'db.example.com', database: 'reports', username: 'ro', password: &#123; secretRef: 'prod/reporting-db#password' &#125; &#125;,
+    default: true,
+&#125;);
+&#125;</code></pre>
+</div>
+<ul>
+    <li>标有 <code ngNonBindable>endpoint: true</code> 的字段决定凭据发往哪里（主机、端口、区域、地址、TLS 和信任设置）。当已保存连接的这类字段更改时，已保存的机密不会被沿用，必须重新输入。</li>
+    <li>测试器会连接、询问服务器版本并关闭，然后返回 <code ngNonBindable>&#123; ok, message?, serverVersion? &#125;</code>。消息中绝不能含有凭据。没有测试器时，核心只检查主机是否有响应。</li>
+    <li><code ngNonBindable>addConnection</code> 在代码中声明一个连接（来源为 <code ngNonBindable>code</code>，在 Console 中只读）。<code ngNonBindable>default: true</code> 固定其类型的默认连接，显示为<em>默认已在代码中指定</em>。带有 <code ngNonBindable>opaque: true</code> 的连接是宿主注册的一个活动对象，没有字段。</li>
+    <li>要给已有的定义添加 <code ngNonBindable>endpoint</code>、<code ngNonBindable>group</code> 或 <code ngNonBindable>visibleWhen</code>，可以用 <code ngNonBindable>addConfigHints(settings, &#123; host: &#123; endpoint: true &#125; &#125;)</code> 按键设置，遇到设置项中没有的键会抛出异常。</li>
+    <li>当只有主机有响应时（该类型没有测试器），测试结果带有 <code ngNonBindable>level: 'reachable'</code>，以此与真正的测试区分开。</li>
+    <li>在代码中使用旧设置键的选项会在一个版本内继续有效：插件会把它们转为代码中的连接，并记录一次弃用警告。</li>
+</ul>
+<h2 id="source-type">数据资源管理器的数据源类型</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import &#123; DataExplorerLanguage, DataExplorerOutputFormat, dataExplorerConnectionTester, type QdPluginContext, type QdPluginEntryResult, type DataExplorerSourceType &#125; from '@qodalis/server-abstractions';
+
+export const sourceType: DataExplorerSourceType = &#123;
+    type: 'postgres',
+    title: 'PostgreSQL',
+    connectionTypes: ['postgres'],
+    language: DataExplorerLanguage.Sql,
+    dialect: 'postgres',
+    kind: 'relational',
+    defaultOutputFormat: DataExplorerOutputFormat.Table,
+    create: (connection, source) =&gt; new PostgresDataExplorerProvider(&#123; connectionString: connection.connectionString! &#125;),
+    check: async (provider) =&gt; (&#123; serverVersion: '16' &#125;),
+&#125;;
+
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
+    context.builder.addDataExplorerSourceType?.(sourceType);
+    context.builder.addConnectionTester?.('postgres', dataExplorerConnectionTester(sourceType));
+    await context.settings(&#123; title: 'Data explorer: PostgreSQL', description: 'A PostgreSQL source type', settings: [] &#125;);
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>create</code> 接收解析后的连接和数据源记录，并返回提供程序；在使用之前它不打开任何东西。提供程序实现 <code ngNonBindable>disposeAsync()</code> 来关闭连接池，注册表在数据源被替换或移除时调用它。人们如何使用它，见<a routerLink="/docs/connections/data-sources">数据资源管理器数据源</a>。</p>
+<p>下一步：<a routerLink="/docs/secrets/for-plugin-authors">面向插件作者的密钥</a>、<a routerLink="/docs/connections/choices">选项提供程序</a>。</p>

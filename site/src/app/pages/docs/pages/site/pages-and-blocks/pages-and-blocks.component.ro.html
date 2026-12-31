@@ -1,0 +1,91 @@
+<!-- source: e3ab3f62d80fc99f -->
+<h1>Pagini și blocuri</h1>
+<p>
+    O pagină este o listă de blocuri. Pagina explică cum sunt aranjate paginile, ce blocuri există, cum funcționează salvarea și ce
+    sunt antetul și subsolul. Este pentru editorii care construiesc și modifică conținutul unui site.
+</p>
+
+<h2 id="pages">Pagini</h2>
+<ul>
+    <li>Un site are o <strong>pagină principală</strong>. Se creează odată cu site-ul și nu poate fi ștearsă sau mutată.</li>
+    <li>Celelalte pagini formează un <strong>arbore</strong> cu cel mult patru niveluri, cel mult 2.000 de pagini. Adresa unei pagini este adresa părintelui ei plus <em>slug</em>-ul ei.</li>
+    <li>Un <strong>slug</strong> este format din litere mici, cifre și cratime. Dacă nu dai unul, se face din titlu, cu <code ngNonBindable>-2</code>, <code ngNonBindable>-3</code> în caz de conflict. Cuvintele <code ngNonBindable>api</code>, <code ngNonBindable>ws</code>, <code ngNonBindable>qd</code>, <code ngNonBindable>assets</code> și <code ngNonBindable>404</code> sunt refuzate la nivelul de sus.</li>
+    <li>O pagină este <strong>Ciornă</strong> (niciodată publicată), <strong>Publicat</strong> sau <strong>Modificat</strong> (salvată după ultima publicare).</li>
+</ul>
+
+<h2 id="blocks">Blocuri</h2>
+<p>Blocurile sunt împărțite în cinci grupuri.</p>
+<table>
+    <thead><tr><th>Grup</th><th>Blocuri</th></tr></thead>
+    <tbody>
+        <tr><td>Aspect</td><td>section, columns, spacer, container, grid, divider, shared</td></tr>
+        <tr><td>Marketing</td><td>hero, features, cta, pricing, testimonials, logos, stats, team, banner</td></tr>
+        <tr><td>Conținut</td><td>richText, cards, faq, heading, buttons, iconList, quote, table, tabs, steps, breadcrumbs, social, menu, data-list, data-text</td></tr>
+        <tr><td>Media</td><td>image, gallery, video, carousel, logo, data-image</td></tr>
+        <tr><td>Formular</td><td>form</td></tr>
+    </tbody>
+</table>
+<p>
+    Un bloc poate fi ascuns pe telefon, pe tabletă sau pe desktop. Videoclipurile se încorporează doar de pe YouTube (adresa fără cookie-uri) și Vimeo;
+    orice altă adresă de video este afișată ca link. O temă poate aduce blocuri proprii, iar un plugin de server poate adăuga un
+    pachet de blocuri (pluginul weather adaugă un bloc de prognoză).
+</p>
+
+<h2 id="editing">Editare</h2>
+<ol>
+    <li>Deschide <strong>Pagini</strong>, apoi o pagină. Editorul arată o structură a blocurilor, o previzualizare și setările blocului selectat.</li>
+    <li>Fă clic pe un text din previzualizare ca să îl schimbi pe loc sau folosește setările.</li>
+    <li>Folosește selectorul de blocuri ca să adaugi un bloc.</li>
+    <li>Salvează. O salvare care găsește pagina modificată între timp de altcineva este refuzată cu un conflict: reîncarcă și aplică din nou modificarea.</li>
+</ol>
+<p>Editorul nu rulează niciun script al paginii cât timp editezi; scripturile de care are nevoie un bloc rulează doar pe site-ul publicat.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-block-picker.webp" alt="Selectorul de blocuri deschis peste o pagină, cu grupurile Aspect, Marketing, Conținut, Media și Formular" loading="lazy" />
+    <figcaption>Adăugarea unui bloc</figcaption>
+</figure>
+
+<h2 id="revisions">Revizii</h2>
+<p>
+    Fiecare salvare scrie o revizie. Se păstrează ultimele 50 și cea publicată. În terminal,
+    <code ngNonBindable>site pages revisions &lt;page&gt;</code> le listează, iar <code ngNonBindable>site pages restore &lt;page&gt; &lt;n&gt;</code> readuce una.
+</p>
+
+<h2 id="header-footer">Antet, subsol și părți reutilizabile</h2>
+<p>
+    Antetul și subsolul sunt documente făcute din aceleași blocuri; site-ul alege unul implicit, iar o pagină poate folosi altul
+    sau niciunul. <strong>Blocurile reutilizabile</strong> sunt secțiuni partajate: editezi una o singură dată și fiecare pagină care o afișează o urmează la
+    următoarea publicare. <strong>Șabloanele de pagină</strong> sunt pagini salvate de la care pornești pagini noi. Grupul Design din
+    navigarea site-ului le enumeră (<em>Antet și subsol</em>, <em>Blocuri reutilizabile</em>, <em>Șabloane de pagină</em>); schimbarea antetului
+    sau a subsolului cere <code ngNonBindable>site:design</code>. O parte aflată în uz nu poate fi ștearsă: Consola enumeră locurile unde este folosită.
+</p>
+
+<h2 id="data">Blocuri care afișează date</h2>
+<p>
+    Blocurile <em>data-list</em>, <em>data-text</em> și <em>data-image</em> afișează rânduri dintr-o <strong>colecție</strong>: articole ale
+    <a routerLink="/docs/using/content">pluginului content</a>, un set de date (o interogare salvată a exploratorului de date), trimiterile aprobate ale unui formular
+    sau orice altceva partajează un alt plugin. Un administrator numește colecțiile pe care le poate folosi un site în secțiunea lui <em>Date</em>.
+    O <em>pagină de element</em> servește un rând la <code ngNonBindable>&lt;parent path&gt;/&lt;key&gt;</code>, de exemplu <code ngNonBindable>/blog/&lt;slug&gt;</code>.
+</p>
+
+<h2 id="block-packs">Blocuri din pluginuri</h2>
+<p>
+    Un plugin de server poate adăuga blocuri. Ele apar la <em>Din &lt;pack&gt;</em> în selectorul de blocuri și doar pe un site al cărui
+    server are pachetul. Dezactivează pachetele pentru fiecare site la <em>Setări</em>, <em>Blocuri din pluginuri</em>. Dacă scrii un plugin care adaugă blocuri, vezi
+    <a routerLink="/docs/extensions" fragment="more-components">Scrierea unei pagini a Consolei</a> pentru <code ngNonBindable>registerSiteBuilderExtension</code>.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Teme</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Formulare și trimiteri</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicare și versiuni</span>
+    </a>
+</div>

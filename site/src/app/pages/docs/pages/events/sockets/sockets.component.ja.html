@@ -1,0 +1,76 @@
+<!-- source: a0e791e139123420 -->
+<h1>ソケット</h1>
+<p>イベントソケットは、人が見てよいイベントを、ブラウザー、Console、または任意の WebSocket クライアントへ送ります。各イベント型の対象者（<a routerLink="/docs/events/declaring">イベントの宣言</a>）と、サインインしているユーザーの権限を使い、ソケットが開いているあいだも確認し直します。</p>
+<h2 id="paths">パス</h2>
+<table>
+    <thead>
+        <tr><th>パス</th><th>プロトコル</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>/ws/v2/qd/events</code></td><td><strong>v2</strong>: JSON フレーム。必要なものを購読します</td></tr>
+        <tr><td><code ngNonBindable>/ws/v1/qd/events</code>, <code ngNonBindable>/ws/qd/events</code></td><td><strong>v1</strong>。非推奨で、Web CLI のパッケージのために残してあります。見てよいすべてのイベントを、フラットなメッセージとして受け取ります</td></tr>
+    </tbody>
+</table>
+<p>新しく作るものには v2 を使ってください。Console は v2 を使います。Console のページは <code ngNonBindable>subscribe(patterns, handler)</code> を呼び出し、Console はすべてのページで 1 つのソケットを共有して、購読をまとめ、再接続後にもう一度購読します。</p>
+<h2 id="connect">接続</h2>
+<p>1. <strong>チケット。</strong>サーバーにサインイン機能（users プラグイン）がある場合、ソケットには 1 回限りのチケットが必要です。<code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code>（セッションとしてサインインした状態）でチケットを取得し、<code ngNonBindable>?ticket=&lt;ticket&gt;</code> を付けてソケットを開きます。チケットの有効期間は 30 秒で、1 回しか使えません。チケットがないと <code ngNonBindable>401</code> が返ります。これは <code ngNonBindable>protectServer: false</code> のときも同じです。2. <strong>オリジン。</strong><code ngNonBindable>Origin</code> がサーバー自身のものでも <code ngNonBindable>allowedOrigins</code> にあるものでもないアップグレードには、サインインの有無にかかわらず <code ngNonBindable>403</code> が返ります。ほかのサイトのページが、サインイン中のあなたのユーザーとしてソケットを開くことはできません。3. <strong>ホスト。</strong>サインインの<strong>ない</strong>サーバーでは、<code ngNonBindable>localhost</code>、IP アドレス、<code ngNonBindable>allowedHosts</code> にあるホスト以外の名前には <code ngNonBindable>403 host_not_allowed</code> が返ります。<a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">セキュリティとデプロイ</a>をご覧ください。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const ticket = (await fetch('/api/v1/qd/sessions/ws-ticket', &#123; method: 'POST', headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125; &#125;).then((r) =&gt; r.json())).ticket;
+const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123;ticket&#125;`);</code></pre>
+</div>
+<h2 id="v2">プロトコル v2（フレームごと）</h2>
+<p>すべてのフレームは、<code ngNonBindable>op</code> を持つ JSON オブジェクトです。</p>
+<table>
+    <thead>
+        <tr><th>送信元</th><th>フレーム</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>サーバー</td><td><code ngNonBindable>&#123; op: 'hello', v: 2, instanceId, limits &#125;</code></td><td>ソケットが開いたときに 1 回送られます。<code ngNonBindable>limits</code> には下記の数値が入っています</td></tr>
+        <tr><td>クライアント</td><td><code ngNonBindable>&#123; op: 'subscribe', id, patterns: ['job:*', 'flow:run-failed'] &#125;</code></td><td>イベントを要求します。<code ngNonBindable>id</code> は購読を区別するための、あなたが決める値です</td></tr>
+        <tr><td>サーバー</td><td><code ngNonBindable>&#123; op: 'subscribed', id &#125;</code></td><td>購読が有効になりました</td></tr>
+        <tr><td>クライアント</td><td><code ngNonBindable>&#123; op: 'unsubscribe', id &#125;</code></td><td>購読を解除します</td></tr>
+        <tr><td>サーバー</td><td><code ngNonBindable>&#123; op: 'event', subs: [id, ...], event: &#123; id, type, time, source, correlationId?, causationId?, data &#125; &#125;</code></td><td>イベントです。<code ngNonBindable>subs</code> には一致したあなたの購読が並ぶので、1 つのフレームですべてに対応できます</td></tr>
+        <tr><td>クライアント / サーバー</td><td><code ngNonBindable>&#123; op: 'ping' &#125;</code> / <code ngNonBindable>&#123; op: 'pong' &#125;</code></td><td>接続の維持</td></tr>
+        <tr><td>サーバー</td><td><code ngNonBindable>&#123; op: 'lagged', dropped &#125;</code></td><td>ソケットの処理が追いつかず、<code ngNonBindable>dropped</code> 件のイベントが読み飛ばされました</td></tr>
+        <tr><td>サーバー</td><td><code ngNonBindable>&#123; op: 'error', code &#125;</code></td><td><code ngNonBindable>bad_frame</code>, <code ngNonBindable>bad_pattern</code> or <code ngNonBindable>too_many_subscriptions</code></td></tr>
+    </tbody>
+</table>
+<p>ソケットは、購読するまで<strong>何も</strong>受け取りません。パターンには、正確な型（<code ngNonBindable>job:failed</code>）、名前空間（<code ngNonBindable>job:*</code>）、または <code ngNonBindable>*</code> を指定できます。購読は最大 32 件で、1 件につきパターンは最大 16 個です。フィルターはサーバーが行います。受け取れるのは、対象者にあなたが含まれるイベントだけで、フィールドもスキーマにあるものだけです。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "op": "subscribe", "id": "s1", "patterns": ["job:*", "flow:run-failed"] &#125;
+&#123; "op": "subscribed", "id": "s1" &#125;
+&#123; "op": "event", "subs": ["s1"], "event": &#123; "id": "…", "type": "job:failed", "time": "2026-12-25T12:00:00Z", "source": "@qodalis/server-plugin-jobs", "data": &#123; "jobId": "nightly" &#125; &#125; &#125;</code></pre>
+</div>
+<h2 id="v1">プロトコル v1</h2>
+<p>v1 には、送信するフレームがありません。ソケットは、開いた瞬間に <code ngNonBindable>*</code> を購読した状態になります。各メッセージはフラットで、イベントのデータに <code ngNonBindable>type</code> と <code ngNonBindable>timestamp</code> を加えたものです。対象者、スキーマ、上限は同じものが適用されます。制御メッセージの <code ngNonBindable>connected</code>、<code ngNonBindable>disconnect</code>、<code ngNonBindable>session-kicked</code> は従来のままです。</p>
+<h2 id="limits">上限</h2>
+<p>サーバーのオプション <code ngNonBindable>sockets</code> で設定します。</p>
+<table>
+    <thead>
+        <tr><th>上限</th><th>デフォルト</th><th>上限に達したとき</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>ユーザーあたりのソケット数</td><td>20</td><td>アップグレード時に <code ngNonBindable>429</code></td></tr>
+        <tr><td>ソケットの合計数</td><td>1,000</td><td>アップグレード時に <code ngNonBindable>429</code></td></tr>
+        <tr><td>ソケットごとの待機イベント</td><td>1,000 件または 4 MB</td><td>イベントは破棄されて数えられ、v2 には <code ngNonBindable>lagged</code> で通知されます</td></tr>
+        <tr><td>キューが満杯のままのソケット</td><td>30 秒</td><td>コード <code ngNonBindable>4409</code> で閉じられます</td></tr>
+        <tr><td>受信する 1 フレーム</td><td>8 KB</td><td>コード <code ngNonBindable>1009</code> で閉じられます</td></tr>
+        <tr><td>受信するフレーム数</td><td>10 秒あたり 20</td><td>コード <code ngNonBindable>4408</code> で閉じられます</td></tr>
+    </tbody>
+</table>
+<p>送信が、発行元やほかのソケットを止めることはありません。セッションが終了したソケットは、コード <code ngNonBindable>4401</code>、理由 <code ngNonBindable>session ended</code> で閉じられます。</p>
+<h2 id="console">Console と <code ngNonBindable>/ws/clients</code></h2>
+<p>接続中のソケットの一覧（ユーザー、アドレス、プロトコル、購読、送信、破棄）は、<code ngNonBindable>GET /api/v1/qd/events/connections</code> と、イベントページの<strong>接続</strong>タブで見られます。どちらも、admin プラグインの <code ngNonBindable>/ws/clients</code> と同じく、<code ngNonBindable>events:admin</code> が必要です。</p>
+<h2 id="python">Python のサンプル</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>import httpx, websockets
+
+ticket = httpx.post("https://server.example.com/api/v1/qd/sessions/ws-ticket", headers=&#123;"Authorization": f"Bearer &#123;token&#125;"&#125;).json()["ticket"]
+async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=&#123;ticket&#125;") as ws:
+    await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
+    print(await ws.recv())</code></pre>
+</div>
+<p class="note">.NET のサンプルは、そのポートが完成した時点で追加します。パス、フレーム、上限は 3 つのサーバーすべてで同じで、共有のテストファイルがそれを確認します。</p>

@@ -1,0 +1,72 @@
+<!-- source: 6d1cc5e7197f6426 -->
+<h1>命令与 MCP 工具</h1>
+<p>
+    Console 能对站点做的一切，<code ngNonBindable>site</code> 命令也都能做，权限和检查完全相同。本页面向在终端中工作、编写脚本或连接 AI 客户端的人。
+    它列出了各个命令组；<code ngNonBindable>help site &lt;group&gt;</code> 会打印某个命令组的命令，附带各自的参数和示例。
+</p>
+
+<h2 id="start">开始</h2>
+<ol>
+    <li>打开<a routerLink="/docs/using/terminal-and-commands">终端</a>页面，输入 <code ngNonBindable>site</code>。你会看到各个命令组。</li>
+    <li>输入 <code ngNonBindable>site sites list</code>。你会看到你的站点和总数。</li>
+    <li>输入 <code ngNonBindable>help site pages</code>。你会看到页面相关的命令。</li>
+</ol>
+
+<h2 id="conventions">名称和值的规则</h2>
+<ul>
+    <li>站点可以用它的 ID、名称或地址来指定。页面写作 <code ngNonBindable>&lt;site&gt;:&lt;path&gt;</code> 或它的 ID。版本写作 <code ngNonBindable>&lt;site&gt;:&lt;number&gt;</code>。如果一个名称匹配多个对象，会报错并列出候选项。</li>
+    <li>简单的值写成 <code ngNonBindable>key=value</code> 形式：<code ngNonBindable>site sites set shop name="Shop" language=de</code>.</li>
+    <li>结构化的值（页面文档、菜单项、表单字段）用 <code ngNonBindable>--json '&lt;text&gt;'</code> 或 <code ngNonBindable>--file &lt;path in Files&gt;</code> 传入。<code ngNonBindable>show --json</code> 打印的内容，正是 <code ngNonBindable>set --json</code> 所接受的。</li>
+    <li>列表是分页的：<code ngNonBindable>--page</code> 和 <code ngNonBindable>--size</code>（1 到 100，默认 20）。<code ngNonBindable>--json</code> 打印对应 API 路由的 JSON。</li>
+    <li>删除或替换已上线内容的命令需要 <code ngNonBindable>--yes</code>。没有它时，命令只会打印将要执行的操作，并以退出码 1 结束。</li>
+    <li><code ngNonBindable>--revision &lt;n&gt;</code> 会让修改在该项目期间已被改动时失败。</li>
+</ul>
+
+<h2 id="groups">命令组</h2>
+<table>
+    <thead><tr><th>命令</th><th>作用</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site info</code>, <code ngNonBindable>site stats</code></td><td>引擎和渲染模式；各项数量。</td></tr>
+        <tr><td><code ngNonBindable>site sites ...</code></td><td>列出、显示、创建、设置（名称、地址、页眉、页脚、<code ngNonBindable>isolate-host</code> 等）、移除、检查地址。</td></tr>
+        <tr><td><code ngNonBindable>site pages ...</code></td><td>列出、显示、创建、设置、移动、复制、移除、发布、取消发布、修订、还原，以及页面的文档。</td></tr>
+        <tr><td><code ngNonBindable>site parts ...</code>, <code ngNonBindable>site menus ...</code></td><td>页眉、页脚、共享部分和菜单。</td></tr>
+        <tr><td><code ngNonBindable>site media ...</code></td><td>把“文件”中的文件链接到站点。终端无法上传：请先把文件放进“文件”，再链接它。</td></tr>
+        <tr><td><code ngNonBindable>site forms ...</code></td><td>表单、表单的提交内容和 CSV 导出。</td></tr>
+        <tr><td><code ngNonBindable>site texts ...</code>, <code ngNonBindable>site blocks list</code></td><td>站点的共享文本，以及插件注册的区块包。</td></tr>
+        <tr><td><code ngNonBindable>site data ...</code></td><td>站点可以显示的集合、示例行、数据集。</td></tr>
+        <tr><td><code ngNonBindable>site theme ...</code>, <code ngNonBindable>site themes ...</code></td><td>站点的主题、已安装的主题、Plugin store、信任、应用、添加、预览、导出。</td></tr>
+        <tr><td><code ngNonBindable>site publish</code>, <code ngNonBindable>site versions ...</code>, <code ngNonBindable>site redirects ...</code>, <code ngNonBindable>site export</code></td><td>发布、列出版本、回滚、重定向、导出。</td></tr>
+        <tr><td><code ngNonBindable>site maintenance &lt;site&gt; [on|off]</code></td><td>显示或设置维护模式。</td></tr>
+        <tr><td><code ngNonBindable>site actions ...</code>, <code ngNonBindable>site automations ...</code>, <code ngNonBindable>site flows list</code></td><td>启动流程的按钮，以及站点自己会做的事。</td></tr>
+        <tr><td><code ngNonBindable>site scripts ...</code></td><td>列出、预设、添加、设置、启用、禁用、移除。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="mcp">MCP 工具</h2>
+<p>
+    连接到服务器 MCP 端点的 AI 客户端（参见 <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI</a> 和
+    <code ngNonBindable>&#64;qodalis/mcp-cli</code>）可以使用这些工具。工具遵循该客户端登录所用令牌的权限。
+</p>
+<table>
+    <thead><tr><th>类型</th><th>工具</th></tr></thead>
+    <tbody>
+        <tr><td>读取</td><td><code ngNonBindable>site_sites_list</code>, <code ngNonBindable>site_pages_list</code>, <code ngNonBindable>site_page_get</code>, <code ngNonBindable>site_parts_list</code>, <code ngNonBindable>site_part_get</code>, <code ngNonBindable>site_blocks_catalog</code>, <code ngNonBindable>site_block_packs_list</code>, <code ngNonBindable>site_actions_list</code>, <code ngNonBindable>site_automations_list</code>, <code ngNonBindable>site_scripts_list</code>, <code ngNonBindable>site_script_presets_list</code>, <code ngNonBindable>site_themes_list</code>, <code ngNonBindable>site_data_collections</code>, <code ngNonBindable>site_datasets_list</code>；<code ngNonBindable>site_form_submissions_list</code> 需要 <code ngNonBindable>site:forms</code>，<code ngNonBindable>site_themes_store_list</code> 需要 <code ngNonBindable>site:themes</code></td></tr>
+        <tr><td>写入（只读服务器上不可用）</td><td><code ngNonBindable>site_theme_apply</code>, <code ngNonBindable>site_page_create</code>, <code ngNonBindable>site_page_update</code>, <code ngNonBindable>site_publish</code>（在不负责渲染的服务器上会报错）、<code ngNonBindable>site_script_set</code>（需要 <code ngNonBindable>site:scripts</code>）、<code ngNonBindable>site_maintenance_set</code>（需要 <code ngNonBindable>site:admin</code>）</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">站点构建器：概览</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Python 和 .NET 服务器</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">终端与命令</span>
+    </a>
+</div>

@@ -1,0 +1,104 @@
+<!-- source: a94b16530bc7fcc9 -->
+<h1>Proyectos y tareas</h1>
+<p>Esta página describe lo que guarda el plugin y las reglas que sigue: los proyectos y su flujo de trabajo, las tareas y sus campos, las versiones y los conflictos, el orden en el tablero y las fechas límite, que son días de calendario en una zona horaria. Las rutas que leen y escriben todo esto están en <a routerLink="/docs/tasks/api">la página de la API</a>.</p>
+<h2 id="projects">Proyectos</h2>
+<p>Un proyecto tiene una <strong>clave</strong>, un nombre, una descripción, un indicador <code ngNonBindable>private</code> (consulta <a routerLink="/docs/tasks/permissions" fragment="private-projects">permisos</a>), <strong>miembros</strong> (personas o grupos, cada uno con el rol <code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> o <code ngNonBindable>admin</code>), <strong>estados</strong> y <strong>etiquetas</strong>.</p>
+<ul>
+    <li>La clave tiene de 2 a 10 letras mayúsculas y dígitos, empieza por una letra y es única en el servidor. Las tareas se identifican con ella.</li>
+    <li>Un proyecto se <strong>archiva</strong> (<code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>) en lugar de eliminarse. Un proyecto archivado se puede leer, pero toda escritura se rechaza con 409 <code ngNonBindable>project_archived</code> hasta que se desarchive. Eliminar un proyecto, con sus tareas, comentarios e historial, requiere <code ngNonBindable>tasks:admin</code> y escribir la clave como confirmación (<code ngNonBindable>?confirm=&#123;key&#125;</code>).</li>
+    <li>Un proyecto y una tarea llevan una <code ngNonBindable>version</code> (ver más abajo).</li>
+</ul>
+<h3 id="workflow">El flujo de trabajo: los estados</h3>
+<p>Los estados de un proyecto son una lista ordenada. Cada uno tiene un nombre, una <strong>categoría</strong> (<code ngNonBindable>todo</code>, <code ngNonBindable>active</code> o <code ngNonBindable>done</code>), una posición y un color. Un proyecto nuevo recibe los estados de la opción <code ngNonBindable>defaultStatuses</code>: <em>Backlog</em> (<code ngNonBindable>todo</code>), <em>To do</em> (<code ngNonBindable>todo</code>), <em>In progress</em> (<code ngNonBindable>active</code>), <em>Review</em> (<code ngNonBindable>active</code>), <em>Done</em> (<code ngNonBindable>done</code>) y <em>Cancelled</em> (<code ngNonBindable>done</code>).</p>
+<ul>
+    <li>Un proyecto conserva al menos un estado <code ngNonBindable>todo</code> y uno <code ngNonBindable>done</code>, y tiene como máximo 20 estados.</li>
+    <li>Eliminar un estado requiere otro estado al que mover sus tareas (<code ngNonBindable>DELETE .../statuses/&#123;id&#125;?moveTo=</code>).</li>
+    <li>El <strong><code ngNonBindable>completedAt</code></strong> de una tarea se establece cuando entra en un estado <code ngNonBindable>done</code> y se borra cuando sale. Cambiar la categoría de un estado lo establece o lo borra para las tareas que están en ese estado.</li>
+    <li>En un filtro o un comando, un estado es un <strong>nombre o un id</strong>, que se compara como se describe en <a href="#status-names">nombres de estado</a>.</li>
+</ul>
+<h2 id="tasks">Tareas</h2>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Qué contiene</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ref</code></td><td><code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code>, por ejemplo <code ngNonBindable>RB-42</code>. En una ruta, comando o herramienta se puede escribir con cualquier combinación de mayúsculas y minúsculas (<code ngNonBindable>rb-42</code>), o usar en su lugar el id de la tarea (un UUID). El número sale del proyecto, en la misma transacción que la inserción, así que los números nunca se reutilizan y una inserción fallida no consume ninguno</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>Hasta 300 caracteres</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Markdown, hasta 50 000 caracteres. La Console lo muestra con un renderizador que sanea el contenido, nunca como HTML del servidor</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td>Un estado del proyecto</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>, <code ngNonBindable>high</code> o <code ngNonBindable>urgent</code></td></tr>
+        <tr><td><code ngNonBindable>assignees</code></td><td>Hasta 20 personas</td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>Quién la creó</td></tr>
+        <tr><td><code ngNonBindable>labels</code></td><td>Hasta 10 etiquetas del proyecto (un proyecto tiene hasta 50)</td></tr>
+        <tr><td><code ngNonBindable>dueAt</code>, <code ngNonBindable>startAt</code></td><td>Fechas, consulta <a href="#due-dates">fechas límite</a></td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>Una tarea del mismo proyecto. Las subtareas tienen <strong>un solo nivel</strong>: una tarea que tiene un padre no puede ser padre</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>El bloqueo optimista, consulta <a href="#versions">versiones</a></td></tr>
+        <tr><td><code ngNonBindable>completedAt</code></td><td>Cuándo entró en un estado <code ngNonBindable>done</code>, o null</td></tr>
+    </tbody>
+</table>
+<p>Una tarea también guarda <code ngNonBindable>source</code> y <code ngNonBindable>sourceRef</code>, que indican qué la creó cuando no fue una persona. Una tarea creada por un flujo tiene <code ngNonBindable>source: flows</code>; un paso <code ngNonBindable>tasks.create</code> establece <code ngNonBindable>sourceRef</code> como <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code> y un comando o una herramienta que ejecuta un paso establece el id de la ejecución (consulta <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows y tareas</a>). El <code ngNonBindable>source</code> del cuerpo de la petición se ignora. Se muestran como un enlace a la ejecución y nunca deciden quién puede ver o modificar la tarea.</p>
+<p><strong>Eliminar una tarea es un borrado lógico.</strong> Se conserva <code ngNonBindable>deletedTaskDays</code> días (30 por defecto) y después la quita el trabajo de limpieza diario.</p>
+<h3 id="comments">Comentarios, menciones, historial y seguidores</h3>
+<ul>
+    <li>Los <strong>comentarios</strong> son Markdown, de hasta 50 000 caracteres. Un flujo también puede escribirlos: entonces el autor aparece como <em>Flujo: &lt;nombre&gt;</em>. <code ngNonBindable>&#64;name</code> menciona a personas; cada mención se comprueba cuando se añade (consulta <a routerLink="/docs/tasks/permissions" fragment="people">permisos</a>) y aparece en Mi trabajo de esa persona hasta que la lea. El autor edita y elimina su propio comentario; un administrador del proyecto elimina los de cualquiera.</li>
+    <li>El <strong>historial</strong> tiene una fila por cada cambio de campo: quién, cuándo, el campo, el valor anterior y el nuevo.</li>
+    <li>Los <strong>seguidores</strong> reciben un aviso cuando cambia el estado o se añade un comentario. El informante y los asignados siguen la tarea automáticamente; cualquiera que pueda ver la tarea puede seguirla o dejar de seguirla.</li>
+</ul>
+<h2 id="versions">Versiones y conflictos</h2>
+<p>Todo proyecto y toda tarea tiene una <code ngNonBindable>version</code> entera que sube con cada cambio. Una escritura envía la versión que leyó como <code ngNonBindable>expectedVersion</code>; si alguien cambió la tarea entretanto, se responde con <strong>409 <code ngNonBindable>conflict</code></strong> y la tarea actual, para que el cliente pueda combinar los cambios. Unas pocas escrituras están exentas a propósito:</p>
+<ul>
+    <li><strong>Un movimiento en el tablero</strong> (<code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code>) no necesita versión. Si dos personas mueven la misma tarjeta, gana la última escritura y los dos tableros convergen con el evento.</li>
+    <li><strong>Un cambio en bloque</strong> aplica cada cambio a la versión actual de la tarea (un reintento ante un conflicto de versión; si persiste, ese elemento queda como <code ngNonBindable>conflict</code>) y responde por cada tarea por separado.</li>
+    <li>Con <code ngNonBindable>todo</code>, los <strong>comandos</strong> escriben sobre la versión que leyeron y vuelven a leer cuando alguien escribió entretanto. La herramienta MCP <code ngNonBindable>tasks_update</code> acepta <code ngNonBindable>expectedVersion</code> para fallar con un conflicto.</li>
+</ul>
+<p><strong>Todo cambio de estado es un movimiento</strong>, venga de donde venga: la ruta de mover, un <code ngNonBindable>PUT</code> con un estado nuevo, un cambio en bloque, un estado eliminado con <code ngNonBindable>moveTo</code> o un comando. Cada uno sube la <code ngNonBindable>version</code> de la tarea y publica <code ngNonBindable>task:moved</code>. Una escritura en un estado que se eliminó entretanto se rechaza con 409 <code ngNonBindable>conflict</code>, así que ninguna tarea apunta nunca a un estado que no existe.</p>
+<h2 id="board-order">Orden en el tablero</h2>
+<p>Las tareas se ordenan dentro de un estado por un <strong>rango</strong>, un índice fraccionario guardado como texto, de modo que un movimiento escribe una sola fila. Un movimiento nombra a los vecinos (<code ngNonBindable>before</code> o <code ngNonBindable>after</code>); el rango se calcula dentro de la transacción de escritura, y si un vecino ya no existe en ese estado, la tarea va al final. Cuando dos movimientos producen el mismo rango, el empate se resuelve por id, y un rango que crece demasiado renumera esa columna una vez, en una sola transacción. Los rangos se comparan como texto plano, unidad de código por unidad de código, en todas las bases de datos.</p>
+<h2 id="due-dates">Fechas límite y zona horaria</h2>
+<p><strong>Una fecha límite es un día de calendario, no un instante.</strong> <code ngNonBindable>dueAt</code> no tiene hora del día. Se guarda y se responde como <code ngNonBindable>YYYY-MM-DDT00:00:00.000Z</code>, que nombra el día, de modo que todos ven el mismo día sea cual sea su zona horaria.</p>
+<h3 id="what-dueat-takes">Qué acepta dueAt</h3>
+<p>Todas las entradas aceptan los mismos textos: las rutas (<code ngNonBindable>POST /tasks</code>, <code ngNonBindable>PUT /tasks/&#123;ref&#125;</code>, en bloque), las herramientas MCP, los comandos <code ngNonBindable>todo</code> y el plugin de terminal. El servicio resuelve el texto y responde con el día resuelto.</p>
+<table>
+    <thead>
+        <tr><th>Texto</th><th>Significa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>2026-12-30</code></td><td>Ese día</td></tr>
+        <tr><td><code ngNonBindable>2026-12-30T23:15-08:00</code></td><td>Cualquier fecha y hora ISO: <strong>solo se conserva la parte de la fecha, tal como está escrita</strong> (esta es el 30 de diciembre)</td></tr>
+        <tr><td><code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code></td><td>Se cuentan desde hoy en la zona horaria de tareas</td></tr>
+        <tr><td><code ngNonBindable>fri</code>, <code ngNonBindable>friday</code></td><td>El siguiente después de hoy (si hoy es viernes, es dentro de 7 días)</td></tr>
+        <tr><td><code ngNonBindable>+3d</code>, <code ngNonBindable>-2d</code>, <code ngNonBindable>+2w</code></td><td>Un desplazamiento en días o semanas (hasta 4 dígitos)</td></tr>
+        <tr><td><code ngNonBindable>null</code></td><td>Borra la fecha</td></tr>
+    </tbody>
+</table>
+<p>Se ignoran las mayúsculas y los espacios alrededor. Cualquier otro texto da 400 <code ngNonBindable>invalid_field</code> en <code ngNonBindable>dueAt</code>. Las palabras <code ngNonBindable>none</code>, <code ngNonBindable>clear</code> y <code ngNonBindable>-</code> son solo la forma que tiene la línea de comandos de decir <code ngNonBindable>null</code>; la API las rechaza. <code ngNonBindable>startAt</code> acepta las mismas palabras y días, pero sigue siendo un instante: una fecha y hora ISO conserva su hora del día, y se rechaza un inicio posterior al día límite.</p>
+<h3 id="time-zone">La zona horaria de tareas</h3>
+<p>La opción <code ngNonBindable>timeZone</code> (un nombre IANA; por defecto, la zona del servidor) decide qué es «hoy». Para todo lo que el plugin evalúa, hoy es el día de calendario <strong>en esa zona</strong>:</p>
+<ul>
+    <li>una tarea está <strong>vencida</strong> cuando su día es anterior a hoy y su estado no está en la categoría <code ngNonBindable>done</code>. Una tarea que vence hoy no está vencida;</li>
+    <li><code ngNonBindable>due=today</code> es el día igual a hoy, <code ngNonBindable>due=week</code> va desde hoy hasta hoy más 6 días;</li>
+    <li>el tipo <code ngNonBindable>due</code> de Mi trabajo son todas las tareas asignadas abiertas que vencen hasta hoy más 3 días, incluidas las vencidas;</li>
+    <li>las palabras <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code> y las demás se cuentan desde ella, y el trabajo de recordatorios se ejecuta a las 08:00 en ella.</li>
+</ul>
+<p><code ngNonBindable>GET /my-work/count</code> responde <code ngNonBindable>timeZone</code> y <code ngNonBindable>today</code>, para que un cliente pueda etiquetar los días («hoy», «vencida») como los cuenta el servidor.</p>
+<h2 id="status-names">Nombres de estado</h2>
+<p>Un estado en un filtro, un comando o una herramienta es un nombre o un id, y se compara con una sola regla en todas partes: se ignoran las mayúsculas, y los espacios, los guiones y los guiones bajos son el mismo separador (una serie de ellos cuenta como uno). <code ngNonBindable>in-progress</code>, <code ngNonBindable>IN_PROGRESS</code> e <code ngNonBindable>in  progress</code> son «In progress»; <code ngNonBindable>inprogress</code> no. Funciona para un proyecto y entre proyectos (el mismo nombre en varios proyectos los encuentra todos), en memoria y en todas las bases de datos. Un id coincide exactamente. <code ngNonBindable>GET /tasks?status=</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>todo ls --status</code> y <code ngNonBindable>todo move</code> coinciden todos.</p>
+<h2 id="limits">Límites</h2>
+<table>
+    <thead>
+        <tr><th>Qué</th><th>Límite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Título</td><td>300 caracteres</td></tr>
+        <tr><td>Descripción, comentario</td><td>50 000 caracteres (contados como puntos de código Unicode)</td></tr>
+        <tr><td>Estados por proyecto</td><td>20</td></tr>
+        <tr><td>Etiquetas por proyecto</td><td>50</td></tr>
+        <tr><td>Asignados por tarea</td><td>20</td></tr>
+        <tr><td>Etiquetas por tarea</td><td>10</td></tr>
+        <tr><td>Referencias por llamada en bloque</td><td>200</td></tr>
+        <tr><td>Una página de una lista</td><td>20 por defecto, como máximo 100</td></tr>
+    </tbody>
+</table>
+<p>Un valor por encima de un límite da 400 <code ngNonBindable>invalid_field</code> con el nombre del campo. Las subtareas tienen un solo nivel, en el mismo proyecto.</p>
+<h2 id="cache">Caché</h2>
+<p>Los tableros y las listas pasan por la caché del servidor durante 10 segundos, bajo la etiqueta <code ngNonBindable>tasks:project:&lt;id&gt;</code> (las listas entre proyectos bajo <code ngNonBindable>tasks:lists</code>), y la clave incluye la cuenta que consulta. Las propias escrituras del plugin y los eventos <code ngNonBindable>task:*</code> las descartan. El directorio de usuarios (nombres, grupos, permisos) se lee a través de la caché durante 30 segundos por cada copia del servidor y se descarta cuando cambia un usuario o un grupo, así que un cambio en bloque de 200 tareas lo lee una sola vez. Consulta <a routerLink="/docs/cache/overview">la caché</a>. El espacio de nombres de caché <code ngNonBindable>tasks</code> de .NET es privado: la página Caché enumera sus claves y tamaños, nunca las listas guardadas en caché, que contienen títulos de proyectos privados.</p>

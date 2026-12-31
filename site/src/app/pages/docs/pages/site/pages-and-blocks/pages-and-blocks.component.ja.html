@@ -1,0 +1,87 @@
+<!-- source: e3ab3f62d80fc99f -->
+<h1>ページとブロック</h1>
+<p>
+    ページはブロックのリストです。このページでは、ページの並べ方、使えるブロック、保存の仕組み、ヘッダーとフッターについて説明します。サイトのコンテンツを作ったり変更したりする編集者向けです。
+</p>
+
+<h2 id="pages">ページ</h2>
+<ul>
+    <li>サイトには<strong>ホームページ</strong>があります。サイトと同時に作られ、削除も移動もできません。</li>
+    <li>ほかのページは、最大 4 階層、2,000 ページまでの<strong>ツリー</strong>を作ります。ページのアドレスは、親のアドレスにそのページの<em>スラッグ</em>を加えたものです。</li>
+    <li><strong>スラッグ</strong>は、小文字、数字、ハイフンです。指定しなければタイトルから作られ、重複すると <code ngNonBindable>-2</code>、<code ngNonBindable>-3</code> が付きます。トップレベルでは、<code ngNonBindable>api</code>、<code ngNonBindable>ws</code>、<code ngNonBindable>qd</code>、<code ngNonBindable>assets</code>、<code ngNonBindable>404</code> は使えません。</li>
+    <li>ページの状態は、<strong>下書き</strong> (一度も公開されていない)、<strong>公開済み</strong>、<strong>変更あり</strong> (最後の公開より後に保存された) のいずれかです。</li>
+</ul>
+
+<h2 id="blocks">ブロック</h2>
+<p>ブロックは 5 つのグループに分かれています。</p>
+<table>
+    <thead><tr><th>グループ</th><th>ブロック</th></tr></thead>
+    <tbody>
+        <tr><td>レイアウト</td><td>section, columns, spacer, container, grid, divider, shared</td></tr>
+        <tr><td>マーケティング</td><td>hero, features, cta, pricing, testimonials, logos, stats, team, banner</td></tr>
+        <tr><td>コンテンツ</td><td>richText, cards, faq, heading, buttons, iconList, quote, table, tabs, steps, breadcrumbs, social, menu, data-list, data-text</td></tr>
+        <tr><td>メディア</td><td>image, gallery, video, carousel, logo, data-image</td></tr>
+        <tr><td>フォーム</td><td>form</td></tr>
+    </tbody>
+</table>
+<p>
+    ブロックは、モバイル、タブレット、デスクトップごとに非表示にできます。動画の埋め込みは YouTube (cookie を使わないアドレス) と Vimeo だけで、
+    それ以外の動画アドレスはリンクとして表示されます。テーマが独自のブロックを持つこともあり、サーバープラグインがブロックパックを追加することもできます (weather プラグインは予報のブロックを追加します)。
+</p>
+
+<h2 id="editing">編集</h2>
+<ol>
+    <li><strong>ページ</strong>を開き、ページを選びます。エディターには、ブロックのアウトライン、プレビュー、選択したブロックの設定が表示されます。</li>
+    <li>プレビューのテキストをクリックしてその場で書き換えるか、設定から変更します。</li>
+    <li>ブロックピッカーでブロックを追加します。</li>
+    <li>保存します。その間に別の人がページを変更していた場合、保存は競合として拒否されます。再読み込みして、変更をやり直してください。</li>
+</ol>
+<p>編集中、エディターはページのスクリプトを一切実行しません。ブロックが必要とするスクリプトは、公開されたサイトでだけ実行されます。</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-block-picker.webp" alt="ページの上に開いたブロックピッカー。レイアウト、マーケティング、コンテンツ、メディア、フォームのグループに分かれている" loading="lazy" />
+    <figcaption>ブロックを追加する</figcaption>
+</figure>
+
+<h2 id="revisions">リビジョン</h2>
+<p>
+    保存するたびに、リビジョンが作られます。直近の 50 件と、公開されたものが保持されます。ターミナルでは、
+    <code ngNonBindable>site pages revisions &lt;page&gt;</code> で一覧を表示し、<code ngNonBindable>site pages restore &lt;page&gt; &lt;n&gt;</code> で 1 つを元に戻します。
+</p>
+
+<h2 id="header-footer">ヘッダー、フッター、再利用できる部品</h2>
+<p>
+    ヘッダーとフッターは、同じブロックで作るドキュメントです。サイトが既定のものを選び、ページは別のものを使うことも、使わないこともできます。<strong>再利用ブロック</strong>は共有セクションです。
+    1 か所を編集すれば、それを表示しているすべてのページが、次の公開で追従します。<strong>ページテンプレート</strong>は、新しいページを作る元にする、保存済みのページです。
+    サイトのナビゲーションのデザインのグループに、これらが並びます (<em>ヘッダーとフッター</em>、<em>再利用ブロック</em>、<em>ページテンプレート</em>)。ヘッダーやフッターの変更には
+    <code ngNonBindable>site:design</code> が必要です。使用中の部品は削除できません。Console が使用箇所を一覧表示します。
+</p>
+
+<h2 id="data">データを表示するブロック</h2>
+<p>
+    <em>data-list</em>、<em>data-text</em>、<em>data-image</em> の各ブロックは、<strong>コレクション</strong>の行を表示します。コレクションには、
+    <a routerLink="/docs/using/content">content プラグイン</a>の記事、データセット (データエクスプローラーの保存済みクエリ)、フォームの承認済みの送信内容、
+    ほかのプラグインが共有するものなどがあります。サイトが使えるコレクションは、管理者がサイトの<em>データ</em>セクションで指定します。
+    <em>項目ページ</em>は、<code ngNonBindable>&lt;parent path&gt;/&lt;key&gt;</code> で 1 行を配信します (例: <code ngNonBindable>/blog/&lt;slug&gt;</code>)。
+</p>
+
+<h2 id="block-packs">プラグインのブロック</h2>
+<p>
+    サーバープラグインは、ブロックを追加できます。追加されたブロックは、ブロックピッカーの <em>&lt;pack&gt; から</em>の下に表示され、そのパックがあるサーバーのサイトにだけ現れます。パックは、サイトごとに<em>設定</em>の<em>プラグインのブロック</em>でオフにできます。
+    ブロックを追加するプラグインを書く場合は、<code ngNonBindable>registerSiteBuilderExtension</code> について、<a routerLink="/docs/extensions" fragment="more-components">Console のページを作る</a>を参照してください。
+</p>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">テーマ</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">フォームと送信内容</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">公開とバージョン</span>
+    </a>
+</div>

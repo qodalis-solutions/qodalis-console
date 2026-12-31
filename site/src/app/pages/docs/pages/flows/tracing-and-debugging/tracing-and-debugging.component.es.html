@@ -1,0 +1,125 @@
+<!-- source: 4f0a784d2e8d7262 -->
+<h1>Seguimiento y depuración</h1>
+<p>Una ejecución que no termina, o que hace algo incorrecto, necesita dos respuestas: <strong>qué está esperando</strong> y <strong>qué vio y decidió cada paso</strong>. Toda ejecución responde la primera. Una <strong>ejecución de depuración</strong> responde la segunda, y además permite detenerse antes de un paso, avanzar paso a paso y omitir un paso con un resultado inventado.</p>
+<h2 id="waiting">Qué espera una ejecución</h2>
+<p>Una ejecución en estado <code ngNonBindable>queued</code> o <code ngNonBindable>waiting</code> dice por qué. La ejecución lleva <code ngNonBindable>waitingFor</code>: el tipo de espera, el paso en el que está, desde cuándo, hasta cuándo (si tiene fin) y un breve detalle.</p>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th>La ejecución espera</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task</code></td><td>a que una persona complete una tarea (el detalle nombra la tarea y quién puede tomarla)</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td>un evento del tipo que nombra un paso <code ngNonBindable>wait_for_event</code></td></tr>
+        <tr><td><code ngNonBindable>timer</code></td><td>el final de un <code ngNonBindable>wait</code>, o una fecha</td></tr>
+        <tr><td><code ngNonBindable>retry</code></td><td>el siguiente intento de un paso que falló (el detalle indica el intento y el error)</td></tr>
+        <tr><td><code ngNonBindable>subflow</code></td><td>a que termine una ejecución hija (el detalle indica el flow y la ejecución hija)</td></tr>
+        <tr><td><code ngNonBindable>debugger</code></td><td>a una persona, en una ejecución de depuración que se pausó</td></tr>
+        <tr><td><code ngNonBindable>queue</code></td><td>un hueco libre: el flow ya tiene <code ngNonBindable>max_concurrent_runs</code> ejecuciones en marcha</td></tr>
+        <tr><td><code ngNonBindable>worker</code></td><td>un worker: la ejecución lleva más de 10 segundos en cola sin otro motivo</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-waiting-texts.webp" alt="La columna de espera de la lista de ejecuciones" loading="lazy" />
+    <figcaption>La lista de ejecuciones dice con palabras qué espera cada ejecución en espera</figcaption>
+</figure>
+<p>La lista de ejecuciones se puede filtrar por esto: <code ngNonBindable>waitingFor</code> acepta uno o más tipos, <code ngNonBindable>waitingOver</code> acepta un tiempo (<code ngNonBindable>1h</code>) y muestra solo las ejecuciones que esperan más que eso, y <code ngNonBindable>sort=waiting</code> pone primero la espera más larga. En la Console son los filtros <strong>Esperando</strong> y <strong>Esperando más de</strong> en <strong>Todas las ejecuciones</strong>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-runs-waiting-filter.webp" alt="El filtro Esperando abierto en la lista de ejecuciones" loading="lazy" />
+    <figcaption>Filtra las ejecuciones por lo que esperan</figcaption>
+</figure>
+<p>Úsalo para encontrar las ejecuciones atascadas: <code ngNonBindable>waitingOver=1h</code> con <code ngNonBindable>waitingFor=event</code> da la lista de ejecuciones que esperan un evento que nunca llegó.</p>
+<h2 id="debug-runs">Ejecuciones de depuración y la traza</h2>
+<p>Una <strong>ejecución de depuración</strong> es una ejecución normal que registra una <strong>traza</strong> de cada paso. Se inicia con <code ngNonBindable>debug: true</code> (API), <code ngNonBindable>--debug</code> (terminal) o <strong>Depurar</strong> en el constructor (Console). Requiere <code ngNonBindable>flows:edit</code> además de <code ngNonBindable>flows:run</code>, porque una traza muestra los datos de la ejecución. Una ejecución normal no registra traza. La traza de un paso contiene:</p>
+<ul>
+    <li><strong>evaluations</strong>: cada plantilla y expresión de los ajustes del paso, con el valor que dio (como máximo 50 por paso)</li>
+    <li><strong>vars</strong>: las variables de la ejecución tal como las dejó el paso</li>
+    <li><strong>decision</strong>: lo que decidió un <code ngNonBindable>if</code>, un <code ngNonBindable>switch</code>, un <code ngNonBindable>loop</code> o una tarea</li>
+    <li><strong>mocked</strong>: si el paso se omitió con un mock (más abajo)</li>
+    <li><strong>events</strong>: lo que hizo el motor: iniciado, reintento programado, aparcado, reanudado, tiempo agotado, abortado, simulado</li>
+</ul>
+<p>Los valores secretos se enmascaran, y una traza se corta a los 64 KB.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-run-detail.webp" alt="El detalle de una ejecución de depuración con la traza" loading="lazy" />
+    <figcaption>Una ejecución de depuración: los pasos y, de cada uno, lo que vio y lo que decidió</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-step-trace.webp" alt="La entrada y la salida de un paso" loading="lazy" />
+    <figcaption>Abre un paso para ver su entrada, su salida y su traza</figcaption>
+</figure>
+<p>El flow de esta página es <code ngNonBindable>debug-me</code>, el ejemplo que viene con la demo de Node. Establece dos variables, se bifurca según el importe y después espera o notifica.</p>
+<docs-flow-example file="debug-me.flow.yaml"></docs-flow-example>
+<h2 id="pause">Pausa, paso a paso y puntos de interrupción</h2>
+<p>Una ejecución de depuración puede detenerse antes de un paso. El inicio acepta:</p>
+<ul>
+    <li><code ngNonBindable>pause</code>: <code ngNonBindable>first</code> se detiene antes del primer paso, <code ngNonBindable>each</code> antes de cada paso</li>
+    <li><code ngNonBindable>breakpoints</code>: una lista de ids de pasos ante los que detenerse</li>
+</ul>
+<p>Una ejecución en pausa está en estado <code ngNonBindable>waiting</code> con <code ngNonBindable>waitingFor.kind</code> igual a <code ngNonBindable>debugger</code>. <strong>Del paso aún no se ha ejecutado nada</strong>, así que puedes mirar las variables y la traza hasta ese punto. Después respondes con una de tres acciones:</p>
+<table>
+    <thead>
+        <tr><th>Acción</th><th>Qué ocurre</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>step</code></td><td>ejecuta el paso y se pausa antes del siguiente</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>sigue hasta el siguiente punto de interrupción, la siguiente espera o el final</td></tr>
+        <tr><td><code ngNonBindable>stop</code></td><td>cancela la ejecución</td></tr>
+    </tbody>
+</table>
+<p>La pausa es una espera como cualquier otra. Sobrevive a un reinicio del servidor y funciona cuando el servidor corre en varias copias. Termina sola pasada <strong>una hora</strong>: la ejecución se cancela con el error <code ngNonBindable>debug_timeout</code>. Puedes cambiar <code ngNonBindable>breakpoints</code> y <code ngNonBindable>mocks</code> en la misma llamada que responde a la pausa.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-paused-first.webp" alt="Una ejecución de depuración en pausa antes de su primer paso" loading="lazy" />
+    <figcaption>En pausa antes del primer paso: Paso, Continuar, Detener y Reiniciar</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-breakpoint.webp" alt="Una ejecución de depuración en pausa en un punto de interrupción" loading="lazy" />
+    <figcaption>Un punto de interrupción en el paso detiene la ejecución: los pasos anteriores están hechos, el paso en sí no se ha ejecutado</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-panel.webp" alt="El panel de depuración con un paso seleccionado" loading="lazy" />
+    <figcaption>El panel de la derecha muestra las variables de la ejecución y las del paso que seleccionas</figcaption>
+</figure>
+<h2 id="mocks">Mocks</h2>
+<p>Un <strong>mock</strong> omite un paso. El paso no se ejecuta. Termina por el puerto que indicas, con la salida que das. Úsalo para pasar un paso que envía un correo, llama a un servicio caído o esperaría un día.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "quote": &#123; "port": "out", "output": &#123; "fee": 0 &#125; &#125; &#125;</code></pre>
+</div>
+<p>Un mock de un id de paso que no existe, o de un puerto que el paso no tiene, da un <code ngNonBindable>400 invalid_request</code>. Un disparador, <code ngNonBindable>end</code> y <code ngNonBindable>fail</code> no se pueden simular. Un paso simulado se marca como <code ngNonBindable>mocked</code> en la traza.</p>
+<h2 id="again">Ejecutar de nuevo con la misma entrada</h2>
+<p>Dos formas de probar de nuevo un flow con los datos de una ejecución anterior:</p>
+<ul>
+    <li><code ngNonBindable>fromRun</code> en el inicio toma la entrada y los datos del disparador de otra ejecución. También sirve con ejecuciones normales.</li>
+    <li><strong>Ejecutar de nuevo con esta entrada</strong>, en una ejecución de la Console, hace lo mismo y pregunta si se ejecuta el borrador en lugar de la versión publicada, y si será una ejecución de depuración.</li>
+</ul>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-run-again.webp" alt="El diálogo Ejecutar de nuevo con esta entrada" loading="lazy" />
+    <figcaption>Ejecutar de nuevo con esta entrada: el borrador o la versión publicada, con o sin traza</figcaption>
+</figure>
+<p>Ejecutar el borrador requiere todos los permisos que declara el borrador, igual que publicarlo.</p>
+<h2 id="console">En la Console</h2>
+<p>Abre el constructor del flow y pulsa <strong>Depurar</strong>. El constructor muestra la ejecución en el lienzo: los pasos terminados están en verde, el paso que espera tiene un contorno y los pasos que no se ejecutaron aparecen atenuados. Una barra sobre el lienzo dice qué está haciendo la ejecución y tiene <strong>Paso</strong>, <strong>Continuar</strong>, <strong>Detener</strong>, <strong>Reiniciar</strong> y <strong>Cerrar la depuración</strong>. Haz clic en un paso para ver a la derecha su entrada, su salida y su traza. Haz clic en el marcador de la esquina de un paso para poner o quitar un punto de interrupción; se muestra como un punto rojo. Mientras hay abierta una ejecución de depuración del flow, el flow es de solo lectura. Así lo que depuras es igual a lo que ves.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-dialog.webp" alt="El constructor con el botón Depurar" loading="lazy" />
+    <figcaption>El botón Depurar está en la barra de herramientas del constructor</figcaption>
+</figure>
+<h2 id="terminal">Terminal y MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows run debug-me --debug --pause first --input '&#123;"amount": 1500&#125;'
+flows run debug &lt;run id&gt; step
+flows run trace &lt;run id&gt;                  # what every step saw and decided
+flows run trace &lt;run id&gt; --step big       # one step
+flows run debug &lt;run id&gt; continue
+flows run debug &lt;run id&gt; stop
+flows run debug-me --debug --break big --mock 'quote=out:&#123;"fee":0&#125;'
+flows run debug-me --from-run &lt;run id&gt;    # same input as an earlier run
+flows runs --waiting-for event --waiting-over 1h</code></pre>
+</div>
+<p>Todos los comandos aceptan <code ngNonBindable>--json</code>. La herramienta MCP <code ngNonBindable>flows_run_explain</code> responde a «por qué falló esta ejecución, o dónde está atascada»: lee la ejecución, sus pasos, lo que espera y el error, y devuelve una explicación breve con la que un asistente puede actuar. <code ngNonBindable>flows_run_get</code> devuelve la ejecución con sus primeros 100 pasos.</p>
+<h2 id="permissions">Quién puede hacer qué</h2>
+<ul>
+    <li>Leer una ejecución y lo que espera requiere <code ngNonBindable>flows:read</code>.</li>
+    <li>Iniciar una ejecución de depuración, responder a una pausa y leer una traza requieren <code ngNonBindable>flows:edit</code> y <code ngNonBindable>flows:run</code>.</li>
+    <li>Ejecutar un borrador requiere todos los permisos que declara el borrador (si no, <code ngNonBindable>403 permission_escalation</code>).</li>
+</ul>
+<p>Consulta la <a routerLink="/docs/flows/permissions">página de permisos</a> para la tabla completa y <a routerLink="/docs/flows/runs">Ejecuciones</a> para los estados.</p>

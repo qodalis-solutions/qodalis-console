@@ -1,0 +1,121 @@
+<!-- source: 0b6987a797fca8c9 -->
+<h1>빠른 시작</h1>
+<p>이 페이지에서는 Flows 플러그인을 설치하고, Qodalis Console에서 첫 플로우를 만들고, 같은 플로우를 YAML로 보여 주고, Console, 터미널, API에서 실행합니다. 약 5분이 걸립니다. 플로우가 무엇인지는 먼저 <a routerLink="/docs/flows/overview">개요</a>를 읽어 보세요.</p>
+<h2 id="install">설치</h2>
+<p>플러그인 스토어에서 설치하려면 Console의 플러그인 페이지에서 <em>스토어</em> 탭을 열고 <code ngNonBindable>flows</code>를 설치하세요. Flows 페이지가 메뉴(그룹 <em>Operations</em>)에 나타납니다. 코드로 설치할 때는 서버마다 다음과 같이 합니다.</p>
+<table>
+    <thead>
+        <tr><th>패키지</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Flows (필수)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-flows</code></td><td><code ngNonBindable>qodalis-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows</code></td></tr>
+        <tr><td>데이터베이스 저장</td><td><code ngNonBindable>database</code> 설정(databases 플러그인의 데이터베이스)</td><td><code ngNonBindable>database</code> 설정</td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows.EfCore</code> (SQLite, PostgreSQL, SQL Server)</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-flows</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdFlowsBuilder &#125; from '&#64;qodalis/server-plugin-flows';
+
+const &#123; app, builder, mountPlugin &#125; = createQdServer(&#123; /* ... */ &#125;);
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory() // or .useDatabase(databasesPlugin, 'main')
+        .setExecutor(() =&gt; builder.pluginServices.get('commands.executor'))
+        .setNotifications(() =&gt; builder.notifications)
+        .build(),
+);
+// or as a plugin entry, the same package installed from the Plugin store:
+// builder.addPlugin(flowsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p class="docs-pending"><em>Python과 .NET: Node 기준 구현에서 이식하는 중이며, 아래 코드 조각은 명세를 바탕으로 작성했고 아직 검증되지 않았습니다.</em></p>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
+</div>
+<p class="docs-pending"><em>Python과 .NET: Node 기준 구현에서 이식하는 중이며, 아래 코드 조각은 명세를 바탕으로 작성했고 아직 검증되지 않았습니다.</em></p>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows
+dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in a database</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddFlows();   // in memory; add the EfCore package to keep flows and runs in a database
+&#125;);</code></pre>
+</div>
+<p>저장소와 함께 쓰는 플러그인에 대해 알아 둘 점이 두 가지 있습니다.</p>
+<ul>
+    <li><strong>메모리 또는 데이터베이스.</strong> <code ngNonBindable>database</code> 설정이 비어 있으면(코드에서는 <code ngNonBindable>useMemory()</code>) 플로우와 실행이 메모리에만 있어 다시 시작하면 사라지며, Console이 이를 알려 줍니다. 보관하려면 <code ngNonBindable>database</code>를 databases 플러그인에 있는 데이터베이스 이름으로 설정하세요(테이블 <code ngNonBindable>QdFlow*</code>). 대기, 재시도, 기록은 데이터베이스를 쓸 때만 재시작 후에도 유지됩니다.</li>
+    <li><strong>다른 플러그인.</strong> Flows는 발견한 플러그인을 활용하며, 없어도 동작합니다. <strong>jobs</strong> 플러그인(flows보다 먼저 추가)은 일정 트리거와 오래된 실행의 매일 정리를 맡습니다. <strong>messaging</strong> 플러그인은 <code ngNonBindable>messaging.send</code> 단계를 추가합니다.</li>
+</ul>
+<p>페이지를 보려면 계정에 <code ngNonBindable>flows:read</code>, 만들려면 <code ngNonBindable>flows:edit</code>, 게시하려면 <code ngNonBindable>flows:publish</code>, 실행하려면 <code ngNonBindable>flows:run</code> 권한이 필요합니다. <a routerLink="/docs/flows/permissions">권한</a>을 참고하세요.</p>
+<h2 id="build-a-flow-in-the-console">Console에서 플로우 만들기</h2>
+<p><code ngNonBindable>hello</code>를 만들어 봅니다. 이름을 넣어 실행하면 인사말을 만들고, 알림을 보내고, 인사말을 출력으로 하여 끝납니다.</p>
+<ol>
+    <li><strong>Flows</strong>를 열고 <strong>새 플로우</strong>를 누릅니다. 대화상자에서 이름과 제목을 묻습니다. 이름에는 <code ngNonBindable>hello</code>(소문자, 숫자, <code ngNonBindable>-</code>를 쓰고 영문자로 시작), 제목에는 <em>Say hello</em>를 입력하세요.</li>
+    <li>빌더가 <strong>비주얼</strong> 보기로 열리며 캔버스에 트리거가 이미 놓여 있습니다. 이 트리거는 <em>manual</em>입니다. 트리거 설정에서 매개변수를 하나 추가하세요. 이름은 <code ngNonBindable>name</code>, 유형은 string, 기본값은 <code ngNonBindable>world</code>입니다. (아래 YAML은 같은 입력을 <code ngNonBindable>input_schema</code>로 나타냅니다. 매개변수 목록이 더 간단한 방식이며, <a routerLink="/docs/flows/parameters">매개변수</a>를 참고하세요.)</li>
+    <li><strong>단계</strong> 팔레트에서 <em>변수 설정</em> 단계(<code ngNonBindable>control.set</code>)를 추가하고 값을 <code ngNonBindable>text</code> = <code ngNonBindable>Hello, &#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;!</code>로 지정합니다. 표현식을 받는 필드에는 그 단계에서 쓸 수 있는 데이터가 제안됩니다.</li>
+    <li><em>알림</em> 단계(<code ngNonBindable>action.notify</code>)를 추가하고 제목은 <em>Flows demo</em>, 메시지는 <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code>로 지정합니다.</li>
+    <li><em>종료</em> 단계(<code ngNonBindable>control.end</code>)를 추가하고 출력을 <code ngNonBindable>greeting</code> = <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code>로 지정합니다.</li>
+    <li>각 단계의 <code ngNonBindable>out</code> 포트에서 다음 단계로 끌어서 연결합니다. 트리거에서 설정으로, 설정에서 알림으로, 알림에서 종료로 잇습니다.</li>
+    <li><strong>검증</strong>을 누릅니다. <em>문제가 없습니다</em>라고 나오거나, 고칠 내용을 목록으로 보여 주고 해당 노드를 표시합니다. 그다음 <strong>저장</strong>하고 <strong>게시</strong>합니다(메모는 선택). 게시하면 버전 1이 만들어집니다.</li>
+</ol>
+<p>설정이 올바르지 않으면 저장 버튼이 비활성화됩니다. 저장은 초안을 보관하고, 게시는 실행할 수 있는 버전을 만듭니다. 수동 실행에는 게시된 버전이 필요하지만 플로우가 <em>사용</em> 상태일 필요는 없습니다. 사용 설정은 자동 트리거(이벤트, 일정, 웹훅)에만 의미가 있습니다.</p>
+<h2 id="the-same-flow-in-yaml">같은 플로우를 YAML로</h2>
+<p>빌더를 <strong>코드</strong> 보기로 바꾸면 플로우가 YAML로 보입니다. 같은 초안이며, 비주얼로 돌아가면 텍스트가 적용되고 텍스트에 오류가 있으면 돌아갈 수 없습니다. 기준 예제 파일로 본 플로우는 다음과 같습니다.</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>위에서부터 읽어 보세요. <code ngNonBindable>name</code>과 <code ngNonBindable>title</code>이 플로우를 식별합니다. <code ngNonBindable>trigger</code>는 수동이며 입력을 설명합니다. <code ngNonBindable>steps</code>의 각 항목에는 <code ngNonBindable>id</code>와 <code ngNonBindable>type</code>이 있습니다. 와이어는 없습니다. <code ngNonBindable>next</code>가 없는 단계는 바로 아래 단계로 넘어가고, <code ngNonBindable>end</code>가 실행을 끝냅니다. 자세한 내용은 <a routerLink="/docs/flows/yaml">YAML로 작성하는 플로</a>를 참고하세요.</p>
+<p>파일에서 시작할 수도 있습니다. Console에서 <strong>가져오기</strong>를 눌러 붙여 넣거나, API로 검사하고 가져오거나(아래 참고), 서버가 읽는 폴더에 두면 됩니다(<a routerLink="/docs/flows/files-and-code">파일과 코드에서 가져오는 플로</a>).</p>
+<h2 id="run-it">실행하기</h2>
+<p><strong>Console에서.</strong> 플로우를 열고 <strong>실행</strong>을 누릅니다. 대화상자는 트리거의 매개변수로 만들어지므로 이름을 입력하고 실행하면 됩니다. 실행은 플로우의 <em>실행</em> 탭에 나타나며 진행되는 동안 계속 갱신됩니다.</p>
+<p><strong>터미널에서</strong>(서버에 연결된 Qodalis CLI에서). <code ngNonBindable>--wait</code>는 최종 상태까지 기다리며, 실행이 완료되지 않으면 종료 코드 1로 끝납니다.</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows run hello --input '&#123;"name":"Ana"&#125;' --wait
+flows runs --flow hello
+flows runs show &lt;run-id&gt;</code></pre>
+</div>
+<p><strong>API에서.</strong> 기본 경로는 <code ngNonBindable>/api/v1/qd/flows</code>입니다. 보호된 서버에서는 필요한 권한을 가진 API 토큰으로 <code ngNonBindable>-H "Authorization: Bearer $TOKEN"</code>를 추가하세요. 다음은 YAML 파일로 플로우를 만들고(명령에 YAML을 직접 입력하지 않고 <code ngNonBindable>jq</code>가 파일을 JSON 본문에 담습니다), 게시하고, 실행합니다.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BASE=http://localhost:8047/api/v1/qd/flows
+
+# check the file first: nothing is written, problems come back with line and column
+jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/yaml/check \
+  -H 'content-type: application/json' -d &#64;-
+
+# import it (a new flow is a draft, disabled), then publish it
+jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/import \
+  -H 'content-type: application/json' -d &#64;-
+curl -s -X POST $BASE/hello/publish -H 'content-type: application/json' -d '&#123;&#125;'
+
+# run it: 202 &#123; "runId": "..." &#125;
+curl -s -X POST $BASE/hello/run -H 'content-type: application/json' \
+  -d '&#123;"input":&#123;"name":"Ana"&#125;&#125;'
+
+# read the run: status, output and state; then its steps
+curl -s $BASE/runs/&lt;runId&gt;
+curl -s $BASE/runs/&lt;runId&gt;/steps</code></pre>
+</div>
+<p>오류는 <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code> 형태이고, 목록은 <code ngNonBindable>&#123; items, total &#125;</code> 형태입니다. <a routerLink="/docs/flows/api">API 레퍼런스</a>를 참고하세요.</p>
+<h2 id="what-to-look-at-in-the-run">실행에서 확인할 것</h2>
+<ul>
+    <li><strong>상태.</strong> 이 플로우는 <code ngNonBindable>completed</code>입니다. 다른 플로우는 <code ngNonBindable>failed</code>(오류 분기가 없는 단계가 실패), <code ngNonBindable>cancelled</code>, <code ngNonBindable>timed_out</code>로 끝나거나 <code ngNonBindable>waiting</code> 상태로 멈춰 있을 수 있습니다.</li>
+    <li><strong>출력.</strong> 실행의 <code ngNonBindable>output</code>은 <code ngNonBindable>end</code> 단계가 기록한 값입니다. <code ngNonBindable>&#123; "greeting": "Hello, Ana!" &#125;</code>.</li>
+    <li><strong>단계.</strong> 단계를 거칠 때마다 한 행이 생기며, 상태, <em>렌더링된</em> 입력(템플릿을 채운 뒤의 설정), 출력, 빠져나간 포트, 시도 횟수, 오류가 표시됩니다. 트리거에는 행이 없고 그 데이터는 실행에 있습니다. Console에서는 실행 그래프가 실행된 노드를 색으로 표시하고 지나간 경로를 보여 줍니다.</li>
+    <li><strong>알림.</strong> <code ngNonBindable>notify</code> 단계가 <em>Flows demo: Hello, Ana!</em>를 볼 수 있는 사람들에게 Console의 알림으로 보냈습니다.</li>
+    <li><strong>버전.</strong> 이 실행은 버전 1에 속합니다. 수정하고 다시 게시하면 새 실행은 버전 2를 쓰고, 이미 진행 중인 실행은 버전 1을 유지합니다.</li>
+</ul>
+<h2 id="where-to-go-next">다음에 볼 곳</h2>
+<ul>
+    <li><a routerLink="/docs/flows/definitions">플로 정의</a>: 초안, 버전, 권한, 제한이 무엇인지 설명합니다.</li>
+    <li><a routerLink="/docs/flows/triggers">트리거</a>: 이벤트나 일정에 따라 플로우를 시작합니다.</li>
+    <li><a routerLink="/docs/flows/examples">예제</a>: 사람, 반복, 오류 처리가 있는 더 큰 플로우.</li>
+</ul>

@@ -1,0 +1,193 @@
+<!-- source: 3c4a0c7fce4fbb41 -->
+<h1>API リファレンス</h1>
+<p>管理用 API は、どのサーバーでも <strong><code ngNonBindable>/api/v1/qd/reports</code></strong> にあります。ルート、リクエストボディ、エラーはすべてのサーバーで同じです。認証にはサーバーのサインイン（セッション、またはスクリプトや CI 向けの API トークン <code ngNonBindable>qd_pat_...</code>）を使い、下の権限が必要です。ボディは JSON です（最大 4 MB）。一覧はページ分割され、<code ngNonBindable>page</code>（1 始まり）と <code ngNonBindable>size</code>（既定 25、最大 100）で指定し、<code ngNonBindable>&#123; "items": [...], "total": n &#125;</code> の形で返ります。</p>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>パス</th><th>権限</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:read</code></td><td>レポート概要の 1 ページ</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/categories</code></td><td><code ngNonBindable>reports:read</code></td><td>カテゴリ</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>定義</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/definition</code></td><td><code ngNonBindable>reports:read</code></td><td>JSON ダウンロードとしての定義</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:write</code></td><td>201、保存されたレポート</td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>保存されたレポート</td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>reports:write</code></td><td>201、新しい UI レポート</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>reports:write</code></td><td>201、インポートされたレポート</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/preview</code></td><td><code ngNonBindable>reports:write</code></td><td>保存されない実行結果</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/compile</code></td><td><code ngNonBindable>reports:write</code></td><td>コンパイルされたクエリ</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/providers</code></td><td><code ngNonBindable>reports:write</code></td><td>プロバイダー</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>reports:write</code></td><td>ソース</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources/&#123;provider&#125;/&#123;source&#125;/schema</code></td><td><code ngNonBindable>reports:write</code></td><td>テーブルと列</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>reports:run</code></td><td>実行結果</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>ファイル。ワーカーが作る場合は 202</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>待機中のエクスポートまたは今すぐ実行の状態（ワーカーの節を参照）</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td>定義ソースとその状態</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>再読み込みされたソース</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs</code></td><td><code ngNonBindable>reports:read</code></td><td>実行履歴の 1 ページ</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>保存された実行結果</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>ファイル</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/link</code></td><td><code ngNonBindable>reports:run</code></td><td>201、署名付きリンク</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>スケジュール</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>201、スケジュール</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;</code></td><td><code ngNonBindable>reports:schedule</code></td><td>スケジュール、204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code></td><td><code ngNonBindable>reports:schedule</code></td><td>実行結果。ワーカーが実行する場合は 202</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/favorite</code></td><td><code ngNonBindable>reports:read</code></td><td>204</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/qd/reports/files/&#123;token&#125;</code></td><td>なし</td><td>保存されたファイル（署名付きリンク）</td></tr>
+    </tbody>
+</table>
+<p>レポートに <code ngNonBindable>requiredPermission</code> がある場合は、どのルートでもその権限も必要です。各監査イベントは<a routerLink="/docs/reports/permissions" fragment="audit">権限のページ</a>に一覧があります。</p>
+<h2 id="listing">一覧</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports?q=sales&amp;category=Sales&amp;origin=ui&amp;favorite=true&amp;page=1&amp;size=25"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "items": [
+    &#123; "id": "sales", "title": "Sales overview", "category": "Sales", "icon": "💶", "origin": "ui", "version": 3,
+      "favorite": true, "parameters": 1, "datasets": 3, "blocks": 6, "updatedAt": "2026-12-19T08:12:44.000Z" &#125;
+  ],
+  "total": 1
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>q</code> は ID、タイトル、説明を検索します。<code ngNonBindable>origin</code> は <code ngNonBindable>code</code> または <code ngNonBindable>ui</code> です。呼び出し元が <code ngNonBindable>requiredPermission</code> を持たないレポートは、一覧に含まれません。</p>
+<h2 id="create-update-delete">作成、更新、削除</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports -d '&#123;
+    "id": "plans", "title": "Plans",
+    "parameters": [],
+    "datasets": [&#123; "id": "plans", "source": &#123; "provider": "data-explorer", "source": "main",
+                   "query": "SELECT plan, COUNT(*) AS n FROM accounts GROUP BY plan" &#125; &#125;],
+    "blocks": [&#123; "id": "by", "type": "chart", "dataset": "plans",
+                 "chart": &#123; "kind": "donut", "x": "plan", "series": [&#123; "column": "n" &#125;] &#125; &#125;]
+  &#125;'</code></pre>
+</div>
+<p>応答（201）は、<code ngNonBindable>origin: "ui"</code>、<code ngNonBindable>version: 1</code>、<code ngNonBindable>createdAt</code>、<code ngNonBindable>updatedAt</code>、<code ngNonBindable>updatedBy</code> を加えた定義です。更新は <code ngNonBindable>PUT /&#123;id&#125;</code> で行い、完全な定義と、<strong>読み取った <code ngNonBindable>version</code></strong> を送ります。古い version だと <strong>409 <code ngNonBindable>stale_version</code></strong> になります。コード由来のレポートは変更も削除もできず（<strong>409 <code ngNonBindable>code_report</code></strong>）、UI のレポートにコード由来のレポートと同じ ID は使えません（<strong>409 <code ngNonBindable>id_taken</code></strong>）。<code ngNonBindable>POST /&#123;id&#125;/duplicate</code> は <code ngNonBindable>&#123; "id"?: "...", "title"?: "..." &#125;</code> を受け取り、コード由来または UI のレポートを新しい UI レポートとして複製します。<code ngNonBindable>POST /import</code> は <code ngNonBindable>&#123; "definition": &#123;...&#125;, "overwrite": false &#125;</code> を受け取ります（<code ngNonBindable>overwrite</code> がない場合、既存の ID は拒否されます）。</p>
+<p>定義にエラーがあると 400 になり、フィールドのパスが付きます。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "datasets[0].source.source: unknown data source \"mian\"", "code": "unknown_source", "path": "datasets[0].source.source" &#125;</code></pre>
+</div>
+<h2 id="run">実行</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/run \
+  -d '&#123; "params": &#123; "range": "last-30-days" &#125;, "timeZone": "Europe/Chisinau" &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "&lt;run id&gt;", "reportId": "sales", "reportVersion": 3, "reportTitle": "Sales overview",
+  "params": &#123; "range": &#123; "from": "2026-11-20T22:00:00.000Z", "to": "2026-12-20T22:00:00.000Z" &#125; &#125;,
+  "timeZone": "Europe/Chisinau", "status": "completed",
+  "startedAt": "2026-12-19T09:00:03.120Z", "duration": 412, "user": "ana", "trigger": "api",
+  "datasets": &#123;
+    "totals": &#123; "columns": [&#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125;],
+                "rows": [[48210.5]], "rowCount": 1, "truncated": false &#125;,
+    "daily":  &#123; "columns": [ ... ], "rows": [ ... ], "rowCount": 30, "truncated": false &#125;
+  &#125;,
+  "charts": &#123; "weekly": &#123; "kind": "bar", "xType": "date", "categories": ["2026-11-16T00:00:00.000Z"], "series": [&#123; "key": "revenue", "label": "Revenue", "values": [11204.2] &#125;] &#125; &#125;,
+  "stats":  &#123; "revenue": &#123; "value": 48210.5, "previous": 43100, "change": 0.1186, "sparkline": [1200, 1500] &#125; &#125;,
+  "texts":  &#123; "note": "30 days with sales. Run 2026-12-19 (Europe/Chisinau)." &#125;,
+  "files":  []
+&#125;</code></pre>
+</div>
+<p>失敗したデータセットには <code ngNonBindable>error: &#123; "code": "...", "message": "..." &#125;</code> が付き、実行は <code ngNonBindable>partial</code> になります（すべて失敗したときは <code ngNonBindable>failed</code>）。どちらの場合も HTTP 呼び出しの <code ngNonBindable>status</code> は 200 です。ボディの <code ngNonBindable>status</code> を確認してください。リクエストの誤りは 400 <code ngNonBindable>invalid_parameter</code>（<code ngNonBindable>parameter</code> 付き）です。<code ngNonBindable>timeoutSeconds</code> を超えた実行は <code ngNonBindable>timeout</code> になります。</p>
+<p><code ngNonBindable>GET /&#123;id&#125;/runs</code> は保存された実行の一覧を返します（データセット、グラフ、テキストは含まず、<code ngNonBindable>stats</code> は含みます）。<code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;</code> は 1 件を開き直します。行データが保存されていない場合、応答は <code ngNonBindable>rows: []</code> と <code ngNonBindable>rowsKept: false</code> になります。</p>
+<h2 id="export-and-links">エクスポートとリンク</h2>
+<p><code ngNonBindable>GET /&#123;id&#125;/export?format=csv&amp;params=&lt;json&gt;&amp;timeZone=&amp;dataset=&amp;block=&amp;separator=</code> はファイルを返します。すべてのオプションは<a routerLink="/docs/reports/exports">エクスポート</a>を参照してください。<code ngNonBindable>POST /&#123;id&#125;/runs/&#123;runId&#125;/link</code> は <code ngNonBindable>&#123; "format": "pdf", "expiresInHours": 24 &#125;</code> を受け取り、201 で次を返します。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "url": "https://server/api/qd/reports/files/eyJ...", "token": "eyJ...", "expiresAt": "2026-12-20T09:00:00.000Z", "name": "sales-2026-12-19-1100.pdf" &#125;</code></pre>
+</div>
+<h2 id="providers-sources-schema-and-compile">プロバイダー、ソース、スキーマ、コンパイル</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" https://server/api/v1/qd/reports/providers
+# [&#123; "id": "data-explorer", "title": "Data explorer" &#125;, &#123; "id": "code", "title": "Code" &#125;]
+
+curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources?provider=data-explorer"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+<pre ngNonBindable><code>[ &#123; "provider": "data-explorer", "id": "main", "title": "main", "language": "sql", "dialect": "postgres",
+    "capabilities": &#123; "query": true, "builder": true, "schema": true, "parameters": true &#125; &#125; ]</code></pre>
+</div>
+<p><code ngNonBindable>GET /sources/&#123;provider&#125;/&#123;source&#125;/schema</code> は <code ngNonBindable>&#123; "tables": [&#123; "schema": "public", "name": "orders", "columns": [&#123; "name": "id", "type": "integer" &#125;] &#125;] &#125;</code> を返します（スキーマを持たないソースでは 400 <code ngNonBindable>schema_unsupported</code>）。一覧に出るのは、呼び出し元が使えるプロバイダーとソースだけです。</p>
+<p><code ngNonBindable>POST /compile</code> はビルダーのモデルをクエリに変換します（<em>クエリを表示</em>に出るものです）。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/compile -d '&#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123; "from": &#123; "table": "orders" &#125;,
+               "columns": [&#123; "column": "created_at", "bucket": "day", "as": "day" &#125;, &#123; "column": "*", "aggregate": "count" &#125;],
+               "where": [&#123; "column": "status", "op": "=", "value": "paid" &#125;] &#125; &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "query": "SELECT date_trunc('day', \"created_at\") AS \"day\", COUNT(*) AS \"count\" FROM \"orders\" WHERE \"status\" = &#64;p0 GROUP BY date_trunc('day', \"created_at\")",
+  "language": "sql", "parameters": &#123; "p0": "paid" &#125; &#125;</code></pre>
+</div>
+<p>（正確なテキストはソースの方言によって異なります。）<code ngNonBindable>POST /preview</code> は <code ngNonBindable>&#123; "definition": &#123;...&#125;, "params": &#123;...&#125;, "timeZone": "UTC", "maxRows": 200 &#125;</code> を受け取り（<code ngNonBindable>maxRows</code> は最大 200）、保存されない実行結果を返します。ビルダーのプレビューはこれを使っています。</p>
+<h2 id="schedules">スケジュール</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/schedules -d '&#123;
+    "name": "Weekly sales", "cron": "0 8 * * 1", "timeZone": "Europe/Chisinau",
+    "params": &#123; "range": "last-7-days" &#125;, "formats": ["pdf"],
+    "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com"], "attach": true &#125; &#125;'</code></pre>
+</div>
+<p>スケジュールは <code ngNonBindable>id</code>、<code ngNonBindable>enabled</code>、<code ngNonBindable>lastRunAt</code>、<code ngNonBindable>lastRunId</code>、<code ngNonBindable>lastStatus</code>、<code ngNonBindable>createdAt</code>、<code ngNonBindable>updatedAt</code> を付けて返ります。<code ngNonBindable>PUT</code> は送ったフィールドを置き換えます。<code ngNonBindable>POST .../run-now</code> は実行結果を返します。詳しくは<a routerLink="/docs/reports/schedules">スケジュール</a>を参照してください。</p>
+<h2 id="capabilities">機能の確認</h2>
+<p><code ngNonBindable>GET /api/v1/qd/capabilities</code> には <code ngNonBindable>reports</code> ブロックがあり、Console とクライアントは何を表示するかの判断に使います。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "reports": &#123; "formats": [&#123; "format": "csv", "title": "CSV", "contentType": "text/csv" &#125;], "schedules": true, "delivery": ["hook", "messaging"], "builder": true, "attachments": true, "queuedFormats": [] &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>schedules</code> は jobs プラグインがないと false です。<code ngNonBindable>builder</code> はデータエクスプローラーにソースがあると true になり、<code ngNonBindable>attachments</code> は添付ファイルを送れるプロバイダーがメッセージングプラグインにあると true になります。<code ngNonBindable>queuedFormats</code> には、このプロセスにはなく、稼働中のワーカーにはある形式が並びます（ワーカーがなければ空）。</p>
+<h2 id="api-and-worker">API とワーカー</h2>
+<p>分割構成のホストでは、API が作業をワーカーに渡します。ワーカーにしかない形式での <code ngNonBindable>GET</code> または <code ngNonBindable>POST /&#123;id&#125;/export</code>、およびバックグラウンド処理を持たないプロセスからの <code ngNonBindable>POST /&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code> は、<strong>202</strong> を返します。その後 <code ngNonBindable>GET /runs/&#123;runId&#125;</code> が <code ngNonBindable>&#123; runId, reportId, kind, status, format?, queuedAt, error?, file? &#125;</code> を返します。<code ngNonBindable>status</code> は <code ngNonBindable>queued</code>、<code ngNonBindable>running</code>、<code ngNonBindable>done</code>、<code ngNonBindable>failed</code> のいずれかで、完了すると <code ngNonBindable>file</code>（署名付きリンク）が付きます。失敗の種類は <code ngNonBindable>no_worker</code>、<code ngNonBindable>interrupted</code>、<code ngNonBindable>file_unavailable</code> です。<a routerLink="/docs/reports/exports" fragment="api-and-worker">エクスポート</a>と<a routerLink="/docs/reports/schedules" fragment="api-and-worker">スケジュール</a>も参照してください。ターミナルでは <code ngNonBindable>reports run-status &lt;runId&gt;</code>、MCP では <code ngNonBindable>reports_run_status</code> を使います。</p>
+<p>定義ソースには専用のルートがあります（<a routerLink="/docs/reports/definition-sources" fragment="api">定義ソース</a>）。<code ngNonBindable>GET /definition-sources</code> と <code ngNonBindable>POST /definition-sources/&#123;id&#125;/reload</code> で、エラーは <code ngNonBindable>source_error</code>（422）と <code ngNonBindable>not_reloadable</code>（409）です。</p>
+<h2 id="errors">エラー</h2>
+<p>エラーは <code ngNonBindable>&#123; "error": "&lt;message&gt;", "code": "&lt;code&gt;", ...extra &#125;</code> の形で、下のステータスとともに返ります。</p>
+<table>
+    <thead>
+        <tr><th>コード</th><th>ステータス</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>レポート、実行、スケジュール、ファイルが存在しない（または、保存された実行にエクスポートできる行がない）</td></tr>
+        <tr><td><code ngNonBindable>invalid_definition</code></td><td>400</td><td>定義が正しくない。<code ngNonBindable>path</code> がフィールドを示す</td></tr>
+        <tr><td><code ngNonBindable>invalid_parameter</code></td><td>400</td><td>パラメーターの値が正しくない。<code ngNonBindable>parameter</code> がそれを示す</td></tr>
+        <tr><td><code ngNonBindable>unknown_column</code></td><td>400</td><td>ビルダーのモデルが、ソースのスキーマにないテーブルまたは列を指している。<code ngNonBindable>column</code></td></tr>
+        <tr><td><code ngNonBindable>unknown_source</code></td><td>400</td><td>プロバイダーまたはソースが不明（実行時には、そのデータセットだけが失敗する）</td></tr>
+        <tr><td><code ngNonBindable>builder_unsupported</code></td><td>400</td><td>プロバイダーまたはソースがビジュアルモデルをコンパイルできない</td></tr>
+        <tr><td><code ngNonBindable>query_unsupported</code></td><td>400</td><td>プロバイダーまたはソースが自由なクエリを受け付けない</td></tr>
+        <tr><td><code ngNonBindable>schema_unsupported</code></td><td>400</td><td>ソースにスキーマがない</td></tr>
+        <tr><td><code ngNonBindable>parameters_unsupported</code></td><td>400</td><td>ソースがパラメーターをバインドできない</td></tr>
+        <tr><td><code ngNonBindable>missing_parameter</code></td><td>400</td><td>クエリが、値のない <code ngNonBindable>&#64;name</code> を使っている</td></tr>
+        <tr><td><code ngNonBindable>read_only</code></td><td>400</td><td>クエリが書き込みを行う。レポートは読み取り専用</td></tr>
+        <tr><td><code ngNonBindable>source_forbidden</code></td><td>403</td><td>レポートの作成にこのソースを使う権利がない</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>403</td><td>権限、またはレポートの <code ngNonBindable>requiredPermission</code> がない</td></tr>
+        <tr><td><code ngNonBindable>stale_version</code></td><td>409</td><td>読み取った後にレポートが変更された</td></tr>
+        <tr><td><code ngNonBindable>code_report</code></td><td>409</td><td>コード由来のレポートは編集も削除もできない</td></tr>
+        <tr><td><code ngNonBindable>id_taken</code></td><td>409</td><td>その ID は別のレポートが使っている</td></tr>
+        <tr><td><code ngNonBindable>not_reloadable</code></td><td>409</td><td>定義ソース <code ngNonBindable>code</code> と <code ngNonBindable>plugins</code> は再読み込みできない</td></tr>
+        <tr><td><code ngNonBindable>source_error</code></td><td>422</td><td>定義ソースの読み込みに失敗した。<code ngNonBindable>error</code> と <code ngNonBindable>source</code> が理由を示し、以前のレポートはそのまま残る</td></tr>
+        <tr><td><code ngNonBindable>jobs_unavailable</code></td><td>409</td><td>スケジュールには jobs プラグインが必要</td></tr>
+        <tr><td><code ngNonBindable>link_expired</code></td><td>410</td><td>署名付きリンクの有効期限が切れた</td></tr>
+        <tr><td><code ngNonBindable>rate_limited</code></td><td>429</td><td>データエクスプローラーのレート制限</td></tr>
+        <tr><td><code ngNonBindable>format_unavailable</code></td><td>400</td><td>エクスポート形式がインストールされていない、または Chromium がない（メッセージにインストール方法が出る）</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>504</td><td>実行が <code ngNonBindable>timeoutSeconds</code> より長くかかった</td></tr>
+        <tr><td><code ngNonBindable>dataset_failed</code></td><td>500</td><td>データセットが、固有のコードなしで失敗した</td></tr>
+        <tr><td><code ngNonBindable>run_failed</code>, <code ngNonBindable>delivery_failed</code></td><td>500, 502</td><td>スケジュール実行または今すぐ実行、あるいはその配信が失敗した</td></tr>
+    </tbody>
+</table>
+<p>3 つのサーバーは、同じルート、コード、ボディを実装しています。共通のテストベクター（<code ngNonBindable>2026-12-19-reports-vectors.json</code>）が、グラフのデータ、パラメーターのプリセット、方言ごとのビルダーの SQL、CSV のバイト列を固定しています。</p>

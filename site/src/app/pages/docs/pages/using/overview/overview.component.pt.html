@@ -1,0 +1,45 @@
+<!-- source: 06ddb3c57eb66f34 -->
+<h1>Visão geral e saúde</h1>
+<p>
+    A Visão geral é a primeira página que você vê. Ela responde a uma pergunta: o servidor está saudável e alguma coisa precisa de mim?
+    Esta página é para todas as pessoas que abrem a Console. Ela explica o que cada parte da Visão geral mostra e para onde ir quando algo está errado.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/screenshots/overview-dark.webp" alt="A Visão geral da Console: cartões de tempo ativo, comandos, conexões e jobs ativos, gráficos de recursos e a lista Precisa de atenção" loading="lazy" />
+    <figcaption>A Visão geral</figcaption>
+</figure>
+
+<h2 id="what-you-see">O que você vê</h2>
+<ul>
+    <li><strong>Cartões</strong> de tempo ativo, processadores registrados (comandos), conexões ativas e clientes WS. Os plugins adicionam cartões próprios: jobs acrescenta os jobs ativos e suas execuções das últimas 24 horas, databases acrescenta uma contagem e o Docker acrescenta seus contêineres em execução.</li>
+    <li><strong>Informações do servidor</strong>: o sistema operacional, a plataforma, o shell, as versões do servidor e da Console, a memória (em relação à máquina ou ao limite do contêiner) e o número de sessões de shell.</li>
+    <li><strong>Recursos do servidor</strong>: CPU e memória ao longo do tempo. O servidor as amostra a cada 15 segundos e guarda um histórico.</li>
+    <li><strong>Serviços externos</strong>: o que o servidor alcança fora do próprio processo (um banco de dados, um broker, o Docker), cada um <em>Funcionando</em>, <em>Falhando</em> ou <em>Sem relatório ainda</em>, com o horário do último sucesso e as falhas das últimas 24 horas.</li>
+    <li><strong>Eventos ao vivo</strong>: os últimos eventos do servidor, conforme acontecem.</li>
+    <li><strong>Precisa de atenção</strong>: jobs com falha, erros recentes e o que os plugins relatam, como uma migração de banco pendente ou um contêiner não saudável. Quando não há nada, aparece <em>Tudo certo</em>.</li>
+</ul>
+
+<h2 id="when-something-is-wrong">Quando algo está errado</h2>
+<ol>
+    <li>Olhe <strong>Precisa de atenção</strong>. Cada item leva à página onde você resolve.</li>
+    <li>Se um serviço externo falha, abra <strong>Sistema</strong>, aba <strong>Saúde</strong>: ela lista tudo de que o servidor depende, com o erro de cada um. Veja <a routerLink="/docs/system/health">Saúde</a>.</li>
+    <li>Para um erro no log do próprio servidor, abra <a routerLink="/docs/using/logs-and-audit">Logs</a> e filtre por nível.</li>
+    <li>Para um job com falha, abra <a routerLink="/docs/jobs/console">Jobs</a>.</li>
+</ol>
+<p>Um cartão ou painel que falha ao carregar mostra o erro no próprio lugar, com <strong>Tentar de novo</strong>; o resto da Visão geral continua funcionando.</p>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Saúde</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Logs e auditoria</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/jobs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Jobs</span>
+    </a>
+</div>

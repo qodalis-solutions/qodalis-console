@@ -1,0 +1,51 @@
+<!-- source: 2fb0a052b0a83f93 -->
+<h1>Источники обозревателя данных</h1>
+<p><strong>Источник</strong> обозревателя данных — это сохранённая запись, указывающая на <a routerLink="/docs/connections/overview">подключение</a>. Один плагин-поставщик обслуживает любое число источников, а источники добавляются, меняются и удаляются, пока сервер работает.</p>
+<h2 id="what">Что изменилось</h2>
+<p>У плагинов-поставщиков (<code ngNonBindable>data-explorer-postgres</code>, <code ngNonBindable>-mysql</code>, <code ngNonBindable>-mssql</code>, <code ngNonBindable>-sql</code> для SQLite, <code ngNonBindable>-mongo</code>, <code ngNonBindable>-redis</code>, <code ngNonBindable>-elasticsearch</code>) больше нет собственных настроек. Каждый из них регистрирует <strong>тип источника</strong> и проверку подключения. Источник говорит, какое подключение он читает и как:</p>
+<table>
+    <thead>
+        <tr><th>Поле</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Буквы, цифры, <code ngNonBindable>.</code>, <code ngNonBindable>-</code>, <code ngNonBindable>_</code>; позже изменить нельзя</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Произвольный текст</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>Тип источника (<code ngNonBindable>postgres</code>, <code ngNonBindable>mongo</code> и так далее); нужен, только если подключению подходит несколько типов</td></tr>
+        <tr><td><code ngNonBindable>connection</code></td><td>Имя подключения, которое он читает. Никогда не пусто. Одно подключение могут делить несколько источников (один только для чтения с маскированием, другой для администраторов)</td></tr>
+        <tr><td><code ngNonBindable>readOnly</code></td><td>По умолчанию включено: сервер отклоняет запросы, меняющие данные</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code>, <code ngNonBindable>maxRows</code></td><td>Лимиты (по умолчанию 30000 мс и 1000 строк)</td></tr>
+        <tr><td><code ngNonBindable>masking</code>, <code ngNonBindable>maskColumns</code>, <code ngNonBindable>dropColumns</code>, <code ngNonBindable>allowedObjects</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>exportPermissions</code>, <code ngNonBindable>audit</code></td><td>Параметры доступа, маскирования и аудита источника (те же, что у источников, объявленных в коде)</td></tr>
+    </tbody>
+</table>
+<h2 id="console">В Console</h2>
+<p>Список источников на странице <strong>Обозреватель данных</strong> заканчивается пунктами <strong>Добавить источник данных…</strong> и <strong>Управление источниками…</strong> (оба требуют <code ngNonBindable>data:admin</code>).</p>
+<ul>
+    <li><strong>Добавить источник данных</strong> — это окно подключения с последним шагом: выберите или создайте подключение, затем укажите имя, описание, тип источника (только если подходит несколько), <em>Только чтение</em>, <em>Не более строк</em>, <em>Тайм-аут (мс)</em> и группу <em>Ограничения и защита</em> с аудитом и маскированием. <strong>Проверить</strong> показывает «Источник данных открывается.» с версией сервера или «Хост отвечает; вход не проверялся.» для типа без проверки.</li>
+    <li><strong>Управление источниками</strong> перечисляет сохранённые источники и источники из кода с их <strong>состоянием</strong> (<em>Готов</em> или <em>Ошибка</em> с сообщением), а сохранённые позволяет изменять и удалять. Источники, объявленные в коде, помечены <em>Из кода</em> и не изменяются («Задан кодом сервера: измените его там.»).</li>
+    <li>Если удалить источник, открытые вкладки и сохранённые запросы сохраняют свой текст, но не могут выполняться, пока вы не выберете другой источник.</li>
+</ul>
+<p>Источник, который не удаётся открыть (подключения больше нет, плагина-поставщика нет, секрет не читается), остаётся в списке с состоянием <em>Ошибка</em> и сообщением, в котором нет учётных данных, и для запросов не предлагается. Создание, изменение и удаление источника применяются сразу, без перезапуска.</p>
+<h2 id="terminal">В терминале и API</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>data sources types
+data sources list
+data sources add billing --connection main --max-rows 500
+data sources set billing --read-write
+data sources rm billing</code></pre>
+</div>
+<p>Маршруты находятся в <code ngNonBindable>/api/qd/data-explorer</code> (<code ngNonBindable>data:query</code> для префикса, <code ngNonBindable>data:admin</code> для управления):</p>
+<table>
+    <thead>
+        <tr><th>Маршрут</th><th>Примечания</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /source-types</code></td><td>Установленные типы источников и типы подключений, которые они открывают</td></tr>
+        <tr><td><code ngNonBindable>GET /admin/sources</code>, <code ngNonBindable>POST /admin/sources</code></td><td>Список (постранично) и создание</td></tr>
+        <tr><td><code ngNonBindable>GET</code>, <code ngNonBindable>PUT</code>, <code ngNonBindable>DELETE /admin/sources/&#123;name&#125;</code></td><td><code ngNonBindable>PUT</code> требует <code ngNonBindable>expectedVersion</code>; в обновлении указывается только то, что меняется; источник из кода отвечает 409 <code ngNonBindable>read_only_origin</code></td></tr>
+        <tr><td><code ngNonBindable>POST /admin/sources/test</code></td><td><code ngNonBindable>&#123; connection, type? &#125;</code>, проверяет источник до сохранения</td></tr>
+        <tr><td><code ngNonBindable>GET /sources</code></td><td>Для тех, кто выполняет запросы, без изменений; у каждого элемента появляются <code ngNonBindable>type</code> и <code ngNonBindable>origin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="upgrade">Обновление</h2>
+<p>Поставщик, у которого был один источник из настроек, преобразуется один раз: его строка подключения становится подключением, а параметры — сохранённым источником с тем же именем. См. <a routerLink="/docs/connections/upgrade">«Что происходит при обновлении»</a>.</p>

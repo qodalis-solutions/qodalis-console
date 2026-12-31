@@ -1,0 +1,79 @@
+<!-- source: 5e25349df44b6c0a -->
+<h1>Cache HTTP e o cache de respostas</h1>
+<p>Duas coisas aceleram as respostas por HTTP. Os <strong>helpers</strong> fazem uma rota dizer "isto não mudou" com um ETag e <code ngNonBindable>Cache-Control</code>. O <strong>cache de respostas</strong> guarda no servidor respostas inteiras de rotas GET públicas.</p>
+<h2 id="helpers">Helpers de HTTP</h2>
+<p>Em <code ngNonBindable>@qodalis/server-abstractions</code>:</p>
+<table>
+    <thead>
+        <tr><th>Helper</th><th>O que faz</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>qdEtag(body)</code></td><td>Um ETag forte: os primeiros 16 bytes do SHA-256 do corpo, em base64url, entre aspas</td></tr>
+        <tr><td><code ngNonBindable>qdWeakEtag(version)</code></td><td><code ngNonBindable>W/"&lt;version&gt;"</code></td></tr>
+        <tr><td><code ngNonBindable>QdCacheControl</code></td><td>Cabeçalhos prontos: <code ngNonBindable>publicShort</code> (<code ngNonBindable>public, max-age=60, stale-while-revalidate=300</code>), <code ngNonBindable>revalidate</code> (<code ngNonBindable>private, max-age=0, must-revalidate</code>), <code ngNonBindable>noStore</code> (<code ngNonBindable>private, no-store</code>), <code ngNonBindable>immutable</code> (<code ngNonBindable>public, max-age=31536000, immutable</code>)</td></tr>
+        <tr><td><code ngNonBindable>qdNotModified(headers, &#123; etag?, lastModified? &#125;)</code></td><td>Verdadeiro quando <code ngNonBindable>If-None-Match</code> corresponde (comparação fraca, uma lista ou <code ngNonBindable>*</code>). <code ngNonBindable>If-Modified-Since</code> só é lido quando não há <code ngNonBindable>If-None-Match</code></td></tr>
+        <tr><td><code ngNonBindable>qdSendCached(req, res, &#123; etag?, lastModified?, cacheControl, vary? &#125;, send)</code></td><td>Define os cabeçalhos, responde <code ngNonBindable>304</code> sem corpo quando nada mudou (GET e HEAD) e, caso contrário, chama <code ngNonBindable>send</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>qdSendCached(req, res, &#123; etag: qdEtag(body), cacheControl: QdCacheControl.revalidate &#125;, () =&gt; res.json(data));</code></pre>
+</div>
+<p>Os arquivos estáticos da Console, as rotas de esquema de flows e jobs e a API pública de conteúdo os usam. Os arquivos em <code ngNonBindable>/qd/admin/assets/</code> (nomes com hash) e um módulo da Console pedido com seu hash <code ngNonBindable>?v=</code> são <code ngNonBindable>immutable</code>; o <code ngNonBindable>index.html</code> não fica em cache sem revalidação.</p>
+<h2 id="response">O cache de respostas</h2>
+<p><code ngNonBindable>qdResponseCache(&#123; cache, ttl, tags &#125;)</code> guarda a resposta inteira de uma rota <strong>GET</strong> ou HEAD e a serve de novo até ela expirar ou uma etiqueta ser excluída.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>router.get('/articles', qdResponseCache(&#123; cache, ttl: 60, tags: ['content:articles'] &#125;), handler);</code></pre>
+</div>
+<p>Um acerto responde com o status, o tipo, o corpo, <code ngNonBindable>ETag</code>, <code ngNonBindable>Cache-Control</code>, <code ngNonBindable>Vary</code> e <code ngNonBindable>Age</code> guardados, além de <code ngNonBindable>X-Cache: HIT</code>, e responde <code ngNonBindable>304</code> a uma requisição condicional que corresponda. Uma falha responde <code ngNonBindable>X-Cache: MISS</code>. A chave é <code ngNonBindable>http:GET:&lt;path&gt;?&lt;query sorted by name then value&gt;|&lt;values of the vary headers&gt;</code>. <code ngNonBindable>Accept-Language</code> faz a chave variar; <code ngNonBindable>Accept-Encoding</code> nunca (o corpo é guardado sem compressão).</p>
+<h2 id="never">O que nunca vai para o cache</h2>
+<p>Esta é a regra que impede que a resposta de uma pessoa chegue a outra.</p>
+<ul>
+    <li>Uma requisição com <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> ou <code ngNonBindable>X-Api-Key</code>, ou de um chamador autenticado, <strong>não é guardada nem servida</strong> pelo cache. Ela passa direto e não recebe o cabeçalho <code ngNonBindable>X-Cache</code>.</li>
+    <li>Um método diferente de GET e HEAD.</li>
+    <li>Uma resposta que não é <code ngNonBindable>200</code>, que define um cookie, que é <code ngNonBindable>private</code>, <code ngNonBindable>no-store</code> ou <code ngNonBindable>no-cache</code>, ou que é maior que o limite de entrada (1 MB).</li>
+</ul>
+<h2 id="public">Rotas da API pública</h2>
+<p>Os chamadores da API pública levam um token de host, então a regra acima nunca permitiria usar cache ali. O plugin da API pública tem uma opção própria, colocada <strong>depois</strong> de o guard verificar o token e contar a requisição:</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// the guard's own option: the entry belongs to the token
+cli.app.get('/v1/rates', publicApi.guard('rates:read', &#123; cache: &#123; ttl: 60 &#125; &#125;), handler);
+// or, after every guard of the route
+cli.app.get('/v1/rates', publicApi.guard('rates:read'), publicApi.cached(&#123; ttl: 60, tags: ['rates'] &#125;), handler);</code></pre>
+</div>
+<ul>
+    <li>Por padrão, a entrada pertence ao <strong>token</strong> (o id dele faz parte da chave), então um chamador nunca recebe a resposta de outro.</li>
+    <li><code ngNonBindable>shared: true</code> usa uma única entrada para todos os tokens da rota. É você afirmando que a resposta não depende de quem pergunta.</li>
+    <li>Uma requisição com <code ngNonBindable>Cookie</code> nunca vai para o cache, e uma requisição sem id de token também não.</li>
+    <li>Um guard que roda depois do cache o impede de guardar.</li>
+</ul>
+<h2 id="invalidate">Invalidação</h2>
+<p>Marque as entradas com etiquetas e exclua a etiqueta quando os dados mudarem: <code ngNonBindable>cache.deleteByTag('content:articles')</code>, ou deixe um evento fazer isso com <code ngNonBindable>invalidateOn</code>. O plugin de conteúdo marca seus endpoints públicos com <code ngNonBindable>content:articles</code> e <code ngNonBindable>content:article:&lt;slug&gt;</code> e os descarta a cada mudança no conteúdo.</p>
+<h2 id="python">Exemplo em Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_abstractions import QdCacheControl, QdResponseCacheMiddleware, qd_etag, qd_send_cached
+
+@app.get("/rates")
+async def rates(request: Request, response: Response):
+    body = load_rates()
+    if await qd_send_cached(request, response, etag=qd_etag(json.dumps(body)), cache_control=QdCacheControl.REVALIDATE, send=lambda: None):
+        return Response(status_code=304, headers=dict(response.headers))   # nothing changed: no body
+    return body
+
+# The response cache is an ASGI middleware: it stores the GET answers its match function accepts
+app.add_middleware(QdResponseCacheMiddleware, cache=cache, ttl=60, tags=["content:articles"], match=lambda r: r["path"].startswith("/articles"))</code></pre>
+</div>
+<p>Valem as mesmas regras: ele nunca guarda uma requisição com <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> ou <code ngNonBindable>X-Api-Key</code>, e responde <code ngNonBindable>X-Cache: HIT</code> ou <code ngNonBindable>MISS</code>. O plugin da API pública em Python ainda não tem uma opção de cache no seu guard.</p>
+<h2 id="dotnet">.NET</h2>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// ETag and 304: QdHttpCache.Etag, WeakEtag, NotModified; Cache-Control values in QdCacheControl
+// The response cache keeps the GET and HEAD answers of a route, never one with a credential
+[HttpGet("/articles")]
+[QdResponseCache(Ttl = 60, Tags = ["content:articles"])]
+public IActionResult Articles() =&gt; Ok(LoadArticles());</code></pre>
+</div>
+<p>Valem as mesmas regras: <code ngNonBindable>[QdResponseCache]</code> nunca guarda nem serve uma requisição com <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> ou <code ngNonBindable>X-Api-Key</code>, ou de um chamador autenticado, mantém apenas respostas 200 sem cookies e responde <code ngNonBindable>X-Cache: HIT</code> ou <code ngNonBindable>MISS</code> e <code ngNonBindable>Age</code>. Uma action da API pública adere com <code ngNonBindable>[RequirePublicApi("rates:read", CacheSeconds = 60, CacheTags = ["rates"])]</code> (uma entrada por token, a menos que <code ngNonBindable>CacheShared</code>). As chaves de cache e as regras acima são verificadas por vetores de teste compartilhados nos três servidores.</p>

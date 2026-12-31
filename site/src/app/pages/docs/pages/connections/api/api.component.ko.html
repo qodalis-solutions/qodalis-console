@@ -1,0 +1,47 @@
+<!-- source: 4f15953f263f060f -->
+<h1>연결: API와 명령</h1>
+<p>Console, <code ngNonBindable>connections</code> 명령, 스크립트는 <code ngNonBindable>/api/v1/qd/connections</code> 아래의 같은 REST API를 씁니다.</p>
+<h2 id="routes">라우트</h2>
+<table>
+    <thead>
+        <tr><th>라우트</th><th>권한</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /types</code></td><td><code ngNonBindable>connections:read</code></td><td>유형과 필드. <code ngNonBindable>testable</code>은 테스터가 설치되어 있다는 뜻입니다. 필드가 주소의 일부이면 <code ngNonBindable>endpoint: true</code>가 붙으며, 하나가 바뀌면 폼이 비밀 필드를 다시 요청합니다</td></tr>
+        <tr><td><code ngNonBindable>GET /</code></td><td><code ngNonBindable>connections:read</code></td><td>페이지로 나눈 <code ngNonBindable>&#123; items, total &#125;</code>(<code ngNonBindable>page</code>, <code ngNonBindable>size</code>, <code ngNonBindable>q</code>, <code ngNonBindable>kind</code>, <code ngNonBindable>type</code>). 각 항목에는 <code ngNonBindable>usedBy: &#123; total, settings, sources &#125;</code>가 들어 있습니다</td></tr>
+        <tr><td><code ngNonBindable>GET /choices?kind=&amp;types=</code></td><td><code ngNonBindable>connections:read</code>, <code ngNonBindable>config:read</code>, <code ngNonBindable>data:admin</code></td><td>선택 상자용 이름: <code ngNonBindable>[&#123; name, type, kind, description?, isDefault, lastTest? &#125;]</code></td></tr>
+        <tr><td><code ngNonBindable>GET /&#123;name&#125;</code></td><td><code ngNonBindable>connections:read</code></td><td>레코드, <code ngNonBindable>usedBy</code>, <code ngNonBindable>defaultInCode</code></td></tr>
+        <tr><td><code ngNonBindable>POST /</code></td><td><code ngNonBindable>connections:write</code></td><td><code ngNonBindable>&#123; name, type, description?, settings, default? &#125;</code>, 201로 응답합니다</td></tr>
+        <tr><td><code ngNonBindable>PUT /&#123;name&#125;</code></td><td><code ngNonBindable>connections:write</code></td><td><code ngNonBindable>&#123; description?, settings, expectedVersion? &#125;</code>. 응답에 <code ngNonBindable>restartNeeded</code>가 나열됩니다</td></tr>
+        <tr><td><code ngNonBindable>DELETE /&#123;name&#125;?force=true</code></td><td><code ngNonBindable>connections:write</code></td><td>강제하지 않으면 <code ngNonBindable>usedBy</code>와 함께 409 <code ngNonBindable>in_use</code></td></tr>
+        <tr><td><code ngNonBindable>PUT /&#123;name&#125;/default</code></td><td><code ngNonBindable>connections:write</code></td><td>호스트가 고정한 경우 409 <code ngNonBindable>default_in_code</code></td></tr>
+        <tr><td><code ngNonBindable>POST /&#123;name&#125;/test</code>, <code ngNonBindable>POST /test</code></td><td><code ngNonBindable>connections:write</code></td><td>두 번째는 저장하지 않은 <code ngNonBindable>&#123; type, settings, name? &#125;</code>을 테스트합니다</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>settings</code>의 비밀 필드에는 텍스트(볼트에 저장됨), <code ngNonBindable>&#123; "secretRef": "&lt;shared secret name&gt;" &#125;</code>(참조이며, 호출자에게 그 시크릿을 사용할 권한이 필요함), <code ngNonBindable>null</code>(지우기)을 쓸 수 있습니다. 생략한 필드는 바뀌지 않습니다. 응답에서는 비밀 필드가 <code ngNonBindable>&#123; isSet, secretRef? &#125;</code>로 표시되며, 값은 절대 나오지 않습니다.</p>
+<p>오류는 <code ngNonBindable>&#123; error, code &#125;</code> 형식입니다. <code ngNonBindable>invalid</code>(400, <code ngNonBindable>fields</code> 포함), <code ngNonBindable>forbidden</code>(403, 권한 없음), <code ngNonBindable>not_found</code>(404), <code ngNonBindable>exists</code>, <code ngNonBindable>in_use</code>, <code ngNonBindable>read_only_origin</code>, <code ngNonBindable>default_in_code</code>, <code ngNonBindable>version_conflict</code>(409), <code ngNonBindable>rate_limited</code>(429), <code ngNonBindable>not_ready</code>(503, 서비스가 시작되기 전)입니다. 라우트가 받지 않는 키가 있는 본문은 400이며, JSON에 같은 키가 두 번 있어도 400입니다(<code ngNonBindable>invalid</code>, <code ngNonBindable>fields.&lt;key&gt;: 'given twice'</code>이며, <code ngNonBindable>settings.host</code>처럼 중첩됩니다. 시크릿 라우트와 데이터 탐색기의 <code ngNonBindable>/admin/sources</code>도 같습니다). 본문은 최대 1MB까지 읽습니다. 만들기, 바꾸기, 삭제, 기본값 지정, 테스트는 감사 로그에 기록됩니다.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -s -X POST http://localhost:8047/api/v1/qd/connections \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '&#123;"name":"main","type":"postgres","settings":&#123;"host":"db.example.com","database":"app","username":"app","password":"pw-demo-1"&#125;,"default":true&#125;'</code></pre>
+</div>
+<h2 id="command">명령</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>connections types
+connections add main --type postgres --set host=db.example.com --set database=app --set username=app --ask password --default
+connections add cache --type redis --set host=cache.example.com --set tls=true --ask password
+connections test main
+connections list --kind sql
+connections show main
+connections set main --set host=db2.example.com --ask password
+connections default cache
+connections rm cache --force</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>add</code>는 <code ngNonBindable>--type</code>, <code ngNonBindable>--description</code>, <code ngNonBindable>--set key=value</code>(반복 가능), <code ngNonBindable>--ask &lt;secretfield&gt;</code>(입력이 화면에 표시되지 않게 값을 묻습니다), <code ngNonBindable>--default</code>를 받습니다. <code ngNonBindable>set</code>은 <code ngNonBindable>--set</code>과 <code ngNonBindable>--ask</code>를 받습니다.</li>
+    <li><code ngNonBindable>--set key=</code>는 필드를 지웁니다. <code ngNonBindable>--set key=secret://name</code>은 필드를 공유 시크릿에 대한 참조로 만듭니다.</li>
+    <li>호스트, 포트, TLS 설정을 바꾸면 Console에서처럼 비밀 필드를 다시 요청합니다.</li>
+    <li>권한은 라우트와 같습니다. 목록, 보기, 유형에는 <code ngNonBindable>connections:read</code>, 나머지에는 <code ngNonBindable>connections:write</code>가 필요합니다.</li>
+</ul>

@@ -1,0 +1,70 @@
+<!-- source: f2ab437c9092d5ef -->
+<h1>メニュー、リダイレクト、言語</h1>
+<p>
+    このページでは、サイトのページを結びつけるもの、つまりメニュー、リダイレクト、画像、共有テキスト、サイトの言語を説明します。編集者向けです。
+</p>
+
+<h2 id="menus">メニュー</h2>
+<ol>
+    <li>コンテンツのグループにある<strong>メニュー</strong>を開き、名前をつけてメニューを作成します。</li>
+    <li>項目を追加します。ラベルとリンク (ページ、アドレス、メールアドレス、電話番号) を指定します。項目は子項目を持てますが、1 階層までです。メニューには 50 項目まで入ります。</li>
+    <li>メニューを使います。ページに <em>menu</em> ブロックを追加するか、<em>一般</em>でサイトのヘッダーまたはフッターのメニューとして選びます。</li>
+</ol>
+<p>ページやヘッダーで使われているメニューは削除できません。</p>
+
+<h2 id="redirects">リダイレクト</h2>
+<p>リダイレクトは、古いアドレスを新しいアドレスへ転送します。</p>
+<ul>
+    <li><strong>自動。</strong> 公開によってページが新しいパスに移ると、古いパスから新しいパスへのリダイレクトが作られます。パスが再び公開中のページになったリダイレクトは、削除されます。</li>
+    <li><strong>手動。</strong> <strong>リダイレクト</strong>で、パスと転送先を追加します。転送先は、サイトの別のパス、または絶対 <code ngNonBindable>http</code> / <code ngNonBindable>https</code> アドレスです。手動のリダイレクトが上書きされることはありません。</li>
+</ul>
+<p>訪問者には恒久的なリダイレクト (301) が返ります。リダイレクトの作成には <code ngNonBindable>site:publish</code> が必要です。</p>
+
+<h2 id="media">画像とファイル</h2>
+<p>
+    サイトは画像の独自のコピーを持ちません。<a routerLink="/docs/using/files">ファイル</a>にあるファイルへ<strong>リンク</strong>します。
+</p>
+<ol>
+    <li><strong>メディア</strong>を開き、画像をアップロードするか、すでにファイルページにあるファイルをリンクします。リンクする前に、そのファイルがサイトのメディアアドレスで公開されることが Console に表示されます。</li>
+    <li>画像ごとに代替テキストをつけます。画像には代替テキストが必要です。装飾用の画像は、そのように指定します。</li>
+    <li>ブロックで使います。</li>
+</ol>
+<p>
+    受け付ける形式は PNG、JPEG、GIF、WebP、AVIF、PDF で、名前ではなく先頭のバイトで判別されます。SVG は、安全性の確認に通った場合だけ受け付けられます。
+    リンクを外しても、ファイルは削除されません。ファイルページでファイルを移動したり名前を変えたりしても、サイトは追従します。
+    ページで使われているファイルは、リンクを外せません。Console が使用箇所を一覧表示します。アップロード先のフォルダーは、サイトの<em>メディアフォルダー</em>の設定です。
+</p>
+
+<h2 id="texts">共有テキスト</h2>
+<p>
+    <strong>テキスト</strong>は、一度書いておく名前つきの文章です (営業時間、電話番号、バナーの一文など)。ブロックのテキスト設定ならどれでも、
+    <em>サイトのテキストを使う</em>を選べます。テキストを変更すると、それを表示しているすべてのページが、次の公開で再ビルドされます。
+</p>
+
+<h2 id="language">サイトの言語</h2>
+<p>
+    サイトにはそれぞれ言語があり、<em>一般</em>で設定します (ターミナルでは <code ngNonBindable>site sites set &lt;site&gt; language=de</code>)。
+    Console 自体の表示は別で、各自の言語に従います。<a routerLink="/docs/using/appearance">外観と言語</a>を参照してください。
+</p>
+
+<h2 id="search">検索エンジン</h2>
+<p>
+    <em>設定</em>の<em>検索エンジン</em>で、管理者がサイトをインデックス登録できるかどうかを決めます。サイトは、公開アドレスがあれば
+    <code ngNonBindable>sitemap.xml</code> を公開し、インデックス登録できない設定のときは、すべてを禁止する <code ngNonBindable>robots.txt</code> を公開します。
+</p>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">フォームと送信内容</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">公開とバージョン</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">アドレスとホスト</span>
+    </a>
+</div>

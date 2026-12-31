@@ -1,0 +1,72 @@
+<!-- source: 5f388f25e37ebddc -->
+<h1>公開とバージョン</h1>
+<p>
+    ページを編集すると、下書きが変わります。公開すると、訪問者に見えるようになります。このページでは、公開で何が行われるか、ページを取り下げる方法、前のバージョンに戻る方法、メンテナンスモードの用途を説明します。
+    <code ngNonBindable>site:publish</code> を持つ人向けです。
+</p>
+
+<h2 id="publish">公開する</h2>
+<ol>
+    <li>サイトを開き、<strong>サイトを公開…</strong>を選びます。変更されたページを並べたダイアログが開きます。</li>
+    <li>公開するページを選びます。選ばなかったページは、前回公開したままです。</li>
+    <li>メモを添えます (例: 「新しい価格」)。あとでそのバージョンを見つけやすくなります。</li>
+    <li>確定します。<em>バージョン N が公開されました</em>と表示されます。</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-dialog.webp" alt="変更されたページの一覧とメモ欄がある、サイトを公開するダイアログ" loading="lazy" />
+    <figcaption>公開ダイアログ</figcaption>
+</figure>
+
+<p>
+    公開では、毎回<strong>サイト全体</strong>が再ビルドされるので、メニュー、テーマ、共有テキストの変更も一緒に公開されます。そうした変更のあとで再ビルドするには、ページを選ばずに<strong>サイトを公開…</strong>を開き、<em>サイト全体を再ビルドする</em>にチェックを入れます。Console に「公開中のページが古くなっています。サイトを再ビルドする必要があります」と表示されているときは、すでにチェックが入っています。ビルドに警告 (存在しないページへのリンク、見つからない画像など) があれば、ダイアログに一覧表示され、バージョンにも記録されます。
+</p>
+<p>ページをサイトから取り下げるには、<strong>非公開</strong>にします。そのページを除いた新しいバージョンが作られます。</p>
+
+<h2 id="versions">バージョンとロールバック</h2>
+<p>公開するたびに、1 から番号のついたバージョンが作られます。サーバーは最新の 20 件を保持し (設定 <code ngNonBindable>keepVersions</code>)、公開中のものは削除されません。</p>
+<ol>
+    <li>公開のグループにある<strong>バージョン</strong>を開きます。新しい順に、メモとそれぞれの警告つきでバージョンが表示されます。</li>
+    <li>前のバージョンで<strong>有効にする</strong>を選びます。そのバージョンがすぐに公開中になります。</li>
+</ol>
+<p>
+    バージョンを有効にすると、訪問者に見えるものが変わります。エディターのページは変わらないので、最新の下書きはそのまま残ります。
+    スクリプトを復活させるバージョンを有効にできるのは、スクリプトを管理できる人だけです。
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-versions.webp" alt="サイトのバージョンセクション: 公開中のバージョンに印があり、古いバージョンにはメモと有効にする操作がある" loading="lazy" />
+    <figcaption>サイトのバージョン</figcaption>
+</figure>
+
+<h2 id="export">エクスポート</h2>
+<p>
+    バージョンは zip としてエクスポートできます。ホームページは <code ngNonBindable>index.html</code>、ほかのページはそれぞれ専用のフォルダー、そして 404 ページ、アセット、ページが使う画像が入ります。実行できるのは管理者 (<code ngNonBindable>site:admin</code>) です。ターミナルでは <code ngNonBindable>site versions export &lt;version&gt;</code> を使います。
+</p>
+
+<h2 id="maintenance">メンテナンスモード</h2>
+<p>
+    サイトを作り直している間、訪問者に短いメンテナンスページを表示できます。設定のグループにある<em>一般</em>を開き、<em>メンテナンスモード</em>でメッセージを入力して、オンにします。
+    サイトのすべてのアドレスが、メッセージと再試行のヒントつきで 503 を返し、サイトのフォームとボタンは拒否されます。サーバーのそれ以外の部分は、そのまま動き続けます。オンとオフを切り替えられるのは、サイトの管理者だけです。オフにするのも同じ場所です。
+</p>
+
+<h2 id="what-visitors-get">訪問者に届くもの</h2>
+<ul>
+    <li>ページは素の HTML です。ページ自体はスクリプトを実行しません。サーバーは、スクリプトとインラインスタイルを禁止するポリシーを送ります。例外は、フォームと同意バナー用のエンジン自身の小さなスクリプト、信頼されたテーマのスクリプト、ブロックパックのスクリプト、そして所有者のスクリプト (たとえばアクセス解析) で、所有者のスクリプトは <code ngNonBindable>site:scripts</code> を持つ人が<em>設定</em>の<em>スクリプト</em>で追加します。信頼されていないテーマのスクリプトは、サンドボックス内でだけ実行されます。</li>
+    <li>ページは 60 秒間キャッシュされます (設定 <code ngNonBindable>cacheSeconds</code>)。<code ngNonBindable>/assets/</code> 以下のファイルは 1 年間キャッシュされ、内容が変わると名前も変わります。</li>
+    <li>存在しないアドレスには、サイトの 404 ページが応答します。ドメインがなく、サーバーのルートにあるサイトは、そうしたリクエストをサーバーの残りの部分に渡します。</li>
+</ul>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">アドレスとホスト</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Python と .NET のサーバー</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">コマンドと MCP ツール</span>
+    </a>
+</div>

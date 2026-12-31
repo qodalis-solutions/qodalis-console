@@ -1,0 +1,108 @@
+<!-- source: 50383f3094c6d8be -->
+<h1>スケジュールと配信</h1>
+<p><strong>スケジュール</strong>は、cron に従ってレポートを実行し、ファイルを作って配信します。配信先は、自分のアプリのコード、messaging プラグイン経由の人、または配信なし（実行が保存されるだけで、実行履歴に表示されます）のいずれかです。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "Weekly sales",
+  "cron": "0 8 * * 1",
+  "timeZone": "Europe/Chisinau",
+  "params": &#123; "range": "last-7-days" &#125;,
+  "formats": ["pdf", "xlsx"],
+  "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com", "user:42"], "attach": true &#125;,
+  "enabled": true
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>フィールド</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Console に表示されます</td></tr>
+        <tr><td><code ngNonBindable>cron</code></td><td>5 つのフィールド（分、時、日、月、曜日）</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>IANA のタイムゾーン。cron はこのゾーンで評価され（夏時間の切り替えをまたいでも）、プリセット、ファイル内の日付、ファイル名にも同じゾーンが使われます</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>パラメーターの値。<code ngNonBindable>last-7-days</code> のようなプリセットは<strong>スケジュールの実行時に解決される</strong>ので、毎週のスケジュールは常に直近 7 日間を対象にします</td></tr>
+        <tr><td><code ngNonBindable>formats</code></td><td>作成するファイル: <code ngNonBindable>csv</code>、<code ngNonBindable>json</code>、<code ngNonBindable>html</code>、<code ngNonBindable>svg</code>、<code ngNonBindable>xlsx</code>、<code ngNonBindable>pdf</code>、<code ngNonBindable>png</code>（インストール済みのもの）。スケジュールされた <code ngNonBindable>csv</code> は、すべてのデータセットをまとめた zip です</td></tr>
+        <tr><td><code ngNonBindable>delivery</code></td><td><code ngNonBindable>&#123; "kind": "messaging", ... &#125;</code>, <code ngNonBindable>&#123; "kind": "hook" &#125;</code> または <code ngNonBindable>null</code>（保存のみ）</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>無効にしたスケジュールは一時停止します</td></tr>
+    </tbody>
+</table>
+<p>スケジュールは、Console（レポートの<em>スケジュール</em>タブ。<a routerLink="/docs/reports/console" fragment="schedules">Console のレポート</a>を参照）、ターミナル（<code ngNonBindable>reports schedules add &lt;id&gt;</code>）、API（<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules</code>）、MCP（<code ngNonBindable>reports_schedule_create</code>）のいずれかで作成できます。どれも <code ngNonBindable>reports:schedule</code> が必要です。</p>
+<h2 id="how-a-schedule-runs">スケジュールが実行されるしくみ</h2>
+<p>有効なスケジュールはそれぞれ、<strong>jobs プラグイン</strong>のジョブで、名前は <code ngNonBindable>reports:schedule:&lt;scheduleId&gt;</code> です（グループは <code ngNonBindable>reports</code>、タグは <code ngNonBindable>reports</code> と <code ngNonBindable>report:&lt;reportId&gt;</code>、重なった実行はスキップされます）。Console の jobs プラグインのページには、ほかのジョブと同じように表示されます。cron やタイムゾーンを変えるとジョブが更新され、有効・無効の切り替えで一時停止と再開ができます。<strong>jobs プラグインがない</strong>と、スケジュールのルートは 409 <code ngNonBindable>jobs_unavailable</code> を返し、Console はスケジュールのタブを隠します。</p>
+<p>スケジュールが起動すると、スケジュールのパラメーターでレポートを実行し（プリセットはその時点で、スケジュールのタイムゾーンで解決されます）、<strong>行データを保存し</strong>、各形式のファイルを作ってから配信します。実行が失敗するとジョブも失敗します（<code ngNonBindable>lastStatus: failed</code>）。<code ngNonBindable>partial</code> の実行では失敗になりません。配信が失敗すると <code ngNonBindable>delivery_failed</code> として記録され、ジョブも失敗します。<strong>今すぐ実行</strong>（Console、<code ngNonBindable>POST .../schedules/&#123;sid&#125;/run-now</code>、<code ngNonBindable>reports schedules run &lt;sid&gt;</code>）は、同じ処理をその場ですぐに実行します。実行結果を返し、実行が失敗したときは <code ngNonBindable>500 run_failed</code>、配信が失敗したときは <code ngNonBindable>502 delivery_failed</code> を返します。</p>
+<h2 id="delivery-by-messaging">messaging による配信</h2>
+<p>messaging プラグインは、テンプレート <strong><code ngNonBindable>reports.run.delivered</code></strong> を送ります。メールとチャットの既定のテンプレートは、最初の配信のときに登録されます。管理者が同じ名前で作ったテンプレートがあれば、そちらが優先されます。既定の件名は <code ngNonBindable>&#123;&#123; report.title &#125;&#125; — &#123;&#123; run.date &#125;&#125;</code> で、本文には指標と、ファイルごとの 1 行が並びます。</p>
+<ul>
+    <li><code ngNonBindable>channel</code>: <code ngNonBindable>email</code>、<code ngNonBindable>sms</code>、<code ngNonBindable>push</code>、<code ngNonBindable>chat</code> のいずれか。</li>
+    <li><code ngNonBindable>to</code>: アドレス、または users プラグインのユーザーを指す <code ngNonBindable>user:&lt;id&gt;</code>。<code ngNonBindable>user:&lt;id&gt;</code> ごとに、そのユーザー ID で 1 回ずつ送信されます。アドレスはまとめて 1 回で送信されます。</li>
+    <li><code ngNonBindable>attach: true</code> は、プロバイダーが添付ファイルに対応していれば、ファイルを添付します（SMTP と Resend は対応しています。Telegram は 1 メッセージにつき 1 つのドキュメントを送り、webhook は JSON に base64 で入れます）。この場合、本文にリンクは入りません。それ以外の場合（<code ngNonBindable>attach: false</code>、またはプロバイダーが非対応）は、メッセージに<strong>署名付きリンク</strong>が入り、<code ngNonBindable>publicBaseUrl</code> が必要です（スケジュール配信には、ホストを取得できるリクエストがないためです）。<code ngNonBindable>publicBaseUrl</code> がない場合は、プロバイダーが対応していればファイルを添付し、対応していなければメッセージにリンクは入らず、警告が 1 回ログに記録されます。</li>
+    <li>添付ファイルは、messaging プラグインの <code ngNonBindable>maxAttachmentBytes</code>（既定 10 MB）で制限されます。大きな PDF や XLSX は、代わりにリンクが必要になることがあります。</li>
+</ul>
+<h2 id="delivery-by-your-own-hook">独自の hook による配信</h2>
+<p><code ngNonBindable>&#123; "kind": "hook" &#125;</code> は、ホスト側の配信処理を呼び出します。自分でメールを送るアプリ向けです。hook には、実行、ファイル（それぞれ <code ngNonBindable>format</code>、<code ngNonBindable>name</code>、<code ngNonBindable>size</code>、<code ngNonBindable>contentType</code>、<code ngNonBindable>bytes</code>、署名付きの <code ngNonBindable>url</code> を持ちます）、スケジュールが渡されます。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addPlugin(reportsEntry, &#123;
+    publicBaseUrl: 'https://example.com',
+    delivery: &#123;
+        async deliver(run, files, schedule) &#123;
+            await mailer.send(&#123;
+                to: ownerEmail,
+                subject: `$&#123;run.reportTitle&#125;: $&#123;schedule.name&#125;`,
+                text: `Status: $&#123;run.status&#125;\n` + files.map((f) =&gt; `$&#123;f.name&#125;: $&#123;f.url&#125;`).join('\n'),
+                attachments: files.map((f) =&gt; (&#123; filename: f.name, content: f.bytes, contentType: f.contentType &#125;)),
+            &#125;);
+        &#125;,
+    &#125;,
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class MailDelivery:
+    async def deliver(self, run, files, schedule):
+        await mailer.send(
+            to=owner_email,
+            subject=f"&#123;run['reportTitle']&#125;: &#123;schedule['name']&#125;",
+            attachments=[(f.name, f.bytes, f.content_type) for f in files],
+        )
+
+builder.use_delivery(MailDelivery())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>public sealed class MailDelivery(IMailer mailer) : IQdReportDelivery
+&#123;
+    public async Task DeliverAsync(ReportRun run, IReadOnlyList&lt;DeliveredFile&gt; files, ReportSchedule schedule, CancellationToken cancellationToken)
+    &#123;
+        foreach (var file in files)
+            await mailer.SendAsync(ownerEmail, $"&#123;run.ReportTitle&#125;: &#123;schedule.Name&#125;", file.Name, file.Bytes, cancellationToken);
+    &#125;
+&#125;
+
+cli.AddReports(r =&gt; r.UseDelivery&lt;MailDelivery&gt;());   // constructed through DI</code></pre>
+</div>
+<p>実行とファイルのフィールド名は、各言語の慣習に従います（Node では <code ngNonBindable>run.reportTitle</code>、.NET では <code ngNonBindable>run.ReportTitle</code>）。Python の hook は、実行を dict として、ファイルを <code ngNonBindable>name</code>、<code ngNonBindable>bytes</code>、<code ngNonBindable>url</code>、<code ngNonBindable>format</code>、<code ngNonBindable>size</code>、<code ngNonBindable>content_type</code> を持つオブジェクトとして受け取ります。hook が例外を投げると、その配信は <code ngNonBindable>delivery_failed</code> になります。</p>
+<h2 id="split-api-and-worker">API とワーカーを分ける</h2>
+<p>別の<strong>ワーカー</strong>プロセスを持つサーバー（API がリクエストを処理し、ワーカーがジョブを実行する構成）では、両方に、<strong>同じデータベース</strong>でプラグインを登録します。API にはオプション <code ngNonBindable>background: false</code>（Python では <code ngNonBindable>background=False</code>、.NET では <code ngNonBindable>Background = false</code>）を指定します。そのプロセスはスケジュールのジョブを登録せず、保持期間のクリーンアップも行わないため、スケジューラーを持つ jobs プラグインのあるワーカーだけが、スケジュールを実行します。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// api process
+builder.addPlugin(reportsEntry, &#123; database: 'main', background: false &#125;);
+// worker process
+builder.addPlugin(reportsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p>誰かが API 経由でスケジュールを変更すると、API はサーバーのイベントバスに <code ngNonBindable>reports.schedules.changed</code> を発行し、ワーカーはそれを受けてスケジュールを再読み込みします。さらに 5 分ごとにも再読み込みするので、変更はすぐに、遅くとも 5 分後にはワーカーに届きます。</p>
+<p>ワーカーが作ったリンクを API が配信する場合は、両方のプロセスに同じ <code ngNonBindable>linkSecret</code> が必要です（明示的に設定してください）。ファイルを API 経由でダウンロードする場合は、同じ <code ngNonBindable>filesDir</code>（共有ボリューム）が必要です。ワーカーには <code ngNonBindable>publicBaseUrl</code> も必要です。</p>
+<h2 id="api-and-worker">API とワーカー: 今すぐ実行</h2>
+<p>API が <code ngNonBindable>background: false</code> の場合、API 自身ではスケジュールを実行できず、ワーカーだけが作れる形式（PDF など）を持たないこともあります。その場合、<strong>今すぐ実行</strong>（<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code>、<code ngNonBindable>reports schedules run &lt;sid&gt;</code>）は、待機中の実行を保存し、実行結果の代わりに <strong>202</strong> <code ngNonBindable>&#123; queued: true, job: "reports:schedule:&lt;sid&gt;", runId &#125;</code> を返します。ワーカーがその実行を引き取ってスケジュールのジョブを起動するので、履歴とログは jobs プラグインに残り、<code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code> で実行の状態を確認できます。バックグラウンド処理を実行し、すべての形式を持つホストは、これまでどおりその場で実行し、実行結果とともに 200 を返します。</p>
+<ul>
+    <li>スケジュールには、<code ngNonBindable>pdf</code> のように、ワーカーだけが持つ形式を使えます。</li>
+    <li>すでに実行中の実行（ジョブの overlap は <code ngNonBindable>skip</code>）は、<code ngNonBindable>failed</code>（<code ngNonBindable>schedule_running</code>）として終わります。誰も引き取らなかった実行は <code ngNonBindable>no_worker</code>、ワーカーが止まった実行は <code ngNonBindable>interrupted</code> として終わります。</li>
+    <li>形式がなく、ワーカーも動いていない場合は、API 内で実行され、これまでどおり 400 <code ngNonBindable>format_unavailable</code> で失敗します。</li>
+    <li>ターミナルには <code ngNonBindable>Queued: runs in the worker (run &lt;id&gt;)</code> と表示されます。<code ngNonBindable>reports run-status &lt;runId&gt;</code> や MCP ツール <code ngNonBindable>reports_run_status</code> で、その後を追えます。</li>
+    <li>API とワーカーには同じ <code ngNonBindable>filesDir</code> が必要です。共有フォルダーと失敗の種類については、<a routerLink="/docs/reports/exports" fragment="api-and-worker">エクスポートとワーカー</a>を参照してください。</li>
+</ul>
+<h2 id="time-zones-and-daylight-saving">タイムゾーンと夏時間</h2>
+<p>cron は、スケジュールの <code ngNonBindable>timeZone</code> で評価されます。<code ngNonBindable>0 8 * * 1</code> のスケジュールは、一年を通して現地時間の 08:00 に実行されます。時計が進む日の欠落した時間帯に入る固定時刻（時計が 03:00 に飛ぶ日の 02:30）は、サーバーによって 03:00 または 03:30 に実行されます（Node は 03:30、Python と .NET は 03:00）。時計が戻る日に 2 回ある時間は、1 回だけ実行されます。時計を切り替えるタイムゾーンでは、02:00 から 03:00 の時間帯へのスケジュールは避けてください。</p>
+<p>reports プラグイン以外で作ったジョブも、同じタイムゾーンを使えます。jobs プラグインは、3 つのサーバーすべてで、cron スケジュールに <code ngNonBindable>timeZone</code>（IANA）を指定できます。</p>

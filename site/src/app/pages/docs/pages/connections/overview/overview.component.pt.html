@@ -1,0 +1,58 @@
+<!-- source: d0de24de8a435862 -->
+<h1>Conexões</h1>
+<p>Uma <strong>conexão</strong> é uma forma nomeada e tipada de o servidor alcançar um banco de dados ou outro serviço: um banco PostgreSQL, um cache Redis, um broker RabbitMQ. Você a configura uma vez, a testa, e todo plugin que precisa desse tipo de serviço <strong>a escolhe pelo nome</strong> em uma lista, em vez de cada plugin guardar uma string de conexão própria.</p>
+<p class="note">Esta seção foi escrita com base no servidor Node.js. Os servidores Python e .NET seguem as mesmas rotas, o mesmo JSON, os mesmos comandos e as mesmas regras; só o código (membros do builder, nomes de pacotes) leva o nome de cada plataforma.</p>
+<h2 id="why">Por que conexões</h2>
+<ul>
+    <li><strong>Um só lugar.</strong> As senhas ficam em uma lista, no <a routerLink="/docs/secrets/overview">cofre de segredos</a>, e não em uma dúzia de formulários de plugins.</li>
+    <li><strong>Um seletor, não um palpite.</strong> A configuração de um plugin que precisa de um banco de dados é uma seleção dos bancos que existem, com o resultado do último teste ao lado de cada um.</li>
+    <li><strong>Uma padrão.</strong> Há uma conexão padrão por tipo de conexão. Um plugin que você instala depois, com a configuração de conexão vazia, a usa.</li>
+    <li><strong>Várias de uma mesma coisa.</strong> Várias fontes do explorador de dados, vários bancos de relatórios, um usuário somente leitura ao lado de outro de leitura e escrita: cada um é uma conexão com o seu nome.</li>
+    <li><strong>Sem reiniciar para adicionar.</strong> Você adiciona, altera, testa e exclui conexões com o servidor em execução. Um plugin que só lê a sua conexão ao iniciar avisa isso, e a Console diz quais precisam de reinício.</li>
+</ul>
+<h2 id="what">O que é uma conexão</h2>
+<table>
+    <thead>
+        <tr><th></th><th></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>Nome</strong></td><td>Letras, dígitos, <code ngNonBindable>_</code>, <code ngNonBindable>.</code> e <code ngNonBindable>-</code>, no máximo 64 caracteres, começando com uma letra ou um dígito. Único entre todos os tipos. <strong>Não pode ser alterado</strong> depois, porque as configurações e as fontes de dados se referem a ele pelo nome. <code ngNonBindable>none</code> e <code ngNonBindable>default</code> não são permitidos.</td></tr>
+        <tr><td><strong>Tipo</strong></td><td>Aquilo a que ela se conecta: <code ngNonBindable>postgres</code>, <code ngNonBindable>mysql</code>, <code ngNonBindable>mssql</code>, <code ngNonBindable>sqlite</code>, <code ngNonBindable>mongodb</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>elasticsearch</code>, <code ngNonBindable>rabbitmq</code>. Um plugin pode acrescentar mais tipos.</td></tr>
+        <tr><td><strong>Família</strong> (kind)</td><td>A família do tipo: <code ngNonBindable>sql</code> (PostgreSQL, MySQL, SQL Server, SQLite), <code ngNonBindable>mongodb</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>elasticsearch</code>, <code ngNonBindable>rabbitmq</code>. Há uma padrão por família, e uma configuração pede uma família ("uma conexão SQL").</td></tr>
+        <tr><td><strong>Campos</strong></td><td>O formulário do tipo: host, porta, banco de dados, nome de usuário, senha, SSL e assim por diante. Senhas e chaves de API são <strong>campos secretos</strong>: ficam no cofre como segredos gerenciados com o nome <code ngNonBindable>connection:&lt;name&gt;:&lt;field&gt;</code>, e nenhuma resposta do servidor os traz.</td></tr>
+        <tr><td><strong>Origem</strong></td><td><code ngNonBindable>stored</code> (criada na Console, no terminal ou pela API), <code ngNonBindable>code</code> (declarada pelo código do servidor) ou <code ngNonBindable>plugin</code> (registrada por um plugin). As duas últimas são listadas, podem ser testadas e não podem ser editadas nem excluídas pela Console.</td></tr>
+    </tbody>
+</table>
+<h2 id="types">Os tipos que acompanham o servidor</h2>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th>Família</th><th>Campos (um campo secreto é marcado com *)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>postgres</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (5432), <code ngNonBindable>database</code>, <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>ssl</code> (<code ngNonBindable>off</code>, <code ngNonBindable>require</code>, <code ngNonBindable>verify-full</code>), <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>mysql</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (3306), <code ngNonBindable>database</code>, <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>ssl</code> (<code ngNonBindable>off</code>, <code ngNonBindable>require</code>), <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>mssql</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (1433), <code ngNonBindable>database</code>, <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>encrypt</code> (ligado), <code ngNonBindable>trustServerCertificate</code> (desligado), <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>sqlite</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>file</code> (um arquivo relativo fica guardado na pasta <code ngNonBindable>connections</code> da pasta de dados)</td></tr>
+        <tr><td><code ngNonBindable>mongodb</code></td><td><code ngNonBindable>mongodb</code></td><td><code ngNonBindable>connectionString</code>* (<code ngNonBindable>mongodb://</code> ou <code ngNonBindable>mongodb+srv://</code>), <code ngNonBindable>database</code></td></tr>
+        <tr><td><code ngNonBindable>redis</code></td><td><code ngNonBindable>redis</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (6379), <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>database</code> (0), <code ngNonBindable>tls</code>, <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>elasticsearch</code></td><td><code ngNonBindable>elasticsearch</code></td><td><code ngNonBindable>node</code> (uma URL), <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>apiKey</code>*</td></tr>
+        <tr><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (5672), <code ngNonBindable>vhost</code> (<code ngNonBindable>/</code>), <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>tls</code>, <code ngNonBindable>connectionString</code>*</td></tr>
+    </tbody>
+</table>
+<p>Onde um tipo tem um campo <code ngNonBindable>connectionString</code>, ele é uma <strong>substituição</strong>: quando está definido, os outros campos deixam de ser obrigatórios e são ignorados, e a string é entregue ao driver como foi escrita. Serve para opções que o formulário não cobre. Uma URL colada ali com <code ngNonBindable>user:password&#64;</code> é separada ao salvar: o nome de usuário e a senha vão para os seus próprios campos, de modo que uma credencial nunca fica em um campo comum.</p>
+<h2 id="where">Onde gerenciá-las</h2>
+<ul>
+    <li><strong>A Console:</strong> a aba <strong>Conexões</strong> da página <strong>Sistema</strong> (exige <code ngNonBindable>connections:read</code> para ver e <code ngNonBindable>connections:write</code> para alterar). Veja <a routerLink="/docs/connections/add-and-use">Adicionar e usar uma conexão</a>.</li>
+    <li><strong>O terminal:</strong> o comando do servidor <code ngNonBindable>connections</code> (<code ngNonBindable>list</code>, <code ngNonBindable>show</code>, <code ngNonBindable>add</code>, <code ngNonBindable>set</code>, <code ngNonBindable>rm</code>, <code ngNonBindable>test</code>, <code ngNonBindable>default</code>, <code ngNonBindable>types</code>). Veja <a routerLink="/docs/connections/api">API e comandos</a>.</li>
+    <li><strong>A API REST:</strong> <code ngNonBindable>/api/v1/qd/connections</code>, para scripts e para a própria Console.</li>
+    <li><strong>No código:</strong> um host declara conexões com <code ngNonBindable>builder.addConnection</code>; veja <a routerLink="/docs/connections/for-plugin-authors">Para autores de plugins</a>.</li>
+</ul>
+<h2 id="next">As próximas páginas</h2>
+<ul>
+    <li><a routerLink="/docs/connections/add-and-use">Adicionar e usar uma conexão</a>: a janela, o teste, Padrão e Nenhuma, a exclusão.</li>
+    <li><a routerLink="/docs/connections/upgrade">O que acontece na atualização</a>: um servidor que já tinha plugins com sua própria string de conexão.</li>
+    <li><a routerLink="/docs/connections/data-sources">Origens do explorador de dados</a>: várias fontes por conexão, adicionadas com o servidor em execução.</li>
+    <li><a routerLink="/docs/connections/for-plugin-authors">Para autores de plugins</a>: a configuração <code ngNonBindable>connection</code>, tipos, testadores, tipos de fonte.</li>
+    <li><a routerLink="/docs/connections/choices">Provedores de opções</a>: configurações que escolhem em uma lista.</li>
+    <li><a routerLink="/docs/connections/api">API e comandos</a>.</li>
+</ul>

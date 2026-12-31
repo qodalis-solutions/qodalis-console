@@ -1,0 +1,113 @@
+<!-- source: 2f51b7c42bdbd90a -->
+<h1>サインインとセキュリティ</h1>
+<p>
+    このページは、誰が Console を開けるか、そして本人であることをどう証明するかを決める管理者向けです。
+    サインイン、アクセス権の付与、GitHub でのサインイン、アカウントをサーバーから締め出す方法、Console を別のアプリケーションに埋め込む方法、
+    そして Console が安全を保つために行っていることを説明します。
+</p>
+
+<h2 id="modes">サインインの方法</h2>
+<table>
+    <thead><tr><th>サーバーの構成</th><th>サインインの方法</th></tr></thead>
+    <tbody>
+        <tr><td>users プラグインあり</td><td><code ngNonBindable>admin:access</code> を持つサーバーのアカウント。グループ <code ngNonBindable>admin</code> のメンバーは持っています。</td></tr>
+        <tr><td>users プラグインなし</td><td>admin プラグイン独自のアカウント。コードまたは <code ngNonBindable>QD_ADMIN_USERNAME</code> と <code ngNonBindable>QD_ADMIN_PASSWORD</code> で設定します (どちらも既定は <code ngNonBindable>admin</code> なので、必ず変更してください)。<code ngNonBindable>QD_ADMIN_JWT_SECRET</code> がトークンの署名に使われます (起動のたびにランダムに生成されます)。</td></tr>
+        <tr><td>users プラグインとアプリケーション独自のサインイン</td><td>Console にはパスワードのフォームがありません。アプリケーションのサインインページ (admin プラグインの <code ngNonBindable>signInUrl</code>) に誘導し、返されたトークンを受け取ります。</td></tr>
+    </tbody>
+</table>
+<p>既定の認証情報を使っているあいだ、サーバーは起動時に警告をログに出します。</p>
+
+<h2 id="give-access">アクセス権を付与する</h2>
+<ol>
+    <li><strong>ユーザー</strong>を開きます (見るには権限 <code ngNonBindable>users:read</code>、変更にはそれ以上が必要です)。アカウントと、そのグループ、最後のサインインが表示されます。</li>
+    <li>アカウントを作成し、最初のパスワードを設定します。既定では一時的なもので、本人が最初のサインインで自分のパスワードを決めます。</li>
+    <li>アカウントをグループに入れます。グループが権限を持ち、人はすべてのグループの権限を持ちます。</li>
+    <li>グループが Console を開けるようにするには、<code ngNonBindable>admin:access</code> を付与します。各ページにはそれぞれの権限が必要で、<a routerLink="/docs/console" fragment="plugin-pages">ガイドツアー</a>に一覧があります。ワイルドカードも使えます。<code ngNonBindable>jobs:*</code> は jobs のすべての権限、<code ngNonBindable>*</code> はすべてです。</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/users.webp" alt="ユーザーページ: 4 つのアカウントと、そのグループ、最後のサインイン" loading="lazy" />
+    <figcaption>ユーザーページ</figcaption>
+</figure>
+<p>
+    <strong>セッション</strong>タブには、誰がどのクライアントから、いつからサインインしているかが表示され、セッションをサインアウトさせることもできます。アプリケーションがユーザーを管理している場合、このページは表示するだけです。
+</p>
+
+<h2 id="account">自分のアカウント</h2>
+<p>
+    サイドバー下部のアカウントメニューから<strong>アカウント</strong>を開くと、プロフィールとメールアドレス、パスワード、自分が持つ権限、そしてサーバーに ID プロバイダーがある場合は<strong>サインイン方法</strong>が表示されます。
+    アプリケーションがユーザーをサインインさせている場合、パスワードはそちらで変更します。
+</p>
+
+<h2 id="identity">GitHub でサインインする</h2>
+<p>
+    identity プラグインを使うと、外部のプロバイダーでサインインできます。コアのプラグインにプロバイダーは含まれておらず、プロバイダーごとに別のプラグインがあります。最初のものが GitHub です。サーバーに
+    プロバイダーがあると、サインインページのパスワードフォームの横に<strong>GitHub で続行</strong>が表示されます。
+</p>
+<ol>
+    <li>GitHub で OAuth アプリを作成します。コールバックのアドレスは <code ngNonBindable>&lt;your server&gt;/api/v1/qd/identity/github/callback</code> にします。</li>
+    <li>users プラグインと並べて <code ngNonBindable>identity</code> と <code ngNonBindable>identity-github</code> のプラグインを追加し、GitHub プラグインにアプリのクライアント ID とシークレットを渡します。Node では <code ngNonBindable>gitHubIdentityProvider(&#123; clientId, clientSecret &#125;)</code> を <code ngNonBindable>QdIdentityBuilder</code> の <code ngNonBindable>addProvider(...)</code> で追加し、サーバーの公開アドレスを <code ngNonBindable>setPublicUrl</code> で設定します。</li>
+    <li>見知らぬ人がアカウントを作れるかどうかを決めます。<code ngNonBindable>allowSignUp(&#123; groups &#125;)</code> を指定すると、新しい人がサインアップでき、指定したグループに入ります。指定しない場合、プロバイダーを使えるのは既存のアカウントだけです。</li>
+    <li>サインインページを開きます。<em>GitHub で続行</em>ボタンが表示されます。GitHub で承認すると、Console に移動します。</li>
+</ol>
+<p>
+    プロバイダーのアカウントは、<strong>アカウント</strong>ページ (<em>サインイン方法</em>) で既存のアカウントにリンクでき、あとで解除することもできます。
+    管理者は、ユーザーページで個人のリンクを確認して削除できます。プラグインのルートは <code ngNonBindable>/api/v1/qd/identity</code> の下にあります。
+    Plugin store 自体も、この方法で作者をサインインさせています。
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/sign-in-github.webp" alt="Console のサインインページ: パスワードのフォームと「GitHub で続行」ボタン" loading="lazy" />
+    <figcaption>プロバイダーでのサインイン</figcaption>
+</figure>
+
+<h2 id="server-access">アカウントをサーバーから締め出す</h2>
+<p>
+    users プラグインにはオプション <code ngNonBindable>serverAccessPermission</code> (Node では <code ngNonBindable>setServerAccessPermission('store:access')</code>) があります。サーバーを使うためにすべてのアカウントが持っていなければならない権限です。
+    誰でもプロバイダーでサインアップできるが、サーバーを使えるのは一部のアカウントだけ、というサーバーのためのものです。既定では何も設定されていません。
+</p>
+<ul>
+    <li>この権限を持たないアカウントは、自分のサインアウト、パスワード、API トークン、ID のリンク、そしてアカウントにアクセス権がないことを Console に伝える <code ngNonBindable>GET /auth/me</code> を除く、すべてのルートとソケットで <code ngNonBindable>403 server_access</code> を受け取ります。</li>
+    <li>Console では、そのアカウントに<em>このアカウントはこのサーバーの Console を使えません。</em>と<strong>サインアウト</strong>ボタンが表示されます。</li>
+    <li>グループ <code ngNonBindable>admin</code> のメンバーと <code ngNonBindable>*</code> を持つ人は、常に通ります。</li>
+</ul>
+
+<h2 id="embed">Console を別のアプリケーションに埋め込む</h2>
+<p>
+    既定では、admin プラグインはフレームへの埋め込みを禁止しており、<code ngNonBindable>Content-Security-Policy: frame-ancestors 'self'</code> と <code ngNonBindable>X-Frame-Options: SAMEORIGIN</code> を送ります。
+    自分のアプリケーションのフレームに Console を表示するには、そのオリジンを <code ngNonBindable>setAllowFraming</code> で指定します (Node。.NET と Python の admin プラグインにも同じオプションがあります)。指定したオリジンは <code ngNonBindable>frame-ancestors</code> に追加され、<code ngNonBindable>X-Frame-Options</code> は送られなくなります。
+</p>
+<p>
+    アプリケーションは、アドレスのフラグメントにトークンを付けて Console を開くことで、本人をサインインさせます: <code ngNonBindable>/qd/admin/#token=&lt;token&gt;</code>。フラグメントはサーバーに送られることも、ログに書かれることもありません。
+    Console がトークンを黙って受け取るのは、Console 自身が本人をサインインに送り出した場合 (ランダムな使い捨てのノンスで、有効期間は 10 分) か、Console 自身のオリジン、またはアプリケーションのサインインページのオリジンから開かれたページ全体の読み込みの場合です。それ以外の場合は、一度確認します: <em>リンクからサインインしますか？</em>
+    Console が開いた元を信頼できるよう、自分のオリジンから <code ngNonBindable>rel="noreferrer"</code> を付けずに Console を開いてください。
+</p>
+
+<h2 id="redirect-root">サーバーのルートを Console に送る</h2>
+<p>
+    admin プラグインには設定 <code ngNonBindable>redirectRoot</code> (<code ngNonBindable>console</code> 設定のセクション <code ngNonBindable>address</code>。既定ではオフ) があり、<code ngNonBindable>/</code> を Console にリダイレクトします。
+    ビルダーは <code ngNonBindable>setRedirectRoot</code> (Node)、<code ngNonBindable>set_redirect_root</code> (Python)、<code ngNonBindable>RedirectRoot</code> (.NET) です。ルートで公開中のサイトがあれば、そちらが優先され、Console は <code ngNonBindable>/qd/admin</code> のままです。詳しくは<a routerLink="/docs/site/addresses">アドレスとホスト</a>をご覧ください。
+</p>
+
+<h2 id="security">安全を保つしくみ</h2>
+<ul>
+    <li><strong>サインアウトするとセッションが終わります。</strong>別の場所でセッションを取り消したり、ユーザーを無効にしたりすると、Console は次のリクエストでサインアウトされます。</li>
+    <li><strong>保護されたサーバーでは、WebSocket のアドレスにトークンは含まれません。</strong>接続のたびに、まず使い捨てのチケットが発行されます。</li>
+    <li><strong>CORS はありません。</strong>Console はサーバー自身のオリジンから配信されます。</li>
+    <li><strong>厳格なコンテンツポリシー。</strong>Console のページが許可するリクエストは、サーバー自身のオリジンと、ターミナルの <code ngNonBindable>pkg add</code> が使う読み取り専用のパッケージホスト (Plugin store、npm レジストリ、unpkg、jsDelivr) だけです。そのため、ブランディングのアイコンは、サーバー自身、<code ngNonBindable>data:</code> アドレス、jsDelivr のいずれかから提供する必要があります。</li>
+    <li><strong>Console プラグインのインストールは、管理者の全権限に関わる判断です。</strong>そのコードはあなたのセッションで Console のページ内で動き、あなたが呼べるすべての API を呼び出せます。信頼できる発行元のプラグインだけをインストールしてください。<code ngNonBindable>console:install</code> が必要です。</li>
+</ul>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">プラグインと Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">外観と言語</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">ログと監査</span>
+    </a>
+</div>

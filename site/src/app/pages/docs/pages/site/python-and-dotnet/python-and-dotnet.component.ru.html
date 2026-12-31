@@ -1,0 +1,72 @@
+<!-- source: 8890ffba5ebf3278 -->
+<h1>Серверы Python и .NET</h1>
+<p>
+    Конструктор сайтов работает на серверах Node, Python и .NET с одними и теми же страницами, темами, формами и правилами адресов. Главное
+    отличие — кто собирает страницы. Эта страница для администраторов сервера Python или .NET и для всех, кто публикует
+    из скрипта.
+</p>
+
+<h2 id="who-renders">Кто собирает страницы</h2>
+<table>
+    <thead><tr><th>Сервер</th><th>Кто собирает</th></tr></thead>
+    <tbody>
+        <tr><td>Node</td><td>Сервер собирает сайт движком сайтов, когда вы публикуете.</td></tr>
+        <tr><td>Python, .NET</td><td>Console собирает сайт в вашем браузере и загружает файлы. Сервер их хранит и проверяет каждый файл. То же самое из терминала делает командная строка <code ngNonBindable>site-engine</code>.</td></tr>
+    </tbody>
+</table>
+<p>
+    В Console вам ничего не нужно делать иначе: в диалоге публикации написано <em>Этот сервер не умеет формировать страницы: сайт собирает и загружает ваш браузер</em>, а вы нажимаете «Опубликовать», как обычно.
+</p>
+
+<h2 id="publish-from-console">Публикация из Console</h2>
+<ol>
+    <li>Нажмите <strong>Опубликовать сайт…</strong> и подтвердите.</li>
+    <li>Console получает с сервера содержимое сайта вместе с меткой (контрольной суммой этого содержимого), собирает страницы и загружает файлы с той же меткой.</li>
+    <li>Вы увидите <em>Версия N опубликована</em>. Если за это время кто-то изменил сайт, сервер отклоняет загрузку (409, устаревшая метка), и вы публикуете снова.</li>
+</ol>
+<p>Console сообщает <em>Опубликованные страницы устарели: сайт нужно собрать заново</em>, когда содержимое сайта изменилось после сборки опубликованной версии, например после смены темы.</p>
+
+<h2 id="publish-from-script">Публикация из скрипта</h2>
+<ol>
+    <li>Создайте API-токен с правами <code ngNonBindable>site:read</code> и <code ngNonBindable>site:publish</code> на странице «Система», вкладка <em>API-токены</em>.</li>
+    <li>
+        Запустите командную строку движка из npm-пакета <code ngNonBindable>&#64;qodalis/site-engine</code>:
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>QD_TOKEN=qd_pat_... npx &#64;qodalis/site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
+</div>
+
+        Она печатает <code ngNonBindable>Published version &lt;n&gt;</code> либо ошибку сервера и завершается с кодом 1.
+    </li>
+</ol>
+<p>
+    Сервер должен быть доступен по <code ngNonBindable>https</code> (<code ngNonBindable>http</code> — только для <code ngNonBindable>localhost</code>). Токен можно передать и через <code ngNonBindable>--token-file</code>; <code ngNonBindable>--server</code> можно взять
+    из <code ngNonBindable>QD_URL</code>. <code ngNonBindable>--publish</code> и <code ngNonBindable>--unpublish</code> принимают id страниц через запятую.
+    <code ngNonBindable>site-engine build bundle.json --out ./site</code> записывает файлы в папку, а не загружает их.
+</p>
+
+<h2 id="what-the-server-checks">Что проверяет сервер</h2>
+<p>Загруженная сборка отклоняется (400 <code ngNonBindable>invalid_build</code>), если не выполнено следующее:</p>
+<ul>
+    <li>заполняются и получают политику страницы только файлы типа <code ngNonBindable>text/html</code>;</li>
+    <li>единственный XML-файл — <code ngNonBindable>/sitemap.xml</code>;</li>
+    <li>у каждого файла с хешем в <code ngNonBindable>/assets/</code> имя совпадает с хешем его байтов;</li>
+    <li>файлов не больше 2500 и не больше 20 МБ, пути безопасные;</li>
+    <li>у каждой страницы сайта есть свой файл.</li>
+</ul>
+<p>Эти проверки не дают загрузке подложить собственный скрипт или страницу туда, где сервер им доверяет.</p>
+
+<h2 id="terminal">Терминал и предпросмотр на этих серверах</h2>
+<p>Команды публикации в команде <code ngNonBindable>site</code> завершаются с кодом 1 и предлагают опубликовать из Console или через <code ngNonBindable>site-engine publish</code>. Инструмент MCP <code ngNonBindable>site_publish</code> отвечает ошибкой. Предпросмотр тем на этих серверах тоже рисует Console: <code ngNonBindable>site themes preview</code> и маршруты предпросмотра отвечают <code ngNonBindable>render_on_client</code>, а шаги flow, которые публикуют, завершаются так же.</p>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Публикация и версии</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Команды и инструменты MCP</span>
+    </a>
+</div>

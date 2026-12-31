@@ -1,0 +1,92 @@
+<!-- source: e7d5ef416ecfd4cd -->
+<h1>Direcciones y hosts</h1>
+<p>
+    Un sitio responde en una dirección. Esta página explica los tres tipos de dirección, cómo decide el servidor qué sitio
+    responde a una petición y qué hacer en un servidor que no tiene inicio de sesión. Está dirigida a administradores: cambiar una dirección requiere
+    <code ngNonBindable>site:admin</code>, porque quien la define decide lo que el servidor sirve allí.
+</p>
+
+<h2 id="choose">Elige dónde se sirve un sitio</h2>
+<p>En el diálogo Nuevo sitio, o más tarde en la sección <strong>Dirección</strong> del sitio, la Console pregunta <em>¿Dónde debe servirse el sitio?</em></p>
+<table>
+    <thead><tr><th>Opción</th><th>Qué significa</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Bajo una ruta de este servidor</strong></td><td>El sitio vive, por ejemplo, en <code ngNonBindable>https://your-server/garden-studio</code>. Una ruta tiene de una a tres partes de letras minúsculas, dígitos y guiones, de hasta 63 caracteres cada una (<code ngNonBindable>/docs</code> o <code ngNonBindable>/docs/v2</code>). Las palabras <code ngNonBindable>api</code>, <code ngNonBindable>ws</code> y <code ngNonBindable>qd</code> no pueden iniciar una ruta.</td></tr>
+        <tr><td><strong>En la raíz de este servidor</strong></td><td>El sitio responde en <code ngNonBindable>/</code>. La Console y la API conservan sus propias rutas (<code ngNonBindable>/qd</code>, <code ngNonBindable>/api</code> y <code ngNonBindable>/ws</code>), así que siguen funcionando.</td></tr>
+        <tr><td><strong>En un dominio propio</strong></td><td>Indicas hasta 20 nombres de dominio, por ejemplo <code ngNonBindable>www.example.com</code>. El sitio responde en esos nombres, con una ruta opcional.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-address.webp" alt="La sección Dirección de un sitio: dónde debe servirse el sitio, las tres opciones, un nombre de dominio y la dirección que tendrá el sitio" loading="lazy" />
+    <figcaption>La sección Dirección</figcaption>
+</figure>
+<p>
+    La Console comprueba la dirección mientras escribes. Indica <em>Servido</em>, o que otro sitio ya la usa, o que este servidor aún no
+    acepta ese nombre de host. También muestra <em>Su sitio estará en:</em> con la dirección completa.
+</p>
+
+<h2 id="which-site-answers">Qué sitio responde</h2>
+<ul>
+    <li>Dos sitios chocan cuando sus rutas son iguales y alguno no tiene nombres de dominio o comparten un nombre. La Console y el servidor rechazan el segundo.</li>
+    <li>Cuando varios sitios coinciden con una petición, gana el sitio que lista el dominio de la petición frente al que no lista ninguno; después gana la ruta más larga.</li>
+    <li>Si ningún sitio coincide, la petición sigue al resto del servidor.</li>
+    <li>Una barra final se redirige a la dirección sin ella.</li>
+</ul>
+
+<h2 id="public-address">La dirección pública</h2>
+<p>
+    La <em>dirección pública</em> (<code ngNonBindable>baseUrl</code>, como <code ngNonBindable>https://example.com/blog</code>) se usa solo para enlaces absolutos: los enlaces canónicos y el mapa del sitio.
+    La Console propone una: el primer dominio propio del sitio con el esquema y el puerto con los que abriste la Console o, sin dominio, la propia dirección de la Console más la ruta. Avisa cuando la dirección es solo una suposición.
+    Compruébala, porque el esquema y el puerto dependen de cómo se llega al servidor.
+</p>
+
+<h2 id="allowed-hosts">Un servidor sin inicio de sesión</h2>
+<p>
+    Un servidor <strong>sin</strong> inicio de sesión rechaza los nombres de host que no conoce antes de que ningún plugin vea la petición. Indica los nombres de dominio de tus sitios en
+    <code ngNonBindable>allowedHosts</code> o <code ngNonBindable>QD_ALLOWED_HOSTS</code>, o el sitio responderá 403. Un servidor con inicio de sesión no se ve afectado.
+</p>
+<p>
+    ¿Quieres servir un sitio en <code ngNonBindable>/</code>? Un sitio publicado en <code ngNonBindable>/</code> gana al ajuste <code ngNonBindable>redirectRoot</code> del plugin de administración, que envía <code ngNonBindable>/</code> a la Console, y la Console sigue en <code ngNonBindable>/qd/admin</code>. La comprobación de la dirección te avisa mientras <code ngNonBindable>redirectRoot</code> está activado.
+    Consulta <a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">Inicio de sesión y seguridad</a>.
+</p>
+
+<h2 id="isolate-host">Mantén la Console fuera de la dirección de un sitio</h2>
+<p>
+    Los scripts de las páginas de un sitio se ejecutan en el origen de la dirección desde la que se sirven. Cuando un sitio y la Console responden en una misma dirección, un script del sitio podría actuar
+    como administrador. Para evitarlo, da al sitio un dominio propio y activa <strong>Mantener la Console fuera de esta dirección</strong>
+    (<code ngNonBindable>isolateHost</code>). Entonces los dominios propios del sitio responden solo al sitio: sin Console, API ni sockets.
+</p>
+<ol>
+    <li>Abre el sitio, luego <em>Dirección</em>, y elige <em>En un dominio propio</em>. El interruptor está desactivado hasta que el sitio tiene un dominio.</li>
+    <li>Abre la Console en la <em>otra</em> dirección del servidor. Si estás usando la Console a través del dominio del sitio, la Console te pide que lo hagas primero, para que no te quedes fuera.</li>
+    <li>Activa <em>Mantener la Console fuera de esta dirección</em> y guarda.</li>
+</ol>
+<p>En un terminal: <code ngNonBindable>site sites set &lt;site&gt; isolate-host=on</code>.</p>
+
+<h2 id="moving">Mover un sitio publicado</h2>
+<p>
+    Al guardar una dirección nueva, un sitio publicado se mueve de inmediato. Los enlaces y marcadores de la dirección antigua dejan de funcionar: el servidor no redirige desde ella. La Console te pide confirmar y
+    muestra la dirección antigua y la nueva. En un servidor que no renderiza, mover un sitio publicado requiere el permiso de publicar, porque la Console vuelve a construir el sitio.
+</p>
+
+<h2 id="proxy">Detrás de un proxy inverso</h2>
+<p>
+    Algunos límites públicos (envíos de formularios, pulsaciones de botones) cuentan la dirección del visitante tal como la ve el servidor. Detrás de un proxy, esa es la dirección del proxy
+    salvo que el servidor confíe en él: <code ngNonBindable>trust proxy</code> en Node (el ajuste de Express, o la opción de <code ngNonBindable>createQdServer</code>), <code ngNonBindable>trust_proxy</code> en Python, <code ngNonBindable>ForwardedHeadersOptions</code> en .NET. Sin él, todos los visitantes comparten un mismo límite y unos pocos lo agotan.
+</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicación y versiones</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Temas</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Inicio de sesión y seguridad</span>
+    </a>
+</div>

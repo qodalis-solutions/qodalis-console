@@ -1,0 +1,182 @@
+<!-- source: 2dd865da23a1e66a -->
+<h1>Várias cópias</h1>
+<p>Você pode executar o mesmo servidor em várias cópias atrás de um único endereço. Cada cópia precisa saber o que as outras fazem, e você precisa saber quando uma cópia está sem alguma coisa. Cada cópia avisa por conta própria: um <strong>heartbeat</strong> a cada 15 segundos.</p>
+<p class="note">Heartbeats, a lista de cópias, números somados, problemas e as sondas funcionam do mesmo jeito nos servidores Node.js, Python e .NET: os mesmos eventos, rotas, campos e regras. Os papéis estão planejados: uma cópia que só atende a web e outra que só faz o trabalho em segundo plano (<code ngNonBindable>web</code> e <code ngNonBindable>worker</code>). Hoje toda cópia tem o papel <code ngNonBindable>all</code>.</p>
+<h2 id="picture">O panorama</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Várias cópias, heartbeats, armazenamentos compartilhados e os problemas informados (rola para o lado em telas estreitas)">
+        <svg viewBox="0 0 780 492" role="img" aria-labelledby="ev-copies-t ev-copies-d" style="min-width: 640px">
+            <title id="ev-copies-t">Várias cópias, heartbeats, armazenamentos compartilhados e os problemas informados</title>
+            <desc id="ev-copies-d">Três cópias do servidor publicam um heartbeat a cada 15 segundos no transporte compartilhado. Cada cópia guarda por 2 minutos o último heartbeat de todas as cópias. As cópias compartilham um banco de dados ou broker (a pausa de um grupo no RabbitMQ fica no broker), um armazenamento de configuração e um cache. Quem pode gravar no broker ou no banco de dados é tratado com a mesma confiança que uma cópia: as credenciais são o limite de segurança. A partir dos heartbeats, uma cópia informa: no_consumer quando um grupo tem backlog e nenhuma cópia o consome, jobs_not_run, flows_not_run e outbox_not_run quando um plugin montado não roda em lugar nenhum, versions quando as versões diferem e plugin_sets quando as listas de plugins diferem.</desc>
+            <defs><marker id="ev-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Transporte compartilhado, confiável como uma cópia: eventos, server:heartbeat a cada 15 s, log:remote (avisos e erros)</tspan></text>
+            <rect x="0" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="120" y="127.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Cópia A</tspan><tspan x="120" dy="16" class="dg-s">versão 3.4.0</tspan><tspan x="120" dy="16" class="dg-s">plugins: a, b, c</tspan><tspan x="120" dy="16" class="dg-s">executa: jobs, flows</tspan><tspan x="120" dy="16" class="dg-s">status: cpu, cores, memória</tspan></text>
+            <path d="M120,90 L120,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <rect x="270" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="390" y="127.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Cópia B</tspan><tspan x="390" dy="16" class="dg-s">versão 3.4.0</tspan><tspan x="390" dy="16" class="dg-s">plugins: a, b, c</tspan><tspan x="390" dy="16" class="dg-s">executa: jobs, grupos x, y</tspan><tspan x="390" dy="16" class="dg-s">status: cpu, cores, memória</tspan></text>
+            <path d="M390,90 L390,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <rect x="540" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="660" y="127.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">Cópia C</tspan><tspan x="660" dy="16" class="dg-s">versão 3.3.0</tspan><tspan x="660" dy="16" class="dg-s">plugins: a, b</tspan><tspan x="660" dy="16" class="dg-s">executa: nada extra</tspan><tspan x="660" dy="16" class="dg-s">status: cpu, cores, memória</tspan></text>
+            <path d="M660,90 L660,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <text x="130" y="78" text-anchor="middle" class="dg-label"><tspan x="130" dy="0" class="dg-s">heartbeat</tspan></text>
+            <rect x="0" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="120" y="281.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Banco de dados ou broker</tspan><tspan x="120" dy="16" class="dg-s">filas, novas tentativas, dead letters, pausas</tspan></text>
+            <path d="M120,220 L120,258" class="dg-line dg-dash "/>
+            <rect x="270" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="281.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Armazenamento de config</tspan><tspan x="390" dy="16" class="dg-s">configurações dos plugins</tspan></text>
+            <path d="M390,220 L390,258" class="dg-line dg-dash "/>
+            <rect x="540" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="660" y="281.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">Cache (Redis)</tspan><tspan x="660" dy="16" class="dg-s">entradas compartilhadas</tspan></text>
+            <path d="M660,220 L660,258" class="dg-line dg-dash "/>
+            <text x="390" y="330" text-anchor="middle" class="dg-muted"><tspan x="390" dy="0" class="dg-s">Cada cópia precisa dos mesmos armazenamentos. Com o transporte em memória nada é compartilhado e só existe uma cópia.</tspan><tspan x="390" dy="17" class="dg-s">O broker e o banco de dados são o limite de confiança: quem pode gravar neles pode falar como uma cópia.</tspan></text>
+            <rect x="0" y="370" width="780" height="112" rx="6" class="dg-box dg-ghost"/>
+            <text x="14" y="392" text-anchor="start"><tspan x="14" dy="0" class="dg-b">Problemas informados a partir dos heartbeats</tspan></text>
+            <text x="14" y="418" text-anchor="start"><tspan x="14" dy="0" class="dg-b">no_consumer:&lt;group&gt;</tspan></text>
+            <text x="330" y="418" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">um grupo tem backlog e nenhuma cópia o consome (erro)</tspan></text>
+            <text x="14" y="440" text-anchor="start"><tspan x="14" dy="0" class="dg-b">jobs_not_run · flows_not_run · outbox_not_run</tspan></text>
+            <text x="330" y="440" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">o plugin está montado em alguma cópia e nenhuma o executa</tspan></text>
+            <text x="14" y="462" text-anchor="start"><tspan x="14" dy="0" class="dg-b">versions · plugin_sets</tspan></text>
+            <text x="330" y="462" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">as cópias rodam versões ou plugins diferentes</tspan></text>
+        </svg>
+    </div>
+    <figcaption>As cópias só se enxergam pelo transporte compartilhado, que é confiável como uma cópia. Um problema só é informado depois de durar 60 segundos.</figcaption>
+</figure>
+<h2 id="setup">Configurar</h2>
+<p>Não há nada para ligar: uma cópia em um transporte compartilhado (banco de dados ou RabbitMQ) envia heartbeats sozinha. O que você define é o que as cópias compartilham e como cada uma se chama. As variáveis de ambiente são as mesmas nos três servidores; as opções são as mesmas configurações no código.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Node.js</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>O id desta cópia (um UUID por padrão)</td><td><code ngNonBindable>QD_INSTANCE_ID</code>, option <code ngNonBindable>instanceId</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>, option <code ngNonBindable>instance_id</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>, option <code ngNonBindable>InstanceId</code></td></tr>
+        <tr><td>O deployment (padrão <code ngNonBindable>default</code>)</td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>deploymentId</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>deployment_id</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>DeploymentId</code></td></tr>
+        <tr><td>O transporte de eventos</td><td>plugin <code ngNonBindable>events-database</code> ou <code ngNonBindable>events-rabbitmq</code>, ou <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td>os mesmos plugins, ou <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td><code ngNonBindable>cli.AddEventsEfCore(...)</code> ou <code ngNonBindable>cli.AddEventsRabbitMq(...)</code></td></tr>
+        <tr><td>A versão que um heartbeat informa</td><td colspan="3">a versão da sua aplicação, quando você a informa; senão, a versão do pacote do servidor</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code># every copy of the same deployment
+QD_DEPLOYMENT_ID=production
+QD_EVENTS_TRANSPORT=rabbitmq
+QD_RABBITMQ_URL=amqp://user:password@broker:5672
+QD_EVENTS_SECRET=at-least-32-characters-the-same-on-every-copy
+# only when you want to name the copy yourself
+QD_INSTANCE_ID=web-2</code></pre>
+</div>
+<p>Um plugin que inicia trabalho em segundo plano diz ao heartbeat se esta cópia o executa e quando ela está pronta para receber tráfego. Cada um dos três servidores faz isso do seu jeito:</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: on the object the plugin mounts
+return &#123;
+    // ...router, services...
+    copyRuns: &#123; jobs: () =&gt; scheduler.isRunning &#125;,   // true, false (mounted, not running) or null (not here)
+    ready: startup,                                       // a Promise: /status/ready waits for it
+&#125;;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python: a property on the object the plugin mounts
+@property
+def copy_runs(self):
+    return &#123;"jobs": lambda: self.scheduler.is_running&#125;   # True, False or None
+# /status/ready is 200 once the lifespan finished: the bus, the cache and every plugin's start hook</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET: register the interfaces from Qodalis.Server.Abstractions.Events
+sealed class JobsCopyRuns(QdJobScheduler scheduler) : IQdCopyRuns
+&#123;
+    public bool? Jobs =&gt; scheduler.IsRunning;      // Flows and Outbox default to null (not here)
+&#125;
+services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
+// IQdReadyProbe has a Task Ready: /status/ready stays 503 until it completes (and while one faulted)</code></pre>
+</div>
+<h2 id="heartbeat">O heartbeat</h2>
+<p>Em um transporte compartilhado (banco de dados ou RabbitMQ), toda cópia publica o broadcast interno <code ngNonBindable>server:heartbeat</code> ao iniciar e a cada 15 segundos. No transporte em memória existe uma única cópia e nada é enviado. O evento é declarado como interno, não inicia nenhum flow e não é guardado no histórico: ele não chega a nenhum socket. Uma cópia guarda por <strong>2 minutos</strong> o último heartbeat de todas as cópias; a que fica em silêncio por esse tempo some da lista.</p>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Diz</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>instanceId</code>, <code ngNonBindable>host</code>, <code ngNonBindable>version</code>, <code ngNonBindable>startedAt</code>, <code ngNonBindable>role</code></td><td>qual cópia, onde ela está, que versão (a da sua aplicação, quando você a informa; senão, a versão do pacote) e desde quando</td></tr>
+        <tr><td><code ngNonBindable>plugins</code></td><td>os plugins montados, como <code ngNonBindable>id@version</code></td></tr>
+        <tr><td><code ngNonBindable>runs</code></td><td><code ngNonBindable>jobs</code>, <code ngNonBindable>flows</code>, <code ngNonBindable>outbox</code>: <code ngNonBindable>true</code> (esta cópia o executa), <code ngNonBindable>false</code> (montado, mas não executa), <code ngNonBindable>null</code> (não montado aqui); e os grupos que esta cópia consome</td></tr>
+        <tr><td><code ngNonBindable>health</code>, <code ngNonBindable>status</code></td><td>entradas de saúde com falha; <code ngNonBindable>status</code> é <code ngNonBindable>&#123; cpu, cores, memory &#125;</code>: <code ngNonBindable>cpu</code> é uma porcentagem de <strong>um núcleo</strong> no último intervalo (um processo que usa dois núcleos marca 200, então pode passar de 100), <code ngNonBindable>cores</code> os núcleos que ela pode usar, <code ngNonBindable>memory</code> os megabytes em uso</td></tr>
+        <tr><td><code ngNonBindable>events</code></td><td>totais de publicados, entregues e com falha; por grupo, entregues, com falha, repetidos e mortos; publicados dos 50 tipos mais movimentados</td></tr>
+    </tbody>
+</table>
+<p>Um heartbeat vem de outra máquina, então é tratado como dado: os que passam de 64 KB ou chegam malformados são descartados e contados (<code ngNonBindable>droppedHeartbeats</code>), o texto é limpo e cortado, as listas têm limite, e no máximo 200 cópias são lembradas (quando estão cheias, a que está em silêncio há mais tempo é substituída). A idade de uma cópia é medida no relógio de quem recebe, então relógios diferentes não importam. Um heartbeat que diz ter o id desta própria cópia é descartado. A CPU é medida uma vez por heartbeat e guardada: pedir a lista nunca faz uma medição.</p>
+<h3 id="trust">Até onde uma cópia confia nas outras</h3>
+<p class="note"><strong>O transporte de eventos é confiável como uma cópia.</strong> Quem pode publicar no seu broker ou gravar no seu banco de dados já pode publicar qualquer evento para todas as cópias, então um heartbeat ou uma linha de log encaminhada <em>não</em> é autenticado além disso. <strong>As credenciais do broker e do banco de dados são o limite de segurança:</strong> mantenha-as em segredo, dê-as só às suas cópias e não compartilhe um broker ou um banco de dados entre deployments em que você não confia igualmente (um id de deployment distinto separa os nomes; ele não impede o acesso de ninguém).</p>
+<p>O que uma cópia ainda garante diante de um par quebrado ou hostil é que ela não pode ser esgotada nem derrubada:</p>
+<ul>
+    <li>a memória é limitada: 200 cópias lembradas (a mais antiga é substituída), o estado guardado de cada remetente de logs encaminhados é esquecido após 2 minutos sem uma linha, e toda lista tem limite;</li>
+    <li>todo número vindo de um par é limitado a 2<sup>53</sup> &minus; 1 (9.007.199.254.740.991), e as somas também;</li>
+    <li>o texto vindo de um par perde caracteres de controle, bidirecionais e de largura zero antes de ser guardado ou exibido;</li>
+    <li>uma lista somada de tipos é montada em uma só passagem, e os nomes que ninguém declarou dividem um orçamento de 200 (o resto é contado em conjunto como <code ngNonBindable>(other undeclared)</code>), de modo que um par não consegue empurrar tipos reais para fora nem inflar uma resposta;</li>
+    <li><code ngNonBindable>server:heartbeat</code> e <code ngNonBindable>log:remote</code> são declarados pelo núcleo do servidor, então ninguém pode publicá-los pela API.</li>
+</ul>
+<p>Ela não garante que um par com as credenciais do broker diga a verdade: ele pode informar uma versão falsa ou esconder um problema. É por isso que as credenciais são o limite.</p>
+<h2 id="list">A lista de cópias</h2>
+<ul>
+    <li><strong>API.</strong> <code ngNonBindable>GET /api/v1/qd/status/copies</code> (<code ngNonBindable>admin:access</code>) responde <code ngNonBindable>&#123; instanceId, transport, heartbeatSeconds, keptSeconds, droppedHeartbeats, items, problems &#125;</code>. Cada item tem <code ngNonBindable>self</code>, <code ngNonBindable>role</code>, <code ngNonBindable>version</code>, <code ngNonBindable>startedAt</code>, <code ngNonBindable>host</code>, <code ngNonBindable>heartbeatAge</code>, <code ngNonBindable>plugins</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>health</code>, <code ngNonBindable>status</code>.</li>
+    <li><strong>Console, Sistema, Servidor.</strong> Uma seção <strong>Cópias do servidor</strong>: esta cópia marcada, papel, versão, host, id, início, último heartbeat, o que executa, grupos que consome, CPU, memória, entradas com falha. A CPU aparece como "x % de N núcleos". Uma cópia em silêncio recebe o selo "sem heartbeat" até sair da lista. Uma cópia é identificada pelo host; duas cópias no mesmo host aparecem como <code ngNonBindable>host · id</code>.</li>
+    <li><strong>Aba Saúde.</strong> As entradas com falha das outras cópias, marcadas com "em &lt;cópia&gt;". A aba e suas entradas são descritas em <a routerLink="/docs/system/health">Saúde</a>.</li>
+</ul>
+<h2 id="summed">Os números são somados</h2>
+<p><code ngNonBindable>GET /events/stats</code> soma os números das outras cópias aos desta: os totais, os entregues, com falha, repetidos e mortos de cada grupo e a contagem de publicados dos tipos mais movimentados. A resposta diz quantas <code ngNonBindable>copies</code> foram contadas. <code ngNonBindable>?copy=&lt;instanceId&gt;</code> lê os números próprios de uma cópia a partir do heartbeat dela (404 <code ngNonBindable>unknown_copy</code>; o seu próprio id dá os números locais). A Visão geral tem um seletor, "Números somados de N cópias", e volta para todas as cópias, com um aviso, quando a cópia pedida já não existe. Dois detalhes: o <code ngNonBindable>since</code> de uma resposta somada é o início da cópia que responde, e os gráficos são os do servidor, não de cada cópia. O comando <code ngNonBindable>events stats</code> não tem a opção <code ngNonBindable>--copy</code>. <code ngNonBindable>consumers</code>, em <code ngNonBindable>GET /events/groups</code>, é o número de cópias cujo heartbeat lista o grupo.</p>
+<h2 id="problems">Problemas que o servidor informa</h2>
+<p>Um problema só é informado depois de durar <strong>60 segundos</strong> sem interrupção, nunca nos primeiros 60 segundos depois que esta cópia iniciou, e não enquanto o serviço de eventos falha ou o transporte não responde (uma falha nos heartbeats não significa, nesse caso, uma cópia ausente). Cada um vira uma entrada de saúde <code ngNonBindable>copies:&lt;key&gt;</code> e um item em Requer atenção com o caminho <code ngNonBindable>/events</code>.</p>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th>Gravidade</th><th>Significa</th><th>O que fazer</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_consumer:&lt;group&gt;</code></td><td>erro</td><td>um grupo tem backlog e nenhuma cópia o consome</td><td>inicie uma cópia que monte o plugin dono do grupo, ou conserte uma cópia que parou de consumir; confira se o grupo não está em pausa</td></tr>
+        <tr><td><code ngNonBindable>jobs_not_run</code></td><td>aviso</td><td>o plugin de jobs está montado em alguma cópia e nenhuma cópia executa o agendador</td><td>veja o <strong>runs</strong> das cópias; inicie o agendador em uma delas</td></tr>
+        <tr><td><code ngNonBindable>flows_not_run</code></td><td>aviso</td><td>o plugin de flows está montado e nenhuma cópia executa o worker dele</td><td>o mesmo</td></tr>
+        <tr><td><code ngNonBindable>outbox_not_run</code></td><td>aviso</td><td>o outbox do plugin de banco de dados está montado e nenhuma cópia executa o relay</td><td>o mesmo</td></tr>
+        <tr><td><code ngNonBindable>versions</code></td><td>aviso</td><td>as cópias rodam versões diferentes</td><td>conclua a atualização; é normal durante uma</td></tr>
+        <tr><td><code ngNonBindable>plugin_sets</code></td><td>aviso</td><td>as cópias têm plugins diferentes montados</td><td>dê a todas as cópias os mesmos plugins e configurações</td></tr>
+    </tbody>
+</table>
+<p>"Nenhuma cópia executa X" exige que X esteja montado em algum lugar; uma cópia com o papel <code ngNonBindable>all</code> conta como executora. Um plugin diz o que executa como mostrado em <a href="#setup">Configurar</a>.</p>
+<h2 id="probes">Para um orquestrador</h2>
+<table>
+    <thead>
+        <tr><th>Rota</th><th>Resposta</th><th>Usar como</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET</code> ou <code ngNonBindable>HEAD /api/v1/qd/status/live</code></td><td>200 <code ngNonBindable>&#123; "status": "ok" &#125;</code> enquanto o processo atende (sem corpo para <code ngNonBindable>HEAD</code>)</td><td>sonda de liveness</td></tr>
+        <tr><td><code ngNonBindable>GET</code> ou <code ngNonBindable>HEAD /api/v1/qd/status/ready</code></td><td>200 quando o servidor terminou de iniciar: os armazenamentos, o transporte de eventos, o cache e os hooks de início dos plugins. 503 sem corpo antes disso e enquanto o início de um plugin falhou</td><td>sonda de readiness</td></tr>
+    </tbody>
+</table>
+<p>Elas respondem se o servidor terminou de iniciar, não se cada dependência funciona neste momento: isso é a lista de <a routerLink="/docs/system/health">Saúde</a>, que exige <code ngNonBindable>admin:access</code>. As duas são <strong>públicas</strong> em todos os servidores e em toda composição (sem plugins, só com login, só com o plugin de administração, ou com os dois): não pedem credenciais, passam pela verificação de nome de host de um servidor sem login e não revelam nada. <code ngNonBindable>/status/copies</code> e <code ngNonBindable>/status</code> não são públicas; exigem <code ngNonBindable>admin:access</code>. No Node.js, o <em>ready</em> também espera a promise <code ngNonBindable>ready</code> de cada plugin montado; no .NET, cada <code ngNonBindable>IQdReadyProbe</code> e o fim do início da aplicação; no Python, o fim do lifespan (nenhum plugin tem uma promise própria).</p>
+<div class="code-block">
+    <span class="code-label">yaml</span>
+    <pre ngNonBindable><code>livenessProbe:
+  httpGet: &#123; path: /api/v1/qd/status/live, port: 8047 &#125;   # 8046 for .NET, 8048 for Python
+readinessProbe:
+  httpGet: &#123; path: /api/v1/qd/status/ready, port: 8047 &#125;</code></pre>
+</div>
+<h2 id="logs">Logs de outras cópias</h2>
+<p>Os avisos e erros de uma cópia (nível WARN e acima) são encaminhados como o broadcast interno <code ngNonBindable>log:remote</code>, no máximo 20 por segundo por cópia (quem recebe também impõe esse limite), e entram no buffer de logs da cópia que recebe, com o host e o id da instância de origem. A página Logs mostra um selo "host · id" nessas linhas. Uma linha encaminhada nunca é encaminhada de novo, e nada é enviado no transporte em memória.</p>
+<h2 id="shared">O que precisa ser compartilhado</h2>
+<table>
+    <thead>
+        <tr><th>O quê</th><th>Por quê</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>Um transporte de eventos durável</strong> (banco de dados ou RabbitMQ)</td><td>as cópias veem os eventos e os heartbeats umas das outras; um grupo age uma só vez entre as cópias; a pausa de um grupo é compartilhada e sobrevive a uma reinicialização</td></tr>
+        <tr><td><strong>O banco de dados</strong> dos seus plugins</td><td>flows, jobs e usuários guardam o estado ali; as filas e os eventos agendados do transporte de banco de dados também</td></tr>
+        <tr><td><strong>Um armazenamento de config</strong> que todas as cópias leem</td><td>as configurações dos plugins (um arquivo de configurações é por host, então cópias em várias máquinas precisam de um armazenamento compartilhado, por exemplo o plugin config-redis). Não a pausa de um grupo: no RabbitMQ ela fica no broker, no transporte de banco de dados ela fica no banco de dados</td></tr>
+        <tr><td><strong>O cache</strong> no modo <code ngNonBindable>redis</code> ou <code ngNonBindable>hybrid</code></td><td>as cópias compartilham as entradas e as descartam juntas (<a routerLink="/docs/cache/stores">armazenamentos</a>)</td></tr>
+        <tr><td><strong><code ngNonBindable>QD_DEPLOYMENT_ID</code></strong>, distinto por deployment</td><td>deployments que compartilham um broker ou um Redis não podem misturar eventos nem chaves</td></tr>
+    </tbody>
+</table>
+<p>Veja também <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">Segurança e deployment</a>.</p>
+<h2 id="sockets">WebSockets e sessões fixas</h2>
+<p>Um ticket de WebSocket (<code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code>, de uso único, 30 segundos) fica na memória da cópia que o emitiu. Atrás de um balanceador de carga, envie a pessoa à mesma cópia para o ticket e para o socket: use <strong>sessões fixas</strong> (sticky sessions), ou o socket em outra cópia é recusado. Os prompts de um comando interativo também vivem em um só processo. Um socket lista apenas o que a sua própria cópia envia: as entradas "socket" do Mapa são as da cópia que responde.</p>

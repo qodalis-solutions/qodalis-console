@@ -1,0 +1,127 @@
+<!-- source: 85348777659132fb -->
+<h1>État de santé : de quoi dépend le serveur</h1>
+<p>Un serveur fonctionne rarement seul : il a besoin d’un transport d’événements, d’un cache, d’un stockage de paramètres, de bases de données, d’un moteur comme Docker, d’un fournisseur qui envoie des e-mails. La page <strong>Système</strong> de la Console, onglet <strong>Santé</strong>, liste ces dépendances et indique pour chacune si elle fonctionne. C’est le premier endroit où regarder quand quelque chose « ne marche pas », et c’est la même liste sur les serveurs Node.js, Python et .NET.</p>
+<p>La page Système a trois onglets : <strong>Serveur</strong> (ce qu’est le serveur : nom, version, système d’exploitation, disponibilité, mémoire et processeur, le transport d’événements et le magasin de cache, et les <a routerLink="/docs/events/copies" fragment="list">copies qui tournent</a>), <strong>Santé</strong> (cette page) et <strong>Cache</strong> (<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">ce que le serveur garde pour plus tard</a>).</p>
+<h2 id="never-empty">La liste n’est jamais vide</h2>
+<p>Ce dont le serveur dépend est enregistré <strong>à son démarrage</strong>, chaque entrée avec un id, un nom et une description qui dit ce que c’est ; un serveur en bonne santé affiche donc ses dépendances et indique « Tous les services fonctionnent (7) ». Une liste vide ne dirait rien : on ne pourrait pas distinguer « tout va bien » de « rien n’a été vérifié ». Une entrée a l’un de trois états :</p>
+<table>
+    <thead>
+        <tr><th>État</th><th>La Console indique</th><th>Signification</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ok</code></td><td><strong>Fonctionne</strong></td><td>La dernière utilisation ou vérification a <strong>répondu</strong>. Une entrée n’est jamais <code ngNonBindable>ok</code> avant que ce qu’elle décrit ait vraiment été démarré ou contacté</td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td><strong>En échec</strong></td><td>Le dernier rapport était un échec. L’entrée montre l’erreur (500 caractères au plus), « Dernier échec ... » et « N sur M en échec en 24 h »</td></tr>
+        <tr><td><code ngNonBindable>unknown</code></td><td><strong>Aucun rapport</strong></td><td>Elle est enregistrée mais n’a pas encore été utilisée ni vérifiée. Elle le reste jusqu’à sa première utilisation ; rien n’interroge le réseau de son propre chef pour cela</td></tr>
+    </tbody>
+</table>
+<p>Chaque entrée montre aussi <strong>Depuis</strong> (le moment où elle est entrée dans son état actuel), « Dernier succès ... » et, avec plusieurs copies, les entrées en échec des autres copies marquées « dans &lt;copy&gt; ». Au-dessus de la liste, un résumé indique « Tous les services fonctionnent (N) », « M sur N en échec » ou, quand certaines ne sont pas vérifiées, « X sur N fonctionnent, Y pas encore vérifiés ». Le total inclut les entrées en échec des autres copies lorsqu’elles sont listées. Un serveur trop ancien pour signaler sa santé affiche « Ce serveur ne signale pas d’états de santé. »</p>
+<h2 id="listed">Ce qui est listé dès le départ</h2>
+<p>Le serveur enregistre lui-même ces entrées. Les ids, les noms et les règles sont les mêmes sur les trois serveurs.</p>
+<table>
+    <thead>
+        <tr><th>Id</th><th>Nom</th><th>Description</th><th><code ngNonBindable>ok</code> quand</th><th><code ngNonBindable>failing</code> quand</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events</code></td><td>Événements</td><td>le transport : <code ngNonBindable>memory</code>, <code ngNonBindable>database (PostgreSQL)</code>, <code ngNonBindable>RabbitMQ</code></td><td>le transport a démarré (les transports base de données et RabbitMQ se connectent au démarrage)</td><td>il ne peut pas démarrer, ou une publication ou une lecture échoue ; <code ngNonBindable>ok</code> de nouveau une fois rétabli</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>Cache</td><td>le magasin : <code ngNonBindable>memory</code>, <code ngNonBindable>Redis</code>, <code ngNonBindable>hybrid (memory and Redis)</code></td><td>le magasin a démarré ; pour Redis et le magasin hybride, seulement après qu’un <strong>ping au démarrage</strong> a reçu une réponse</td><td>le ping a échoué, ou un appel au magasin échoue</td></tr>
+        <tr><td><code ngNonBindable>config</code></td><td>Stockage des paramètres</td><td>le stockage utilisé, par exemple <code ngNonBindable>JSON file (qd-config.json)</code> ou Redis</td><td>le stockage a été lu</td><td>il n’a pas pu être lu. Listé seulement quand les paramètres sont stockés, pas tant qu’ils restent en mémoire</td></tr>
+        <tr><td><code ngNonBindable>config:reload</code></td><td>Rechargement des paramètres</td><td></td><td></td><td>une section des paramètres n’a pas pu être rechargée depuis le stockage ; listé seulement tant qu’une section est en retard. Voir <a routerLink="/docs/cache/one-mechanism" fragment="settings">un seul mécanisme de cache</a></td></tr>
+        <tr><td><code ngNonBindable>copies:&lt;key&gt;</code></td><td></td><td></td><td></td><td>l’un des <a routerLink="/docs/events/copies" fragment="problems">problèmes de plusieurs copies</a> se présente ; listé seulement alors</td></tr>
+    </tbody>
+</table>
+<p>Le plugin d’administration liste les endroits où il cherche des mises à jour : <code ngNonBindable>plugin-store</code> (la boutique de plugins) et le registre du paquet du serveur lui-même : <code ngNonBindable>npm-registry</code> sur le serveur Node.js, <code ngNonBindable>pypi-registry</code> sur le serveur Python, <code ngNonBindable>nuget-registry</code> sur le serveur .NET. Elles sont <code ngNonBindable>ok</code> après qu’une recherche de mises à jour les a lues et <code ngNonBindable>failing</code> après qu’une n’a pas pu le faire.</p>
+<h3 id="plugins">Les plugins qui dépendent de quelque chose d’extérieur</h3>
+<table>
+    <thead>
+        <tr><th>Plugin</th><th>Id</th><th>Nom</th><th><code ngNonBindable>ok</code> après</th><th><code ngNonBindable>failing</code> après</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>databases</td><td><code ngNonBindable>databases:&lt;name&gt;</code></td><td>Base de données : &lt;name&gt;</td><td>une session y a été ouverte (par n’importe qui : les magasins des jobs, flux, rapports, contenu, messagerie et utilisateurs, le transport d’événements)</td><td>l’ouverture d’une session a échoué (la connexion ; une requête qui échoue à l’intérieur d’une session ne compte pas)</td></tr>
+        <tr><td>messaging</td><td><code ngNonBindable>messaging:&lt;provider id&gt;</code></td><td>Messagerie : &lt;provider id&gt;</td><td>le fournisseur a accepté un envoi</td><td>un envoi a échoué avec une erreur temporaire (une erreur permanente concerne le message, pas le fournisseur). Non listé pour les fournisseurs <code ngNonBindable>console</code> et <code ngNonBindable>capture</code></td></tr>
+        <tr><td>docker</td><td><code ngNonBindable>docker:&lt;host&gt;</code></td><td>Docker : &lt;host&gt;</td><td>le moteur a répondu (quel que soit le statut)</td><td>le moteur n’a pas pu être joint : une connexion échouée. Un délai dépassé ou une interruption sur une connexion qui fonctionnait ne compte pas. Un hôte retiré des paramètres quitte la liste</td></tr>
+        <tr><td>weather</td><td><code ngNonBindable>weather</code></td><td>Météo</td><td>un appel à Open-Meteo a reçu une réponse</td><td>un appel a échoué ou a répondu 5xx</td></tr>
+        <tr><td>identity</td><td><code ngNonBindable>identity:&lt;provider id&gt;</code></td><td>Connexion : &lt;title&gt;</td><td>un profil a été lu</td><td>le fournisseur a échoué (et non le refus d’une personne)</td></tr>
+    </tbody>
+</table>
+<p>Les magasins des jobs, flux, rapports, contenu et utilisateurs et le transport d’événements par base de données atteignent leur base à travers une entrée <code ngNonBindable>databases:&lt;name&gt;</code> ; les magasins de cache et de paramètres Redis et le transport RabbitMQ sont <code ngNonBindable>cache</code>, <code ngNonBindable>config</code> et <code ngNonBindable>events</code>. Ainsi, un serveur avec une base SQLite de démonstration et le transport en mémoire liste « Base de données : demo », « Cache », « Événements », « Stockage des paramètres », « Boutique de plugins », le registre et, une fois utilisée, « Météo ».</p>
+<h3 id="not-listed">Ce qui n’est pas listé</h3>
+<p>Les éléments sans endroit simple où observer une première utilisation, utilisés à chaque requête avec les propres identifiants de l’appelant, ne sont pas listés : le navigateur du moteur de PDF, le système de fichiers S3, les commandes AWS, les sources de l’explorateur de données, l’API publique et la récupération d’URL. S’ils échouent, la requête qui les a utilisés le signale.</p>
+<h2 id="register">Comment un plugin enregistre sa dépendance</h2>
+<p>Un plugin qui dépend de quelque chose d’extérieur à son processus l’enregistre <strong>à son démarrage</strong>, signale <code ngNonBindable>ok</code> après le premier vrai succès (ou une vérification peu coûteuse existante), signale un échec quand une utilisation échoue, et <strong>se désenregistre à son arrêt</strong>. L’entrée est <code ngNonBindable>unknown</code> jusqu’au premier rapport.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: the mounted plugin object receives the services (setServices)
+import &#123; registerPluginHealth, type QdPluginHealthHandle &#125; from '@qodalis/server-abstractions';
+
+let health: QdPluginHealthHandle | undefined;
+const plugin = &#123;
+    // ...router, services...
+    setServices: (services) =&gt; &#123;
+        health?.unregister();
+        health = registerPluginHealth(services, 'billing', 'Billing', 'invoices.example.com');   // id, name, what it is
+    &#125;,
+    dispose: () =&gt; health?.unregister(),
+&#125;;
+// where the plugin calls the outside service
+try &#123; await callBilling(); health?.ok(); &#125; catch (error) &#123; health?.failing(error); throw error; &#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python: on_mount(server) of the mounted plugin object
+from qodalis_server_server_abstractions import register_plugin_health
+
+def on_mount(self, server):
+    services = getattr(getattr(server, "builder", None), "plugin_services", None)
+    self._health = register_plugin_health(services, "billing", "Billing", "invoices.example.com")
+
+# where the plugin calls the outside service
+try:
+    await call_billing()
+    self._health.ok()
+except Exception as error:
+    self._health.failing(error)
+    raise
+
+def dispose(self):
+    self._health.unregister()</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET: resolve IQdServiceHealth (also the plugin service "health") when the plugin starts
+using Qodalis.Server.Abstractions.Health;
+
+var handle = QdPluginHealth.Register(sp.GetService&lt;IQdServiceHealth&gt;(), "billing", "Billing", "invoices.example.com");
+try &#123; await CallBillingAsync(); handle.Ok(); &#125;
+catch (Exception error) &#123; handle.Failing(error); throw; &#125;
+// when the plugin stops
+handle.Unregister();</code></pre>
+</div>
+<ul>
+    <li>Les <strong>ids</strong> sont courts et stables : <code ngNonBindable>&lt;plugin&gt;</code> ou <code ngNonBindable>&lt;plugin&gt;:&lt;what&gt;</code>. La description dit ce qu’est l’entrée (une adresse, un type de fournisseur), <strong>jamais une chaîne de connexion ni un secret</strong>.</li>
+    <li>Sans registre (un plugin monté seul dans un test), le handle ne fait rien.</li>
+    <li><strong>Une entrée ne survit pas à ce qu’elle décrit.</strong> Après <code ngNonBindable>unregister</code>, les rapports pour cet id (une requête encore en cours) sont ignorés jusqu’à ce qu’il soit enregistré de nouveau. Un rapport pour un id qui n’a jamais été enregistré le crée, nommé d’après son id.</li>
+    <li>N’ajoutez pas de vérification réseau périodique de votre cru pour cela. L’entrée reflète l’usage réel ; <code ngNonBindable>unknown</code> est honnête pour quelque chose qui n’a pas encore servi.</li>
+</ul>
+<h2 id="api">La route</h2>
+<p><code ngNonBindable>GET /api/v1/qd/status/services</code> (<code ngNonBindable>admin:access</code>) répond <code ngNonBindable>&#123; items &#125;</code> : les entrées en échec d’abord, puis par nom. Chaque élément a <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>description</code>, <code ngNonBindable>state</code> (<code ngNonBindable>ok</code>, <code ngNonBindable>failing</code> or <code ngNonBindable>unknown</code>), <code ngNonBindable>lastOkAt</code>, <code ngNonBindable>lastFailureAt</code>, <code ngNonBindable>lastError</code>, <code ngNonBindable>failuresInRow</code>, <code ngNonBindable>since</code>, <code ngNonBindable>checks24h</code> and <code ngNonBindable>failures24h</code> (des tranches horaires des dernières 24 heures). Le registre vit dans la mémoire de chaque processus : après un redémarrage, l’historique repart de zéro.</p>
+<h2 id="attention">À surveiller, et les sondes publiques</h2>
+<ul>
+    <li><strong>À surveiller.</strong> La liste de l’Aperçu et la liste d’attention du serveur ne montrent que <strong>les entrées en échec</strong>. Un serveur en bonne santé n’y montre rien, et une entrée <code ngNonBindable>unknown</code> n’est pas un problème. L’onglet Santé est la liste complète ; À surveiller est la partie qui demande une action.</li>
+    <li><strong>Les sondes.</strong> <code ngNonBindable>GET /api/v1/qd/status/live</code> and <code ngNonBindable>/status/ready</code> sont destinées à un répartiteur de charge ou à un orchestrateur : elles sont <strong>publiques</strong> (sans identifiants) et ne révèlent rien. <em>Live</em> dit que le processus répond. <em>Ready</em> dit que le serveur a fini de démarrer (les magasins, le transport d’événements, le cache et le point d’entrée de démarrage de chaque plugin) : 200, ou 503 avant cela ou tant que le démarrage d’un plugin a échoué. Elles ne listent pas les dépendances, et la liste de santé n’est pas publique : elle demande <code ngNonBindable>admin:access</code>. Une entrée en échec est faite pour être lue par des personnes et pour À surveiller ; à elle seule, elle ne retire pas une copie de la rotation. Voir <a routerLink="/docs/events/copies" fragment="probes">exécuter plusieurs copies</a> pour le détail des sondes.</li>
+</ul>
+
+<h2 id="next">Pour continuer</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">La page Système</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Vue d'ensemble et santé</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/copies">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Plusieurs copies</span>
+    </a>
+</div>

@@ -1,0 +1,65 @@
+<!-- source: bcb912efef02d2e0 -->
+<h1>Añadir y usar una conexión</h1>
+<p>Esta página es para quien administra el servidor. Añades una conexión una sola vez en la Console y luego la eliges en los ajustes de los plugins que la necesitan.</p>
+<h2 id="add">Añadir una conexión</h2>
+<ol>
+    <li>Abre la Console, la página <strong>Sistema</strong>, la pestaña <strong>Conexiones</strong>, y pulsa <strong>Nueva conexión</strong>.</li>
+    <li><strong>Elige el tipo.</strong> Los tipos son tarjetas agrupadas como <em>Bases de datos</em>, <em>Documentos y búsqueda</em>, <em>Caché y mensajería</em> y <em>Otros</em>; un cuadro de búsqueda las filtra. Una tarjeta avisa cuando ningún plugin instalado puede probar el tipo («No se puede probar: ningún plugin instalado abre este tipo»).</li>
+    <li><strong>Rellena los detalles.</strong> Dale un <strong>nombre</strong> (no se puede cambiar después) y una descripción. Luego rellena los campos (host, puerto, base de datos, nombre de usuario, contraseña) o <strong>pega una cadena de conexión</strong> y pulsa <em>Rellenar los campos</em>: se lee solo en el navegador, nunca se registra, y rellena los campos que entiende. Si la cadena indica varios hosts, solo se usa el primero. Si no se puede leer, se conserva como cadena de conexión. <em>Usar una cadena de conexión</em> cambia los campos por esa cadena. Los campos que casi nunca hacen falta están en <strong>Avanzado</strong>.</li>
+    <li><strong>Pruébala.</strong> El botón <strong>Probar</strong> funciona antes de guardar: abre una conexión con el controlador del tipo y muestra el resultado en el mismo lugar: <em>La conexión funciona</em> (con la versión del servidor y lo que tardó), <em>El servidor responde</em> (solo se llegó al host y no se inició sesión, porque ningún plugin instalado abre este tipo; en la lista, la misma prueba dice «el host responde, pero no se comprobó el inicio de sesión») o <em>La prueba falló</em> con una pista (nada escucha en ese host y puerto; no se encontró el nombre del host; el host no respondió a tiempo; el servidor rechazó el usuario o la contraseña).</li>
+    <li><strong>Predeterminada.</strong> La primera conexión de una clase es siempre la predeterminada de esa clase. En una posterior, marca <strong>Conexión &lt;clase&gt; predeterminada</strong> para convertirla en la predeterminada.</li>
+    <li>Pulsa <strong>Crear</strong>. Si cierras el diálogo con valores escritos, pregunta si quieres descartarlos.</li>
+</ol>
+<p>La conexión está disponible al instante: no se reinicia nada.</p>
+<p class="note">Usa valores de ejemplo mientras lo pruebas, por ejemplo una base de datos <code ngNonBindable>app</code> en <code ngNonBindable>db.example.com</code> con el usuario <code ngNonBindable>app</code>.</p>
+<h2 id="default">La predeterminada</h2>
+<ul>
+    <li>Hay <strong>una predeterminada por clase</strong> (una para <code ngNonBindable>sql</code>, una para <code ngNonBindable>redis</code>, etc.), guardada en el almacén de conexiones.</li>
+    <li>Una clase <strong>no tiene predeterminada</strong> hasta que existe su primera conexión. No se crea nada de forma implícita y no hay ninguna base de datos incorporada.</li>
+    <li>Si eliminas la predeterminada, la conexión <strong>más antigua que quede</strong> de esa clase pasa a ser la predeterminada; si no queda ninguna, la clase vuelve a no tener predeterminada.</li>
+    <li>Un host puede fijar en código la predeterminada de una clase. La Console entonces dice <strong>Predeterminada fijada en el código</strong> en lugar de ofrecer <em>Hacer predeterminada</em>.</li>
+    <li>El menú de la fila tiene <strong>Hacer predeterminada</strong> para cualquier otra conexión guardada.</li>
+</ul>
+<h2 id="pick">Elegir una conexión en los ajustes de un plugin</h2>
+<p>Un plugin que necesita una base de datos, una caché o un broker tiene un ajuste que es un <strong>selector de conexiones</strong> (en los ajustes del plugin en la Console, o en el diálogo de instalación desde la Tienda de plugins). Ofrece, en este orden:</p>
+<ul>
+    <li><strong>Predeterminada (main)</strong>: el ajuste se deja vacío y el plugin usa la que sea la predeterminada de su clase. Cuando la clase aún no tiene ninguna conexión, dice <strong>Predeterminada: ninguna todavía</strong>.</li>
+    <li><strong>Ninguna</strong>, para un plugin que funciona sin conexión. Qué significa <em>Ninguna</em> lo decide el propio plugin y su texto lo indica, por ejemplo <em>Ninguna (la caché se queda en memoria)</em>.</li>
+    <li><strong>Cada conexión de la clase adecuada</strong>, con su tipo y si su última prueba salió bien o falló.</li>
+    <li><strong>Nueva conexión…</strong>, que abre el mismo diálogo y selecciona el resultado cuando la creas.</li>
+</ul>
+<p>Solo aparecen las conexiones de la clase que necesita el ajuste (un ajuste de Redis ofrece conexiones Redis), y el servidor rechaza un nombre que no existe o que es de otra clase.</p>
+<h3 id="what-default-and-none-mean-default-none">Qué significan Predeterminada y Ninguna &#123;#default-none&#125;</h3>
+<table>
+    <thead>
+        <tr><th>El ajuste dice</th><th>El plugin usa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>(vacío, se muestra como <strong>Predeterminada (nombre)</strong>)</td><td>La conexión predeterminada de su clase <strong>en ese momento</strong>. Si más adelante conviertes otra conexión en la predeterminada, el plugin la sigue. Un plugin instalado en un servidor nuevo empieza así.</td></tr>
+        <tr><td>El nombre de una conexión</td><td>Esa conexión, sea cual sea la predeterminada.</td></tr>
+        <tr><td><strong>Ninguna</strong></td><td>Ninguna conexión. Cada plugin dice qué significa eso: sus datos se quedan en memoria, o en su propio archivo de la carpeta de datos, o el plugin avisa de que necesita configuración.</td></tr>
+    </tbody>
+</table>
+<p>Si quieres que un plugin no cambie cuando cambie la predeterminada, elige la conexión por su nombre en lugar de dejarlo en Predeterminada.</p>
+<h2 id="manage">Probar, editar, eliminar</h2>
+<ul>
+    <li><strong>Prueba</strong> una conexión guardada desde su fila. El último resultado aparece en la tabla (<em>Correcta</em>, <em>Fallida</em> o <em>Sin probar</em>) y en los selectores. Las pruebas se limitan a 10 por minuto y persona, y a 10 segundos cada una.</li>
+    <li><strong>Editar</strong> cambia los campos. Un campo secreto que no tocas conserva su valor; escribe uno nuevo para sustituirlo, o bórralo. <strong>Cuando cambias a dónde apunta la conexión</strong> (el host, el puerto, SSL o TLS, los ajustes de confianza), las contraseñas guardadas <em>no</em> se reutilizan: tienes que introducirlas de nuevo, para que una dirección cambiada nunca reciba la contraseña antigua. El formulario lo dice: «La dirección cambió, así que vuelve a introducirlo.»</li>
+    <li>Una conexión que viene del código o de un plugin no se puede editar, solo probar.</li>
+    <li>Tras guardar, un aviso nombra los plugins que leen su conexión solo al arrancar («reinicia el servidor para que usen el cambio»).</li>
+    <li><strong>Eliminar</strong> enumera lo que todavía usa la conexión (ajustes, orígenes del explorador de datos, plugins) y te pide confirmar; <em>Eliminar de todos modos</em> la elimina y esas cosas dejan de funcionar hasta que las apuntes a otra conexión. Un ajuste que se deja vacío y solo recurre a esta conexión por ser la predeterminada no cuenta como uso.</li>
+</ul>
+<h2 id="secret">Usar un secreto guardado como contraseña</h2>
+<p>Un campo secreto del diálogo es una entrada de contraseña con <strong>Usar un secreto guardado</strong>: en lugar de escribir la contraseña, eliges un secreto que ya existe en la <a routerLink="/docs/secrets/overview">bóveda</a>. La conexión guarda entonces una referencia, y al rotar el secreto cambia al instante la contraseña de la conexión. Necesitas el derecho de <strong>usar</strong> ese secreto; si no lo tienes, el servidor responde que el secreto no existe o que no puedes usarlo, sin distinguir cuál de las dos cosas es.</p>
+<h2 id="permissions">Quién puede hacer qué</h2>
+<table>
+    <thead>
+        <tr><th>Permiso</th><th>Permite a una persona</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections:read</code></td><td>Ver la lista, los tipos y las conexiones (nunca un secreto)</td></tr>
+        <tr><td><code ngNonBindable>connections:write</code></td><td>Crear, cambiar, eliminar, hacer predeterminada y <strong>probar</strong> (una prueba hace que el servidor abra una conexión de red a un host que eligió la persona)</td></tr>
+        <tr><td><code ngNonBindable>config:read</code>, <code ngNonBindable>data:admin</code></td><td>Leer la lista de nombres para un selector</td></tr>
+    </tbody>
+</table>
+<p>Los miembros del grupo <code ngNonBindable>admin</code> tienen todos los permisos. Crear, cambiar, eliminar, la predeterminada y probar quedan en la auditoría, con el nombre de la conexión y la persona, nunca un valor.</p>

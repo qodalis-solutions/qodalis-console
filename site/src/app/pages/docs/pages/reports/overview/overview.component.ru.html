@@ -1,0 +1,139 @@
+<!-- source: 43cfe90e6958fed6 -->
+<h1>Отчёты</h1>
+<p><strong>Отчёт</strong> описывают один раз: откуда берутся данные, какие у него параметры и как он выглядит. Потом его можно смотреть в Qodalis Console, скачивать в нескольких форматах и отправлять по расписанию. Отчёты приходят из <strong>кода</strong> (приложения-хозяина или другого плагина) или из <strong>Console</strong> (их собирает администратор, без деплоя). Плагин Reports написан один раз и одинаково работает на серверах Node, .NET и Python.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="Страница «Отчёты» в Console: список с поиском, фильтром по категориям, избранным и значком источника" loading="lazy" />
+    <figcaption>Список отчётов: у отчётов из кода есть значок «Из кода»</figcaption>
+</figure>
+<p>У отчёта есть:</p>
+<ul>
+    <li><strong>параметры</strong>: то, что выбирает читатель отчёта (период, статус, лимит);</li>
+    <li><strong>наборы данных</strong>: именованные таблицы строк; каждую читает <strong>поставщик данных</strong> (SQL-источник обозревателя данных, обработчик в коде или поставщик, которого вы пишете сами);</li>
+    <li><strong>блоки</strong>: то, как наборы данных показаны на сетке из 12 колонок: <strong>stat</strong> (число со сравнением и мини-графиком), <strong>table</strong>, <strong>chart</strong> и <strong>text</strong>.</li>
+</ul>
+<p>Сервер считает числа один раз (группировка по дням или неделям, агрегаты, топ-N, проценты), поэтому Console, терминал, все экспорты и письма по расписанию показывают одни и те же цифры.</p>
+<h2 id="what-you-get">Что вы получаете</h2>
+<table>
+    <thead>
+        <tr><th>Где</th><th>Что</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>Страница «Отчёты» (группа <em>Insights</em>): список, просмотр, визуальный и SQL-конструктор, расписания, закрепление на странице «Обзор». См. <a routerLink="/docs/reports/console">Отчёты в Console</a>.</td></tr>
+        <tr><td>Загрузки</td><td>CSV, JSON, HTML и SVG есть сразу; XLSX — с <code ngNonBindable>reports-xlsx</code>; PDF и PNG — с <code ngNonBindable>reports-pdf</code>. См. <a routerLink="/docs/reports/exports">экспорт</a>.</td></tr>
+        <tr><td>Расписания</td><td>Cron с часовым поясом; доставляет ваш собственный хук или плагин messaging, вложениями или подписанными ссылками. См. <a routerLink="/docs/reports/schedules">расписания</a>.</td></tr>
+        <tr><td>Терминал</td><td><code ngNonBindable>reports list</code>, <code ngNonBindable>run</code>, <code ngNonBindable>export</code> и <code ngNonBindable>reports create</code>, чтобы создать отчёт в мастере или флагами. См. <a routerLink="/docs/reports/terminal-and-mcp">терминал и MCP</a>.</td></tr>
+        <tr><td>MCP</td><td>Инструменты, с помощью которых ИИ-клиент читает, запускает и собирает отчёты.</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/reports</code>. См. <a routerLink="/docs/reports/api">справочник API</a>.</td></tr>
+    </tbody>
+</table>
+<h2 id="install">Установка</h2>
+<p>Reports — серверный плагин, его ставят из магазина плагинов, как и любой другой. На сервере без него нет ни страницы «Отчёты», ни команды <code ngNonBindable>reports</code>, ни маршрутов <code ngNonBindable>/reports</code>.</p>
+<table>
+    <thead>
+        <tr><th>Пакет</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Reports (обязателен)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports</code></td><td><code ngNonBindable>qodalis-server-plugin-reports</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports</code></td></tr>
+        <tr><td>Экспорт в Excel</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-xlsx</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-xlsx</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Xlsx</code></td></tr>
+        <tr><td>Экспорт в PDF и PNG</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-pdf</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-pdf</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Pdf</code></td></tr>
+        <tr><td>Хранение в базе данных</td><td>настройка <code ngNonBindable>database</code></td><td><code ngNonBindable>qodalis-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.EfCore</code></td></tr>
+    </tbody>
+</table>
+<p>В магазине плагинов (страница «Плагины» в Console, вкладка <em>Магазин</em>) выберите <code ngNonBindable>reports</code>, а если нужны эти форматы, то ещё <code ngNonBindable>reports-xlsx</code> и <code ngNonBindable>reports-pdf</code>. Из кода:</p>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-reports &#64;qodalis/server-plugin-reports-xlsx &#64;qodalis/server-plugin-reports-pdf</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports qodalis-server-plugin-reports-xlsx qodalis-server-plugin-reports-pdf
+pip install "qodalis-server-plugin-reports[database]"   # keep reports in a database of the databases plugin</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Reports
+dotnet add package Qodalis.Server.Plugin.Reports.Xlsx
+dotnet add package Qodalis.Server.Plugin.Reports.Pdf
+dotnet add package Qodalis.Server.Plugin.Reports.EfCore   # reports kept in a database</code></pre>
+</div>
+<p>Плагин сам находит на сервере другие службы, которые может использовать, и работает и без них: плагин <strong>jobs</strong> запускает расписания, плагин <strong>messaging</strong> их доставляет, <strong>обозреватель данных</strong> (он есть всегда, с источниками или без) даёт данные для SQL-наборов, а плагин <strong>databases</strong> может хранить отчёты. Без базы данных отчёты, созданные в Console, запуски и расписания живут в памяти и пропадают при перезапуске.</p>
+<h2 id="your-first-report-in-five-minutes">Первый отчёт за пять минут</h2>
+<p>Этот отчёт считает заказы по дням из SQL-источника обозревателя данных (здесь он называется <code ngNonBindable>main</code>). В нём один параметр, период, один набор данных, блок stat и график.</p>
+<div class="code-block">
+    <span class="code-label">json Definition</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "orders-per-day",
+  "title": "Orders per day",
+  "category": "Sales",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "daily",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"
+      &#125;,
+      "columns": [
+        &#123; "key": "day", "type": "date", "label": "Day" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "daily", "value": "orders", "aggregate": "sum", "label": "Orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Orders per day", "width": 8,
+      "chart": &#123; "kind": "line", "x": "day", "series": [&#123; "column": "orders", "label": "Orders" &#125;] &#125; &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>Загрузить его на сервер можно тремя способами.</p>
+<p><strong>1. В Console.</strong> Откройте «Отчёты», нажмите <em>Новый отчёт</em> или <em>Импорт JSON</em> и вставьте JSON. Выберите источник, напишите или соберите запрос, добавьте блоки и сохраните.</p>
+<p><strong>2. Из терминала.</strong> Передайте JSON команде <code ngNonBindable>reports import</code>:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports import --json '&#123;"id":"orders-per-day","title":"Orders per day","parameters":[&#123;"key":"range","label":"Period","type":"dateRange","default":"last-30-days"&#125;],"datasets":[&#123;"id":"daily","source":&#123;"provider":"data-explorer","source":"main","query":"SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"&#125;&#125;],"blocks":[&#123;"id":"trend","type":"chart","dataset":"daily","chart":&#123;"kind":"line","x":"day","series":[&#123;"column":"orders"&#125;]&#125;&#125;]&#125;'
+reports run orders-per-day --param range=last-7-days</code></pre>
+</div>
+<p><strong>3. Из кода</strong>: тогда отчёт поставляется вместе с вашим приложением и получает значок <em>Из кода</em>:</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; QdReportsBuilder &#125; from '&#64;qodalis/server-plugin-reports';
+
+const ordersPerDay = &#123; /* the definition above */ &#125;;
+
+builder.addPlugin(reportsEntry, &#123; reports: [ordersPerDay] &#125;);
+// or, with the builder:
+mountPlugin(new QdReportsBuilder().useDatabase(databases, 'main').useJobs(jobsPlugin.scheduler).addReport(ordersPerDay).build());</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>from qodalis_server_reports import QdReportsBuilder
+
+orders_per_day = &#123;...&#125;   # the definition above, as a dict with the same camelCase keys
+
+plugin = QdReportsBuilder().use_database(databases, "main").add_report(orders_per_day).build()
+result.mount_plugin(jobs)      # first: schedules are jobs
+result.mount_plugin(plugin)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddReports(r =&gt; r.AddReport(ordersPerDay));   // a ReportDefinition
+&#125;);</code></pre>
+</div>
+<p>Откройте отчёт в Console, выберите период, нажмите <strong>Запустить</strong>, затем откройте меню экспорта и скачайте CSV. Тот же отчёт из терминала:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run orders-per-day --param range=2026-12-01..2026-12-15
+reports export orders-per-day --format csv</code></pre>
+</div>
+<h2 id="where-to-go-next">Что читать дальше</h2>
+<ul>
+    <li><a routerLink="/docs/reports/definitions">Определения</a>: все типы параметров, наборы данных, блоки и параметры графиков.</li>
+    <li><a routerLink="/docs/reports/data-providers">Поставщики данных</a>: встроенные поставщики и как написать свой.</li>
+    <li><a routerLink="/docs/reports/recipes">Рецепты</a>: готовые отчёты, которые можно скопировать.</li>
+</ul>

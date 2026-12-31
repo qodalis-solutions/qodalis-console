@@ -1,0 +1,409 @@
+<!-- source: 4017c04d18e0d8ad -->
+<h1>表达式</h1>
+<p>Flows 用一门小型语言来写条件、值和文本。它在 Node、Python 和 .NET 服务器上完全相同，并由共享的测试用例固定下来，所以同一个流程在哪里运行结果都一样。它是手写实现的：没有 <code ngNonBindable>eval</code>，背后也没有任何库，因此流程无法通过它执行代码。</p>
+<p>本页的每个示例都是其中一个测试用例：表达式、它读取的上下文和结果都与共享文件中的原文一致。</p>
+<p>有两条规则决定了一切：</p>
+<ul>
+    <li><strong>求值永远不会失败。</strong>不存在的名称是 <code ngNonBindable>null</code>，<code ngNonBindable>null</code> 的成员是 <code ngNonBindable>null</code>，<code ngNonBindable>1 / 0</code> 也是 <code ngNonBindable>null</code>。只有<strong>解析</strong>会失败（拼写错误、未知的函数）。错误的表达式在保存流程时就会被发现，而不是在运行到一半时。</li>
+    <li><strong>没有类型转换。</strong><code ngNonBindable>1 == "1"</code> 为 false，<code ngNonBindable>1 + true</code> 是 <code ngNonBindable>null</code>。值自动变成文本的地方只有两处：带文本的 <code ngNonBindable>+</code>，以及 <code ngNonBindable>&#123;&#123; &#125;&#125;</code> 模板。</li>
+</ul>
+<h2 id="where">在哪里使用</h2>
+<table>
+    <thead>
+        <tr><th>位置</th><th>怎么写</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>步骤设置中的任何文本</td><td><strong>模板</strong>，带有 <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> 占位符（见下文）</td></tr>
+        <tr><td><code ngNonBindable>if</code> 和 <code ngNonBindable>check</code> 的 <code ngNonBindable>condition</code>，<code ngNonBindable>switch</code> 的 <code ngNonBindable>value</code>，<code ngNonBindable>loop</code> 的 <code ngNonBindable>items</code></td><td><strong>表达式</strong>，不带花括号</td></tr>
+        <tr><td>事件触发器和 <code ngNonBindable>wait_for_event</code> 的 <code ngNonBindable>filter</code></td><td><strong>表达式</strong>，不带花括号</td></tr>
+        <tr><td>自定义动作的 <code ngNonBindable>run</code> 和 <code ngNonBindable>output</code></td><td>模板（<code ngNonBindable>output</code> 也可以是一个表达式）</td></tr>
+        <tr><td>运行时作业的 <code ngNonBindable>run</code></td><td>读取 <code ngNonBindable>params</code> 的模板，参见<a routerLink="/docs/flows/parameters">参数</a></td></tr>
+    </tbody>
+</table>
+<docs-flow-example file="hello.flow.yaml" step="greeting"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" step="how_cold"></docs-flow-example>
+<h2 id="context">表达式能读取什么：根名称</h2>
+<p>不是函数调用的名称，读取的是<strong>上下文</strong>的一个键。上下文取决于表达式所在的位置：</p>
+<table>
+    <thead>
+        <tr><th>根名称</th><th>内容</th><th>可用位置</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>trigger</code></td><td>启动这次运行的内容：<code ngNonBindable>kind</code>；手动运行还有 <code ngNonBindable>input</code>、<code ngNonBindable>data</code>、<code ngNonBindable>by</code>；事件有 <code ngNonBindable>event</code>、<code ngNonBindable>data</code>、<code ngNonBindable>id</code>、<code ngNonBindable>timestamp</code>、<code ngNonBindable>source</code>；计划有 <code ngNonBindable>scheduledAt</code>、<code ngNonBindable>input</code>；webhook 有 <code ngNonBindable>data</code>、<code ngNonBindable>headers</code>、<code ngNonBindable>input</code>。参见<a routerLink="/docs/flows/triggers" fragment="trigger-input">触发器</a>。</td><td>流程的步骤</td></tr>
+        <tr><td><code ngNonBindable>steps</code></td><td>每个已运行步骤的 <code ngNonBindable>steps.&lt;id&gt;.output</code>，以及失败步骤的 <code ngNonBindable>steps.&lt;id&gt;.error</code>（<code ngNonBindable>&#123; code, message &#125;</code>）。带有输出的失败（状态码不符合预期的 HTTP 响应、以非零状态退出的命令）也会把输出留在 <code ngNonBindable>steps.&lt;id&gt;.output</code> 中。</td><td>流程的步骤</td></tr>
+        <tr><td><code ngNonBindable>vars</code></td><td>流程的变量：<code ngNonBindable>set</code> 写入的内容和循环变量（<code ngNonBindable>vars.&lt;as&gt;</code>、<code ngNonBindable>vars.&lt;as&gt;_index</code>）</td><td>流程的步骤</td></tr>
+        <tr><td><code ngNonBindable>run</code></td><td><code ngNonBindable>id</code>, <code ngNonBindable>correlationId</code>, <code ngNonBindable>hops</code>, <code ngNonBindable>startedAt</code>，以及在导致进入错误分支的失败之后的 <code ngNonBindable>error</code>（<code ngNonBindable>&#123; step, code, message &#125;</code>）</td><td>流程的步骤</td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td><code ngNonBindable>id</code>、<code ngNonBindable>name</code>、<code ngNonBindable>version</code></td><td>流程的步骤</td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td>服务器的密钥，即 <code ngNonBindable>secrets.NAME</code>。可在步骤的设置和它的表达式字段中使用（<code ngNonBindable>condition</code> 也可以）。不能用在事件触发器或等待事件的过滤条件中，也不能用在自定义动作的 <code ngNonBindable>output</code> 中。密钥的值在运行保存的所有内容（步骤记录、错误、日志）中都会被遮蔽；短于 4 个字符的值不会被遮蔽。</td><td>步骤的设置和表达式字段</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td>文本形式的事件<strong>类型</strong>，旁边还有 <code ngNonBindable>data</code>、<code ngNonBindable>id</code>、<code ngNonBindable>timestamp</code>、<code ngNonBindable>source</code></td><td>事件触发器的 <code ngNonBindable>filter</code></td></tr>
+        <tr><td><code ngNonBindable>event</code>, <code ngNonBindable>data</code></td><td><code ngNonBindable>event</code> 是一个对象（<code ngNonBindable>event.type</code>、<code ngNonBindable>event.id</code>、<code ngNonBindable>event.data</code>、<code ngNonBindable>event.timestamp</code>、<code ngNonBindable>event.source</code>）；<code ngNonBindable>data</code> 即 <code ngNonBindable>event.data</code>；<code ngNonBindable>id</code>、<code ngNonBindable>timestamp</code> 和 <code ngNonBindable>source</code> 也都可用</td><td><code ngNonBindable>wait_for_event</code> 的 <code ngNonBindable>filter</code></td></tr>
+        <tr><td><code ngNonBindable>input</code>, <code ngNonBindable>secrets</code>, <code ngNonBindable>run</code>, <code ngNonBindable>flow</code></td><td>动作的输入和这次运行</td><td>自定义动作的 <code ngNonBindable>run</code></td></tr>
+        <tr><td><code ngNonBindable>input</code>, <code ngNonBindable>result</code></td><td>动作的输入和它的 <code ngNonBindable>run</code> 产生的结果</td><td>自定义动作的 <code ngNonBindable>output</code></td></tr>
+        <tr><td><code ngNonBindable>params</code>, <code ngNonBindable>job</code>, <code ngNonBindable>run</code>, <code ngNonBindable>event</code>, <code ngNonBindable>secrets</code></td><td>作业的参数值、<code ngNonBindable>&#123; id, name &#125;</code>、<code ngNonBindable>&#123; id &#125;</code>；<code ngNonBindable>event</code> 只用于由事件启动的作业；<code ngNonBindable>secrets</code> 只在安装了 flows 插件时可用</td><td>运行时作业的 <code ngNonBindable>run</code></td></tr>
+    </tbody>
+</table>
+<p>读取运行触发信息的模板：</p>
+<table>
+    <thead>
+        <tr><th>模板</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123;&#123; trigger.data.id &#125;&#125;</code></td><td><code ngNonBindable>&#123;"trigger":&#123;"data":&#123;"id":17&#125;&#125;&#125;</code></td><td><code ngNonBindable>17</code></td></tr>
+    </tbody>
+</table>
+<p>下面的大多数示例读取两个共享上下文之一。“上下文”列写着 <strong>context A</strong> 或 <strong>context B</strong> 的地方，指的就是下面这两个对象：</p>
+<div class="code-block">
+    <span class="code-label">json context A</span>
+    <pre ngNonBindable><code>&#123;
+  "a": &#123;
+    "b": [
+      10,
+      20,
+      30
+    ],
+    "c": null
+  &#125;,
+  "n": 5,
+  "t": true,
+  "s": "str",
+  "nul": null,
+  "arr": [
+    [
+      1,
+      2
+    ],
+    [
+      3
+    ]
+  ],
+  "o": &#123;
+    "my key": 1,
+    "k": 2
+  &#125;,
+  "list": [
+    &#123;
+      "id": 1
+    &#125;,
+    &#123;
+      "id": 2
+    &#125;
+  ],
+  "keyName": "k",
+  "trueish": 7,
+  "nullable": 8,
+  "len": 9
+&#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json context B</span>
+    <pre ngNonBindable><code>&#123;
+  "x": &#123;
+    "a": 1
+  &#125;,
+  "arr": [
+    1,
+    2
+  ],
+  "o": &#123;
+    "a": 1
+  &#125;,
+  "list": [
+    10,
+    20
+  ]
+&#125;</code></pre>
+</div>
+<h2 id="syntax">语法</h2>
+<h3 id="literals">值和字面量</h3>
+<p>值有 null、布尔值、数字（双精度浮点数）、文本、列表和对象。字面量有：数字（<code ngNonBindable>42</code>、<code ngNonBindable>3.14</code>、<code ngNonBindable>1e3</code>）、用单引号或双引号括起的文本（支持转义 <code ngNonBindable>\\ \' \" \n \r \t \uXXXX</code>）、<code ngNonBindable>true</code>、<code ngNonBindable>false</code>、<code ngNonBindable>null</code>，以及列表 <code ngNonBindable>[1, "a"]</code>。词元之间的空格、制表符和换行会被忽略。没有对象字面量。</p>
+<table>
+    <thead>
+        <tr><th>表达式</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>42</code></td><td></td><td><code ngNonBindable>42</code></td></tr>
+        <tr><td><code ngNonBindable>3.14</code></td><td></td><td><code ngNonBindable>3.14</code></td></tr>
+        <tr><td><code ngNonBindable>1e3</code></td><td></td><td><code ngNonBindable>1000</code></td></tr>
+        <tr><td><code ngNonBindable>'single'</code></td><td></td><td><code ngNonBindable>"single"</code></td></tr>
+        <tr><td><code ngNonBindable>'it\'s'</code></td><td></td><td><code ngNonBindable>"it's"</code></td></tr>
+        <tr><td><code ngNonBindable>"\u00e9"</code></td><td></td><td><code ngNonBindable>"é"</code></td></tr>
+        <tr><td><code ngNonBindable>[1, "a", null, true]</code></td><td></td><td><code ngNonBindable>[1,"a",null,true]</code></td></tr>
+        <tr><td><code ngNonBindable>[1+1, 2*3, "a"+"b"]</code></td><td></td><td><code ngNonBindable>[2,6,"ab"]</code></td></tr>
+        <tr><td><code ngNonBindable>  7  </code></td><td></td><td><code ngNonBindable>7</code></td></tr>
+    </tbody>
+</table>
+<h3 id="members">读取成员</h3>
+<p><code ngNonBindable>a.b</code> 和 <code ngNonBindable>a["b"]</code> 读取对象的一个键。<code ngNonBindable>a[0]</code> 读取列表的一项，从 0 开始计数。只要有任何东西缺失或类型不对，结果就是 <code ngNonBindable>null</code>：文本没有成员，列表没有 <code ngNonBindable>length</code>（请用 <code ngNonBindable>len</code>），负数或越界的下标是 <code ngNonBindable>null</code>。只有数据自己的键才存在：除非数据本身有这样的键，否则 <code ngNonBindable>x.constructor</code> 和 <code ngNonBindable>x.toString</code> 都是 <code ngNonBindable>null</code>。</p>
+<table>
+    <thead>
+        <tr><th>表达式</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>missing</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.zzz</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.c.x</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.b</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>[10,20,30]</code></td></tr>
+        <tr><td><code ngNonBindable>a.b[1]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>20</code></td></tr>
+        <tr><td><code ngNonBindable>a.b[3]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.b[-1]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>list[1].id</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>o["my key"]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>o[keyName]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>s.length</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>arr.length</code></td><td><code ngNonBindable>context B</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.constructor</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+    </tbody>
+</table>
+<h3 id="truthiness">真值判断</h3>
+<p>下列值是<strong>假</strong>：<code ngNonBindable>false</code>、<code ngNonBindable>null</code>、<code ngNonBindable>0</code>、<code ngNonBindable>NaN</code> 和空文本。其他一切都是真，包括 <code ngNonBindable>"0"</code>、<code ngNonBindable>"false"</code>、空列表和空对象。<code ngNonBindable>bool(x)</code> 给出真值，<code ngNonBindable>!x</code> 给出相反的值。</p>
+<table>
+    <thead>
+        <tr><th>表达式</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>bool(null)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>bool(0)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>bool("")</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>bool("0")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>bool("false")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>bool([])</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>!""</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>!!5</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+    </tbody>
+</table>
+<h3 id="logic">逻辑：<code ngNonBindable>||</code>、<code ngNonBindable>&amp;&amp;</code>、<code ngNonBindable>?:</code></h3>
+<p><code ngNonBindable>a || b</code>：<code ngNonBindable>a</code> 为真时结果是 <code ngNonBindable>a</code>，否则是 <code ngNonBindable>b</code>。<code ngNonBindable>a &amp;&amp; b</code>：<code ngNonBindable>a</code> 为假时结果是 <code ngNonBindable>a</code>，否则是 <code ngNonBindable>b</code>。它们返回的是操作数本身，而不是 <code ngNonBindable>true</code> 或 <code ngNonBindable>false</code>，并且能跳过右侧时就会跳过。<code ngNonBindable>c ? a : b</code> 根据 <code ngNonBindable>c</code> 的真值来选择；三元表达式向右嵌套。</p>
+<table>
+    <thead>
+        <tr><th>表达式</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>0 || "x"</code></td><td></td><td><code ngNonBindable>"x"</code></td></tr>
+        <tr><td><code ngNonBindable>null || 0 || "z"</code></td><td></td><td><code ngNonBindable>"z"</code></td></tr>
+        <tr><td><code ngNonBindable>[] || 1</code></td><td></td><td><code ngNonBindable>[]</code></td></tr>
+        <tr><td><code ngNonBindable>1 &amp;&amp; 2</code></td><td></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>0 &amp;&amp; 2</code></td><td></td><td><code ngNonBindable>0</code></td></tr>
+        <tr><td><code ngNonBindable>1 &amp;&amp; 0 || 3</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>1 || (1/0)</code></td><td></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>0 ? "y" : "n"</code></td><td></td><td><code ngNonBindable>"n"</code></td></tr>
+        <tr><td><code ngNonBindable>a ? 1 : b ? 2 : 3</code></td><td><code ngNonBindable>&#123;"a":false,"b":true&#125;</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>a ? 1 : b ? 2 : 3</code></td><td><code ngNonBindable>&#123;"a":false,"b":false&#125;</code></td><td><code ngNonBindable>3</code></td></tr>
+    </tbody>
+</table>
+<h3 id="compare">相等与比较</h3>
+<p><code ngNonBindable>==</code> 和 <code ngNonBindable>!=</code> 从不转换类型：类型不同就不相等，数字按值比较，列表和对象做深度比较（对象忽略键的顺序）。<code ngNonBindable>&lt;</code>、<code ngNonBindable>&lt;=</code>、<code ngNonBindable>&gt;</code>、<code ngNonBindable>&gt;=</code> 按值比较两个数字，或按 UTF-16 码元比较两个文本；其他组合一律为假。比较运算向左结合：<code ngNonBindable>1 &lt; 2 &lt; 3</code> 就是 <code ngNonBindable>(1 &lt; 2) &lt; 3</code>，也就是 <code ngNonBindable>true &lt; 3</code>，结果为假。</p>
+<table>
+    <thead>
+        <tr><th>表达式</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1 == "1"</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>null == false</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>missing == null</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>[1,2] == [1,2]</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>[1,2] == [2,1]</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>x == y</code></td><td><code ngNonBindable>&#123;"x":&#123;"a":1,"b":[1,&#123;"c":2&#125;]&#125;,"y":&#123;"b":[1,&#123;"c":2&#125;],"a":1&#125;&#125;</code></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>1 &lt; 2</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"a" &lt; "b"</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"B" &lt; "a"</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"10" &lt; "9"</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"a" &lt; 1</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>true &gt; false</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>1 &lt; 2 &lt; 3</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+    </tbody>
+</table>
+<h3 id="arithmetic">算术与 <code ngNonBindable>+</code></h3>
+<p><code ngNonBindable>-</code>、<code ngNonBindable>*</code>、<code ngNonBindable>/</code>、<code ngNonBindable>%</code> 作用于两个数字，其他情况结果为 <code ngNonBindable>null</code>。除数为零的 <code ngNonBindable>/</code> 和 <code ngNonBindable>%</code> 得到 <code ngNonBindable>null</code>，结果不是有限数时也是如此。<code ngNonBindable>%</code> 保留左侧数字的符号。一元 <code ngNonBindable>-</code> 作用于数字。<code ngNonBindable>+</code> 把两个数字相加；只要<strong>任何一侧是文本</strong>，两侧都会变成文本并拼接；其他组合得到 <code ngNonBindable>null</code>。优先级从高到低：一元 <code ngNonBindable>!</code> <code ngNonBindable>-</code>；<code ngNonBindable>*</code> <code ngNonBindable>/</code> <code ngNonBindable>%</code>；<code ngNonBindable>+</code> <code ngNonBindable>-</code>；<code ngNonBindable>&lt;</code> <code ngNonBindable>&lt;=</code> <code ngNonBindable>&gt;</code> <code ngNonBindable>&gt;=</code>；<code ngNonBindable>==</code> <code ngNonBindable>!=</code>；<code ngNonBindable>&amp;&amp;</code>；<code ngNonBindable>||</code>；<code ngNonBindable>?:</code>。</p>
+<table>
+    <thead>
+        <tr><th>表达式</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1 + 2</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>2 + 3 * 4</code></td><td></td><td><code ngNonBindable>14</code></td></tr>
+        <tr><td><code ngNonBindable>(2 + 3) * 4</code></td><td></td><td><code ngNonBindable>20</code></td></tr>
+        <tr><td><code ngNonBindable>-7 % 3</code></td><td></td><td><code ngNonBindable>-1</code></td></tr>
+        <tr><td><code ngNonBindable>1 / 0</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>0.1 + 0.2</code></td><td></td><td><code ngNonBindable>0.30000000000000004</code></td></tr>
+        <tr><td><code ngNonBindable>"a" - 1</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>-"a"</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>1 + "a"</code></td><td></td><td><code ngNonBindable>"1a"</code></td></tr>
+        <tr><td><code ngNonBindable>"a" + null</code></td><td></td><td><code ngNonBindable>"a"</code></td></tr>
+        <tr><td><code ngNonBindable>1 + 2 + "x"</code></td><td></td><td><code ngNonBindable>"3x"</code></td></tr>
+        <tr><td><code ngNonBindable>"x" + 1 + 2</code></td><td></td><td><code ngNonBindable>"x12"</code></td></tr>
+        <tr><td><code ngNonBindable>1 + true</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>[1] + [2]</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+    </tbody>
+</table>
+<h3 id="to-text">值如何变成文本</h3>
+<p>带文本的 <code ngNonBindable>+</code>、<code ngNonBindable>string(x)</code>，以及较长文本中的 <code ngNonBindable>&#123;&#123; &#125;&#125;</code> 占位符都会用到这套规则。<code ngNonBindable>null</code> 是空文本，布尔值是 <code ngNonBindable>true</code> 和 <code ngNonBindable>false</code>，数字按 JavaScript 的写法书写（<code ngNonBindable>1</code>、<code ngNonBindable>0.1</code>、<code ngNonBindable>1e+21</code>，而 <code ngNonBindable>-0</code> 写作 <code ngNonBindable>0</code>），列表和对象是紧凑的 JSON：没有空格，键按存储顺序排列，只转义 <code ngNonBindable>"</code>、<code ngNonBindable>\</code> 和控制字符。</p>
+<table>
+    <thead>
+        <tr><th>表达式</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>string(null)</code></td><td></td><td><code ngNonBindable>""</code></td></tr>
+        <tr><td><code ngNonBindable>string(0.1+0.2)</code></td><td></td><td><code ngNonBindable>"0.30000000000000004"</code></td></tr>
+        <tr><td><code ngNonBindable>string(1e21)</code></td><td></td><td><code ngNonBindable>"1e+21"</code></td></tr>
+        <tr><td><code ngNonBindable>string(-0)</code></td><td></td><td><code ngNonBindable>"0"</code></td></tr>
+        <tr><td><code ngNonBindable>string([1,"a"])</code></td><td></td><td><code ngNonBindable>"[1,\"a\"]"</code></td></tr>
+        <tr><td><code ngNonBindable>"" + o</code></td><td><code ngNonBindable>&#123;"o":&#123;"b":1,"a":2&#125;&#125;</code></td><td><code ngNonBindable>"&#123;\"b\":1,\"a\":2&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>"" + [1.5, 0.1 + 0.2]</code></td><td></td><td><code ngNonBindable>"[1.5,0.30000000000000004]"</code></td></tr>
+    </tbody>
+</table>
+<h2 id="functions">函数</h2>
+<p>函数名区分大小写。参数个数不对或函数未知，都是指向函数名的解析错误。</p>
+<table>
+    <thead>
+        <tr><th>函数</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>len(x)</code></td><td>文本：Unicode 码点的个数；列表：项数；对象：键数；其他为 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>contains(a, b)</code></td><td>文本 <code ngNonBindable>a</code>：<code ngNonBindable>b</code> 是它的子串；列表：某一项等于 <code ngNonBindable>b</code>；对象：有键 <code ngNonBindable>b</code>；其他为 false</td></tr>
+        <tr><td><code ngNonBindable>startsWith(s, p)</code></td><td>两个文本：返回判断结果；否则为 false</td></tr>
+        <tr><td><code ngNonBindable>endsWith(s, p)</code></td><td>两个文本：返回判断结果；否则为 false</td></tr>
+        <tr><td><code ngNonBindable>lower(s)</code></td><td>转为小写的文本；否则为 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>upper(s)</code></td><td>转为大写的文本；否则为 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>trim(s)</code></td><td>去掉两端空格、制表符和换行的文本；否则为 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>number(x)</code></td><td>数字：本身；看起来像数字的文本（<code ngNonBindable>-1.5</code>、<code ngNonBindable>1e3</code>，两侧允许有空格）：它的值；<code ngNonBindable>true</code> 是 1，<code ngNonBindable>false</code> 是 0；其他为 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>string(x)</code></td><td>任意值的文本，规则同上</td></tr>
+        <tr><td><code ngNonBindable>bool(x)</code></td><td>真值</td></tr>
+        <tr><td><code ngNonBindable>coalesce(a, b, ...)</code></td><td>第一个不是 <code ngNonBindable>null</code> 的参数；至少要有一个参数</td></tr>
+        <tr><td><code ngNonBindable>exists(x)</code></td><td><code ngNonBindable>x</code> 不是 <code ngNonBindable>null</code> 时为 true（<code ngNonBindable>0</code>、<code ngNonBindable>""</code> 和 <code ngNonBindable>false</code> 都算存在）</td></tr>
+        <tr><td><code ngNonBindable>now()</code></td><td>引擎的时钟，格式为 <code ngNonBindable>YYYY-MM-DDTHH:mm:ss.sssZ</code>；每次调用都重新读取时钟，所以同一个表达式里的两次调用可能不同</td></tr>
+        <tr><td><code ngNonBindable>json(x)</code></td><td><code ngNonBindable>x</code> 的紧凑 JSON 文本（<code ngNonBindable>null</code> 得到文本 <code ngNonBindable>"null"</code>）</td></tr>
+        <tr><td><code ngNonBindable>parseJson(s)</code></td><td>JSON 文本所表示的值；参数不是文本或无法解析时为 <code ngNonBindable>null</code></td></tr>
+    </tbody>
+</table>
+<p>测试向量把时钟设为 <code ngNonBindable>2026-12-24T10:00:00.000Z</code>。</p>
+<table>
+    <thead>
+        <tr><th>表达式</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>len("abc")</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>len("😀a")</code></td><td></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>len(o)</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":1,"b":2&#125;&#125;</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>len(5)</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>contains("hello","ell")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>contains([1,"2"], 2)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>contains(o,"x")</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":"x"&#125;&#125;</code></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>startsWith("hello","he")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>endsWith("hello","llo")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>lower("ABC")</code></td><td></td><td><code ngNonBindable>"abc"</code></td></tr>
+        <tr><td><code ngNonBindable>upper("abc")</code></td><td></td><td><code ngNonBindable>"ABC"</code></td></tr>
+        <tr><td><code ngNonBindable>trim("  a b  ")</code></td><td></td><td><code ngNonBindable>"a b"</code></td></tr>
+        <tr><td><code ngNonBindable>number(" 42 ")</code></td><td></td><td><code ngNonBindable>42</code></td></tr>
+        <tr><td><code ngNonBindable>number("abc")</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>number(true)</code></td><td></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>string([1,"a"])</code></td><td></td><td><code ngNonBindable>"[1,\"a\"]"</code></td></tr>
+        <tr><td><code ngNonBindable>bool("0")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce(null, null, 3)</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce(null, 0)</code></td><td></td><td><code ngNonBindable>0</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce(missing, a.zzz, "d")</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>"d"</code></td></tr>
+        <tr><td><code ngNonBindable>exists(0)</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>exists(missing)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>now()</code></td><td></td><td><code ngNonBindable>"2026-12-24T10:00:00.000Z"</code></td></tr>
+        <tr><td><code ngNonBindable>json(o)</code></td><td><code ngNonBindable>&#123;"o":&#123;"b":1,"a":&#123;"z":null&#125;&#125;&#125;</code></td><td><code ngNonBindable>"&#123;\"b\":1,\"a\":&#123;\"z\":null&#125;&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>parseJson('&#123;"a":[1,2]&#125;')</code></td><td></td><td><code ngNonBindable>&#123;"a":[1,2]&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>parseJson("[1,2")</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>parseJson(json(x)) == x</code></td><td><code ngNonBindable>&#123;"x":&#123;"a":[1,&#123;"b":null&#125;],"c":"t"&#125;&#125;</code></td><td><code ngNonBindable>true</code></td></tr>
+    </tbody>
+</table>
+<h2 id="templates">模板</h2>
+<p>带有 <code ngNonBindable>&#123;&#123; expression &#125;&#125;</code> 占位符的文本就是模板。每个占位符会被替换为转成文本后的值。<strong>如果文本恰好只有一个占位符，结果就是值本身，并保持它的类型</strong>：当 <code ngNonBindable>n</code> = 5 时，<code ngNonBindable>&#123;&#123; n &#125;&#125;</code> 是数字 5，而 <code ngNonBindable> &#123;&#123; n &#125;&#125;</code>（前面多一个空格）是文本 <code ngNonBindable>" 5"</code>。</p>
+<ul>
+    <li><code ngNonBindable>\&#123;&#123;</code> 写出字面的 <code ngNonBindable>&#123;&#123;</code>。</li>
+    <li>占位符在第一个不在带引号文本内的 <code ngNonBindable>&#125;&#125;</code> 处结束，所以 <code ngNonBindable>&#123;&#123; '&#125;&#125;' &#125;&#125;</code> 是允许的。占位符之外的 <code ngNonBindable>&#125;&#125;</code> 就是普通文本。</li>
+    <li>花括号内的空格、制表符和换行会被忽略。</li>
+    <li>对象的键永远不是模板，只有值才是。</li>
+</ul>
+<table>
+    <thead>
+        <tr><th>模板</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>Hi &#123;&#123; name &#125;&#125;!</code></td><td><code ngNonBindable>&#123;"name":"Bob"&#125;</code></td><td><code ngNonBindable>"Hi Bob!"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123;a&#125;&#125;-&#123;&#123;b&#125;&#125;-&#123;&#123; c &#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":1,"b":2,"c":"x"&#125;</code></td><td><code ngNonBindable>"1-2-x"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123;a&#125;&#125;&#123;&#123;b&#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":1,"b":2&#125;</code></td><td><code ngNonBindable>"12"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; n &#125;&#125;</code></td><td><code ngNonBindable>&#123;"n":5&#125;</code></td><td><code ngNonBindable>5</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; o &#125;&#125;</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":[1]&#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":[1]&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; missing &#125;&#125;</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; a ? "yes" : "no" &#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":1&#125;</code></td><td><code ngNonBindable>"yes"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; trigger.data.id &#125;&#125;</code></td><td><code ngNonBindable>&#123;"trigger":&#123;"data":&#123;"id":17&#125;&#125;&#125;</code></td><td><code ngNonBindable>17</code></td></tr>
+        <tr><td><code ngNonBindable> &#123;&#123; n &#125;&#125;</code></td><td><code ngNonBindable>&#123;"n":5&#125;</code></td><td><code ngNonBindable>" 5"</code></td></tr>
+        <tr><td><code ngNonBindable>a&#123;&#123; missing &#125;&#125;b</code></td><td></td><td><code ngNonBindable>"ab"</code></td></tr>
+        <tr><td><code ngNonBindable>o=&#123;&#123; o &#125;&#125;</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":1&#125;&#125;</code></td><td><code ngNonBindable>"o=&#123;\"a\":1&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; upper(name) &#125;&#125;-&#123;&#123; len(name) &#125;&#125;</code></td><td><code ngNonBindable>&#123;"name":"Bob"&#125;</code></td><td><code ngNonBindable>"BOB-3"</code></td></tr>
+        <tr><td><code ngNonBindable>\&#123;&#123; not &#125;&#125;</code></td><td></td><td><code ngNonBindable>"&#123;&#123; not &#125;&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; "&#125;&#125;" &#125;&#125;</code></td><td></td><td><code ngNonBindable>"&#125;&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>a &#125;&#125; b</code></td><td></td><td><code ngNonBindable>"a &#125;&#125; b"</code></td></tr>
+    </tbody>
+</table>
+<h2 id="errors">错误</h2>
+<p>错误的表达式或模板会得到两个代码之一，并附带 <code ngNonBindable>position</code>：出错词元第一个字符的位置，从 1 开始（在文本末尾则是长度加一）。位置按 UTF-16 码元计数，在模板中则是在整个模板内计数。</p>
+<table>
+    <thead>
+        <tr><th>代码</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>expression_syntax</code></td><td>不合法：缺少或多出括号、未知字符、不是有限数的数字（<code ngNonBindable>1e999</code>）、未知的转义、未知的函数或参数个数不对（位置是函数名）、未结束的文本（位置是它的起始引号）、未闭合的 <code ngNonBindable>&#123;&#123;</code></td></tr>
+        <tr><td><code ngNonBindable>expression_limit</code></td><td>太长或嵌套太深（见下文）。位置是 1，在模板中则是占位符的 <code ngNonBindable>&#123;&#123;</code></td></tr>
+    </tbody>
+</table>
+<p>保存、导入或发布流程时，会检查每个模板和表达式。出现问题时，会在该设置的路径上报告问题 <code ngNonBindable>invalid_expression</code>，其消息会指出位置。有这类问题的流程无法发布。</p>
+<table>
+    <thead>
+        <tr><th>表达式</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable></code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>1 +</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>(1 + 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 7</code></td></tr>
+        <tr><td><code ngNonBindable>(1 + 2))</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 8</code></td></tr>
+        <tr><td><code ngNonBindable>1 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 3</code></td></tr>
+        <tr><td><code ngNonBindable>[1,]</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>1 ? 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 6</code></td></tr>
+        <tr><td><code ngNonBindable>1 # 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 3</code></td></tr>
+        <tr><td><code ngNonBindable>1 = 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 3</code></td></tr>
+        <tr><td><code ngNonBindable>foo(1)</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>LEN("a")</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>now(1)</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce()</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>"abc</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>"\q"</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>3x</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 2</code></td></tr>
+        <tr><td><code ngNonBindable>-1e999</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 2</code></td></tr>
+    </tbody>
+</table>
+<table>
+    <thead>
+        <tr><th>模板</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>Hello &#123;&#123; name</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 7</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; &#125;&#125;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>a &#123;&#123; 1 + &#125;&#125; b</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 10</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; nope(1) &#125;&#125;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; n &#125;&#125; &#123;&#123; ) &#125;&#125;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 12</code></td></tr>
+    </tbody>
+</table>
+<h2 id="limits">限制</h2>
+<ul>
+    <li>表达式最多 <strong>2,000 个字符</strong>。更长的表达式会得到位置 1 的 <code ngNonBindable>expression_limit</code>（先检查长度）。1,000 项相加是没问题的。</li>
+    <li>嵌套最多 <strong>32 层</strong>。每个打开的 <code ngNonBindable>(</code> 或 <code ngNonBindable>[</code>（分组、调用、列表字面量、下标）、链中的每个前缀运算符（<code ngNonBindable>!!x</code> 算两层），以及嵌在另一个三元表达式分支里的每个三元表达式，都会使深度加一。32 层可以接受，33 层不行。</li>
+</ul>
+<table>
+    <thead>
+        <tr><th>表达式</th><th>上下文</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))</code></td><td></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>(((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))</code></td><td></td><td><code ngNonBindable>error expression_limit, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!0</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!0</code></td><td></td><td><code ngNonBindable>error expression_limit, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]</code></td><td></td><td><code ngNonBindable>[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]</code></td></tr>
+    </tbody>
+</table>
+<p>长度限制的用例（2,000 个字符可以，2,001 个被拒绝）也在共享文件里；它们太长，这里不列出。</p>

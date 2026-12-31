@@ -1,0 +1,142 @@
+<!-- source: 873aa226e427fab0 -->
+<h1>Persone e attività</h1>
+<p>Un flow può fermarsi e chiedere qualcosa a una persona. Il passo <code ngNonBindable>human.task</code> (<code ngNonBindable>type: task</code> in YAML) crea una <strong>attività</strong>, una cosa da fare che le persone vedono nella Console, nel terminale e nelle notifiche. L’esecuzione attende finché una di loro non la completa con un <strong>esito</strong> come <em>approve</em> o <em>reject</em>, e poi esce dal passo dall’uscita che ha il nome di quell’esito. Mentre attende, l’esecuzione non consuma <code ngNonBindable>maxRunSeconds</code>; solo <code ngNonBindable>maxRunDays</code> (30 per impostazione predefinita) limita per quanto tempo può attendere. Vedi <a routerLink="/docs/flows/runs" fragment="limits">Esecuzioni</a>.</p>
+<h2 id="actors">Gli attori: chi può agire</h2>
+<p>Un’attività indica i suoi <strong>attori</strong>, le persone che possono lavorarci. Gli attori sono un oggetto con tre elenchi facoltativi, e almeno uno va impostato.</p>
+<table>
+    <thead>
+        <tr><th>Chiave</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>users</code></td><td>Utenti del plugin users, per id o per nome. Maiuscole e minuscole non contano</td></tr>
+        <tr><td><code ngNonBindable>groups</code></td><td>Gruppi (ruoli) del plugin users. Ogni persona del gruppo è un attore. Maiuscole e minuscole non contano</td></tr>
+        <tr><td><code ngNonBindable>permission</code></td><td>Il nome di un permesso. Chiunque lo abbia è un attore</td></tr>
+    </tbody>
+</table>
+<p>Una persona è un attore quando corrisponde a uno qualsiasi dei tre. Ogni testo può essere un template, quindi l’attore può venire dall’esecuzione: <code ngNonBindable>users: ["&#123;&#123; trigger.input.manager &#125;&#125;"]</code>. I template vengono risolti quando l’attività viene creata. Un’attività i cui attori si risolvono in niente fa fallire il passo.</p>
+<p>Ogni persona che lavora su un’attività ha bisogno anche del permesso <code ngNonBindable>flows:tasks</code>. <code ngNonBindable>flows:admin</code> vede tutte le attività e può riassegnarle o annullarle, ma non completa un’attività a meno che non sia uno dei suoi attori.</p>
+<h2 id="the-task-step">Il passo dell’attività</h2>
+<table>
+    <thead>
+        <tr><th>Impostazione</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>title</code></td><td>Ciò che si chiede alla persona. Un template. Obbligatorio. Un testo oltre i 200 caratteri viene tagliato</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>I dettagli. Un template. Un testo oltre i 2000 caratteri viene tagliato</td></tr>
+        <tr><td><code ngNonBindable>actors</code></td><td>Chi può agire (sopra). Obbligatorio</td></tr>
+        <tr><td><code ngNonBindable>form</code></td><td>Ciò che la persona compila: un elenco di <a routerLink="/docs/flows/parameters">parametri</a> (nome, titolo, tipo, obbligatorio, valore predefinito, opzioni). I valori vengono controllati quando l’attività viene completata</td></tr>
+        <tr><td><code ngNonBindable>outcomes</code></td><td>I pulsanti. Un elenco da 1 a 10 esiti, ciascuno con un <code ngNonBindable>name</code>, un <code ngNonBindable>title</code> facoltativo (al massimo 100 caratteri) e uno <code ngNonBindable>style</code> facoltativo: <code ngNonBindable>default</code>, <code ngNonBindable>primary</code>, <code ngNonBindable>success</code>, <code ngNonBindable>warning</code> o <code ngNonBindable>danger</code>. Senza un elenco gli esiti sono <code ngNonBindable>approve</code> (primary) e <code ngNonBindable>reject</code> (danger)</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>Per quanto tempo l’attività resta aperta, per esempio <code ngNonBindable>2d</code>. Al massimo 30 giorni. Allo scadere l’attività scade e l’esecuzione esce dall’uscita <code ngNonBindable>timeout</code></td></tr>
+        <tr><td><code ngNonBindable>remind</code></td><td>Quando inviare un promemoria agli attori. Viene usato solo se è più breve di <code ngNonBindable>due</code></td></tr>
+    </tbody>
+</table>
+<p>Il nome di un esito inizia con una lettera minuscola, poi lettere, cifre o trattini bassi (al massimo 40). I nomi <code ngNonBindable>timeout</code> ed <code ngNonBindable>error</code> sono già presi. Ogni esito è un’uscita del passo. Il passo ha l’uscita <code ngNonBindable>timeout</code> solo se <code ngNonBindable>due</code> è impostato. Come ogni passo accetta anche <code ngNonBindable>retry</code> e <code ngNonBindable>on_error</code> (in YAML la chiave <code ngNonBindable>timeout</code> di un’attività è il ramo seguito quando <code ngNonBindable>due</code> scade, non un limite di tempo del passo); vedi <a routerLink="/docs/flows/steps">Passi</a>.</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<p>Questo passo chiede al gruppo <code ngNonBindable>admin</code> di approvare un rimborso. <code ngNonBindable>approve</code>, <code ngNonBindable>reject</code> e <code ngNonBindable>timeout</code> indicano ciascuno il passo che segue. Se nessuno risponde in due giorni, l’attività scade e l’esecuzione esce da <code ngNonBindable>timeout</code>. Dopo un giorno il gruppo riceve un promemoria.</p>
+<h3 id="outcomes-and-wiring">Esiti e collegamenti</h3>
+<p>Con esiti tuoi, ogni esito porta in <code ngNonBindable>next</code> il passo a cui conduce (un id di passo o <code ngNonBindable>end</code>). Il ramo <code ngNonBindable>timeout</code> resta una chiave del passo.</p>
+<docs-flow-example file="employee-onboarding.flow.yaml" step="equipment"></docs-flow-example>
+<p>Qui l’attività è per un solo utente, indicato nell’ingresso dell’esecuzione. Entrambi gli esiti portano al passo successivo. Il lettore accetta anche il nome di un esito come chiave del passo (<code ngNonBindable>approve: pay</code>) quando il nome non è in conflitto con un’altra chiave del passo.</p>
+<h3 id="what-the-step-gives-back">Cosa restituisce il passo</h3>
+<p>L’output di un’attività completata è leggibile dai passi successivi come <code ngNonBindable>steps.&lt;id&gt;.output</code>:</p>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>outcome</code></td><td>l’esito scelto</td></tr>
+        <tr><td><code ngNonBindable>values</code></td><td>ciò che la persona ha compilato (il modulo), oppure <code ngNonBindable>null</code> se non c’era un modulo</td></tr>
+        <tr><td><code ngNonBindable>comment</code></td><td>il commento della persona, oppure <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>completedBy</code></td><td><code ngNonBindable>&#123; id, name &#125;</code> della persona</td></tr>
+        <tr><td><code ngNonBindable>completedAt</code></td><td>l’orario, come testo ISO</td></tr>
+    </tbody>
+</table>
+<p>L’esempio del rimborso li legge nei suoi messaggi: <code ngNonBindable>&#123;&#123; steps.decide.output.values.note &#125;&#125;</code> e <code ngNonBindable>&#123;&#123; steps.decide.output.completedBy.name &#125;&#125;</code>. Quando invece l’attività scade, l’output è <code ngNonBindable>&#123; timedOut: true &#125;</code> e l’esecuzione esce da <code ngNonBindable>timeout</code>.</p>
+<h2 id="the-life-of-a-task">La vita di un’attività</h2>
+<p>Un’attività è <code ngNonBindable>open</code>, poi finisce come <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code> o <code ngNonBindable>expired</code>. Un’attività aperta può anche essere <em>presa in carico</em>.</p>
+<table>
+    <thead>
+        <tr><th>Cosa succede</th><th>Chi</th><th>Effetto</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Creata</td><td>l’esecuzione raggiunge il passo</td><td>l’attività si apre, gli attori vengono avvisati, viene pubblicato l’evento <code ngNonBindable>flow:task-created</code>. Un’esecuzione che riprende ritrova l’attività che aveva già creato</td></tr>
+        <tr><td>Presa in carico</td><td>un attore</td><td>l’attività è <em>tua</em>: nessun altro può completarla finché non la rilasci. Prenderla in carico è facoltativo; un attore può completare un’attività non presa in carico</td></tr>
+        <tr><td>Rilascio</td><td>la persona che l’ha presa in carico, oppure <code ngNonBindable>flows:admin</code></td><td>la presa in carico viene lasciata</td></tr>
+        <tr><td>Completamento</td><td>un attore (chi l’ha presa in carico, se lo è)</td><td>l’esito, i valori del modulo e il commento vengono salvati, le notifiche dell’attività vengono rimosse e l’esecuzione riprende dall’uscita dell’esito</td></tr>
+        <tr><td>Riassegnazione</td><td><code ngNonBindable>flows:admin</code></td><td>gli attori vengono sostituiti (almeno un utente, un gruppo o un permesso) e i nuovi attori vengono avvisati</td></tr>
+        <tr><td>Annullamento</td><td><code ngNonBindable>flows:admin</code></td><td>l’attività si chiude come <code ngNonBindable>cancelled</code> e il passo fallisce con il codice <code ngNonBindable>task_cancelled</code>, quindi è il suo <code ngNonBindable>on_error</code> a decidere cosa segue</td></tr>
+        <tr><td>Scadenza</td><td>l’orologio</td><td>dopo <code ngNonBindable>due</code> l’attività si chiude come <code ngNonBindable>expired</code> e l’esecuzione esce da <code ngNonBindable>timeout</code>. Le attività vengono controllate ogni 30 secondi, e una persona che prova a prendere in carico, rilasciare, completare o riassegnare un’attività in ritardo (o un amministratore che la annulla) la trova scaduta: il server la fa scadere prima e risponde 409 <code ngNonBindable>task_closed</code> con stato <code ngNonBindable>expired</code>; la lettura non scrive mai, quindi gli elenchi delle attività, il conteggio e una singola attività mostrano già come <code ngNonBindable>expired</code> (mai come aperta) un’attività in ritardo, mentre l’attività salvata viene chiusa dal prossimo controllo o dalla prossima azione</td></tr>
+        <tr><td>L’esecuzione termina</td><td>l’esecuzione</td><td>ogni attività aperta dell’esecuzione viene annullata (<code ngNonBindable>reason: run_ended</code>): un’esecuzione annullata o scaduta non lascia attività dietro di sé</td></tr>
+    </tbody>
+</table>
+<p>Per completare serve un <code ngNonBindable>outcome</code> valido (uno degli esiti dell’attività). Se l’attività ha un modulo, i valori vengono controllati con esso: un campo obbligatorio mancante o un tipo sbagliato viene rifiutato, indicando il campo (<code ngNonBindable>values.&lt;name&gt;</code>). Il commento è un testo facoltativo di al massimo 4000 caratteri.</p>
+<p>Le attività pubblicano anche <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-cancelled</code> e <code ngNonBindable>flow:task-expired</code> sul bus degli eventi del server (destinatari <code ngNonBindable>flows:tasks</code>), e il registro di audit annota <code ngNonBindable>flows.task.claim</code>, <code ngNonBindable>release</code>, <code ngNonBindable>complete</code>, <code ngNonBindable>reassign</code> e <code ngNonBindable>cancel</code>.</p>
+<h2 id="errors">Errori</h2>
+<p>Le route delle attività rispondono <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Stato e codice</th><th>Quando</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>403 <code ngNonBindable>forbidden</code></td><td>ti manca <code ngNonBindable>flows:tasks</code>, oppure <code ngNonBindable>flows:admin</code> per <code ngNonBindable>scope=all</code>, la riassegnazione e l’annullamento. La risposta indica il permesso</td></tr>
+        <tr><td>404 <code ngNonBindable>not_found</code></td><td>l’attività non esiste, oppure apri un’attività di cui non sei attore e non hai <code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td>403 <code ngNonBindable>not_actor</code></td><td>prendi in carico o completi un’attività che non è per te (oppure rilasci, senza essere amministratore, un’attività che nessuno ha preso in carico)</td></tr>
+        <tr><td>409 <code ngNonBindable>task_closed</code></td><td>l’attività non è più aperta; <code ngNonBindable>status</code> dice come è finita</td></tr>
+        <tr><td>409 <code ngNonBindable>conflict</code></td><td>qualcun altro l’ha presa in carico; <code ngNonBindable>claimedBy</code> lo indica. La Console ricarica l’attività con un messaggio (lo fa anche per <code ngNonBindable>task_closed</code>)</td></tr>
+        <tr><td>400 <code ngNonBindable>invalid_input</code></td><td>l’esito non è uno di quelli dell’attività, i valori del modulo sono sbagliati (<code ngNonBindable>field</code> è <code ngNonBindable>values.&lt;name&gt;</code>), il commento non è un testo, oppure i nuovi attori di una riassegnazione sono vuoti o malformati</td></tr>
+        <tr><td>403 <code ngNonBindable>not_runner</code></td><td>avvii a mano un flow che indica dei runner e tu non sei tra loro (vedi sotto)</td></tr>
+        <tr><td>403 <code ngNonBindable>permission_escalation</code></td><td>salvi qualcosa che avvia un flow che non puoi avviare (vedi sotto)</td></tr>
+    </tbody>
+</table>
+<h2 id="my-tasks-in-the-console">Le mie attività nella Console</h2>
+<p>La pagina Flussi ha un pulsante <strong>Le mie attività</strong> con il numero delle attività che aspettano te. Apre l’elenco delle tue attività: quelle indicate per te (per utente, per gruppo o per permesso) e quelle che hai preso in carico. L’elenco si può filtrare per stato e flusso, e una persona con <code ngNonBindable>flows:admin</code> può passare da <em>Mie</em> a <em>Tutte le attività</em>. Anche la scheda Flussi nella pagina Panoramica della Console mostra le attività per te.</p>
+<p>Un’attività si apre in una pagina propria, con la descrizione, chi può agire, la scadenza, il modulo, un campo per il commento e un pulsante per ogni esito, con l’aspetto dato dallo <code ngNonBindable>style</code> dell’esito (nel builder, l’<em>Aspetto</em> dell’esito: Normale, Principale, Positivo, Attenzione o Rifiuto per <code ngNonBindable>default</code>, <code ngNonBindable>primary</code>, <code ngNonBindable>success</code>, <code ngNonBindable>warning</code> e <code ngNonBindable>danger</code>; uno stile che la Console non conosce viene disegnato normale). <strong>Prendi in carico</strong> e <strong>Rilascia</strong> prendono o lasciano l’attività; quando l’ha presa in carico qualcun altro, i pulsanti lo dicono e solo quella persona può completarla. <strong>Riassegna</strong> e <strong>Annulla l’attività</strong> compaiono per <code ngNonBindable>flows:admin</code>. La pagina rimanda all’esecuzione, e il dettaglio dell’esecuzione mostra un riquadro <em>In attesa di una persona</em> con un link all’attività aperta.</p>
+<h2 id="tasks-in-the-terminal">Le attività nel terminale</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows tasks                          # your open tasks (add --all as flows:admin, --status completed)
+flows tasks show &lt;id&gt;                # description, form and outcomes
+flows tasks claim &lt;id&gt;
+flows tasks release &lt;id&gt;
+flows tasks complete &lt;id&gt; --outcome approve --values '&#123;"note":"ok"&#125;' --comment "Checked"</code></pre>
+</div>
+<p>Tutti richiedono <code ngNonBindable>flows:tasks</code>. <code ngNonBindable>--values</code> è un oggetto JSON che corrisponde al modulo. Aggiungi <code ngNonBindable>--json</code> per vedere la risposta dell’API.</p>
+<h2 id="the-api">L’API</h2>
+<p>Sotto <code ngNonBindable>/api/v1/qd/flows/tasks</code>, tutte con <code ngNonBindable>flows:tasks</code>:</p>
+<table>
+    <thead>
+        <tr><th>Route</th><th>Cosa fa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /tasks</code></td><td>le tue attività. Query: <code ngNonBindable>status</code> (<code ngNonBindable>open</code> per impostazione predefinita; <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>expired</code>, separati da virgola), <code ngNonBindable>flow</code>, <code ngNonBindable>run</code>, paginazione. <code ngNonBindable>scope=all</code> elenca tutte le attività e richiede <code ngNonBindable>flows:admin</code>. La risposta è <code ngNonBindable>&#123; items, total &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/count</code></td><td><code ngNonBindable>&#123; open, claimedByMe &#125;</code>, ciò che mostra il pulsante</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;id&#125;</code></td><td>una attività, con il suo modulo e i suoi esiti</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/claim</code>, <code ngNonBindable>/release</code></td><td>prendere in carico e rilasciare</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/complete</code></td><td>corpo <code ngNonBindable>&#123; "outcome": "approve", "values": &#123;...&#125;, "comment": "..." &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/reassign</code></td><td><code ngNonBindable>flows:admin</code>; corpo <code ngNonBindable>&#123; "actors": &#123; "groups": ["finance"] &#125; &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="notifications">Notifiche</h2>
+<p>Una nuova attività invia una notifica (chiave <code ngNonBindable>flows:task:&lt;id&gt;</code>, tipo <code ngNonBindable>flows.task</code>) con il titolo e la descrizione dell’attività e il link <code ngNonBindable>/x/flows/tasks/&lt;id&gt;</code>, che apre l’attività nella Console. Chi la vede:</p>
+<ul>
+    <li>Gli <strong>utenti</strong> indicati in <code ngNonBindable>actors</code> e i <strong>membri dei suoi gruppi</strong>, risolti quando l’attività viene creata, la vedono. Nessun altro. Una persona che entra nel gruppo più tardi non viene avvisata (l’attività è comunque nel suo elenco).</li>
+    <li>Quando gli attori indicano un <strong>permesso</strong>, viene avvisato chiunque lo abbia; se sono indicati anche utenti o gruppi, chi ha il permesso riceve una seconda notifica a parte.</li>
+    <li>Se il server non può cercare le persone (nessun plugin users), l’attività avvisa solo per permesso: chi ha il suo <code ngNonBindable>permission</code>, oppure, in mancanza, <code ngNonBindable>flows:tasks</code>.</li>
+    <li>Quando gli attori indicano persone che nessuno riesce a trovare, non viene inviata nessuna notifica; l’attività è comunque negli elenchi.</li>
+</ul>
+<p><code ngNonBindable>remind</code> invia di nuovo la stessa notifica con la gravità <em>warning</em> e il titolo che inizia con <em>Reminder:</em>. Completare, annullare o far scadere l’attività rimuove le sue notifiche. Una riassegnazione avvisa i nuovi attori.</p>
+<h2 id="who-may-start-a-flow">Chi può avviare un flow</h2>
+<p>Oltre che per le attività, <code ngNonBindable>runners</code> usa la stessa forma degli attori (<code ngNonBindable>users</code>, <code ngNonBindable>groups</code>, <code ngNonBindable>permission</code>) per limitare chi può avviare un flow <strong>a mano</strong>: dal pulsante Esegui, dall’API, dal terminale o da MCP. È una chiave del documento del flow (accanto a <code ngNonBindable>permissions</code>). Senza runner, chiunque abbia <code ngNonBindable>flows:run</code> può avviare il flow. Una persona che ha sia <code ngNonBindable>flows:run</code> sia <code ngNonBindable>flows:admin</code> può sempre. Chiunque altro riceve 403 <code ngNonBindable>not_runner</code>.</p>
+<ul>
+    <li><strong>Gli attivatori non vengono controllati.</strong> Una pianificazione, un evento o un webhook avvia il flow qualunque cosa dicano i suoi runner.</li>
+    <li><code ngNonBindable>GET /flows</code> e <code ngNonBindable>GET /flows/&#123;id&#125;</code> rispondono <code ngNonBindable>canRun</code> per chi chiama, e la Console nasconde il pulsante Esegui quando è false.</li>
+    <li><strong>I runner sono per le persone.</strong> Un job di tipo <code ngNonBindable>flow</code>, un’azione personalizzata di tipo <code ngNonBindable>flow</code> e un passo <code ngNonBindable>run_flow</code> non vengono controllati quando girano. Vengono controllati <strong>quando vengono salvati</strong> (un job o un’azione quando vengono creati o aggiornati, un flow quando viene pubblicato o importato come pubblicato): la persona che salva deve poter avviare il flow di destinazione, con il suo nome scritto per esteso. In caso contrario il salvataggio viene rifiutato con 403 <code ngNonBindable>permission_escalation</code> e <code ngNonBindable>details.flow</code> indica il flow. Nessuno può prestare un avvio che non ha. Un flow indicato da un template si conosce solo durante l’esecuzione e non viene controllato.</li>
+</ul>
+<h2 id="lanes">Corsie</h2>
+<p>Un passo può avere una <code ngNonBindable>lane</code> (<code ngNonBindable>lane: Finance</code> in YAML), un breve testo che indica il ruolo o il team che esegue il passo. Il builder ha un campo <em>Corsia</em> su ogni passo (scegline una esistente o scrivine una nuova) e disegna i passi di una corsia su una fascia propria, con le fasce affiancate; trascinare un passo in un’altra fascia ne cambia la corsia, e Riordina dà a ogni corsia la sua colonna. Una corsia è un’etichetta per chi legge: non ha alcun effetto su un’esecuzione, e chi può agire lo decidono gli attori dell’attività.</p>
+<h2 id="examples">Esempi</h2>
+<p>Il flow del rimborso interpella un gruppo con un modulo e una scadenza, e ha un ramo per ogni esito e uno per la scadenza:</p>
+<docs-flow-example file="refund-approval.flow.yaml"></docs-flow-example>
+<p>Il flow di inserimento prende l’attore dall’ingresso, crea un’attività per ogni voce di una lista di controllo in un ciclo (l’esito <code ngNonBindable>blocked</code> esce dal ciclo) e attende il primo giorno prima di dare il benvenuto alla persona:</p>
+<docs-flow-example file="employee-onboarding.flow.yaml"></docs-flow-example>

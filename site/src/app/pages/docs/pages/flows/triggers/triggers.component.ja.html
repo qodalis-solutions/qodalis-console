@@ -1,0 +1,189 @@
+<!-- source: ca4e36f2aef5ab51 -->
+<h1>トリガー</h1>
+<p>トリガーは、フローの実行を何が開始するかを定めます。どのフローにも必ず 1 つあり、最初のノードで、id は常に <code ngNonBindable>trigger</code> です。種類は 4 つ: <strong>手動</strong>、<strong>イベント</strong>、<strong>スケジュール</strong>、<strong>Webhook</strong>。開始について、トリガーが持つ情報（誰が実行したか、どのイベントか、いつか、どのリクエストか）は、ステップ内では <code ngNonBindable>trigger</code> として読めます。<a routerLink="/docs/flows/expressions">式</a>をご覧ください。</p>
+<table>
+    <thead>
+        <tr><th>種類</th><th>YAML の <code ngNonBindable>type</code></th><th>設定</th><th>実行が始まるとき</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>手動</td><td><code ngNonBindable>manual</code></td><td><code ngNonBindable>params</code> または <code ngNonBindable>input_schema</code></td><td>誰かがフローを実行したとき: Console、<code ngNonBindable>flows run</code>、API、MCP、種類 <code ngNonBindable>flow</code> のジョブ、または別のフローの <code ngNonBindable>run_flow</code> ステップ</td></tr>
+        <tr><td>イベント</td><td><code ngNonBindable>event</code></td><td><code ngNonBindable>event</code>, <code ngNonBindable>filter</code></td><td>その種類のイベントがサーバーで発行され、フィルターが真のとき</td></tr>
+        <tr><td>スケジュール</td><td><code ngNonBindable>schedule</code></td><td><code ngNonBindable>cron</code>, <code ngNonBindable>time_zone</code>, <code ngNonBindable>input</code></td><td>時刻になったとき（jobs プラグインが必要）</td></tr>
+        <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>何かがフロー専用のアドレスを呼び出したとき</td></tr>
+    </tbody>
+</table>
+<p>プラグインはトリガーの種類を追加できます。tasks プラグインは <code ngNonBindable>trigger.task</code> を追加します。タスクが作成・移動・コメントされたときに始まります。<a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">フローとタスク</a>と、独自のトリガーを追加するための<a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">拡張ポイント</a>をご覧ください。</p>
+<p>正式名は <code ngNonBindable>trigger.manual</code>、<code ngNonBindable>trigger.event</code>、<code ngNonBindable>trigger.schedule</code>、<code ngNonBindable>trigger.webhook</code> です。YAML の読み取りはどちらの形も受け付け、書き出しは短い形を使います。</p>
+<h2 id="when-a-trigger-acts">トリガーが働くとき</h2>
+<ul>
+    <li><strong>自動</strong>のトリガー（イベント、スケジュール、Webhook）が働くのは、<strong>有効</strong>で、<strong>公開済み</strong>バージョンがあるフローだけです。一度も公開していない下書きや無効なフローは何も開始しません。Webhook は 404 を返し、イベントは無視されます。</li>
+    <li>公開済みバージョンのあるフローは、トリガーの種類や有効かどうかに関係なく、いつでも<strong>手動実行</strong>できます。イベントや時刻を待つフローは、この方法でテストします。下書きの実行（<code ngNonBindable>flows run &lt;name&gt; --draft</code>）には <code ngNonBindable>flows:edit</code> も必要です。</li>
+    <li>実行は、開始時に公開されていたバージョンを使います。あらためて公開しても、影響するのはその後の実行だけです。</li>
+    <li>フローの <code ngNonBindable>limits</code>（<code ngNonBindable>max_concurrent_runs</code>、<code ngNonBindable>overlap</code>、<code ngNonBindable>max_queued</code>。既定値は 10、<code ngNonBindable>queue</code>、1000）は、どの種類にも適用されます。<code ngNonBindable>overlap: skip</code> では、<code ngNonBindable>max_concurrent_runs</code> 件の実行が未完了のときの開始は拒否されます。<code ngNonBindable>queue</code> では、実行は空きが出るまで待ちます。拒否された開始は、イベントやスケジュールでは<strong>破棄</strong>されます（フローに「要確認」の警告が出ます。「直近 1 時間に N 件の開始を破棄」）。Webhook では 429 <code ngNonBindable>flow_busy</code>、手動実行では 409 <code ngNonBindable>flow_busy</code> が返ります。</li>
+</ul>
+<h2 id="manual">手動</h2>
+<p>人またはプログラムが求めたときに実行されます。実行には<strong>入力</strong>が渡されます。呼び出し側が送った内容を、トリガーのパラメーターで検証し、補完したものです。</p>
+<docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>設定</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>params</code></td><td>実行時に求める値の一覧です。<a routerLink="/docs/flows/parameters">パラメーター</a>をご覧ください。Console はこれから実行ダイアログを作ります。</td></tr>
+        <tr><td><code ngNonBindable>input_schema</code> (<code ngNonBindable>inputSchema</code> in JSON)</td><td>入力の検証に使う JSON Schema（小さなサブセット）です。一覧ではなく独自のスキーマを使いたいときに指定します。トリガーには <code ngNonBindable>params</code> か <code ngNonBindable>input_schema</code> のどちらか一方だけを指定でき、両方は指定できません（フローの保存時に問題として報告されます）。</td></tr>
+    </tbody>
+</table>
+<docs-flow-example file="hello.flow.yaml" part="trigger"></docs-flow-example>
+<p><code ngNonBindable>params</code> を使うと、入力は共通のパラメーター規則で検証・補完されます。既定値が補われ、一覧にない値は拒否されます。<code ngNonBindable>input_schema</code> を使うと、入力はスキーマに照らして検証されます。入力が不正な場合は、<code ngNonBindable>field</code> を添えて 400 <code ngNonBindable>invalid_input</code> が返ります。入力なしで実行した場合、入力は <code ngNonBindable>&#123;&#125;</code> になります。</p>
+<p>手動実行を開始する方法:</p>
+<ul>
+    <li>Console: フローの<strong>実行</strong>ボタン。実行が許されている場合（<code ngNonBindable>flows:run</code>、およびフローに <code ngNonBindable>runners</code> がある場合はそれ）だけ表示されます。</li>
+    <li>ターミナル: <code ngNonBindable>flows run &lt;name&gt; --input '&#123;"name":"Ana"&#125;' [--draft] [--wait]</code>.</li>
+    <li>API: <code ngNonBindable>POST /api/v1/qd/flows/&#123;id&#125;/run</code> with <code ngNonBindable>&#123; "input": &#123; ... &#125; &#125;</code> （任意で <code ngNonBindable>version</code>。数値または <code ngNonBindable>"draft"</code>）。応答は 202 <code ngNonBindable>&#123; "runId": ... &#125;</code>.</li>
+    <li>種類 <code ngNonBindable>flow</code> のジョブや種類 <code ngNonBindable>flow</code> のカスタムアクション、そして <code ngNonBindable>run_flow</code> ステップ: いずれも同じ入力検証を通してフローを開始します。<code ngNonBindable>run_flow</code> で開始されたフローでは、<code ngNonBindable>trigger.kind</code> が <code ngNonBindable>flow</code> になります。</li>
+</ul>
+<h2 id="event">イベント</h2>
+<p>サーバーのイベントバスでイベントが発行され、その種類が一致したときに実行されます。イベントとは、サーバーとそのプラグインが知らせるものです。<code ngNonBindable>job:failed</code>、<code ngNonBindable>job:completed</code>、<code ngNonBindable>user:created</code>、このプラグインの <code ngNonBindable>flow:*</code> イベント、そしてフローが <code ngNonBindable>publish_event</code> ステップで発行する任意のイベントがあります。サーバーが宣言する種類は、Console とターミナル（<code ngNonBindable>events catalog</code>）で一覧できます。</p>
+<docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Setting</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>必須。種類そのもの（<code ngNonBindable>job:failed</code>）、または名前空間全体（<code ngNonBindable>job:*</code>: <code ngNonBindable>job:</code> で始まるすべての種類）。それ以外のワイルドカードはありません。</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>任意の式で、真または偽になります。真と評価されたときだけ実行が始まります。波括弧なしで書きます。</td></tr>
+    </tbody>
+</table>
+<h3 id="event-filter">フィルター</h3>
+<p>フィルターでは次の名前が読めます。ここでの <code ngNonBindable>event</code> はオブジェクトではなく、<strong>テキストとしての種類</strong>である点に注意してください。</p>
+<table>
+    <thead>
+        <tr><th>名前</th><th>値</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>イベントの種類。例: <code ngNonBindable>job:failed</code></td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>イベントのデータ。発行元のフィールドを持つオブジェクト</td></tr>
+        <tr><td><code ngNonBindable>id</code></td><td>イベントの一意な id</td></tr>
+        <tr><td><code ngNonBindable>timestamp</code></td><td>発行された時刻（ISO 8601、UTC）</td></tr>
+        <tr><td><code ngNonBindable>source</code></td><td>発行元: プラグインの id、<code ngNonBindable>flows</code>、<code ngNonBindable>jobs</code>、または <code ngNonBindable>core</code></td></tr>
+    </tbody>
+</table>
+<p>フィルターが偽になるイベントは、何も開始しません。解析できないフィルターは、修正されるまでトリガーを停止し、Console の「要確認」一覧にエラーを追加します。フローの保存時にも、すでに拒否されます。</p>
+<h3 id="event-input">ステップから見えるもの</h3>
+<p>ステップは、イベントを <code ngNonBindable>trigger</code> として読みます。<code ngNonBindable>trigger.kind</code> は <code ngNonBindable>event</code> で、<code ngNonBindable>trigger.event</code>、<code ngNonBindable>trigger.data</code>、<code ngNonBindable>trigger.id</code>、<code ngNonBindable>trigger.timestamp</code>、<code ngNonBindable>trigger.source</code> にイベントの内容が入ります。イベントトリガーには <code ngNonBindable>trigger.input</code> がありません。<code ngNonBindable>trigger.data</code> を使ってください。</p>
+<docs-flow-example file="welcome-user.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="how-events-reach-flows">イベントがフローに届くしくみ</h3>
+<ul>
+    <li>flows プラグインは、サーバーのバスの<strong>すべての</strong>イベントを 1 回だけ購読し、有効かつ公開済みのイベントトリガーを、種類そのものと名前空間ごとにメモリ上のインデックスとして保持します。どれにも一致しないイベントのコストは、2 回の検索だけです。</li>
+    <li>インデックスは、変更（公開、有効化、無効化、更新、削除）を行ったサーバーでは即座に追従します。別のインスタンスによる変更は、15 秒ごとにストアを確認して取り込みます。完全な再構築は 5 分ごとに行われます。</li>
+    <li>一致しても、発行元は待たされません。開始はキュー（待機中の開始は最大 10,000 件）に入り、バックグラウンドの書き込み処理が実行をまとめて保存します。フローの制限で拒否された開始や、キューが満杯だった開始は、破棄されて数えられます。</li>
+    <li>実行には、イベントの <code ngNonBindable>correlationId</code>（イベントになければ新しいもの）と <code ngNonBindable>hops</code> が引き継がれます。重複排除キーは <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code> なので、1 つのイベントが同じフローを 2 回開始することはありません。</li>
+    <li>フローは、自分自身の <code ngNonBindable>flow:run-*</code> イベントからは開始されません。そのため <code ngNonBindable>flow:run-failed</code> を待つトリガーが、自分自身でループすることはありません。</li>
+</ul>
+<h3 id="loop-protection">ループ防止: hops</h3>
+<p>2 つのフローが互いを開始してしまうことがあります。A が B を開始するイベントを発行し、B が A を開始するイベントを発行する場合です。すべてのイベントは <code ngNonBindable>hops</code> という数を持ちます。これは、そのイベントを引き起こした連鎖の中のイベントの数です（最初のイベントは 0）。イベントで開始された実行はこの数を引き継ぎ、<code ngNonBindable>publish_event</code> ステップは実行の <code ngNonBindable>hops</code> に 1 を足して発行するので、連鎖が進むごとに数が増えます。<strong>`hops` が 8 以上のイベントは、どのフローも開始しません。</strong>拒否は監査ログに <code ngNonBindable>flows.trigger.refused</code> として記録されます（フローごとに 1 分に 1 回まで）。</p>
+<p><code ngNonBindable>run_flow</code> ステップも数えられます。フローが別のフローを開始できる深さは 7 階層までで、それを超えるとステップは <code ngNonBindable>too_deep</code> で失敗します。実行自身の数は、式では <code ngNonBindable>run.hops</code> です。</p>
+<h3 id="event-permissions">フローを開始できるイベント</h3>
+<p>フローが開始されるのは、そのフローが<strong>見る</strong>ことを許されたイベントのうち、開始のきっかけとして想定されたイベントだけです。</p>
+<ul>
+    <li><code ngNonBindable>triggers: false</code> で宣言された種類と、対象が特定の 1 ユーザーである種類は、<strong>フローを開始できません</strong>。そのようなフローの保存は <code ngNonBindable>event_not_triggerable</code> で拒否され、該当するイベントに出会った実行はスキップされます。</li>
+    <li>対象が<strong>権限</strong>である種類（たとえば <code ngNonBindable>job:failed</code> には <code ngNonBindable>jobs:read</code> が必要）は、その権限を<strong>フローの実行ユーザー</strong>の一覧に持つフローだけを開始します。そうでない場合、保存は <code ngNonBindable>event_permission</code> で拒否され、開始はスキップされます。</li>
+    <li><code ngNonBindable>wait_for_event</code> ステップの待機にも同じ規則が適用され、指定するのはパターンではなく<strong>1 つのイベントの種類</strong>です。</li>
+</ul>
+<p>各種類の宣言に、どれに当たるかが示されています。<a routerLink="/docs/events/declaring" fragment="triggers">イベントの宣言</a>をご覧ください。</p>
+<h2 id="schedule">スケジュール</h2>
+<p>時刻に従って実行されます。プラグインは、フローごとに 1 つのジョブを jobs プラグインのスケジューラーに登録し（id は <code ngNonBindable>flows:&lt;flowId&gt;</code>、名前は <code ngNonBindable>Flows: &lt;name&gt;</code>、グループは <code ngNonBindable>flows</code>、再試行なし、重なった回はスキップ）、フローが公開・有効化・無効化・削除されたときに登録し直します。<strong>jobs プラグインがないと、スケジュールトリガーは使えません。</strong>そのステップは利用不可と表示され、それを使うフローには、「要確認」の一覧に「スケジュールトリガーが動いていません」と表示されます。</p>
+<docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Setting</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>cron</code></td><td>必須。5 つのフィールド: 分（0-59）、時（0-23）、日（1-31）、月（1-12）、曜日（0-7）。各フィールドには <code ngNonBindable>*</code>、数値、範囲（<code ngNonBindable>1-5</code>）、リスト（<code ngNonBindable>1,15</code>）、ステップ（<code ngNonBindable>*/10</code>、<code ngNonBindable>0-30/5</code>）のいずれかを書きます。数字のみです。月名や曜日名、秒、<code ngNonBindable>L</code>、<code ngNonBindable>W</code>、<code ngNonBindable>#</code>、<code ngNonBindable>?</code> は使えません。不正な式は、フローの保存時に拒否されます。</td></tr>
+        <tr><td><code ngNonBindable>time_zone</code> (<code ngNonBindable>timeZone</code> in JSON)</td><td><code ngNonBindable>Europe/Chisinau</code> のような IANA タイムゾーン。省略すると UTC です。不明なタイムゾーンは、フローの保存時に拒否されます。</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>すべての実行に渡される、固定値のオブジェクト。</td></tr>
+    </tbody>
+</table>
+<p>実行の trigger は <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code> です。<code ngNonBindable>scheduledAt</code> は、その回の時刻（ISO 8601、分単位）です。<code ngNonBindable>trigger.input</code> は、指定した固定の <code ngNonBindable>input</code> に <code ngNonBindable>scheduledAt</code> を加えたものなので、<code ngNonBindable>trigger.input.scheduledAt</code> は常にあります。重複排除キーは <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code> です。2 つのサーバーインスタンスが同じ回を起動しても、実行は 1 つだけ作られます。</p>
+<h2 id="webhook">Webhook</h2>
+<p>別のシステムがフローのアドレスを呼び出したときに実行されます。決済プロバイダー、フォーム、ビルドサーバー、スクリプトなどです。フローには専用のアドレスがあり、そこに含まれる<strong>トークン</strong>が認証情報になります。</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Setting</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>secret</code></td><td>任意。設定すると、すべての呼び出しに本文の署名が必要になります（下記）。シークレットをフローの中に置かず、サーバーが保持するシークレットを使うには、<code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> と書きます。</td></tr>
+    </tbody>
+</table>
+<h3 id="webhook-address">アドレスとトークン</h3>
+<p><code ngNonBindable>flows:edit</code> を持つ人は、Webhook トリガーを持つフローのアドレスを読めます。トークン（16 進数 64 文字）は、最初に求められたときに作られます。</p>
+<div class="code-block">
+    <span class="code-label">http</span>
+    <pre ngNonBindable><code>GET /api/v1/qd/flows/&#123;id&#125;/webhook
+
+&#123; "token": "9f2c...", "path": "/api/qd/flows/hooks/9f2c...", "url": "https://example.com/api/qd/flows/hooks/9f2c...", "signed": true &#125;</code></pre>
+</div>
+<p><code ngNonBindable>signed</code> は、トリガーに <code ngNonBindable>secret</code> があるかどうかを示します。フックのアドレスは、サーバー上の <code ngNonBindable>path</code> です。パスは <code ngNonBindable>/api/v1/qd</code> ではなく <code ngNonBindable>/api/qd</code> の下にあり、サインインは不要です。バージョン付き API の下には、公開パスを開きません。トークンが漏れた場合は、ローテーションして置き換えます。古いトークンは直ちに使えなくなります。</p>
+<div class="code-block">
+    <span class="code-label">http</span>
+    <pre ngNonBindable><code>POST /api/v1/qd/flows/&#123;id&#125;/webhook/rotate</code></pre>
+</div>
+<h3 id="webhook-call">呼び出し方</h3>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
+  -H 'content-type: application/json' \
+  -d '&#123;"id":"A-17","customer":"Dana","lines":[&#123;"sku":"mug","qty":2,"price":8&#125;]&#125;'
+
+# 202 &#123; "runId": "..." &#125;</code></pre>
+</div>
+<ul>
+    <li>JSON の本文（最大 256 KB）が、<code ngNonBindable>trigger.data</code> と <code ngNonBindable>trigger.input</code> になります。本文のない呼び出しでは <code ngNonBindable>&#123;&#125;</code> になります。</li>
+    <li>リクエストヘッダーは <code ngNonBindable>trigger.headers</code> になります。名前は小文字で、<code ngNonBindable>authorization</code> と <code ngNonBindable>cookie</code> は含まれません。</li>
+    <li>実行がキューに入ると、すぐに <code ngNonBindable>202 &#123; "runId": ... &#125;</code> が返ります。フローはそのあと単独で動きます。</li>
+</ul>
+<h3 id="webhook-signature">署名の検証</h3>
+<p><code ngNonBindable>secret</code> がある場合、呼び出し側は<strong>生の本文</strong>を HMAC-SHA256 で署名し、その 16 進数の結果を <code ngNonBindable>X-Signature: sha256=&lt;hex&gt;</code> として送ります。サーバーは定数時間で比較します。署名がない、または誤っている場合は 401 <code ngNonBindable>bad_signature</code> となり、何も開始されません。署名は、コンテンツタイプに関係なく、送ったとおりのバイト列（空白やキーの順序を含む）に対するものです。</p>
+<p>本文は、コンテンツタイプに関係なく JSON として読まれます。JSON テキストを入れた <code ngNonBindable>text/plain</code> でも動作します。本文が空なら、<code ngNonBindable>trigger.data</code> も空になります。JSON でない本文は 400 <code ngNonBindable>invalid_json</code> となり、何も開始されません（署名のほうが先に検証されます）。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BODY='&#123;"id":"A-17","customer":"Dana"&#125;'
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
+curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
+  -H 'content-type: application/json' \
+  -H "X-Signature: sha256=$SIG" \
+  -d "$BODY"</code></pre>
+</div>
+<p>シークレットが <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> と書かれていて、サーバーにその名前のシークレットがない場合、呼び出しは 500 <code ngNonBindable>secret_missing</code> で失敗します。</p>
+<h3 id="webhook-answers">応答</h3>
+<table>
+    <thead>
+        <tr><th>ステータス</th><th>コード</th><th>条件</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>202</td><td></td><td>実行がキューに入った: <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>401</td><td><code ngNonBindable>bad_signature</code></td><td>トリガーにシークレットがあり、<code ngNonBindable>X-Signature</code> が本文と一致しない</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>本文が JSON ではない（トリガーにシークレットがある場合は、署名が正しいとき）</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>不明なトークン、無効なフローまたは公開済みバージョンのないフロー、あるいはトリガーが Webhook ではないフロー</td></tr>
+        <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>本文が 256 KB を超えている</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>rate_limited</code></td><td>同じトークンでの呼び出しが 1 分間に 60 回を超えた</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>flow_busy</code></td><td>フローの制限により、これ以上の実行が拒否された（未完了の実行があるときの <code ngNonBindable>overlap: skip</code>、または <code ngNonBindable>max_queued</code> に到達）</td></tr>
+    </tbody>
+</table>
+<h2 id="trigger-input">トリガーの入力が <code ngNonBindable>trigger.input</code> に届くまで</h2>
+<p>種類に関係なく、ステップは開始の情報を <code ngNonBindable>trigger</code> として読みます。どの名前を持つかは、種類によって決まります。</p>
+<table>
+    <thead>
+        <tr><th>種類</th><th><code ngNonBindable>trigger</code> の内容</th><th><code ngNonBindable>trigger.input</code> は</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>手動</td><td><code ngNonBindable>kind: "manual"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code>（<code ngNonBindable>input</code> と同じ）, <code ngNonBindable>by: &#123; userId, userName &#125;</code></td><td>実行の入力。<code ngNonBindable>params</code> または <code ngNonBindable>input_schema</code> で検証され、既定値が適用される</td></tr>
+        <tr><td>イベント</td><td><code ngNonBindable>kind: "event"</code>, <code ngNonBindable>event</code>, <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code>, <code ngNonBindable>source</code></td><td>設定されない。<code ngNonBindable>trigger.data</code> を読む</td></tr>
+        <tr><td>スケジュール</td><td><code ngNonBindable>kind: "schedule"</code>, <code ngNonBindable>scheduledAt</code>, <code ngNonBindable>input</code></td><td>トリガーの <code ngNonBindable>input</code> に <code ngNonBindable>scheduledAt</code> を加えたもの</td></tr>
+        <tr><td>Webhook</td><td><code ngNonBindable>kind: "webhook"</code>, <code ngNonBindable>data</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>input</code></td><td>JSON の本文（<code ngNonBindable>trigger.data</code> と同じ）</td></tr>
+        <tr><td><code ngNonBindable>run_flow</code> で開始</td><td><code ngNonBindable>kind: "flow"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code>, <code ngNonBindable>by</code>, <code ngNonBindable>parent</code>, <code ngNonBindable>wait</code></td><td>ステップの <code ngNonBindable>input</code>。手動の入力と同じように検証される</td></tr>
+    </tbody>
+</table>
+<p>ステップは、<code ngNonBindable>&#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;</code> や <code ngNonBindable>&#123;&#123; trigger.data.jobId &#125;&#125;</code> のようなテンプレートでそれらを読みます。同じ値が実行と一緒に保存されるので、実行のページには、何がそれを開始したかがそのまま表示されます。</p>

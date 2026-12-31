@@ -1,0 +1,78 @@
+<!-- source: a00d0d484c75985d -->
+<h1>Constructor de site-uri: prezentare generală</h1>
+<p>
+    Constructorul de site-uri creează site-uri web din Consolă. Un site este un arbore de pagini făcute din blocuri, cu un antet și un
+    subsol comune, meniuri, formulare, imagini și versiuni pe care le publici și la care poți reveni. Serverul publică site-ul finalizat la o
+    adresă pe care o alegi tu. Pagina este pentru administratorii și editorii care vor să știe ce face constructorul înainte să
+    înceapă; pagina următoare construiește un prim site pas cu pas.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-overview.webp" alt="Pagina Site a Consolei: prezentarea generală a unui site, cu starea lui și un buton Publică" loading="lazy" />
+    <figcaption>Pagina Site: prezentarea generală a unui site</figcaption>
+</figure>
+
+<h2 id="what-you-get">Ce primești</h2>
+<ul>
+    <li><strong>Pagini din blocuri.</strong> Construiești o pagină din blocuri gata făcute (un hero, funcții, un formular, o galerie) și editezi textul chiar în pagină, cu previzualizare în timp real. Vezi <a routerLink="/docs/site/pages-and-blocks">Pagini și blocuri</a>.</li>
+    <li><strong>Teme.</strong> Zece teme vin cu pluginul; altele vin din Plugin store sau dintr-un zip. Vezi <a routerLink="/docs/site/themes">Teme</a>.</li>
+    <li><strong>Formulare.</strong> Un formular dintr-o pagină colectează trimiteri pe care le citești în Consolă. Vezi <a routerLink="/docs/site/forms">Formulare și trimiteri</a>.</li>
+    <li><strong>Meniuri, redirecționări și media.</strong> Meniurile leagă paginile, redirecționările păstrează funcționale adresele vechi, iar imaginile sunt legături către fișiere din Fișiere. Vezi <a routerLink="/docs/site/menus-redirects-languages">Meniuri, redirecționări și limbi</a>.</li>
+    <li><strong>Versiuni.</strong> Publicarea construiește tot site-ul într-o versiune care devine activă. O versiune proastă se anulează readucând în funcțiune una mai veche. Vezi <a routerLink="/docs/site/publishing">Publicare și versiuni</a>.</li>
+    <li><strong>O adresă.</strong> Un site răspunde sub o cale a serverului, în rădăcina lui sau la propriile nume de domeniu. Vezi <a routerLink="/docs/site/addresses">Adrese și gazde</a>.</li>
+</ul>
+
+<h2 id="requirements">De ce are nevoie</h2>
+<ul>
+    <li>Pluginul de server <code ngNonBindable>site</code>: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
+    <li>Pluginul filesystem: imaginile și documentele unui site sunt fișiere ale paginii <a routerLink="/docs/using/files">Fișiere</a>, niciodată copii.</li>
+    <li>Pentru stocare permanentă, o conexiune SQL: implicit conexiunea SQL implicită a serverului (sau o bază de date a pluginului databases). Fără niciuna, sau cu setarea <code ngNonBindable>database</code> pe <code ngNonBindable>none</code>, site-urile trăiesc în memorie și se pierd la repornire.</li>
+    <li>Permisiuni. Fiecare acțiune are propria permisiune; vezi tabelul de mai jos.</li>
+</ul>
+
+<h2 id="who-renders">Cine construiește paginile</h2>
+<p>
+    Serverul Node construiește singur paginile. Serverele Python și .NET nu o fac: Consola (sau linia de comandă
+    <code ngNonBindable>site-engine</code>) le construiește și încarcă rezultatul. Folosești același buton Publică pe toate trei.
+    Vezi <a routerLink="/docs/site/python-and-dotnet">Servere Python și .NET</a>.
+</p>
+
+<h2 id="three-ways">Trei moduri de lucru</h2>
+<table>
+    <thead><tr><th>Unde</th><th>Pentru ce</th></tr></thead>
+    <tbody>
+        <tr><td>Consola, pagina <strong>Site</strong></td><td>Orice, cu un editor vizual.</td></tr>
+        <tr><td>Terminalul, comanda <code ngNonBindable>site</code></td><td>Scripturi și modificări în masă. Tot ce face Consola face și comanda, cu aceleași permisiuni. Vezi <a routerLink="/docs/site/commands-and-mcp">Comenzi și instrumente MCP</a>.</td></tr>
+        <tr><td>Un client AI prin MCP</td><td>Citește site-uri și pagini, scrie pagini, aplică o temă și publică.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="permissions">Permisiuni</h2>
+<table>
+    <thead><tr><th>Permisiune</th><th>Permite</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site:read</code></td><td>Citirea oricărui lucru, cu excepția trimiterilor din formulare, și deschiderea paginii Site.</td></tr>
+        <tr><td><code ngNonBindable>site:edit</code></td><td>Pagini, meniuri, definiții de formulare și încărcări.</td></tr>
+        <tr><td><code ngNonBindable>site:publish</code></td><td>Publicare, retragere, revenire la o versiune anterioară, redirecționări.</td></tr>
+        <tr><td><code ngNonBindable>site:design</code></td><td>Numele, textele, sigla, tema, antetul și subsolul unui site.</td></tr>
+        <tr><td><code ngNonBindable>site:forms</code></td><td>Citirea, marcarea, ștergerea și exportul trimiterilor.</td></tr>
+        <tr><td><code ngNonBindable>site:admin</code></td><td>Crearea și ștergerea site-urilor, setarea adreselor, ștergerea versiunilor, export.</td></tr>
+        <tr><td><code ngNonBindable>site:themes</code></td><td>Instalarea, înlocuirea, descărcarea și eliminarea temelor.</td></tr>
+        <tr><td><code ngNonBindable>site:scripts</code></td><td>Adăugarea de scripturi, cum ar fi analitice, la un site.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/first-site">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Primul tău site</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Teme</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Adrese și gazde</span>
+    </a>
+</div>

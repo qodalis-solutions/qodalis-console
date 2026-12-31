@@ -1,0 +1,50 @@
+<!-- source: 96e89d7d3c001002 -->
+<h1>コンテンツ</h1>
+<p>
+    コンテンツページでは、記事とニュースリンクを、カテゴリ、タグ、フィードのインポーター、コメントと合わせて管理します。このページは編集者と管理者向けです。
+    表示には <code ngNonBindable>content:read</code> が必要です。書き込み、公開、ソースの管理、コメントのモデレーション、設定には、それぞれ別の権限があります
+    (<code ngNonBindable>content:write</code>、<code ngNonBindable>content:publish</code>、<code ngNonBindable>content:sources</code>、<code ngNonBindable>comments:moderate</code>、<code ngNonBindable>content:admin</code>)。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/content.webp" alt="「記事」タブを開いたコンテンツページ: 状態、言語、カテゴリ、タグを含む記事の一覧" loading="lazy" />
+    <figcaption>コンテンツページ</figcaption>
+</figure>
+
+<h2 id="tabs">タブ</h2>
+<table>
+    <thead><tr><th>タブ</th><th>用途</th></tr></thead>
+    <tbody>
+        <tr><td>記事</td><td>記事を書いて管理します。状態、種類、言語、カテゴリ、タグ、ソースで絞り込み、検索と並べ替えもできます。絞り込みの条件はアドレスに入ります。</td></tr>
+        <tr><td>ソース</td><td>サーバーが記事を取り込むフィード (RSS 2.0 と Atom 1.0)。</td></tr>
+        <tr><td>コメント</td><td>コメントのモデレーション: 承認待ち、承認済み、スパム、削除済み。</td></tr>
+        <tr><td>設定</td><td>プラグインの設定。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="write">記事を書いて公開する</h2>
+<ol>
+    <li><strong>コンテンツ</strong>の<strong>記事</strong>タブを開き、記事を作成します。エディターが表示されます。</li>
+    <li>タイトルと本文を書き、言語、カテゴリ、タグを選びます。</li>
+    <li>状態を選びます: <em>下書き</em>、<em>予約済み</em>、<em>公開済み</em>、<em>非表示</em>、<em>アーカイブ済み</em>。</li>
+    <li>保存します。公開済みの記事は、公開用の読み取り API (JSON、RSS と Atom のフィード、サイトマップ) で取得できます。</li>
+</ol>
+<p>
+    一覧の一括操作では、複数の記事をまとめて公開 (<code ngNonBindable>content:publish</code>) または削除 (<code ngNonBindable>content:admin</code>) できます。
+    記事はウェブサイトに表示することもできます。サイトビルダーのデータブロックが、記事をコレクションとして使います。詳しくは<a routerLink="/docs/site/pages-and-blocks" fragment="data">ページとブロック</a>をご覧ください。
+</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">ページとブロック</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/messaging">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">メッセージング</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">プラグインと Plugin store</span>
+    </a>
+</div>

@@ -1,0 +1,263 @@
+<!-- source: 688748651f9177fc -->
+<h1>独自のステップ</h1>
+<p>組み込みのステップは、コマンド、HTTP 呼び出し、イベント、通知、待機、分岐をカバーしています。社内システムの呼び出しやサイコロを振る処理のように、フローに独自の処理が必要なときは、<strong>ステップタイプ</strong>を追加します。ステップタイプは小さなレコードで、ステップの名前、受け取る設定、実行がそのステップに達したときの動作を記述します。追加すると、ほかのステップと同じようにビルダーのパレットと YAML に表示されます。</p>
+<h2 id="where-steps-come-from">ステップの出どころ</h2>
+<table>
+    <thead>
+        <tr><th>ソース</th><th>タイプ名</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>組み込み</td><td><code ngNonBindable>trigger.*</code>, <code ngNonBindable>control.*</code>, <code ngNonBindable>action.*</code></td><td>Flows プラグインに付属するもの</td></tr>
+        <tr><td>プラグイン</td><td><code ngNonBindable>&lt;pluginId&gt;.&lt;name&gt;</code></td><td>Flows パッケージに依存せず、プラグインから提供するステップ。<code ngNonBindable>messaging.send</code> と <code ngNonBindable>jobs.trigger</code> はこの方法で作られています</td></tr>
+        <tr><td>ホスト</td><td><code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code></td><td>アプリケーション自身のコード: ビルダーの <code ngNonBindable>addStep</code></td></tr>
+        <tr><td>カスタムアクション</td><td><code ngNonBindable>custom.&lt;name&gt;</code></td><td>コードなしで、Console 上で人が定義します。<a routerLink="/docs/flows/custom-actions">カスタムアクション</a>をご覧ください</td></tr>
+    </tbody>
+</table>
+<p>まずは<a routerLink="/docs/flows/custom-actions">カスタムアクション</a>を試してください。ステップがコマンドを実行する、HTTP API を呼ぶ、フローを開始するだけなら、コードは要りません。</p>
+<h2 id="the-step-contract">ステップの規約</h2>
+<p>ステップタイプには、次のメンバーがあります。型 <code ngNonBindable>FlowStepType</code>、<code ngNonBindable>FlowStepContext</code>、<code ngNonBindable>FlowStepResult</code>、<code ngNonBindable>FlowStepError</code> は <code ngNonBindable>&#64;qodalis/server-abstractions</code> に含まれています。</p>
+<table>
+    <thead>
+        <tr><th>メンバー</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>type</code></td><td>ID。<code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code> の形です。名前は英字で始まり、英字、数字、アンダースコアが続き、最大 40 文字です。プレフィックス <code ngNonBindable>trigger</code>、<code ngNonBindable>control</code>、<code ngNonBindable>action</code> は予約されています。<code ngNonBindable>custom</code> はカスタムアクションのプレフィックスなので、独自のステップには使わないでください</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>icon</code>, <code ngNonBindable>description</code></td><td>パレットに表示される内容。<code ngNonBindable>group</code> は見出しです</td></tr>
+        <tr><td><code ngNonBindable>ports</code></td><td>出力ポート。リスト、またはステップの設定を受け取る関数です。通常のステップは <code ngNonBindable>['out']</code> です。各ポートは、フローが配線できる分岐です。<a routerLink="/docs/flows/steps">ステップ</a>をご覧ください</td></tr>
+        <tr><td><code ngNonBindable>configSchema</code></td><td>設定。小さな JSON Schema で、<code ngNonBindable>object</code> に、型が <code ngNonBindable>string</code>、<code ngNonBindable>number</code>、<code ngNonBindable>integer</code>、<code ngNonBindable>boolean</code>、文字列の配列、または自由な <code ngNonBindable>object</code> の <code ngNonBindable>properties</code> を持たせます。さらに <code ngNonBindable>required</code>、<code ngNonBindable>enum</code>、<code ngNonBindable>default</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>minimum</code>、<code ngNonBindable>maximum</code> と、文字列では <code ngNonBindable>multiline</code>、<code ngNonBindable>duration</code>、<code ngNonBindable>permission</code> などの <code ngNonBindable>format</code> を使えます。Console はこれから設定のフォームを作り、YAML と検証もこれを使います</td></tr>
+        <tr><td><code ngNonBindable>outputSchema</code></td><td>省略できます。ビルダー向けに、出力を記述します</td></tr>
+        <tr><td><code ngNonBindable>requiredPermissions</code></td><td>フローがこのステップを使うために、自身の <code ngNonBindable>permissions</code> に挙げておく必要がある権限（後述）</td></tr>
+        <tr><td><code ngNonBindable>available</code></td><td>省略できる関数。false を返すと、新しいフローからこのタイプを隠します</td></tr>
+        <tr><td><code ngNonBindable>inline</code></td><td><code ngNonBindable>true</code> は純粋なステップを示します。副作用がなく、再実行しても安全です。エンジンは、そのステップ専用のデータベース書き込みなしで実行します</td></tr>
+        <tr><td><code ngNonBindable>execute(ctx)</code></td><td>ステップが行う処理</td></tr>
+    </tbody>
+</table>
+<h2 id="what-execute-receives-and-returns">execute が受け取るものと返すもの</h2>
+<p>コンテキスト <code ngNonBindable>ctx</code> には、次のものが入っています。</p>
+<table>
+    <thead>
+        <tr><th>メンバー</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>config</code></td><td>テンプレートを展開し、<code ngNonBindable>configSchema</code> に照らして検査した、ステップの設定。合わない設定があると、<code ngNonBindable>execute</code> が動く前に、ステップは <code ngNonBindable>config_error</code> で失敗します</td></tr>
+        <tr><td><code ngNonBindable>context</code></td><td>式が読む内容: <code ngNonBindable>trigger</code>、<code ngNonBindable>steps</code>、<code ngNonBindable>vars</code>、<code ngNonBindable>run</code>、<code ngNonBindable>flow</code></td></tr>
+        <tr><td><code ngNonBindable>caller</code></td><td>実行の ID: <code ngNonBindable>flow:&lt;name&gt;</code> で、フローが挙げている権限を持ちます。フローの代理としてほかのサービスを呼ぶときに使います</td></tr>
+        <tr><td><code ngNonBindable>idempotencyKey</code></td><td><code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>。再試行でも再起動のあとでも同じ値です</td></tr>
+        <tr><td><code ngNonBindable>signal</code></td><td><code ngNonBindable>AbortSignal</code>（後述）</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code></td><td>ステップのタイムアウト（ミリ秒）。自分が行う呼び出しに渡します</td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td>独自にテンプレートを展開するステップ向けの <code ngNonBindable>secrets.&lt;NAME&gt;</code>。名前を読むと、その値が解決されます</td></tr>
+        <tr><td><code ngNonBindable>logger</code>, <code ngNonBindable>now()</code>, <code ngNonBindable>flow</code>, <code ngNonBindable>runId</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>visit</code></td><td>ヘルパーと、今回の訪問の識別情報</td></tr>
+    </tbody>
+</table>
+<p>戻り値は、次の 3 つのいずれかです。</p>
+<table>
+    <thead>
+        <tr><th>結果</th><th>効果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123; port, output?, vars? &#125;</code></td><td>ステップが完了します。実行は <code ngNonBindable>port</code> から出ます。<code ngNonBindable>output</code> は、あとのステップが <code ngNonBindable>steps.&lt;id&gt;.output</code> として読む内容です。<code ngNonBindable>vars</code> は、実行の <code ngNonBindable>vars</code> にマージされます</td></tr>
+        <tr><td><code ngNonBindable>&#123; wait: &#123; until?, signal?, note? &#125; &#125;</code></td><td>実行が待機します。<code ngNonBindable>until</code>（ISO 形式の時刻）を指定すると、その時刻に再開し、ステップは <code ngNonBindable>out</code> から完了します。<code ngNonBindable>signal: true</code> を指定すると、サーバーのほかの部分がシグナルを送ったときに再開し、その前に <code ngNonBindable>until</code> を過ぎたときは、ポート <code ngNonBindable>timeout</code> から出ます。<code ngNonBindable>note</code> は、待機中の行の出力として表示されます。待機は <code ngNonBindable>maxRunSeconds</code> を消費しません。<a routerLink="/docs/flows/runs" fragment="waiting">待機と再開</a>をご覧ください</td></tr>
+        <tr><td><code ngNonBindable>&#123; end: 'completed' | 'failed', output?, error? &#125;</code></td><td>実行全体を終了します</td></tr>
+    </tbody>
+</table>
+<p>失敗させるには、<code ngNonBindable>new FlowStepError(code, message, output?)</code> を throw します。ほかの例外は、コード <code ngNonBindable>step_error</code> になります。任意の <code ngNonBindable>output</code> は、<code ngNonBindable>action.http</code> の HTTP 応答と同じように、エラー分岐から読めます。コード <code ngNonBindable>config_error</code>、<code ngNonBindable>permission_denied</code>、<code ngNonBindable>step_unavailable</code> は再試行されません。それ以外の失敗は、ステップの <code ngNonBindable>retry</code> と <code ngNonBindable>on_error</code> に従います。</p>
+<h2 id="add-a-step-to-the-host">ホストにステップを追加する</h2>
+<p>ホストは、Flows のビルダーの <code ngNonBindable>addStep</code> で、コードからステップを追加します。予約済みのもの以外なら、どのプレフィックスでも使えます。デモサーバーは <code ngNonBindable>demo.</code> を使っています。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; FlowStepError, type FlowStepType &#125; from '&#64;qodalis/server-abstractions';
+
+export const rollDice: FlowStepType = &#123;
+    type: 'demo.roll_dice',
+    title: 'Roll the dice',
+    group: 'Demo',
+    ports: ['out'],
+    inline: true,                       // pure: no side effect
+    configSchema: &#123;
+        type: 'object',
+        properties: &#123; sides: &#123; type: 'integer', title: 'Sides', minimum: 2, maximum: 100 &#125; &#125;,
+    &#125;,
+    outputSchema: &#123; type: 'object', properties: &#123; value: &#123; type: 'integer' &#125; &#125; &#125;,
+    async execute(ctx) &#123;
+        const sides = typeof ctx.config.sides === 'number' ? ctx.config.sides : 6;
+        if (sides < 2) throw new FlowStepError('config_error', 'a die has at least two sides');
+        return &#123; port: 'out', output: &#123; value: 1 + Math.floor(Math.random() * sides) &#125; &#125;;
+    &#125;,
+&#125;;
+
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory()
+        .addStep(rollDice)
+        .build(),
+);</code></pre>
+</div>
+<p>フローでは <code ngNonBindable>type: demo.roll_dice</code> とし、設定は <code ngNonBindable>with</code> の下に置きます。次のステップは <code ngNonBindable>steps.&lt;id&gt;.output.value</code> を読みます。</p>
+<docs-flow-example file="roll-dice.flow.yaml"></docs-flow-example>
+<p class="docs-pending"><em>Python と .NET: Node のリファレンス実装から移植中です。スニペットは仕様から書いたもので、まだ検証していません。</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class RollDice:
+    type = "demo.roll_dice"
+    title = "Roll the dice"
+    group = "Demo"
+    ports = ["out"]
+    inline = True
+    config_schema = &#123;"type": "object", "properties": &#123;"sides": &#123;"type": "integer"&#125;&#125;&#125;
+
+    async def execute(self, ctx):
+        sides = ctx.config.get("sides", 6)
+        return &#123;"port": "out", "output": &#123;"value": random.randint(1, sides)&#125;&#125;
+
+flows.add_step(RollDice())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a class that implements the step contract (type, title, ports, configSchema, execute)
+services.AddFlowStep&lt;RollDiceStep&gt;();   // constructed through DI</code></pre>
+</div>
+<h2 id="ship-steps-from-a-plugin">プラグインからステップを提供する</h2>
+<p>プラグインは、ステップを、プラグインサービス <code ngNonBindable>flows.steps:&lt;pluginId&gt;</code>（リスト、またはリストを返す関数）として共有します。プラグインに必要なのは abstractions パッケージだけで、Flows パッケージは要りません。Flows はマウント時と、プラグインが変わるたび（<code ngNonBindable>server:plugins-changed</code>）にそれらを集めるので、プラグインをインストールするとステップが現れます。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// in a plugin entry
+context.services.set('flows.steps:acme', [shout]);
+
+// or when mounting a plugin yourself
+mountPlugin(&#123; /* ... */ flowSteps: &#123; plugin: 'acme', steps: [shout] &#125; &#125;);</code></pre>
+</div>
+<ul>
+    <li>すべてのタイプは、プラグインの ID で始まらなければなりません。プラグイン <code ngNonBindable>acme</code> が共有できるのは <code ngNonBindable>acme.shout</code> で、<code ngNonBindable>other.shout</code> は共有できません。名前が間違っていると、マウント時にプラグイン名つきのエラーになります。</li>
+    <li>プラグインがあとで削除されると、そのステップは <code ngNonBindable>available: false</code> と理由（<em>the plugin acme is not installed</em>）つきでカタログに残ります。それを使うフローは読み取れますが、公開すると <code ngNonBindable>unknown_type</code> で失敗し、実行中の実行ではステップが <code ngNonBindable>step_unavailable</code> で失敗します。</li>
+    <li>サービスがないと動かないステップ（通知がない、jobs プラグインがない）は、<code ngNonBindable>available</code> から false を返し、<code ngNonBindable>unavailableReason</code> でその理由を伝えられます。</li>
+</ul>
+<p class="docs-pending"><em>Python と .NET: Node のリファレンス実装から移植中です。スニペットは仕様から書いたもので、まだ検証していません。</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># a plugin shares its steps as the plugin service "flows.steps:acme"
+context.services.set("flows.steps:acme", [Shout()])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a plugin registers an IFlowStepProvider in DI
+services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
+</div>
+<h2 id="plugin-extension-points">プラグイン向けの拡張ポイント</h2>
+<p>単純なステップのほかに、プラグインは、ステップに<strong>イベントを待たせる</strong>、<strong>トリガータイプ</strong>を追加する、フローを検証するときにステップの設定を検査する、実行のデータと公開に対する<strong>ガード</strong>を追加する、ステップが実行するコマンドとツールに<strong>フローの ID</strong> を与える、といったことができます。tasks プラグインはそのすべてを使っています（<code ngNonBindable>tasks.wait</code>、<code ngNonBindable>trigger.task</code>、そして<a routerLink="/docs/tasks/flows-and-tasks">フローとタスク</a>のルール）。どれも汎用的です。Flows プラグインは特定のプラグインの名前を持たず、プラグインに必要なのは abstractions パッケージだけです。どちらの順序でマウントしても動きます。別のプラグインがマウントされたときに、Flows が改めて確認するからです。以下の詳細は Node のものです。Python と .NET での名前は、最後の表にあります。</p>
+<h3 id="steps-that-wait-for-events">イベントを待つステップ</h3>
+<p>ステップは、実行をイベントの待機に置いておけます。<code ngNonBindable>parksOnEvents: true</code> を設定し、<code ngNonBindable>execute</code> から <code ngNonBindable>ctx.events</code> で待機を登録し、<code ngNonBindable>resolveWait</code> で各イベントを判定します。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const waitForStock: FlowStepType = &#123;
+    type: 'acme.wait_for_stock',
+    title: 'Wait for stock',
+    group: 'acme',
+    ports: ['out'],                         // timeout is the clock: the engine leaves by "timeout" when until passes
+    parksOnEvents: true,                    // "waiting for an event" on the run page; the run's end drops the waits
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    async execute(ctx) &#123;
+        if (!ctx.events) throw new FlowStepError('step_unavailable', 'this host has no event waits');
+        const until = new Date(ctx.now().getTime() + 3_600_000).toISOString();
+        // one wait per event type, for this visit; the earlier ones of the visit are replaced
+        await ctx.events.wait([&#123; event: 'acme:stock-changed', match: &#123; 'data.sku': ctx.config.sku &#125; &#125;], &#123; until, data: &#123; sku: ctx.config.sku &#125; &#125;);
+        return &#123; wait: &#123; signal: true, until &#125; &#125;;
+    &#125;,
+    // called for each event that reaches a row (after match and filter); a result resumes the run, undefined keeps waiting
+    async resolveWait(event, wait) &#123;
+        return Number(event.data.quantity) > 0 ? &#123; port: 'out', output: &#123; event &#125; &#125; : undefined;
+    &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>ctx.events.wait(specs, &#123; until, data &#125;)</code> は、spec ごとに 1 つの待機を登録します。各 spec は<strong>正確なイベントタイプ</strong>で、<code ngNonBindable>control.waitForEvent</code> と同じように、<code ngNonBindable>match</code>（<code ngNonBindable>data.*</code> の等価比較）と <code ngNonBindable>filter</code>（式）を付けられます。<code ngNonBindable>ctx.events.clear()</code> で待機を破棄します。待機は Flows ストア（<code ngNonBindable>QdFlowEventWaits</code>）の行なので、再起動しても残り、サーバーのどのコピーからでも配信されます。</li>
+    <li><code ngNonBindable>resolveWait(event, wait)</code> は、置いてある待機を受け取ります: <code ngNonBindable>runId</code>、<code ngNonBindable>nodeId</code>、<code ngNonBindable>visit</code>、<code ngNonBindable>flow</code>（<code ngNonBindable>id</code>、<code ngNonBindable>name</code>）、フローの <code ngNonBindable>permissions</code>、保存しておいた <code ngNonBindable>data</code> です。再開するには <code ngNonBindable>&#123; port, output &#125;</code>（そのステップの任意のポート）を返し、待ち続けるなら何も返しません。1 つの結果で実行が再開すると、<strong>その訪問のすべての行</strong>が削除されます。throw した <code ngNonBindable>resolveWait</code> は行を残して配信を失敗させるので、イベントはもう一度届きます。</li>
+    <li>結果が出る前に <code ngNonBindable>until</code> を過ぎると、エンジンはステップをポート <code ngNonBindable>timeout</code> から出し、その訪問の行を破棄します。そのポートを使いたいステップは、<code ngNonBindable>ports</code> に挙げておきます。</li>
+    <li>YAML では、<code ngNonBindable>out</code> 以外のポートは <code ngNonBindable>on_&lt;port&gt;</code> と書きます（<code ngNonBindable>on_timeout</code>、<code ngNonBindable>on_deleted</code>）。</li>
+    <li>フローの待機を外から終わらせたいとき（フローがどこかで行き先を失った場合）のために、Flows プラグインは共有サービス <code ngNonBindable>flows</code> に <code ngNonBindable>failEventWaits(flowId, stepType, error, filter?)</code> を用意しています。一致する各実行のステップがそのエラーで失敗し、フローの <code ngNonBindable>on_error</code> が適用されます。件数にかかわらずすべてを終わらせ、何件終わらせたかを返します。</li>
+</ul>
+<h3 id="trigger-types-from-plugins">トリガータイプ</h3>
+<p>トリガータイプは、グループが <code ngNonBindable>trigger</code> で、<code ngNonBindable>eventTrigger</code> を持つステップタイプです。名前は <code ngNonBindable>trigger.&lt;name&gt;</code> にできます。これは、プラグインがそのプレフィックスを使える唯一の場合です（組み込みの 4 つの名前は拒否されます）。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const stockTrigger: FlowStepType = &#123;
+    type: 'trigger.stock',
+    title: 'Stock changed',
+    group: 'trigger',
+    ports: ['out'],
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    eventTrigger: &#123;
+        events: (config) =&gt; ['acme:stock-changed'],             // exact types or ns:*
+        maxHops: 5,                                              // default 8: an event this many links deep is dropped and audited
+        matches: (event, config, flow) =&gt; event.data.sku === config.sku,   // synchronous, pure, cheap
+        accept: async (event, config, flow) =&gt; (await mayRun(flow)) ? &#123; input: &#123; sku: event.data.sku &#125; &#125; : undefined,
+    &#125;,
+    async execute() &#123; return &#123; port: 'out' &#125;; &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li>公開済みフローのインデックスは、<code ngNonBindable>events(config)</code> が返すタイプを購読します。config は公開済みバージョンからバージョンごとに 1 回読まれ、フローに書かれたままの値です。トリガーの設定はテンプレートではありません。</li>
+    <li>イベントの<strong>処理順</strong>: <code ngNonBindable>matches</code>（軽い事前フィルター。フローが数えられたり受け入れられたりする前に行うので、関係のないイベントが枠を消費することはありません）、フローがこのイベントタイプを見てよいかの確認、深さの確認（<code ngNonBindable>maxHops</code>）、受け入れ（オーバーラップ、キュー、レート）、そして <code ngNonBindable>accept</code> です。</li>
+    <li><code ngNonBindable>accept(event, config, flow)</code> はストアを読んでかまいません。<code ngNonBindable>&#123; input &#125;</code> を返すとそれが <code ngNonBindable>trigger.input</code> になります（実行のトリガーにはイベントも含まれます）。実行しないときは <code ngNonBindable>undefined</code>、<code ngNonBindable>&#123; refused: &#123; code, message &#125; &#125;</code> を返すと、何も開始しなかった<em>理由</em>を伝えられます。flow オブジェクトは <code ngNonBindable>&#123; id, name, permissions &#125;</code> です。</li>
+    <li><strong>失敗した <code ngNonBindable>accept</code> がほかのフローに害を及ぼすことはありません。</strong>そのフローでは何も開始せず、失敗として数え、メッセージごとに 1 回だけログに記録し、フローの <code ngNonBindable>lastTriggerError</code> として保持します。イベントのバッチは続行されます。ストア自体の失敗（フローの権限の読み取り）は、これまでどおり配信を失敗させるので、イベントはもう一度届きます。</li>
+    <li>プラグインのトリガーを持つフローは、ほかのイベントトリガーと同じように <code ngNonBindable>GET /events/subscribers</code> に一覧表示されます。</li>
+    <li>YAML では、組み込みの種類と同じように、トリガーの設定を <strong><code ngNonBindable>trigger:</code> の下にフラットに</strong>書きます。</li>
+</ul>
+<h3 id="check-config">checkConfig</h3>
+<p>ステップタイプの <code ngNonBindable>checkConfig(config)</code> は、フローを検証するときに、<em>書かれたままの</em>値に対する問題を追加します。<code ngNonBindable>&#123; field, message &#125;</code> のリストを返し、ノードの <code ngNonBindable>invalid_field</code> として報告されます。テンプレートを含む設定は、実行時まで値が分からないので、その値は飛ばしてください（<code ngNonBindable>tasks.wait</code> はそうしています）。</p>
+<h3 id="guards">ガード: 実行データと公開</h3>
+<p>Flows プラグインには答えられない問いがあります。たとえば、フローが非公開のプロジェクトで動くとき、<em>このフローの実行が持つ内容を誰が読んでよいか</em>、といったことです。プラグインは、オブジェクト（またはそれを返す関数）をプラグインサービス <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code> として共有し、Flows はそのすべてに問い合わせます。どのメンバーも省略できます。</p>
+<table>
+    <thead>
+        <tr><th>メンバー</th><th>問い合わせるとき</th><th>効果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>canSeeRunData(caller, flow)</code></td><td>実行、そのステップ、<code ngNonBindable>explain</code>、統計、実行の一覧に応答するとき</td><td><code ngNonBindable>false</code> はデータを隠します。応答は <code ngNonBindable>dataHidden: true</code> となり、入力、出力、変数、ログ、エラーのテキストが除かれます。1 つのガードが no と答えれば十分です。throw したガードも隠します。<code ngNonBindable>flows:admin</code> でも回避できません</td></tr>
+        <tr><td><code ngNonBindable>restrictsRunData(flow)</code></td><td><code ngNonBindable>flow:run-*</code> イベントを発行するとき</td><td>誰かからデータを隠すことがありうるときは <code ngNonBindable>true</code>。そのフローのイベントは、エラーのテキストに <code ngNonBindable>[hidden]</code> を持つようになります</td></tr>
+        <tr><td><code ngNonBindable>canPublish(caller, flow, definition?)</code></td><td>公開、有効化、下書きの実行、デバッグ実行、モックやオーバーライドつきの実行、公開済みでない名前つきバージョンの実行、変更つきのリプレイ</td><td><code ngNonBindable>&#123; message &#125;</code> を返すと、403 <code ngNonBindable>forbidden</code> で拒否されます。throw したガードも拒否します。公開済みバージョンを変更せずに開始するときは、問い合わせません。<code ngNonBindable>definition.permissions</code> は、フローが付与することになる権限です</td></tr>
+        <tr><td><code ngNonBindable>validate(flow, definition)</code></td><td>フローを検証するとき、またはフローに応答するとき</td><td>警告 <code ngNonBindable>&#123; nodeId?, field?, code, message &#125;</code>。フローは保存されます</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>ユーザーのいない呼び出し元（システム: ジョブ、ホストのコード）が、ガードに止められることはありません。</li>
+    <li>ガードの呼び出し元は <code ngNonBindable>&#123; userId?, userName?, permissions?, can(permission) &#125;</code> です。ステップが実行する <code ngNonBindable>todo</code> コマンドは、<code ngNonBindable>flow:&lt;name&gt;</code> という通常のアカウントとしてガードに届きます。ガードが判断するのは開始した人や公開した人であり、フロー自身のメンバーシップではありません。</li>
+</ul>
+<h3 id="flow-identity">コマンドとツールのためのフローの ID</h3>
+<p>エンジンは、すべてのステップの呼び出し元に <code ngNonBindable>flow</code> フィールド <code ngNonBindable>&#123; id, name, runId, hops, correlationId &#125;</code> を与えます。<code ngNonBindable>userId: 'flow:&lt;name&gt;'</code> と、フローに付与された権限も一緒です。ステップ、コマンド、MCP ツールを提供するプラグインは、これを読んでフローとして動作できます。tasks プラグインは、プロジェクトのメンバーからそのフローを探し、履歴に <em>Flow: &lt;name&gt;</em> と記録し、ステップが引き起こすイベントを <code ngNonBindable>hops</code> を 1 つ深くして発行します。これが、フローのループを断ち切るしくみです。</p>
+<ul>
+    <li><strong>フローの ID を作れるのはエンジンだけです。</strong>abstractions には <code ngNonBindable>markFlowCaller(caller)</code> と <code ngNonBindable>isFlowCaller(caller)</code> があります。エンジンは自分が作ったオブジェクトに印を付け、その印はそのオブジェクトのものです。プラグインが <code ngNonBindable>flow</code> を信用するのは、<code ngNonBindable>isFlowCaller</code> が true を返したときだけです。リクエスト、ホストの認証アダプター、または呼び出し元のコピーから来たオブジェクトは、通常のアカウントです。</li>
+    <li>ステップの <code ngNonBindable>ctx.idempotencyKey</code>（<code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>）は、再試行された作成の重複を排除するためのキーです。<a href="#timeouts-retries-and-idempotency">タイムアウト、再試行、冪等性</a>をご覧ください。フローが独自のトークンで HTTP 越しに行う呼び出しは、フローではなく、そのトークンのアカウントとして扱われます。</li>
+</ul>
+<h3 id="my-work-and-names">自分の作業とフロー名</h3>
+<p>サービス <code ngNonBindable>tasks</code> があるときは、どちらの順序でも、Flows プラグインは My work プロバイダー（<code ngNonBindable>source: flows</code>、種類 <code ngNonBindable>approval</code>、フローのタスクを開く、引き受ける、閉じるイベントを <code ngNonBindable>invalidateOn</code> に指定）を <code ngNonBindable>tasks.myWork.register</code> で登録します。その見返りとして、tasks プラグインは共有サービス <code ngNonBindable>flows</code> を読みます: <code ngNonBindable>flowNames(ids)</code>（存在するフローの名前を ID で引きます。存在する ID にだけ答えます）、<code ngNonBindable>ready()</code>（Flows のストアが開いてマイグレーションが終わると解決し、開けなかったときは拒否されます）、そして上で述べた <code ngNonBindable>failEventWaits</code> です。</p>
+<h3 id="extension-names">各サーバーでの名前</h3>
+<table>
+    <thead>
+        <tr><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>parksOnEvents</code>, <code ngNonBindable>ctx.events.wait</code>, <code ngNonBindable>resolveWait</code></td><td><code ngNonBindable>parks_on_events=True</code>, <code ngNonBindable>events.wait(specs, until=..., data=...)</code>, <code ngNonBindable>resolve_wait(event, parked)</code></td><td><code ngNonBindable>ParksOnEvents = true</code>, <code ngNonBindable>Events.WaitAsync(specs, until, data)</code>, <code ngNonBindable>ResolveWait(event, parked)</code></td></tr>
+        <tr><td><code ngNonBindable>eventTrigger: &#123; events, maxHops, matches, accept &#125;</code></td><td><code ngNonBindable>event_trigger=FlowEventTriggerSpec(events=..., max_hops=..., matches=..., accept=...)</code></td><td><code ngNonBindable>EventTrigger = new FlowEventTriggerSpec &#123; Events, MaxHops, Matches?, Accept &#125;</code>。<code ngNonBindable>Accept</code> は <code ngNonBindable>FlowTriggerStart(input)</code> または <code ngNonBindable>null</code> を返します</td></tr>
+        <tr><td><code ngNonBindable>checkConfig</code></td><td><code ngNonBindable>check_config</code></td><td><code ngNonBindable>CheckConfig</code></td></tr>
+        <tr><td>サービス <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>: <code ngNonBindable>canSeeRunData</code>, <code ngNonBindable>restrictsRunData</code>, <code ngNonBindable>canPublish</code>, <code ngNonBindable>validate</code></td><td>サービス <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code> と <code ngNonBindable>FlowGuards</code>: <code ngNonBindable>can_see_run_data</code>, <code ngNonBindable>restricts_run_data</code>, <code ngNonBindable>can_publish</code>, <code ngNonBindable>validate</code></td><td>DI に登録する <code ngNonBindable>IFlowGuards</code>: <code ngNonBindable>CanSeeRunDataAsync</code>, <code ngNonBindable>RestrictsRunDataAsync</code>, <code ngNonBindable>CanPublishAsync</code>, <code ngNonBindable>ValidateAsync</code></td></tr>
+        <tr><td><code ngNonBindable>QdCaller.flow</code>, <code ngNonBindable>markFlowCaller</code>, <code ngNonBindable>isFlowCaller</code></td><td>呼び出し元の <code ngNonBindable>flow</code>, <code ngNonBindable>mark_flow_caller</code>, <code ngNonBindable>is_flow_caller</code></td><td><code ngNonBindable>QdPrincipal.Flow</code></td></tr>
+        <tr><td><code ngNonBindable>flowNames</code>, <code ngNonBindable>ready</code>, <code ngNonBindable>failEventWaits</code></td><td><code ngNonBindable>flow_names</code></td><td><code ngNonBindable>IFlowsNames</code>（<code ngNonBindable>NamesAsync</code>、フローの待機の終了）</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">権限</h2>
+<p>実行には、サインインした人がいません。実行は <code ngNonBindable>flow:&lt;name&gt;</code> として、フローが <code ngNonBindable>permissions</code> に挙げた権限で動きます。その権限は、公開する人自身が持っている必要があったものです。ステップは、必要なものを <code ngNonBindable>requiredPermissions</code> に挙げます（たとえば <code ngNonBindable>['acme:shout']</code>）。</p>
+<ul>
+    <li>フローを<strong>公開</strong>するとき、フローが挙げていない権限を要求するステップがあると、問題 <code ngNonBindable>missing_permission</code> になります。</li>
+    <li>実行がそのステップに達すると、エンジンは設定を展開する前に、改めて確認します。権限が足りないと、ステップは <code ngNonBindable>permission_denied</code> で失敗し、再試行されません。</li>
+    <li><code ngNonBindable>execute</code> の中では、<code ngNonBindable>ctx.caller</code> が同じ権限を持っています。ステップがコマンドやほかのサービスを呼ぶときは、呼び出し元を引き渡して、そのサービスが自分の検査を行えるようにしてください。</li>
+</ul>
+<h2 id="secrets">シークレット</h2>
+<p>設定では、<code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> で名前つきのシークレットを読めます（ホストの <code ngNonBindable>secrets</code> オプション、環境変数 <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code>、またはシークレットのプラグインから）。ステップは、展開された値を <code ngNonBindable>ctx.config</code> で受け取ります。実行が読んだ 4 文字以上のシークレットの値は、実行が保存するステップの行、エラー、ログ、状態、出力の中で、すべて <code ngNonBindable>***</code> に置き換えられます。マスクの対象はエンジンが保存するものであり、自分のコードがほかの場所に書き出すものではないので、シークレットを自分でログに出さないでください。独自にテンプレートを展開するステップは <code ngNonBindable>ctx.secrets.&lt;NAME&gt;</code> を読み、これも同じようにマスクされます。</p>
+<h2 id="timeouts-retries-and-idempotency">タイムアウト、再試行、冪等性</h2>
+<ul>
+    <li><strong>タイムアウト。</strong>各ステップにはタイムアウトがあり、既定は 5 分です（<code ngNonBindable>action.http</code> は 30 秒）。ステップの <code ngNonBindable>timeout</code> で、1 秒から 1 時間の範囲で設定できます。<code ngNonBindable>execute</code> が時間内に終わらないと、ステップは <code ngNonBindable>step_timeout</code> で失敗し、<code ngNonBindable>ctx.signal</code> が中止されます。タイムアウトも、ほかの失敗と同じように再試行されます。</li>
+    <li><strong>再試行と再開。</strong>ステップは、複数回実行されることがあります。フローの <code ngNonBindable>retry</code> 設定による再試行のほか、実行されたものの結果が保存されなかったステップ（サーバーが停止した場合）は、もう一度実行されます。ステップは少なくとも 1 回（at-least-once）実行されます。</li>
+    <li><strong>冪等性。</strong>呼び出すサービスに <code ngNonBindable>ctx.idempotencyKey</code> を渡すと、2 回目の試行で同じ処理が二重に行われません。<code ngNonBindable>messaging.send</code> はこうしています。副作用のないステップには <code ngNonBindable>inline: true</code> を指定してください。</li>
+    <li><strong>キャンセル。</strong><code ngNonBindable>ctx.signal</code> は、ステップがタイムアウトしたとき、サーバーがシャットダウンするとき、このサーバーが実行を失ったとき、実行がキャンセルされたとき（ワーカーは 2 秒ごとに確認します）に中止されます。<code ngNonBindable>fetch</code> の呼び出しに渡してください。キャンセルのあと、ステップの行と実行は数秒以内に <code ngNonBindable>cancelled</code> で終わります。シグナルを無視するステップは最後まで動きますが、その結果は破棄されます。</li>
+</ul>
+<h2 id="see-your-step">カタログで確認する</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/steps</code>（ターミナルでは <code ngNonBindable>flows steps</code>）は、すべてのステップタイプを、タイトル、グループ、ポート、<code ngNonBindable>configSchema</code>、<code ngNonBindable>requiredPermissions</code>、<code ngNonBindable>available</code>、提供元のプラグインとともに一覧表示します。自分のステップがあることを確認し、ビルダーで下書きに追加して実行してください。実行のステップの行には、展開された設定と出力が表示されます。</p>

@@ -1,0 +1,222 @@
+<!-- source: 766a579d34bddf0f -->
+<h1>Flows 与任务</h1>
+<p>当服务器上同时装有 <a routerLink="/docs/flows/overview">Flows</a> 插件和任务插件时，流程可以<strong>处理项目任务</strong>：五个步骤分别用于创建、更改、移动、评论和等待任务，一个触发器会在任务被创建、移动或评论时启动流程。Flows 还会把它的人工等待步骤添加到<a href="#approvals">我的工作</a>中。</p>
+<p>两个插件互不依赖。各自在服务器启动时查找对方的共享服务，挂载顺序无关紧要，对方不存在时就什么也不做：没有任务插件时，Flows 插件没有<em>任务</em>步骤，行为与之前一样；没有 Flows 时，任务插件没有流程步骤，也没有 <code ngNonBindable>approval</code> 类型。Node、Python 和 .NET 服务器上的步骤、触发器和规则都相同。</p>
+<table>
+    <thead>
+        <tr><th>由谁注册</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>任务插件（有 Flows 时）</td><td>步骤 <code ngNonBindable>tasks.create</code>、<code ngNonBindable>tasks.update</code>、<code ngNonBindable>tasks.move</code>、<code ngNonBindable>tasks.comment</code> 和 <code ngNonBindable>tasks.wait</code>（在步骤列表中属于<em>任务</em>组），以及触发器类型 <code ngNonBindable>trigger.task</code></td></tr>
+        <tr><td>Flows 插件（有任务时）</td><td>一个“我的工作”提供程序，<code ngNonBindable>source: flows</code>，类型 <code ngNonBindable>approval</code></td></tr>
+    </tbody>
+</table>
+<p>这与 Flows 插件的等待步骤<a routerLink="/docs/flows/people">人员与任务</a>不是一回事，后者是请某个人来做决定。那些是<em>流程任务</em>；任务插件中的任务是<em>项目任务</em>。流程任务在“我的工作”中显示为<strong>审批</strong>。</p>
+<h2 id="set-up">让流程处理任务</h2>
+<p>流程不会以启动它的人的身份行事。它以<strong>它自己</strong>的身份行事，你要为它提供两样东西，每个插件一样：</p>
+<ol>
+    <li><strong>权限。</strong>把 <code ngNonBindable>tasks:use</code> 放入流程的 <code ngNonBindable>permissions</code>。发布该流程的人也必须拥有它（<a routerLink="/docs/flows/permissions">权限</a>）。缺少它的步骤会以 <code ngNonBindable>forbidden</code> 失败（<em>requires tasks:use</em>），校验会报告 <code ngNonBindable>missing_permission</code>。</li>
+    <li><strong>成员身份。</strong>把流程添加到它要处理的每个项目中，作为<strong>类型为 <code ngNonBindable>flow</code> 的成员</strong>并赋予角色。在 Console 中的路径是<em>项目，该项目，成员，添加成员，流程</em>；通过 API 则是 <code ngNonBindable>PUT /projects/&#123;key&#125;/members</code>，带上条目 <code ngNonBindable>&#123; "kind": "flow", "subjectId": "&lt;flow id&gt;", "role": "member" &#125;</code>。这由项目管理员完成，对于尚未在列表中的流程，还需要 <code ngNonBindable>flows:read</code>（选择器是 <code ngNonBindable>GET /api/v1/qd/flows?q=</code>，即此人有权读取的流程）。项目始终保留至少一个由人员或用户组担任的管理员。</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-members-flow.webp" alt="项目的“成员”标签页，其中有一个流程作为成员列出，角色为“成员”" loading="lazy" />
+    <figcaption>项目成员列表中的一个流程</figcaption>
+</figure>
+<h2 id="acts-as-itself">流程以自己的身份行事</h2>
+<p>步骤的调用方类型是 <code ngNonBindable>flow</code>：它拥有流程被授予的权限，并且<strong>只有成为成员</strong>才能看到项目。</p>
+<table>
+    <thead>
+        <tr><th>流程是</th><th>它可以</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>项目的 <code ngNonBindable>viewer</code></td><td>读取任务并等待任务；不能写入</td></tr>
+        <tr><td><code ngNonBindable>member</code></td><td>创建、更改、移动和评论，与拥有该角色的人相同</td></tr>
+        <tr><td><code ngNonBindable>admin</code></td><td>与项目管理员相同（删除任务、更改项目）</td></tr>
+        <tr><td>不在列表中</td><td>什么都不行：对它来说该项目是 <strong>404</strong>，非私有项目也不例外（流程得不到人员在那里拥有的查看者角色）</td></tr>
+        <tr><td>被授予 <code ngNonBindable>tasks:admin</code></td><td>在任何地方都是管理员，与账户相同。只有拥有 <code ngNonBindable>tasks:admin</code> 的人才能发布授予它的版本</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li><strong>显示什么。</strong>由步骤创建的任务的报告人、其评论的作者和历史中的操作者都显示为<strong>流程：&lt;名称&gt;</strong>。已不存在的流程显示为<em>流程（已删除）</em>。由步骤创建的任务带有 <code ngNonBindable>source: flows</code>，任务抽屉会链接到创建它的那次运行。步骤引发的事件带有 <code ngNonBindable>actor: &#123; id, name, flowId, runId &#125;</code>。</li>
+    <li><strong>步骤中的人员。</strong><code ngNonBindable>assignees</code>、<code ngNonBindable>addAssignees</code> 和 <code ngNonBindable>removeAssignees</code> 的每个条目都是账户 id 或用户名（开头的 <code ngNonBindable>&#64;</code> 会被去掉，忽略大小写）。看不到该项目的人或不存在的人会返回 <code ngNonBindable>invalid_field</code>。</li>
+    <li><strong>已删除的流程</strong>会立即从每个项目中移除（<code ngNonBindable>flow:deleted</code> 事件），它挂起的等待也随之结束。在任务插件没有监听时被删除的流程所留下的成员身份会被<strong>清理</strong>：启动后清理一次，在 Flows 插件报告就绪后立即清理，并由每日清理再次清理。只有当 Flows 插件已响应且没有列出该流程时，才会移除这个成员身份；若它不存在、在 30 秒内未就绪或出错，则什么都不移除，由下一次清理再试。</li>
+    <li><strong>只有 Flows 引擎才能产生流程身份。</strong>请求、宿主自己的认证适配器或调用方的副本都只是普通账户，绝不会是流程。</li>
+</ul>
+<h2 id="steps">步骤</h2>
+<p>五个步骤都在<em>任务</em>组中，需要流程权限中有 <code ngNonBindable>tasks:use</code>，并且每个文本设置都支持模板。状态、标签和人员的名称按命令的匹配方式匹配（<a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">状态名称</a>）；<code ngNonBindable>due</code> 和 <code ngNonBindable>start</code> 接受 <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes"><code ngNonBindable>dueAt</code> 的词和天数</a>。在 YAML 中，设置写在 <code ngNonBindable>with</code> 之下。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-tasks-palette.webp" alt="流程构建器，步骤列表滚动到“任务”组：评论任务、创建任务、移动任务、更新任务、等待任务" loading="lazy" />
+    <figcaption>当服务器上同时装有两个插件时，构建器会列出“任务”步骤</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th>步骤（构建器中的名称）</th><th>设置（* 为必填）</th><th>输出</th><th>端口</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.create</code>（创建任务）</td><td><code ngNonBindable>project</code>*、<code ngNonBindable>title</code>*、<code ngNonBindable>description</code>、<code ngNonBindable>status</code>（名称；为空时用项目的第一个 <code ngNonBindable>todo</code> 状态）、<code ngNonBindable>priority</code>（从 <code ngNonBindable>none</code> 到 <code ngNonBindable>urgent</code>）、<code ngNonBindable>assignees</code>、<code ngNonBindable>labels</code>（名称）、<code ngNonBindable>due</code>、<code ngNonBindable>start</code>、<code ngNonBindable>parent</code>（一个编号）</td><td>任务：<code ngNonBindable>ref</code>、<code ngNonBindable>id</code>、<code ngNonBindable>projectKey</code>、<code ngNonBindable>title</code>、<code ngNonBindable>status</code>（<code ngNonBindable>id</code>、<code ngNonBindable>name</code>、<code ngNonBindable>category</code>）、<code ngNonBindable>priority</code>、<code ngNonBindable>assignees</code>、<code ngNonBindable>dueAt</code>、<code ngNonBindable>version</code>、<code ngNonBindable>source</code>、<code ngNonBindable>sourceRef</code>……</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.update</code>（更新任务）</td><td><code ngNonBindable>ref</code>*、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>priority</code>、<code ngNonBindable>due</code>、<code ngNonBindable>clearDue</code>、<code ngNonBindable>start</code>、<code ngNonBindable>clearStart</code>、<code ngNonBindable>assignees</code>（替换原有负责人）、<code ngNonBindable>addAssignees</code>、<code ngNonBindable>removeAssignees</code>、<code ngNonBindable>addLabels</code>、<code ngNonBindable>removeLabels</code></td><td>任务</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.move</code>（移动任务）</td><td><code ngNonBindable>ref</code>*、<code ngNonBindable>status</code>*（名称）。任务会移到该列的末尾</td><td>任务</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code>（评论任务）</td><td><code ngNonBindable>ref</code>*、<code ngNonBindable>body</code>*（Markdown，最多 50,000 个字符；<code ngNonBindable>&#64;name</code> 会提及能看到该项目的人）</td><td>评论：<code ngNonBindable>id</code>、<code ngNonBindable>author</code>、<code ngNonBindable>body</code>、<code ngNonBindable>ref</code>……</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.wait</code>（等待任务）</td><td><code ngNonBindable>ref</code>*、<code ngNonBindable>status</code> 或 <code ngNonBindable>category</code>（二选一；类别默认为 <code ngNonBindable>done</code>）、<code ngNonBindable>timeout</code></td><td>任务，或由 <code ngNonBindable>deleted</code> 端口给出的 <code ngNonBindable>&#123; ref, id, deleted: true &#125;</code></td><td><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>deleted</code>（以及 <code ngNonBindable>error</code>）</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-tasks-step-settings.webp" alt="步骤“评论任务”的设置面板：作为模板的任务编号和评论文本" loading="lazy" />
+    <figcaption>“任务”步骤的设置。在构建器中，项目、状态、人员和标签的设置都是选择器</figcaption>
+</figure>
+<h3 id="step-errors">步骤失败时</h3>
+<p>失败时，步骤的错误中会带有原因的错误码，因此流程自己的处理方式会生效：<code ngNonBindable>retry</code>、<code ngNonBindable>error</code> 端口或 <code ngNonBindable>on_error</code>。被停止的步骤（运行被取消或超时）会在写入之前以 <code ngNonBindable>aborted</code> 失败。</p>
+<table>
+    <thead>
+        <tr><th>错误码</th><th>何时</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>not_found</code></td><td>项目或任务不存在，<strong>或流程看不到它</strong>（不是成员）</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>流程缺少 <code ngNonBindable>tasks:use</code>，或它的角色太低（查看者进行写入）。也包括流程已无法再读取该任务的 <code ngNonBindable>tasks.wait</code></td></tr>
+        <tr><td><code ngNonBindable>invalid_field</code></td><td>设置有误：状态或标签名称未知、优先级或截止词有误、<code ngNonBindable>body</code> 为空、有人看不到该项目</td></tr>
+        <tr><td><code ngNonBindable>invalid_request</code></td><td><code ngNonBindable>tasks.update</code> 没有任何要更改的内容</td></tr>
+        <tr><td><code ngNonBindable>project_archived</code></td><td>项目已归档</td></tr>
+        <tr><td><code ngNonBindable>conflict</code></td><td>任务在步骤执行期间被更改，重试一次后仍然如此</td></tr>
+        <tr><td><code ngNonBindable>limit_reached</code></td><td>流程创建的任务过多，见<a href="#limits">限制</a>（429）</td></tr>
+        <tr><td><code ngNonBindable>config_error</code></td><td><code ngNonBindable>timeout</code> 或等待目标有误。从不重试</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>tasks.update</code> 和 <code ngNonBindable>tasks.move</code> 在任务的<strong>当前版本</strong>上写入，遇到版本冲突会再试一次；<code ngNonBindable>tasks.move</code> 是一次看板移动，所以最后一次移动生效。</p>
+<h3 id="wait">tasks.wait</h3>
+<p>该步骤<strong>不会轮询</strong>。它借助 Flows 插件的事件等待来等候任务的事件（<code ngNonBindable>task:moved</code>、<code ngNonBindable>task:updated</code>、<code ngNonBindable>task:deleted</code>），事件等待是 Flows 存储中的行：它们在重启后依然存在，服务器的任何一个副本都能投递该事件。每收到一个事件，就以该流程的身份重新读取任务。</p>
+<table>
+    <thead>
+        <tr><th>端口</th><th>何时</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>out</code></td><td>任务到达了要求的状态（名称，匹配方式与 <code ngNonBindable>tasks.move</code> 相同）或类别。如果已经在那里，则<strong>立即</strong>触发</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td><code ngNonBindable>timeout</code> 中指定的时间已过</td></tr>
+        <tr><td><code ngNonBindable>deleted</code></td><td>任务被删除。仅限这种情况：流程已无法读取的任务不算 <code ngNonBindable>deleted</code>，见下文</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li><strong>超时：</strong>默认 <strong>7 天</strong>，最长 <strong>30 天</strong>。写法如 <code ngNonBindable>250ms</code>、<code ngNonBindable>30s</code>、<code ngNonBindable>1.5h</code> 或 <code ngNonBindable>2d</code>。<code ngNonBindable>0s</code>、<code ngNonBindable>5 m</code>、<code ngNonBindable>5M</code>、不是时长的文本以及超过 30 天的值，都是 <code ngNonBindable>config_error</code>。</li>
+    <li><code ngNonBindable>task:moved</code> 事件按<em>任务被移到哪里</em>来判断，所以在步骤查看之前，任务到达了该状态又被移走，也不会漏掉。<code ngNonBindable>task:updated</code> 则按任务当前的样子判断。</li>
+    <li><strong>等待期间失去访问权限。</strong>当流程已无法看到该任务时（被移出项目成员、<code ngNonBindable>tasks:use</code> 被撤销、项目被设为私有），步骤会以 <code ngNonBindable>forbidden</code> 失败。移除流程的成员身份或删除流程，会以这种方式结束它所有挂起的等待，无论有多少个。</li>
+</ul>
+<h2 id="trigger">触发器 trigger.task</h2>
+<p><code ngNonBindable>trigger.task</code> 会在任务发生某件事时启动流程。构建器在触发器中把它列为<em>任务</em>。在 YAML 中，它的设置平铺写在 <code ngNonBindable>trigger:</code> 之下。</p>
+<table>
+    <thead>
+        <tr><th>设置</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>on</code>*</td><td><code ngNonBindable>created</code>、<code ngNonBindable>moved</code>、<code ngNonBindable>commented</code> 中的一个或多个。单个文本会被当作列表读取</td></tr>
+        <tr><td><code ngNonBindable>project</code>*</td><td>项目标识</td></tr>
+        <tr><td><code ngNonBindable>toStatus</code> 或 <code ngNonBindable>toCategory</code></td><td>仅用于 <code ngNonBindable>moved</code>，且二者不能同时使用：只匹配移入该状态（名称）或类别的移动。列出多种类型时，它们只作用于 moved 事件</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>commented</code> 触发器在评论被<strong>添加</strong>时触发；评论被编辑或删除不会启动任何流程。触发器设置按原样读取：其中的模板会返回 <code ngNonBindable>invalid_field</code>。</p>
+<p>运行的输入，也就是 <code ngNonBindable>trigger.input</code>，如下：</p>
+<div class="code-block">
+    <span class="code-label">json trigger.input</span>
+    <pre ngNonBindable><code>&#123;
+  "event": "created",           // or "moved", "commented"
+  "task": &#123; "ref": "WEB-7", "title": "...", "status": &#123; "name": "To do", "category": "todo" &#125;, ... &#125;,
+  "comment": &#123; "id": "...", "author": ..., "body": "..." &#125;,   // only for "commented"
+  "actor": &#123; "id": "...", "name": "ann", "kind": "user" &#125;   // for a flow: "kind": "flow", "flowId", "runId"
+&#125;</code></pre>
+</div>
+<p>这里的任务是<em>流程所看到的</em>任务：流程用自己的成员身份读取它，读取不到的任务不会启动任何流程。</p>
+<h3 id="trigger-rules">触发的条件，依次为</h3>
+<ol>
+    <li>事件属于 <code ngNonBindable>on</code> 中的某种类型，且属于所指定的项目。</li>
+    <li>对于 <code ngNonBindable>moved</code>，状态或类别要匹配（状态由任务被移入的状态 id 解析得出）。</li>
+    <li><strong>不会自我触发。</strong>由该流程的某个步骤所做的更改，绝不会启动该流程自己的新一次运行。由<em>另一个</em>流程所做的更改则会。</li>
+    <li><strong>深度 5。</strong>每个事件都带有一个深度（<code ngNonBindable>hops</code>）；步骤发布它所引发的事件时，深度比所在运行深一层。由任务事件启动的流程链在深度为 0 到 4 时会继续，第六环会被丢弃，计入 Flows 插件的丢弃数并记入审计（<code ngNonBindable>flows.trigger.refused</code>，每分钟最多一次）。</li>
+    <li>流程拥有 <code ngNonBindable>tasks:use</code>（或 <code ngNonBindable>tasks:admin</code>），是该项目的<strong>成员</strong>（授予流程的 <code ngNonBindable>tasks:admin</code> 不能代替成员身份），并且能读取该任务。</li>
+</ol>
+<p>开销小的检查（类型、项目、状态）先执行，早于流程被计数或按其限制（重叠、频率）放行，所以其他项目的事件永远不会占用流程的名额。带有任务触发器的流程与其他事件触发器一样，会列在 <code ngNonBindable>GET /api/v1/qd/events/subscribers</code> 中。</p>
+<h3 id="last-trigger-error">触发器无法启动流程时</h3>
+<p>被拒绝的触发器绝不会影响其他流程：事件会继续传给它们，只有这个流程什么也不启动。流程会把这次拒绝记作它的<strong>最近一次触发器错误</strong>：<code ngNonBindable>lastTriggerError: &#123; message, at, code? &#125;</code>，出现在 <code ngNonBindable>GET /flows/&#123;id&#125;</code> 和 <code ngNonBindable>GET /flows</code> 的每一行中。Console 会在列表中用警告标志标出该流程，并在流程页面上显示一个面板。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-trigger-warning-list.webp" alt="按“warn”筛选的流程列表：两个带有任务触发器的流程，在“已启用”状态旁有警告标志" loading="lazy" />
+    <figcaption>流程列表中的警告标志</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-trigger-error.webp" alt="某个流程的页面：一个面板说明触发器无法启动该流程，因为它没有被授予 tasks:use，并列出两个常见原因" loading="lazy" />
+    <figcaption>流程页面会指明原因</figcaption>
+</figure>
+<p>有<strong>两个常见原因</strong>，对应的错误码如下：</p>
+<table>
+    <thead>
+        <tr><th>错误码</th><th>消息</th><th>解决办法</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>the flow is not granted tasks:use</td><td>在流程的权限中授予 <code ngNonBindable>tasks:use</code> 并发布</td></tr>
+        <tr><td><code ngNonBindable>not_member</code></td><td>the flow is not a member of the project KEY</td><td>把流程添加到项目的成员中</td></tr>
+    </tbody>
+</table>
+<p>先判断权限，而标识取自流程自己的设置，绝不取自事件。任何插件的触发器还可能记录 <code ngNonBindable>error</code>（它的 <code ngNonBindable>accept</code> 抛出了异常），或针对它所监听的事件记录权限被拒绝（<em>the flow is not granted &lt;permission&gt;</em>）。该错误每分钟最多写入一次（消息变化后也要等待），在触发器启动了一次运行时以及发布版本时清除，并且<strong>随流程一起存储</strong>：重启后依然存在，服务器的每个副本都会显示它。写入它不会编辑流程（草稿、版本和修订号都不受影响）。因重叠、排队、频率和深度而被拒绝，以及触发器只是没有匹配上，都不算错误。</p>
+<p>校验会在第一个事件之前就发出警告：当存在 <code ngNonBindable>trigger.task</code> 或 <code ngNonBindable>tasks.*</code> 节点但未授予 <code ngNonBindable>tasks:use</code> 时，返回 <code ngNonBindable>tasks_use_missing</code>；当流程已保存、但不是某个节点所指项目（字面写出的项目，或字面编号所属的项目；模板会被跳过）的成员时，返回 <code ngNonBindable>not_a_member</code>。它们会出现在创建、保存草稿、恢复、复制、<code ngNonBindable>GET /flows/&#123;id&#125;</code>、校验、发布（<code ngNonBindable>&#123; version, issues &#125;</code>）、导入和 YAML 检查返回的 <code ngNonBindable>issues</code> 中（<a routerLink="/docs/flows/api">Flows API</a>）。</p>
+<h2 id="limits">限制、重试与重复</h2>
+<ul>
+    <li><strong>限制。</strong>一个流程在一次运行中最多创建 <code ngNonBindable>flowTasksPerRun</code> 个任务（默认 <strong>100</strong>），一小时内最多创建 <code ngNonBindable>flowTasksPerHour</code> 个（默认 <strong>1,000</strong>）；<code ngNonBindable>0</code> 表示不限制。两者都是任务插件的设置。下一个 <code ngNonBindable>tasks.create</code> 会以 <code ngNonBindable>limit_reached</code>（429）失败。计数从存储中读取，所以在服务器的各个副本之间是精确的，此后被删除的任务仍然计入。重试时发现自己已创建任务的步骤不会被拒绝。</li>
+    <li><strong>重试不会产生重复。</strong>由 <code ngNonBindable>tasks.create</code> 创建的任务会得到 <code ngNonBindable>sourceRef</code> <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>，也就是该步骤的幂等键。创建时会在事务内（项目行加锁之后）查找这个键，并返回它已经创建的任务，不产生事件也不发通知，所以重试、恢复的运行，或者两个副本重试同一个步骤，都只会创建一个任务。由步骤发表的评论带有相同的键。<code ngNonBindable>tasks.update</code>、<code ngNonBindable>tasks.move</code> 和 <code ngNonBindable>tasks.wait</code> 按内容重复执行是安全的。任务抽屉把运行 id 读作第一个 <code ngNonBindable>:</code> 之前的文本。</li>
+    <li><strong>只有步骤自己的创建才会去重。</strong>由步骤运行的命令或工具所创建的任务带有 <code ngNonBindable>source: flows</code> 和 <code ngNonBindable>sourceRef: &lt;runId&gt;</code>，且从不查找：一次运行中的两个 <code ngNonBindable>todo add</code> 会创建两个任务。</li>
+    <li><strong>命令和工具以流程的身份行事。</strong>由某次运行的步骤执行的 <code ngNonBindable>todo ...</code> 命令或 MCP 工具，以该流程作为调用方：使用它的成员身份，显示为<em>流程：&lt;名称&gt;</em>，并且与 <code ngNonBindable>tasks.*</code> 步骤一样，事件深度再加一层。流程通过 HTTP（<code ngNonBindable>action.http</code>）并使用它自己的令牌发出的调用，是<strong>该令牌所属账户</strong>的调用，不会被当作流程来跟踪。</li>
+</ul>
+<h2 id="publishing">谁可以发布作为项目成员的流程</h2>
+<p>流程之后会在没有人参与的情况下，做它的成员身份所允许的事。所以，一个人不能去改变流程在某个项目中的行为，如果他自己在那里做不到同样的事。</p>
+<ul>
+    <li>这类流程的版本只有满足以下条件的人才能<strong>发布</strong>、<strong>启用</strong>该流程，或更改它被授予的权限：此人在它所属的<strong>每个</strong>项目中的角色至少不低于该流程在那里的角色，或者拥有 <code ngNonBindable>tasks:admin</code>。否则返回 403 <code ngNonBindable>forbidden</code>：<em>the flow acts in projects where you do not have its role: A, Z and 1 they cannot see</em>（会列出此人能看到的项目，并统计其余看不到的项目）。停用从不被拒绝。</li>
+    <li>同样的检查涵盖一切运行未按原样发布内容的情形：运行<strong>草稿</strong>、<strong>调试</strong>运行、带有模拟或覆盖的运行、运行不是已发布版本的编号版本，以及带有更改的重放。以原样启动已发布的版本（手动、由触发器、由计划、由作业、作为子流程）不需要比以前更多的权限。</li>
+    <li>带有 <code ngNonBindable>enabled: true</code> 的 YAML 导入会发布并启用，所以也在检查范围之内。恢复旧版本只是写入草稿，不会被要求。</li>
+    <li>把 <code ngNonBindable>tasks:admin</code> 授予流程的定义，会被不拥有该权限的调用方拒绝。</li>
+    <li>这些保护检查判断的是启动或发布的<em>人</em>，绝不是流程自己的成员身份，对步骤所运行的命令同样如此。</li>
+</ul>
+<h2 id="hidden-data">私有项目中流程的运行数据</h2>
+<p>运行的输入（<code ngNonBindable>trigger.input</code> 中含有任务的标题和描述）、它的步骤输入和输出、变量、日志和错误文本，都可能泄露私有项目所保管的内容。所以，当流程是某个<strong>私有</strong>项目的成员时，对于不能看到<strong>每一个</strong>这类项目的调用方，Flows 插件会在每个响应中省略这些内容，并在响应中给出 <code ngNonBindable>dataHidden: true</code>。</p>
+<ul>
+    <li>隐藏的内容：运行的 <code ngNonBindable>input</code>、<code ngNonBindable>trigger</code>、<code ngNonBindable>output</code> 和变量，每个步骤的输入、输出和追踪，以及错误消息（显示为 <code ngNonBindable>[hidden]</code>），还有等待中的运行在等什么。保留的内容：状态、时间、节点 id、步骤类型和错误码。</li>
+    <li>它适用于运行路由、<code ngNonBindable>explain</code>、MCP 工具和 <code ngNonBindable>flows runs</code> 命令、统计（<code ngNonBindable>lastError</code> 为 null）、导出、从旧运行启动新运行，以及 <code ngNonBindable>flow:run-*</code> 事件（其错误消息显示为 <code ngNonBindable>[hidden]</code>）。</li>
+    <li><strong>谁能看到：</strong>能看到该流程所属的每个私有项目的人，以及拥有 <code ngNonBindable>tasks:admin</code> 的人。<strong><code ngNonBindable>flows:admin</code> 不能绕过它。</strong>系统（作业、宿主自己的代码）从不受此限制。</li>
+</ul>
+<h2 id="approvals">“我的工作”中的审批</h2>
+<p>当两个插件都存在时，Flows 插件会注册一个“我的工作”提供程序。人员有权处理的每个流程任务，即流程在等他做决定的任务，会成为 <code ngNonBindable>approval</code> 类型的条目（显示为<strong>审批</strong>，排在列表最前）：<code ngNonBindable>id</code> 是流程任务的 id，<code ngNonBindable>title</code> 是它的标题，<code ngNonBindable>subtitle</code> 是流程的名称，<code ngNonBindable>url</code> 是该任务在 Flows 页面上的地址，<code ngNonBindable>dueAt</code> 是它的截止时间（如果有），<code ngNonBindable>state</code> 为 <code ngNonBindable>open</code> 或 <code ngNonBindable>claimed</code>，<code ngNonBindable>source: flows</code>。只有拥有 <code ngNonBindable>flows:tasks</code> 且有权处理它的人才能看到，被别人认领的任务会从其他人的列表中消失。数量在 <code ngNonBindable>totals.approval</code> 和 <code ngNonBindable>total</code> 中，所以会显示在菜单徽章上；流程任务打开、被认领或关闭时，<code ngNonBindable>GET /my-work/count</code> 会丢弃它缓存的响应。处理它（认领、完成）仍在 Flows 页面和路由中进行，没有变化。<code ngNonBindable>kind=approval</code> 可筛选列表。见<a routerLink="/docs/tasks/my-work-and-notifications" fragment="providers">提供程序</a>。</p>
+<h2 id="example">完整示例：在另一个项目中创建后续任务</h2>
+<p><strong>当项目 WEB 中创建了任务时，在项目 QA 中创建一个后续任务，给第一个任务发表评论，等待后续任务完成，然后把第一个任务移到 Done。</strong>运行之前，流程的权限中需要有 <code ngNonBindable>tasks:use</code>，并且必须是 WEB 和 QA 的<strong>成员</strong>，角色为 <code ngNonBindable>member</code>。</p>
+<h3 id="example-builder">在构建器中</h3>
+<table>
+    <thead>
+        <tr><th>节点</th><th>类型</th><th>设置</th><th>连线</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>trigger</code></td><td>任务（<code ngNonBindable>trigger.task</code>）</td><td>on：<em>created</em>，project：<code ngNonBindable>WEB</code></td><td><code ngNonBindable>out</code> 连到 <code ngNonBindable>make</code></td></tr>
+        <tr><td><code ngNonBindable>make</code></td><td>创建任务</td><td>project <code ngNonBindable>QA</code>；title <code ngNonBindable>Follow up: &#123;&#123; trigger.input.task.title &#125;&#125;</code>；description <code ngNonBindable>From &#123;&#123; trigger.input.task.ref &#125;&#125;</code>；priority <code ngNonBindable>high</code>；due <code ngNonBindable>+3d</code></td><td><code ngNonBindable>out</code> 连到 <code ngNonBindable>note</code></td></tr>
+        <tr><td><code ngNonBindable>note</code></td><td>评论任务</td><td>task <code ngNonBindable>&#123;&#123; trigger.input.task.ref &#125;&#125;</code>；comment <code ngNonBindable>Follow-up &#123;&#123; steps.make.output.ref &#125;&#125; created</code></td><td><code ngNonBindable>out</code> 连到 <code ngNonBindable>hold</code></td></tr>
+        <tr><td><code ngNonBindable>hold</code></td><td>等待任务</td><td>task <code ngNonBindable>&#123;&#123; steps.make.output.ref &#125;&#125;</code>；category <code ngNonBindable>done</code>；timeout <code ngNonBindable>7d</code></td><td><code ngNonBindable>out</code> 连到 <code ngNonBindable>close</code>；<code ngNonBindable>timeout</code> 和 <code ngNonBindable>deleted</code> 连到 <code ngNonBindable>gave_up</code></td></tr>
+        <tr><td><code ngNonBindable>close</code></td><td>移动任务</td><td>task <code ngNonBindable>&#123;&#123; trigger.input.task.ref &#125;&#125;</code>；status <code ngNonBindable>Done</code></td><td><code ngNonBindable>out</code> 连到流程末尾</td></tr>
+        <tr><td><code ngNonBindable>gave_up</code></td><td>失败</td><td>message <code ngNonBindable>the follow-up did not finish</code></td><td></td></tr>
+    </tbody>
+</table>
+<p>把流程的权限设为 <code ngNonBindable>tasks:use</code>（<em>流程以谁的身份运行</em>），保存并发布，然后在 WEB 和 QA 的成员列表中添加该流程。</p>
+<h3 id="example-yaml">YAML 写法</h3>
+<p>这是同一个流程。可以在 Console 中导入，也可以用 <code ngNonBindable>flows import</code> 或 <code ngNonBindable>POST /flows/import</code> 导入；在同时装有两个插件的服务器上，<code ngNonBindable>POST /flows/yaml/check</code> 读取它时没有错误，也没有问题。</p>
+<docs-flow-example file="task-follow-up.flow.yaml"></docs-flow-example>
+<ul>
+    <li>没有 <code ngNonBindable>next</code> 的步骤会前往列表中的下一个步骤；<code ngNonBindable>hold</code> 通过 <code ngNonBindable>out</code> 前往 <code ngNonBindable>close</code>，插件步骤的其他端口写作 <code ngNonBindable>on_&lt;port&gt;</code>（<code ngNonBindable>on_timeout</code>、<code ngNonBindable>on_deleted</code>）。</li>
+    <li><code ngNonBindable>enabled: true</code> 会在导入时发布并启用流程，所以导入者必须拥有 <code ngNonBindable>flows:publish</code> 和流程列出的每一项权限。作为项目成员的流程同样要遵循<a href="#publishing">发布规则</a>。省略 <code ngNonBindable>enabled</code> 则导入为已停用的草稿。</li>
+</ul>
+<h3 id="example-runs">会发生什么</h3>
+<ol>
+    <li>有人创建了 <code ngNonBindable>WEB-7</code>。<code ngNonBindable>trigger.task</code> 触发：流程是 WEB 的成员。</li>
+    <li><code ngNonBindable>make</code> 创建 <code ngNonBindable>QA-3</code>，报告人为<em>流程：follow-up</em>，带有 <code ngNonBindable>source: flows</code> 和 <code ngNonBindable>sourceRef</code> <code ngNonBindable>&lt;runId&gt;:make:1</code>。<code ngNonBindable>note</code> 以<em>流程：follow-up</em>的身份在 <code ngNonBindable>WEB-7</code> 上发表评论。</li>
+    <li>运行通过一个挂起的事件等待来等候 <code ngNonBindable>QA-3</code>。没有任何轮询。</li>
+    <li>当有人把 <code ngNonBindable>QA-3</code> 移到某个 <code ngNonBindable>done</code> 状态时，等待通过 <code ngNonBindable>out</code> 离开，<code ngNonBindable>close</code> 把 <code ngNonBindable>WEB-7</code> 移到 <em>Done</em>。<code ngNonBindable>WEB-7</code> 的历史会说明这是流程做的。流程只运行一次：它自己的移动不会再次启动它（不会自我触发）。</li>
+    <li>如果 7 天后仍未完成，或者 <code ngNonBindable>QA-3</code> 被删除，运行会在 <code ngNonBindable>gave_up</code> 结束。</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="抽屉中的一个任务，带有一条评论，作者为“流程：demo-comment-on-done”，并显示流程图标" loading="lazy" />
+    <figcaption>由流程写下的评论。它的名称链接到该流程</figcaption>
+</figure>
+<h2 id="more">另请参阅</h2>
+<ul>
+    <li>任务插件所使用的<a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">扩展点</a>，供其他插件的作者参考。</li>
+    <li>Flows 插件的<a routerLink="/docs/flows/triggers">触发器</a>和<a routerLink="/docs/flows/steps">步骤</a>，以及<a routerLink="/docs/flows/permissions">流程权限</a>。</li>
+</ul>

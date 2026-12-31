@@ -1,0 +1,62 @@
+<!-- source: fe60a8d340d57294 -->
+<h1>Sarcinile în Consolă</h1>
+<p>Pluginul tasks vine cu propria pagină pentru <a routerLink="/docs/console">Qodalis Console</a>: <strong>Sarcini</strong>, în grupul <em>Operations</em> din meniul din stânga, arătată oricui are <code ngNonBindable>tasks:use</code>. Un cont fără această permisiune vede o stare „fără acces”. Ce poți face pe pagină depinde de rolul tău în proiect (<code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> sau <code ngNonBindable>admin</code>, vezi <a routerLink="/docs/tasks/permissions">permisiuni</a>): un observator nu are nimic de modificat, iar un membru nu poate șterge și nu are setările proiectului. Pagina funcționează și pe telefon.</p>
+<p><strong>Intrarea din meniu are o numărătoare.</strong> Lângă <em>Sarcini</em>, în bara laterală și în meniul de pe telefon, un număr mic arată ce te așteaptă: totalul din Munca mea, cu aprobări și mențiuni cu tot (<code ngNonBindable>99+</code> peste 99). Urmărește evenimentele <code ngNonBindable>task:*</code> și <code ngNonBindable>flow:task-*</code>, este cerut din nou la fiecare 30 de secunde și nu se cere pentru o persoană fără <code ngNonBindable>tasks:use</code>. Este cârligul <a routerLink="/docs/extensions" fragment="a-count-next-to-the-menu-entry">insignei de meniu</a> al Consolei.</p>
+<p>Pagina are patru taburi, <strong>Munca mea</strong>, <strong>Tablă</strong>, <strong>Listă</strong> și <strong>Proiecte</strong>, și un buton <strong>Sarcină nouă</strong>. Tabul, proiectul, filtrele, sortarea și pagina sunt toate păstrate în adresă, sub <code ngNonBindable>/x/tasks</code>, așa că un link deschide aceeași vedere.</p>
+<h2 id="my-work">Munca mea</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-my-work.webp" alt="Tabul Munca mea: Atribuite mie, În curând scadente și Urmărite, fiecare cu sarcinile lui, iar termenele sunt scrise ca „azi”" loading="lazy" />
+    <figcaption>Munca mea, cu numărătoarea pe tab și pe intrarea din meniu</figcaption>
+</figure>
+<p>Primul tab grupează elementele din <code ngNonBindable>GET /my-work</code> după fel, cu numărătorile lor: <em>Aprobări</em> (primele, când pluginul Flows este pe server: pașii de așteptare ai fluxurilor la care poți acționa, fiecare cu numele fluxului, termenul lui și un link către sarcina respectivă din pagina Fluxuri), <em>Atribuite mie</em>, <em>Mențiuni</em>, <em>În curând scadente</em>, <em>Urmărite</em> și felurile oricărui plugin care a înregistrat un furnizor. <strong>Marchează ca citite</strong> șterge mențiunile tale. Un furnizor care nu a răspuns este numit într-o notă discretă. Numărul de pe tab este cel din <code ngNonBindable>GET /my-work/count</code>. Termenele apar în zile: <em>azi</em>, <em>ieri</em>, <em>peste 3 zile</em>. Vezi <a routerLink="/docs/tasks/my-work-and-notifications">Munca mea și notificări</a>.</p>
+<h2 id="board">Tablă</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-board.webp" alt="Tabul Tablă: o coloană pentru fiecare stare, cu numărătoarea ei, și carduri cu o referință, un titlu, o prioritate, un responsabil și un termen, de exemplu azi sau peste 3 zile" loading="lazy" />
+    <figcaption>Tabla unui proiect</figcaption>
+</figure>
+<p>Alege un proiect (păstrat în adresă ca <code ngNonBindable>/x/tasks/board?project=KEY</code>) ca să vezi o coloană pentru fiecare stare, cu numărul ei de sarcini.</p>
+<ul>
+    <li>Un <strong>card</strong> arată referința, titlul, prioritatea, responsabilii, etichetele, termenul în cuvinte relative și numărul de subsarcini.</li>
+    <li><strong>Trage</strong> un card între coloane și în interiorul lor, cu cursorul sau prin atingere. De la tastatură, <em>Space</em> ridică un card, tastele săgeată îl mută, <em>Space</em> îl plasează, iar <em>Escape</em> anulează. Sau folosește meniul cardului, <em>Mută în…</em>, și alege o stare și o poziție.</li>
+    <li>O mutare se vede imediat și este anulată, cu o notificare, când serverul o refuză (409 sau 404).</li>
+    <li><strong>Încarcă mai multe</strong> citește următoarele sarcini ale unei coloane (o coloană începe cu 50), iar un <strong>+</strong> în capul coloanei adaugă o sarcină în ea.</li>
+    <li>Tabla urmărește evenimentele <code ngNonBindable>task:*</code> și citește din nou cardul care s-a schimbat. Nimic nu este înlocuit cât timp un card este ridicat.</li>
+</ul>
+<h2 id="list">Listă</h2>
+<p>Lista are toate filtrele din <code ngNonBindable>GET /tasks</code> (proiect, stare, responsabil, prioritate, termen, etichetă și o căutare în text), coloane pe care le poți sorta și un paginator. Selectează rânduri și <strong>bara de acțiuni în masă</strong> arată <em>Modifică…</em>: un dialog în care setezi starea și prioritatea, adaugi sau elimini responsabili și etichete și setezi sau ștergi termenul pentru toate sarcinile selectate deodată (ce lași neatins rămâne cum este). Răspunsul este arătat pentru fiecare sarcină, așa că o sarcină care nu a putut fi modificată spune de ce.</p>
+<h2 id="drawer">Sertarul sarcinii</h2>
+<p>Deschide o sarcină din tablă, din listă sau din Munca mea (are propria adresă, <code ngNonBindable>?task=KEY-12</code>, deci poate fi trimisă ca link; pe telefon este o foaie pe tot ecranul). Conține:</p>
+<ul>
+    <li><strong>titlul și descrierea</strong>, editate pe loc: descrierea este markdown cu previzualizare, iar tastând <code ngNonBindable>&#64;</code> primești persoanele care pot vedea proiectul (din <code ngNonBindable>GET /people</code>);</li>
+    <li>câmpurile din dreapta: stare, prioritate, responsabili, etichete, termen, raportor, data creării și a ultimei actualizări;</li>
+    <li><strong>subsarcinile</strong>, cu un câmp pentru a adăuga una;</li>
+    <li>taburile <strong>Comentarii</strong> (adaugă, editează, șterge, cu mențiuni) și <strong>Istoric</strong>;</li>
+    <li><strong>Urmărește</strong>, <strong>Șterge</strong> (pentru un administrator de proiect) și, pentru o sarcină creată de un flux, <em>Creată de un flux</em>, un link către rulare.</li>
+</ul>
+<p>Deschiderea sertarului marchează ca citite mențiunile din acea sarcină.</p>
+<h3 id="flow-actors">Fluxurile în istoric și în comentarii</h3>
+<p>Când un pas al unui flux modifică o sarcină sau scrie un comentariu, autorul apare ca <strong>Flux: &lt;nume&gt;</strong>, cu o pictogramă de flux, în comentarii și în istoric, iar numele trimite la flux. Un flux care a dispărut apare ca <em>Flux (șters)</em>.</p>
+<figure class="guide-shot">
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="Un sertar de sarcină cu un comentariu al cărui autor este Flux: demo-comment-on-done" loading="lazy" />
+    <figcaption>Un comentariu scris de un flux</figcaption>
+</figure>
+<h2 id="projects">Proiecte</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-projects.webp" alt="Tabul Proiecte al paginii Sarcini: un card pentru fiecare proiect, cu cheia, descrierea, numărul de sarcini deschise, rolul persoanei și butoane pentru tablă, listă și setări" loading="lazy" />
+    <figcaption>Tabul Proiecte: un card pentru fiecare proiect, cu Tablă, Listă și Setări</figcaption>
+</figure>
+<p>Tabul Proiecte listează proiectele pe care le vezi, cu <strong>Proiect nou</strong> și un comutator care arată și proiectele arhivate. Fiecare card arată cheia, numele, descrierea, câte sarcini sunt deschise și rolul tău.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-project-settings.webp" alt="Setările unui proiect: General, cu nume, descriere, caseta Privat, Arhivează și Șterge proiectul" loading="lazy" />
+    <figcaption>Setările unui proiect, General: nume, descriere, privat, arhivare și ștergere</figcaption>
+</figure>
+<p><strong>Setări</strong> deschide proiectul (pentru un administrator de proiect):</p>
+<ul>
+    <li><strong>General</strong>: nume, descriere, <em>Privat</em>, <em>Arhivează proiectul</em> (un proiect arhivat este înghețat până este dezarhivat) și <em>Șterge proiectul</em> (care cere cheia; are nevoie de <code ngNonBindable>tasks:admin</code>).</li>
+    <li><strong>Membri</strong>: persoane, grupuri și <strong>fluxuri</strong>, fiecare cu un rol. <em>Adaugă un membru</em> are un tip (<em>Persoană</em>, <em>Grup</em> sau <em>Flux</em>); lista de fluxuri cuprinde fluxurile pe care le poți citi (<code ngNonBindable>flows:read</code>). Un flux este arătat cu o pictogramă de flux și eticheta <em>Flux</em>. Eliminarea unuia cere mai întâi confirmare, pentru că pașii lui care lucrează în proiect eșuează până este adăugat din nou.</li>
+    <li><strong>Stări</strong>: adaugă, redenumește, setează categoria (<em>De făcut</em>, <em>În lucru</em> sau <em>Terminat</em>), trage mânerul sau folosește săgețile pentru a reordona și șterge cu <em>mută sarcinile ei în</em>.</li>
+    <li><strong>Etichete</strong>: adaugă, redenumește și șterge.</li>
+</ul>
+<p>Fiecare formular dezactivează <strong>Salvează</strong> cât timp este invalid, iar fiecare listă are un paginator păstrat în adresă.</p>
+<h2 id="where-it-comes-from">De unde vine pagina</h2>
+<p>Pagina este modulul Consolei <code ngNonBindable>&#64;qodalis/console-module-tasks</code>, construit cu kitul Consolei. Pachetul tasks al fiecărui server îi încorporează build-ul și îl înregistrează (modulul <code ngNonBindable>tasks</code>, grupul <code ngNonBindable>operations</code>, ordinea 25, permisiunea <code ngNonBindable>tasks:use</code>); serverul o servește la <code ngNonBindable>/qd/modules/tasks</code>. Un server poate omite pagina sau poate folosi alt build: vezi <a routerLink="/docs/tasks/overview" fragment="the-console-page">instalare</a>.</p>

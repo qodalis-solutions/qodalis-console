@@ -1,0 +1,44 @@
+<!-- source: 7a52155bcf734c02 -->
+<h1>升级时会发生什么</h1>
+<p>已经运行着带有各自连接字符串的插件的服务器，迁移到连接功能时不会丢失任何东西。<strong>每个插件都继续使用它原来使用的存储</strong>，不会在你不知情的情况下移动或创建任何东西，让插件自行开始使用。</p>
+<h2 id="short">简要说明</h2>
+<ol>
+    <li>先备份数据文件夹。早于此版本的服务器无法读取已移入保管库的设置。需要备份的文件有 <code ngNonBindable>connections.json</code>（可用 <code ngNonBindable>QD_CONNECTIONS_FILE</code> 移动它）、<code ngNonBindable>data-explorer/sources.json</code>、<code ngNonBindable>secrets.json</code>、<code ngNonBindable>secrets.key</code>、<code ngNonBindable>secret-mounts.json</code> 和 <code ngNonBindable>secrets-usage.json</code>；共享的设置存储自己保存同样的记录。</li>
+    <li>更新服务器并启动。每个保存过连接字符串的插件会在加载时被转换<strong>一次</strong>：它的连接字符串成为一个连接，它的密码移入保管库，插件的设置项现在指向该连接。</li>
+    <li>打开<strong>系统 &gt; 连接</strong>：升级创建的连接就在那里，以插件命名（对数据资源管理器的提供程序，则以数据源命名）。</li>
+    <li>不需要做任何事。你可以随时把某个设置项改为另一个连接。</li>
+</ol>
+<h2 id="converted">转换了什么</h2>
+<table>
+    <thead>
+        <tr><th>之前</th><th>之后</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>databases</code> 插件的连接字符串</td><td>一个连接，以其 <code ngNonBindable>name</code> 设置（默认 <code ngNonBindable>main</code>）命名，类型为该方言对应的类型</td></tr>
+        <tr><td>数据资源管理器提供程序的设置（一个数据源）</td><td>一个连接和一个同名的<strong>已保存数据源</strong>，带有其说明、只读、超时和行数限制</td></tr>
+        <tr><td><code ngNonBindable>cache-redis</code>、<code ngNonBindable>events-rabbitmq</code> 的 URL，<code ngNonBindable>users-postgres</code> 的连接字符串</td><td>一个以插件命名的连接，插件的 <code ngNonBindable>connection</code> 设置项指向它</td></tr>
+        <tr><td>.NET 的 <code ngNonBindable>*-efcore</code> 插件和驱动插件的连接字符串</td><td>各一个连接；同一类型中相同的字符串共用一个连接</td></tr>
+        <tr><td>已经保存了数据库名称的设置项</td><td>保持原样</td></tr>
+    </tbody>
+</table>
+<p>机密值（密码、连接字符串）会作为新连接的受管密钥进入保管库，旧的设置项被清除。其他明文的机密设置项会等到你在“密钥”选项卡上点击<strong>移入保管库</strong>（或运行 <code ngNonBindable>secrets migrate</code>）。</p>
+<h2 id="nothing-moves">为什么什么都不会变</h2>
+<p>空的 <code ngNonBindable>connection</code> 设置项表示“其类型的默认连接”。在升级后的服务器上，这会使原本把数据保存在内存中的插件，在存在一个连接后突然开始使用数据库。因此升级会在每个已存在插件的每个连接设置项中写入一个<strong>明确的值</strong>：</p>
+<ul>
+    <li>其旧值所变成的连接的名称；或者</li>
+    <li>它原本就保存的名称，保持原样；或者</li>
+    <li>什么都不写，当宿主在代码中给出该值时（代码中的选项继续优先）；或者</li>
+    <li><strong>无</strong>，意思是<em>插件此前的做法</em>：它的数据保留在内存或自己的文件中，或者它仍然需要配置。<code ngNonBindable>events-database</code> 保留它原来的默认值，写成明确的名称 <code ngNonBindable>main</code>。</li>
+</ul>
+<p>升级创建的连接<strong>不会成为默认连接</strong>。当这次启动的所有插件都升级完毕后，每个有已保存连接但没有默认连接的种类，会把第一个创建的连接作为默认连接。到那时，每个已有的插件都持有明确的值，所以这个默认连接只服务于你<strong>之后</strong>安装的插件和全新的服务器，在这些情况下，留空的设置项表示使用默认连接。</p>
+<p>在插件的选择器中，<strong>默认（名称）</strong>跟随该种类当前的默认连接（更改默认连接，插件就跟着变），<strong>无</strong>表示没有连接，插件继续做它此前做的事。升级之后安装的插件从<strong>默认</strong>开始。</p>
+<p>在代码中声明的数据库会继续解析为它自己，即使你之后创建同名的已保存连接（用该名称创建会被拒绝）。</p>
+<h2 id="know">需要了解的事</h2>
+<ul>
+    <li><strong>每个插件一次。</strong>转换按插件记录，之后不会再为它运行。升级之后安装的插件没有需要转换的内容，只会被记录。</li>
+    <li><strong>不了解连接功能的旧版插件</strong>保留自己的设置，它注册的内容（数据资源管理器的数据源、数据库）会被列为来自插件，只读。当你把它更新到声明了新设置项的版本时，才会进行转换。</li>
+    <li><strong>失败时旧设置保持不变。</strong>如果某个插件的转换失败，它会继续使用旧设置，不会被记录，下次启动时再次尝试。服务器仍然会启动。</li>
+    <li><strong>数据不会移动。</strong>只写入设置和连接。如果插件原来使用 JSON 文件或内存，在你为它选择连接之前，它仍然如此。</li>
+    <li>在代码中使用旧键的<strong>选项</strong>（数据库的 <code ngNonBindable>connectionString</code> 和 <code ngNonBindable>dialect</code>，<code ngNonBindable>cache-redis</code> 的 <code ngNonBindable>url</code>）在此版本中继续有效：插件会把它们转为在代码中声明的连接，并记录一次弃用警告。</li>
+    <li>某次启动的插件是否早于连接功能，是<strong>对整个服务器一次性</strong>决定的：全新的服务器从它第一次启动时开始计入新时期（每个插件都是新的），而之前就存在的服务器，在升级之前让每个插件继续使用它原来使用的东西。</li>
+</ul>

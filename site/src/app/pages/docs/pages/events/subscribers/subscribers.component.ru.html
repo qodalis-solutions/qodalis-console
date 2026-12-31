@@ -1,0 +1,219 @@
+<!-- source: 19cbd559381128ab -->
+<h1>Кто на что подписан</h1>
+<p>Каталог говорит, кто <em>публикует</em> тип. Эта страница — о другой стороне: кто <em>реагирует</em>. Один запрос, одна вкладка Console и одна команда отвечают на этот вопрос для всего сервера.</p>
+<h2 id="map">Картина целиком</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Издатели, типы событий и подписчики (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 780 462" role="img" aria-labelledby="ev-map-t ev-map-d" style="min-width: 640px">
+            <title id="ev-map-t">Издатели, типы событий и подписчики</title>
+            <desc id="ev-map-d">Четыре издателя (ядро, задания, плагин биллинга, плагин кэша Redis) публикуют шесть типов событий. Подписчики реагируют: поток на user:created, задание на job:failed, обработчик на invoice:*, три системных подписчика и сокет событий на каждое событие. Тип invoice:refunded доходит только до обработчика по шаблону.</desc>
+            <defs><marker id="ev-map-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <text x="70" y="12" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">Издатели</tspan></text>
+            <text x="385" y="12" text-anchor="middle"><tspan x="385" dy="0" class="dg-b">Типы событий</tspan></text>
+            <text x="690" y="12" text-anchor="middle"><tspan x="690" dy="0" class="dg-b">Подписчики</tspan></text>
+            <rect x="300" y="40" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="61.5" text-anchor="middle"><tspan x="385" dy="0">user:created</tspan></text>
+            <rect x="300" y="98" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="119.5" text-anchor="middle"><tspan x="385" dy="0">job:failed</tspan></text>
+            <rect x="300" y="156" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="177.5" text-anchor="middle"><tspan x="385" dy="0">invoice:paid</tspan></text>
+            <rect x="300" y="214" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="235.5" text-anchor="middle"><tspan x="385" dy="0">invoice:refunded</tspan></text>
+            <rect x="300" y="272" width="170" height="34" rx="6" class="dg-box dg-system"/>
+            <text x="385" y="293.5" text-anchor="middle"><tspan x="385" dy="0">cache:invalidated</tspan></text>
+            <rect x="300" y="330" width="170" height="34" rx="6" class="dg-box dg-system"/>
+            <text x="385" y="351.5" text-anchor="middle"><tspan x="385" dy="0">events:types-changed</tspan></text>
+            <rect x="300" y="392" width="170" height="34" rx="6" class="dg-box dg-ghost"/>
+            <text x="385" y="413.5" text-anchor="middle"><tspan x="385" dy="0" class="dg-s">каждое событие (*)</tspan></text>
+            <rect x="0" y="52" width="140" height="70" rx="6" class="dg-box "/>
+            <text x="70" y="75.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">ядро</tspan><tspan x="70" dy="16" class="dg-s">user:created,</tspan><tspan x="70" dy="16" class="dg-s">events:types-changed</tspan></text>
+            <rect x="0" y="130" width="140" height="40" rx="6" class="dg-box "/>
+            <text x="70" y="154.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">jobs</tspan></text>
+            <rect x="0" y="200" width="140" height="70" rx="6" class="dg-box "/>
+            <text x="70" y="223.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">плагин биллинга</tspan><tspan x="70" dy="16" class="dg-s">invoice:paid</tspan><tspan x="70" dy="16" class="dg-s">invoice:refunded</tspan></text>
+            <rect x="0" y="282" width="140" height="50" rx="6" class="dg-box "/>
+            <text x="70" y="311.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">cache-redis</tspan></text>
+            <path d="M140,80 C220,80 220,57 298,57" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,96 C220,96 230,347 298,347" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,150 C220,150 220,115 298,115" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,225 C220,225 220,173 298,173" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,245 C220,245 220,231 298,231" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,307 C220,307 220,289 298,289" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <rect x="560" y="30" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="48.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">поток</tspan><tspan x="670" dy="16" class="dg-b">welcome-new-user</tspan></text>
+            <rect x="560" y="84" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="102.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">системный · user:*</tspan><tspan x="670" dy="16" class="dg-b">Забывает закэшированные входы</tspan></text>
+            <rect x="560" y="140" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="158.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">задание</tspan><tspan x="670" dy="16" class="dg-b">Сообщить о сбое</tspan></text>
+            <rect x="560" y="196" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="214.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">обработчик · invoice:*</tspan><tspan x="670" dy="16" class="dg-b">Считает счета</tspan></text>
+            <rect x="560" y="262" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="280.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">системный · cache:invalidated</tspan><tspan x="670" dy="16" class="dg-b">Сбрасывает записи другой копии</tspan></text>
+            <rect x="560" y="322" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="340.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">системный · events:types-changed</tspan><tspan x="670" dy="16" class="dg-b">Перезагружает свои типы</tspan></text>
+            <rect x="560" y="386" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="404.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">сокет · *</tspan><tspan x="670" dy="16" class="dg-b">Console, 3 подключения</tspan></text>
+            <path d="M470,57 C520,57 510,52 558,52" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,57 C520,57 510,106 558,106" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,115 C520,115 510,162 558,162" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,173 C520,173 510,218 558,218" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,231 C520,231 510,218 558,218" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,289 C520,289 510,284 558,284" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,347 C520,347 510,344 558,344" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,409 C520,409 510,408 558,408" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <text x="385" y="452" text-anchor="middle" class="dg-muted"><tspan x="385" dy="0" class="dg-s">invoice:refunded: реагирует только обработчик по шаблону</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Идея вкладки «Карта» на одной картинке: издатели слева, типы посередине, подписчики справа. Пунктирные контуры — системные подписчики.</figcaption>
+</figure>
+<p>Издатели слева, типы событий посередине, подписчики справа. Линия от типа к подписчику означает, что шаблон подписчика подходит к типу. Шаблон вроде <code ngNonBindable>invoice:*</code> рисуется один раз и соединяется с каждым подходящим типом. Подписчик на <code ngNonBindable>*</code> реагирует на всё, поэтому он соединён не с каждым типом, а с одной отметкой «каждое событие».</p>
+<h2 id="kinds">Пять видов подписчиков</h2>
+<table>
+    <thead>
+        <tr><th>Вид</th><th>Что это</th><th>Откуда берётся</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow</code></td><td>включённый опубликованный поток с триггером по событию</td><td>плагин flows</td></tr>
+        <tr><td><code ngNonBindable>flow-wait</code></td><td>запуски потока, ожидающие события определённого типа (<code ngNonBindable>count</code> = число ожидающих запусков; не больше 200 записей)</td><td>плагин flows</td></tr>
+        <tr><td><code ngNonBindable>job</code></td><td>включённое задание, запускаемое по событию</td><td>плагин jobs</td></tr>
+        <tr><td><code ngNonBindable>handler</code></td><td>код в ядре или плагине, вместе с его группой, если она есть</td><td>шина</td></tr>
+        <tr><td><code ngNonBindable>socket</code></td><td>сокеты событий <strong>этой копии</strong>, по записи на шаблон, <code ngNonBindable>count</code> = число подключений; кто именно подключён, не показывается никогда</td><td>сокеты</td></tr>
+    </tbody>
+</table>
+<p>Подписчики с пометкой <strong>system</strong> — собственные реакции сервера (кэш входов, сокеты, хранилище кэша). По умолчанию они показываются; скройте их фильтром <strong>Показывать системных подписчиков и типы</strong>. Поле <code ngNonBindable>system</code> учитывается только для ядра и <strong>официальных плагинов</strong>. Кто официальный, определяет фиксированный список id плагинов, который хранится в каждом сервере (одинаковый на всех трёх для тех плагинов, которые есть на сервере): это не префикс имени, не scope и не имя сборки, поэтому плагин с похожим на официальный именем официальным не становится. Другой плагин не может присвоить себе эту пометку; его название сохраняется.</p>
+<h2 id="where">Где это увидеть</h2>
+<ul>
+    <li><strong>Console, События, Карта</strong> (нужно право <code ngNonBindable>events:admin</code>). Наведите указатель на узел или перейдите на него с клавиатуры, чтобы подсветить его линии и приглушить остальные; выберите узел, чтобы подсветка осталась. Фильтры хранятся в адресе: поиск, издатель, вид, «только типы, на которые кто-то реагирует» (включено по умолчанию, если типов больше 40) и системные подписчики. Типы, на которые никто не реагирует, и подписчики, чей шаблон не подходит ни к одному объявленному типу, рисуются приглушённо, потому что человек ищет именно их. Рисуется не больше 500 типов и 500 подписчиков; сверх этого нужно задать фильтр. При ширине меньше 640 px картинку заменяет список с тем же содержимым, а кнопка «Показать списком» включает его при любой ширине.</li>
+    <li><strong>Console, События, Каталог.</strong> Часть <strong>Кто на это реагирует</strong> в описании типа перечисляет его подписчиков: вид, название-ссылку, источник.</li>
+    <li><strong>API.</strong> <code ngNonBindable>GET /api/v1/qd/events/subscribers?type=&amp;kind=&amp;q=&amp;page=&amp;size=</code>, право <code ngNonBindable>events:admin</code>. <code ngNonBindable>size</code> — от 1 до 500, по умолчанию 20; неверные page или size дают 400.</li>
+    <li><strong>Терминал.</strong> <code ngNonBindable>events subscribers [--type &lt;type&gt;] [--kind &lt;kind&gt;]</code>, то же право.</li>
+</ul>
+<h2 id="answer">Ответ</h2>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "items": [
+    &#123; "kind": "flow", "pattern": "user:created", "id": "ee17f093-…", "title": "welcome-new-user",
+      "link": "/flows/ee17f093-…", "key": "flow~ee17f093-…", "source": "@qodalis/server-plugin-flows" &#125;,
+    &#123; "kind": "job", "pattern": "job:failed", "id": "def:on-fail", "title": "Tell on failure",
+      "link": "/jobs/def%3Aon-fail", "source": "@qodalis/server-plugin-jobs" &#125;,
+    &#123; "kind": "handler", "pattern": "order:*", "source": "core" &#125;
+  ],
+  "total": 3
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>type</code> оставляет подписчиков, чей шаблон подходит к этому типу события; <code ngNonBindable>kind</code> — один вид; <code ngNonBindable>q</code> ищет по шаблону, названию, id, источнику и группе. Порядок: вид (flow, flow-wait, job, handler, socket), затем шаблон, затем название.</li>
+    <li><code ngNonBindable>source</code> — имя, которое шина ставит на события (<code ngNonBindable>core</code>, <code ngNonBindable>cache</code>, имя пакета плагина). Его задаёт сервер, а не плагин. Console сокращает имя официального плагина.</li>
+    <li><code ngNonBindable>key</code> — стабильное имя, безопасное для URL: имя группы для обработчика с группой, иначе <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>; <code ngNonBindable>flow~&lt;id&gt;</code>, <code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>, <code ngNonBindable>job~&lt;id&gt;</code>, <code ngNonBindable>socket~&lt;pattern&gt;</code>. Обработчики с одним ключом сливаются в одну запись с <code ngNonBindable>count</code>. Этот ключ используют числа (<a routerLink="/docs/events/monitoring">что происходит</a>).</li>
+    <li>Поток или задание, которые вызывающему читать нельзя (<code ngNonBindable>flows:read</code>, <code ngNonBindable>jobs:read</code>), попадают в список без <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>link</code> и <code ngNonBindable>key</code>. Эти поля убираются <em>до</em> фильтрации и сортировки, поэтому по тому, чего человек не видит, ничего не найти и не отсортировать.</li>
+    <li><code ngNonBindable>incomplete: true</code> означает, что плагин не ответил за 2 секунды или выбросил исключение либо отдал неверно оформленную запись (без шаблона, с шаблоном не в виде текста, с неизвестным видом). Такие записи пропускаются, а сбой попадает в журнал; сам маршрут из-за них никогда не падает.</li>
+    <li><code ngNonBindable>link</code> — путь внутри Console. Серверы кодируют id в ссылке с помощью процентного кодирования (<code ngNonBindable>/jobs/def%3Aon-fail</code>), а Console переходит по ссылке, только если это именно такой путь: он начинается с одного <code ngNonBindable>/</code> (не <code ngNonBindable>//</code> и не <code ngNonBindable>/\</code>), в нём нет схемы вроде <code ngNonBindable>https:</code> или <code ngNonBindable>javascript:</code> и нет управляющих символов. Всё остальное показывается как обычный текст.</li>
+    <li>Поток или задание, которые вызывающему читать нельзя, скрыты и в числах: маршруты статистики и истории отвечают о нём так же, как о несуществующем (404 <code ngNonBindable>unknown_subscriber</code>).</li>
+    <li>Потоки и задания берутся из общего хранилища, поэтому для них каждая копия отвечает одинаково. Обработчики — один и тот же код на каждой копии. Записи <code ngNonBindable>socket</code> принадлежат только той копии, которая отвечает.</li>
+</ul>
+<h2 id="providers">Как плагин описывает свои подписки</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Откуда GET /events/subscribers берёт свои записи (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 740 260" role="img" aria-labelledby="ev-sources-t ev-sources-d" style="min-width: 640px">
+            <title id="ev-sources-t">Откуда GET /events/subscribers берёт свои записи</title>
+            <desc id="ev-sources-d">Поставщики плагинов (flows, jobs) отвечают на каждый запрос. Шина добавляет все остальные подписки с их источником, названием и системной пометкой. Сокеты событий добавляются по шаблону с числом подключений. Три набора объединяются, скрытые поля убираются для тех, у кого нет права на чтение, а список фильтруется и сортируется.</desc>
+            <defs><marker id="ev-sources-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="21.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Поставщики плагинов</tspan><tspan x="125" dy="16" class="dg-s">flows: flow, flow-wait · jobs: job</tspan><tspan x="125" dy="16" class="dg-s">лимит 2 с на каждого</tspan></text>
+            <rect x="0" y="84" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="105.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Шина</tspan><tspan x="125" dy="16" class="dg-s">все остальные подписки:</tspan><tspan x="125" dy="16" class="dg-s">handler, с источником и названием</tspan></text>
+            <rect x="0" y="168" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="189.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Сокеты событий</tspan><tspan x="125" dy="16" class="dg-s">одна запись на шаблон</tspan><tspan x="125" dy="16" class="dg-s">count = подключения</tspan></text>
+            <rect x="330" y="40" width="190" height="150" rx="6" class="dg-box dg-key"/>
+            <text x="425" y="77" text-anchor="middle"><tspan x="425" dy="0" class="dg-b">Объединение</tspan><tspan x="425" dy="17" class="dg-s">1. скрыть id, title, link,</tspan><tspan x="425" dy="17" class="dg-s">key без права</tspan><tspan x="425" dy="17" class="dg-s">на чтение</tspan><tspan x="425" dy="17" class="dg-s">2. фильтр type, kind, q</tspan><tspan x="425" dy="17" class="dg-s">3. сортировка, страница</tspan></text>
+            <path d="M250,33 C290,33 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <path d="M250,117 C290,117 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <path d="M250,201 C290,201 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <rect x="590" y="70" width="150" height="90" rx="6" class="dg-box "/>
+            <text x="665" y="103.5" text-anchor="middle"><tspan x="665" dy="0" class="dg-b">&#123; items, total,</tspan><tspan x="665" dy="16" class="dg-b">incomplete? &#125;</tspan><tspan x="665" dy="16" class="dg-s">size до 500</tspan></text>
+            <path d="M520,115 L588,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+        </svg>
+    </div>
+    <figcaption>Список собирается при каждом запросе. Ничего не кэшируется дольше самого запроса.</figcaption>
+</figure>
+<p>Есть два способа, и обычно нужен только первый.</p>
+<h3>1. Назовите подписку</h3>
+<p>Задайте подписке <code ngNonBindable>title</code>. Всё, на что плагин подписывается через шину, показывается с источником этого плагина. Название в нескольких словах говорит, что делает реакция.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>eventBus.subscribe('invoice:paid', async (e) =&gt; ledger.record(e.id, e.data), &#123;
+    group: 'billing.ledger',
+    title: 'Writes the invoice to the ledger',
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventSubscribeOptions
+
+event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(
+    group="billing.ledger",
+    title="Writes the invoice to the ledger",
+))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new QdEventSubscribeOptions
+&#123;
+    Group = "billing.ledger",
+    Title = "Writes the invoice to the ledger",
+&#125;);</code></pre>
+</div>
+<h3>2. Опишите универсальную группу</h3>
+<p>Некоторые плагины держат одну группу на <code ngNonBindable>*</code> и уже внутри решают, какой поток или задание запускает событие. Для шины это выглядит как один подписчик, который ничего не говорит. Такой плагин регистрирует <strong>поставщика</strong>: функцию, которую сервер вызывает при каждом запросе и которая возвращает настоящих подписчиков. Поставщик, указавший <code ngNonBindable>group</code>, заменяет запись <code ngNonBindable>handler</code> этой группы. Поставщик сообщает, какое право позволяет вызывающему видеть id, название и ссылку записи (<code ngNonBindable>readPermission</code>); источник добавляет сервер. Так плагин flows описывает свои триггеры:</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// plugin.setEventSubscribers(registrar), or context.eventSubscribers in a loader plugin
+registrar.register('flows.triggers', async () =&gt;
+    (await store().listTriggerFlows())
+        .filter((row) =&gt; row.trigger.type === 'trigger.event' &amp;&amp; row.trigger.event)
+        .map((row) =&gt; (&#123;
+            kind: 'flow',
+            pattern: row.trigger.event,
+            id: row.id,
+            title: row.name,
+            link: `/flows/$&#123;row.id&#125;`,
+            readPermission: 'flows:read',
+        &#125;)),
+);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># registrar: set_event_subscribers(registrar) on the plugin result, or context.event_subscribers
+async def triggers():
+    return [
+        QdEventSubscriberDraft("flow", row["trigger"]["event"], id=row["id"], title=row["name"],
+                                link=f"/flows/&#123;row['id']&#125;", read_permission="flows:read")
+        for row in await store().list_trigger_flows()
+        if row["trigger"].get("type") == "trigger.event" and row["trigger"].get("event")
+    ]
+
+registrar.register("flows.triggers", triggers)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>var registrar = subscribers.ForSource(FlowsEvents.Source);   // subscribers: IQdEventSubscribers
+registrar.Register(FlowTriggers.Group, async ct =&gt;
+    [.. (await store.ListTriggerFlowsAsync(ct))
+        .Where(row =&gt; row.Trigger.Type == "trigger.event" &amp;&amp; !string.IsNullOrEmpty(row.Trigger.Event))
+        .Select(row =&gt; new QdEventSubscriberDraft(QdEventSubscriberKinds.Flow, row.Trigger.Event!, row.Id, row.Name,
+            $"/flows/&#123;row.Id&#125;", ReadPermission: "flows:read"))]);</code></pre>
+</div>
+<p class="note">Поставщика спрашивают при каждом запросе, и его ответ никогда не кэшируется дольше самого запроса. Поставщик, который выбросил исключение или отвечал дольше 2 секунд, пропускается, как и неверно оформленная запись; в ответе будет <code ngNonBindable>incomplete</code>.</p>
+<p>Примеры поставщиков — это настоящий код плагина flows на каждом сервере. Поставщики и <code ngNonBindable>title</code> есть на серверах Node.js, Python и .NET и отвечают одинаково.</p>
+<h2 id="permissions">Права</h2>
+<table>
+    <thead>
+        <tr><th>Действие</th><th>Право</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /events/subscribers</code>, <code ngNonBindable>events subscribers</code>, вкладка «Карта»</td><td><code ngNonBindable>events:admin</code></td></tr>
+        <tr><td>Видеть id, название, ссылку и ключ потока или задания в списке</td><td><code ngNonBindable>flows:read</code> / <code ngNonBindable>jobs:read</code></td></tr>
+        <tr><td>«Кто на это реагирует» в каталоге без маршрута (старый сервер или нет <code ngNonBindable>events:admin</code>)</td><td>вместо этого показываются группы транспорта</td></tr>
+    </tbody>
+</table>

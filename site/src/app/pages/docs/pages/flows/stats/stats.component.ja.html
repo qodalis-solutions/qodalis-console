@@ -1,0 +1,109 @@
+<!-- source: 69f64bca523dee08 -->
+<h1>フローの状況</h1>
+<p>「フローは正常か、いま何が動いているか、何が失敗しているか、何が遅いか」には、1 か所で答えが出ます。それが Console の<strong>フローの概要</strong>です。読み取り用のルート <code ngNonBindable>GET /api/v1/qd/flows/stats</code>、ターミナルのコマンド、MCP ツールが裏付けとなっているので、人、スクリプト、AI クライアントが同じ数値を読めます。イベントのページにも、タブができたときから同じ種類の概要があります。これはフロー向けのものです。</p>
+<p class="note">概要は、Node.js、Python、.NET のどのサーバーでも同じように動きます。ルート、応答、期間、ルールが同じで、共通のテストベクターで確認されています。権限 <code ngNonBindable>flows:read</code> が必要で、これを持つ人はすでにすべての実行が見えます。</p>
+<h2 id="questions">答えてくれること</h2>
+<table>
+    <thead>
+        <tr><th>知りたいこと</th><th>答えの場所</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>稼働中のフローはいくつあるか</td><td><code ngNonBindable>flows</code>: <code ngNonBindable>total</code> と <code ngNonBindable>enabled</code></td></tr>
+        <tr><td>いま何が実行中または待機中で、いつからか</td><td><code ngNonBindable>now</code>: <code ngNonBindable>running</code>、<code ngNonBindable>waiting</code>、<code ngNonBindable>queued</code>、<code ngNonBindable>waitingSince</code></td></tr>
+        <tr><td>過去 1 時間、1 日、1 週間の実行はどう終わったか</td><td><code ngNonBindable>runs</code> と、<code ngNonBindable>buckets</code> にある隙間のないグラフ用データ</td></tr>
+        <tr><td>遅くなっていないか</td><td><code ngNonBindable>durationMs</code>: 平均、95 パーセンタイル、最長</td></tr>
+        <tr><td>最も実行されているフローはどれで、失敗しているのはどれか</td><td><code ngNonBindable>topFlows</code> と <code ngNonBindable>failing</code></td></tr>
+    </tbody>
+</table>
+<h2 id="console">Console のページ</h2>
+<p>フローの一覧で、ボタン<strong>概要</strong>（ボタンの並びの先頭）を押すと、<strong>フローの概要</strong>というタイトルの <code ngNonBindable>/x/flows/overview</code> が開きます。<strong>フロー</strong>のリンクで一覧に戻れます。このページは <code ngNonBindable>flows:read</code> を持つ人向けです。</p>
+<ul>
+    <li><strong>期間。</strong><strong>1 時間</strong>、<strong>24 時間</strong>（既定）、<strong>7 日間</strong>の切り替えで、アドレスに <code ngNonBindable>range</code> として保持されるので、リンクから同じ表示を開けます。<strong>更新</strong>には、ページが最後に応答を受け取った時刻が表示されます。</li>
+    <li><strong>タイル。</strong>
+        <ul>
+            <li><strong>有効なフロー</strong>（「全 23 件中」の 23 は合計）。押すと、絞り込まれた一覧が開きます。</li>
+            <li><strong>実行中</strong>と<strong>待機中</strong>。後者には「最も古いもの: ... から」が付きます。押すと、状態で絞り込まれた実行が開きます。</li>
+            <li>期間内の<strong>実行</strong>と、そのうちまだ進行中の数。</li>
+            <li><strong>失敗</strong>: 終了した実行のうち、失敗またはタイムアウトした割合（「終了した 18 件のうち 0 件」）。押すと、その状態と期間の実行が開きます。</li>
+            <li><strong>所要時間（平均）</strong>と 95 パーセンタイル。</li>
+            <li><strong>未処理のタスク</strong>。<code ngNonBindable>flows:tasks</code> がある場合のみ。</li>
+        </ul>
+    </li>
+    <li><strong>実行の推移。</strong>バケットごとの開始、完了、失敗した実行のグラフ。同じ数値を<strong>表</strong>で見る切り替えもあります。</li>
+    <li><strong>最も実行されたフロー</strong>: フロー、実行、失敗、平均所要時間、最後の実行。行を押すとそのフローが開きます。</li>
+    <li><strong>失敗しているフロー</strong>: フロー、失敗数、最終失敗、最終エラー。行を押すと、そのフローの期間内の失敗した実行が開きます。</li>
+    <li><strong>最も長く待機中</strong>: 最も長く待っている 5 件の実行（遅延、イベント、人の待機）と、それぞれが何を待っているか。行を押すとその実行が開きます。</li>
+</ul>
+<p>空の領域には、何があればそこが埋まるかが表示されます（「この期間に失敗したフローはありません。失敗またはタイムアウトした実行のあるフローがここに表示されます。」）。ページは Console の 11 言語で利用できます。</p>
+<h3 id="reload">最新に保つしくみ</h3>
+<p>ページは、最後の応答から 30 秒後に再度問い合わせます。<code ngNonBindable>flow:*</code> イベントが届いたときはそれより早く問い合わせますが、直前のリクエストから 10 秒以内には行いません。リクエストが同時に 2 つ飛ぶことはなく、エラーの後はより長く待ち、非表示のタブでは一時停止します。サーバーは各応答を 10 秒間保持するので（<a href="#cost">コスト</a>を参照）、多くのページを開いていても計算は 1 回で済みます。</p>
+<h2 id="api">ルート</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/stats?range=1h|24h|7d</code>、権限は <code ngNonBindable>flows:read</code>。<code ngNonBindable>range</code> がない、または空の場合は <code ngNonBindable>24h</code> です。それ以外の値や、<code ngNonBindable>range</code> を繰り返した場合は、フィールド <code ngNonBindable>range</code> つきで 400 <code ngNonBindable>invalid_field</code> になります。権限の確認は、期間の確認より先に行われます。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "range": "24h",
+  "from": "2026-12-25T10:00:00.000Z",
+  "to":   "2026-12-26T10:00:00.000Z",
+  "bucketSeconds": 3600,
+  "flows": &#123; "total": 12, "enabled": 9 &#125;,
+  "now":   &#123; "running": 2, "waiting": 5, "queued": 0, "waitingSince": "2026-12-26T08:12:00.000Z" &#125;,
+  "runs":  &#123; "total": 340, "completed": 301, "failed": 21, "timedOut": 3, "cancelled": 8, "active": 7 &#125;,
+  "durationMs": &#123; "avg": 840, "p95": 4100, "max": 61000, "sample": 333 &#125;,
+  "buckets": [ &#123; "at": "2026-12-25T10:00:00.000Z", "started": 14, "completed": 12, "failed": 1 &#125; ],
+  "topFlows": [ &#123; "flowId": "f1", "flowName": "failed-job-alert", "runs": 120, "failed": 4, "avgMs": 610, "lastRunAt": "2026-12-26T09:58:00.000Z" &#125; ],
+  "failing":  [ &#123; "flowId": "f2", "flowName": "nightly-report", "failed": 9, "lastFailedAt": "2026-12-26T03:00:02.000Z", "lastError": "step_failed" &#125; ]
+&#125;</code></pre>
+</div>
+<h3 id="answer">応答をフィールドごとに</h3>
+<table>
+    <thead>
+        <tr><th>フィールド</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>range</code>、<code ngNonBindable>from</code>、<code ngNonBindable>to</code></td><td>要求した期間と、それがカバーする範囲。<code ngNonBindable>to</code> は現在時刻を次のバケットの境界（UTC）に<strong>切り上げた</strong>もの（現在がちょうど境界上なら、その次の境界）で、<code ngNonBindable>from</code> は <code ngNonBindable>to</code> から期間を引いたものです</td></tr>
+        <tr><td><code ngNonBindable>bucketSeconds</code></td><td>グラフのバケット 1 つの幅</td></tr>
+        <tr><td><code ngNonBindable>flows</code></td><td>フローの <code ngNonBindable>total</code> と <code ngNonBindable>enabled</code></td></tr>
+        <tr><td><code ngNonBindable>now</code></td><td>期間にかかわらず、<strong>この瞬間</strong>の、各進行中の状態の実行数: <code ngNonBindable>running</code>、<code ngNonBindable>waiting</code>、<code ngNonBindable>queued</code>。<code ngNonBindable>waitingSince</code> は、待機中の実行が待ち始めた最も古い時刻で、待機中のものがなければ <code ngNonBindable>null</code> です</td></tr>
+        <tr><td><code ngNonBindable>runs</code></td><td><code ngNonBindable>[from, to)</code> の間に<strong>作成</strong>された実行を、現在の状態で分けたもの: <code ngNonBindable>completed</code>、<code ngNonBindable>failed</code>、<code ngNonBindable>timedOut</code>、<code ngNonBindable>cancelled</code>、<code ngNonBindable>active</code>（queued、running、waiting）。<code ngNonBindable>total</code> はこの 5 つの合計です。デバッグ実行もほかの実行と同じように数えます</td></tr>
+        <tr><td><code ngNonBindable>durationMs</code></td><td><code ngNonBindable>avg</code>、<code ngNonBindable>p95</code>、<code ngNonBindable>max</code> と、それらの元になった実行の数 <code ngNonBindable>sample</code>。サンプルが空のときは、3 つとも <code ngNonBindable>null</code> です。<a href="#duration">所要時間の計算対象</a>を参照</td></tr>
+        <tr><td><code ngNonBindable>buckets</code></td><td>隙間のないデータ（何もないバケットはゼロ）で、古いものが先頭。実行は作成時刻のバケットに数えられます: <code ngNonBindable>started</code> はすべての実行、<code ngNonBindable>completed</code> は現在完了しているもの、<code ngNonBindable>failed</code> は現在失敗またはタイムアウトしているもの</td></tr>
+        <tr><td><code ngNonBindable>topFlows</code></td><td>最大 10 件。実行数の多い順、次に名前順、次に ID 順: <code ngNonBindable>runs</code>、<code ngNonBindable>failed</code>（失敗とタイムアウト）、<code ngNonBindable>avgMs</code>（そのフローの実行が所要時間のサンプルにない場合は <code ngNonBindable>null</code>）、<code ngNonBindable>lastRunAt</code></td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td>期間内に失敗またはタイムアウトした実行があるフローを最大 10 件。失敗の多い順、次に直近の失敗が新しい順: <code ngNonBindable>failed</code>、<code ngNonBindable>lastFailedAt</code>、<code ngNonBindable>lastError</code>（直近の失敗のエラーコード。ない場合は <code ngNonBindable>null</code>）</td></tr>
+    </tbody>
+</table>
+<p>フローは、どの一覧にも 1 回だけ、期間内の最新の実行に保存されている名前で表示されます。削除されたフローはそのときの名前のまま、名前が変わったフローは新しい名前で表示されます。</p>
+<h3 id="buckets">期間とバケット</h3>
+<table>
+    <thead>
+        <tr><th>期間</th><th>バケット</th><th>バケット数</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1h</code></td><td>60 秒</td><td>60</td></tr>
+        <tr><td><code ngNonBindable>24h</code></td><td>3,600 秒</td><td>24</td></tr>
+        <tr><td><code ngNonBindable>7d</code></td><td>3,600 秒</td><td>168</td></tr>
+    </tbody>
+</table>
+<p>実行は作成時刻（UTC）で振り分けられるので、同じ実行はどのコピーでもどのデータベースでも同じバケットに入ります。</p>
+<h3 id="duration">「所要時間」の計算対象</h3>
+<p>所要時間は、実行の <code ngNonBindable>startedAt</code> から <code ngNonBindable>completedAt</code> までの時間で、<strong>期間内に作成された終了済みの実行</strong>のうち両方の時刻がある、最近完了した最大 5,000 件が対象です（使われた数は <code ngNonBindable>sample</code> に入ります）。実行の全期間なので、人、イベント、遅延を待った実行は、その待ち時間も含まれます。承認を求めるフローは、承認にかかった時間の分だけ長くなります。<code ngNonBindable>avg</code> は整数に丸められ（0.5 は切り上げ）、<code ngNonBindable>p95</code> は昇順のリストの要素 <code ngNonBindable>ceil(0.95 * n) - 1</code>（最近傍順位法）で、負の所要時間は 0 として数えられます。フローごとの <code ngNonBindable>avgMs</code> も、同じサンプルから求められます。</p>
+<h3 id="reserved">予約された名前 <code ngNonBindable>stats</code></h3>
+<p>このルートはフロー自身のルートと並んでいるので、<code ngNonBindable>stats</code> は <code ngNonBindable>runs</code>、<code ngNonBindable>tasks</code>、<code ngNonBindable>actions</code> と同じく<strong>予約されたフロー名</strong>です。この名前でフローを作成したり、名前を変更したりすることはできません（<code ngNonBindable>name</code> について 400 <code ngNonBindable>invalid_field</code>）。すでにその名前を持つフローには、ID でアクセスします。同様に、<code ngNonBindable>GET /flows/runs?flow=</code> でどのフローにも一致しない値を指定すると、フロー ID として扱われます（削除されたフローの実行、または何もなし）。404 にはなりません。</p>
+<h2 id="cost">コストと 10 秒のキャッシュ</h2>
+<p>応答は、要求されたときに保存されている実行から計算されるので、どのコピーでも、再起動の後でも同じで、サンプラーは動いていません。集計はデータベースが行います。実行は、フローと状態、バケットと状態でグループ化されます。行を読むのは所要時間のサンプルだけで、期間の絞り込みには作成時刻のインデックスが使われます。同じ文が SQLite、PostgreSQL、MySQL、SQL Server で動きます。</p>
+<p>サーバーは、各期間の応答をキャッシュに <strong>10 秒間</strong>保持します（キー <code ngNonBindable>flows:stats:&lt;range&gt;</code>、タグ <code ngNonBindable>flows:stats</code>。無効化する仕組みはなく、10 秒が上限です）。そのため、閲覧者全員と、共有ストアを使うすべてのコピーが、1 回の計算を共有し、<code ngNonBindable>to</code> とバケットは保持されているもののものになります。このエントリは、<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">キャッシュのタブ</a>の名前空間 <code ngNonBindable>flows</code> に表示されます。サーバーのキャッシュなしで使う flows プラグインは、呼び出しのたびに計算します。</p>
+<h2 id="terminal">ターミナルと MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows stats                 # the last 24 hours
+flows stats --range 7d
+flows stats --range 1h --json</code></pre>
+</div>
+<p><code ngNonBindable>flows stats [--range 1h|24h|7d]</code> には <code ngNonBindable>flows:read</code> が必要で、応答をテキストで表示します。フロー、いま起きていること、実行、所要時間、そして最も実行の多いフローと失敗しているフローが表になります。<code ngNonBindable>--json</code> は応答そのものを表示します。MCP ツール <code ngNonBindable>flows_stats</code>（パラメーター <code ngNonBindable>range</code>。<code ngNonBindable>null</code> は既定の期間）は、プラグインのほかの読み取りツールと並んで一覧に出て、読み取り専用のヒントを持つので、AI クライアントは副作用なしに「何か失敗していないか」と尋ねられます。<a routerLink="/docs/flows/terminal-and-mcp">ターミナルとMCP</a>と <a routerLink="/docs/flows/api">APIリファレンス</a>を参照してください。</p>
+<h2 id="read">読み方</h2>
+<ul>
+    <li><strong>待機中</strong>が増え続け、「最も古いもの」も古いときは、たいてい誰も引き受けないタスク、または来ないイベントがあります。<strong>最も長く待機中</strong>を開いてください。</li>
+    <li><strong>失敗</strong>の割合が高いときは、<strong>失敗しているフロー</strong>にそのフローが挙がります。行を押すとそれらの失敗した実行が開き、実行のページで失敗の理由が分かります（<a routerLink="/docs/flows/tracing-and-debugging">トレースとデバッグ</a>を参照）。</li>
+    <li>進行中の実行は、期間の作成時刻の範囲に属します。<strong>実行中</strong>と<strong>待機中</strong>はそうではないので、先週始まった待機もそこに表示されます。</li>
+    <li>サーバーの概要ページには、同じ失敗が<em>要確認</em>の項目として表示されます（<a routerLink="/docs/flows/console" fragment="overview">Console</a>を参照）。</li>
+</ul>

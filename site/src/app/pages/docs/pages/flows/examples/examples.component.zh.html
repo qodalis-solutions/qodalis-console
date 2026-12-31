@@ -1,0 +1,155 @@
+<!-- source: dae9af0c9bdf030b -->
+<h1>示例</h1>
+<p>这些是演示服务器上的流程，每一个都是真实的文件，并随插件一起测试。它们从最小的流程，一直到包含人员、作业和消息的长流程。可以按顺序阅读，也可以直接跳到与你的需求相近的那一个。要试用某个流程，可以导入它（Console 中的<strong>导入</strong>，或 <code ngNonBindable>flows import --definition '&lt;yaml&gt;'</code>），或者让<a routerLink="/docs/flows/files-and-code">定义来源</a>指向这些文件；演示服务器就是从一个文件夹读取它们的。</p>
+<table>
+    <thead>
+        <tr><th>流程</th><th>演示的内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="hello">hello</a></td><td>带输入的手动触发器、一个 <code ngNonBindable>set</code>、一条通知和一个输出</td></tr>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="roll-dice">roll-dice</a></td><td>宿主在代码中添加的步骤，以及一个 <code ngNonBindable>if</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="welcome-user">welcome-user</a></td><td>事件触发器、一个 <code ngNonBindable>wait</code>、一条命令，以及它自己发布的事件</td></tr>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="weather-check">weather-check</a></td><td>计划触发器、带重试的 HTTP 调用、错误分支和一个 <code ngNonBindable>switch</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="nightly-report">nightly-report</a></td><td>循环、一行日志、为每一项启动的流程，以及最后的检查</td></tr>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="failed-job-alert">failed-job-alert</a></td><td>带过滤条件的事件触发器、一个 <code ngNonBindable>if</code>，以及链接到作业的通知</td></tr>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="notify-on-call">notify-on-call</a></td><td>供其他流程调用的流程，带参数和泳道</td></tr>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="refund-approval">refund-approval</a></td><td>分配给用户组的任务，带表单、截止时间，以及每个结果各自的分支</td></tr>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="order-fulfilment">order-fulfilment</a></td><td>webhook、检查、循环、switch、带升级的任务、作业、消息，以及所有失败都汇集到的同一个位置</td></tr>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="employee-onboarding">employee-onboarding</a></td><td>参数、分配给输入中指定人员的任务、自定义动作、任务循环，以及等待到某个日期</td></tr>
+        <tr><td><a routerLink="/docs/flows/examples" fragment="incident-response">incident-response</a></td><td>等待事件、有三种结果的任务、被重试的作业和一个子流程</td></tr>
+    </tbody>
+</table>
+<p><strong>步骤</strong>、<strong>端口</strong>、<strong>结果</strong>这几个词，以及表达式 <code ngNonBindable>trigger.input</code>、<code ngNonBindable>steps.&lt;id&gt;.output</code> 和 <code ngNonBindable>vars.&lt;name&gt;</code>，在<a routerLink="/docs/flows/definitions">流程定义</a>和<a routerLink="/docs/flows/expressions">表达式</a>中有说明。在 YAML 中，没有 <code ngNonBindable>next</code> 的步骤会转到列表中它下面的步骤；最后一个步骤结束流程。</p>
+<h2 id="hello">hello</h2>
+<p>最小的流程。它用一条通知向你问好。</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>触发器</strong>：<code ngNonBindable>manual</code>。流程在你运行它时启动。<code ngNonBindable>input_schema</code> 说明输入是一个对象，含有一个文本字段 <code ngNonBindable>name</code>，默认值为 <code ngNonBindable>world</code>；Console 据此生成它的运行表单。</li>
+    <li><strong>greeting</strong>（<code ngNonBindable>set</code>）：把 <code ngNonBindable>text</code> 存入运行的变量。<code ngNonBindable>coalesce(trigger.input.name, 'world')</code> 取你给的名字，没有时取 <code ngNonBindable>world</code>，所以文本是 <code ngNonBindable>Hello, Ana!</code> 或 <code ngNonBindable>Hello, world!</code>。</li>
+    <li><strong>tell</strong>（<code ngNonBindable>notify</code>）：在 Console 中创建一条通知，标题为“Flows demo”，内容取自 <code ngNonBindable>vars.text</code>。步骤的通知带有由流程和步骤组成的键，所以再次运行流程会更新它，而不是新增一条。</li>
+    <li><strong>done</strong>（<code ngNonBindable>end</code>）：完成这次运行，并给它一个输出 <code ngNonBindable>&#123; "greeting": "Hello, Ana!" &#125;</code>。</li>
+</ol>
+<p>在终端中试一试：</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows run hello --input '&#123;"name":"Ana"&#125;' --wait</code></pre>
+</div>
+<h2 id="roll-dice">roll-dice</h2>
+<p>一个不随 Flows 提供的步骤：演示宿主在代码中添加了 <code ngNonBindable>demo.roll_dice</code>（参见<a routerLink="/docs/flows/your-own-steps">自定义步骤</a>）。在没有该步骤的服务器上，它显示为不可用，流程也无法发布。</p>
+<docs-flow-example file="roll-dice.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>触发器</strong>：<code ngNonBindable>manual</code>，没有输入。</li>
+    <li><strong>roll</strong>（<code ngNonBindable>demo.roll_dice</code>）：宿主的步骤。它的 <code ngNonBindable>with</code> 块包含它的设置：一个 6 面的骰子。它返回 <code ngNonBindable>&#123; "value": &lt;1 to 6&gt; &#125;</code>。</li>
+    <li><strong>lucky</strong>（<code ngNonBindable>if</code>）：条件 <code ngNonBindable>steps.roll.output.value &gt;= 4</code> 读取 <code ngNonBindable>roll</code> 的输出。为真时流程转到 <code ngNonBindable>won</code>，否则转到 <code ngNonBindable>lost</code>。</li>
+    <li><strong>won</strong>（<code ngNonBindable>notify</code>）：“You rolled 5: you win.”它的 <code ngNonBindable>next: end</code> 让流程在这里结束，而不是继续转到下面的步骤。</li>
+    <li><strong>lost</strong>（<code ngNonBindable>notify</code>）：最后一个步骤，所以流程在它之后结束。</li>
+</ol>
+<h2 id="welcome-user">welcome-user</h2>
+<p>没有人启动的流程：由事件启动。它也会发布自己的事件，另一个流程可以把这个事件用作触发器。</p>
+<docs-flow-example file="welcome-user.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>头部</strong>：<code ngNonBindable>permissions</code> 列出 <code ngNonBindable>commands:execute</code> 和 <code ngNonBindable>events:publish</code>。流程恰好以这些权限运行（参见<a routerLink="/docs/flows/permissions">权限</a>）。发布流程的人也必须拥有它们。</li>
+    <li><strong>触发器</strong>：<code ngNonBindable>event</code> <code ngNonBindable>user:created</code>。每创建一个用户就会启动一次运行；事件的数据是 <code ngNonBindable>trigger.data</code>。流程必须<strong>已发布并已启用</strong>，事件才能启动它。</li>
+    <li><strong>settle</strong>（<code ngNonBindable>wait</code>）：等待一分钟。等待中的运行只是带有到期时间的一行记录，所以不占用资源，并且能在服务器重启后保留。</li>
+    <li><strong>greet</strong>（<code ngNonBindable>command</code>）：运行终端命令 <code ngNonBindable>echo Welcome, &lt;name&gt;</code>。名字取自事件的 <code ngNonBindable>userName</code>，没有则取 <code ngNonBindable>name</code>，再没有则取 <code ngNonBindable>new user</code>（<code ngNonBindable>coalesce</code> 取第一个存在的）。命令的输出文本保存在 <code ngNonBindable>steps.greet.output.text</code> 中。</li>
+    <li><strong>announce</strong>（<code ngNonBindable>publish_event</code>）：发布 <code ngNonBindable>demo:welcome.sent</code>，带有用户和文本。这个事件与启动这次运行的事件在同一条链上，深一层；事件链在达到深度上限时会被切断，所以流程不会无休止地互相启动。</li>
+</ol>
+<h2 id="weather-check">weather-check</h2>
+<p>一个早晨的检查：调用公共 API，并说明发现了什么。如果调用失败，流程会告诉你，而不是自己失败。</p>
+<docs-flow-example file="weather-check.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>头部</strong>：<code ngNonBindable>permissions</code> 列出 <code ngNonBindable>http:request</code>。<code ngNonBindable>variables</code> 包含每次运行开始时就有的值，读取为 <code ngNonBindable>vars.city</code>、<code ngNonBindable>vars.latitude</code> 和 <code ngNonBindable>vars.longitude</code>。</li>
+    <li><strong>触发器</strong>：<code ngNonBindable>schedule</code>，时区为 <code ngNonBindable>Europe/Chisinau</code>、cron 为 <code ngNonBindable>0 7 * * *</code>：每天当地时间 07:00。它需要 jobs 插件，并且流程必须已发布并已启用。（计划触发器可以带一个可选的 <code ngNonBindable>input</code>，它会传给每一次运行。）</li>
+    <li><strong>forecast</strong>（<code ngNonBindable>http</code>）：调用 Open-Meteo API，地址中用到了这些变量。<code ngNonBindable>retry</code> 再尝试两次，第一次失败后等 30 秒，第二次失败后等 60 秒（<code ngNonBindable>strategy: exponential</code> 让延迟翻倍），<code ngNonBindable>timeout</code> 给每次尝试 20 秒。如果每次尝试都失败，<code ngNonBindable>on_error: unavailable</code> 会把运行送到步骤 <code ngNonBindable>unavailable</code>，而不是让它失败。如果你的服务器用 <code ngNonBindable>httpAllowedHosts</code> 限制了主机，请添加 <code ngNonBindable>api.open-meteo.com</code>。</li>
+    <li><strong>how_cold</strong>（<code ngNonBindable>switch</code>）：用条件表达式根据响应体中的气温算出 <code ngNonBindable>freezing</code>、<code ngNonBindable>hot</code> 或 <code ngNonBindable>fine</code>，并按匹配的分支走：<code ngNonBindable>freezing</code> 转到 <code ngNonBindable>say_freezing</code>，<code ngNonBindable>hot</code> 转到 <code ngNonBindable>say_hot</code>。其他任何值走 <code ngNonBindable>default: end</code>：没什么可说的，流程结束。</li>
+    <li><strong>say_freezing</strong> 和 <strong>say_hot</strong>（<code ngNonBindable>notify</code>）：一条写明城市和气温的警告。每个都带有 <code ngNonBindable>next: end</code>。</li>
+    <li><strong>unavailable</strong>（<code ngNonBindable>notify</code>）：只会从错误分支到达。<code ngNonBindable>steps.forecast.error.message</code> 说明调用失败的原因。</li>
+</ol>
+<h2 id="nightly-report">nightly-report</h2>
+<p>遍历一个短列表，通过启动另一个流程来问候每个人，最后检查是否每个人都被问候到了。</p>
+<docs-flow-example file="nightly-report.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>头部</strong>：<code ngNonBindable>permissions</code> 列出 <code ngNonBindable>flows:run</code>，因为这个流程要启动另一个流程。<code ngNonBindable>variables</code> 包含列表 <code ngNonBindable>names</code> 和从 0 开始的计数器 <code ngNonBindable>greeted</code>。</li>
+    <li><strong>触发器</strong>：<code ngNonBindable>schedule</code>，每天 <code ngNonBindable>Europe/Chisinau</code> 时区的 02:00。手动运行它就能看到效果：<code ngNonBindable>flows run nightly-report</code>。</li>
+    <li><strong>each_name</strong>（<code ngNonBindable>loop</code>）：<code ngNonBindable>items: vars.names</code> 是列表（最多 1,000 项），<code ngNonBindable>as: person</code> 给变量命名。对每一项，循环从 <code ngNonBindable>each</code>（转到 <code ngNonBindable>say</code>）离开，并设置好 <code ngNonBindable>vars.person</code> 和 <code ngNonBindable>vars.person_index</code>。最后一项之后，从 <code ngNonBindable>done</code>（转到 <code ngNonBindable>verify</code>）离开。</li>
+    <li><strong>say</strong>（<code ngNonBindable>log</code>）：把 <code ngNonBindable>Greeting Ana (0)</code> 写入服务器日志和步骤记录。</li>
+    <li><strong>greet</strong>（<code ngNonBindable>run_flow</code>）：以此人的名字为输入启动流程 <a routerLink="/docs/flows/examples" fragment="hello">hello</a>，并等待它完成（默认行为）。如果子流程失败，这个步骤会以 <code ngNonBindable>subflow_failed</code> 失败。</li>
+    <li><strong>count</strong>（<code ngNonBindable>set</code>）：把 <code ngNonBindable>vars.greeted</code> 加 1，<code ngNonBindable>next: each_name</code> 再回到循环。循环是唯一允许不带等待的环；其他环必须经过等待、任务或事件等待。</li>
+    <li><strong>verify</strong>（<code ngNonBindable>check</code>）：<code ngNonBindable>vars.greeted == len(vars.names)</code> 必须为真，否则步骤以 <code ngNonBindable>check_failed</code> 失败，消息为“Not everyone was greeted”。</li>
+    <li><strong>done</strong>（<code ngNonBindable>end</code>）：输出 <code ngNonBindable>&#123; "greeted": 3 &#125;</code>。</li>
+</ol>
+<h2 id="failed-job-alert">failed-job-alert</h2>
+<p>对事件作出反应：每当有作业失败，就发出一条带有作业链接的通知。</p>
+<docs-flow-example file="failed-job-alert.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>触发器</strong>：<code ngNonBindable>event</code> <code ngNonBindable>job:failed</code>，带有 <code ngNonBindable>filter</code>。过滤条件是针对事件 <code ngNonBindable>data</code> 的表达式：演示自带的 <code ngNonBindable>sample-flaky</code> 作业会时不时故意失败，所以被排除在外。</li>
+    <li><strong>has_reason</strong>（<code ngNonBindable>if</code>）：事件带有非空错误时，<code ngNonBindable>exists(trigger.data.error) &amp;&amp; len(string(trigger.data.error)) &gt; 0</code> 为真。它转到 <code ngNonBindable>with_reason</code> 或 <code ngNonBindable>without_reason</code>。</li>
+    <li><strong>with_reason</strong>（<code ngNonBindable>notify</code>）：一条错误通知，标题为“Job &lt;id&gt; failed”，消息是错误内容，并带有指向 <code ngNonBindable>/x/jobs/&lt;id&gt;</code> 的链接。<code ngNonBindable>required_permission: jobs:read</code> 表示只有拥有 <code ngNonBindable>jobs:read</code> 的人才能看到它。<code ngNonBindable>next: end</code> 结束流程。</li>
+    <li><strong>without_reason</strong>（<code ngNonBindable>notify</code>）：同样的通知，但消息是固定的，提示读者打开该作业。</li>
+</ol>
+<p>通知的键由流程和步骤组成，所以第二次失败会更新同一条通知：Console 显示的是最近一次失败，而不是堆积的一大堆。</p>
+<h2 id="notify-on-call">notify-on-call</h2>
+<p>供其他流程调用（通过 <code ngNonBindable>run_flow</code>）的流程，用来联系当前值班的人。</p>
+<docs-flow-example file="notify-on-call.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>触发器</strong>：<code ngNonBindable>manual</code>，带有 <code ngNonBindable>params</code>（共享的参数列表）：<code ngNonBindable>message</code>（类型 text，必填）和 <code ngNonBindable>source</code>（类型 string，默认 <code ngNonBindable>a flow</code>）。运行的输入按它检查，默认值会被填入，缺少 <code ngNonBindable>message</code> 时返回 400 <code ngNonBindable>invalid_input</code>。Console 据此生成表单。</li>
+    <li><strong>page</strong>（<code ngNonBindable>notify</code>）：一条错误通知“On call: &lt;source&gt;”，带有消息。<code ngNonBindable>lane: Operations</code> 指明负责这个步骤的角色；它只影响编辑器如何绘制流程。<code ngNonBindable>required_permission: jobs:read</code> 限制谁能看到这条通知。</li>
+    <li><strong>sent</strong>（<code ngNonBindable>end</code>）：输出 <code ngNonBindable>&#123; "sent": true, "source": "..." &#125;</code>，调用方流程可以把它读取为 <code ngNonBindable>steps.&lt;id&gt;.output</code>。</li>
+</ol>
+<p><a routerLink="/docs/flows/examples" fragment="incident-response">incident-response</a> 会调用这个流程。</p>
+<h2 id="refund-approval">refund-approval</h2>
+<p>由人来决定。运行会在任务处等待，直到用户组 <code ngNonBindable>admin</code> 中有人批准或拒绝，或者两天过去。</p>
+<docs-flow-example file="refund-approval.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>触发器</strong>：<code ngNonBindable>manual</code>，带三个参数：<code ngNonBindable>amount</code>（数字，必填）、<code ngNonBindable>order</code>（字符串，必填）和 <code ngNonBindable>customer</code>（默认 <code ngNonBindable>a customer</code>）。</li>
+    <li><strong>decide</strong>（<code ngNonBindable>task</code>）：等待人员的步骤。它的 <code ngNonBindable>title</code> 和 <code ngNonBindable>description</code> 是模板。<code ngNonBindable>actors: &#123; groups: [admin] &#125;</code> 说明谁可以处理：用户组 <code ngNonBindable>admin</code> 的成员。<code ngNonBindable>form</code> 要求填写备注。默认的结果是 <code ngNonBindable>approve</code> 和 <code ngNonBindable>reject</code>；<code ngNonBindable>approve: approved</code> 和 <code ngNonBindable>reject: rejected</code> 说明各自转到哪个步骤。<code ngNonBindable>due: 2d</code> 和 <code ngNonBindable>timeout: expired</code> 表示两天内没人回答时任务过期，运行从 <code ngNonBindable>timeout</code> 离开，转到 <code ngNonBindable>expired</code>。<code ngNonBindable>remind: 1d</code> 在一天后发送提醒。<code ngNonBindable>lane: Finance</code> 只是一个标签。</li>
+    <li><strong>approved</strong>、<strong>rejected</strong>、<strong>expired</strong>（<code ngNonBindable>notify</code>）：各发一条通知。它们读取回答：<code ngNonBindable>steps.decide.output.values.note</code> 是此人输入的内容，<code ngNonBindable>steps.decide.output.completedBy.name</code> 是做决定的人。每个步骤通过 <code ngNonBindable>next</code> 继续到各自的 <code ngNonBindable>end</code>。</li>
+    <li><strong>paid</strong>、<strong>refused</strong>、<strong>unanswered</strong>（<code ngNonBindable>end</code>）：三个结束步骤，输出为 <code ngNonBindable>&#123; result: approved | rejected | expired, ... &#125;</code>。</li>
+    <li><strong>layout</strong>：步骤在编辑器画布中的位置。它对运行没有影响。</li>
+</ol>
+<p>运行在等待期间处于 <code ngNonBindable>waiting</code> 状态，运行详情会显示“等待人工处理”框。<code ngNonBindable>admin</code> 的成员可以在<strong>我的任务</strong>（或 <code ngNonBindable>flows tasks</code>）下找到这个任务并完成它。等待不会消耗 <code ngNonBindable>maxRunSeconds</code>；只有 <code ngNonBindable>maxRunDays</code>（默认 30）限制一次运行最多可以等多久。参见<a routerLink="/docs/flows/people">人员与任务</a>。</p>
+<h2 id="order-fulfilment">order-fulfilment</h2>
+<p>一个较长的流程，把大部分构建块放在了一起：订单通过 webhook 到达，大额订单等待财务审批，仓库作业负责打包，客户会收到一封电子邮件。大多数失败都汇集到同一个位置。</p>
+<docs-flow-example file="order-fulfilment.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>头部</strong>：<code ngNonBindable>permissions</code> 列出 <code ngNonBindable>jobs:manage</code>（用来启动仓库作业）和 <code ngNonBindable>messaging:send</code>（发送电子邮件）。<code ngNonBindable>variables</code> 让累计值 <code ngNonBindable>total</code> 从 0 开始。</li>
+    <li><strong>触发器</strong>：<code ngNonBindable>webhook</code>。服务器会生成一个保密的地址；向它 <code ngNonBindable>POST</code> 订单（<code ngNonBindable>&#123; "id": "A-17", "customer": "Dana", "email": "...", "lines": [ &#123; "sku", "qty", "price" &#125; ] &#125;</code>）就会启动一次运行，请求体就是 <code ngNonBindable>trigger.data</code>。可以用 <code ngNonBindable>GET /flows/order-fulfilment/webhook</code> 或在编辑器中读取这个地址。</li>
+    <li><strong>has_lines</strong>（<code ngNonBindable>check</code>）：订单必须有明细行（<code ngNonBindable>len(trigger.data.lines) &gt; 0</code>）；否则步骤失败，<code ngNonBindable>on_error: alert</code> 把运行送到 <code ngNonBindable>alert</code>。</li>
+    <li><strong>each_line</strong>、<strong>add_line</strong>（<code ngNonBindable>loop</code> 和 <code ngNonBindable>set</code>）：遍历各行，把每行的 <code ngNonBindable>qty * price</code> 累加到 <code ngNonBindable>vars.total</code>；<code ngNonBindable>next: each_line</code> 回到循环，<code ngNonBindable>done: over_limit</code> 离开循环。</li>
+    <li><strong>over_limit</strong>（<code ngNonBindable>switch</code>）：取值是条件 <code ngNonBindable>vars.total &gt; 1000</code>；分支 <code ngNonBindable>"true"</code> 转到 <code ngNonBindable>review</code>，其他所有值转到 <code ngNonBindable>pack</code>（<code ngNonBindable>default</code>）。</li>
+    <li><strong>review</strong>（<code ngNonBindable>task</code>）：超过 1000 的订单要等用户组 <code ngNonBindable>finance</code> 处理。<code ngNonBindable>outcomes</code> 列表把 <code ngNonBindable>approve</code> 连到 <code ngNonBindable>pack</code>，把 <code ngNonBindable>reject</code> 连到 <code ngNonBindable>rejected</code>。<code ngNonBindable>due: 2d</code> 加 <code ngNonBindable>timeout: escalate</code> 会把无人回答的任务送到 <code ngNonBindable>escalate</code>。</li>
+    <li><strong>escalate</strong>（<code ngNonBindable>task</code>）：第二个任务，分配给用户组 <code ngNonBindable>admin</code>，有一天时间回答（<code ngNonBindable>due: 1d</code>）；使用默认的结果，<code ngNonBindable>approve: pack</code>、<code ngNonBindable>reject: rejected</code>，而 <code ngNonBindable>timeout: abandoned</code> 以失败结束。</li>
+    <li><strong>pack</strong>（<code ngNonBindable>jobs.trigger</code>）：启动作业 <a routerLink="/docs/jobs/runtime">pack-order</a>，订单 id 作为它的 <code ngNonBindable>order</code> 参数，并且由于 <code ngNonBindable>wait: true</code>，会等待它完成。作业失败时走 <code ngNonBindable>on_error: alert</code>。这个步骤是 jobs 插件添加的。</li>
+    <li><strong>tell_customer</strong>（<code ngNonBindable>messaging.send</code>）：通过 messaging 插件向 <code ngNonBindable>trigger.data.email</code> 发送一封电子邮件。它的幂等键就是消息的键，所以重试不会重复发送。失败转到 <code ngNonBindable>alert</code>；成功转到 <code ngNonBindable>shipped</code>。</li>
+    <li><strong>rejected</strong>（<code ngNonBindable>notify</code>）：一条带有原因的警告（<code ngNonBindable>coalesce</code> 取作出回答的任务的备注，或升级任务的评论）。然后继续到结束步骤 <code ngNonBindable>refused</code>。</li>
+    <li><strong>alert</strong>（<code ngNonBindable>notify</code>）：所有失败汇集到的同一个位置。<code ngNonBindable>run.error</code> 保存导致走到这里的失败：<code ngNonBindable>run.error.step</code>、<code ngNonBindable>run.error.code</code> 和 <code ngNonBindable>run.error.message</code>。之后 <code ngNonBindable>failed</code>（<code ngNonBindable>fail</code>）带着消息让运行失败。</li>
+    <li><strong>shipped</strong>、<strong>refused</strong>（<code ngNonBindable>end</code>）：两个正常结束的输出。<strong>abandoned</strong>（<code ngNonBindable>fail</code>）：没有人做决定。</li>
+</ol>
+<h2 id="employee-onboarding">employee-onboarding</h2>
+<p>手动运行的流程，输入新员工的信息。它用到了人员、自定义动作、任务循环和等待到某个日期。</p>
+<docs-flow-example file="employee-onboarding.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>触发器</strong>：<code ngNonBindable>manual</code>，带五个参数（<code ngNonBindable>name</code>、<code ngNonBindable>email</code>、<code ngNonBindable>team</code>、<code ngNonBindable>startDate</code> 和 <code ngNonBindable>manager</code>）。<code ngNonBindable>startDate</code> 是 ISO 格式的日期和时间；过去的日期会让欢迎步骤立即开始。</li>
+    <li><strong>equipment</strong>（<code ngNonBindable>task</code>）：分配给<strong>一个用户</strong>的任务，该用户取自输入：<code ngNonBindable>actors: &#123; users: ["&#123;&#123; trigger.input.manager &#125;&#125;"] &#125;</code>（actors 中允许使用模板）。它的 <code ngNonBindable>outcomes</code> 是 <code ngNonBindable>ready</code> 和 <code ngNonBindable>skip</code>，并带有按钮标题，两者都通向 <code ngNonBindable>account</code>。</li>
+    <li><strong>account</strong>（<code ngNonBindable>custom.create_account</code>）：一个<a routerLink="/docs/flows/custom-actions">自定义动作</a>，即不用代码定义的步骤（演示中用一条命令来定义它；真实场景会调用公司的目录服务）。它的设置放在 <code ngNonBindable>with</code> 下。它的输出包含 <code ngNonBindable>account</code>，之后读取为 <code ngNonBindable>steps.account.output.account</code>。</li>
+    <li><strong>each_item</strong>（<code ngNonBindable>loop</code>）：遍历列表 <code ngNonBindable>vars.checklist</code>（笔记本电脑、电子邮箱、工牌）。对每一项运行 <code ngNonBindable>prepare</code>；列表结束后流程转到 <code ngNonBindable>first_day</code>。</li>
+    <li><strong>prepare</strong>（<code ngNonBindable>task</code>）：<strong>每一项</strong>一个任务，分配给用户组 <code ngNonBindable>it</code>，依次进行：任务完成之前，循环不会开始下一项。结果 <code ngNonBindable>done</code> 回到循环；<code ngNonBindable>blocked</code>（显示为危险按钮）转到 <code ngNonBindable>stuck</code>。表单要求填写备注。</li>
+    <li><strong>stuck</strong>（<code ngNonBindable>notify</code>）：通知入职流程卡住了，并附上此人的备注，然后转到结束步骤 <code ngNonBindable>stopped</code>。</li>
+    <li><strong>first_day</strong>（带 <code ngNonBindable>until</code> 的 <code ngNonBindable>wait</code>）：等到入职日期。等待不会消耗 <code ngNonBindable>maxRunSeconds</code>，<code ngNonBindable>maxRunDays</code>（默认 30）限制日期最远可以有多远。</li>
+    <li><strong>welcome</strong>（<code ngNonBindable>notify</code>）和 <strong>finished</strong>（<code ngNonBindable>end</code>）：欢迎通知，以及输出 <code ngNonBindable>&#123; result: onboarded, account &#125;</code>。</li>
+</ol>
+<h2 id="incident-response">incident-response</h2>
+<p>一个作业失败了。给它十分钟恢复；如果没有恢复，就询问人员该怎么办；重试；都不行时再升级。</p>
+<docs-flow-example file="incident-response.flow.yaml"></docs-flow-example>
+<ol>
+    <li><strong>头部</strong>：<code ngNonBindable>permissions</code> 列出 <code ngNonBindable>jobs:manage</code>（用于重试作业）、<code ngNonBindable>flows:run</code>（用于子流程）和 <code ngNonBindable>events:publish</code>。</li>
+    <li><strong>触发器</strong>：<code ngNonBindable>event</code> <code ngNonBindable>job:failed</code>，不包括演示自带的那个不稳定作业。</li>
+    <li><strong>note_failure</strong>（<code ngNonBindable>log</code>）：在日志中写一条警告，包含作业和原因。</li>
+    <li><strong>recovered</strong>（<code ngNonBindable>wait_for_event</code>）：让运行停住，直到收到一个 <code ngNonBindable>data.jobId</code> 等于失败作业 id 的 <code ngNonBindable>job:completed</code>（<code ngNonBindable>match</code>；模板在等待开始时渲染，并按相等比较）。<code ngNonBindable>timeout: 10m</code> 和 <code ngNonBindable>on_timeout: ask</code>：如果作业恢复，运行继续到 <code ngNonBindable>fine</code>（<code ngNonBindable>next</code>）；十分钟内没有恢复，则转到 <code ngNonBindable>ask</code>。</li>
+    <li><strong>ask</strong>（<code ngNonBindable>task</code>）：分配给用户组 <code ngNonBindable>admin</code>，有三个结果：<code ngNonBindable>retry</code> 转到 <code ngNonBindable>retry_job</code>，<code ngNonBindable>ignore</code> 转到 <code ngNonBindable>ignored</code>，<code ngNonBindable>escalate</code>（危险按钮）转到 <code ngNonBindable>call_on_call</code>。<code ngNonBindable>due: 1d</code> 加 <code ngNonBindable>timeout: call_on_call</code> 表示一天内没人回答就升级。</li>
+    <li><strong>retry_job</strong>（<code ngNonBindable>jobs.trigger</code>）：再次运行失败的作业，并等待它完成。<code ngNonBindable>retry</code> 让这个步骤再尝试两次，间隔 30 秒。如果仍然失败，则 <code ngNonBindable>on_error: call_on_call</code>。成功后流程继续到 <code ngNonBindable>fixed</code>。</li>
+    <li><strong>call_on_call</strong>（<code ngNonBindable>run_flow</code>）：启动 <a routerLink="/docs/flows/examples" fragment="notify-on-call">notify-on-call</a>，传入一条消息和一个来源，并等待它完成。它下面的步骤 <code ngNonBindable>announce</code> 发布 <code ngNonBindable>incident:escalated</code>，流程以 <code ngNonBindable>escalated</code> 结束。</li>
+    <li><strong>fine</strong>、<strong>fixed</strong>、<strong>ignored</strong>（<code ngNonBindable>log</code>）：各写一行，然后是 <code ngNonBindable>end</code>，结果为 <code ngNonBindable>recovered</code>、<code ngNonBindable>retried</code> 或 <code ngNonBindable>ignored</code>。<code ngNonBindable>ignored</code> 会读取是谁做的决定：<code ngNonBindable>steps.ask.output.completedBy.name</code>。</li>
+</ol>
+<h2 id="jobs">作业示例</h2>
+<p>另外四个标准文件是在运行时定义的作业，而不是流程：<code ngNonBindable>daily-hello.job.yaml</code>（按计划启动流程 hello 的作业）、<code ngNonBindable>greet.job.yaml</code>（带一个参数的命令作业）、<code ngNonBindable>ping-site.job.yaml</code>（失败时发出通知的 HTTP 作业）和 <code ngNonBindable>prune-flow-runs.job.yaml</code>（清理旧流程运行记录的命令作业）。它们在<a routerLink="/docs/jobs/runtime">运行时作业页面</a>中展示并说明；<code ngNonBindable>pack-order.job.yaml</code> 是 order-fulfilment 的仓库作业，也就是上面示例中提到的那个，同样在那一页中说明。</p>

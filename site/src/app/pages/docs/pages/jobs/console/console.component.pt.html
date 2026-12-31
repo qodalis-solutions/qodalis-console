@@ -1,0 +1,53 @@
+<!-- source: b051fe5cdd0d3e21 -->
+<h1>Jobs na Console</h1>
+<p>
+    A página Jobs mostra os jobs que o servidor executa em um agendamento, suas execuções e o que deu errado, e permite iniciá-los, pausá-los e pará-los. Ela é adicionada pelo plugin jobs e exige
+    <code ngNonBindable>jobs:read</code>; alterar um job exige permissões mais fortes. Esta página é para administradores. Para definir jobs enquanto o servidor roda, veja
+    <a routerLink="/docs/jobs/runtime">Jobs definidos em tempo de execução</a>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/jobs.webp" alt="A página Jobs: execuções, taxa de sucesso, execuções com falha e duração, e cada job com seu agendamento, últimas execuções e ações" loading="lazy" />
+    <figcaption>A página Jobs</figcaption>
+</figure>
+
+<h2 id="see">Veja o que está rodando</h2>
+<ol>
+    <li>Abra <strong>Jobs</strong>. Você vê duas abas, <em>Jobs</em> e <em>Execuções recentes</em>. A aba fica guardada no endereço.</li>
+    <li>No alto: a taxa de sucesso, as falhas, a duração média e a do percentil 95, e as execuções ao longo do tempo.</li>
+    <li>Filtre os jobs por pesquisa, status, grupo, intervalo de tempo e tags (uma seleção múltipla; cada tag tem a própria cor). Os filtros se recolhem e mostram quantos estão definidos.</li>
+    <li>Cada job mostra seu agendamento e suas últimas execuções como barras pequenas. Passe o mouse sobre uma barra para ver o status, a duração, o erro e as últimas linhas de log da execução; clique nela para abrir a execução.</li>
+</ol>
+
+<h2 id="control">Controle um job</h2>
+<p>Cada job tem um grupo de botões: disparar, pausar ou retomar, parar. Cada linha das tabelas de execuções e de histórico tem o próprio grupo, com um menu "⋯" para ações menos comuns, como Logs, Detalhes, Executar de novo e Excluir.</p>
+<ol>
+    <li>Escolha <strong>Disparar</strong> em um job. Você vê uma nova execução aparecer, em andamento.</li>
+    <li>Abra a execução para ler os logs dela.</li>
+    <li>Escolha <strong>Pausar</strong> para interromper o agendamento sem perder o job, e <strong>Retomar</strong> para iniciá-lo de novo.</li>
+</ol>
+
+<h2 id="settings">A página de um job</h2>
+<p>
+    Abra um job para ver suas configurações, suas estatísticas e seu histórico. Edite o agendamento ou o intervalo, as novas tentativas, o tempo limite, a política de sobreposição, a concorrência e as tags em um diálogo.
+    A <strong>Retenção do histórico</strong> guarda as execuções de um job até uma idade máxima e um número máximo de execuções (separadamente para as execuções com falha); o job de limpeza do histórico a aplica.
+    As execuções podem ser excluídas uma a uma, por resultado, ou todas as concluídas; cada exclusão é confirmada e mostra o andamento.
+</p>
+
+<h2 id="overview">Na Visão geral</h2>
+<p>O plugin jobs adiciona um cartão com os jobs ativos e as execuções das últimas 24 horas, e lista os jobs com falha em <em>Precisa de atenção</em>. Os jobs também podem ser pesquisados na paleta de comandos (Ctrl+K).</p>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/jobs/runtime">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Jobs definidos em tempo de execução</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Visão geral e saúde</span>
+    </a>
+</div>

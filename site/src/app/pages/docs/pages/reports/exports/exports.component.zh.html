@@ -1,0 +1,172 @@
+<!-- source: 0bd5022fc5e6e495 -->
+<h1>导出与下载</h1>
+<p>每个报表都可以在 Console、终端和 API 中下载为多种格式。服务器提供哪些格式，由 <code ngNonBindable>GET /api/v1/qd/capabilities</code>（<code ngNonBindable>reports.formats</code>）列出，因此 Console 只显示已安装的格式。</p>
+<table>
+    <thead>
+        <tr><th>格式</th><th>软件包</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>csv</code></td><td>reports</td><td>一个数据集（<code ngNonBindable>dataset=</code>），或每个数据集一个 CSV 的 zip。带 BOM 的 UTF-8，RFC 4180 引号规则，CRLF 换行，分隔符为 <code ngNonBindable>,</code>（<code ngNonBindable>separator=semicolon</code> 则为 <code ngNonBindable>;</code>）。表头：列的标签（或键）；隐藏的列会被跳过</td></tr>
+        <tr><td><code ngNonBindable>json</code></td><td>reports</td><td>这次运行：参数、含行数据的数据集、图表数据、统计数据、文本</td></tr>
+        <tr><td><code ngNonBindable>html</code></td><td>reports</td><td>一个自包含的页面：标题、参数、运行时间、统计数据、每一行表格数据（最多 <code ngNonBindable>maxRows</code>）、以内联 SVG 呈现的图表和文本。没有外部 URL；含打印样式。文本中的 Markdown 链接显示为 <code ngNonBindable>text (url)</code></td></tr>
+        <tr><td><code ngNonBindable>svg</code></td><td>reports</td><td>一个图表块（<code ngNonBindable>block=</code>）</td></tr>
+        <tr><td><code ngNonBindable>xlsx</code></td><td>reports-xlsx</td><td>一个<em>摘要</em>工作表（参数和统计数据），然后按定义顺序每个数据集一个工作表，含带类型的单元格和数字格式、冻结的表头行、自动筛选和列宽</td></tr>
+        <tr><td><code ngNonBindable>pdf</code></td><td>reports-pdf</td><td>由无头 Chromium 打印的 HTML 导出：页面大小和方向、背景、含标题的页眉，以及含运行时间和 <code ngNonBindable>Page x of y</code> 的页脚</td></tr>
+        <tr><td><code ngNonBindable>png</code></td><td>reports-pdf</td><td>一个图表块（<code ngNonBindable>block=</code>；报表恰好只有一个图表时可省略），以 2 倍分辨率截图（800 x 420 的图表得到 1600 x 840 的图像）</td></tr>
+    </tbody>
+</table>
+<h2 id="downloading">下载</h2>
+<div class="code-block">
+    <span class="code-label">bash curl</span>
+    <pre ngNonBindable><code># run the report and download in one call
+curl -H "Authorization: Bearer $TOKEN" -OJ \
+  "https://server/api/v1/qd/reports/sales/export?format=csv&amp;dataset=daily&amp;params=%7B%22range%22%3A%22last-30-days%22%7D&amp;timeZone=Europe/Chisinau"</code></pre>
+</div>
+<p><code ngNonBindable>GET /api/v1/qd/reports/&#123;id&#125;/export</code> 接受以下参数：</p>
+<table>
+    <thead>
+        <tr><th>查询参数</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>format</code></td><td>上表中的格式 id</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>以 URL 编码的 JSON 表示的参数值（日期范围可以是预设、<code ngNonBindable>&#123;from, to&#125;</code>，或文本 <code ngNonBindable>from..to</code>）</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>IANA 时区，默认 <code ngNonBindable>UTC</code>；它决定预设、分桶、文件中的日期和文件名</td></tr>
+        <tr><td><code ngNonBindable>dataset</code></td><td>csv：要导出的那一个数据集</td></tr>
+        <tr><td><code ngNonBindable>block</code></td><td>svg 和 png：图表块</td></tr>
+        <tr><td><code ngNonBindable>separator</code></td><td>csv：<code ngNonBindable>comma</code>（默认）或 <code ngNonBindable>semicolon</code></td></tr>
+        <tr><td><code ngNonBindable>pageSize</code>、<code ngNonBindable>landscape</code></td><td>pdf：为这次下载覆盖设置（<code ngNonBindable>A4</code>、<code ngNonBindable>Letter</code>、<code ngNonBindable>A3</code>、<code ngNonBindable>Legal</code>；<code ngNonBindable>true</code>）</td></tr>
+    </tbody>
+</table>
+<p>响应是带有 <code ngNonBindable>Content-Disposition: attachment; filename="..."</code>（以及 RFC 5987 的 <code ngNonBindable>filename*</code>）的文件。这次运行会连同行数据和文件一起存储（触发方式 <code ngNonBindable>export</code>），因此会出现在运行历史中。要导出已有的某次运行，请用 <code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;/export?format=</code>（必须保留了行数据：只是查看过的运行会返回 404 <code ngNonBindable>not_found</code>；之前生成的文件仍可获取）。</p>
+<p><strong>文件名</strong>在运行的时区下为 <code ngNonBindable>&lt;report-id&gt;-&lt;yyyy-MM-dd-HHmm&gt;.&lt;ext&gt;</code>；导出报表的某一部分（单个数据集的 CSV、单个图表的 SVG 或 PNG）时为 <code ngNonBindable>&lt;report-id&gt;-&lt;dataset-or-block&gt;-&lt;yyyy-MM-dd-HHmm&gt;.&lt;ext&gt;</code>。</p>
+<p>在终端中，<code ngNonBindable>reports export &lt;id&gt; --format csv --dataset daily --param range=last-7-days</code> 会输出指向该文件的<strong>签名链接</strong>（终端输出没有文件块，所以网页终端会打开这个链接）。Console 的导出菜单则直接保存文件。</p>
+<h2 id="signed-links">签名链接</h2>
+<p>链接让人<strong>无需登录</strong>即可获取已存储的文件，电子邮件和分享链接就是这样工作的：</p>
+<div class="code-block">
+    <pre ngNonBindable><code>POST /api/v1/qd/reports/&#123;id&#125;/runs/&#123;runId&#125;/link      &#123; "format": "pdf", "expiresInHours": 48 &#125;
+-&gt; &#123; "url": "https://server/api/qd/reports/files/&lt;token&gt;", "token": "&lt;token&gt;", "expiresAt": "2026-12-21T10:30:00.000Z", "name": "sales-2026-12-19-1030.pdf" &#125;</code></pre>
+</div>
+<ul>
+    <li>令牌是 <code ngNonBindable>base64url("&lt;runId&gt;.&lt;format&gt;.&lt;expirySeconds&gt;").base64url(HMAC-SHA256)</code>，用 <code ngNonBindable>linkSecret</code> 设置签名。<code ngNonBindable>linkSecret</code> 为空时：会生成一次密钥并保存在插件的状态中，因此链接在重启后仍然有效（多台服务器共用链接时请显式设置）。</li>
+    <li><code ngNonBindable>expiresInHours</code> 默认为 24，最大为 <code ngNonBindable>runRetentionDays x 24</code>。令牌错误返回 404，已过期返回 <strong>410</strong> <code ngNonBindable>link_expired</code>。比较以恒定时间进行。</li>
+    <li>这次运行必须连同行数据和文件一起存储（即已导出或按计划运行的运行）。文件存放在 <code ngNonBindable>&lt;filesDir&gt;/&lt;runId&gt;/&lt;name&gt;</code>（<code ngNonBindable>filesDir</code> 默认为 <code ngNonBindable>&lt;dataDir&gt;/reports/files</code>），并在 <code ngNonBindable>runRetentionDays</code> 天后随运行一起删除。</li>
+    <li>链接是<strong>绝对</strong>地址：设置了 <code ngNonBindable>publicBaseUrl</code> 选项时使用它，否则使用生成链接的请求的来源（读取方式与服务器其他绝对 URL 相同；<code ngNonBindable>X-Forwarded-*</code> 头只在受信任的代理之后才有效）。计划投递没有请求，因此需要 <code ngNonBindable>publicBaseUrl</code> 才能在消息中放入链接。</li>
+</ul>
+<p>请把链接当作密码对待：任何拿到它的人都可以在过期前下载该文件。创建链接时请设置较短的有效期；如果你可能需要让所有链接失效，请显式设置 <code ngNonBindable>linkSecret</code>（更改它即可）。</p>
+<h2 id="csv-and-spreadsheet-formula-protection">CSV 与电子表格公式防护</h2>
+<p>报表中可能含有别人写的文本（姓名、备注）。电子表格会把某些单元格当作公式读取，这可能被用来攻击打开文件的人。因此：</p>
+<ul>
+    <li><strong>CSV</strong>：列类型不是 <code ngNonBindable>number</code>、<code ngNonBindable>integer</code> 或 <code ngNonBindable>boolean</code>，且文本以 <code ngNonBindable>=</code>、<code ngNonBindable>+</code>、<code ngNonBindable>-</code>、<code ngNonBindable>&#64;</code>、制表符或回车符开头的单元格，写入时会在前面加上 <code ngNonBindable>'</code>。数字和布尔值按原样写入。</li>
+    <li><strong>XLSX</strong>：这类文本写成<strong>字符串单元格</strong>，绝不写成公式。任何单元格都不会由文本生成公式。</li>
+</ul>
+<h2 id="xlsx-details">XLSX 详情</h2>
+<p>安装 <code ngNonBindable>reports-xlsx</code>（Node：<a href="https://github.com/exceljs/exceljs" target="_blank" rel="noopener">exceljs</a>，Python：openpyxl，.NET：ClosedXML）。它会添加 <code ngNonBindable>xlsx</code> 格式，无需任何配置。</p>
+<ul>
+    <li>数字是数字，日期是日期，其余都是字符串；以文本形式传入的、超过 2^53 的整数仍保持为文本；</li>
+    <li><code ngNonBindable>percent</code> 单元格保留报表中的值（25 表示 25 %），格式为 <code ngNonBindable>#,##0.0"%"</code>；统计数据的变化量是小数，显示为 <code ngNonBindable>0.0%</code>；</li>
+    <li>日期时间是运行所用时区的本地墙上时间；时长是一天的分数，格式为 <code ngNonBindable>[h]:mm:ss</code>。</li>
+</ul>
+<h2 id="pdf-and-png-chromium">PDF 和 PNG：Chromium</h2>
+<p><code ngNonBindable>reports-pdf</code> 驱动无头的 <strong>Chromium</strong>；软件包<strong>不会</strong>下载它。请在运行服务器的机器（或镜像）上安装一次浏览器。没有浏览器（或 <code ngNonBindable>chromiumPath</code> 有误）时，PDF 或 PNG 导出会返回 400 <code ngNonBindable>format_unavailable</code>，并附带说明如何安装的消息；服务器的其余部分不受影响。</p>
+<p>设置（在 Console 中该插件的页面里；每次导出都会读取）：</p>
+<table>
+    <thead>
+        <tr><th>键</th><th>默认值</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>chromiumPath</code></td><td><code ngNonBindable>""</code></td><td>Chromium 或 Chrome 可执行文件；为空时使用 Playwright 管理的 Chromium</td></tr>
+        <tr><td><code ngNonBindable>pageSize</code></td><td><code ngNonBindable>A4</code></td><td><code ngNonBindable>A4</code>、<code ngNonBindable>Letter</code>、<code ngNonBindable>A3</code> 或 <code ngNonBindable>Legal</code></td></tr>
+        <tr><td><code ngNonBindable>landscape</code></td><td><code ngNonBindable>false</code></td><td>横向而非纵向</td></tr>
+        <tr><td><code ngNonBindable>maxConcurrent</code></td><td><code ngNonBindable>2</code></td><td>同时渲染的页面数（1 到 8）；其他导出等待空闲名额</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code># Playwright's managed Chromium, in the cache of the user that runs the server
+npx playwright-core install chromium
+# Docker / a slim Linux image: also the system libraries Chromium needs
+npx playwright-core install --with-deps chromium
+# or the distribution's package, then set chromiumPath to /usr/bin/chromium
+apt-get install -y chromium</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports-pdf
+playwright install chromium             # add --with-deps in a slim Docker image</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code># Microsoft.Playwright ships a script that needs PowerShell (pwsh); it is copied next to your build output
+dotnet build
+pwsh bin/Debug/net10.0/playwright.ps1 install chromium
+pwsh bin/Release/net10.0/playwright.ps1 install --with-deps chromium   # Docker / slim Linux
+# without pwsh: npx playwright-core install chromium, or point chromiumPath at a Chromium you have</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">dockerfile Docker (Node server)</span>
+    <pre ngNonBindable><code>FROM node:22-slim
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev \
+ &amp;&amp; npx playwright-core install --with-deps chromium \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY . .
+CMD ["node", "server.js"]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">dockerfile Docker (use the distribution's Chromium)</span>
+    <pre ngNonBindable><code>FROM node:22-slim
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends chromium fonts-liberation \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+# then set the plugin's chromiumPath setting to /usr/bin/chromium</code></pre>
+</div>
+<p>运行方式：<strong>每个进程一个浏览器</strong>，在第一次导出时启动并重复使用（崩溃后会重新启动），在关闭时退出。每次导出会在全新的上下文中打开一个页面，该上下文<strong>禁用 JavaScript 并阻止所有网络请求</strong>（报表 HTML 是自包含的），对页面进行打印或截图，然后关闭它。同时打开的页面最多为 <code ngNonBindable>maxConcurrent</code> 个，所以在小型服务器（例如 512 MB 的容器）上请把 <code ngNonBindable>maxConcurrent</code> 设为 1。字体：精简镜像需要安装字体包（例如 <code ngNonBindable>fonts-liberation</code>），否则文本会用备用字体渲染。</p>
+<h2 id="adding-a-format">添加格式</h2>
+<p>格式就是一个导出器：一个带有 <code ngNonBindable>format</code>、<code ngNonBindable>title</code>、<code ngNonBindable>contentType</code>、<code ngNonBindable>extension</code> 以及返回字节的 <code ngNonBindable>export(run, definition, options)</code> 的对象。用 <code ngNonBindable>addExporter</code> 注册它（<code ngNonBindable>add_exporter</code>、<code ngNonBindable>AddExporter</code>，或在 .NET 中通过 DI 提供 <code ngNonBindable>IReportExporter</code>），它就会出现在 <code ngNonBindable>/capabilities</code>、Console 的导出菜单和 <code ngNonBindable>reports export</code> 中：</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addExporter(&#123;
+    format: 'txt',
+    title: 'Plain text',
+    contentType: 'text/plain; charset=utf-8',
+    extension: 'txt',
+    export: (run) =&gt; Buffer.from(Object.values(run.stats).map((s) =&gt; String(s.value)).join('\n')),
+&#125;);</code></pre>
+</div>
+<h2 id="api-and-worker">API 与 worker</h2>
+<p>宿主可以让 Chromium（以及后台工作）远离它的 API 进程。做法是把插件运行<strong>两次</strong>：在 API 中设置 <code ngNonBindable>background: false</code> 且不装 <code ngNonBindable>reports-pdf</code>，在 worker 中设置 <code ngNonBindable>background: true</code> 并装上 <code ngNonBindable>reports-pdf</code>。两者使用同一个 reports 数据库、同一个 jobs 插件，以及<strong>同一个文件夹</strong>。某个进程做不了的工作会交给能做的进程；没有 jobs 插件时一切保持不变。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// API process: no Chromium
+builder.addPlugin(reportsEntry, &#123; background: false, filesDir: '/shared/reports-files', publicBaseUrl: 'https://example.com' &#125;);
+
+// worker process: schedules, PDF and PNG
+builder.addPlugin(reportsEntry, &#123; background: true, filesDir: '/shared/reports-files' &#125;);
+builder.addPlugin(reportsPdfEntry);</code></pre>
+</div>
+<ul>
+    <li><strong>必须有共享的文件夹。</strong><code ngNonBindable>filesDir</code> 必须是同一个共享卷：worker 写入文件，API 提供其链接。如果 worker 生成的文件不在 API 的 <code ngNonBindable>filesDir</code> 中，这次运行会以 <code ngNonBindable>failed</code> 结束，原因为 <code ngNonBindable>file_unavailable</code>。两边请设置相同的 <code ngNonBindable>linkSecret</code>。</li>
+    <li><strong>交接</strong>通过 reports 存储中的队列完成，而不是 jobs 调度器：队列中是状态为 <code ngNonBindable>queued</code>、并带有其请求的运行。每个设置了 <code ngNonBindable>background: true</code> 并带有 jobs 插件的进程每 5 秒查看一次队列，并接手它能完成的运行（认领是一次原子更新，所以两个 worker 绝不会运行同一个）。</li>
+    <li><strong>worker 有哪些格式。</strong>每个 worker 在启动时以及之后每分钟写入一次心跳（它的格式和时间）；不到 3 分钟的心跳表示它仍然存活。<code ngNonBindable>GET /api/v1/qd/capabilities</code> 会显示 <code ngNonBindable>reports.formats</code>（当前进程）和 <strong><code ngNonBindable>reports.queuedFormats</code></strong>（只有存活的 worker 才有的格式）。</li>
+    <li><strong>排队的导出。</strong>对当前进程没有、而存活的 worker 有的格式发起 <code ngNonBindable>GET</code> 或 <code ngNonBindable>POST /reports/&#123;id&#125;/export</code>（以及 <code ngNonBindable>GET /reports/&#123;id&#125;/runs/&#123;runId&#125;/export</code>），会返回 <strong>202</strong> <code ngNonBindable>&#123; runId, reportId, status: "queued", format &#125;</code>，而不是文件。随后用 <code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code> 跟踪。如果没有存活的 worker 具备该格式，响应仍是 400 <code ngNonBindable>format_unavailable</code>（“... and no worker that can make it is running”）。</li>
+    <li><strong>事件。</strong>worker 会向发起请求的用户发布 <code ngNonBindable>reports:export-ready</code>（<code ngNonBindable>runId</code>、<code ngNonBindable>reportId</code>、<code ngNonBindable>format</code>、<code ngNonBindable>user</code>、<code ngNonBindable>name</code>）或 <code ngNonBindable>reports:export-failed</code>（<code ngNonBindable>error</code>）。</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>GET /api/v1/qd/reports/runs/r_01H...
+&#123; "runId": "r_01H...", "reportId": "sales", "kind": "export", "status": "done", "format": "pdf", "queuedAt": "2026-12-21T10:00:00.000Z",
+  "file": &#123; "format": "pdf", "name": "sales-2026-12-21-1000.pdf", "size": 48211, "url": "https://server/api/qd/reports/files/eyJ...", "expiresAt": "2026-12-22T10:00:00.000Z" &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>status</code> 为 <code ngNonBindable>queued</code>、<code ngNonBindable>running</code>、<code ngNonBindable>done</code> 或 <code ngNonBindable>failed</code>。<code ngNonBindable>done</code> 带有 <code ngNonBindable>file</code>，其中是无需登录即可使用的签名链接；<code ngNonBindable>failed</code> 带有 <code ngNonBindable>error: &#123; code, message &#125;</code>。</p>
+<table>
+    <thead>
+        <tr><th>失败原因</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_worker</code></td><td>排队的运行在 10 分钟内没有 worker 接手</td></tr>
+        <tr><td><code ngNonBindable>interrupted</code></td><td>正在运行的运行，其 worker 已停止</td></tr>
+        <tr><td><code ngNonBindable>file_unavailable</code></td><td>worker 生成了文件，但它不在 API 的 <code ngNonBindable>filesDir</code> 中：该文件夹没有共享</td></tr>
+    </tbody>
+</table>
+<p><strong>终端和 MCP。</strong><code ngNonBindable>reports export &lt;id&gt; --format pdf</code> 会显示一个旋转指示器（“Waiting for the worker...”），文件就绪时输出链接，最长等待 <code ngNonBindable>timeoutSeconds</code> + 30 秒；超时后它会输出运行 id，之后可用 <code ngNonBindable>reports run-status &lt;runId&gt;</code> 查看该运行。MCP 工具 <code ngNonBindable>reports_export</code> 返回 <code ngNonBindable>&#123; status: "queued", runId &#125;</code>，随后用 <code ngNonBindable>reports_run_status</code>（<code ngNonBindable>reports:read</code>，参数 <code ngNonBindable>runId</code>）跟踪。Console 会在导出菜单中显示“正在准备…（在 worker 中）”，并在文件就绪后下载它。</p>
+<p>在拆分部署的宿主中立即运行计划，参见<a routerLink="/docs/reports/schedules" fragment="api-and-worker">计划与投递页面</a>。</p>

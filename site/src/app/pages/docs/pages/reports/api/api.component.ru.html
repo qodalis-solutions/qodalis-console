@@ -1,0 +1,193 @@
+<!-- source: 3c4a0c7fce4fbb41 -->
+<h1>Справочник API</h1>
+<p>Административный API находится по адресу <strong><code ngNonBindable>/api/v1/qd/reports</code></strong> на каждом сервере; маршруты, тела запросов и ошибки везде одинаковые. Он использует вход на сервере (сессию или API-токен <code ngNonBindable>qd_pat_...</code> для скриптов и CI) и права, перечисленные ниже. Тела запросов — JSON (до 4 МБ). Списки разбиты на страницы параметрами <code ngNonBindable>page</code> (с 1) и <code ngNonBindable>size</code> (по умолчанию 25, максимум 100) и отвечают <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Метод</th><th>Путь</th><th>Право</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:read</code></td><td>страница со сводками отчётов</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/categories</code></td><td><code ngNonBindable>reports:read</code></td><td>категории</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>определение</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/definition</code></td><td><code ngNonBindable>reports:read</code></td><td>определение в виде JSON-файла для скачивания</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:write</code></td><td>201, сохранённый отчёт</td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>сохранённый отчёт</td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>reports:write</code></td><td>201, новый отчёт, созданный в интерфейсе</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>reports:write</code></td><td>201, импортированный отчёт</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/preview</code></td><td><code ngNonBindable>reports:write</code></td><td>запуск, который не сохраняется</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/compile</code></td><td><code ngNonBindable>reports:write</code></td><td>скомпилированный запрос</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/providers</code></td><td><code ngNonBindable>reports:write</code></td><td>поставщики</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>reports:write</code></td><td>источники</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources/&#123;provider&#125;/&#123;source&#125;/schema</code></td><td><code ngNonBindable>reports:write</code></td><td>таблицы и столбцы</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>reports:run</code></td><td>запуск</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>файл или 202, если его создаёт воркер</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>статус экспорта в очереди или запуска «сейчас» (см. раздел о воркере)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td>источники определений и их состояние</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>источник после перезагрузки</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs</code></td><td><code ngNonBindable>reports:read</code></td><td>страница запусков</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>сохранённый запуск</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>файл</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/link</code></td><td><code ngNonBindable>reports:run</code></td><td>201, подписанная ссылка</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>расписания</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>201, расписание</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;</code></td><td><code ngNonBindable>reports:schedule</code></td><td>расписание, 204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code></td><td><code ngNonBindable>reports:schedule</code></td><td>запуск или 202, если его выполняет воркер</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/favorite</code></td><td><code ngNonBindable>reports:read</code></td><td>204</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/qd/reports/files/&#123;token&#125;</code></td><td>нет</td><td>сохранённый файл (подписанная ссылка)</td></tr>
+    </tbody>
+</table>
+<p>Каждому маршруту также нужно <code ngNonBindable>requiredPermission</code> отчёта, если оно у него задано. Все события аудита перечислены на <a routerLink="/docs/reports/permissions" fragment="audit">странице «Права и безопасность»</a>.</p>
+<h2 id="listing">Список</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports?q=sales&amp;category=Sales&amp;origin=ui&amp;favorite=true&amp;page=1&amp;size=25"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "items": [
+    &#123; "id": "sales", "title": "Sales overview", "category": "Sales", "icon": "💶", "origin": "ui", "version": 3,
+      "favorite": true, "parameters": 1, "datasets": 3, "blocks": 6, "updatedAt": "2026-12-19T08:12:44.000Z" &#125;
+  ],
+  "total": 1
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>q</code> ищет по id, заголовку и описанию; <code ngNonBindable>origin</code> — это <code ngNonBindable>code</code> или <code ngNonBindable>ui</code>. Отчёты, для которых у вызывающего нет нужного <code ngNonBindable>requiredPermission</code>, в список не попадают.</p>
+<h2 id="create-update-delete">Создание, изменение, удаление</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports -d '&#123;
+    "id": "plans", "title": "Plans",
+    "parameters": [],
+    "datasets": [&#123; "id": "plans", "source": &#123; "provider": "data-explorer", "source": "main",
+                   "query": "SELECT plan, COUNT(*) AS n FROM accounts GROUP BY plan" &#125; &#125;],
+    "blocks": [&#123; "id": "by", "type": "chart", "dataset": "plans",
+                 "chart": &#123; "kind": "donut", "x": "plan", "series": [&#123; "column": "n" &#125;] &#125; &#125;]
+  &#125;'</code></pre>
+</div>
+<p>В ответе (201) приходит определение с полями <code ngNonBindable>origin: "ui"</code>, <code ngNonBindable>version: 1</code>, <code ngNonBindable>createdAt</code>, <code ngNonBindable>updatedAt</code> и <code ngNonBindable>updatedBy</code>. Чтобы изменить отчёт, отправьте <code ngNonBindable>PUT /&#123;id&#125;</code> с полным определением <strong>и той <code ngNonBindable>version</code>, которую вы прочитали</strong>: устаревшая версия даёт <strong>409 <code ngNonBindable>stale_version</code></strong>. Отчёт из кода нельзя изменить или удалить (<strong>409 <code ngNonBindable>code_report</code></strong>), а отчёт из интерфейса не может занять id отчёта из кода (<strong>409 <code ngNonBindable>id_taken</code></strong>). <code ngNonBindable>POST /&#123;id&#125;/duplicate</code> принимает <code ngNonBindable>&#123; "id"?: "...", "title"?: "..." &#125;</code> и копирует отчёт из кода или из интерфейса в новый отчёт интерфейса. <code ngNonBindable>POST /import</code> принимает <code ngNonBindable>&#123; "definition": &#123;...&#125;, "overwrite": false &#125;</code> (без <code ngNonBindable>overwrite</code> уже существующий id отклоняется).</p>
+<p>Ошибка в определении — это 400 с путём к полю:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "datasets[0].source.source: unknown data source \"mian\"", "code": "unknown_source", "path": "datasets[0].source.source" &#125;</code></pre>
+</div>
+<h2 id="run">Запуск</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/run \
+  -d '&#123; "params": &#123; "range": "last-30-days" &#125;, "timeZone": "Europe/Chisinau" &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "&lt;run id&gt;", "reportId": "sales", "reportVersion": 3, "reportTitle": "Sales overview",
+  "params": &#123; "range": &#123; "from": "2026-11-20T22:00:00.000Z", "to": "2026-12-20T22:00:00.000Z" &#125; &#125;,
+  "timeZone": "Europe/Chisinau", "status": "completed",
+  "startedAt": "2026-12-19T09:00:03.120Z", "duration": 412, "user": "ana", "trigger": "api",
+  "datasets": &#123;
+    "totals": &#123; "columns": [&#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125;],
+                "rows": [[48210.5]], "rowCount": 1, "truncated": false &#125;,
+    "daily":  &#123; "columns": [ ... ], "rows": [ ... ], "rowCount": 30, "truncated": false &#125;
+  &#125;,
+  "charts": &#123; "weekly": &#123; "kind": "bar", "xType": "date", "categories": ["2026-11-16T00:00:00.000Z"], "series": [&#123; "key": "revenue", "label": "Revenue", "values": [11204.2] &#125;] &#125; &#125;,
+  "stats":  &#123; "revenue": &#123; "value": 48210.5, "previous": 43100, "change": 0.1186, "sparkline": [1200, 1500] &#125; &#125;,
+  "texts":  &#123; "note": "30 days with sales. Run 2026-12-19 (Europe/Chisinau)." &#125;,
+  "files":  []
+&#125;</code></pre>
+</div>
+<p>У набора данных, который завершился ошибкой, есть <code ngNonBindable>error: &#123; "code": "...", "message": "..." &#125;</code>, а запуск получает статус <code ngNonBindable>partial</code> (или <code ngNonBindable>failed</code>, если ошибка у всех). Статус HTTP-ответа в обоих случаях 200: смотрите на <code ngNonBindable>status</code> в теле ответа. Ошибки в запросе — это 400 <code ngNonBindable>invalid_parameter</code> (с полем <code ngNonBindable>parameter</code>). Запуск, который превысил <code ngNonBindable>timeoutSeconds</code>, получает <code ngNonBindable>timeout</code>.</p>
+<p><code ngNonBindable>GET /&#123;id&#125;/runs</code> перечисляет сохранённые запуски (без наборов данных, графиков и текстов, но со <code ngNonBindable>stats</code>); <code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;</code> открывает один из них снова. Если его строки не были сохранены, в ответе будут <code ngNonBindable>rows: []</code> и <code ngNonBindable>rowsKept: false</code>.</p>
+<h2 id="export-and-links">Экспорт и ссылки</h2>
+<p><code ngNonBindable>GET /&#123;id&#125;/export?format=csv&amp;params=&lt;json&gt;&amp;timeZone=&amp;dataset=&amp;block=&amp;separator=</code> отвечает файлом; все параметры описаны в разделе <a routerLink="/docs/reports/exports">«Экспорт и загрузки»</a>. <code ngNonBindable>POST /&#123;id&#125;/runs/&#123;runId&#125;/link</code> принимает <code ngNonBindable>&#123; "format": "pdf", "expiresInHours": 24 &#125;</code> и отвечает 201:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "url": "https://server/api/qd/reports/files/eyJ...", "token": "eyJ...", "expiresAt": "2026-12-20T09:00:00.000Z", "name": "sales-2026-12-19-1100.pdf" &#125;</code></pre>
+</div>
+<h2 id="providers-sources-schema-and-compile">Поставщики, источники, схема и компиляция</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" https://server/api/v1/qd/reports/providers
+# [&#123; "id": "data-explorer", "title": "Data explorer" &#125;, &#123; "id": "code", "title": "Code" &#125;]
+
+curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources?provider=data-explorer"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+<pre ngNonBindable><code>[ &#123; "provider": "data-explorer", "id": "main", "title": "main", "language": "sql", "dialect": "postgres",
+    "capabilities": &#123; "query": true, "builder": true, "schema": true, "parameters": true &#125; &#125; ]</code></pre>
+</div>
+<p><code ngNonBindable>GET /sources/&#123;provider&#125;/&#123;source&#125;/schema</code> answers <code ngNonBindable>&#123; "tables": [&#123; "schema": "public", "name": "orders", "columns": [&#123; "name": "id", "type": "integer" &#125;] &#125;] &#125;</code> (400 <code ngNonBindable>schema_unsupported</code> для источника без схемы). В списках видны только те поставщики и источники, которыми может пользоваться вызывающий.</p>
+<p><code ngNonBindable>POST /compile</code> превращает модель конструктора в запрос (его показывает кнопка <em>Показать запрос</em>):</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/compile -d '&#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123; "from": &#123; "table": "orders" &#125;,
+               "columns": [&#123; "column": "created_at", "bucket": "day", "as": "day" &#125;, &#123; "column": "*", "aggregate": "count" &#125;],
+               "where": [&#123; "column": "status", "op": "=", "value": "paid" &#125;] &#125; &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "query": "SELECT date_trunc('day', \"created_at\") AS \"day\", COUNT(*) AS \"count\" FROM \"orders\" WHERE \"status\" = &#64;p0 GROUP BY date_trunc('day', \"created_at\")",
+  "language": "sql", "parameters": &#123; "p0": "paid" &#125; &#125;</code></pre>
+</div>
+<p>(Точный текст зависит от диалекта источника.) <code ngNonBindable>POST /preview</code> принимает <code ngNonBindable>&#123; "definition": &#123;...&#125;, "params": &#123;...&#125;, "timeZone": "UTC", "maxRows": 200 &#125;</code> (<code ngNonBindable>maxRows</code> — до 200) и отвечает запуском, который не сохраняется: так работает предпросмотр в конструкторе.</p>
+<h2 id="schedules">Расписания</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/schedules -d '&#123;
+    "name": "Weekly sales", "cron": "0 8 * * 1", "timeZone": "Europe/Chisinau",
+    "params": &#123; "range": "last-7-days" &#125;, "formats": ["pdf"],
+    "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com"], "attach": true &#125; &#125;'</code></pre>
+</div>
+<p>Расписание возвращается с полями <code ngNonBindable>id</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>lastRunAt</code>, <code ngNonBindable>lastRunId</code>, <code ngNonBindable>lastStatus</code>, <code ngNonBindable>createdAt</code>, <code ngNonBindable>updatedAt</code>. <code ngNonBindable>PUT</code> заменяет только те поля, которые вы отправили; <code ngNonBindable>POST .../run-now</code> отвечает запуском. См. <a routerLink="/docs/reports/schedules">«Расписания и доставка»</a>.</p>
+<h2 id="capabilities">Возможности сервера</h2>
+<p>В ответе <code ngNonBindable>GET /api/v1/qd/capabilities</code> есть блок <code ngNonBindable>reports</code>, по которому Console и клиенты решают, что показывать:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "reports": &#123; "formats": [&#123; "format": "csv", "title": "CSV", "contentType": "text/csv" &#125;], "schedules": true, "delivery": ["hook", "messaging"], "builder": true, "attachments": true, "queuedFormats": [] &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>schedules</code> равно false без плагина jobs, <code ngNonBindable>builder</code> равно true, если у обозревателя данных есть источник, а <code ngNonBindable>attachments</code> — если у плагина messaging есть провайдер, умеющий отправлять вложения. <code ngNonBindable>queuedFormats</code> перечисляет форматы, которых нет у этого процесса, но есть у живого воркера (без воркера список пуст).</p>
+<h2 id="api-and-worker">API и воркер</h2>
+<p>На разделённом хосте API передаёт работу воркеру. <code ngNonBindable>GET</code> или <code ngNonBindable>POST /&#123;id&#125;/export</code> в формате, который есть только у воркера, и <code ngNonBindable>POST /&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code> из процесса без фоновой работы отвечают <strong>202</strong>; после этого <code ngNonBindable>GET /runs/&#123;runId&#125;</code> отвечает <code ngNonBindable>&#123; runId, reportId, kind, status, format?, queuedAt, error?, file? &#125;</code>, где <code ngNonBindable>status</code> — <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>done</code> или <code ngNonBindable>failed</code>, а по завершении добавляется <code ngNonBindable>file</code> (подписанная ссылка). Возможные сбои: <code ngNonBindable>no_worker</code>, <code ngNonBindable>interrupted</code> и <code ngNonBindable>file_unavailable</code>. См. <a routerLink="/docs/reports/exports" fragment="api-and-worker">«Экспорт и загрузки»</a> и <a routerLink="/docs/reports/schedules" fragment="api-and-worker">«Расписания и доставка»</a>; в терминале — <code ngNonBindable>reports run-status &lt;runId&gt;</code>, в MCP — <code ngNonBindable>reports_run_status</code>.</p>
+<p>У источников определений есть свои маршруты (<a routerLink="/docs/reports/definition-sources" fragment="api">источники определений</a>): <code ngNonBindable>GET /definition-sources</code> и <code ngNonBindable>POST /definition-sources/&#123;id&#125;/reload</code>, с ошибками <code ngNonBindable>source_error</code> (422) и <code ngNonBindable>not_reloadable</code> (409).</p>
+<h2 id="errors">Ошибки</h2>
+<p>Ошибка отвечает <code ngNonBindable>&#123; "error": "&lt;message&gt;", "code": "&lt;code&gt;", ...extra &#125;</code> со статусом из таблицы.</p>
+<table>
+    <thead>
+        <tr><th>Код</th><th>Статус</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>отчёта, запуска, расписания или файла не существует (или у сохранённого запуска нет строк для экспорта)</td></tr>
+        <tr><td><code ngNonBindable>invalid_definition</code></td><td>400</td><td>определение неверное; <code ngNonBindable>path</code> называет поле</td></tr>
+        <tr><td><code ngNonBindable>invalid_parameter</code></td><td>400</td><td>значение параметра неверное; <code ngNonBindable>parameter</code> называет его</td></tr>
+        <tr><td><code ngNonBindable>unknown_column</code></td><td>400</td><td>модель конструктора называет таблицу или столбец, которых нет в схеме источника; <code ngNonBindable>column</code></td></tr>
+        <tr><td><code ngNonBindable>unknown_source</code></td><td>400</td><td>неизвестный поставщик или источник (при запуске ошибка касается только этого набора данных)</td></tr>
+        <tr><td><code ngNonBindable>builder_unsupported</code></td><td>400</td><td>поставщик или источник не может скомпилировать визуальную модель</td></tr>
+        <tr><td><code ngNonBindable>query_unsupported</code></td><td>400</td><td>поставщик или источник не принимает произвольный запрос</td></tr>
+        <tr><td><code ngNonBindable>schema_unsupported</code></td><td>400</td><td>у источника нет схемы</td></tr>
+        <tr><td><code ngNonBindable>parameters_unsupported</code></td><td>400</td><td>источник не умеет связывать параметры</td></tr>
+        <tr><td><code ngNonBindable>missing_parameter</code></td><td>400</td><td>запрос использует <code ngNonBindable>&#64;name</code>, у которого нет значения</td></tr>
+        <tr><td><code ngNonBindable>read_only</code></td><td>400</td><td>запрос пишет данные; отчёты работают только на чтение</td></tr>
+        <tr><td><code ngNonBindable>source_forbidden</code></td><td>403</td><td>нет права использовать этот источник при создании отчёта</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>403</td><td>не хватает права или <code ngNonBindable>requiredPermission</code> отчёта</td></tr>
+        <tr><td><code ngNonBindable>stale_version</code></td><td>409</td><td>отчёт изменился с тех пор, как вы его прочитали</td></tr>
+        <tr><td><code ngNonBindable>code_report</code></td><td>409</td><td>отчёт из кода нельзя изменить или удалить</td></tr>
+        <tr><td><code ngNonBindable>id_taken</code></td><td>409</td><td>этот id принадлежит другому отчёту</td></tr>
+        <tr><td><code ngNonBindable>not_reloadable</code></td><td>409</td><td>источники определений <code ngNonBindable>code</code> и <code ngNonBindable>plugins</code> нельзя перезагрузить</td></tr>
+        <tr><td><code ngNonBindable>source_error</code></td><td>422</td><td>источник определений не удалось загрузить; <code ngNonBindable>error</code> и <code ngNonBindable>source</code> объясняют причину, прежние отчёты остаются</td></tr>
+        <tr><td><code ngNonBindable>jobs_unavailable</code></td><td>409</td><td>для расписаний нужен плагин jobs</td></tr>
+        <tr><td><code ngNonBindable>link_expired</code></td><td>410</td><td>срок действия подписанной ссылки истёк</td></tr>
+        <tr><td><code ngNonBindable>rate_limited</code></td><td>429</td><td>сработало ограничение частоты запросов обозревателя данных</td></tr>
+        <tr><td><code ngNonBindable>format_unavailable</code></td><td>400</td><td>формат экспорта не установлен или нет Chromium (в сообщении сказано, как его установить)</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>504</td><td>запуск длился дольше <code ngNonBindable>timeoutSeconds</code></td></tr>
+        <tr><td><code ngNonBindable>dataset_failed</code></td><td>500</td><td>набор данных завершился ошибкой без собственного кода</td></tr>
+        <tr><td><code ngNonBindable>run_failed</code>, <code ngNonBindable>delivery_failed</code></td><td>500, 502</td><td>не удался плановый запуск или запуск «сейчас» либо его доставка</td></tr>
+    </tbody>
+</table>
+<p>Все три сервера реализуют одни и те же маршруты, коды и тела ответов; общие тестовые векторы (<code ngNonBindable>2026-12-19-reports-vectors.json</code>) фиксируют данные графиков, пресеты параметров, SQL конструктора для каждого диалекта и байты CSV.</p>

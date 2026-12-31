@@ -1,0 +1,119 @@
+<!-- source: e2228f48ecdc6fa5 -->
+<h1>실행</h1>
+<p>플로우는 직접 시작하든 트리거로 시작하든, 시작할 때마다 <strong>실행</strong>(run)을 만듭니다. 실행은 자기만의 입력, 상태, 단계 기록, 결과를 가진 한 번의 수행입니다. 실행은 <strong>지속적</strong>입니다. 엔진은 단계가 끝날 때마다 실행이 어디까지 왔는지 저장하므로, 실행은 서버를 다시 시작해도 살아남고, 며칠을 기다릴 수 있으며, 멈춘 곳에서 이어집니다. 이 페이지는 실행의 생애, 단계가 실패했을 때 일어나는 일, 제한, 그리고 실행이 기다리고 재개되는 방식을 다룹니다.</p>
+<h2 id="statuses">상태</h2>
+<table>
+    <thead>
+        <tr><th>실행 상태</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>queued</code></td><td>시작되었고, 빈 자리(<a href="#concurrency">동시 실행</a> 참고)와 워커가 가져가기를 기다리는 중</td></tr>
+        <tr><td><code ngNonBindable>running</code></td><td>서버 인스턴스 하나가 진행시키는 중</td></tr>
+        <tr><td><code ngNonBindable>waiting</code></td><td>멈춰 둔 상태: 재시도 지연, <code ngNonBindable>wait</code>, 이벤트, 작업 또는 하위 플로우를 기다림</td></tr>
+        <tr><td><code ngNonBindable>completed</code></td><td>끝남. <code ngNonBindable>output</code>에 결과가 있음</td></tr>
+        <tr><td><code ngNonBindable>failed</code></td><td>단계가 실패했는데 아무도 처리하지 않았거나, 플로우의 제한을 넘었거나, <code ngNonBindable>fail</code>에 닿음. 이유는 <code ngNonBindable>error</code>에 있음</td></tr>
+        <tr><td><code ngNonBindable>cancelled</code></td><td>누군가 취소함</td></tr>
+        <tr><td><code ngNonBindable>timed_out</code></td><td>실행 제한(<code ngNonBindable>run_timeout</code>)에 걸림</td></tr>
+    </tbody>
+</table>
+<p>실행은 <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>(그리고 <code ngNonBindable>waiting</code>과 오가며)을 거쳐 네 가지 최종 상태 중 하나가 됩니다. <code ngNonBindable>timed_out</code>은 이벤트 버스에 <code ngNonBindable>flow:run-failed</code>로 알려집니다.</p>
+<p>단계를 거칠 때마다 <strong>단계 행</strong>이 하나 기록됩니다. 유형, 렌더링된 설정, 나간 포트, 출력 또는 오류, 시도 횟수, 시각이 들어 있습니다. 반복문 안에서 다시 실행되는 단계는 새 행을 만들고, 재시도는 같은 행을 갱신합니다.</p>
+<table>
+    <thead>
+        <tr><th>단계 행의 상태</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>running</code></td><td>단계를 실행하는 중</td></tr>
+        <tr><td><code ngNonBindable>waiting</code></td><td>단계가 멈춰 있거나 다음 재시도를 기다리는 중</td></tr>
+        <tr><td><code ngNonBindable>completed</code></td><td>단계가 끝남. <code ngNonBindable>port</code>가 어느 쪽으로 갔는지 알려 줌</td></tr>
+        <tr><td><code ngNonBindable>failed</code></td><td>재시도를 모두 한 뒤에도 단계가 실패함. 오류는 행에 있음</td></tr>
+        <tr><td><code ngNonBindable>cancelled</code></td><td>단계가 기다리는 동안 실행이 취소됨. 행은 실행과 함께 닫힘</td></tr>
+        <tr><td><code ngNonBindable>timed_out</code></td><td>단계가 기다리는 동안 실행이 제한에 걸림. 행은 실행과 함께 닫히고 실행의 오류를 가짐</td></tr>
+    </tbody>
+</table>
+<p>실행의 <code ngNonBindable>error</code>는 <code ngNonBindable>&#123; code, message, nodeId? &#125;</code>입니다. 실행을 끝낸 단계의 코드이거나 <code ngNonBindable>run_timeout</code>, <code ngNonBindable>step_limit</code> 등입니다. 시크릿 값은 여기에 나타나지 않습니다.</p>
+<h2 id="retries">재시도, 제한 시간, 오류 분기</h2>
+<p>모든 단계에는 실패했을 때 어떻게 할지 정하는 설정이 세 가지 있습니다. YAML에서는 단계의 키입니다.</p>
+<table>
+    <thead>
+        <tr><th>설정</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>retry.times</code></td><td>첫 실패 뒤에 더 시도할 횟수: 0(기본값)에서 10까지</td></tr>
+        <tr><td><code ngNonBindable>retry.delay</code></td><td>시도 사이의 기본 대기 시간, 1초에서 1시간까지. 기본값은 <code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>retry.strategy</code></td><td><code ngNonBindable>fixed</code>(기본값): 항상 지연 시간만큼. <code ngNonBindable>linear</code>: 지연 시간에 시도 횟수를 곱함. <code ngNonBindable>exponential</code>: 시도할 때마다 지연 시간이 두 배가 됨. 대기는 1시간을 넘지 않음</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>한 번의 시도에 허용되는 시간, 1초에서 1시간까지. 기본값은 <code ngNonBindable>5m</code>이고, HTTP 요청은 <code ngNonBindable>30s</code>. 넘으면 단계가 <code ngNonBindable>step_timeout</code>으로 실패하며 다른 실패와 똑같이 재시도됨</td></tr>
+        <tr><td><code ngNonBindable>on_error</code></td><td>단계가 최종적으로 실패했을 때 일어나는 일(아래)</td></tr>
+    </tbody>
+</table>
+<p>실행이 시도 사이를 기다리는 동안에는 <code ngNonBindable>waiting</code>이고, 단계 행도 <code ngNonBindable>waiting</code>으로 남으며 <code ngNonBindable>attempt</code>가 늘어납니다. 다시 시도해도 달라지지 않기 때문에 재시도하지 않는 실패가 세 가지 있습니다. <code ngNonBindable>config_error</code>(설정이 맞지 않음), <code ngNonBindable>permission_denied</code>, <code ngNonBindable>step_unavailable</code>(단계의 플러그인이 없어짐)입니다.</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<p>이 단계는 모두 세 번까지 시도하며 30초, 이어서 60초를 기다립니다. 각 시도는 20초로 제한되고, 그래도 실패하면 실행은 <code ngNonBindable>unavailable</code> 단계로 갑니다.</p>
+<h3 id="on-error">on_error</h3>
+<table>
+    <thead>
+        <tr><th>값</th><th>효과</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>단계 ID</td><td><strong>오류 분기</strong>: 실행이 그 단계에서 이어짐</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>단계가 성공한 것처럼 정상적인 다음 단계로 이어짐. 단계 행은 <code ngNonBindable>failed</code>로 남음</td></tr>
+        <tr><td><code ngNonBindable>fail</code></td><td>실행이 <code ngNonBindable>failed</code>로 끝나며 단계의 오류와 <code ngNonBindable>nodeId</code>를 가짐</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>on_error</code>가 없으면, 오류 분기가 있는 단계는 그것을 쓰고 없는 단계는 실행을 실패시킵니다. 오류 분기 안(그리고 <code ngNonBindable>continue</code> 뒤)에서는 실패한 단계를 <code ngNonBindable>steps.&lt;id&gt;.error</code>로 읽을 수 있으며 <code ngNonBindable>code</code>와 <code ngNonBindable>message</code>, 그리고 있으면 <code ngNonBindable>output</code>(HTTP 응답, 명령의 텍스트)이 들어 있습니다. 또 실행에는 <code ngNonBindable>run.error</code>가 유지되는데, 오류 분기로 이어진 마지막 실패의 <code ngNonBindable>&#123; step, code, message &#125;</code>입니다. 다른 단계가 실패할 때까지 그대로 남아 있고, 실패가 없었다면 없습니다. 그래서 공유하는 단계 하나를 여러 단계의 오류 분기로 쓰면서 어느 단계가 실패했는지 사람에게 알릴 수 있습니다.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<p><code ngNonBindable>fail</code> 단계와 <code ngNonBindable>on_error: fail</code>인 실패한 단계는 항상 실행을 끝냅니다. 관리자가 취소한 작업은 그 단계를 <code ngNonBindable>task_cancelled</code>로 실패시키며, <code ngNonBindable>on_error</code>는 이것을 다른 실패와 똑같이 처리합니다.</p>
+<h2 id="limits">제한</h2>
+<p>Flows 플러그인의 이 서버 설정들은 실행이 끝없이 살아 있거나 커지는 것을 막습니다. Console의 플러그인 설정 페이지에서 정합니다.</p>
+<table>
+    <thead>
+        <tr><th>설정</th><th>기본값(범위)</th><th>제한 대상</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400 (1~31536000)</td><td>실행이 <strong>활성</strong> 상태로 있을 수 있는 시간. 시작했을 때, 또는 대기, 작업, 이벤트 대기 뒤에 마지막으로 다시 가져간 때부터 셉니다. <strong>기다리는 시간은 소모되지 않습니다.</strong> 넘은 실행은 <code ngNonBindable>timed_out</code>으로 끝나며 <code ngNonBindable>run_timeout</code>이 기록됩니다</td></tr>
+        <tr><td><code ngNonBindable>maxRunDays</code></td><td>30 (1~365)</td><td>대기와 작업을 포함해 시작부터 센 실행의 전체 수명. 넘으면 실행은 <code ngNonBindable>timed_out</code>으로 끝납니다. 작업의 <code ngNonBindable>due</code>, <code ngNonBindable>wait</code>, 이벤트 대기가 이보다 긴 플로우는 게시할 때 문제로 거부됩니다</td></tr>
+        <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000 (10~100000)</td><td>실행 하나가 들어갈 수 있는 단계 수. 반복문을 한 번 돌 때마다 셉니다. 넘으면 실행이 <code ngNonBindable>step_limit</code>으로 실패합니다</td></tr>
+    </tbody>
+</table>
+<p>나머지 제한은 고정입니다. <code ngNonBindable>loop</code>는 최대 <strong>1000개 항목</strong>을 받습니다. <code ngNonBindable>wait</code>, 이벤트 대기, 작업은 각각 최대 <strong>30일</strong>입니다. 플로우가 서로를 시작할 수 있는 깊이는 최대 7단계입니다(그 이상은 <code ngNonBindable>too_deep</code>). 단계의 출력이 1 MB를 넘으면 그 단계가 실패하고, 행의 입력이나 출력이 256 KB를 넘으면 미리 보기만 저장됩니다.</p>
+<p>재시도한 실행은 시계가 다시 시작됩니다. <code ngNonBindable>startedAt</code>은 새 실행 시점으로 정해집니다.</p>
+<h2 id="cancel-and-retry">취소와 재시도</h2>
+<p>둘 다 <code ngNonBindable>flows:run</code>이 필요합니다. Console에서는 실행 상세의 버튼이고, 터미널에서는 <code ngNonBindable>flows runs cancel &lt;id&gt;</code>와 <code ngNonBindable>flows runs retry &lt;id&gt;</code>, API에서는 <code ngNonBindable>POST /api/v1/qd/flows/runs/&#123;id&#125;/cancel</code>과 <code ngNonBindable>/retry</code>입니다.</p>
+<ul>
+    <li><strong>취소</strong>는 실행에 표시를 합니다. 대기열에 있거나 기다리는 실행은 즉시 <code ngNonBindable>cancelled</code>로 끝납니다. 실행 중인 실행은 2초마다 확인합니다. 지금 실행 중인 단계의 신호가 중단되고, 단계의 결과는 버려지며, 단계와 실행이 <code ngNonBindable>cancelled</code>로 끝납니다. 신호를 무시하는 단계는 끝까지 실행되도록 두지만, 그 단계가 돌려주는 것은 쓰지 않습니다. 이미 끝난 실행은 400 <code ngNonBindable>not_cancellable</code>로 응답합니다. 실행을 취소하면 그 실행이 시작한 하위 플로우와 연 작업도 취소되고, 기다리던 단계는 <code ngNonBindable>cancelled</code>로 닫힙니다.</li>
+    <li><strong>재시도</strong>는 <code ngNonBindable>failed</code> 또는 <code ngNonBindable>timed_out</code> 실행에 쓸 수 있습니다(그 밖에는 400 <code ngNonBindable>not_retryable</code>로 응답). <strong>같은 실행</strong>이 실패한 단계에서 새 첫 시도로 다시 대기열에 들어갑니다. 이전 행은 기록으로 남습니다. 재시도한 실행은 ID와 생성 시각을 유지합니다.</li>
+</ul>
+<h2 id="concurrency">동시 실행과 겹침</h2>
+<p>플로우마다 제한이 세 가지 있으며, 플로우의 <code ngNonBindable>limits</code> 아래에 씁니다(YAML에서는 <code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code>). 게시된 버전에 속합니다.</p>
+<table>
+    <thead>
+        <tr><th>제한</th><th>기본값(범위)</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code></td><td>10 (1~100)</td><td>이 플로우의 실행이 동시에 <code ngNonBindable>running</code> 또는 <code ngNonBindable>waiting</code>일 수 있는 수. 더 들어오면 하나가 끝날 때까지 <code ngNonBindable>queued</code>로 남음</td></tr>
+        <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code></td><td>플로우가 가득 찼을 때 시작 요청을 어떻게 할지. <code ngNonBindable>queue</code>: 계속 기다리게 함. <code ngNonBindable>skip</code>: 거부함</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code></td><td>1000 (1~100000)</td><td><code ngNonBindable>queued</code> 상태로 기다릴 수 있는 실행 수. 이를 넘는 시작은 거부됨</td></tr>
+    </tbody>
+</table>
+<p>거부된 시작은 사람에게는 409 <code ngNonBindable>flow_busy</code>로 응답합니다. 트리거는 조용히 버리며, 플로우 개요에는 그 플로우가 지난 한 시간 동안 시작을 버렸다는 경고가 나타납니다. 쌓이면 안 되는 일정에는 <code ngNonBindable>overlap: skip</code>이 알맞습니다. 서버 전체의 작업량을 정하는 서버 설정도 둘 있습니다. <code ngNonBindable>maxParallelRuns</code>(기본값 10, 1~100)는 서버 인스턴스 하나가 한 번에 진행시키는 실행 수이고, <code ngNonBindable>workerIntervalMs</code>(기본값 2000)는 처리할 때가 된 실행을 찾는 간격입니다.</p>
+<h2 id="waiting">기다림과 재개</h2>
+<p>지금 끝낼 수 없는 단계는 실행을 멈춰 둡니다. 실행은 <code ngNonBindable>waiting</code>으로 저장되고, 이를 붙들고 있는 서버는 없으며, 이유가 끝나면 워커가 실행을 재개합니다. 이유는 네 가지입니다.</p>
+<table>
+    <thead>
+        <tr><th>기다림</th><th>단계</th><th>실행이 재개되는 때</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>시간</td><td><code ngNonBindable>wait</code>: <code ngNonBindable>duration</code> 또는 <code ngNonBindable>until</code>(ISO 시각), 최대 30일. 이미 지난 시각이면 바로 이어짐</td><td>그 시각이 되었을 때. 출력은 <code ngNonBindable>&#123; resumedAt &#125;</code></td></tr>
+        <tr><td>이벤트</td><td><code ngNonBindable>wait_for_event</code>: <code ngNonBindable>event</code> 유형, <code ngNonBindable>match</code>와 <code ngNonBindable>filter</code>, <code ngNonBindable>timeout</code>(최대 30일)</td><td>일치하는 첫 이벤트가 도착했을 때(<code ngNonBindable>out</code>으로 나가며 <code ngNonBindable>&#123; event &#125;</code>를 담음), 또는 제한 시간이 지났을 때(<code ngNonBindable>timeout</code>으로 나감)</td></tr>
+        <tr><td>사람</td><td><code ngNonBindable>task</code>, <a routerLink="/docs/flows/people">사람과 작업</a> 참고</td><td>누군가 작업을 완료했을 때(결정으로 나감), 또는 만료되었을 때(<code ngNonBindable>timeout</code>)</td></tr>
+        <tr><td>다른 플로우</td><td><code ngNonBindable>run_flow</code>와 <code ngNonBindable>wait</code>(기본값)</td><td>시작한 플로우가 끝났을 때. 출력은 그 플로우의 출력입니다. 완료되지 않았다면 단계는 <code ngNonBindable>subflow_failed</code>로 실패합니다. 부모가 먼저 끝나면 자식을 취소합니다</td></tr>
+    </tbody>
+</table>
+<p>직접 만든 단계도 <code ngNonBindable>&#123; wait: &#123; until &#125; &#125;</code> 또는 <code ngNonBindable>&#123; wait: &#123; signal: true &#125; &#125;</code> 형태의 결과로 실행을 멈출 수 있습니다. <a routerLink="/docs/flows/your-own-steps">직접 만드는 단계</a>를 참고하세요. <strong>시그널</strong>은 작업 단계, 하위 플로우 단계, 플러그인 코드가 자기를 기다리는 실행을 깨우는 방법으로, 결과에 단계가 나갈 포트의 이름이 들어 있습니다. 시그널은 내부용이며, 보내는 API 경로는 없습니다. 단계가 아직 실행 중일 때 도착한 시그널(실행이 멈추기 전에 작업에 응답했거나, 자식이 끝났거나, 이벤트가 왔을 때)은 실행과 함께 보관되었다가 단계가 멈출 때 전달되므로, 둘의 순서는 상관없습니다. 이미 끝났거나 취소되었거나 그 단계를 지나간 실행에 대한 시그널은 무시됩니다.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<p>이 단계는 잡이 다시 완료되기를 10분 동안 기다립니다. 이벤트가 오면 실행은 <code ngNonBindable>next</code>로 나가고, 10분이 지나면 <code ngNonBindable>on_timeout</code>으로 나갑니다.</p>
+<p>기다리는 실행은 재시작해도 살아남습니다. 이벤트는 시작할 때 기다리는 행에서 다시 만드는 색인으로 일치 여부를 확인합니다. 서버가 실행을 진행시키던 중에 멈추면, 그 실행의 점유는 1분 뒤에 풀리고 다른 인스턴스(또는 다시 시작한 같은 인스턴스)가 이어받습니다. 실행은 되었지만 결과가 저장되지 않은 단계는 같은 멱등성 키로 다시 실행됩니다.</p>
+<h2 id="from-cache">캐시에서 응답한 단계</h2>
+<p><code ngNonBindable>cache</code> 옵션이 있는 단계는 실행하지 않고 응답할 수 있습니다. 이때 출력은 저장된 값에 <code ngNonBindable>cached: true</code>가 더해진 것이며, 실행 페이지는 그 단계에 <strong>캐시에서</strong>라고 표시합니다. 단계의 결과는 성공했을 때만 저장됩니다. <a routerLink="/docs/flows/caching">플로와 캐시</a>를 참고하세요.</p>
+<h2 id="how-long-runs-are-kept">실행을 보관하는 기간</h2>
+<p>끝난 실행은 단계 행과 함께, <code ngNonBindable>runRetentionDays</code>(기본값 30, 1~3650)보다 오래되면 하루에 한 번 삭제됩니다. 잡 플러그인이 있으면 정리는 <code ngNonBindable>flows:prune-runs</code> 잡이 하고, 없으면 타이머가 합니다. <code ngNonBindable>flows:admin</code> 권한이 있는 사람은 바로 정리할 수 있습니다. <code ngNonBindable>flows runs prune --older 30d --yes</code>(최소 1분). 끝나지 않은 실행은 정리되지 않습니다.</p>

@@ -1,0 +1,125 @@
+<!-- source: 4f0a784d2e8d7262 -->
+<h1>Трассировка и отладка</h1>
+<p>Если запуск не завершается или делает не то, нужны два ответа: <strong>чего он ждёт</strong> и <strong>что увидел и решил каждый шаг</strong>. На первый вопрос отвечает любой запуск. На второй отвечает <strong>отладочный запуск</strong>: он позволяет остановиться перед шагом, идти по одному шагу и пропускать шаг, подставляя придуманный результат.</p>
+<h2 id="waiting">Чего ждёт запуск</h2>
+<p>Запуск в статусе <code ngNonBindable>queued</code> или <code ngNonBindable>waiting</code> говорит, почему. У запуска есть поле <code ngNonBindable>waitingFor</code>: вид ожидания, шаг, на котором он стоит, с какого времени, до какого (если у ожидания есть конец) и короткая подробность.</p>
+<table>
+    <thead>
+        <tr><th>Вид</th><th>Запуск ждёт</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task</code></td><td>что человек выполнит задачу (в подробности названы задача и тот, кто может её взять)</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td>событие того типа, который назван в шаге <code ngNonBindable>wait_for_event</code></td></tr>
+        <tr><td><code ngNonBindable>timer</code></td><td>конца <code ngNonBindable>wait</code> или даты</td></tr>
+        <tr><td><code ngNonBindable>retry</code></td><td>следующей попытки неудавшегося шага (в подробности номер попытки и ошибка)</td></tr>
+        <tr><td><code ngNonBindable>subflow</code></td><td>завершения дочернего запуска (в подробности flow и дочерний запуск)</td></tr>
+        <tr><td><code ngNonBindable>debugger</code></td><td>человека, в отладочном запуске, который встал на паузу</td></tr>
+        <tr><td><code ngNonBindable>queue</code></td><td>свободного места: у flow уже идёт <code ngNonBindable>max_concurrent_runs</code> запусков</td></tr>
+        <tr><td><code ngNonBindable>worker</code></td><td>исполнителя: запуск стоит в очереди больше 10 секунд без другой причины</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-waiting-texts.webp" alt="Столбец ожидания в списке запусков" loading="lazy" />
+    <figcaption>Список запусков словами говорит, чего ждёт каждый ожидающий запуск</figcaption>
+</figure>
+<p>Список запусков можно отфильтровать по этому полю: <code ngNonBindable>waitingFor</code> принимает один или несколько видов, <code ngNonBindable>waitingOver</code> принимает время (<code ngNonBindable>1h</code>) и показывает только запуски, которые ждут дольше, а <code ngNonBindable>sort=waiting</code> ставит самое долгое ожидание первым. В Console это фильтры <strong>Ожидает</strong> и <strong>Ожидает дольше</strong> на странице <strong>Все запуски</strong>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-runs-waiting-filter.webp" alt="Открытый фильтр «Ожидает» в списке запусков" loading="lazy" />
+    <figcaption>Фильтр запусков по тому, чего они ждут</figcaption>
+</figure>
+<p>С его помощью находят зависшие запуски: <code ngNonBindable>waitingOver=1h</code> вместе с <code ngNonBindable>waitingFor=event</code> даёт список запусков, которые ждут событие, так и не пришедшее.</p>
+<h2 id="debug-runs">Отладочные запуски и трассировка</h2>
+<p><strong>Отладочный запуск</strong> — это обычный запуск, который записывает <strong>трассировку</strong> каждого шага. Запустите его с <code ngNonBindable>debug: true</code> (API), <code ngNonBindable>--debug</code> (терминал) или кнопкой <strong>Отладка</strong> в конструкторе (Console). Для него нужны <code ngNonBindable>flows:edit</code> и <code ngNonBindable>flows:run</code>, потому что трассировка показывает данные запуска. Обычный запуск трассировку не записывает. В трассировке шага есть:</p>
+<ul>
+    <li><strong>evaluations</strong>: каждый шаблон и выражение в настройках шага с полученным значением (не больше 50 на шаг)</li>
+    <li><strong>vars</strong>: переменные запуска в том виде, в каком их оставил шаг</li>
+    <li><strong>decision</strong>: что решил <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>loop</code> или задача</li>
+    <li><strong>mocked</strong>: пропущен ли шаг с подстановкой (ниже)</li>
+    <li><strong>events</strong>: что делал движок: запустил, назначил повтор, поставил на паузу, возобновил, истёк срок, прервал, подставил результат</li>
+</ul>
+<p>Значения секретов маскируются, а трассировка обрезается на 64 КБ.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-run-detail.webp" alt="Сведения об отладочном запуске с трассировкой" loading="lazy" />
+    <figcaption>Отладочный запуск: шаги и для каждого — что он увидел и что решил</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-step-trace.webp" alt="Входные и выходные данные шага" loading="lazy" />
+    <figcaption>Откройте шаг, чтобы увидеть его входные данные, результат и трассировку</figcaption>
+</figure>
+<p>На этой странице используется flow <code ngNonBindable>debug-me</code>, пример из демо Node. Он задаёт две переменные, ветвится по сумме, а затем ждёт или уведомляет.</p>
+<docs-flow-example file="debug-me.flow.yaml"></docs-flow-example>
+<h2 id="pause">Пауза, шаги и точки останова</h2>
+<p>Отладочный запуск может остановиться перед шагом. При запуске принимаются:</p>
+<ul>
+    <li><code ngNonBindable>pause</code>: <code ngNonBindable>first</code> останавливает перед первым шагом, <code ngNonBindable>each</code> — перед каждым шагом</li>
+    <li><code ngNonBindable>breakpoints</code>: список id шагов, перед которыми нужно остановиться</li>
+</ul>
+<p>Запуск на паузе имеет статус <code ngNonBindable>waiting</code>, а <code ngNonBindable>waitingFor.kind</code> у него <code ngNonBindable>debugger</code>. <strong>Из шага ещё ничего не выполнено</strong>, поэтому можно посмотреть переменные и трассировку на данный момент. Затем вы отвечаете одним из трёх действий:</p>
+<table>
+    <thead>
+        <tr><th>Действие</th><th>Что происходит</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>step</code></td><td>выполняет шаг, затем встаёт на паузу перед следующим</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>идёт до следующей точки останова, следующего ожидания или конца</td></tr>
+        <tr><td><code ngNonBindable>stop</code></td><td>отменяет запуск</td></tr>
+    </tbody>
+</table>
+<p>Пауза — такое же ожидание, как любое другое. Она переживает перезапуск сервера и работает, когда сервер запущен в нескольких копиях. Через <strong>один час</strong> она заканчивается сама: запуск отменяется с ошибкой <code ngNonBindable>debug_timeout</code>. Менять <code ngNonBindable>breakpoints</code> и <code ngNonBindable>mocks</code> можно в том же вызове, которым вы отвечаете на паузу.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-paused-first.webp" alt="Отладочный запуск, остановленный перед первым шагом" loading="lazy" />
+    <figcaption>Пауза перед первым шагом: «Шаг», «Продолжить», «Остановить» и «Перезапустить»</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-breakpoint.webp" alt="Отладочный запуск, остановленный на точке останова" loading="lazy" />
+    <figcaption>Точка останова на шаге pause: предыдущие шаги выполнены, сам шаг ещё нет</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-panel.webp" alt="Панель отладки с выбранным шагом" loading="lazy" />
+    <figcaption>Панель справа показывает переменные запуска и выбранный шаг</figcaption>
+</figure>
+<h2 id="mocks">Подстановки</h2>
+<p><strong>Подстановка</strong> (mock) пропускает шаг. Шаг не выполняется. Он завершается через указанный вами порт с заданным вами результатом. Так можно обойти шаг, который отправляет письмо, обращается к недоступному сервису или ждал бы сутки.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "quote": &#123; "port": "out", "output": &#123; "fee": 0 &#125; &#125; &#125;</code></pre>
+</div>
+<p>Подстановка для несуществующего id шага или для порта, которого у шага нет, — это <code ngNonBindable>400 invalid_request</code>. Триггер, <code ngNonBindable>end</code> и <code ngNonBindable>fail</code> подменять нельзя. Шаг с подстановкой помечается в трассировке как <code ngNonBindable>mocked</code>.</p>
+<h2 id="again">Запуск ещё раз с теми же входными данными</h2>
+<p>Есть два способа снова опробовать flow на данных прежнего запуска:</p>
+<ul>
+    <li><code ngNonBindable>fromRun</code> при запуске берёт входные данные и данные триггера другого запуска. Работает и для обычных запусков.</li>
+    <li><strong>Запустить снова с этим входом</strong> у запуска в Console делает то же самое и спрашивает, запускать ли черновик вместо опубликованной версии и сделать ли запуск отладочным.</li>
+</ul>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-run-again.webp" alt="Диалог «Запустить снова с этим входом»" loading="lazy" />
+    <figcaption>Запустить снова с этим входом: черновик или опубликованная версия, с трассировкой или без</figcaption>
+</figure>
+<p>Для запуска черновика нужны все разрешения, которые объявлены в черновике, как и для публикации.</p>
+<h2 id="console">В Console</h2>
+<p>Откройте конструктор flow и нажмите <strong>Отладка</strong>. Конструктор показывает запуск на холсте: выполненные шаги зелёные, шаг, который ждёт, обведён, а шаги, до которых дело не дошло, приглушены. Панель над холстом говорит, что сейчас делает запуск, и содержит кнопки <strong>Шаг</strong>, <strong>Продолжить</strong>, <strong>Остановить</strong>, <strong>Перезапустить</strong> и <strong>Закрыть отладку</strong>. Нажмите на шаг, чтобы справа увидеть его входные данные, результат и трассировку. Нажмите на маркер в углу шага, чтобы поставить или убрать точку останова; она показывается красной точкой. Пока открыт отладочный запуск flow, сам flow доступен только для чтения. Так то, что вы отлаживаете, совпадает с тем, что вы видите.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-dialog.webp" alt="Конструктор с кнопкой «Отладка»" loading="lazy" />
+    <figcaption>Кнопка «Отладка» находится на панели инструментов конструктора</figcaption>
+</figure>
+<h2 id="terminal">Терминал и MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows run debug-me --debug --pause first --input '&#123;"amount": 1500&#125;'
+flows run debug &lt;run id&gt; step
+flows run trace &lt;run id&gt;                  # what every step saw and decided
+flows run trace &lt;run id&gt; --step big       # one step
+flows run debug &lt;run id&gt; continue
+flows run debug &lt;run id&gt; stop
+flows run debug-me --debug --break big --mock 'quote=out:&#123;"fee":0&#125;'
+flows run debug-me --from-run &lt;run id&gt;    # same input as an earlier run
+flows runs --waiting-for event --waiting-over 1h</code></pre>
+</div>
+<p>Каждая команда принимает <code ngNonBindable>--json</code>. Инструмент MCP <code ngNonBindable>flows_run_explain</code> отвечает на вопрос «почему запуск завершился ошибкой или где он завис»: он читает запуск, его шаги, то, чего он ждёт, и ошибку и возвращает короткое объяснение, на основе которого может действовать ассистент. <code ngNonBindable>flows_run_get</code> возвращает запуск с первыми 100 шагами.</p>
+<h2 id="permissions">Кто что может</h2>
+<ul>
+    <li>Чтобы прочитать запуск и то, чего он ждёт, нужно <code ngNonBindable>flows:read</code>.</li>
+    <li>Чтобы запустить отладочный запуск, ответить на паузу и прочитать трассировку, нужны <code ngNonBindable>flows:edit</code> и <code ngNonBindable>flows:run</code>.</li>
+    <li>Для запуска черновика нужны все разрешения, объявленные в черновике (иначе <code ngNonBindable>403 permission_escalation</code>).</li>
+</ul>
+<p>Всю таблицу см. на <a routerLink="/docs/flows/permissions">странице разрешений</a>, а статусы — в разделе <a routerLink="/docs/flows/runs">«Запуски»</a>.</p>

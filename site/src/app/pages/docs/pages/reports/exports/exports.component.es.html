@@ -1,0 +1,172 @@
+<!-- source: 0bd5022fc5e6e495 -->
+<h1>Exportaciones y descargas</h1>
+<p>Todos los informes se pueden descargar en varios formatos desde la Console, el terminal y la API. Los formatos que ofrece un servidor los lista <code ngNonBindable>GET /api/v1/qd/capabilities</code> (<code ngNonBindable>reports.formats</code>), así que la Console muestra solo lo que está instalado.</p>
+<table>
+    <thead>
+        <tr><th>Formato</th><th>Paquete</th><th>Contenido</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>csv</code></td><td>reports</td><td>Un conjunto de datos (<code ngNonBindable>dataset=</code>), o un zip con un CSV por conjunto de datos. UTF-8 con BOM, comillas según RFC 4180, CRLF, separador <code ngNonBindable>,</code> (<code ngNonBindable>separator=semicolon</code> para <code ngNonBindable>;</code>). Encabezado: la etiqueta de la columna (o su clave); las columnas ocultas se omiten</td></tr>
+        <tr><td><code ngNonBindable>json</code></td><td>reports</td><td>La ejecución: parámetros, conjuntos de datos con filas, datos de los gráficos, estadísticas y textos</td></tr>
+        <tr><td><code ngNonBindable>html</code></td><td>reports</td><td>Una página autónoma: título, parámetros, hora de ejecución, estadísticas, todas las filas de las tablas (hasta <code ngNonBindable>maxRows</code>), gráficos como SVG incrustado y texto. Sin ninguna URL externa; incluye estilos de impresión. Los enlaces markdown del texto se muestran como <code ngNonBindable>text (url)</code></td></tr>
+        <tr><td><code ngNonBindable>svg</code></td><td>reports</td><td>Un bloque de gráfico (<code ngNonBindable>block=</code>)</td></tr>
+        <tr><td><code ngNonBindable>xlsx</code></td><td>reports-xlsx</td><td>Una hoja <em>Summary</em> (parámetros y estadísticas) y después una hoja por conjunto de datos, en el orden de la definición, con celdas tipadas y formatos numéricos, fila de encabezado fija, autofiltro y anchos de columna</td></tr>
+        <tr><td><code ngNonBindable>pdf</code></td><td>reports-pdf</td><td>La exportación HTML impresa por Chromium sin interfaz: tamaño y orientación de página, fondos, un encabezado con el título y un pie con la hora de ejecución y <code ngNonBindable>Page x of y</code></td></tr>
+        <tr><td><code ngNonBindable>png</code></td><td>reports-pdf</td><td>Un bloque de gráfico (<code ngNonBindable>block=</code>; opcional cuando el informe tiene un solo gráfico), capturado a 2x (un gráfico de 800 x 420 da una imagen de 1600 x 840)</td></tr>
+    </tbody>
+</table>
+<h2 id="downloading">Descargar</h2>
+<div class="code-block">
+    <span class="code-label">bash curl</span>
+    <pre ngNonBindable><code># run the report and download in one call
+curl -H "Authorization: Bearer $TOKEN" -OJ \
+  "https://server/api/v1/qd/reports/sales/export?format=csv&amp;dataset=daily&amp;params=%7B%22range%22%3A%22last-30-days%22%7D&amp;timeZone=Europe/Chisinau"</code></pre>
+</div>
+<p><code ngNonBindable>GET /api/v1/qd/reports/&#123;id&#125;/export</code> admite:</p>
+<table>
+    <thead>
+        <tr><th>Parámetro</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>format</code></td><td>el id del formato de la tabla anterior</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>los valores de los parámetros como JSON codificado para URL (un rango de fechas puede ser un preajuste, <code ngNonBindable>&#123;from, to&#125;</code> o el texto <code ngNonBindable>from..to</code>)</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>una zona IANA, por defecto <code ngNonBindable>UTC</code>; decide los preajustes, los agrupamientos, las fechas de los archivos y el nombre del archivo</td></tr>
+        <tr><td><code ngNonBindable>dataset</code></td><td>csv: el conjunto de datos que se exporta</td></tr>
+        <tr><td><code ngNonBindable>block</code></td><td>svg y png: el bloque de gráfico</td></tr>
+        <tr><td><code ngNonBindable>separator</code></td><td>csv: <code ngNonBindable>comma</code> (por defecto) o <code ngNonBindable>semicolon</code></td></tr>
+        <tr><td><code ngNonBindable>pageSize</code>, <code ngNonBindable>landscape</code></td><td>pdf: sustituyen los ajustes en esta descarga (<code ngNonBindable>A4</code>, <code ngNonBindable>Letter</code>, <code ngNonBindable>A3</code>, <code ngNonBindable>Legal</code>; <code ngNonBindable>true</code>)</td></tr>
+    </tbody>
+</table>
+<p>La respuesta es el archivo, con <code ngNonBindable>Content-Disposition: attachment; filename="..."</code> (y el <code ngNonBindable>filename*</code> de RFC 5987). La ejecución se guarda con sus filas y el archivo (disparador <code ngNonBindable>export</code>), así que aparece en el historial de ejecuciones. Para exportar una ejecución que ya tienes: <code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;/export?format=</code> (las filas deben haberse conservado: una ejecución que solo se miró responde 404 <code ngNonBindable>not_found</code>; un archivo generado antes se sigue sirviendo).</p>
+<p>Los <strong>nombres de archivo</strong> son <code ngNonBindable>&lt;report-id&gt;-&lt;yyyy-MM-dd-HHmm&gt;.&lt;ext&gt;</code> en la zona horaria de la ejecución, y <code ngNonBindable>&lt;report-id&gt;-&lt;dataset-or-block&gt;-&lt;yyyy-MM-dd-HHmm&gt;.&lt;ext&gt;</code> para una parte de un informe (un CSV de un conjunto de datos, un SVG o PNG de un gráfico).</p>
+<p>Desde el terminal, <code ngNonBindable>reports export &lt;id&gt; --format csv --dataset daily --param range=last-7-days</code> imprime un <strong>enlace firmado</strong> al archivo (la salida del terminal no tiene bloque de archivo, así que el terminal web abre el enlace). El menú de exportación de la Console guarda el archivo directamente.</p>
+<h2 id="signed-links">Enlaces firmados</h2>
+<p>Un enlace sirve un archivo almacenado <strong>sin iniciar sesión</strong>, que es como funcionan los correos y los enlaces para compartir:</p>
+<div class="code-block">
+    <pre ngNonBindable><code>POST /api/v1/qd/reports/&#123;id&#125;/runs/&#123;runId&#125;/link      &#123; "format": "pdf", "expiresInHours": 48 &#125;
+-&gt; &#123; "url": "https://server/api/qd/reports/files/&lt;token&gt;", "token": "&lt;token&gt;", "expiresAt": "2026-12-21T10:30:00.000Z", "name": "sales-2026-12-19-1030.pdf" &#125;</code></pre>
+</div>
+<ul>
+    <li>El token es <code ngNonBindable>base64url("&lt;runId&gt;.&lt;format&gt;.&lt;expirySeconds&gt;").base64url(HMAC-SHA256)</code>, firmado con el ajuste <code ngNonBindable>linkSecret</code>. Con <code ngNonBindable>linkSecret</code> vacío, se genera una clave una sola vez y se guarda en el estado del plugin, de modo que los enlaces sobreviven a los reinicios (defínelo de forma explícita cuando varios servidores comparten enlaces).</li>
+    <li><code ngNonBindable>expiresInHours</code> vale 24 por defecto y como máximo <code ngNonBindable>runRetentionDays x 24</code>. Un token incorrecto da 404 y uno caducado, <strong>410</strong> <code ngNonBindable>link_expired</code>. La comparación es de tiempo constante.</li>
+    <li>La ejecución debe estar guardada con sus filas y archivos (una ejecución que se exportó o se programó). Los archivos están en <code ngNonBindable>&lt;filesDir&gt;/&lt;runId&gt;/&lt;name&gt;</code> (<code ngNonBindable>filesDir</code> vale por defecto <code ngNonBindable>&lt;dataDir&gt;/reports/files</code>) y se eliminan junto con la ejecución pasados <code ngNonBindable>runRetentionDays</code>.</li>
+    <li>Los enlaces son <strong>absolutos</strong>: la opción <code ngNonBindable>publicBaseUrl</code> si está definida; si no, el origen de la petición que los creó (se lee igual que las demás URL absolutas del servidor; las cabeceras <code ngNonBindable>X-Forwarded-*</code> solo cuentan detrás de un proxy de confianza). Una entrega programada no tiene petición, así que necesita <code ngNonBindable>publicBaseUrl</code> para poner enlaces en los mensajes.</li>
+</ul>
+<p>Trata un enlace como una contraseña: cualquiera que lo tenga puede descargar el archivo hasta que caduque. Crea los enlaces con una caducidad corta y define <code ngNonBindable>linkSecret</code> de forma explícita si alguna vez necesitas invalidar todos los enlaces (cámbialo).</p>
+<h2 id="csv-and-spreadsheet-formula-protection">Protección contra fórmulas en CSV y hojas de cálculo</h2>
+<p>Un informe puede contener texto que escribió otra persona (un nombre, un comentario). Una celda que una hoja de cálculo leería como fórmula es una forma de atacar a quien abre el archivo. Por eso:</p>
+<ul>
+    <li><strong>CSV</strong>: una celda cuya columna no es de tipo <code ngNonBindable>number</code>, <code ngNonBindable>integer</code> ni <code ngNonBindable>boolean</code> y cuyo texto empieza por <code ngNonBindable>=</code>, <code ngNonBindable>+</code>, <code ngNonBindable>-</code>, <code ngNonBindable>&#64;</code>, un tabulador o un retorno de carro se escribe con un <code ngNonBindable>'</code> al principio. Los números y los booleanos se escriben tal cual.</li>
+    <li><strong>XLSX</strong>: ese texto se escribe como <strong>celda de cadena</strong>, nunca como fórmula. Ninguna celda se crea nunca como fórmula a partir de un texto.</li>
+</ul>
+<h2 id="xlsx-details">Detalles de XLSX</h2>
+<p>Instala <code ngNonBindable>reports-xlsx</code> (Node: <a href="https://github.com/exceljs/exceljs" target="_blank" rel="noopener">exceljs</a>, Python: openpyxl, .NET: ClosedXML). Añade el formato <code ngNonBindable>xlsx</code>; no hay nada que configurar.</p>
+<ul>
+    <li>los números son números, las fechas son fechas y todo lo demás es una cadena; los enteros mayores que 2^53 que llegan como texto siguen siendo texto;</li>
+    <li>las celdas <code ngNonBindable>percent</code> conservan el valor del informe (25 para el 25 %) con el formato <code ngNonBindable>#,##0.0"%"</code>; el cambio de una estadística es una fracción que se muestra como <code ngNonBindable>0.0%</code>;</li>
+    <li>las fechas y horas son la hora local de la zona horaria de la ejecución; las duraciones son una fracción de día con <code ngNonBindable>[h]:mm:ss</code>.</li>
+</ul>
+<h2 id="pdf-and-png-chromium">PDF y PNG: Chromium</h2>
+<p><code ngNonBindable>reports-pdf</code> controla un <strong>Chromium</strong> sin interfaz; el paquete <strong>no</strong> descarga ninguno. Instala un navegador una vez, en la máquina (o en la imagen) que ejecuta el servidor. Sin navegador (o con un <code ngNonBindable>chromiumPath</code> incorrecto), una exportación a PDF o PNG responde 400 <code ngNonBindable>format_unavailable</code> con un mensaje que explica cómo instalar uno; el resto del servidor no se ve afectado.</p>
+<p>Ajustes (la página del plugin en la Console; se leen en cada exportación):</p>
+<table>
+    <thead>
+        <tr><th>Clave</th><th>Por defecto</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>chromiumPath</code></td><td><code ngNonBindable>""</code></td><td>El ejecutable de Chromium o Chrome; vacío: el Chromium administrado por Playwright</td></tr>
+        <tr><td><code ngNonBindable>pageSize</code></td><td><code ngNonBindable>A4</code></td><td><code ngNonBindable>A4</code>, <code ngNonBindable>Letter</code>, <code ngNonBindable>A3</code> o <code ngNonBindable>Legal</code></td></tr>
+        <tr><td><code ngNonBindable>landscape</code></td><td><code ngNonBindable>false</code></td><td>Horizontal en lugar de vertical</td></tr>
+        <tr><td><code ngNonBindable>maxConcurrent</code></td><td><code ngNonBindable>2</code></td><td>Páginas que se renderizan a la vez (de 1 a 8); las demás exportaciones esperan un hueco libre</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code># Playwright's managed Chromium, in the cache of the user that runs the server
+npx playwright-core install chromium
+# Docker / a slim Linux image: also the system libraries Chromium needs
+npx playwright-core install --with-deps chromium
+# or the distribution's package, then set chromiumPath to /usr/bin/chromium
+apt-get install -y chromium</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports-pdf
+playwright install chromium             # add --with-deps in a slim Docker image</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code># Microsoft.Playwright ships a script that needs PowerShell (pwsh); it is copied next to your build output
+dotnet build
+pwsh bin/Debug/net10.0/playwright.ps1 install chromium
+pwsh bin/Release/net10.0/playwright.ps1 install --with-deps chromium   # Docker / slim Linux
+# without pwsh: npx playwright-core install chromium, or point chromiumPath at a Chromium you have</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">dockerfile Docker (Node server)</span>
+    <pre ngNonBindable><code>FROM node:22-slim
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev \
+ &amp;&amp; npx playwright-core install --with-deps chromium \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY . .
+CMD ["node", "server.js"]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">dockerfile Docker (use the distribution's Chromium)</span>
+    <pre ngNonBindable><code>FROM node:22-slim
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends chromium fonts-liberation \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+# then set the plugin's chromiumPath setting to /usr/bin/chromium</code></pre>
+</div>
+<p>Cómo funciona: <strong>un navegador por proceso</strong>, que se lanza con la primera exportación y se reutiliza (se vuelve a lanzar si se cae) y se cierra al apagar el servidor. Cada exportación abre una página en un contexto nuevo con <strong>JavaScript desactivado y todas las peticiones de red bloqueadas</strong> (el HTML del informe es autónomo), la imprime o le hace una captura y la cierra. Como máximo hay <code ngNonBindable>maxConcurrent</code> páginas abiertas a la vez, así que en un servidor pequeño (un contenedor de 512 MB) define <code ngNonBindable>maxConcurrent</code> en 1. Fuentes: una imagen reducida necesita un paquete de fuentes (como <code ngNonBindable>fonts-liberation</code>) o el texto se dibuja con fuentes de reserva.</p>
+<h2 id="adding-a-format">Añadir un formato</h2>
+<p>Un formato es un exportador: un objeto con <code ngNonBindable>format</code>, <code ngNonBindable>title</code>, <code ngNonBindable>contentType</code>, <code ngNonBindable>extension</code> y un <code ngNonBindable>export(run, definition, options)</code> que devuelve los bytes. Regístralo con <code ngNonBindable>addExporter</code> (<code ngNonBindable>add_exporter</code>, <code ngNonBindable>AddExporter</code>, o un <code ngNonBindable>IReportExporter</code> en la DI de .NET) y aparece en <code ngNonBindable>/capabilities</code>, en el menú de exportación de la Console y en <code ngNonBindable>reports export</code>:</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addExporter(&#123;
+    format: 'txt',
+    title: 'Plain text',
+    contentType: 'text/plain; charset=utf-8',
+    extension: 'txt',
+    export: (run) =&gt; Buffer.from(Object.values(run.stats).map((s) =&gt; String(s.value)).join('\n')),
+&#125;);</code></pre>
+</div>
+<h2 id="api-and-worker">API y worker</h2>
+<p>Un anfitrión puede mantener Chromium (y el trabajo en segundo plano) fuera de su proceso de API. Ejecuta el plugin <strong>dos veces</strong>: en la API con <code ngNonBindable>background: false</code> y sin <code ngNonBindable>reports-pdf</code>, y en un worker con <code ngNonBindable>background: true</code> y <code ngNonBindable>reports-pdf</code>. Ambos usan la misma base de datos de informes, el mismo plugin jobs y <strong>la misma carpeta de archivos</strong>. Un proceso que no puede hacer una tarea se la pasa a uno que sí puede; sin el plugin jobs no cambia nada.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// API process: no Chromium
+builder.addPlugin(reportsEntry, &#123; background: false, filesDir: '/shared/reports-files', publicBaseUrl: 'https://example.com' &#125;);
+
+// worker process: schedules, PDF and PNG
+builder.addPlugin(reportsEntry, &#123; background: true, filesDir: '/shared/reports-files' &#125;);
+builder.addPlugin(reportsPdfEntry);</code></pre>
+</div>
+<ul>
+    <li><strong>La carpeta de archivos compartida es obligatoria.</strong> <code ngNonBindable>filesDir</code> debe ser un único volumen compartido: el worker escribe el archivo y la API sirve su enlace. Si el archivo de un worker no está en el <code ngNonBindable>filesDir</code> de la API, la ejecución termina como <code ngNonBindable>failed</code> con <code ngNonBindable>file_unavailable</code>. Define el mismo <code ngNonBindable>linkSecret</code> en ambos.</li>
+    <li><strong>El traspaso</strong> es una cola en el almacén de informes, no el planificador de jobs: una ejecución en estado <code ngNonBindable>queued</code> que lleva su petición. Todo proceso con <code ngNonBindable>background: true</code> y el plugin jobs mira la cola cada 5 segundos y toma las ejecuciones que puede hacer (la reserva es una única actualización atómica, así que dos workers nunca ejecutan la misma).</li>
+    <li><strong>Qué formatos tiene un worker.</strong> Cada worker escribe un latido (sus formatos y la hora) al arrancar y cada minuto; un latido de menos de 3 minutos está vivo. <code ngNonBindable>GET /api/v1/qd/capabilities</code> muestra <code ngNonBindable>reports.formats</code> (este proceso) y <strong><code ngNonBindable>reports.queuedFormats</code></strong> (formatos que solo tiene un worker vivo).</li>
+    <li><strong>Exportaciones en cola.</strong> <code ngNonBindable>GET</code> o <code ngNonBindable>POST /reports/&#123;id&#125;/export</code> (y <code ngNonBindable>GET /reports/&#123;id&#125;/runs/&#123;runId&#125;/export</code>) en un formato que este proceso no tiene y un worker vivo sí responde <strong>202</strong> <code ngNonBindable>&#123; runId, reportId, status: "queued", format &#125;</code> en lugar de un archivo. Síguelo con <code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code>. Si no hay ningún worker vivo que tenga el formato, la respuesta sigue siendo 400 <code ngNonBindable>format_unavailable</code> ("... and no worker that can make it is running").</li>
+    <li><strong>Eventos.</strong> El worker publica <code ngNonBindable>reports:export-ready</code> (<code ngNonBindable>runId</code>, <code ngNonBindable>reportId</code>, <code ngNonBindable>format</code>, <code ngNonBindable>user</code>, <code ngNonBindable>name</code>) o <code ngNonBindable>reports:export-failed</code> (<code ngNonBindable>error</code>) para el usuario que lo pidió.</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>GET /api/v1/qd/reports/runs/r_01H...
+&#123; "runId": "r_01H...", "reportId": "sales", "kind": "export", "status": "done", "format": "pdf", "queuedAt": "2026-12-21T10:00:00.000Z",
+  "file": &#123; "format": "pdf", "name": "sales-2026-12-21-1000.pdf", "size": 48211, "url": "https://server/api/qd/reports/files/eyJ...", "expiresAt": "2026-12-22T10:00:00.000Z" &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>status</code> es <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>done</code> o <code ngNonBindable>failed</code>. <code ngNonBindable>done</code> incluye <code ngNonBindable>file</code> con un enlace firmado que funciona sin iniciar sesión; <code ngNonBindable>failed</code> incluye <code ngNonBindable>error: &#123; code, message &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Fallo</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_worker</code></td><td>una ejecución en cola que ningún worker tomó en 10 minutos</td></tr>
+        <tr><td><code ngNonBindable>interrupted</code></td><td>una ejecución en curso cuyo worker se detuvo</td></tr>
+        <tr><td><code ngNonBindable>file_unavailable</code></td><td>el worker generó el archivo, pero no está en el <code ngNonBindable>filesDir</code> de la API: la carpeta no está compartida</td></tr>
+    </tbody>
+</table>
+<p><strong>Terminal y MCP.</strong> <code ngNonBindable>reports export &lt;id&gt; --format pdf</code> muestra un indicador de espera ("Waiting for the worker...") e imprime el enlace cuando el archivo está listo, durante un máximo de <code ngNonBindable>timeoutSeconds</code> + 30 segundos; pasado ese tiempo imprime el id de la ejecución, y <code ngNonBindable>reports run-status &lt;runId&gt;</code> muestra la ejecución más tarde. La herramienta MCP <code ngNonBindable>reports_export</code> responde <code ngNonBindable>&#123; status: "queued", runId &#125;</code> y <code ngNonBindable>reports_run_status</code> (<code ngNonBindable>reports:read</code>, argumento <code ngNonBindable>runId</code>) la sigue. La Console muestra "Preparando… (en el worker)" en el menú de exportación y descarga el archivo cuando está listo.</p>
+<p>Cómo ejecutar ahora una programación en un anfitrión dividido se describe en la <a routerLink="/docs/reports/schedules" fragment="api-and-worker">página de programación y entrega</a>.</p>

@@ -1,0 +1,92 @@
+<!-- source: e7d5ef416ecfd4cd -->
+<h1>Adressen und Hosts</h1>
+<p>
+    Eine Website antwortet unter einer Adresse. Diese Seite erklärt die drei Arten von Adressen, wie der Server entscheidet, welche Website
+    eine Anfrage beantwortet, und was auf einem Server ohne Anmeldung zu tun ist. Sie richtet sich an Administratoren: Eine Adresse zu ändern braucht
+    <code ngNonBindable>site:admin</code>, denn wer sie festlegt, bestimmt, was der Server dort ausliefert.
+</p>
+
+<h2 id="choose">Festlegen, wo eine Website erreichbar ist</h2>
+<p>Im Dialog Neue Website oder später im Abschnitt <strong>Adresse</strong> der Website fragt die Console: <em>Wo soll die Website erreichbar sein?</em></p>
+<table>
+    <thead><tr><th>Auswahl</th><th>Bedeutung</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Unter einem Pfad auf diesem Server</strong></td><td>Die Website liegt zum Beispiel unter <code ngNonBindable>https://your-server/garden-studio</code>. Ein Pfad besteht aus einem bis drei Teilen aus Kleinbuchstaben, Ziffern und Bindestrichen, je bis zu 63 Zeichen (<code ngNonBindable>/docs</code> oder <code ngNonBindable>/docs/v2</code>). Die Wörter <code ngNonBindable>api</code>, <code ngNonBindable>ws</code> und <code ngNonBindable>qd</code> dürfen keinen Pfad beginnen.</td></tr>
+        <tr><td><strong>An der Wurzel dieses Servers</strong></td><td>Die Website antwortet unter <code ngNonBindable>/</code>. Die Console und die API behalten ihre eigenen Pfade (<code ngNonBindable>/qd</code>, <code ngNonBindable>/api</code> und <code ngNonBindable>/ws</code>), sie funktionieren also weiter.</td></tr>
+        <tr><td><strong>Unter einer eigenen Domain</strong></td><td>Du listest bis zu 20 Domainnamen auf, zum Beispiel <code ngNonBindable>www.example.com</code>. Die Website antwortet unter diesen Namen, optional mit einem Pfad.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-address.webp" alt="Der Abschnitt Adresse einer Website: wo die Website erreichbar sein soll, die drei Auswahlmöglichkeiten, ein Domainname und die künftige Adresse der Website" loading="lazy" />
+    <figcaption>Der Abschnitt Adresse</figcaption>
+</figure>
+<p>
+    Die Console prüft die Adresse, während du tippst. Sie meldet <em>Erreichbar</em>, oder dass eine andere Website sie schon verwendet, oder dass dieser Server den
+    Hostnamen noch nicht akzeptiert. Außerdem zeigt sie <em>Ihre Website wird erreichbar sein unter:</em> mit der vollständigen Adresse.
+</p>
+
+<h2 id="which-site-answers">Welche Website antwortet</h2>
+<ul>
+    <li>Zwei Websites kollidieren, wenn ihre Pfade gleich sind und entweder eine keine Domainnamen hat oder beide einen Namen teilen. Die Console und der Server lehnen die zweite ab.</li>
+    <li>Passen mehrere Websites auf eine Anfrage, gewinnt eine Website, die die Domain der Anfrage auflistet, gegen eine ohne; danach gewinnt der längste Pfad.</li>
+    <li>Passt keine Website, geht die Anfrage an den Rest des Servers weiter.</li>
+    <li>Ein abschließender Schrägstrich wird auf die Adresse ohne ihn umgeleitet.</li>
+</ul>
+
+<h2 id="public-address">Die öffentliche Adresse</h2>
+<p>
+    Die <em>öffentliche Adresse</em> (<code ngNonBindable>baseUrl</code>, etwa <code ngNonBindable>https://example.com/blog</code>) wird nur für absolute Links verwendet: die kanonischen Links und die Sitemap.
+    Die Console schlägt eine vor: die erste eigene Domain der Website mit dem Schema und dem Port, mit denen du die Console geöffnet hast, oder, ohne Domain, die eigene Adresse der Console plus den Pfad. Sie sagt, wenn die Adresse nur eine Vermutung ist.
+    Prüfe sie, denn Schema und Port hängen davon ab, wie der Server erreicht wird.
+</p>
+
+<h2 id="allowed-hosts">Ein Server ohne Anmeldung</h2>
+<p>
+    Ein Server <strong>ohne</strong> Anmeldung lehnt Hostnamen, die er nicht kennt, ab, bevor ein Plugin die Anfrage sieht. Liste die Domainnamen deiner Websites in
+    <code ngNonBindable>allowedHosts</code> oder <code ngNonBindable>QD_ALLOWED_HOSTS</code> auf, sonst antwortet die Website mit 403. Ein Server mit Anmeldung ist nicht betroffen.
+</p>
+<p>
+    Eine Website unter <code ngNonBindable>/</code> ausliefern? Eine live geschaltete Website unter <code ngNonBindable>/</code> hat Vorrang vor der Einstellung <code ngNonBindable>redirectRoot</code> des Admin-Plugins, die <code ngNonBindable>/</code> zur Console schickt, und die Console bleibt unter <code ngNonBindable>/qd/admin</code>. Die Adressprüfung sagt dir, solange <code ngNonBindable>redirectRoot</code> an ist.
+    Siehe <a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">Anmeldung und Sicherheit</a>.
+</p>
+
+<h2 id="isolate-host">Die Console von der Adresse einer Website fernhalten</h2>
+<p>
+    Skripte auf den Seiten einer Website laufen im Origin der Adresse, unter der sie ausgeliefert werden. Antworten eine Website und die Console unter einer Adresse, könnte ein Skript der Website
+    als Administrator handeln. Um das zu verhindern, gib der Website eine eigene Domain und schalte <strong>Console von dieser Adresse fernhalten</strong>
+    (<code ngNonBindable>isolateHost</code>) ein. Dann antworten die eigenen Domains der Website nur noch für die Website: keine Console, keine API, keine Sockets.
+</p>
+<ol>
+    <li>Öffne die Website, dann <em>Adresse</em>, und wähle <em>Unter einer eigenen Domain</em>. Der Schalter ist deaktiviert, bis die Website eine Domain hat.</li>
+    <li>Öffne die Console unter der <em>anderen</em> Adresse des Servers. Nutzt du die Console gerade über die Domain der Website, sagt dir die Console, dass du das zuerst tun sollst, damit du dich nicht aussperrst.</li>
+    <li>Schalte <em>Console von dieser Adresse fernhalten</em> ein und speichere.</li>
+</ol>
+<p>Im Terminal: <code ngNonBindable>site sites set &lt;site&gt; isolate-host=on</code>.</p>
+
+<h2 id="moving">Eine live geschaltete Website verschieben</h2>
+<p>
+    Das Speichern einer neuen Adresse verschiebt eine live geschaltete Website sofort. Links und Lesezeichen auf die alte Adresse funktionieren nicht mehr: Der Server leitet von ihr nicht weiter. Die Console bittet dich um Bestätigung und
+    zeigt die alte und die neue Adresse. Auf einem Server, der nicht selbst baut, braucht das Verschieben einer live geschalteten Website die Berechtigung zum Veröffentlichen, weil die Console die Website neu baut.
+</p>
+
+<h2 id="proxy">Hinter einem Reverse-Proxy</h2>
+<p>
+    Einige öffentliche Limits (Formular-Posts, Klicks auf Schaltflächen) zählen die Adresse des Besuchers so, wie der Server sie sieht. Hinter einem Proxy ist das die Adresse des Proxys,
+    solange der Server dem Proxy nicht vertraut: <code ngNonBindable>trust proxy</code> bei Node (die Express-Einstellung oder die Option von <code ngNonBindable>createQdServer</code>), <code ngNonBindable>trust_proxy</code> bei Python, <code ngNonBindable>ForwardedHeadersOptions</code> bei .NET. Ohne das teilen sich alle Besucher ein Limit, und ein paar verbrauchen es.
+</p>
+
+<h2 id="next">Weiter</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Veröffentlichen und Versionen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Themes</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Anmeldung und Sicherheit</span>
+    </a>
+</div>

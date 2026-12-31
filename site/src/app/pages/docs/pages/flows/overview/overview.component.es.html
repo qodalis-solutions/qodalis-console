@@ -1,0 +1,59 @@
+<!-- source: dc000ec1077b0ca2 -->
+<h1>Flujos</h1>
+<p>Un <strong>flujo</strong> es una pequeña automatización que defines una vez y que el servidor ejecuta por ti: <em>cuando ocurra esto, o a esta hora, haz estas cosas, según aquello</em>. Un flujo tiene un <strong>disparador</strong> (lo que lo inicia) y una lista de <strong>pasos</strong> (lo que hace). Los pasos ejecutan comandos, llaman a APIs HTTP, publican eventos, envían notificaciones, esperan un momento o un evento, piden a las personas que decidan y se bifurcan según condiciones. Cada vez que un flujo se inicia, el servidor registra una <strong>ejecución</strong>: el estado de esa ejecución concreta y el historial de cada paso.</p>
+<p>Los flujos vienen de la <strong>Qodalis Console</strong> (un administrador los crea, sin desplegar nada), de <strong>archivos YAML</strong> junto a tu aplicación o de <strong>código</strong> (una aplicación anfitriona u otro plugin). El plugin Flows es un plugin de servidor, que se instala desde la Tienda de plugins como cualquier otro. El servidor Node es la implementación de referencia; los servidores Python y .NET se están portando a partir de él.</p>
+<h2 id="the-picture">El panorama: disparador, pasos, ejecución</h2>
+<p>Un flujo es un grafo. Dicho con palabras:</p>
+<ul>
+    <li>El <strong>disparador</strong> es la entrada. Puede ser un inicio <code ngNonBindable>manual</code> (alguien pulsa Ejecutar, o lo hace un comando o una llamada a la API), un <code ngNonBindable>event</code> (algo ocurrió en el servidor, por ejemplo <code ngNonBindable>job:failed</code> o <code ngNonBindable>user:created</code>), un <code ngNonBindable>schedule</code> (una hora en formato cron) o un <code ngNonBindable>webhook</code> (una llamada HTTP desde fuera).</li>
+    <li>El disparador lleva al primer <strong>paso</strong>. Un paso hace una sola cosa y termina por uno de sus <strong>puertos</strong>. La mayoría de los pasos tienen un puerto, <code ngNonBindable>out</code>. Una condición tiene dos (<code ngNonBindable>true</code> y <code ngNonBindable>false</code>), un switch tiene uno por caso, y cualquier paso también puede terminar por <code ngNonBindable>error</code>.</li>
+    <li>Un <strong>cable</strong> (una arista) une un puerto con el paso siguiente. Un puerto sin cable termina la ejecución ahí.</li>
+</ul>
+<p>Cuando el disparador se activa, el servidor crea una <strong>ejecución</strong>. Una ejecución avanza de paso en paso: <em>en cola</em>, luego <em>en ejecución</em>, a veces <em>en espera</em> (de un retraso, un evento o una persona) y por último <em>completada</em>, <em>fallida</em>, <em>cancelada</em> o <em>con tiempo agotado</em>. La ejecución conserva los datos del disparador, las variables y la salida de cada paso, de modo que los pasos posteriores pueden usarlos con plantillas <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (consulta las <a routerLink="/docs/flows/expressions">expresiones</a>). Las ejecuciones son duraderas: los reintentos, las esperas y el historial sobreviven a un reinicio del servidor (cuando los flujos se guardan en una base de datos; consulta <a routerLink="/docs/flows/quick-start">el inicio rápido</a>).</p>
+<p>Un flujo es un <strong>borrador</strong> que editas y <strong>versiones publicadas</strong> que se ejecutan. Al publicar, el borrador se congela como una versión numerada; una ejecución en curso conserva la versión con la que empezó. Consulta las <a routerLink="/docs/flows/definitions">definiciones</a>.</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>Eso es un flujo completo: un disparador manual, tres pasos (<code ngNonBindable>set</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>) y ningún cableado, porque cada paso va al siguiente de la lista.</p>
+<h2 id="flow-job-or-command">¿Un flujo, un trabajo o un comando?</h2>
+<p>El servidor tiene tres maneras de hacer que algo ocurra. Elige la más pequeña que haga el trabajo.</p>
+<table>
+    <thead>
+        <tr><th></th><th>Comando</th><th>Trabajo</th><th>Flujo</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Qué es</td><td>Una línea que una persona escribe en el terminal (o que envía un cliente de API o MCP)</td><td>Una acción que el servidor ejecuta con una programación, a intervalos, ante un evento o a mano</td><td>Un grafo de pasos con un disparador, ramas, esperas y personas</td></tr>
+        <tr><td>Se inicia</td><td>Cuando lo envías</td><td>Con cron, a intervalos, ante un evento o bajo demanda</td><td>De forma manual, ante un evento, con una programación o por webhook</td></tr>
+        <tr><td>Pasos</td><td>Uno</td><td>Uno (un comando, una llamada HTTP o iniciar un flujo)</td><td>Hasta 200 nodos (el disparador y los pasos), en cualquier combinación</td></tr>
+        <tr><td>Decide según lo ocurrido</td><td>No</td><td>Solo un filtro sobre el evento que lo inicia</td><td>Sí: condiciones, switches, ramas de error, bucles</td></tr>
+        <tr><td>Espera</td><td>No</td><td>No</td><td>Sí: un tiempo, un evento o la decisión de una persona, durante días</td></tr>
+        <tr><td>Historial</td><td>El historial del terminal</td><td>Las ejecuciones del trabajo con su registro</td><td>Cada paso de cada ejecución, con su entrada, salida y error</td></tr>
+        <tr><td>Úsalo cuando</td><td>Lo haces una vez, ahora</td><td>Una cosa debe ocurrir a una hora fija (limpiar datos antiguos a las 03:00, hacer ping a un sitio cada minuto)</td><td>Varias cosas dependen unas de otras, o una persona debe decidir</td></tr>
+    </tbody>
+</table>
+<p>Los dos funcionan bien juntos. Un trabajo de tipo <code ngNonBindable>flow</code> programa un flujo que ejecutas a mano, y un flujo puede ejecutar un trabajo con el paso <code ngNonBindable>jobs.trigger</code>. Un flujo con un disparador schedule hace lo mismo sin un trabajo, y además te da ramas y un historial de pasos. Empieza con un trabajo; pasa a un flujo cuando notes que quieres un segundo paso.</p>
+<h2 id="what-you-get">Qué obtienes</h2>
+<table>
+    <thead>
+        <tr><th>Dónde</th><th>Qué</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>Una página Flujos (grupo <em>Operations</em>): un resumen de cómo van los flujos, una lista con búsqueda e insignias de origen, un editor visual, una vista de código, versiones, ejecuciones con el camino que siguió cada una, tareas para personas, importación y exportación, y las fuentes de definiciones. Consulta <a routerLink="/docs/flows/console">la Console</a>.</td></tr>
+        <tr><td>Terminal</td><td>El comando <code ngNonBindable>flows</code>: list, show, check, import, export, publish, run, runs, tasks. Consulta <a routerLink="/docs/flows/terminal-and-mcp">terminal y MCP</a>.</td></tr>
+        <tr><td>MCP</td><td>Herramientas que un cliente de IA usa para leer, comprobar, importar, ejecutar y corregir flujos (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code> y más).</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. Consulta <a routerLink="/docs/flows/api">la referencia de la API</a>.</td></tr>
+        <tr><td>YAML</td><td>El formato para escribir flujos a mano, revisarlos en una pull request y moverlos entre servidores. Consulta <a routerLink="/docs/flows/yaml">flujos como YAML</a>.</td></tr>
+        <tr><td>Archivos y código</td><td>Flujos leídos de archivos <code ngNonBindable>*.flow.yaml</code>, una carpeta, un paquete o tu propio código fuente, y flujos añadidos desde código. Consulta <a routerLink="/docs/flows/files-and-code">archivos y código</a>.</td></tr>
+        <tr><td>Eventos</td><td>Los flujos publican <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> y más, para que otros flujos, trabajos y páginas de la Console puedan reaccionar. Un flujo nunca se inicia con los eventos de ejecución de sí mismo.</td></tr>
+    </tbody>
+</table>
+<h2 id="install">Instalación</h2>
+<p>Flows es un plugin de servidor. Un servidor que no lo tiene no muestra la página Flujos, ni el comando <code ngNonBindable>flows</code>, ni las rutas <code ngNonBindable>/flows</code>. Instálalo desde la Tienda de plugins (la página Plugins de la Console, pestaña <em>Tienda</em>) o desde código. Los pasos para Node, Python y .NET están en <a routerLink="/docs/flows/quick-start">el inicio rápido</a>.</p>
+<h2 id="where-to-go-next">Siguientes pasos</h2>
+<ul>
+    <li><a routerLink="/docs/flows/quick-start">Inicio rápido</a>: instala, crea el primer flujo y ejecútalo.</li>
+    <li><a routerLink="/docs/flows/definitions">Definiciones de flows</a>: pasos, puertos, variables, permisos, límites, versiones y validación.</li>
+    <li><a routerLink="/docs/flows/yaml">Flows como YAML</a>: el formato, sus reglas y sus errores.</li>
+    <li><a routerLink="/docs/flows/files-and-code">Flows desde archivos y código</a>: guarda los flujos junto a tu aplicación.</li>
+    <li><a routerLink="/docs/flows/caching">Los flows y la caché</a>: conserva el resultado de un paso lento y bórralo cuando caduque.</li>
+    <li><a routerLink="/docs/flows/stats">Cómo van los flows</a>: salud, carga y fallos de un vistazo.</li>
+    <li><a routerLink="/docs/flows/examples">Ejemplos</a>: flujos completos para copiar.</li>
+</ul>

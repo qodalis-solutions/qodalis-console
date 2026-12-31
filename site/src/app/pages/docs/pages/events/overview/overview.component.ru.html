@@ -1,0 +1,95 @@
+<!-- source: 936346286ee0e84c -->
+<h1>Обзор событий</h1>
+<p>На сервере есть одна <strong>шина событий</strong>. Всё, что что-то меняет, объявляет об этом на шине: задание отработало, создан пользователь, запуск потока завершился ошибкой, плагин изменил свои настройки. Остальные части слушают шину: <strong>сокет событий</strong> отправляет события в Console и на ваши собственные страницы, <strong>поток</strong> или <strong>задание</strong> может запуститься от события, а ваш код реагирует на них в несколько строк. В этом разделе рассказано, как работают события, кто какое событие получает, как слушать и публиковать события в коде, что работает под капотом (транспорт) и как всё это увидеть в Console.</p>
+<h2 id="pieces">Составные части</h2>
+<table>
+    <thead>
+        <tr><th>Часть</th><th>Что это</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Событие</td><td>Тип (<code ngNonBindable>job:failed</code>), данные и конверт: <code ngNonBindable>id</code>, <code ngNonBindable>time</code>, <code ngNonBindable>source</code> и поля цепочки (см. ниже)</td></tr>
+        <tr><td>Объявление</td><td>Плагин сообщает: такой тип существует, вот кто может его видеть и какие поля покидают сервер</td></tr>
+        <tr><td>Шина</td><td>Принимает каждое событие, проверяет его и передаёт подписчикам и транспорту</td></tr>
+        <tr><td>Подписчики</td><td>Код, который слушает события: <strong>широковещательный</strong> подписчик видит каждое событие своей копии; подписчик <strong>группы</strong> получает каждое событие один раз на все копии</td></tr>
+        <tr><td>Транспорт</td><td>То, что переносит события между копиями сервера: память, база данных или RabbitMQ</td></tr>
+        <tr><td>Сокеты</td><td>Соединения WebSocket, которые отправляют события, доступные человеку</td></tr>
+        <tr><td>Каталог</td><td>Список всех объявленных типов с их аудиторией и полями</td></tr>
+    </tbody>
+</table>
+<h2 id="envelope">Конверт</h2>
+<p>У каждого события есть:</p>
+<ul>
+    <li><code ngNonBindable>id</code>: UUID</li>
+    <li><code ngNonBindable>type</code>: например, <code ngNonBindable>invoice:paid</code>, не длиннее 200 символов</li>
+    <li><code ngNonBindable>time</code>: когда это произошло, по часам сервера</li>
+    <li><code ngNonBindable>source</code>: кто опубликовал событие: <code ngNonBindable>core</code> — сам сервер, имя пакета — плагин, <code ngNonBindable>manual</code> — человек, который выполнил <code ngNonBindable>events publish</code></li>
+    <li><code ngNonBindable>data</code>: объект JSON, не больше 256 КБ</li>
+    <li><code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code> и <code ngNonBindable>hops</code>: цепочка (см. ниже)</li>
+</ul>
+<h2 id="chains">Цепочки и предел переходов</h2>
+<p>Когда обработчик публикует событие, пока обрабатывает другое, новое событие считает первое своей причиной: у него тот же <code ngNonBindable>correlationId</code>, в <code ngNonBindable>causationId</code> записан id первого события, а <code ngNonBindable>hops</code> на единицу больше. По этим полям Console рисует, что к чему привело. Цепочка длиннее <strong>16 событий</strong> обрывается, а в журнал об этом пишется один раз в минуту для каждого типа. Так два потока или два задания, которые запускают друг друга, не будут работать бесконечно. Задание, которое стартует по <code ngNonBindable>job:completed</code> другого задания, а тот — по событию первого, остановится после 16 кругов.</p>
+<h2 id="quick">Первое событие</h2>
+<p>Сервер Node, в нескольких строках. Сначала объявите тип, затем реагируйте, затем публикуйте.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import &#123; createQdServer, eventFields &#125; from '@qodalis/server-node';
+
+const &#123; eventBus, builder &#125; = createQdServer(&#123; /* ... */ &#125;);
+
+// 1. Declare the type: who may see it, and which fields of its data leave the server
+builder.pluginServices.get('events.catalog').add('billing', [
+    &#123;
+        type: 'invoice:paid',
+        description: 'An invoice was paid',
+        group: 'Billing',
+        audience: &#123; permission: 'billing:read' &#125;,
+        schema: eventFields('invoiceId', 'actor'),
+    &#125;,
+]);
+
+// 2. React: a broadcast subscriber of this copy
+eventBus.subscribe('invoice:paid', async (event) =&gt; &#123;
+    console.log('paid', event.data.invoiceId);
+&#125;);
+
+// 3. Publish
+await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42', actor: 'alice' &#125;);</code></pre>
+</div>
+<h2 id="python">То же на Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server import create_qd_server
+from qodalis_server_server_abstractions import QdEventDeclaration, event_fields
+
+result = create_qd_server()
+
+# 1. Declare the type: who may see it, and which fields of its data leave the server
+result.builder.plugin_services.get("events.catalog").add("billing", [
+    QdEventDeclaration(
+        type="invoice:paid",
+        description="An invoice was paid",
+        group="Billing",
+        audience=&#123;"permission": "billing:read"&#125;,
+        schema=event_fields("invoiceId", "actor"),
+    ),
+])
+
+# 2. React: a broadcast subscriber of this copy
+result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.data["invoiceId"]))
+
+# 3. Publish
+await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
+</div>
+<p class="note">Примеры для .NET появятся, когда будет готов этот порт. Серверы Python и Node публикуют и объявляют одни и те же события и имеют одинаковый API; различается только код, который вы пишете для шины.</p>
+<h2 id="next">Что читать дальше</h2>
+<ul>
+    <li><a routerLink="/docs/events/how-it-works">Как работают события, на картинке</a>: путь события, группы, системные подписчики</li>
+    <li><a routerLink="/docs/events/declaring">Объявление событий</a>: аудитории, поля, владение, собственные типы</li>
+    <li><a routerLink="/docs/events/sockets">Сокеты</a>: протокол v2 кадр за кадром, v1, тикеты, origin, лимиты</li>
+    <li><a routerLink="/docs/events/subscribing">Подписка в коде</a>: широковещательные подписчики, группы, пакетные группы, повторы, мёртвые сообщения</li>
+    <li><a routerLink="/docs/events/transports">Транспорты</a>: память, база данных, RabbitMQ и что гарантирует каждый</li>
+    <li><a routerLink="/docs/events/subscribers">Кто на что подписан</a>, <a routerLink="/docs/events/monitoring">что происходит</a>, <a routerLink="/docs/events/queues">группы — это очереди</a>, <a routerLink="/docs/events/copies">несколько копий сервера</a></li>
+    <li><a routerLink="/docs/events/outbox">Outbox</a>: запись события в одной транзакции с изменением</li>
+    <li><a routerLink="/docs/events/api-and-commands">API и команды</a> и <a routerLink="/docs/events/console">страница «События»</a></li>
+    <li><a href="https://cli.qodalis.com/docs/security-and-deployment">Безопасность и развёртывание</a>: несколько копий, хосты, тикеты</li>
+</ul>

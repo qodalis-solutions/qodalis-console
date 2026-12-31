@@ -1,0 +1,78 @@
+<!-- source: a00d0d484c75985d -->
+<h1>사이트 빌더: 개요</h1>
+<p>
+    사이트 빌더로 Console에서 웹사이트를 만들 수 있습니다. 사이트는 블록으로 이루어진 페이지의 트리이며, 공유 헤더와
+    푸터, 메뉴, 양식, 사진, 게시하고 롤백할 수 있는 버전이 있습니다. 서버는 완성된 사이트를 지정한 주소에서
+    제공합니다. 이 페이지는 시작하기 전에 빌더가 무엇을 하는지 알고 싶은 관리자와 편집자를 위한 것이며,
+    다음 페이지에서는 첫 사이트를 단계별로 만듭니다.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-overview.webp" alt="Console의 사이트 페이지: 상태와 게시 버튼이 있는 사이트 개요" loading="lazy" />
+    <figcaption>사이트 페이지: 사이트 하나의 개요</figcaption>
+</figure>
+
+<h2 id="what-you-get">제공하는 기능</h2>
+<ul>
+    <li><strong>블록으로 만드는 페이지.</strong> 준비된 블록(히어로, 기능 소개, 양식, 갤러리)으로 페이지를 만들고, 실시간 미리보기를 보며 페이지에서 바로 텍스트를 편집합니다. <a routerLink="/docs/site/pages-and-blocks">페이지와 블록</a>을 참고하세요.</li>
+    <li><strong>테마.</strong> 플러그인에 테마 10개가 포함되어 있으며, 더 많은 테마를 Plugin store나 zip 파일로 가져올 수 있습니다. <a routerLink="/docs/site/themes">테마</a>를 참고하세요.</li>
+    <li><strong>양식.</strong> 페이지의 양식이 제출 내용을 모으고, 그 내용은 Console에서 읽습니다. <a routerLink="/docs/site/forms">양식과 제출 내용</a>을 참고하세요.</li>
+    <li><strong>메뉴, 리디렉션, 미디어.</strong> 메뉴는 페이지를 연결하고, 리디렉션은 이전 주소가 계속 작동하게 하며, 사진은 파일 페이지의 파일에 대한 링크입니다. <a routerLink="/docs/site/menus-redirects-languages">메뉴, 리디렉션, 언어</a>를 참고하세요.</li>
+    <li><strong>버전.</strong> 게시하면 사이트 전체가 하나의 버전으로 빌드되어 공개됩니다. 문제가 있는 버전은 이전 버전을 다시 공개하는 방식으로 롤백합니다. <a routerLink="/docs/site/publishing">게시와 버전</a>을 참고하세요.</li>
+    <li><strong>주소.</strong> 사이트는 서버의 경로 아래, 서버의 루트, 또는 자체 도메인 이름에서 응답합니다. <a routerLink="/docs/site/addresses">주소와 호스트</a>를 참고하세요.</li>
+</ul>
+
+<h2 id="requirements">필요한 것</h2>
+<ul>
+    <li>서버 플러그인 <code ngNonBindable>site</code>: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
+    <li>filesystem 플러그인: 사이트의 사진과 문서는 <a routerLink="/docs/using/files">파일</a> 페이지의 파일이며 사본이 아닙니다.</li>
+    <li>영구 저장에는 SQL 연결이 필요합니다. 기본값은 서버의 기본 SQL 연결(또는 databases 플러그인의 데이터베이스)입니다. 연결이 없거나 <code ngNonBindable>database</code> 설정이 <code ngNonBindable>none</code>이면 사이트는 메모리에만 있으며 다시 시작하면 사라집니다.</li>
+    <li>권한. 작업마다 필요한 권한이 따로 있습니다. 아래 표를 참고하세요.</li>
+</ul>
+
+<h2 id="who-renders">페이지를 빌드하는 주체</h2>
+<p>
+    Node 서버는 페이지를 직접 빌드합니다. Python과 .NET 서버는 그렇지 않아서, Console(또는
+    <code ngNonBindable>site-engine</code> 명령줄)이 빌드한 뒤 결과를 업로드합니다. 세 서버 모두 같은 게시 버튼을 씁니다.
+    <a routerLink="/docs/site/python-and-dotnet">Python 및 .NET 서버</a>를 참고하세요.
+</p>
+
+<h2 id="three-ways">작업하는 세 가지 방법</h2>
+<table>
+    <thead><tr><th>위치</th><th>용도</th></tr></thead>
+    <tbody>
+        <tr><td>Console의 <strong>사이트</strong> 페이지</td><td>시각적 편집기로 모든 작업.</td></tr>
+        <tr><td>터미널의 <code ngNonBindable>site</code> 명령</td><td>스크립트와 일괄 변경. Console에서 하는 모든 일을 같은 권한으로 명령에서도 할 수 있습니다. <a routerLink="/docs/site/commands-and-mcp">명령과 MCP 도구</a>를 참고하세요.</td></tr>
+        <tr><td>MCP를 통한 AI 클라이언트</td><td>사이트와 페이지 읽기, 페이지 쓰기, 테마 적용, 게시.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="permissions">권한</h2>
+<table>
+    <thead><tr><th>권한</th><th>허용하는 일</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site:read</code></td><td>양식 제출 내용을 제외한 모든 것을 읽고 사이트 페이지를 엽니다.</td></tr>
+        <tr><td><code ngNonBindable>site:edit</code></td><td>페이지, 메뉴, 양식 정의, 업로드.</td></tr>
+        <tr><td><code ngNonBindable>site:publish</code></td><td>게시, 게시 취소, 롤백, 리디렉션.</td></tr>
+        <tr><td><code ngNonBindable>site:design</code></td><td>사이트의 이름, 텍스트, 로고, 테마, 헤더, 푸터.</td></tr>
+        <tr><td><code ngNonBindable>site:forms</code></td><td>제출 내용 읽기, 표시, 삭제, 내보내기.</td></tr>
+        <tr><td><code ngNonBindable>site:admin</code></td><td>사이트 만들기와 삭제, 주소 설정, 버전 삭제, 내보내기.</td></tr>
+        <tr><td><code ngNonBindable>site:themes</code></td><td>테마 설치, 교체, 다운로드, 제거.</td></tr>
+        <tr><td><code ngNonBindable>site:scripts</code></td><td>사이트에 분석 같은 스크립트 추가.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">다음 단계</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/first-site">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">첫 번째 사이트</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">테마</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">주소와 호스트</span>
+    </a>
+</div>

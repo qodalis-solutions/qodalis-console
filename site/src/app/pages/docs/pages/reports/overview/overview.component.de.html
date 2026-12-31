@@ -1,0 +1,139 @@
+<!-- source: 43cfe90e6958fed6 -->
+<h1>Berichte</h1>
+<p>Ein <strong>Bericht</strong> wird einmal definiert (woher seine Daten kommen, welche Parameter er hat, wie er angezeigt wird) und dann in der Qodalis Console angesehen, in mehreren Formaten heruntergeladen und nach Zeitplan versendet. Berichte stammen aus <strong>Code</strong> (einer Host-App oder einem anderen Plugin) oder aus der <strong>Console</strong> (ein Admin baut sie, ohne Deployment). Das Reports-Plugin wird einmal gebaut und arbeitet auf den Servern für Node, .NET und Python gleich.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="Die Seite „Berichte“ der Console: eine Liste mit Suche, Kategoriefilter, Favoriten und einem Herkunftsabzeichen" loading="lazy" />
+    <figcaption>Die Berichtsliste: Berichte aus Code tragen das Abzeichen „Aus Code“</figcaption>
+</figure>
+<p>Ein Bericht besteht aus:</p>
+<ul>
+    <li><strong>Parametern</strong>: was die ansehende Person wählt (ein Zeitraum, ein Status, ein Limit);</li>
+    <li><strong>Datensätzen</strong>: benannten Tabellen mit Zeilen, jede gelesen über einen <strong>Datenanbieter</strong> (eine SQL-Quelle des Data Explorers, einen Code-Handler oder einen Anbieter, den du selbst schreibst);</li>
+    <li><strong>Blöcken</strong>: wie die Datensätze auf einem Raster mit 12 Spalten angezeigt werden: <strong>Kennzahl</strong> (eine Zahl mit Vergleich und Sparkline), <strong>Tabelle</strong>, <strong>Diagramm</strong> und <strong>Text</strong>.</li>
+</ul>
+<p>Der Server berechnet die Zahlen einmal (Gruppierung nach Tag oder Woche, Aggregation, Top-N, Prozentwerte). So zeigen die Console, das Terminal, jeder Export und die geplanten E-Mails dieselben Werte.</p>
+<h2 id="what-you-get">Was du bekommst</h2>
+<table>
+    <thead>
+        <tr><th>Wo</th><th>Was</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>Eine Seite „Berichte“ (Gruppe <em>Insights</em>): Liste, Ansicht, ein visueller Builder und ein SQL-Builder, Zeitpläne, Anheftungen an die Übersicht. Siehe <a routerLink="/docs/reports/console">Berichte in der Console</a>.</td></tr>
+        <tr><td>Downloads</td><td>CSV, JSON, HTML und SVG sind eingebaut; XLSX mit <code ngNonBindable>reports-xlsx</code>; PDF und PNG mit <code ngNonBindable>reports-pdf</code>. Siehe <a routerLink="/docs/reports/exports">Exporte und Downloads</a>.</td></tr>
+        <tr><td>Zeitpläne</td><td>Cron mit Zeitzone, zugestellt über deinen eigenen Hook oder das Messaging-Plugin, als Anhänge oder signierte Links. Siehe <a routerLink="/docs/reports/schedules">Zeitpläne und Zustellung</a>.</td></tr>
+        <tr><td>Terminal</td><td><code ngNonBindable>reports list</code>, <code ngNonBindable>run</code>, <code ngNonBindable>export</code> und <code ngNonBindable>reports create</code>, um einen Bericht über einen Assistenten oder über Flags anzulegen. Siehe <a routerLink="/docs/reports/terminal-and-mcp">Terminal und MCP</a>.</td></tr>
+        <tr><td>MCP</td><td>Tools, mit denen ein KI-Client Berichte liest, ausführt und baut.</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/reports</code>. Siehe <a routerLink="/docs/reports/api">API-Referenz</a>.</td></tr>
+    </tbody>
+</table>
+<h2 id="install">Installation</h2>
+<p>Reports ist ein Server-Plugin und wird wie jedes andere aus dem Plugin-Store installiert. Ein Server ohne es hat keine Seite „Berichte“, keinen Befehl <code ngNonBindable>reports</code> und keine Routen unter <code ngNonBindable>/reports</code>.</p>
+<table>
+    <thead>
+        <tr><th>Paket</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Reports (erforderlich)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports</code></td><td><code ngNonBindable>qodalis-server-plugin-reports</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports</code></td></tr>
+        <tr><td>Excel-Export</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-xlsx</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-xlsx</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Xlsx</code></td></tr>
+        <tr><td>PDF- und PNG-Export</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-pdf</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-pdf</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Pdf</code></td></tr>
+        <tr><td>Speicherung in einer Datenbank</td><td>die Einstellung <code ngNonBindable>database</code></td><td><code ngNonBindable>qodalis-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.EfCore</code></td></tr>
+    </tbody>
+</table>
+<p>Wähle im Plugin-Store (Seite „Plugins“ der Console, Tab <em>Store</em>) <code ngNonBindable>reports</code> und, wenn du diese Formate brauchst, dazu <code ngNonBindable>reports-xlsx</code> und <code ngNonBindable>reports-pdf</code>. Im Code:</p>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-reports &#64;qodalis/server-plugin-reports-xlsx &#64;qodalis/server-plugin-reports-pdf</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports qodalis-server-plugin-reports-xlsx qodalis-server-plugin-reports-pdf
+pip install "qodalis-server-plugin-reports[database]"   # keep reports in a database of the databases plugin</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Reports
+dotnet add package Qodalis.Server.Plugin.Reports.Xlsx
+dotnet add package Qodalis.Server.Plugin.Reports.Pdf
+dotnet add package Qodalis.Server.Plugin.Reports.EfCore   # reports kept in a database</code></pre>
+</div>
+<p>Das Plugin nimmt sich vom Server die weiteren Dienste, die es nutzen kann, und funktioniert auch ohne sie: Das <strong>jobs</strong>-Plugin führt Zeitpläne aus, das <strong>messaging</strong>-Plugin stellt sie zu, der <strong>Data Explorer</strong> (immer vorhanden, mit oder ohne Quellen) liefert die Daten für SQL-Datensätze, und das <strong>databases</strong>-Plugin kann Berichte speichern. Ohne Datenbank liegen in der Console angelegte Berichte, Läufe und Zeitpläne im Arbeitsspeicher und gehen bei einem Neustart verloren.</p>
+<h2 id="your-first-report-in-five-minutes">Dein erster Bericht in fünf Minuten</h2>
+<p>Dieser Bericht zählt die Bestellungen pro Tag aus einer SQL-Quelle des Data Explorers (hier <code ngNonBindable>main</code> genannt). Er hat einen Parameter, einen Zeitraum, und einen Datensatz, eine Kennzahl und ein Diagramm.</p>
+<div class="code-block">
+    <span class="code-label">json Definition</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "orders-per-day",
+  "title": "Orders per day",
+  "category": "Sales",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "daily",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"
+      &#125;,
+      "columns": [
+        &#123; "key": "day", "type": "date", "label": "Day" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "daily", "value": "orders", "aggregate": "sum", "label": "Orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Orders per day", "width": 8,
+      "chart": &#123; "kind": "line", "x": "day", "series": [&#123; "column": "orders", "label": "Orders" &#125;] &#125; &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>Es gibt drei Wege, ihn in den Server zu bringen.</p>
+<p><strong>1. In der Console.</strong> Öffne „Berichte“ und wähle <em>Neuer Bericht</em> oder <em>JSON importieren</em> und füge das JSON ein. Wähle die Quelle, schreibe oder baue die Abfrage, füge Blöcke hinzu und klicke auf <em>Speichern</em>.</p>
+<p><strong>2. Im Terminal.</strong> Gib das JSON an <code ngNonBindable>reports import</code> weiter:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports import --json '&#123;"id":"orders-per-day","title":"Orders per day","parameters":[&#123;"key":"range","label":"Period","type":"dateRange","default":"last-30-days"&#125;],"datasets":[&#123;"id":"daily","source":&#123;"provider":"data-explorer","source":"main","query":"SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"&#125;&#125;],"blocks":[&#123;"id":"trend","type":"chart","dataset":"daily","chart":&#123;"kind":"line","x":"day","series":[&#123;"column":"orders"&#125;]&#125;&#125;]&#125;'
+reports run orders-per-day --param range=last-7-days</code></pre>
+</div>
+<p><strong>3. Aus dem Code</strong>, sodass er mit deiner App ausgeliefert wird und das Abzeichen <em>Aus Code</em> trägt:</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; QdReportsBuilder &#125; from '&#64;qodalis/server-plugin-reports';
+
+const ordersPerDay = &#123; /* the definition above */ &#125;;
+
+builder.addPlugin(reportsEntry, &#123; reports: [ordersPerDay] &#125;);
+// or, with the builder:
+mountPlugin(new QdReportsBuilder().useDatabase(databases, 'main').useJobs(jobsPlugin.scheduler).addReport(ordersPerDay).build());</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>from qodalis_server_reports import QdReportsBuilder
+
+orders_per_day = &#123;...&#125;   # the definition above, as a dict with the same camelCase keys
+
+plugin = QdReportsBuilder().use_database(databases, "main").add_report(orders_per_day).build()
+result.mount_plugin(jobs)      # first: schedules are jobs
+result.mount_plugin(plugin)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddReports(r =&gt; r.AddReport(ordersPerDay));   // a ReportDefinition
+&#125;);</code></pre>
+</div>
+<p>Öffne den Bericht in der Console, wähle einen Zeitraum, klicke auf <strong>Ausführen</strong>, öffne dann das Menü „Exportieren“ und lade die CSV-Datei herunter. Derselbe Bericht im Terminal:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run orders-per-day --param range=2026-12-01..2026-12-15
+reports export orders-per-day --format csv</code></pre>
+</div>
+<h2 id="where-to-go-next">Wie es weitergeht</h2>
+<ul>
+    <li><a routerLink="/docs/reports/definitions">Definitionen</a>: jeder Parametertyp, Datensatz, Block und jede Diagrammoption.</li>
+    <li><a routerLink="/docs/reports/data-providers">Datenanbieter</a>: die eingebauten Anbieter und wie du einen eigenen schreibst.</li>
+    <li><a routerLink="/docs/reports/recipes">Rezepte</a>: vollständige Berichte zum Kopieren.</li>
+</ul>

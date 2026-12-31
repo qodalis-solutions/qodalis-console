@@ -1,0 +1,81 @@
+<!-- source: 759575424a62889c -->
+<h1>Deine erste Website</h1>
+<p>
+    Auf dieser Seite baust du aus dem Nichts eine kleine Website und stellst sie online. Sie ist für alle gedacht, die die Console geöffnet und
+    das Site-Plugin installiert haben. Du brauchst die Berechtigungen <code ngNonBindable>site:admin</code> (um eine Website anzulegen) und
+    <code ngNonBindable>site:publish</code>; ein Konto in der Gruppe <code ngNonBindable>admin</code> hat sie.
+</p>
+
+<h2 id="create">1. Die Website anlegen</h2>
+<ol>
+    <li>Öffne <strong>Site</strong> in der Seitenleiste. Du siehst die Liste der Websites oder „Noch keine Websites“.</li>
+    <li>Wähle <strong>Neue Website</strong>. Ein Dialog mit mehreren Schritten öffnet sich.</li>
+    <li><strong>Name</strong>: Tippe den Namen der Website ein, zum Beispiel <em>Garden Studio</em>.</li>
+    <li>
+        <strong>Adresse</strong>: Wähle, wo die Website erreichbar ist. Für einen ersten Versuch wähle <em>Unter einem Pfad auf diesem Server</em>
+        und behalte den Pfad, den der Dialog aus dem Namen vorschlägt (<code ngNonBindable>/garden-studio</code>). Der Dialog zeigt
+        <em>Ihre Website wird erreichbar sein unter:</em> mit der vollständigen Adresse. Die anderen Möglichkeiten findest du unter <a routerLink="/docs/site/addresses">Adressen und Hosts</a>.
+    </li>
+    <li>
+        <strong>Wähle ein Design</strong> und, falls das Theme fertige Seiten hat, die gewünschten. Wählst du kein Theme oder hat der Server keines,
+        heißt dieser Schritt <strong>Ausgangspunkt</strong>, mit vier Vorlagen: Leer, Landingpage, Unternehmen und Blog.
+    </li>
+    <li><strong>Zusammenfassung</strong>, dann anlegen. Die Console schreibt die Startseite, die Seiten, das Menü, die Kopf- und die Fußzeile und öffnet die Website.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-new-site.webp" alt="Der Dialog Neue Website im Schritt Adresse, der die künftige Adresse der Website zeigt" loading="lazy" />
+    <figcaption>Der Dialog Neue Website: sein Schritt Adresse</figcaption>
+</figure>
+<p>Das siehst du: die <strong>Übersicht</strong> der Website, mit ihren Seiten und einem Zustand, der sagt, dass noch nichts veröffentlicht ist.</p>
+
+<h2 id="edit">2. Die Startseite bearbeiten</h2>
+<ol>
+    <li>Öffne <strong>Seiten</strong> in der Navigation der Website und wähle die Startseite. Du siehst die Seite mit ihren Blöcken und eine Vorschau.</li>
+    <li>Klicke auf einen Text auf der Seite und ändere ihn. Deine Änderung ist ein Entwurf: Besucher sehen sie noch nicht.</li>
+    <li>Füge mit der Blockauswahl einen Block hinzu, zum Beispiel ein <em>cta</em> (Handlungsaufforderung), und fülle seine Felder aus.</li>
+    <li>Speichere. Die Seite ist jetzt <em>geändert</em>: nach ihrer letzten Veröffentlichung gespeichert (oder <em>Entwurf</em>, wenn sie nie veröffentlicht wurde).</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-page-editor.webp" alt="Der Seiteneditor: die Gliederung der Blöcke, die Seitenvorschau und die Einstellungen des gewählten Blocks" loading="lazy" />
+    <figcaption>Der Seiteneditor</figcaption>
+</figure>
+<p>Mehr zu Blöcken: <a routerLink="/docs/site/pages-and-blocks">Seiten und Blöcke</a>.</p>
+
+<h2 id="publish">3. Veröffentlichen</h2>
+<ol>
+    <li>Wähle <strong>Website veröffentlichen…</strong>. Ein Dialog öffnet sich.</li>
+    <li>Füge bei Bedarf eine Notiz hinzu und bestätige. Die ganze Website wird gebaut.</li>
+    <li>Du siehst <em>Version 1 ist live</em>. Gab es beim Bauen Warnungen, listet der Dialog sie auf.</li>
+</ol>
+<p>Öffne die Adresse, die du im Dialog von Schritt 1 gesehen hast. Du siehst deine Website.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-done.webp" alt="Der Veröffentlichen-Dialog nach erfolgreicher Veröffentlichung: Version 1 ist live" loading="lazy" />
+    <figcaption>Die erste Version veröffentlichen</figcaption>
+</figure>
+
+<h2 id="when-it-does-not-work">Wenn etwas nicht funktioniert</h2>
+<ul>
+    <li><strong>Die Adresse zeigt 404.</strong> Es ist noch nichts veröffentlicht, oder der Pfad stimmt nicht. Prüfe den Abschnitt <em>Adresse</em> der Website.</li>
+    <li><strong>Ein Domainname wird abgelehnt.</strong> Ein Server ohne Anmeldung akzeptiert nur Hostnamen, die er kennt. Trage den Namen in <code ngNonBindable>allowedHosts</code> oder <code ngNonBindable>QD_ALLOWED_HOSTS</code> ein. Siehe <a routerLink="/docs/site/addresses">Adressen und Hosts</a>.</li>
+    <li><strong>Das Veröffentlichen schlägt auf einem Python- oder .NET-Server fehl.</strong> Dort baut die Console die Website: siehe <a routerLink="/docs/site/python-and-dotnet">Python- und .NET-Server</a>.</li>
+</ul>
+
+<h2 id="next">Weiter</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Seiten und Blöcke</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Themes</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Formulare und Einsendungen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Veröffentlichen und Versionen</span>
+    </a>
+</div>

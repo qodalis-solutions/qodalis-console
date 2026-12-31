@@ -1,0 +1,72 @@
+<!-- source: 8890ffba5ebf3278 -->
+<h1>Servere Python și .NET</h1>
+<p>
+    Constructorul de site-uri funcționează pe serverele Node, Python și .NET, cu aceleași pagini, teme, formulare și reguli de adrese. Diferența
+    principală este cine construiește paginile. Pagina este pentru administratorii unui server Python sau .NET și pentru oricine publică
+    dintr-un script.
+</p>
+
+<h2 id="who-renders">Cine construiește paginile</h2>
+<table>
+    <thead><tr><th>Server</th><th>Cine construiește</th></tr></thead>
+    <tbody>
+        <tr><td>Node</td><td>Serverul construiește site-ul cu motorul de site-uri când publici.</td></tr>
+        <tr><td>Python, .NET</td><td>Consola construiește site-ul în browserul tău și încarcă fișierele. Serverul le stochează și verifică fiecare fișier. Linia de comandă <code ngNonBindable>site-engine</code> face același lucru dintr-un terminal.</td></tr>
+    </tbody>
+</table>
+<p>
+    În Consolă nu faci nimic diferit: dialogul de publicare spune <em>Acest server nu poate genera paginile: browserul tău construiește site-ul și îl încarcă.</em>, iar tu apeși Publică ca de obicei.
+</p>
+
+<h2 id="publish-from-console">Publică din Consolă</h2>
+<ol>
+    <li>Alege <strong>Publică site-ul…</strong> și confirmă.</li>
+    <li>Consola preia de la server conținutul site-ului împreună cu o ștampilă (o sumă de control a acelui conținut), construiește paginile și încarcă fișierele cu aceeași ștampilă.</li>
+    <li>Vezi <em>Versiunea N este publicată</em>. Dacă cineva a modificat site-ul între timp, serverul refuză încărcarea (409, o ștampilă depășită) și publici din nou.</li>
+</ol>
+<p>Consola spune <em>Paginile publicate nu sunt la zi: site-ul trebuie construit din nou</em> când conținutul site-ului s-a schimbat după construirea versiunii active, de exemplu după schimbarea unei teme.</p>
+
+<h2 id="publish-from-script">Publică dintr-un script</h2>
+<ol>
+    <li>Creează un token API cu permisiunile <code ngNonBindable>site:read</code> și <code ngNonBindable>site:publish</code> în pagina Sistem, fila <em>Token-uri API</em>.</li>
+    <li>
+        Rulează linia de comandă a motorului, din pachetul npm <code ngNonBindable>&#64;qodalis/site-engine</code>:
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>QD_TOKEN=qd_pat_... npx &#64;qodalis/site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
+</div>
+
+        Afișează <code ngNonBindable>Published version &lt;n&gt;</code> sau eroarea serverului și codul de ieșire 1.
+    </li>
+</ol>
+<p>
+    Serverul trebuie să fie <code ngNonBindable>https</code> (<code ngNonBindable>http</code> doar pentru <code ngNonBindable>localhost</code>). Tokenul poate veni și din <code ngNonBindable>--token-file</code>; <code ngNonBindable>--server</code> poate veni
+    din <code ngNonBindable>QD_URL</code>. <code ngNonBindable>--publish</code> și <code ngNonBindable>--unpublish</code> primesc id-uri de pagini separate prin virgulă.
+    <code ngNonBindable>site-engine build bundle.json --out ./site</code> scrie fișierele într-un folder, în loc să le încarce.
+</p>
+
+<h2 id="what-the-server-checks">Ce verifică serverul</h2>
+<p>O construcție încărcată este refuzată (400 <code ngNonBindable>invalid_build</code>) dacă nu respectă condițiile următoare:</p>
+<ul>
+    <li>doar fișierele de tip <code ngNonBindable>text/html</code> sunt completate și primesc politica paginii;</li>
+    <li>singurul fișier XML este <code ngNonBindable>/sitemap.xml</code>;</li>
+    <li>fiecare fișier cu hash de sub <code ngNonBindable>/assets/</code> are un nume care este hash-ul octeților lui;</li>
+    <li>sunt cel mult 2.500 de fișiere și 20 MB, cu căi sigure;</li>
+    <li>fiecare pagină a site-ului are fișierul ei.</li>
+</ul>
+<p>Aceste verificări împiedică o încărcare să pună un script sau o pagină proprie într-un loc în care serverul ar avea încredere în ele.</p>
+
+<h2 id="terminal">Terminalul și previzualizările pe aceste servere</h2>
+<p>Comenzile de publicare ale comenzii <code ngNonBindable>site</code> se încheie cu codul de ieșire 1 și îți spun să publici din Consolă sau cu <code ngNonBindable>site-engine publish</code>. Instrumentul MCP <code ngNonBindable>site_publish</code> răspunde cu o eroare. Tot Consola desenează previzualizările temelor pe aceste servere: <code ngNonBindable>site themes preview</code> și rutele de previzualizare răspund <code ngNonBindable>render_on_client</code>, iar pașii de flux care publică eșuează în același fel.</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicare și versiuni</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Comenzi și instrumente MCP</span>
+    </a>
+</div>

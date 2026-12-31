@@ -1,0 +1,193 @@
+<!-- source: 3c4a0c7fce4fbb41 -->
+<h1>API 레퍼런스</h1>
+<p>관리 API는 모든 서버의 <strong><code ngNonBindable>/api/v1/qd/reports</code></strong>에 있으며 경로, 본문, 오류가 모두 같습니다. 서버의 로그인(세션, 또는 스크립트와 CI용 API 토큰 <code ngNonBindable>qd_pat_...</code>)과 아래의 권한을 사용합니다. 본문은 JSON입니다(최대 4 MB). 목록은 <code ngNonBindable>page</code>(1부터 시작)와 <code ngNonBindable>size</code>(기본 25, 최대 100)로 나뉘며 <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code> 형태로 응답합니다.</p>
+<table>
+    <thead>
+        <tr><th>메서드</th><th>경로</th><th>권한</th><th>응답</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:read</code></td><td>리포트 요약 한 페이지</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/categories</code></td><td><code ngNonBindable>reports:read</code></td><td>카테고리</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>정의</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/definition</code></td><td><code ngNonBindable>reports:read</code></td><td>JSON 다운로드로 받는 정의</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:write</code></td><td>201, 저장된 리포트</td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>저장된 리포트</td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>reports:write</code></td><td>201, 새 UI 리포트</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>reports:write</code></td><td>201, 가져온 리포트</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/preview</code></td><td><code ngNonBindable>reports:write</code></td><td>실행(저장되지 않음)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/compile</code></td><td><code ngNonBindable>reports:write</code></td><td>컴파일된 쿼리</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/providers</code></td><td><code ngNonBindable>reports:write</code></td><td>공급자</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>reports:write</code></td><td>소스</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources/&#123;provider&#125;/&#123;source&#125;/schema</code></td><td><code ngNonBindable>reports:write</code></td><td>테이블과 열</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>reports:run</code></td><td>실행</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>파일, 워커가 만들면 202</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>대기 중인 내보내기나 지금 실행의 상태(워커 섹션 참고)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td>정의 소스와 그 상태</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>다시 불러온 소스</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs</code></td><td><code ngNonBindable>reports:read</code></td><td>실행 한 페이지</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>저장된 실행</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>파일</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/link</code></td><td><code ngNonBindable>reports:run</code></td><td>201, 서명된 링크</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>일정</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>201, 일정</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;</code></td><td><code ngNonBindable>reports:schedule</code></td><td>일정, 204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code></td><td><code ngNonBindable>reports:schedule</code></td><td>실행 결과, 워커가 실행하면 202</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/favorite</code></td><td><code ngNonBindable>reports:read</code></td><td>204</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/qd/reports/files/&#123;token&#125;</code></td><td>없음</td><td>저장된 파일(서명된 링크)</td></tr>
+    </tbody>
+</table>
+<p>리포트에 <code ngNonBindable>requiredPermission</code>이 있으면 모든 경로에서 그 권한도 필요합니다. 감사 이벤트는 <a routerLink="/docs/reports/permissions" fragment="audit">권한과 보안</a> 페이지에 모두 나와 있습니다.</p>
+<h2 id="listing">목록</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports?q=sales&amp;category=Sales&amp;origin=ui&amp;favorite=true&amp;page=1&amp;size=25"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "items": [
+    &#123; "id": "sales", "title": "Sales overview", "category": "Sales", "icon": "💶", "origin": "ui", "version": 3,
+      "favorite": true, "parameters": 1, "datasets": 3, "blocks": 6, "updatedAt": "2026-12-19T08:12:44.000Z" &#125;
+  ],
+  "total": 1
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>q</code>는 ID, 제목, 설명에서 검색하고, <code ngNonBindable>origin</code>은 <code ngNonBindable>code</code> 또는 <code ngNonBindable>ui</code>입니다. 호출자에게 없는 <code ngNonBindable>requiredPermission</code>을 요구하는 리포트는 제외됩니다.</p>
+<h2 id="create-update-delete">생성, 수정, 삭제</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports -d '&#123;
+    "id": "plans", "title": "Plans",
+    "parameters": [],
+    "datasets": [&#123; "id": "plans", "source": &#123; "provider": "data-explorer", "source": "main",
+                   "query": "SELECT plan, COUNT(*) AS n FROM accounts GROUP BY plan" &#125; &#125;],
+    "blocks": [&#123; "id": "by", "type": "chart", "dataset": "plans",
+                 "chart": &#123; "kind": "donut", "x": "plan", "series": [&#123; "column": "n" &#125;] &#125; &#125;]
+  &#125;'</code></pre>
+</div>
+<p>응답(201)은 <code ngNonBindable>origin: "ui"</code>, <code ngNonBindable>version: 1</code>, <code ngNonBindable>createdAt</code>, <code ngNonBindable>updatedAt</code>, <code ngNonBindable>updatedBy</code>가 붙은 정의입니다. 수정하려면 <code ngNonBindable>PUT /&#123;id&#125;</code>에 전체 정의와 <strong>읽어 온 <code ngNonBindable>version</code></strong>을 넣어 호출하세요. 오래된 버전은 <strong>409 <code ngNonBindable>stale_version</code></strong>입니다. 코드 리포트는 변경하거나 삭제할 수 없고(<strong>409 <code ngNonBindable>code_report</code></strong>), UI 리포트는 코드 리포트의 ID를 쓸 수 없습니다(<strong>409 <code ngNonBindable>id_taken</code></strong>). <code ngNonBindable>POST /&#123;id&#125;/duplicate</code>는 <code ngNonBindable>&#123; "id"?: "...", "title"?: "..." &#125;</code>를 받아 코드 리포트나 UI 리포트를 새 UI 리포트로 복사합니다. <code ngNonBindable>POST /import</code>는 <code ngNonBindable>&#123; "definition": &#123;...&#125;, "overwrite": false &#125;</code>를 받습니다(<code ngNonBindable>overwrite</code>가 없으면 이미 있는 ID는 거부됩니다).</p>
+<p>정의 오류는 필드의 경로와 함께 400으로 응답합니다.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "datasets[0].source.source: unknown data source \"mian\"", "code": "unknown_source", "path": "datasets[0].source.source" &#125;</code></pre>
+</div>
+<h2 id="run">실행</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/run \
+  -d '&#123; "params": &#123; "range": "last-30-days" &#125;, "timeZone": "Europe/Chisinau" &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "&lt;run id&gt;", "reportId": "sales", "reportVersion": 3, "reportTitle": "Sales overview",
+  "params": &#123; "range": &#123; "from": "2026-11-20T22:00:00.000Z", "to": "2026-12-20T22:00:00.000Z" &#125; &#125;,
+  "timeZone": "Europe/Chisinau", "status": "completed",
+  "startedAt": "2026-12-19T09:00:03.120Z", "duration": 412, "user": "ana", "trigger": "api",
+  "datasets": &#123;
+    "totals": &#123; "columns": [&#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125;],
+                "rows": [[48210.5]], "rowCount": 1, "truncated": false &#125;,
+    "daily":  &#123; "columns": [ ... ], "rows": [ ... ], "rowCount": 30, "truncated": false &#125;
+  &#125;,
+  "charts": &#123; "weekly": &#123; "kind": "bar", "xType": "date", "categories": ["2026-11-16T00:00:00.000Z"], "series": [&#123; "key": "revenue", "label": "Revenue", "values": [11204.2] &#125;] &#125; &#125;,
+  "stats":  &#123; "revenue": &#123; "value": 48210.5, "previous": 43100, "change": 0.1186, "sparkline": [1200, 1500] &#125; &#125;,
+  "texts":  &#123; "note": "30 days with sales. Run 2026-12-19 (Europe/Chisinau)." &#125;,
+  "files":  []
+&#125;</code></pre>
+</div>
+<p>실패한 데이터셋에는 <code ngNonBindable>error: &#123; "code": "...", "message": "..." &#125;</code>가 있고 실행은 <code ngNonBindable>partial</code>이 됩니다(모두 실패하면 <code ngNonBindable>failed</code>). HTTP 호출의 <code ngNonBindable>status</code>는 어느 쪽이든 200이므로 본문의 <code ngNonBindable>status</code>를 보세요. 요청 오류는 400 <code ngNonBindable>invalid_parameter</code>(<code ngNonBindable>parameter</code> 포함)입니다. <code ngNonBindable>timeoutSeconds</code>를 넘긴 실행은 <code ngNonBindable>timeout</code>입니다.</p>
+<p><code ngNonBindable>GET /&#123;id&#125;/runs</code>는 저장된 실행을 나열하고(데이터셋, 차트, 텍스트는 없이 <code ngNonBindable>stats</code>만 포함), <code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;</code>는 하나를 다시 엽니다. 행이 저장되지 않았다면 응답에 <code ngNonBindable>rows: []</code>와 <code ngNonBindable>rowsKept: false</code>가 들어 있습니다.</p>
+<h2 id="export-and-links">내보내기와 링크</h2>
+<p><code ngNonBindable>GET /&#123;id&#125;/export?format=csv&amp;params=&lt;json&gt;&amp;timeZone=&amp;dataset=&amp;block=&amp;separator=</code>는 파일로 응답합니다. 모든 옵션은 <a routerLink="/docs/reports/exports">내보내기와 다운로드</a>를 참고하세요. <code ngNonBindable>POST /&#123;id&#125;/runs/&#123;runId&#125;/link</code>는 <code ngNonBindable>&#123; "format": "pdf", "expiresInHours": 24 &#125;</code>를 받아 201로 응답합니다.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "url": "https://server/api/qd/reports/files/eyJ...", "token": "eyJ...", "expiresAt": "2026-12-20T09:00:00.000Z", "name": "sales-2026-12-19-1100.pdf" &#125;</code></pre>
+</div>
+<h2 id="providers-sources-schema-and-compile">공급자, 소스, 스키마, 컴파일</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" https://server/api/v1/qd/reports/providers
+# [&#123; "id": "data-explorer", "title": "Data explorer" &#125;, &#123; "id": "code", "title": "Code" &#125;]
+
+curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources?provider=data-explorer"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+<pre ngNonBindable><code>[ &#123; "provider": "data-explorer", "id": "main", "title": "main", "language": "sql", "dialect": "postgres",
+    "capabilities": &#123; "query": true, "builder": true, "schema": true, "parameters": true &#125; &#125; ]</code></pre>
+</div>
+<p><code ngNonBindable>GET /sources/&#123;provider&#125;/&#123;source&#125;/schema</code>는 <code ngNonBindable>&#123; "tables": [&#123; "schema": "public", "name": "orders", "columns": [&#123; "name": "id", "type": "integer" &#125;] &#125;] &#125;</code>로 응답합니다(스키마가 없는 소스는 400 <code ngNonBindable>schema_unsupported</code>). 호출자가 쓸 수 있는 공급자와 소스만 나열됩니다.</p>
+<p><code ngNonBindable>POST /compile</code>은 빌더 모델을 쿼리로 바꿉니다(<em>쿼리 표시</em>에 보이는 내용):</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/compile -d '&#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123; "from": &#123; "table": "orders" &#125;,
+               "columns": [&#123; "column": "created_at", "bucket": "day", "as": "day" &#125;, &#123; "column": "*", "aggregate": "count" &#125;],
+               "where": [&#123; "column": "status", "op": "=", "value": "paid" &#125;] &#125; &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "query": "SELECT date_trunc('day', \"created_at\") AS \"day\", COUNT(*) AS \"count\" FROM \"orders\" WHERE \"status\" = &#64;p0 GROUP BY date_trunc('day', \"created_at\")",
+  "language": "sql", "parameters": &#123; "p0": "paid" &#125; &#125;</code></pre>
+</div>
+<p>(정확한 텍스트는 소스의 방언에 따라 다릅니다.) <code ngNonBindable>POST /preview</code>는 <code ngNonBindable>&#123; "definition": &#123;...&#125;, "params": &#123;...&#125;, "timeZone": "UTC", "maxRows": 200 &#125;</code>를 받아(<code ngNonBindable>maxRows</code>는 최대 200) 저장되지 않는 실행으로 응답합니다. 빌더의 미리보기가 이 방식으로 동작합니다.</p>
+<h2 id="schedules">일정</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/schedules -d '&#123;
+    "name": "Weekly sales", "cron": "0 8 * * 1", "timeZone": "Europe/Chisinau",
+    "params": &#123; "range": "last-7-days" &#125;, "formats": ["pdf"],
+    "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com"], "attach": true &#125; &#125;'</code></pre>
+</div>
+<p>일정은 <code ngNonBindable>id</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>lastRunAt</code>, <code ngNonBindable>lastRunId</code>, <code ngNonBindable>lastStatus</code>, <code ngNonBindable>createdAt</code>, <code ngNonBindable>updatedAt</code>과 함께 반환됩니다. <code ngNonBindable>PUT</code>은 보낸 필드만 교체하고, <code ngNonBindable>POST .../run-now</code>는 실행 결과로 응답합니다. <a routerLink="/docs/reports/schedules">예약과 전송</a>을 참고하세요.</p>
+<h2 id="capabilities">기능 정보</h2>
+<p><code ngNonBindable>GET /api/v1/qd/capabilities</code>에는 <code ngNonBindable>reports</code> 블록이 있으며, Console과 클라이언트가 무엇을 보여 줄지 정할 때 이를 사용합니다.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "reports": &#123; "formats": [&#123; "format": "csv", "title": "CSV", "contentType": "text/csv" &#125;], "schedules": true, "delivery": ["hook", "messaging"], "builder": true, "attachments": true, "queuedFormats": [] &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>schedules</code>는 jobs 플러그인이 없으면 false이고, <code ngNonBindable>builder</code>는 데이터 탐색기에 소스가 있으면 true이며, <code ngNonBindable>attachments</code>는 messaging 플러그인에 첨부를 보내는 공급자가 있을 때 true입니다. <code ngNonBindable>queuedFormats</code>는 이 프로세스에는 없지만 살아 있는 워커에는 있는 형식을 나열합니다(워커가 없으면 비어 있음).</p>
+<h2 id="api-and-worker">API와 워커</h2>
+<p>API와 워커가 분리된 호스트에서는 API가 작업을 워커에 넘깁니다. 워커에만 있는 형식으로 <code ngNonBindable>GET</code> 또는 <code ngNonBindable>POST /&#123;id&#125;/export</code>를 호출하거나, 백그라운드 작업이 없는 프로세스에서 <code ngNonBindable>POST /&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code>를 호출하면 <strong>202</strong>로 응답합니다. 이후 <code ngNonBindable>GET /runs/&#123;runId&#125;</code>는 <code ngNonBindable>&#123; runId, reportId, kind, status, format?, queuedAt, error?, file? &#125;</code>로 응답하며, <code ngNonBindable>status</code>는 <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>done</code>, <code ngNonBindable>failed</code> 중 하나이고 완료되면 <code ngNonBindable>file</code>(서명된 링크)이 들어 있습니다. 실패 코드는 <code ngNonBindable>no_worker</code>, <code ngNonBindable>interrupted</code>, <code ngNonBindable>file_unavailable</code>입니다. <a routerLink="/docs/reports/exports" fragment="api-and-worker">내보내기와 다운로드</a>와 <a routerLink="/docs/reports/schedules" fragment="api-and-worker">예약과 전송</a>을 참고하세요. 터미널에서는 <code ngNonBindable>reports run-status &lt;runId&gt;</code>, MCP에서는 <code ngNonBindable>reports_run_status</code>를 씁니다.</p>
+<p>정의 소스에는 전용 경로가 있습니다(<a routerLink="/docs/reports/definition-sources" fragment="api">정의 소스</a>). <code ngNonBindable>GET /definition-sources</code>와 <code ngNonBindable>POST /definition-sources/&#123;id&#125;/reload</code>이며, 오류는 <code ngNonBindable>source_error</code>(422)와 <code ngNonBindable>not_reloadable</code>(409)입니다.</p>
+<h2 id="errors">오류</h2>
+<p>오류는 <code ngNonBindable>&#123; "error": "&lt;message&gt;", "code": "&lt;code&gt;", ...extra &#125;</code> 형태로 아래의 상태와 함께 응답합니다.</p>
+<table>
+    <thead>
+        <tr><th>코드</th><th>상태</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>리포트, 실행, 일정 또는 파일이 없음(또는 저장된 실행에 내보낼 행이 없음)</td></tr>
+        <tr><td><code ngNonBindable>invalid_definition</code></td><td>400</td><td>정의가 올바르지 않음. <code ngNonBindable>path</code>가 해당 필드를 가리킴</td></tr>
+        <tr><td><code ngNonBindable>invalid_parameter</code></td><td>400</td><td>매개변수 값이 올바르지 않음. <code ngNonBindable>parameter</code>가 해당 매개변수를 가리킴</td></tr>
+        <tr><td><code ngNonBindable>unknown_column</code></td><td>400</td><td>빌더 모델이 소스의 스키마에 없는 테이블이나 열을 지정함. <code ngNonBindable>column</code></td></tr>
+        <tr><td><code ngNonBindable>unknown_source</code></td><td>400</td><td>알 수 없는 공급자 또는 소스(실행 시에는 그 데이터셋만 실패)</td></tr>
+        <tr><td><code ngNonBindable>builder_unsupported</code></td><td>400</td><td>공급자나 소스가 비주얼 모델을 컴파일할 수 없음</td></tr>
+        <tr><td><code ngNonBindable>query_unsupported</code></td><td>400</td><td>공급자나 소스가 자유 쿼리를 받지 않음</td></tr>
+        <tr><td><code ngNonBindable>schema_unsupported</code></td><td>400</td><td>소스에 스키마가 없음</td></tr>
+        <tr><td><code ngNonBindable>parameters_unsupported</code></td><td>400</td><td>소스가 매개변수를 바인딩할 수 없음</td></tr>
+        <tr><td><code ngNonBindable>missing_parameter</code></td><td>400</td><td>쿼리가 값이 없는 <code ngNonBindable>&#64;name</code>을 사용함</td></tr>
+        <tr><td><code ngNonBindable>read_only</code></td><td>400</td><td>쿼리가 데이터를 씀. 리포트는 읽기 전용입니다</td></tr>
+        <tr><td><code ngNonBindable>source_forbidden</code></td><td>403</td><td>리포트를 작성하기 위해 이 소스를 쓸 권한이 없음</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>403</td><td>권한 또는 리포트의 <code ngNonBindable>requiredPermission</code>이 없음</td></tr>
+        <tr><td><code ngNonBindable>stale_version</code></td><td>409</td><td>읽은 이후 리포트가 변경됨</td></tr>
+        <tr><td><code ngNonBindable>code_report</code></td><td>409</td><td>코드 리포트는 편집하거나 삭제할 수 없음</td></tr>
+        <tr><td><code ngNonBindable>id_taken</code></td><td>409</td><td>ID가 다른 리포트에 이미 쓰이고 있음</td></tr>
+        <tr><td><code ngNonBindable>not_reloadable</code></td><td>409</td><td><code ngNonBindable>code</code>와 <code ngNonBindable>plugins</code> 정의 소스는 다시 불러올 수 없음</td></tr>
+        <tr><td><code ngNonBindable>source_error</code></td><td>422</td><td>정의 소스를 불러오지 못함. <code ngNonBindable>error</code>와 <code ngNonBindable>source</code>가 이유를 알려 주며 이전 리포트는 그대로 남음</td></tr>
+        <tr><td><code ngNonBindable>jobs_unavailable</code></td><td>409</td><td>일정에는 jobs 플러그인이 필요함</td></tr>
+        <tr><td><code ngNonBindable>link_expired</code></td><td>410</td><td>서명된 링크가 만료됨</td></tr>
+        <tr><td><code ngNonBindable>rate_limited</code></td><td>429</td><td>데이터 탐색기의 요청 제한</td></tr>
+        <tr><td><code ngNonBindable>format_unavailable</code></td><td>400</td><td>내보내기 형식이 설치되지 않았거나 Chromium이 없음(메시지에 설치 방법이 나옴)</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>504</td><td>실행이 <code ngNonBindable>timeoutSeconds</code>보다 오래 걸림</td></tr>
+        <tr><td><code ngNonBindable>dataset_failed</code></td><td>500</td><td>자체 코드가 없는 데이터셋 실패</td></tr>
+        <tr><td><code ngNonBindable>run_failed</code>, <code ngNonBindable>delivery_failed</code></td><td>500, 502</td><td>예약 실행 또는 지금 실행, 혹은 그 전달이 실패함</td></tr>
+    </tbody>
+</table>
+<p>세 서버는 같은 경로, 코드, 본문을 구현합니다. 공유 테스트 벡터(<code ngNonBindable>2026-12-19-reports-vectors.json</code>)가 차트 데이터, 매개변수 프리셋, 방언별 빌더 SQL, CSV 바이트를 고정합니다.</p>

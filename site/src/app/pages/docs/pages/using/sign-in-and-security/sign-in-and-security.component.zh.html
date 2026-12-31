@@ -1,0 +1,113 @@
+<!-- source: 2f51b7c42bdbd90a -->
+<h1>登录与安全</h1>
+<p>
+    本页面向决定谁可以打开 Console、以及他们如何证明自己身份的管理员。内容包括
+    登录、授予人员访问权限、使用 GitHub 登录、把某个账户挡在服务器之外、把 Console 嵌入
+    另一个应用，以及 Console 为保持安全所做的事。
+</p>
+
+<h2 id="modes">人员如何登录</h2>
+<table>
+    <thead><tr><th>服务器配置</th><th>登录方式</th></tr></thead>
+    <tbody>
+        <tr><td>使用 users 插件</td><td>拥有 <code ngNonBindable>admin:access</code> 的服务器账户。<code ngNonBindable>admin</code> 组的成员拥有它。</td></tr>
+        <tr><td>不使用 users 插件</td><td>admin 插件自己的账户，在代码中设置，或通过 <code ngNonBindable>QD_ADMIN_USERNAME</code> 和 <code ngNonBindable>QD_ADMIN_PASSWORD</code> 设置（默认都是 <code ngNonBindable>admin</code>：请更改）。<code ngNonBindable>QD_ADMIN_JWT_SECRET</code> 用于为令牌签名（每次启动时随机生成）。</td></tr>
+        <tr><td>users 插件加上你的应用自己的登录</td><td>Console 没有密码表单。它会把人员送到你的登录页面（admin 插件的 <code ngNonBindable>signInUrl</code>），并接收你交回的令牌。</td></tr>
+    </tbody>
+</table>
+<p>在使用默认凭据期间，服务器会在启动时记录一条警告。</p>
+
+<h2 id="give-access">授予人员访问权限</h2>
+<ol>
+    <li>打开<strong>用户</strong>（查看需要权限 <code ngNonBindable>users:read</code>，更改需要更多权限）。你会看到账户及其用户组和上次登录时间。</li>
+    <li>创建账户，并设置初始密码。默认情况下它是临时的：此人在首次登录时设置自己的密码。</li>
+    <li>把账户加入用户组。用户组持有权限，个人拥有其所有用户组的权限。</li>
+    <li>要让某个用户组能打开 Console，请授予它 <code ngNonBindable>admin:access</code>。每个页面需要各自的权限，列在<a routerLink="/docs/console" fragment="plugin-pages">导览</a>中。支持通配符：<code ngNonBindable>jobs:*</code> 表示所有 jobs 权限，<code ngNonBindable>*</code> 表示一切权限。</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/users.webp" alt="“用户”页面：四个账户及其用户组和上次登录时间" loading="lazy" />
+    <figcaption>“用户”页面</figcaption>
+</figure>
+<p>
+    <strong>会话</strong>标签页显示谁已登录、来自哪个客户端、从何时开始，并可让某个会话退出登录。如果用户由你的应用管理，该页面只显示他们。
+</p>
+
+<h2 id="account">你自己的账户</h2>
+<p>
+    侧边栏底部的账户菜单会打开<strong>账户</strong>：你的个人资料和电子邮件、密码、你拥有的权限，以及在服务器有身份提供商时显示的<strong>登录方式</strong>。
+    当由你的应用负责用户登录时，密码在那里修改。
+</p>
+
+<h2 id="identity">使用 GitHub 登录</h2>
+<p>
+    identity 插件让人员可以使用外部提供商登录。核心插件不带任何提供商：每个提供商都是单独的插件，GitHub 是第一个。当服务器有
+    提供商时，登录页面会在密码表单旁边显示<strong>使用 GitHub 继续</strong>。
+</p>
+<ol>
+    <li>在 GitHub 上创建一个 OAuth 应用。把它的回调地址设为 <code ngNonBindable>&lt;your server&gt;/api/v1/qd/identity/github/callback</code>。</li>
+    <li>在 users 插件旁边添加插件 <code ngNonBindable>identity</code> 和 <code ngNonBindable>identity-github</code>，并把该应用的 client id 和 secret 提供给 GitHub 插件。在 Node 中：<code ngNonBindable>gitHubIdentityProvider(&#123; clientId, clientSecret &#125;)</code>，通过 <code ngNonBindable>QdIdentityBuilder</code> 的 <code ngNonBindable>addProvider(...)</code> 添加；用 <code ngNonBindable>setPublicUrl</code> 设置服务器的公开地址。</li>
+    <li>决定陌生人是否可以创建账户：<code ngNonBindable>allowSignUp(&#123; groups &#125;)</code> 允许新用户注册，并把他们加入你指定的用户组。不设置它时，只有已有账户才能使用该提供商。</li>
+    <li>打开登录页面。你会看到<em>使用 GitHub 继续</em>按钮。在 GitHub 上批准后，你会进入 Console。</li>
+</ol>
+<p>
+    用户可以在<strong>账户</strong>页面（<em>登录方式</em>）把提供商账户关联到已有账户，也可以再取消关联。
+    管理员在“用户”页面查看并移除某人的关联。该插件的路由位于 <code ngNonBindable>/api/v1/qd/identity</code> 之下。
+    Plugin store 本身就是这样让作者登录的。
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/sign-in-github.webp" alt="Console 登录页面，含密码表单和“使用 GitHub 继续”按钮" loading="lazy" />
+    <figcaption>使用提供商登录</figcaption>
+</figure>
+
+<h2 id="server-access">把账户挡在服务器之外</h2>
+<p>
+    users 插件有一个选项 <code ngNonBindable>serverAccessPermission</code>（Node 中为 <code ngNonBindable>setServerAccessPermission('store:access')</code>）：每个账户要使用服务器，都必须拥有这项权限。
+    它适用于这样的服务器：任何人都可以用提供商注册，但只有部分账户可以使用服务器。默认情况下不设置。
+</p>
+<ul>
+    <li>没有该权限的账户，在每个路由和套接字上都会得到 <code ngNonBindable>403 server_access</code>，只有它自己的退出登录、密码、API 令牌和身份关联，以及 <code ngNonBindable>GET /auth/me</code> 除外；后者会告诉 Console 该账户没有访问权限。</li>
+    <li>在 Console 中，该账户会看到<em>此账户无法使用此服务器的 Console。</em>和一个<strong>退出登录</strong>按钮。</li>
+    <li><code ngNonBindable>admin</code> 组的成员和拥有 <code ngNonBindable>*</code> 的账户始终可以通过。</li>
+</ul>
+
+<h2 id="embed">把 Console 嵌入另一个应用</h2>
+<p>
+    默认情况下，admin 插件禁止被嵌入框架：它会发送 <code ngNonBindable>Content-Security-Policy: frame-ancestors 'self'</code> 和 <code ngNonBindable>X-Frame-Options: SAMEORIGIN</code>。
+    要在你的应用的框架中显示 Console，请用 <code ngNonBindable>setAllowFraming</code> 列出它的来源（Node；.NET 和 Python 的 admin 插件有相同的选项）。你列出的来源会被加入 <code ngNonBindable>frame-ancestors</code>，此时不再发送 <code ngNonBindable>X-Frame-Options</code>。
+</p>
+<p>
+    你的应用通过在地址片段中带上令牌来打开 Console，从而让此人登录：<code ngNonBindable>/qd/admin/#token=&lt;token&gt;</code>。片段永远不会发送给服务器，也不会写入日志。
+    当 Console 自己把人员送去登录时（一个随机的一次性 nonce，有效期 10 分钟），或在从它自己的来源或你的登录页面的来源打开的完整页面加载中，Console 会静默接收该令牌。否则它会询问一次：<em>通过链接登录？</em>
+    请从你自己的来源打开 Console，且不要带 <code ngNonBindable>rel="noreferrer"</code>，这样 Console 才能信任打开它的页面。
+</p>
+
+<h2 id="redirect-root">把服务器的根地址指向 Console</h2>
+<p>
+    admin 插件有一个设置 <code ngNonBindable>redirectRoot</code>（位于 <code ngNonBindable>console</code> 设置的 <code ngNonBindable>address</code> 部分；默认关闭），它会把 <code ngNonBindable>/</code> 重定向到 Console。
+    对应的构建器方法是 <code ngNonBindable>setRedirectRoot</code>（Node）、<code ngNonBindable>set_redirect_root</code>（Python）和 <code ngNonBindable>RedirectRoot</code>（.NET）。根地址上正在运行的站点优先于它，而 Console 仍位于 <code ngNonBindable>/qd/admin</code>：参见<a routerLink="/docs/site/addresses">地址与主机</a>。
+</p>
+
+<h2 id="security">什么让它保持安全</h2>
+<ul>
+    <li><strong>退出登录会结束会话。</strong>在别处撤销某个会话或禁用该用户，Console 会在下一次请求时退出登录。</li>
+    <li>在受保护的服务器上，<strong>WebSocket 绝不会在地址中携带令牌</strong>：每个连接都会先获得一个一次性票据。</li>
+    <li><strong>没有 CORS。</strong>Console 由服务器自己的来源提供。</li>
+    <li><strong>严格的内容策略。</strong>Console 的页面只允许向服务器自己的来源发出请求，外加终端 <code ngNonBindable>pkg add</code> 使用的只读软件包主机（Plugin store、npm 注册表、unpkg 和 jsDelivr）。因此品牌图标必须来自服务器本身、<code ngNonBindable>data:</code> 地址或 jsDelivr。</li>
+    <li><strong>安装 Console 插件是一项完全由管理员做出的决定。</strong>它的代码在 Console 页面中以你的会话运行，可以调用你能调用的所有 API。只从你信任的发布者安装插件。需要 <code ngNonBindable>console:install</code>。</li>
+</ul>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">插件与 Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">外观与语言</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">日志与审计</span>
+    </a>
+</div>

@@ -1,0 +1,63 @@
+<!-- source: 9f84fc404a5d014d -->
+<h1>表单与提交</h1>
+<p>
+    页面上的表单可以让访问者给你留言。本页面向添加表单的编辑，以及阅读访问者所发内容的人。提交的内容属于个人数据：只有拥有 <code ngNonBindable>site:forms</code> 的人才能阅读。
+</p>
+
+<h2 id="add-form">添加表单</h2>
+<ol>
+    <li>打开站点，在“内容”组中选择<strong>表单</strong>。你会看到站点的表单。</li>
+    <li>创建表单：给它起个名称，并添加 1 到 30 个带类型的字段（例如姓名、电子邮件地址和留言）。</li>
+    <li>设置访问者看到的内容：提交按钮的文字、成功消息、错误消息，需要的话还有一行同意声明。</li>
+    <li>打开一个页面，添加 <em>form</em> 区块并选择你的表单。</li>
+    <li>发布站点。访问者现在就能看到这个表单。</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-forms.webp" alt="站点的“表单”部分：表单列表及各自的提交数量" loading="lazy" />
+    <figcaption>站点的表单</figcaption>
+</figure>
+
+<h2 id="what-happens">访问者提交后会发生什么</h2>
+<ul>
+    <li>服务器会检查每个字段，丢弃表单没有声明的字段，并保存提交内容。访问者无需登录。</li>
+    <li>访问者会回到该页面，看到“已发送”的消息，或同一页面上显示的错误消息。</li>
+    <li>表单中有一个真人不会填写的隐藏字段。填写了它的提交会被存为<em>垃圾信息</em>，但仍按成功来回复。</li>
+    <li>同一个地址每小时向同一个表单提交超过 10 次，会被拒绝（设置项 <code ngNonBindable>submissionsPerHour</code>）。服务器保存的是该地址加盐后的哈希值，而不是地址本身。</li>
+    <li>每次提交最大 64 KB。</li>
+    <li>当表单开启了<em>通知</em>时，拥有 <code ngNonBindable>site:forms</code> 的人会收到通知。</li>
+</ul>
+
+<h2 id="read">阅读提交内容</h2>
+<ol>
+    <li>打开一个表单及其<strong>提交记录</strong>。提交内容按时间从新到旧排列，并带有状态。</li>
+    <li>打开一条来阅读。可以把它标记为：<em>新</em>、<em>已读</em>、<em>已批准</em>、<em>已拒绝</em>、<em>已完成</em>或<em>垃圾信息</em>。</li>
+    <li>把列表导出为 CSV。以电子表格会当作公式执行的字符开头的单元格，会被做安全处理。</li>
+    <li>删除不再需要的提交。表单也可以在若干天后自动删除它们（<em>提交记录保留时间（天）</em>）。</li>
+</ol>
+
+<h2 id="after-submit">表单提交后执行操作</h2>
+<p>
+    Console 会用句子的形式显示有人提交之后会发生什么。它可以通过现成的配方给你发邮件、通知你、创建任务、
+    调用某个地址或运行流程。这些功能需要 flows 插件。事件
+    <code ngNonBindable>site:form-submitted</code> 也可以启动你自己的<a routerLink="/docs/flows/triggers">流程</a>。
+    <em>按钮</em>同样可以启动流程：“流程”部分会列出站点所做的事，每一项都带有一个开关。
+</p>
+
+<h2 id="delete">删除表单</h2>
+<p>已被页面使用的表单无法删除：Console 会列出使用它的页面。</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">发布与版本</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">流程</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">命令与 MCP 工具</span>
+    </a>
+</div>

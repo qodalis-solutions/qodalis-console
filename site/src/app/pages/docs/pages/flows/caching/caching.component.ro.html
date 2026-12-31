@@ -1,0 +1,112 @@
+<!-- source: 95f3d0c3de9848d4 -->
+<h1>Flow-urile și cache-ul</h1>
+<p>Un flow care rulează des poate ajunge să pună mereu aceeași întrebare: același API pentru același cod, aceeași comandă pentru aceeași intrare. Un pas își poate <strong>păstra rezultatul în cache</strong>, așa că următoarea rulare cu aceeași cheie sare peste apel. Rezultatul este ținut în <a routerLink="/docs/cache/one-mechanism">cache-ul</a> serverului, deci, cu mai multe copii pe un stoc comun, fiecare copie îl vede, iar un al doilea pas, <strong>Invalidează cache-ul</strong>, șterge intrări intenționat.</p>
+<p class="note">La fel pe serverele Node.js, Python și .NET. Nu se păstrează nimic când serverul nu are serviciu de cache (pluginul folosit de unul singur).</p>
+<h2 id="picture">Imaginea de ansamblu</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Un pas cu opțiunea de cache: o nimerire sare peste apel, o ratare îl rulează și stochează rezultatul (derulează lateral pe un ecran îngust)">
+        <svg viewBox="0 0 780 392" role="img" aria-labelledby="fc-hit-t fc-hit-d" style="min-width: 640px">
+            <title id="fc-hit-t">Un pas cu opțiunea de cache: o nimerire sare peste apel, o ratare îl rulează și stochează rezultatul</title>
+            <desc id="fc-hit-d">O rulare ajunge la un pas HTTP GET sau de comandă care are opțiunea de cache. Serverul construiește cheia intrării din id-ul flow-ului, versiunea flow-ului, id-ul pasului și un hash cu cheie al cheii randate și al cererii. Caută intrarea în spațiul de nume privat flows.steps. La o nimerire, apelul este sărit, iar rezultatul pasului este cel stocat plus cached true, iar rularea arată From cache. La o ratare, pasul rulează; când reușește, rezultatul lui este stocat cu durata de viață și cu eticheta flow plus id-ul flow-ului, afară de cazul în care lipsește, este null, depășește 256 de kiloocteți sau vine dintr-o rulare de depanare. Un rezultat stocat dispare când durata lui de viață se termină, când se publică o versiune nouă sau flow-ul este dezactivat ori șters, ori printr-un pas Invalidează cache-ul.</desc>
+            <defs><marker id="fc-hit-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="360" height="64" rx="6" class="dg-box dg-key"/>
+            <text x="180" y="26" text-anchor="middle"><tspan x="180" dy="0" class="dg-b">O rulare ajunge la pas</tspan><tspan x="180" dy="17" class="dg-s">un http GET sau o comandă, cu opțiune de cache</tspan></text>
+            <path d="M360,32 L418,32" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
+            <rect x="420" y="0" width="360" height="64" rx="6" class="dg-box "/>
+            <text x="600" y="26" text-anchor="middle"><tspan x="600" dy="0" class="dg-b">Cheia intrării</tspan><tspan x="600" dy="17" class="dg-s">id flow : versiune : id pas : hash cu cheie al (cheie + cerere)</tspan></text>
+            <path d="M600,64 L600,84 L390,84 L390,98" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
+            <rect x="210" y="100" width="360" height="48" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="121" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Este în flows.steps și nu a expirat?</tspan><tspan x="390" dy="17" class="dg-s">un spațiu de nume privat al cache-ului</tspan></text>
+            <path d="M300,148 L300,170 L185,170 L185,188" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
+            <text x="190" y="164" text-anchor="start" class="dg-tag"><tspan x="190" dy="0">nimerire</tspan></text>
+            <path d="M480,148 L480,170 L595,170 L595,188" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
+            <text x="560" y="164" text-anchor="start" class="dg-tag"><tspan x="560" dy="0">ratare</tspan></text>
+            <rect x="0" y="190" width="370" height="104" rx="6" class="dg-box dg-ok"/>
+            <text x="185" y="214" text-anchor="middle"><tspan x="185" dy="0" class="dg-b">Nimerire în cache</tspan><tspan x="185" dy="19" class="dg-s">Apelul este sărit.</tspan><tspan x="185" dy="16" class="dg-s">Rezultatul este cel stocat plus cached: true.</tspan><tspan x="185" dy="16" class="dg-s">Rularea arată „Din cache” la pas.</tspan></text>
+            <rect x="410" y="190" width="370" height="104" rx="6" class="dg-box "/>
+            <text x="595" y="214" text-anchor="middle"><tspan x="595" dy="0" class="dg-b">Ratare în cache</tspan><tspan x="595" dy="19" class="dg-s">Pasul rulează și apelează API-ul sau comanda.</tspan><tspan x="595" dy="16" class="dg-s">Un succes se stochează cu durata și eticheta flow:&lt;id&gt;.</tspan><tspan x="595" dy="16" class="dg-s">Nu se stochează: o eșuare, null, peste 256 KB, depanare.</tspan></text>
+            <rect x="0" y="322" width="780" height="62" rx="6" class="dg-box dg-ghost"/>
+            <text x="14" y="344" text-anchor="start"><tspan x="14" dy="0" class="dg-b">Un rezultat stocat dispare când</tspan><tspan x="14" dy="17" class="dg-s">durata lui de viață se termină  .  se publică o versiune nouă sau flow-ul e dezactivat ori șters (eticheta flow:&lt;id&gt;)</tspan><tspan x="14" dy="16" class="dg-s">un pas Invalidează cache-ul îl numește  .  cineva îl golește în tabul Cache</tspan></text>
+        </svg>
+    </div>
+    <figcaption>O nimerire nu apelează niciodată API-ul; o ratare îl apelează, iar următoarea rulare cu aceeași cheie și aceeași cerere este o nimerire până când intrarea dispare.</figcaption>
+</figure>
+<h2 id="option">Opțiunea <code ngNonBindable>cache</code> a unui pas</h2>
+<p>O primesc doi pași: <a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a> și <a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a>. În constructor este grupul <strong>Păstrează rezultatul în cache</strong> din setările pasului, cu <strong>Cheie</strong> și <strong>Durată de viață (secunde)</strong>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>YAML</th><th>Înțeles</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>cache.key</code></td><td><code ngNonBindable>key</code></td><td>Un șablon evaluat la fiecare rulare, de pildă <code ngNonBindable>&#123;&#123; trigger.input.code &#125;&#125;</code>. Textul din jurul unui singur loc se păstrează ca atare. Este o parte a cheii intrării: schimb-o ca să începi o intrare nouă pentru aceeași cerere</td></tr>
+        <tr><td><code ngNonBindable>cache.ttlSeconds</code></td><td><code ngNonBindable>ttl_seconds</code></td><td>Cât trăiește un rezultat stocat, de la 1 la 86.400 de secunde (o zi)</td></tr>
+    </tbody>
+</table>
+<p>La <code ngNonBindable>action.http</code>, opțiunea este doar pentru metoda <code ngNonBindable>GET</code> (scrisă <code ngNonBindable>GET</code> sau omisă): o altă metodă este <code ngNonBindable>invalid_field</code> pe <code ngNonBindable>cache</code>, iar constructorul spune „Doar cererile GET pot fi puse în cache: scoate setarea de cache sau folosește GET.”</p>
+<div class="code-block">
+    <span class="code-label">yaml</span>
+    <pre ngNonBindable><code>steps:
+  - id: rates
+    type: http
+    url: "https://api.example.com/rates?base=&#123;&#123; trigger.input.currency &#125;&#125;"
+    cache:
+      key: "rates:&#123;&#123; trigger.input.currency &#125;&#125;"
+      ttl_seconds: 600
+  - id: tell
+    type: log
+    message: "EUR is &#123;&#123; steps.rates.output.body.EUR &#125;&#125;"</code></pre>
+</div>
+<p>Zece minute de rulări pentru aceeași monedă fac un singur apel. Rezultatul pasului are aceleași câmpuri ca fără opțiune (<code ngNonBindable>status</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>body</code> sau, pentru o comandă, <code ngNonBindable>exitCode</code>, <code ngNonBindable>outputs</code>, <code ngNonBindable>text</code>) și, la o nimerire, <code ngNonBindable>cached: true</code>, pe care îl poate citi un pas următor (de exemplu într-o condiție).</p>
+<h2 id="stored">Ce se stochează și ce nu</h2>
+<ul>
+    <li>Se stochează doar un rezultat <strong>reușit</strong>. Un pas eșuat sau un pas care se termină pe portul lui <code ngNonBindable>error</code> nu stochează nimic.</li>
+    <li>Un rezultat al cărui JSON depășește <strong>256 KB</strong> nu se stochează, la fel un rezultat lipsă sau <code ngNonBindable>null</code>.</li>
+    <li>O <strong>rulare de depanare</strong> citește o nimerire, dar nu stochează niciodată, așa că încercarea unui flow nu schimbă ce vede următoarea rulare reală (vezi <a routerLink="/docs/flows/tracing-and-debugging">urmărire și depanare</a>).</li>
+    <li>Intrarea este păstrată în spațiul de nume <code ngNonBindable>flows.steps</code>, cu eticheta <code ngNonBindable>flow:&lt;flowId&gt;</code>.</li>
+</ul>
+<h3 id="key">Ce conține cheia intrării</h3>
+<p>Cheia intrării este <code ngNonBindable>&lt;flowId&gt;:&lt;version&gt;:&lt;nodeId&gt;:&lt;HMAC&gt;</code>. Primele trei părți spun cui aparține rezultatul: flow-ul, <strong>versiunea flow-ului pe care o execută rularea</strong> (0 pentru o ciornă) și pasul. Ultima parte este un hash cu cheie (HMAC-SHA-256) al <strong>cheii randate</strong> și al unui rezumat al <strong>cererii</strong> pe care pasul urmează s-o facă, după ce șabloanele și secretele sunt completate: pentru <code ngNonBindable>action.http</code> metoda, URL-ul, numele antetelor (cu litere mici, sortate), valorile antetelor și corpul; pentru <code ngNonBindable>action.command</code> comanda, argumentele ei și intrarea ei.</p>
+<p>De aceea un rezultat nu este niciodată citit de o altă cerere: un alt URL, un secret rotit, o ciornă editată, o altă versiune a flow-ului sau o altă cheie dau fiecare altă intrare.</p>
+<p>Hash-ul are cheie ca nimeni să nu poată testa ghiciri împotriva lui. Cheia hash-ului este <strong>o singură valoare aleatorie</strong> (32 de octeți) pe care pluginul flows o creează prima dată când are nevoie de ea și o păstrează în spațiul de nume privat al cache-ului <code ngNonBindable>flows.steps-key</code>, fără expirare. Copiile de pe un stoc comun folosesc aceeași valoare; o copie de pe un stoc necomun are valoarea ei și intrările ei. Nicio rută, comandă sau pagină nu o arată. Se citește o dată pe proces; când intrarea se pierde (un stoc golit, o intrare evacuată), se face una nouă, iar rezultatele de dinainte nu mai sunt nimerite niciodată și expiră după durata lor de viață. <strong>Golește tot</strong> din tabul Cache face asta, iar dialogul o spune.</p>
+<h2 id="dropped">Când dispare un rezultat stocat</h2>
+<ul>
+    <li>Durata lui de viață se termină.</li>
+    <li>Se publică o <strong>versiune nouă</strong> a flow-ului sau flow-ul este <strong>dezactivat</strong> ori <strong>șters</strong>: pluginul șterge eticheta <code ngNonBindable>flow:&lt;flowId&gt;</code>, iar pe un stoc comun sau prin <a routerLink="/docs/cache/one-mechanism" fragment="clears">anunț</a>, fiecare copie le elimină.</li>
+    <li>Un pas <strong>Invalidează cache-ul</strong> numește eticheta sau cheia (mai jos).</li>
+    <li>Cineva golește spațiul de nume, eticheta sau totul în tabul Cache ori cu <code ngNonBindable>cache clear</code>.</li>
+</ul>
+<h2 id="run">Într-o rulare: „Din cache”</h2>
+<p>Un pas căruia i s-a răspuns din cache are <code ngNonBindable>cached: true</code> în rezultat, urma unei rulări de depanare spune „din cache”, iar pagina rulării marchează pasul cu <strong>Din cache</strong>. Marcajul cere ambele: <code ngNonBindable>cached: true</code> în rezultat <em>și</em> opțiunea <code ngNonBindable>cache</code> pe pas, deci un pas care doar întoarce <code ngNonBindable>cached: true</code> nu este marcat.</p>
+<h2 id="privacy">Confidențialitate: ce se stochează și cine poate vedea</h2>
+<ul>
+    <li><code ngNonBindable>flows.steps</code> este un <a routerLink="/docs/cache/one-mechanism" fragment="private">spațiu de nume privat</a>. Tabul Cache, <code ngNonBindable>GET /cache/entry</code>, <code ngNonBindable>cache get</code> și MCP arată cheia, dimensiunea, expirarea și etichetele unei intrări, <strong>niciodată rezultatul</strong> („Această valoare nu este afișată”).</li>
+    <li>Rezultatul se stochează <strong>așa cum l-a produs pasul</strong>. Nu este mascat, pentru că o valoare mascată ar strica pașii care o folosesc. Asta include tot ce a întors API-ul sau comanda.</li>
+    <li>Cu un stoc Redis, rezultatul este <strong>stocat în Redis</strong>, ca orice răspuns din cache. Ține acel Redis acolo unde îl ajung doar serverele tale și nu pune în cache un pas al cărui răspuns nu trebuie să părăsească memoria sau baza de date a serverului.</li>
+</ul>
+<h2 id="invalidate">Pasul: Invalidează cache-ul</h2>
+<p>Un flow poate șterge singur intrări din cache, de pildă când o schimbare dintr-un alt sistem face greșit un răspuns păstrat. Pasul este <code ngNonBindable>cache.invalidate</code> (YAML <code ngNonBindable>type: invalidate_cache</code>), arătat în paletă ca <strong>Invalidează cache-ul</strong>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Înțeles</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>namespace</code> (<strong>Spațiu de nume</strong>)</td><td>Scris ca atare, niciodată un șablon: <code ngNonBindable>flows.steps</code> sau un spațiu de nume pe care îl permite setarea pluginului <code ngNonBindable>cacheNamespaces</code></td></tr>
+        <tr><td><code ngNonBindable>tags</code> (<strong>Etichete</strong>), <code ngNonBindable>keys</code> (<strong>Chei</strong>)</td><td>Cel mult 50 fiecare, cel puțin o intrare în una dintre ele. Fiecare intrare cu una dintre etichete și fiecare cheie numită se șterg. Sunt etichetele și cheile așa cum le-a scris pluginul spațiului de nume, fără spațiul de nume</td></tr>
+    </tbody>
+</table>
+<p>Rezultatul este <code ngNonBindable>&#123; namespace, deleted &#125;</code>. Un spațiu de nume nepermis este <code ngNonBindable>invalid_field</code> pe <code ngNonBindable>namespace</code> la salvarea flow-ului și <code ngNonBindable>namespace_not_allowed</code> dacă o schimbare ulterioară a setării îl face nepermis. Nu există pași pentru citirea sau scrierea cache-ului, iar un eveniment de cache nu poate porni un flow.</p>
+<div class="code-block">
+    <span class="code-label">yaml</span>
+    <pre ngNonBindable><code>permissions: [flows:cache]
+steps:
+  - id: drop_prices
+    type: invalidate_cache
+    namespace: shop
+    tags: [prices]</code></pre>
+</div>
+<h3 id="permission">Permisiunea și setarea</h3>
+<ul>
+    <li><strong><code ngNonBindable>flows:cache</code></strong> (grupul Flows): un flow poate șterge intrări din cache. Flow-ul o listează în <code ngNonBindable>permissions</code>, iar <strong>cine publică flow-ul trebuie s-o aibă</strong>, ca orice permisiune cu care rulează un flow. Vezi <a routerLink="/docs/flows/permissions">permisiunile</a>.</li>
+    <li><strong><code ngNonBindable>cacheNamespaces</code></strong>, o setare a pluginului flows (o listă, goală implicit): spațiile de nume, în afară de <code ngNonBindable>flows.steps</code>, pe care pasul le poate numi. Cu valoarea implicită, un flow poate goli doar ce a stocat flows. Un spațiu de nume pe care un plugin îl ține pentru sine nu este de golit de flow-uri, decât dacă îl listezi.</li>
+</ul>
+<p>Fără opțiunea de cache sau fără pas, pluginul flows nu atinge niciodată cache-ul. Tokenurile webhook, definițiile și indexul declanșatoarelor nu sunt în cache.</p>

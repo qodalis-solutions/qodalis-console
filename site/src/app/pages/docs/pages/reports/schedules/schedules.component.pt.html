@@ -1,0 +1,108 @@
+<!-- source: 50383f3094c6d8be -->
+<h1>Agendamentos e entrega</h1>
+<p>Um <strong>agendamento</strong> executa um relatório com um cron, gera seus arquivos e os entrega: ao código do seu próprio app, a pessoas pelo plugin messaging, ou a ninguém (a execução só é guardada e aparece no histórico de execuções).</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "Weekly sales",
+  "cron": "0 8 * * 1",
+  "timeZone": "Europe/Chisinau",
+  "params": &#123; "range": "last-7-days" &#125;,
+  "formats": ["pdf", "xlsx"],
+  "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com", "user:42"], "attach": true &#125;,
+  "enabled": true
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>exibido na Console</td></tr>
+        <tr><td><code ngNonBindable>cron</code></td><td>cinco campos (minuto, hora, dia do mês, mês, dia da semana)</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>um fuso IANA. O cron é avaliado nele (inclusive nas trocas de horário de verão), e o mesmo fuso vale para as predefinições, as datas nos arquivos e os nomes de arquivo</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>os valores dos parâmetros. Uma predefinição como <code ngNonBindable>last-7-days</code> é <strong>resolvida quando o agendamento executa</strong>, então um agendamento semanal sempre cobre os últimos sete dias</td></tr>
+        <tr><td><code ngNonBindable>formats</code></td><td>os arquivos a gerar: <code ngNonBindable>csv</code>, <code ngNonBindable>json</code>, <code ngNonBindable>html</code>, <code ngNonBindable>svg</code>, <code ngNonBindable>xlsx</code>, <code ngNonBindable>pdf</code>, <code ngNonBindable>png</code> (os instalados). Um <code ngNonBindable>csv</code> agendado é o zip de todos os conjuntos de dados</td></tr>
+        <tr><td><code ngNonBindable>delivery</code></td><td><code ngNonBindable>&#123; "kind": "messaging", ... &#125;</code>, <code ngNonBindable>&#123; "kind": "hook" &#125;</code> ou <code ngNonBindable>null</code> (só guardar)</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>um agendamento desativado fica em pausa</td></tr>
+    </tbody>
+</table>
+<p>Crie agendamentos na Console (a aba <em>Schedules</em> do relatório, veja <a routerLink="/docs/reports/console" fragment="schedules">a Console</a>), pelo terminal (<code ngNonBindable>reports schedules add &lt;id&gt;</code>), pela API (<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules</code>) ou pelo MCP (<code ngNonBindable>reports_schedule_create</code>). Todos exigem <code ngNonBindable>reports:schedule</code>.</p>
+<h2 id="how-a-schedule-runs">Como um agendamento executa</h2>
+<p>Todo agendamento ativo é um job do <strong>plugin jobs</strong>, chamado <code ngNonBindable>reports:schedule:&lt;scheduleId&gt;</code> (grupo <code ngNonBindable>reports</code>, tags <code ngNonBindable>reports</code> e <code ngNonBindable>report:&lt;reportId&gt;</code>; execuções sobrepostas são puladas). A página do plugin jobs na Console os mostra como qualquer job. Mudar o cron ou o fuso atualiza o job; ativar e desativar o pausa e o retoma. <strong>Sem o plugin jobs</strong>, as rotas de agendamento respondem 409 <code ngNonBindable>jobs_unavailable</code> e a Console esconde a aba Schedules.</p>
+<p>Quando um agendamento dispara: ele executa o relatório com os parâmetros do agendamento (predefinições resolvidas agora, no seu fuso), <strong>guarda as linhas</strong>, gera o arquivo de cada formato e depois entrega. Uma execução com falha faz o job falhar (<code ngNonBindable>lastStatus: failed</code>); uma execução <code ngNonBindable>partial</code> não. Uma entrega com falha é registrada como <code ngNonBindable>delivery_failed</code> e faz o job falhar. <strong>Executar agora</strong> (a Console, <code ngNonBindable>POST .../schedules/&#123;sid&#125;/run-now</code>, <code ngNonBindable>reports schedules run &lt;sid&gt;</code>) executa a mesma coisa de imediato, em linha: responde com a execução, <code ngNonBindable>500 run_failed</code> para uma execução com falha e <code ngNonBindable>502 delivery_failed</code> para uma entrega com falha.</p>
+<h2 id="delivery-by-messaging">Entrega por mensageria</h2>
+<p>O plugin messaging envia o modelo <strong><code ngNonBindable>reports.run.delivered</code></strong>. Os padrões para e-mail e chat são registrados na primeira entrega; um modelo próprio de um administrador com esse nome prevalece. O assunto padrão é <code ngNonBindable>&#123;&#123; report.title &#125;&#125; — &#123;&#123; run.date &#125;&#125;</code>, e o corpo lista os indicadores e uma linha por arquivo.</p>
+<ul>
+    <li><code ngNonBindable>channel</code>: <code ngNonBindable>email</code>, <code ngNonBindable>sms</code>, <code ngNonBindable>push</code> ou <code ngNonBindable>chat</code>.</li>
+    <li><code ngNonBindable>to</code>: endereços, ou <code ngNonBindable>user:&lt;id&gt;</code> para um usuário do plugin users. Cada <code ngNonBindable>user:&lt;id&gt;</code> recebe um envio com o id do usuário; os endereços vão juntos em um só envio.</li>
+    <li><code ngNonBindable>attach: true</code> anexa os arquivos quando o provedor aceita anexos (SMTP e Resend aceitam; o Telegram envia um documento por mensagem; um webhook recebe base64 no seu JSON). O texto então não tem links. Caso contrário (<code ngNonBindable>attach: false</code>, ou um provedor que não consegue), a mensagem traz <strong>links assinados</strong>, que precisam de <code ngNonBindable>publicBaseUrl</code> (uma entrega agendada não tem requisição da qual tirar o host). Sem <code ngNonBindable>publicBaseUrl</code>, os arquivos são anexados quando o provedor consegue; senão a mensagem fica sem links e um aviso é registrado uma vez.</li>
+    <li>Os anexos são limitados pelo <code ngNonBindable>maxAttachmentBytes</code> do plugin messaging (padrão de 10 MB): um PDF ou XLSX grande pode exigir links.</li>
+</ul>
+<h2 id="delivery-by-your-own-hook">Entrega pelo seu próprio hook</h2>
+<p><code ngNonBindable>&#123; "kind": "hook" &#125;</code> chama a entrega do host, para apps que enviam o e-mail por conta própria. Ele recebe a execução, os arquivos (cada um com seu <code ngNonBindable>format</code>, <code ngNonBindable>name</code>, <code ngNonBindable>size</code>, <code ngNonBindable>contentType</code>, <code ngNonBindable>bytes</code> e uma <code ngNonBindable>url</code> assinada) e o agendamento.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addPlugin(reportsEntry, &#123;
+    publicBaseUrl: 'https://example.com',
+    delivery: &#123;
+        async deliver(run, files, schedule) &#123;
+            await mailer.send(&#123;
+                to: ownerEmail,
+                subject: `$&#123;run.reportTitle&#125;: $&#123;schedule.name&#125;`,
+                text: `Status: $&#123;run.status&#125;\n` + files.map((f) =&gt; `$&#123;f.name&#125;: $&#123;f.url&#125;`).join('\n'),
+                attachments: files.map((f) =&gt; (&#123; filename: f.name, content: f.bytes, contentType: f.contentType &#125;)),
+            &#125;);
+        &#125;,
+    &#125;,
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class MailDelivery:
+    async def deliver(self, run, files, schedule):
+        await mailer.send(
+            to=owner_email,
+            subject=f"&#123;run['reportTitle']&#125;: &#123;schedule['name']&#125;",
+            attachments=[(f.name, f.bytes, f.content_type) for f in files],
+        )
+
+builder.use_delivery(MailDelivery())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>public sealed class MailDelivery(IMailer mailer) : IQdReportDelivery
+&#123;
+    public async Task DeliverAsync(ReportRun run, IReadOnlyList&lt;DeliveredFile&gt; files, ReportSchedule schedule, CancellationToken cancellationToken)
+    &#123;
+        foreach (var file in files)
+            await mailer.SendAsync(ownerEmail, $"&#123;run.ReportTitle&#125;: &#123;schedule.Name&#125;", file.Name, file.Bytes, cancellationToken);
+    &#125;
+&#125;
+
+cli.AddReports(r =&gt; r.UseDelivery&lt;MailDelivery&gt;());   // constructed through DI</code></pre>
+</div>
+<p>Os nomes dos campos da execução e dos arquivos seguem as convenções de cada linguagem (<code ngNonBindable>run.reportTitle</code> no Node, <code ngNonBindable>run.ReportTitle</code> no .NET); o hook do Python recebe a execução como seu dict e os arquivos como objetos com <code ngNonBindable>name</code>, <code ngNonBindable>bytes</code>, <code ngNonBindable>url</code>, <code ngNonBindable>format</code>, <code ngNonBindable>size</code> e <code ngNonBindable>content_type</code>. Um hook que lança uma exceção marca a entrega como <code ngNonBindable>delivery_failed</code>.</p>
+<h2 id="split-api-and-worker">API e worker separados</h2>
+<p>Um servidor com um processo <strong>worker</strong> separado (a API atende as requisições, o worker executa os jobs) registra o plugin nos dois com o <strong>mesmo banco de dados</strong>. Dê à API a opção <code ngNonBindable>background: false</code> (<code ngNonBindable>background=False</code> no Python, <code ngNonBindable>Background = false</code> no .NET): esse processo então não registra jobs de agendamento nem faz a limpeza de retenção, de modo que só o worker, cujo plugin jobs tem um agendador, executa os agendamentos.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// api process
+builder.addPlugin(reportsEntry, &#123; database: 'main', background: false &#125;);
+// worker process
+builder.addPlugin(reportsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p>Quando alguém muda um agendamento pela API, a API publica <code ngNonBindable>reports.schedules.changed</code> no barramento de eventos do servidor; o worker recarrega seus agendamentos ao recebê-lo e também os recarrega a cada 5 minutos, de modo que uma mudança chega ao worker rapidamente e, no máximo, em cinco minutos.</p>
+<p>Os dois processos precisam do mesmo <code ngNonBindable>linkSecret</code> se o worker gera links que a API serve (defina-o explicitamente), do mesmo <code ngNonBindable>filesDir</code> (um volume compartilhado) se os arquivos são baixados pela API, e de <code ngNonBindable>publicBaseUrl</code> no worker.</p>
+<h2 id="api-and-worker">API e worker: executar agora</h2>
+<p>Quando a API tem <code ngNonBindable>background: false</code>, ela não consegue executar um agendamento sozinha e pode não ter um formato (um PDF) que só o worker gera. <strong>Executar agora</strong> (<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code>, <code ngNonBindable>reports schedules run &lt;sid&gt;</code>) guarda então uma execução na fila e responde <strong>202</strong> <code ngNonBindable>&#123; queued: true, job: "reports:schedule:&lt;sid&gt;", runId &#125;</code> em vez da execução. O worker pega a execução e dispara o job do agendamento, de modo que o histórico e os logs ficam no plugin jobs, e <code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code> mostra o status da execução. Um host que executa o trabalho em segundo plano e tem todos os formatos continua executando em linha e responde 200 com a execução.</p>
+<ul>
+    <li>Um agendamento pode usar um formato que só o worker tem, como <code ngNonBindable>pdf</code>.</li>
+    <li>Uma execução que já está em andamento (a sobreposição do job é <code ngNonBindable>skip</code>) termina como <code ngNonBindable>failed</code> com <code ngNonBindable>schedule_running</code>. Uma execução que ninguém pega termina como <code ngNonBindable>no_worker</code>; uma cujo worker parou, como <code ngNonBindable>interrupted</code>.</li>
+    <li>Com o formato ausente e nenhum worker em execução, a execução acontece na API e falha como antes, com 400 <code ngNonBindable>format_unavailable</code>.</li>
+    <li>O terminal imprime <code ngNonBindable>Queued: runs in the worker (run &lt;id&gt;)</code>; <code ngNonBindable>reports run-status &lt;runId&gt;</code> a acompanha, assim como a ferramenta MCP <code ngNonBindable>reports_run_status</code>.</li>
+    <li>A API e o worker precisam do mesmo <code ngNonBindable>filesDir</code>: veja <a routerLink="/docs/reports/exports" fragment="api-and-worker">exportações e o worker</a> para a pasta compartilhada e as falhas.</li>
+</ul>
+<h2 id="time-zones-and-daylight-saving">Fusos horários e horário de verão</h2>
+<p>Um cron é avaliado no <code ngNonBindable>timeZone</code> do agendamento. Um agendamento em <code ngNonBindable>0 8 * * 1</code> executa às 08:00 no horário local o ano todo. Um horário fixo dentro do intervalo que some na entrada do horário de verão (02:30 no dia em que o relógio pula para 03:00) executa às 03:00 ou às 03:30, dependendo do servidor (Node 03:30, Python e .NET 03:00); uma hora que acontece duas vezes no dia da volta executa uma só vez. Evite agendar entre 02:00 e 03:00 em fusos que mudam o relógio.</p>
+<p>Jobs criados fora do plugin reports podem usar o mesmo fuso: o plugin jobs aceita um <code ngNonBindable>timeZone</code> (IANA) nos agendamentos cron dos três servidores.</p>

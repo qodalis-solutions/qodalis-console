@@ -1,0 +1,134 @@
+<!-- source: f74d1cc553e616cd -->
+<h1>ファイルとコードからのフロー</h1>
+<p>フローは、Console で作らなくてもかまいません。それを必要とするアプリの隣に、<strong>ファイル</strong>、<strong>フォルダ</strong>、<strong>パッケージ</strong>、または<strong>コード</strong>として置けます。プルリクエストでレビューでき、アプリと一緒にバージョン管理でき、どのサーバーでも同じになります。フローの出どころを<strong>定義ソース</strong>と呼びます。ソースはプラグインにフローの集まりを渡し、プラグインは、サーバーのフローをその集まりと同じ状態に保ちます。</p>
+<p>ソースが所有するフローは <code ngNonBindable>origin: code</code> になります。所有しているのはソースなので、Console では<strong>読み取り専用</strong>で表示されます。編集、公開、削除、上書きのインポートは、409 <code ngNonBindable>code_flow</code> になります。<em>複製</em>を使うと、新しい名前の編集できるコピーが作られます。実行、有効化、無効化はできます（後述）。</p>
+<p>ファイルの形式は、<a routerLink="/docs/flows/yaml">YAMLで書くフロー</a>の YAML です。そのため、Console で作ったフローをエクスポートして、そのままソースに置けます。</p>
+<h2 id="sources">ソース</h2>
+<table>
+    <thead>
+        <tr><th>ソース</th><th>id（既定）</th><th>フローの場所</th><th>再読み込み</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>コード</td><td><code ngNonBindable>code</code></td><td><code ngNonBindable>addFlow</code> でコードに追加したフロー</td><td>再読み込みできません（プログラムの一部のため）</td></tr>
+        <tr><td>ファイル</td><td><code ngNonBindable>files</code></td><td>パスまたはグロブ（<code ngNonBindable>*</code>、<code ngNonBindable>**</code>、<code ngNonBindable>?</code>）</td><td>ファイル監視。最後の変更の 500 ms後</td></tr>
+        <tr><td>ディレクトリ</td><td><code ngNonBindable>directory</code></td><td>フォルダ内のすべてのフローファイル。<code ngNonBindable>recursive</code> を指定するとサブフォルダも対象</td><td>ファイル監視</td></tr>
+        <tr><td>パッケージ</td><td><code ngNonBindable>embedded.&lt;package&gt;</code></td><td>インストール済みパッケージまたはディレクトリの <code ngNonBindable>flows</code> フォルダ</td><td>読み込み時のみ</td></tr>
+        <tr><td>設定</td><td><code ngNonBindable>settings.files</code>, <code ngNonBindable>settings.directory</code></td><td>プラグイン設定の <code ngNonBindable>definitionFiles</code> と <code ngNonBindable>definitionDirectory</code></td><td>ファイル監視。設定が変わると作り直されます</td></tr>
+        <tr><td>独自</td><td>指定した id</td><td>何でも: データベース、URL、リポジトリ</td><td>独自の <code ngNonBindable>watch</code> シグナル</td></tr>
+    </tbody>
+</table>
+<p>id の <code ngNonBindable>code</code> と <code ngNonBindable>ui</code> は予約されています。ソース <code ngNonBindable>code</code> は、常に一覧の先頭にあります。</p>
+<h2 id="what-a-file-holds">ファイルの中身</h2>
+<ul>
+    <li><strong>ファイル名</strong>は <code ngNonBindable>*.flow.yaml</code>、<code ngNonBindable>*.flow.yml</code>、<code ngNonBindable>*.flow.json</code> です（大文字小文字は問いません）。ほかのファイルは無視されます。テキストは UTF-8 で、バイトオーダーマークは問題ありません。</li>
+    <li><strong>1 つでも複数でも。</strong>1 つのファイルには、1 つのフロー、または <code ngNonBindable>---</code> の行で区切った複数のフローを入れられます（JSON は 1 ファイルに 1 フロー）。読み取れないファイルやエラーのあるフローがあると、ソース全体の読み込みが失敗します（「問題が起きたとき」をご覧ください）。</li>
+    <li>各フローの<strong>名前</strong>は、その <code ngNonBindable>name</code> キーです。ファイル名と一致している必要はありません。</li>
+    <li><strong>パス。</strong>プラグイン設定の相対パスは、<strong>サーバーのデータディレクトリ</strong>が基準です。コードで追加するソースでは <code ngNonBindable>baseDir</code> が基準で、指定しなければ作業ディレクトリ（Node と Python）またはコンテンツルート（.NET）です。ワイルドカードのないパスは存在しなければならず、存在しないと読み込みが失敗します（<em>file not found</em>）。何にも一致しないパターンは問題ありません。<code ngNonBindable>**</code> はサブフォルダも読みます。フォルダは、指定しない限り再帰的には読まれません。</li>
+</ul>
+<h2 id="modes">モード: code と seed</h2>
+<p>ソースの<strong>モード</strong>は、そのあとフローを誰が所有するかを決めます。</p>
+<table>
+    <thead>
+        <tr><th></th><th><code ngNonBindable>code</code> (default)</th><th><code ngNonBindable>seed</code></th></tr>
+    </thead>
+    <tbody>
+        <tr><td>考え方</td><td>ファイルが正です。</td><td>ファイルは出発点です。</td></tr>
+        <tr><td>新しいフロー</td><td>作成され、<strong>公開されて有効</strong>になります（ドキュメントに <code ngNonBindable>enabled: false</code> とない限り有効）。</td><td>編集できる通常の Console フローとして 1 回だけインポートされます。<strong>下書き</strong>になり、ドキュメントに <code ngNonBindable>enabled: true</code> とある場合だけ公開されて有効になります。</td></tr>
+        <tr><td>ファイルをあとで編集したとき</td><td>変更されたフロー（タイトル、説明、定義、<code ngNonBindable>enabled</code>）は、メモ <code ngNonBindable>from &lt;file&gt;</code> 付きの<strong>新しいバージョン</strong>として公開されます。変更のないフローには何も起きません。実行中のものは、開始時のバージョンを使い続けます。</td><td>無視されます。</td></tr>
+        <tr><td>ファイルからなくなったフロー</td><td>無効になり、<strong>見つかりません</strong>と表示されます。バージョンと実行は残り、ファイルに戻れば復活します。</td><td>何も起きません。もうあなたのフローです。削除したシード済みフローは、再作成<em>されません</em>（名前が記憶されています）。</td></tr>
+        <tr><td>Console では</td><td>読み取り専用で、提供元のバッジが付きます。</td><td>通常のフローです。</td></tr>
+        <tr><td>向いている用途</td><td>アプリの一部で、どのサーバーでも同じでなければならないフロー。</td><td>あとから各サーバーが変更してよい、出発点となるフロー。</td></tr>
+    </tbody>
+</table>
+<p>ソースからシードされた名前は、フローをデータベースに保存している場合、プラグインの状態ディレクトリの <code ngNonBindable>seeded.json</code> にソースごとに記憶されます。メモリストアの場合は、プロセスが動いている間だけ記憶されます。</p>
+<p><strong><code ngNonBindable>code</code> モードでの <code ngNonBindable>enabled</code> キー。</strong><code ngNonBindable>enabled</code> キーが<em>ある</em>ドキュメントは、状態を決めます。Console からそのフローを有効化・無効化することはできません（409 <code ngNonBindable>code_flow</code>）。キーが<em>ない</em>ドキュメントは、状態を Console に任せます。最初に作られたときは有効で、そのあと人が無効にできます。ファイルが見つからなくなったあとに戻ってきたフローは、有効になります。</p>
+<p>設定ソースのモードは、設定 <code ngNonBindable>definitionMode</code> です。コードで追加するファイルでは、オプションの <code ngNonBindable>mode</code> を使います。</p>
+<h2 id="when-something-changes">ファイルが変わる、消える、衝突するとき</h2>
+<ul>
+    <li><strong>変更。</strong>ファイルとフォルダは監視されます。変更は最後の書き込みの 500 ms後に取り込まれるため、ファイルを続けて何度も保存しても、読み込まれるのは 1 回です。「変更あり」を判定するハッシュは、定義、タイトル、説明、<code ngNonBindable>enabled</code> を対象とします。コメントやキーの順序の変更は、変更とは見なされません。</li>
+    <li><strong>削除。</strong><code ngNonBindable>code</code> ソースからなくなったフローは、無効になり、見つからないものとして記録されます（Console の状態欄には<em>見つかりません</em>と表示されます）。設定そのものがなくなったソースも、次の起動時にそのフローを同じように扱います。</li>
+    <li><strong>衝突。</strong>フロー名は一意でなければなりません。2 つの code ソースが同じ名前を定義した場合や、code ソースと Console で作ったフローが同じ名前を持つ場合は、メッセージ付きのソースエラーになります（<em>the name "x" is also defined by source one (one/a.flow.yaml)</em>、<em>... by code</em>、<em>... is also used by a flow of the Console</em>）。<code ngNonBindable>seed</code> モードでは、すでにある名前は単にスキップされます。</li>
+</ul>
+<h2 id="errors">問題が起きたとき</h2>
+<p><strong>1 つの不良ファイルで、プラグインが止まることはありません。</strong>読み取れない、検証に通らない、名前が重複する、といった問題は、そのファイルだけの問題です。ソースのほかのファイルは読み込まれ、問題のあるファイルは<strong>最後に正常に読み込めたときの内容</strong>を保ち、ワーカーとトリガーは開始されます。これは、起動時、再読み込み時、ファイルが変わったときのいずれでも同じです。</p>
+<ul>
+    <li><strong>問題は複数の場所で報告されます。</strong><code ngNonBindable>GET /flows/sources</code> のソースの <code ngNonBindable>error</code>（ほかの問題項目の数つき）と <code ngNonBindable>faults</code>、Console の概要にある要確認の項目（種類 <code ngNonBindable>flows.source</code>）、<code ngNonBindable>flows:admin</code> を持つ人へのキー <code ngNonBindable>flows:source:&lt;id&gt;</code> の通知（次に正常に読み込めたときに解決されます）、そしてイベント <code ngNonBindable>flow:source-error</code> です。 メッセージにはファイルと位置が示されます。<code ngNonBindable>Flows: source &lt;id&gt;: &lt;file&gt;: line &lt;n&gt;, column &lt;m&gt;: &lt;message&gt;</code> の形で、<a routerLink="/docs/flows/yaml">YAMLで書くフロー</a>のエラーが含まれます。</li>
+    <li><strong><code ngNonBindable>failOnError</code></strong> は、<em>まったく</em>読み込めないソース、つまり指定したファイルが存在しない、またはディレクトリを読み取れない場合のためのものです。起動時にそのようなソースがあると、<code ngNonBindable>failOnError: false</code> でない限り、サーバーが止まります（プラグインの <code ngNonBindable>ready</code> が reject されます）。プラグイン設定から作られるソースは常にそうなっているので、不正なパスのせいでストアからのインストールが起動しなくなることはありません。</li>
+    <li><strong>名前の重複</strong>（2 つの code ソース、または code ソースと Console のフロー）は、あとから来たファイルの問題になります。先に追加されたソースが優先されます。</li>
+</ul>
+<p>今すぐ再読み込みして結果を確認するには:</p>
+<table>
+    <thead>
+        <tr><th>場所</th><th>方法（<code ngNonBindable>flows:admin</code>）</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>フローのページの<em>提供元</em>ボタンで、各ソースの種類、モード、フロー数、最後の読み込み、状態が一覧され、<em>再読み込み</em>ボタンがあります。</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>GET /flows/sources</code> は、<code ngNonBindable>&#123; id, title, kind, mode, flows, lastLoadedAt, error, reloadable &#125;</code> の行を返します。<code ngNonBindable>POST /flows/sources/&#123;id&#125;/reload</code> は、その行を返します。不明なソースでは 404、<code ngNonBindable>code</code> では 409 <code ngNonBindable>not_reloadable</code>、読み込みが失敗した場合は <code ngNonBindable>source</code> つきの 422 <code ngNonBindable>source_error</code> で、その場合は以前のフローが残ります。</td></tr>
+        <tr><td>ターミナル</td><td><code ngNonBindable>flows sources</code> と <code ngNonBindable>flows sources reload &lt;id&gt;</code></td></tr>
+        <tr><td>MCP</td><td><code ngNonBindable>flows_sources</code></td></tr>
+    </tbody>
+</table>
+<h2 id="flows-from-code">コードからのフロー</h2>
+<p>ホストアプリは、ビルダーでフロー、ファイル、ソースを追加します。フローは、YAML テキスト、またはドキュメントと同じ形のオブジェクト（<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>trigger</code>、<code ngNonBindable>steps</code> など）です。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; QdFlowsBuilder &#125; from '&#64;qodalis/server-plugin-flows';
+
+const helloFromCode = &#123;
+    name: 'hello-from-code',
+    title: 'Hello from code',
+    description: 'A flow the host adds in code.',
+    trigger: &#123; type: 'manual' &#125;,
+    steps: [&#123; id: 'say', type: 'notify', title: 'Hello from code', message: 'This flow lives in the host.' &#125;],
+&#125;;
+
+new QdFlowsBuilder()
+    .addFlow(helloFromCode)                                  // or the YAML text of a flow; source "code"
+    .addFlowFiles(['flows/*.flow.yaml'], &#123; baseDir, mode: 'code' &#125;)
+    .addFlowDirectory('flows', &#123; recursive: true &#125;)
+    .addPackageFlows('&#64;acme/flows-pack')                     // the package's flows/ folder (or a directory)
+    .addDefinitionSource(&#123;
+        id: 'mine',
+        title: 'Mine',
+        mode: 'code',
+        load: async () =&gt; [&#123; text: yamlText, detail: 'where it came from' &#125;],
+        watch: (onChange) =&gt; unsubscribe,                    // optional
+    &#125;);</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>addFlow</code>（ソース <code ngNonBindable>code</code>）: フローは、プラグインの起動時に読み込まれます。誤りがあると、起動が失敗します。</li>
+    <li><code ngNonBindable>addFlowFiles(patterns, options)</code>, <code ngNonBindable>addFlowDirectory(dir, options)</code> and <code ngNonBindable>addPackageFlows(packageOrDir, options)</code> は、<code ngNonBindable>id</code>、<code ngNonBindable>title</code>、<code ngNonBindable>mode</code>（<code ngNonBindable>code</code> または <code ngNonBindable>seed</code>）、<code ngNonBindable>failOnError</code>、<code ngNonBindable>baseDir</code> を受け取ります。フォルダソースはさらに <code ngNonBindable>recursive</code>、パッケージソースは <code ngNonBindable>folder</code>（既定は <code ngNonBindable>flows</code>）を受け取ります。パッケージは作業ディレクトリから探されます。ディレクトリのパスは、<code ngNonBindable>flows</code> サブフォルダがあればそれを使います。</li>
+    <li><code ngNonBindable>addDefinitionSource(source)</code>: <code ngNonBindable>load()</code> は、<code ngNonBindable>&#123; text, detail &#125;</code>（YAML または JSON のテキスト）または <code ngNonBindable>&#123; definition, detail &#125;</code>（オブジェクト）の項目を返します。<code ngNonBindable>detail</code> はその項目の出どころを示し、Console とエラーメッセージに表示されます。<code ngNonBindable>watch(onChange)</code> は、監視を止める関数を返します。</li>
+    <li><strong>別のプラグイン</strong>は、プラグインサービス <code ngNonBindable>flows.definitionSources:&lt;plugin id&gt;</code> としてソースを共有します（ソース、リスト、またはそのどちらかを返す関数）。flows は、起動時とプラグインが変わったときにそれを取り込み、そのプラグインがなくなると取り込みをやめて、そのフローを見つからないものとして記録します。</li>
+    <li><strong>プラグインエントリとして</strong>（プラグインストアからインストールしたパッケージ）は、同じものがオプションになります: <code ngNonBindable>builder.addPlugin(flowsEntry, &#123; flows: [helloFromCode], definitionSources: [mySource] &#125;)</code>.</li>
+    <li>すべてのソースが読み込まれたこと（<code ngNonBindable>failOnError</code> のあるソースが失敗していないこと）をホストが知る必要がある場合は、結果の <code ngNonBindable>ready</code> を待ちます。</li>
+</ul>
+<p>同じフローは、ファイルにすることもできます。これは、デモサーバーがフォルダから読み込む例のすべてです。</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p class="docs-pending"><em>Python と .NET: Node のリファレンスから移植中です。スニペットは仕様から書いたもので、まだ検証していません。</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_flow(hello_from_code)                  # a dict or YAML text
+builder.add_package_flows("acme_flows", "flows")  # the package's flows folder</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddFlows(f =&gt; f.AddFlow(helloFromCode));   // a flow document or YAML text
+// resources ending .flow.yaml, .flow.yml, .flow.json
+cli.AddFlows(f =&gt; f.AddEmbeddedFlows(typeof(Program).Assembly));</code></pre>
+</div>
+<p>3 つのサーバーすべてで、プラグイン設定の <code ngNonBindable>definitionFiles</code>、<code ngNonBindable>definitionDirectory</code>、<code ngNonBindable>definitionMode</code> を使えば、コードなしで同じことができます。これらは、Console のプラグインのページで編集できます。</p>
+<h2 id="in-the-console">Console では</h2>
+<ul>
+    <li>一覧には<strong>提供元</strong>列があります。ソースから来たフローには、<em>&lt;ソースのタイトル&gt; から</em>というバッジが付きます（たとえば <code ngNonBindable>addFlow</code> なら<em>コードから</em>、設定なら <em>definition files から</em>）。ポインターを重ねるとファイルが分かります。Console で作ったフローには<em>コンソール</em>と表示されます。</li>
+    <li>ソースにもうないフローは、状態列に<em>見つかりません</em>と表示されます。API の一覧は、<code ngNonBindable>origin=ui</code>、<code ngNonBindable>origin=code</code>、またはソースの id で、フローの出どころによる絞り込みができます。</li>
+    <li>ソースから来たフローは、ビジュアル表示でもコード表示でも読み取り専用で開き、<em>&lt;ソースのタイトル&gt; から: &lt;ファイル&gt;</em>と<em>複製</em>ボタンが表示されます。</li>
+    <li><em>提供元</em>パネルと、概要の要確認の項目に、読み込みエラーが表示されます（前述）。</li>
+    <li>ソースのフローに YAML を上書きインポートすることはできません（<em>提供元のフローのため置き換えできません</em>）。</li>
+</ul>
+<h2 id="where-to-go-next">次に読むもの</h2>
+<ul>
+    <li><a routerLink="/docs/flows/yaml">YAMLで書くフロー</a>: ファイル形式とそのエラー。</li>
+    <li><a routerLink="/docs/flows/definitions">フローの定義</a>: バージョン、権限、制限。</li>
+    <li><a routerLink="/docs/flows/your-own-steps">独自のステップ</a>と<a routerLink="/docs/flows/custom-actions">カスタムアクション</a>: ファイル内のフローが呼び出せるものを追加します。</li>
+</ul>

@@ -1,0 +1,108 @@
+<!-- source: 50383f3094c6d8be -->
+<h1>예약과 전송</h1>
+<p><strong>일정</strong>은 cron에 따라 리포트를 실행하고, 파일을 만들어 전달합니다. 전달 대상은 앱 자체 코드, 메시징 플러그인을 통한 사람들, 또는 없음입니다(없으면 실행 기록만 저장되어 실행 기록에 표시됩니다).</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "Weekly sales",
+  "cron": "0 8 * * 1",
+  "timeZone": "Europe/Chisinau",
+  "params": &#123; "range": "last-7-days" &#125;,
+  "formats": ["pdf", "xlsx"],
+  "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com", "user:42"], "attach": true &#125;,
+  "enabled": true
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>필드</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Console에 표시되는 이름</td></tr>
+        <tr><td><code ngNonBindable>cron</code></td><td>다섯 필드(분, 시, 일, 월, 요일)</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>IANA 시간대. cron은 이 시간대로 평가하며(일광 절약 시간제 변경을 거쳐도 마찬가지), 같은 시간대가 프리셋, 파일 안의 날짜, 파일 이름에도 적용됩니다</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>매개변수 값. <code ngNonBindable>last-7-days</code> 같은 프리셋은 <strong>일정이 실행될 때 계산되므로</strong>, 매주 도는 일정은 항상 최근 7일을 다룹니다</td></tr>
+        <tr><td><code ngNonBindable>formats</code></td><td>만들 파일: <code ngNonBindable>csv</code>, <code ngNonBindable>json</code>, <code ngNonBindable>html</code>, <code ngNonBindable>svg</code>, <code ngNonBindable>xlsx</code>, <code ngNonBindable>pdf</code>, <code ngNonBindable>png</code>(설치된 것만). 예약 실행의 <code ngNonBindable>csv</code>는 모든 데이터셋을 담은 zip입니다</td></tr>
+        <tr><td><code ngNonBindable>delivery</code></td><td><code ngNonBindable>&#123; "kind": "messaging", ... &#125;</code>, <code ngNonBindable>&#123; "kind": "hook" &#125;</code> 또는 <code ngNonBindable>null</code>(저장만)</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>사용 안 함으로 둔 일정은 일시 중지됩니다</td></tr>
+    </tbody>
+</table>
+<p>일정은 Console(리포트의 <em>일정</em> 탭, <a routerLink="/docs/reports/console" fragment="schedules">Console의 리포트</a> 참고), 터미널(<code ngNonBindable>reports schedules add &lt;id&gt;</code>), API(<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules</code>), MCP(<code ngNonBindable>reports_schedule_create</code>)로 만들 수 있습니다. 모두 <code ngNonBindable>reports:schedule</code> 권한이 필요합니다.</p>
+<h2 id="how-a-schedule-runs">일정이 실행되는 방식</h2>
+<p>사용 중인 일정은 모두 <strong>jobs 플러그인</strong>의 잡이며 이름은 <code ngNonBindable>reports:schedule:&lt;scheduleId&gt;</code>입니다(그룹 <code ngNonBindable>reports</code>, 태그 <code ngNonBindable>reports</code>와 <code ngNonBindable>report:&lt;reportId&gt;</code>, 겹치는 실행은 건너뜁니다). Console의 jobs 플러그인 페이지에 다른 잡처럼 표시됩니다. cron이나 시간대를 바꾸면 잡이 갱신되고, 사용과 사용 안 함은 잡을 일시 중지하거나 재개합니다. <strong>jobs 플러그인이 없으면</strong> 일정 경로가 409 <code ngNonBindable>jobs_unavailable</code>로 응답하고 Console은 일정 탭을 숨깁니다.</p>
+<p>일정이 시작되면 일정의 매개변수로 리포트를 실행하고(프리셋은 지금 시점에 일정의 시간대로 계산), <strong>행을 저장하고</strong>, 형식별 파일을 만든 다음 전달합니다. 실행이 실패하면 잡도 실패합니다(<code ngNonBindable>lastStatus: failed</code>). <code ngNonBindable>partial</code> 실행은 실패로 치지 않습니다. 전달이 실패하면 <code ngNonBindable>delivery_failed</code>로 기록되고 잡이 실패합니다. <strong>지금 실행</strong>(Console, <code ngNonBindable>POST .../schedules/&#123;sid&#125;/run-now</code>, <code ngNonBindable>reports schedules run &lt;sid&gt;</code>)은 같은 일을 즉시 인라인으로 실행합니다. 실행 결과로 응답하며, 실행이 실패하면 <code ngNonBindable>500 run_failed</code>, 전달이 실패하면 <code ngNonBindable>502 delivery_failed</code>로 응답합니다.</p>
+<h2 id="delivery-by-messaging">메시징으로 전송</h2>
+<p>메시징 플러그인은 템플릿 <strong><code ngNonBindable>reports.run.delivered</code></strong>를 보냅니다. 이메일과 채팅의 기본 템플릿은 첫 전송 때 등록되며, 같은 이름으로 관리자가 만든 템플릿이 있으면 그것이 우선합니다. 기본 제목은 <code ngNonBindable>&#123;&#123; report.title &#125;&#125; — &#123;&#123; run.date &#125;&#125;</code>이고, 본문에는 통계와 파일별 한 줄이 들어갑니다.</p>
+<ul>
+    <li><code ngNonBindable>channel</code>: <code ngNonBindable>email</code>, <code ngNonBindable>sms</code>, <code ngNonBindable>push</code> 또는 <code ngNonBindable>chat</code>.</li>
+    <li><code ngNonBindable>to</code>: 주소, 또는 users 플러그인 사용자를 가리키는 <code ngNonBindable>user:&lt;id&gt;</code>. <code ngNonBindable>user:&lt;id&gt;</code>마다 사용자 ID로 한 번씩 보내고, 주소는 모아서 한 번에 보냅니다.</li>
+    <li><code ngNonBindable>attach: true</code>는 공급자가 첨부를 지원하면 파일을 첨부합니다(SMTP와 Resend는 지원하고, Telegram은 메시지마다 문서 하나를 보내며, 웹훅은 JSON에 base64로 받습니다). 이 경우 본문에 링크는 없습니다. 그렇지 않으면(<code ngNonBindable>attach: false</code>이거나 공급자가 첨부를 지원하지 않을 때) 메시지에 <strong>서명된 링크</strong>가 들어가며, 이를 위해 <code ngNonBindable>publicBaseUrl</code>이 필요합니다(예약 전송에는 호스트를 가져올 요청이 없기 때문입니다). <code ngNonBindable>publicBaseUrl</code>이 없으면 공급자가 가능한 경우 파일을 첨부하고, 그렇지 않으면 메시지에 링크가 없으며 경고가 한 번 기록됩니다.</li>
+    <li>첨부 크기는 메시징 플러그인의 <code ngNonBindable>maxAttachmentBytes</code>(기본 10 MB)로 제한됩니다. 큰 PDF나 XLSX는 링크로 보내야 할 수 있습니다.</li>
+</ul>
+<h2 id="delivery-by-your-own-hook">직접 만든 훅으로 전송</h2>
+<p><code ngNonBindable>&#123; "kind": "hook" &#125;</code>은 호스트의 전송 코드를 호출합니다. 메일을 직접 보내는 앱을 위한 것입니다. 훅은 실행, 파일(각각 <code ngNonBindable>format</code>, <code ngNonBindable>name</code>, <code ngNonBindable>size</code>, <code ngNonBindable>contentType</code>, <code ngNonBindable>bytes</code>, 서명된 <code ngNonBindable>url</code>), 일정을 받습니다.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addPlugin(reportsEntry, &#123;
+    publicBaseUrl: 'https://example.com',
+    delivery: &#123;
+        async deliver(run, files, schedule) &#123;
+            await mailer.send(&#123;
+                to: ownerEmail,
+                subject: `$&#123;run.reportTitle&#125;: $&#123;schedule.name&#125;`,
+                text: `Status: $&#123;run.status&#125;\n` + files.map((f) =&gt; `$&#123;f.name&#125;: $&#123;f.url&#125;`).join('\n'),
+                attachments: files.map((f) =&gt; (&#123; filename: f.name, content: f.bytes, contentType: f.contentType &#125;)),
+            &#125;);
+        &#125;,
+    &#125;,
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class MailDelivery:
+    async def deliver(self, run, files, schedule):
+        await mailer.send(
+            to=owner_email,
+            subject=f"&#123;run['reportTitle']&#125;: &#123;schedule['name']&#125;",
+            attachments=[(f.name, f.bytes, f.content_type) for f in files],
+        )
+
+builder.use_delivery(MailDelivery())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>public sealed class MailDelivery(IMailer mailer) : IQdReportDelivery
+&#123;
+    public async Task DeliverAsync(ReportRun run, IReadOnlyList&lt;DeliveredFile&gt; files, ReportSchedule schedule, CancellationToken cancellationToken)
+    &#123;
+        foreach (var file in files)
+            await mailer.SendAsync(ownerEmail, $"&#123;run.ReportTitle&#125;: &#123;schedule.Name&#125;", file.Name, file.Bytes, cancellationToken);
+    &#125;
+&#125;
+
+cli.AddReports(r =&gt; r.UseDelivery&lt;MailDelivery&gt;());   // constructed through DI</code></pre>
+</div>
+<p>실행과 파일의 필드 이름은 언어별 관례를 따릅니다(Node는 <code ngNonBindable>run.reportTitle</code>, .NET은 <code ngNonBindable>run.ReportTitle</code>). Python 훅은 실행을 dict로, 파일을 <code ngNonBindable>name</code>, <code ngNonBindable>bytes</code>, <code ngNonBindable>url</code>, <code ngNonBindable>format</code>, <code ngNonBindable>size</code>, <code ngNonBindable>content_type</code>을 가진 객체로 받습니다. 훅이 예외를 던지면 전송은 <code ngNonBindable>delivery_failed</code>로 표시됩니다.</p>
+<h2 id="split-api-and-worker">API와 워커 분리</h2>
+<p>별도의 <strong>워커</strong> 프로세스가 있는 서버(API는 요청을 처리하고 워커는 잡을 실행)는 두 프로세스 모두에 플러그인을 <strong>같은 데이터베이스</strong>로 등록합니다. API에는 옵션 <code ngNonBindable>background: false</code>(Python은 <code ngNonBindable>background=False</code>, .NET은 <code ngNonBindable>Background = false</code>)를 주세요. 그러면 그 프로세스는 일정 잡을 등록하지 않고 보존 기간 정리도 하지 않으므로, 스케줄러가 있는 jobs 플러그인을 가진 워커만 일정을 실행합니다.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// api process
+builder.addPlugin(reportsEntry, &#123; database: 'main', background: false &#125;);
+// worker process
+builder.addPlugin(reportsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p>누군가 API로 일정을 바꾸면 API가 서버의 이벤트 버스에 <code ngNonBindable>reports.schedules.changed</code>를 발행하고, 워커는 이를 받아 일정을 다시 불러옵니다. 워커는 5분마다도 다시 불러오므로 변경은 빠르게, 늦어도 5분 안에 워커에 반영됩니다.</p>
+<p>워커가 만든 링크를 API가 제공한다면 두 프로세스가 같은 <code ngNonBindable>linkSecret</code>을 가져야 하고(명시적으로 설정하세요), API로 파일을 내려받는다면 같은 <code ngNonBindable>filesDir</code>(공유 볼륨)이 필요하며, 워커에는 <code ngNonBindable>publicBaseUrl</code>이 있어야 합니다.</p>
+<h2 id="api-and-worker">API와 워커: 지금 실행</h2>
+<p>API에 <code ngNonBindable>background: false</code>가 설정되어 있으면 API는 일정을 직접 실행할 수 없고, 워커만 만드는 형식(PDF)이 없을 수도 있습니다. 이때 <strong>지금 실행</strong>(<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code>, <code ngNonBindable>reports schedules run &lt;sid&gt;</code>)은 대기 중인 실행을 저장하고, 실행 결과 대신 <strong>202</strong> <code ngNonBindable>&#123; queued: true, job: "reports:schedule:&lt;sid&gt;", runId &#125;</code>로 응답합니다. 워커가 그 실행을 가져가 일정의 잡을 트리거하므로 기록과 로그는 jobs 플러그인에 남고, <code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code>로 실행 상태를 볼 수 있습니다. 백그라운드 작업을 실행하고 모든 형식을 갖춘 호스트는 여전히 인라인으로 실행하고 실행 결과와 함께 200으로 응답합니다.</p>
+<ul>
+    <li>일정은 <code ngNonBindable>pdf</code>처럼 워커에만 있는 형식을 쓸 수 있습니다.</li>
+    <li>이미 실행 중인 일정(잡의 겹침 설정이 <code ngNonBindable>skip</code>)은 <code ngNonBindable>failed</code>와 <code ngNonBindable>schedule_running</code>으로 끝납니다. 아무도 가져가지 않은 실행은 <code ngNonBindable>no_worker</code>로, 워커가 멈춘 실행은 <code ngNonBindable>interrupted</code>로 끝납니다.</li>
+    <li>형식이 없고 실행 중인 워커도 없으면 실행은 API에서 이루어지며, 이전처럼 400 <code ngNonBindable>format_unavailable</code>로 실패합니다.</li>
+    <li>터미널은 <code ngNonBindable>Queued: runs in the worker (run &lt;id&gt;)</code>를 출력합니다. <code ngNonBindable>reports run-status &lt;runId&gt;</code>와 MCP 도구 <code ngNonBindable>reports_run_status</code>로 진행 상황을 따라갈 수 있습니다.</li>
+    <li>API와 워커는 같은 <code ngNonBindable>filesDir</code>을 써야 합니다. 공유 폴더와 실패 사례는 <a routerLink="/docs/reports/exports" fragment="api-and-worker">내보내기와 워커</a>를 참고하세요.</li>
+</ul>
+<h2 id="time-zones-and-daylight-saving">시간대와 일광 절약 시간제</h2>
+<p>cron은 일정의 <code ngNonBindable>timeZone</code>으로 평가합니다. <code ngNonBindable>0 8 * * 1</code> 일정은 일 년 내내 현지 시간 08:00에 실행됩니다. 시계가 앞으로 가는 날 건너뛰는 구간 안의 고정 시각(시계가 03:00으로 점프하는 날의 02:30)은 서버에 따라 03:00 또는 03:30에 실행됩니다(Node는 03:30, Python과 .NET은 03:00). 시계가 뒤로 가는 날 두 번 오는 시간은 한 번만 실행됩니다. 시계를 바꾸는 시간대에서는 02:00~03:00 사이에 일정을 잡지 마세요.</p>
+<p>reports 플러그인 밖에서 만든 잡도 같은 시간대를 쓸 수 있습니다. 세 서버 모두에서 jobs 플러그인은 cron 일정에 <code ngNonBindable>timeZone</code>(IANA)을 받습니다.</p>

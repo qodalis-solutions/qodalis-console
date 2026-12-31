@@ -1,0 +1,95 @@
+<!-- source: 936346286ee0e84c -->
+<h1>事件概览</h1>
+<p>服务器只有一条<strong>事件总线</strong>。凡是有变化的地方，都会在这里发出通知：作业运行了、用户创建了、流程运行失败了、插件修改了设置。其他部分负责监听：<strong>事件套接字</strong>把事件发送给 Console 和你自己的页面，<strong>流程</strong>或<strong>作业</strong>可以由事件启动，你的代码也只需几行就能作出响应。本节说明事件如何工作、谁能收到哪些事件、如何在代码中监听和发布、底层运行的是什么（传输层），以及如何在 Console 中查看这一切。</p>
+<h2 id="pieces">组成部分</h2>
+<table>
+    <thead>
+        <tr><th>组成部分</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>事件</td><td>一个类型（<code ngNonBindable>job:failed</code>）、一些数据，以及一个信封：<code ngNonBindable>id</code>、<code ngNonBindable>time</code>、<code ngNonBindable>source</code>，还有下面的链路字段</td></tr>
+        <tr><td>声明</td><td>由插件声明：这个类型存在，谁可以看到它，以及哪些字段会离开服务器</td></tr>
+        <tr><td>总线</td><td>接收每个事件，检查后交给订阅者和传输层</td></tr>
+        <tr><td>订阅者</td><td>监听的代码：<strong>广播</strong>订阅者能看到本副本的每个事件；<strong>组</strong>订阅者在所有副本中每个事件只收到一次</td></tr>
+        <tr><td>传输层</td><td>在服务器副本之间传递事件的载体：内存、数据库或 RabbitMQ</td></tr>
+        <tr><td>套接字</td><td>把某人有权查看的事件发送出去的 WebSocket 连接</td></tr>
+        <tr><td>目录</td><td>所有已声明类型的列表，包含各自的受众和字段</td></tr>
+    </tbody>
+</table>
+<h2 id="envelope">信封</h2>
+<p>每个事件都有：</p>
+<ul>
+    <li><code ngNonBindable>id</code>：一个 UUID</li>
+    <li><code ngNonBindable>type</code>：例如 <code ngNonBindable>invoice:paid</code>，最多 200 个字符</li>
+    <li><code ngNonBindable>time</code>：事件发生的时间，取自服务器时钟</li>
+    <li><code ngNonBindable>source</code>：发布者：<code ngNonBindable>core</code> 表示服务器本身，插件则为其包名，<code ngNonBindable>manual</code> 表示有人使用了 <code ngNonBindable>events publish</code></li>
+    <li><code ngNonBindable>data</code>：一个 JSON 对象，最大 256 KB</li>
+    <li><code ngNonBindable>correlationId</code>、<code ngNonBindable>causationId</code> 和 <code ngNonBindable>hops</code>：事件链（见下文）</li>
+</ul>
+<h2 id="chains">事件链与跳数上限</h2>
+<p>处理器在处理一个事件时若发布了新事件，新事件会把前一个事件当作起因：<code ngNonBindable>correlationId</code> 相同，<code ngNonBindable>causationId</code> 设为前一个事件的 id，<code ngNonBindable>hops</code> 加一。Console 用这些字段画出事件之间的因果关系。长度超过 <strong>16 个事件</strong>的链会被丢弃，并且每种类型每分钟只记录一次日志。这样可以防止两个互相触发的流程或作业永远运行下去。比如一个作业在另一个作业的 <code ngNonBindable>job:completed</code> 时启动，而那个作业又在这个作业完成时启动，转满 16 轮后就会停止。</p>
+<h2 id="quick">第一个事件</h2>
+<p>Node 服务器，只需几行代码。先声明类型，再响应，最后发布。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import &#123; createQdServer, eventFields &#125; from '@qodalis/server-node';
+
+const &#123; eventBus, builder &#125; = createQdServer(&#123; /* ... */ &#125;);
+
+// 1. Declare the type: who may see it, and which fields of its data leave the server
+builder.pluginServices.get('events.catalog').add('billing', [
+    &#123;
+        type: 'invoice:paid',
+        description: 'An invoice was paid',
+        group: 'Billing',
+        audience: &#123; permission: 'billing:read' &#125;,
+        schema: eventFields('invoiceId', 'actor'),
+    &#125;,
+]);
+
+// 2. React: a broadcast subscriber of this copy
+eventBus.subscribe('invoice:paid', async (event) =&gt; &#123;
+    console.log('paid', event.data.invoiceId);
+&#125;);
+
+// 3. Publish
+await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42', actor: 'alice' &#125;);</code></pre>
+</div>
+<h2 id="python">Python 中的写法</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server import create_qd_server
+from qodalis_server_server_abstractions import QdEventDeclaration, event_fields
+
+result = create_qd_server()
+
+# 1. Declare the type: who may see it, and which fields of its data leave the server
+result.builder.plugin_services.get("events.catalog").add("billing", [
+    QdEventDeclaration(
+        type="invoice:paid",
+        description="An invoice was paid",
+        group="Billing",
+        audience=&#123;"permission": "billing:read"&#125;,
+        schema=event_fields("invoiceId", "actor"),
+    ),
+])
+
+# 2. React: a broadcast subscriber of this copy
+result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.data["invoiceId"]))
+
+# 3. Publish
+await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
+</div>
+<p class="note">.NET 示例：该移植完成后补充。Python 和 Node 服务器发布和声明的事件相同，API 也相同；区别只在于你针对总线编写的代码。</p>
+<h2 id="next">接下来读什么</h2>
+<ul>
+    <li><a routerLink="/docs/events/how-it-works">事件如何工作（图解）</a>：事件的路径、组、系统订阅者</li>
+    <li><a routerLink="/docs/events/declaring">声明事件</a>：受众、字段、归属、自定义类型</li>
+    <li><a routerLink="/docs/events/sockets">套接字</a>：逐帧讲解 v2 协议、v1、票据、来源、限制</li>
+    <li><a routerLink="/docs/events/subscribing">在代码中订阅</a>：广播、组、批量组、重试、死信</li>
+    <li><a routerLink="/docs/events/transports">传输层</a>：内存、数据库、RabbitMQ，以及各自的保证</li>
+    <li><a routerLink="/docs/events/subscribers">谁订阅了什么</a>、<a routerLink="/docs/events/monitoring">查看发生了什么</a>、<a routerLink="/docs/events/queues">消费组就是队列</a>、<a routerLink="/docs/events/copies">运行多个副本</a></li>
+    <li><a routerLink="/docs/events/outbox">发件箱</a>：在与数据变更相同的事务中写入事件</li>
+    <li><a routerLink="/docs/events/api-and-commands">API 与命令</a>和<a routerLink="/docs/events/console">事件页面</a></li>
+    <li><a href="https://cli.qodalis.com/docs/security-and-deployment">安全与部署</a>：多个副本、主机、票据</li>
+</ul>

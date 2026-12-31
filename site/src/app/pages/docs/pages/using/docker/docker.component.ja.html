@@ -1,0 +1,47 @@
+<!-- source: b30428a2da31de3a -->
+<h1>Docker</h1>
+<p>
+    Docker ページでは、1 台以上の Docker ホストのコンテナ、イメージ、スタック、ボリューム、ネットワークを Console から管理します。このページは、サーバーと並べて Docker を運用している管理者向けです。
+    Docker ソケットはそのホストの root と同等なので、プラグインはオプトイン方式で、どのエンジンを使えるかはサーバーの所有者が決めます。読み取りには <code ngNonBindable>docker:read</code> が必要です。起動、停止、プルには <code ngNonBindable>docker:manage</code>、exec には <code ngNonBindable>docker:exec</code>、削除、プルーニング、スタックのダウンには <code ngNonBindable>docker:admin</code> が必要です。
+</p>
+
+<h2 id="enable">有効にする</h2>
+<ol>
+    <li>プラグイン <code ngNonBindable>&#64;qodalis/server-plugin-docker</code> (Python は <code ngNonBindable>qodalis-server-plugin-docker</code>、.NET は <code ngNonBindable>Qodalis.Server.Plugin.Docker</code>) を追加します。</li>
+    <li><code ngNonBindable>endpoint</code> を指定します。たとえば <code ngNonBindable>unix:///var/run/docker.sock</code>、または TLS ファイルを使う <code ngNonBindable>tcp://host:2376</code> です。endpoint がないと、プラグインは<em>設定が必要</em>な状態になり、何も登録しません。</li>
+    <li>サーバーを再起動します。サイドバーに <strong>Docker</strong> が表示されます。</li>
+</ol>
+<p>
+    安全のための設定: <code ngNonBindable>readOnly</code> はすべての変更を拒否します。<code ngNonBindable>hide</code> は誰にも見えないコンテナを列挙します。<code ngNonBindable>protect</code> は読み取れるが変更できないコンテナを列挙します。<code ngNonBindable>hosts</code> は Docker ホストを追加します。
+    設定の変更は再起動なしで反映されます。ただし hosts と TLS ファイルは、新しい接続から反映されます。
+</p>
+
+<h2 id="tabs">タブ</h2>
+<table>
+    <thead><tr><th>タブ</th><th>できること</th></tr></thead>
+    <tbody>
+        <tr><td>概要</td><td>実行中のコンテナと合計数、CPU とメモリの推移、異常なコンテナと再起動中のコンテナ。</td></tr>
+        <tr><td>コンテナ</td><td>一覧表示、起動、停止、再起動、削除、ログの確認、対話形式の exec セッションの起動、フォームからのコンテナ作成。</td></tr>
+        <tr><td>スタック</td><td>Compose スタックの作成、compose ファイルの編集、デプロイ、ダウン。compose ファイルは <code ngNonBindable>composeRoots</code> に挙げたフォルダからだけ読み込まれます。</td></tr>
+        <tr><td>イメージ、ボリューム、ネットワーク</td><td>一覧表示、詳細の確認、プル、プルーニング、削除。</td></tr>
+        <tr><td>レジストリ</td><td>ログイン済みのレジストリ。ホストがプライベートイメージをプルできるようにするためのものです (管理者向け。パスワードは表示されません)。</td></tr>
+        <tr><td>システム</td><td>エンジンの情報とディスク使用量。</td></tr>
+    </tbody>
+</table>
+<p>ホストが複数ある場合は、ページ上部でホストを選びます。ホストとコンテナはアドレスに含まれるので、リンクを共有できます。</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">概要とヘルス</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">ヘルス</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">プラグインと Plugin store</span>
+    </a>
+</div>

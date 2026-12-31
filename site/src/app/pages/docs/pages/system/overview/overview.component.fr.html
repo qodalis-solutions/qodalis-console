@@ -1,0 +1,49 @@
+<!-- source: 9006661540fc02ca -->
+<h1>La page Système</h1>
+<p>
+    Système est l’endroit où l’on regarde le serveur lui-même plutôt qu’un plugin. C’est une seule page avec jusqu’à huit onglets, et un onglet n’est affiché qu’à une personne qui peut l’utiliser.
+    Cette page s’adresse aux administrateurs : elle dit à quelle question répond chaque onglet et où se trouve son propre guide.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/system-server.webp" alt="La page Système sur l’onglet Serveur : ce qu’est le serveur et les copies qui tournent" loading="lazy" />
+    <figcaption>La page Système, onglet Serveur</figcaption>
+</figure>
+
+<h2 id="how-it-works">Comment fonctionnent les onglets</h2>
+<ul>
+    <li>L’onglet fait partie de l’adresse : <code ngNonBindable>/system/&lt;tab&gt;</code>, par exemple <code ngNonBindable>/system/health</code>. L’ancienne adresse <code ngNonBindable>/config</code> mène à l’onglet Configuration.</li>
+    <li>Un onglet que vous n’avez pas le droit d’utiliser n’est pas dans la barre, et son adresse vous renvoie à l’onglet Serveur.</li>
+    <li>L’onglet Jetons d’API peut être masqué du menu par un administrateur ; son adresse l’ouvre toujours.</li>
+    <li>Chaque onglet échoue indépendamment : une erreur s’affiche sur place avec un bouton Réessayer et les autres onglets continuent de fonctionner.</li>
+</ul>
+
+<h2 id="tabs">Quel onglet pour quelle question</h2>
+<table>
+    <thead><tr><th>Question</th><th>Onglet</th></tr></thead>
+    <tbody>
+        <tr><td>Quel est ce serveur, quelle version, et combien de copies tournent ?</td><td><strong>Serveur</strong>. Avec plusieurs copies, il liste chaque copie, ses plugins et ce qu’elle exécute, et les problèmes comme un plugin qui ne tourne nulle part. Voir <a routerLink="/docs/events/copies">Plusieurs copies</a>.</td></tr>
+        <tr><td>Quelle est la valeur d’un paramètre, et comment la changer ?</td><td><strong>Configuration</strong> (<code ngNonBindable>config:read</code>) : les paramètres du serveur et de ses plugins, groupés par fournisseur. Les paramètres qui peuvent changer à l’exécution sont modifiables.</td></tr>
+        <tr><td>Quelles bases de données, quels caches et quels brokers le serveur utilise-t-il ?</td><td><strong>Connexions</strong>. Voir <a routerLink="/docs/connections/overview">Connexions</a>.</td></tr>
+        <tr><td>Où sont conservés les mots de passe et les clés ?</td><td><strong>Secrets</strong>. Voir <a routerLink="/docs/secrets/overview">Secrets</a>.</td></tr>
+        <tr><td>Comment un script ou un client IA se connecte-t-il ?</td><td><strong>Jetons d’API</strong>. Un jeton ne détient que les permissions que vous choisissez. Les vôtres sont listés ; ceux de tout le monde avec <code ngNonBindable>tokens:read</code>.</td></tr>
+        <tr><td>Tout ce dont le serveur a besoin fonctionne-t-il ?</td><td><strong>Santé</strong>. Voir <a routerLink="/docs/system/health">État de santé</a>.</td></tr>
+        <tr><td>Que garde le serveur pour plus tard ?</td><td><strong>Cache</strong> : ses espaces de noms et ses entrées, avec la possibilité de les vider. Voir <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">Un seul mécanisme, plusieurs copies</a>.</td></tr>
+        <tr><td>Que voit un visiteur quand quelque chose échoue ?</td><td><strong>Pages d’erreur</strong> : les pages pour 404, 403, 500 et la maintenance (503), avec un aperçu pour ordinateur et téléphone, et l’interrupteur <em>Mode maintenance</em>. L’enregistrement demande la permission d’écrire les paramètres.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Pour continuer</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">État de santé</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Vue d'ensemble et santé</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">La Console : une visite guidée</span>
+    </a>
+</div>

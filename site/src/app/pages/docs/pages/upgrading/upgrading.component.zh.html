@@ -1,0 +1,108 @@
+<!-- source: d75a4b9399200ee4 -->
+<h1>升级与新功能</h1>
+<p>
+    所有 Qodalis 软件包共用同一个版本号：Console、它的工具包和模块、三种服务器及其插件，以及 Qodalis CLI 软件包一起升级。
+    本页面向运行服务器的人，说明版本变化时该怎么做，以及最近每个版本新增了什么。完整的变更列表见
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/CHANGELOG.md" target="_blank" rel="noopener">GitHub 上的更新日志</a>。
+</p>
+
+<h2 id="before-you-upgrade">升级之前</h2>
+<ol>
+    <li>阅读更新日志中你要升级到的版本的部分，如果有“需要操作的变更”列表，也要读。</li>
+    <li>对于服务器，请阅读你所运行的每种服务器（Node、.NET、Python）更新日志中的同一部分。</li>
+    <li>如果某个版本的更新日志说明它会升级已存储的数据（3.1 就是这样），请在该版本首次启动之前停止服务器的每一个副本，这样就不会有两个副本以两种格式写入数据。</li>
+    <li>服务器软件包和插件要一起更新。绝不要只更新其中某一个软件包。</li>
+</ol>
+
+<h2 id="from-3-0-to-3-1">从 3.0 升级到 3.1</h2>
+<p>
+    3.1 把所有带 <code>qcli</code> 的名称都改成了 <code>qd</code>。Console 需要 3.1 或更高版本的服务器。
+    有三件事需要你来处理：
+</p>
+<ol>
+    <li>
+        <strong>使用新地址。</strong>Console 现在位于 <code>/qd/admin</code>（以前是 <code>/qcli/admin</code>）。
+        请更新书签、链接和反向代理的规则。门户、模块和 OpenAPI 文档也同样做了迁移：
+        <code>/qd/portal</code>、<code>/qd/modules</code>、<code>/qd/api</code>。
+    </li>
+    <li>
+        <strong>重新登录。</strong>Console 用新的名称保存会话令牌，不会复制旧的令牌。
+        服务器也会结束旧的会话和 API 令牌：以 <code>qcli_pat_</code> 开头的令牌将不再有效。
+        请创建新的令牌，它们以 <code>qd_pat_</code> 开头。
+    </li>
+    <li>
+        <strong>重命名环境变量。</strong>只要还设置着 <code>QCLI_*</code> 变量，服务器就会拒绝启动。
+        请改用 <code>QD_*</code>。
+    </li>
+</ol>
+<p>
+    3.1 服务器首次启动时还会升级已存储的数据：表 <code>Qcli*</code> 变为 <code>Qd*</code>，
+    默认的数据文件夹 <code>qcli-data</code> 变为 <code>qd-data</code>。
+</p>
+<p class="note">
+    你自己编写的 Console 插件需要针对 <code>&#64;qodalis/console-kit</code> 3.1 重新构建。样式约定已从
+    <code>qcli</code> 改为 <code>qd</code>（类 <code>.qd-extension</code>、CSS 变量 <code>--qd-*</code>），
+    因此用 3.0 工具包构建的插件，在 3.1 的 Console 中不会应用样式，直到你重新构建它。参见
+    <a routerLink="/docs/extensions">编写 Console 页面</a>。
+</p>
+<p>Console 会在首次加载时自动沿用你的偏好设置：语言、主题，以及它保存在浏览器中的其他设置。</p>
+
+<h2 id="the-old-dashboard-names">旧的“dashboard”名称</h2>
+<p>
+    在 1.0.0-beta.33 之前，管理界面叫作 dashboard。它后来改名为 Qodalis Console，3.1 又移除了旧名称，且没有保留别名。
+    如果你发现下面任何一项，请替换它们：
+</p>
+<table>
+    <thead>
+        <tr><th>旧名称</th><th>现在</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>软件包 <code>&#64;qodalis/cli-server-dashboard*</code> and <code>&#64;qodalis/cli-dashboard-module-*</code></td><td><code>&#64;qodalis/console</code>, <code>&#64;qodalis/console-kit</code>, <code>&#64;qodalis/console-module-&lt;name&gt;</code></td></tr>
+        <tr><td><code>addDashboardExtension</code>, <code>admin dashboard ...</code></td><td><code>addConsoleExtension</code>, <code>admin console ...</code></td></tr>
+        <tr><td>权限 <code>dashboard:install</code></td><td><code>console:install</code></td></tr>
+        <tr><td>路由 <code>/api/v1/qd/dashboard/*</code></td><td><code>/api/v1/qd/console/*</code></td></tr>
+        <tr><td>工具包名称 <code>useDashboard</code>, <code>fakeDashboard</code>, <code>DashboardExtension*</code>, <code>context.dashboardVersion</code></td><td><code>useConsole</code>, <code>fakeConsole</code>, <code>ConsoleExtension*</code>, <code>context.consoleVersion</code></td></tr>
+    </tbody>
+</table>
+<p>
+    对于 Console 插件，Plugin store 仍会发送 <code>kind: "dashboard"</code>，Console 会把它读作
+    <code>console</code>。清单中的 <code>qodalis-dashboard-plugin</code> 和 <code>qodalis.dashboardApi</code> 两种写法仍然被接受。
+</p>
+
+<h2 id="whats-new">每个版本的新内容</h2>
+<h3 id="v3-4">3.4：站点构建器</h3>
+<p>
+    新增的<strong>站点</strong>页面可以制作网站：由区块组成的页面、主题、表单、菜单、版本和地址。
+    “插件”页面现在会在你安装之前显示插件能做什么，“文件”页面可以流式传输大文件。
+    左侧菜单可以用 Ctrl+B（Mac 上用 Cmd+B）收起为图标。请从
+    <a routerLink="/docs/site/overview">站点构建器概览</a>开始。
+</p>
+<h3 id="v3-3">3.3</h3>
+<p>Console 没有变化。服务器新增了一个把日志历史保存到 Seq 的插件，“日志”页面随后会显示这些历史。</p>
+<h3 id="v3-2">3.2：设置向导</h3>
+<p>
+    来自 Plugin store、需要设置的服务器插件，在安装后会立即打开一个向导，在你完成之前，它的卡片上会显示
+    <strong>继续设置</strong>。参见
+    <a routerLink="/docs/using/plugins" fragment="setup-wizard">插件与 Plugin store</a>。
+</p>
+<h3 id="v3-1">3.1</h3>
+<p>改名为 <code>qd</code>：见上面的部分。</p>
+<h3 id="v3-0">3.0</h3>
+<p>
+    第一个稳定版本。终端运行在 Qodalis CLI 3 上，带有完整的命令预设。连接、密钥和 API 令牌
+    成为“系统”页面的标签页，并带来了保管库、带访问规则的文件夹和已连接的保管库。参见
+    <a routerLink="/docs/connections/overview">连接</a>和<a routerLink="/docs/secrets/overview">密钥</a>。
+    为 CLI 2 构建的终端插件会被拒绝，直到其作者发布适用于 CLI 3 的版本。
+</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/getting-started">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">快速入门</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">编写 Console 页面</span>
+    </a>
+</div>

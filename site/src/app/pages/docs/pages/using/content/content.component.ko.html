@@ -1,0 +1,50 @@
+<!-- source: 96e89d7d3c001002 -->
+<h1>콘텐츠</h1>
+<p>
+    콘텐츠 페이지에서는 기사와 뉴스 링크를 카테고리, 태그, 피드 가져오기, 댓글과 함께 관리합니다. 이 페이지는 편집자와 관리자를 위한 안내입니다.
+    보려면 <code ngNonBindable>content:read</code>가 필요하며, 작성, 게시, 소스 관리, 댓글 검토, 설정에는 각각 별도의 권한이 있습니다
+    (<code ngNonBindable>content:write</code>, <code ngNonBindable>content:publish</code>, <code ngNonBindable>content:sources</code>, <code ngNonBindable>comments:moderate</code>, <code ngNonBindable>content:admin</code>).
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/content.webp" alt="기사 탭의 콘텐츠 페이지: 상태, 언어, 카테고리, 태그가 표시된 기사 목록" loading="lazy" />
+    <figcaption>콘텐츠 페이지</figcaption>
+</figure>
+
+<h2 id="tabs">탭</h2>
+<table>
+    <thead><tr><th>탭</th><th>용도</th></tr></thead>
+    <tbody>
+        <tr><td>기사</td><td>기사를 작성하고 관리합니다. 상태, 유형, 언어, 카테고리, 태그, 소스로 거르고, 검색하고, 정렬할 수 있습니다. 필터는 주소에 들어 있습니다.</td></tr>
+        <tr><td>소스</td><td>서버가 기사를 가져오는 피드입니다(RSS 2.0과 Atom 1.0).</td></tr>
+        <tr><td>댓글</td><td>댓글을 검토합니다: 승인 대기, 승인됨, 스팸, 삭제됨.</td></tr>
+        <tr><td>설정</td><td>플러그인의 설정입니다.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="write">기사 작성하고 게시하기</h2>
+<ol>
+    <li><strong>콘텐츠</strong>의 <strong>기사</strong> 탭을 열고 기사를 만듭니다. 편집기가 나타납니다.</li>
+    <li>제목과 본문을 쓰고, 언어와 카테고리, 태그를 고릅니다.</li>
+    <li>상태를 고릅니다: <em>초안</em>, <em>예약됨</em>, <em>게시됨</em>, <em>숨김</em>, <em>보관됨</em>.</li>
+    <li>저장합니다. 게시된 기사는 공개 읽기 API(JSON, RSS와 Atom 피드, 사이트맵)로 제공됩니다.</li>
+</ol>
+<p>
+    목록의 일괄 작업으로 여러 기사를 한 번에 게시(<code ngNonBindable>content:publish</code>)하거나 삭제(<code ngNonBindable>content:admin</code>)할 수 있습니다.
+    기사는 웹사이트에 표시할 수도 있습니다. 사이트 빌더의 데이터 블록이 기사를 컬렉션으로 사용합니다. <a routerLink="/docs/site/pages-and-blocks" fragment="data">페이지와 블록</a>을 참고하세요.
+</p>
+
+<h2 id="next">다음</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">페이지와 블록</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/messaging">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">메시징</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">플러그인과 Plugin store</span>
+    </a>
+</div>

@@ -1,0 +1,84 @@
+<!-- source: ac25b7aeb0404ca9 -->
+<h1>传输层</h1>
+<p>传输层在服务器的各个副本之间传递事件，并保存组尚未处理完的内容。你只需选择一次，发布和订阅的代码都不用改。</p>
+<h2 id="which">选哪种传输层</h2>
+<table>
+    <thead>
+        <tr><th></th><th>内存</th><th>数据库</th><th>RabbitMQ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>插件</td><td>内置</td><td><code ngNonBindable>events-database</code></td><td><code ngNonBindable>events-rabbitmq</code></td></tr>
+        <tr><td>需要</td><td>无</td><td>databases 插件（SQLite、PostgreSQL、MySQL 或 SQL Server）</td><td>一个 RabbitMQ 代理、一个签名密钥</td></tr>
+        <tr><td>副本能互相看到</td><td>否（单个进程）</td><td>是</td><td>是</td></tr>
+        <tr><td>组在所有副本中只处理一次</td><td>否</td><td>是</td><td>是</td></tr>
+        <tr><td>重试和死信在重启后保留</td><td>否</td><td>是</td><td>是</td></tr>
+        <tr><td>持久</td><td>否</td><td>是</td><td>是（持久消息）</td></tr>
+    </tbody>
+</table>
+<p>只有一台服务器或在开发时，选<strong>内存</strong>。运行多个副本且已有数据库时，选<strong>数据库</strong>：它不需要任何新东西。已经在运行代理，或者事件速率不应加重数据库负担时，选 <strong>RabbitMQ</strong>。通过插件设置，或使用 <code ngNonBindable>QD_EVENTS_TRANSPORT</code>。Console 会在<strong>事件</strong>、<strong>队列</strong>中显示当前启用的传输层。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-delivery.webp" alt="事件页面的“队列”标签页" loading="lazy" />
+    <figcaption>“队列”标签页：传输层、本副本的 id，以及各组的待处理、处理中和死信数量</figcaption>
+</figure>
+<h2 id="memory">内存</h2>
+<p>单个进程。广播订阅者会收到本进程的每个事件。组处理器在同一个进程中运行。同步处理器会在 <code ngNonBindable>publish</code> 完成之前执行完毕；异步处理器则在后台继续。服务器重启时，组和死信（每组最多 1,000 个）会丢失。只有一个副本时才使用它。</p>
+<h2 id="database">数据库传输层</h2>
+<p>事件、组和投递都是数据库中的行（插件 <code ngNonBindable>events-database</code>）。一个事务会插入事件，并为每个模式匹配的组、以及每个其他在线副本插入一条投递记录。副本会轮询它订阅的组：它在 <strong>120 秒的租约</strong>下最多领取 200 条投递，每次领取都算一次尝试，所以在处理器运行中途崩溃的副本，会在 <code ngNonBindable>maxAttempts</code> 次之后进入死信，而不是无休止地重复。</p>
+<ul>
+    <li><strong>副本</strong>每 20 秒表明自己还活着。2 分钟没有出现的副本，会连同它的投递一起被移除。在停滞期间被移除的副本，会在下一次心跳时发现并重新注册。</li>
+    <li><strong>失败与重试</strong>使用<a routerLink="/docs/events/subscribing" fragment="delivery">在代码中订阅</a>中的延迟时间。已进入死信的投递会连同它的事件一起保留，直到被重放或丢弃。</li>
+    <li><strong>批量</strong>：同时到达的内容算一个事务，最多 100 个事件。如果某一批失败，其中的事件会逐个写入，只有失败的那些会被拒绝。</li>
+</ul>
+<p>需要 databases 插件；表由它的迁移创建。</p>
+<h2 id="rabbit">RabbitMQ</h2>
+<p>一个 topic 交换机，每个组一个队列，外加一个重试队列和一个死信队列，每个副本还有一个用于广播的独占队列。消息是 <strong>CloudEvents</strong>（<code ngNonBindable>application/cloudevents+json</code>），持久化，并且带<strong>签名</strong>：请求头 <code ngNonBindable>x-qd-signature</code> 是用你的密钥（32 个字符或更长）计算的 HMAC-SHA256。副本只处理它能验证的消息。</p>
+<ul>
+    <li>签名错误或不是 CloudEvents 文档的消息，会进入该组的死信队列（<code ngNonBindable>bad signature</code>、<code ngNonBindable>not a CloudEvents message</code>）。签名错误的<strong>广播</strong>消息会被丢弃并计数。</li>
+    <li>超过 <strong>5 分钟</strong>的已签名广播消息会被丢弃，因此截获过消息的人无法在之后重放它。</li>
+    <li><code ngNonBindable>publish</code> 会等待代理的确认（最多 10 秒）。连接断开后会以 1 到 30 秒的退避间隔重连，并重新声明它的队列。断开期间，<code ngNonBindable>publish</code> 会被拒绝，服务 <code ngNonBindable>events</code> 处于失败状态。</li>
+    <li>设置：<code ngNonBindable>url</code>（也可用 <code ngNonBindable>QD_RABBITMQ_URL</code>）、<code ngNonBindable>secret</code>（也可用 <code ngNonBindable>QD_EVENTS_SECRET</code>）、交换机（默认 <code ngNonBindable>qd.events.&lt;id&gt;</code>，未设置时部署 id 为 <code ngNonBindable>default</code>）和预取数。如果多个部署共用一个代理，请给<strong>每个部署各设一个</strong> <code ngNonBindable>QD_DEPLOYMENT_ID</code>。</li>
+    <li>停止副本时，最多会等待正在运行的处理器 10 秒。</li>
+</ul>
+<h2 id="measured">代价有多大</h2>
+<p>这是一次测量，不是承诺。它在开发者笔记本上、用演示服务器，由事件启动 <strong>25,000 次流程运行</strong>（50 个流程、500 个事件、每个流程 50 个步骤），流程存储使用 SQLite；对于数据库那几行，传输层的表放在所指明的数据库中。吞吐量是每秒完成的流程运行数，从事件到运行完成之间的一切都计入在内。</p>
+<table>
+    <thead>
+        <tr><th>传输层</th><th>耗时</th><th>每秒运行数</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>内存</td><td>21 到 22 秒</td><td>约 1,120 到 1,190</td></tr>
+        <tr><td>SQLite 上的数据库</td><td>28 秒</td><td>约 890</td></tr>
+        <tr><td>PostgreSQL 17 上的数据库</td><td>34 秒</td><td>约 740</td></tr>
+        <tr><td>RabbitMQ</td><td>27 秒</td><td>约 930</td></tr>
+    </tbody>
+</table>
+<p>在这个测试中，持久传输层比内存慢约 10% 到 25%。等待中的事件积压一直很小（峰值为 60 到 70 条投递），也没有增长。你的数字取决于你的硬件、数据库和步骤：请用你自己的流程来测量。脚本是 Node 服务器中的 <code ngNonBindable>scripts/flows-smoke.ts</code>。</p>
+<h2 id="guarantees">各传输层的保证</h2>
+<ul>
+    <li>发布会在投递<strong>之前</strong>被存储（数据库、RabbitMQ）或移交（内存）。发布从不抛出异常；被拒绝的发布会把服务标记为失败。</li>
+    <li>组对每个事件<strong>至少</strong>处理<strong>一次</strong>。请为重复投递编写代码（<a routerLink="/docs/events/subscribing" fragment="delivery">在代码中订阅</a>）。</li>
+    <li>组<strong>不</strong>保证事件之间的顺序：多个投递是并行运行的。</li>
+    <li>内存传输层在重启后不提供上述任何保证。</li>
+</ul>
+<h2 id="python">Python</h2>
+<p>Python 服务器有同样的三种传输层，对应软件包 <code ngNonBindable>qodalis-server-plugin-events-database</code> 和 <code ngNonBindable>qodalis-server-plugin-events-rabbitmq</code>。消息是同样的已签名 CloudEvents，所以 Node 服务器和 Python 服务器可以共用一个代理。</p>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>builder.add_plugin(databases_plugin_entry, &#123;"configure": lambda b: b.add_database("main", connection=connection)&#125;)
+builder.add_plugin(events_database_plugin_entry, &#123;"database": "main"&#125;)
+
+# or RabbitMQ (QD_RABBITMQ_URL and QD_EVENTS_SECRET are read when the settings are empty)
+builder.add_plugin(events_rabbitmq_plugin_entry, &#123;"url": "amqp://localhost", "secret": secret&#125;)
+
+# QD_EVENTS_TRANSPORT=memory|database|rabbitmq makes the server fail the start without the plugin</code></pre>
+</div>
+<h2 id="dotnet">.NET</h2>
+<p>.NET 服务器有同样的三种传输层，RabbitMQ 使用同样的已签名消息。</p>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// the database: SQLite, PostgreSQL, MySQL or SQL Server (the tables QdEvents, QdEventGroups, QdEventDeliveries)
+cli.AddEventsEfCore(o =&gt; o.UseNpgsql(connectionString));
+
+// or RabbitMQ (the secret is the same on every copy)
+cli.AddEventsRabbitMq(o =&gt; &#123; o.Url = "amqp://user:password@host:5672"; o.Secret = secret; &#125;);</code></pre>
+</div>

@@ -1,0 +1,47 @@
+<!-- source: b30428a2da31de3a -->
+<h1>Docker</h1>
+<p>
+    La page Docker gère, depuis la Console, les conteneurs, images, stacks, volumes et réseaux d’un ou plusieurs hôtes Docker. Cette page s’adresse aux administrateurs qui exécutent Docker à côté du serveur.
+    Le socket Docker équivaut à root sur son hôte : le plugin est donc optionnel et c’est le propriétaire du serveur qui dit quel moteur il peut utiliser. La lecture demande <code ngNonBindable>docker:read</code>. Démarrer, arrêter et tirer des images demandent <code ngNonBindable>docker:manage</code>, exec demande <code ngNonBindable>docker:exec</code>, et supprimer, purger et arrêter des stacks demandent <code ngNonBindable>docker:admin</code>.
+</p>
+
+<h2 id="enable">L’activer</h2>
+<ol>
+    <li>Ajoutez le plugin <code ngNonBindable>&#64;qodalis/server-plugin-docker</code> (Python <code ngNonBindable>qodalis-server-plugin-docker</code>, .NET <code ngNonBindable>Qodalis.Server.Plugin.Docker</code>).</li>
+    <li>Donnez-lui un <code ngNonBindable>endpoint</code>, par exemple <code ngNonBindable>unix:///var/run/docker.sock</code> ou <code ngNonBindable>tcp://host:2376</code> avec des fichiers TLS. Sans endpoint, le plugin est en état <em>configuration requise</em> et n’enregistre rien.</li>
+    <li>Redémarrez le serveur. <strong>Docker</strong> apparaît dans la barre latérale.</li>
+</ol>
+<p>
+    Réglages de sécurité : <code ngNonBindable>readOnly</code> refuse toute modification ; <code ngNonBindable>hide</code> liste les conteneurs que personne ne voit ; <code ngNonBindable>protect</code> liste les conteneurs qui se lisent mais ne se modifient pas ; <code ngNonBindable>hosts</code> ajoute d’autres hôtes Docker.
+    Les changements de réglages s’appliquent sans redémarrage, sauf les hôtes et les fichiers TLS, qui s’appliquent aux nouvelles connexions.
+</p>
+
+<h2 id="tabs">Les onglets</h2>
+<table>
+    <thead><tr><th>Onglet</th><th>Ce que vous faites</th></tr></thead>
+    <tbody>
+        <tr><td>Aperçu</td><td>Conteneurs en cours d’exécution et total, évolution du processeur et de la mémoire, conteneurs défaillants ou en redémarrage.</td></tr>
+        <tr><td>Conteneurs</td><td>Lister, démarrer, arrêter, redémarrer, supprimer, lire les journaux, ouvrir une session exec interactive, créer un conteneur à partir d’un formulaire.</td></tr>
+        <tr><td>Stacks</td><td>Stacks Compose : créer, modifier le fichier compose, déployer et arrêter. Les fichiers compose ne sont lus que dans les dossiers de <code ngNonBindable>composeRoots</code>.</td></tr>
+        <tr><td>Images, Volumes, Réseaux</td><td>Lister, inspecter, tirer, purger et supprimer.</td></tr>
+        <tr><td>Registres</td><td>Les registres auxquels vous êtes connecté, pour que l’hôte puisse tirer des images privées (administrateurs ; les mots de passe ne sont jamais affichés).</td></tr>
+        <tr><td>Système</td><td>Les informations du moteur et l’espace disque utilisé.</td></tr>
+    </tbody>
+</table>
+<p>Avec plusieurs hôtes, choisissez l’hôte en haut de la page. L’hôte et le conteneur figurent dans l’adresse : vous pouvez donc partager un lien.</p>
+
+<h2 id="next">Pour aller plus loin</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Vue d'ensemble et santé</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">État de santé</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins et le Plugin store</span>
+    </a>
+</div>

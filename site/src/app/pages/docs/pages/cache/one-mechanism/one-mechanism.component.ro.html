@@ -1,0 +1,173 @@
+<!-- source: 4a34b1ef2f061fce -->
+<h1>Un singur mecanism, mai multe copii</h1>
+<p>Mai multe copii ale aceluiași server pot rula în spatele unei singure adrese, iar o funcție care ține o valoare „ca să nu mai întrebe încă o dată” trebuie să se poarte la fel pe fiecare copie. De aceea serverul are <strong>o singură</strong> cale de a ține o astfel de valoare, <a routerLink="/docs/cache/overview">cache-ul</a> lui, și câteva reguli clare pentru ce are voie să rămână în memoria unui proces. Pagina este pentru autorii de pluginuri (regula, cu un exemplu pentru fiecare server) și pentru administratori (ce arată fila Cache a Consolei și ce ajunge la toate copiile).</p>
+<p class="note">Tot ce scrie aici este la fel pe serverele Node.js, Python și .NET: aceleași evenimente, rute, nume și reguli, verificate cu vectori de test comuni. Diferă doar codul.</p>
+<h2 id="rule">Regula pentru autorul unui plugin</h2>
+<p>Tot ce ții doar ca să nu recalculezi sau să nu iei din nou o valoare care <strong>poate fi scrisă ca JSON</strong> trece prin cache: <code ngNonBindable>context.cache</code> (sau <code ngNonBindable>context.cache.local</code> când valoarea privește această mașină), cu <code ngNonBindable>getOrCreate</code>, un TTL și etichete, și se invalidează cu <code ngNonBindable>invalidateOn(&lt;the change event&gt;)</code>, <strong>niciodată doar cu o ștergere locală</strong>. O ștergere locală o vede o singură copie; celelalte păstrează valoarea veche până expiră.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js
+const rates = await context.cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600, tags: ['rates'] &#125;);
+// when the rates change anywhere (an event every copy receives), drop the tag
+context.cache.invalidateOn('shop:rates-changed', () =&gt; ['rates']);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python
+rates = await context.cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, tags=["rates"]))
+context.cache.invalidate_on("shop:rates-changed", lambda event: ["rates"])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
+var rates = await cache.GetOrCreateAsync("rates", () =&gt; LoadRatesAsync(), new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);   // returns an IDisposable: dispose it when the plugin stops</code></pre>
+</div>
+<p>Un factory care aruncă o eroare nu pune nimic în cache, apelanții concurenți îl rulează o singură dată, iar o valoare citită înainte de o invalidare nu se stochează niciodată după ea. Vezi <a routerLink="/docs/cache/api">API-ul cache-ului</a> pentru toate opțiunile.</p>
+<h2 id="process">Ce are voie să rămână în proces</h2>
+<p>Unele lucruri nu trebuie să treacă prin cache. Ele rămân în memoria procesului:</p>
+<ul>
+    <li>handle-uri și clienți vii (o conexiune, un socket, un planificator);</li>
+    <li>secretele;</li>
+    <li>căile fierbinți sincrone, unde nu poți aștepta după un stoc (grafurile de flow compilate, expresiile parsate);</li>
+    <li>starea care nu derivă din nimic și deci nu se poate recalcula (indexurile declanșatoarelor, blocările de cont, limitele de rată);</li>
+    <li>variantele de rezervă durabile (ultima copie bună a unui fișier);</li>
+    <li>tot ce se află în mecanismul evenimentelor (transporturile, magistrala, lista abonaților, numerele evenimentelor). <strong>Codul evenimentelor nu folosește niciodată cache-ul</strong>, pentru că cache-ul anunță celelalte copii prin evenimente: un cache de care ar depinde evenimentele ar aștepta după el însuși.</li>
+</ul>
+<h3 id="register">Un cache local se înregistrează, ca să poată fi văzut</h3>
+<p>O valoare care rămâne în proces și este un cache (se poate reconstrui și are o dimensiune) <strong>se înregistrează singură</strong>, ca un administrator să o vadă în loc să se întrebe ce ține serverul în memorie. Înregistrarea cuprinde un nume, un titlu, o funcție pentru cifre și, când golirea este sigură, o funcție care îl golește.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: a plugin receives the cache when it is mounted (setCache)
+const unregister = cache.registerLocal(&#123;
+    name: 'shop.parsed-prices',            // &lt;plugin&gt;.&lt;what&gt;, one per name
+    title: 'Parsed price lists',           // what a person reads
+    stats: () =&gt; (&#123; entries: parsed.size, bytes: parsedBytes, hits, misses &#125;),   // bytes, hits, misses are optional
+    clear: () =&gt; parsed.clear(),           // optional: without it the Console offers no Clear
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python
+unregister = cache.register_local(QdLocalCacheRegistration(
+    "shop.parsed-prices", "Parsed price lists",
+    lambda: &#123;"entries": len(parsed), "hits": hits, "misses": misses&#125;,   # entries, and optionally bytes, hits, misses
+    parsed.clear,                                                       # optional; may be a coroutine function
+))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET
+var handle = cache.RegisterLocal(new QdLocalCacheRegistration
+&#123;
+    Name = "shop.parsed-prices",
+    Title = "Parsed price lists",
+    Stats = () =&gt; new QdLocalCacheNumbers(entries, bytes, hits, misses),
+    Clear = () =&gt; parsed.Clear(),       // optional
+&#125;);
+// dispose the handle to unregister; QdLocalCacheRegistrar does it for you when the server stops</code></pre>
+</div>
+<ul>
+    <li>Un nume este <code ngNonBindable>&lt;plugin&gt;.&lt;what&gt;</code> și unic. Gazda șterge înregistrările unui plugin când pluginul se oprește.</li>
+    <li>Din proces ies doar cifre: niciodată chei sau valori.</li>
+    <li>Când <code ngNonBindable>stats</code> aruncă o eroare, cache-ul apare în listă cu zerouri și cu <code ngNonBindable>unavailable: true</code>.</li>
+    <li>Cele ale serverului însuși: <code ngNonBindable>flows.compiled-graphs</code>, <code ngNonBindable>flows.expressions</code>, <code ngNonBindable>events-database.groups</code> (doar statistici: pluginul dă funcția, codul evenimentelor nu apelează niciodată cache-ul) și <code ngNonBindable>docker.folder-checks</code>.</li>
+</ul>
+<h2 id="private">Spații de nume private</h2>
+<p>Un spațiu de nume poate fi declarat <strong>privat</strong>, la fel și fiecare spațiu de nume din el. API-ul (<code ngNonBindable>GET /cache/entry</code>), comanda <code ngNonBindable>cache get</code>, MCP și Consola arată atunci cheia, dimensiunea, expirarea și etichetele intrărilor sale, <strong>niciodată valoarea</strong>: răspunsul conține <code ngNonBindable>private: true</code>, iar Consola spune „Această valoare nu este afișată”. Folosește-l pentru ce trebuie să citească doar pluginul, cum sunt rezultatele stocate ale pașilor de flow.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>context.cache.namespace('vault', &#123; private: true &#125;);            // Node.js</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>context.cache.namespace("vault", private=True)                  # Python</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>cache.Namespace("vault", new QdCacheNamespaceOptions &#123; Private = true &#125;);   // .NET</code></pre>
+</div>
+<p>Un spațiu de nume privat ascunde valoarea de cei care răsfoiesc cache-ul. Nu o criptează: cu un stoc Redis valoarea stă în Redis ca orice răspuns din cache, așa că păstrează acel Redis acolo unde ajung doar serverele. Principalii pluginului users și răspunsurile HTTP pe token sunt private în același fel.</p>
+<h2 id="copies">Cum ajunge o schimbare la toate copiile</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Cum ajunge la celelalte o setare salvată sau o golire de cache făcută pe o copie (derulează lateral pe un ecran îngust)">
+        <svg viewBox="0 0 780 392" role="img" aria-labelledby="cm-copies-t cm-copies-d" style="min-width: 640px">
+            <title id="cm-copies-t">Cum ajunge la celelalte copii o setare salvată sau o golire de cache făcută pe o copie</title>
+            <desc id="cm-copies-d">Copia A salvează o setare sau golește o intrare din cache. Salvează secțiunea în stocul comun de setări sau șterge intrările și anunță schimbarea pe transportul de evenimente pe care îl împart toate copiile: config:changed cu numele secțiunii sau cache:invalidated cu spațiul de nume și cheile sau etichetele. Copia B și copia C primesc evenimentul, îl ignoră dacă vine de la ele însele, apoi citesc din nou secțiunea din stoc sau șterg aceleași intrări din propriul stoc. La fiecare 5 minute, fiecare copie compară și versiunile secțiunilor sale de setări cu cele din stoc și reîncarcă secțiunile rămase în urmă, deci un anunț pierdut este reparat. O reîncărcare care eșuează se reia după 5 secunde, cu pauza dublată, până la 5 minute.</desc>
+            <defs><marker id="cm-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Transport de evenimente comun tuturor copiilor (bază de date sau RabbitMQ)</tspan></text>
+            <rect x="0" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="120" y="142" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Copia A</tspan><tspan x="120" dy="18" class="dg-s">un administrator salvează o setare</tspan><tspan x="120" dy="16" class="dg-s">sau golește o intrare din cache</tspan></text>
+            <rect x="270" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="390" y="142" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Copia B</tspan><tspan x="390" dy="18" class="dg-s">citește din nou secțiunea</tspan><tspan x="390" dy="16" class="dg-s">sau șterge aceleași intrări</tspan></text>
+            <rect x="540" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="660" y="142" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">Copia C</tspan><tspan x="660" dy="18" class="dg-s">citește din nou secțiunea</tspan><tspan x="660" dy="16" class="dg-s">sau șterge aceleași intrări</tspan></text>
+            <path d="M120,110 L120,42" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <text x="128" y="80" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">1  config:changed sau cache:invalidated</tspan></text>
+            <path d="M390,42 L390,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <path d="M660,42 L660,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <text x="398" y="92" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">2  fiecare altă copie o aplică</tspan></text>
+            <rect x="0" y="260" width="780" height="52" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="282" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Stocul de setări și stocul de cache</tspan><tspan x="390" dy="17" class="dg-s">O secțiune se salvează întâi aici, cu o versiune. Un stoc comun tuturor copiilor (Redis) nu cere anunț.</tspan></text>
+            <path d="M120,210 L120,258" class="dg-line dg-dash "/>
+            <text x="128" y="240" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">salvează, șterge</tspan></text>
+            <path d="M390,258 L390,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
+            <path d="M660,258 L660,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
+            <text x="398" y="240" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">3  citesc secțiunea</tspan></text>
+            <rect x="0" y="336" width="780" height="52" rx="6" class="dg-box dg-ghost"/>
+            <text x="390" y="358" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Recuperarea din urmă</tspan><tspan x="390" dy="17" class="dg-s">La fiecare 5 minute, fiecare copie compară versiunile secțiunilor ei cu stocul și le reîncarcă pe cele rămase în urmă.</tspan></text>
+        </svg>
+    </div>
+    <figcaption>O salvare sau o golire pe copia A este anunțată o singură dată; copiile B și C o aplică. Un anunț pierdut este reparat de comparația de la 5 minute.</figcaption>
+</figure>
+<h3 id="settings">Setări</h3>
+<p>Configurația stocată a serverului și setările pluginurilor Consolei din pluginul de administrare ascultă evenimentul intern <code ngNonBindable>config:changed</code> (un abonament de sistem numit „Reloads changed settings”). Evenimentul poartă <strong>numele secțiunii și id-ul copiei care publică, niciodată valorile</strong>. O copie care îl primește de la alta citește din nou acea secțiune din stoc și o aplică așa cum ar face-o o salvare locală; un eveniment publicat chiar de această copie este ignorat.</p>
+<ul>
+    <li><strong>O reîncărcare nu lasă niciodată o valoare veche pe loc.</strong> Reîncărcările și salvările aceleiași secțiuni rulează pe rând, iar o reîncărcare citește stocul când îi vine rândul. Se aplică atunci când versiunea citită este <em>diferită</em> de cea pe care o ține copia, nu doar când este mai mare: un stoc care a pierdut o secțiune și numără din nou de la 1 (un Redis fără persistență, un fișier restaurat) nu lasă celelalte copii pe valoarea veche.</li>
+    <li><strong>O reîncărcare eșuată păstrează valoarea veche</strong>, scrie un avertisment în jurnal și se reia după 5 secunde, apoi după o pauză dublă, până la 5 minute, până reușește. Cât timp o secțiune este rămasă în urmă, intrarea de stare <code ngNonBindable>config:reload</code> („Settings reload”) eșuează, vezi <a routerLink="/docs/system/health">Sănătate</a>.</li>
+    <li><strong>Recuperarea din urmă.</strong> La fiecare 5 minute, fiecare copie compară versiunile tuturor secțiunilor ei cu stocul (o singură interogare ieftină) și le reîncarcă pe cele care diferă, așa că un <code ngNonBindable>config:changed</code> pierdut este reparat.</li>
+    <li>Un <em>fișier</em> de setări este pe gazdă. Copiile de pe mai multe mașini au nevoie de un stoc comun (de exemplu pluginul <code ngNonBindable>config-redis</code>).</li>
+</ul>
+<h3 id="clears">Ștergerile și golirile cache-ului</h3>
+<p>Cu un stoc pe care îl împart toate copiile (Redis), o ștergere este deja văzută de toate. Cu stocul în memorie, fiecare copie are intrările ei, așa că un <code ngNonBindable>delete</code>, <code ngNonBindable>deleteByTag</code>, <code ngNonBindable>deleteByPrefix</code> sau o golire explicită este <strong>anunțată</strong> când transportul de evenimente este unul pe care îl împart copiile (bază de date sau RabbitMQ): evenimentul intern <code ngNonBindable>cache:invalidated</code> poartă <code ngNonBindable>&#123; origin, namespace, keys | tags | prefixes | all &#125;</code>, iar fiecare altă copie îl aplică propriului stoc.</p>
+<ul>
+    <li>Într-un eveniment călătoresc cel mult 100 de chei; mai multe devin <code ngNonBindable>all</code> pentru spațiul de nume.</li>
+    <li>O copie își ignoră propriile anunțuri, iar aplicarea unuia nu se mai anunță niciodată.</li>
+    <li>Tipul este declarat de nucleul serverului: intern, fără istoric, niciun declanșator nu poate porni din el un flow sau un job.</li>
+    <li>În modul pe două niveluri (<code ngNonBindable>hybrid</code>), memoria din fața lui Redis este anunțată cu același eveniment, deci fiecare copie își golește nivelul de memorie. Cu transportul de evenimente în memorie există o singură copie și nu e nimic de anunțat.</li>
+    <li><code ngNonBindable>invalidateOn</code> funcționează ca până acum: fiecare copie șterge etichetele când sosește evenimentul de schimbare.</li>
+    <li>De aceea <code ngNonBindable>?refresh=1</code> al Magazinului de pluginuri și reîmprospătarea exploratorului de date golesc fiecare copie.</li>
+</ul>
+<p><strong>Un anunț pierdut se vede.</strong> Când <code ngNonBindable>cache:invalidated</code> nu poate fi publicat, cache-ul scrie un avertisment în jurnal (cel mult o dată pe minut) și îl numără ca <code ngNonBindable>announceFailures</code> în <code ngNonBindable>GET /cache/stats</code>; fila Cache îl arată (vezi mai jos). Copiile care au același <code ngNonBindable>QD_INSTANCE_ID</code> își ignoră reciproc anunțurile: aceasta este o greșeală de instalare și nimic nu o detectează.</p>
+<h3 id="moved">Ce ține serverul în acest fel</h3>
+<table>
+    <thead>
+        <tr><th>Ce</th><th>Cum</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Ultima verificare de actualizări a Consolei și a serverului</td><td>spațiul de nume <code ngNonBindable>admin</code>, cheia <code ngNonBindable>updates</code>, dublul intervalului de verificare. O copie verifică (ia mai întâi lacătul cache-ului <code ngNonBindable>admin:updates</code>), iar celelalte citesc rezultatul. O verificare eșuată nu se stochează</td></tr>
+        <tr><td>Lista „necesită atenție”, verificarea versiunii docker compose</td><td><code ngNonBindable>cache.local</code>: privesc această mașină</td></tr>
+        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>10 secunde pe interval, eticheta <code ngNonBindable>flows:stats</code>, vezi <a routerLink="/docs/flows/stats">prezentarea generală Flows</a></td></tr>
+        <tr><td>Rezultatele pașilor de flow ținuți în cache</td><td>spațiul de nume privat <code ngNonBindable>flows.steps</code>, vezi <a routerLink="/docs/flows/caching">Flow-urile și cache-ul</a></td></tr>
+        <tr><td>Acțiunile proprii ale flow-urilor și furnizorii de mesagerie</td><td>nu prin cache: evenimentele <code ngNonBindable>flows:actions-changed</code> și <code ngNonBindable>messaging:providers-changed</code> le reîncarcă deodată pe fiecare copie; vechile interogări periodice la 30 și 60 de secunde rămân ca plasă de siguranță</td></tr>
+    </tbody>
+</table>
+<h2 id="cache-tab">Ce vede un administrator: Sistem, Cache</h2>
+<p>Pagina <strong>Sistem</strong> a Consolei are trei file, <strong>Server</strong>, <strong>Stare</strong> și <strong>Cache</strong>. Fila Cache (<code ngNonBindable>/system/cache</code>, pentru <code ngNonBindable>cache:read</code>) are titlul „Ce păstrează serverul pentru mai târziu: backend, spații de nume și chei”.</p>
+<ul>
+    <li><strong>Stocurile.</strong> Un comutator între cache-urile pe care le ține serverul: <strong>Principal</strong> (stocul montat, cu tipul lui între paranteze, de exemplu „Principal (memory)”), în modul pe două niveluri memoria acestei copii, și <strong>Local (acest proces)</strong>. Pagina numește <strong>Backend</strong>-ul, spune dacă este partajat sau „Doar această copie” și arată limitele („10.000 intrări . 64 MB”).</li>
+    <li><strong>Cifrele.</strong> Casete pentru <strong>Intrări</strong>, <strong>Dimensiune</strong> și <strong>Rata de succes</strong>, apoi un tabel de <strong>Spații de nume</strong> cu intrări, dimensiune, succese, ratări, rata de succes, evacuări și un buton <strong>Golește</strong>.</li>
+    <li><strong>Păstrat în acest proces.</strong> Un grup cu textul „Valori pe care o funcție le ține în memoria acestui server, în afara depozitului de cache. Cifrele sunt ale acestei copii.” Listează fiecare cache înregistrat cu numele, titlul, pluginul, intrările, dimensiunea și rata de succes, plus <strong>Golește</strong> când cache-ul a oferit o cale de golire. Dialogul spune că golirea afectează <em>doar această copie</em>, iar pagina răspunde „Golit pe &lt;copie&gt;” cu numele pe care copia îl folosește în semnalele ei de viață (heartbeat). Un cache ale cărui cifre nu au putut fi citite arată „Indisponibil”. Pentru acestea nu există selector de copie: cifrele sunt mereu ale copiei care răspunde.</li>
+    <li><strong>Chei.</strong> O listă filtrată după spațiu de nume și căutare, paginată; un rând deschide intrarea. O insignă <strong>Privată</strong> marchează intrările a căror valoare nu se arată niciodată; pagina lor spune „Această valoare nu este afișată” și dă cheia, dimensiunea, expirarea și etichetele.</li>
+    <li><strong>Anunțuri eșuate.</strong> Când <code ngNonBindable>announceFailures</code> nu este zero, pagina arată o notificare de felul „2 goliri ale cache-ului nu au putut fi anunțate celorlalte copii”: celelalte copii pot încă ține ce s-a golit aici. Golește-le și pe ele, sau uită-te la intrarea de stare a transportului de evenimente.</li>
+    <li><strong>Butoanele.</strong> <strong>Reîmprospătează</strong>, <strong>Golește după etichetă</strong> și <strong>Golește tot</strong>, fiecare după o confirmare (<code ngNonBindable>cache:manage</code>). Golirea totală șterge și rezultatele stocate ale pașilor de flow ținuți în cache și cheia care le denumește (la prima folosire se face o cheie nouă; se pierd doar rezultatele salvate).</li>
+</ul>
+<h3 id="api">API și comenzi</h3>
+<ul>
+    <li><code ngNonBindable>GET /api/v1/qd/cache/stats</code> listează cache-urile în <code ngNonBindable>stores</code>; unul înregistrat are <code ngNonBindable>kind: "registered"</code>, <code ngNonBindable>title</code>, <code ngNonBindable>plugin</code>, <code ngNonBindable>canClear</code>, iar <code ngNonBindable>id</code>-ul lui este numele. Nu poate fi ales cu <code ngNonBindable>?store=</code>. <code ngNonBindable>announceFailures</code> este în același răspuns.</li>
+    <li><code ngNonBindable>POST /api/v1/qd/cache/clear</code> cu <code ngNonBindable>&#123; "registered": "&lt;name&gt;" &#125;</code> golește unul și răspunde <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code> (<code ngNonBindable>cache:manage</code>; înscris în audit ca <code ngNonBindable>cache.clear</code>, „registered &lt;name&gt; (this copy only)”).</li>
+    <li>Terminal: <code ngNonBindable>cache stats</code> afișează cache-urile înregistrate sub „Păstrat în acest proces”; <code ngNonBindable>cache clear --registered &lt;name&gt; --yes</code> golește unul pe această copie.</li>
+</ul>
+<p>Mai multe despre rute și comenzi: <a routerLink="/docs/cache/configuration">configurare, API și comenzi</a>. Locul filei Cache printre filele Sistemului: <a routerLink="/docs/system/health">Sănătate</a>.</p>

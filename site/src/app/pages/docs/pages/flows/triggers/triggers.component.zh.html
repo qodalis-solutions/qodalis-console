@@ -1,0 +1,189 @@
+<!-- source: ca4e36f2aef5ab51 -->
+<h1>触发器</h1>
+<p>触发器决定什么会启动流程的一次运行。每个流程有且只有一个触发器，它是第一个节点，id 始终是 <code ngNonBindable>trigger</code>。触发器分四种：<strong>手动</strong>、<strong>事件</strong>、<strong>计划</strong>和 <strong>webhook</strong>。触发器对这次启动所了解的一切（谁运行的、哪个事件、哪个时间、哪个请求），在步骤中都通过 <code ngNonBindable>trigger</code> 读取，参见<a routerLink="/docs/flows/expressions">表达式</a>。</p>
+<table>
+    <thead>
+        <tr><th>类型</th><th>YAML <code ngNonBindable>type</code></th><th>设置</th><th>在以下情况启动一次运行</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>手动</td><td><code ngNonBindable>manual</code></td><td><code ngNonBindable>params</code> 或 <code ngNonBindable>input_schema</code></td><td>有人运行该流程：Console、<code ngNonBindable>flows run</code>、API、MCP、类型为 <code ngNonBindable>flow</code> 的作业，或另一个流程的 <code ngNonBindable>run_flow</code> 步骤</td></tr>
+        <tr><td>事件</td><td><code ngNonBindable>event</code></td><td><code ngNonBindable>event</code>、<code ngNonBindable>filter</code></td><td>服务器上发布了该类型的事件，且过滤条件为真</td></tr>
+        <tr><td>计划</td><td><code ngNonBindable>schedule</code></td><td><code ngNonBindable>cron</code>、<code ngNonBindable>time_zone</code>、<code ngNonBindable>input</code></td><td>时间到了（需要 jobs 插件）</td></tr>
+        <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>有东西调用该流程自己的地址</td></tr>
+    </tbody>
+</table>
+<p>插件可以添加触发器类型。tasks 插件添加了 <code ngNonBindable>trigger.task</code>：任务被创建、移动或评论时触发。参见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flows 与任务</a>，以及<a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">扩展点</a>，了解如何添加你自己的类型。</p>
+<p>完整名称是 <code ngNonBindable>trigger.manual</code>、<code ngNonBindable>trigger.event</code>、<code ngNonBindable>trigger.schedule</code> 和 <code ngNonBindable>trigger.webhook</code>；YAML 读取器两种写法都接受，写入时使用短名称。</p>
+<h2 id="when-a-trigger-acts">触发器何时生效</h2>
+<ul>
+    <li><strong>自动</strong>触发器（事件、计划、webhook）只对<strong>已启用</strong>且有<strong>已发布</strong>版本的流程生效。从未发布过的草稿或已禁用的流程不会启动任何东西：webhook 返回 404，事件被忽略。</li>
+    <li>只要流程有已发布的版本，无论触发器是什么类型、是否已启用，都可以<strong>手动运行</strong>。你可以借此测试一个在等待事件或时钟的流程。运行草稿（<code ngNonBindable>flows run &lt;name&gt; --draft</code>）还需要 <code ngNonBindable>flows:edit</code>。</li>
+    <li>一次运行使用它启动时已发布的版本。再次发布只影响之后的运行。</li>
+    <li>流程的 <code ngNonBindable>limits</code>（<code ngNonBindable>max_concurrent_runs</code>、<code ngNonBindable>overlap</code>、<code ngNonBindable>max_queued</code>；默认值分别为 10、<code ngNonBindable>queue</code>、1000）适用于所有类型。使用 <code ngNonBindable>overlap: skip</code> 时，如果有 <code ngNonBindable>max_concurrent_runs</code> 个运行尚未结束，新的启动会被拒绝；使用 <code ngNonBindable>queue</code> 时，运行会等待空位。被拒绝的启动：事件或计划会将其<strong>丢弃</strong>（流程会显示“需要关注”警告，“最近一小时丢弃了 N 次启动”），webhook 返回 429 <code ngNonBindable>flow_busy</code>，手动运行返回 409 <code ngNonBindable>flow_busy</code>。</li>
+</ul>
+<h2 id="manual">手动</h2>
+<p>在有人或某个程序请求时运行。运行会得到一份<strong>输入</strong>：调用方发送的内容，由触发器的参数检查并补全。</p>
+<docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>设置</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>params</code></td><td>运行时需要提供的值的列表，参见<a routerLink="/docs/flows/parameters">参数</a>。Console 据此生成运行对话框。</td></tr>
+        <tr><td><code ngNonBindable>input_schema</code>（JSON 中为 <code ngNonBindable>inputSchema</code>）</td><td>用来检查输入的 JSON Schema（一个小的子集）。想用自己的 schema 而不用列表时使用。触发器只能用 <code ngNonBindable>params</code> 或 <code ngNonBindable>input_schema</code> 之一，不能同时使用（保存流程时会报告问题）。</td></tr>
+    </tbody>
+</table>
+<docs-flow-example file="hello.flow.yaml" part="trigger"></docs-flow-example>
+<p>使用 <code ngNonBindable>params</code> 时，输入由共享的参数规则检查并补全：填入默认值，列表中没有的值会被拒绝。使用 <code ngNonBindable>input_schema</code> 时，输入按该 schema 检查。输入不合法时返回 400 <code ngNonBindable>invalid_input</code>，并附带 <code ngNonBindable>field</code>。没有输入的运行，其输入为 <code ngNonBindable>&#123;&#125;</code>。</p>
+<p>启动手动运行的方式：</p>
+<ul>
+    <li>Console：流程的<strong>运行</strong>按钮（只在你有权运行时显示：需要 <code ngNonBindable>flows:run</code>，流程设置了 <code ngNonBindable>runners</code> 时还要在其中）。</li>
+    <li>终端：<code ngNonBindable>flows run &lt;name&gt; --input '&#123;"name":"Ana"&#125;' [--draft] [--wait]</code>。</li>
+    <li>API：<code ngNonBindable>POST /api/v1/qd/flows/&#123;id&#125;/run</code>，请求体为 <code ngNonBindable>&#123; "input": &#123; ... &#125; &#125;</code>（可选 <code ngNonBindable>version</code>，数字或 <code ngNonBindable>"draft"</code>）；返回 202 <code ngNonBindable>&#123; "runId": ... &#125;</code>。</li>
+    <li>类型为 <code ngNonBindable>flow</code> 的作业、类型为 <code ngNonBindable>flow</code> 的自定义动作，以及 <code ngNonBindable>run_flow</code> 步骤：它们通过同样的输入检查来启动流程。由 <code ngNonBindable>run_flow</code> 启动的流程，其 <code ngNonBindable>trigger.kind</code> 等于 <code ngNonBindable>flow</code>。</li>
+</ul>
+<h2 id="event">事件</h2>
+<p>当服务器的事件总线上发布了类型匹配的事件时运行。事件是服务器及其插件发出的通知：<code ngNonBindable>job:failed</code>、<code ngNonBindable>job:completed</code>、<code ngNonBindable>user:created</code>、本插件的 <code ngNonBindable>flow:*</code> 事件，以及流程用 <code ngNonBindable>publish_event</code> 步骤发布的任何事件。Console 和终端（<code ngNonBindable>events catalog</code>）会列出服务器声明的类型。</p>
+<docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>设置</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>必填。一个确切的类型（<code ngNonBindable>job:failed</code>）或整个命名空间（<code ngNonBindable>job:*</code>：所有以 <code ngNonBindable>job:</code> 开头的类型）。不支持其他通配符。</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>可选的表达式，结果为真或假。只有结果为真时才会启动运行。不带花括号书写。</td></tr>
+    </tbody>
+</table>
+<h3 id="event-filter">过滤条件</h3>
+<p>过滤条件可以读取下列名称。注意，这里的 <code ngNonBindable>event</code> 是<strong>文本形式的类型</strong>，不是对象：</p>
+<table>
+    <thead>
+        <tr><th>名称</th><th>值</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>事件类型，例如 <code ngNonBindable>job:failed</code></td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>事件的数据：包含发布者字段的对象</td></tr>
+        <tr><td><code ngNonBindable>id</code></td><td>事件的唯一 id</td></tr>
+        <tr><td><code ngNonBindable>timestamp</code></td><td>发布时间，ISO 8601 UTC</td></tr>
+        <tr><td><code ngNonBindable>source</code></td><td>发布者：插件 id、<code ngNonBindable>flows</code>、<code ngNonBindable>jobs</code> 或 <code ngNonBindable>core</code></td></tr>
+    </tbody>
+</table>
+<p>过滤条件为假的事件不会启动任何东西。无法解析的过滤条件会让触发器停用，直到修复为止，并在 Console 的“需要关注”列表中添加一条错误；保存流程时其实已经会拒绝它。</p>
+<h3 id="event-input">步骤能看到什么</h3>
+<p>步骤通过 <code ngNonBindable>trigger</code> 读取事件：<code ngNonBindable>trigger.kind</code> 是 <code ngNonBindable>event</code>，事件内容在 <code ngNonBindable>trigger.event</code>、<code ngNonBindable>trigger.data</code>、<code ngNonBindable>trigger.id</code>、<code ngNonBindable>trigger.timestamp</code> 和 <code ngNonBindable>trigger.source</code> 中。事件触发器没有 <code ngNonBindable>trigger.input</code>：请使用 <code ngNonBindable>trigger.data</code>。</p>
+<docs-flow-example file="welcome-user.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="how-events-reach-flows">事件如何到达流程</h3>
+<ul>
+    <li>flows 插件只订阅一次服务器总线上的<strong>所有</strong>事件，并在内存中维护一份已启用、已发布的事件触发器的索引，按确切类型和命名空间建立。不匹配任何触发器的事件只需两次查找。</li>
+    <li>在发生变更的服务器上，索引会立即跟进变化（发布、启用、禁用、更新、删除）；对于其他实例所做的变更，每 15 秒检查一次存储；每 5 分钟完整重建一次。</li>
+    <li>匹配从不会让发布者等待。启动请求进入队列（最多 10,000 个等待中的启动），由后台写入器分批保存运行。被流程限制拒绝或遇到队列已满的启动会被丢弃并计数。</li>
+    <li>运行会得到事件的 <code ngNonBindable>correlationId</code>（事件没有时则新建一个）和它的 <code ngNonBindable>hops</code>。它的去重键是 <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code>，所以同一个事件绝不会让同一个流程启动两次。</li>
+    <li>流程不会被自己的 <code ngNonBindable>flow:run-*</code> 事件启动，因此监听 <code ngNonBindable>flow:run-failed</code> 的触发器不会自己循环触发自己。</li>
+</ul>
+<h3 id="loop-protection">循环保护：hops</h3>
+<p>两个流程可能互相启动：A 发布一个启动 B 的事件，B 又发布一个启动 A 的事件。每个事件都带有一个数字 <code ngNonBindable>hops</code>：表示链条中有多少个事件导致了它（第一个事件为 0）。由事件启动的运行会保留这个数字，<code ngNonBindable>publish_event</code> 步骤发布事件时使用运行的 <code ngNonBindable>hops</code> 加一，因此链条会逐级累加。<strong>`hops` 为 8 或更大的事件不会启动任何流程。</strong>这次拒绝会写入审计日志，记为 <code ngNonBindable>flows.trigger.refused</code>（每个流程每分钟最多一次）。</p>
+<p><code ngNonBindable>run_flow</code> 步骤同样计数：一个流程最多可以逐级启动 7 层流程，超过后该步骤以 <code ngNonBindable>too_deep</code> 失败。运行自己的数字在表达式中是 <code ngNonBindable>run.hops</code>。</p>
+<h3 id="event-permissions">哪些事件可以启动流程</h3>
+<p>流程只会被它有权<strong>查看</strong>的事件启动，而且只会被本来就用于启动流程的事件启动。</p>
+<ul>
+    <li>用 <code ngNonBindable>triggers: false</code> 声明的类型，以及受众是单个用户的类型，<strong>不能启动流程</strong>。保存这样的流程会被拒绝并返回 <code ngNonBindable>event_not_triggerable</code>，遇到这类事件的运行会被跳过。</li>
+    <li>受众是某项<strong>权限</strong>的类型（例如 <code ngNonBindable>job:failed</code> 需要 <code ngNonBindable>jobs:read</code>），只会启动在<strong>流程以谁的身份运行</strong>列表中拥有该权限的流程。否则保存会被拒绝并返回 <code ngNonBindable>event_permission</code>，启动会被跳过。</li>
+    <li><code ngNonBindable>wait_for_event</code> 步骤的等待遵循同样的规则，并且指定的是<strong>一个事件类型</strong>，而不是一个模式。</li>
+</ul>
+<p>每个类型的声明都会说明它属于哪一种：参见<a routerLink="/docs/events/declaring" fragment="triggers">声明事件</a>。</p>
+<h2 id="schedule">计划</h2>
+<p>按时钟运行。插件在 jobs 插件的调度器上为每个流程注册一个作业（id 为 <code ngNonBindable>flows:&lt;flowId&gt;</code>，名称为 <code ngNonBindable>Flows: &lt;name&gt;</code>，分组为 <code ngNonBindable>flows</code>，不重试，重叠的触发时间点会被跳过），并在流程被发布、启用、禁用或删除时重新注册。<strong>没有 jobs 插件时，计划触发器不可用</strong>：该步骤会显示为不可用，使用它的流程会在“需要关注”列表中显示“其计划触发器未在运行”。</p>
+<docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>设置</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>cron</code></td><td>必填。五个字段：分钟（0-59）、小时（0-23）、日（1-31）、月（1-12）、星期（0-7）。每个字段可以是 <code ngNonBindable>*</code>、数字、范围（<code ngNonBindable>1-5</code>）、列表（<code ngNonBindable>1,15</code>）或步长（<code ngNonBindable>*/10</code>、<code ngNonBindable>0-30/5</code>）；只能用数字。不支持月份或星期的名称、秒、<code ngNonBindable>L</code>、<code ngNonBindable>W</code>、<code ngNonBindable>#</code> 或 <code ngNonBindable>?</code>。保存流程时会拒绝不合法的表达式。</td></tr>
+        <tr><td><code ngNonBindable>time_zone</code>（JSON 中为 <code ngNonBindable>timeZone</code>）</td><td>IANA 时区，例如 <code ngNonBindable>Europe/Chisinau</code>。省略时为 UTC。保存流程时会拒绝未知的时区。</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>由固定值组成的对象，传给每一次运行。</td></tr>
+    </tbody>
+</table>
+<p>运行的触发信息是 <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code>。<code ngNonBindable>scheduledAt</code> 是该次触发的时间（ISO 8601，精确到分钟）。<code ngNonBindable>trigger.input</code> 是你设定的固定 <code ngNonBindable>input</code> 再加上 <code ngNonBindable>scheduledAt</code>，所以 <code ngNonBindable>trigger.input.scheduledAt</code> 始终存在。去重键是 <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code>：两个服务器实例触发同一时间点时，只会产生一次运行。</p>
+<h2 id="webhook">Webhook</h2>
+<p>当其他系统调用流程的地址时运行：支付服务商、表单、构建服务器、脚本。流程有自己的地址；地址中的<strong>令牌</strong>就是凭证。</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>设置</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>secret</code></td><td>可选。设置后，每次调用都必须带有请求体的签名（见下文）。将密钥写成 <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>，即可使用服务器保存的密钥，而不必把它放在流程里。</td></tr>
+    </tbody>
+</table>
+<h3 id="webhook-address">地址和令牌</h3>
+<p>拥有 <code ngNonBindable>flows:edit</code> 的人可以读取带有 webhook 触发器的流程的地址。令牌（64 个十六进制字符）在第一次被请求时生成：</p>
+<div class="code-block">
+    <span class="code-label">http</span>
+    <pre ngNonBindable><code>GET /api/v1/qd/flows/&#123;id&#125;/webhook
+
+&#123; "token": "9f2c...", "path": "/api/qd/flows/hooks/9f2c...", "url": "https://example.com/api/qd/flows/hooks/9f2c...", "signed": true &#125;</code></pre>
+</div>
+<p><code ngNonBindable>signed</code> 表示触发器是否有 <code ngNonBindable>secret</code>。hook 的地址就是你服务器上的 <code ngNonBindable>path</code>。它位于 <code ngNonBindable>/api/qd</code> 下，而不是 <code ngNonBindable>/api/v1/qd</code>，并且不需要登录：服务器不会在带版本号的 API 下开放任何公共路径。要替换已泄露的令牌，请轮换它；旧令牌会立即失效：</p>
+<div class="code-block">
+    <span class="code-label">http</span>
+    <pre ngNonBindable><code>POST /api/v1/qd/flows/&#123;id&#125;/webhook/rotate</code></pre>
+</div>
+<h3 id="webhook-call">调用它</h3>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
+  -H 'content-type: application/json' \
+  -d '&#123;"id":"A-17","customer":"Dana","lines":[&#123;"sku":"mug","qty":2,"price":8&#125;]&#125;'
+
+# 202 &#123; "runId": "..." &#125;</code></pre>
+</div>
+<ul>
+    <li>JSON 请求体（最大 256 KB）会成为 <code ngNonBindable>trigger.data</code> 和 <code ngNonBindable>trigger.input</code>。没有请求体的调用得到 <code ngNonBindable>&#123;&#125;</code>。</li>
+    <li>请求头会成为 <code ngNonBindable>trigger.headers</code>，名称为小写，不包含 <code ngNonBindable>authorization</code> 和 <code ngNonBindable>cookie</code>。</li>
+    <li>运行一进入队列，就立即返回 <code ngNonBindable>202 &#123; "runId": ... &#125;</code>；流程自行运行。</li>
+</ul>
+<h3 id="webhook-signature">校验签名</h3>
+<p>设置了 <code ngNonBindable>secret</code> 时，调用方用 HMAC-SHA256 对<strong>原始请求体</strong>签名，并把十六进制结果作为 <code ngNonBindable>X-Signature: sha256=&lt;hex&gt;</code> 发送。服务器以恒定时间比较。缺少签名或签名错误时返回 401 <code ngNonBindable>bad_signature</code>，不会启动任何东西。签名涵盖你发送的字节原样内容（包括空格和键的顺序），与内容类型无关。</p>
+<p>无论内容类型是什么，请求体都按 JSON 读取：内容为 JSON 文本的 <code ngNonBindable>text/plain</code> 也可以。空请求体得到空的 <code ngNonBindable>trigger.data</code>。不是 JSON 的请求体返回 400 <code ngNonBindable>invalid_json</code>，不会启动任何东西（签名先检查）。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BODY='&#123;"id":"A-17","customer":"Dana"&#125;'
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
+curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
+  -H 'content-type: application/json' \
+  -H "X-Signature: sha256=$SIG" \
+  -d "$BODY"</code></pre>
+</div>
+<p>如果密钥写成 <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>，而服务器没有该名称的密钥，调用会失败并返回 500 <code ngNonBindable>secret_missing</code>。</p>
+<h3 id="webhook-answers">响应</h3>
+<table>
+    <thead>
+        <tr><th>状态</th><th>代码</th><th>何时</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>202</td><td></td><td>运行已进入队列：<code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>401</td><td><code ngNonBindable>bad_signature</code></td><td>触发器有密钥，且 <code ngNonBindable>X-Signature</code> 与请求体不匹配</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>请求体不是 JSON（并且在触发器有密钥时签名有效）</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>令牌未知、流程已禁用或没有已发布的版本，或流程的触发器不是 webhook</td></tr>
+        <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>请求体超过 256 KB</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>rate_limited</code></td><td>同一令牌每分钟调用超过 60 次</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>flow_busy</code></td><td>流程的限制拒绝再运行一次（<code ngNonBindable>overlap: skip</code> 且有运行未结束，或已达到 <code ngNonBindable>max_queued</code>）</td></tr>
+    </tbody>
+</table>
+<h2 id="trigger-input">触发器的输入如何到达 <code ngNonBindable>trigger.input</code></h2>
+<p>无论是哪种类型，步骤都通过 <code ngNonBindable>trigger</code> 读取这次启动。类型决定它有哪些名称：</p>
+<table>
+    <thead>
+        <tr><th>类型</th><th><code ngNonBindable>trigger</code> 包含</th><th><code ngNonBindable>trigger.input</code> 是</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>手动</td><td><code ngNonBindable>kind: "manual"</code>、<code ngNonBindable>input</code>、<code ngNonBindable>data</code>（与 <code ngNonBindable>input</code> 相同）、<code ngNonBindable>by: &#123; userId, userName &#125;</code></td><td>运行的输入，已按 <code ngNonBindable>params</code> 或 <code ngNonBindable>input_schema</code> 检查，并应用了默认值</td></tr>
+        <tr><td>事件</td><td><code ngNonBindable>kind: "event"</code>、<code ngNonBindable>event</code>、<code ngNonBindable>data</code>、<code ngNonBindable>id</code>、<code ngNonBindable>timestamp</code>、<code ngNonBindable>source</code></td><td>未设置：请读取 <code ngNonBindable>trigger.data</code></td></tr>
+        <tr><td>计划</td><td><code ngNonBindable>kind: "schedule"</code>、<code ngNonBindable>scheduledAt</code>、<code ngNonBindable>input</code></td><td>触发器的 <code ngNonBindable>input</code> 加上 <code ngNonBindable>scheduledAt</code></td></tr>
+        <tr><td>Webhook</td><td><code ngNonBindable>kind: "webhook"</code>、<code ngNonBindable>data</code>、<code ngNonBindable>headers</code>、<code ngNonBindable>input</code></td><td>JSON 请求体（与 <code ngNonBindable>trigger.data</code> 相同）</td></tr>
+        <tr><td>由 <code ngNonBindable>run_flow</code> 启动</td><td><code ngNonBindable>kind: "flow"</code>、<code ngNonBindable>input</code>、<code ngNonBindable>data</code>、<code ngNonBindable>by</code>、<code ngNonBindable>parent</code>、<code ngNonBindable>wait</code></td><td>该步骤的 <code ngNonBindable>input</code>，按手动输入的方式检查</td></tr>
+    </tbody>
+</table>
+<p>步骤可以在模板中读取它们，例如 <code ngNonBindable>&#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;</code> 或 <code ngNonBindable>&#123;&#123; trigger.data.jobId &#125;&#125;</code>。同样的值会随运行一起保存，所以运行的页面能准确显示是什么启动了它。</p>

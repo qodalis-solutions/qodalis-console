@@ -1,0 +1,79 @@
+<!-- source: 5e25349df44b6c0a -->
+<h1>Cache HTTP și cache-ul de răspunsuri</h1>
+<p>Două lucruri accelerează răspunsurile prin HTTP. <strong>Helperii</strong> fac o rută să spună „aceasta nu s-a schimbat”, cu un ETag și <code ngNonBindable>Cache-Control</code>. <strong>Cache-ul de răspunsuri</strong> stochează pe server răspunsurile întregi ale rutelor GET publice.</p>
+<h2 id="helpers">Helperi HTTP</h2>
+<p>În <code ngNonBindable>@qodalis/server-abstractions</code>:</p>
+<table>
+    <thead>
+        <tr><th>Helper</th><th>Ce face</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>qdEtag(body)</code></td><td>Un ETag puternic: primii 16 octeți din SHA-256 al corpului, în base64url, între ghilimele</td></tr>
+        <tr><td><code ngNonBindable>qdWeakEtag(version)</code></td><td><code ngNonBindable>W/"&lt;version&gt;"</code></td></tr>
+        <tr><td><code ngNonBindable>QdCacheControl</code></td><td>Antete gata făcute: <code ngNonBindable>publicShort</code> (<code ngNonBindable>public, max-age=60, stale-while-revalidate=300</code>), <code ngNonBindable>revalidate</code> (<code ngNonBindable>private, max-age=0, must-revalidate</code>), <code ngNonBindable>noStore</code> (<code ngNonBindable>private, no-store</code>), <code ngNonBindable>immutable</code> (<code ngNonBindable>public, max-age=31536000, immutable</code>)</td></tr>
+        <tr><td><code ngNonBindable>qdNotModified(headers, &#123; etag?, lastModified? &#125;)</code></td><td>Adevărat când <code ngNonBindable>If-None-Match</code> se potrivește (comparație slabă, o listă sau <code ngNonBindable>*</code>). <code ngNonBindable>If-Modified-Since</code> se citește doar când nu există <code ngNonBindable>If-None-Match</code></td></tr>
+        <tr><td><code ngNonBindable>qdSendCached(req, res, &#123; etag?, lastModified?, cacheControl, vary? &#125;, send)</code></td><td>Setează antetele, răspunde <code ngNonBindable>304</code> fără corp când nu s-a schimbat nimic (GET și HEAD), altfel apelează <code ngNonBindable>send</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>qdSendCached(req, res, &#123; etag: qdEtag(body), cacheControl: QdCacheControl.revalidate &#125;, () =&gt; res.json(data));</code></pre>
+</div>
+<p>Fișierele statice ale Consolei, rutele de schemă pentru flows și jobs și API-ul public de conținut le folosesc. Fișierele din <code ngNonBindable>/qd/admin/assets/</code> (cu nume cu hash) și un modul al Consolei cerut cu hashul său <code ngNonBindable>?v=</code> sunt <code ngNonBindable>immutable</code>; <code ngNonBindable>index.html</code> nu este ținut în cache fără revalidare.</p>
+<h2 id="response">Cache-ul de răspunsuri</h2>
+<p><code ngNonBindable>qdResponseCache(&#123; cache, ttl, tags &#125;)</code> stochează răspunsul întreg al unei rute <strong>GET</strong> sau HEAD și îl servește din nou până expiră sau până se șterge o etichetă.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>router.get('/articles', qdResponseCache(&#123; cache, ttl: 60, tags: ['content:articles'] &#125;), handler);</code></pre>
+</div>
+<p>Un succes (hit) răspunde cu statusul, tipul, corpul, <code ngNonBindable>ETag</code>, <code ngNonBindable>Cache-Control</code>, <code ngNonBindable>Vary</code>, <code ngNonBindable>Age</code> stocate și cu <code ngNonBindable>X-Cache: HIT</code>, iar unei cereri condiționale potrivite îi răspunde cu <code ngNonBindable>304</code>. O ratare (miss) răspunde cu <code ngNonBindable>X-Cache: MISS</code>. Cheia este <code ngNonBindable>http:GET:&lt;path&gt;?&lt;query sorted by name then value&gt;|&lt;values of the vary headers&gt;</code>. <code ngNonBindable>Accept-Language</code> variază cheia; <code ngNonBindable>Accept-Encoding</code> nu o variază niciodată (corpul se stochează necomprimat).</p>
+<h2 id="never">Ce nu pune niciodată în cache</h2>
+<p>Aceasta este regula care împiedică răspunsul unei persoane să ajungă la alta.</p>
+<ul>
+    <li>O cerere cu <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> sau <code ngNonBindable>X-Api-Key</code>, sau de la un apelant autentificat, <strong>nu se stochează și nu se servește</strong> din cache. Trece mai departe și nu are antetul <code ngNonBindable>X-Cache</code>.</li>
+    <li>O metodă alta decât GET și HEAD.</li>
+    <li>Un răspuns care nu este <code ngNonBindable>200</code>, care setează un cookie, care este <code ngNonBindable>private</code>, <code ngNonBindable>no-store</code> sau <code ngNonBindable>no-cache</code> ori care depășește limita unei intrări (1 MB).</li>
+</ul>
+<h2 id="public">Rutele API-ului public</h2>
+<p>Apelanții API-ului public poartă un token al gazdei, deci regula de mai sus nu ar permite niciodată cache-ul aici. Pluginul API-ului public are propria opțiune, pusă <strong>după</strong> ce garda a verificat tokenul și a numărat cererea:</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// the guard's own option: the entry belongs to the token
+cli.app.get('/v1/rates', publicApi.guard('rates:read', &#123; cache: &#123; ttl: 60 &#125; &#125;), handler);
+// or, after every guard of the route
+cli.app.get('/v1/rates', publicApi.guard('rates:read'), publicApi.cached(&#123; ttl: 60, tags: ['rates'] &#125;), handler);</code></pre>
+</div>
+<ul>
+    <li>Implicit, intrarea aparține <strong>tokenului</strong> (id-ul lui face parte din cheie), deci un apelant nu primește niciodată răspunsul altuia.</li>
+    <li><code ngNonBindable>shared: true</code> folosește o singură intrare pentru toate tokenurile rutei. Prin asta spui tu că răspunsul nu depinde de cine întreabă.</li>
+    <li>O cerere cu <code ngNonBindable>Cookie</code> nu intră niciodată în cache, la fel o cerere fără id de token.</li>
+    <li>O gardă care rulează după cache îl oprește să stocheze.</li>
+</ul>
+<h2 id="invalidate">Invalidare</h2>
+<p>Etichetează intrările și șterge eticheta când datele se schimbă: <code ngNonBindable>cache.deleteByTag('content:articles')</code>, sau lasă un eveniment să o facă prin <code ngNonBindable>invalidateOn</code>. Pluginul de conținut își etichetează endpointurile publice cu <code ngNonBindable>content:articles</code> și <code ngNonBindable>content:article:&lt;slug&gt;</code> și le șterge la fiecare schimbare a conținutului.</p>
+<h2 id="python">Exemplu Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_abstractions import QdCacheControl, QdResponseCacheMiddleware, qd_etag, qd_send_cached
+
+@app.get("/rates")
+async def rates(request: Request, response: Response):
+    body = load_rates()
+    if await qd_send_cached(request, response, etag=qd_etag(json.dumps(body)), cache_control=QdCacheControl.REVALIDATE, send=lambda: None):
+        return Response(status_code=304, headers=dict(response.headers))   # nothing changed: no body
+    return body
+
+# The response cache is an ASGI middleware: it stores the GET answers its match function accepts
+app.add_middleware(QdResponseCacheMiddleware, cache=cache, ttl=60, tags=["content:articles"], match=lambda r: r["path"].startswith("/articles"))</code></pre>
+</div>
+<p>Se aplică aceleași reguli: nu stochează niciodată o cerere cu <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> sau <code ngNonBindable>X-Api-Key</code> și răspunde cu <code ngNonBindable>X-Cache: HIT</code> sau <code ngNonBindable>MISS</code>. Pluginul API-ului public din Python nu are încă o opțiune de cache la gardă.</p>
+<h2 id="dotnet">.NET</h2>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// ETag and 304: QdHttpCache.Etag, WeakEtag, NotModified; Cache-Control values in QdCacheControl
+// The response cache keeps the GET and HEAD answers of a route, never one with a credential
+[HttpGet("/articles")]
+[QdResponseCache(Ttl = 60, Tags = ["content:articles"])]
+public IActionResult Articles() =&gt; Ok(LoadArticles());</code></pre>
+</div>
+<p>Se aplică aceleași reguli: <code ngNonBindable>[QdResponseCache]</code> nu stochează și nu servește niciodată o cerere cu <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> sau <code ngNonBindable>X-Api-Key</code> ori de la un apelant autentificat, păstrează doar răspunsurile 200 fără cookie-uri și răspunde cu <code ngNonBindable>X-Cache: HIT</code> sau <code ngNonBindable>MISS</code> și cu <code ngNonBindable>Age</code>. O acțiune a API-ului public intră în cache cu <code ngNonBindable>[RequirePublicApi("rates:read", CacheSeconds = 60, CacheTags = ["rates"])]</code> (o intrare pe token, în afară de cazul când este <code ngNonBindable>CacheShared</code>). Cheile de cache și regulile de mai sus sunt verificate cu aceleași vectori de test pe toate cele trei servere.</p>

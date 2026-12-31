@@ -1,0 +1,56 @@
+<!-- source: bf9fcb8272a2d087 -->
+<h1>终端与命令</h1>
+<p>
+    服务器的每项功能同时也是一条命令。“终端”页面是在浏览器中运行的 Qodalis CLI，以你的身份登录；“命令”页面是服务器能做的事情的目录。
+    本页面向喜欢键入命令或需要编写脚本的管理员和开发者。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/terminal.webp" alt="“终端”页面：CLI 提示符和 help 命令的输出" loading="lazy" />
+    <figcaption>“终端”页面</figcaption>
+</figure>
+
+<h2 id="terminal">终端</h2>
+<ol>
+    <li>打开<strong>终端</strong>。你会看到 CLI 的欢迎横幅和一个提示符。它以你的身份登录，所以只有你的账户拥有相应权限时，命令才会被允许。</li>
+    <li>输入 <code ngNonBindable>help</code> 列出命令，输入 <code ngNonBindable>help &lt;command&gt;</code> 查看某一条命令。</li>
+    <li>试试某个服务器命令，例如 <code ngNonBindable>site</code> 或 <code ngNonBindable>config</code>，具体取决于你有哪些插件。</li>
+</ol>
+<p>
+    终端启动时带有完整的 CLI 命令集，所以常用命令（<code ngNonBindable>nano</code>、<code ngNonBindable>htop</code>、<code ngNonBindable>json</code>、<code ngNonBindable>cal</code>、<code ngNonBindable>ping</code>、<code ngNonBindable>ps</code> 等）都能使用，此外还有
+    <code ngNonBindable>server</code> 和 <code ngNonBindable>ssh</code> 命令，以及与本服务器的连接。命令在首次使用时才加载，所以第一次运行某条命令可能要稍等片刻。
+    来自未安装软件包的命令会告诉你它属于哪个软件包，例如 <code ngNonBindable>pkg add guid</code>。
+    只有服务器启用时，才能使用服务器上的交互式 shell。
+</p>
+<p>
+    插件会添加命令。例如：<code ngNonBindable>token create &lt;name&gt;</code> 创建 API 令牌，<code ngNonBindable>site ...</code> 管理站点，<code ngNonBindable>docker ...</code> 管理容器。
+    AI 客户端也可以通过 MCP 使用同样的命令。
+</p>
+
+<h2 id="commands">“命令”页面</h2>
+<ol>
+    <li>打开<strong>命令</strong>。你会看到每条已注册的命令，以及它的说明、模块、参数个数和权限。</li>
+    <li>按名称搜索。打开某条命令可查看它的参数（名称、类型、是否必需、默认值、允许的值）、子命令、别名、示例和文档。</li>
+    <li>可按<em>名称</em>、<em>使用最多</em>或<em>失败最多</em>排序。计数是服务器启动以来的运行次数。</li>
+</ol>
+
+<h2 id="tokens">从外部使用命令</h2>
+<p>
+    脚本、CI 和 MCP 客户端通过服务器的 API，使用 <strong>API 令牌</strong>（“系统”的 <em>API 令牌</em>标签页，或 <code ngNonBindable>token create</code>）调用同样的命令。令牌只拥有你所选择的权限。
+    本地 MCP 服务器 <code ngNonBindable>&#64;qodalis/mcp-cli</code> 通过 <code ngNonBindable>QD_URL</code> 和 <code ngNonBindable>QD_TOKEN</code> 连接 AI 客户端。
+</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">插件与 Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">站点命令与 MCP 工具</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/terminal-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">终端中的流程</span>
+    </a>
+</div>

@@ -1,0 +1,76 @@
+<!-- source: a0e791e139123420 -->
+<h1>Socket-uri</h1>
+<p>Socketul de evenimente trimite unui browser, Consolei sau oricărui client WebSocket evenimentele pe care o persoană are voie să le vadă. Folosește publicul fiecărui tip de eveniment (<a routerLink="/docs/events/declaring">declararea evenimentelor</a>) și permisiunile utilizatorului autentificat, verificate din nou cât timp socketul este deschis.</p>
+<h2 id="paths">Căi</h2>
+<table>
+    <thead>
+        <tr><th>Calea</th><th>Protocol</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>/ws/v2/qd/events</code></td><td><strong>v2</strong>: cadre JSON. Te abonezi la ce vrei</td></tr>
+        <tr><td><code ngNonBindable>/ws/v1/qd/events</code>, <code ngNonBindable>/ws/qd/events</code></td><td><strong>v1</strong>, depreciat, păstrat pentru pachetele web CLI: primești fiecare eveniment pe care ai voie să-l vezi, ca mesaj plat</td></tr>
+    </tbody>
+</table>
+<p>Folosește v2 pentru tot ce este nou. Consola vorbește v2: paginile ei apelează <code ngNonBindable>subscribe(patterns, handler)</code>, iar Consola ține un singur socket pentru toate, le unește abonările și se abonează din nou după o reconectare.</p>
+<h2 id="connect">Conectarea</h2>
+<p>1. <strong>Un tichet.</strong> Când serverul are autentificare (pluginul users), un socket are nevoie de un tichet de unică folosință. Cere unul cu <code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code> (autentificat, ca sesiune) și deschide socketul cu <code ngNonBindable>?ticket=&lt;ticket&gt;</code>. Un tichet trăiește 30 de secunde și funcționează o singură dată. Fără el răspunsul este <code ngNonBindable>401</code>. Asta se aplică și cu <code ngNonBindable>protectServer: false</code>. 2. <strong>O origine.</strong> O cerere de upgrade al cărei <code ngNonBindable>Origin</code> nu este nici al serverului, nici în <code ngNonBindable>allowedOrigins</code> primește <code ngNonBindable>403</code>, cu sau fără autentificare. O pagină de pe alt site nu poate deschide un socket pentru utilizatorul tău autentificat. 3. <strong>O gazdă.</strong> Pe un server <strong>fără</strong> autentificare, un nume diferit de <code ngNonBindable>localhost</code>, o adresă IP sau o gazdă din <code ngNonBindable>allowedHosts</code> primește <code ngNonBindable>403 host_not_allowed</code>. Vezi <a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">securitate și implementare</a>.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const ticket = (await fetch('/api/v1/qd/sessions/ws-ticket', &#123; method: 'POST', headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125; &#125;).then((r) =&gt; r.json())).ticket;
+const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123;ticket&#125;`);</code></pre>
+</div>
+<h2 id="v2">Protocolul v2, cadru cu cadru</h2>
+<p>Toate cadrele sunt obiecte JSON cu un <code ngNonBindable>op</code>.</p>
+<table>
+    <thead>
+        <tr><th>De la</th><th>Cadru</th><th>Ce înseamnă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>server</td><td><code ngNonBindable>&#123; op: 'hello', v: 2, instanceId, limits &#125;</code></td><td>Trimis o singură dată, când se deschide socketul. <code ngNonBindable>limits</code> are numerele de mai jos</td></tr>
+        <tr><td>client</td><td><code ngNonBindable>&#123; op: 'subscribe', id, patterns: ['job:*', 'flow:run-failed'] &#125;</code></td><td>Cere evenimente. <code ngNonBindable>id</code> este al tău, ca să deosebești abonările</td></tr>
+        <tr><td>server</td><td><code ngNonBindable>&#123; op: 'subscribed', id &#125;</code></td><td>Abonarea este activă</td></tr>
+        <tr><td>client</td><td><code ngNonBindable>&#123; op: 'unsubscribe', id &#125;</code></td><td>O oprește</td></tr>
+        <tr><td>server</td><td><code ngNonBindable>&#123; op: 'event', subs: [id, ...], event: &#123; id, type, time, source, correlationId?, causationId?, data &#125; &#125;</code></td><td>Un eveniment. <code ngNonBindable>subs</code> listează abonările tale cărora li s-a potrivit, deci un singur cadru le servește pe toate</td></tr>
+        <tr><td>client / server</td><td><code ngNonBindable>&#123; op: 'ping' &#125;</code> / <code ngNonBindable>&#123; op: 'pong' &#125;</code></td><td>Menține conexiunea vie</td></tr>
+        <tr><td>server</td><td><code ngNonBindable>&#123; op: 'lagged', dropped &#125;</code></td><td>Socketul a fost prea lent și <code ngNonBindable>dropped</code> evenimente au fost sărite</td></tr>
+        <tr><td>server</td><td><code ngNonBindable>&#123; op: 'error', code &#125;</code></td><td><code ngNonBindable>bad_frame</code>, <code ngNonBindable>bad_pattern</code> sau <code ngNonBindable>too_many_subscriptions</code></td></tr>
+    </tbody>
+</table>
+<p>Un socket nu primește <strong>nimic</strong> până nu se abonează. Un model este un tip exact (<code ngNonBindable>job:failed</code>), un spațiu de nume (<code ngNonBindable>job:*</code>) sau <code ngNonBindable>*</code>. Cel mult 32 de abonări, de câte 16 modele fiecare. Serverul filtrează: primești doar evenimentele al căror public te include și doar câmpurile din schemă.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "op": "subscribe", "id": "s1", "patterns": ["job:*", "flow:run-failed"] &#125;
+&#123; "op": "subscribed", "id": "s1" &#125;
+&#123; "op": "event", "subs": ["s1"], "event": &#123; "id": "…", "type": "job:failed", "time": "2026-12-25T12:00:00Z", "source": "@qodalis/server-plugin-jobs", "data": &#123; "jobId": "nightly" &#125; &#125; &#125;</code></pre>
+</div>
+<h2 id="v1">Protocolul v1</h2>
+<p>v1 nu are cadre de trimis. Socketul este abonat la <code ngNonBindable>*</code> din clipa în care se deschide. Fiecare mesaj este plat: datele evenimentului, cu <code ngNonBindable>type</code> și <code ngNonBindable>timestamp</code> adăugate. Se aplică aceleași publicuri, scheme și limite. Mesajele de control <code ngNonBindable>connected</code>, <code ngNonBindable>disconnect</code> și <code ngNonBindable>session-kicked</code> sunt ca înainte.</p>
+<h2 id="limits">Limite</h2>
+<p>Se stabilesc cu opțiunea serverului <code ngNonBindable>sockets</code>:</p>
+<table>
+    <thead>
+        <tr><th>Limita</th><th>Implicit</th><th>Când se atinge</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>socket-uri pe utilizator</td><td>20</td><td><code ngNonBindable>429</code> la upgrade</td></tr>
+        <tr><td>socket-uri în total</td><td>1.000</td><td><code ngNonBindable>429</code> la upgrade</td></tr>
+        <tr><td>evenimente în coadă pe socket</td><td>1.000 sau 4 MB</td><td>evenimentele se elimină și se numără; v2 este înștiințat prin <code ngNonBindable>lagged</code></td></tr>
+        <tr><td>un socket a cărui coadă rămâne plină</td><td>30 de secunde</td><td>închis cu codul <code ngNonBindable>4409</code></td></tr>
+        <tr><td>un cadru primit</td><td>8 KB</td><td>închis cu codul <code ngNonBindable>1009</code></td></tr>
+        <tr><td>cadre primite</td><td>20 la 10 secunde</td><td>închis cu codul <code ngNonBindable>4408</code></td></tr>
+    </tbody>
+</table>
+<p>Trimiterile nu blochează niciodată publicatorul sau alte socket-uri. Un socket a cărui sesiune s-a încheiat este închis cu <code ngNonBindable>4401</code> și motivul <code ngNonBindable>session ended</code>.</p>
+<h2 id="console">Consola și <code ngNonBindable>/ws/clients</code></h2>
+<p>Lista socket-urilor conectate (utilizator, adresă, protocol, abonări, trimise, pierdute) este <code ngNonBindable>GET /api/v1/qd/events/connections</code> și fila <strong>Conexiuni</strong> a paginii Evenimente. Cere <code ngNonBindable>events:admin</code>, la fel ca <code ngNonBindable>/ws/clients</code> al pluginului de administrare.</p>
+<h2 id="python">Exemplu în Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>import httpx, websockets
+
+ticket = httpx.post("https://server.example.com/api/v1/qd/sessions/ws-ticket", headers=&#123;"Authorization": f"Bearer &#123;token&#125;"&#125;).json()["ticket"]
+async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=&#123;ticket&#125;") as ws:
+    await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
+    print(await ws.recv())</code></pre>
+</div>
+<p class="note">Exemplele pentru .NET vor fi adăugate când este gata portul. Căile, cadrele și limitele sunt aceleași pe toate cele trei servere; un fișier de test comun le verifică.</p>

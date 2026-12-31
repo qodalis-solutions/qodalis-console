@@ -1,0 +1,78 @@
+<!-- source: a00d0d484c75985d -->
+<h1>Creador de sitios: resumen</h1>
+<p>
+    El creador de sitios hace sitios web desde la Console. Un sitio es un árbol de páginas formadas por bloques, con un encabezado y un pie de página
+    compartidos, menús, formularios, imágenes y versiones que publicas y revertes. El servidor publica el sitio terminado en una
+    dirección que tú eliges. Esta página es para administradores y editores que quieren saber qué hace el creador antes de
+    empezar; la página siguiente construye un primer sitio paso a paso.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-overview.webp" alt="La página Sitio de la Console: el resumen de un sitio con su estado y un botón Publicar" loading="lazy" />
+    <figcaption>La página Sitio: el resumen de un sitio</figcaption>
+</figure>
+
+<h2 id="what-you-get">Qué obtienes</h2>
+<ul>
+    <li><strong>Páginas de bloques.</strong> Construyes una página con bloques ya hechos (una cabecera destacada, características, un formulario, una galería) y editas el texto en la propia página, con una vista previa en vivo. Consulta <a routerLink="/docs/site/pages-and-blocks">Páginas y bloques</a>.</li>
+    <li><strong>Temas.</strong> El plugin incluye diez temas; hay más en la tienda de plugins o en un zip. Consulta <a routerLink="/docs/site/themes">Temas</a>.</li>
+    <li><strong>Formularios.</strong> Un formulario en una página recoge envíos que lees en la Console. Consulta <a routerLink="/docs/site/forms">Formularios y envíos</a>.</li>
+    <li><strong>Menús, redirecciones y medios.</strong> Los menús enlazan las páginas, las redirecciones mantienen vivas las direcciones antiguas y las imágenes son enlaces a archivos de Archivos. Consulta <a routerLink="/docs/site/menus-redirects-languages">Menús, redirecciones e idiomas</a>.</li>
+    <li><strong>Versiones.</strong> Publicar construye todo el sitio en una versión que se pone en vivo. Una versión defectuosa se revierte poniendo en vivo una anterior. Consulta <a routerLink="/docs/site/publishing">Publicación y versiones</a>.</li>
+    <li><strong>Una dirección.</strong> Un sitio responde bajo una ruta del servidor, en su raíz o en sus propios nombres de dominio. Consulta <a routerLink="/docs/site/addresses">Direcciones y hosts</a>.</li>
+</ul>
+
+<h2 id="requirements">Qué necesita</h2>
+<ul>
+    <li>El plugin de servidor <code ngNonBindable>site</code>: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
+    <li>El plugin de sistema de archivos: las imágenes y los documentos de un sitio son archivos de la página <a routerLink="/docs/using/files">Archivos</a>, nunca copias.</li>
+    <li>Para un almacenamiento permanente, una conexión SQL: por defecto la conexión SQL predeterminada del servidor (o una base de datos del plugin de bases de datos). Sin ninguna, o con el ajuste <code ngNonBindable>database</code> en <code ngNonBindable>none</code>, los sitios viven en memoria y se pierden al reiniciar.</li>
+    <li>Permisos. Cada acción tiene el suyo; consulta la tabla de abajo.</li>
+</ul>
+
+<h2 id="who-renders">Quién construye las páginas</h2>
+<p>
+    El servidor Node construye las páginas por sí mismo. Los servidores Python y .NET no: las construye la Console (o la línea de comandos
+    <code ngNonBindable>site-engine</code>) y sube el resultado. Usas el mismo botón Publicar en los tres.
+    Consulta <a routerLink="/docs/site/python-and-dotnet">Servidores Python y .NET</a>.
+</p>
+
+<h2 id="three-ways">Tres maneras de trabajar</h2>
+<table>
+    <thead><tr><th>Dónde</th><th>Para qué sirve</th></tr></thead>
+    <tbody>
+        <tr><td>La Console, página <strong>Site</strong></td><td>Todo, con un editor visual.</td></tr>
+        <tr><td>El terminal, comando <code ngNonBindable>site</code></td><td>Scripts y cambios en bloque. Todo lo que hace la Console lo hace el comando, con los mismos permisos. Consulta <a routerLink="/docs/site/commands-and-mcp">Comandos y herramientas MCP</a>.</td></tr>
+        <tr><td>Un cliente de IA por MCP</td><td>Leer sitios y páginas, escribir páginas, aplicar un tema y publicar.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="permissions">Permisos</h2>
+<table>
+    <thead><tr><th>Permiso</th><th>Permite</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site:read</code></td><td>Leer todo salvo los envíos de formularios, y abrir la página Site.</td></tr>
+        <tr><td><code ngNonBindable>site:edit</code></td><td>Páginas, menús, definiciones de formularios y subidas.</td></tr>
+        <tr><td><code ngNonBindable>site:publish</code></td><td>Publicar, despublicar, revertir, redirecciones.</td></tr>
+        <tr><td><code ngNonBindable>site:design</code></td><td>El nombre, los textos, el logotipo, el tema, el encabezado y el pie de página de un sitio.</td></tr>
+        <tr><td><code ngNonBindable>site:forms</code></td><td>Leer, marcar, eliminar y exportar envíos.</td></tr>
+        <tr><td><code ngNonBindable>site:admin</code></td><td>Crear y eliminar sitios, definir direcciones, eliminar versiones, exportar.</td></tr>
+        <tr><td><code ngNonBindable>site:themes</code></td><td>Instalar, reemplazar, descargar y quitar temas.</td></tr>
+        <tr><td><code ngNonBindable>site:scripts</code></td><td>Añadir a un sitio scripts, como los de analítica.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/first-site">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Tu primer sitio</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Temas</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Direcciones y hosts</span>
+    </a>
+</div>

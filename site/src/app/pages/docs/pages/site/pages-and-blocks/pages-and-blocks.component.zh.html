@@ -1,0 +1,87 @@
+<!-- source: e3ab3f62d80fc99f -->
+<h1>页面与区块</h1>
+<p>
+    页面是一组区块的列表。本页介绍页面如何组织、有哪些区块、保存如何运作，以及页眉和页脚是什么。本页面向搭建和修改站点内容的编辑。
+</p>
+
+<h2 id="pages">页面</h2>
+<ul>
+    <li>站点有一个<strong>首页</strong>。它随站点一起创建，不能删除或移动。</li>
+    <li>其他页面构成一棵<strong>树</strong>，最多四层，最多 2,000 个页面。页面的地址是它父页面的地址加上它自己的 <em>slug</em>。</li>
+    <li><strong>slug</strong> 由小写字母、数字和连字符组成。你没有填写时，会根据标题生成；重名时依次加上 <code ngNonBindable>-2</code>、<code ngNonBindable>-3</code>。在顶层，<code ngNonBindable>api</code>、<code ngNonBindable>ws</code>、<code ngNonBindable>qd</code>、<code ngNonBindable>assets</code> 和 <code ngNonBindable>404</code> 这几个词不允许使用。</li>
+    <li>页面的状态是<strong>草稿</strong>（从未发布）、<strong>已发布</strong>，或<strong>已更改</strong>（在上次发布之后又保存过）。</li>
+</ul>
+
+<h2 id="blocks">区块</h2>
+<p>区块分为五组。</p>
+<table>
+    <thead><tr><th>分组</th><th>区块</th></tr></thead>
+    <tbody>
+        <tr><td>布局</td><td>section, columns, spacer, container, grid, divider, shared</td></tr>
+        <tr><td>营销</td><td>hero, features, cta, pricing, testimonials, logos, stats, team, banner</td></tr>
+        <tr><td>内容</td><td>richText, cards, faq, heading, buttons, iconList, quote, table, tabs, steps, breadcrumbs, social, menu, data-list, data-text</td></tr>
+        <tr><td>媒体</td><td>image, gallery, video, carousel, logo, data-image</td></tr>
+        <tr><td>表单</td><td>form</td></tr>
+    </tbody>
+</table>
+<p>
+    区块可以在手机、平板或桌面上隐藏。视频只能嵌入来自 YouTube（无 Cookie 地址）和 Vimeo 的；
+    其他任何视频地址都会显示为链接。主题可以自带区块，服务器插件也可以添加区块包
+    （weather 插件会添加一个天气预报区块）。
+</p>
+
+<h2 id="editing">编辑</h2>
+<ol>
+    <li>打开<strong>页面</strong>，再打开某个页面。编辑器会显示区块大纲、预览和所选区块的设置。</li>
+    <li>在预览中点击文字即可就地修改，也可以使用设置面板。</li>
+    <li>用区块选择器添加区块。</li>
+    <li>保存。如果保存时发现页面在此期间被别人改过，会因冲突而被拒绝：请重新加载，再重新做一次你的修改。</li>
+</ol>
+<p>编辑时，编辑器不会运行页面的任何脚本；区块所需的脚本只在已发布的站点上运行。</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-block-picker.webp" alt="打开在页面之上的区块选择器，按布局、营销、内容、媒体和表单分组" loading="lazy" />
+    <figcaption>添加区块</figcaption>
+</figure>
+
+<h2 id="revisions">修订</h2>
+<p>
+    每次保存都会写入一个修订。最近的 50 个和已发布的那个会被保留。在终端中，
+    <code ngNonBindable>site pages revisions &lt;page&gt;</code> 列出它们，<code ngNonBindable>site pages restore &lt;page&gt; &lt;n&gt;</code> 恢复其中一个。
+</p>
+
+<h2 id="header-footer">页眉、页脚和可复用部分</h2>
+<p>
+    页眉和页脚是由同样的区块组成的文档；站点会选定一个默认的，页面也可以改用另一个，或者不用。<strong>可复用区块</strong>是共享的部分：
+    只需编辑一次，显示它的每个页面都会在下次发布时跟着更新。<strong>页面模板</strong>是保存下来的页面，可以用来创建新页面。
+    站点导航的“设计”组中列出了它们（<em>页头和页脚</em>、<em>可复用区块</em>、<em>页面模板</em>）；修改页眉
+    或页脚需要 <code ngNonBindable>site:design</code>。正在使用的部分无法删除：Console 会列出它的使用位置。
+</p>
+
+<h2 id="data">显示数据的区块</h2>
+<p>
+    区块 <em>data-list</em>、<em>data-text</em> 和 <em>data-image</em> 显示<strong>集合</strong>中的行：<a routerLink="/docs/using/content">content 插件</a>的文章、
+    数据集（数据资源管理器中保存的查询）、某个表单中已批准的提交，或其他插件共享的任何内容。管理员在站点的<em>数据</em>部分指定站点可以使用哪些集合。
+    <em>条目页面</em>在 <code ngNonBindable>&lt;parent path&gt;/&lt;key&gt;</code> 处提供一行数据，例如 <code ngNonBindable>/blog/&lt;slug&gt;</code>。
+</p>
+
+<h2 id="block-packs">来自插件的区块</h2>
+<p>
+    服务器插件可以添加区块。它们显示在区块选择器的<em>来自 &lt;pack&gt;</em>之下，并且只出现在服务器装有该区块包的站点上。可以在<em>设置</em>的<em>插件区块</em>中，按站点关闭区块包。
+    如果你要编写添加区块的插件，请参见<a routerLink="/docs/extensions" fragment="more-components">编写 Console 页面</a>中的 <code ngNonBindable>registerSiteBuilderExtension</code>。
+</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">主题</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">表单与提交</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">发布与版本</span>
+    </a>
+</div>

@@ -1,0 +1,49 @@
+<!-- source: 9006661540fc02ca -->
+<h1>La página Sistema</h1>
+<p>
+    Sistema es donde miras el propio servidor en lugar de un plugin concreto. Es una sola página con hasta ocho pestañas, y una pestaña solo se muestra a quien puede usarla.
+    Esta página es para administradores: dice a qué pregunta responde cada pestaña y dónde está su propia guía.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/system-server.webp" alt="La página Sistema en la pestaña Servidor: qué es el servidor y las copias en ejecución" loading="lazy" />
+    <figcaption>La página Sistema, pestaña Servidor</figcaption>
+</figure>
+
+<h2 id="how-it-works">Cómo funcionan las pestañas</h2>
+<ul>
+    <li>La pestaña forma parte de la dirección: <code ngNonBindable>/system/&lt;tab&gt;</code>, por ejemplo <code ngNonBindable>/system/health</code>. La dirección antigua <code ngNonBindable>/config</code> lleva a la pestaña Configuración.</li>
+    <li>Una pestaña que no puedes usar no aparece en la barra, y su dirección te envía a la pestaña Servidor.</li>
+    <li>Una persona administradora puede ocultar del menú la pestaña Tokens de API; su dirección sigue abriéndola.</li>
+    <li>Cada pestaña falla por separado: un error se muestra en su sitio con un botón Reintentar y las demás pestañas siguen funcionando.</li>
+</ul>
+
+<h2 id="tabs">Qué pestaña para qué pregunta</h2>
+<table>
+    <thead><tr><th>Pregunta</th><th>Pestaña</th></tr></thead>
+    <tbody>
+        <tr><td>¿Qué es este servidor, qué versión tiene y cuántas copias se ejecutan?</td><td><strong>Servidor</strong>. Con varias copias, enumera cada copia, sus plugins y lo que ejecuta, y problemas como un plugin que no se ejecuta en ningún sitio. Consulta <a routerLink="/docs/events/copies">Varias copias</a>.</td></tr>
+        <tr><td>¿Con qué valor está un ajuste y cómo lo cambio?</td><td><strong>Configuración</strong> (<code ngNonBindable>config:read</code>): los ajustes del servidor y de sus plugins, agrupados por proveedor. Los ajustes que pueden cambiar en tiempo de ejecución son editables.</td></tr>
+        <tr><td>¿Qué bases de datos, cachés y brokers usa el servidor?</td><td><strong>Conexiones</strong>. Consulta <a routerLink="/docs/connections/overview">Conexiones</a>.</td></tr>
+        <tr><td>¿Dónde se guardan las contraseñas y las claves?</td><td><strong>Secretos</strong>. Consulta <a routerLink="/docs/secrets/overview">Secretos</a>.</td></tr>
+        <tr><td>¿Cómo inicia sesión un script o un cliente de IA?</td><td><strong>Tokens de API</strong>. Un token tiene solo los permisos que eliges. Se enumeran los tuyos; los de todas las personas, con <code ngNonBindable>tokens:read</code>.</td></tr>
+        <tr><td>¿Funciona todo lo que necesita el servidor?</td><td><strong>Estado de salud</strong>. Consulta <a routerLink="/docs/system/health">Estado de salud</a>.</td></tr>
+        <tr><td>¿Qué guarda el servidor para después?</td><td><strong>Caché</strong>: sus espacios de nombres y entradas, con la posibilidad de limpiarlos. Consulta <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">un mecanismo, muchas copias</a>.</td></tr>
+        <tr><td>¿Qué ve un visitante cuando algo falla?</td><td><strong>Páginas de error</strong>: las páginas de 404, 403, 500 y mantenimiento (503), con una vista previa para escritorio y móvil, y el interruptor <em>Modo de mantenimiento</em>. Guardar requiere el permiso para escribir ajustes.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Estado de salud</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Resumen y estado</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">La Console: un recorrido</span>
+    </a>
+</div>

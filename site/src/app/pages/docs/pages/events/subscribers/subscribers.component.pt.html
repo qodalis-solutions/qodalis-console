@@ -1,0 +1,219 @@
+<!-- source: 19cbd559381128ab -->
+<h1>Quem assina o quê</h1>
+<p>O Catálogo diz quem <em>publica</em> um tipo. Esta página trata do outro lado: quem <em>reage</em>. Uma requisição, uma aba da Console e um comando respondem a isso para o servidor inteiro.</p>
+<h2 id="map">A imagem</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Publicadores, tipos de evento e assinantes (rola para o lado em uma tela estreita)">
+        <svg viewBox="0 0 780 462" role="img" aria-labelledby="ev-map-t ev-map-d" style="min-width: 640px">
+            <title id="ev-map-t">Publicadores, tipos de evento e assinantes</title>
+            <desc id="ev-map-d">Quatro publicadores (o núcleo, os jobs, um plugin de cobrança, o plugin de cache Redis) publicam seis tipos de evento. Os assinantes reagem: um flow a user:created, um job a job:failed, um handler a invoice:*, três assinantes do sistema e um socket de eventos a todos os eventos. O tipo invoice:refunded só é alcançado pelo handler de padrão.</desc>
+            <defs><marker id="ev-map-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <text x="70" y="12" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">Publicadores</tspan></text>
+            <text x="385" y="12" text-anchor="middle"><tspan x="385" dy="0" class="dg-b">Tipos de evento</tspan></text>
+            <text x="690" y="12" text-anchor="middle"><tspan x="690" dy="0" class="dg-b">Assinantes</tspan></text>
+            <rect x="300" y="40" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="61.5" text-anchor="middle"><tspan x="385" dy="0">user:created</tspan></text>
+            <rect x="300" y="98" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="119.5" text-anchor="middle"><tspan x="385" dy="0">job:failed</tspan></text>
+            <rect x="300" y="156" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="177.5" text-anchor="middle"><tspan x="385" dy="0">invoice:paid</tspan></text>
+            <rect x="300" y="214" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="235.5" text-anchor="middle"><tspan x="385" dy="0">invoice:refunded</tspan></text>
+            <rect x="300" y="272" width="170" height="34" rx="6" class="dg-box dg-system"/>
+            <text x="385" y="293.5" text-anchor="middle"><tspan x="385" dy="0">cache:invalidated</tspan></text>
+            <rect x="300" y="330" width="170" height="34" rx="6" class="dg-box dg-system"/>
+            <text x="385" y="351.5" text-anchor="middle"><tspan x="385" dy="0">events:types-changed</tspan></text>
+            <rect x="300" y="392" width="170" height="34" rx="6" class="dg-box dg-ghost"/>
+            <text x="385" y="413.5" text-anchor="middle"><tspan x="385" dy="0" class="dg-s">todos os eventos (*)</tspan></text>
+            <rect x="0" y="52" width="140" height="70" rx="6" class="dg-box "/>
+            <text x="70" y="75.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">núcleo</tspan><tspan x="70" dy="16" class="dg-s">user:created,</tspan><tspan x="70" dy="16" class="dg-s">events:types-changed</tspan></text>
+            <rect x="0" y="130" width="140" height="40" rx="6" class="dg-box "/>
+            <text x="70" y="154.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">jobs</tspan></text>
+            <rect x="0" y="200" width="140" height="70" rx="6" class="dg-box "/>
+            <text x="70" y="223.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">plugin de cobrança</tspan><tspan x="70" dy="16" class="dg-s">invoice:paid</tspan><tspan x="70" dy="16" class="dg-s">invoice:refunded</tspan></text>
+            <rect x="0" y="282" width="140" height="50" rx="6" class="dg-box "/>
+            <text x="70" y="311.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">cache-redis</tspan></text>
+            <path d="M140,80 C220,80 220,57 298,57" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,96 C220,96 230,347 298,347" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,150 C220,150 220,115 298,115" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,225 C220,225 220,173 298,173" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,245 C220,245 220,231 298,231" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,307 C220,307 220,289 298,289" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <rect x="560" y="30" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="48.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">flow</tspan><tspan x="670" dy="16" class="dg-b">welcome-new-user</tspan></text>
+            <rect x="560" y="84" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="102.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">sistema · user:*</tspan><tspan x="670" dy="16" class="dg-b">Esquece os logins em cache</tspan></text>
+            <rect x="560" y="140" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="158.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">job</tspan><tspan x="670" dy="16" class="dg-b">Avisar em caso de falha</tspan></text>
+            <rect x="560" y="196" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="214.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">handler · invoice:*</tspan><tspan x="670" dy="16" class="dg-b">Conta as faturas</tspan></text>
+            <rect x="560" y="262" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="280.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">sistema · cache:invalidated</tspan><tspan x="670" dy="16" class="dg-b">Descarta entradas de outra cópia</tspan></text>
+            <rect x="560" y="322" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="340.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">sistema · events:types-changed</tspan><tspan x="670" dy="16" class="dg-b">Recarrega os tipos personalizados</tspan></text>
+            <rect x="560" y="386" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="404.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">socket · *</tspan><tspan x="670" dy="16" class="dg-b">Console, 3 conexões</tspan></text>
+            <path d="M470,57 C520,57 510,52 558,52" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,57 C520,57 510,106 558,106" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,115 C520,115 510,162 558,162" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,173 C520,173 510,218 558,218" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,231 C520,231 510,218 558,218" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,289 C520,289 510,284 558,284" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,347 C520,347 510,344 558,344" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,409 C520,409 510,408 558,408" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <text x="385" y="452" text-anchor="middle" class="dg-muted"><tspan x="385" dy="0" class="dg-s">invoice:refunded: só o handler de padrão reage</tspan></text>
+        </svg>
+    </div>
+    <figcaption>A ideia da aba Mapa em uma só imagem: publicadores à esquerda, tipos no meio, assinantes à direita. Os contornos tracejados são assinantes do sistema.</figcaption>
+</figure>
+<p>Os publicadores ficam à esquerda, os tipos de evento no meio e os assinantes à direita. Uma linha de um tipo até um assinante significa que o padrão do assinante corresponde ao tipo. Um padrão como <code ngNonBindable>invoice:*</code> é desenhado uma vez e ligado a todos os tipos que ele alcança. Um assinante de <code ngNonBindable>*</code> reage a tudo, então é ligado a uma única marca "todos os eventos" em vez de a cada tipo.</p>
+<h2 id="kinds">Os cinco tipos de assinante</h2>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th>O que é</th><th>De onde vem</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow</code></td><td>um flow ativado e publicado com um gatilho de evento</td><td>o plugin flows</td></tr>
+        <tr><td><code ngNonBindable>flow-wait</code></td><td>execuções de um flow que esperam por um tipo de evento (<code ngNonBindable>count</code> = execuções em espera; no máximo 200 entradas)</td><td>o plugin flows</td></tr>
+        <tr><td><code ngNonBindable>job</code></td><td>um job ativado que começa com um evento</td><td>o plugin jobs</td></tr>
+        <tr><td><code ngNonBindable>handler</code></td><td>código do núcleo ou de um plugin, com o seu grupo, se tiver um</td><td>o barramento</td></tr>
+        <tr><td><code ngNonBindable>socket</code></td><td>os sockets de eventos <strong>desta cópia</strong>, uma entrada por padrão, <code ngNonBindable>count</code> = conexões; nunca quem</td><td>os sockets</td></tr>
+    </tbody>
+</table>
+<p>Os assinantes marcados como <strong>sistema</strong> são as reações do próprio servidor (o cache de logins, os sockets, o armazenamento de cache). Eles aparecem por padrão; oculte-os com o filtro <strong>Mostrar assinantes e tipos do sistema</strong>. <code ngNonBindable>system</code> só é respeitado para o núcleo e para os <strong>plugins oficiais</strong>. Quem é oficial é uma lista fixa de ids de plugin guardada em cada servidor (os mesmos ids nos três, para os plugins que um servidor tem): não é um prefixo de nome, um escopo nem o nome de um assembly, então um plugin com nome parecido com o de um oficial não é oficial. Outro plugin não pode reivindicar a marca; o seu título é mantido.</p>
+<h2 id="where">Onde ver</h2>
+<ul>
+    <li><strong>Console, Eventos, Mapa</strong> (exige <code ngNonBindable>events:admin</code>). Aponte para um nó ou dê foco a ele para acender as suas linhas e esmaecer o resto; selecione-o para manter isso. Filtros no endereço: pesquisa, publicador, tipo, "só tipos a que alguém reage" (ativado por padrão quando há mais de 40 tipos) e assinantes do sistema. Tipos a que ninguém reage e assinantes cujo padrão não corresponde a nenhum tipo declarado são desenhados esmaecidos, porque é isso que as pessoas procuram. São desenhados no máximo 500 tipos e 500 assinantes; acima disso, a página pede um filtro. Com menos de 640 px de largura, a imagem dá lugar a uma lista com o mesmo conteúdo, e "Mostrar como lista" a oferece em qualquer largura.</li>
+    <li><strong>Console, Eventos, Catálogo.</strong> A parte <strong>Quem reage</strong> de um tipo lista os seus assinantes: tipo, título como link, origem.</li>
+    <li><strong>API.</strong> <code ngNonBindable>GET /api/v1/qd/events/subscribers?type=&amp;kind=&amp;q=&amp;page=&amp;size=</code>, permissão <code ngNonBindable>events:admin</code>. <code ngNonBindable>size</code> vai de 1 a 500, padrão 20; uma página ou um tamanho inválido dá 400.</li>
+    <li><strong>Terminal.</strong> <code ngNonBindable>events subscribers [--type &lt;type&gt;] [--kind &lt;kind&gt;]</code>, a mesma permissão.</li>
+</ul>
+<h2 id="answer">A resposta</h2>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "items": [
+    &#123; "kind": "flow", "pattern": "user:created", "id": "ee17f093-…", "title": "welcome-new-user",
+      "link": "/flows/ee17f093-…", "key": "flow~ee17f093-…", "source": "@qodalis/server-plugin-flows" &#125;,
+    &#123; "kind": "job", "pattern": "job:failed", "id": "def:on-fail", "title": "Tell on failure",
+      "link": "/jobs/def%3Aon-fail", "source": "@qodalis/server-plugin-jobs" &#125;,
+    &#123; "kind": "handler", "pattern": "order:*", "source": "core" &#125;
+  ],
+  "total": 3
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>type</code> mantém os assinantes cujo padrão corresponde a esse tipo de evento; <code ngNonBindable>kind</code>, um tipo de assinante; <code ngNonBindable>q</code> pesquisa padrão, título, id, origem e grupo. Ordem: tipo (flow, flow-wait, job, handler, socket), depois padrão, depois título.</li>
+    <li><code ngNonBindable>source</code> é o nome que o barramento grava nos eventos (<code ngNonBindable>core</code>, <code ngNonBindable>cache</code>, o nome do pacote de um plugin). Quem o define é o servidor, nunca o plugin. A Console abrevia o nome de um plugin oficial.</li>
+    <li><code ngNonBindable>key</code> é um nome estável e seguro para URL: o nome do grupo, para um handler com grupo; senão, <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>; <code ngNonBindable>flow~&lt;id&gt;</code>, <code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>, <code ngNonBindable>job~&lt;id&gt;</code>, <code ngNonBindable>socket~&lt;pattern&gt;</code>. Handlers que compartilham uma chave formam uma só entrada com <code ngNonBindable>count</code>. É a chave que os números usam (<a routerLink="/docs/events/monitoring">ver o que está acontecendo</a>).</li>
+    <li>Um flow ou job que quem consulta não pode ler (<code ngNonBindable>flows:read</code>, <code ngNonBindable>jobs:read</code>) aparece sem <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>link</code> e <code ngNonBindable>key</code>. Esses campos são removidos <em>antes</em> de filtrar e ordenar, para que ninguém possa encontrar ou ordenar pelo que não pode ver.</li>
+    <li><code ngNonBindable>incomplete: true</code> significa que um plugin não respondeu em 2 segundos ou lançou uma exceção, ou que entregou uma entrada malformada (sem padrão, com um padrão que não é texto, com um tipo desconhecido). Essas entradas ficam de fora e a falha é registrada no log; a rota em si nunca falha por causa de uma delas.</li>
+    <li><code ngNonBindable>link</code> é um caminho dentro da Console. Os servidores codificam com porcentagem os ids que colocam em um link (<code ngNonBindable>/jobs/def%3Aon-fail</code>), e a Console só segue um link quando ele é um caminho assim: começa com uma única <code ngNonBindable>/</code> (não <code ngNonBindable>//</code> nem <code ngNonBindable>/\</code>), não tem esquema como <code ngNonBindable>https:</code> ou <code ngNonBindable>javascript:</code> e não tem caracteres de controle. Qualquer outra coisa é mostrada como texto simples.</li>
+    <li>Um flow ou job que quem consulta não pode ler também fica oculto nos números: as rotas de estatísticas e de histórico respondem por ele exatamente como por um que não existe (404 <code ngNonBindable>unknown_subscriber</code>).</li>
+    <li>Flows e jobs vêm do armazenamento compartilhado, então todas as cópias respondem o mesmo para eles. Os handlers são o mesmo código em todas as cópias. As entradas <code ngNonBindable>socket</code> são as da própria cópia que responde.</li>
+</ul>
+<h2 id="providers">Como um plugin descreve as suas assinaturas</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="De onde GET /events/subscribers tira as suas entradas (rola para o lado em uma tela estreita)">
+        <svg viewBox="0 0 740 260" role="img" aria-labelledby="ev-sources-t ev-sources-d" style="min-width: 640px">
+            <title id="ev-sources-t">De onde GET /events/subscribers tira as suas entradas</title>
+            <desc id="ev-sources-d">Os provedores dos plugins (flows, jobs) respondem a cada requisição. O barramento acrescenta todas as outras assinaturas, com a origem, o título e a marca de sistema. Os sockets de eventos entram por padrão, com a contagem de conexões. Os três são reunidos, os campos ocultos são removidos para quem não tem a permissão de leitura, e a lista é filtrada e ordenada.</desc>
+            <defs><marker id="ev-sources-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="21.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Provedores dos plugins</tspan><tspan x="125" dy="16" class="dg-s">flows: flow, flow-wait · jobs: job</tspan><tspan x="125" dy="16" class="dg-s">limite de 2 s cada um</tspan></text>
+            <rect x="0" y="84" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="105.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">O barramento</tspan><tspan x="125" dy="16" class="dg-s">todas as outras assinaturas:</tspan><tspan x="125" dy="16" class="dg-s">handler, com origem e título</tspan></text>
+            <rect x="0" y="168" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="189.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Sockets de eventos</tspan><tspan x="125" dy="16" class="dg-s">uma entrada por padrão</tspan><tspan x="125" dy="16" class="dg-s">count = conexões</tspan></text>
+            <rect x="330" y="40" width="190" height="150" rx="6" class="dg-box dg-key"/>
+            <text x="425" y="77" text-anchor="middle"><tspan x="425" dy="0" class="dg-b">Reunir</tspan><tspan x="425" dy="17" class="dg-s">1. ocultar id, title, link,</tspan><tspan x="425" dy="17" class="dg-s">key sem a permissão</tspan><tspan x="425" dy="17" class="dg-s">de leitura</tspan><tspan x="425" dy="17" class="dg-s">2. filtrar type, kind, q</tspan><tspan x="425" dy="17" class="dg-s">3. ordenar e paginar</tspan></text>
+            <path d="M250,33 C290,33 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <path d="M250,117 C290,117 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <path d="M250,201 C290,201 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <rect x="590" y="70" width="150" height="90" rx="6" class="dg-box "/>
+            <text x="665" y="103.5" text-anchor="middle"><tspan x="665" dy="0" class="dg-b">&#123; items, total,</tspan><tspan x="665" dy="16" class="dg-b">incomplete? &#125;</tspan><tspan x="665" dy="16" class="dg-s">size até 500</tspan></text>
+            <path d="M520,115 L588,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+        </svg>
+    </div>
+    <figcaption>A lista é montada a cada requisição. Nada fica em cache por mais tempo do que a requisição.</figcaption>
+</figure>
+<p>Há dois jeitos, e em geral você só precisa do primeiro.</p>
+<h3>1. Dê um nome à assinatura</h3>
+<p>Dê um <code ngNonBindable>title</code> a uma assinatura. Tudo em que um plugin se inscreve pelo barramento é listado com a origem do plugin. Um título diz, em poucas palavras, o que a reação faz.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>eventBus.subscribe('invoice:paid', async (e) =&gt; ledger.record(e.id, e.data), &#123;
+    group: 'billing.ledger',
+    title: 'Writes the invoice to the ledger',
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventSubscribeOptions
+
+event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(
+    group="billing.ledger",
+    title="Writes the invoice to the ledger",
+))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new QdEventSubscribeOptions
+&#123;
+    Group = "billing.ledger",
+    Title = "Writes the invoice to the ledger",
+&#125;);</code></pre>
+</div>
+<h3>2. Descreva um grupo que pega tudo</h3>
+<p>Alguns plugins mantêm um grupo em <code ngNonBindable>*</code> e decidem lá dentro qual flow ou job um evento inicia. Pelo barramento, isso parece um único assinante, o que não diz nada. Um plugin assim registra um <strong>provedor</strong>: uma função que o servidor chama a cada requisição e que devolve os assinantes de verdade. Um provedor que informa um <code ngNonBindable>group</code> substitui a entrada <code ngNonBindable>handler</code> desse grupo. Um provedor diz qual permissão deixa quem consulta ver o id, o título e o link da entrada (<code ngNonBindable>readPermission</code>); a origem é acrescentada pelo servidor. O plugin flows faz isso para os seus gatilhos:</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// plugin.setEventSubscribers(registrar), or context.eventSubscribers in a loader plugin
+registrar.register('flows.triggers', async () =&gt;
+    (await store().listTriggerFlows())
+        .filter((row) =&gt; row.trigger.type === 'trigger.event' &amp;&amp; row.trigger.event)
+        .map((row) =&gt; (&#123;
+            kind: 'flow',
+            pattern: row.trigger.event,
+            id: row.id,
+            title: row.name,
+            link: `/flows/$&#123;row.id&#125;`,
+            readPermission: 'flows:read',
+        &#125;)),
+);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># registrar: set_event_subscribers(registrar) on the plugin result, or context.event_subscribers
+async def triggers():
+    return [
+        QdEventSubscriberDraft("flow", row["trigger"]["event"], id=row["id"], title=row["name"],
+                                link=f"/flows/&#123;row['id']&#125;", read_permission="flows:read")
+        for row in await store().list_trigger_flows()
+        if row["trigger"].get("type") == "trigger.event" and row["trigger"].get("event")
+    ]
+
+registrar.register("flows.triggers", triggers)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>var registrar = subscribers.ForSource(FlowsEvents.Source);   // subscribers: IQdEventSubscribers
+registrar.Register(FlowTriggers.Group, async ct =&gt;
+    [.. (await store.ListTriggerFlowsAsync(ct))
+        .Where(row =&gt; row.Trigger.Type == "trigger.event" &amp;&amp; !string.IsNullOrEmpty(row.Trigger.Event))
+        .Select(row =&gt; new QdEventSubscriberDraft(QdEventSubscriberKinds.Flow, row.Trigger.Event!, row.Id, row.Name,
+            $"/flows/&#123;row.Id&#125;", ReadPermission: "flows:read"))]);</code></pre>
+</div>
+<p class="note">Um provedor é consultado a cada requisição e a sua resposta nunca fica em cache por mais tempo do que a requisição. Um que lança uma exceção ou leva mais de 2 segundos fica de fora, e uma entrada malformada também; a resposta traz <code ngNonBindable>incomplete</code>.</p>
+<p>Os exemplos de provedor são o código real do plugin flows em cada servidor. Provedores e <code ngNonBindable>title</code> existem nos servidores Node.js, Python e .NET e respondem do mesmo jeito.</p>
+<h2 id="permissions">Permissões</h2>
+<table>
+    <thead>
+        <tr><th>Ação</th><th>Permissão</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /events/subscribers</code>, <code ngNonBindable>events subscribers</code>, a aba Mapa</td><td><code ngNonBindable>events:admin</code></td></tr>
+        <tr><td>Ver o id, o título, o link e a chave de um flow ou job na lista</td><td><code ngNonBindable>flows:read</code> / <code ngNonBindable>jobs:read</code></td></tr>
+        <tr><td>"Quem reage" no Catálogo sem a rota (servidor mais antigo, ou sem <code ngNonBindable>events:admin</code>)</td><td>recorre aos grupos do transporte</td></tr>
+    </tbody>
+</table>

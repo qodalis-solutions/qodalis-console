@@ -1,0 +1,76 @@
+<!-- source: 5f388f25e37ebddc -->
+<h1>Veröffentlichen und Versionen</h1>
+<p>
+    Beim Bearbeiten einer Seite änderst du einen Entwurf. Erst das Veröffentlichen macht ihn für Besucher sichtbar. Diese Seite erklärt, was eine Veröffentlichung tut, wie du
+    eine Seite herausnimmst, wie du zu einer früheren Version zurückkehrst und wofür der Wartungsmodus da ist. Sie richtet sich an alle, die
+    <code ngNonBindable>site:publish</code> haben.
+</p>
+
+<h2 id="publish">Veröffentlichen</h2>
+<ol>
+    <li>Öffne die Website und wähle <strong>Website veröffentlichen…</strong>. Ein Dialog öffnet sich mit den Seiten, die sich geändert haben.</li>
+    <li>Wähle die Seiten, die du veröffentlichen willst. Seiten, die du weglässt, bleiben so, wie sie zuletzt veröffentlicht wurden.</li>
+    <li>Füge eine Notiz hinzu, zum Beispiel „Neue Preise“, damit sich die Version später leicht wiederfindet.</li>
+    <li>Bestätige. Du siehst <em>Version N ist live</em>.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-dialog.webp" alt="Der Dialog Website veröffentlichen mit der Liste der geänderten Seiten und einem Notizfeld" loading="lazy" />
+    <figcaption>Der Veröffentlichen-Dialog</figcaption>
+</figure>
+
+<p>
+    Eine Veröffentlichung baut immer die <strong>ganze Website</strong> neu, sodass eine Änderung an einem Menü, einem Theme oder einem geteilten Text damit live geht.
+    Um nach einer solchen Änderung neu zu bauen, öffne <strong>Website veröffentlichen…</strong> ohne gewählte Seite und hake <em>Ganze Website neu bauen</em> an. Das Kästchen ist schon angehakt, wenn die Console <em>Die Live-Seiten sind veraltet: Die Website muss neu gebaut werden</em> meldet. Hat der Build Warnungen (ein Link auf eine Seite, die es nicht gibt, ein fehlendes Bild), listet der Dialog sie auf, und die Version behält sie.
+</p>
+<p>Um eine Seite von der Website zu nehmen, <strong>nimm ihre Veröffentlichung zurück</strong>: Das erzeugt eine neue Version ohne die Seite.</p>
+
+<h2 id="versions">Versionen und Rollback</h2>
+<p>Jede Veröffentlichung ist eine Version, ab 1 nummeriert. Der Server behält die neuesten 20 (die Einstellung <code ngNonBindable>keepVersions</code>); die live geschaltete wird nie gelöscht.</p>
+<ol>
+    <li>Öffne <strong>Versionen</strong> in der Gruppe Veröffentlichen. Du siehst die Versionen, die neueste zuerst, mit ihren Notizen und den Warnungen jeder Version.</li>
+    <li>Wähle bei einer früheren Version <strong>Aktivieren</strong>. Sie wird sofort zur live geschalteten.</li>
+</ol>
+<p>
+    Das Aktivieren einer Version ändert, was Besucher sehen. Es ändert nicht die Seiten im Editor, deine neuesten Entwürfe sind also noch da.
+    Eine Version, die ein Skript zurückbringt, kann nur aktivieren, wer Skripte verwalten darf.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-versions.webp" alt="Der Abschnitt Versionen einer Website: die live geschaltete Version markiert, ältere Versionen mit ihren Notizen und eine Aktion Aktivieren" loading="lazy" />
+    <figcaption>Versionen einer Website</figcaption>
+</figure>
+
+<h2 id="export">Export</h2>
+<p>
+    Eine Version lässt sich als ZIP exportieren: die Startseite als <code ngNonBindable>index.html</code>, jede andere Seite in einem eigenen Ordner, die 404-Seite, die
+    Assets und die Bilder, die die Seiten verwenden. Ein Administrator (<code ngNonBindable>site:admin</code>) kann das tun. Im Terminal: <code ngNonBindable>site versions export &lt;version&gt;</code>.
+</p>
+
+<h2 id="maintenance">Wartungsmodus</h2>
+<p>
+    Während du eine Website neu aufbaust, kannst du Besuchern eine kurze Wartungsseite zeigen. Öffne <em>Allgemein</em> in der Gruppe Einstellungen, gehe zu <em>Wartungsmodus</em>, tippe eine Nachricht
+    und schalte ihn ein. Jede Adresse der Website antwortet mit 503, der Nachricht und einem Hinweis zum erneuten Versuch, und die Formulare und Schaltflächen der Website werden abgelehnt. Der Rest des
+    Servers arbeitet weiter. Nur ein Administrator der Website kann ihn ein- oder ausschalten. Schalte ihn an derselben Stelle wieder aus.
+</p>
+
+<h2 id="what-visitors-get">Was Besucher bekommen</h2>
+<ul>
+    <li>Seiten sind reines HTML. Die Seiten führen kein eigenes Skript aus: Der Server sendet eine Richtlinie, die Skripte und Inline-Stile verbietet, außer den kleinen eigenen Skripten der Engine für Formulare und das Einwilligungsbanner, den Skripten eines vertrauenswürdigen Themes, eines Blockpakets und den Skripten des Eigentümers (zum Beispiel Analytics), die du unter <em>Einstellungen</em>, <em>Skripte</em> mit <code ngNonBindable>site:scripts</code> hinzufügst. Das Skript eines nicht vertrauenswürdigen Themes läuft nur in einer Sandbox.</li>
+    <li>Seiten werden 60 Sekunden zwischengespeichert (die Einstellung <code ngNonBindable>cacheSeconds</code>); Dateien unter <code ngNonBindable>/assets/</code> ein Jahr lang, und ihre Namen ändern sich, wenn sich ihr Inhalt ändert.</li>
+    <li>Eine Adresse, die es nicht gibt, beantwortet die 404-Seite der Website. Eine Website an der Wurzel des Servers ohne Domain lässt solche Anfragen an den Rest des Servers weitergehen.</li>
+</ul>
+
+<h2 id="next">Weiter</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Adressen und Hosts</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Python- und .NET-Server</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Befehle und MCP-Tools</span>
+    </a>
+</div>

@@ -1,0 +1,108 @@
+<!-- source: 50383f3094c6d8be -->
+<h1>Programări și livrare</h1>
+<p>O <strong>programare</strong> rulează un raport după un cron, produce fișierele lui și le livrează: către codul propriei aplicații, către oameni prin pluginul de mesagerie sau nicăieri (rularea doar se stochează și apare în istoricul rulărilor).</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "Weekly sales",
+  "cron": "0 8 * * 1",
+  "timeZone": "Europe/Chisinau",
+  "params": &#123; "range": "last-7-days" &#125;,
+  "formats": ["pdf", "xlsx"],
+  "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com", "user:42"], "attach": true &#125;,
+  "enabled": true
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Câmp</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>afișat în Consolă</td></tr>
+        <tr><td><code ngNonBindable>cron</code></td><td>cinci câmpuri (minut, oră, ziua lunii, luna, ziua săptămânii)</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>un fus orar IANA. Cron-ul este evaluat în el (inclusiv la schimbările de oră de vară), iar același fus se aplică presetărilor, datelor din fișiere și numelor fișierelor</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>valorile parametrilor. O presetare precum <code ngNonBindable>last-7-days</code> este <strong>rezolvată când rulează programarea</strong>, așa că o programare săptămânală acoperă mereu ultimele șapte zile</td></tr>
+        <tr><td><code ngNonBindable>formats</code></td><td>fișierele de produs: <code ngNonBindable>csv</code>, <code ngNonBindable>json</code>, <code ngNonBindable>html</code>, <code ngNonBindable>svg</code>, <code ngNonBindable>xlsx</code>, <code ngNonBindable>pdf</code>, <code ngNonBindable>png</code> (cele instalate). Un <code ngNonBindable>csv</code> programat este arhiva zip a tuturor seturilor de date</td></tr>
+        <tr><td><code ngNonBindable>delivery</code></td><td><code ngNonBindable>&#123; "kind": "messaging", ... &#125;</code>, <code ngNonBindable>&#123; "kind": "hook" &#125;</code> sau <code ngNonBindable>null</code> (doar stocare)</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>o programare dezactivată este în pauză</td></tr>
+    </tbody>
+</table>
+<p>Creează programări în Consolă (fila <em>Programări</em> a raportului, vezi <a routerLink="/docs/reports/console" fragment="schedules">Consola</a>), din terminal (<code ngNonBindable>reports schedules add &lt;id&gt;</code>), prin API (<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules</code>) sau prin MCP (<code ngNonBindable>reports_schedule_create</code>). Toate cer <code ngNonBindable>reports:schedule</code>.</p>
+<h2 id="how-a-schedule-runs">Cum rulează o programare</h2>
+<p>Fiecare programare activă este un job al <strong>pluginului jobs</strong>, numit <code ngNonBindable>reports:schedule:&lt;scheduleId&gt;</code> (grupul <code ngNonBindable>reports</code>, etichetele <code ngNonBindable>reports</code> și <code ngNonBindable>report:&lt;reportId&gt;</code>, rulările care se suprapun sunt omise). Pagina pluginului jobs din Consolă le arată ca pe orice job. Schimbarea cron-ului sau a fusului orar actualizează jobul; activarea și dezactivarea îl pun în pauză și îl reiau. <strong>Fără pluginul jobs</strong>, rutele programărilor răspund 409 <code ngNonBindable>jobs_unavailable</code>, iar Consola ascunde fila Programări.</p>
+<p>Când se declanșează o programare: rulează raportul cu parametrii programării (presetările rezolvate acum, în fusul ei orar), <strong>păstrează rândurile</strong>, produce fișierul fiecărui format, apoi livrează. O rulare eșuată face jobul să eșueze (<code ngNonBindable>lastStatus: failed</code>); o rulare <code ngNonBindable>partial</code> nu. O livrare eșuată se înregistrează ca <code ngNonBindable>delivery_failed</code> și face jobul să eșueze. <strong>Rulează acum</strong> (în Consolă, <code ngNonBindable>POST .../schedules/&#123;sid&#125;/run-now</code>, <code ngNonBindable>reports schedules run &lt;sid&gt;</code>) face același lucru imediat, în același proces: răspunde cu rularea, cu <code ngNonBindable>500 run_failed</code> pentru o rulare eșuată și cu <code ngNonBindable>502 delivery_failed</code> pentru o livrare eșuată.</p>
+<h2 id="delivery-by-messaging">Livrarea prin mesagerie</h2>
+<p>Pluginul de mesagerie trimite șablonul <strong><code ngNonBindable>reports.run.delivered</code></strong>. Valorile implicite pentru email și chat se înregistrează la prima livrare; un șablon propriu al administratorului, cu acel nume, are prioritate. Subiectul implicit este <code ngNonBindable>&#123;&#123; report.title &#125;&#125; — &#123;&#123; run.date &#125;&#125;</code>, iar corpul listează statisticile și câte o linie pentru fiecare fișier.</p>
+<ul>
+    <li><code ngNonBindable>channel</code>: <code ngNonBindable>email</code>, <code ngNonBindable>sms</code>, <code ngNonBindable>push</code> sau <code ngNonBindable>chat</code>.</li>
+    <li><code ngNonBindable>to</code>: adrese sau <code ngNonBindable>user:&lt;id&gt;</code> pentru un utilizator al pluginului users. Fiecare <code ngNonBindable>user:&lt;id&gt;</code> primește un trimis separat, cu id-ul utilizatorului; adresele pleacă împreună într-un singur trimis.</li>
+    <li><code ngNonBindable>attach: true</code> atașează fișierele când furnizorul acceptă atașamente (SMTP și Resend da; Telegram trimite un document pe mesaj; un webhook primește base64 în JSON-ul lui). Textul nu mai conține linkuri. Altfel (<code ngNonBindable>attach: false</code> sau un furnizor care nu poate), mesajul conține <strong>linkuri semnate</strong>, care cer <code ngNonBindable>publicBaseUrl</code> (o livrare programată nu are nicio cerere din care să ia gazda). Fără <code ngNonBindable>publicBaseUrl</code>, fișierele se atașează dacă furnizorul poate, altfel mesajul nu are linkuri și se înregistrează o singură dată un avertisment.</li>
+    <li>Atașamentele sunt limitate de <code ngNonBindable>maxAttachmentBytes</code> al pluginului de mesagerie (implicit 10 MB): un PDF sau un XLSX mare poate cere linkuri în loc de atașamente.</li>
+</ul>
+<h2 id="delivery-by-your-own-hook">Livrarea printr-un hook propriu</h2>
+<p><code ngNonBindable>&#123; "kind": "hook" &#125;</code> apelează livrarea gazdei, pentru aplicațiile care trimit singure emailuri. Primește rularea, fișierele (fiecare cu <code ngNonBindable>format</code>, <code ngNonBindable>name</code>, <code ngNonBindable>size</code>, <code ngNonBindable>contentType</code>, <code ngNonBindable>bytes</code> și un <code ngNonBindable>url</code> semnat) și programarea.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addPlugin(reportsEntry, &#123;
+    publicBaseUrl: 'https://example.com',
+    delivery: &#123;
+        async deliver(run, files, schedule) &#123;
+            await mailer.send(&#123;
+                to: ownerEmail,
+                subject: `$&#123;run.reportTitle&#125;: $&#123;schedule.name&#125;`,
+                text: `Status: $&#123;run.status&#125;\n` + files.map((f) =&gt; `$&#123;f.name&#125;: $&#123;f.url&#125;`).join('\n'),
+                attachments: files.map((f) =&gt; (&#123; filename: f.name, content: f.bytes, contentType: f.contentType &#125;)),
+            &#125;);
+        &#125;,
+    &#125;,
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class MailDelivery:
+    async def deliver(self, run, files, schedule):
+        await mailer.send(
+            to=owner_email,
+            subject=f"&#123;run['reportTitle']&#125;: &#123;schedule['name']&#125;",
+            attachments=[(f.name, f.bytes, f.content_type) for f in files],
+        )
+
+builder.use_delivery(MailDelivery())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>public sealed class MailDelivery(IMailer mailer) : IQdReportDelivery
+&#123;
+    public async Task DeliverAsync(ReportRun run, IReadOnlyList&lt;DeliveredFile&gt; files, ReportSchedule schedule, CancellationToken cancellationToken)
+    &#123;
+        foreach (var file in files)
+            await mailer.SendAsync(ownerEmail, $"&#123;run.ReportTitle&#125;: &#123;schedule.Name&#125;", file.Name, file.Bytes, cancellationToken);
+    &#125;
+&#125;
+
+cli.AddReports(r =&gt; r.UseDelivery&lt;MailDelivery&gt;());   // constructed through DI</code></pre>
+</div>
+<p>Numele câmpurilor rulării și ale fișierelor urmează convențiile fiecărui limbaj (<code ngNonBindable>run.reportTitle</code> în Node, <code ngNonBindable>run.ReportTitle</code> în .NET); hook-ul Python primește rularea ca dict, iar fișierele ca obiecte cu <code ngNonBindable>name</code>, <code ngNonBindable>bytes</code>, <code ngNonBindable>url</code>, <code ngNonBindable>format</code>, <code ngNonBindable>size</code> și <code ngNonBindable>content_type</code>. Un hook care aruncă o excepție marchează livrarea ca <code ngNonBindable>delivery_failed</code>.</p>
+<h2 id="split-api-and-worker">API și worker separate</h2>
+<p>Un server cu un proces <strong>worker</strong> separat (API-ul servește cererile, worker-ul rulează joburile) înregistrează pluginul în ambele, cu <strong>aceeași bază de date</strong>. Dă API-ului opțiunea <code ngNonBindable>background: false</code> (<code ngNonBindable>background=False</code> în Python, <code ngNonBindable>Background = false</code> în .NET): acel proces nu mai înregistrează joburi de programare și nu face curățenia de retenție, deci programările le rulează doar worker-ul, al cărui plugin jobs are un planificator.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// api process
+builder.addPlugin(reportsEntry, &#123; database: 'main', background: false &#125;);
+// worker process
+builder.addPlugin(reportsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p>Când cineva schimbă o programare prin API, API-ul publică <code ngNonBindable>reports.schedules.changed</code> pe magistrala de evenimente a serverului; worker-ul își reîncarcă programările la acest eveniment și le reîncarcă oricum la fiecare 5 minute, așa că o schimbare ajunge repede la worker, cel târziu după cinci minute.</p>
+<p>Ambele procese au nevoie de același <code ngNonBindable>linkSecret</code> dacă worker-ul face linkuri pe care le servește API-ul (setează-l explicit), de același <code ngNonBindable>filesDir</code> (un volum partajat) dacă fișierele se descarcă prin API și de <code ngNonBindable>publicBaseUrl</code> în worker.</p>
+<h2 id="api-and-worker">API și worker: rulează acum</h2>
+<p>Când API-ul are <code ngNonBindable>background: false</code>, nu poate rula singur o programare și îi poate lipsi un format (un PDF) pe care îl face doar worker-ul. <strong>Rulează acum</strong> (<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code>, <code ngNonBindable>reports schedules run &lt;sid&gt;</code>) stochează atunci o rulare în coadă și răspunde <strong>202</strong> <code ngNonBindable>&#123; queued: true, job: "reports:schedule:&lt;sid&gt;", runId &#125;</code> în loc de rulare. Worker-ul preia rularea și declanșează jobul programării, așa că istoricul și jurnalele se află în pluginul jobs, iar <code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code> arată starea rulării. O gazdă care rulează lucrul de fundal și are toate formatele rulează tot în același proces și răspunde 200 cu rularea.</p>
+<ul>
+    <li>O programare poate folosi un format pe care îl are doar worker-ul, de exemplu <code ngNonBindable>pdf</code>.</li>
+    <li>O rulare care deja rulează (suprapunerea jobului este <code ngNonBindable>skip</code>) se încheie ca <code ngNonBindable>failed</code> cu <code ngNonBindable>schedule_running</code>. O rulare pe care n-o preia nimeni se încheie ca <code ngNonBindable>no_worker</code>, iar una al cărei worker s-a oprit, ca <code ngNonBindable>interrupted</code>.</li>
+    <li>Dacă formatul lipsește și niciun worker nu rulează, rularea se face în API și eșuează ca înainte, cu 400 <code ngNonBindable>format_unavailable</code>.</li>
+    <li>Terminalul afișează <code ngNonBindable>Queued: runs in the worker (run &lt;id&gt;)</code>; <code ngNonBindable>reports run-status &lt;runId&gt;</code> o urmărește, la fel ca instrumentul MCP <code ngNonBindable>reports_run_status</code>.</li>
+    <li>API-ul și worker-ul au nevoie de același <code ngNonBindable>filesDir</code>: vezi <a routerLink="/docs/reports/exports" fragment="api-and-worker">exporturile și worker-ul</a> pentru folderul partajat și pentru eșecuri.</li>
+</ul>
+<h2 id="time-zones-and-daylight-saving">Fusuri orare și ora de vară</h2>
+<p>Un cron este evaluat în <code ngNonBindable>timeZone</code> al programării. O programare la <code ngNonBindable>0 8 * * 1</code> rulează la ora locală 08:00 tot anul. O oră fixă din golul de la trecerea la ora de vară (02:30 în ziua în care ceasul sare la 03:00) rulează la 03:00 sau la 03:30, în funcție de server (Node 03:30, Python și .NET 03:00); o oră care se petrece de două ori în ziua trecerii înapoi rulează o singură dată. Evită să programezi în intervalul 02:00–03:00 în fusurile care schimbă ceasul.</p>
+<p>Joburile create în afara pluginului reports pot folosi același fus: pluginul jobs primește un <code ngNonBindable>timeZone</code> (IANA) pentru programările cron pe cele trei servere.</p>

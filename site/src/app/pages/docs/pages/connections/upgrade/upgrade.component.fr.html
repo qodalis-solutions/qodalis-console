@@ -1,0 +1,44 @@
+<!-- source: 7a52155bcf734c02 -->
+<h1>Ce qui se passe à la mise à jour</h1>
+<p>Un serveur qui exécute déjà des plugins avec leur propre chaîne de connexion ne perd rien en passant aux connexions. <strong>Chaque plugin continue d’utiliser le stockage qu’il utilisait avant</strong>, et rien n’est déplacé ni créé dans votre dos qu’un plugin se mettrait à utiliser de lui-même.</p>
+<h2 id="short">La version courte</h2>
+<ol>
+    <li>Sauvegardez d’abord le dossier de données. Un serveur plus ancien que cette version ne sait pas lire les réglages passés dans le coffre. Les fichiers à sauvegarder sont <code ngNonBindable>connections.json</code> (<code ngNonBindable>QD_CONNECTIONS_FILE</code> le déplace), <code ngNonBindable>data-explorer/sources.json</code>, <code ngNonBindable>secrets.json</code>, <code ngNonBindable>secrets.key</code>, <code ngNonBindable>secret-mounts.json</code> et <code ngNonBindable>secrets-usage.json</code> ; un magasin de réglages partagé contient lui-même les mêmes enregistrements.</li>
+    <li>Mettez le serveur à jour et démarrez-le. Chaque plugin qui avait une chaîne de connexion est converti <strong>une fois</strong>, à son chargement : sa chaîne de connexion devient une connexion, son mot de passe passe dans le coffre, et le réglage du plugin nomme désormais cette connexion.</li>
+    <li>Ouvrez <strong>Système &gt; Connexions</strong> : les connexions créées par la mise à jour y sont, nommées d’après le plugin (ou d’après la source, pour un fournisseur de l’explorateur de données).</li>
+    <li>Il n’y a rien à faire. Changez un réglage vers une autre connexion quand vous voulez.</li>
+</ol>
+<h2 id="converted">Ce qui est converti</h2>
+<table>
+    <thead>
+        <tr><th>Avant</th><th>Après</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>La chaîne de connexion du plugin <code ngNonBindable>databases</code></td><td>Une connexion nommée d’après son réglage <code ngNonBindable>name</code> (<code ngNonBindable>main</code> par défaut), du type du dialecte</td></tr>
+        <tr><td>Les réglages d’un fournisseur de l’explorateur de données (une source)</td><td>Une connexion et une <strong>source enregistrée</strong> du même nom, avec sa description, sa lecture seule, son délai et sa limite de lignes</td></tr>
+        <tr><td>L’URL de <code ngNonBindable>cache-redis</code> et de <code ngNonBindable>events-rabbitmq</code>, la chaîne de connexion de <code ngNonBindable>users-postgres</code></td><td>Une connexion nommée d’après le plugin, que nomme le réglage <code ngNonBindable>connection</code> du plugin</td></tr>
+        <tr><td>Les chaînes de connexion des plugins .NET <code ngNonBindable>*-efcore</code> et des plugins de pilote</td><td>Une connexion chacune ; des chaînes identiques d’un même type partagent une connexion</td></tr>
+        <tr><td>Un réglage qui contenait déjà un nom de base de données</td><td>Laissé tel quel</td></tr>
+    </tbody>
+</table>
+<p>Les valeurs secrètes (mots de passe, chaînes de connexion) vont dans le coffre comme secrets gérés des nouvelles connexions, et l’ancien réglage est effacé. Les autres réglages secrets en clair attendent que vous cliquiez sur <strong>Les déplacer dans le coffre</strong> dans l’onglet Secrets (ou que vous lanciez <code ngNonBindable>secrets migrate</code>).</p>
+<h2 id="nothing-moves">Pourquoi rien ne bouge</h2>
+<p>Un réglage <code ngNonBindable>connection</code> vide veut dire « la connexion par défaut de son genre ». Sur un serveur mis à jour, cela ferait utiliser une base de données à un plugin qui gardait ses données en mémoire, dès qu’une connexion existerait. La mise à jour écrit donc une <strong>valeur explicite</strong> dans chaque réglage de connexion de chaque plugin existant :</p>
+<ul>
+    <li>le nom de la connexion que son ancienne valeur est devenue ; ou</li>
+    <li>le nom qu’il contenait déjà, gardé tel quel ; ou</li>
+    <li>rien, quand l’hôte donne la valeur dans le code (l’option du code continue de l’emporter) ; ou</li>
+    <li><strong>Aucune</strong>, ce qui veut dire <em>ce que le plugin faisait avant</em> : ses données restent en mémoire ou dans son propre fichier, ou il continue d’avoir besoin d’être configuré. <code ngNonBindable>events-database</code> garde son ancienne valeur par défaut, écrite sous le nom explicite <code ngNonBindable>main</code>.</li>
+</ul>
+<p>Les connexions que crée la mise à jour sont créées <strong>sans devenir la connexion par défaut</strong>. Quand tous les plugins de ce démarrage ont été mis à jour, chaque genre qui a des connexions enregistrées et aucune connexion par défaut reçoit la première créée comme connexion par défaut. À ce moment, chaque plugin existant a une valeur explicite : cette connexion par défaut ne sert donc qu’aux plugins que vous installerez <strong>plus tard</strong> et aux serveurs neufs, où un réglage laissé vide veut dire la connexion par défaut.</p>
+<p>Dans le sélecteur d’un plugin, <strong>Par défaut (nom)</strong> suit celle des connexions qui est la connexion par défaut du genre (changez-la et le plugin suit), et <strong>Aucune</strong> veut dire aucune connexion : le plugin continue donc de faire ce qu’il faisait avant. Un plugin installé après la mise à jour démarre sur <strong>Par défaut</strong>.</p>
+<p>Une base de données déclarée dans le code continue de se résoudre vers elle-même, même si vous créez plus tard une connexion enregistrée du même nom (en créer une avec ce nom est refusé).</p>
+<h2 id="know">À savoir</h2>
+<ul>
+    <li><strong>Une fois par plugin.</strong> La conversion est enregistrée par plugin et ne se relance plus pour lui. Un plugin installé après la mise à jour n’a rien à convertir et est seulement enregistré.</li>
+    <li><strong>Une version plus ancienne d’un plugin</strong> qui ne connaît pas les connexions garde ses propres réglages, et ce qu’elle enregistre (une source de l’explorateur de données, une base de données) est listé comme venant d’un plugin, en lecture seule. La conversion se produit quand vous la mettez à jour vers une version qui déclare les nouveaux réglages.</li>
+    <li><strong>Un échec laisse en place les anciens réglages.</strong> Si la conversion d’un plugin échoue, ses anciens réglages continuent d’être utilisés, il n’est pas enregistré, et le démarrage suivant réessaie. Le serveur démarre quand même.</li>
+    <li><strong>Les données ne bougent pas.</strong> Seuls les réglages et les connexions sont écrits. Si un plugin utilisait un fichier JSON ou la mémoire, il continue de le faire jusqu’à ce que vous choisissiez une connexion pour lui.</li>
+    <li><strong>Les options dans le code</strong> sous les anciennes clés (<code ngNonBindable>connectionString</code> et <code ngNonBindable>dialect</code> pour une base de données, <code ngNonBindable>url</code> pour <code ngNonBindable>cache-redis</code>) continuent de fonctionner pour cette version : le plugin les transforme en connexion déclarée dans le code et écrit une fois un avertissement d’obsolescence.</li>
+    <li>Savoir si les plugins d’un démarrage sont antérieurs aux connexions est décidé <strong>une fois pour tout le serveur</strong> : un serveur neuf commence son ère à son premier démarrage (chaque plugin est nouveau), un serveur qui existait avant garde chaque plugin sur ce qu’il utilisait jusqu’à ce qu’il soit mis à jour.</li>
+</ul>

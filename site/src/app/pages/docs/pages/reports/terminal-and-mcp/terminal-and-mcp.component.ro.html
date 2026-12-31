@@ -1,0 +1,188 @@
+<!-- source: 51ba0ad2323c5097 -->
+<h1>Terminal și MCP</h1>
+<p>Rapoartele sunt servite de o <strong>comandă de server</strong>, <code ngNonBindable>reports</code>, înregistrată de plugin. Funcționează în terminalul web al oricărui client (pagina Terminal a Consolei, CLI-ul web, aplicația mobilă) și nu cere niciun pachet web-cli. Tot ce face constructorul Consolei se poate face din comenzi, iar aceleași instrumente sunt oferite clienților AI prin MCP.</p>
+<h2 id="reading">Citirea</h2>
+<table>
+    <thead>
+        <tr><th>Comandă</th><th>Ce face</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports list [--category &lt;c&gt;] [--q &lt;text&gt;] [--json]</code></td><td>rapoartele pe care ai voie să le vezi</td></tr>
+        <tr><td><code ngNonBindable>reports show &lt;id&gt; [--json]</code></td><td>parametrii, seturile de date și blocurile</td></tr>
+        <tr><td><code ngNonBindable>reports run &lt;id&gt; [--param key=value]... [--tz &lt;zone&gt;] [--json]</code></td><td>îl rulează: indicatori, tabele și grafice (output v2; graficele ca ieșire de grafic a terminalului, tabelele paginate)</td></tr>
+        <tr><td><code ngNonBindable>reports export &lt;id&gt; --format &lt;f&gt; [--param ...] [--dataset &lt;id&gt;] [--block &lt;id&gt;]</code></td><td>răspunde cu un link de descărcare semnat către fișier; terminalul web îl deschide</td></tr>
+        <tr><td><code ngNonBindable>reports runs &lt;id&gt;</code></td><td>istoricul rulărilor</td></tr>
+        <tr><td><code ngNonBindable>reports schedules &lt;id&gt;</code></td><td>programările și ultima lor stare</td></tr>
+        <tr><td><code ngNonBindable>reports schedules run &lt;schedule-id&gt;</code> sau <code ngNonBindable>reports schedule run &lt;report-id&gt; &lt;schedule-id&gt;</code></td><td>rulează acum o programare</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>--param</code> se repetă, iar un interval de date primește o presetare sau textul <code ngNonBindable>from..to</code>:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run sales --param range=last-30-days --tz Europe/Chisinau
+reports run sales --param range=2026-12-01..2026-12-15 --param country=MD,RO
+reports export sales --format xlsx --param range=last-7-days
+reports export sales --format csv --dataset daily</code></pre>
+</div>
+<p>Citirea cere <code ngNonBindable>reports:read</code> (<code ngNonBindable>reports:run</code> pentru <code ngNonBindable>run</code> și <code ngNonBindable>export</code>).</p>
+<h2 id="creating-a-report">Crearea unui raport</h2>
+<p><code ngNonBindable>reports create</code> este un <strong>expert pas cu pas</strong> în terminalul web. Fiecare pas este o întrebare cu o opțiune de același nume, așa că aceeași comandă rulează fără o persoană (scripturi, joburi, MCP): o valoare obligatorie care nu e dată și nu poate fi cerută este o eroare care numește opțiunea. Confirmările primesc <code ngNonBindable>--yes</code>. Fiecare alegere dintr-o listă cunoscută este o <strong>selecție</strong> alimentată de server (furnizori, surse, tabele, coloane, agregări, grupări, operatori, tipuri de grafic, formate, fusuri orare, canale, permisiuni), niciodată text liber.</p>
+<p>Expertul întreabă, în ordine:</p>
+<ol>
+    <li><strong>Detalii</strong>: id, titlu, categorie (una existentă sau una nouă), descriere și permisiunea necesară (o selecție din catalogul de permisiuni al serverului; un nume din afara lui doar prin <code ngNonBindable>--required-permission</code>).</li>
+    <li><strong>Parametri</strong>: adaugă câți vrei (<code ngNonBindable>key</code>, tip, valoare implicită; opțiuni pentru <code ngNonBindable>enum</code> și <code ngNonBindable>multiEnum</code>).</li>
+    <li><strong>Seturi de date</strong>: adaugă unul sau mai multe. Alege furnizorul, apoi sursa (grupată pe furnizori), apoi ce permite sursa: - <strong>vizual</strong>: alege un tabel din schemă, coloanele, pentru fiecare coloană o agregare sau o grupare, condițiile ca <code ngNonBindable>column op value</code> sau <code ngNonBindable>column op &#64;param</code>, ordinea și limita; - <strong>interogare</strong>: o linie sau mai multe linii încheiate cu o linie goală (sau <code ngNonBindable>--query-file &lt;path&gt;</code> din stocarea de fișiere a serverului); - nimic pentru o sursă din cod.</li>
+</ol>
+<p>   După fiecare set de date arată primele 10 rânduri (<code ngNonBindable>--no-preview</code> omite acest pas).</p>
+<ol>
+    <li><strong>Blocuri</strong>: propuse pornind de la seturile de date (un tabel pentru fiecare, un grafic cu linii sau cu bare când există o coloană de dată sau de categorie și un număr, un indicator pentru o valoare singură). Acceptă, editează, înlocuiește sau omite fiecare bloc.</li>
+    <li><strong>Rezumat</strong> și o confirmare, apoi salvează și afișează id-ul și <code ngNonBindable>reports run &lt;id&gt;</code>.</li>
+</ol>
+<h3 id="scripted-the-flags">În script: opțiunile</h3>
+<p>Opțiunile sunt grupate. <code ngNonBindable>--dataset &lt;id&gt;</code> începe un set de date, iar opțiunile de după el îi aparțin (repetă-l pentru mai multe; opțiunile dinaintea primului <code ngNonBindable>--dataset</code> formează un set de date); <code ngNonBindable>--block &lt;id&gt;</code> începe un bloc în același fel. <strong>Ordinea opțiunilor contează.</strong></p>
+<table>
+    <thead>
+        <tr><th>Grup</th><th>Opțiuni</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Detalii</td><td><code ngNonBindable>--id --title --category --description --icon --required-permission</code></td></tr>
+        <tr><td>Parametru</td><td><code ngNonBindable>--param-def key[*]:type[:default]</code> (se repetă; <code ngNonBindable>key*</code> este obligatoriu), <code ngNonBindable>--param-options key=a,b=Label</code> pentru <code ngNonBindable>enum</code> și <code ngNonBindable>multiEnum</code></td></tr>
+        <tr><td>Set de date</td><td><code ngNonBindable>--provider --source</code>, apoi <code ngNonBindable>--query</code> sau <code ngNonBindable>--query-file &lt;path&gt;</code>, ori constructorul vizual: <code ngNonBindable>--table &lt;schema.table&gt; --column column[:aggregate|bucket][:name]</code> (se repetă) <code ngNonBindable>--where "column op value|&#64;param"</code> (se repetă) <code ngNonBindable>--order column[:desc] --limit N</code>; și <code ngNonBindable>--map queryParam=reportParam</code></td></tr>
+        <tr><td>Bloc</td><td><code ngNonBindable>--type stat|table|chart|text --on &lt;dataset&gt; --block-title &lt;t&gt; --width &lt;1-12&gt;</code></td></tr>
+        <tr><td>Indicator</td><td><code ngNonBindable>--value &lt;column&gt; --aggregate &lt;a&gt; --label &lt;l&gt; --format &lt;f&gt; --compare previous-period</code></td></tr>
+        <tr><td>Tabel</td><td><code ngNonBindable>--columns a,b --sort &lt;column&gt;</code></td></tr>
+        <tr><td>Grafic</td><td><code ngNonBindable>--kind --x &lt;column&gt; --y column[:aggregate] (repeat) --split &lt;column&gt; --bucket &lt;b&gt; --format &lt;f&gt; --stacked --horizontal --percent</code></td></tr>
+        <tr><td>Text</td><td><code ngNonBindable>--markdown "&lt;text&gt;"</code></td></tr>
+        <tr><td>Altele</td><td><code ngNonBindable>--no-preview</code>, <code ngNonBindable>--no-blocks</code> (nu adaugă niciunul), <code ngNonBindable>--yes</code></td></tr>
+    </tbody>
+</table>
+<p>Fără niciun <code ngNonBindable>--block</code>, blocurile propuse se adaugă ca atare. Repetă o opțiune pentru mai multe valori.</p>
+<p>Vânzări pe zi dintr-un set de date vizual, cu un grafic:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports create --id sales --title Sales --category Sales \
+  --param-def "range*:dateRange:last-30-days" \
+  --dataset daily --provider data-explorer --source main --table orders \
+    --column created_at:day:day --column total:sum:revenue \
+    --where "created_at inRange &#64;range" --where "status = paid" --order day \
+  --block trend --type chart --on daily --kind line --x day --y revenue --block-title "Revenue per day" \
+  --block list --type table --on daily \
+  --yes</code></pre>
+</div>
+<p>Două seturi de date, unul SQL și unul vizual:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports create --id orders --title Orders --param-def range:dateRange:last-30-days \
+  --dataset by-day --provider data-explorer --source main --table orders \
+    --column placed_at:day:day --column total:sum:total --where "placed_at inRange &#64;range" --order day \
+  --dataset raw --provider data-explorer --source main --query "SELECT * FROM orders WHERE placed_at &gt;= &#64;range_from AND placed_at &lt; &#64;range_to" \
+  --block trend --type chart --on by-day --kind line --x day --y total \
+  --block list --type table --on raw --yes</code></pre>
+</div>
+<p>O problemă de definiție afișează <code ngNonBindable>Error: &lt;path&gt;: &lt;message&gt;</code> (cod de ieșire 1); o întrebare anulată afișează <code ngNonBindable>Cancelled.</code>.</p>
+<h2 id="editing">Editarea</h2>
+<table>
+    <thead>
+        <tr><th>Comandă</th><th>Ce face</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports edit &lt;id&gt;</code></td><td>Un meniu (într-un terminal care poate răspunde la întrebări): detalii, parametri, seturi de date, blocuri, aspect (lățime, ordine); fiecare deschide aceiași pași ca <code ngNonBindable>create</code> pentru partea respectivă; se salvează o singură dată. Fără terminal, trimite la formele pentru scripturi de mai jos</td></tr>
+        <tr><td><code ngNonBindable>reports set &lt;id&gt; --title --category --description --icon --required-permission</code></td><td>Detalii</td></tr>
+        <tr><td><code ngNonBindable>reports params add &lt;id&gt; --param-def key:type[:default]</code></td><td>Adaugă un parametru (<code ngNonBindable>--param-options</code> pentru opțiunile unui enum)</td></tr>
+        <tr><td><code ngNonBindable>reports params rm &lt;id&gt; &lt;key&gt;</code></td><td>Elimină unul</td></tr>
+        <tr><td><code ngNonBindable>reports datasets add &lt;id&gt; --dataset &lt;id&gt; ...</code></td><td>Adaugă un set de date (opțiunile de mai sus)</td></tr>
+        <tr><td><code ngNonBindable>reports datasets edit &lt;id&gt; &lt;dataset-id&gt; [flags]</code></td><td>Modifică un set de date; ce nu menționezi rămâne neschimbat</td></tr>
+        <tr><td><code ngNonBindable>reports datasets rm &lt;id&gt; &lt;dataset-id&gt;</code></td><td>Elimină unul</td></tr>
+        <tr><td><code ngNonBindable>reports blocks add &lt;id&gt; --block &lt;id&gt; ...</code></td><td>Adaugă un bloc</td></tr>
+        <tr><td><code ngNonBindable>reports blocks edit &lt;id&gt; &lt;block-id&gt; [flags]</code></td><td>Modifică un bloc</td></tr>
+        <tr><td><code ngNonBindable>reports blocks rm &lt;id&gt; &lt;block-id&gt;</code></td><td>Elimină unul</td></tr>
+        <tr><td><code ngNonBindable>reports blocks move &lt;id&gt; &lt;block-id&gt; --to &lt;position&gt; | --before &lt;block&gt; | --after &lt;block&gt;</code></td><td>Reordonează</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports set sales --category Finance
+reports params add sales --param-def "country:multiEnum" --param-options "country=MD,RO,DE"
+reports blocks edit sales trend --kind area --block-title "Revenue"
+reports blocks move sales list --before trend
+reports datasets rm sales raw</code></pre>
+</div>
+<p>Nici din terminal nu se poate edita un raport din cod (<code ngNonBindable>code_report</code>): mai întâi îl <code ngNonBindable>reports duplicate</code>.</p>
+<h2 id="import-export-duplicate">Import, export, duplicare</h2>
+<table>
+    <thead>
+        <tr><th>Comandă</th><th>Ce face</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports definition &lt;id&gt;</code></td><td>afișează definiția ca JSON, pentru copiat sau salvat</td></tr>
+        <tr><td><code ngNonBindable>reports import --json '&lt;definition&gt;'</code></td><td>importă o definiție</td></tr>
+        <tr><td><code ngNonBindable>reports import --url &lt;https url&gt;</code></td><td>aduce una de la un URL (doar https; fără localhost sau adrese private; 15 secunde; cel mult 1 MB)</td></tr>
+        <tr><td><code ngNonBindable>reports import --file &lt;path&gt;</code></td><td>o citește din stocarea de fișiere a serverului (.NET; refuzat fără un plugin filesystem)</td></tr>
+        <tr><td><code ngNonBindable>reports duplicate &lt;id&gt; [--id &lt;new&gt;] [--title &lt;t&gt;]</code></td><td>o copie ca raport din Consolă (și pentru rapoartele din cod)</td></tr>
+        <tr><td><code ngNonBindable>reports rm &lt;id&gt; [--yes]</code></td><td>șterge un raport din Consolă împreună cu rulările și programările lui (întreabă mai întâi)</td></tr>
+        <tr><td><code ngNonBindable>reports preview &lt;id&gt; [--param ...] [--tz ...]</code></td><td>rulează definiția curentă fără să stocheze rularea</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>reports import</code> primește <code ngNonBindable>--overwrite</code> pentru a înlocui un raport existent. <strong>Un raport ca fișier în depozitul tău</strong>: <code ngNonBindable>reports definition sales &gt; sales.json</code> într-un terminal care poate salva, îl faci commit, apoi <code ngNonBindable>reports import --url https://raw.githubusercontent.com/.../sales.json --overwrite</code> (sau <em>Importă JSON</em> din Consolă) pe alt server.</p>
+<h2 id="scheduling">Programarea</h2>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports schedules add sales --name "Weekly sales" --cron "0 8 * * 1" --tz Europe/Chisinau \
+  --param range=last-7-days --formats pdf,xlsx --channel email --to ceo&#64;example.com --to user:42 --attach
+reports schedules sales
+reports schedules run &lt;schedule-id&gt;
+reports schedules disable &lt;schedule-id&gt;
+reports schedules rm &lt;schedule-id&gt; --yes</code></pre>
+</div>
+<p><code ngNonBindable>reports schedules add &lt;id&gt;</code> ca expert pas cu pas cere cron-ul (presetări pentru zilnic, săptămânal, lunar), fusul orar (o selecție), parametrii, formatele (selecție multiplă), canalul de livrare și destinatarii, plus dacă să atașeze fișierele. Opțiuni: <code ngNonBindable>--name --cron --tz --param k=v --formats --channel email|sms|push|chat|none --to --attach --disabled</code>. Toate comenzile pentru programări cer <code ngNonBindable>reports:schedule</code>; vezi <a routerLink="/docs/reports/schedules">programările</a>.</p>
+<h2 id="mcp">MCP</h2>
+<p>Pluginul adaugă instrumente la endpointul MCP al serverului (<code ngNonBindable>/api/qd/mcp</code>, opțional: <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code> pe Node, <code ngNonBindable>QdServerOptions(mcp=True)</code> pe Python, <code ngNonBindable>cli.AddMcp()</code> pe .NET), așa că Claude Code (prin <code ngNonBindable>&#64;qodalis/mcp-cli</code>) sau orice client MCP poate citi, rula și <strong>construi</strong> rapoarte, cu aceeași validare ca Consola. Permisiunile sunt aceleași ca la API.</p>
+<table>
+    <thead>
+        <tr><th>Instrument</th><th>Ce face</th><th>Permisiune</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports_list</code></td><td>rapoarte: id, titlu, categorie, origine; filtrare după categorie sau text</td><td><code ngNonBindable>reports:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports_get</code></td><td>o definiție</td><td><code ngNonBindable>reports:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports_run</code></td><td>rulează un raport: stare, indicatori, texte și <strong>primele 50 de rânduri</strong> ale fiecărui set de date. <code ngNonBindable>params</code> este un obiect cu valori</td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>reports_export</code></td><td>rulează și exportă (în orice format instalat), răspunde cu un link de descărcare semnat</td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>reports_providers</code></td><td>furnizorii de date</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_sources</code></td><td>surse cu limbajul de interogare, dialectul și capabilitățile (<code ngNonBindable>provider</code> opțional)</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_schema</code></td><td>tabelele și coloanele unei surse (<code ngNonBindable>provider</code>, <code ngNonBindable>source</code>)</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_create</code></td><td>creează un raport dintr-un <code ngNonBindable>definition</code> complet</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_update</code></td><td>înlocuiește un raport: <code ngNonBindable>id</code> și un <code ngNonBindable>definition</code> care poartă <code ngNonBindable>version</code> curentă</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_delete</code></td><td>șterge un raport din Consolă</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_preview</code></td><td>rulează un <code ngNonBindable>definition</code> nesalvat (<code ngNonBindable>params</code>, <code ngNonBindable>timeZone</code>, <code ngNonBindable>maxRows</code>) ca să-l verifici</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_compile</code></td><td>compilează un <code ngNonBindable>model</code> vizual pentru un <code ngNonBindable>provider</code> și un <code ngNonBindable>source</code> (arată SQL-ul)</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_schedule_create</code>, <code ngNonBindable>_update</code>, <code ngNonBindable>_delete</code></td><td>programări</td><td><code ngNonBindable>reports:schedule</code></td></tr>
+    </tbody>
+</table>
+<p>Instrumentele de scriere <strong>nu sunt oferite în modul doar-citire</strong> (opțiunea MCP doar-citire a serverului). Un apel eșuat este un rezultat de eroare cu mesajul, precedat de <code ngNonBindable>path</code> al câmpului în cazul unei erori de definiție, și cu conținut structurat <code ngNonBindable>&#123; error, code, path? &#125;</code>, așa că un model își poate corecta definiția și poate reîncerca.</p>
+<h3 id="an-ai-client-building-a-report">Un client AI care construiește un raport</h3>
+<p>Ceri: „Fă-mi un raport cu joburile eșuate pe job în ultimele 30 de zile, cu un grafic.” Clientul lucrează așa:</p>
+<div class="code-block">
+    <pre ngNonBindable><code>reports_providers                          -&gt; data-explorer, code
+reports_sources &#123; provider: "data-explorer" &#125;
+    -&gt; main (postgres; query, builder, schema, parameters)
+reports_schema &#123; provider: "data-explorer", source: "main" &#125;
+    -&gt; tables: job_runs(id, job, status, started_at, duration_ms), ...
+reports_compile &#123; provider: "data-explorer", source: "main", model: &#123;
+      from: &#123; table: "job_runs" &#125;,
+      columns: [ &#123; column: "job" &#125;, &#123; column: "*", aggregate: "count", as: "failed" &#125; ],
+      where: [ &#123; column: "status", op: "=", value: "failed" &#125;,
+               &#123; column: "started_at", op: "inRange", value: &#123; param: "range" &#125; &#125; ],
+      orderBy: [ &#123; column: "failed", desc: true &#125; ], limit: 20 &#125; &#125;
+    -&gt; SELECT "job", COUNT(*) AS "failed" FROM "job_runs" WHERE "status" = &#64;p0 AND ...
+reports_preview &#123; definition: &#123; ...the draft... &#125;, params: &#123; range: "last-30-days" &#125;, maxRows: 20 &#125;
+    -&gt; status completed, 7 rows
+reports_create &#123; definition: &#123; id: "failed-jobs", title: "Failed jobs", ... &#125; &#125;
+    -&gt; saved, version 1
+reports_run &#123; id: "failed-jobs", params: &#123; range: "last-7-days" &#125; &#125;
+    -&gt; stats, the first rows</code></pre>
+</div>
+<p>Definiția pe care o trimite este cea din <a routerLink="/docs/reports/recipes" fragment="failed-jobs-by-job">rețete</a>. Dacă <code ngNonBindable>reports_create</code> eșuează cu o eroare de definiție (de exemplu codul <code ngNonBindable>unknown_column</code> și <code ngNonBindable>path</code> al câmpului vinovat), clientul citește calea, o corectează după <code ngNonBindable>reports_schema</code> și apelează din nou. Configurarea conexiunii:</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>claude mcp add qd -e QD_URL=https://server -e QD_TOKEN=&lt;token&gt; -- npx -y &#64;qodalis/mcp-cli</code></pre>
+</div>
+<p>Creează tokenul cu <code ngNonBindable>token create &lt;name&gt;</code> în CLI-ul web. Unui token care construiește rapoarte dă-i <code ngNonBindable>reports:write</code> (și drepturi de interogare pe surse); un token care doar citește primește <code ngNonBindable>reports:read</code> și <code ngNonBindable>reports:run</code>.</p>

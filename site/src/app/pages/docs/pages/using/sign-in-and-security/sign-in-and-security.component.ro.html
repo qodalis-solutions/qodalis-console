@@ -1,0 +1,113 @@
+<!-- source: 2f51b7c42bdbd90a -->
+<h1>Autentificare și securitate</h1>
+<p>
+    Pagina este pentru administratorul care hotărăște cine poate deschide Consola și cum își dovedește identitatea. Acoperă
+    autentificarea, darea accesului oamenilor, autentificarea cu GitHub, ținerea unui cont departe de server, încorporarea Consolei într-o
+    altă aplicație și ce face Consola ca să rămână în siguranță.
+</p>
+
+<h2 id="modes">Cum se autentifică oamenii</h2>
+<table>
+    <thead><tr><th>Configurația serverului</th><th>Cum te autentifici</th></tr></thead>
+    <tbody>
+        <tr><td>Cu pluginul users</td><td>Un cont de server care are <code ngNonBindable>admin:access</code>. Membrii grupului <code ngNonBindable>admin</code> îl au.</td></tr>
+        <tr><td>Fără pluginul users</td><td>Contul propriu al pluginului admin, stabilit în cod sau cu <code ngNonBindable>QD_ADMIN_USERNAME</code> și <code ngNonBindable>QD_ADMIN_PASSWORD</code> (ambele sunt implicit <code ngNonBindable>admin</code>: schimbă-le). <code ngNonBindable>QD_ADMIN_JWT_SECRET</code> semnează tokenurile (aleator la fiecare pornire).</td></tr>
+        <tr><td>Pluginul users cu autentificarea proprie a aplicației tale</td><td>Consola nu are formular de parolă. Trimite oamenii la pagina ta de autentificare (<code ngNonBindable>signInUrl</code> al pluginului admin) și preia tokenul pe care îl returnezi.</td></tr>
+    </tbody>
+</table>
+<p>Serverul scrie un avertisment în jurnal la pornire cât timp se folosesc datele de acces implicite.</p>
+
+<h2 id="give-access">Dă acces oamenilor</h2>
+<ol>
+    <li>Deschide <strong>Utilizatori</strong> (permisiunea <code ngNonBindable>users:read</code> ca să vezi, mai multe ca să modifici). Vezi conturile cu grupurile lor și ultima autentificare.</li>
+    <li>Creează un cont și stabilește o primă parolă. Implicit este temporară: persoana își alege propria parolă la prima autentificare.</li>
+    <li>Pune contul în grupuri. Un grup are permisiuni, iar o persoană le are pe ale tuturor grupurilor ei.</li>
+    <li>Ca un grup să poată deschide Consola, dă-i <code ngNonBindable>admin:access</code>. Fiecare pagină cere propria permisiune, listată în <a routerLink="/docs/console" fragment="plugin-pages">tur</a>. Merg și metacaracterele: <code ngNonBindable>jobs:*</code> înseamnă toate permisiunile joburilor, iar <code ngNonBindable>*</code> înseamnă totul.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/users.webp" alt="Pagina Utilizatori: patru conturi cu grupurile lor și ultima autentificare" loading="lazy" />
+    <figcaption>Pagina Utilizatori</figcaption>
+</figure>
+<p>
+    Tabul <strong>Sesiuni</strong> arată cine este autentificat, din ce client și de când, și poate deconecta o sesiune. Acolo unde aplicația ta gestionează utilizatorii, pagina doar îi arată.
+</p>
+
+<h2 id="account">Propriul tău cont</h2>
+<p>
+    Meniul contului din partea de jos a barei laterale deschide <strong>Cont</strong>: profilul și e-mailul tău, parola, permisiunile pe care le ai și, când serverul are furnizori de identitate, <strong>Metode de conectare</strong>.
+    Când aplicația ta autentifică utilizatorii, parola se schimbă acolo.
+</p>
+
+<h2 id="identity">Autentificare cu GitHub</h2>
+<p>
+    Pluginurile identity lasă oamenii să se autentifice cu un furnizor extern. Pluginul de bază nu vine cu niciun furnizor: fiecare furnizor este propriul plugin, iar GitHub este primul. Când serverul are
+    unul, pagina de autentificare arată <strong>Continuă cu GitHub</strong> lângă formularul de parolă.
+</p>
+<ol>
+    <li>Pe GitHub creează o aplicație OAuth. Setează adresa ei de callback la <code ngNonBindable>&lt;your server&gt;/api/v1/qd/identity/github/callback</code>.</li>
+    <li>Adaugă pluginurile <code ngNonBindable>identity</code> și <code ngNonBindable>identity-github</code> lângă pluginul users și dă pluginului GitHub id-ul de client și secretul aplicației. În Node: <code ngNonBindable>gitHubIdentityProvider(&#123; clientId, clientSecret &#125;)</code>, adăugat cu <code ngNonBindable>addProvider(...)</code> pe <code ngNonBindable>QdIdentityBuilder</code>; stabilește adresa publică a serverului cu <code ngNonBindable>setPublicUrl</code>.</li>
+    <li>Hotărăște dacă necunoscuții își pot crea un cont: <code ngNonBindable>allowSignUp(&#123; groups &#125;)</code> lasă o persoană nouă să se înregistreze și o pune în grupurile pe care le numești. Fără el, doar conturile existente pot folosi furnizorul.</li>
+    <li>Deschide pagina de autentificare. Vezi butonul <em>Continuă cu GitHub</em>. După ce aprobi pe GitHub, ajungi în Consolă.</li>
+</ol>
+<p>
+    O persoană poate lega un cont de la un furnizor de un cont existent pe pagina <strong>Cont</strong> (<em>Metode de conectare</em>) și îl poate dezlega din nou.
+    Administratorii văd și elimină legăturile unei persoane pe pagina Utilizatori. Rutele pluginului sunt sub <code ngNonBindable>/api/v1/qd/identity</code>.
+    Chiar Plugin store își autentifică autorii în acest fel.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/sign-in-github.webp" alt="Pagina de autentificare a Consolei, cu formularul de parolă și un buton Continuă cu GitHub" loading="lazy" />
+    <figcaption>Autentificarea cu un furnizor</figcaption>
+</figure>
+
+<h2 id="server-access">Ține un cont departe de server</h2>
+<p>
+    Pluginul users are opțiunea <code ngNonBindable>serverAccessPermission</code> (<code ngNonBindable>setServerAccessPermission('store:access')</code> în Node): o permisiune de care are nevoie orice cont ca să folosească serverul.
+    Există pentru serverele pe care oricine se poate înregistra cu un furnizor, dar doar unele conturi au voie să folosească serverul. Implicit nu este setată niciuna.
+</p>
+<ul>
+    <li>Un cont fără ea primește <code ngNonBindable>403 server_access</code> de la orice rută și orice socket, cu excepția propriei deconectări, a parolei, a tokenurilor API și a legăturilor de identitate și a lui <code ngNonBindable>GET /auth/me</code>, care îi spune Consolei că contul nu are acces.</li>
+    <li>În Consolă, acel cont vede <em>Acest cont nu poate folosi Consola acestui server.</em> și un buton <strong>Deconectare</strong>.</li>
+    <li>Membrii grupului <code ngNonBindable>admin</code> și cei care au <code ngNonBindable>*</code> trec întotdeauna.</li>
+</ul>
+
+<h2 id="embed">Încorporează Consola într-o altă aplicație</h2>
+<p>
+    Implicit, pluginul admin interzice încadrarea în frame-uri: trimite <code ngNonBindable>Content-Security-Policy: frame-ancestors 'self'</code> și <code ngNonBindable>X-Frame-Options: SAMEORIGIN</code>.
+    Ca să arăți Consola într-un frame al aplicației tale, listează originea ei cu <code ngNonBindable>setAllowFraming</code> (Node; pluginurile admin pentru .NET și Python au aceeași opțiune). Originile listate se adaugă la <code ngNonBindable>frame-ancestors</code>, iar <code ngNonBindable>X-Frame-Options</code> este atunci omis.
+</p>
+<p>
+    Aplicația ta autentifică persoana deschizând Consola cu tokenul în fragmentul adresei: <code ngNonBindable>/qd/admin/#token=&lt;token&gt;</code>. Un fragment nu este trimis niciodată unui server și nici scris într-un jurnal.
+    Consola preia tokenul în tăcere când ea însăși a trimis persoana să se autentifice (un nonce aleator de unică folosință, valabil 10 minute) sau la o încărcare completă a paginii deschisă de la propria origine sau de la originea paginii tale de autentificare. Altfel întreabă o dată: <em>Te autentifici dintr-un link?</em>
+    Deschide Consola de la propria origine fără <code ngNonBindable>rel="noreferrer"</code>, ca Consola să poată avea încredere în pagina care a deschis-o.
+</p>
+
+<h2 id="redirect-root">Trimite rădăcina serverului la Consolă</h2>
+<p>
+    Pluginul admin are o setare <code ngNonBindable>redirectRoot</code> (secțiunea <code ngNonBindable>address</code> din setările <code ngNonBindable>console</code>; oprită implicit) care redirecționează <code ngNonBindable>/</code> către Consolă.
+    Metodele builderului sunt <code ngNonBindable>setRedirectRoot</code> (Node), <code ngNonBindable>set_redirect_root</code> (Python) și <code ngNonBindable>RedirectRoot</code> (.NET). Un site live la rădăcină are prioritate față de ea, iar Consola rămâne la <code ngNonBindable>/qd/admin</code>: vezi <a routerLink="/docs/site/addresses">Adrese și gazde</a>.
+</p>
+
+<h2 id="security">Ce o ține în siguranță</h2>
+<ul>
+    <li><strong>Deconectarea încheie sesiunea.</strong> Revocarea unei sesiuni în altă parte sau dezactivarea utilizatorului deconectează Consola la următoarea cerere.</li>
+    <li><strong>WebSocket-urile nu poartă niciodată tokenul în adresă</strong> pe un server protejat: fiecare conexiune primește mai întâi un tichet de unică folosință.</li>
+    <li><strong>Fără CORS.</strong> Consola este servită de la propria origine a serverului.</li>
+    <li><strong>O politică strictă de conținut.</strong> Pagina Consolei permite cereri doar către propria origine a serverului, plus gazdele de pachete, doar pentru citire, pe care le folosește <code ngNonBindable>pkg add</code> din terminal (Plugin store, registrul npm, unpkg și jsDelivr). De aceea o pictogramă de branding trebuie să vină de la server, să fie o adresă <code ngNonBindable>data:</code> sau să vină de la jsDelivr.</li>
+    <li><strong>Instalarea unui plugin Console este o decizie de administrator deplin.</strong> Codul lui rulează în pagina Consolei cu sesiunea ta și poate apela orice API pe care ai voie să-l apelezi. Instalează pluginuri doar de la editori în care ai încredere. Cere <code ngNonBindable>console:install</code>.</li>
+</ul>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Pluginuri și Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Aspect și limbi</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Jurnale și audit</span>
+    </a>
+</div>

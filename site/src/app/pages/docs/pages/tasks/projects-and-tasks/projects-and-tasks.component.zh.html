@@ -1,0 +1,104 @@
+<!-- source: a94b16530bc7fcc9 -->
+<h1>项目与任务</h1>
+<p>本页说明插件保存什么以及遵循哪些规则：项目及其工作流、任务及其字段、版本与冲突、看板上的顺序，以及截止日期——它们是某一时区下的日历日。读写这一切的路由见 <a routerLink="/docs/tasks/api">API 页面</a>。</p>
+<h2 id="projects">项目</h2>
+<p>一个项目有<strong>标识</strong>、名称、描述、一个 <code ngNonBindable>private</code> 标志（见<a routerLink="/docs/tasks/permissions" fragment="private-projects">权限</a>）、<strong>成员</strong>（人员或用户组，各有角色 <code ngNonBindable>viewer</code>、<code ngNonBindable>member</code> 或 <code ngNonBindable>admin</code>）、<strong>状态</strong>和<strong>标签</strong>。</p>
+<ul>
+    <li>标识由 2 到 10 个大写字母和数字组成，以字母开头，在服务器上唯一。任务通过它来寻址。</li>
+    <li>项目是<strong>归档</strong>（<code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>）而不是删除。已归档的项目可以读取，但在取消归档之前，所有写入都会被拒绝，返回 409 <code ngNonBindable>project_archived</code>。删除项目（连同它的任务、评论和历史）需要 <code ngNonBindable>tasks:admin</code>，并要输入标识作为确认（<code ngNonBindable>?confirm=&#123;key&#125;</code>）。</li>
+    <li>项目和任务都带有 <code ngNonBindable>version</code>（见下文）。</li>
+</ul>
+<h3 id="workflow">工作流：状态</h3>
+<p>项目的状态是一份有序列表。每个状态有名称、<strong>类别</strong>（<code ngNonBindable>todo</code>、<code ngNonBindable>active</code> 或 <code ngNonBindable>done</code>）、位置和颜色。新项目会得到 <code ngNonBindable>defaultStatuses</code> 选项中的状态：<em>Backlog</em>（<code ngNonBindable>todo</code>）、<em>To do</em>（<code ngNonBindable>todo</code>）、<em>In progress</em>（<code ngNonBindable>active</code>）、<em>Review</em>（<code ngNonBindable>active</code>）、<em>Done</em>（<code ngNonBindable>done</code>）和 <em>Cancelled</em>（<code ngNonBindable>done</code>）。</p>
+<ul>
+    <li>项目至少保留一个 <code ngNonBindable>todo</code> 状态和一个 <code ngNonBindable>done</code> 状态，最多有 20 个状态。</li>
+    <li>删除状态时，需要指定另一个状态来接收它的任务（<code ngNonBindable>DELETE .../statuses/&#123;id&#125;?moveTo=</code>）。</li>
+    <li>任务的 <strong><code ngNonBindable>completedAt</code></strong> 在它进入 <code ngNonBindable>done</code> 状态时设置，离开时清除。更改状态的类别，会为处于该状态的任务设置或清除它。</li>
+    <li>在筛选条件或命令中，状态可以用<strong>名称或 id</strong> 表示，匹配方式见<a href="#status-names">状态名称</a>。</li>
+</ul>
+<h2 id="tasks">任务</h2>
+<table>
+    <thead>
+        <tr><th>字段</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ref</code></td><td><code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code>，例如 <code ngNonBindable>RB-42</code>。在路由、命令或工具中可以用任意大小写书写（<code ngNonBindable>rb-42</code>），也可以改用任务的 id（一个 UUID）。编号在与插入相同的事务中取自项目，所以编号永远不会被重复使用，插入失败也不会占用编号</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>最多 300 个字符</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Markdown，最多 50,000 个字符。Console 通过经过净化的渲染器显示它，绝不会把服务器给的内容当作 HTML</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td>项目的某个状态</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>、<code ngNonBindable>low</code>、<code ngNonBindable>medium</code>、<code ngNonBindable>high</code> 或 <code ngNonBindable>urgent</code></td></tr>
+        <tr><td><code ngNonBindable>assignees</code></td><td>最多 20 人</td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>创建它的人</td></tr>
+        <tr><td><code ngNonBindable>labels</code></td><td>项目的标签，最多 10 个（一个项目最多有 50 个）</td></tr>
+        <tr><td><code ngNonBindable>dueAt</code>, <code ngNonBindable>startAt</code></td><td>日期，见<a href="#due-dates">截止日期</a></td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>同一项目中的某个任务。子任务只有<strong>一层</strong>：有父任务的任务不能再当父任务</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>乐观锁，见<a href="#versions">版本</a></td></tr>
+        <tr><td><code ngNonBindable>completedAt</code></td><td>进入 <code ngNonBindable>done</code> 状态的时间，或为 null</td></tr>
+    </tbody>
+</table>
+<p>任务还保存 <code ngNonBindable>source</code> 和 <code ngNonBindable>sourceRef</code>，在任务不是由人创建时说明是什么创建了它。由流程创建的任务带有 <code ngNonBindable>source: flows</code>；<code ngNonBindable>tasks.create</code> 步骤会把 <code ngNonBindable>sourceRef</code> 设为 <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>，由步骤运行的命令或工具则设为运行 id（见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows 与任务</a>）。请求体中自带的 <code ngNonBindable>source</code> 会被忽略。它们显示为指向该次运行的链接，绝不决定谁可以查看或更改任务。</p>
+<p><strong>删除任务是软删除。</strong>任务会保留 <code ngNonBindable>deletedTaskDays</code> 天（默认 30 天），然后由每日清理作业彻底删除。</p>
+<h3 id="comments">评论、提及、历史和关注者</h3>
+<ul>
+    <li><strong>评论</strong>是 Markdown，最多 50,000 个字符。流程也可以写评论：此时作者显示为<em>流程：&lt;名称&gt;</em>。<code ngNonBindable>&#64;name</code> 用来提及他人；每次提及在添加时都会检查（见<a routerLink="/docs/tasks/permissions" fragment="people">权限</a>），并显示在对方的“我的工作”中，直到对方读过。作者可以编辑和删除自己的评论；项目管理员可以删除任何人的评论。</li>
+    <li><strong>历史</strong>中每次字段更改占一行：谁、何时、哪个字段、旧值和新值。</li>
+    <li><strong>关注者</strong>会在状态变化或有新评论时收到通知。报告人和负责人自动关注；任何能看到该任务的人都可以关注或取消关注。</li>
+</ul>
+<h2 id="versions">版本与冲突</h2>
+<p>每个项目和任务都有一个整数 <code ngNonBindable>version</code>，每次更改都会加一。写入时会把读到的版本作为 <code ngNonBindable>expectedVersion</code> 发送；如果其间有人改过该任务，就会返回 <strong>409 <code ngNonBindable>conflict</code></strong> 和当前的任务，客户端可据此合并。少数写入是有意豁免的：</p>
+<ul>
+    <li><strong>看板上的移动</strong>（<code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code>）不需要版本。如果两个人移动同一张卡片，后写入的生效，两个看板都会根据事件趋于一致。</li>
+    <li><strong>批量更改</strong>会把每项更改应用到任务的当前版本（版本冲突时重试一次，仍冲突则该项为 <code ngNonBindable>conflict</code>），并分别返回每个任务的结果。</li>
+    <li><code ngNonBindable>todo</code> <strong>命令</strong>基于它读到的版本写入，若其间有人写入则重新读取。MCP 工具 <code ngNonBindable>tasks_update</code> 接受 <code ngNonBindable>expectedVersion</code>，用于在冲突时失败。</li>
+</ul>
+<p><strong>状态的每次更改都是一次移动</strong>，无论来自哪里：移动路由、带有新状态的 <code ngNonBindable>PUT</code>、批量更改、用 <code ngNonBindable>moveTo</code> 删除状态，或某条命令。每次都会提高任务的 <code ngNonBindable>version</code> 并发布 <code ngNonBindable>task:moved</code>。写入一个其间已被删除的状态会被拒绝，返回 409 <code ngNonBindable>conflict</code>，因此任务绝不会指向不存在的状态。</p>
+<h2 id="board-order">看板上的顺序</h2>
+<p>任务在同一状态内按<strong>排名</strong>（rank）排序，它是以文本保存的分数索引，所以一次移动只写一行。移动时会指明相邻的任务（<code ngNonBindable>before</code> 或 <code ngNonBindable>after</code>）；排名在写入事务内计算，如果某个相邻任务已不在该状态中，该任务就排到末尾。两次移动产生相同排名时，按 id 打破平局；排名增长得过长时，该列会在一个事务内重新编号一次。在每种数据库上，排名都按纯文本逐个码元比较。</p>
+<h2 id="due-dates">截止日期与时区</h2>
+<p><strong>截止日期是一个日历日，而不是一个时刻。</strong><code ngNonBindable>dueAt</code> 没有具体的时间。它以 <code ngNonBindable>YYYY-MM-DDT00:00:00.000Z</code> 的形式保存和返回，用来表示这一天，所以无论时区如何，所有人看到的都是同一天。</p>
+<h3 id="what-dueat-takes">dueAt 接受什么</h3>
+<p>所有输入接受的文本都相同：路由（<code ngNonBindable>POST /tasks</code>、<code ngNonBindable>PUT /tasks/&#123;ref&#125;</code>、批量）、MCP 工具、<code ngNonBindable>todo</code> 命令和终端插件。服务会解析文本并返回解析出的那一天。</p>
+<table>
+    <thead>
+        <tr><th>文本</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>2026-12-30</code></td><td>那一天</td></tr>
+        <tr><td><code ngNonBindable>2026-12-30T23:15-08:00</code></td><td>任何 ISO 日期时间：<strong>只保留日期部分，原样不变</strong>（这里是 12 月 30 日）</td></tr>
+        <tr><td><code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code></td><td>按任务时区从今天起算</td></tr>
+        <tr><td><code ngNonBindable>fri</code>, <code ngNonBindable>friday</code></td><td>今天之后的下一个（如果今天是星期五，就是 7 天后）</td></tr>
+        <tr><td><code ngNonBindable>+3d</code>, <code ngNonBindable>-2d</code>, <code ngNonBindable>+2w</code></td><td>以天或周为单位的偏移（最多 4 位数字）</td></tr>
+        <tr><td><code ngNonBindable>null</code></td><td>清除日期</td></tr>
+    </tbody>
+</table>
+<p>大小写和前后空格会被忽略。其他任何文本都会在 <code ngNonBindable>dueAt</code> 上返回 400 <code ngNonBindable>invalid_field</code>。词 <code ngNonBindable>none</code>、<code ngNonBindable>clear</code> 和 <code ngNonBindable>-</code> 只是命令行表示 <code ngNonBindable>null</code> 的方式；API 会拒绝它们。<code ngNonBindable>startAt</code> 接受相同的词和天数，但它仍然是一个时刻：ISO 日期时间会保留其具体时间，开始时间晚于截止日会被拒绝。</p>
+<h3 id="time-zone">任务时区</h3>
+<p><code ngNonBindable>timeZone</code> 选项（IANA 名称，默认为服务器所在时区）决定“今天”是哪一天。对于插件做出的每一项判断，今天都是<strong>该时区内</strong>的日历日：</p>
+<ul>
+    <li>当任务的日期早于今天且其状态不在 <code ngNonBindable>done</code> 类别时，该任务<strong>已逾期</strong>。今天到期的任务不算逾期；</li>
+    <li><code ngNonBindable>due=today</code> 是等于今天的那一天，<code ngNonBindable>due=week</code> 是从今天到今天加 6 天；</li>
+    <li>“我的工作”的 <code ngNonBindable>due</code> 类型是所有分配给你、尚未完成、截止日期不晚于今天加 3 天的任务，包括已逾期的；</li>
+    <li><code ngNonBindable>today</code>、<code ngNonBindable>tomorrow</code> 等词都以它为起点计算，提醒作业也在该时区的 08:00 运行。</li>
+</ul>
+<p><code ngNonBindable>GET /my-work/count</code> 会返回 <code ngNonBindable>timeZone</code> 和 <code ngNonBindable>today</code>，因此客户端可以按服务器的算法给日期加上标签（“今天”“已逾期”）。</p>
+<h2 id="status-names">状态名称</h2>
+<p>筛选条件、命令或工具中的状态是名称或 id，各处都按同一条规则匹配：忽略大小写，空格、连字符和下划线视为同一种分隔符（连续的多个算一个）。<code ngNonBindable>in-progress</code>、<code ngNonBindable>IN_PROGRESS</code> 和 <code ngNonBindable>in  progress</code> 都是“In progress”；<code ngNonBindable>inprogress</code> 则不是。它适用于单个项目，也适用于跨项目（多个项目中的同名状态都会被找到），在内存中和每种数据库中都一样。id 则要完全匹配。<code ngNonBindable>GET /tasks?status=</code>、<code ngNonBindable>tasks_list</code>、<code ngNonBindable>tasks_move</code>、<code ngNonBindable>todo ls --status</code> 和 <code ngNonBindable>todo move</code> 的行为完全一致。</p>
+<h2 id="limits">限制</h2>
+<table>
+    <thead>
+        <tr><th>项目</th><th>限制</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>标题</td><td>300 个字符</td></tr>
+        <tr><td>描述、评论</td><td>50,000 个字符（按 Unicode 码点计算）</td></tr>
+        <tr><td>每个项目的状态数</td><td>20</td></tr>
+        <tr><td>每个项目的标签数</td><td>50</td></tr>
+        <tr><td>每个任务的负责人数</td><td>20</td></tr>
+        <tr><td>每个任务的标签数</td><td>10</td></tr>
+        <tr><td>每次批量调用的编号数</td><td>200</td></tr>
+        <tr><td>列表的一页</td><td>默认 20，最多 100</td></tr>
+    </tbody>
+</table>
+<p>超过限制的值会返回 400 <code ngNonBindable>invalid_field</code> 并指出字段名。子任务只有一层，且在同一个项目中。</p>
+<h2 id="cache">缓存</h2>
+<p>看板和列表会通过服务器缓存保留 10 秒，标签为 <code ngNonBindable>tasks:project:&lt;id&gt;</code>（跨项目的列表为 <code ngNonBindable>tasks:lists</code>），缓存键中包含发起请求的账户。插件自己的写入和 <code ngNonBindable>task:*</code> 事件会清除它们。用户目录（名称、用户组、权限）通过缓存读取，每个服务器副本保留 30 秒，用户或用户组发生变化时清除，所以一次包含 200 个任务的批量操作只读取一次。见<a routerLink="/docs/cache/overview">缓存</a>。.NET 的缓存命名空间 <code ngNonBindable>tasks</code> 是私有的：“缓存”页面只列出它的键和大小，从不显示被缓存的列表，因为列表中含有私有项目的标题。</p>

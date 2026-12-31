@@ -1,0 +1,119 @@
+<!-- source: e2228f48ecdc6fa5 -->
+<h1>Esecuzioni</h1>
+<p>Ogni volta che un flow parte, a mano o da un attivatore, crea una <strong>esecuzione</strong>: una singola esecuzione con il suo ingresso, il suo stato, la cronologia dei passi e il suo risultato. Le esecuzioni sono <strong>durevoli</strong>. Dopo ogni passo il motore salva a che punto è l’esecuzione, quindi questa sopravvive al riavvio del server, può restare in attesa per giorni e riprende da dove si era fermata. Questa pagina spiega la vita di un’esecuzione, cosa succede quando un passo fallisce, i limiti, e come le esecuzioni attendono e riprendono.</p>
+<h2 id="statuses">Stati</h2>
+<table>
+    <thead>
+        <tr><th>Stato dell’esecuzione</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>queued</code></td><td>avviata, in attesa di uno slot libero (vedi <a href="#concurrency">concorrenza</a>) e che un worker la prenda in carico</td></tr>
+        <tr><td><code ngNonBindable>running</code></td><td>un’istanza del server la sta facendo avanzare</td></tr>
+        <tr><td><code ngNonBindable>waiting</code></td><td>messa in pausa: per l’attesa di un nuovo tentativo, un <code ngNonBindable>wait</code>, un evento, un’attività o un subflow</td></tr>
+        <tr><td><code ngNonBindable>completed</code></td><td>terminata; <code ngNonBindable>output</code> contiene il risultato</td></tr>
+        <tr><td><code ngNonBindable>failed</code></td><td>un passo è fallito e nessuno l’ha gestito, è stato superato un limite del flow, oppure è stato raggiunto <code ngNonBindable>fail</code>; <code ngNonBindable>error</code> ne dice il motivo</td></tr>
+        <tr><td><code ngNonBindable>cancelled</code></td><td>qualcuno l’ha annullata</td></tr>
+        <tr><td><code ngNonBindable>timed_out</code></td><td>ha raggiunto un limite dell’esecuzione (<code ngNonBindable>run_timeout</code>)</td></tr>
+    </tbody>
+</table>
+<p>Un’esecuzione passa da <code ngNonBindable>queued</code> a <code ngNonBindable>running</code> (e avanti e indietro con <code ngNonBindable>waiting</code>), poi a uno dei quattro stati finali. <code ngNonBindable>timed_out</code> viene annunciato sul bus degli eventi come <code ngNonBindable>flow:run-failed</code>.</p>
+<p>Ogni visita di un passo scrive una <strong>riga del passo</strong>: il suo tipo, le impostazioni risolte, l’uscita da cui è partito, il suo output o errore, il tentativo e gli orari. Un passo che viene eseguito di nuovo in un ciclo crea una nuova riga. Un nuovo tentativo aggiorna la stessa riga.</p>
+<table>
+    <thead>
+        <tr><th>Stato della riga del passo</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>running</code></td><td>il passo è in esecuzione</td></tr>
+        <tr><td><code ngNonBindable>waiting</code></td><td>il passo è in pausa, oppure attende il prossimo tentativo</td></tr>
+        <tr><td><code ngNonBindable>completed</code></td><td>il passo è terminato; <code ngNonBindable>port</code> dice da quale parte</td></tr>
+        <tr><td><code ngNonBindable>failed</code></td><td>il passo è fallito dopo i suoi tentativi; l’errore è sulla riga</td></tr>
+        <tr><td><code ngNonBindable>cancelled</code></td><td>l’esecuzione è stata annullata mentre il passo era in attesa. La riga viene chiusa insieme all’esecuzione</td></tr>
+        <tr><td><code ngNonBindable>timed_out</code></td><td>l’esecuzione ha raggiunto un limite mentre il passo era in attesa. La riga viene chiusa insieme all’esecuzione e riporta l’errore dell’esecuzione</td></tr>
+    </tbody>
+</table>
+<p>L’<code ngNonBindable>error</code> dell’esecuzione è <code ngNonBindable>&#123; code, message, nodeId? &#125;</code>: il codice del passo che l’ha terminata, oppure <code ngNonBindable>run_timeout</code>, <code ngNonBindable>step_limit</code> e così via. I valori dei segreti non compaiono mai al suo interno.</p>
+<h2 id="retries">Tentativi, timeout e rami di errore</h2>
+<p>Ogni passo accetta tre impostazioni che decidono cosa fa un fallimento. In YAML sono chiavi del passo.</p>
+<table>
+    <thead>
+        <tr><th>Impostazione</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>retry.times</code></td><td>Quanti tentativi in più dopo il primo fallimento: da 0 (predefinito) a 10</td></tr>
+        <tr><td><code ngNonBindable>retry.delay</code></td><td>L’attesa di base tra un tentativo e l’altro, da 1 secondo a 1 ora. Predefinito <code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>retry.strategy</code></td><td><code ngNonBindable>fixed</code> (predefinito): sempre l’attesa di base. <code ngNonBindable>linear</code>: l’attesa moltiplicata per il numero del tentativo. <code ngNonBindable>exponential</code>: l’attesa raddoppia a ogni tentativo. L’attesa non supera mai un’ora</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>Quanto può durare un tentativo, da 1 secondo a 1 ora. Predefinito <code ngNonBindable>5m</code>; <code ngNonBindable>30s</code> per una richiesta HTTP. Superato il limite, il passo fallisce con <code ngNonBindable>step_timeout</code> e viene ritentato come qualsiasi altro fallimento</td></tr>
+        <tr><td><code ngNonBindable>on_error</code></td><td>Cosa succede quando il passo è fallito definitivamente (sotto)</td></tr>
+    </tbody>
+</table>
+<p>Mentre l’esecuzione attende tra un tentativo e l’altro è <code ngNonBindable>waiting</code>; la riga del passo resta <code ngNonBindable>waiting</code> e il suo <code ngNonBindable>attempt</code> aumenta. Tre fallimenti non vengono mai ritentati, perché riprovare non può cambiarli: <code ngNonBindable>config_error</code> (le impostazioni non sono adatte), <code ngNonBindable>permission_denied</code> e <code ngNonBindable>step_unavailable</code> (il plugin del passo non c’è più).</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<p>Questo passo prova fino a tre volte in tutto, attendendo 30 secondi e poi 60, con ogni tentativo limitato a 20 secondi; se fallisce ancora, l’esecuzione passa al passo <code ngNonBindable>unavailable</code>.</p>
+<h3 id="on-error">on_error</h3>
+<table>
+    <thead>
+        <tr><th>Valore</th><th>Effetto</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>un id di passo</td><td>il <strong>ramo di errore</strong>: l’esecuzione prosegue da quel passo</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>l’esecuzione prosegue dal normale passo successivo, come se il passo fosse riuscito. La riga del passo resta <code ngNonBindable>failed</code></td></tr>
+        <tr><td><code ngNonBindable>fail</code></td><td>l’esecuzione termina <code ngNonBindable>failed</code> con l’errore del passo e il suo <code ngNonBindable>nodeId</code></td></tr>
+    </tbody>
+</table>
+<p>Senza <code ngNonBindable>on_error</code>, un passo con un ramo di errore usa quello, e un passo senza ramo fa fallire l’esecuzione. In un ramo di errore (e dopo <code ngNonBindable>continue</code>) il passo fallito si legge come <code ngNonBindable>steps.&lt;id&gt;.error</code> con il suo <code ngNonBindable>code</code> e <code ngNonBindable>message</code>, e il suo <code ngNonBindable>output</code> quando ne aveva uno: una risposta HTTP, il testo di un comando. L’esecuzione conserva anche <code ngNonBindable>run.error</code>, <code ngNonBindable>&#123; step, code, message &#125;</code> dell’ultimo fallimento che ha portato a un ramo di errore. Resta impostato finché un altro passo non fallisce, ed è assente prima di un qualsiasi fallimento. Così un unico passo condiviso può essere il ramo di errore di molti e dire alla persona quale passo è fallito:</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<p>Il passo <code ngNonBindable>fail</code> e un passo fallito con <code ngNonBindable>on_error: fail</code> terminano sempre l’esecuzione. Un’attività annullata da un amministratore fa fallire il suo passo con <code ngNonBindable>task_cancelled</code>, che <code ngNonBindable>on_error</code> gestisce come qualsiasi altro fallimento.</p>
+<h2 id="limits">Limiti</h2>
+<p>Queste impostazioni del server per il plugin Flows impediscono che un’esecuzione viva o cresca senza fine. Si impostano nella pagina delle impostazioni del plugin nella Console.</p>
+<table>
+    <thead>
+        <tr><th>Impostazione</th><th>Predefinito (intervallo)</th><th>Cosa limita</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400 (da 1 a 31536000)</td><td>per quanto tempo un’esecuzione può essere <strong>attiva</strong>, contato da quando è partita o è stata ripresa dopo un’attesa, un’attività o l’attesa di un evento. <strong>L’attesa non lo consuma.</strong> Un’esecuzione che lo supera termina <code ngNonBindable>timed_out</code> con <code ngNonBindable>run_timeout</code></td></tr>
+        <tr><td><code ngNonBindable>maxRunDays</code></td><td>30 (da 1 a 365)</td><td>l’intera vita di un’esecuzione dalla sua partenza, comprese attese e attività. Se lo supera, l’esecuzione termina <code ngNonBindable>timed_out</code>. La pubblicazione di un flow con un’attività <code ngNonBindable>due</code>, un <code ngNonBindable>wait</code> o un’attesa di evento più lunghi di questo valore viene rifiutata con una segnalazione</td></tr>
+        <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000 (da 10 a 100000)</td><td>i passi in cui può entrare una singola esecuzione. Ogni giro di un ciclo conta. Se lo supera, l’esecuzione fallisce con <code ngNonBindable>step_limit</code></td></tr>
+    </tbody>
+</table>
+<p>Altri limiti sono fissi. Un <code ngNonBindable>loop</code> accetta al massimo <strong>1000 elementi</strong>. Un <code ngNonBindable>wait</code>, un’attesa di evento e un’attività durano al massimo <strong>30 giorni</strong> ciascuno. I flow possono avviarsi a vicenda per al massimo 7 livelli di profondità (oltre, <code ngNonBindable>too_deep</code>). L’output di un passo oltre 1 MB fa fallire il passo, e l’ingresso o l’uscita di una riga oltre 256 KB viene conservato come anteprima.</p>
+<p>Un’esecuzione ripetuta riavvia i suoi orologi: <code ngNonBindable>startedAt</code> viene impostato dalla nuova esecuzione.</p>
+<h2 id="cancel-and-retry">Annullare e ripetere</h2>
+<p>Entrambe le operazioni richiedono <code ngNonBindable>flows:run</code>. Nella Console sono pulsanti del dettaglio dell’esecuzione; nel terminale <code ngNonBindable>flows runs cancel &lt;id&gt;</code> e <code ngNonBindable>flows runs retry &lt;id&gt;</code>; nell’API <code ngNonBindable>POST /api/v1/qd/flows/runs/&#123;id&#125;/cancel</code> e <code ngNonBindable>/retry</code>.</p>
+<ul>
+    <li><strong>Annulla</strong> contrassegna l’esecuzione. Un’esecuzione in coda o in attesa termina subito <code ngNonBindable>cancelled</code>. Un’esecuzione in corso viene controllata ogni 2 secondi: il segnale del passo in esecuzione viene interrotto, il risultato del passo viene scartato, e il passo e l’esecuzione terminano <code ngNonBindable>cancelled</code>. Un passo che ignora il suo segnale viene lasciato finire, ma nulla di ciò che restituisce viene usato. Un’esecuzione già terminata risponde 400 <code ngNonBindable>not_cancellable</code>. Annullare un’esecuzione annulla anche i subflow che ha avviato e le attività che ha aperto, e chiude come <code ngNonBindable>cancelled</code> il passo che era in attesa.</li>
+    <li><strong>Riprova</strong> funziona su un’esecuzione <code ngNonBindable>failed</code> o <code ngNonBindable>timed_out</code> (in ogni altro caso risponde 400 <code ngNonBindable>not_retryable</code>). La <strong>stessa esecuzione</strong> viene rimessa in coda, dal passo che è fallito, con un primo tentativo nuovo. Le righe precedenti restano come cronologia. Un’esecuzione ripetuta mantiene il suo id e la sua data di creazione.</li>
+</ul>
+<h2 id="concurrency">Concorrenza e sovrapposizione</h2>
+<p>Ogni flow ha tre limiti, scritti sotto <code ngNonBindable>limits</code> nel flow (<code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code> in YAML). Appartengono alla versione pubblicata.</p>
+<table>
+    <thead>
+        <tr><th>Limite</th><th>Predefinito (intervallo)</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code></td><td>10 (da 1 a 100)</td><td>quante esecuzioni di questo flow possono essere <code ngNonBindable>running</code> o <code ngNonBindable>waiting</code> contemporaneamente. Le altre restano <code ngNonBindable>queued</code> finché una non termina</td></tr>
+        <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code></td><td>cosa fare con un avvio quando il flow è pieno. <code ngNonBindable>queue</code>: tenerlo in attesa. <code ngNonBindable>skip</code>: rifiutarlo</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code></td><td>1000 (da 1 a 100000)</td><td>quante esecuzioni possono attendere in <code ngNonBindable>queued</code>. Un avvio oltre questo valore viene rifiutato</td></tr>
+    </tbody>
+</table>
+<p>Un avvio rifiutato risponde a una persona con 409 <code ngNonBindable>flow_busy</code>. Un attivatore lo scarta senza rumore, e la panoramica dei flow mostra un avviso: il flow ha scartato degli avvii nell’ultima ora. Una pianificazione che non deve accumularsi vuole <code ngNonBindable>overlap: skip</code>. Due impostazioni del server limitano il lavoro dell’intero server: <code ngNonBindable>maxParallelRuns</code> (predefinito 10, da 1 a 100) è quante esecuzioni un’istanza del server fa avanzare alla volta, e <code ngNonBindable>workerIntervalMs</code> (predefinito 2000) è ogni quanto cerca le esecuzioni da riprendere.</p>
+<h2 id="waiting">Attendere e riprendere</h2>
+<p>Un passo che non può terminare subito mette in pausa l’esecuzione. L’esecuzione viene salvata come <code ngNonBindable>waiting</code>, nessun server se ne occupa, e un worker la riprende quando il motivo dell’attesa finisce. I motivi sono quattro.</p>
+<table>
+    <thead>
+        <tr><th>Attesa</th><th>Passo</th><th>L’esecuzione riprende quando</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Un orario</td><td><code ngNonBindable>wait</code>: una <code ngNonBindable>duration</code> o un <code ngNonBindable>until</code> (un orario ISO), al massimo 30 giorni. Un orario già passato prosegue subito</td><td>arriva l’orario. Output <code ngNonBindable>&#123; resumedAt &#125;</code></td></tr>
+        <tr><td>Un evento</td><td><code ngNonBindable>wait_for_event</code>: un tipo di <code ngNonBindable>event</code>, un <code ngNonBindable>match</code> e un <code ngNonBindable>filter</code>, un <code ngNonBindable>timeout</code> (al massimo 30 giorni)</td><td>arriva il primo evento corrispondente (esce da <code ngNonBindable>out</code> con <code ngNonBindable>&#123; event &#125;</code>), oppure scade il timeout (esce da <code ngNonBindable>timeout</code>)</td></tr>
+        <tr><td>Una persona</td><td><code ngNonBindable>task</code>, vedi <a routerLink="/docs/flows/people">persone e attività</a></td><td>qualcuno completa l’attività (esce dall’esito), oppure scade (<code ngNonBindable>timeout</code>)</td></tr>
+        <tr><td>Un altro flow</td><td><code ngNonBindable>run_flow</code> con <code ngNonBindable>wait</code> (il valore predefinito)</td><td>il flow avviato termina. L’output è il suo output. Se non è stato completato, il passo fallisce con <code ngNonBindable>subflow_failed</code>. Un genitore che termina per primo annulla il figlio</td></tr>
+    </tbody>
+</table>
+<p>Anche un passo tuo può mettere in pausa l’esecuzione, con un risultato della forma <code ngNonBindable>&#123; wait: &#123; until &#125; &#125;</code> o <code ngNonBindable>&#123; wait: &#123; signal: true &#125; &#125;</code>; vedi <a routerLink="/docs/flows/your-own-steps">i tuoi passi</a>. Un <strong>segnale</strong> è il modo in cui il passo dell’attività, il passo del subflow e il codice dei plugin svegliano un’esecuzione che li attende: il risultato indica l’uscita da cui parte il passo. I segnali sono interni; non esiste una route dell’API per inviarne uno. Un segnale che arriva mentre il passo è ancora in esecuzione (l’attività ha ricevuto risposta, il figlio è terminato o l’evento è arrivato prima che l’esecuzione fosse messa in pausa) viene conservato con l’esecuzione e consegnato al passo nel momento in cui va in pausa, quindi l’ordine dei due non conta. Un segnale per un’esecuzione terminata, annullata o già andata oltre quel passo viene ignorato.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<p>Questo passo attende dieci minuti che il job venga completato di nuovo. Quando arriva l’evento l’esecuzione esce da <code ngNonBindable>next</code>; quando passano dieci minuti esce da <code ngNonBindable>on_timeout</code>.</p>
+<p>Le esecuzioni in attesa sopravvivono ai riavvii: gli eventi vengono associati tramite un indice che all’avvio viene ricostruito dalle righe in attesa. Se un server si ferma mentre fa avanzare un’esecuzione, la sua presa in carico scade dopo un minuto e un’altra istanza (o la stessa, riavviata) la rileva. Un passo che è stato eseguito ma il cui risultato non è stato salvato viene eseguito di nuovo, con la stessa chiave di idempotenza.</p>
+<h2 id="from-cache">Passi risolti dalla cache</h2>
+<p>Un passo con l’opzione <code ngNonBindable>cache</code> può ricevere risposta senza essere eseguito: il suo output è quello conservato più <code ngNonBindable>cached: true</code>, e la pagina dell’esecuzione contrassegna il passo con <strong>Dalla cache</strong>. Il risultato di un passo viene conservato solo se è riuscito. Vedi <a routerLink="/docs/flows/caching">I flow e la cache</a>.</p>
+<h2 id="how-long-runs-are-kept">Per quanto tempo si conservano le esecuzioni</h2>
+<p>Le esecuzioni terminate, con le loro righe dei passi, vengono eliminate una volta al giorno quando sono più vecchie di <code ngNonBindable>runRetentionDays</code> (predefinito 30, da 1 a 3650). Con il plugin dei job la pulizia è il job <code ngNonBindable>flows:prune-runs</code>; senza, la esegue un timer. Una persona con <code ngNonBindable>flows:admin</code> può ripulire subito: <code ngNonBindable>flows runs prune --older 30d --yes</code> (almeno un minuto). Le esecuzioni non terminate non vengono mai ripulite.</p>

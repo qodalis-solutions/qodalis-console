@@ -1,0 +1,142 @@
+<!-- source: 873aa226e427fab0 -->
+<h1>사람과 작업</h1>
+<p>플로우는 멈추고 사람에게 물어볼 수 있습니다. <code ngNonBindable>human.task</code> 단계(YAML에서는 <code ngNonBindable>type: task</code>)는 사람이 Console, 터미널, 알림에서 보는 할 일 항목인 <strong>작업</strong>을 만듭니다. 실행은 누군가가 <strong>결정</strong>(outcome)으로, 예를 들어 <em>승인</em>이나 <em>거부</em>로 작업을 완료할 때까지 기다리고, 그 뒤 그 결정의 이름이 붙은 포트로 단계를 나갑니다. 기다리는 동안 실행은 <code ngNonBindable>maxRunSeconds</code>를 소모하지 않으며, 얼마나 기다릴 수 있는지는 <code ngNonBindable>maxRunDays</code>(기본값 30)만 제한합니다. <a routerLink="/docs/flows/runs" fragment="limits">실행</a>을 참고하세요.</p>
+<h2 id="actors">담당자: 누가 처리할 수 있는가</h2>
+<p>작업에는 처리할 수 있는 사람인 <strong>담당자</strong>(actors)를 지정합니다. 담당자는 선택 사항인 목록 세 개를 가진 객체이며, 적어도 하나는 지정해야 합니다.</p>
+<table>
+    <thead>
+        <tr><th>키</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>users</code></td><td>users 플러그인의 사용자, ID 또는 이름으로 지정합니다. 대소문자는 구분하지 않습니다</td></tr>
+        <tr><td><code ngNonBindable>groups</code></td><td>users 플러그인의 그룹(역할). 그룹의 모든 사람이 담당자입니다. 대소문자는 구분하지 않습니다</td></tr>
+        <tr><td><code ngNonBindable>permission</code></td><td>권한 이름 하나. 그 권한을 가진 모든 사람이 담당자입니다</td></tr>
+    </tbody>
+</table>
+<p>세 가지 중 하나라도 해당하면 담당자입니다. 모든 텍스트는 템플릿일 수 있으므로 담당자를 실행에서 가져올 수 있습니다: <code ngNonBindable>users: ["&#123;&#123; trigger.input.manager &#125;&#125;"]</code>. 템플릿은 작업을 만들 때 렌더링됩니다. 담당자가 렌더링 결과 아무도 없는 작업은 단계를 실패시킵니다.</p>
+<p>작업을 처리하는 사람은 모두 <code ngNonBindable>flows:tasks</code> 권한도 있어야 합니다. <code ngNonBindable>flows:admin</code>은 모든 작업을 보고 재할당하거나 취소할 수 있지만, 담당자 중 한 명이 아니면 작업을 완료할 수는 없습니다.</p>
+<h2 id="the-task-step">작업 단계</h2>
+<table>
+    <thead>
+        <tr><th>설정</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>title</code></td><td>사람에게 요청하는 내용. 템플릿입니다. 필수입니다. 200자를 넘는 텍스트는 잘립니다</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>자세한 설명. 템플릿입니다. 2000자를 넘는 텍스트는 잘립니다</td></tr>
+        <tr><td><code ngNonBindable>actors</code></td><td>처리할 수 있는 사람(위 참고). 필수입니다</td></tr>
+        <tr><td><code ngNonBindable>form</code></td><td>사람이 입력할 내용: <a routerLink="/docs/flows/parameters">매개변수</a>의 목록(이름, 제목, 유형, 필수 여부, 기본값, 선택지). 값은 작업을 완료할 때 검사됩니다</td></tr>
+        <tr><td><code ngNonBindable>outcomes</code></td><td>버튼. 1개에서 10개까지의 결정 목록이며, 각각 <code ngNonBindable>name</code>, 선택 사항인 <code ngNonBindable>title</code>(최대 100자), 선택 사항인 <code ngNonBindable>style</code>(<code ngNonBindable>default</code>, <code ngNonBindable>primary</code>, <code ngNonBindable>success</code>, <code ngNonBindable>warning</code>, <code ngNonBindable>danger</code> 중 하나)을 가집니다. 목록이 없으면 결정은 <code ngNonBindable>approve</code>(primary)와 <code ngNonBindable>reject</code>(danger)입니다</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>작업이 열려 있는 기간. 예: <code ngNonBindable>2d</code>. 최대 30일. 지나면 작업은 만료되고 실행은 <code ngNonBindable>timeout</code> 포트로 나갑니다</td></tr>
+        <tr><td><code ngNonBindable>remind</code></td><td>담당자에게 알림을 보낼 시점. <code ngNonBindable>due</code>보다 짧을 때만 쓰입니다</td></tr>
+    </tbody>
+</table>
+<p>결정 이름은 영문 소문자로 시작하고 그 뒤에 영문자, 숫자, 밑줄이 올 수 있습니다(최대 40자). <code ngNonBindable>timeout</code>과 <code ngNonBindable>error</code>라는 이름은 이미 쓰이고 있습니다. 각 결정은 단계의 포트입니다. 단계에 <code ngNonBindable>timeout</code> 포트가 있는 것은 <code ngNonBindable>due</code>를 지정했을 때뿐입니다. 다른 모든 단계처럼 <code ngNonBindable>retry</code>와 <code ngNonBindable>on_error</code>도 받습니다(YAML에서 작업의 <code ngNonBindable>timeout</code> 키는 <code ngNonBindable>due</code>가 지났을 때 가는 분기이며 단계의 제한 시간이 아닙니다). <a routerLink="/docs/flows/steps">단계</a>를 참고하세요.</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<p>이 단계는 <code ngNonBindable>admin</code> 그룹에 환불 승인을 요청합니다. <code ngNonBindable>approve</code>, <code ngNonBindable>reject</code>, <code ngNonBindable>timeout</code>은 각각 뒤따르는 단계를 지정합니다. 이틀 안에 아무도 응답하지 않으면 작업이 만료되고 실행은 <code ngNonBindable>timeout</code>으로 나갑니다. 하루가 지나면 그룹에 알림이 갑니다.</p>
+<h3 id="outcomes-and-wiring">결정과 연결</h3>
+<p>결정을 직접 정하면, 각 결정은 이어지는 단계를 <code ngNonBindable>next</code>(단계 ID 또는 <code ngNonBindable>end</code>)에 담습니다. <code ngNonBindable>timeout</code> 분기는 계속 단계의 키입니다.</p>
+<docs-flow-example file="employee-onboarding.flow.yaml" step="equipment"></docs-flow-example>
+<p>여기서 작업은 실행의 입력에 이름이 있는 사용자 한 명을 위한 것입니다. 두 결정 모두 다음 단계로 이어집니다. 결정 이름이 단계의 다른 키와 겹치지 않으면, 읽는 쪽은 결정 이름을 단계의 키로 쓰는 것(<code ngNonBindable>approve: pay</code>)도 받아들입니다.</p>
+<h3 id="what-the-step-gives-back">단계가 돌려주는 것</h3>
+<p>완료된 작업의 출력은 다음 단계에서 <code ngNonBindable>steps.&lt;id&gt;.output</code>으로 읽을 수 있습니다.</p>
+<table>
+    <thead>
+        <tr><th>필드</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>outcome</code></td><td>선택한 결정</td></tr>
+        <tr><td><code ngNonBindable>values</code></td><td>사람이 입력한 내용(폼). 폼이 없었으면 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>comment</code></td><td>사람이 남긴 댓글, 없으면 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>completedBy</code></td><td>그 사람의 <code ngNonBindable>&#123; id, name &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>completedAt</code></td><td>시각, ISO 텍스트</td></tr>
+    </tbody>
+</table>
+<p>환불 예제는 메시지에서 이 값을 읽습니다: <code ngNonBindable>&#123;&#123; steps.decide.output.values.note &#125;&#125;</code>와 <code ngNonBindable>&#123;&#123; steps.decide.output.completedBy.name &#125;&#125;</code>. 작업이 대신 만료되면 출력은 <code ngNonBindable>&#123; timedOut: true &#125;</code>이고 실행은 <code ngNonBindable>timeout</code>으로 나갑니다.</p>
+<h2 id="the-life-of-a-task">작업의 생애</h2>
+<p>작업은 <code ngNonBindable>open</code>으로 시작해 <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>expired</code> 중 하나로 끝납니다. 열린 작업은 <em>담당</em>(claim)될 수도 있습니다.</p>
+<table>
+    <thead>
+        <tr><th>일어나는 일</th><th>누가</th><th>효과</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>생성</td><td>실행이 단계에 도달함</td><td>작업이 열리고, 담당자에게 알림이 가고, <code ngNonBindable>flow:task-created</code> 이벤트가 발행됩니다. 재개된 실행은 이미 만든 작업을 찾아 씁니다</td></tr>
+        <tr><td>담당하기</td><td>담당자</td><td>작업이 <em>내 것</em>이 됩니다. 내가 해제할 때까지 다른 사람은 완료할 수 없습니다. 담당하기는 선택 사항이며, 담당자는 아무도 담당하지 않은 작업을 완료할 수 있습니다</td></tr>
+        <tr><td>담당 해제</td><td>담당한 사람 또는 <code ngNonBindable>flows:admin</code></td><td>담당을 내려놓습니다</td></tr>
+        <tr><td>완료</td><td>담당자(담당된 작업이면 담당한 사람)</td><td>결정, 폼 값, 댓글이 저장되고, 작업의 알림이 지워지며, 실행이 그 결정의 포트로 재개됩니다</td></tr>
+        <tr><td>재할당</td><td><code ngNonBindable>flows:admin</code></td><td>담당자가 교체되고(사용자, 그룹, 권한 중 하나 이상) 새 담당자에게 알림이 갑니다</td></tr>
+        <tr><td>취소</td><td><code ngNonBindable>flows:admin</code></td><td>작업이 <code ngNonBindable>cancelled</code>로 닫히고 단계가 <code ngNonBindable>task_cancelled</code> 코드로 실패하므로, 이어지는 동작은 그 단계의 <code ngNonBindable>on_error</code>가 정합니다</td></tr>
+        <tr><td>만료</td><td>시계</td><td><code ngNonBindable>due</code>가 지나면 작업이 <code ngNonBindable>expired</code>로 닫히고 실행은 <code ngNonBindable>timeout</code>으로 나갑니다. 작업은 30초마다 확인합니다. 기한이 지난 작업을 담당하거나 해제하거나 완료하거나 재할당하려는 사람(또는 취소하려는 관리자)은 그것이 만료된 것을 보게 됩니다. 서버가 먼저 만료시키고 409 <code ngNonBindable>task_closed</code>와 상태 <code ngNonBindable>expired</code>로 응답합니다. 읽기는 아무것도 쓰지 않으므로, 작업 목록과 개수, 작업 하나를 열었을 때도 기한이 지난 작업은 이미 <code ngNonBindable>expired</code>(열림이 아님)로 보이고, 저장된 작업은 다음 정리 또는 동작 때 닫힙니다</td></tr>
+        <tr><td>실행이 끝남</td><td>실행</td><td>실행의 열린 작업이 모두 취소됩니다(<code ngNonBindable>reason: run_ended</code>). 취소되거나 시간 초과된 실행은 작업을 남기지 않습니다</td></tr>
+    </tbody>
+</table>
+<p>완료하려면 유효한 <code ngNonBindable>outcome</code>(작업의 결정 중 하나)이 필요합니다. 작업에 폼이 있으면 값을 폼에 맞춰 검사하며, 필수 필드가 없거나 유형이 틀리면 해당 필드 이름(<code ngNonBindable>values.&lt;name&gt;</code>)과 함께 거부됩니다. 댓글은 선택 사항인 텍스트이며 최대 4000자입니다.</p>
+<p>작업은 서버의 이벤트 버스에 <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-cancelled</code>, <code ngNonBindable>flow:task-expired</code>도 발행하며(대상은 <code ngNonBindable>flows:tasks</code>), 감사 로그에는 <code ngNonBindable>flows.task.claim</code>, <code ngNonBindable>release</code>, <code ngNonBindable>complete</code>, <code ngNonBindable>reassign</code>, <code ngNonBindable>cancel</code>이 기록됩니다.</p>
+<h2 id="errors">오류</h2>
+<p>작업 경로는 <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code> 형태로 응답합니다.</p>
+<table>
+    <thead>
+        <tr><th>상태와 코드</th><th>언제</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>403 <code ngNonBindable>forbidden</code></td><td><code ngNonBindable>flows:tasks</code>가 없거나, <code ngNonBindable>flows:admin</code>이 없을 때(<code ngNonBindable>scope=all</code>, 재할당, 취소의 경우). 응답에 권한 이름이 나옵니다</td></tr>
+        <tr><td>404 <code ngNonBindable>not_found</code></td><td>그런 작업이 없거나, 담당자가 아닌 작업을 열었는데 <code ngNonBindable>flows:admin</code>도 아닐 때</td></tr>
+        <tr><td>403 <code ngNonBindable>not_actor</code></td><td>내 몫이 아닌 작업을 담당하거나 완료하려 할 때(또는 관리자가 아닌데 아무도 담당하지 않은 작업을 해제하려 할 때)</td></tr>
+        <tr><td>409 <code ngNonBindable>task_closed</code></td><td>작업이 더 이상 열려 있지 않을 때. <code ngNonBindable>status</code>가 어떻게 끝났는지 알려 줍니다</td></tr>
+        <tr><td>409 <code ngNonBindable>conflict</code></td><td>다른 사람이 담당했을 때. <code ngNonBindable>claimedBy</code>가 그 사람을 알려 줍니다. Console은 메시지와 함께 작업을 다시 불러옵니다(<code ngNonBindable>task_closed</code>도 마찬가지입니다)</td></tr>
+        <tr><td>400 <code ngNonBindable>invalid_input</code></td><td>결정이 작업의 것이 아니거나, 폼 값이 잘못되었거나(<code ngNonBindable>field</code>는 <code ngNonBindable>values.&lt;name&gt;</code>), 댓글이 텍스트가 아니거나, 재할당의 새 담당자가 비어 있거나 형식이 틀렸을 때</td></tr>
+        <tr><td>403 <code ngNonBindable>not_runner</code></td><td>실행자가 지정된 플로우를 직접 시작하려 하는데 내가 그중 하나가 아닐 때(아래 참고)</td></tr>
+        <tr><td>403 <code ngNonBindable>permission_escalation</code></td><td>내가 시작할 수 없는 플로우를 시작하는 것을 저장하려 할 때(아래 참고)</td></tr>
+    </tbody>
+</table>
+<h2 id="my-tasks-in-the-console">Console의 내 작업</h2>
+<p>플로우 페이지에는 나를 기다리는 작업 수가 표시된 <strong>내 작업</strong> 버튼이 있습니다. 이 버튼은 내 작업 목록을 엽니다. 나를 지정한(사용자, 그룹, 권한으로) 작업과 내가 담당한 작업입니다. 목록은 상태와 플로우로 필터링할 수 있고, <code ngNonBindable>flows:admin</code> 권한이 있는 사람은 <em>내 것</em>에서 <em>모든 작업</em>으로 전환할 수 있습니다. Console 개요 페이지의 플로우 카드에도 나에게 온 작업이 표시됩니다.</p>
+<p>작업은 자기 페이지에서 열리며 설명, 처리할 수 있는 사람, 기한, 폼, 댓글 입력란, 그리고 결정마다 결정의 <code ngNonBindable>style</code>에 따라 꾸민 버튼이 하나씩 있습니다(빌더에서는 결정의 <em>스타일</em>: <code ngNonBindable>default</code>, <code ngNonBindable>primary</code>, <code ngNonBindable>success</code>, <code ngNonBindable>warning</code>, <code ngNonBindable>danger</code>에 해당하는 기본, 주요, 긍정, 주의, 거부이며, Console이 모르는 스타일은 기본 모양으로 그려집니다). <strong>담당하기</strong>와 <strong>담당 해제</strong>는 작업을 맡거나 내려놓습니다. 다른 사람이 담당한 작업이면 버튼이 그렇게 알려 주고 그 사람만 완료할 수 있습니다. <strong>재할당</strong>과 <strong>작업 취소</strong>는 <code ngNonBindable>flows:admin</code> 권한이 있을 때 나타납니다. 페이지에는 실행으로 가는 링크가 있고, 실행 상세에는 열린 작업으로 가는 링크가 있는 <em>사람을 기다리는 중</em> 블록이 나옵니다.</p>
+<h2 id="tasks-in-the-terminal">터미널의 작업</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows tasks                          # your open tasks (add --all as flows:admin, --status completed)
+flows tasks show &lt;id&gt;                # description, form and outcomes
+flows tasks claim &lt;id&gt;
+flows tasks release &lt;id&gt;
+flows tasks complete &lt;id&gt; --outcome approve --values '&#123;"note":"ok"&#125;' --comment "Checked"</code></pre>
+</div>
+<p>모두 <code ngNonBindable>flows:tasks</code>가 필요합니다. <code ngNonBindable>--values</code>는 폼에 맞는 JSON 객체입니다. <code ngNonBindable>--json</code>을 붙이면 API의 응답을 볼 수 있습니다.</p>
+<h2 id="the-api">API</h2>
+<p><code ngNonBindable>/api/v1/qd/flows/tasks</code> 아래에 있으며, 모두 <code ngNonBindable>flows:tasks</code>가 필요합니다.</p>
+<table>
+    <thead>
+        <tr><th>경로</th><th>하는 일</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /tasks</code></td><td>내 작업. 쿼리: <code ngNonBindable>status</code>(기본값은 <code ngNonBindable>open</code>. <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>expired</code>를 쉼표로 구분), <code ngNonBindable>flow</code>, <code ngNonBindable>run</code>, 페이지 나누기. <code ngNonBindable>scope=all</code>은 모든 작업을 나열하며 <code ngNonBindable>flows:admin</code>이 필요합니다. 응답은 <code ngNonBindable>&#123; items, total &#125;</code>입니다</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/count</code></td><td><code ngNonBindable>&#123; open, claimedByMe &#125;</code>, 버튼에 표시되는 값</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;id&#125;</code></td><td>폼과 결정이 포함된 작업 하나</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/claim</code>, <code ngNonBindable>/release</code></td><td>담당하기와 담당 해제</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/complete</code></td><td>본문 <code ngNonBindable>&#123; "outcome": "approve", "values": &#123;...&#125;, "comment": "..." &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/reassign</code></td><td><code ngNonBindable>flows:admin</code>. 본문 <code ngNonBindable>&#123; "actors": &#123; "groups": ["finance"] &#125; &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="notifications">알림</h2>
+<p>새 작업은 알림(키 <code ngNonBindable>flows:task:&lt;id&gt;</code>, 종류 <code ngNonBindable>flows.task</code>)을 보냅니다. 알림에는 작업의 제목과 설명, 그리고 Console에서 작업을 여는 링크 <code ngNonBindable>/x/flows/tasks/&lt;id&gt;</code>가 들어 있습니다. 알림을 보는 사람은 다음과 같습니다.</p>
+<ul>
+    <li>작업을 만들 때 확정된 <strong>사용자</strong>(<code ngNonBindable>actors</code>에 지정)와 <strong>그룹의 구성원</strong>은 알림을 봅니다. 그 밖의 사람은 보지 않습니다. 나중에 그룹에 들어온 사람은 알림을 받지 않습니다(작업은 그 사람의 목록에는 있습니다).</li>
+    <li>담당자가 <strong>권한</strong>을 지정하면 그 권한을 가진 모든 사람에게 알립니다. 사용자나 그룹도 함께 지정했다면 권한을 가진 사람에게는 별도의 알림이 한 번 더 갑니다.</li>
+    <li>서버가 사람을 조회할 수 없으면(users 플러그인이 없을 때) 작업은 권한으로만 알립니다. 작업의 <code ngNonBindable>permission</code>을 가진 사람, 없으면 <code ngNonBindable>flows:tasks</code>를 가진 사람입니다.</li>
+    <li>담당자가 찾을 수 없는 사람만 지정하면 알림은 가지 않으며, 작업은 목록에 그대로 있습니다.</li>
+</ul>
+<p><code ngNonBindable>remind</code>는 같은 알림을 심각도 <em>warning</em>과 <em>Reminder:</em>로 시작하는 제목으로 다시 보냅니다. 작업을 완료하거나 취소하거나 만료시키면 그 작업의 알림이 지워집니다. 재할당은 새 담당자에게 알립니다.</p>
+<h2 id="who-may-start-a-flow">플로우를 시작할 수 있는 사람</h2>
+<p>작업 외에도 <code ngNonBindable>runners</code>는 같은 담당자 형태(<code ngNonBindable>users</code>, <code ngNonBindable>groups</code>, <code ngNonBindable>permission</code>)로 플로우를 <strong>직접</strong> 시작할 수 있는 사람을 제한합니다. 실행 버튼, API, 터미널, MCP로 시작하는 경우입니다. 플로우 문서의 키(<code ngNonBindable>permissions</code>와 같은 수준)입니다. 실행자가 없으면 <code ngNonBindable>flows:run</code>이 있는 모든 사람이 플로우를 시작할 수 있습니다. <code ngNonBindable>flows:run</code>과 <code ngNonBindable>flows:admin</code>을 모두 가진 사람은 언제나 시작할 수 있습니다. 그 밖의 사람은 403 <code ngNonBindable>not_runner</code>를 받습니다.</p>
+<ul>
+    <li><strong>트리거는 확인하지 않습니다.</strong> 일정, 이벤트, 웹훅은 실행자가 무엇이든 플로우를 시작합니다.</li>
+    <li><code ngNonBindable>GET /flows</code>와 <code ngNonBindable>GET /flows/&#123;id&#125;</code>는 호출한 사람에 대해 <code ngNonBindable>canRun</code>으로 응답하고, 이 값이 false이면 Console은 실행 버튼을 숨깁니다.</li>
+    <li><strong>실행자는 사람을 위한 것입니다.</strong> 종류가 <code ngNonBindable>flow</code>인 잡, 종류가 <code ngNonBindable>flow</code>인 사용자 지정 액션, <code ngNonBindable>run_flow</code> 단계는 실행될 때는 확인하지 않습니다. <strong>저장할 때</strong> 확인합니다(잡이나 액션은 만들거나 수정할 때, 플로우는 게시하거나 게시된 상태로 가져올 때). 저장하는 사람은 이름이 직접 적힌 대상 플로우를 시작할 수 있어야 합니다. 그렇지 않으면 저장은 403 <code ngNonBindable>permission_escalation</code>으로 거부되고 <code ngNonBindable>details.flow</code>가 그 플로우를 알려 줍니다. 자기에게 없는 시작 권한을 남에게 빌려줄 수는 없습니다. 템플릿으로 지정한 플로우는 실행할 때에야 알 수 있으므로 확인하지 않습니다.</li>
+</ul>
+<h2 id="lanes">레인</h2>
+<p>단계에는 <code ngNonBindable>lane</code>(YAML에서는 <code ngNonBindable>lane: Finance</code>)을 달 수 있습니다. 그 단계를 맡는 역할이나 팀을 나타내는 짧은 텍스트입니다. 빌더에는 모든 단계에 <em>레인</em> 필드가 있고(있는 것을 고르거나 새로 입력), 레인의 단계를 자기 띠에 그리며 띠들은 나란히 놓입니다. 단계를 다른 띠로 끌면 레인이 바뀌고, 정렬은 레인마다 자기 열을 줍니다. 레인은 읽는 사람을 위한 라벨입니다. 실행에는 영향이 없으며, 누가 처리할 수 있는지는 작업의 담당자가 정합니다.</p>
+<h2 id="examples">예제</h2>
+<p>환불 플로우는 폼과 기한이 있는 작업을 한 그룹에 요청하고, 결정마다 분기가 하나, 만료에도 분기가 하나 있습니다.</p>
+<docs-flow-example file="refund-approval.flow.yaml"></docs-flow-example>
+<p>온보딩 플로우는 입력에서 담당자를 가져오고, 반복문에서 체크리스트 항목마다 작업을 하나씩 만들며(결정 <code ngNonBindable>blocked</code>는 반복문을 벗어남), 첫 출근일까지 기다렸다가 사람을 맞이합니다.</p>
+<docs-flow-example file="employee-onboarding.flow.yaml"></docs-flow-example>

@@ -1,0 +1,309 @@
+<!-- source: 6f1d384a56ebc9ae -->
+<h1>Recetas</h1>
+<p>Informes completos para copiar. Cada uno es un JSON que puedes pegar en <em>Importar JSON</em> de la Console o en <code ngNonBindable>reports import --json</code>, o pasar a <code ngNonBindable>addReport</code> en el código. Los nombres de tablas y orígenes (<code ngNonBindable>main</code>, <code ngNonBindable>users</code>, <code ngNonBindable>orders</code>, <code ngNonBindable>job_runs</code>) son ejemplos: cámbialos por los tuyos. El nombre de un origen SQL se consulta en la página del explorador de datos de la Console.</p>
+<h2 id="sign-ups-per-week">Altas por semana</h2>
+<p>Cuántas cuentas se crearon, por semana.</p>
+<p><strong>Como JSON, con el generador visual</strong> (funciona con cualquier origen SQL con dialecto, sin escribir SQL):</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "signups-per-week",
+  "title": "Sign-ups per week",
+  "category": "Growth",
+  "icon": "🧑‍🤝‍🧑",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-90-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "weekly",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "model": &#123;
+          "from": &#123; "table": "users" &#125;,
+          "columns": [
+            &#123; "column": "created_at", "bucket": "week", "as": "week" &#125;,
+            &#123; "column": "*", "aggregate": "count", "as": "signups" &#125;
+          ],
+          "where": [&#123; "column": "created_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;],
+          "orderBy": [&#123; "column": "week" &#125;]
+        &#125;
+      &#125;,
+      "columns": [
+        &#123; "key": "week", "type": "date", "label": "Week" &#125;,
+        &#123; "key": "signups", "type": "integer", "label": "Sign-ups" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "weekly", "value": "signups", "aggregate": "sum", "label": "Sign-ups", "compare": "previous-period", "sparkline": &#123; "x": "week", "bucket": "week" &#125;, "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "weekly", "title": "Per week", "width": 8,
+      "chart": &#123; "kind": "bar", "x": "week", "series": [&#123; "column": "signups", "label": "Sign-ups" &#125;] &#125; &#125;,
+    &#123; "id": "table", "type": "table", "dataset": "weekly", "totals": ["signups"] &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p><strong>Desde código</strong>, cuando los datos no están en un origen SQL que el explorador de datos conozca (un handler que devuelve las filas):</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+<pre ngNonBindable><code>new QdReportsBuilder()
+    .addDataSource('app.signups', async (params, ctx) =&gt; &#123;
+        const rows = await db.query(
+            "SELECT date_trunc('day', created_at) AS day, COUNT(*) AS signups FROM users WHERE created_at &gt;= $1 AND created_at &lt; $2 GROUP BY 1 ORDER BY 1",
+            [params.range_from, params.range_to],
+        );
+        return &#123; columns: ['day', 'signups'], rows: rows.map((r) =&gt; [r.day, Number(r.signups)]) &#125;;
+    &#125;, &#123; title: 'Sign-ups per day', params: [&#123; key: 'range', label: 'Period', type: 'dateRange', default: 'last-90-days' &#125;] &#125;)
+    .addReport(&#123;
+        id: 'signups-per-week',
+        title: 'Sign-ups per week',
+        parameters: [&#123; key: 'range', label: 'Period', type: 'dateRange', default: 'last-90-days' &#125;],
+        datasets: [&#123; id: 'daily', source: &#123; provider: 'code', source: 'app.signups' &#125;, columns: [&#123; key: 'day', type: 'date' &#125;, &#123; key: 'signups', type: 'integer' &#125;] &#125;],
+        blocks: [&#123; id: 'trend', type: 'chart', dataset: 'daily', chart: &#123; kind: 'bar', x: 'day', bucket: 'week', series: [&#123; column: 'signups', aggregate: 'sum' &#125;] &#125; &#125;],
+    &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>async def signups(params, ctx):
+    rows = await db.fetch(
+        "SELECT date_trunc('day', created_at) AS day, COUNT(*) AS signups FROM users "
+        "WHERE created_at &gt;= $1 AND created_at &lt; $2 GROUP BY 1 ORDER BY 1",
+        params["range_from"], params["range_to"])
+    return &#123;"columns": ["day", "signups"], "rows": [[r["day"], r["signups"]] for r in rows]&#125;
+
+(QdReportsBuilder()
+    .add_data_source("app.signups", signups, &#123;"title": "Sign-ups per day",
+        "params": [&#123;"key": "range", "label": "Period", "type": "dateRange", "default": "last-90-days"&#125;]&#125;)
+    .add_report(&#123;
+        "id": "signups-per-week", "title": "Sign-ups per week",
+        "parameters": [&#123;"key": "range", "label": "Period", "type": "dateRange", "default": "last-90-days"&#125;],
+        "datasets": [&#123;"id": "daily", "source": &#123;"provider": "code", "source": "app.signups"&#125;,
+                      "columns": [&#123;"key": "day", "type": "date"&#125;, &#123;"key": "signups", "type": "integer"&#125;]&#125;],
+        "blocks": [&#123;"id": "trend", "type": "chart", "dataset": "daily",
+                    "chart": &#123;"kind": "bar", "x": "day", "bucket": "week", "series": [&#123;"column": "signups", "aggregate": "sum"&#125;]&#125;&#125;],
+    &#125;))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+<pre ngNonBindable><code>cli.AddReports(r =&gt; r
+    .AddDataSource("app.signups", async (p, ctx) =&gt;
+    &#123;
+        // range_from / range_to: the ISO instants of the period
+        var rows = await db.SignupsPerDayAsync(Convert.ToString(p["range_from"])!, Convert.ToString(p["range_to"])!, ctx.Signal);
+        return ExecutedDataset.Of(["day", "signups"], rows.Select(x =&gt; new object?[] &#123; x.Day, x.Count &#125;).ToArray());
+    &#125;)
+    .AddReport(signupsPerWeek));   // a ReportDefinition: the JSON above with provider "code" and source "app.signups"</code></pre>
+</div>
+<p>(En .NET, un informe desde código es un objeto <code ngNonBindable>ReportDefinition</code> con los mismos campos que el JSON.) El handler devuelve días y el <strong>gráfico los agrupa por semanas</strong> (<code ngNonBindable>bucket: "week"</code>; las semanas empiezan el lunes, en la zona horaria de la ejecución).</p>
+<h2 id="sales-by-month-with-the-previous-period">Ventas por mes con el periodo anterior</h2>
+<p>Ingresos por mes y el total frente al periodo anterior. El <code ngNonBindable>compare</code> de una estadística necesita exactamente un parámetro de rango de fechas.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales-by-month",
+  "title": "Sales by month",
+  "category": "Sales",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-year" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "monthly",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "model": &#123;
+          "from": &#123; "table": "orders" &#125;,
+          "columns": [
+            &#123; "column": "created_at", "bucket": "month", "as": "month" &#125;,
+            &#123; "column": "amount", "aggregate": "sum", "as": "revenue" &#125;,
+            &#123; "column": "*", "aggregate": "count", "as": "orders" &#125;
+          ],
+          "where": [
+            &#123; "column": "status", "op": "=", "value": "paid" &#125;,
+            &#123; "column": "created_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;
+          ],
+          "orderBy": [&#123; "column": "month" &#125;]
+        &#125;
+      &#125;,
+      "columns": [
+        &#123; "key": "month", "type": "date", "label": "Month" &#125;,
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "revenue", "type": "stat", "dataset": "monthly", "value": "revenue", "aggregate": "sum", "label": "Revenue", "format": "currency", "compare": "previous-period", "sparkline": &#123; "x": "month", "bucket": "month" &#125;, "width": 6 &#125;,
+    &#123; "id": "orders", "type": "stat", "dataset": "monthly", "value": "orders", "aggregate": "sum", "label": "Paid orders", "compare": "previous-period", "width": 6 &#125;,
+    &#123; "id": "by-month", "type": "chart", "dataset": "monthly", "title": "Revenue and orders per month",
+      "chart": &#123;
+        "kind": "combo", "x": "month", "bucket": "month",
+        "series": [
+          &#123; "column": "revenue", "aggregate": "sum", "kind": "bar", "axis": "left", "label": "Revenue" &#125;,
+          &#123; "column": "orders", "aggregate": "sum", "kind": "line", "axis": "right", "label": "Orders" &#125;
+        ],
+        "yFormat": "currency"
+      &#125; &#125;,
+    &#123; "id": "table", "type": "table", "dataset": "monthly", "totals": ["revenue", "orders"] &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>Con <code ngNonBindable>last-year</code> como periodo, las estadísticas se comparan con el año anterior: el conjunto de datos se ejecuta una segunda vez con el rango desplazado hacia atrás su propia duración. <code ngNonBindable>change</code> es una fracción (0.12 es +12 %) y queda vacío cuando el valor anterior es 0.</p>
+<h2 id="failed-jobs-by-job">Trabajos fallidos por trabajo</h2>
+<p>Qué trabajos programados fallan, a partir de la tabla de trabajos de tu base de datos. (El plugin jobs incluye su propio informe <em>Failed runs by job</em>; esta es la misma idea para cualquier tabla.)</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "failed-jobs",
+  "title": "Failed jobs by job",
+  "category": "Operations",
+  "requiredPermission": "jobs:read",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "byJob",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "model": &#123;
+          "from": &#123; "table": "job_runs" &#125;,
+          "columns": [
+            &#123; "column": "job" &#125;,
+            &#123; "column": "*", "aggregate": "count", "as": "failed" &#125;,
+            &#123; "column": "duration_ms", "aggregate": "avg", "as": "avg_ms" &#125;
+          ],
+          "where": [
+            &#123; "column": "status", "op": "=", "value": "failed" &#125;,
+            &#123; "column": "started_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;
+          ],
+          "orderBy": [&#123; "column": "failed", "desc": true &#125;],
+          "limit": 50
+        &#125;
+      &#125;,
+      "columns": [
+        &#123; "key": "job", "type": "string", "label": "Job" &#125;,
+        &#123; "key": "failed", "type": "integer", "label": "Failed runs" &#125;,
+        &#123; "key": "avg_ms", "type": "duration", "format": "duration", "label": "Average duration" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "byJob", "value": "failed", "aggregate": "sum", "label": "Failed runs", "width": 4 &#125;,
+    &#123; "id": "jobs", "type": "stat", "dataset": "byJob", "value": "job", "aggregate": "count", "label": "Jobs that failed", "width": 4 &#125;,
+    &#123; "id": "chart", "type": "chart", "dataset": "byJob", "title": "Failed runs per job", "width": 12,
+      "chart": &#123; "kind": "bar", "x": "job", "horizontal": true, "series": [&#123; "column": "failed", "label": "Failed" &#125;], "limit": 10 &#125; &#125;,
+    &#123; "id": "table", "type": "table", "dataset": "byJob", "totals": ["failed"] &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>Para cortar la lista en un número que elija quien mira, escribe un conjunto de datos de consulta SQL con <code ngNonBindable>LIMIT &#64;top</code> y un parámetro entero <code ngNonBindable>top</code> en lugar del modelo visual.</p>
+<h2 id="a-kpi-page">Una página de KPI</h2>
+<p>Una sola pantalla: estadísticas con minigráficos y comparación, un gráfico y una tabla, a partir de una consulta SQL por conjunto de datos.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "kpi",
+  "title": "KPIs",
+  "category": "Overview",
+  "icon": "📈",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "kpis",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT (SELECT COUNT(*) FROM users WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to) AS signups, (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to) AS revenue, (SELECT COUNT(*) FROM job_runs WHERE status = 'failed' AND started_at &gt;= &#64;range_from AND started_at &lt; &#64;range_to) AS failures" &#125;,
+      "columns": [
+        &#123; "key": "signups", "type": "integer", "label": "Sign-ups" &#125;,
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;,
+        &#123; "key": "failures", "type": "integer", "label": "Failed jobs" &#125;
+      ]
+    &#125;,
+    &#123;
+      "id": "daily",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, COUNT(*) AS signups FROM users WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day" &#125;,
+      "columns": [ &#123; "key": "day", "type": "date" &#125;, &#123; "key": "signups", "type": "integer" &#125; ]
+    &#125;,
+    &#123;
+      "id": "top",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT customer, COUNT(*) AS orders, SUM(amount) AS revenue FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY customer ORDER BY revenue DESC LIMIT 10" &#125;,
+      "columns": [
+        &#123; "key": "customer", "type": "string", "label": "Customer" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;,
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "s1", "type": "stat", "dataset": "kpis", "value": "signups", "label": "Sign-ups", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "s2", "type": "stat", "dataset": "kpis", "value": "revenue", "label": "Revenue", "format": "currency", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "s3", "type": "stat", "dataset": "kpis", "value": "failures", "label": "Failed jobs", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Sign-ups per day", "width": 12,
+      "chart": &#123; "kind": "area", "x": "day", "bucket": "day", "series": [&#123; "column": "signups", "label": "Sign-ups" &#125;] &#125; &#125;,
+    &#123; "id": "top", "type": "table", "dataset": "top", "title": "Top customers", "totals": ["orders", "revenue"], "pageSize": 10 &#125;,
+    &#123; "id": "note", "type": "text", "markdown": "From **&#123;&#123; params.range.from | date:'yyyy-MM-dd' &#125;&#125;** to **&#123;&#123; params.range.to | date:'yyyy-MM-dd' &#125;&#125;** (end excluded), &#123;&#123; run.timeZone &#125;&#125;. Run &#123;&#123; run.date &#125;&#125;." &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>Fija las tres estadísticas en el Resumen de la Console con el botón <em>Fijar en Resumen</em> del bloque para verlas junto a las tarjetas del servidor. Las estadísticas leen un conjunto de datos de una sola fila, así que no tienen minigráfico; una estadística que lee un conjunto de datos con una columna de fecha puede añadir <code ngNonBindable>"sparkline": &#123; "x": "day", "bucket": "day" &#125;</code>.</p>
+<h2 id="a-weekly-pdf-by-email">Un PDF semanal por correo</h2>
+<p>Toma el informe Sales de <a routerLink="/docs/reports/definitions" fragment="a-complete-definition">la página de definiciones</a> y envíalo cada lunes a las 08:00 al propietario. Necesitas el paquete <code ngNonBindable>reports-pdf</code> con Chromium, el plugin <strong>jobs</strong> y el plugin <strong>messaging</strong> con un proveedor de correo configurado. Define <code ngNonBindable>publicBaseUrl</code> si quieres enlaces en lugar de adjuntos.</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports schedules add sales --name "Weekly sales" --cron "0 8 * * 1" --tz Europe/Chisinau \
+  --param range=last-7-days --formats pdf \
+  --channel email --to owner&#64;example.com --attach
+reports schedules sales
+reports schedules run &lt;schedule-id&gt;      # try it now</code></pre>
+</div>
+<p>Lo mismo mediante la API:</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/schedules -d '&#123;
+    "name": "Weekly sales",
+    "cron": "0 8 * * 1",
+    "timeZone": "Europe/Chisinau",
+    "params": &#123; "range": "last-7-days" &#125;,
+    "formats": ["pdf"],
+    "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["owner&#64;example.com"], "attach": true &#125;,
+    "enabled": true
+  &#125;'</code></pre>
+</div>
+<p><code ngNonBindable>last-7-days</code> se resuelve el lunes por la mañana, así que el PDF abarca los siete días que terminan hoy. El correo se construye con la plantilla <code ngNonBindable>reports.run.delivered</code> (asunto <code ngNonBindable>Sales overview — 2026-12-21</code>, las estadísticas y los archivos); crea una plantilla con ese nombre en el plugin messaging para cambiar su aspecto. Para una aplicación que envía su propio correo, usa <code ngNonBindable>&#123; "kind": "hook" &#125;</code> y tu función <code ngNonBindable>deliver</code> (consulta <a routerLink="/docs/reports/schedules" fragment="delivery-by-your-own-hook">programación y entrega</a>).</p>
+<h2 id="a-report-on-a-custom-provider">Un informe sobre un proveedor propio</h2>
+<p>Con el proveedor <code ngNonBindable>rest</code> de <a routerLink="/docs/reports/data-providers" fragment="complete-example-a-rest-json-provider">proveedores de datos</a> registrado, un informe lee una API HTTP como si fuera una base de datos:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "api-signups",
+  "title": "Sign-ups from the API",
+  "category": "Growth",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "signups",
+      "source": &#123; "provider": "rest", "source": "signups", "options": &#123; "rows": "data.items" &#125; &#125;,
+      "columns": [
+        &#123; "key": "day", "type": "date", "label": "Day" &#125;,
+        &#123; "key": "signups", "type": "integer", "label": "Sign-ups" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "signups", "value": "signups", "aggregate": "sum", "label": "Sign-ups", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "signups", "title": "Per day", "width": 8,
+      "chart": &#123; "kind": "line", "x": "day", "series": [&#123; "column": "signups" &#125;] &#125; &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>El proveedor convierte <code ngNonBindable>range</code> en los valores <code ngNonBindable>from</code> y <code ngNonBindable>to</code> de la query string del endpoint (<code ngNonBindable>range_from</code>, <code ngNonBindable>range_to</code>, según lo configurado en su origen), y el <code ngNonBindable>compare</code> de la estadística ejecuta el endpoint una segunda vez para el periodo anterior. Escribir este informe requiere <code ngNonBindable>reports:admin</code> (el <code ngNonBindable>canUse</code> del proveedor); <strong>verlo</strong> y exportarlo solo requiere <code ngNonBindable>reports:run</code>. Todo lo demás funciona igual: exportaciones, programaciones, elementos fijados, el terminal.</p>

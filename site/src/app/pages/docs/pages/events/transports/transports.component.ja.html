@@ -1,0 +1,84 @@
+<!-- source: ac25b7aeb0404ca9 -->
+<h1>トランスポート</h1>
+<p>トランスポートは、サーバーのコピー間でイベントを運び、グループがまだ処理し終えていないものを保持します。選ぶのは一度だけで、発行や購読を行うコードは変わりません。</p>
+<h2 id="which">どのトランスポートを選ぶか</h2>
+<table>
+    <thead>
+        <tr><th></th><th>メモリ</th><th>データベース</th><th>RabbitMQ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>プラグイン</td><td>組み込み</td><td><code ngNonBindable>events-database</code></td><td><code ngNonBindable>events-rabbitmq</code></td></tr>
+        <tr><td>必要なもの</td><td>なし</td><td>databases プラグイン（SQLite、PostgreSQL、MySQL、SQL Server）</td><td>RabbitMQ ブローカー、署名用のシークレット</td></tr>
+        <tr><td>コピー同士が見える</td><td>いいえ（1 プロセス）</td><td>はい</td><td>はい</td></tr>
+        <tr><td>グループがコピーをまたいで 1 回だけ動く</td><td>いいえ</td><td>はい</td><td>はい</td></tr>
+        <tr><td>リトライとデッドレターが再起動後も残る</td><td>いいえ</td><td>はい</td><td>はい</td></tr>
+        <tr><td>永続</td><td>いいえ</td><td>はい</td><td>はい（永続メッセージ）</td></tr>
+    </tbody>
+</table>
+<p>サーバーが 1 台のときや開発では<strong>メモリ</strong>を選びます。複数のコピーで動かし、すでにデータベースがある場合は<strong>データベース</strong>を選びます。新しく用意するものはありません。すでにブローカーを運用している場合や、イベントの流量でデータベースに負荷をかけたくない場合は、<strong>RabbitMQ</strong> を選びます。設定はプラグインか <code ngNonBindable>QD_EVENTS_TRANSPORT</code> で行います。使用中のトランスポートは、Console の<strong>イベント</strong>の<strong>キュー</strong>に表示されます。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-delivery.webp" alt="イベントページのキュータブ" loading="lazy" />
+    <figcaption>キュータブ: トランスポート、このコピーの id、そして保留中・処理中・デッドレターの件数つきのグループ</figcaption>
+</figure>
+<h2 id="memory">メモリ</h2>
+<p>1 プロセスだけで動きます。ブロードキャスト購読者は、そのプロセスのすべてのイベントを受け取ります。グループハンドラーも同じプロセスで実行されます。同期ハンドラーは、<code ngNonBindable>publish</code> が完了する前にトランスポートが処理を終えます。非同期のハンドラーは、バックグラウンドで続きます。グループとデッドレター（グループごとに最大 1,000 件）は、サーバーを再起動すると失われます。コピーが 1 つのときに使ってください。</p>
+<h2 id="database">データベーストランスポート</h2>
+<p>イベント、グループ、配信は、データベースの行として保存されます（プラグイン <code ngNonBindable>events-database</code>）。ひとつのトランザクションが、イベントと、パターンが一致するすべてのグループ、およびほかの稼働中のすべてのコピー向けの配信を挿入します。コピーは、購読しているグループをポーリングします。<strong>120 秒のリース</strong>つきで最大 200 件の配信を取得し、取得は 1 回の試行として数えられます。そのため、ハンドラーの途中で落ちたコピーの配信は、永遠に繰り返されることなく、<code ngNonBindable>maxAttempts</code> に達したところでデッドレターになります。</p>
+<ul>
+    <li><strong>コピー</strong>は、20 秒ごとに稼働中であることを知らせます。2 分間確認できなかったコピーは、その配信とともに削除されます。止まっているあいだに削除されたコピーは、次のハートビートでそれに気づき、もう一度登録します。</li>
+    <li><strong>失敗とリトライ</strong>には、<a routerLink="/docs/events/subscribing" fragment="delivery">コードでの購読</a>にある間隔が使われます。デッドになった配信は、再実行または破棄されるまで、イベントとともに保持されます。</li>
+    <li><strong>バッチ</strong>: 一緒に届いたものは 1 つのトランザクションにまとめられ、最大 100 イベントです。バッチが失敗した場合は、イベントを 1 件ずつ書き込み直し、失敗したものだけが拒否されます。</li>
+</ul>
+<p>databases プラグインが必要です。テーブルは、そのマイグレーションで作成されます。</p>
+<h2 id="rabbit">RabbitMQ</h2>
+<p>トピックエクスチェンジが 1 つ、グループごとにキューが 1 つ（リトライ用キューとデッドキューつき）、そして各コピーにブロードキャスト用の専用キューがあります。メッセージは<strong>CloudEvents</strong>（<code ngNonBindable>application/cloudevents+json</code>）で、永続的であり、<strong>署名</strong>されています。ヘッダー <code ngNonBindable>x-qd-signature</code> は、あなたのシークレット（32 文字以上）を使った HMAC-SHA256 です。コピーは、検証できたメッセージだけを処理します。</p>
+<ul>
+    <li>署名が不正なメッセージや、CloudEvents のドキュメントではないメッセージは、グループのデッドキューへ送られます（<code ngNonBindable>bad signature</code>、<code ngNonBindable>not a CloudEvents message</code>）。署名が不正な<strong>ブロードキャスト</strong>メッセージは、破棄されて数えられます。</li>
+    <li>署名つきでも、<strong>5 分</strong>より古いブロードキャストメッセージは破棄されます。メッセージを盗み取った人が、後から再送することはできません。</li>
+    <li><code ngNonBindable>publish</code> は、ブローカーの確認を待ちます（最大 10 秒）。接続が切れると、1 秒から 30 秒のバックオフを置いて再接続し、キューを宣言し直します。切断中は <code ngNonBindable>publish</code> が拒否され、サービス <code ngNonBindable>events</code> は失敗の状態になります。</li>
+    <li>設定: <code ngNonBindable>url</code>（<code ngNonBindable>QD_RABBITMQ_URL</code> でも指定可）、<code ngNonBindable>secret</code>（<code ngNonBindable>QD_EVENTS_SECRET</code> でも指定可）、エクスチェンジ（デフォルトは <code ngNonBindable>qd.events.&lt;id&gt;</code>、デプロイ id が未設定のときは <code ngNonBindable>default</code>）、プリフェッチ。複数のデプロイが 1 つのブローカーを共有する場合は、<strong>デプロイごとに別々の</strong> <code ngNonBindable>QD_DEPLOYMENT_ID</code> を設定してください。</li>
+    <li>コピーを停止するときは、実行中のハンドラーを最大 10 秒待ちます。</li>
+</ul>
+<h2 id="measured">コストの目安</h2>
+<p>これは保証ではなく、測定結果です。開発用ノート PC でデモサーバーを動かし、イベントから <strong>25,000 件のフロー実行</strong>（50 のフロー、500 のイベント、各 50 ステップ）を開始しました。フローのストアは SQLite で、表のデータベースの行では、トランスポートのテーブルを、その行に書かれたデータベースに置いています。スループットは、1 秒あたりに完了したフロー実行の数で、イベントから実行完了までのすべてを含みます。</p>
+<table>
+    <thead>
+        <tr><th>トランスポート</th><th>所要時間</th><th>1 秒あたりの実行数</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>メモリ</td><td>21〜22 秒</td><td>約 1,120〜1,190</td></tr>
+        <tr><td>SQLite のデータベース</td><td>28 秒</td><td>約 890</td></tr>
+        <tr><td>PostgreSQL 17 のデータベース</td><td>34 秒</td><td>約 740</td></tr>
+        <tr><td>RabbitMQ</td><td>27 秒</td><td>約 930</td></tr>
+    </tbody>
+</table>
+<p>このテストでは、永続トランスポートのコストは、メモリと比べておよそ 10〜25 パーセントでした。待機イベントのバックログは小さいままで（ピークは 60〜70 件の配信）、増え続けることはありませんでした。実際の数値は、ハードウェア、データベース、ステップによって変わります。ご自身のフローで測定してください。スクリプトは Node サーバーの <code ngNonBindable>scripts/flows-smoke.ts</code> です。</p>
+<h2 id="guarantees">各トランスポートが保証すること</h2>
+<ul>
+    <li>発行されたイベントは、配信される<strong>前に</strong>保存（データベース、RabbitMQ）または引き渡し（メモリ）が行われます。発行が例外を投げることはなく、拒否されたものはサービスを失敗の状態にします。</li>
+    <li>グループは、各イベントを<strong>少なくとも 1 回</strong>受け取ります。繰り返しを前提にコードを書いてください（<a routerLink="/docs/events/subscribing" fragment="delivery">コードでの購読</a>）。</li>
+    <li>グループは、イベント間の順序を保証<strong>しません</strong>。複数の配信が並列に実行されます。</li>
+    <li>メモリトランスポートは、再起動をまたぐと、これらのどれも保証しません。</li>
+</ul>
+<h2 id="python">Python</h2>
+<p>Python サーバーにも、同じ 3 つのトランスポートがあります。パッケージは <code ngNonBindable>qodalis-server-plugin-events-database</code> と <code ngNonBindable>qodalis-server-plugin-events-rabbitmq</code> です。メッセージは同じ署名つき CloudEvents なので、Node サーバーと Python サーバーで 1 つのブローカーを共有できます。</p>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>builder.add_plugin(databases_plugin_entry, &#123;"configure": lambda b: b.add_database("main", connection=connection)&#125;)
+builder.add_plugin(events_database_plugin_entry, &#123;"database": "main"&#125;)
+
+# or RabbitMQ (QD_RABBITMQ_URL and QD_EVENTS_SECRET are read when the settings are empty)
+builder.add_plugin(events_rabbitmq_plugin_entry, &#123;"url": "amqp://localhost", "secret": secret&#125;)
+
+# QD_EVENTS_TRANSPORT=memory|database|rabbitmq makes the server fail the start without the plugin</code></pre>
+</div>
+<h2 id="dotnet">.NET</h2>
+<p>.NET サーバーにも同じ 3 つのトランスポートがあり、RabbitMQ には同じ署名つきメッセージが使われます。</p>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// the database: SQLite, PostgreSQL, MySQL or SQL Server (the tables QdEvents, QdEventGroups, QdEventDeliveries)
+cli.AddEventsEfCore(o =&gt; o.UseNpgsql(connectionString));
+
+// or RabbitMQ (the secret is the same on every copy)
+cli.AddEventsRabbitMq(o =&gt; &#123; o.Url = "amqp://user:password@host:5672"; o.Secret = secret; &#125;);</code></pre>
+</div>

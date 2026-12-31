@@ -1,0 +1,125 @@
+<!-- source: 4f0a784d2e8d7262 -->
+<h1>トレースとデバッグ</h1>
+<p>終わらない実行や、おかしな動きをする実行では、<strong>何を待っているのか</strong>と、<strong>各ステップが何を見て何を判断したのか</strong>の 2 つを知る必要があります。1 つ目はどの実行でも分かります。2 つ目は<strong>デバッグ実行</strong>で分かります。デバッグ実行では、ステップの手前で止める、1 ステップずつ進める、ステップを作り物の結果で飛ばす、といったこともできます。</p>
+<h2 id="waiting">実行が待っているもの</h2>
+<p><code ngNonBindable>queued</code> または <code ngNonBindable>waiting</code> の実行には、その理由が示されます。実行は <code ngNonBindable>waitingFor</code> を持ち、そこに種類、いまのステップ、いつから待っているか、いつまで待つか（終わりがある場合）、短い詳細が入ります。</p>
+<table>
+    <thead>
+        <tr><th>種類</th><th>実行が待っているもの</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task</code></td><td>人によるタスクの完了（詳細にタスク名と、引き受けられる人が入ります）</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td><code ngNonBindable>wait_for_event</code> ステップが指定した種類のイベント</td></tr>
+        <tr><td><code ngNonBindable>timer</code></td><td><code ngNonBindable>wait</code> の終了、または指定した日時</td></tr>
+        <tr><td><code ngNonBindable>retry</code></td><td>失敗したステップの次の試行（詳細に試行回数とエラーが入ります）</td></tr>
+        <tr><td><code ngNonBindable>subflow</code></td><td>子の実行の終了（詳細にフローと子の実行が入ります）</td></tr>
+        <tr><td><code ngNonBindable>debugger</code></td><td>一時停止したデバッグ実行での、人の操作</td></tr>
+        <tr><td><code ngNonBindable>queue</code></td><td>空き枠: そのフローですでに <code ngNonBindable>max_concurrent_runs</code> 件の実行が動いています</td></tr>
+        <tr><td><code ngNonBindable>worker</code></td><td>ワーカー: ほかに理由がないまま、実行が 10 秒より長くキューに入っています</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-waiting-texts.webp" alt="実行一覧の待機中の列" loading="lazy" />
+    <figcaption>実行一覧には、待機中の各実行が何を待っているかが言葉で表示されます</figcaption>
+</figure>
+<p>実行の一覧はこの情報で絞り込めます。<code ngNonBindable>waitingFor</code> には種類を 1 つ以上指定でき、<code ngNonBindable>waitingOver</code> には時間（<code ngNonBindable>1h</code>）を指定してそれより長く待っている実行だけを表示でき、<code ngNonBindable>sort=waiting</code> は待ち時間が長い順に並べます。Console では、<strong>すべての実行</strong>にある <strong>待機中の対象</strong> と <strong>待機時間が次より長い</strong> のフィルターが該当します。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-runs-waiting-filter.webp" alt="実行一覧で開いた「待機中の対象」フィルター" loading="lazy" />
+    <figcaption>実行を、待っているものごとに絞り込みます</figcaption>
+</figure>
+<p>止まっている実行を探すのに使えます。<code ngNonBindable>waitingOver=1h</code> と <code ngNonBindable>waitingFor=event</code> を組み合わせると、いつまでも来ないイベントを待っている実行の一覧になります。</p>
+<h2 id="debug-runs">デバッグ実行とトレース</h2>
+<p><strong>デバッグ実行</strong>は、ステップごとに<strong>トレース</strong>を記録する通常の実行です。開始するには、<code ngNonBindable>debug: true</code>（API）、<code ngNonBindable>--debug</code>（ターミナル）、またはビルダーの<strong>デバッグ</strong>（Console）を使います。トレースには実行のデータが含まれるため、<code ngNonBindable>flows:run</code> に加えて <code ngNonBindable>flows:edit</code> が必要です。通常の実行ではトレースを記録しません。ステップのトレースには次の内容が入ります。</p>
+<ul>
+    <li><strong>evaluations</strong>: ステップの設定にあるすべてのテンプレートと式、およびその評価結果（1 ステップにつき最大 50 件）</li>
+    <li><strong>vars</strong>: ステップを終えた時点での、実行の変数</li>
+    <li><strong>decision</strong>: <code ngNonBindable>if</code>、<code ngNonBindable>switch</code>、<code ngNonBindable>loop</code>、タスクが下した判断</li>
+    <li><strong>mocked</strong>: ステップがモックで飛ばされたかどうか（後述）</li>
+    <li><strong>events</strong>: エンジンの動作: 開始、再試行の予約、停止、再開、タイムアウト、中止、モック</li>
+</ul>
+<p>シークレットの値はマスクされ、トレースは 64 KB で切り捨てられます。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-run-detail.webp" alt="トレースつきのデバッグ実行の詳細" loading="lazy" />
+    <figcaption>デバッグ実行: 各ステップと、それぞれが何を見て何を判断したか</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-step-trace.webp" alt="ステップの入力と出力" loading="lazy" />
+    <figcaption>ステップを開くと、入力、出力、トレースを確認できます</figcaption>
+</figure>
+<p>このページで使うフローは <code ngNonBindable>debug-me</code> で、Node のデモに付属するサンプルです。2 つの変数を設定し、金額で分岐して、待つか通知を送ります。</p>
+<docs-flow-example file="debug-me.flow.yaml"></docs-flow-example>
+<h2 id="pause">一時停止、ステップ実行、ブレークポイント</h2>
+<p>デバッグ実行は、ステップの手前で止められます。開始時に次を指定します。</p>
+<ul>
+    <li><code ngNonBindable>pause</code>: <code ngNonBindable>first</code> は最初のステップの手前で、<code ngNonBindable>each</code> はすべてのステップの手前で止まります</li>
+    <li><code ngNonBindable>breakpoints</code>: 手前で止めるステップ ID のリスト</li>
+</ul>
+<p>一時停止した実行は <code ngNonBindable>waiting</code> で、<code ngNonBindable>waitingFor.kind</code> は <code ngNonBindable>debugger</code> です。<strong>そのステップはまだ何も実行されていない</strong>ので、ここまでの変数とトレースを確認できます。そのうえで、次の 3 つの操作のどれかで応答します。</p>
+<table>
+    <thead>
+        <tr><th>操作</th><th>動作</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>step</code></td><td>そのステップを実行し、次のステップの手前で止まります</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>次のブレークポイント、次の待機、または終了まで実行します</td></tr>
+        <tr><td><code ngNonBindable>stop</code></td><td>実行をキャンセルします</td></tr>
+    </tbody>
+</table>
+<p>一時停止はほかの待機と同じ扱いです。サーバーを再起動しても残り、サーバーを複数のコピーで動かしていても機能します。<strong>1 時間</strong>たつと自動的に終わり、実行はエラー <code ngNonBindable>debug_timeout</code> でキャンセルされます。<code ngNonBindable>breakpoints</code> と <code ngNonBindable>mocks</code> は、一時停止に応答する同じ呼び出しの中で変更できます。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-paused-first.webp" alt="最初のステップの手前で一時停止したデバッグ実行" loading="lazy" />
+    <figcaption>最初のステップの手前で一時停止: ステップ、続行、停止、再起動</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-breakpoint.webp" alt="ブレークポイントで一時停止したデバッグ実行" loading="lazy" />
+    <figcaption>ステップに置いたブレークポイントで一時停止: それより前のステップは完了し、そのステップ自体はまだ実行されていません</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-panel.webp" alt="ステップを選択したデバッグパネル" loading="lazy" />
+    <figcaption>右側のパネルには、実行の変数と、選択したステップの内容が表示されます</figcaption>
+</figure>
+<h2 id="mocks">モック</h2>
+<p><strong>モック</strong>は、ステップを飛ばします。ステップは実行されません。指定したポートから、指定した出力で終了します。メールを送るステップ、止まっているサービスを呼ぶステップ、1 日待つステップなどを越えるときに使います。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "quote": &#123; "port": "out", "output": &#123; "fee": 0 &#125; &#125; &#125;</code></pre>
+</div>
+<p>存在しないステップ ID や、そのステップにないポートをモックに指定すると、<code ngNonBindable>400 invalid_request</code> になります。トリガー、<code ngNonBindable>end</code>、<code ngNonBindable>fail</code> はモックできません。モックされたステップは、トレースで <code ngNonBindable>mocked</code> と印が付きます。</p>
+<h2 id="again">同じ入力でもう一度実行する</h2>
+<p>以前の実行のデータで、フローをもう一度試す方法は 2 つあります。</p>
+<ul>
+    <li>開始時の <code ngNonBindable>fromRun</code> は、別の実行の入力とトリガーのデータを引き継ぎます。通常の実行でも使えます。</li>
+    <li>Console の実行にある <strong>この入力でもう一度実行</strong> も同じ動作です。公開済みバージョンではなく下書きを実行するか、デバッグ実行にするかを確認します。</li>
+</ul>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-run-again.webp" alt="「この入力でもう一度実行」のダイアログ" loading="lazy" />
+    <figcaption>この入力でもう一度実行: 下書きか公開済みバージョンか、トレースありかなしか</figcaption>
+</figure>
+<p>下書きを実行するには、公開するときと同じく、下書きが宣言しているすべての権限が必要です。</p>
+<h2 id="console">Console で</h2>
+<p>フローのビルダーを開いて<strong>デバッグ</strong>を押します。ビルダーはキャンバス上に実行の様子を表示します。完了したステップは緑、待機中のステップは枠で囲まれ、実行されなかったステップは薄く表示されます。キャンバスの上のバーには実行の状況が表示され、<strong>ステップ</strong>、<strong>続行</strong>、<strong>停止</strong>、<strong>再起動</strong>、<strong>デバッグを閉じる</strong>のボタンがあります。ステップをクリックすると、その入力、出力、トレースが右側に表示されます。ステップの角にあるマーカーをクリックすると、ブレークポイントを設定または解除できます。ブレークポイントは赤い点で表示されます。そのフローのデバッグ実行を開いている間、フローは読み取り専用になります。デバッグしている内容と、画面に見えている内容を同じに保つためです。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-dialog.webp" alt="デバッグボタンのあるビルダー" loading="lazy" />
+    <figcaption>デバッグボタンはビルダーのツールバーにあります</figcaption>
+</figure>
+<h2 id="terminal">ターミナルと MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows run debug-me --debug --pause first --input '&#123;"amount": 1500&#125;'
+flows run debug &lt;run id&gt; step
+flows run trace &lt;run id&gt;                  # what every step saw and decided
+flows run trace &lt;run id&gt; --step big       # one step
+flows run debug &lt;run id&gt; continue
+flows run debug &lt;run id&gt; stop
+flows run debug-me --debug --break big --mock 'quote=out:&#123;"fee":0&#125;'
+flows run debug-me --from-run &lt;run id&gt;    # same input as an earlier run
+flows runs --waiting-for event --waiting-over 1h</code></pre>
+</div>
+<p>どのコマンドも <code ngNonBindable>--json</code> を受け付けます。MCP ツール <code ngNonBindable>flows_run_explain</code> は、「この実行はなぜ失敗したのか、どこで止まっているのか」に答えます。実行、そのステップ、待っているもの、エラーを読み取り、アシスタントがそのまま動ける短い説明を返します。<code ngNonBindable>flows_run_get</code> は、実行と最初の 100 ステップを返します。</p>
+<h2 id="permissions">誰が何をできるか</h2>
+<ul>
+    <li>実行と、その待機内容の読み取りには <code ngNonBindable>flows:read</code> が必要です。</li>
+    <li>デバッグ実行の開始、一時停止への応答、トレースの読み取りには、<code ngNonBindable>flows:edit</code> と <code ngNonBindable>flows:run</code> が必要です。</li>
+    <li>下書きの実行には、下書きが宣言しているすべての権限が必要です（足りない場合は <code ngNonBindable>403 permission_escalation</code>）。</li>
+</ul>
+<p>権限の一覧は<a routerLink="/docs/flows/permissions">権限のページ</a>、ステータスは<a routerLink="/docs/flows/runs">実行</a>をご覧ください。</p>

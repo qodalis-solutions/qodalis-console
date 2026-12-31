@@ -1,0 +1,74 @@
+<!-- source: 2657f5cd053aaca5 -->
+<h1>Объявление событий</h1>
+<p>Плагин <strong>объявляет</strong> каждый тип события, который публикует. Объявление — единственное, что решает, кто получит событие и какие поля покинут сервер. Тип, который никто не объявил, <strong>внутренний</strong>: его слышит код на сервере, но ни один сокет.</p>
+<h2 id="audience">Кто получает событие</h2>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>audience</code> в объявлении</th><th>Кому доставляется</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>'internal'</code> (или нет объявления)</td><td>только коду на сервере</td></tr>
+        <tr><td><code ngNonBindable>'authenticated'</code></td><td>каждому сокету с выполненным входом (каждому сокету на сервере без входа)</td></tr>
+        <tr><td><code ngNonBindable>&#123; permission: 'jobs:read' &#125;</code></td><td>сокетам, у пользователя которых есть это право</td></tr>
+        <tr><td><code ngNonBindable>&#123; user: true &#125;</code></td><td>пользователю, которого публикация называет через <code ngNonBindable>&#123; userId &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>&#123; permission, user: true &#125;</code></td><td>этому пользователю <strong>или</strong> любому, у кого есть это право</td></tr>
+    </tbody>
+</table>
+<p>Издатель может только <strong>сузить</strong> аудиторию: аргумент <code ngNonBindable>audience</code> в <code ngNonBindable>publish</code> называет пользователя (<code ngNonBindable>&#123; userId &#125;</code>), но никогда не добавляет получателей. <code ngNonBindable>&#123; userId: '' &#125;</code> и <code ngNonBindable>userIds: []</code> означают «никому». Что может получать сокет, проверяется по правам пользователя <strong>на текущий момент</strong>. Когда меняется пользователь, группа или токен, а также каждые 30 секунд сервер определяет права заново, поэтому после отзыва права события прекращаются сразу.</p>
+<h2 id="fields">Какие поля покидают сервер</h2>
+<p><code ngNonBindable>schema</code> — это JSON Schema для <code ngNonBindable>data</code>. <strong>Сервер покидают только свойства верхнего уровня, названные в ней.</strong> Всё остальное в <code ngNonBindable>data</code> остаётся внутри. Результат больше 16 КБ отправляется как <code ngNonBindable>&#123; "truncated": true &#125;</code>. Если у объявления нет <code ngNonBindable>schema</code>, берутся поля из его <code ngNonBindable>sample</code>. <code ngNonBindable>eventFields('a', 'b')</code> — короткая запись схемы из двух полей.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>&#123;
+    type: 'invoice:paid',
+    description: 'An invoice was paid',
+    group: 'Billing',
+    audience: &#123; permission: 'billing:read' &#125;,
+    schema: eventFields('invoiceId', 'actor'),
+    sample: &#123; invoiceId: 'inv-42', actor: 'alice' &#125;,
+&#125;</code></pre>
+</div>
+<p>Событие проверяется и при публикации: <code ngNonBindable>type</code> — до 200 символов, <code ngNonBindable>id</code> — 64, <code ngNonBindable>source</code> — 100, <code ngNonBindable>data</code> — 256 КБ в виде JSON. Более крупное событие отклоняется и попадает в журнал. HTTP-маршрут и команда <code ngNonBindable>events publish</code> отвечают <code ngNonBindable>400 invalid_event</code>.</p>
+<h2 id="flags">Остальные настройки</h2>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>local: true</code></td><td>Событие никогда не покидает этот процесс: ни группы, ни другие копии его не получают</td></tr>
+        <tr><td><code ngNonBindable>triggers: false</code></td><td>Поток или задание никогда не запускается от него. Тип, аудитория которого — один пользователь, тоже никогда не запускает</td></tr>
+        <tr><td><code ngNonBindable>publishable: true</code></td><td>Человек или поток может опубликовать его командой <code ngNonBindable>events publish</code> или шагом <code ngNonBindable>publish_event</code></td></tr>
+        <tr><td><code ngNonBindable>description</code>, <code ngNonBindable>group</code></td><td>Текст для каталога и Console</td></tr>
+    </tbody>
+</table>
+<p>Старые объявления с <code ngNonBindable>permission: 'x'</code> по-прежнему работают как <code ngNonBindable>audience: &#123; permission: 'x' &#125;</code>, а объявление без обоих полей считается <code ngNonBindable>internal</code>. Каждый плагин получает одно предупреждение об устаревании.</p>
+<h2 id="ownership">Владение</h2>
+<p>Поле <code ngNonBindable>source</code> шина пишет сама. Представление шины для плагина <strong>всегда</strong> использует id этого плагина и не может назвать другой. Объявленный тип <strong>принадлежит</strong> плагину, который его объявил. Если его публикует другой источник, шина отказывает, если только в объявлении нет <code ngNonBindable>publishable: true</code>. Два плагина не могут объявить один и тот же тип: второй при подключении завершится ошибкой, в которой названы оба. Поэтому плагин не может подделать <code ngNonBindable>user:deleted</code>. То же правило действует для <a routerLink="/docs/events/outbox">outbox</a>: строка хранит плагин, который её записал, и ретранслятор отклоняет тип, которым этот плагин не владеет.</p>
+<h2 id="triggers">События, которые запускают потоки и задания</h2>
+<p>Поток или задание, запускаемые по событию, ограничены аудиторией этого события:</p>
+<ul>
+    <li>Тип с <code ngNonBindable>triggers: false</code> и тип, предназначенный одному пользователю, ничего запустить не могут. Сохранить такой поток нельзя (<code ngNonBindable>event_not_triggerable</code>), а задание или запуск, которые на такой тип наткнулись, пропускаются.</li>
+    <li>Тип, аудитория которого задана правом (<code ngNonBindable>job:failed</code> требует <code ngNonBindable>jobs:read</code>), запускает только те потоки и задания, у которых есть это право (<code ngNonBindable>event_permission</code>). Дайте это право полю потока <strong>От чьего имени выполняется поток</strong>.</li>
+</ul>
+<p>О стороне потоков см. <a routerLink="/docs/flows/triggers" fragment="event">триггеры</a>.</p>
+<h2 id="custom">Собственные типы</h2>
+<p>Администратор (<code ngNonBindable>events:admin</code>) может объявлять собственные типы во время работы, без кода. Их имена начинаются с <code ngNonBindable>app:...</code> и не длиннее 200 символов, а хранятся они в хранилище конфигурации, поэтому их видит каждая копия сервера (копия перезагружает их раз в минуту, а при изменении — сразу). У собственного типа есть список полей и аудитория. Он <code ngNonBindable>publishable</code>, так что публиковать его может человек или поток. Именно так события самого потока попадают в Console. В Console: <strong>События</strong>, <strong>Каталог</strong>, <strong>Новый тип события</strong>. В терминале: <code ngNonBindable>events types add</code>. В API: <code ngNonBindable>POST /api/v1/qd/events/types</code>.</p>
+<h2 id="catalog">Каталог</h2>
+<p>Каталог перечисляет все объявленные типы: тип, описание, группу, плагин-источник, аудиторию и, если вызывающему это разрешено, схему и пример. Вызывающий, которого нет в аудитории типа, получает тип без <code ngNonBindable>schema</code> и <code ngNonBindable>sample</code>. В коде это сервис плагинов <code ngNonBindable>events.catalog</code>: <code ngNonBindable>add(source, entries)</code>, <code ngNonBindable>all()</code>, <code ngNonBindable>find(type)</code>. Свои типы объявляют ядро и плагины jobs, users, audit, admin, messaging, reports, flows, docker и databases. Плагин flows объявляет <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code> и <code ngNonBindable>flow:source-error</code>.</p>
+<h2 id="python">Пример на Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventDeclaration, event_fields
+
+QdEventDeclaration(
+    type="invoice:paid",
+    description="An invoice was paid",
+    group="Billing",
+    audience=&#123;"permission": "billing:read"&#125;,
+    schema=event_fields("invoiceId", "actor"),
+    sample=&#123;"invoiceId": "inv-42", "actor": "alice"&#125;,
+    # local=True, triggers=False, publishable=True, history=False: the other settings
+)</code></pre>
+</div>
+<p>Список <code ngNonBindable>events</code> в результате плагина содержит объявления; хост добавляет свои через <code ngNonBindable>plugin_services.get("events.catalog").add(source, entries)</code>.</p>
+<p class="note">Примеры для .NET появятся, когда будет готов этот порт. У объявления одни и те же поля на всех трёх серверах.</p>

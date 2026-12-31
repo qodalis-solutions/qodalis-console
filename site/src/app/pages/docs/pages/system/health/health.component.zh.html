@@ -1,0 +1,127 @@
+<!-- source: 85348777659132fb -->
+<h1>健康状态：服务器依赖什么</h1>
+<p>服务器很少单独工作：它需要事件传输层、缓存、设置存储、数据库、Docker 这样的引擎，以及发送邮件的提供程序。Console 的<strong>系统</strong>页面中的<strong>健康状态</strong>标签页会列出这些依赖项，并说明每一项是否正常。当某些功能“不工作”时，应该先看这里；Node.js、Python 和 .NET 服务器上的列表是相同的。</p>
+<p>“系统”页面有三个标签页：<strong>服务器</strong>（服务器是什么：名称、版本、操作系统、运行时间、内存和 CPU、事件传输层和缓存存储，以及<a routerLink="/docs/events/copies" fragment="list">正在运行的副本</a>）、<strong>健康状态</strong>（本页）和<strong>缓存</strong>（<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">服务器为以后保留的内容</a>）。</p>
+<h2 id="never-empty">列表永远不会为空</h2>
+<p>服务器所依赖的内容会在<strong>启动时</strong>注册，每个条目都有 ID、名称和说明其用途的描述，所以健康的服务器会显示它的依赖项，并显示“所有服务均正常（7）”。空列表什么也说明不了：你无法区分“一切正常”和“什么都没检查”。条目有三种状态之一：</p>
+<table>
+    <thead>
+        <tr><th>状态</th><th>Console 显示</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ok</code></td><td><strong>正常</strong></td><td>最近一次使用或检查<strong>得到了响应</strong>。在它所描述的对象真正启动或被联系之前，条目永远不会是 <code ngNonBindable>ok</code></td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td><strong>失败</strong></td><td>最近一次报告是失败。条目会显示错误（最多 500 个字符）、“上次失败 ...”和“24 小时内 M 次中失败 N 次”</td></tr>
+        <tr><td><code ngNonBindable>unknown</code></td><td><strong>尚无报告</strong></td><td>已注册，但还没有被使用或检查过。在首次使用之前一直是这个状态；不会有任何东西为此主动轮询网络</td></tr>
+    </tbody>
+</table>
+<p>每个条目还会显示<strong>自</strong>（进入当前状态的时间）、“上次成功 ...”，并且在有多个副本时，其他副本中失败的条目会标上“在 &lt;copy&gt;”。列表上方的摘要显示“所有服务均正常（N）”、“N 个中有 M 个故障”，或者在部分条目尚未检查时显示“N 个中有 X 个正常，Y 个尚未检查”。当其他副本中失败的条目被列出时，计数中包含它们。过旧而无法报告健康状态的服务器会显示“此服务器不报告健康状态。”</p>
+<h2 id="listed">一开始就会列出什么</h2>
+<p>这些由服务器自己注册。三种服务器上的 ID、名称和规则都相同。</p>
+<table>
+    <thead>
+        <tr><th>ID</th><th>名称</th><th>描述</th><th>何时为 <code ngNonBindable>ok</code></th><th>何时为 <code ngNonBindable>failing</code></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events</code></td><td>Events</td><td>传输层：<code ngNonBindable>memory</code>、<code ngNonBindable>database (PostgreSQL)</code>、<code ngNonBindable>RabbitMQ</code></td><td>传输层已启动（数据库和 RabbitMQ 传输层在启动时连接）</td><td>无法启动，或发布或读取失败；恢复后会再次变为 <code ngNonBindable>ok</code></td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>Cache</td><td>存储：<code ngNonBindable>memory</code>、<code ngNonBindable>Redis</code>、<code ngNonBindable>hybrid (memory and Redis)</code></td><td>存储已启动；对于 Redis 和混合存储，要在<strong>启动时的 ping</strong> 得到响应之后</td><td>ping 失败，或存储调用失败</td></tr>
+        <tr><td><code ngNonBindable>config</code></td><td>Settings store</td><td>正在使用的存储，例如 <code ngNonBindable>JSON file (qd-config.json)</code> 或 Redis</td><td>存储已被读取</td><td>无法读取。只有在设置被存储时才会列出，设置仅保存在内存中时不会列出</td></tr>
+        <tr><td><code ngNonBindable>config:reload</code></td><td>Settings reload</td><td></td><td></td><td>设置的某个部分无法从存储中重新加载；只有在某个部分落后时才会列出。参见<a routerLink="/docs/cache/one-mechanism" fragment="settings">一种缓存机制</a></td></tr>
+        <tr><td><code ngNonBindable>copies:&lt;key&gt;</code></td><td></td><td></td><td></td><td>出现了<a routerLink="/docs/events/copies" fragment="problems">多个副本的问题</a>之一；只有那时才会列出</td></tr>
+    </tbody>
+</table>
+<p>admin 插件会列出它用来检查更新的地方：<code ngNonBindable>plugin-store</code>（Plugin store）以及服务器自身软件包的注册表：Node.js 服务器上是 <code ngNonBindable>npm-registry</code>，Python 服务器上是 <code ngNonBindable>pypi-registry</code>，.NET 服务器上是 <code ngNonBindable>nuget-registry</code>。更新检查成功读取它们之后是 <code ngNonBindable>ok</code>，读取失败之后是 <code ngNonBindable>failing</code>。</p>
+<h3 id="plugins">依赖外部服务的插件</h3>
+<table>
+    <thead>
+        <tr><th>插件</th><th>ID</th><th>名称</th><th>何时变为 <code ngNonBindable>ok</code></th><th>何时变为 <code ngNonBindable>failing</code></th></tr>
+    </thead>
+    <tbody>
+        <tr><td>databases</td><td><code ngNonBindable>databases:&lt;name&gt;</code></td><td>Database: &lt;name&gt;</td><td>在它上面打开了会话（无论谁打开：作业、流程、报表、内容、消息和用户存储，事件传输层）</td><td>打开会话失败（指连接；会话内查询失败不算）</td></tr>
+        <tr><td>messaging</td><td><code ngNonBindable>messaging:&lt;provider id&gt;</code></td><td>Messaging: &lt;provider id&gt;</td><td>提供程序接受了一次发送</td><td>发送因临时错误而失败（永久性错误与消息有关，与提供程序无关）。<code ngNonBindable>console</code> 和 <code ngNonBindable>capture</code> 提供程序不会列出</td></tr>
+        <tr><td>docker</td><td><code ngNonBindable>docker:&lt;host&gt;</code></td><td>Docker: &lt;host&gt;</td><td>引擎有响应（任何状态都算）</td><td>无法连接到引擎：连接失败。在已建立的连接上超时或中止不算。从设置中移除的主机会从列表中消失</td></tr>
+        <tr><td>weather</td><td><code ngNonBindable>weather</code></td><td>Weather</td><td>对 Open-Meteo 的调用得到了响应</td><td>调用失败或返回 5xx</td></tr>
+        <tr><td>identity</td><td><code ngNonBindable>identity:&lt;provider id&gt;</code></td><td>Sign-in: &lt;title&gt;</td><td>读取了一份用户资料</td><td>提供程序出错（不包括用户的拒绝）</td></tr>
+    </tbody>
+</table>
+<p>作业、流程、报表、内容和用户存储，以及数据库事件传输层，都通过 <code ngNonBindable>databases:&lt;name&gt;</code> 条目访问它们的数据库；Redis 缓存和设置存储以及 RabbitMQ 传输层则是 <code ngNonBindable>cache</code>、<code ngNonBindable>config</code> 和 <code ngNonBindable>events</code>。因此，带有演示 SQLite 数据库和内存传输层的服务器会列出“Database: demo”、“Cache”、“Events”、“Settings store”、“Plugin store”、注册表，以及（在被使用之后）“Weather”。</p>
+<h3 id="not-listed">不会列出什么</h3>
+<p>没有低成本方式观察首次使用、且每次请求都使用调用者自己凭据的东西不会列出：PDF 渲染器的浏览器、S3 文件系统、AWS 命令、数据资源管理器的数据源、公共 API 和 URL 获取。如果它们失败，使用它们的那个请求会自己报告。</p>
+<h2 id="register">插件如何注册它的依赖项</h2>
+<p>依赖于自身进程之外某项内容的插件，会在<strong>启动时</strong>注册它，在第一次真正成功（或已有的低成本检查）之后报告 <code ngNonBindable>ok</code>，在使用失败时报告失败，并在<strong>停止时注销</strong>。在第一次报告之前，条目是 <code ngNonBindable>unknown</code>。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: the mounted plugin object receives the services (setServices)
+import &#123; registerPluginHealth, type QdPluginHealthHandle &#125; from '@qodalis/server-abstractions';
+
+let health: QdPluginHealthHandle | undefined;
+const plugin = &#123;
+    // ...router, services...
+    setServices: (services) =&gt; &#123;
+        health?.unregister();
+        health = registerPluginHealth(services, 'billing', 'Billing', 'invoices.example.com');   // id, name, what it is
+    &#125;,
+    dispose: () =&gt; health?.unregister(),
+&#125;;
+// where the plugin calls the outside service
+try &#123; await callBilling(); health?.ok(); &#125; catch (error) &#123; health?.failing(error); throw error; &#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python: on_mount(server) of the mounted plugin object
+from qodalis_server_server_abstractions import register_plugin_health
+
+def on_mount(self, server):
+    services = getattr(getattr(server, "builder", None), "plugin_services", None)
+    self._health = register_plugin_health(services, "billing", "Billing", "invoices.example.com")
+
+# where the plugin calls the outside service
+try:
+    await call_billing()
+    self._health.ok()
+except Exception as error:
+    self._health.failing(error)
+    raise
+
+def dispose(self):
+    self._health.unregister()</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET: resolve IQdServiceHealth (also the plugin service "health") when the plugin starts
+using Qodalis.Server.Abstractions.Health;
+
+var handle = QdPluginHealth.Register(sp.GetService&lt;IQdServiceHealth&gt;(), "billing", "Billing", "invoices.example.com");
+try &#123; await CallBillingAsync(); handle.Ok(); &#125;
+catch (Exception error) &#123; handle.Failing(error); throw; &#125;
+// when the plugin stops
+handle.Unregister();</code></pre>
+</div>
+<ul>
+    <li><strong>ID</strong> 要简短而稳定：<code ngNonBindable>&lt;plugin&gt;</code> 或 <code ngNonBindable>&lt;plugin&gt;:&lt;what&gt;</code>。描述说明该条目是什么（一个地址、一种提供程序），<strong>绝不能是连接字符串或密钥</strong>。</li>
+    <li>没有注册表时（插件在测试中单独挂载），句柄什么也不做。</li>
+    <li><strong>条目不会比它所描述的对象存活更久。</strong>在 <code ngNonBindable>unregister</code> 之后，针对该 ID 的报告（仍在进行中的请求）会被忽略，直到它被再次注册。针对从未注册过的 ID 的报告会创建该条目，并以它的 ID 命名。</li>
+    <li>不要为此另外添加自己的定期网络检查。条目反映的是真实使用情况；对尚未使用的东西，<code ngNonBindable>unknown</code> 是如实的状态。</li>
+</ul>
+<h2 id="api">路由</h2>
+<p><code ngNonBindable>GET /api/v1/qd/status/services</code> (<code ngNonBindable>admin:access</code>) 的响应为 <code ngNonBindable>&#123; items &#125;</code>：失败的条目在前，然后按名称排序。每一项包含 <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>description</code>, <code ngNonBindable>state</code> (<code ngNonBindable>ok</code>, <code ngNonBindable>failing</code> or <code ngNonBindable>unknown</code>), <code ngNonBindable>lastOkAt</code>, <code ngNonBindable>lastFailureAt</code>, <code ngNonBindable>lastError</code>, <code ngNonBindable>failuresInRow</code>, <code ngNonBindable>since</code>, <code ngNonBindable>checks24h</code> and <code ngNonBindable>failures24h</code>（最近 24 小时的按小时分桶数据）。注册表保存在每个进程的内存中：重启之后历史记录会重新开始。</p>
+<h2 id="attention">需要关注，以及公开探针</h2>
+<ul>
+    <li><strong>需要关注。</strong>“概览”中的列表和服务器的关注列表<strong>只显示失败的条目</strong>。健康的服务器在那里什么也不会显示，<code ngNonBindable>unknown</code> 条目也不是问题。“健康状态”标签页是完整的列表；“需要关注”则是需要采取行动的那一部分。</li>
+    <li><strong>探针。</strong><code ngNonBindable>GET /api/v1/qd/status/live</code> and <code ngNonBindable>/status/ready</code> 供负载均衡器或编排器使用：它们是<strong>公开的</strong>（无需凭据），并且不会泄露任何信息。<em>Live</em> 表示进程在提供服务。<em>Ready</em> 表示服务器已完成启动（存储、事件传输层、缓存和每个插件的启动钩子）：返回 200；在此之前，或某个插件启动失败期间，返回 503。它们不会列出依赖项，健康列表也不是公开的：需要 <code ngNonBindable>admin:access</code>。失败的条目是给人看的，也用于“需要关注”；它本身不会把某个副本从轮换中摘除。探针的详细说明参见<a routerLink="/docs/events/copies" fragment="probes">运行多个副本</a>。</li>
+</ul>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">“系统”页面</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">概览与健康</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/copies">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">多个副本</span>
+    </a>
+</div>

@@ -1,0 +1,97 @@
+<!-- source: c4c30760d12a71fa -->
+<h1>缓存 API</h1>
+<p>在插件中，缓存就是 <code ngNonBindable>context.cache</code>：它已经是以插件 id 为名的命名空间。宿主从服务器获取它（<code ngNonBindable>createQdServer().cache</code>），它也是插件服务 <code ngNonBindable>cache</code>。</p>
+<h2 id="methods">方法</h2>
+<table>
+    <thead>
+        <tr><th>方法</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>get&lt;T&gt;(key)</code></td><td>返回值；键不存在时返回 <code ngNonBindable>undefined</code>（<code ngNonBindable>null</code> 是一个值）</td></tr>
+        <tr><td><code ngNonBindable>set(key, value, options?)</code></td><td>存储一个值。无法转换为 JSON 的值会使 <code ngNonBindable>set</code> 抛出异常</td></tr>
+        <tr><td><code ngNonBindable>delete(key)</code></td><td>删除一个键；返回该键是否存在</td></tr>
+        <tr><td><code ngNonBindable>getOrCreate&lt;T&gt;(key, factory, options?)</code></td><td>返回值；若不存在，则运行 <code ngNonBindable>factory</code>，存储结果并返回</td></tr>
+        <tr><td><code ngNonBindable>deleteByTag(tag)</code></td><td>删除带有该标签的所有条目；返回删除的数量</td></tr>
+        <tr><td><code ngNonBindable>deleteByPrefix(prefix)</code></td><td>删除所有以该前缀开头的键</td></tr>
+        <tr><td><code ngNonBindable>namespace(name)</code></td><td>返回一个视图，其键、前缀和标签都带有 <code ngNonBindable>name:</code> 前缀</td></tr>
+        <tr><td><code ngNonBindable>invalidateOn(pattern, tags)</code></td><td>当（广播的）事件匹配时，删除函数返回的标签。返回一个用于停止它的函数</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const cache = context.cache;
+
+await cache.set('rates:EUR', rates, &#123; ttl: 600, tags: ['rates'] &#125;);
+const hit = await cache.get&lt;Rates&gt;('rates:EUR');                // undefined: not there
+await cache.deleteByTag('rates');                               // also deleteByPrefix('rates:'), delete(key)
+
+// Delete the 'rates' tag whenever a rates event arrives
+cache.invalidateOn('rates:*', (event) =&gt; ['rates']);</code></pre>
+</div>
+<h2 id="options">选项</h2>
+<table>
+    <thead>
+        <tr><th>选项</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ttl</code></td><td>存活秒数。默认值：<code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>（300）。<code ngNonBindable>0</code> 或更小：不存储</td></tr>
+        <tr><td><code ngNonBindable>slidingTtl</code></td><td>秒数。每次读取都会推迟过期时间，但从写入起最多不超过 <code ngNonBindable>ttl</code></td></tr>
+        <tr><td><code ngNonBindable>tags</code></td><td>最多 16 个标签（每个都遵循键的规则）。超过 16 个会使 <code ngNonBindable>set</code> 抛出异常：不会被截断</td></tr>
+        <tr><td><code ngNonBindable>staleWhileRevalidate</code></td><td>过期后的秒数。在此期间 <code ngNonBindable>getOrCreate</code> 仍返回旧值，并刷新一次</td></tr>
+    </tbody>
+</table>
+<h2 id="flight"><code ngNonBindable>getOrCreate</code> 与单次执行</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123;
+    ttl: 600,
+    staleWhileRevalidate: 60,
+&#125;);</code></pre>
+</div>
+<p>当许多调用方同时请求同一个不存在的键时，factory 只运行<strong>一次</strong>，所有调用方都得到这个结果。这就是单次执行（single flight），它可以保护后面缓慢的服务，避免请求蜂拥而至。细节如下：</p>
+<ul>
+    <li>使用共享存储（Redis）时，第一个调用方还会在存储中加锁，最长 10 秒。等待过锁的调用方在运行自己的 factory 之前，会再读一次该键。</li>
+    <li>抛出异常的 factory <strong>不会缓存任何内容</strong>。所有等待的调用方都会收到这个错误。</li>
+    <li>factory 在 <code ngNonBindable>factoryTimeout</code>（默认 30 秒）后仍未结束，其调用方会因超时而失败，该键随之释放。</li>
+    <li>同一次执行的每个调用方得到的都是值的<strong>独立副本</strong>。</li>
+    <li>使用 <code ngNonBindable>staleWhileRevalidate</code> 时，窗口内的调用方会立即得到旧值，同时在后台运行一次刷新。刷新失败时，旧值会保留到窗口结束，并且 30 秒内不会再次尝试。</li>
+</ul>
+<h2 id="stale">删除之后不要存入过时的结果</h2>
+<p>失效操作之前读到的值，在失效之后不会被存入。每个缓存按命名空间统计删除次数，<code ngNonBindable>getOrCreate</code> 在存储前会检查这个计数。因此，在 <code ngNonBindable>deleteByTag</code> 之前就已启动的慢 factory，不能把旧值放回去。</p>
+<h2 id="counters">计数器</h2>
+<p>每个命名空间有：<code ngNonBindable>hits</code>、<code ngNonBindable>misses</code>、<code ngNonBindable>sets</code>、<code ngNonBindable>evictions</code>、<code ngNonBindable>rejected</code>，以及 factory 的次数和耗时。它们按进程统计，启动时清零。</p>
+<h2 id="contract">在 Python 和 .NET 中</h2>
+<p>约定相同：值为 JSON，选项相同，键和命名空间的规则也相同。名称遵循各语言的习惯。在 Python 中，键不存在时 <code ngNonBindable>get</code> 返回哨兵值 <code ngNonBindable>CACHE_MISS</code>，因为 <code ngNonBindable>None</code> 是一个值。在 .NET 中，<code ngNonBindable>GetAsync&lt;T&gt;</code> 返回 <code ngNonBindable>QdCacheResult&lt;T&gt;</code>，其中有 <code ngNonBindable>Found</code> 和 <code ngNonBindable>Value</code>。</p>
+<h2 id="python">Python 示例</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions.cache import CACHE_MISS, QdCacheOptions
+
+cache = context.cache
+
+await cache.set("rates:EUR", rates, QdCacheOptions(ttl=600, tags=["rates"]))
+hit = await cache.get("rates:EUR")                 # CACHE_MISS: not there (None is a value)
+value = await cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, stale_while_revalidate=60))
+await cache.delete_by_tag("rates")                 # also delete_by_prefix("rates:"), delete(key)
+
+# Delete the "rates" tag whenever a rates event arrives
+cache.invalidate_on("rates:*", lambda event: ["rates"])</code></pre>
+</div>
+<p>选项有 <code ngNonBindable>ttl</code>、<code ngNonBindable>sliding_ttl</code>、<code ngNonBindable>tags</code>、<code ngNonBindable>stale_while_revalidate</code> 和 <code ngNonBindable>factory_timeout</code>。宿主通过 <code ngNonBindable>create_qd_server().cache</code> 获取缓存。</p>
+<h2 id="dotnet">.NET 示例</h2>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>using Qodalis.Server.Abstractions.Cache;
+
+// IQdCache is registered by AddQd; a plugin takes its own namespace
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
+
+await cache.SetAsync("rates:EUR", rates, new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+var hit = await cache.GetAsync&lt;Rates&gt;("rates:EUR");          // hit.Found, hit.Value
+var value = await cache.GetOrCreateAsync("rates:EUR", () =&gt; FetchRatesAsync(), new QdCacheOptions &#123; Ttl = 600 &#125;);
+await cache.DeleteByTagAsync("rates");                       // also DeleteByPrefixAsync, DeleteAsync
+
+// Delete the "rates" tag whenever a rates event arrives
+cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);</code></pre>
+</div>
+<p>选项有 <code ngNonBindable>Ttl</code>、<code ngNonBindable>SlidingTtl</code>、<code ngNonBindable>Tags</code> 和 stale-while-revalidate 窗口。同一部署中的其他副本，无论使用哪种语言，都通过<a routerLink="/docs/cache/one-mechanism">同一种机制</a>获得缓存。</p>

@@ -1,0 +1,172 @@
+<!-- source: 0bd5022fc5e6e495 -->
+<h1>エクスポートとダウンロード</h1>
+<p>レポートは、Console、ターミナル、API のどれからでも、さまざまな形式でダウンロードできます。サーバーが提供する形式は <code ngNonBindable>GET /api/v1/qd/capabilities</code>（<code ngNonBindable>reports.formats</code>）に一覧され、Console にはインストール済みの形式だけが表示されます。</p>
+<table>
+    <thead>
+        <tr><th>形式</th><th>パッケージ</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>csv</code></td><td>reports</td><td>1 つのデータセット（<code ngNonBindable>dataset=</code>）、またはデータセットごとに CSV を 1 つずつ入れた zip。BOM 付き UTF-8、RFC 4180 のクォート、CRLF、区切りは <code ngNonBindable>,</code>（<code ngNonBindable>separator=semicolon</code> で <code ngNonBindable>;</code> に変更）。ヘッダーは列のラベル（なければキー）で、非表示の列は含まれません</td></tr>
+        <tr><td><code ngNonBindable>json</code></td><td>reports</td><td>実行結果: パラメーター、行データつきのデータセット、グラフのデータ、指標、テキスト</td></tr>
+        <tr><td><code ngNonBindable>html</code></td><td>reports</td><td>自己完結した 1 ページ: タイトル、パラメーター、実行時刻、指標、表のすべての行（<code ngNonBindable>maxRows</code> まで）、インライン SVG のグラフ、テキスト。外部 URL は使わず、印刷用スタイルを含みます。テキスト内の Markdown リンクは <code ngNonBindable>text (url)</code> の形で表示されます</td></tr>
+        <tr><td><code ngNonBindable>svg</code></td><td>reports</td><td>1 つのグラフブロック（<code ngNonBindable>block=</code>）</td></tr>
+        <tr><td><code ngNonBindable>xlsx</code></td><td>reports-xlsx</td><td><em>Summary</em> シート（パラメーターと指標）に続き、定義の順にデータセットごとのシート。セルには型と数値の書式があり、ヘッダー行の固定、オートフィルター、列幅も設定されます</td></tr>
+        <tr><td><code ngNonBindable>pdf</code></td><td>reports-pdf</td><td>HTML エクスポートをヘッドレス Chromium で印刷したもの: 用紙サイズと向き、背景、タイトルのヘッダー、実行時刻と <code ngNonBindable>Page x of y</code> のフッター</td></tr>
+        <tr><td><code ngNonBindable>png</code></td><td>reports-pdf</td><td>1 つのグラフブロック（<code ngNonBindable>block=</code>。レポートにグラフがちょうど 1 つなら省略可）。2 倍でスクリーンショットを撮ります（800 x 420 のグラフは 1600 x 840 の画像）</td></tr>
+    </tbody>
+</table>
+<h2 id="downloading">ダウンロード</h2>
+<div class="code-block">
+    <span class="code-label">bash curl</span>
+    <pre ngNonBindable><code># run the report and download in one call
+curl -H "Authorization: Bearer $TOKEN" -OJ \
+  "https://server/api/v1/qd/reports/sales/export?format=csv&amp;dataset=daily&amp;params=%7B%22range%22%3A%22last-30-days%22%7D&amp;timeZone=Europe/Chisinau"</code></pre>
+</div>
+<p><code ngNonBindable>GET /api/v1/qd/reports/&#123;id&#125;/export</code> のクエリは次のとおりです。</p>
+<table>
+    <thead>
+        <tr><th>クエリ</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>format</code></td><td>上の表にある形式の ID</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>URL エンコードした JSON のパラメーター値（日付範囲はプリセット、<code ngNonBindable>&#123;from, to&#125;</code>、またはテキスト <code ngNonBindable>from..to</code> で指定できます）</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>IANA のタイムゾーン。既定は <code ngNonBindable>UTC</code>。プリセット、バケット、ファイル内の日付、ファイル名がこれで決まります</td></tr>
+        <tr><td><code ngNonBindable>dataset</code></td><td>csv: エクスポートする 1 つのデータセット</td></tr>
+        <tr><td><code ngNonBindable>block</code></td><td>svg と png: グラフブロック</td></tr>
+        <tr><td><code ngNonBindable>separator</code></td><td>csv: <code ngNonBindable>comma</code>（既定）または <code ngNonBindable>semicolon</code></td></tr>
+        <tr><td><code ngNonBindable>pageSize</code>, <code ngNonBindable>landscape</code></td><td>pdf: このダウンロードだけ設定を上書きします（<code ngNonBindable>A4</code>、<code ngNonBindable>Letter</code>、<code ngNonBindable>A3</code>、<code ngNonBindable>Legal</code>、<code ngNonBindable>true</code>）</td></tr>
+    </tbody>
+</table>
+<p>応答は <code ngNonBindable>Content-Disposition: attachment; filename="..."</code>（と RFC 5987 の <code ngNonBindable>filename*</code>）が付いたファイルです。実行は行データとファイルとともに保存される（トリガーは <code ngNonBindable>export</code>）ので、実行履歴に表示されます。すでにある実行をエクスポートするには <code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;/export?format=</code> を使います（行データが保存されている必要があります。表示しただけの実行は 404 <code ngNonBindable>not_found</code> になります。以前に作ったファイルは引き続き配信されます）。</p>
+<p><strong>ファイル名</strong>は、実行のタイムゾーンで <code ngNonBindable>&lt;report-id&gt;-&lt;yyyy-MM-dd-HHmm&gt;.&lt;ext&gt;</code> になります。レポートの一部（1 つのデータセットの CSV、1 つのグラフの SVG や PNG）では <code ngNonBindable>&lt;report-id&gt;-&lt;dataset-or-block&gt;-&lt;yyyy-MM-dd-HHmm&gt;.&lt;ext&gt;</code> です。</p>
+<p>ターミナルで <code ngNonBindable>reports export &lt;id&gt; --format csv --dataset daily --param range=last-7-days</code> を実行すると、ファイルへの<strong>署名付きリンク</strong>が表示されます（ターミナルの出力にはファイルブロックがないため、Web ターミナルがリンクを開きます）。Console のエクスポートメニューは、ファイルを直接保存します。</p>
+<h2 id="signed-links">署名付きリンク</h2>
+<p>リンクを使うと、保存されたファイルを<strong>サインインなしで</strong>配信できます。メールや共有リンクはこの仕組みで動きます。</p>
+<div class="code-block">
+    <pre ngNonBindable><code>POST /api/v1/qd/reports/&#123;id&#125;/runs/&#123;runId&#125;/link      &#123; "format": "pdf", "expiresInHours": 48 &#125;
+-&gt; &#123; "url": "https://server/api/qd/reports/files/&lt;token&gt;", "token": "&lt;token&gt;", "expiresAt": "2026-12-21T10:30:00.000Z", "name": "sales-2026-12-19-1030.pdf" &#125;</code></pre>
+</div>
+<ul>
+    <li>トークンは <code ngNonBindable>base64url("&lt;runId&gt;.&lt;format&gt;.&lt;expirySeconds&gt;").base64url(HMAC-SHA256)</code> で、<code ngNonBindable>linkSecret</code> 設定で署名されます。<code ngNonBindable>linkSecret</code> が空なら、鍵が一度だけ生成されてプラグインの状態に保存されるので、再起動してもリンクは有効です（複数のサーバーでリンクを共有するときは明示的に設定してください）。</li>
+    <li><code ngNonBindable>expiresInHours</code> の既定は 24 で、上限は <code ngNonBindable>runRetentionDays x 24</code> です。トークンが正しくないと 404、期限切れだと <strong>410</strong> <code ngNonBindable>link_expired</code> になります。比較は定数時間で行われます。</li>
+    <li>実行は、行データとファイルとともに保存されている必要があります（エクスポートまたはスケジュールされた実行）。ファイルは <code ngNonBindable>&lt;filesDir&gt;/&lt;runId&gt;/&lt;name&gt;</code> に置かれ（<code ngNonBindable>filesDir</code> の既定は <code ngNonBindable>&lt;dataDir&gt;/reports/files</code>）、<code ngNonBindable>runRetentionDays</code> を過ぎると実行とともに削除されます。</li>
+    <li>リンクは<strong>絶対 URL</strong>です。<code ngNonBindable>publicBaseUrl</code> オプションがあればそれを使い、なければリンクを作ったリクエストのオリジンを使います（サーバーのほかの絶対 URL と同じ方法で読み取られ、<code ngNonBindable>X-Forwarded-*</code> ヘッダーは信頼できるプロキシの背後でのみ有効です）。スケジュール配信にはリクエストがないため、メッセージにリンクを入れるには <code ngNonBindable>publicBaseUrl</code> が必要です。</li>
+</ul>
+<p>リンクはパスワードと同じように扱ってください。リンクを知っていれば誰でも、期限が切れるまでファイルをダウンロードできます。リンクの有効期限は短くし、すべてのリンクを無効にする必要が出たときは、<code ngNonBindable>linkSecret</code> を明示的に設定して変更してください。</p>
+<h2 id="csv-and-spreadsheet-formula-protection">CSV とスプレッドシートの数式対策</h2>
+<p>レポートには、他の人が書いたテキスト（名前やコメント）が含まれることがあります。スプレッドシートが数式として読み取るセルは、ファイルを開いた人への攻撃に使われかねません。そのため、次のようにしています。</p>
+<ul>
+    <li><strong>CSV</strong>: 列の型が <code ngNonBindable>number</code>、<code ngNonBindable>integer</code>、<code ngNonBindable>boolean</code> のいずれでもなく、テキストが <code ngNonBindable>=</code>、<code ngNonBindable>+</code>、<code ngNonBindable>-</code>、<code ngNonBindable>&#64;</code>、タブ、キャリッジリターンのいずれかで始まるセルは、先頭に <code ngNonBindable>'</code> を付けて書き出します。数値と真偽値はそのまま書き出します。</li>
+    <li><strong>XLSX</strong>: そのようなテキストは<strong>文字列セル</strong>として書き出され、数式にはなりません。テキストから数式のセルが作られることはありません。</li>
+</ul>
+<h2 id="xlsx-details">XLSX の詳細</h2>
+<p><code ngNonBindable>reports-xlsx</code>（Node: <a href="https://github.com/exceljs/exceljs" target="_blank" rel="noopener">exceljs</a>、Python: openpyxl、.NET: ClosedXML）をインストールします。<code ngNonBindable>xlsx</code> 形式が追加され、設定は不要です。</p>
+<ul>
+    <li>数値は数値、日付は日付、それ以外は文字列になります。テキストとして届いた 2^53 を超える整数は、テキストのままです。</li>
+    <li><code ngNonBindable>percent</code> のセルはレポートの値のまま（25 % なら 25）で、書式は <code ngNonBindable>#,##0.0"%"</code> です。指標の変化は割合として <code ngNonBindable>0.0%</code> で表示されます。</li>
+    <li>日時は、実行のタイムゾーンの壁時計の時刻になります。時間の長さは 1 日に対する割合で、書式は <code ngNonBindable>[h]:mm:ss</code> です。</li>
+</ul>
+<h2 id="pdf-and-png-chromium">PDF と PNG: Chromium</h2>
+<p><code ngNonBindable>reports-pdf</code> はヘッドレスの <strong>Chromium</strong> を動かしますが、パッケージが Chromium を<strong>ダウンロードすることはありません</strong>。サーバーを動かすマシン（またはイメージ）に、ブラウザーを一度インストールしてください。ブラウザーがない場合（または <code ngNonBindable>chromiumPath</code> が正しくない場合）、PDF と PNG のエクスポートは、インストール方法を示すメッセージとともに 400 <code ngNonBindable>format_unavailable</code> を返します。サーバーのそれ以外の部分には影響しません。</p>
+<p>設定（Console のプラグインのページ。エクスポートのたびに読み込まれます）:</p>
+<table>
+    <thead>
+        <tr><th>キー</th><th>既定値</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>chromiumPath</code></td><td><code ngNonBindable>""</code></td><td>Chromium または Chrome の実行ファイル。空の場合は Playwright が管理する Chromium</td></tr>
+        <tr><td><code ngNonBindable>pageSize</code></td><td><code ngNonBindable>A4</code></td><td><code ngNonBindable>A4</code>、<code ngNonBindable>Letter</code>、<code ngNonBindable>A3</code>、<code ngNonBindable>Legal</code> のいずれか</td></tr>
+        <tr><td><code ngNonBindable>landscape</code></td><td><code ngNonBindable>false</code></td><td>縦ではなく横向き</td></tr>
+        <tr><td><code ngNonBindable>maxConcurrent</code></td><td><code ngNonBindable>2</code></td><td>同時にレンダリングするページ数（1〜8）。ほかのエクスポートは空きができるまで待ちます</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code># Playwright's managed Chromium, in the cache of the user that runs the server
+npx playwright-core install chromium
+# Docker / a slim Linux image: also the system libraries Chromium needs
+npx playwright-core install --with-deps chromium
+# or the distribution's package, then set chromiumPath to /usr/bin/chromium
+apt-get install -y chromium</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports-pdf
+playwright install chromium             # add --with-deps in a slim Docker image</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code># Microsoft.Playwright ships a script that needs PowerShell (pwsh); it is copied next to your build output
+dotnet build
+pwsh bin/Debug/net10.0/playwright.ps1 install chromium
+pwsh bin/Release/net10.0/playwright.ps1 install --with-deps chromium   # Docker / slim Linux
+# without pwsh: npx playwright-core install chromium, or point chromiumPath at a Chromium you have</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">dockerfile Docker (Node server)</span>
+    <pre ngNonBindable><code>FROM node:22-slim
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev \
+ &amp;&amp; npx playwright-core install --with-deps chromium \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY . .
+CMD ["node", "server.js"]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">dockerfile Docker (use the distribution's Chromium)</span>
+    <pre ngNonBindable><code>FROM node:22-slim
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends chromium fonts-liberation \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+# then set the plugin's chromiumPath setting to /usr/bin/chromium</code></pre>
+</div>
+<p>動作のしくみ: <strong>プロセスごとにブラウザーは 1 つ</strong>で、最初のエクスポートで起動し、再利用され（クラッシュしたら再起動）、シャットダウン時に閉じます。エクスポートのたびに、<strong>JavaScript を無効にし、すべてのネットワークリクエストをブロックした</strong>新しいコンテキストでページを開き（レポートの HTML は自己完結しています）、印刷またはスクリーンショットを撮って閉じます。同時に開くページは最大 <code ngNonBindable>maxConcurrent</code> までなので、小さなサーバー（512 MB のコンテナーなど）では <code ngNonBindable>maxConcurrent</code> を 1 にしてください。フォント: 軽量なイメージにはフォントパッケージ（<code ngNonBindable>fonts-liberation</code> など）が必要です。ないと、テキストは代替フォントで表示されます。</p>
+<h2 id="adding-a-format">形式を追加する</h2>
+<p>形式はエクスポーターです。<code ngNonBindable>format</code>、<code ngNonBindable>title</code>、<code ngNonBindable>contentType</code>、<code ngNonBindable>extension</code> と、バイト列を返す <code ngNonBindable>export(run, definition, options)</code> を持つオブジェクトです。<code ngNonBindable>addExporter</code>（<code ngNonBindable>add_exporter</code>、<code ngNonBindable>AddExporter</code>、.NET では DI 上の <code ngNonBindable>IReportExporter</code>）で登録すると、<code ngNonBindable>/capabilities</code>、Console のエクスポートメニュー、<code ngNonBindable>reports export</code> に表示されます。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addExporter(&#123;
+    format: 'txt',
+    title: 'Plain text',
+    contentType: 'text/plain; charset=utf-8',
+    extension: 'txt',
+    export: (run) =&gt; Buffer.from(Object.values(run.stats).map((s) =&gt; String(s.value)).join('\n')),
+&#125;);</code></pre>
+</div>
+<h2 id="api-and-worker">API とワーカー</h2>
+<p>ホストは、Chromium（とバックグラウンド処理）を API プロセスから切り離せます。プラグインを<strong>2 回</strong>動かします。API 側では <code ngNonBindable>background: false</code> で <code ngNonBindable>reports-pdf</code> なし、ワーカー側では <code ngNonBindable>background: true</code> で <code ngNonBindable>reports-pdf</code> ありにします。どちらも、同じレポートのデータベース、同じ jobs プラグイン、<strong>同じファイルフォルダー</strong>を使います。ある処理をできないプロセスは、できるプロセスにそれを渡します。jobs プラグインがなければ何も変わりません。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// API process: no Chromium
+builder.addPlugin(reportsEntry, &#123; background: false, filesDir: '/shared/reports-files', publicBaseUrl: 'https://example.com' &#125;);
+
+// worker process: schedules, PDF and PNG
+builder.addPlugin(reportsEntry, &#123; background: true, filesDir: '/shared/reports-files' &#125;);
+builder.addPlugin(reportsPdfEntry);</code></pre>
+</div>
+<ul>
+    <li><strong>共有のファイルフォルダーが必須です。</strong> <code ngNonBindable>filesDir</code> は共有ボリュームの 1 つにしてください。ワーカーがファイルを書き、API がそのリンクを配信します。ワーカーのファイルが API の <code ngNonBindable>filesDir</code> にないと、実行は <code ngNonBindable>failed</code>（<code ngNonBindable>file_unavailable</code>）として終わります。両方に同じ <code ngNonBindable>linkSecret</code> を設定してください。</li>
+    <li><strong>引き継ぎ</strong>には、jobs のスケジューラーではなく、レポートストア内のキューを使います。リクエストを持った、状態が <code ngNonBindable>queued</code> の実行です。<code ngNonBindable>background: true</code> で jobs プラグインを持つすべてのプロセスが、5 秒ごとにキューを確認し、自分にできる実行を引き取ります（引き取りは 1 回のアトミックな更新なので、同じ実行を 2 つのワーカーが動かすことはありません）。</li>
+    <li><strong>ワーカーが持つ形式。</strong> 各ワーカーは、起動時と 1 分ごとにハートビート（持っている形式と時刻）を書き込みます。3 分以内のハートビートは稼働中とみなされます。<code ngNonBindable>GET /api/v1/qd/capabilities</code> には <code ngNonBindable>reports.formats</code>（このプロセスの形式）と <strong><code ngNonBindable>reports.queuedFormats</code></strong>（稼働中のワーカーだけが持つ形式）が表示されます。</li>
+    <li><strong>待機中のエクスポート。</strong> このプロセスにはなく、稼働中のワーカーにはある形式での <code ngNonBindable>GET</code> または <code ngNonBindable>POST /reports/&#123;id&#125;/export</code>（と <code ngNonBindable>GET /reports/&#123;id&#125;/runs/&#123;runId&#125;/export</code>）は、ファイルの代わりに <strong>202</strong> <code ngNonBindable>&#123; runId, reportId, status: "queued", format &#125;</code> を返します。続けて <code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code> で状態を確認します。その形式を持つ稼働中のワーカーがない場合、応答は 400 <code ngNonBindable>format_unavailable</code>（「... and no worker that can make it is running」）のままです。</li>
+    <li><strong>イベント。</strong> ワーカーは、依頼したユーザーに <code ngNonBindable>reports:export-ready</code>（<code ngNonBindable>runId</code>、<code ngNonBindable>reportId</code>、<code ngNonBindable>format</code>、<code ngNonBindable>user</code>、<code ngNonBindable>name</code>）または <code ngNonBindable>reports:export-failed</code>（<code ngNonBindable>error</code>）を発行します。</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>GET /api/v1/qd/reports/runs/r_01H...
+&#123; "runId": "r_01H...", "reportId": "sales", "kind": "export", "status": "done", "format": "pdf", "queuedAt": "2026-12-21T10:00:00.000Z",
+  "file": &#123; "format": "pdf", "name": "sales-2026-12-21-1000.pdf", "size": 48211, "url": "https://server/api/qd/reports/files/eyJ...", "expiresAt": "2026-12-22T10:00:00.000Z" &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>status</code> は <code ngNonBindable>queued</code>、<code ngNonBindable>running</code>、<code ngNonBindable>done</code>、<code ngNonBindable>failed</code> のいずれかです。<code ngNonBindable>done</code> には、サインインなしで使える署名付きリンクを持つ <code ngNonBindable>file</code> が付き、<code ngNonBindable>failed</code> には <code ngNonBindable>error: &#123; code, message &#125;</code> が付きます。</p>
+<table>
+    <thead>
+        <tr><th>失敗</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_worker</code></td><td>10 分以内にどのワーカーも引き取らなかった、待機中の実行</td></tr>
+        <tr><td><code ngNonBindable>interrupted</code></td><td>ワーカーが止まった、実行中の実行</td></tr>
+        <tr><td><code ngNonBindable>file_unavailable</code></td><td>ワーカーはファイルを作ったが、API の <code ngNonBindable>filesDir</code> にない。フォルダーが共有されていない</td></tr>
+    </tbody>
+</table>
+<p><strong>ターミナルと MCP。</strong> <code ngNonBindable>reports export &lt;id&gt; --format pdf</code> はスピナー（「Waiting for the worker...」）を表示し、ファイルができるとリンクを表示します。待つのは最大 <code ngNonBindable>timeoutSeconds</code> + 30 秒で、それを過ぎると実行 ID を表示します。後から <code ngNonBindable>reports run-status &lt;runId&gt;</code> で実行を確認できます。MCP ツール <code ngNonBindable>reports_export</code> は <code ngNonBindable>&#123; status: "queued", runId &#125;</code> を返し、<code ngNonBindable>reports_run_status</code>（<code ngNonBindable>reports:read</code>、引数は <code ngNonBindable>runId</code>）でその後を追えます。Console はエクスポートメニューに「Preparing… in the worker」と表示し、ファイルができるとダウンロードします。</p>
+<p>分割構成のホストで今すぐスケジュールを実行する方法は、<a routerLink="/docs/reports/schedules" fragment="api-and-worker">スケジュールのページ</a>で説明しています。</p>

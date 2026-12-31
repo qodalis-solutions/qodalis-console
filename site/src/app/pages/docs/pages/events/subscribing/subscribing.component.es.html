@@ -1,0 +1,72 @@
+<!-- source: 5dde3d27bc57f7eb -->
+<h1>Suscribirse en código</h1>
+<p>El código del servidor reacciona a los eventos a través del bus. Hay tres tipos de suscriptor, y la diferencia importa cuando el servidor se ejecuta en varias copias.</p>
+<h2 id="kinds">Difusión, grupo y grupo por lotes</h2>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th>Recibes</th><th>Úsalo para</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>Difusión</strong></td><td>cada evento coincidente publicado por <strong>esta copia</strong></td><td>mantener una vista al día, registrar, todo lo que cada copia deba hacer por sí misma</td></tr>
+        <tr><td><strong>Grupo</strong></td><td>cada evento coincidente en <strong>una</strong> copia, al menos una vez, con reintentos</td><td>trabajo real: enviar el correo, escribir el registro, llamar al servicio</td></tr>
+        <tr><td><strong>Grupo por lotes</strong></td><td>una lista de lo que está listo, una llamada a la vez por copia, que tiene éxito o falla en conjunto</td><td>trabajo que sale más barato en bloque: lo usa el plugin flows</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Broadcast: '*', 'job:*' or an exact type
+eventBus.subscribe('job:failed', async (event) =&gt; alerts.send(`Job $&#123;event.data.jobId&#125; failed`));
+
+// Group: of all copies that subscribe with this name, one handles each event
+eventBus.subscribe('invoice:paid', async (event) =&gt; ledger.record(event.id, event.data), &#123;
+    group: 'billing.ledger',
+    maxAttempts: 5,
+&#125;);
+
+// Batch group: a list, 1 to 200 events (default 50)
+eventBus.subscribeBatch('order:*', async (events) =&gt; store.insertMany(events), &#123; group: 'billing.orders', maxBatch: 100 &#125;);</code></pre>
+</div>
+<p>El nombre de un grupo es <code ngNonBindable>&lt;plugin&gt;.&lt;purpose&gt;</code>. Hay un manejador por grupo en cada proceso.</p>
+<h2 id="delivery">¿Cuándo tiene éxito un manejador de grupo?</h2>
+<p>Un manejador <strong>retorna</strong> cuando termina su trabajo y <strong>lanza una excepción</strong> cuando falla. Si lanza una excepción, tarda más de 60 segundos o su copia muere, el evento se vuelve a intentar a los <strong>5 segundos, a los 30 segundos, a los 3 minutos, a los 18 minutos</strong> y otra vez a los 18 minutos. Tras <code ngNonBindable>maxAttempts</code> (5 por defecto) pasa a ser una <strong>carta muerta</strong> del grupo. Como la entrega es <em>al menos una vez</em>, haz que un manejador sea seguro si se ejecuta dos veces: usa el <code ngNonBindable>id</code> del evento como clave (<code ngNonBindable>ledger.record(event.id, ...)</code>). El plugin flows lo hace así: sus ejecuciones llevan una clave de deduplicación, de modo que una repetición no arranca nada dos veces. El plugin jobs entrega el trabajo al planificador y después confirma, así que si hay una caída entre ambos pasos, un trabajo puede arrancar dos veces. La opción <code ngNonBindable>parallel</code> de un grupo (de 1 a 100, 10 por defecto) es cuántas de sus entregas ejecuta a la vez una copia con un transporte de base de datos o RabbitMQ.</p>
+<h2 id="dead">Cartas muertas</h2>
+<p>Una carta muerta conserva el evento, el grupo, los intentos y el último error. Lístalas y después reintenta o descarta:</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>events dead-letters --group billing.ledger
+events replay --group billing.ledger --all
+events discard --group billing.ledger --id &lt;event id&gt; --yes</code></pre>
+</div>
+<p>Reintentar devuelve el evento sin intentos. Descartar lo elimina. En la Console esto está en <strong>Eventos</strong>, <strong>Colas</strong>. Consulta los <a routerLink="/docs/events/transports">transportes</a> para saber qué conserva cada uno tras un reinicio.</p>
+<h2 id="publish">Publicar</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42' &#125;);
+
+// Name the user for a &#123; user: true &#125; audience, or continue a chain
+await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42' &#125;, &#123; userId: 'ann' &#125;);</code></pre>
+</div>
+<p><code ngNonBindable>publish</code> no rechaza. Si el transporte rechaza el evento, el servicio <code ngNonBindable>events</code> se marca como fallido, y el evento sigue llegando a los suscriptores de difusión de esta copia. Los eventos publicados antes de que el servidor termine de arrancar se retienen (10 000 como máximo) y se envían en orden cuando arranca. Dentro de un manejador, un evento que publiques continúa la cadena por sí solo. Desde un plugin obtienes un bus que marca tu plugin como <code ngNonBindable>source</code>. Consulta <a routerLink="/docs/events/declaring" fragment="ownership">declarar eventos</a>.</p>
+<h2 id="cache">Reaccionar a los cambios de la caché</h2>
+<p><code ngNonBindable>cache.invalidateOn(pattern, tags)</code> es un suscriptor de difusión que borra etiquetas de la caché cuando llega un evento. Consulta <a routerLink="/docs/cache/api">la API de la caché</a>.</p>
+<h2 id="python">Ejemplo en Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventSubscribeOptions
+
+# Broadcast: "*", "job:*" or an exact type
+event_bus.subscribe("job:failed", lambda event: alerts.send(f"Job &#123;event.data['jobId']&#125; failed"))
+
+# Group: of all copies that subscribe with this name, one handles each event
+async def record(event):
+    await ledger.record(event.id, event.data)
+
+event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(group="billing.ledger", max_attempts=5))
+
+# Batch group: a list, 1 to 200 events (default 50)
+event_bus.subscribe_batch("order:*", store.insert_many, QdEventSubscribeOptions(group="billing.orders", max_batch=100))
+
+# Publishing; name the user for a &#123;"user": True&#125; audience
+await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, QdEventAudience(user_id="ann"))</code></pre>
+</div>
+<p class="note">Ejemplos de .NET: se añadirán cuando esté hecho ese port. Las reglas de entrega, los retrasos de los reintentos y los nombres de los grupos son los mismos; el archivo de pruebas compartido <code ngNonBindable>events-cache-vectors.json</code> los comprueba.</p>

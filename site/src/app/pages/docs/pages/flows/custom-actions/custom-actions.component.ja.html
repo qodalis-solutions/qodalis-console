@@ -1,0 +1,129 @@
+<!-- source: f86d2ee3621b62b2 -->
+<h1>カスタムアクション</h1>
+<p><strong>カスタムアクション</strong>は、コードなしで自分で定義するステップです。名前と、必要な設定（<strong>入力</strong>）、そして行う処理を 1 つ決めます。処理は、コマンドの実行、HTTP API の呼び出し、別のフローの開始のいずれかです。保存すると、ビルダーのパレットにステップ <code ngNonBindable>custom.&lt;name&gt;</code> として表示され、YAML では <code ngNonBindable>type: custom.&lt;name&gt;</code> と書きます。複数のフローが同じ呼び出しを繰り返していて、変更する場所を 1 か所にしたいときに使います。</p>
+<h2 id="an-example">例</h2>
+<p>このアクションは、ヘルプデスクにチケットを作成します。件名と優先度を受け取り、1 回の HTTP リクエストで送信して、チケットの ID を返します。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "create_ticket",
+  "title": "Create a ticket",
+  "description": "Opens a ticket in the help desk.",
+  "icon": "🎫",
+  "group": "Help desk",
+  "inputs": [
+    &#123; "name": "subject", "title": "Subject", "type": "string", "required": true &#125;,
+    &#123; "name": "priority", "type": "select", "options": ["low", "normal", "high"], "default": "normal" &#125;
+  ],
+  "run": &#123;
+    "type": "http",
+    "method": "POST",
+    "url": "https://desk.example.com/api/tickets",
+    "headers": &#123; "Authorization": "Bearer &#123;&#123; secrets.desk &#125;&#125;" &#125;,
+    "body": &#123; "subject": "&#123;&#123; input.subject &#125;&#125;", "priority": "&#123;&#123; input.priority &#125;&#125;" &#125;
+  &#125;,
+  "output": "result.body.id"
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>フィールド</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>英小文字、数字、アンダースコア。先頭は英字で、最大 40 文字。一意で、保存したあとは変更できません。ステップのタイプは <code ngNonBindable>custom.&lt;name&gt;</code> です</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>icon</code></td><td>パレットに表示される内容。アイコンは短いテキスト（最大 16 文字）で、たいてい絵文字 1 つです</td></tr>
+        <tr><td><code ngNonBindable>group</code></td><td>パレットの見出し。既定は <code ngNonBindable>Custom</code> です。<code ngNonBindable>trigger</code>、<code ngNonBindable>control</code>、<code ngNonBindable>action</code> は使えません</td></tr>
+        <tr><td><code ngNonBindable>inputs</code></td><td>ステップの設定（後述）</td></tr>
+        <tr><td><code ngNonBindable>run</code></td><td>行う処理（後述）。必須です</td></tr>
+        <tr><td><code ngNonBindable>output</code></td><td>ステップが返すもの（後述）。省略できます</td></tr>
+    </tbody>
+</table>
+<p>作成は、Console（<a href="#the-actions-page">アクションのページ</a>）、ターミナル（<code ngNonBindable>flows actions create --definition '&lt;yaml or json&gt;'</code>）、または API から行えます。ターミナルは YAML も受け付け、その場合のキーは snake_case で書きます（<code ngNonBindable>continue_on_error</code>、<code ngNonBindable>expect_status</code>）。</p>
+<h2 id="inputs">入力</h2>
+<p>入力は<a routerLink="/docs/flows/parameters">パラメーターのリスト</a>で、フローやジョブと同じものです。<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>type</code>（<code ngNonBindable>string</code>、<code ngNonBindable>text</code>、<code ngNonBindable>number</code>、<code ngNonBindable>boolean</code>、<code ngNonBindable>options</code> を持つ <code ngNonBindable>select</code>、<code ngNonBindable>json</code>）、<code ngNonBindable>required</code>、<code ngNonBindable>default</code> があり、最大 30 個です。これらはステップの設定になります。ステップをフローに追加する人が値を入力し、<code ngNonBindable>string</code> と <code ngNonBindable>text</code> の入力には <code ngNonBindable>&#123;&#123; trigger.input.email &#125;&#125;</code> のようなテンプレートも使えます。</p>
+<p>アクションの実行時には、<code ngNonBindable>input.&lt;name&gt;</code> に、テンプレートを展開したあとの各設定が入ります。空の設定には、その入力の既定値が使われます。必須の入力が欠けていると、ステップは <code ngNonBindable>config_error</code> で失敗し、再試行されることはありません。</p>
+<h2 id="what-it-does">処理の種類</h2>
+<p>アクションが行うのは、次の 3 つのうちちょうど 1 つです。実行時ジョブと同じ 3 種類で、ステップ <code ngNonBindable>action.command</code> と <code ngNonBindable>action.http</code> と同じ共通のコードで動きます。</p>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>run.type</code></th><th>フィールド</th><th>出力に使う <code ngNonBindable>result</code></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td><code ngNonBindable>commands</code>（コマンドラインのリスト。1 つ以上）、<code ngNonBindable>continueOnError</code></td><td><code ngNonBindable>&#123; exitCode, outputs, text &#125;</code>。ゼロ以外で終了したコマンドがあると、ステップは <code ngNonBindable>command_failed</code> で失敗します</td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td><code ngNonBindable>method</code>（既定は <code ngNonBindable>GET</code>）、<code ngNonBindable>url</code>（必須）、<code ngNonBindable>headers</code>、<code ngNonBindable>body</code>、<code ngNonBindable>expectStatus</code>（<code ngNonBindable>["2xx"]</code> のようなリスト）</td><td><code ngNonBindable>&#123; status, headers, body &#125;</code>。<code ngNonBindable>expectStatus</code> に含まれないステータスだと、ステップは <code ngNonBindable>http_status</code> で失敗します。プラグインの <code ngNonBindable>httpAllowedHosts</code> 設定が適用されます</td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td><code ngNonBindable>flow</code>（フローの名前）、<code ngNonBindable>input</code>（オブジェクト）、<code ngNonBindable>wait</code>（既定は true）</td><td><code ngNonBindable>&#123; runId, status, output &#125;</code>。<code ngNonBindable>wait: false</code> のときは、ステップはすぐに <code ngNonBindable>&#123; runId, status: "started" &#125;</code> を返します。完了しないフローがあると、ステップは <code ngNonBindable>step_error</code> で失敗します</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>run</code> のテキストはすべて<strong>テンプレート</strong>で、4 つの名前を使えます。<code ngNonBindable>input</code>（設定）、<code ngNonBindable>secrets</code>（<code ngNonBindable>secrets.desk</code> は保存済みのシークレット <code ngNonBindable>desk</code> を読みます）、<code ngNonBindable>run</code> と <code ngNonBindable>flow</code>（アクションを使っている実行とフロー）です。シークレットの値は、実行が保存するあらゆる場所でマスクされます。ステップのポートは <code ngNonBindable>out</code> の 1 つだけです。失敗は、ほかのステップと同じようにステップの <code ngNonBindable>on_error</code> に従い、コードと出力も保持されるので、エラー用の分岐から HTTP の応答やコマンドのテキストを読めます。<a routerLink="/docs/flows/runs" fragment="retries">再試行とエラー分岐</a>をご覧ください。</p>
+<h2 id="output">出力</h2>
+<p><code ngNonBindable>output</code> がなければ、ステップの出力は <code ngNonBindable>result</code> の全体です。指定すると、<code ngNonBindable>&#123; input, result &#125;</code> から出力を整形できます。方法は 2 つあります。</p>
+<ul>
+    <li><strong>式</strong>（文字列）: <code ngNonBindable>"result.body.id"</code> は ID だけを返し、<code ngNonBindable>"len(result.text)"</code> は数値を返します。<a routerLink="/docs/flows/expressions">式</a>をご覧ください。</li>
+    <li><strong>テンプレート</strong>（テキストがテンプレートになっているオブジェクトまたはリスト）: <code ngNonBindable>&#123; "id": "&#123;&#123; result.body.id &#125;&#125;", "customer": "&#123;&#123; input.customer &#125;&#125;" &#125;</code>。式の言語にはオブジェクトのリテラルがないので、オブジェクトを作るにはこの形を使います。</li>
+</ul>
+<p>あとのステップは、出力を <code ngNonBindable>steps.&lt;id&gt;.output</code> として読みます。下のオンボーディングのフローでは、アクション <code ngNonBindable>create_account</code> が <code ngNonBindable>&#123; account, team &#125;</code> を返し、最後の通知が <code ngNonBindable>&#123;&#123; steps.account.output.account &#125;&#125;</code> を読みます。</p>
+<docs-flow-example file="employee-onboarding.flow.yaml" step="account"></docs-flow-example>
+<p>フローの YAML では、カスタムアクションはプラグインのステップと同じように書きます。<code ngNonBindable>type: custom.create_account</code> とし、入力は <code ngNonBindable>with</code> の下に置きます。実行時ジョブでも、ジョブの種類に <code ngNonBindable>custom.&lt;name&gt;</code> を指定できます。</p>
+<h2 id="permissions">権限</h2>
+<p>アクションは<strong>独自の ID を持ちません</strong>。それを使うフロー（またはジョブ）として実行されます。ただし、<strong>独自の権限リスト</strong> <code ngNonBindable>permissions</code> を持ちます（既定は空で、YAML では <code ngNonBindable>permissions: [http:request]</code> のように書きます）。アクションの中で権限が有効になるのは、フロー<strong>と</strong>アクション自身のリストの両方がその権限を持っているときだけです。したがって、リストが空のアクションは、権限が必要な処理を何も実行できず、カスタムアクションがフローより多くのことや、それを書いた人より多くのことを行うことはありません。</p>
+<ul>
+    <li>アクションの<strong>作成や更新</strong>には、アクションが挙げているすべての権限が必要です（足りない場合は <code ngNonBindable>403 permission_escalation</code>）。そのため、アクションを編集して、編集者にできる以上のことをさせることはできません。</li>
+</ul>
+<ul>
+    <li><code ngNonBindable>http</code> アクションのステップには、フローの <code ngNonBindable>permissions</code> に <code ngNonBindable>http:request</code> が必要です。<code ngNonBindable>flow</code> アクションには <code ngNonBindable>flows:run</code> が必要です。これがないフローを公開すると、問題 <code ngNonBindable>missing_permission</code> で失敗し、実行中の実行ではステップが <code ngNonBindable>permission_denied</code> で失敗します。</li>
+    <li><code ngNonBindable>command</code> アクションは実行時に検査されます。各コマンド自身の権限が、フローのリストに含まれている必要があります。</li>
+    <li>アクションの保存には <code ngNonBindable>flows:edit</code> が必要です。一覧の表示には <code ngNonBindable>flows:read</code> が必要です。</li>
+    <li><strong><code ngNonBindable>flow</code> アクションは、保存するときに実行者を検査します。</strong>アクションからのフロー開始は実行時には検査されないので、アクションを作成または更新する人が、対象のフローを開始できる必要があります（<a routerLink="/docs/flows/people" fragment="who-may-start-a-flow">フローを開始できる人</a>をご覧ください）。フローが <code ngNonBindable>runners</code> を指定していて自分がその 1 人でない場合、保存は 403 <code ngNonBindable>permission_escalation</code> で拒否され、<code ngNonBindable>details.flow</code> にそのフローの名前が入ります。テンプレートで指定したフローは検査されません。</li>
+    <li><strong>テスト</strong>はアクションを呼び出し元として 1 回実行するので、<code ngNonBindable>flows:run</code> と、その種類の権限（http なら <code ngNonBindable>http:request</code>、flow なら <code ngNonBindable>flows:run</code>）が必要です。呼び出し元に許されていないことを、テストで行うことはできません。</li>
+</ul>
+<h2 id="the-actions-page">アクションのページ</h2>
+<p>Console のフローのページには、<strong>アクション</strong>ボタンがあります。カスタムアクションを、グループ、種類、最終更新とともに一覧表示し、検索もできます。<strong>新しいアクション</strong>でエディターが開き、<em>一般</em>、<em>パラメーター</em>、<em>実行内容</em>、<em>結果</em>、<em>テスト</em>のセクションがあります。テストのパネルは入力からフォームを作り、結果またはエラーと、かかった時間を表示します。編集中にほかの人がアクションを変更していた場合は、保存が拒否され、あなたの編集はそのままページに残ります。ビルダーのパレットには、各アクションの <code ngNonBindable>group</code> ごとにグループができます。</p>
+<h2 id="changing-and-deleting">変更と削除</h2>
+<ul>
+    <li>アクションは、<strong>フローと一緒にバージョン管理されません</strong>。実行は、ステップが動く時点のアクションを使うので、アクションを変更すると、それを使うすべてのフローが変わります。</li>
+    <li>フローは、このサーバーにアクションが保存される前から、そのアクションを使えます。アクションが存在するまで、そのステップのタイプは <code ngNonBindable>unknown_type</code> になります。</li>
+    <li>フロー（下書きと、公開済みのすべてのバージョン）が使っているアクションの削除は、409 <code ngNonBindable>in_use</code> で拒否され、<code ngNonBindable>details.flows</code> にフローの名前が入ります。それでも削除する（<code ngNonBindable>force=true</code>）と削除されますが、そのようなフローを公開すると <code ngNonBindable>unknown_type</code> で失敗し、実行ではステップが <code ngNonBindable>step_unavailable</code> で失敗します。</li>
+    <li>保存済みのアクションが検証を通らなくなった場合は、パレットから外れ、サーバーのログに警告が出ます。</li>
+    <li>サーバーのほかのインスタンスには、30 秒以内に変更が反映されます。</li>
+</ul>
+<h2 id="the-api">API、ターミナル、MCP</h2>
+<p>パスは <code ngNonBindable>/api/v1/qd/flows/actions</code> の下です。本文には、定義を <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code> の形で含めます。</p>
+<table>
+    <thead>
+        <tr><th>ルート</th><th>内容</th><th>必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /actions</code></td><td>一覧。クエリは <code ngNonBindable>q</code> とページ分割。応答は <code ngNonBindable>&#123; items, total &#125;</code> です</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>GET /actions/&#123;idOrName&#125;</code></td><td>1 件のアクション</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>POST /actions</code></td><td>作成。201。同じ名前があるときは 409 <code ngNonBindable>name_taken</code></td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>PUT /actions/&#123;id&#125;</code></td><td>置き換え。<code ngNonBindable>expectedRevision</code> を送ります。リビジョンが進んでいるときは、現在の <code ngNonBindable>revision</code> つきで 409 <code ngNonBindable>conflict</code></td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>DELETE /actions/&#123;id&#125;?force=true</code></td><td>削除（上記をご覧ください）</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>POST /actions/&#123;id&#125;/test</code></td><td>本文は <code ngNonBindable>&#123; "input": &#123;...&#125; &#125;</code>。応答は <code ngNonBindable>&#123; status, output?, error?, durationMs &#125;</code>。何も保存されません</td><td><code ngNonBindable>flows:run</code> と、その種類の権限</td></tr>
+        <tr><td><code ngNonBindable>POST /actions/validate</code></td><td>本文は <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code>。応答は <code ngNonBindable>issues</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+    </tbody>
+</table>
+<p>無効な定義には、400 <code ngNonBindable>invalid_definition</code> と <code ngNonBindable>issues</code> が返ります（各項目には、<code ngNonBindable>inputs.0.name</code> や <code ngNonBindable>run.url</code> のような <code ngNonBindable>field</code> と、メッセージがあります）。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows actions list
+flows actions show create_ticket
+flows actions create --definition '&lt;yaml or json&gt;'
+flows actions update create_ticket --definition '&lt;yaml or json&gt;'
+flows actions test create_ticket --input '&#123;"subject":"Printer is on fire"&#125;'
+flows actions delete create_ticket --yes [--force]</code></pre>
+</div>
+<p><code ngNonBindable>delete</code>（<code ngNonBindable>--yes</code> と <code ngNonBindable>--force</code> を受け付けます）を除くすべてが <code ngNonBindable>--json</code> を受け付けます。MCP（有効にしている場合）には、<code ngNonBindable>flows_actions_list</code>、<code ngNonBindable>flows_action_get</code>、<code ngNonBindable>flows_action_save</code>（作成または置き換え）、<code ngNonBindable>flows_action_delete</code>、<code ngNonBindable>flows_action_test</code> があります。変更するとイベント <code ngNonBindable>flow:action-created</code>、<code ngNonBindable>flow:action-updated</code>、<code ngNonBindable>flow:action-deleted</code> が発行され、監査ログには <code ngNonBindable>flows.action.create</code>、<code ngNonBindable>update</code>、<code ngNonBindable>delete</code>、<code ngNonBindable>test</code> が記録されます。</p>
+<h2 id="actions-in-code">コードでのアクション</h2>
+<p>ホストは、自身のコードから <code ngNonBindable>addAction</code> でアクションを追加できます。保存済みのアクションと同じように一覧に表示されて使えますが、Console では<strong>読み取り専用</strong>です（由来は <code ngNonBindable>code</code>）。更新や削除は 409 <code ngNonBindable>code_action</code> で拒否され、保存済みのアクションが同じ名前を使うこともできません。編集できるコピーが必要なときは、Console で複製してください。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>new QdFlowsBuilder().addAction(&#123;
+    name: 'greet',
+    title: 'Greet someone',
+    group: 'Demo',
+    inputs: [&#123; name: 'name', title: 'Name', type: 'string', required: true, default: 'world' &#125;],
+    run: &#123; type: 'command', commands: ['echo Hello, &#123;&#123; input.name &#125;&#125;'] &#125;,
+    output: &#123; greeting: '&#123;&#123; result.text &#125;&#125;' &#125;,
+&#125;);</code></pre>
+</div>
+<p>本物のコードが必要なステップについては、<a routerLink="/docs/flows/your-own-steps">独自のステップ</a>をご覧ください。</p>

@@ -1,0 +1,90 @@
+<!-- source: 68f76d13ac5d4449 -->
+<h1>Console のフロー</h1>
+<p>flows プラグインは、<a routerLink="/docs/console">Qodalis Console</a> 用の専用ページ <strong>フロー</strong> を提供します。左メニューの「ジョブ」の隣に表示され（スマートフォンのメニューでは <em>アクティビティ</em> の下）、<code ngNonBindable>flows:read</code> を持つ全員に表示されます。Console の 11 言語で利用でき、各ページはエラーバウンダリで囲まれています（Console キットの表とカードにも、それぞれのエラーバウンダリがあります）。そのため、ひとつのビューで障害が起きても、空白のページではなく <em>再試行</em> つきのメッセージが表示されます。このページはプラグインのパッケージに含まれます。プラグインのないサーバー（またはパッケージ内に Console のビルドがないサーバー）にはフローのページがなく、そのようなサーバーに接続した Console は「プラグインがありません」と表示します。ページのアドレスは <code ngNonBindable>/x/flows</code> です。以下の操作はすべて、<a routerLink="/docs/flows/terminal-and-mcp">ターミナル</a>や <a routerLink="/docs/flows/api">API</a> からも行えます。</p>
+<p>何が見えるかは権限によって変わります（<a routerLink="/docs/flows/permissions">権限</a>を参照）。<code ngNonBindable>flows:read</code> がなければ、ページには「アクセス権がありません」と表示されます。使えないボタンは非表示になるか、無効になります。</p>
+<h2 id="the-list">一覧</h2>
+<p><strong>フロー</strong>を開くと、フローの一覧が表示されます。ページ分割はサーバー側で行われ、ページ番号とサイズは URL に保持されます。</p>
+<ul>
+    <li><strong>列</strong>: 名前、タイトル、トリガー、状態、提供元、最後の実行。トリガーは短い文で表示されます。「手動で実行」、「store:order.created のとき」、タイムゾーンつきの cron 式、スケジュールが指定されていない場合は「スケジュールで」です。状態は <strong>有効</strong>、<strong>無効</strong>、<strong>下書きのみ</strong>（一度も公開されていない）、<strong>見つかりません</strong>（ファイルから読み込んだフローで、そのファイルからなくなったもの）のいずれかで、下書きが公開済みバージョンと異なるときは <strong>未公開の変更</strong> という注記が付きます。提供元は <strong>コンソール</strong>、<strong>コードから</strong>、または定義ソースの名前を使った <strong>… から</strong> です。最後の実行には、状態と開始時刻が表示されます。</li>
+    <li><strong>検索</strong>は名前とタイトルに一致します。<strong>状態</strong>フィルターで有効または無効のフローに絞り込めます。<em>フィルターを解除</em>で両方がリセットされます。</li>
+    <li><strong>ページのボタン</strong>は権限に応じて表示されます。<strong>概要</strong>（<a href="#flows-overview">フローの概要</a>。<code ngNonBindable>flows:read</code> を持つ全員）、<strong>新しいフロー</strong>と<strong>インポート</strong>（<code ngNonBindable>flows:edit</code>）、<strong>すべての実行</strong>、<strong>自分のタスク</strong>（<code ngNonBindable>flows:tasks</code>。未対応のタスク数つき）、<strong>アクション</strong>（カスタムアクション）、<strong>提供元</strong>（<code ngNonBindable>flows:admin</code>）です。</li>
+    <li><strong>行の操作</strong>: <strong>実行</strong>（<code ngNonBindable>flows:run</code>。フローが実行者を指定していて自分がその一人でなければ非表示。バージョンができるまでは「先にフローを公開してください」と表示されて無効になりますが、<code ngNonBindable>flows:edit</code> を持つ人は下書きを実行できます）、<strong>有効にする</strong>または<strong>無効にする</strong>（<code ngNonBindable>flows:publish</code>。一度も公開されていないフローや見つからないフローでは使えません）。行の <em>⋯</em> メニューには、<strong>複製</strong>（<code ngNonBindable>flows:edit</code>。小文字の英字・数字・ハイフンでできた新しい名前を入力します）、<strong>エクスポート</strong>（<code ngNonBindable>&lt;name&gt;.flow.yaml</code> をダウンロード）、<strong>削除</strong>（<code ngNonBindable>flows:edit</code>。先に確認があり、フローに実行中の処理があるときは <strong>削除して実行をキャンセル</strong> が表示されます）があります。ファイルやコードから読み込んだフローには「削除」がなく、読み取り専用で開きます。</li>
+    <li><code ngNonBindable>flow:*</code> イベントが届くと一覧は自動的に再読み込みされるので、別の場所で始まった実行もここに表示されます。</li>
+</ul>
+<h2 id="flows-overview">フローの概要</h2>
+<p>一覧の<strong>概要</strong>（<code ngNonBindable>/x/flows/overview</code>、<code ngNonBindable>flows:read</code>）は、「フローは正常か、いま何が動いているか、何が失敗しているか、何が遅いか」に答えます。期間の切り替え（1 時間、24 時間、7 日間）、有効なフロー・いま実行中と待機中の数・実行・失敗の割合・所要時間・未処理のタスクのタイル、実行の推移のグラフ、最も実行されたフローと失敗しているフロー、そして最も長く待機中の実行が表示されます。各数値をクリックすると対応する一覧が開きます。自動的に再読み込みされます。内容と、その元になっているルートのすべては <a routerLink="/docs/flows/stats">フローの状況</a> にあります。</p>
+<h2 id="the-builder">ビルダー</h2>
+<p><strong>新しいフロー</strong>は名前（小文字の英字・数字・ハイフンで、先頭は英字、最大 60 文字）を尋ねてから、ビルダーを開きます。フローの<strong>編集</strong>を押すと、同じビルダーが <code ngNonBindable>/x/flows/&lt;id&gt;/edit</code> で開きます。ソースから読み込んだフローや、<code ngNonBindable>flows:edit</code> を持たない人には読み取り専用で表示されます（ソースのフローでは、編集用のコピーを作る<strong>複製</strong>が使えます）。ビルダーには同じ下書きを見る 2 つのビューがあり、アドレスの <code ngNonBindable>?view=</code> に保持されます。<strong>ビジュアル</strong>と<strong>コード</strong>です。</p>
+<h3 id="visual-view">ビジュアルビュー</h3>
+<ul>
+    <li><strong>パレット</strong>には、サーバーが報告するステップの種類（<code ngNonBindable>GET /flows/steps</code>）が、トリガー、制御、アクション、そしてステップを追加するプラグインごとのグループに分けて並びます。プラグインがないステップは理由つきでグレー表示されます（「利用不可: プラグインが未インストールか無効です」）。ステップはクリックで追加するか、キャンバスにドラッグします。トリガーの種類を選ぶと、トリガーが置き換わります。パレットにはサーバーが報告するすべてのステップが表示されます（応答はページ分割されません）。<strong>新しいアクション</strong>ボタンでカスタムアクションのエディターが開きます。</li>
+    <li><strong>キャンバス</strong>では、各ステップが名前、種類、1 行の要約つきのカードで表示され、各接続は出力ポートと次のステップをつなぐ線で表示されます。ハンドルからドラッグして接続します。ひとつのポートからつながるステップは 1 つです。<strong>このステップを削除</strong>で選択中のステップを削除します。大きなフローでは、<strong>元に戻す</strong>と<strong>やり直す</strong>（Ctrl+Z）、<strong>整列</strong>、ズームのボタンが役立ちます。整列はステップを上から下へ層に並べ、各レーンに専用の列を与えます。編集できないフローでは、ビューを並べ替えるだけで何も保存されません。カードには各ポートの名前がその下に表示されるため、線にラベルはありません。ポートが 3 つを超えるカードは幅が広くなります。線はそれぞれ専用の通り道を進み、カードの下を通りません。<code ngNonBindable>error</code> ポートの赤い線は図の外側を通ります。右下の <em>▦</em> ボタンで小さな全体マップが開きます。縦に長いフローを開いたときは、キャンバスが幅に合わせて縮小されるので、文字は読みやすいまま、下へスクロールして見ていきます。
+    <li>ステップの<strong>設定パネル</strong>には、<em>ステップ</em>（名前と ID。ID はフローを最初に保存するまで変更でき、小文字の英字・数字・アンダースコアで、<code ngNonBindable>trigger</code> と <code ngNonBindable>end</code> は使えません）、<em>設定</em>（ステップの種類のスキーマから作られるフォーム。式とテンプレートの欄には、そのステップで使える変数のメニューが表示されます。トリガーのデータ、その前に実行されうるステップの出力、そして <code ngNonBindable>vars</code> です）、<em>失敗したとき</em>（再試行回数、試行の間隔、方式、タイムアウト、そしてエラー時の動作: 別のステップへ進む、次のステップへ進む、実行を停止する）、<em>次の処理</em>（各ポートの接続先。ドラッグしなくてもすべてを配線できます）の各セクションがあります。人が行うステップには、対応できる人、フォーム、結果もあります。どのステップにも<strong>レーン</strong>（そのステップを担当する役割。同じレーンのステップは専用の帯に描かれ、帯は左右に並んで重なりません。実行には影響しません。ステップを別の帯にドラッグするとレーンが変わります）があります。</li>
+    <li><strong>フローの設定</strong>は、タイトル、説明、<strong>フローの実行ユーザー</strong>（フローのステップが実行されるときの権限。公開するには自分もそれを持っている必要があります）、<strong>開始できる人</strong>（フローの <code ngNonBindable>runners</code>。ユーザー、グループ、または権限。空欄なら <code ngNonBindable>flows:run</code> を持つ全員で、それ以外の人には実行ボタンが非表示になります）、そして<strong>制限</strong>です。制限には、<strong>変数</strong>（各実行が開始時に持つ値で、<code ngNonBindable>vars.&lt;name&gt;</code> として読めます）、同時に実行する数、待機できる実行の上限、他の実行が動いているときに実行が始まったらの動作があります。</li>
+    <li><strong>Webhook</strong> トリガーには、アドレスとトークンを要求に応じて表示し、コピーし、新しいトークンを作るブロックがあります。<code ngNonBindable>flows:edit</code> と保存済みのフローが必要です。<a routerLink="/docs/flows/triggers">トリガー</a>を参照してください。</li>
+    <li>検証で見つかった問題は<strong>問題</strong>に一覧表示され、該当するステップにも印が付きます。</li>
+</ul>
+<h3 id="code-view">コードビュー</h3>
+<p><strong>コード</strong>は、フローをサーバーが書き出した YAML（<code ngNonBindable>flows export</code> と同じテキスト）として、エディターに表示します。エディターには、フローの JSON スキーマに基づくキーと値の補完があります。サーバーは入力が止まってから 400 ミリ秒後にテキストを確認します。問題には下線が引かれてエディターの下に一覧表示され、クリックするとカーソルがその位置に移動します。<code ngNonBindable>name</code> や <code ngNonBindable>title</code> がないテキストでは、フロー自身の値が維持されます。</p>
+<ul>
+    <li><strong>ビジュアル</strong>に戻るとき、<strong>保存</strong>と<strong>エクスポート</strong>で、テキストが下書きに反映されます（元に戻す操作では 1 回分です）。<strong>テキストに問題がある場合、まだ確認中の場合、複数のフローが含まれる場合、またはフロー名が変わる場合は拒否され</strong>、その理由が表示されます。</li>
+    <li>ソースから読み込んだフローの YAML は、確認なしで読み取り専用で表示されます。</li>
+    <li>YAML は <a routerLink="/docs/flows/yaml">YAML のページ</a>の説明どおりに書いてください。エディターは YAML と JSON を受け付けます。</li>
+</ul>
+<h3 id="toolbar">保存、検証、公開、実行</h3>
+<ul>
+    <li><strong>保存</strong>は、設定に正しくないものがある間（ステップ名が表示されます: 「次の設定を修正してください: ...」）、またはコードにエラーがある間は無効です。保存時には読み込んだときのリビジョンが送られます。他の人がより新しいものを保存していた場合、Console は自分の編集を残したまま、<strong>再読み込み（自分の編集を破棄）</strong>または<strong>自分の内容で上書き</strong>を提示します。未保存の変更があるまま移動しようとすると、先に確認があります。</li>
+    <li><strong>検証</strong>はサーバーに下書きを確認させ、見つかった問題の数を表示します。</li>
+    <li><strong>公開</strong>（<code ngNonBindable>flows:publish</code>）は任意のメモを尋ねてから、新しいバージョンを作ります。下書きが公開済みバージョンと同じとき（「公開する新しい内容はありません」）、利用できないステップがあるとき、問題があるときは無効です。フローに挙げられた権限をすべては持っていない場合、Console は「このフローが付与する権限をすべては持っていません」と表示し、その権限名を示します。</li>
+    <li><strong>下書きを実行</strong>（<code ngNonBindable>flows:run</code> と <code ngNonBindable>flows:edit</code>）は、公開せずに下書きを実行してテストします（実行と編集の権限がある人には、ビルダーで常に表示されます。保存中や問題がある間は無効です）。フローのページの実行ダイアログも、下書きが公開済みバージョンと異なるときは下書きを選べます。下書きの実行は、実行の一覧で <code ngNonBindable>draft</code> と表示されます。</li>
+    <li><strong>エクスポート</strong>は YAML をダウンロードします。</li>
+</ul>
+<h3 id="how-to-build">フローを順に作る</h3>
+<ol>
+    <li><strong>フロー</strong>を開き、<strong>新しいフロー</strong>を押します。名前を付けます。</li>
+    <li><strong>トリガー</strong>を選びます。手動（手で実行）、イベント（イベントの種類と任意のフィルター）、スケジュール（cron 式とタイムゾーン）、または webhook です。手動トリガーは入力（そのパラメーター）を求めることができ、実行フォームはそれをもとに作られます。</li>
+    <li>パレットからステップを追加してつなぎます。必要なものから始めましょう。コマンド、HTTP 呼び出し、通知、待機、条件分岐などです。実行履歴が読みやすくなるよう、名前を付けます。</li>
+    <li><strong>権限</strong>セクションを開き、ステップに必要なものを挙げます（たとえば HTTP ステップには <code ngNonBindable>http:request</code>）。足りない権限は<strong>検証</strong>が教えてくれます。</li>
+    <li><strong>保存</strong>してから、<strong>下書きを実行</strong>を押して試します。</li>
+    <li>実行を開き（実行の詳細には各ステップの入力と出力が表示されます）、失敗した箇所を直して、もう一度保存します。</li>
+    <li>メモを付けて<strong>公開</strong>します。本番で動くのは公開済みのバージョンだけです。</li>
+    <li>トリガーがイベント、スケジュール、webhook の場合は、フローを<strong>有効にする</strong>必要があります。無効なフローも、手動なら実行できます。</li>
+</ol>
+<p>ファイルから作る最初のフローは <a routerLink="/docs/flows/examples" fragment="hello">hello</a> です。<a routerLink="/docs/flows/quick-start">クイックスタート</a>では、同じ手順をターミナルで順に進めます。</p>
+<h2 id="the-detail">フローの詳細</h2>
+<p>行をクリックすると、フローが <code ngNonBindable>/x/flows/&lt;id&gt;</code> で開きます。操作は一覧と同じで、3 つのタブがあり、<code ngNonBindable>?tab=</code> に保持されます。</p>
+<ul>
+    <li><strong>概要</strong>: 公開済みのグラフ（読み取り専用。何も公開されていないときは注記つきで下書き、下書きに未公開の変更があるときはその旨の注記）、トリガー、フローの実行に使う権限、制限（何も指定がなければ「サーバーの既定値」）、最近の実行。</li>
+    <li><strong>バージョン</strong>: 公開されたすべてのバージョンが新しい順に並び、メモ、公開者、公開日時が表示されます。開くと、そのグラフと YAML が見られます。<strong>下書きに戻す</strong>（<code ngNonBindable>flows:edit</code>。確認あり）は、そのバージョンを下書きにコピーします。公開していない下書きの変更は失われます。ソースから読み込んだフローは復元できません。</li>
+    <li><strong>実行</strong>: このフローの実行。ページ分割され、状態で絞り込めます。</li>
+</ul>
+<p><strong>実行</strong>で実行ダイアログが開きます。手動トリガーのパラメーターから作られたフォーム、またはパラメーターがない場合は JSON 用のテキストボックスです。イベントトリガーの場合、入力はイベントのデータ（<code ngNonBindable>trigger.data</code>）の代わりになり、ダイアログにはサンプルが用意されています。<code ngNonBindable>flows:edit</code> があれば、<strong>公開済みのバージョンではなく下書きを実行</strong>も選べます。開始すると、実行の ID が返されます（「実行 ... を開始しました」）。</p>
+<h2 id="runs">実行と実行の詳細</h2>
+<p><strong>すべての実行</strong>（<code ngNonBindable>/x/flows/runs</code>）は、すべてのフローの実行を、<em>状態</em>、<em>フロー</em>、<em>バージョン</em>（下書きの実行は <code ngNonBindable>draft</code>）、<em>開始者</em>、<em>開始</em>、<em>所要時間</em>、<em>エラー</em> の列で一覧表示し、フロー名と状態で絞り込めます。フローの「実行」タブは、1 つのフローについての同じ一覧です。行をクリックすると、その実行が開きます。</p>
+<p><strong>実行の詳細</strong>は一覧の上に重ねて開き（<code ngNonBindable>?run=&lt;id&gt;</code>）、次の内容が表示されます。</p>
+<ul>
+    <li>状態、作成・開始・完了の時刻、開始した人、トリガー（手動で実行、イベント、スケジュール、その他）、入力と出力、相関 ID、そしてエラーとそれが起きたステップ。</li>
+    <li>実行が使う定義の<strong>グラフ</strong>。実行されたステップは状態ごとに色分けされ、たどった経路が分かります。</li>
+    <li><strong>ステップ</strong>: すべてのステップのタイムライン（100 件ずつ。<strong>さらに読み込む</strong>）。それぞれに、状態、試行、何回目か、ポート、そして入力・出力・エラーが JSON で表示されます。保存するには大きすぎる値は、プレビューが表示され、その旨も示されます。</li>
+    <li><strong>実行をキャンセル</strong>と<strong>再試行</strong>（<code ngNonBindable>flows:run</code>）: キャンセルは先に確認があります。実行中のステップには数秒以内に中断シグナルが届き、ステップと実行はキャンセル済みで終わります（実行の終了時に待機していたステップは、実行とともに閉じられ、<em>キャンセル済み</em>になります。実行の制限で終了した場合は <em>タイムアウト</em> です）。再試行は、失敗またはタイムアウトした実行を、失敗したステップから再開します。</li>
+    <li>実行が人の対応を<code ngNonBindable>waiting</code>しているときは、<strong>人の対応を待っています</strong>のボックス（下を参照）。</li>
+</ul>
+<p>詳細は、その実行の <code ngNonBindable>flow:run-*</code> イベントに従って（最大でも 1 秒に 1 回）再読み込みされ、実行が終わると止まります。<strong>フローを開く</strong>で、そのフローに移動します。</p>
+<p><strong>人の対応を待っています。</strong>実行がタスクで待っているとき、警告ボックスに、実行の未対応のタスクがひとつずつ表示されます。タイトル、対応できる人（「ユーザー: ...、グループ: ...、権限: ...」、または「指定なし: flows:tasks を持つ全員」）、そして<strong>タスクを開く</strong>です。<code ngNonBindable>flows:tasks</code> を持つ人に表示され、<code ngNonBindable>flow:task-*</code> イベントが届くと更新されます。管理者にはその実行のすべての未対応タスクが、それ以外の人には自分のタスクだけが表示されます。ステップの上のグラフは枠に収まるよう全体が表示され、実行されたステップは状態で色分けされ（緑は完了、赤は失敗、黄は待機中またはタイムアウト、破線はキャンセル）、通らなかったステップは薄く表示されます。</p>
+<h2 id="tasks">タスク</h2>
+<p><strong>自分のタスク</strong>（<code ngNonBindable>/x/flows/tasks</code>、<code ngNonBindable>flows:tasks</code>。ボタンに未対応の数が表示されます）は、あなたの対応を待っているフローのステップを一覧表示します。表示の範囲は 2 つあります。<strong>自分</strong>（あなた、あなたのグループ、あなたが持つ権限が指名されているタスクと、自分で担当したタスク）と、<code ngNonBindable>flows:admin</code> がある場合の<strong>すべてのタスク</strong>です。列は <em>タスク</em>、<em>フロー</em>、<em>状態</em>（未対応、対応中、完了、キャンセル、期限切れ）、<em>担当者</em>、<em>期限</em>、<em>作成日時</em> で、状態とフローで絞り込めます。待っているものがないときは「対応待ちのタスクはありません」と表示されます。</p>
+<p>タスクは <code ngNonBindable>/x/flows/tasks/&lt;id&gt;</code> で開きます。タイトル、フローへのリンクと<strong>実行を開く</strong>、対応できる人、担当者、期限、説明、入力してもらう項目のフォーム、コメント、そして<strong>決定</strong>ごとのボタンが表示されます（たとえば「承認」と「却下」）。<strong>担当する</strong>を押すと、<strong>担当を外す</strong>まで他の人は完了できなくなります。別の人が担当しているタスクには、完了できるのはその人だけと表示されます。直前に誰かがタスクを変更または完了していた場合は、メッセージとともにページが再読み込みされます。<code ngNonBindable>flows:admin</code> があれば、<strong>再割り当て</strong>（対応できる人の変更）と<strong>タスクをキャンセル</strong>（待機中のステップが <code ngNonBindable>task_cancelled</code> で失敗します）も使えます。同じ操作は<a routerLink="/docs/flows/terminal-and-mcp" fragment="tasks">ターミナルのコマンド</a>にもあります。</p>
+<h2 id="actions">カスタムアクション</h2>
+<p><strong>アクション</strong>（<code ngNonBindable>/x/flows/actions</code>）は、コードなしで定義するステップであるカスタムアクションを一覧表示します。検索、グループ、種類（コマンドを実行、HTTP リクエスト、フローを開始）、更新日時が表示されます。<strong>新しいアクション</strong>（<code ngNonBindable>flows:edit</code>）でエディターが開き、<em>一般</em>（名前、タイトル、説明、アイコン、グループ）、<em>パラメーター</em>（ステップが求める設定）、<em>実行内容</em>（種類とそのテキスト。<code ngNonBindable>input</code> と <code ngNonBindable>secrets</code> に対するテンプレートです）、<em>結果</em>（<code ngNonBindable>input</code> と <code ngNonBindable>result</code> に対する式）、<em>テスト</em> の各セクションがあります。<strong>テストを実行</strong>は、保存済みのアクションをあなたの権限で 1 回実行し、状態、所要時間、出力またはエラーを表示します。何も保存されません。コードから読み込んだアクションは読み取り専用で、複製できます。フローで使われているアクションを削除しようとすると、そのフローの名前が表示され、<strong>それでも削除</strong>が選べます。保存したアクションはパレットに表示されます。<a routerLink="/docs/flows/custom-actions">カスタムアクション</a>を参照してください。</p>
+<h2 id="sources">提供元</h2>
+<p><strong>提供元</strong>（<code ngNonBindable>/x/flows/sources</code>、<code ngNonBindable>flows:admin</code>）は、ファイルやコードのフローの出どころである定義ソースを一覧表示します。ID、タイトル、種類、モード（<em>コード（読み取り専用）</em>または<em>シード（編集できるコピー）</em>）、フロー数、最終読み込みの日時、状態です。エラーのあるソースは、メッセージとともに強調表示されます。<strong>再読み込み</strong>で、そのソースをすぐに読み込みます。失敗したソースは、以前のフローを保持します。<a routerLink="/docs/flows/files-and-code">ファイルとコードからのフロー</a>を参照してください。</p>
+<h2 id="import">インポートとエクスポート</h2>
+<p><strong>インポート</strong>（<code ngNonBindable>/x/flows/import</code>、<code ngNonBindable>flows:edit</code>）は、貼り付けた、またはファイルから選んだ YAML や JSON（<code ngNonBindable>.yaml</code>、<code ngNonBindable>.yml</code>、<code ngNonBindable>.json</code>、最大 256 KB）を受け付けます。入力中にテキストが確認され、表に、含まれるフローと、それぞれがどうなるかが表示されます。<em>新規</em>、<em>「name」を置き換え</em>、<em>すでに存在</em>、<em>提供元のフローのため置き換えできません</em>のいずれかです。<strong>既存のフローを上書き</strong>にすると、それらの下書きが置き換わります。<strong>インポート</strong>は問題がある間は無効で、すべてをインポートするか、何もインポートしないかのどちらかです。フローの<strong>エクスポート</strong>は <code ngNonBindable>&lt;name&gt;.flow.yaml</code> をダウンロードします。</p>
+<h2 id="overview">概要、要確認、検索</h2>
+<ul>
+    <li>Console の<strong>概要</strong>には<strong>フロー</strong>カードが加わります。有効なフロー、今日の実行、今日の失敗した実行（ローカル時間の午前 0 時からの失敗とタイムアウト）が表示され、<code ngNonBindable>flows:tasks</code> があれば自分のタスクも表示されます。各数値をクリックすると対応する一覧が開きます。失敗の数をクリックすると、数えている対象である <em>失敗またはタイムアウト</em> の実行が開きます。</li>
+    <li><strong>要確認</strong>には、過去 24 時間に失敗した実行があるフローごとに 1 件の項目が表示されます（失敗の多い順、最大 10 件）。項目は、そのフローの失敗した実行へのリンクです。サーバーもこの一覧に独自の項目を加えます。過去 1 時間に開始数が落ちたフローや、使えないトリガーなどです。</li>
+    <li><strong>コマンドパレット</strong>には、各フローの「フロー: &lt;title&gt;」という項目があります（名前順で最初の 50 件。入力した内容でサーバーを検索することもできます）。</li>
+</ul>
+<h2 id="messages">ステップが失敗したときに Console が表示するもの</h2>
+<p>実行の詳細に表示されるエラーには、コードの隣に分かりやすい文が付きます。<code ngNonBindable>command_failed</code>（「コマンドが失敗しました」）、<code ngNonBindable>permission_denied</code>（「このステップに必要な権限が実行にありません」）、<code ngNonBindable>http_blocked</code>（「このアドレスは許可されていません」）、<code ngNonBindable>http_status</code>（「サーバーがエラー状態で応答しました」）、<code ngNonBindable>http_error</code>（「リクエストが失敗しました」）、<code ngNonBindable>step_timeout</code>（「ステップに時間がかかりすぎました」）、<code ngNonBindable>step_unavailable</code>（「ステップのプラグインが利用できません」）、<code ngNonBindable>config_error</code>（「ステップの設定が正しくありません」）、<code ngNonBindable>step_limit</code>（「実行がステップ数の上限に達しました」）、<code ngNonBindable>run_timeout</code>（「実行に時間がかかりすぎました」）、<code ngNonBindable>state_too_large</code>（「実行のデータが大きくなりすぎました」）、<code ngNonBindable>failed</code>（「フローは失敗ステップで終了しました」）です。<a routerLink="/docs/flows/runs">実行</a>を参照してください。</p>

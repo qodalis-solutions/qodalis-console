@@ -1,0 +1,176 @@
+<!-- source: 085a0b1dbe1f5553 -->
+<h1>Définitions de flows</h1>
+<p>Un seul modèle pour la Console, l’API, le YAML et le code. Un <strong>flux</strong> est un enregistrement (un nom, un titre, une description, son état activé ou non, son origine) qui contient une <strong>définition brouillon</strong> que vous modifiez et des <strong>versions publiées</strong> qui s’exécutent. La <strong>définition</strong> est le graphe : le déclencheur, les étapes, les fils qui les relient et les réglages du flux dans son ensemble. Le serveur la stocke en JSON sous une seule forme canonique. Le <a routerLink="/docs/flows/yaml">YAML</a> est la façon de l’écrire à la main ; il se lit dans cette même forme et s’écrit à partir d’elle.</p>
+<p>Cette page explique les éléments. Pour les types d’étapes et leurs réglages, voir <a routerLink="/docs/flows/steps">Étapes</a> ; pour les déclencheurs, <a routerLink="/docs/flows/triggers">Déclencheurs</a>.</p>
+<h2 id="the-flow-record">L’enregistrement du flux</h2>
+<table>
+    <thead>
+        <tr><th>Champ</th><th>Signification</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>L’identité, unique. Minuscules, chiffres et <code ngNonBindable>-</code>, en commençant par une lettre, 60 caractères au plus : <code ngNonBindable>^[a-z][a-z0-9-]&#123;0,59&#125;$</code>. Ce ne peut pas être <code ngNonBindable>steps</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>schema</code>, <code ngNonBindable>yaml</code>, <code ngNonBindable>import</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>actions</code>, <code ngNonBindable>tasks</code>, <code ngNonBindable>hooks</code> ni <code ngNonBindable>validate</code>, qui sont des routes de l’API. L’API accepte le nom partout où elle accepte un identifiant.</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code></td><td>Affichés dans les listes. 200 et 2000 caractères au plus. Ils ne sont pas versionnés : changer seulement le titre ne laisse rien à publier.</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>Indique si les déclencheurs <em>automatiques</em> (événement, horaire, webhook) démarrent des exécutions. Un flux a besoin d’une version publiée avant de pouvoir être activé. Une exécution manuelle n’en a pas besoin.</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>ui</code> pour un flux créé dans la Console, par l’API ou par import ; <code ngNonBindable>code</code> pour un flux qui appartient à un fichier, un dossier, un paquet ou du code (en lecture seule, voir <a routerLink="/docs/flows/files-and-code">Flows depuis des fichiers et du code</a>).</td></tr>
+        <tr><td><code ngNonBindable>draft</code>, <code ngNonBindable>draftRevision</code></td><td>La définition que vous modifiez et un compteur qui augmente à chaque enregistrement (voir « Brouillon, versions et publication » plus bas).</td></tr>
+        <tr><td><code ngNonBindable>publishedVersion</code></td><td>Le numéro de la version qui s’exécute, ou aucun.</td></tr>
+    </tbody>
+</table>
+<h2 id="the-shape">La forme d’une définition</h2>
+<p>La forme stockée (schéma 1). C’est ce que l’API envoie et accepte dans <code ngNonBindable>definition</code>, ce que contient une version, et ce que vous donnez au code qui construit un flux à partir d’un objet :</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "schema": 1,
+  "nodes": [
+    &#123; "id": "trigger", "type": "trigger.event", "name": "Order created",
+      "config": &#123; "event": "store:order.created", "filter": "data.total &gt; 100" &#125;,
+      "position": &#123; "x": 0, "y": 0 &#125; &#125;,
+    &#123; "id": "tell", "type": "action.command", "config": &#123; "command": "echo &#123;&#123; trigger.data.id &#125;&#125;" &#125;,
+      "policy": &#123; "retries": 2, "retryDelay": "30s", "retryStrategy": "exponential", "timeout": "1m", "onError": "fail" &#125; &#125;
+  ],
+  "edges": [ &#123; "id": "e1", "from": "trigger", "to": "tell", "port": "out" &#125; ],
+  "variables": &#123; "region": "eu" &#125;,
+  "permissions": ["commands:execute"],
+  "limits": &#123; "maxConcurrentRuns": 10, "overlap": "queue" &#125;
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Clé</th><th>Signification</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>schema</code></td><td>Toujours <code ngNonBindable>1</code>.</td></tr>
+        <tr><td><code ngNonBindable>nodes</code></td><td>Le déclencheur et les étapes. Chaque nœud a un <code ngNonBindable>id</code>, un <code ngNonBindable>type</code> et un <code ngNonBindable>config</code> (toujours présent, <code ngNonBindable>&#123;&#125;</code> quand il est vide), et éventuellement un <code ngNonBindable>name</code> d’affichage, une <code ngNonBindable>position</code> pour le canevas, une <code ngNonBindable>lane</code> et une <code ngNonBindable>policy</code>.</td></tr>
+        <tr><td><code ngNonBindable>edges</code></td><td>Les fils (toujours présents, <code ngNonBindable>[]</code> quand il n’y en a pas) : <code ngNonBindable>id</code>, <code ngNonBindable>from</code> (un identifiant de nœud), <code ngNonBindable>port</code> (un port de ce nœud), <code ngNonBindable>to</code> (un identifiant de nœud).</td></tr>
+        <tr><td><code ngNonBindable>variables</code></td><td>Un objet : la valeur de départ de <code ngNonBindable>vars</code> dans chaque exécution.</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>Les permissions avec lesquelles le flux s’exécute.</td></tr>
+        <tr><td><code ngNonBindable>runners</code></td><td>Qui peut démarrer le flux à la main.</td></tr>
+        <tr><td><code ngNonBindable>limits</code></td><td>Combien d’exécutions peuvent se chevaucher et attendre en file.</td></tr>
+    </tbody>
+</table>
+<p>Le serveur écrit la <strong>forme canonique</strong> à chaque enregistrement : le nœud déclencheur en premier et les autres nœuds dans l’ordre donné ; les fils classés selon la position de leur nœud <code ngNonBindable>from</code>, puis selon l’ordre de ses ports, avec les identifiants <code ngNonBindable>e1</code>, <code ngNonBindable>e2</code>, etc. ; et aucune valeur par défaut (un membre de la politique égal à sa valeur par défaut, des <code ngNonBindable>variables</code> vides, des <code ngNonBindable>permissions</code> vides et des limites égales aux valeurs par défaut sont omis). Les valeurs du <code ngNonBindable>config</code> d’un nœud sont conservées telles que vous les avez écrites. Enregistrer une définition canonique ne change rien. L’ordre des clés d’un objet ne fait pas partie du contrat.</p>
+<h2 id="steps">Étapes</h2>
+<p>Une <strong>étape</strong> est un nœud qui n’est pas le déclencheur. Son <code ngNonBindable>type</code> nomme ce qu’elle fait (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>, <code ngNonBindable>human.task</code>, <code ngNonBindable>messaging.send</code>, ...), et son <code ngNonBindable>config</code> contient les réglages de ce type. Les réglages de type texte peuvent contenir des <code ngNonBindable>&#123;&#123; expressions &#125;&#125;</code> que le serveur remplit à l’exécution de l’étape. La liste des types est un <strong>registre</strong> auquel les plugins ajoutent des entrées : la Console construit sa palette et ses formulaires d’après ce que le serveur répond (<code ngNonBindable>GET /steps</code>) à ce moment-là. Voir <a routerLink="/docs/flows/steps">Étapes</a>.</p>
+<ul>
+    <li><strong>Identifiant du nœud.</strong> Unique dans le flux, minuscules, chiffres et <code ngNonBindable>_</code>, en commençant par une lettre, 40 caractères au plus : <code ngNonBindable>^[a-z][a-z0-9_]&#123;0,39&#125;$</code>. L’identifiant du déclencheur est toujours <code ngNonBindable>trigger</code>, et aucun autre nœud ne peut l’utiliser. Dans la Console, vous pouvez changer l’identifiant d’un nœud jusqu’au premier enregistrement du flux.</li>
+    <li><strong>Nom.</strong> Un nom d’affichage facultatif, 80 caractères au plus.</li>
+    <li><strong>Couloir.</strong> Un court texte facultatif (1 à 40 caractères) qui nomme le rôle chargé de l’étape, par exemple <em>Finance</em>. La Console dessine les nœuds d’un même couloir sur une même bande. Cela n’a aucun effet sur une exécution.</li>
+    <li><strong>Position.</strong> <code ngNonBindable>&#123; x, y &#125;</code> facultatif. Une définition sans positions est disposée automatiquement dans l’éditeur.</li>
+    <li><strong>Exactement un déclencheur,</strong> un nœud dont le type appartient au groupe <code ngNonBindable>trigger</code>.</li>
+</ul>
+<h2 id="ports-and-wiring">Ports et câblage</h2>
+<p>Une étape se termine par un <strong>port</strong> ; un <strong>fil</strong> (edge) relie un port au nœud suivant.</p>
+<ul>
+    <li>Les ports sont ceux du type : <code ngNonBindable>out</code> pour la plupart des étapes, <code ngNonBindable>true</code> et <code ngNonBindable>false</code> pour un <code ngNonBindable>if</code>, un <code ngNonBindable>case:&lt;key&gt;</code> par cas plus <code ngNonBindable>default</code> pour un <code ngNonBindable>switch</code>, <code ngNonBindable>each</code> et <code ngNonBindable>done</code> pour un <code ngNonBindable>loop</code>, un par issue pour une tâche, etc. Toutes les étapes sauf <code ngNonBindable>control.end</code> et <code ngNonBindable>control.fail</code> ont aussi le port <code ngNonBindable>error</code>.</li>
+    <li>Au plus <strong>un fil par port</strong>. Aucun fil ne peut entrer dans le déclencheur. Un fil ne peut pas nommer un nœud ou un port qui n’existe pas.</li>
+    <li>Un port <strong>sans fil met fin à l’exécution à cet endroit</strong> (une exécution se termine quand son dernier jeton n’a plus nulle part où aller).</li>
+    <li>Le port <code ngNonBindable>error</code> est celui que prend une étape en échec quand sa politique dit <code ngNonBindable>branch</code>. Voir « Politique » plus bas.</li>
+    <li>Un <strong>cycle</strong> (un chemin qui revient à une étape déjà franchie) n’est permis que s’il passe par une attente, une tâche, une attente d’événement ou une boucle. La boucle est le seul cycle permis sans attente. Sinon la validation signale <code ngNonBindable>cycle_without_wait</code>, car un tel flux tournerait à vide.</li>
+</ul>
+<p>En YAML, les fils ne s’écrivent pas sous forme de liste : ils découlent de <code ngNonBindable>next</code>, <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>cases</code> et <code ngNonBindable>on_error</code>, et de l’ordre des étapes. Voir <a routerLink="/docs/flows/yaml">le câblage en YAML</a>.</p>
+<h2 id="policy">Politique : nouvelles tentatives, délai maximal et erreurs</h2>
+<p>Toute étape sauf un déclencheur peut porter une <code ngNonBindable>policy</code>. Un déclencheur avec une politique est un problème <code ngNonBindable>invalid_field</code>.</p>
+<table>
+    <thead>
+        <tr><th>Clé (YAML)</th><th>Valeurs</th><th>Par défaut</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>retries</code> (<code ngNonBindable>retry.times</code>)</td><td>Un nombre entier, de 0 à 10</td><td>0</td></tr>
+        <tr><td><code ngNonBindable>retryDelay</code> (<code ngNonBindable>retry.delay</code>)</td><td>Une durée, de <code ngNonBindable>1s</code> à <code ngNonBindable>1h</code></td><td><code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>retryStrategy</code> (<code ngNonBindable>retry.strategy</code>)</td><td><code ngNonBindable>fixed</code>, <code ngNonBindable>linear</code>, <code ngNonBindable>exponential</code></td><td><code ngNonBindable>fixed</code></td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>Une durée, de <code ngNonBindable>1s</code> à <code ngNonBindable>1h</code>. Une étape qui dure plus longtemps échoue avec <code ngNonBindable>step_timeout</code></td><td><code ngNonBindable>5m</code> ; <code ngNonBindable>30s</code> pour une étape HTTP</td></tr>
+        <tr><td><code ngNonBindable>onError</code> (<code ngNonBindable>on_error</code>)</td><td><code ngNonBindable>fail</code>, <code ngNonBindable>continue</code>, <code ngNonBindable>branch</code></td><td><code ngNonBindable>branch</code> quand un fil part du port <code ngNonBindable>error</code>, sinon <code ngNonBindable>fail</code></td></tr>
+    </tbody>
+</table>
+<p>Une <strong>durée</strong> est un nombre suivi d’une unité : <code ngNonBindable>ms</code>, <code ngNonBindable>s</code>, <code ngNonBindable>m</code>, <code ngNonBindable>h</code> ou <code ngNonBindable>d</code> (<code ngNonBindable>90s</code>, <code ngNonBindable>5m</code>, <code ngNonBindable>1.5h</code>).</p>
+<p>Quand une étape échoue et qu’il lui reste des tentatives, l’exécution attend puis la relance avec la même <em>clé d’idempotence</em> (une étape qui appelle un service deux fois peut ainsi éviter de faire le travail deux fois). L’attente est le délai <em>d</em> pour <code ngNonBindable>fixed</code>, <em>d</em> fois le numéro de la tentative pour <code ngNonBindable>linear</code>, et <em>d</em> fois 2 puissance (tentative moins 1) pour <code ngNonBindable>exponential</code>, sans jamais dépasser une heure. Une étape mal configurée (<code ngNonBindable>config_error</code>), sans permission (<code ngNonBindable>permission_denied</code>) ou dont le plugin a disparu (<code ngNonBindable>step_unavailable</code>) n’est jamais relancée. Quand les tentatives sont épuisées, <code ngNonBindable>onError</code> décide : <code ngNonBindable>fail</code> termine l’exécution en <code ngNonBindable>failed</code> avec l’erreur de l’étape, <code ngNonBindable>continue</code> poursuit par <code ngNonBindable>out</code>, et <code ngNonBindable>branch</code> passe par <code ngNonBindable>error</code>. Sur une branche d’erreur, l’expression <code ngNonBindable>run.error</code> contient <code ngNonBindable>&#123; step, code, message &#125;</code> de l’échec.</p>
+<h2 id="variables">Variables</h2>
+<p><code ngNonBindable>variables</code> est un objet JSON. Chaque exécution démarre avec une copie de cet objet sous le nom <code ngNonBindable>vars</code> ; les étapes le modifient (l’étape <code ngNonBindable>set</code>, le curseur d’une boucle) et les étapes suivantes le lisent avec <code ngNonBindable>&#123;&#123; vars.name &#125;&#125;</code>. Une variable est locale à l’exécution. Voir <a routerLink="/docs/flows/expressions">Expressions</a>.</p>
+<h2 id="permissions">Les permissions listées par un flux</h2>
+<p>Un flux ne s’exécute pas sous l’identité de la personne qui l’a démarré. Il s’exécute sous sa propre identité, <code ngNonBindable>flow:&lt;name&gt;</code>, qui détient exactement les permissions de la liste <code ngNonBindable>permissions</code> de la définition et rien d’autre.</p>
+<ul>
+    <li>Chaque <strong>type d’étape</strong> déclare les permissions dont il a besoin (<code ngNonBindable>http:request</code> pour un appel HTTP, <code ngNonBindable>messaging:send</code> pour <code ngNonBindable>messaging.send</code>, <code ngNonBindable>jobs:manage</code> pour <code ngNonBindable>jobs.trigger</code>, ...). Le flux doit les lister : une étape dont la permission n’est pas couverte donne un problème <code ngNonBindable>missing_permission</code> qui nomme chaque permission manquante.</li>
+    <li>Une étape <strong>command</strong> est aussi vérifiée par rapport à la liste : les permissions propres à la commande sont nécessaires en plus de <code ngNonBindable>commands:execute</code> (connues à la validation quand le texte de la commande ne contient pas de <code ngNonBindable>&#123;&#123; &#125;&#125;</code>, vérifiées de nouveau à l’exécution).</li>
+    <li>Chaque nom doit exister dans le catalogue de permissions du serveur, sinon le problème est <code ngNonBindable>unknown_permission</code>.</li>
+    <li><strong>La publication est protégée.</strong> Vous ne pouvez publier (ou importer avec <code ngNonBindable>enabled: true</code>) qu’un flux dont <em>vous</em> détenez les permissions listées ; sinon l’erreur 403 <code ngNonBindable>permission_escalation</code> nomme celles qui vous manquent. Vous ne pouvez pas donner à un flux plus de pouvoir que vous n’en avez. Un flux qui vient d’un fichier ou du code est la configuration propre à l’hôte et n’est pas vérifié.</li>
+</ul>
+<p>Voir <a routerLink="/docs/flows/permissions">Autorisations</a> pour les permissions <code ngNonBindable>flows:*</code> des personnes qui utilisent les flux.</p>
+<h2 id="runners">Exécutants</h2>
+<p><code ngNonBindable>runners</code> limite qui peut démarrer le flux <em>à la main</em> : un objet avec <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> et/ou une <code ngNonBindable>permission</code>. Vide, il signifie toute personne qui détient <code ngNonBindable>flows:run</code>, et <code ngNonBindable>flows:admin</code> peut toujours le démarrer. Les déclencheurs (événements, horaires, webhooks) ne sont pas vérifiés. Un job de type <code ngNonBindable>flow</code>, une action personnalisée et une étape <code ngNonBindable>run_flow</code> sont vérifiés <em>à leur enregistrement</em> (la personne qui enregistre doit pouvoir démarrer le flux cible), pas à leur exécution. L’API répond <code ngNonBindable>canRun</code> pour l’appelant, afin qu’un écran puisse masquer le bouton Exécuter.</p>
+<h2 id="limits">Limites</h2>
+<p><code ngNonBindable>limits</code> protège le serveur et le flux contre un déluge de démarrages, par exemple un événement qui se produit cent fois par seconde.</p>
+<table>
+    <thead>
+        <tr><th>Clé (YAML)</th><th>Valeurs</th><th>Par défaut</th><th>Signification</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code> (<code ngNonBindable>max_concurrent_runs</code>)</td><td>1 à 100</td><td>10</td><td>Combien d’exécutions de ce flux tournent en même temps.</td></tr>
+        <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code>, <code ngNonBindable>skip</code></td><td><code ngNonBindable>queue</code></td><td>Ce que fait un démarrage quand <code ngNonBindable>maxConcurrentRuns</code> exécutions tournent déjà. <code ngNonBindable>queue</code> : l’exécution attend son tour (<code ngNonBindable>queued</code>) qu’une place se libère. <code ngNonBindable>skip</code> : le démarrage est abandonné ; une exécution manuelle répond 409 <code ngNonBindable>flow_busy</code>.</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code> (<code ngNonBindable>max_queued</code>)</td><td>1 à 100000</td><td>1000</td><td>Un démarrage alors qu’autant d’exécutions du flux attendent est abandonné (une exécution manuelle répond <code ngNonBindable>flow_busy</code>).</td></tr>
+    </tbody>
+</table>
+<p>Les démarrages abandonnés sont comptés par flux et affichés comme un seul élément d’attention dans la Console (par exemple « big-orders a abandonné 1 240 démarrages dans la dernière heure »), et non une ligne de journal chacun. Le compte est exact dans un seul processus et approximatif sur plusieurs instances du serveur.</p>
+<p>Le serveur a aussi des réglages qui bornent chaque flux : <code ngNonBindable>maxRunSeconds</code> (une exécution restée <em>active</em> plus longtemps se termine en <code ngNonBindable>timed_out</code> ; l’attente ne l’épuise pas), <code ngNonBindable>maxRunDays</code> (une exécution plus ancienne, attentes comprises, se termine en <code ngNonBindable>timed_out</code>), <code ngNonBindable>maxRunSteps</code> et <code ngNonBindable>runRetentionDays</code>. Voir <a routerLink="/docs/flows/runs">Exécutions</a>.</p>
+<h2 id="size-limits">Limites de taille</h2>
+<table>
+    <thead>
+        <tr><th>Quoi</th><th>Limite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Nœuds dans une définition (le déclencheur compte)</td><td>200</td></tr>
+        <tr><td>Fils dans une définition</td><td>400</td></tr>
+        <tr><td>Une définition en JSON</td><td>256 Ko</td></tr>
+        <tr><td>Un texte YAML à vérifier ou à importer (le corps de <code ngNonBindable>/yaml/check</code>, <code ngNonBindable>/yaml</code> et <code ngNonBindable>/import</code>)</td><td>256 Ko</td></tr>
+        <tr><td>Titre, description, note de publication</td><td>200, 2000 et 500 caractères</td></tr>
+        <tr><td>Nom d’affichage d’un nœud, couloir</td><td>80 et 40 caractères</td></tr>
+    </tbody>
+</table>
+<p>Une définition qui dépasse l’une des trois premières limites reçoit un seul problème, <code ngNonBindable>too_large</code>, et aucune autre vérification ne s’exécute sur elle.</p>
+<h2 id="draft-and-publish">Brouillon, versions et publication</h2>
+<ul>
+    <li><strong>Brouillon.</strong> La définition que vous modifiez. L’enregistrement envoie l’<code ngNonBindable>expectedRevision</code> que vous avez chargée ; si quelqu’un a enregistré entre-temps, le serveur répond 409 <code ngNonBindable>conflict</code> avec la révision actuelle, et la Console garde votre copie locale et propose <em>Recharger</em> ou <em>Écraser</em>. Un brouillon peut être enregistré avec des problèmes de validation (ils reviennent dans <code ngNonBindable>issues</code>) ; il n’est refusé que s’il est inutilisable (pas au schéma 1, pas de listes de nœuds et de fils, taille dépassée).</li>
+    <li><strong>Publication.</strong> Valide le brouillon, puis le copie comme prochaine <strong>version</strong> numérotée, avec une note facultative. Elle est refusée quand le brouillon a un problème de gravité <em>error</em> (400 <code ngNonBindable>invalid_definition</code> avec les problèmes), quand il est égal à la version publiée (400 <code ngNonBindable>nothing_to_publish</code>), ou quand il vous manque une permission listée (403 <code ngNonBindable>permission_escalation</code>). Elle demande <code ngNonBindable>flows:publish</code>.</li>
+    <li><strong>Les versions sont épinglées.</strong> Une exécution utilise la version avec laquelle elle a démarré. Publier ne change jamais une exécution en cours. <em>Restaurer</em> copie une ancienne version dans le brouillon (une nouvelle révision) ; vous la publiez ensuite comme une nouvelle version.</li>
+    <li><strong>Exécuter le brouillon.</strong> Une exécution manuelle peut utiliser le brouillon (<code ngNonBindable>--draft</code>, <em>Exécuter le brouillon</em>, <code ngNonBindable>"version": "draft"</code>) pour tester une modification avant de publier ; elle demande <code ngNonBindable>flows:edit</code>. L’exécution garde une copie du brouillon et est enregistrée comme version 0.</li>
+    <li><strong><code ngNonBindable>hasDraftChanges</code>.</strong> Vrai quand le brouillon canonique diffère de la définition publiée (ou que rien n’est publié).</li>
+    <li><strong>Activer et désactiver.</strong> Distinct de la publication : un flux publié n’est pas démarré par ses déclencheurs tant qu’il n’est pas activé. Activer un flux non publié donne 400 <code ngNonBindable>not_published</code>.</li>
+</ul>
+<h2 id="validation">Validation</h2>
+<p>Le serveur valide une définition quand vous appuyez sur Valider, publiez, importez ou envoyez du YAML à vérifier. <code ngNonBindable>POST /flows/&#123;id&#125;/validate</code>, <code ngNonBindable>flows validate &lt;name&gt;</code> et l’outil MCP <code ngNonBindable>flows_validate</code> répondent <code ngNonBindable>&#123; valid, issues &#125;</code>. Un <strong>problème</strong> (issue) se présente ainsi :</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "nodeId": "tell", "field": "policy.retries", "code": "invalid_field",
+  "message": "policy.retries must be a whole number from 0 to 10", "severity": "error" &#125;</code></pre>
+</div>
+<p><code ngNonBindable>nodeId</code> ou <code ngNonBindable>edgeId</code> disent où ; <code ngNonBindable>field</code> nomme le réglage en cause (un chemin pointé sous le premier niveau, comme <code ngNonBindable>values.text</code> ou <code ngNonBindable>headers.Accept</code>, ou <code ngNonBindable>policy.retries</code>, <code ngNonBindable>policy.retryDelay</code>, <code ngNonBindable>policy.retryStrategy</code>, <code ngNonBindable>policy.timeout</code>, <code ngNonBindable>policy.onError</code>) ; un problème sur le flux lui-même n’a pas de nœud et a pour champ <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code>, <code ngNonBindable>limits.maxConcurrentRuns</code>, <code ngNonBindable>limits.overlap</code> ou <code ngNonBindable>limits.maxQueued</code>. Une définition est <strong>valide</strong> quand elle n’a aucun problème de gravité <code ngNonBindable>error</code> ; un <code ngNonBindable>warning</code> ne bloque jamais rien.</p>
+<table>
+    <thead>
+        <tr><th>Code</th><th>Gravité</th><th>Quand</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_trigger</code></td><td>error</td><td>Aucun nœud n’est un déclencheur.</td></tr>
+        <tr><td><code ngNonBindable>many_triggers</code></td><td>error</td><td>Plus d’un déclencheur (signalé sur chaque déclencheur en trop).</td></tr>
+        <tr><td><code ngNonBindable>invalid_id</code></td><td>error</td><td>Un identifiant de nœud ne respecte pas le motif ; un déclencheur dont l’identifiant n’est pas <code ngNonBindable>trigger</code> ; un autre nœud nommé <code ngNonBindable>trigger</code>.</td></tr>
+        <tr><td><code ngNonBindable>duplicate_id</code></td><td>error</td><td>Un identifiant de nœud ou de fil est utilisé deux fois (signalé sur le second).</td></tr>
+        <tr><td><code ngNonBindable>unknown_type</code></td><td>error</td><td>Le type d’étape n’est pas dans le registre, ou son plugin n’est pas installé ou est désactivé.</td></tr>
+        <tr><td><code ngNonBindable>unknown_node</code></td><td>error</td><td>Un fil part d’un nœud qui n’existe pas ou y arrive.</td></tr>
+        <tr><td><code ngNonBindable>unknown_port</code></td><td>error</td><td>Un fil part d’un port que le nœud n’a pas, un second fil part d’un même port, ou un fil entre dans le déclencheur.</td></tr>
+        <tr><td><code ngNonBindable>missing_field</code></td><td>error</td><td>Un réglage obligatoire est absent, nul ou une chaîne vide. Un <code ngNonBindable>wait</code> sans <code ngNonBindable>duration</code> ni <code ngNonBindable>until</code> donne <code ngNonBindable>missing_field</code> sur <code ngNonBindable>duration</code>.</td></tr>
+        <tr><td><code ngNonBindable>invalid_field</code></td><td>error</td><td>Un réglage ou une valeur de politique d’un mauvais type, hors de sa liste ou de sa plage, ou une durée, un cron ou un fuseau horaire incorrect ; une politique sur un déclencheur ; une attente de plus de 30 jours ; un nom de plus de 80 caractères ; des <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code> ou <code ngNonBindable>limits</code> d’un mauvais type. Un réglage qui contient un <code ngNonBindable>&#123;&#123; &#125;&#125;</code> n’est pas vérifié ici pour son format, mais une fois rempli, à l’exécution de l’étape.</td></tr>
+        <tr><td><code ngNonBindable>invalid_expression</code></td><td>error</td><td>Un champ d’expression, ou un <code ngNonBindable>&#123;&#123; &#125;&#125;</code> dans un texte quelconque, ne s’analyse pas. Le message donne la position.</td></tr>
+        <tr><td><code ngNonBindable>no_error_branch</code></td><td>error</td><td><code ngNonBindable>onError</code> vaut <code ngNonBindable>branch</code> mais rien ne part du port <code ngNonBindable>error</code>.</td></tr>
+        <tr><td><code ngNonBindable>cycle_without_wait</code></td><td>error</td><td>Un cycle ne passe par aucune attente, tâche, attente d’événement ni boucle (signalé une fois par groupe, sur son premier nœud).</td></tr>
+        <tr><td><code ngNonBindable>unknown_permission</code></td><td>error</td><td>Une entrée de <code ngNonBindable>permissions</code> n’est pas dans le catalogue de permissions (un problème par nom).</td></tr>
+        <tr><td><code ngNonBindable>missing_permission</code></td><td>error</td><td>Une étape a besoin d’une permission que le flux ne liste pas. Un problème par nœud, qui nomme chaque permission manquante.</td></tr>
+        <tr><td><code ngNonBindable>too_large</code></td><td>error</td><td>Une limite de taille est dépassée ; rien d’autre n’est vérifié.</td></tr>
+        <tr><td><code ngNonBindable>unreachable</code></td><td>warning</td><td>Aucun chemin depuis le déclencheur n’atteint le nœud.</td></tr>
+    </tbody>
+</table>
+<p>Les étapes de certains types ajoutent leurs propres vérifications, signalées sous les mêmes codes : les acteurs et le formulaire d’une tâche, un déclencheur manuel qui a à la fois <code ngNonBindable>params</code> et <code ngNonBindable>inputSchema</code>, le <code ngNonBindable>as</code> d’une boucle, une échéance d’attente ou de tâche plus longue que <code ngNonBindable>maxRunDays</code>. Quand une définition vient du YAML, chaque erreur est affichée avec une ligne et une colonne. Voir <a routerLink="/docs/flows/yaml">les erreurs en YAML</a>.</p>
+<h2 id="where-to-go-next">Pour aller plus loin</h2>
+<ul>
+    <li><a routerLink="/docs/flows/yaml">Flows en YAML</a> : la même définition, écrite à la main.</li>
+    <li><a routerLink="/docs/flows/steps">Étapes</a> et <a routerLink="/docs/flows/triggers">Déclencheurs</a> : ce qui va dans <code ngNonBindable>config</code>.</li>
+    <li><a routerLink="/docs/flows/runs">Exécutions</a> : ce qui se passe après le démarrage d’un flux.</li>
+</ul>

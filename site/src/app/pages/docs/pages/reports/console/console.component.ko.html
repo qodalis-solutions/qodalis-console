@@ -1,0 +1,52 @@
+<!-- source: 0859367f073572b1 -->
+<h1>Console의 리포트</h1>
+<p>Reports 플러그인은 <a routerLink="/docs/console">Qodalis Console</a>용 페이지를 직접 제공합니다. 왼쪽 메뉴의 <em>Insights</em> 그룹에 있는 <strong>리포트</strong>이며, <code ngNonBindable>reports:read</code> 권한이 있는 모든 사람에게 표시됩니다. Console이 지원하는 11개 언어로 모두 볼 수 있습니다. 이 페이지는 플러그인 패키지에 들어 있으므로, 플러그인이 없는 서버(또는 패키지 안에 Console 빌드가 없는 서버)에는 리포트 페이지가 없습니다.</p>
+<h2 id="the-list">목록</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="리포트 목록" loading="lazy" />
+    <figcaption>검색, 카테고리 필터, 즐겨찾기, 출처 배지, 새 리포트와 JSON 가져오기</figcaption>
+</figure>
+<ul>
+    <li><strong>검색</strong>은 ID, 제목, 설명에서 찾습니다. <strong>카테고리</strong> 필터와 <strong>즐겨찾기</strong> 별로 목록을 좁힐 수 있으며, 목록은 페이지로 나뉘고 현재 페이지는 URL에 유지됩니다.</li>
+    <li>코드로 만든 리포트에는 <strong>코드에서</strong> 배지가 붙습니다. 편집하거나 삭제할 수 없고, 복제해서 나만의 리포트로 만들 수만 있습니다.</li>
+    <li><strong>새 리포트</strong>는 빌더를 열고, <strong>JSON 가져오기</strong>는 정의 파일(JSON)을 받습니다. 같은 ID의 리포트가 있으면 덮어쓰기 전에 확인을 묻습니다. 터미널에서도 같은 일을 할 수 있습니다. <a routerLink="/docs/reports/terminal-and-mcp" fragment="import-export-duplicate">터미널과 MCP</a>를 참고하세요.</li>
+</ul>
+<h2 id="the-viewer">뷰어</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-viewer-with-charts.webp" alt="지표, 차트, 표가 있는 리포트" loading="lazy" />
+    <figcaption>지표(비교와 스파크라인), 차트, 표가 있는 리포트</figcaption>
+</figure>
+<p>리포트를 열면 다음이 보입니다.</p>
+<ul>
+    <li><strong>매개변수 양식</strong>: 프리셋(오늘, 최근 7일, 이번 달 등)과 사용자 지정 기간이 있는 날짜 범위, <code ngNonBindable>enum</code>용 선택 목록, <code ngNonBindable>multiEnum</code>용 칩, 제한이 걸린 숫자와 텍스트 입력란. <strong>실행</strong>은 브라우저의 시간대로 리포트를 실행합니다.</li>
+    <li>12열 그리드에 놓인 <strong>블록</strong>(휴대폰에서는 한 열). 실패한 블록은 자체 오류를 표시하고 나머지 리포트는 그대로 그려지며, 데이터셋이 실패하면 그 실행은 <em>부분</em>으로 표시됩니다.</li>
+    <li><strong>내보내기 메뉴</strong>: 서버가 알려 주는 모든 형식(CSV, JSON, HTML, SVG, 그리고 플러그인을 설치했다면 XLSX, PDF, PNG). 하나를 고르면 서버가 정한 파일 이름으로 내려받습니다. <strong>차트</strong> 블록에도 각자의 내보내기 메뉴가 있습니다(SVG, PDF 플러그인이 있으면 PNG).</li>
+    <li><strong>링크 복사</strong>: 매개변수가 담긴 URL을 복사하므로 동료가 같은 화면을 열 수 있습니다(날짜 범위는 <code ngNonBindable>from..to</code> 형태의 텍스트).</li>
+    <li><strong>복제</strong>, 그리고 Console에서 만든 리포트의 <strong>편집</strong>.</li>
+    <li><strong>실행 기록</strong> 탭(이력: 각 실행의 상태, 소요 시간, 사용자, 트리거. 내보내거나 예약으로 실행된 기록은 행과 함께 다시 열 수 있고 파일도 다시 내려받을 수 있습니다)과 <strong>일정</strong> 탭.</li>
+</ul>
+<h2 id="the-builder">빌더</h2>
+<p><em>새 리포트</em>나 <em>편집</em>을 누르면 빌더가 열립니다. 입력하는 동안 바로 검사하며, <strong>양식에 오류가 있으면 저장 버튼이 비활성화됩니다</strong>(오류 메시지에 해당 필드가 표시됩니다).</p>
+<ol>
+    <li><strong>상세</strong>: ID, 제목, 카테고리, 아이콘, 설명, 그리고 서버의 권한 목록에서 고르는(직접 입력하지 않는) <strong>필요한 권한</strong>.</li>
+    <li><strong>매개변수</strong>: 매개변수를 추가하고 유형, 기본값, <code ngNonBindable>required</code>, 제한, 옵션(고정값 또는 데이터셋에서 가져옴)을 지정합니다.</li>
+    <li><strong>데이터셋</strong>: <strong>공급자</strong>와 <strong>소스</strong>를 고른 다음(선택 목록은 소스를 공급자별로 묶어 보여줍니다) 소스가 허용하는 모드를 사용합니다. - <strong>비주얼</strong>: 방언을 아는 SQL 소스용입니다. 테이블(소스의 스키마에서)을 고르고, 조인(테이블, 유형, 일치하는 열)을 추가하고, 집계나 날짜 그룹 단위를 지정해 열을 고르고, 조건(열, 연산자, 값 또는 리포트 매개변수, 날짜 범위는 <em>기간 내</em>), 정렬, 행 제한을 추가합니다. <strong>쿼리 표시</strong>는 모델을 컴파일해 쿼리를 보여주고, <strong>쿼리로 변환</strong>은 이를 쿼리 데이터셋으로 바꿉니다(되돌릴 수 없음). - <strong>쿼리</strong>: Console의 SQL 편집기(데이터 탐색기와 같은 것)이며 <code ngNonBindable>&#64;parameter</code> 자동 완성이 있습니다. - <strong>코드</strong> 소스에서는 둘 다 쓸 수 없고, 소스가 선언한 매개변수를 한 번의 클릭으로 리포트에 추가할 수 있습니다.</li>
+    <li><strong>블록</strong>: 유형과 데이터셋을 고릅니다. 차트 양식은 미리보기의 열을 바탕으로 채워집니다(유형, x, 시리즈, 분할, 그룹 단위, 누적, 형식). <code ngNonBindable>width</code>를 지정하고 블록을 위아래로 옮깁니다.</li>
+    <li><strong>미리보기</strong>: 데이터셋마다 처음 200행의 미리보기가 있고, 리포트 전체에 대한 실시간 미리보기도 있습니다.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-visual-builder.webp" alt="비주얼 쿼리 빌더" loading="lazy" />
+    <figcaption>비주얼 빌더: 테이블, 조인, 집계와 그룹 단위가 있는 열, 조건, 정렬, 행 제한</figcaption>
+</figure>
+<p>빌더는 정의를 JSON으로 내보내거나 JSON을 가져올 수도 있습니다. 서버 사이에서 리포트를 옮기거나 저장소에 보관할 때 이 기능을 씁니다(터미널에는 같은 일을 하는 <code ngNonBindable>reports definition</code>과 <code ngNonBindable>reports import</code>가 있습니다).</p>
+<p>리포트를 저장하려면 <code ngNonBindable>reports:write</code> 권한 <strong>그리고</strong> 사용하는 각 소스를 조회할 권한(데이터 탐색기 자체의 검사)이 필요합니다. 핸들러(<code ngNonBindable>code</code>) 데이터셋에는 <code ngNonBindable>reports:admin</code>이 필요합니다. 그사이 다른 사람이 더 새로운 버전을 저장했다면 저장이 거부됩니다(<code ngNonBindable>stale_version</code>). 다시 불러와 내용을 합친 뒤 다시 저장하세요. <a routerLink="/docs/reports/permissions">권한과 보안</a>을 참고하세요.</p>
+<h2 id="schedules">일정</h2>
+<p>리포트의 <strong>일정</strong> 탭(jobs 플러그인이 있을 때 표시)에는 해당 리포트의 일정이 마지막 실행과 상태와 함께 나열됩니다. 여기서 일정을 추가, 편집, 사용, 사용 안 함, 삭제할 수 있고 <strong>지금 실행</strong>도 할 수 있습니다. 일정에는 이름, cron 표현식(매일, 매주, 매월 프리셋 제공), 시간대, 매개변수 값(<em>최근 7일</em> 같은 프리셋은 일정이 실행될 때 계산됩니다), 형식, 전달 방식이 있습니다. 전달 방식은 저장만, 앱의 hook, 또는 수신자와 <em>파일을 메시지에 첨부</em> 옵션이 있는 메시징 채널(이메일, SMS, 푸시, 채팅) 중에서 고릅니다. <a routerLink="/docs/reports/schedules">예약과 전송</a>을 참고하세요.</p>
+<h2 id="pin-to-the-overview">개요에 고정</h2>
+<p><strong>stat</strong>이나 <strong>chart</strong> 블록에는 <em>개요에 고정</em> 버튼이 있어서, 이 블록을 Console의 개요 페이지에 놓을 수 있습니다. 고정한 항목은 로그인한 사람의 것이며 <strong>브라우저에</strong>(로컬 스토리지) 저장되므로 다른 브라우저로 따라가지 않습니다. 개요는 고정된 리포트를 고정할 때의 매개변수로 한 번씩 실행하고, 한 리포트에서 고정한 블록들은 그 실행을 함께 씁니다. 블록 위의 링크를 누르면 리포트가 열립니다. 리포트나 블록이 삭제된 경우에는 <em>고정 해제</em> 버튼이 있는 안내가 표시됩니다.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-overview-pin.webp" alt="개요에 고정한 리포트 블록" loading="lazy" />
+    <figcaption>서버 카드 옆, 개요에 고정한 stat과 차트</figcaption>
+</figure>
+<h2 id="settings">설정</h2>
+<p>플러그인의 설정(데이터베이스, 행 상한, 타임아웃, 보관 기간, 파일 디렉터리, 링크 시크릿)은 Console의 <strong>플러그인</strong> 페이지에 있는 해당 플러그인 자체 페이지에서 편집합니다. <a routerLink="/docs/reports/overview" fragment="install">개요</a>와 <a routerLink="/docs/reports/exports">내보내기</a>를 참고하세요.</p>

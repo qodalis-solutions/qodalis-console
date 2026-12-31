@@ -1,0 +1,72 @@
+<!-- source: f2ab437c9092d5ef -->
+<h1>Menüs, Weiterleitungen und Sprachen</h1>
+<p>
+    Diese Seite behandelt, was die Seiten einer Website zusammenhält: Menüs, Weiterleitungen, Bilder, geteilte Texte und die Sprache der
+    Website. Sie richtet sich an Redakteure.
+</p>
+
+<h2 id="menus">Menüs</h2>
+<ol>
+    <li>Öffne <strong>Menüs</strong> in der Gruppe Inhalt und lege ein Menü mit einem Namen an.</li>
+    <li>Füge Einträge hinzu: eine Beschriftung und einen Link (eine Seite, eine Adresse, eine E-Mail-Adresse oder eine Telefonnummer). Ein Eintrag kann Unterpunkte haben, eine Ebene tief. Ein Menü fasst bis zu 50 Einträge.</li>
+    <li>Verwende das Menü: Füge einer Seite einen <em>menu</em>-Block hinzu oder wähle es unter <em>Allgemein</em> als Kopf- oder Fußmenü der Website.</li>
+</ol>
+<p>Ein Menü, das eine Seite oder die Kopfzeile verwendet, lässt sich nicht löschen.</p>
+
+<h2 id="redirects">Weiterleitungen</h2>
+<p>Eine Weiterleitung schickt eine alte Adresse auf eine neue.</p>
+<ul>
+    <li><strong>Automatisch.</strong> Verschiebt eine Veröffentlichung eine Seite auf einen neuen Pfad, bekommt der alte Pfad eine Weiterleitung auf den neuen. Eine Weiterleitung, deren Pfad wieder eine live geschaltete Seite ist, wird entfernt.</li>
+    <li><strong>Manuell.</strong> Füge unter <strong>Weiterleitungen</strong> einen Pfad hinzu und wohin er führen soll: ein anderer Pfad der Website oder eine absolute <code ngNonBindable>http</code>- oder <code ngNonBindable>https</code>-Adresse. Manuelle Weiterleitungen werden nie überschrieben.</li>
+</ul>
+<p>Besucher bekommen eine permanente Weiterleitung (301). Eine Weiterleitung anzulegen braucht <code ngNonBindable>site:publish</code>.</p>
+
+<h2 id="media">Bilder und Dateien</h2>
+<p>
+    Eine Website führt keine eigenen Kopien von Bildern. Sie <strong>verknüpft</strong> Dateien aus der Seite <a routerLink="/docs/using/files">Dateien</a>.
+</p>
+<ol>
+    <li>Öffne <strong>Medien</strong> und lade ein Bild hoch oder verknüpfe eine Datei, die schon in Dateien liegt. Die Console sagt vor dem Verknüpfen, dass die Datei unter der Medienadresse der Website öffentlich wird.</li>
+    <li>Gib jedem Bild einen Alternativtext. Bilder brauchen einen; ein dekoratives Bild wird entsprechend markiert.</li>
+    <li>Verwende es in einem Block.</li>
+</ol>
+<p>
+    Akzeptiert werden PNG, JPEG, GIF, WebP, AVIF und PDF, erkannt an ihren ersten Bytes, nicht an ihrem Namen. Ein SVG wird nur akzeptiert, wenn es eine Sicherheitsprüfung besteht.
+    Das Aufheben der Verknüpfung löscht die Datei nie. Verschiebst oder benennst du eine Datei in Dateien um, folgt die Website.
+    Eine Datei, die eine Seite verwendet, lässt sich nicht entknüpfen: Die Console listet auf, wo sie verwendet wird. Der Ordner, in den Uploads gehen, ist die Einstellung <em>Medienordner</em> der Website.
+</p>
+
+<h2 id="texts">Geteilte Texte</h2>
+<p>
+    <strong>Texte</strong> sind benannte Sätze, die du einmal schreibst (Öffnungszeiten, eine Telefonnummer, eine Bannerzeile). Wähle in jeder Texteinstellung eines Blocks
+    <em>Website-Text verwenden</em>. Änderst du den Text, wird jede Seite, die ihn zeigt, bei der nächsten Veröffentlichung neu gebaut.
+</p>
+
+<h2 id="language">Die Sprache der Website</h2>
+<p>
+    Jede Website hat eine Sprache, festgelegt unter <em>Allgemein</em> (oder mit <code ngNonBindable>site sites set &lt;site&gt; language=de</code> im Terminal). Die
+    Texte der Console selbst sind davon getrennt: Sie folgen der Sprache der Person, siehe
+    <a routerLink="/docs/using/appearance">Aussehen und Sprachen</a>.
+</p>
+
+<h2 id="search">Suchmaschinen</h2>
+<p>
+    Unter <em>Einstellungen</em>, <em>Suchmaschinen</em> legt ein Administrator fest, ob die Website indexiert werden darf. Die Website veröffentlicht eine
+    <code ngNonBindable>sitemap.xml</code>, wenn sie eine öffentliche Adresse hat, und eine <code ngNonBindable>robots.txt</code>, die alles untersagt, wenn die Website nicht indexierbar ist.
+</p>
+
+<h2 id="next">Weiter</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Formulare und Einsendungen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Veröffentlichen und Versionen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Adressen und Hosts</span>
+    </a>
+</div>

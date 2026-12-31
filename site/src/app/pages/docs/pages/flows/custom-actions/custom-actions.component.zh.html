@@ -1,0 +1,129 @@
+<!-- source: f86d2ee3621b62b2 -->
+<h1>自定义动作</h1>
+<p><strong>自定义动作</strong>是你自己定义的步骤，不需要写代码。你给它起一个名字，写明它需要的设置（它的<strong>输入</strong>），再指定它做的一件事：运行命令、调用 HTTP API，或启动另一个流程。保存之后，它会在构建器的面板中显示为步骤 <code ngNonBindable>custom.&lt;name&gt;</code>，在 YAML 中写作 <code ngNonBindable>type: custom.&lt;name&gt;</code>。当多个流程重复同一个调用，而你希望只在一处修改时，就用它。</p>
+<h2 id="an-example">示例</h2>
+<p>这个动作会在服务台中创建一张工单。它需要一个主题和一个优先级，把它们放进一次 HTTP 请求中发送，并返回工单的 id。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "create_ticket",
+  "title": "Create a ticket",
+  "description": "Opens a ticket in the help desk.",
+  "icon": "🎫",
+  "group": "Help desk",
+  "inputs": [
+    &#123; "name": "subject", "title": "Subject", "type": "string", "required": true &#125;,
+    &#123; "name": "priority", "type": "select", "options": ["low", "normal", "high"], "default": "normal" &#125;
+  ],
+  "run": &#123;
+    "type": "http",
+    "method": "POST",
+    "url": "https://desk.example.com/api/tickets",
+    "headers": &#123; "Authorization": "Bearer &#123;&#123; secrets.desk &#125;&#125;" &#125;,
+    "body": &#123; "subject": "&#123;&#123; input.subject &#125;&#125;", "priority": "&#123;&#123; input.priority &#125;&#125;" &#125;
+  &#125;,
+  "output": "result.body.id"
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>小写字母、数字和下划线，以字母开头，最多 40 个字符。必须唯一，保存后不能更改。步骤类型为 <code ngNonBindable>custom.&lt;name&gt;</code></td></tr>
+        <tr><td><code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>icon</code></td><td>面板中显示的内容。图标是一小段文本（最多 16 个字符），通常是一个表情符号</td></tr>
+        <tr><td><code ngNonBindable>group</code></td><td>面板中的分组标题。默认是 <code ngNonBindable>Custom</code>；不能是 <code ngNonBindable>trigger</code>、<code ngNonBindable>control</code> 或 <code ngNonBindable>action</code></td></tr>
+        <tr><td><code ngNonBindable>inputs</code></td><td>步骤的设置（见下文）</td></tr>
+        <tr><td><code ngNonBindable>run</code></td><td>它做什么（见下文）。必填</td></tr>
+        <tr><td><code ngNonBindable>output</code></td><td>步骤返回什么（见下文）。可选</td></tr>
+    </tbody>
+</table>
+<p>可以在 Console 中创建（<a href="#the-actions-page">“动作”页面</a>）、在终端中创建（<code ngNonBindable>flows actions create --definition '&lt;yaml or json&gt;'</code>），也可以通过 API 创建。终端同样接受 YAML，其中的键使用 snake_case 写法（<code ngNonBindable>continue_on_error</code>、<code ngNonBindable>expect_status</code>）。</p>
+<h2 id="inputs">输入</h2>
+<p>输入是一份<a routerLink="/docs/flows/parameters">参数列表</a>，与流程和作业使用的相同：<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>type</code>（<code ngNonBindable>string</code>、<code ngNonBindable>text</code>、<code ngNonBindable>number</code>、<code ngNonBindable>boolean</code>、带 <code ngNonBindable>options</code> 的 <code ngNonBindable>select</code>、<code ngNonBindable>json</code>）、<code ngNonBindable>required</code> 和 <code ngNonBindable>default</code>。最多 30 个。它们成为步骤的设置：把步骤加入流程的人来填写，<code ngNonBindable>string</code> 和 <code ngNonBindable>text</code> 类型的输入接受 <code ngNonBindable>&#123;&#123; trigger.input.email &#125;&#125;</code> 这样的模板。</p>
+<p>动作运行时，<code ngNonBindable>input.&lt;name&gt;</code> 保存每个设置在模板渲染之后的值。留空的设置取输入的默认值。缺少必填的输入时，步骤会以 <code ngNonBindable>config_error</code> 失败，并且不会重试。</p>
+<h2 id="what-it-does">它做什么：几种类型</h2>
+<p>一个动作恰好做三件事中的一件。这三种类型与运行时作业的相同，并且与步骤 <code ngNonBindable>action.command</code> 和 <code ngNonBindable>action.http</code> 通过同一份共享代码运行。</p>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>run.type</code></th><th>字段</th><th>用于输出的 <code ngNonBindable>result</code></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td><code ngNonBindable>commands</code>（命令行列表，至少一条）、<code ngNonBindable>continueOnError</code></td><td><code ngNonBindable>&#123; exitCode, outputs, text &#125;</code>。退出码非零的命令会使步骤以 <code ngNonBindable>command_failed</code> 失败</td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td><code ngNonBindable>method</code>（默认 <code ngNonBindable>GET</code>）、<code ngNonBindable>url</code>（必填）、<code ngNonBindable>headers</code>、<code ngNonBindable>body</code>、<code ngNonBindable>expectStatus</code>（如 <code ngNonBindable>["2xx"]</code> 这样的列表）</td><td><code ngNonBindable>&#123; status, headers, body &#125;</code>。状态不在 <code ngNonBindable>expectStatus</code> 之内时，步骤以 <code ngNonBindable>http_status</code> 失败。插件的 <code ngNonBindable>httpAllowedHosts</code> 设置同样适用</td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td><code ngNonBindable>flow</code>（流程名称）、<code ngNonBindable>input</code>（一个对象）、<code ngNonBindable>wait</code>（默认 true）</td><td><code ngNonBindable>&#123; runId, status, output &#125;</code>。设置 <code ngNonBindable>wait: false</code> 时，步骤立即返回 <code ngNonBindable>&#123; runId, status: "started" &#125;</code>。流程没有完成时，步骤以 <code ngNonBindable>step_error</code> 失败</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>run</code> 中的每一段文本都是一个<strong>模板</strong>，可使用四个名称：<code ngNonBindable>input</code>（设置）、<code ngNonBindable>secrets</code>（<code ngNonBindable>secrets.desk</code> 读取已存的密钥 <code ngNonBindable>desk</code>）、<code ngNonBindable>run</code> 和 <code ngNonBindable>flow</code>（使用该动作的运行和流程）。运行保存的所有内容里，密钥的值都会被遮盖。步骤只有一个端口 <code ngNonBindable>out</code>；失败时和其他步骤一样遵循步骤的 <code ngNonBindable>on_error</code>，并保留它的错误码和输出，所以错误分支可以读到 HTTP 的应答或命令的文本。见<a routerLink="/docs/flows/runs" fragment="retries">重试与错误分支</a>。</p>
+<h2 id="output">输出</h2>
+<p>没有 <code ngNonBindable>output</code> 时，步骤的输出就是整个 <code ngNonBindable>result</code>。有了它，你可以基于 <code ngNonBindable>&#123; input, result &#125;</code> 用两种方式之一来塑造输出：</p>
+<ul>
+    <li><strong>表达式</strong>（一个字符串）：<code ngNonBindable>"result.body.id"</code> 只给出 id；<code ngNonBindable>"len(result.text)"</code> 给出一个数字。见<a routerLink="/docs/flows/expressions">表达式</a>。</li>
+    <li><strong>模板</strong>（一个对象或列表，其中的文本是模板）：<code ngNonBindable>&#123; "id": "&#123;&#123; result.body.id &#125;&#125;", "customer": "&#123;&#123; input.customer &#125;&#125;" &#125;</code>。表达式语言没有对象字面量，所以要构造对象就用这种形式。</li>
+</ul>
+<p>后面的步骤用 <code ngNonBindable>steps.&lt;id&gt;.output</code> 读取输出。在下面的入职流程中，动作 <code ngNonBindable>create_account</code> 返回 <code ngNonBindable>&#123; account, team &#125;</code>，最后的通知读取 <code ngNonBindable>&#123;&#123; steps.account.output.account &#125;&#125;</code>。</p>
+<docs-flow-example file="employee-onboarding.flow.yaml" step="account"></docs-flow-example>
+<p>在流程的 YAML 中，自定义动作的写法与插件步骤一样：<code ngNonBindable>type: custom.create_account</code>，输入放在 <code ngNonBindable>with</code> 下面。在运行时作业中，作业的类型也可以是 <code ngNonBindable>custom.&lt;name&gt;</code>。</p>
+<h2 id="permissions">权限</h2>
+<p>动作<strong>没有自己的身份</strong>：它以使用它的流程（或作业）的身份运行。但它有<strong>自己的权限列表</strong> <code ngNonBindable>permissions</code>（默认为空；YAML 中写作 <code ngNonBindable>permissions: [http:request]</code>）。在动作内部，只有当流程<strong>和</strong>动作自己的列表都拥有某个权限时，才算持有它。所以权限列表为空的动作，不能运行任何需要权限的内容；自定义动作能做的事，永远不会超过流程，也不会超过编写它的人。</p>
+<ul>
+    <li><strong>创建或更新</strong>动作需要它列出的每一项权限（否则返回 <code ngNonBindable>403 permission_escalation</code>），所以编辑动作永远不能做超出编辑者本人权限的事。</li>
+</ul>
+<ul>
+    <li><code ngNonBindable>http</code> 动作的步骤需要流程的 <code ngNonBindable>permissions</code> 中有 <code ngNonBindable>http:request</code>；<code ngNonBindable>flow</code> 动作需要 <code ngNonBindable>flows:run</code>。发布缺少它的流程会因问题 <code ngNonBindable>missing_permission</code> 而失败；正在进行的运行会使步骤以 <code ngNonBindable>permission_denied</code> 失败。</li>
+    <li><code ngNonBindable>command</code> 动作在运行时检查：每条命令自己的权限都必须在流程的列表中。</li>
+    <li>保存动作需要 <code ngNonBindable>flows:edit</code>。列出动作需要 <code ngNonBindable>flows:read</code>。</li>
+    <li><strong><code ngNonBindable>flow</code> 动作在保存时检查运行者。</strong>由动作启动流程在运行时不会再检查，所以创建或更新动作的人必须有权启动目标流程（见<a routerLink="/docs/flows/people" fragment="who-may-start-a-flow">谁可以启动流程</a>）。如果流程指定了 <code ngNonBindable>runners</code> 而你不在其中，保存会被拒绝，返回 403 <code ngNonBindable>permission_escalation</code>，并且 <code ngNonBindable>details.flow</code> 会指出它。用模板指定的流程不会被检查。</li>
+    <li><strong>测试</strong>以调用者的身份把动作运行一次，所以需要 <code ngNonBindable>flows:run</code> 以及该类型的权限（http 需要 <code ngNonBindable>http:request</code>，flow 需要 <code ngNonBindable>flows:run</code>）。测试做不了调用者本来就不能做的事。</li>
+</ul>
+<h2 id="the-actions-page">“动作”页面</h2>
+<p>在 Console 中，Flows 页面有一个<strong>动作</strong>按钮。它列出自定义动作及其分组、类型和最近更改，并带有搜索。<strong>新建动作</strong>会打开编辑器，包含<em>常规</em>、<em>参数</em>、<em>它做什么</em>、<em>结果</em>和<em>测试</em>几个部分。测试面板根据输入生成表单，并显示结果或错误以及耗时。如果你编辑期间别人修改了这个动作，保存会被拒绝，你的编辑仍留在页面上。构建器的面板会为每个动作的 <code ngNonBindable>group</code> 设一个分组。</p>
+<h2 id="changing-and-deleting">修改与删除</h2>
+<ul>
+    <li>动作<strong>不随流程一起版本化</strong>。运行使用的是步骤运行那一刻的动作，所以修改动作会改变使用它的每一个流程。</li>
+    <li>流程可以在动作保存到这台服务器之前就使用它。在动作存在之前，它的步骤类型是 <code ngNonBindable>unknown_type</code>。</li>
+    <li>删除有流程在使用的动作（草稿和每个已发布版本）会被拒绝，返回 409 <code ngNonBindable>in_use</code>，<code ngNonBindable>details.flows</code> 列出这些流程。仍要删除（<code ngNonBindable>force=true</code>）就会删除它；之后发布这样的流程会以 <code ngNonBindable>unknown_type</code> 失败，运行则使步骤以 <code ngNonBindable>step_unavailable</code> 失败。</li>
+    <li>已保存的动作如果不再通过校验，就不会出现在面板中，并在服务器日志里留下一条警告。</li>
+    <li>服务器的其他实例会在 30 秒内看到更改。</li>
+</ul>
+<h2 id="the-api">API、终端与 MCP</h2>
+<p>位于 <code ngNonBindable>/api/v1/qd/flows/actions</code> 之下。请求体以 <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code> 的形式包含定义。</p>
+<table>
+    <thead>
+        <tr><th>路由</th><th>作用</th><th>所需权限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /actions</code></td><td>列出。查询参数 <code ngNonBindable>q</code>，支持分页。返回 <code ngNonBindable>&#123; items, total &#125;</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>GET /actions/&#123;idOrName&#125;</code></td><td>获取一个动作</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>POST /actions</code></td><td>创建。返回 201。名称已存在时返回 409 <code ngNonBindable>name_taken</code></td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>PUT /actions/&#123;id&#125;</code></td><td>替换；需发送 <code ngNonBindable>expectedRevision</code>。版本已变化时返回 409 <code ngNonBindable>conflict</code> 和当前的 <code ngNonBindable>revision</code></td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>DELETE /actions/&#123;id&#125;?force=true</code></td><td>删除（见上文）</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>POST /actions/&#123;id&#125;/test</code></td><td>请求体 <code ngNonBindable>&#123; "input": &#123;...&#125; &#125;</code>；返回 <code ngNonBindable>&#123; status, output?, error?, durationMs &#125;</code>。不保存任何内容</td><td><code ngNonBindable>flows:run</code> 以及该类型的权限</td></tr>
+        <tr><td><code ngNonBindable>POST /actions/validate</code></td><td>请求体 <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code>；返回 <code ngNonBindable>issues</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+    </tbody>
+</table>
+<p>无效的定义会返回 400 <code ngNonBindable>invalid_definition</code> 以及 <code ngNonBindable>issues</code>（每一项有 <code ngNonBindable>field</code>，如 <code ngNonBindable>inputs.0.name</code> 或 <code ngNonBindable>run.url</code>，以及一条消息）。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows actions list
+flows actions show create_ticket
+flows actions create --definition '&lt;yaml or json&gt;'
+flows actions update create_ticket --definition '&lt;yaml or json&gt;'
+flows actions test create_ticket --input '&#123;"subject":"Printer is on fire"&#125;'
+flows actions delete create_ticket --yes [--force]</code></pre>
+</div>
+<p>除 <code ngNonBindable>delete</code>（它接受 <code ngNonBindable>--yes</code> 和 <code ngNonBindable>--force</code>）外，每条命令都接受 <code ngNonBindable>--json</code>。启用 MCP 时，有 <code ngNonBindable>flows_actions_list</code>、<code ngNonBindable>flows_action_get</code>、<code ngNonBindable>flows_action_save</code>（创建或替换）、<code ngNonBindable>flows_action_delete</code> 和 <code ngNonBindable>flows_action_test</code>。更改会发布 <code ngNonBindable>flow:action-created</code>、<code ngNonBindable>flow:action-updated</code> 和 <code ngNonBindable>flow:action-deleted</code>，审计日志会记录 <code ngNonBindable>flows.action.create</code>、<code ngNonBindable>update</code>、<code ngNonBindable>delete</code> 和 <code ngNonBindable>test</code>。</p>
+<h2 id="actions-in-code">代码中的动作</h2>
+<p>宿主可以在自己的代码里用 <code ngNonBindable>addAction</code> 添加动作。它和已保存的动作一样可以列出和使用，但在 Console 中是<strong>只读</strong>的（来源为 <code ngNonBindable>code</code>）：更新或删除它会返回 409 <code ngNonBindable>code_action</code>，已保存的动作也不能使用它的名称。在 Console 中复制它，就能得到一个可编辑的副本。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>new QdFlowsBuilder().addAction(&#123;
+    name: 'greet',
+    title: 'Greet someone',
+    group: 'Demo',
+    inputs: [&#123; name: 'name', title: 'Name', type: 'string', required: true, default: 'world' &#125;],
+    run: &#123; type: 'command', commands: ['echo Hello, &#123;&#123; input.name &#125;&#125;'] &#125;,
+    output: &#123; greeting: '&#123;&#123; result.text &#125;&#125;' &#125;,
+&#125;);</code></pre>
+</div>
+<p>如果某个步骤需要真正的代码，见<a routerLink="/docs/flows/your-own-steps">自定义步骤</a>。</p>

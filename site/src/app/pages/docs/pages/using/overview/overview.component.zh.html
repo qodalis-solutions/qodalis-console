@@ -1,0 +1,45 @@
+<!-- source: 06ddb3c57eb66f34 -->
+<h1>概览与健康</h1>
+<p>
+    “概览”是你看到的第一个页面。它回答一个问题：服务器是否健康，有没有什么需要我处理？
+    本页面向所有打开 Console 的人。它说明“概览”各部分显示的内容，以及出问题时下一步该去哪里。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/screenshots/overview-dark.webp" alt="Console 的“概览”：运行时间、命令、连接和活动作业卡片，资源图表，以及“需要关注”列表" loading="lazy" />
+    <figcaption>“概览”</figcaption>
+</figure>
+
+<h2 id="what-you-see">你会看到什么</h2>
+<ul>
+    <li><strong>卡片</strong>显示运行时间、已注册的处理器（命令）、活动连接和 WS 客户端。插件会添加自己的卡片：jobs 添加活动作业及其最近 24 小时的运行次数，databases 添加数量，Docker 添加其运行中的容器。</li>
+    <li><strong>服务器信息</strong>：操作系统、平台、shell、服务器和 Console 的版本、内存（相对于机器或容器的限制）以及 shell 会话数。</li>
+    <li><strong>服务器资源</strong>：CPU 和内存随时间的变化。服务器每 15 秒采样一次并保留历史记录。</li>
+    <li><strong>外部服务</strong>：服务器在自己进程之外访问的内容（数据库、消息代理、Docker），每项显示为<em>正常</em>、<em>失败</em>或<em>尚无报告</em>，并附上最近一次成功的时间和最近 24 小时的失败次数。</li>
+    <li><strong>实时事件</strong>：服务器事件发生时的最新记录。</li>
+    <li><strong>需要关注</strong>：失败的作业、最近的错误，以及插件报告的情况，例如待执行的数据库迁移或不健康的容器。没有任何问题时，它会显示<em>一切正常</em>。</li>
+</ul>
+
+<h2 id="when-something-is-wrong">出问题时</h2>
+<ol>
+    <li>查看<strong>需要关注</strong>。每一项都链接到可以修复它的页面。</li>
+    <li>如果某个外部服务失败，打开<strong>系统</strong>的<strong>健康状况</strong>标签页：它列出服务器依赖的一切，并附上各自的错误。参见<a routerLink="/docs/system/health">健康状况</a>。</li>
+    <li>如果是服务器自己日志中的错误，打开<a routerLink="/docs/using/logs-and-audit">日志</a>并按级别筛选。</li>
+    <li>如果是失败的作业，打开<a routerLink="/docs/jobs/console">作业</a>。</li>
+</ol>
+<p>加载失败的卡片或面板会在原处显示错误和<strong>重试</strong>；“概览”的其余部分继续正常工作。</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">健康状况</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">日志与审计</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/jobs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">作业</span>
+    </a>
+</div>

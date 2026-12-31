@@ -1,0 +1,74 @@
+<!-- source: 2657f5cd053aaca5 -->
+<h1>イベントの宣言</h1>
+<p>プラグインは、発行するイベントの型ごとに<strong>宣言</strong>を行います。誰がイベントを受け取り、どのフィールドがサーバーの外へ出るかは、この宣言だけで決まります。誰も宣言していない型は<strong>内部</strong>扱いです。サーバー内のコードには聞こえますが、ソケットには届きません。</p>
+<h2 id="audience">イベントを受け取る人</h2>
+<table>
+    <thead>
+        <tr><th>宣言の <code ngNonBindable>audience</code></th><th>届け先</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>'internal'</code>（または宣言なし）</td><td>サーバー内のコードだけ</td></tr>
+        <tr><td><code ngNonBindable>'authenticated'</code></td><td>サインイン済みのすべてのソケット（サインインのないサーバーではすべてのソケット）</td></tr>
+        <tr><td><code ngNonBindable>&#123; permission: 'jobs:read' &#125;</code></td><td>その権限を持つユーザーのソケット</td></tr>
+        <tr><td><code ngNonBindable>&#123; user: true &#125;</code></td><td>発行時に <code ngNonBindable>&#123; userId &#125;</code> で指定されたユーザー</td></tr>
+        <tr><td><code ngNonBindable>&#123; permission, user: true &#125;</code></td><td>そのユーザー、<strong>または</strong>その権限を持つ人</td></tr>
+    </tbody>
+</table>
+<p>発行元ができるのは、この範囲を<strong>狭める</strong>ことだけです。<code ngNonBindable>publish</code> の <code ngNonBindable>audience</code> 引数でユーザー（<code ngNonBindable>&#123; userId &#125;</code>）を指定できますが、受信者が増えることはありません。<code ngNonBindable>&#123; userId: '' &#125;</code> と <code ngNonBindable>userIds: []</code> は、誰にも届けないという意味です。ソケットが受け取れるものは、<strong>その時点の</strong>ユーザーの権限で確認されます。ユーザー、グループ、トークンが変わったとき、および 30 秒ごとに、サーバーはこれらを解決し直します。そのため、権限を外すとイベントはすぐに止まります。</p>
+<h2 id="fields">サーバーの外へ出るフィールド</h2>
+<p><code ngNonBindable>schema</code> は <code ngNonBindable>data</code> の JSON Schema です。<strong>サーバーの外へ出るのは、そこに書かれたトップレベルのプロパティだけです。</strong><code ngNonBindable>data</code> のそれ以外は、すべて内部にとどまります。結果が 16 KB を超える場合は、<code ngNonBindable>&#123; "truncated": true &#125;</code> として送られます。<code ngNonBindable>schema</code> のない宣言では、<code ngNonBindable>sample</code> のフィールドが使われます。<code ngNonBindable>eventFields('a', 'b')</code> は、2 つのフィールドを持つスキーマを短く書く方法です。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>&#123;
+    type: 'invoice:paid',
+    description: 'An invoice was paid',
+    group: 'Billing',
+    audience: &#123; permission: 'billing:read' &#125;,
+    schema: eventFields('invoiceId', 'actor'),
+    sample: &#123; invoiceId: 'inv-42', actor: 'alice' &#125;,
+&#125;</code></pre>
+</div>
+<p>イベントは発行時にも検査されます。<code ngNonBindable>type</code> は最大 200 文字、<code ngNonBindable>id</code> は 64、<code ngNonBindable>source</code> は 100、<code ngNonBindable>data</code> は JSON で 256 KB までです。これを超えるものは拒否され、ログに記録されます。HTTP ルートと <code ngNonBindable>events publish</code> コマンドは <code ngNonBindable>400 invalid_event</code> を返します。</p>
+<h2 id="flags">そのほかの設定</h2>
+<table>
+    <thead>
+        <tr><th>設定</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>local: true</code></td><td>イベントはこのプロセスの外へ出ません。グループにもほかのコピーにも届きません</td></tr>
+        <tr><td><code ngNonBindable>triggers: false</code></td><td>フローやジョブがこのイベントで開始することはありません。対象が 1 人のユーザーである型も、開始のきっかけにはなりません</td></tr>
+        <tr><td><code ngNonBindable>publishable: true</code></td><td>人やフローが <code ngNonBindable>events publish</code> または <code ngNonBindable>publish_event</code> ステップで発行できます</td></tr>
+        <tr><td><code ngNonBindable>description</code>, <code ngNonBindable>group</code></td><td>カタログと Console に表示するテキスト</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>permission: 'x'</code> を使う古い宣言も、<code ngNonBindable>audience: &#123; permission: 'x' &#125;</code> として引き続き動作します。どちらもない宣言は <code ngNonBindable>internal</code> です。各プラグインには、非推奨の警告が 1 回表示されます。</p>
+<h2 id="ownership">所有者</h2>
+<p><code ngNonBindable>source</code> はバスが自分で書き込みます。プラグインから見えるバスは、<strong>常に</strong>そのプラグイン自身の id を使い、別の id を名乗ることはできません。宣言された型は、宣言したプラグインに<strong>属します</strong>。ほかの発行元がその型を発行すると、宣言に <code ngNonBindable>publishable: true</code> がない限り、バスは拒否します。2 つのプラグインが同じ型を宣言することはできません。2 番目のマウントは失敗し、両方の名前が示されます。プラグインが <code ngNonBindable>user:deleted</code> を偽装できないのは、このためです。<a routerLink="/docs/events/outbox">アウトボックス</a>にも同じ規則が当てはまります。行には書き込んだプラグインが記録され、リレーは、そのプラグインが所有していない型を拒否します。</p>
+<h2 id="triggers">フローとジョブを開始するイベント</h2>
+<p>イベントで開始するフローやジョブは、そのイベントの対象者の制約を受けます。</p>
+<ul>
+    <li><code ngNonBindable>triggers: false</code> の型と、1 人のユーザー向けの型は、何も開始できません。そのようなフローを保存すると拒否され（<code ngNonBindable>event_not_triggerable</code>）、ジョブや実行がそれに出会ったときはスキップされます。</li>
+    <li>対象が権限である型（<code ngNonBindable>job:failed</code> には <code ngNonBindable>jobs:read</code> が必要）は、その権限を持つフローとジョブだけを開始します（<code ngNonBindable>event_permission</code>）。フローの設定の<strong>フローの実行ユーザー</strong>に、その権限を与えてください。</li>
+</ul>
+<p>フロー側については、<a routerLink="/docs/flows/triggers" fragment="event">トリガー</a>をご覧ください。</p>
+<h2 id="custom">カスタム型</h2>
+<p>管理者（<code ngNonBindable>events:admin</code>）は、コードを書かずに、実行時に独自の型を宣言できます。名前は <code ngNonBindable>app:...</code> の形で、最大 200 件まで、設定ストアに保存されるため、サーバーのすべてのコピーから見えます（コピーは 1 分ごとに読み込み直し、変更があったときはすぐに読み込み直します）。カスタム型にはフィールドの一覧と対象者があります。型は <code ngNonBindable>publishable</code> なので、人もフローも発行できます。フロー自身のイベントが Console に届くのは、この仕組みによります。Console では、<strong>イベント</strong>、<strong>カタログ</strong>、<strong>新しいイベントの種類</strong>の順に開きます。ターミナルでは <code ngNonBindable>events types add</code>、API では <code ngNonBindable>POST /api/v1/qd/events/types</code> を使います。</p>
+<h2 id="catalog">カタログ</h2>
+<p>カタログには、宣言されたすべての型が並びます。型、説明、グループ、由来のプラグイン、対象者、そして呼び出し元が見てよい場合はスキーマとサンプルです。型の対象者に含まれない呼び出し元には、<code ngNonBindable>schema</code> と <code ngNonBindable>sample</code> のない型が返ります。コードでは、プラグインサービス <code ngNonBindable>events.catalog</code> がこれにあたります: <code ngNonBindable>add(source, entries)</code>、<code ngNonBindable>all()</code>、<code ngNonBindable>find(type)</code>。コアと、jobs、users、audit、admin、messaging、reports、flows、docker、databases の各プラグインが、それぞれの型を宣言しています。flows プラグインが宣言するのは <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code> と <code ngNonBindable>flow:source-error</code> です。</p>
+<h2 id="python">Python のサンプル</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventDeclaration, event_fields
+
+QdEventDeclaration(
+    type="invoice:paid",
+    description="An invoice was paid",
+    group="Billing",
+    audience=&#123;"permission": "billing:read"&#125;,
+    schema=event_fields("invoiceId", "actor"),
+    sample=&#123;"invoiceId": "inv-42", "actor": "alice"&#125;,
+    # local=True, triggers=False, publishable=True, history=False: the other settings
+)</code></pre>
+</div>
+<p>プラグインの結果の <code ngNonBindable>events</code> リストに宣言が入ります。ホストは、自分の宣言を <code ngNonBindable>plugin_services.get("events.catalog").add(source, entries)</code> で追加します。</p>
+<p class="note">.NET のサンプルは、そのポートが完成した時点で追加します。宣言のフィールドは、3 つのサーバーすべてで同じです。</p>

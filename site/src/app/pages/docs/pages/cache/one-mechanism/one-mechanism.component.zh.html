@@ -1,0 +1,173 @@
+<!-- source: 4a34b1ef2f061fce -->
+<h1>一种机制，多个副本</h1>
+<p>同一个服务器的多个副本可以运行在同一个地址之后，因此，凡是为了“不必再问一次”而保存值的功能，在每个副本上都必须表现一致。所以服务器只有<strong>一种</strong>保存这类值的方式，即它的<a routerLink="/docs/cache/overview">缓存</a>，另外还有几条明确的规则，规定什么可以留在单个进程的内存中。本页写给插件作者（规则，每种服务器一个示例）和管理员（Console 的“缓存”选项卡显示什么，以及什么会到达每个副本）。</p>
+<p class="note">这里的一切在 Node.js、Python 和 .NET 服务器上都相同：事件、路由、名称和规则都一样，并由共用的测试向量检查。不同的只有代码。</p>
+<h2 id="rule">插件作者的规则</h2>
+<p>凡是仅仅为了避免重新计算或重新获取而保存、且<strong>可以写成 JSON</strong> 的值，都要经过缓存：<code ngNonBindable>context.cache</code>（值只与这台机器有关时用 <code ngNonBindable>context.cache.local</code>），使用 <code ngNonBindable>getOrCreate</code>、TTL 和标签；并用 <code ngNonBindable>invalidateOn(&lt;the change event&gt;)</code> 使其失效，<strong>绝不能只做本地删除</strong>。本地删除只有一个副本看得到；其他副本会一直保留旧值，直到它过期。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js
+const rates = await context.cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600, tags: ['rates'] &#125;);
+// when the rates change anywhere (an event every copy receives), drop the tag
+context.cache.invalidateOn('shop:rates-changed', () =&gt; ['rates']);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python
+rates = await context.cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, tags=["rates"]))
+context.cache.invalidate_on("shop:rates-changed", lambda event: ["rates"])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
+var rates = await cache.GetOrCreateAsync("rates", () =&gt; LoadRatesAsync(), new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);   // returns an IDisposable: dispose it when the plugin stops</code></pre>
+</div>
+<p>抛出异常的 factory 不会缓存任何内容，并发的调用方只运行它一次，而在失效之前读到的值，在失效之后绝不会被存入。所有选项见<a routerLink="/docs/cache/api">缓存 API</a>。</p>
+<h2 id="process">什么可以留在进程中</h2>
+<p>有些东西不应该经过缓存。它们留在进程的内存中：</p>
+<ul>
+    <li>活动的句柄和客户端（连接、套接字、调度器）；</li>
+    <li>密钥；</li>
+    <li>同步的热点路径，这类路径不允许等待存储（已编译的流程图、已解析的表达式）；</li>
+    <li>不由任何东西派生、因而无法重新计算的状态（触发器索引、锁定、速率限制）；</li>
+    <li>持久的后备（文件的最后一份完好副本）；</li>
+    <li>事件机制内部的一切（传输层、总线、订阅者列表、事件编号）。<strong>事件代码从不使用缓存</strong>，因为缓存要通过事件通知其他副本：事件所依赖的缓存会等待它自己。</li>
+</ul>
+<h3 id="register">本地缓存要注册，这样才能被看到</h3>
+<p>留在进程中、又属于缓存的值（可以重建，并且有大小），应当<strong>自行注册</strong>，这样管理员能看到它，而不必猜测服务器的内存里放了什么。注册包括一个名称、一个标题、一个提供数字的函数，以及在清除安全时的一个清空函数。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: a plugin receives the cache when it is mounted (setCache)
+const unregister = cache.registerLocal(&#123;
+    name: 'shop.parsed-prices',            // &lt;plugin&gt;.&lt;what&gt;, one per name
+    title: 'Parsed price lists',           // what a person reads
+    stats: () =&gt; (&#123; entries: parsed.size, bytes: parsedBytes, hits, misses &#125;),   // bytes, hits, misses are optional
+    clear: () =&gt; parsed.clear(),           // optional: without it the Console offers no Clear
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python
+unregister = cache.register_local(QdLocalCacheRegistration(
+    "shop.parsed-prices", "Parsed price lists",
+    lambda: &#123;"entries": len(parsed), "hits": hits, "misses": misses&#125;,   # entries, and optionally bytes, hits, misses
+    parsed.clear,                                                       # optional; may be a coroutine function
+))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET
+var handle = cache.RegisterLocal(new QdLocalCacheRegistration
+&#123;
+    Name = "shop.parsed-prices",
+    Title = "Parsed price lists",
+    Stats = () =&gt; new QdLocalCacheNumbers(entries, bytes, hits, misses),
+    Clear = () =&gt; parsed.Clear(),       // optional
+&#125;);
+// dispose the handle to unregister; QdLocalCacheRegistrar does it for you when the server stops</code></pre>
+</div>
+<ul>
+    <li>名称的格式是 <code ngNonBindable>&lt;plugin&gt;.&lt;what&gt;</code>，且唯一。插件停止时，宿主会丢弃它的注册。</li>
+    <li>只有数字会离开进程：绝不包括键或值。</li>
+    <li><code ngNonBindable>stats</code> 抛出异常时，该缓存以零值和 <code ngNonBindable>unavailable: true</code> 列出。</li>
+    <li>服务器自带的有：<code ngNonBindable>flows.compiled-graphs</code>、<code ngNonBindable>flows.expressions</code>、<code ngNonBindable>events-database.groups</code>（仅统计：由插件传入函数，事件代码从不调用缓存）和 <code ngNonBindable>docker.folder-checks</code>。</li>
+</ul>
+<h2 id="private">私有命名空间</h2>
+<p>命名空间可以声明为<strong>私有</strong>，其中的每个命名空间也一样。此后 API（<code ngNonBindable>GET /cache/entry</code>）、<code ngNonBindable>cache get</code> 命令、MCP 和 Console 会显示其条目的键、大小、过期时间和标签，<strong>但绝不显示值</strong>：响应带有 <code ngNonBindable>private: true</code>，Console 显示“不显示此值”。适用于只应由插件本身读取的内容，例如流程步骤保存的结果。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>context.cache.namespace('vault', &#123; private: true &#125;);            // Node.js</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>context.cache.namespace("vault", private=True)                  # Python</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>cache.Namespace("vault", new QdCacheNamespaceOptions &#123; Private = true &#125;);   // .NET</code></pre>
+</div>
+<p>私有命名空间只是对浏览缓存的人隐藏值，并不加密它：使用 Redis 存储时，值和其他缓存的响应一样静态地存放在 Redis 中，所以要把这个 Redis 放在只有服务器才能访问的地方。users 插件的主体和按令牌缓存的 HTTP 响应同样是私有的。</p>
+<h2 id="copies">变更如何到达每个副本</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="一个副本上保存的设置或执行的缓存清除如何到达其他副本（在窄屏上可横向滚动）">
+        <svg viewBox="0 0 780 392" role="img" aria-labelledby="cm-copies-t cm-copies-d" style="min-width: 640px">
+            <title id="cm-copies-t">一个副本上保存的设置或执行的缓存清除如何到达其他副本</title>
+            <desc id="cm-copies-d">副本 A 保存一项设置或清除一个缓存条目。它把该部分保存到共享的设置存储中，或删除这些条目，并在所有副本共用的事件传输层上宣告这次变更：config:changed 带有部分名称，cache:invalidated 带有命名空间以及键或标签。副本 B 和副本 C 收到事件；若事件来自自己则忽略；否则从存储中重新读取该部分，或从自己的存储中丢弃同样的条目。此外每 5 分钟，每个副本还会把自己设置各部分的版本与存储比较，并重新加载落后的部分，因此丢失的宣告会被修复。重新加载失败时，5 秒后重试，间隔翻倍，最长 5 分钟。</desc>
+            <defs><marker id="cm-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">所有副本共用的事件传输层（数据库或 RabbitMQ）</tspan></text>
+            <rect x="0" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="120" y="142" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">副本 A</tspan><tspan x="120" dy="18" class="dg-s">管理员保存一项设置</tspan><tspan x="120" dy="16" class="dg-s">或清除一个缓存条目</tspan></text>
+            <rect x="270" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="390" y="142" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">副本 B</tspan><tspan x="390" dy="18" class="dg-s">重新读取该部分，</tspan><tspan x="390" dy="16" class="dg-s">或丢弃相同的条目</tspan></text>
+            <rect x="540" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="660" y="142" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">副本 C</tspan><tspan x="660" dy="18" class="dg-s">重新读取该部分，</tspan><tspan x="660" dy="16" class="dg-s">或丢弃相同的条目</tspan></text>
+            <path d="M120,110 L120,42" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <text x="128" y="80" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">1  config:changed 或 cache:invalidated</tspan></text>
+            <path d="M390,42 L390,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <path d="M660,42 L660,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <text x="398" y="92" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">2  其他每个副本应用它</tspan></text>
+            <rect x="0" y="260" width="780" height="52" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="282" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">设置存储和缓存存储</tspan><tspan x="390" dy="17" class="dg-s">部分先带版本保存到这里。所有副本共享的存储（Redis）无需宣告。</tspan></text>
+            <path d="M120,210 L120,258" class="dg-line dg-dash "/>
+            <text x="128" y="240" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">保存、删除</tspan></text>
+            <path d="M390,258 L390,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
+            <path d="M660,258 L660,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
+            <text x="398" y="240" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">3  读取该部分</tspan></text>
+            <rect x="0" y="336" width="780" height="52" rx="6" class="dg-box dg-ghost"/>
+            <text x="390" y="358" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">补漏比对</tspan><tspan x="390" dy="17" class="dg-s">每 5 分钟，每个副本把各部分的版本与存储比较，并重新加载落后的部分。</tspan></text>
+        </svg>
+    </div>
+    <figcaption>副本 A 上的一次保存或清除只宣告一次；副本 B 和 C 应用它。丢失的宣告由 5 分钟一次的比对修复。</figcaption>
+</figure>
+<h3 id="settings">设置</h3>
+<p>服务器已存储的配置，以及 admin 插件的 Console 插件设置，都监听内部事件 <code ngNonBindable>config:changed</code>（一个标题为“Reloads changed settings”的系统订阅）。事件携带的是<strong>部分名称和发布者副本的 id，绝不包含值</strong>。副本从另一个副本收到它时，会从存储中重新读取该部分，并像本地保存那样应用；由本副本自己发布的事件会被忽略。</p>
+<ul>
+    <li><strong>重新加载绝不会留下旧值。</strong>同一部分的重新加载和保存逐个运行，重新加载轮到时才读取存储。只要读到的版本与本副本持有的<em>不同</em>就应用，而不仅仅是更大：丢失了某个部分、又从 1 重新计数的存储（没有持久化的 Redis、恢复的文件），不会让其他副本停留在旧值上。</li>
+    <li><strong>失败的重新加载会保留旧值</strong>，记录一条警告，5 秒后重试，之后每次间隔加倍，最长 5 分钟，直到成功。某个部分落后期间，健康条目 <code ngNonBindable>config:reload</code>（“Settings reload”）处于失败状态，见<a routerLink="/docs/system/health">健康状况</a>。</li>
+    <li><strong>补漏比对。</strong>每 5 分钟，每个副本把所有部分的版本与存储比较（一次廉价的查询），并重新加载不同的部分，因此丢失的 <code ngNonBindable>config:changed</code> 会被修复。</li>
+    <li>设置<em>文件</em>是每台主机各一份。多台机器上的副本需要共享存储（例如 <code ngNonBindable>config-redis</code> 插件）。</li>
+</ul>
+<h3 id="clears">缓存的删除与清除</h3>
+<p>使用所有副本共享的存储（Redis）时，删除本来就对所有副本可见。使用内存存储时，每个副本有自己的条目，所以当事件传输层是各副本共享的（数据库或 RabbitMQ）时，显式的 <code ngNonBindable>delete</code>、<code ngNonBindable>deleteByTag</code>、<code ngNonBindable>deleteByPrefix</code> 或清除会被<strong>宣告</strong>：内部事件 <code ngNonBindable>cache:invalidated</code> 携带 <code ngNonBindable>&#123; origin, namespace, keys | tags | prefixes | all &#125;</code>，其他每个副本把它应用到自己的存储上。</p>
+<ul>
+    <li>一个事件最多携带 100 个键；更多时，改为该命名空间的 <code ngNonBindable>all</code>。</li>
+    <li>副本忽略自己的宣告，应用别人的宣告也不会再次宣告。</li>
+    <li>该类型由服务器核心声明：内部事件，不进入历史，任何触发器都不能由它启动流程或作业。</li>
+    <li>在两级模式（<code ngNonBindable>hybrid</code>）下，Redis 前面的内存用同一个事件宣告，因此每个副本都会丢弃自己的内存层。使用内存事件传输层时只有一个副本，无需通知。</li>
+    <li><code ngNonBindable>invalidateOn</code> 的工作方式不变：变更事件到达时，每个副本丢弃这些标签。</li>
+    <li>因此，Plugin store 的 <code ngNonBindable>?refresh=1</code> 和数据浏览器的刷新会清除每个副本。</li>
+</ul>
+<p><strong>丢失的宣告是看得见的。</strong>当 <code ngNonBindable>cache:invalidated</code> 无法发布时，缓存会记录一条警告（每分钟最多一次），并在 <code ngNonBindable>GET /cache/stats</code> 中把它计为 <code ngNonBindable>announceFailures</code>；“缓存”选项卡会显示它（见下文）。共用同一个 <code ngNonBindable>QD_INSTANCE_ID</code> 的副本会忽略彼此的宣告：这是部署错误，没有任何机制会检测到它。</p>
+<h3 id="moved">服务器以这种方式保存什么</h3>
+<table>
+    <thead>
+        <tr><th>内容</th><th>方式</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console 和服务器最近一次的更新检查</td><td>命名空间 <code ngNonBindable>admin</code>，键 <code ngNonBindable>updates</code>，TTL 为检查间隔的两倍。由一个副本检查（先获取缓存的锁 <code ngNonBindable>admin:updates</code>），其他副本读取。失败的检查不会存储</td></tr>
+        <tr><td>需要关注列表，docker compose 版本检查</td><td><code ngNonBindable>cache.local</code>：它们只与这台机器有关</td></tr>
+        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>每个范围 10 秒，标签 <code ngNonBindable>flows:stats</code>，见<a routerLink="/docs/flows/stats">流程运行概况</a></td></tr>
+        <tr><td>已缓存的流程步骤的结果</td><td>私有命名空间 <code ngNonBindable>flows.steps</code>，见<a routerLink="/docs/flows/caching">流程与缓存</a></td></tr>
+        <tr><td>自定义流程动作和消息提供程序</td><td>不走缓存：事件 <code ngNonBindable>flows:actions-changed</code> 和 <code ngNonBindable>messaging:providers-changed</code> 会让每个副本同时重新加载它们；原来每 30 秒和 60 秒的轮询仍作为保险保留</td></tr>
+    </tbody>
+</table>
+<h2 id="cache-tab">管理员看到什么：系统，缓存</h2>
+<p>Console 的<strong>系统</strong>页面有三个选项卡：<strong>服务器</strong>、<strong>健康状态</strong>和<strong>缓存</strong>。“缓存”选项卡（<code ngNonBindable>/system/cache</code>，需要 <code ngNonBindable>cache:read</code>）的副标题是“服务器为稍后保留的内容：后端、命名空间和键”。</p>
+<ul>
+    <li><strong>存储。</strong>在服务器持有的缓存之间切换的开关：<strong>主存储</strong>（已挂载的存储，括号中是其类型，例如“主存储（memory）”）、两级模式下此副本的内存，以及<strong>本地（此进程）</strong>。页面会写明<strong>后端</strong>，说明它是共享的还是“仅此副本”，并显示限制（“10,000 条 · 64 MB”）。</li>
+    <li><strong>数字。</strong>“条目”、“大小”和“命中率”的卡片，然后是<strong>命名空间</strong>表，列出条目、大小、命中、未命中、命中率、驱逐和一个<strong>清除</strong>按钮。</li>
+    <li><strong>保留在此进程中。</strong>一组，说明为“某项功能在缓存存储之外、保存在此服务器内存中的值。数字属于此副本。”它列出每个已注册的缓存，包括名称、标题、插件、条目、大小和命中率；缓存提供了清除方式时，还有<strong>清除</strong>。对话框会说明该清除只影响<em>此副本</em>，页面会回应“已在 &lt;copy&gt; 上清除”，其中是该副本在心跳中使用的名称。数字无法读取的缓存显示“不可用”。这些缓存没有副本选择器：数字始终是响应请求的那个副本的。</li>
+    <li><strong>键。</strong>按命名空间筛选并可搜索的分页列表；点击一行可打开该条目。<strong>私有</strong>徽章标出永远不显示值的条目；它们的页面显示“不显示此值”，并给出键、大小、过期时间和标签。</li>
+    <li><strong>宣告失败。</strong><code ngNonBindable>announceFailures</code> 不为零时，页面会显示类似“有 2 次缓存清除未能通知到其他副本”的提示：其他副本可能仍然持有在这里被清除的内容。请也在它们上面清除，或查看事件传输层的健康条目。</li>
+    <li><strong>按钮。</strong><strong>刷新</strong>、<strong>按标签清除</strong>和<strong>全部清除</strong>，每个都要先确认（<code ngNonBindable>cache:manage</code>）。全部清除还会删除已缓存的流程步骤所保存的结果，以及为它们命名的键（首次使用时会生成新的键；只丢失已保存的结果）。</li>
+</ul>
+<h3 id="api">API 与命令</h3>
+<ul>
+    <li><code ngNonBindable>GET /api/v1/qd/cache/stats</code> 在 <code ngNonBindable>stores</code> 中列出缓存；已注册的缓存带有 <code ngNonBindable>kind: "registered"</code>、<code ngNonBindable>title</code>、<code ngNonBindable>plugin</code>、<code ngNonBindable>canClear</code>，其 <code ngNonBindable>id</code> 就是它的名称。不能用 <code ngNonBindable>?store=</code> 选择它。<code ngNonBindable>announceFailures</code> 在同一个响应中。</li>
+    <li>带有 <code ngNonBindable>&#123; "registered": "&lt;name&gt;" &#125;</code> 的 <code ngNonBindable>POST /api/v1/qd/cache/clear</code> 清空其中一个，并返回 <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code>（<code ngNonBindable>cache:manage</code>；记入审计，名称为 <code ngNonBindable>cache.clear</code>，内容为“registered &lt;name&gt; (this copy only)”）。</li>
+    <li>终端：<code ngNonBindable>cache stats</code> 会在“保留在此进程中”下打印已注册的缓存；<code ngNonBindable>cache clear --registered &lt;name&gt; --yes</code> 在此副本上清除其中一个。</li>
+</ul>
+<p>关于路由和命令的更多内容：<a routerLink="/docs/cache/configuration">配置与 API</a>。“缓存”选项卡在“系统”各选项卡中的位置：<a routerLink="/docs/system/health">健康状况</a>。</p>

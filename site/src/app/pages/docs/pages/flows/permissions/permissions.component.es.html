@@ -1,0 +1,142 @@
+<!-- source: 010759e8f1e9b7bb -->
+<h1>Permisos</h1>
+<h2 id="the-permissions">Los siete permisos de Flows</h2>
+<p>El plugin añade siete permisos al catálogo de permisos del servidor, en el grupo <strong>Flows</strong> (concédelos a grupos en el plugin de usuarios o en la página Usuarios de la Console). Un servidor sin inicio de sesión trata a toda persona que llama como código de confianza que puede hacerlo todo.</p>
+<table>
+    <thead>
+        <tr><th>Permiso</th><th>Permite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows:read</code></td><td>La página de Flujos y la API de lectura: enumerar y abrir flujos, sus versiones, ejecuciones y pasos, el catálogo de pasos, el esquema de YAML, comprobar y exportar YAML, las acciones personalizadas (lectura) y los eventos del grupo. Es la puerta de la API de flujos (las rutas de tareas tienen su propia puerta, <code ngNonBindable>flows:tasks</code>). También validar un borrador y recibir eventos <code ngNonBindable>flow:*</code></td></tr>
+        <tr><td><code ngNonBindable>flows:edit</code></td><td>Crear, editar el borrador de, duplicar, restaurar, eliminar e importar flujos; crear, cambiar y eliminar acciones personalizadas; ver y rotar el token de un webhook; ejecutar el <strong>borrador</strong> de un flujo</td></tr>
+        <tr><td><code ngNonBindable>flows:publish</code></td><td>Publicar una versión de un flujo, y activar o desactivar un flujo</td></tr>
+        <tr><td><code ngNonBindable>flows:run</code></td><td>Ejecutar un flujo a mano, cancelar y reintentar ejecuciones, probar una acción personalizada. También es el permiso que necesita un flujo para iniciar otro flujo (<code ngNonBindable>run_flow</code>)</td></tr>
+        <tr><td><code ngNonBindable>flows:cache</code></td><td>Un flujo puede eliminar entradas de la caché con el paso <code ngNonBindable>cache.invalidate</code>. El flujo lo enumera en sus <code ngNonBindable>permissions</code>, y quien lo publica debe tenerlo. Nada más lo necesita: la opción <code ngNonBindable>cache</code> de un paso solo lee y escribe los resultados de ese paso</td></tr>
+        <tr><td><code ngNonBindable>flows:tasks</code></td><td>Ver y trabajar en tareas para personas: reclamar, soltar y completar aquellas en las que puedes actuar. Recibir los eventos <code ngNonBindable>flow:task-*</code></td></tr>
+        <tr><td><code ngNonBindable>flows:admin</code></td><td>Todo lo que necesita una persona administradora: las fuentes de definiciones (enumerar y recargar), depurar ejecuciones, ver todas las tareas de todos los flujos (<code ngNonBindable>scope=all</code>), reasignar y cancelar tareas y, junto con <code ngNonBindable>flows:run</code>, iniciar un flujo diga lo que diga su lista de runners</td></tr>
+    </tbody>
+</table>
+<p>La puerta de la API solo pide <code ngNonBindable>flows:read</code> (las rutas de tareas piden <code ngNonBindable>flows:tasks</code>); después, el servicio comprueba el permiso más fino de cada acción. Así, un token con <code ngNonBindable>flows:run</code> y <code ngNonBindable>flows:read</code> puede ejecutar flujos pero no editarlos. El grupo integrado <code ngNonBindable>admin</code> tiene todos los permisos.</p>
+<table>
+    <thead>
+        <tr><th>Rol</th><th>Permisos</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Observador</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td>Operador</td><td>observador + <code ngNonBindable>flows:run</code></td></tr>
+        <tr><td>Autor</td><td>operador + <code ngNonBindable>flows:edit</code> (y <code ngNonBindable>flows:publish</code> cuando puede poner un flujo en servicio)</td></tr>
+        <tr><td>Aprobador</td><td><code ngNonBindable>flows:tasks</code> (y <code ngNonBindable>flows:read</code>, para abrir la página de Flujos en la Console)</td></tr>
+        <tr><td>Administrador</td><td>todo, incluido <code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="what-a-flow-does">Qué puede hacer un flujo: sus propios permisos</h2>
+<p>Un flujo no se ejecuta con los permisos de la persona que lo inició. Cada flujo enumera los permisos que necesita en sus <code ngNonBindable>permissions</code>, y se ejecuta con <strong>exactamente esa lista</strong> y nada más. Esta es la <strong>identidad de ejecución</strong>: el usuario <code ngNonBindable>flow:&lt;name&gt;</code> (por ejemplo, <code ngNonBindable>flow:welcome-user</code>) con los permisos de la definición. Una ejecución iniciada por una persona, un evento, una programación o un webhook tiene siempre la misma identidad.</p>
+<ul>
+    <li>Un paso comprueba sus propios requisitos contra esa lista cuando se ejecuta. Un paso de comando también comprueba los permisos del comando que ejecuta. Un paso al que le falta un permiso falla con <code ngNonBindable>permission_denied</code> y el mensaje nombra lo que falta.</li>
+    <li>El editor muestra el problema antes: la validación informa <code ngNonBindable>missing_permission</code> para un paso cuyas necesidades la lista no cubre (el mensaje nombra el paso y los permisos), y <code ngNonBindable>unknown_permission</code> para un nombre que no está en el catálogo de permisos.</li>
+</ul>
+<h3 id="which-steps-need-which">Qué paso necesita qué permiso</h3>
+<table>
+    <thead>
+        <tr><th>Paso</th><th>Necesita en los <code ngNonBindable>permissions</code> del flujo</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>action.command</code> (<code ngNonBindable>command</code>)</td><td><code ngNonBindable>commands:execute</code>, más lo que necesite el propio comando (se comprueba al ejecutarse)</td></tr>
+        <tr><td><code ngNonBindable>action.http</code> (<code ngNonBindable>http</code>)</td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>action.publishEvent</code> (<code ngNonBindable>publish_event</code>)</td><td><code ngNonBindable>events:publish</code></td></tr>
+        <tr><td><code ngNonBindable>cache.invalidate</code> (<code ngNonBindable>invalidate_cache</code>)</td><td><code ngNonBindable>flows:cache</code></td></tr>
+        <tr><td><code ngNonBindable>control.subflow</code> (<code ngNonBindable>run_flow</code>)</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>databases.query</code></td><td><code ngNonBindable>databases:query</code>; con <code ngNonBindable>write: true</code>, también <code ngNonBindable>databases:migrate</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.read</code></td><td><code ngNonBindable>files:read</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.write</code></td><td><code ngNonBindable>files:write</code></td></tr>
+        <tr><td><code ngNonBindable>docker.container</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
+        <tr><td><code ngNonBindable>users.notify</code></td><td><code ngNonBindable>users:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports.generate</code></td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>messaging.send</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
+        <tr><td><code ngNonBindable>jobs.trigger</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, tipo <code ngNonBindable>http</code></td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, tipo <code ngNonBindable>flow</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, tipo <code ngNonBindable>command</code></td><td><code ngNonBindable>commands:execute</code> y los permisos propios del comando, ambos se comprueban cuando se ejecuta el paso (publicar no exige que el flujo los enumere)</td></tr>
+        <tr><td><code ngNonBindable>set</code>, <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>wait</code>, <code ngNonBindable>wait_for_event</code>, <code ngNonBindable>loop</code>, <code ngNonBindable>check</code>, <code ngNonBindable>log</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>, <code ngNonBindable>fail</code>, <code ngNonBindable>task</code></td><td>ninguno</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>flows steps</code> (o la paleta de pasos de la Console) muestra los permisos de cada paso de tu servidor, incluidos los que añaden los plugins. Los tipos de paso de otros plugins, como <code ngNonBindable>databases.query</code>, solo aparecen cuando ese plugin está instalado; consulta <a routerLink="/docs/flows/steps">Pasos</a>.</p>
+<h3 id="the-example">Un ejemplo</h3>
+<p>El flujo <a routerLink="/docs/flows/examples" fragment="welcome-user">welcome-user</a> ejecuta un comando y publica un evento, así que enumera <code ngNonBindable>commands:execute</code> y <code ngNonBindable>events:publish</code>. El flujo <a routerLink="/docs/flows/examples" fragment="weather-check">weather-check</a> llama a una API HTTP y enumera <code ngNonBindable>http:request</code>. El flujo <a routerLink="/docs/flows/examples" fragment="order-fulfilment">order-fulfilment</a> inicia un trabajo y envía un correo: <code ngNonBindable>jobs:manage</code> y <code ngNonBindable>messaging:send</code>.</p>
+<h2 id="who-may-publish">Nadie puede prestar un permiso que no tiene</h2>
+<p>Un flujo es una forma de hacer cosas más tarde y sin una persona. Por eso, una persona no puede poner en un flujo un permiso que ella misma no tiene.</p>
+<ul>
+    <li><strong>Publicar</strong> comprueba que quien publica tiene todos los permisos de los <code ngNonBindable>permissions</code> del flujo; si no, responde 403 <code ngNonBindable>permission_escalation</code> y la respuesta los enumera (<code ngNonBindable>permissions</code>). La Console dice «No tienes todos los permisos que concede este flujo» y los nombra.</li>
+    <li><strong>Importar</strong> un documento con <code ngNonBindable>enabled: true</code> (que lo publica y lo activa) hace la misma comprobación, antes de escribir nada, y también necesita <code ngNonBindable>flows:publish</code>.</li>
+    <li>La comprobación se hace al <strong>publicar</strong>, no al guardar: un borrador puede enumerar permisos que no tienes, pero no puede entrar en servicio. El orden de las comprobaciones al publicar es el permiso <code ngNonBindable>flows:publish</code>, después <code ngNonBindable>code_flow</code>, <code ngNonBindable>invalid_definition</code>, <code ngNonBindable>nothing_to_publish</code> y, por último, <code ngNonBindable>permission_escalation</code>.</li>
+    <li>Los flujos de <strong>archivos y de código</strong> son configuración propia del anfitrión y son de confianza: no se comprueban.</li>
+    <li>Probar una acción personalizada (<code ngNonBindable>POST /actions/&#123;id&#125;/test</code>) la ejecuta <strong>como tú</strong>, así que necesitas <code ngNonBindable>flows:run</code> y el permiso del tipo de la acción: una prueba no puede hacer lo que tú no puedes.</li>
+</ul>
+<h2 id="who-may-start">Quién puede iniciar un flujo a mano: los runners</h2>
+<p>Un flujo puede nombrar <strong>runners</strong> (usuarios, grupos o un permiso) en su definición. Sin runners, cualquiera con <code ngNonBindable>flows:run</code> puede iniciarlo; con runners, solo puede una persona que coincida, y una persona que tiene <code ngNonBindable>flows:run</code> y <code ngNonBindable>flows:admin</code> siempre puede. Una persona que no coincide recibe 403 <code ngNonBindable>not_runner</code>. La lista de flujos y el propio flujo responden <code ngNonBindable>canRun</code> para quien llama, de modo que la Console puede ocultar el botón Ejecutar.</p>
+<p>Los runners son para personas. Los disparadores automáticos (programación, evento, webhook) nunca se comprueban contra ellos. Un <strong>trabajo de tipo <code ngNonBindable>flow</code>, una acción personalizada de tipo <code ngNonBindable>flow</code> y un paso <code ngNonBindable>run_flow</code><strong> tampoco se comprueban cuando se ejecutan, así que la comprobación se traslada al momento en que se </strong>guardan</strong>: la persona que guarda el trabajo o la acción, o que publica el flujo, debe poder iniciar el flujo de destino (un nombre escrito explícitamente, no una plantilla). Si no, responde 403 <code ngNonBindable>permission_escalation</code> con <code ngNonBindable>details.flow</code> nombrando el flujo («no puedes iniciar el flujo X, así que no puedes guardar algo que lo inicia»). Así se evita que una restricción de runners se esquive mediante un trabajo.</p>
+<p>Un plugin puede añadir una protección adicional (consulta <a routerLink="/docs/flows/your-own-steps" fragment="guards">guards</a>). El plugin de tareas lo hace: un flujo que es miembro de proyectos solo puede publicarlo, activarlo o ejecutarlo como borrador quien tenga su rol en esos proyectos, y las ejecuciones de un flujo en un proyecto privado ocultan sus datos a las personas que no pueden ver el proyecto, incluida <code ngNonBindable>flows:admin</code>. Consulta <a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">Flows y tareas</a>.</p>
+<h2 id="jobs-permissions">Permisos de los trabajos definidos en tiempo de ejecución</h2>
+<p>Los flujos y los trabajos definidos en tiempo de ejecución son dos funciones del mismo servidor, y un flujo puede iniciar un trabajo y un trabajo puede iniciar un flujo. Los permisos de los trabajos son:</p>
+<table>
+    <thead>
+        <tr><th>Permiso</th><th>Permite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs:read</code></td><td>Ver trabajos, sus ejecuciones y definiciones; comprobar y exportar definiciones</td></tr>
+        <tr><td><code ngNonBindable>jobs:edit</code></td><td><strong>Crear, cambiar, eliminar, restaurar e importar</strong> trabajos definidos en tiempo de ejecución (la API de definiciones, <code ngNonBindable>jobs definitions create|update|delete|restore|import</code> y las herramientas MCP <code ngNonBindable>jobs_definitions_save</code> y <code ngNonBindable>jobs_definitions_delete</code>)</td></tr>
+        <tr><td><code ngNonBindable>jobs:manage</code></td><td>Lanzar, pausar, reanudar, detener, cancelar y programar trabajos, y <strong>probar</strong> la definición de un trabajo. El paso <code ngNonBindable>jobs.trigger</code> de un flujo lo necesita</td></tr>
+    </tbody>
+</table>
+<p>Un trabajo se ejecuta como <code ngNonBindable>job:&lt;name&gt;</code> con exactamente los <code ngNonBindable>permissions</code> que enumera, igual que un flujo, y quien edita no puede conceder a un trabajo un permiso que no tiene (403 <code ngNonBindable>permission_escalation</code>). Consulta las <a routerLink="/docs/jobs/runtime">definiciones de trabajos</a>.</p>
+<p><strong>Instalaciones existentes.</strong> Guardar un trabajo en tiempo de ejecución necesitaba antes <code ngNonBindable>jobs:manage</code>; ahora necesita <strong><code ngNonBindable>jobs:edit</code></strong>, un permiso nuevo. El grupo integrado <code ngNonBindable>admin</code> tiene <code ngNonBindable>*</code>, así que las personas administradoras lo tienen sin hacer nada. <strong>Cualquier otro grupo o token de API que guardara trabajos con <code ngNonBindable>jobs:manage</code> debe recibir <code ngNonBindable>jobs:edit</code></strong>, o sus guardados se rechazan con 403. <code ngNonBindable>jobs:manage</code> sigue sirviendo para lanzar, pausar, reanudar, detener, cancelar y programar trabajos, y para probar una definición. Las lecturas, el esquema, la comprobación del YAML y la exportación siguen con <code ngNonBindable>jobs:read</code>.</p>
+<p><code ngNonBindable>databases:query</code> es el permiso del plugin de bases de datos para ejecutar consultas; un flujo cuyo paso <code ngNonBindable>databases.query</code> lee una base de datos lo necesita en sus <code ngNonBindable>permissions</code>, y un paso con <code ngNonBindable>write: true</code> también necesita <code ngNonBindable>databases:migrate</code>.</p>
+<h2 id="secrets">Secretos</h2>
+<p>Un paso lee un secreto con nombre con <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> mientras se resuelven sus ajustes. Los secretos vienen, por orden, de la opción <code ngNonBindable>secrets</code> del anfitrión (un mapa o una función), de la variable de entorno <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code> y del servicio de plugin <code ngNonBindable>flows.secrets</code> cuando otro plugin lo ofrece. Un secreto que falta está vacío.</p>
+<ul>
+    <li>Todo valor secreto de 4 caracteres o más que se leyó durante una ejecución se sustituye por <code ngNonBindable>***</code> en las filas de paso, en el error de la ejecución, en los registros, en el estado de la ejecución y en su salida.</li>
+    <li>Los secretos nunca forman parte de <code ngNonBindable>steps</code>, <code ngNonBindable>vars</code> ni de una definición, así que exportar o versionar un flujo no los filtra. Pon los secretos en el ajuste que los contiene, nunca en el texto de un flujo.</li>
+    <li>Un disparador webhook con un <code ngNonBindable>secret</code> (que puede ser <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>) exige una llamada firmada con <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code>; una firma incorrecta es 401.</li>
+</ul>
+<h2 id="webhooks">El webhook es público</h2>
+<p><code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> no necesita inicio de sesión: el token de 64 caracteres hexadecimales <strong>es la credencial</strong>. Está fuera de <code ngNonBindable>/api/v1/qd</code> porque el servidor no abre ningún prefijo público ahí. Cualquiera que pueda ver el token (solo se muestra a las personas con <code ngNonBindable>flows:edit</code>) puede iniciar el flujo, así que trátalo como una contraseña: añade un <code ngNonBindable>secret</code> al disparador, envíalo solo por HTTPS y rótalo si se filtra (<code ngNonBindable>POST /flows/&#123;id&#125;/webhook/rotate</code>, que invalida el anterior). El cuerpo es de 256 KB como máximo, las cabeceras <code ngNonBindable>authorization</code> y <code ngNonBindable>cookie</code> no se pasan al flujo, y un token puede llamar como máximo 60 veces por minuto (429 por encima). Un token desconocido, o un flujo desactivado o sin publicar, es 404.</p>
+<h2 id="other-limits">Otras protecciones</h2>
+<ul>
+    <li><strong>Paso HTTP</strong>: solo hosts públicos; una dirección que no es pública se rechaza (<code ngNonBindable>http_blocked</code>). El ajuste <code ngNonBindable>httpAllowedHosts</code> restringe aún más los hosts permitidos (las entradas pueden empezar por <code ngNonBindable>*.</code>); vacío significa cualquier host público.</li>
+    <li><strong>Paso de base de datos</strong>: una lectura es una sola sentencia SELECT, WITH, SHOW, DESCRIBE, EXPLAIN o VALUES sin ninguna palabra clave de escritura, ejecutada en una transacción de solo lectura cuando la base de datos la tiene. En SQL Server, la comprobación de palabras clave es la única protección, así que da a esa conexión un inicio de sesión de solo lectura. Los valores se pasan como parámetros, nunca se insertan en el SQL.</li>
+    <li><strong>Paso de archivos</strong>: pasa por el almacenamiento de archivos del servidor, así que se aplican sus carpetas permitidas y su regla de solo lectura.</li>
+    <li><strong>Estado de la ejecución</strong>: los datos de una ejecución están limitados (consulta <a routerLink="/docs/flows/performance">Rendimiento y límites</a>), así que un flujo no puede llenar la base de datos.</li>
+    <li><strong>Las definiciones son visibles</strong> para todas las personas con <code ngNonBindable>flows:read</code>: no escribas ningún secreto en una definición.</li>
+    <li><strong>Tareas</strong>: la notificación de una tarea solo la ven las personas nombradas en sus <code ngNonBindable>actors</code>; y una persona que no es actor ni administradora recibe 404 al abrirla.</li>
+</ul>
+<h2 id="review-rules">Reglas que impiden que un flujo haga más de lo que puede su autor</h2>
+<ul>
+    <li><strong>Borradores.</strong> Ejecutar un borrador necesita todos los permisos que declara el borrador (<code ngNonBindable>403 permission_escalation</code>), igual que publicar. Una ejecución de depuración también necesita <code ngNonBindable>flows:edit</code> (consulta <a routerLink="/docs/flows/tracing-and-debugging">Seguimiento y depuración</a>).</li>
+    <li><strong>Los runners</strong> son los de la última versión publicada, sea cual sea la versión que se ejecute. Un reintento los comprueba (<code ngNonBindable>403 not_runner</code>). Un flujo nombrado mediante una plantilla (un paso <code ngNonBindable>run_flow</code>, o una acción o un trabajo de tipo flow) no se puede comprobar al guardar, así que, al ejecutarse, solo inicia un flujo que no nombra runners (si no, <code ngNonBindable>permission_denied</code>).</li>
+    <li><strong>Las acciones personalizadas</strong> tienen su propia lista de <code ngNonBindable>permissions</code>: consulta <a routerLink="/docs/flows/custom-actions" fragment="permissions">Acciones propias</a>.</li>
+    <li><strong>Los secretos</strong> se leen solo como una <strong>referencia simple</strong>, sola dentro de sus llaves: <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>. Una función, un operador o un índice a su alrededor es <code ngNonBindable>secret_expression</code>. Solo los pasos que envían un valor al exterior pueden leer un secreto: <code ngNonBindable>http</code>, <code ngNonBindable>command</code>, <code ngNonBindable>messaging.send</code>, <code ngNonBindable>databases.query</code>, el <code ngNonBindable>run</code> de una acción personalizada y los tipos HTTP y comando de los trabajos definidos en tiempo de ejecución. En cualquier otro sitio es <code ngNonBindable>secret_not_allowed</code>. El <code ngNonBindable>secret</code> de un webhook es exactamente <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> (<code ngNonBindable>secret_literal</code> para un texto escrito a mano).</li>
+    <li><strong>Palabras de un comando.</strong> Una línea de comando se divide en palabras <em>antes</em> de insertar los valores, y cada valor se queda dentro de su palabra. Una palabra que es un solo valor y se resuelve en un texto que empieza por <code ngNonBindable>-</code> (y no es un número) hace fallar el paso con <code ngNonBindable>config_error</code>: «a value cannot be a flag». Así, una entrada no puede añadir opciones a tu comando.</li>
+    <li><strong>El SQL nunca es una plantilla.</strong> El <code ngNonBindable>sql</code> de <code ngNonBindable>databases.query</code> es texto tal como está escrito (<code ngNonBindable>sql_template</code> si tiene llaves); los valores van en <code ngNonBindable>parameters</code> y se pasan como parámetros. La comprobación de solo lectura interpreta el entrecomillado de cada base de datos y rechaza lo que no puede leer con certeza.</li>
+    <li><strong>Eventos.</strong> <code ngNonBindable>events publish</code> y el paso <code ngNonBindable>publish_event</code> no pueden publicar un tipo que declara otro plugin, a menos que la declaración diga <code ngNonBindable>publishable: true</code> (<code ngNonBindable>reserved_event_type</code>). Un flujo solo puede iniciarlo un evento que se le permite ver: consulta <a routerLink="/docs/flows/triggers" fragment="event-permissions">Disparadores</a>.</li>
+</ul>
+<h2 id="audit">Auditoría</h2>
+<p>Cuando el plugin de auditoría está presente, cada cambio y cada acción manual se escribe en el registro de auditoría. El usuario es la persona (o <code ngNonBindable>system</code>).</p>
+<table>
+    <thead>
+        <tr><th>Evento</th><th>Cuándo</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows.create</code>, <code ngNonBindable>flows.update</code>, <code ngNonBindable>flows.delete</code></td><td>se crea o se duplica un flujo, se guarda un borrador, se elimina un flujo (se registra <code ngNonBindable>force</code>)</td></tr>
+        <tr><td><code ngNonBindable>flows.import</code>, <code ngNonBindable>flows.restore</code></td><td>se importa YAML, se restaura una versión en el borrador</td></tr>
+        <tr><td><code ngNonBindable>flows.publish</code>, <code ngNonBindable>flows.enable</code>, <code ngNonBindable>flows.disable</code></td><td>se publica una versión, se activa o se desactiva un flujo</td></tr>
+        <tr><td><code ngNonBindable>flows.run</code></td><td>se inicia una ejecución a mano (Console, API, terminal o MCP) o por otro flujo, un trabajo o una acción personalizada; las ejecuciones iniciadas por disparadores no se auditan una a una</td></tr>
+        <tr><td><code ngNonBindable>flows.run.cancel</code>, <code ngNonBindable>flows.run.retry</code></td><td>se cancela o se reintenta una ejecución</td></tr>
+        <tr><td><code ngNonBindable>flows.runs.prune</code></td><td>se depuran a mano las ejecuciones terminadas</td></tr>
+        <tr><td><code ngNonBindable>flows.trigger.refused</code></td><td>un disparador de evento rechazó un evento porque venía de una cadena de eventos demasiado profunda (un flujo que publica un evento que inicia un flujo que publica ...); como máximo una entrada por flujo y minuto</td></tr>
+        <tr><td><code ngNonBindable>flows.source.reload</code></td><td>se recarga a mano una fuente de definiciones</td></tr>
+        <tr><td><code ngNonBindable>flows.action.create</code>, <code ngNonBindable>.update</code>, <code ngNonBindable>.delete</code>, <code ngNonBindable>.test</code></td><td>acciones personalizadas</td></tr>
+        <tr><td><code ngNonBindable>flows.task.claim</code>, <code ngNonBindable>.release</code>, <code ngNonBindable>.complete</code>, <code ngNonBindable>.reassign</code>, <code ngNonBindable>.cancel</code></td><td>tareas</td></tr>
+    </tbody>
+</table>
+<p>Los cambios propios de un trabajo se auditan como <code ngNonBindable>jobs.definition.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>restore</code>, <code ngNonBindable>import</code> y <code ngNonBindable>test</code>.</p>
+<p>El plugin también publica eventos en el bus del servidor (origen <code ngNonBindable>flows</code>): <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> (una ejecución con el tiempo agotado también se envía como fallida), <code ngNonBindable>flow:run-cancelled</code>, los eventos de tareas <code ngNonBindable>flow:task-created</code>, <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-expired</code>, <code ngNonBindable>flow:task-cancelled</code>, los eventos de acciones <code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code>, <code ngNonBindable>flow:action-deleted</code> y <code ngNonBindable>flow:source-error</code>. Las personas ven los que corresponden al permiso que tienen: <code ngNonBindable>flows:read</code> para flujos, ejecuciones y acciones, <code ngNonBindable>flows:tasks</code> para tareas y <code ngNonBindable>flows:admin</code> para los errores de fuentes.</p>

@@ -1,0 +1,104 @@
+<!-- source: a94b16530bc7fcc9 -->
+<h1>Проекты и задачи</h1>
+<p>На этой странице описано, что хранит плагин и каким правилам следует: проекты и их рабочий процесс, задачи и их поля, версии и конфликты, порядок на доске и сроки, которые являются календарными днями в одном часовом поясе. Маршруты, которые всё это читают и записывают, описаны на <a routerLink="/docs/tasks/api">странице API</a>.</p>
+<h2 id="projects">Проекты</h2>
+<p>У проекта есть <strong>ключ</strong>, название, описание, флаг <code ngNonBindable>private</code> (см. <a routerLink="/docs/tasks/permissions" fragment="private-projects">права</a>), <strong>участники</strong> (люди или группы, у каждого роль <code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> или <code ngNonBindable>admin</code>), <strong>статусы</strong> и <strong>метки</strong>.</p>
+<ul>
+    <li>Ключ — от 2 до 10 заглавных букв и цифр, начинается с буквы и уникален на сервере. По нему адресуются задачи.</li>
+    <li>Проект <strong>архивируют</strong> (<code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>), а не удаляют. Архивный проект можно читать, но любая запись отклоняется с 409 <code ngNonBindable>project_archived</code>, пока его не вернут из архива. Удаление проекта вместе с его задачами, комментариями и историей требует <code ngNonBindable>tasks:admin</code> и ввода ключа в качестве подтверждения (<code ngNonBindable>?confirm=&#123;key&#125;</code>).</li>
+    <li>У проекта и у задачи есть <code ngNonBindable>version</code> (см. ниже).</li>
+</ul>
+<h3 id="workflow">Рабочий процесс: статусы</h3>
+<p>Статусы проекта — упорядоченный список. У каждого есть название, <strong>категория</strong> (<code ngNonBindable>todo</code>, <code ngNonBindable>active</code> или <code ngNonBindable>done</code>), позиция и цвет. Новый проект получает статусы из параметра <code ngNonBindable>defaultStatuses</code>: <em>Backlog</em> (<code ngNonBindable>todo</code>), <em>To do</em> (<code ngNonBindable>todo</code>), <em>In progress</em> (<code ngNonBindable>active</code>), <em>Review</em> (<code ngNonBindable>active</code>), <em>Done</em> (<code ngNonBindable>done</code>) и <em>Cancelled</em> (<code ngNonBindable>done</code>).</p>
+<ul>
+    <li>В проекте остаётся хотя бы один статус <code ngNonBindable>todo</code> и один <code ngNonBindable>done</code>, а всего статусов не больше 20.</li>
+    <li>Чтобы удалить статус, нужен другой статус, в который переносятся его задачи (<code ngNonBindable>DELETE .../statuses/&#123;id&#125;?moveTo=</code>).</li>
+    <li><strong><code ngNonBindable>completedAt</code></strong> задачи задаётся, когда она попадает в статус <code ngNonBindable>done</code>, и очищается, когда она его покидает. Смена категории статуса задаёт или очищает его у задач в этом статусе.</li>
+    <li>В фильтре или команде статус — это <strong>название или id</strong>, которые сопоставляются так, как описано в разделе <a href="#status-names">названия статусов</a>.</li>
+</ul>
+<h2 id="tasks">Задачи</h2>
+<table>
+    <thead>
+        <tr><th>Поле</th><th>Что хранит</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ref</code></td><td><code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code>, например <code ngNonBindable>RB-42</code>. В маршруте, команде или инструменте пишется в любом регистре (<code ngNonBindable>rb-42</code>), либо вместо него можно указать id задачи (UUID). Номер берётся из проекта в той же транзакции, что и вставка, поэтому номера никогда не используются повторно, а неудавшаяся вставка не расходует номер</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>До 300 символов</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Markdown, до 50 000 символов. Console показывает его через очищающий рендерер, а не как HTML с сервера</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td>Статус проекта</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>, <code ngNonBindable>high</code> или <code ngNonBindable>urgent</code></td></tr>
+        <tr><td><code ngNonBindable>assignees</code></td><td>До 20 человек</td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>Кто создал</td></tr>
+        <tr><td><code ngNonBindable>labels</code></td><td>До 10 меток проекта (в проекте их до 50)</td></tr>
+        <tr><td><code ngNonBindable>dueAt</code>, <code ngNonBindable>startAt</code></td><td>Даты, см. <a href="#due-dates">сроки</a></td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>Задача того же проекта. Подзадачи имеют <strong>один уровень вложенности</strong>: у задачи, у которой есть родитель, не может быть подзадач</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>Оптимистичная блокировка, см. <a href="#versions">версии</a></td></tr>
+        <tr><td><code ngNonBindable>completedAt</code></td><td>Когда задача попала в статус <code ngNonBindable>done</code>, или null</td></tr>
+    </tbody>
+</table>
+<p>Задача хранит также <code ngNonBindable>source</code> и <code ngNonBindable>sourceRef</code>, которые говорят, что её создало, если это был не человек. У задачи, созданной flow, <code ngNonBindable>source: flows</code>; шаг <code ngNonBindable>tasks.create</code> задаёт <code ngNonBindable>sourceRef</code> как <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>, а команда или инструмент, которые запускает шаг, задают id запуска (см. <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows и задачи</a>). Собственный <code ngNonBindable>source</code> в теле запроса игнорируется. Они показываются как ссылка на запуск и никогда не определяют, кто может видеть или менять задачу.</p>
+<p><strong>Удаление задачи — мягкое.</strong> Она хранится <code ngNonBindable>deletedTaskDays</code> (по умолчанию 30), после чего её убирает ежедневный джоб очистки.</p>
+<h3 id="comments">Комментарии, упоминания, история и наблюдатели</h3>
+<ul>
+    <li><strong>Комментарии</strong> — markdown, до 50 000 символов. Их может писать и flow: тогда автор выглядит как <em>Поток: &lt;название&gt;</em>. <code ngNonBindable>&#64;name</code> упоминает людей; каждое упоминание проверяется при добавлении (см. <a routerLink="/docs/tasks/permissions" fragment="people">права</a>) и появляется в разделе «Моя работа» этого человека, пока он его не прочитает. Автор изменяет и удаляет собственный комментарий; администратор проекта удаляет любой.</li>
+    <li>В <strong>истории</strong> по одной строке на каждое изменение поля: кто, когда, поле, старое и новое значение.</li>
+    <li><strong>Наблюдатели</strong> получают уведомления, когда меняется статус или добавляется комментарий. Автор задачи и исполнители наблюдают автоматически; любой, кто видит задачу, может начать или прекратить наблюдение.</li>
+</ul>
+<h2 id="versions">Версии и конфликты</h2>
+<p>У каждого проекта и каждой задачи есть целочисленная <code ngNonBindable>version</code>, которая растёт с каждым изменением. Запись отправляет прочитанную версию как <code ngNonBindable>expectedVersion</code>; если за это время задачу изменил кто-то другой, в ответ приходит <strong>409 <code ngNonBindable>conflict</code></strong> и текущая задача, чтобы клиент мог объединить изменения. Несколько записей намеренно освобождены от этого:</p>
+<ul>
+    <li><strong>Перемещение по доске</strong> (<code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code>) версии не требует. Если двое перемещают одну и ту же карточку, побеждает более поздняя запись, и обе доски сходятся по событию.</li>
+    <li><strong>Массовое изменение</strong> применяет каждое изменение к текущей версии задачи (одна повторная попытка при конфликте версий, затем для этой задачи — <code ngNonBindable>conflict</code>) и отвечает по каждой задаче отдельно.</li>
+    <li>Команды <code ngNonBindable>todo</code> <strong>пишут по прочитанной версии</strong> и читают заново, если кто-то записал за это время. Инструмент MCP <code ngNonBindable>tasks_update</code> принимает <code ngNonBindable>expectedVersion</code>, чтобы завершаться конфликтом.</li>
+</ul>
+<p><strong>Любая смена статуса — это перемещение</strong>, откуда бы она ни пришла: из маршрута перемещения, из <code ngNonBindable>PUT</code> с новым статусом, из массового изменения, из статуса, удалённого с <code ngNonBindable>moveTo</code>, или из команды. Каждая повышает <code ngNonBindable>version</code> задачи и публикует <code ngNonBindable>task:moved</code>. Запись в статус, удалённый за это время, отклоняется с 409 <code ngNonBindable>conflict</code>, поэтому ни одна задача никогда не указывает на несуществующий статус.</p>
+<h2 id="board-order">Порядок на доске</h2>
+<p>Внутри статуса задачи упорядочены по <strong>рангу</strong> — дробному индексу, хранимому как текст, поэтому перемещение записывает одну строку. Перемещение называет соседей (<code ngNonBindable>before</code> или <code ngNonBindable>after</code>); ранг вычисляется внутри транзакции записи, и если соседа в этом статусе больше нет, задача уходит в конец. Когда два перемещения дают одинаковый ранг, ничья разрешается по id, а ранг, который стал слишком длинным, один раз перенумеровывает эту колонку в одной транзакции. Ранги сравниваются как обычный текст, по кодовым единицам, в любой базе данных.</p>
+<h2 id="due-dates">Сроки и часовой пояс</h2>
+<p><strong>Срок — это календарный день, а не момент времени.</strong> У <code ngNonBindable>dueAt</code> нет времени суток. Он хранится и возвращается как <code ngNonBindable>YYYY-MM-DDT00:00:00.000Z</code>, что называет день, поэтому все видят один и тот же день независимо от часового пояса.</p>
+<h3 id="what-dueat-takes">Что принимает dueAt</h3>
+<p>Каждый вход принимает одни и те же тексты: маршруты (<code ngNonBindable>POST /tasks</code>, <code ngNonBindable>PUT /tasks/&#123;ref&#125;</code>, массовое изменение), инструменты MCP, команды <code ngNonBindable>todo</code> и плагин терминала. Сервис разбирает текст и отвечает разобранным днём.</p>
+<table>
+    <thead>
+        <tr><th>Текст</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>2026-12-30</code></td><td>Этот день</td></tr>
+        <tr><td><code ngNonBindable>2026-12-30T23:15-08:00</code></td><td>Любая дата со временем в формате ISO: <strong>сохраняется только часть с датой, ровно как написано</strong> (здесь это 30 декабря)</td></tr>
+        <tr><td><code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code></td><td>Отсчитываются от сегодняшнего дня в часовом поясе задач</td></tr>
+        <tr><td><code ngNonBindable>fri</code>, <code ngNonBindable>friday</code></td><td>Ближайшая такая пятница после сегодняшнего дня (если сегодня пятница, то через 7 дней)</td></tr>
+        <tr><td><code ngNonBindable>+3d</code>, <code ngNonBindable>-2d</code>, <code ngNonBindable>+2w</code></td><td>Смещение в днях или неделях (до 4 цифр)</td></tr>
+        <tr><td><code ngNonBindable>null</code></td><td>Очищает дату</td></tr>
+    </tbody>
+</table>
+<p>Регистр и окружающие пробелы игнорируются. Любой другой текст даёт 400 <code ngNonBindable>invalid_field</code> по <code ngNonBindable>dueAt</code>. Слова <code ngNonBindable>none</code>, <code ngNonBindable>clear</code> и <code ngNonBindable>-</code> — лишь способ командной строки сказать <code ngNonBindable>null</code>; API их отклоняет. <code ngNonBindable>startAt</code> принимает те же слова и дни, но остаётся моментом времени: дата со временем в формате ISO сохраняет время суток, а начало позже дня срока отклоняется.</p>
+<h3 id="time-zone">Часовой пояс задач</h3>
+<p>Параметр <code ngNonBindable>timeZone</code> (название IANA, по умолчанию пояс сервера) определяет, что такое «сегодня». Во всём, что оценивает плагин, сегодня — это календарный день <strong>в этом поясе</strong>:</p>
+<ul>
+    <li>задача <strong>просрочена</strong>, когда её день раньше сегодняшнего, а её статус не в категории <code ngNonBindable>done</code>. Задача со сроком сегодня не просрочена;</li>
+    <li><code ngNonBindable>due=today</code> — это день, равный сегодняшнему, а <code ngNonBindable>due=week</code> — от сегодня до сегодня плюс 6 дней;</li>
+    <li>вид <code ngNonBindable>due</code> в разделе «Моя работа» — это каждая открытая назначенная задача со сроком до сегодня плюс 3 дня, включая просроченные;</li>
+    <li>слова <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code> и остальные отсчитываются от него, а джоб напоминаний запускается в 08:00 по нему.</li>
+</ul>
+<p><code ngNonBindable>GET /my-work/count</code> отвечает <code ngNonBindable>timeZone</code> и <code ngNonBindable>today</code>, так что клиент может подписывать дни («сегодня», «просрочено») так, как их считает сервер.</p>
+<h2 id="status-names">Названия статусов</h2>
+<p>Статус в фильтре, команде или инструменте — это название или id, и везде они сопоставляются по одному правилу: регистр игнорируется, а пробелы, дефисы и подчёркивания считаются одним и тем же разделителем (подряд идущие считаются за один). <code ngNonBindable>in-progress</code>, <code ngNonBindable>IN_PROGRESS</code> и <code ngNonBindable>in  progress</code> — это «In progress»; <code ngNonBindable>inprogress</code> — нет. Это работает для одного проекта и для всех проектов сразу (одно и то же название в нескольких проектах находит все), в памяти и в любой базе данных. Id сопоставляется точно. <code ngNonBindable>GET /tasks?status=</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>todo ls --status</code> и <code ngNonBindable>todo move</code> ведут себя одинаково.</p>
+<h2 id="limits">Лимиты</h2>
+<table>
+    <thead>
+        <tr><th>Что</th><th>Лимит</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Название</td><td>300 символов</td></tr>
+        <tr><td>Описание, комментарий</td><td>50 000 символов (считаются кодовые точки Unicode)</td></tr>
+        <tr><td>Статусов в проекте</td><td>20</td></tr>
+        <tr><td>Меток в проекте</td><td>50</td></tr>
+        <tr><td>Исполнителей у задачи</td><td>20</td></tr>
+        <tr><td>Меток у задачи</td><td>10</td></tr>
+        <tr><td>Ключей в одном массовом вызове</td><td>200</td></tr>
+        <tr><td>Страница списка</td><td>по умолчанию 20, не больше 100</td></tr>
+    </tbody>
+</table>
+<p>Значение сверх лимита даёт 400 <code ngNonBindable>invalid_field</code> с названием поля. Подзадачи имеют один уровень вложенности и находятся в том же проекте.</p>
+<h2 id="cache">Кеширование</h2>
+<p>Доски и списки проходят через кеш сервера на 10 секунд под тегом <code ngNonBindable>tasks:project:&lt;id&gt;</code> (списки по всем проектам — под <code ngNonBindable>tasks:lists</code>), и в ключ входит запрашивающая учётная запись. Собственные записи плагина и события <code ngNonBindable>task:*</code> их сбрасывают. Справочник пользователей (имена, группы, права) читается через кеш 30 секунд на каждую копию сервера и сбрасывается при изменении пользователя или группы, поэтому массовое изменение 200 задач читает его один раз. См. <a routerLink="/docs/cache/overview">кеш</a>. Пространство имён кеша <code ngNonBindable>tasks</code> в .NET закрытое: страница «Кэш» перечисляет его ключи и размеры, но никогда не кешированные списки, в которых есть названия задач приватных проектов.</p>

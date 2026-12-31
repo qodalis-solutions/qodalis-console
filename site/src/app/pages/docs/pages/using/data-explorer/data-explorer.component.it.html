@@ -1,0 +1,82 @@
+<!-- source: 9795b8ec782b3cf9 -->
+<h1>Esplora dati</h1>
+<p>
+    L'Esplora dati è un banco di lavoro per database dentro la Console: sfogli le tabelle di un database, esegui query e guardi i risultati senza uscire dal browser.
+    Questa pagina è per gli amministratori e gli sviluppatori che devono guardare i dati. Serve il permesso <code ngNonBindable>data:query</code>; le query salvate condivise con altri richiedono <code ngNonBindable>data:manage</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/data-explorer-workbench.webp" alt="L'Esplora dati: selettore dell'origine, albero degli oggetti a sinistra, una scheda di query con l'editor e sotto una griglia dei risultati" loading="lazy" />
+    <figcaption>L'Esplora dati</figcaption>
+</figure>
+
+<h2 id="sources">Origini</h2>
+<p>
+    Un'origine è un database o un archivio che il server può leggere: SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, o qualsiasi cosa aggiunga un plugin. Le origini si configurano nel server
+    (<a routerLink="/docs/connections/data-sources">Origini dell’esploratore dati</a>). Il selettore mostra il linguaggio di ogni origine e se è in sola lettura; un riepilogo di una riga dice come agisce la connessione,
+    per esempio <em>Si connette come app_ro · legge alcune tabelle · nessuna scrittura</em>. Un'origine con regole di mascheramento ha un badge (<em>Mascherato: rigido</em>, <em>Mascherato: solo risultati</em> o <em>Mascheramento disattivato</em>).
+</p>
+
+<h2 id="first-query">Eseguire la prima query</h2>
+<ol>
+    <li>Apri <strong>Esplora dati</strong> e scegli un'origine. L'albero degli oggetti ne elenca le tabelle (raccolte, chiavi o indici, con il nome che l'origine stessa usa).</li>
+    <li>Apri il menu «...» di una tabella e scegli <strong>Query</strong>, oppure apri una nuova scheda con <strong>Alt+N</strong> e scrivi una query. L'editor colora la sintassi e completa in base allo schema.</li>
+    <li>Premi <strong>Ctrl+Invio</strong> (Cmd+Invio su Mac). Vedi i risultati in una griglia sotto l'editor.</li>
+</ol>
+<p>
+    Puoi eseguire la selezione, tutto il testo o l'istruzione sotto il cursore (<strong>Ctrl+Maiusc+Invio</strong>). <em>Annulla</em> interrompe un'esecuzione; dove l'origine non può fermarla, il pulsante dice <em>Smetti di attendere</em>.
+    <em>Spiega</em> mostra il piano, <em>Formatta</em> riordina l'SQL senza toccare stringhe, nomi tra virgolette o commenti.
+</p>
+
+<h2 id="parameters">Parametri</h2>
+<p>
+    Scrivi <code ngNonBindable>@name</code> (o <code ngNonBindable>:name</code>) in una query e il pannello dei parametri aggiunge una riga per esso. Compilalo come <em>Modulo</em> con i tipi, come JSON <em>Grezzo</em>, oppure controlla l'<em>Anteprima</em> dell'istruzione esattamente come viene inviata.
+    Esegui non chiama il server finché manca un valore, e dice quale.
+</p>
+
+<h2 id="results">Risultati</h2>
+<ul>
+    <li>Una sottoscheda per ogni insieme di risultati, più i messaggi e il piano. Un grafico (a barre, a linee o a ciambella) è a un clic di distanza.</li>
+    <li>La griglia filtra, ordina e ridimensiona le colonne, mostra con esattezza interi a 64 bit, decimali, date, byte e JSON, e ha un pannello del record per una singola riga.</li>
+    <li>Copia una cella, una riga, una pagina o tutte le righe caricate come TSV, CSV, JSON o istruzioni INSERT. Esporta in CSV, JSON o NDJSON dal server; il limite di righe è indicato, e il server esegue di nuovo il testo, quindi una lettura con effetti collaterali viene eseguita due volte.</li>
+    <li>Un rifiuto (permesso, limite di frequenza, sola lettura, colonna mascherata, timeout) viene spiegato a parole.</li>
+</ul>
+
+<h2 id="writes">Le scritture chiedono prima conferma</h2>
+<p>
+    Su un'origine che consente le scritture, la pagina mostra cosa toccano le istruzioni e quante righe cambierebbero, e chiede conferma prima di eseguirle. La conferma vale 5 minuti e solo per quel testo esatto; se cambi il testo, viene ritirata.
+</p>
+
+<h2 id="saved-queries">Query salvate e cronologia</h2>
+<ul>
+    <li>Le <strong>query salvate</strong> vengono dal server quando ha un archivio (private, o condivise con <code ngNonBindable>data:manage</code>), altrimenti restano in questo browser. Puoi salvare, aprire, rinominare, modificare, eliminare e condividere.</li>
+    <li>La <strong>cronologia</strong> conserva le ultime 200 esecuzioni di ogni origine, con Apri in una nuova scheda, Inserisci nell’editor, Esegui di nuovo, Copia e Rimuovi.</li>
+    <li>Le <strong>schede</strong> (al massimo 20) restano al loro posto dopo un ricaricamento; doppio clic o F2 per rinominare, clic con il tasto centrale per chiudere.</li>
+</ul>
+
+<h2 id="diagram-and-access">Le schede Diagramma e Accesso</h2>
+<ul>
+    <li><strong>Diagramma</strong> (Alt+G) disegna le tabelle con le loro chiavi e le relazioni tra di esse. Puoi spostare la vista, ingrandire, trascinare i riquadri, cercare, filtrare per schema, esportare come SVG o PNG, oppure passare a un <em>Elenco</em> delle stesse relazioni. Un database grande dice «prime 200 di N».</li>
+    <li><strong>Accesso</strong> (Alt+A) dice cosa può fare l'account del database della connessione: i badge Lettura, Scrittura, DDL e Admin, i suoi ruoli e permessi concessi (mostrati con <code ngNonBindable>data:manage</code>) e i suoi privilegi per oggetto.</li>
+</ul>
+
+<h2 id="shortcuts">Scorciatoie e telefoni</h2>
+<p>
+    Premi <strong>?</strong> per vedere l'elenco di tutte le scorciatoie. Le scorciatoie con Alt sono disattivate mentre un editor ha il focus, perché su alcuni layout Mac il tasto Opzione digita dei caratteri. Su un telefono la pagina ha tre schede: Oggetti, Query e Risultati.
+</p>
+<p>Un link può aprire un'origine, una scheda, un testo o un oggetto (<code ngNonBindable>?source=</code>, <code ngNonBindable>tab</code>, <code ngNonBindable>query</code>, <code ngNonBindable>object</code>). Un link non esegue mai una query.</p>
+
+<h2 id="next">Per continuare</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/connections/data-sources">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Origini dell’esploratore dati</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/connections/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Connessioni</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Terminale e comandi</span>
+    </a>
+</div>

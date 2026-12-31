@@ -1,0 +1,62 @@
+<!-- source: fe60a8d340d57294 -->
+<h1>Console 中的任务</h1>
+<p>任务插件为 <a routerLink="/docs/console">Qodalis Console</a> 提供了自己的页面：<strong>任务</strong>，位于左侧菜单的“活动”组，每个拥有 <code ngNonBindable>tasks:use</code> 的人都能看到。没有该权限的账户会看到“无权访问”的提示。你在页面上能做什么，取决于你在项目中的角色（<code ngNonBindable>viewer</code>、<code ngNonBindable>member</code> 或 <code ngNonBindable>admin</code>，见<a routerLink="/docs/tasks/permissions">权限</a>）：查看者没有任何可更改的内容，成员不能删除，也不能改项目设置。该页面在手机上同样可用。</p>
+<p><strong>菜单项带有数字。</strong>侧边栏和手机菜单中“任务”旁的小数字表示有多少事项在等你处理：即“我的工作”的总数，包括审批和提及（超过 99 时显示 <code ngNonBindable>99+</code>）。它跟随 <code ngNonBindable>task:*</code> 和 <code ngNonBindable>flow:task-*</code> 事件更新，每 30 秒重新请求一次，对没有 <code ngNonBindable>tasks:use</code> 的人则不会请求。它使用的是 Console 的<a routerLink="/docs/extensions" fragment="a-count-next-to-the-menu-entry">菜单徽章</a>钩子。</p>
+<p>页面有四个标签页：<strong>我的工作</strong>、<strong>看板</strong>、<strong>列表</strong>和<strong>项目</strong>，还有一个<strong>新建任务</strong>按钮。标签页、项目、筛选条件、排序和页码都保存在 <code ngNonBindable>/x/tasks</code> 下的 URL 中，所以一个链接就能打开相同的视图。</p>
+<h2 id="my-work">我的工作</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-my-work.webp" alt="“我的工作”标签页：分配给我、即将到期和关注中，各自列出任务，到期日期显示为“今天”" loading="lazy" />
+    <figcaption>“我的工作”，标签页和菜单项上都带有数字</figcaption>
+</figure>
+<p>第一个标签页把 <code ngNonBindable>GET /my-work</code> 返回的条目按类型分组，并显示各组数量：<em>审批</em>（排在最前，服务器装有 Flows 插件时才有：你有权处理的、流程中处于等待的步骤，每项带有流程名称、截止时间，以及指向 Flows 页面中该任务的链接）、<em>分配给我</em>、<em>提及</em>、<em>即将到期</em>、<em>关注中</em>，以及任何注册了提供程序的插件的类型。<strong>标为已读</strong>会清除你的提及。没有响应的提供程序会在一条不显眼的提示中点名。标签页上的数字来自 <code ngNonBindable>GET /my-work/count</code>。到期日期按天显示：<em>今天</em>、<em>昨天</em>、<em>3 天后</em>。详见<a routerLink="/docs/tasks/my-work-and-notifications">我的工作与通知</a>。</p>
+<h2 id="board">看板</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-board.webp" alt="“看板”标签页：每个状态一列并显示任务数量，卡片上有编号、标题、优先级、负责人和“今天”或“3 天后”这样的到期日期" loading="lazy" />
+    <figcaption>一个项目的看板</figcaption>
+</figure>
+<p>选择一个项目（保存在 URL 中，形如 <code ngNonBindable>/x/tasks/board?project=KEY</code>），即可看到每个状态一列，并显示其任务数量。</p>
+<ul>
+    <li><strong>卡片</strong>显示编号、标题、优先级、负责人、标签、用相对说法表示的截止日期，以及子任务数量。</li>
+    <li>用指针或触摸在列之间和列内<strong>拖动</strong>卡片。用键盘时，<em>空格</em>键拾起卡片，方向键移动，<em>空格</em>键放下，<em>Escape</em> 取消。也可以用卡片菜单中的<em>移动到…</em>，选择状态和位置。</li>
+    <li>移动会立即显示；如果服务器拒绝（409 或 404），则会撤销并给出提示。</li>
+    <li><strong>加载更多</strong>读取一列中后面的任务（每列起初显示 50 个），列顶部的 <strong>+</strong> 可向该列添加任务。</li>
+    <li>看板跟随 <code ngNonBindable>task:*</code> 事件，重新读取发生变化的卡片。卡片被拾起期间，不会替换任何内容。</li>
+</ul>
+<h2 id="list">列表</h2>
+<p>列表具备 <code ngNonBindable>GET /tasks</code> 的所有筛选条件（项目、状态、负责人、优先级、截止、标签和文本搜索）、可排序的列和分页器。选中若干行后，<strong>批量操作栏</strong>会显示<em>更改…</em>：在对话框中可以一次性为所选的每个任务设置状态和优先级、添加或移除负责人和标签，以及设置或清除截止日期（没有改动的内容保持原样）。每个任务的结果都会单独显示，所以未能更改的任务会说明原因。</p>
+<h2 id="drawer">任务抽屉</h2>
+<p>从看板、列表或“我的工作”中打开任务（它有自己的 URL，<code ngNonBindable>?task=KEY-12</code>，因此可以作为链接分享；在手机上是全屏面板）。它包含：</p>
+<ul>
+    <li><strong>标题和描述</strong>，就地编辑：描述是带预览的 Markdown，输入 <code ngNonBindable>&#64;</code> 会列出能看到该项目的人（来自 <code ngNonBindable>GET /people</code>）；</li>
+    <li>右侧的字段：状态、优先级、负责人、标签、截止日期、报告人、创建时间和更新时间；</li>
+    <li><strong>子任务</strong>，带有添加子任务的输入框；</li>
+    <li>标签页<strong>评论</strong>（添加、编辑、删除，可提及他人）和<strong>历史</strong>；</li>
+    <li><strong>关注</strong>、<strong>删除</strong>（项目管理员可用），以及对于由流程创建的任务，显示<em>由流程创建</em>，并附上指向该次运行的链接。</li>
+</ul>
+<p>打开抽屉会把该任务的提及标为已读。</p>
+<h3 id="flow-actors">历史和评论中的流程</h3>
+<p>当流程的某个步骤更改任务或写下评论时，评论和历史中的操作者显示为<strong>流程：&lt;名称&gt;</strong>并带有流程图标，名称链接到该流程。已不存在的流程显示为<em>流程（已删除）</em>。</p>
+<figure class="guide-shot">
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="任务抽屉中的一条评论，作者为“流程：demo-comment-on-done”" loading="lazy" />
+    <figcaption>由流程写下的评论</figcaption>
+</figure>
+<h2 id="projects">项目</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-projects.webp" alt="任务页面的“项目”标签页：每个项目一张卡片，显示标识、描述、未完成任务数、你的角色，以及看板、列表和设置按钮" loading="lazy" />
+    <figcaption>“项目”标签页：每个项目一张卡片，带有看板、列表和设置</figcaption>
+</figure>
+<p>“项目”标签页列出你能看到的项目，带有<strong>新建项目</strong>按钮和显示已归档项目的开关。每张卡片显示标识、名称、描述、未完成任务数和你的角色。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-project-settings.webp" alt="项目设置：“常规”中有名称、描述、“私有”复选框、归档和删除项目" loading="lazy" />
+    <figcaption>项目设置的“常规”：名称、描述、私有、归档和删除</figcaption>
+</figure>
+<p><strong>设置</strong>会打开项目（项目管理员可用）：</p>
+<ul>
+    <li><strong>常规</strong>：名称、描述、<em>私有</em>、<em>归档项目</em>（已归档的项目在取消归档前是冻结的）和<em>删除项目</em>（会要求输入标识；需要 <code ngNonBindable>tasks:admin</code>）。</li>
+    <li><strong>成员</strong>：人员、用户组和<strong>流程</strong>，每个都有角色。<em>添加成员</em>有一个类型选项（<em>用户</em>、<em>群组</em>或<em>流程</em>）；流程列表是你有权读取的流程（<code ngNonBindable>flows:read</code>）。流程显示为流程图标和标签<em>流程</em>。移除流程前会先确认，因为它在该项目中工作的步骤会失败，直到它被重新添加。</li>
+    <li><strong>状态</strong>：添加、重命名、设置类别（<em>待办</em>、<em>进行中</em>或<em>已完成</em>）、拖动手柄或用箭头重新排序，以及删除时选择<em>将其任务移到</em>哪里。</li>
+    <li><strong>标签</strong>：添加、重命名和删除。</li>
+</ul>
+<p>每个表单在无效时都会禁用<strong>保存</strong>，每个列表都有保存在 URL 中的分页器。</p>
+<h2 id="where-it-comes-from">页面从哪里来</h2>
+<p>该页面是用 Console 工具包构建的 Console 模块 <code ngNonBindable>&#64;qodalis/console-module-tasks</code>。每个服务器的 tasks 包都内嵌了它的构建产物并注册它（模块 <code ngNonBindable>tasks</code>，分组 <code ngNonBindable>operations</code>，顺序 25，权限 <code ngNonBindable>tasks:use</code>）；服务器在 <code ngNonBindable>/qd/modules/tasks</code> 提供它。服务器可以不带这个页面，或使用另一个构建：见<a routerLink="/docs/tasks/overview" fragment="the-console-page">安装</a>。</p>

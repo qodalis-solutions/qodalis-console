@@ -1,0 +1,303 @@
+<!-- source: 6171165c35a890c7 -->
+<h1>Parámetros</h1>
+<p>Todo lo que una persona puede iniciar pide sus valores de la misma manera: una <strong>lista de parámetros</strong>. El disparador manual de un flujo, una acción propia, el formulario de una tarea y un trabajo definido en tiempo de ejecución declaran la misma lista, el servidor comprueba los valores con ella usando el mismo código y la Console dibuja el mismo formulario a partir de ella.</p>
+<table>
+    <thead>
+        <tr><th>Dónde</th><th>Clave</th><th>Los valores llegan como</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Disparador manual de un flujo</td><td><code ngNonBindable>params</code> (YAML <code ngNonBindable>trigger.params</code>)</td><td><code ngNonBindable>trigger.input</code></td></tr>
+        <tr><td>Acción propia</td><td><code ngNonBindable>inputs</code></td><td>los ajustes del paso; el <code ngNonBindable>run</code> de la acción lee <code ngNonBindable>input.&lt;name&gt;</code></td></tr>
+        <tr><td>Formulario de una tarea (<code ngNonBindable>human.task</code>)</td><td><code ngNonBindable>form</code></td><td>el <code ngNonBindable>values</code> de la salida del paso, que se lee como <code ngNonBindable>steps.&lt;id&gt;.output.values</code></td></tr>
+        <tr><td>Trabajo definido en tiempo de ejecución</td><td><code ngNonBindable>params</code></td><td><code ngNonBindable>params.&lt;name&gt;</code> en las plantillas del trabajo</td></tr>
+    </tbody>
+</table>
+<p>Los informes tienen sus propios parámetros, más ricos (intervalos de fechas, listas leídas de un conjunto de datos): consulta las <a routerLink="/docs/reports/definitions" fragment="parameters">definiciones de informes</a>. Esta página trata de la lista que comparten los flujos, las acciones, las tareas y los trabajos.</p>
+<docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<docs-flow-example file="greet.job.yaml"></docs-flow-example>
+<h2 id="definition">Un parámetro</h2>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Obligatorio. <code ngNonBindable>^[a-z][a-zA-Z0-9_]&#123;0,39&#125;$</code>: una letra minúscula, seguida de letras, dígitos y <code ngNonBindable>_</code>, con un máximo de 40 caracteres. Único en la lista.</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>La etiqueta en los formularios; por defecto, el nombre. Máximo 200 caracteres.</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Texto de ayuda. Máximo 2.000 caracteres.</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>Obligatorio. Uno de los seis tipos de abajo.</td></tr>
+        <tr><td><code ngNonBindable>required</code></td><td><code ngNonBindable>true</code> o <code ngNonBindable>false</code>. Un parámetro obligatorio sin valor y sin valor por defecto rechaza la entrada.</td></tr>
+        <tr><td><code ngNonBindable>default</code></td><td>El valor que se usa cuando no se da ninguno. Debe ser coherente con el tipo; en un <code ngNonBindable>select</code> debe ser una de las opciones. <code ngNonBindable>null</code> significa sin valor por defecto.</td></tr>
+        <tr><td><code ngNonBindable>options</code></td><td>Solo para <code ngNonBindable>select</code>: una lista de textos distintos y no vacíos.</td></tr>
+    </tbody>
+</table>
+<p>Una lista tiene como máximo <strong>30</strong> parámetros.</p>
+<h3 id="types">Tipos</h3>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th>Acepta</th><th>Campo de formulario y JSON Schema</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>string</code></td><td>texto</td><td>una línea, <code ngNonBindable>type: string</code></td></tr>
+        <tr><td><code ngNonBindable>text</code></td><td>texto</td><td>varias líneas, <code ngNonBindable>type: string</code>, <code ngNonBindable>format: multiline</code></td></tr>
+        <tr><td><code ngNonBindable>number</code></td><td>un número finito (no un texto como <code ngNonBindable>"5"</code>)</td><td><code ngNonBindable>type: number</code></td></tr>
+        <tr><td><code ngNonBindable>boolean</code></td><td><code ngNonBindable>true</code> o <code ngNonBindable>false</code> (no <code ngNonBindable>"true"</code>)</td><td><code ngNonBindable>type: boolean</code></td></tr>
+        <tr><td><code ngNonBindable>select</code></td><td>una de las <code ngNonBindable>options</code></td><td><code ngNonBindable>type: string</code>, <code ngNonBindable>enum: [...]</code></td></tr>
+        <tr><td><code ngNonBindable>json</code></td><td>un objeto o una lista (no un texto, un número ni un booleano)</td><td>sin <code ngNonBindable>type</code></td></tr>
+    </tbody>
+</table>
+<h2 id="check">Comprobación de los valores</h2>
+<p>Cuando algo se inicia, los valores se comprueban con la lista. El resultado son los valores con los valores por defecto aplicados; un parámetro sin valor y sin valor por defecto se omite. Un fallo es <code ngNonBindable>invalid_input</code> (HTTP 400) con el <code ngNonBindable>field</code>: el nombre del parámetro, o vacío cuando los valores no son un objeto. El formulario de una tarea informa <code ngNonBindable>values.&lt;name&gt;</code>.</p>
+<ul>
+    <li><strong>Se rechaza un nombre que la lista no tiene.</strong> Una errata en un nombre nunca pasa inadvertida.</li>
+    <li><strong>`null` y el texto vacío cuentan como ausencia de valor</strong> en todos los tipos: se usa el valor por defecto, y un parámetro obligatorio sin valor por defecto se considera ausente. Por eso un <code ngNonBindable>string</code> obligatorio no puede darse como texto vacío.</li>
+    <li><strong>`false` y `0` son valores</strong>, no ausencia.</li>
+    <li><strong>Sin conversión.</strong> Se rechaza un <code ngNonBindable>number</code> dado como <code ngNonBindable>"5"</code>, un <code ngNonBindable>boolean</code> dado como <code ngNonBindable>"true"</code> y un <code ngNonBindable>string</code> dado como <code ngNonBindable>5</code>. Se rechaza un <code ngNonBindable>select</code> fuera de sus opciones.</li>
+    <li><strong>`json`</strong> acepta objetos y listas, tal cual.</li>
+    <li><strong>Sin una lista</strong>, solo una entrada vacía pasa esta comprobación. Un flujo manual cuyo disparador no tiene <code ngNonBindable>params</code> ni <code ngNonBindable>inputSchema</code> acepta cualquier entrada sin comprobarla.</li>
+</ul>
+<p>Los casos de abajo usan esta lista, llamada <strong>lista L</strong>:</p>
+<div class="code-block">
+    <span class="code-label">json list L</span>
+    <pre ngNonBindable><code>[
+  &#123;
+    "name": "name",
+    "type": "string",
+    "required": true
+  &#125;,
+  &#123;
+    "name": "times",
+    "type": "number",
+    "default": 3
+  &#125;,
+  &#123;
+    "name": "loud",
+    "type": "boolean"
+  &#125;,
+  &#123;
+    "name": "color",
+    "type": "select",
+    "options": [
+      "red",
+      "green"
+    ],
+    "default": "red"
+  &#125;,
+  &#123;
+    "name": "extra",
+    "type": "json"
+  &#125;,
+  &#123;
+    "name": "note",
+    "type": "text"
+  &#125;
+]</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Parámetros</th><th>Valores</th><th>Resultado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana"&#125;</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":3,"color":"red"&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":5,"loud":true,"color":"green","extra":&#123;"a":[1]&#125;,"note":"multi\nline"&#125;</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":5,"loud":true,"color":"green","extra":&#123;"a":[1]&#125;,"note":"multi\nline"&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>no values</code></td><td><code ngNonBindable>error invalid_input, field "name"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>null</code></td><td><code ngNonBindable>error invalid_input, field "name"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","nope":1&#125;</code></td><td><code ngNonBindable>error invalid_input, field "nope"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","color":""&#125;</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":3,"color":"red"&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":""&#125;</code></td><td><code ngNonBindable>error invalid_input, field "name"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":null&#125;</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":3,"color":"red"&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":"5"&#125;</code></td><td><code ngNonBindable>error invalid_input, field "times"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","loud":"true"&#125;</code></td><td><code ngNonBindable>error invalid_input, field "loud"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":5&#125;</code></td><td><code ngNonBindable>error invalid_input, field "name"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","color":"blue"&#125;</code></td><td><code ngNonBindable>error invalid_input, field "color"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","extra":"x"&#125;</code></td><td><code ngNonBindable>error invalid_input, field "extra"</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>&#123;"name":"Ana","extra":[1,2]&#125;</code></td><td><code ngNonBindable>&#123;"name":"Ana","times":3,"color":"red","extra":[1,2]&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>[]</code></td><td><code ngNonBindable>error invalid_input, field ""</code></td></tr>
+        <tr><td><code ngNonBindable>list L</code></td><td><code ngNonBindable>"x"</code></td><td><code ngNonBindable>error invalid_input, field ""</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string","required":true,"default":"z"&#125;]</code></td><td><code ngNonBindable>&#123;&#125;</code></td><td><code ngNonBindable>&#123;"a":"z"&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"boolean","default":true&#125;,&#123;"name":"b","type":"number","default":9&#125;]</code></td><td><code ngNonBindable>&#123;"a":false,"b":0&#125;</code></td><td><code ngNonBindable>&#123;"a":false,"b":0&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>no list</code></td><td><code ngNonBindable>&#123;&#125;</code></td><td><code ngNonBindable>&#123;&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>no list</code></td><td><code ngNonBindable>&#123;"a":1&#125;</code></td><td><code ngNonBindable>error invalid_input, field "a"</code></td></tr>
+    </tbody>
+</table>
+<h2 id="validate">Comprobación de una lista al guardarla</h2>
+<p>Una lista se comprueba cuando se guarda o se importa un flujo, una acción o un trabajo. Se informa de cada problema, cada uno con un <code ngNonBindable>code</code> y la ruta del <code ngNonBindable>field</code> (<code ngNonBindable>params.1.name</code> es el nombre del segundo parámetro; una acción propia dice <code ngNonBindable>inputs</code> y una tarea <code ngNonBindable>form</code>). Existen dos códigos: <code ngNonBindable>invalid_field</code> para un valor incorrecto y <code ngNonBindable>missing_field</code> para uno que hace falta. Los problemas de las opciones de un select (ninguna, una lista vacía, un duplicado, un texto vacío, un valor que no es un texto) son todos <code ngNonBindable>missing_field</code> en <code ngNonBindable>options</code>.</p>
+<table>
+    <thead>
+        <tr><th>La lista</th><th>Problemas</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123;"name":"a"&#125;</code></td><td><code ngNonBindable>invalid_field at params</code></td></tr>
+        <tr><td><code ngNonBindable>["a"]</code></td><td><code ngNonBindable>invalid_field at params.0</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"type":"string"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.name</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"Bad","type":"string"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.name</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a-b","type":"string"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.name</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","type":"string"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.name</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","type":"string"&#125;]</code></td><td><code ngNonBindable>no issue</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string"&#125;,&#123;"name":"a","type":"number"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.1.name</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"date"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.type</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.type</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string","required":"yes"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.required</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"select"&#125;]</code></td><td><code ngNonBindable>missing_field at params.0.options</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"select","options":["x","x"]&#125;]</code></td><td><code ngNonBindable>missing_field at params.0.options</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"select","options":["x",""]&#125;]</code></td><td><code ngNonBindable>missing_field at params.0.options</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string","options":["x"]&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.options</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string","default":1&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.default</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"number","default":"1"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.default</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"number","default":null&#125;]</code></td><td><code ngNonBindable>no issue</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"boolean","default":"true"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.default</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"select","options":["x"],"default":"z"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.default</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"select","options":["x"],"default":"x"&#125;]</code></td><td><code ngNonBindable>no issue</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"json","default":&#123;"k":[1]&#125;&#125;,&#123;"name":"b","type":"json","default":[1]&#125;]</code></td><td><code ngNonBindable>no issue</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"json","default":"x"&#125;]</code></td><td><code ngNonBindable>invalid_field at params.0.default</code></td></tr>
+        <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string"&#125;,&#123;"name":"B","type":"nope"&#125;,&#123;"name":"c","type":"select","options":[],"default":1&#125;]</code></td><td><code ngNonBindable>invalid_field at params.1.name; invalid_field at params.1.type; missing_field at params.2.options; invalid_field at params.2.default</code></td></tr>
+    </tbody>
+</table>
+<p>Más de 30 parámetros es <code ngNonBindable>invalid_field</code> en la propia lista; 30 están bien. Un título o una descripción que supere su límite es <code ngNonBindable>invalid_field</code> en esa clave.</p>
+<p>Hay dos lugares que añaden comprobaciones. Una acción propia comprueba además que el texto del valor por defecto de un <code ngNonBindable>string</code> o un <code ngNonBindable>text</code> sea una plantilla válida. Un trabajo con una programación, un intervalo o un inicio por evento rechaza un parámetro obligatorio sin valor por defecto, porque no hay nadie para rellenarlo.</p>
+<h2 id="canonical">La forma canónica y el JSON Schema</h2>
+<p>Cuando una lista se guarda o se exporta, se escribe en una forma canónica: se eliminan los miembros vacíos, <code ngNonBindable>required</code> aparece solo cuando es verdadero, y los miembros van en el orden <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code>, <code ngNonBindable>required</code>, <code ngNonBindable>default</code>, <code ngNonBindable>options</code>. Estos dos casos compartidos lo muestran:</p>
+<div class="code-block">
+    <span class="code-label">json empty members are dropped, required only when true</span>
+    <pre ngNonBindable><code>parameters: [&#123;"name":"a","title":"","description":"","type":"string","required":false,"default":null&#125;]
+result:     [&#123;"name":"a","type":"string"&#125;]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json order of members is name, title, description, type, required, default, options</span>
+    <pre ngNonBindable><code>parameters: [&#123;"options":["x","y"],"default":"x","required":true,"type":"select","description":"d","title":"t","name":"a"&#125;]
+result:     [&#123;"name":"a","title":"t","description":"d","type":"select","required":true,"default":"x","options":["x","y"]&#125;]</code></pre>
+</div>
+<p>El formulario de la Console, y cualquier cosa que lea el <code ngNonBindable>inputSchema</code> de un flujo, recibe un JSON Schema construido a partir de la lista. <code ngNonBindable>required</code> enumera solo lo que no tiene valor por defecto, un text es <code ngNonBindable>format: multiline</code>, un select es un <code ngNonBindable>enum</code> y un parámetro <code ngNonBindable>json</code> no tiene <code ngNonBindable>type</code>:</p>
+<div class="code-block">
+    <span class="code-label">json parameters</span>
+    <pre ngNonBindable><code>[
+  &#123;
+    "name": "a",
+    "type": "string",
+    "title": "A",
+    "description": "the a",
+    "default": "x"
+  &#125;,
+  &#123;
+    "name": "b",
+    "type": "text"
+  &#125;,
+  &#123;
+    "name": "c",
+    "type": "number",
+    "default": 2
+  &#125;,
+  &#123;
+    "name": "d",
+    "type": "boolean",
+    "default": false
+  &#125;,
+  &#123;
+    "name": "e",
+    "type": "select",
+    "options": [
+      "x",
+      "y"
+    ]
+  &#125;,
+  &#123;
+    "name": "f",
+    "type": "json",
+    "description": "any json"
+  &#125;
+]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json schema</span>
+    <pre ngNonBindable><code>&#123;
+  "type": "object",
+  "properties": &#123;
+    "a": &#123;
+      "type": "string",
+      "title": "A",
+      "description": "the a",
+      "default": "x"
+    &#125;,
+    "b": &#123;
+      "type": "string",
+      "format": "multiline",
+      "title": "b"
+    &#125;,
+    "c": &#123;
+      "type": "number",
+      "title": "c",
+      "default": 2
+    &#125;,
+    "d": &#123;
+      "type": "boolean",
+      "title": "d",
+      "default": false
+    &#125;,
+    "e": &#123;
+      "type": "string",
+      "enum": [
+        "x",
+        "y"
+      ],
+      "title": "e"
+    &#125;,
+    "f": &#123;
+      "title": "f",
+      "description": "any json"
+    &#125;
+  &#125;
+&#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json parameters</span>
+    <pre ngNonBindable><code>[
+  &#123;
+    "name": "a",
+    "type": "string",
+    "required": true
+  &#125;,
+  &#123;
+    "name": "b",
+    "type": "string",
+    "required": true,
+    "default": "x"
+  &#125;,
+  &#123;
+    "name": "c",
+    "type": "number"
+  &#125;
+]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json schema</span>
+    <pre ngNonBindable><code>&#123;
+  "type": "object",
+  "properties": &#123;
+    "a": &#123;
+      "type": "string",
+      "title": "a"
+    &#125;,
+    "b": &#123;
+      "type": "string",
+      "title": "b",
+      "default": "x"
+    &#125;,
+    "c": &#123;
+      "type": "number",
+      "title": "c"
+    &#125;
+  &#125;,
+  "required": [
+    "a"
+  ]
+&#125;</code></pre>
+</div>
+<h2 id="using">Cómo se usan</h2>
+<h3 id="using-flows">En un flujo</h3>
+<p>El disparador manual acepta <code ngNonBindable>params</code>, o un <code ngNonBindable>input_schema</code> escrito a mano, nunca ambos. El detalle del flujo responde <code ngNonBindable>inputSchema</code> (construido a partir de <code ngNonBindable>params</code>, o el escrito a mano), y el diálogo de ejecución de la Console se dibuja a partir de él. La entrada de una ejecución se comprueba con la lista (se aplican los valores por defecto, 400 <code ngNonBindable>invalid_input</code> con el <code ngNonBindable>field</code>) y llega como <code ngNonBindable>trigger.input</code>; los pasos la leen con <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>. Un flujo iniciado por un paso <code ngNonBindable>run_flow</code> pasa por la misma comprobación.</p>
+<h3 id="using-tasks">En una tarea</h3>
+<p>El <code ngNonBindable>form</code> de un <code ngNonBindable>human.task</code> es una lista. La persona lo rellena al completar la tarea; las respuestas se comprueban de la misma manera y se convierten en <code ngNonBindable>values</code> en la salida del paso.</p>
+<h3 id="using-actions">En una acción propia</h3>
+<p>Los <code ngNonBindable>inputs</code> de una acción propia son la lista. Se convierten en los ajustes del paso <code ngNonBindable>custom.&lt;name&gt;</code> en el editor de pasos; el <code ngNonBindable>run</code> de la acción los lee como <code ngNonBindable>input.&lt;name&gt;</code>, y un valor ausente toma el valor por defecto. Consulta las <a routerLink="/docs/flows/custom-actions">acciones propias</a>.</p>
+<h3 id="using-jobs">En un trabajo definido en tiempo de ejecución</h3>
+<p>Una definición de trabajo tiene <code ngNonBindable>params</code>. Sus plantillas leen <code ngNonBindable>params.&lt;name&gt;</code>. Inícialo con valores desde el terminal (<code ngNonBindable>jobs trigger &lt;id&gt; --params '&#123;"name":"Ana"&#125;'</code>), la API (<code ngNonBindable>POST /jobs/&#123;id&#125;/trigger</code> con <code ngNonBindable>&#123; "params": &#123; ... &#125; &#125;</code>) o la Console; un valor incorrecto da 400 <code ngNonBindable>invalid_input</code>. Una ejecución programada o iniciada por un evento no tiene a nadie a quien preguntar y usa los valores por defecto. El paso <code ngNonBindable>jobs.trigger</code> acepta <code ngNonBindable>params</code> para el trabajo que inicia.</p>

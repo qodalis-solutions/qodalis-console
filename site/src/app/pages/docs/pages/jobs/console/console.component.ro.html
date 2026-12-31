@@ -1,0 +1,53 @@
+<!-- source: b051fe5cdd0d3e21 -->
+<h1>Joburi în Consolă</h1>
+<p>
+    Pagina Joburi arată joburile pe care serverul le rulează după un program, rulările lor și ce a mers prost, și te lasă să le pornești, să le pui pe pauză și să le oprești. O adaugă pluginul jobs și cere
+    <code ngNonBindable>jobs:read</code>; modificarea unui job cere permisiuni mai puternice. Pagina este pentru administratori. Ca să definești joburi cât timp serverul rulează, vezi
+    <a routerLink="/docs/jobs/runtime">Joburi definite la rulare</a>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/jobs.webp" alt="Pagina Joburi: rulările, rata de succes, rulările eșuate și durata, iar fiecare job cu programul, ultimele rulări și acțiunile lui" loading="lazy" />
+    <figcaption>Pagina Joburi</figcaption>
+</figure>
+
+<h2 id="see">Vezi ce rulează</h2>
+<ol>
+    <li>Deschide <strong>Joburi</strong>. Vezi două taburi, <em>Joburi</em> și <em>Rulări recente</em>. Tabul se păstrează în adresă.</li>
+    <li>Sus: rata de succes, eșecurile, durata medie și cea de percentila 95 și rulările în timp.</li>
+    <li>Filtrează joburile după căutare, stare, grup, interval de timp și etichete (o selecție multiplă; fiecare etichetă are culoarea ei). Filtrele se strâng și arată câte sunt setate.</li>
+    <li>Fiecare job își arată programul și ultimele rulări ca bare mici. Ține cursorul peste o bară ca să vezi starea rulării, durata, eroarea și ultimele linii din jurnal; apasă pe ea ca să deschizi rularea.</li>
+</ol>
+
+<h2 id="control">Controlează un job</h2>
+<p>Fiecare job are un grup de butoane: declanșează, pauză sau reia, oprește. Fiecare rând din tabelele de rulări și de istoric are propriul grup, cu un meniu „⋯” pentru acțiuni mai rare, precum Jurnale, Detalii, Rulează din nou și Șterge.</p>
+<ol>
+    <li>Alege <strong>Declanșează</strong> pe un job. Vezi apărând o rulare nouă, în execuție.</li>
+    <li>Deschide rularea ca să-i citești jurnalele.</li>
+    <li>Alege <strong>Pauză</strong> ca să oprești programul fără să pierzi jobul și <strong>Reia</strong> ca să-l pornești din nou.</li>
+</ol>
+
+<h2 id="settings">Pagina unui job</h2>
+<p>
+    Deschide un job pentru setările, statisticile și istoricul lui. Editează într-un dialog programul sau intervalul, reîncercările, timpul limită, politica de suprapunere, concurența și etichetele.
+    <strong>Păstrarea istoricului</strong> păstrează rulările unui job până la o vârstă maximă și până la un număr maxim de rulări (separat pentru rulările eșuate); jobul de curățare a istoricului o aplică.
+    Rulările pot fi șterse una câte una, după rezultat sau toate cele încheiate; fiecare ștergere este confirmată și își arată progresul.
+</p>
+
+<h2 id="overview">În prezentarea generală</h2>
+<p>Pluginul jobs adaugă un card cu joburile active și rulările din ultimele 24 de ore și listează joburile care eșuează sub <em>Necesită atenție</em>. Joburile se pot căuta și din paleta de comenzi (Ctrl+K).</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/jobs/runtime">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Joburi definite la rulare</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Prezentare și stare</span>
+    </a>
+</div>

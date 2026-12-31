@@ -1,0 +1,109 @@
+<!-- source: 69f64bca523dee08 -->
+<h1>Cum stau flow-urile</h1>
+<p>Un singur loc răspunde la întrebările „sunt sănătoase fluxurile mele, ce rulează acum, ce eșuează, ce este lent”. Este <strong>Prezentarea fluxurilor</strong> din Consolă, care se sprijină pe o singură rută de citire, <code ngNonBindable>GET /api/v1/qd/flows/stats</code>, o comandă de terminal și un instrument MCP, așa că o persoană, un script și un client AI citesc aceleași cifre. Pagina Evenimente are o prezentare de același fel de când a primit file; aceasta este cea pentru fluxuri.</p>
+<p class="note">Prezentarea funcționează la fel pe serverele Node.js, Python și .NET: aceeași rută, același răspuns, aceleași intervale și aceleași reguli, verificate cu vectori de test comuni. Are nevoie de permisiunea <code ngNonBindable>flows:read</code>, iar oricine o are vede deja toate rulările.</p>
+<h2 id="questions">La ce răspunde</h2>
+<table>
+    <thead>
+        <tr><th>Întrebi</th><th>Unde este răspunsul</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Câte fluxuri sunt în funcțiune?</td><td><code ngNonBindable>flows</code>: <code ngNonBindable>total</code> și <code ngNonBindable>enabled</code></td></tr>
+        <tr><td>Ce rulează sau așteaptă chiar acum și de când?</td><td><code ngNonBindable>now</code>: <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>queued</code> și <code ngNonBindable>waitingSince</code></td></tr>
+        <tr><td>Cum s-au încheiat rulările din ultima oră, zi sau săptămână?</td><td><code ngNonBindable>runs</code> și graficul dens din <code ngNonBindable>buckets</code></td></tr>
+        <tr><td>Sunt lente?</td><td><code ngNonBindable>durationMs</code>: media, percentila 95 și cea mai lungă durată</td></tr>
+        <tr><td>Care fluxuri rulează cel mai mult și care eșuează?</td><td><code ngNonBindable>topFlows</code> și <code ngNonBindable>failing</code></td></tr>
+    </tbody>
+</table>
+<h2 id="console">Pagina din Consolă</h2>
+<p>În lista Fluxuri, butonul <strong>Prezentare</strong> (primul din rândul de butoane) deschide <code ngNonBindable>/x/flows/overview</code>, pagină intitulată <strong>Prezentarea fluxurilor</strong>; un link <strong>Fluxuri</strong> duce înapoi la listă. Pagina este pentru cei care au <code ngNonBindable>flows:read</code>.</p>
+<ul>
+    <li><strong>Intervalul.</strong> Un comutator <strong>1 oră</strong>, <strong>24 de ore</strong> (implicit) și <strong>7 zile</strong>, păstrat în adresă ca <code ngNonBindable>range</code>, așa că un link deschide aceeași vedere. <strong>Actualizat</strong> arată ora la care pagina a primit ultimul răspuns.</li>
+    <li><strong>Plăcile.</strong>
+        <ul>
+            <li><strong>Fluxuri activate</strong> („din 23” este totalul); deschide lista filtrată.</li>
+            <li><strong>Rulează acum</strong> și <strong>Așteaptă acum</strong>, a doua cu „cea mai veche din ...”; deschid rulările filtrate după stare.</li>
+            <li><strong>Rulări</strong> în interval, cu numărul celor încă active.</li>
+            <li><strong>Eșuate</strong>: ponderea rulărilor terminate care au eșuat sau au expirat („0 din 18 rulări terminate”); deschide rulările cu acea stare și acel interval de timp.</li>
+            <li><strong>Durată (medie)</strong>, cu percentila 95.</li>
+            <li><strong>Sarcini deschise</strong>, doar cu <code ngNonBindable>flows:tasks</code>.</li>
+        </ul>
+    </li>
+    <li><strong>Rulări în timp.</strong> Un grafic al rulărilor pornite, terminate și eșuate pe fiecare bucket, cu o vedere <strong>Tabel</strong> a acelorași numere.</li>
+    <li><strong>Cele mai active fluxuri</strong>: flux, rulări, eșuate, durata medie și ultima rulare; un rând deschide fluxul.</li>
+    <li><strong>Fluxuri cu erori</strong>: flux, eșecuri, ultimul eșec și ultima eroare; un rând deschide rulările eșuate ale acelui flux în interval.</li>
+    <li><strong>Așteaptă cel mai mult</strong>: cele cinci rulări care așteaptă de cel mai mult timp (o pauză, un eveniment sau o persoană), fiecare cu ce așteaptă; un rând deschide rularea.</li>
+</ul>
+<p>O zonă goală spune ce ar umple-o („Niciun flux nu a eșuat în acest interval. Fluxurile cu rulări eșuate sau expirate vor apărea aici.”). Pagina există în cele unsprezece limbi ale Consolei.</p>
+<h3 id="reload">Cum rămâne la zi</h3>
+<p>Pagina cere din nou datele la 30 de secunde după ultimul răspuns și mai devreme când sosește un eveniment <code ngNonBindable>flow:*</code>, dar niciodată în mai puțin de 10 secunde de la ultima cerere. Nu are niciodată două cereri în același timp, așteaptă mai mult după o eroare și se oprește într-o filă ascunsă. Fiindcă serverul păstrează fiecare răspuns 10 secunde (vezi <a href="#cost">cost</a>), multe pagini deschise costă un singur calcul.</p>
+<h2 id="api">Ruta</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/stats?range=1h|24h|7d</code>, permisiunea <code ngNonBindable>flows:read</code>. Un <code ngNonBindable>range</code> lipsă sau gol înseamnă <code ngNonBindable>24h</code>. Orice altă valoare, ca și un <code ngNonBindable>range</code> repetat, dă 400 <code ngNonBindable>invalid_field</code> cu câmpul <code ngNonBindable>range</code>; permisiunea se verifică înaintea intervalului.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "range": "24h",
+  "from": "2026-12-25T10:00:00.000Z",
+  "to":   "2026-12-26T10:00:00.000Z",
+  "bucketSeconds": 3600,
+  "flows": &#123; "total": 12, "enabled": 9 &#125;,
+  "now":   &#123; "running": 2, "waiting": 5, "queued": 0, "waitingSince": "2026-12-26T08:12:00.000Z" &#125;,
+  "runs":  &#123; "total": 340, "completed": 301, "failed": 21, "timedOut": 3, "cancelled": 8, "active": 7 &#125;,
+  "durationMs": &#123; "avg": 840, "p95": 4100, "max": 61000, "sample": 333 &#125;,
+  "buckets": [ &#123; "at": "2026-12-25T10:00:00.000Z", "started": 14, "completed": 12, "failed": 1 &#125; ],
+  "topFlows": [ &#123; "flowId": "f1", "flowName": "failed-job-alert", "runs": 120, "failed": 4, "avgMs": 610, "lastRunAt": "2026-12-26T09:58:00.000Z" &#125; ],
+  "failing":  [ &#123; "flowId": "f2", "flowName": "nightly-report", "failed": 9, "lastFailedAt": "2026-12-26T03:00:02.000Z", "lastError": "step_failed" &#125; ]
+&#125;</code></pre>
+</div>
+<h3 id="answer">Răspunsul, câmp cu câmp</h3>
+<table>
+    <thead>
+        <tr><th>Câmp</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>range</code>, <code ngNonBindable>from</code>, <code ngNonBindable>to</code></td><td>Intervalul cerut și fereastra pe care o acoperă: <code ngNonBindable>to</code> este momentul de acum rotunjit <strong>în sus</strong> la următoarea limită de bucket (UTC; când momentul este exact pe o limită, limita următoare), iar <code ngNonBindable>from</code> este <code ngNonBindable>to</code> minus intervalul</td></tr>
+        <tr><td><code ngNonBindable>bucketSeconds</code></td><td>Lățimea unui bucket al graficului</td></tr>
+        <tr><td><code ngNonBindable>flows</code></td><td>Fluxurile <code ngNonBindable>total</code> și <code ngNonBindable>enabled</code></td></tr>
+        <tr><td><code ngNonBindable>now</code></td><td>Rulările din fiecare stare activă <strong>în acest moment</strong>, indiferent de interval: <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>queued</code>. <code ngNonBindable>waitingSince</code> este cel mai vechi moment din care așteaptă o rulare, <code ngNonBindable>null</code> când nu așteaptă niciuna</td></tr>
+        <tr><td><code ngNonBindable>runs</code></td><td>Rulările <strong>create</strong> în <code ngNonBindable>[from, to)</code>, după starea pe care o au acum: <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>timedOut</code>, <code ngNonBindable>cancelled</code> și <code ngNonBindable>active</code> (în coadă, rulează sau așteaptă). <code ngNonBindable>total</code> este suma celor cinci. Rulările de depanare se numără ca orice altă rulare</td></tr>
+        <tr><td><code ngNonBindable>durationMs</code></td><td><code ngNonBindable>avg</code>, <code ngNonBindable>p95</code> și <code ngNonBindable>max</code>, plus <code ngNonBindable>sample</code>, numărul de rulări din care provin; toate trei sunt <code ngNonBindable>null</code> când eșantionul este gol. Vezi <a href="#duration">pe ce se calculează durata</a></td></tr>
+        <tr><td><code ngNonBindable>buckets</code></td><td>Dense (un bucket fără nimic are zerouri), de la cel mai vechi. O rulare se numără în bucketul momentului creării ei: <code ngNonBindable>started</code> fiecare rulare, <code ngNonBindable>completed</code> cele terminate acum, <code ngNonBindable>failed</code> cele eșuate sau expirate acum</td></tr>
+        <tr><td><code ngNonBindable>topFlows</code></td><td>Cel mult 10, întâi cele cu cele mai multe rulări, apoi după nume, apoi după id: <code ngNonBindable>runs</code>, <code ngNonBindable>failed</code> (eșuate și expirate), <code ngNonBindable>avgMs</code> (<code ngNonBindable>null</code> când fluxul nu are nicio rulare în eșantionul de durată), <code ngNonBindable>lastRunAt</code></td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td>Cel mult 10 fluxuri cu o rulare eșuată sau expirată în interval, întâi cele cu cele mai multe eșecuri, apoi cu cel mai recent eșec: <code ngNonBindable>failed</code>, <code ngNonBindable>lastFailedAt</code> și <code ngNonBindable>lastError</code>, codul de eroare al celui mai recent eșec (<code ngNonBindable>null</code> când nu are unul)</td></tr>
+    </tbody>
+</table>
+<p>Un flux apare o singură dată în fiecare listă, sub numele păstrat la ultima lui rulare din interval: un flux șters păstrează numele pe care îl avea, iar unul redenumit îl arată pe cel mai nou.</p>
+<h3 id="buckets">Intervale și bucketuri</h3>
+<table>
+    <thead>
+        <tr><th>Interval</th><th>Bucket</th><th>Bucketuri</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1h</code></td><td>60 de secunde</td><td>60</td></tr>
+        <tr><td><code ngNonBindable>24h</code></td><td>3.600 de secunde</td><td>24</td></tr>
+        <tr><td><code ngNonBindable>7d</code></td><td>3.600 de secunde</td><td>168</td></tr>
+    </tbody>
+</table>
+<p>O rulare este plasată după momentul creării, în UTC, așa că aceeași rulare cade în același bucket pe orice copie și în orice bază de date.</p>
+<h3 id="duration">Pe ce se calculează „durata”</h3>
+<p>Durata este timpul de la <code ngNonBindable>startedAt</code> la <code ngNonBindable>completedAt</code> al unei rulări, calculat pe <strong>rulările terminate create în interval</strong> care au ambele momente, cel mult cele 5.000 terminate cel mai recent (<code ngNonBindable>sample</code> spune câte au fost folosite). Este întreaga viață a rulării, așa că o rulare care a așteptat o persoană, un eveniment sau o pauză își numără și așteptarea: un flux care cere o aprobare durează cât a durat aprobarea. <code ngNonBindable>avg</code> este rotunjită la un număr întreg (jumătatea se rotunjește în sus), <code ngNonBindable>p95</code> este elementul <code ngNonBindable>ceil(0.95 * n) - 1</code> din lista crescătoare (rangul cel mai apropiat), iar o durată negativă se numără ca 0. Media pe flux, <code ngNonBindable>avgMs</code>, vine din același eșantion.</p>
+<h3 id="reserved">Numele rezervat <code ngNonBindable>stats</code></h3>
+<p>Ruta se află lângă rutele proprii ale fluxurilor, așa că <code ngNonBindable>stats</code> este un <strong>nume de flux rezervat</strong>, ca <code ngNonBindable>runs</code>, <code ngNonBindable>tasks</code> și <code ngNonBindable>actions</code>: un flux nu poate fi creat sau redenumit cu el (400 <code ngNonBindable>invalid_field</code> pe <code ngNonBindable>name</code>). Un flux care are deja numele se ajunge prin id. La fel, <code ngNonBindable>GET /flows/runs?flow=</code> cu o valoare care nu se potrivește niciunui flux este citit ca id de flux (rulările unui flux șters, sau niciuna); nu este un 404.</p>
+<h2 id="cost">Costul și cache-ul de 10 secunde</h2>
+<p>Răspunsul se calculează din rulările stocate în clipa cererii, deci este același pe orice copie și după o repornire, și nu rulează niciun eșantionator. Numărătoarea o face baza de date: rulările sunt grupate după flux și stare și după bucket și stare; doar eșantionul de durată citește rânduri, iar intervalul folosește indexul momentului creării. Aceleași instrucțiuni rulează pe SQLite, PostgreSQL, MySQL și SQL Server.</p>
+<p>Serverul păstrează în plus răspunsul fiecărui interval în cache <strong>10 secunde</strong> (cheia <code ngNonBindable>flows:stats:&lt;range&gt;</code>, eticheta <code ngNonBindable>flows:stats</code>; nimic nu îl invalidează, cele 10 secunde sunt limita). Așadar fiecare privitor și fiecare copie de pe un stoc comun împart un singur calcul, iar <code ngNonBindable>to</code> și bucketurile sunt cele ale răspunsului păstrat. Intrarea apare în <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">fila Cache</a>, în spațiul de nume <code ngNonBindable>flows</code>. Un plugin flows folosit fără cache-ul serverului calculează la fiecare apel.</p>
+<h2 id="terminal">Terminal și MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows stats                 # the last 24 hours
+flows stats --range 7d
+flows stats --range 1h --json</code></pre>
+</div>
+<p><code ngNonBindable>flows stats [--range 1h|24h|7d]</code> are nevoie de <code ngNonBindable>flows:read</code> și afișează răspunsul ca text: fluxurile, ce se petrece acum, rulările, duratele, apoi fluxurile cele mai ocupate și cele cu erori, sub formă de tabele. <code ngNonBindable>--json</code> afișează chiar răspunsul. Instrumentul MCP <code ngNonBindable>flows_stats</code> (parametrul <code ngNonBindable>range</code>; <code ngNonBindable>null</code> este intervalul implicit) apare printre celelalte instrumente de citire ale pluginului și poartă indiciul de doar citire, așa că un client AI poate întreba „eșuează ceva?” fără efecte secundare. Vezi <a routerLink="/docs/flows/terminal-and-mcp">Terminal și MCP</a> și <a routerLink="/docs/flows/api">Referință API</a>.</p>
+<h2 id="read">Cum o citești</h2>
+<ul>
+    <li>Un număr în creștere la <strong>Așteaptă acum</strong>, cu o dată „cea mai veche din” departe în trecut, înseamnă de obicei o sarcină pe care nu o preia nimeni sau un eveniment care nu mai vine: deschide <strong>Așteaptă cel mai mult</strong>.</li>
+    <li>O pondere mare la <strong>Eșuate</strong> își numește fluxurile în <strong>Fluxuri cu erori</strong>; un rând deschide rulările lor eșuate, iar pagina rulării explică eșecul (vezi <a routerLink="/docs/flows/tracing-and-debugging">Urmărire și depanare</a>).</li>
+    <li>Rulările active țin de fereastra de creare a intervalului; <strong>Rulează acum</strong> și <strong>Așteaptă acum</strong> nu, așa că o așteptare începută săptămâna trecută se vede tot acolo.</li>
+    <li>Pagina Prezentare generală a serverului listează aceleași eșecuri ca elemente la <em>Necesită atenție</em> (vezi <a routerLink="/docs/flows/console" fragment="overview">Flow-uri în Consolă</a>).</li>
+</ul>

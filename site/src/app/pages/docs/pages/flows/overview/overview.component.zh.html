@@ -1,0 +1,59 @@
+<!-- source: dc000ec1077b0ca2 -->
+<h1>Flows</h1>
+<p><strong>流程（flow）</strong>是一种小型自动化：你只需定义一次，之后由服务器代你运行，意思是<em>当某件事发生时，或到了某个时间，按条件做这些事</em>。一个流程有一个<strong>触发器</strong>（决定它何时启动）和一组<strong>步骤</strong>（决定它做什么）。步骤可以运行命令、调用 HTTP API、发布事件、发送通知、等待某个时间或事件、请人做决定，也可以按条件分支。流程每启动一次，服务器就会记录一次<strong>运行</strong>：这次执行的状态，以及每个步骤的历史。</p>
+<p>流程可以来自 <strong>Qodalis Console</strong>（管理员直接构建，无需部署）、应用旁边的 <strong>YAML 文件</strong>，或者<strong>代码</strong>（宿主应用或其他插件）。Flows 插件是服务器插件，和其他插件一样从插件商店安装。Node 服务器是参考实现，Python 和 .NET 服务器正在以它为蓝本移植。</p>
+<h2 id="the-picture">全貌：触发器、步骤、运行</h2>
+<p>流程是一张图。用文字描述如下：</p>
+<ul>
+    <li><strong>触发器</strong>是入口。它可以是 <code ngNonBindable>manual</code> 手动启动（有人点击“运行”，或由命令、API 调用触发）、<code ngNonBindable>event</code> 事件（服务器上发生了某件事，例如 <code ngNonBindable>job:failed</code> 或 <code ngNonBindable>user:created</code>）、<code ngNonBindable>schedule</code> 计划（cron 时间），或 <code ngNonBindable>webhook</code>（来自外部的 HTTP 调用）。</li>
+    <li>触发器通向第一个<strong>步骤</strong>。一个步骤只做一件事，并从它的某个<strong>端口</strong>结束。多数步骤只有一个端口 <code ngNonBindable>out</code>。条件有两个（<code ngNonBindable>true</code> 和 <code ngNonBindable>false</code>），switch 每个分支一个，任何步骤也都可以从 <code ngNonBindable>error</code> 结束。</li>
+    <li><strong>连线</strong>（边）把一个端口接到下一个步骤。没有连线的端口会让运行在此结束。</li>
+</ul>
+<p>触发器触发时，服务器会创建一次<strong>运行</strong>。运行从一个步骤走到下一个步骤：先是<em>排队</em>，然后<em>运行中</em>，有时<em>等待中</em>（等延时、事件或某个人），最后是<em>已完成</em>、<em>失败</em>、<em>已取消</em>或<em>已超时</em>。运行会保留触发器的数据、变量和每个步骤的输出，因此后面的步骤可以用 <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> 模板引用它们（见<a routerLink="/docs/flows/expressions">表达式</a>）。运行是持久的：重试、等待和历史记录在服务器重启后依然保留（前提是流程保存在数据库中，见<a routerLink="/docs/flows/quick-start">快速开始</a>）。</p>
+<p>流程分为你编辑的<strong>草稿</strong>和实际运行的<strong>已发布版本</strong>。发布会把草稿冻结为一个带编号的版本；已在进行的运行继续使用它启动时的版本。见<a routerLink="/docs/flows/definitions">流程定义</a>。</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>这就是一个完整的流程：一个手动触发器、三个步骤（<code ngNonBindable>set</code>、<code ngNonBindable>notify</code>、<code ngNonBindable>end</code>），没有任何连线，因为每个步骤都会走向列表中的下一个。</p>
+<h2 id="flow-job-or-command">用流程、作业还是命令？</h2>
+<p>服务器有三种方式让事情发生。选能完成任务的最简单的一种。</p>
+<table>
+    <thead>
+        <tr><th></th><th>命令</th><th>作业</th><th>流程</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>是什么</td><td>人在终端里输入的一行（也可以由 API 或 MCP 客户端发送）</td><td>服务器按计划、按间隔、因事件或手动运行的一个动作</td><td>带触发器、分支、等待和人工参与的步骤图</td></tr>
+        <tr><td>何时启动</td><td>你发送它的时候</td><td>cron、间隔、事件，或按需</td><td>手动、事件、计划或 webhook</td></tr>
+        <tr><td>步骤</td><td>一个</td><td>一个（一条命令、一次 HTTP 调用，或启动一个流程）</td><td>最多 200 个节点（触发器和步骤），任意组合</td></tr>
+        <tr><td>根据发生的情况做决定</td><td>否</td><td>只能对触发它的事件做过滤</td><td>是：条件、switch、错误分支、循环</td></tr>
+        <tr><td>等待</td><td>否</td><td>否</td><td>是：等待一段时间、一个事件或某人的决定，可长达数天</td></tr>
+        <tr><td>历史</td><td>终端的滚动记录</td><td>作业的各次运行及其日志</td><td>每次运行的每个步骤，含输入、输出和错误</td></tr>
+        <tr><td>适用情形</td><td>只做一次，就在现在</td><td>某件事必须按时发生（凌晨 03:00 清理旧数据，每分钟 ping 一个网站）</td><td>几件事互相依赖，或必须由人来决定</td></tr>
+    </tbody>
+</table>
+<p>两者可以配合使用。<code ngNonBindable>flow</code> 类型的作业可以让你原本手动运行的流程按计划运行，流程也可以用 <code ngNonBindable>jobs.trigger</code> 步骤运行作业。带计划触发器的流程不需要作业也能做到同样的事，还多了分支和步骤历史。先从作业开始；当你发现自己想要第二个步骤时，再换成流程。</p>
+<h2 id="what-you-get">你能得到什么</h2>
+<table>
+    <thead>
+        <tr><th>位置</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>一个“流程”页面（分组 <em>Operations</em>）：流程运行状况概览、带搜索和来源徽章的列表、可视化构建器、代码视图、版本、显示每次运行所走路径的运行记录、给人处理的任务、导入与导出，以及定义来源。见 <a routerLink="/docs/flows/console">Console</a>。</td></tr>
+        <tr><td>终端</td><td><code ngNonBindable>flows</code> 命令：list、show、check、import、export、publish、run、runs、tasks。见<a routerLink="/docs/flows/terminal-and-mcp">终端与 MCP</a>。</td></tr>
+        <tr><td>MCP</td><td>供 AI 客户端读取、检查、导入、运行和修复流程的工具（<code ngNonBindable>flows_list</code>、<code ngNonBindable>flows_check_yaml</code>、<code ngNonBindable>flows_run</code> 等）。</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>。见 <a routerLink="/docs/flows/api">API 参考</a>。</td></tr>
+        <tr><td>YAML</td><td>手写流程、在拉取请求中评审、在服务器之间迁移所用的格式。见<a routerLink="/docs/flows/yaml">用 YAML 编写流程</a>。</td></tr>
+        <tr><td>文件和代码</td><td>从 <code ngNonBindable>*.flow.yaml</code> 文件、文件夹、软件包或你自己的源读取的流程，以及在代码中添加的流程。见<a routerLink="/docs/flows/files-and-code">来自文件和代码的流程</a>。</td></tr>
+        <tr><td>事件</td><td>流程会发布 <code ngNonBindable>flow:created</code>、<code ngNonBindable>flow:published</code>、<code ngNonBindable>flow:run-started</code>、<code ngNonBindable>flow:run-completed</code>、<code ngNonBindable>flow:run-failed</code> 等事件，其他流程、作业和 Console 页面可以据此作出反应。流程不会因自己这个流程的运行事件而启动。</td></tr>
+    </tbody>
+</table>
+<h2 id="install">安装</h2>
+<p>Flows 是一个服务器插件。没有它的服务器就没有“流程”页面、没有 <code ngNonBindable>flows</code> 命令，也没有 <code ngNonBindable>/flows</code> 路由。可以从插件商店安装（Console 的“插件”页面，<em>商店</em>标签），也可以在代码中安装。Node、Python 和 .NET 的步骤见<a routerLink="/docs/flows/quick-start">快速开始</a>。</p>
+<h2 id="where-to-go-next">接下来看什么</h2>
+<ul>
+    <li><a routerLink="/docs/flows/quick-start">快速开始</a>：安装、构建第一个流程并运行它。</li>
+    <li><a routerLink="/docs/flows/definitions">流程定义</a>：步骤、端口、变量、权限、限制、版本和校验。</li>
+    <li><a routerLink="/docs/flows/yaml">用 YAML 编写流程</a>：格式、规则和错误。</li>
+    <li><a routerLink="/docs/flows/files-and-code">来自文件和代码的流程</a>：把流程放在你的应用旁边。</li>
+    <li><a routerLink="/docs/flows/caching">流程与缓存</a>：保留慢速步骤的结果，并在过期时删除。</li>
+    <li><a routerLink="/docs/flows/stats">流程运行概况</a>：一眼看清健康状况、负载和失败。</li>
+    <li><a routerLink="/docs/flows/examples">示例</a>：可直接复制的完整流程。</li>
+</ul>

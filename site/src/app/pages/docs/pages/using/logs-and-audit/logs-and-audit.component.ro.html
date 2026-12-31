@@ -1,0 +1,50 @@
+<!-- source: 6006daf71975405a -->
+<h1>Jurnale și audit</h1>
+<p>
+    Două pagini răspund la întrebarea „ce s-a întâmplat?”. <strong>Jurnale</strong> este jurnalul propriu al serverului; <strong>Audit</strong> este evidența cine a făcut ce. Pagina este pentru administratori.
+</p>
+
+<h2 id="logs">Jurnale</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/logs.webp" alt="Pagina Jurnale: un grafic al volumului pe niveluri, filtrele și intrările din jurnal" loading="lazy" />
+    <figcaption>Pagina Jurnale</figcaption>
+</figure>
+<ol>
+    <li>Deschide <strong>Jurnale</strong>. Vezi un grafic al intrărilor pe nivel și, sub el, jurnalul în timp real.</li>
+    <li>Filtrează după <strong>nivel</strong> (apasă pe un nivel ca să-l arăți sau să-l ascunzi), după text, după <strong>serviciu</strong> și după <strong>interval de timp</strong> (În timp real, 15 minute, o oră, 24 de ore, 7 zile sau un interval personalizat). Apasă pe o coloană a graficului ca să vezi acel moment.</li>
+    <li>Apasă <strong>Pauză</strong> ca să reții intrările noi cât timp citești. Butonul spune apoi câte au sosit; <strong>Continuă</strong> le arată. <strong>Salt la cea mai nouă</strong> te duce înapoi la capăt.</li>
+    <li>Derulează în sus și alege <strong>Încarcă intrări mai vechi</strong> pentru intrările anterioare. Excepțiile lungi sunt restrânse: <em>Arată încă N rânduri</em> le deschide.</li>
+    <li><strong>Copiază</strong> o intrare sau <strong>Exportă</strong> intrările afișate ca fișier text.</li>
+</ol>
+<p>
+    O notă de sub pagină spune unde este păstrat jurnalul: <em>în memorie: cele mai recente intrări ale acestui proces</em> sau într-un depozit care îl păstrează după reporniri (pluginul logs-seq îl păstrează în Seq).
+    Când serverul rulează mai multe copii, o intrare spune prin <em>De la copia</em> care a scris-o. Mesajele din jurnal și numele nivelurilor nu sunt traduse.
+</p>
+
+<h2 id="audit">Audit</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/audit.webp" alt="Pagina Audit: un grafic al activității, cele mai frecvente evenimente și utilizatori și jurnalul cine a făcut ce" loading="lazy" />
+    <figcaption>Pagina Audit</figcaption>
+</figure>
+<ol>
+    <li>Deschide <strong>Audit</strong> (permisiunea <code ngNonBindable>audit:read</code>). Pagina vine cu pluginul audit, pe care îl adaugă pluginul users. Vezi cine ce a făcut și cui, un grafic al activității și cele mai frecvente evenimente și utilizatori.</li>
+    <li>Filtrează după eveniment, autor și utilizator. Lista se actualizează în timp real pe măsură ce se înregistrează intrări noi; pe o pagină următoare așteaptă până te întorci la prima.</li>
+    <li>Exportă lista filtrată ca CSV.</li>
+</ol>
+<p>Pluginurile scriu propriile intrări de audit pentru ce contează: o autentificare, o schimbare de setări, o publicare, instalarea unei teme, crearea unui token.</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Prezentare și stare</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/console">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">Evenimente</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Autentificare și securitate</span>
+    </a>
+</div>

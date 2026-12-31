@@ -1,0 +1,56 @@
+<!-- source: bf9fcb8272a2d087 -->
+<h1>터미널과 명령</h1>
+<p>
+    서버의 모든 기능은 명령으로도 쓸 수 있습니다. 터미널 페이지는 브라우저에서 실행되는 Qodalis CLI이며 내 계정으로 로그인되어 있고, 명령 페이지는 서버가 할 수 있는 일의 목록입니다.
+    이 페이지는 직접 입력하는 쪽을 선호하거나 스크립트를 작성해야 하는 관리자와 개발자를 위한 안내입니다.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/terminal.webp" alt="CLI 프롬프트와 help 명령의 출력이 있는 터미널 페이지" loading="lazy" />
+    <figcaption>터미널 페이지</figcaption>
+</figure>
+
+<h2 id="terminal">터미널</h2>
+<ol>
+    <li><strong>터미널</strong>을 엽니다. CLI의 시작 배너와 프롬프트가 보입니다. 내 계정으로 로그인되어 있으므로, 계정에 해당 권한이 있어야만 명령을 실행할 수 있습니다.</li>
+    <li><code ngNonBindable>help</code>를 입력하면 명령 목록이, <code ngNonBindable>help &lt;command&gt;</code>를 입력하면 해당 명령의 도움말이 나옵니다.</li>
+    <li>서버 명령을 실행해 보세요. 설치된 플러그인에 따라 <code ngNonBindable>site</code>나 <code ngNonBindable>config</code> 등이 있습니다.</li>
+</ol>
+<p>
+    터미널은 CLI 명령 전체와 함께 시작하므로 흔히 쓰는 명령(<code ngNonBindable>nano</code>, <code ngNonBindable>htop</code>, <code ngNonBindable>json</code>, <code ngNonBindable>cal</code>, <code ngNonBindable>ping</code>, <code ngNonBindable>ps</code> 등)이 동작하며,
+    <code ngNonBindable>server</code>와 <code ngNonBindable>ssh</code> 명령, 그리고 이 서버로의 연결도 쓸 수 있습니다. 명령은 처음 사용할 때 불러오므로 처음 실행할 때는 잠시 걸릴 수 있습니다.
+    설치되지 않은 패키지의 명령을 실행하면 어느 패키지에 속하는지 알려 줍니다. 예: <code ngNonBindable>pkg add guid</code>.
+    서버의 대화형 셸은 서버가 켜 둔 경우에만 사용할 수 있습니다.
+</p>
+<p>
+    플러그인이 명령을 추가합니다. 예를 들어 <code ngNonBindable>token create &lt;name&gt;</code>은 API 토큰을 만들고, <code ngNonBindable>site ...</code>는 사이트를 관리하며, <code ngNonBindable>docker ...</code>는 컨테이너를 관리합니다.
+    같은 명령을 AI 클라이언트가 MCP를 통해 사용할 수도 있습니다.
+</p>
+
+<h2 id="commands">명령 페이지</h2>
+<ol>
+    <li><strong>명령</strong>을 엽니다. 등록된 모든 명령이 설명, 모듈, 매개변수 수, 권한과 함께 나옵니다.</li>
+    <li>이름으로 검색합니다. 명령을 열면 매개변수(이름, 유형, 필수 여부, 기본값, 허용되는 값), 하위 명령, 별칭, 예제, 문서가 보입니다.</li>
+    <li>목록을 <em>이름순</em>, <em>많이 사용된 순</em>, <em>실패 많은 순</em>으로 정렬합니다. 횟수는 서버가 시작된 뒤의 실행 수입니다.</li>
+</ol>
+
+<h2 id="tokens">외부에서 명령 사용하기</h2>
+<p>
+    스크립트, CI, MCP 클라이언트는 <strong>API 토큰</strong>(시스템의 <em>API 토큰</em> 탭, 또는 <code ngNonBindable>token create</code>)으로 서버의 API를 통해 같은 명령을 호출합니다. 토큰에는 직접 고른 권한만 들어 있습니다.
+    로컬 MCP 서버 <code ngNonBindable>&#64;qodalis/mcp-cli</code>는 <code ngNonBindable>QD_URL</code>과 <code ngNonBindable>QD_TOKEN</code>으로 AI 클라이언트를 연결합니다.
+</p>
+
+<h2 id="next">다음</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">플러그인과 Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">사이트 명령과 MCP 도구</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/terminal-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">터미널의 플로</span>
+    </a>
+</div>

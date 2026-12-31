@@ -1,0 +1,188 @@
+<!-- source: 51ba0ad2323c5097 -->
+<h1>ターミナルと MCP</h1>
+<p>レポートは、プラグインが登録する<strong>サーバーコマンド</strong> <code ngNonBindable>reports</code> で扱えます。どのクライアントの Web ターミナル（Console のターミナルページ、Web CLI、モバイルアプリ）でも動き、web-cli のパッケージは不要です。Console のビルダーでできることはすべてコマンドで行え、同じツールが MCP を通じて AI クライアントにも提供されます。</p>
+<h2 id="reading">読み取り</h2>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports list [--category &lt;c&gt;] [--q &lt;text&gt;] [--json]</code></td><td>見る権限のあるレポート</td></tr>
+        <tr><td><code ngNonBindable>reports show &lt;id&gt; [--json]</code></td><td>パラメーター、データセット、ブロック</td></tr>
+        <tr><td><code ngNonBindable>reports run &lt;id&gt; [--param key=value]... [--tz &lt;zone&gt;] [--json]</code></td><td>実行して、指標、表、グラフを表示します（output v2。グラフはターミナルのグラフ出力、表はページ分割）</td></tr>
+        <tr><td><code ngNonBindable>reports export &lt;id&gt; --format &lt;f&gt; [--param ...] [--dataset &lt;id&gt;] [--block &lt;id&gt;]</code></td><td>ファイルへの署名付きダウンロードリンクを返します。Web ターミナルはそれを開きます</td></tr>
+        <tr><td><code ngNonBindable>reports runs &lt;id&gt;</code></td><td>実行履歴</td></tr>
+        <tr><td><code ngNonBindable>reports schedules &lt;id&gt;</code></td><td>スケジュールと、その直近の状態</td></tr>
+        <tr><td><code ngNonBindable>reports schedules run &lt;schedule-id&gt;</code> or <code ngNonBindable>reports schedule run &lt;report-id&gt; &lt;schedule-id&gt;</code></td><td>スケジュールを今すぐ実行します</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>--param</code> は繰り返し指定でき、日付範囲にはプリセット、またはテキスト <code ngNonBindable>from..to</code> を指定できます。</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run sales --param range=last-30-days --tz Europe/Chisinau
+reports run sales --param range=2026-12-01..2026-12-15 --param country=MD,RO
+reports export sales --format xlsx --param range=last-7-days
+reports export sales --format csv --dataset daily</code></pre>
+</div>
+<p>読み取りには <code ngNonBindable>reports:read</code> が必要です（<code ngNonBindable>reports:run</code> は <code ngNonBindable>run</code> と <code ngNonBindable>export</code> に必要）。</p>
+<h2 id="creating-a-report">レポートの作成</h2>
+<p>Web ターミナルでは、<code ngNonBindable>reports create</code> は<strong>ウィザード</strong>です。各ステップは、同じ名前のフラグを持つプロンプトなので、人がいなくても（スクリプト、ジョブ、MCP）同じコマンドを実行できます。必須の値が与えられておらず、尋ねることもできない場合は、そのフラグ名を示すエラーが 1 つ出ます。確認には <code ngNonBindable>--yes</code> を使います。既知の一覧から選ぶものはすべて、サーバーが提供する<strong>選択式</strong>です（プロバイダー、ソース、テーブル、列、集計、バケット、演算子、グラフの種類、形式、タイムゾーン、チャンネル、権限）。自由入力にはなりません。</p>
+<p>ウィザードは、次の順に尋ねます。</p>
+<ol>
+    <li><strong>詳細</strong>: ID、タイトル、カテゴリ（既存のものか新しいものを選択）、説明、必要な権限（サーバーの権限カタログからの選択式。カタログにない名前は <code ngNonBindable>--required-permission</code> でのみ指定できます）。</li>
+    <li><strong>パラメーター</strong>: 好きなだけ追加できます（<code ngNonBindable>key</code>、型、既定値。<code ngNonBindable>enum</code> と <code ngNonBindable>multiEnum</code> には選択肢）。</li>
+    <li><strong>データセット</strong>: 1 つ以上追加します。プロバイダーを選び、次にソース（プロバイダーごとにグループ分け）を選び、そのソースが許す内容を指定します。- <strong>ビジュアル</strong>: スキーマからテーブルを選び、列、列ごとの集計またはバケット、<code ngNonBindable>column op value</code> または <code ngNonBindable>column op &#64;param</code> の形の条件、並び順、行数の上限を指定します。- <strong>クエリ</strong>: 1 行、または空行で終える複数行（あるいはサーバーのファイルストレージにある <code ngNonBindable>--query-file &lt;path&gt;</code>）。- コードのソースでは指定するものはありません。</li>
+</ol>
+<p>   データセットを追加するたびに、先頭の 10 行が表示されます（<code ngNonBindable>--no-preview</code> で省略できます）。</p>
+<ol>
+    <li><strong>ブロック</strong>: データセットから提案されます（それぞれに表、日付またはカテゴリの列と数値があれば折れ線グラフか棒グラフ、単一の値なら指標）。提案ごとに、受け入れる、編集する、置き換える、スキップするを選べます。</li>
+    <li><strong>概要</strong>と確認のあと、保存して、ID と <code ngNonBindable>reports run &lt;id&gt;</code> を表示します。</li>
+</ol>
+<h3 id="scripted-the-flags">スクリプトから: フラグ</h3>
+<p>フラグはグループに分かれています。<code ngNonBindable>--dataset &lt;id&gt;</code> でデータセットが始まり、その後ろのフラグはそのデータセットのものになります（複数なら繰り返します。最初の <code ngNonBindable>--dataset</code> より前のフラグは、1 つのデータセットになります）。<code ngNonBindable>--block &lt;id&gt;</code> も同じ方法でブロックを始めます。<strong>フラグの順序は重要です。</strong></p>
+<table>
+    <thead>
+        <tr><th>グループ</th><th>フラグ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>詳細</td><td><code ngNonBindable>--id --title --category --description --icon --required-permission</code></td></tr>
+        <tr><td>パラメーター</td><td><code ngNonBindable>--param-def key[*]:type[:default]</code> （繰り返し可。<code ngNonBindable>key*</code> は必須）、選択肢には <code ngNonBindable>--param-options key=a,b=Label</code>（<code ngNonBindable>enum</code> と <code ngNonBindable>multiEnum</code> 用）</td></tr>
+        <tr><td>データセット</td><td><code ngNonBindable>--provider --source</code>, 続いて <code ngNonBindable>--query</code> または <code ngNonBindable>--query-file &lt;path&gt;</code>、あるいはビジュアルビルダー: <code ngNonBindable>--table &lt;schema.table&gt; --column column[:aggregate|bucket][:name]</code> （繰り返し可）<code ngNonBindable>--where "column op value|&#64;param"</code>（繰り返し可）<code ngNonBindable>--order column[:desc] --limit N</code>、さらに <code ngNonBindable>--map queryParam=reportParam</code></td></tr>
+        <tr><td>ブロック</td><td><code ngNonBindable>--type stat|table|chart|text --on &lt;dataset&gt; --block-title &lt;t&gt; --width &lt;1-12&gt;</code></td></tr>
+        <tr><td>指標</td><td><code ngNonBindable>--value &lt;column&gt; --aggregate &lt;a&gt; --label &lt;l&gt; --format &lt;f&gt; --compare previous-period</code></td></tr>
+        <tr><td>表</td><td><code ngNonBindable>--columns a,b --sort &lt;column&gt;</code></td></tr>
+        <tr><td>グラフ</td><td><code ngNonBindable>--kind --x &lt;column&gt; --y column[:aggregate] (repeat) --split &lt;column&gt; --bucket &lt;b&gt; --format &lt;f&gt; --stacked --horizontal --percent</code></td></tr>
+        <tr><td>テキスト</td><td><code ngNonBindable>--markdown "&lt;text&gt;"</code></td></tr>
+        <tr><td>その他</td><td><code ngNonBindable>--no-preview</code>, <code ngNonBindable>--no-blocks</code>（ブロックを追加しない）, <code ngNonBindable>--yes</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>--block</code> がまったくないと、提案されたブロックがそのまま追加されます。複数の値を指定するには、フラグを繰り返します。</p>
+<p>ビジュアルのデータセットによる日別の売上を、グラフつきで作る例:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports create --id sales --title Sales --category Sales \
+  --param-def "range*:dateRange:last-30-days" \
+  --dataset daily --provider data-explorer --source main --table orders \
+    --column created_at:day:day --column total:sum:revenue \
+    --where "created_at inRange &#64;range" --where "status = paid" --order day \
+  --block trend --type chart --on daily --kind line --x day --y revenue --block-title "Revenue per day" \
+  --block list --type table --on daily \
+  --yes</code></pre>
+</div>
+<p>SQL とビジュアルの 2 つのデータセットを使う例:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports create --id orders --title Orders --param-def range:dateRange:last-30-days \
+  --dataset by-day --provider data-explorer --source main --table orders \
+    --column placed_at:day:day --column total:sum:total --where "placed_at inRange &#64;range" --order day \
+  --dataset raw --provider data-explorer --source main --query "SELECT * FROM orders WHERE placed_at &gt;= &#64;range_from AND placed_at &lt; &#64;range_to" \
+  --block trend --type chart --on by-day --kind line --x day --y total \
+  --block list --type table --on raw --yes</code></pre>
+</div>
+<p>定義に問題があると <code ngNonBindable>Error: &lt;path&gt;: &lt;message&gt;</code> が表示され（終了コード 1）、プロンプトをキャンセルすると <code ngNonBindable>Cancelled.</code> が表示されます。</p>
+<h2 id="editing">編集</h2>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports edit &lt;id&gt;</code></td><td>メニュー（プロンプトに答えられるターミナルで）: 詳細、パラメーター、データセット、ブロック、レイアウト（幅、順序）。それぞれ、その部分について <code ngNonBindable>create</code> と同じステップが開き、保存は 1 回です。ターミナルがない場合は、下のスクリプト向けの形式を案内します</td></tr>
+        <tr><td><code ngNonBindable>reports set &lt;id&gt; --title --category --description --icon --required-permission</code></td><td>詳細</td></tr>
+        <tr><td><code ngNonBindable>reports params add &lt;id&gt; --param-def key:type[:default]</code></td><td>パラメーターを追加します（enum の選択肢には <code ngNonBindable>--param-options</code>）</td></tr>
+        <tr><td><code ngNonBindable>reports params rm &lt;id&gt; &lt;key&gt;</code></td><td>1 つ削除します</td></tr>
+        <tr><td><code ngNonBindable>reports datasets add &lt;id&gt; --dataset &lt;id&gt; ...</code></td><td>データセットを追加します（上のフラグ）</td></tr>
+        <tr><td><code ngNonBindable>reports datasets edit &lt;id&gt; &lt;dataset-id&gt; [flags]</code></td><td>データセットを変更します。指定しなかった部分はそのままです</td></tr>
+        <tr><td><code ngNonBindable>reports datasets rm &lt;id&gt; &lt;dataset-id&gt;</code></td><td>1 つ削除します</td></tr>
+        <tr><td><code ngNonBindable>reports blocks add &lt;id&gt; --block &lt;id&gt; ...</code></td><td>ブロックを追加します</td></tr>
+        <tr><td><code ngNonBindable>reports blocks edit &lt;id&gt; &lt;block-id&gt; [flags]</code></td><td>ブロックを変更します</td></tr>
+        <tr><td><code ngNonBindable>reports blocks rm &lt;id&gt; &lt;block-id&gt;</code></td><td>1 つ削除します</td></tr>
+        <tr><td><code ngNonBindable>reports blocks move &lt;id&gt; &lt;block-id&gt; --to &lt;position&gt; | --before &lt;block&gt; | --after &lt;block&gt;</code></td><td>並べ替えます</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports set sales --category Finance
+reports params add sales --param-def "country:multiEnum" --param-options "country=MD,RO,DE"
+reports blocks edit sales trend --kind area --block-title "Revenue"
+reports blocks move sales list --before trend
+reports datasets rm sales raw</code></pre>
+</div>
+<p>コード由来のレポートは、ターミナルからも編集できません（<code ngNonBindable>code_report</code>）。先に <code ngNonBindable>reports duplicate</code> で複製してください。</p>
+<h2 id="import-export-duplicate">インポート、エクスポート、複製</h2>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports definition &lt;id&gt;</code></td><td>定義を JSON として表示します。コピーや保存に使えます</td></tr>
+        <tr><td><code ngNonBindable>reports import --json '&lt;definition&gt;'</code></td><td>定義をインポートします</td></tr>
+        <tr><td><code ngNonBindable>reports import --url &lt;https url&gt;</code></td><td>URL から取得します（https のみ。localhost とプライベートアドレスは不可。15 秒、最大 1 MB）</td></tr>
+        <tr><td><code ngNonBindable>reports import --file &lt;path&gt;</code></td><td>サーバーのファイルストレージから読み込みます（.NET。filesystem プラグインがないと拒否されます）</td></tr>
+        <tr><td><code ngNonBindable>reports duplicate &lt;id&gt; [--id &lt;new&gt;] [--title &lt;t&gt;]</code></td><td>UI レポートとしてのコピー（コード由来のレポートも可）</td></tr>
+        <tr><td><code ngNonBindable>reports rm &lt;id&gt; [--yes]</code></td><td>UI レポートを、その実行とスケジュールとともに削除します（先に確認します）</td></tr>
+        <tr><td><code ngNonBindable>reports preview &lt;id&gt; [--param ...] [--tz ...]</code></td><td>現在の定義を、実行を保存せずに実行します</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>reports import</code> に <code ngNonBindable>--overwrite</code> を付けると、既存のレポートを置き換えます。<strong>レポートをリポジトリのファイルとして管理する</strong>には、保存できるターミナルで <code ngNonBindable>reports definition sales &gt; sales.json</code> を実行してコミットし、別のサーバーで <code ngNonBindable>reports import --url https://raw.githubusercontent.com/.../sales.json --overwrite</code>（または Console の<em>JSON をインポート</em>）を実行します。</p>
+<h2 id="scheduling">スケジュール</h2>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports schedules add sales --name "Weekly sales" --cron "0 8 * * 1" --tz Europe/Chisinau \
+  --param range=last-7-days --formats pdf,xlsx --channel email --to ceo&#64;example.com --to user:42 --attach
+reports schedules sales
+reports schedules run &lt;schedule-id&gt;
+reports schedules disable &lt;schedule-id&gt;
+reports schedules rm &lt;schedule-id&gt; --yes</code></pre>
+</div>
+<p><code ngNonBindable>reports schedules add &lt;id&gt;</code> はウィザードとして、cron（毎日、毎週、毎月のプリセットあり）、タイムゾーン（選択式）、パラメーター、形式（複数選択）、配信チャンネルと宛先、ファイルを添付するかどうかを尋ねます。フラグ: <code ngNonBindable>--name --cron --tz --param k=v --formats --channel email|sms|push|chat|none --to --attach --disabled</code>。スケジュールのコマンドはすべて <code ngNonBindable>reports:schedule</code> が必要です。<a routerLink="/docs/reports/schedules">スケジュールと配信</a>を参照してください。</p>
+<h2 id="mcp">MCP</h2>
+<p>プラグインは、サーバーの MCP エンドポイント（<code ngNonBindable>/api/qd/mcp</code>, opt-in: <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code> on Node, <code ngNonBindable>QdServerOptions(mcp=True)</code> on Python, <code ngNonBindable>cli.AddMcp()</code> on .NET）にツールを追加します。これにより、Claude Code（<code ngNonBindable>&#64;qodalis/mcp-cli</code> 経由）やほかの MCP クライアントが、Console と同じ検証のもとでレポートを読み取り、実行し、<strong>作成</strong>できます。権限は API と同じです。</p>
+<table>
+    <thead>
+        <tr><th>ツール</th><th>内容</th><th>権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports_list</code></td><td>レポートの id、title、category、origin。カテゴリまたはテキストで絞り込めます</td><td><code ngNonBindable>reports:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports_get</code></td><td>1 つの定義</td><td><code ngNonBindable>reports:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports_run</code></td><td>レポートを実行して、状態、指標、テキスト、各データセットの<strong>先頭 50 行</strong>を返します。<code ngNonBindable>params</code> は値のオブジェクトです</td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>reports_export</code></td><td>実行してエクスポートし（インストール済みのどの形式でも）、署名付きダウンロードリンクを返します</td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>reports_providers</code></td><td>データプロバイダー</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_sources</code></td><td>クエリ言語、方言、機能を持つソース（<code ngNonBindable>provider</code> は省略可）</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_schema</code></td><td>ソースのテーブルと列（<code ngNonBindable>provider</code>, <code ngNonBindable>source</code>）</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_create</code></td><td>完全な <code ngNonBindable>definition</code> からレポートを作成します</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_update</code></td><td>レポートを置き換えます。<code ngNonBindable>id</code> と <code ngNonBindable>definition</code>（現在の <code ngNonBindable>version</code> を含む）を渡します</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_delete</code></td><td>UI レポートを削除します</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_preview</code></td><td>未保存の <code ngNonBindable>definition</code>（<code ngNonBindable>params</code>、<code ngNonBindable>timeZone</code>、<code ngNonBindable>maxRows</code>）を実行して確認します</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_compile</code></td><td>ビジュアルの <code ngNonBindable>model</code> を、<code ngNonBindable>provider</code> と <code ngNonBindable>source</code> に対してコンパイルします（SQL を表示）</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_schedule_create</code>, <code ngNonBindable>_update</code>, <code ngNonBindable>_delete</code></td><td>スケジュール</td><td><code ngNonBindable>reports:schedule</code></td></tr>
+    </tbody>
+</table>
+<p>書き込み系のツールは、<strong>読み取り専用モードでは提供されません</strong>（サーバーの MCP 読み取り専用オプション）。呼び出しが失敗すると、メッセージつきのエラー結果が返ります。定義のエラーでは、メッセージの先頭にフィールドの <code ngNonBindable>path</code> が付き、構造化コンテンツ <code ngNonBindable>&#123; error, code, path? &#125;</code> も返るので、モデルは定義を直して再試行できます。</p>
+<h3 id="an-ai-client-building-a-report">AI クライアントがレポートを作る</h3>
+<p>「過去 30 日間の失敗したジョブをジョブ別に、グラフつきでレポートにして」と頼むと、クライアントは次のように進めます。</p>
+<div class="code-block">
+    <pre ngNonBindable><code>reports_providers                          -&gt; data-explorer, code
+reports_sources &#123; provider: "data-explorer" &#125;
+    -&gt; main (postgres; query, builder, schema, parameters)
+reports_schema &#123; provider: "data-explorer", source: "main" &#125;
+    -&gt; tables: job_runs(id, job, status, started_at, duration_ms), ...
+reports_compile &#123; provider: "data-explorer", source: "main", model: &#123;
+      from: &#123; table: "job_runs" &#125;,
+      columns: [ &#123; column: "job" &#125;, &#123; column: "*", aggregate: "count", as: "failed" &#125; ],
+      where: [ &#123; column: "status", op: "=", value: "failed" &#125;,
+               &#123; column: "started_at", op: "inRange", value: &#123; param: "range" &#125; &#125; ],
+      orderBy: [ &#123; column: "failed", desc: true &#125; ], limit: 20 &#125; &#125;
+    -&gt; SELECT "job", COUNT(*) AS "failed" FROM "job_runs" WHERE "status" = &#64;p0 AND ...
+reports_preview &#123; definition: &#123; ...the draft... &#125;, params: &#123; range: "last-30-days" &#125;, maxRows: 20 &#125;
+    -&gt; status completed, 7 rows
+reports_create &#123; definition: &#123; id: "failed-jobs", title: "Failed jobs", ... &#125; &#125;
+    -&gt; saved, version 1
+reports_run &#123; id: "failed-jobs", params: &#123; range: "last-7-days" &#125; &#125;
+    -&gt; stats, the first rows</code></pre>
+</div>
+<p>送られる定義は、<a routerLink="/docs/reports/recipes" fragment="failed-jobs-by-job">レシピ</a>にあるものです。<code ngNonBindable>reports_create</code> が定義のエラー（たとえばコード <code ngNonBindable>unknown_column</code> と、問題のあるフィールドの <code ngNonBindable>path</code>）で失敗した場合、クライアントはその path を読み、<code ngNonBindable>reports_schema</code> と照らして直し、もう一度呼び出します。接続の設定:</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>claude mcp add qd -e QD_URL=https://server -e QD_TOKEN=&lt;token&gt; -- npx -y &#64;qodalis/mcp-cli</code></pre>
+</div>
+<p>トークンは、Web CLI で <code ngNonBindable>token create &lt;name&gt;</code> を実行して作成します。レポートを作成するトークンには <code ngNonBindable>reports:write</code>（と、ソースへのクエリ権限）を与え、読み取るだけのトークンには <code ngNonBindable>reports:read</code> と <code ngNonBindable>reports:run</code> を与えます。</p>

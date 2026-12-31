@@ -1,0 +1,61 @@
+<!-- source: 46d64f3d290131e8 -->
+<h1>권한과 보안</h1>
+<h2 id="the-five-permissions">다섯 가지 권한</h2>
+<p>플러그인은 서버의 권한 카탈로그에 권한 다섯 개를 추가합니다. users 플러그인이나 Console의 사용자 페이지에서 그룹에 부여하세요. 로그인이 없는 서버는 모든 호출자를 모든 일을 할 수 있는 신뢰된 코드로 취급합니다.</p>
+<table>
+    <thead>
+        <tr><th>권한</th><th>허용하는 일</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports:read</code></td><td>리포트 페이지와 읽기 API: 목록, 리포트와 그 정의 열기(<code ngNonBindable>/&#123;id&#125;</code>, <code ngNonBindable>/&#123;id&#125;/definition</code>), 실행 기록, 즐겨찾기. 실행은 포함하지 않습니다</td></tr>
+        <tr><td><code ngNonBindable>reports:run</code></td><td>리포트 실행, 내보내기, 서명된 다운로드 링크 만들기</td></tr>
+        <tr><td><code ngNonBindable>reports:write</code></td><td>Console에서 만드는 리포트의 생성, 편집, 복제, 가져오기, 삭제. 빌더용 미리보기와 컴파일, 공급자, 소스, 스키마 목록 조회</td></tr>
+        <tr><td><code ngNonBindable>reports:schedule</code></td><td>일정의 생성, 변경, 사용, 사용 안 함, 삭제, 실행</td></tr>
+        <tr><td><code ngNonBindable>reports:admin</code></td><td>플러그인 설정, 모든 실행 기록 삭제, <strong><code ngNonBindable>code</code> 데이터 소스(핸들러)를 쓰는 리포트 작성</strong></td></tr>
+    </tbody>
+</table>
+<p>이와 별개로 리포트에 <strong><code ngNonBindable>requiredPermission</code></strong>(예: <code ngNonBindable>billing.view</code>)을 지정할 수 있습니다. 그러면 그 리포트 하나를 열거나 실행하려면 이 권한도 필요합니다. 권한이 없는 사용자의 목록에는 그 리포트가 보이지 않습니다. 빌더는 서버의 권한 카탈로그를 목록(그룹, 레이블, 이름)으로 보여 줍니다. 카탈로그에 없는 이름은 터미널 플래그 <code ngNonBindable>--required-permission</code>으로만 받아 줍니다.</p>
+<h2 id="who-can-see-what-running-is-not-querying">누가 무엇을 볼 수 있는가: 실행은 조회가 아닙니다</h2>
+<p>실행은 보는 사람의 권한이 아니라 <strong>플러그인 자체의 접근 권한</strong>으로 소스를 읽습니다. 그래서 <code ngNonBindable>reports:run</code>이 있는 사람은 그 뒤의 소스를 조회할 권리가 없어도 리포트가 보여 주는 내용을 볼 수 있습니다. 이것이 리포트의 요점입니다(소유자가 데이터베이스를 열어 주지 않고도 "월별 매출"을 공유할 수 있습니다). 그 결과 리포트를 <strong>작성하는</strong> 일은 제한됩니다.</p>
+<ul>
+    <li>소스를 쓰는 리포트를 저장, 미리보기, 컴파일, 가져오기, 복제하려면 <strong>그 소스를 쓸 수 있는 공급자의 권한</strong>이 필요합니다. <code ngNonBindable>data-explorer</code>의 경우 데이터 탐색기 자체의 소스 조회 권한입니다(데이터 탐색기 API가 해당 사용자에게 하는 것과 같은 검사). 없으면 403 <code ngNonBindable>source_forbidden</code>입니다. <code ngNonBindable>code</code>의 경우 <code ngNonBindable>reports:admin</code>입니다.</li>
+    <li>이 검사는 다른 모든 검사보다 <strong>먼저</strong>(<code ngNonBindable>id_taken</code>보다 먼저) 이루어지므로, 권한이 없는 사람이 어떤 ID가 있는지 떠볼 수 없습니다.</li>
+    <li>저장된 리포트는 작성자가 나중에 접근 권한을 잃더라도 실행하는 사람에게는 계속 동작합니다.</li>
+</ul>
+<p>역할은 이렇게 나누세요. <code ngNonBindable>reports:write</code>는 조회할 수 있는 모든 소스의 데이터를 맡길 수 있는 사람에게, <code ngNonBindable>reports:run</code>과 <code ngNonBindable>reports:read</code>는 보기만 하는 사람에게 줍니다.</p>
+<table>
+    <thead>
+        <tr><th>역할</th><th>권한</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>열람자</td><td><code ngNonBindable>reports:read</code>, <code ngNonBindable>reports:run</code></td></tr>
+        <tr><td>분석가</td><td>열람자 + <code ngNonBindable>reports:write</code>(그리고 사용하는 소스의 조회 권한)</td></tr>
+        <tr><td>소유자</td><td>분석가 + <code ngNonBindable>reports:schedule</code></td></tr>
+        <tr><td>관리자</td><td><code ngNonBindable>reports:admin</code>을 포함한 모든 권한</td></tr>
+    </tbody>
+</table>
+<h2 id="links">링크</h2>
+<p><strong>서명된 링크</strong>는 링크를 가진 사람 누구에게나 로그인 없이 저장된 파일 하나를 제공합니다(<a routerLink="/docs/reports/exports" fragment="signed-links">내보내기</a> 참고). 링크는 <code ngNonBindable>linkSecret</code> 설정으로 HMAC-SHA256 서명하고 일정 시간 비교로 검사하며, 자체 만료 시간을 가집니다(기본 24시간, 최대 <code ngNonBindable>runRetentionDays x 24</code>). 한 번의 실행에서 나온 파일 하나에만 유효하고, 무언가를 실행하거나 나열하는 데는 쓸 수 없습니다. 모든 링크를 무효로 하려면 <code ngNonBindable>linkSecret</code>을 바꾸세요.</p>
+<h2 id="files-and-formulas">파일과 수식</h2>
+<ul>
+    <li><strong>CSV</strong>에서는 열이 숫자나 불리언이 아니고 텍스트가 <code ngNonBindable>=</code>, <code ngNonBindable>+</code>, <code ngNonBindable>-</code>, <code ngNonBindable>&#64;</code>, 탭, 캐리지 리턴으로 시작하는 셀 앞에 <code ngNonBindable>'</code>를 붙여 씁니다. <strong>XLSX</strong>는 그런 텍스트를 수식이 아니라 문자열 셀로 씁니다. 따라서 사용자가 쓴 텍스트가 있는 리포트도 스프레드시트에서 안전하게 열 수 있습니다.</li>
+    <li><strong>HTML</strong> 내보내기는 외부 URL이 없는 단일 파일이고, Markdown 링크는 앵커 없이 <code ngNonBindable>text (url)</code> 형태로 표시됩니다. <strong>PDF와 PNG</strong>는 JavaScript를 끄고 모든 네트워크 요청을 막은 채 만듭니다.</li>
+    <li>정의는 리포트를 읽을 수 있는 모든 사람에게 보입니다. 쿼리나 공급자의 <code ngNonBindable>options</code>에 시크릿을 넣지 마세요.</li>
+    <li><strong>텍스트 블록</strong> 템플릿은 코드를 실행하지 않습니다(변수, <code ngNonBindable>if</code>, <code ngNonBindable>each</code>, 필터 네 개만 지원).</li>
+    <li><strong>비주얼 빌더</strong> 모델은 자유 텍스트를 SQL로 바꾸지 않습니다. 식별자는 소스의 스키마에 있어야 하고 방언에 맞게 따옴표로 감싸며, 모든 값은 바인딩된 매개변수입니다. <strong>쿼리</strong> 데이터셋은 읽기 전용으로 실행하며(데이터 탐색기의 읽기 전용 검사에 더해 드라이버가 지원하면 소스의 읽기 전용 트랜잭션), 매개변수는 이름으로 바인딩합니다.</li>
+</ul>
+<h2 id="audit">감사</h2>
+<p>모든 변경과 내보내기는 감사 로그에 기록됩니다(audit 플러그인이 있을 때): <code ngNonBindable>reports.report.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>import</code>, <code ngNonBindable>duplicate</code>, <code ngNonBindable>reports.export</code>(형식과 실행 ID), <code ngNonBindable>reports.schedule.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>run</code>, 그리고 <code ngNonBindable>reports.link.create</code>. 리포트가 데이터 탐색기를 통해 실행하는 쿼리는 출처 <code ngNonBindable>reports</code>로 감사됩니다.</p>
+<h2 id="limits-that-protect-the-server">서버를 보호하는 제한</h2>
+<table>
+    <thead>
+        <tr><th>설정</th><th>기본값</th><th></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxRows</code></td><td>50,000</td><td>데이터셋당 행 수. 넘으면 데이터셋이 <code ngNonBindable>truncated</code>가 됩니다</td></tr>
+        <tr><td><code ngNonBindable>timeoutSeconds</code></td><td>60</td><td>실행당(모든 데이터셋이 공유). 시간이 지난 실행은 <code ngNonBindable>timeout</code>으로 응답합니다</td></tr>
+        <tr><td><code ngNonBindable>runRetentionDays</code></td><td>30</td><td>저장된 실행 기록과 파일은 이 일수가 지나면 삭제됩니다</td></tr>
+        <tr><td>동시 데이터셋</td><td>4</td><td>실행당</td></tr>
+        <tr><td>동시 PDF/PNG 페이지</td><td><code ngNonBindable>maxConcurrent</code> (2)</td><td>나머지는 대기</td></tr>
+    </tbody>
+</table>

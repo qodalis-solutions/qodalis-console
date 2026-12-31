@@ -1,0 +1,99 @@
+<!-- source: 62a3a03887a390dc -->
+<h1>Pentru autorii de pluginuri: conexiuni</h1>
+<p>Un plugin care are nevoie de o bază de date, de Redis sau de un broker declară o setare de tip <code ngNonBindable>connection</code> și citește conexiunea rezolvată. Nu ține niciun șir de conexiune al lui. Exemplele sunt în Node.js; celelalte servere au aceleași concepte, sub propriile nume.</p>
+<h2 id="setting">Setarea</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import type &#123; QdConfigSettingDefinition, QdPluginContext, QdPluginEntryResult &#125; from '@qodalis/server-abstractions';
+
+export const settings: QdConfigSettingDefinition[] = [
+    &#123;
+        key: 'connection',
+        label: 'Redis',
+        description: 'The Redis connection. Empty: the default Redis connection',
+        type: 'connection',
+        connection: &#123; kind: 'redis', optional: true, noneLabel: 'None (the cache stays in memory)' &#125;,
+        requiresRestart: true,
+    &#125;,
+];
+
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
+    await context.settings(&#123; title: 'My cache', description: 'A cache on Redis', settings &#125;);
+    // context.connections is undefined on a server older than connections and for a plugin of load order 20 or less
+    const resolved = context.connections?.forSetting('connection');
+    if (!resolved?.connectionString) &#123;
+        return context.needsConfiguration(['settings.connection: no Redis connection chosen']);
+    &#125;
+    // resolved: &#123; name, type, kind, settings, connectionString &#125;, secrets resolved
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>connection: &#123; kind?, types?, optional?, noneLabel?, legacy? &#125;</code>. <code ngNonBindable>kind</code> sau <code ngNonBindable>types</code> restrânge ce oferă lista de alegere și ce acceptă o scriere.</li>
+    <li>Valoarea stocată este un nume de conexiune. <code ngNonBindable>''</code> este conexiunea implicită a lui <code ngNonBindable>kind</code>; <code ngNonBindable>none</code> înseamnă nicio conexiune (se oferă când <code ngNonBindable>optional</code> este true, cu <code ngNonBindable>noneLabel</code> ca text). Intrarea din API-ul de configurare poartă <code ngNonBindable>resolved: &#123; name, type, isDefault &#125; | null</code>.</li>
+    <li><code ngNonBindable>context.connections.forSetting(key)</code> returnează conexiunea pe care o numește setarea (cea implicită când este goală, nimic pentru <code ngNonBindable>none</code>). <code ngNonBindable>context.connections</code> mai are <code ngNonBindable>resolve</code>, <code ngNonBindable>get</code>, <code ngNonBindable>list</code>, <code ngNonBindable>defaultOf(kind)</code>, <code ngNonBindable>onChange(listener)</code> și <code ngNonBindable>registerExternal(...)</code>. Este undefined pe un server mai vechi decât conexiunile și pentru un plugin cu ordinea de încărcare 20 sau mai mică: păstrează o variantă de rezervă.</li>
+    <li>O setare <code ngNonBindable>requiresRestart</code> apare în răspunsul actualizării, iar Consola o spune. Reacționează la schimbări fără repornire cu <code ngNonBindable>context.connections.onChange</code>.</li>
+    <li>Consumatorii SQL cer pluginului <code ngNonBindable>databases</code> baza de date a unei conexiuni (<code ngNonBindable>databases.database(name)</code>), în loc să o deschidă ei înșiși.</li>
+    <li>Un plugin care citește și o variabilă de mediu ar trebui să rezolve în această ordine: conexiunea numită, apoi variabila, apoi conexiunea implicită a felului, apoi „are nevoie de configurare”.</li>
+    <li><code ngNonBindable>legacy</code> declară vechile setări ale pluginului (un șir de conexiune, un URL), ca <a routerLink="/docs/connections/upgrade">actualizarea</a> să le poată converti o singură dată.</li>
+</ul>
+<h2 id="types">Tipuri și testere</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import type &#123; QdPluginContext &#125; from '@qodalis/server-abstractions';
+
+export function register(context: QdPluginContext): void &#123;
+    const builder = context.builder;
+    builder.addConnectionType?.(&#123;
+    id: 'nats',
+    title: 'NATS',
+    kind: 'nats',
+    fields: [
+        &#123; key: 'host', label: 'Host', type: 'string', validation: &#123; required: true &#125;, endpoint: true &#125;,
+        &#123; key: 'port', label: 'Port', type: 'number', default: 4222, endpoint: true &#125;,
+        &#123; key: 'token', label: 'Token', type: 'secret' &#125;,
+    ],
+    compose: (s) =&gt; `nats://$&#123;String(s.host)&#125;:$&#123;String(s.port)&#125;`,
+&#125;);
+
+builder.addConnectionTester?.('nats', async (resolved) =&gt; (&#123; ok: true, serverVersion: '2.10' &#125;));
+
+builder.addConnection?.('reporting', &#123;
+    type: 'postgres',
+    settings: &#123; host: 'db.example.com', database: 'reports', username: 'ro', password: &#123; secretRef: 'prod/reporting-db#password' &#125; &#125;,
+    default: true,
+&#125;);
+&#125;</code></pre>
+</div>
+<ul>
+    <li>Un câmp marcat <code ngNonBindable>endpoint: true</code> hotărăște unde sunt trimise credențialele (gazdă, port, regiune, adresă, TLS și încredere). Când se schimbă pe o conexiune salvată, secretele stocate nu se refolosesc și trebuie introduse din nou.</li>
+    <li>Un tester se conectează, cere versiunea serverului, închide conexiunea și returnează <code ngNonBindable>&#123; ok, message?, serverVersion? &#125;</code>. Mesajul nu trebuie să conțină niciodată o credențială. Fără tester, nucleul verifică doar că gazda răspunde.</li>
+    <li><code ngNonBindable>addConnection</code> declară o conexiune în cod (origine <code ngNonBindable>code</code>, doar pentru citire în Consolă). <code ngNonBindable>default: true</code> fixează conexiunea implicită a felului ei, afișată ca <em>Implicita este stabilită în cod</em>. O conexiune cu <code ngNonBindable>opaque: true</code> este un obiect viu înregistrat de o gazdă, fără câmpuri.</li>
+    <li>Ca să adaugi <code ngNonBindable>endpoint</code>, <code ngNonBindable>group</code> sau <code ngNonBindable>visibleWhen</code> la definiții care există deja, <code ngNonBindable>addConfigHints(settings, &#123; host: &#123; endpoint: true &#125; &#125;)</code> le setează după cheie și aruncă o eroare pentru o cheie pe care setările nu o au.</li>
+    <li>Rezultatul unui test poartă <code ngNonBindable>level: 'reachable'</code> când a răspuns doar gazda (nu există tester pentru tip), ceea ce îl deosebește de un test real.</li>
+    <li>Opțiunile din cod sub vechile chei de setări continuă să funcționeze o versiune: pluginul le transformă într-o conexiune din cod și scrie o singură dată un avertisment de depreciere.</li>
+</ul>
+<h2 id="source-type">Un tip de sursă pentru exploratorul de date</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import &#123; DataExplorerLanguage, DataExplorerOutputFormat, dataExplorerConnectionTester, type QdPluginContext, type QdPluginEntryResult, type DataExplorerSourceType &#125; from '@qodalis/server-abstractions';
+
+export const sourceType: DataExplorerSourceType = &#123;
+    type: 'postgres',
+    title: 'PostgreSQL',
+    connectionTypes: ['postgres'],
+    language: DataExplorerLanguage.Sql,
+    dialect: 'postgres',
+    kind: 'relational',
+    defaultOutputFormat: DataExplorerOutputFormat.Table,
+    create: (connection, source) =&gt; new PostgresDataExplorerProvider(&#123; connectionString: connection.connectionString! &#125;),
+    check: async (provider) =&gt; (&#123; serverVersion: '16' &#125;),
+&#125;;
+
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
+    context.builder.addDataExplorerSourceType?.(sourceType);
+    context.builder.addConnectionTester?.('postgres', dataExplorerConnectionTester(sourceType));
+    await context.settings(&#123; title: 'Data explorer: PostgreSQL', description: 'A PostgreSQL source type', settings: [] &#125;);
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>create</code> primește conexiunea rezolvată și înregistrarea sursei și returnează furnizorul; nu deschide nimic până nu este folosit. Un furnizor implementează <code ngNonBindable>disposeAsync()</code> pentru a închide pool-urile, iar registrul îl apelează când o sursă este înlocuită sau eliminată. Vezi <a routerLink="/docs/connections/data-sources">Sursele exploratorului de date</a> pentru felul în care îl folosește o persoană.</p>
+<p>Mai departe: <a routerLink="/docs/secrets/for-plugin-authors">Secretele pentru autorii de pluginuri</a>, <a routerLink="/docs/connections/choices">Furnizori de opțiuni</a>.</p>

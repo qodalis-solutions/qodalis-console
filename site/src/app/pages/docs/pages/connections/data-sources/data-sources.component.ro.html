@@ -1,0 +1,51 @@
+<!-- source: 2fb0a052b0a83f93 -->
+<h1>Sursele exploratorului de date</h1>
+<p>O <strong>sursă</strong> a exploratorului de date este o înregistrare stocată care indică o <a routerLink="/docs/connections/overview">conexiune</a>. Un singur plugin furnizor deservește oricâte surse, iar sursele se adaugă, se schimbă și se elimină cât timp serverul rulează.</p>
+<h2 id="what">Ce s-a schimbat</h2>
+<p>Pluginurile furnizor (<code ngNonBindable>data-explorer-postgres</code>, <code ngNonBindable>-mysql</code>, <code ngNonBindable>-mssql</code>, <code ngNonBindable>-sql</code> pentru SQLite, <code ngNonBindable>-mongo</code>, <code ngNonBindable>-redis</code>, <code ngNonBindable>-elasticsearch</code>) nu mai au setări proprii. Fiecare înregistrează un <strong>tip de sursă</strong> și un tester de conexiune. O sursă spune ce conexiune citește și cum:</p>
+<table>
+    <thead>
+        <tr><th>Câmpul</th><th>Înțeles</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Litere, cifre, <code ngNonBindable>.</code>, <code ngNonBindable>-</code>, <code ngNonBindable>_</code>; nu mai poate fi schimbat ulterior</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Text liber</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>Tipul sursei (<code ngNonBindable>postgres</code>, <code ngNonBindable>mongo</code> și așa mai departe); este necesar doar când mai multe se potrivesc conexiunii</td></tr>
+        <tr><td><code ngNonBindable>connection</code></td><td>Numele conexiunii pe care o citește. Nu este niciodată gol. Mai multe surse pot împărți o conexiune (una doar pentru citire, cu mascare, una pentru administratori)</td></tr>
+        <tr><td><code ngNonBindable>readOnly</code></td><td>Pornit implicit: serverul refuză interogările care schimbă date</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code>, <code ngNonBindable>maxRows</code></td><td>Limite (implicit 30000 ms și 1000 de rânduri)</td></tr>
+        <tr><td><code ngNonBindable>masking</code>, <code ngNonBindable>maskColumns</code>, <code ngNonBindable>dropColumns</code>, <code ngNonBindable>allowedObjects</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>exportPermissions</code>, <code ngNonBindable>audit</code></td><td>Opțiunile de acces, de mascare și de audit ale sursei (aceleași ca la sursele declarate în cod)</td></tr>
+    </tbody>
+</table>
+<h2 id="console">În Consolă</h2>
+<p>Lista de surse din pagina <strong>Explorator de date</strong> se încheie cu <strong>Adaugă sursă de date…</strong> și <strong>Gestionează sursele…</strong> (amândouă cer <code ngNonBindable>data:admin</code>).</p>
+<ul>
+    <li><strong>Adaugă sursă de date</strong> este dialogul conexiunii, cu un ultim pas: alegi sau creezi conexiunea, apoi numele, descrierea, tipul sursei (doar când se potrivesc mai multe), <em>Doar citire</em>, <em>Cel mult rânduri</em>, <em>Timp limită (ms)</em> și grupul <em>Limite și protecție</em>, cu audit și mascare. <strong>Testează</strong> arată „Sursa de date se deschide.” cu versiunea serverului sau „Gazda răspunde; autentificarea nu a fost verificată.” pentru un tip fără tester.</li>
+    <li><strong>Gestionează sursele</strong> listează sursele stocate și pe cele din cod, cu <strong>starea</strong> lor (<em>Pregătită</em> sau <em>Eroare</em>, cu un mesaj), și le modifică sau le șterge pe cele stocate. Sursele declarate în cod arată <em>Din cod</em> și nu pot fi schimbate („Definită de codul serverului: modifică-o acolo.”).</li>
+    <li>Ștergerea unei surse: filele deschise și interogările salvate își păstrează textul, dar nu pot rula până alegi altă sursă.</li>
+</ul>
+<p>O sursă care nu poate fi deschisă (conexiunea a dispărut, lipsește pluginul furnizor, un secret nu poate fi citit) rămâne în listă cu starea <em>Eroare</em> și cu un mesaj care nu conține nicio credențială și nu este oferită pentru interogări. Crearea, schimbarea sau ștergerea unei surse se aplică imediat, fără repornire.</p>
+<h2 id="terminal">În terminal și în API</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>data sources types
+data sources list
+data sources add billing --connection main --max-rows 500
+data sources set billing --read-write
+data sources rm billing</code></pre>
+</div>
+<p>Rutele sunt sub <code ngNonBindable>/api/qd/data-explorer</code> (<code ngNonBindable>data:query</code> pentru prefix, <code ngNonBindable>data:admin</code> pentru administrare):</p>
+<table>
+    <thead>
+        <tr><th>Ruta</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /source-types</code></td><td>Tipurile de surse instalate și ce tipuri de conexiuni deschid</td></tr>
+        <tr><td><code ngNonBindable>GET /admin/sources</code>, <code ngNonBindable>POST /admin/sources</code></td><td>Listare (paginată) și creare</td></tr>
+        <tr><td><code ngNonBindable>GET</code>, <code ngNonBindable>PUT</code>, <code ngNonBindable>DELETE /admin/sources/&#123;name&#125;</code></td><td><code ngNonBindable>PUT</code> cere <code ngNonBindable>expectedVersion</code>; o actualizare numește doar ce schimbă; o sursă din cod răspunde 409 <code ngNonBindable>read_only_origin</code></td></tr>
+        <tr><td><code ngNonBindable>POST /admin/sources/test</code></td><td><code ngNonBindable>&#123; connection, type? &#125;</code>, încearcă o sursă înainte de salvare</td></tr>
+        <tr><td><code ngNonBindable>GET /sources</code></td><td>Neschimbată pentru cei care interoghează; fiecare element primește în plus <code ngNonBindable>type</code> și <code ngNonBindable>origin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="upgrade">Actualizarea</h2>
+<p>Un furnizor care avea o singură sursă în setările lui este convertit o singură dată: șirul lui de conexiune devine o conexiune, iar opțiunile lui devin o sursă stocată cu același nume. Vezi <a routerLink="/docs/connections/upgrade">Ce se întâmplă la actualizare</a>.</p>

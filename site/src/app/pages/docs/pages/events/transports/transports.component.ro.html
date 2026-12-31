@@ -1,0 +1,84 @@
+<!-- source: ac25b7aeb0404ca9 -->
+<h1>Transporturi</h1>
+<p>Transportul duce evenimentele între copiile unui server și păstrează ce nu a terminat un grup. Îl alegi o singură dată. Codul care publică și se abonează nu se schimbă.</p>
+<h2 id="which">Ce transport alegi</h2>
+<table>
+    <thead>
+        <tr><th></th><th>Memorie</th><th>Bază de date</th><th>RabbitMQ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Plugin</td><td>încorporat</td><td><code ngNonBindable>events-database</code></td><td><code ngNonBindable>events-rabbitmq</code></td></tr>
+        <tr><td>Are nevoie de</td><td>nimic</td><td>pluginul databases (SQLite, PostgreSQL, MySQL sau SQL Server)</td><td>un broker RabbitMQ, un secret de semnare</td></tr>
+        <tr><td>Copiile se văd între ele</td><td>nu (un singur proces)</td><td>da</td><td>da</td></tr>
+        <tr><td>Un grup acționează o singură dată în toate copiile</td><td>nu</td><td>da</td><td>da</td></tr>
+        <tr><td>Reîncercările și dead letters supraviețuiesc unei reporniri</td><td>nu</td><td>da</td><td>da</td></tr>
+        <tr><td>Durabil</td><td>nu</td><td>da</td><td>da (mesaje persistente)</td></tr>
+    </tbody>
+</table>
+<p>Alege <strong>memoria</strong> pentru un singur server și pentru dezvoltare. Alege <strong>baza de date</strong> când rulezi mai multe copii și ai deja o bază de date: nu cere nimic nou. Alege <strong>RabbitMQ</strong> când rulezi deja un broker sau când ritmul evenimentelor nu ar trebui să încarce baza ta de date. Îl setezi cu pluginul sau cu <code ngNonBindable>QD_EVENTS_TRANSPORT</code>. Consola arată transportul activ la <strong>Evenimente</strong>, <strong>Cozi</strong>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-delivery.webp" alt="Fila Cozi a paginii Evenimente" loading="lazy" />
+    <figcaption>Fila Cozi: transportul, id-ul acestei copii și grupurile, cu livrările în așteptare, în curs și dead letters</figcaption>
+</figure>
+<h2 id="memory">Memorie</h2>
+<p>Un singur proces. Un abonat broadcast primește fiecare eveniment al procesului. Un handler de grup rulează în același proces. Transportul termină un handler sincron înainte ca <code ngNonBindable>publish</code> să se rezolve; unul asincron continuă în fundal. Grupurile și dead letters (cel mult 1.000 pe grup) se pierd la repornirea serverului. Folosește-l când există o singură copie.</p>
+<h2 id="database">Transportul pe bază de date</h2>
+<p>Evenimentele, grupurile și livrările sunt rânduri în baza de date (pluginul <code ngNonBindable>events-database</code>). O tranzacție inserează evenimentul și câte o livrare pentru fiecare grup al cărui model se potrivește și pentru fiecare altă copie vie. O copie interoghează periodic grupurile la care este abonată: ia până la 200 de livrări pe un <strong>leasing de 120 de secunde</strong>, iar o preluare se numără ca încercare, deci o copie care se oprește în mijlocul unui handler ajunge dead letter după <code ngNonBindable>maxAttempts</code>, în loc să se repete la nesfârșit.</p>
+<ul>
+    <li><strong>Copiile</strong> își arată că sunt vii la fiecare 20 de secunde. O copie nevăzută 2 minute este eliminată împreună cu livrările ei. O copie eliminată cât timp a stat blocată observă la următorul semnal de viață și se înregistrează din nou.</li>
+    <li><strong>Eșecul și reîncercarea</strong> folosesc intervalele din <a routerLink="/docs/events/subscribing" fragment="delivery">abonarea în cod</a>. O livrare moartă este păstrată cu evenimentul ei până când este reluată sau eliminată.</li>
+    <li><strong>Loturile</strong>: ce sosește împreună este o singură tranzacție, cel mult 100 de evenimente. Dacă un lot eșuează, evenimentele lui se scriu unul câte unul și sunt refuzate doar cele care eșuează.</li>
+</ul>
+<p>Cere pluginul databases; tabelele sunt create de migrările lui.</p>
+<h2 id="rabbit">RabbitMQ</h2>
+<p>Un exchange de tip topic, o coadă pe grup, cu o coadă de reîncercare și una moartă, și pentru fiecare copie o coadă exclusivă pentru broadcast. Mesajele sunt <strong>CloudEvents</strong> (<code ngNonBindable>application/cloudevents+json</code>), persistente și <strong>semnate</strong>: antetul <code ngNonBindable>x-qd-signature</code> este un HMAC-SHA256 cu secretul tău (32 de caractere sau mai mult). O copie acționează doar pe mesajele pe care le poate verifica.</p>
+<ul>
+    <li>Un mesaj cu semnătură greșită sau care nu este un document CloudEvents ajunge în coada moartă a grupului (<code ngNonBindable>bad signature</code>, <code ngNonBindable>not a CloudEvents message</code>). Un mesaj <strong>broadcast</strong> cu semnătură greșită este abandonat și numărat.</li>
+    <li>Un mesaj broadcast semnat mai vechi de <strong>5 minute</strong> este abandonat, ca cineva care a capturat unul să nu-l poată retrimite mai târziu.</li>
+    <li><code ngNonBindable>publish</code> așteaptă confirmarea brokerului (cel mult 10 secunde). Conexiunea se reface cu o amânare crescătoare de la 1 la 30 de secunde și își declară din nou cozile. Cât timp este căzută, <code ngNonBindable>publish</code> respinge, iar serviciul <code ngNonBindable>events</code> este eșuat.</li>
+    <li>Setări: <code ngNonBindable>url</code> (și <code ngNonBindable>QD_RABBITMQ_URL</code>), <code ngNonBindable>secret</code> (și <code ngNonBindable>QD_EVENTS_SECRET</code>), exchange-ul (implicit <code ngNonBindable>qd.events.&lt;id&gt;</code>, id-ul implementării este <code ngNonBindable>default</code> când nu este setat) și un prefetch. Dă <strong>fiecărei implementări propriul</strong> <code ngNonBindable>QD_DEPLOYMENT_ID</code> dacă mai multe folosesc același broker.</li>
+    <li>Oprirea unei copii așteaptă până la 10 secunde handlerele aflate în rulare.</li>
+</ul>
+<h2 id="measured">Cât costă</h2>
+<p>O măsurătoare, nu o promisiune. Pornește <strong>25.000 de rulări de flux</strong> din evenimente (50 de fluxuri, 500 de evenimente, câte 50 de pași), pe un laptop de dezvoltare, cu serverul demo, cu stocul fluxurilor pe SQLite și, pentru rândurile cu baza de date, cu tabelele transportului în baza de date indicată. Debitul este numărul de rulări de flux terminate pe secundă, cu tot ce se întâmplă între eveniment și rularea terminată.</p>
+<table>
+    <thead>
+        <tr><th>Transport</th><th>Timp</th><th>Rulări pe secundă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Memorie</td><td>21 până la 22 de secunde</td><td>aproximativ 1.120 până la 1.190</td></tr>
+        <tr><td>Bază de date pe SQLite</td><td>28 de secunde</td><td>aproximativ 890</td></tr>
+        <tr><td>Bază de date pe PostgreSQL 17</td><td>34 de secunde</td><td>aproximativ 740</td></tr>
+        <tr><td>RabbitMQ</td><td>27 de secunde</td><td>aproximativ 930</td></tr>
+    </tbody>
+</table>
+<p>Un transport durabil costă în acest test cam 10 până la 25 la sută față de memorie. Restanța de evenimente în așteptare a rămas mică (un vârf de 60 până la 70 de livrări) și nu a crescut niciodată. Numerele tale depind de hardware, de baza de date și de pașii tăi: măsoară cu propriile fluxuri. Scriptul este <code ngNonBindable>scripts/flows-smoke.ts</code> din serverul Node.</p>
+<h2 id="guarantees">Ce promite fiecare transport</h2>
+<ul>
+    <li>O publicare este stocată (bază de date, RabbitMQ) sau predată (memorie) <strong>înainte</strong> de a fi livrată. O publicare nu aruncă niciodată excepții; una refuzată marchează serviciul ca eșuat.</li>
+    <li>Un grup primește fiecare eveniment <strong>cel puțin o dată</strong>. Scrie codul ținând cont de repetări (<a routerLink="/docs/events/subscribing" fragment="delivery">abonarea în cod</a>).</li>
+    <li>Un grup <strong>nu</strong> promite ordinea între evenimente: mai multe livrări rulează în paralel.</li>
+    <li>Transportul în memorie nu promite nimic din toate acestea peste o repornire.</li>
+</ul>
+<h2 id="python">Python</h2>
+<p>Serverul Python are aceleași trei transporturi, ca pachetele <code ngNonBindable>qodalis-server-plugin-events-database</code> și <code ngNonBindable>qodalis-server-plugin-events-rabbitmq</code>. Mesajele sunt aceleași CloudEvents semnate, deci un server Node și unul Python pot folosi același broker.</p>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>builder.add_plugin(databases_plugin_entry, &#123;"configure": lambda b: b.add_database("main", connection=connection)&#125;)
+builder.add_plugin(events_database_plugin_entry, &#123;"database": "main"&#125;)
+
+# or RabbitMQ (QD_RABBITMQ_URL and QD_EVENTS_SECRET are read when the settings are empty)
+builder.add_plugin(events_rabbitmq_plugin_entry, &#123;"url": "amqp://localhost", "secret": secret&#125;)
+
+# QD_EVENTS_TRANSPORT=memory|database|rabbitmq makes the server fail the start without the plugin</code></pre>
+</div>
+<h2 id="dotnet">.NET</h2>
+<p>Serverul .NET are aceleași trei transporturi, cu aceleași mesaje semnate pentru RabbitMQ.</p>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// the database: SQLite, PostgreSQL, MySQL or SQL Server (the tables QdEvents, QdEventGroups, QdEventDeliveries)
+cli.AddEventsEfCore(o =&gt; o.UseNpgsql(connectionString));
+
+// or RabbitMQ (the secret is the same on every copy)
+cli.AddEventsRabbitMq(o =&gt; &#123; o.Url = "amqp://user:password@host:5672"; o.Secret = secret; &#125;);</code></pre>
+</div>

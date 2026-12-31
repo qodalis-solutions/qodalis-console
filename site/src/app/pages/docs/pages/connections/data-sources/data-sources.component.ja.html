@@ -1,0 +1,51 @@
+<!-- source: 2fb0a052b0a83f93 -->
+<h1>データエクスプローラーのソース</h1>
+<p>データエクスプローラーの<strong>ソース</strong>は、<a routerLink="/docs/connections/overview">接続</a>を指す、保存されたレコードです。1 つのプロバイダープラグインで任意の数のソースを扱え、ソースの追加、変更、削除は、サーバーの稼働中に行えます。</p>
+<h2 id="what">何が変わったか</h2>
+<p>プロバイダープラグイン（<code ngNonBindable>data-explorer-postgres</code>、<code ngNonBindable>-mysql</code>、<code ngNonBindable>-mssql</code>、SQLite 用の <code ngNonBindable>-sql</code>、<code ngNonBindable>-mongo</code>、<code ngNonBindable>-redis</code>、<code ngNonBindable>-elasticsearch</code>）には、独自の設定がなくなりました。各プラグインは<strong>ソースの種類</strong>と接続テスターを登録します。ソースは、どの接続を、どのように読むかを表します。</p>
+<table>
+    <thead>
+        <tr><th>項目</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>英数字、<code ngNonBindable>.</code>、<code ngNonBindable>-</code>、<code ngNonBindable>_</code>。後から変更できません</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>自由なテキスト</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>ソースの種類（<code ngNonBindable>postgres</code>、<code ngNonBindable>mongo</code> など）。その接続に合うものが複数あるときだけ必要です</td></tr>
+        <tr><td><code ngNonBindable>connection</code></td><td>読み取る接続の名前。空にはできません。複数のソースが 1 つの接続を共有できます（マスキングつきの読み取り専用を 1 つ、管理者用を 1 つ、など）</td></tr>
+        <tr><td><code ngNonBindable>readOnly</code></td><td>既定でオンです。データを変更するクエリを、サーバーが拒否します</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code>、<code ngNonBindable>maxRows</code></td><td>上限（既定は 30000 ms と 1000 行）</td></tr>
+        <tr><td><code ngNonBindable>masking</code>、<code ngNonBindable>maskColumns</code>、<code ngNonBindable>dropColumns</code>、<code ngNonBindable>allowedObjects</code>、<code ngNonBindable>requiredPermissions</code>、<code ngNonBindable>exportPermissions</code>、<code ngNonBindable>audit</code></td><td>ソースのアクセス、マスキング、監査のオプション（コードで宣言したソースと同じです）</td></tr>
+    </tbody>
+</table>
+<h2 id="console">Console では</h2>
+<p><strong>データエクスプローラー</strong>ページのソース選択の末尾には、<strong>データソースを追加…</strong>と<strong>ソースを管理…</strong>があります（どちらも <code ngNonBindable>data:admin</code> が必要です）。</p>
+<ul>
+    <li><strong>データソースを追加</strong>は、最後にもう 1 ステップが付いた接続ダイアログです。接続を選ぶか作成し、続けて名前、説明、ソースの種類（複数が合うときだけ）、<em>読み取り専用</em>、<em>最大行数</em>、<em>タイムアウト (ms)</em>、そして監査とマスキングを含む<em>制限と保護</em>のグループを設定します。<strong>テスト</strong>を押すと、サーバーのバージョンつきで「データソースを開けます。」と表示されます。テスターのない種類では「ホストは応答しましたが、サインインは確認していません。」と表示されます。</li>
+    <li><strong>ソースを管理</strong>では、保存されたソースとコード由来のソースを、その<strong>状態</strong>（<em>準備完了</em>、またはメッセージつきの<em>エラー</em>）とともに一覧し、保存されたものを編集または削除します。コードで宣言されたソースには<em>コード由来</em>と表示され、変更できません（「サーバーのコードで定義されています。変更はそちらで行ってください。」）。</li>
+    <li>ソースを削除すると、開いているタブと保存済みのクエリは、テキストは残りますが、別のソースを選ぶまで実行できません。</li>
+</ul>
+<p>開けないソース（接続がなくなった、プロバイダープラグインがない、シークレットが読めない）は、状態が<em>エラー</em>で、認証情報を含まないメッセージとともに一覧に残り、クエリの対象としては示されません。ソースの作成、変更、削除は、再起動なしですぐに反映されます。</p>
+<h2 id="terminal">ターミナルと API では</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>data sources types
+data sources list
+data sources add billing --connection main --max-rows 500
+data sources set billing --read-write
+data sources rm billing</code></pre>
+</div>
+<p>ルートは <code ngNonBindable>/api/qd/data-explorer</code> 以下にあります（プレフィックスには <code ngNonBindable>data:query</code>、管理には <code ngNonBindable>data:admin</code> が必要です）。</p>
+<table>
+    <thead>
+        <tr><th>ルート</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /source-types</code></td><td>インストール済みのソースの種類と、それらが開ける接続の種類</td></tr>
+        <tr><td><code ngNonBindable>GET /admin/sources</code>、<code ngNonBindable>POST /admin/sources</code></td><td>一覧（ページ分割）と作成</td></tr>
+        <tr><td><code ngNonBindable>GET</code>、<code ngNonBindable>PUT</code>、<code ngNonBindable>DELETE /admin/sources/&#123;name&#125;</code></td><td><code ngNonBindable>PUT</code> には <code ngNonBindable>expectedVersion</code> が必要です。更新には変更する項目だけを書きます。コードのソースには 409 <code ngNonBindable>read_only_origin</code> が返ります</td></tr>
+        <tr><td><code ngNonBindable>POST /admin/sources/test</code></td><td><code ngNonBindable>&#123; connection, type? &#125;</code>。保存する前にソースを試します</td></tr>
+        <tr><td><code ngNonBindable>GET /sources</code></td><td>クエリする人にとっては変わりません。各項目に <code ngNonBindable>type</code> と <code ngNonBindable>origin</code> が加わります</td></tr>
+    </tbody>
+</table>
+<h2 id="upgrade">アップグレード</h2>
+<p>設定から 1 つのソースを持っていたプロバイダーは、1 回だけ変換されます。接続文字列は接続になり、オプションは同じ名前の保存済みソースになります。<a routerLink="/docs/connections/upgrade">アップグレード時の動作</a>を参照してください。</p>

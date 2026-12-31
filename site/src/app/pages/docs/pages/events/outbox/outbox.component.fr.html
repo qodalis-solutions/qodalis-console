@@ -1,0 +1,35 @@
+<!-- source: 8d931936a1af0a1a -->
+<h1>L’outbox</h1>
+<p>Il arrive que vous modifiiez des données et que vous l’annonciez. Si la modification est validée et que l’annonce est perdue (le processus est mort entre les deux), les autres parties ne l’apprennent jamais. Si vous annoncez d’abord et que la modification échoue ensuite, elles apprennent quelque chose qui n’a pas eu lieu. L’<strong>outbox</strong> règle les deux cas : vous écrivez l’événement <strong>dans la même transaction</strong> que la modification, et le serveur le publie ensuite.</p>
+<h2 id="how">Comment cela fonctionne</h2>
+<p>1. Dans votre transaction de base de données, vous appelez <code ngNonBindable>enqueue</code> sur l’outbox. Il insère une ligne dans la même transaction. 2. Si la transaction est annulée, la ligne part avec elle. Si elle est validée, la ligne reste. 3. Un relais lit jusqu’à 100 lignes par seconde dans l’ordre où elles ont été écrites, depuis <strong>une seule copie à la fois</strong> par base de données, et remet chacune au transport d’événements. Une ligne n’est supprimée qu’après que le transport l’a prise, et reste tant que le transport refuse. Si le serveur s’arrête entre-temps, le relais reprend au démarrage suivant. L’événement arrive <strong>au moins une fois</strong>.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// in a plugin: context.outbox(databaseName); in your own server code: databases.outbox(databaseName)
+const outbox = context.outbox('main');
+
+await connection.session(async (db) =&gt; &#123;
+    await db.exec('BEGIN');
+    await db.query('INSERT INTO orders ...', [/* ... */]);
+    await outbox.enqueue(db, 'order:placed', &#123; id &#125;, &#123; permission: 'orders:read' &#125;);   // you own the transaction
+    await db.exec('COMMIT');   // ROLLBACK on an error: the row goes with the change
+&#125;);</code></pre>
+</div>
+<p><code ngNonBindable>enqueue(session, type, data?, audience?, options?)</code> : <code ngNonBindable>options</code> contient les champs de l’enveloppe (<code ngNonBindable>source</code>, <code ngNonBindable>id</code>, <code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code>, <code ngNonBindable>hops</code>, <code ngNonBindable>local</code>).</p>
+<h2 id="source">D’où vient l’événement</h2>
+<p>Le handle qu’un plugin reçoit <strong>appose l’id de ce plugin</strong> dans la ligne. Un plugin ne peut pas nommer une autre source, quoi qu’il mette dans <code ngNonBindable>options</code>. Le handle propre de l’hôte peut nommer une source. Le relais publie chaque ligne avec sa source apposée et vérifie la <strong>propriété</strong> comme pour toute publication. Une ligne marquée <code ngNonBindable>store</code> avec un type que <code ngNonBindable>store</code> a déclaré part. Une ligne marquée <code ngNonBindable>store</code> avec <code ngNonBindable>user:deleted</code> (déclaré par le plugin users, non publiable) est <strong>refusée</strong> : elle est consignée dans les journaux, supprimée pour ne pas bloquer le relais, et comptée. Un plugin ne peut pas se servir de l’outbox pour publier le type d’un autre plugin.</p>
+<h2 id="when">Quand l’utiliser</h2>
+<p>Utilisez-le quand perdre l’annonce serait un bogue : un paiement a été enregistré et un flux doit démarrer, un utilisateur a été créé et un message de bienvenue doit partir. Pour les événements qui ne sont qu’un indice (un cache doit se rafraîchir, un écran doit se recharger), un simple <code ngNonBindable>publish</code> suffit.</p>
+<h2 id="python">Exemple Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># in a plugin: context.outbox(database_name); in your own server code: databases.outbox(database_name)
+outbox = context.outbox("main")
+
+async with connection.session() as db:
+    await db.exec("BEGIN")
+    await db.query("INSERT INTO orders ...", [])
+    await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
+    await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
+</div>
+<p class="note">Exemples .NET : à venir quand ce portage sera terminé. </p>

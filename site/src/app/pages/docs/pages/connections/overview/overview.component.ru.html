@@ -1,0 +1,58 @@
+<!-- source: d0de24de8a435862 -->
+<h1>Подключения</h1>
+<p><strong>Подключение</strong> — это именованный типизированный способ, которым сервер обращается к базе данных или другому сервису: базе PostgreSQL, кешу Redis, брокеру RabbitMQ. Вы настраиваете его один раз, проверяете, и каждый плагин, которому нужен такой сервис, <strong>выбирает его по имени</strong> из списка, а не хранит собственную строку подключения.</p>
+<p class="note">Этот раздел написан для сервера Node.js. Серверы Python и .NET следуют тем же маршрутам, JSON, командам и правилам; по-своему, в зависимости от платформы, названы только элементы кода (члены построителя, имена пакетов).</p>
+<h2 id="why">Зачем нужны подключения</h2>
+<ul>
+    <li><strong>Одно место.</strong> Пароли лежат в одном списке, в <a routerLink="/docs/secrets/overview">хранилище секретов</a>, а не в десятке форм плагинов.</li>
+    <li><strong>Выбор из списка, а не догадки.</strong> Настройка плагина, которому нужна база данных, — это список существующих баз данных с результатом последней проверки рядом с каждой.</li>
+    <li><strong>Подключение по умолчанию.</strong> Для каждого вида подключений есть одно подключение по умолчанию. Плагин, который вы установите позже и у которого настройка подключения останется пустой, использует его.</li>
+    <li><strong>Несколько однотипных.</strong> Несколько источников обозревателя данных, несколько баз данных для отчётов, пользователь только для чтения рядом с пользователем с правом записи: каждое — подключение со своим именем.</li>
+    <li><strong>Перезапуск не нужен.</strong> Подключения добавляются, меняются, проверяются и удаляются, пока сервер работает. Плагин, который читает подключение только при запуске, говорит об этом, а Console показывает, каким нужен перезапуск.</li>
+</ul>
+<h2 id="what">Что такое подключение</h2>
+<table>
+    <thead>
+        <tr><th></th><th></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>Имя</strong></td><td>Буквы, цифры, <code ngNonBindable>_</code>, <code ngNonBindable>.</code> и <code ngNonBindable>-</code>, не больше 64 символов, начинается с буквы или цифры. Уникально среди всех типов. Позже его <strong>нельзя изменить</strong>, потому что настройки и источники данных ссылаются на него по имени. <code ngNonBindable>none</code> и <code ngNonBindable>default</code> недопустимы.</td></tr>
+        <tr><td><strong>Тип</strong></td><td>К чему оно подключается: <code ngNonBindable>postgres</code>, <code ngNonBindable>mysql</code>, <code ngNonBindable>mssql</code>, <code ngNonBindable>sqlite</code>, <code ngNonBindable>mongodb</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>elasticsearch</code>, <code ngNonBindable>rabbitmq</code>. Плагин может добавить другие типы.</td></tr>
+        <tr><td><strong>Вид</strong></td><td>Семейство типа: <code ngNonBindable>sql</code> (PostgreSQL, MySQL, SQL Server, SQLite), <code ngNonBindable>mongodb</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>elasticsearch</code>, <code ngNonBindable>rabbitmq</code>. Для каждого вида есть одно подключение по умолчанию, а настройка запрашивает вид («подключение SQL»).</td></tr>
+        <tr><td><strong>Поля</strong></td><td>Форма типа: хост, порт, база данных, имя пользователя, пароль, SSL и так далее. Пароли и ключи API — это <strong>секретные поля</strong>: они хранятся в хранилище секретов как управляемые секреты с именами <code ngNonBindable>connection:&lt;name&gt;:&lt;field&gt;</code>, и ни один ответ сервера их не содержит.</td></tr>
+        <tr><td><strong>Источник</strong></td><td><code ngNonBindable>stored</code> (создано в Console, в терминале или через API), <code ngNonBindable>code</code> (объявлено кодом сервера) или <code ngNonBindable>plugin</code> (зарегистрировано плагином). Последние два перечисляются в списке и могут проверяться, но из Console их нельзя ни изменить, ни удалить.</td></tr>
+    </tbody>
+</table>
+<h2 id="types">Типы, которые поставляются с сервером</h2>
+<table>
+    <thead>
+        <tr><th>Тип</th><th>Вид</th><th>Поля (секретное поле помечено *)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>postgres</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (5432), <code ngNonBindable>database</code>, <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>ssl</code> (<code ngNonBindable>off</code>, <code ngNonBindable>require</code>, <code ngNonBindable>verify-full</code>), <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>mysql</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (3306), <code ngNonBindable>database</code>, <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>ssl</code> (<code ngNonBindable>off</code>, <code ngNonBindable>require</code>), <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>mssql</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (1433), <code ngNonBindable>database</code>, <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>encrypt</code> (включено), <code ngNonBindable>trustServerCertificate</code> (выключено), <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>sqlite</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>file</code> (относительный файл хранится в папке <code ngNonBindable>connections</code> внутри папки данных)</td></tr>
+        <tr><td><code ngNonBindable>mongodb</code></td><td><code ngNonBindable>mongodb</code></td><td><code ngNonBindable>connectionString</code>* (<code ngNonBindable>mongodb://</code> или <code ngNonBindable>mongodb+srv://</code>), <code ngNonBindable>database</code></td></tr>
+        <tr><td><code ngNonBindable>redis</code></td><td><code ngNonBindable>redis</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (6379), <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>database</code> (0), <code ngNonBindable>tls</code>, <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>elasticsearch</code></td><td><code ngNonBindable>elasticsearch</code></td><td><code ngNonBindable>node</code> (URL), <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>apiKey</code>*</td></tr>
+        <tr><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (5672), <code ngNonBindable>vhost</code> (<code ngNonBindable>/</code>), <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>tls</code>, <code ngNonBindable>connectionString</code>*</td></tr>
+    </tbody>
+</table>
+<p>Если у типа есть поле <code ngNonBindable>connectionString</code>, оно <strong>переопределяет</strong> остальные: когда оно задано, остальные поля не обязательны и игнорируются, а строка передаётся драйверу как есть. Оно нужно для параметров, которых нет в форме. URL, вставленный туда с <code ngNonBindable>user:password&#64;</code>, при сохранении разбирается: имя пользователя и пароль переходят в свои поля, поэтому учётные данные никогда не хранятся в обычном поле.</p>
+<h2 id="where">Где ими управлять</h2>
+<ul>
+    <li><strong>Console:</strong> вкладка <strong>Подключения</strong> на странице <strong>Система</strong> (для просмотра нужно право <code ngNonBindable>connections:read</code>, для изменений — <code ngNonBindable>connections:write</code>). См. <a routerLink="/docs/connections/add-and-use">«Добавление и использование подключения»</a>.</li>
+    <li><strong>Терминал:</strong> серверная команда <code ngNonBindable>connections</code> (<code ngNonBindable>list</code>, <code ngNonBindable>show</code>, <code ngNonBindable>add</code>, <code ngNonBindable>set</code>, <code ngNonBindable>rm</code>, <code ngNonBindable>test</code>, <code ngNonBindable>default</code>, <code ngNonBindable>types</code>). См. <a routerLink="/docs/connections/api">«API и команды»</a>.</li>
+    <li><strong>REST API:</strong> <code ngNonBindable>/api/v1/qd/connections</code>, для скриптов и для самой Console.</li>
+    <li><strong>В коде:</strong> хост объявляет подключения через <code ngNonBindable>builder.addConnection</code>, см. <a routerLink="/docs/connections/for-plugin-authors">«Для авторов плагинов»</a>.</li>
+</ul>
+<h2 id="next">Следующие страницы</h2>
+<ul>
+    <li><a routerLink="/docs/connections/add-and-use">Добавление и использование подключения</a>: окно, проверка, «По умолчанию» и «Нет», удаление.</li>
+    <li><a routerLink="/docs/connections/upgrade">Что происходит при обновлении</a>: сервер, на котором уже есть плагины с собственными строками подключения.</li>
+    <li><a routerLink="/docs/connections/data-sources">Источники обозревателя данных</a>: несколько источников на одно подключение, добавляемых во время работы сервера.</li>
+    <li><a routerLink="/docs/connections/for-plugin-authors">Для авторов плагинов</a>: настройка <code ngNonBindable>connection</code>, типы, проверки, типы источников.</li>
+    <li><a routerLink="/docs/connections/choices">Поставщики вариантов</a>: настройки, которые выбирают из списка.</li>
+    <li><a routerLink="/docs/connections/api">API и команды</a>.</li>
+</ul>

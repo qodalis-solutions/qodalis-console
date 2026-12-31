@@ -1,0 +1,72 @@
+<!-- source: 8890ffba5ebf3278 -->
+<h1>Python 및 .NET 서버</h1>
+<p>
+    사이트 빌더는 Node, Python, .NET 서버에서 같은 페이지, 테마, 양식, 주소 규칙으로 동작합니다. 가장 큰
+    차이는 페이지를 누가 빌드하느냐입니다. 이 페이지는 Python이나 .NET 서버의 관리자와
+    스크립트로 게시하는 사람을 위한 것입니다.
+</p>
+
+<h2 id="who-renders">페이지를 빌드하는 주체</h2>
+<table>
+    <thead><tr><th>서버</th><th>빌드 주체</th></tr></thead>
+    <tbody>
+        <tr><td>Node</td><td>게시할 때 서버가 사이트 엔진으로 사이트를 빌드합니다.</td></tr>
+        <tr><td>Python, .NET</td><td>Console이 브라우저에서 사이트를 빌드하고 파일을 업로드합니다. 서버는 파일을 저장하고 모든 파일을 검사합니다. <code ngNonBindable>site-engine</code> 명령줄은 터미널에서 같은 일을 합니다.</td></tr>
+    </tbody>
+</table>
+<p>
+    Console에서는 달리 할 일이 없습니다. 게시 대화 상자에 <em>이 서버는 렌더링할 수 없습니다. 브라우저에서 사이트를 빌드해 업로드합니다</em>라고 표시되고, 평소처럼 게시를 누르면 됩니다.
+</p>
+
+<h2 id="publish-from-console">Console에서 게시하기</h2>
+<ol>
+    <li><strong>사이트 게시…</strong>를 선택하고 확인합니다.</li>
+    <li>Console이 서버에서 사이트의 콘텐츠를 스탬프(그 콘텐츠의 체크섬)와 함께 가져와 페이지를 빌드하고, 같은 스탬프와 함께 파일을 업로드합니다.</li>
+    <li><em>버전 N이(가) 게시되었습니다</em>가 표시됩니다. 그사이 누군가 사이트를 바꿨다면 서버가 업로드를 거부하며(409, 오래된 스탬프), 이때는 다시 게시하면 됩니다.</li>
+</ol>
+<p>게시 중인 버전을 빌드한 뒤 사이트의 콘텐츠가 바뀌면(예: 테마를 바꾼 경우) Console이 <em>게시된 페이지가 최신이 아닙니다. 사이트를 다시 빌드해야 합니다</em>라고 알려 줍니다.</p>
+
+<h2 id="publish-from-script">스크립트에서 게시하기</h2>
+<ol>
+    <li>시스템 페이지의 <em>API 토큰</em> 탭에서 <code ngNonBindable>site:read</code>와 <code ngNonBindable>site:publish</code> 권한이 있는 API 토큰을 만듭니다.</li>
+    <li>
+        npm 패키지 <code ngNonBindable>&#64;qodalis/site-engine</code>의 엔진 명령줄을 실행합니다.
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>QD_TOKEN=qd_pat_... npx &#64;qodalis/site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
+</div>
+
+        <code ngNonBindable>Published version &lt;n&gt;</code>이 출력되며, 실패하면 서버의 오류와 종료 코드 1이 나옵니다.
+    </li>
+</ol>
+<p>
+    서버는 <code ngNonBindable>https</code>여야 합니다(<code ngNonBindable>http</code>는 <code ngNonBindable>localhost</code>만 가능). 토큰은 <code ngNonBindable>--token-file</code>로도 전달할 수 있고, <code ngNonBindable>--server</code>는
+    <code ngNonBindable>QD_URL</code>에서 가져올 수 있습니다. <code ngNonBindable>--publish</code>와 <code ngNonBindable>--unpublish</code>에는 쉼표로 구분한 페이지 id를 넣습니다.
+    <code ngNonBindable>site-engine build bundle.json --out ./site</code>는 업로드하지 않고 파일을 폴더에 씁니다.
+</p>
+
+<h2 id="what-the-server-checks">서버가 검사하는 것</h2>
+<p>업로드한 빌드는 다음 조건을 모두 만족하지 않으면 거부됩니다(400 <code ngNonBindable>invalid_build</code>).</p>
+<ul>
+    <li><code ngNonBindable>text/html</code> 유형의 파일만 내용이 채워지고 페이지 정책을 받습니다.</li>
+    <li>XML 파일은 <code ngNonBindable>/sitemap.xml</code> 하나뿐입니다.</li>
+    <li><code ngNonBindable>/assets/</code> 아래의 해시가 붙은 파일은 모두 이름이 그 파일 바이트의 해시입니다.</li>
+    <li>파일은 최대 2,500개, 20MB이며 경로가 안전합니다.</li>
+    <li>사이트의 모든 페이지에 해당 파일이 있습니다.</li>
+</ul>
+<p>이 검사는 업로드한 내용이 서버가 신뢰하는 위치에 자신의 스크립트나 페이지를 끼워 넣는 것을 막습니다.</p>
+
+<h2 id="terminal">이 서버들의 터미널과 미리보기</h2>
+<p><code ngNonBindable>site</code> 명령의 게시 명령은 종료 코드 1로 끝나며, Console에서 게시하거나 <code ngNonBindable>site-engine publish</code>를 쓰라고 안내합니다. MCP 도구 <code ngNonBindable>site_publish</code>는 오류로 응답합니다. 이 서버들에서는 테마 미리보기도 Console이 그립니다. <code ngNonBindable>site themes preview</code>와 미리보기 라우트는 <code ngNonBindable>render_on_client</code>로 응답하고, 게시하는 플로 단계도 같은 방식으로 실패합니다.</p>
+
+<h2 id="next">다음 단계</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">게시와 버전</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">명령과 MCP 도구</span>
+    </a>
+</div>

@@ -1,0 +1,156 @@
+<!-- source: 5beeda48f1a30ca0 -->
+<h1>YAMLで書くフロー</h1>
+<p>サーバーはフローを JSON として保存します（<a routerLink="/docs/flows/definitions">フローの定義</a>をご覧ください）。<strong>YAML は、フローを手で書き、プルリクエストで読み、コードとして見せ、サーバー間で移すための形式です。</strong>この形式はサーバーが管理しています。サーバー独自のリーダーが YAML を定義に変換し、独自のライターが定義を YAML に戻すので、どのサーバーでも同じバイト列が書き出されます。JSON は YAML でもあるため、JSON のテキストも読み込めます。</p>
+<p>ライターが書き出し、リーダーが受け付ける形での、フロー全体の例です。</p>
+<docs-flow-example file="weather-check.flow.yaml"></docs-flow-example>
+<p>このフローは、毎朝 07:00（キシナウ時間）に実行され、天気 API を呼び出します。呼び出しが失敗したら 2 回やり直し、それでも失敗したら <code ngNonBindable>unavailable</code> に進み、成功したら気温で分岐します。</p>
+<h2 id="the-document">ドキュメント</h2>
+<p>1 つのドキュメントが 1 つのフローを記述します。ライターが書く順に、キーは次のとおりです。</p>
+<table>
+    <thead>
+        <tr><th>キー</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>必須。フローの名前（パターンは<a routerLink="/docs/flows/definitions">フローの定義</a>をご覧ください）。唯一の例外は、すでに名前のあるフローを Console のコード表示で開いた場合です。そこでは、<code ngNonBindable>name</code> と <code ngNonBindable>title</code> を省略すると、フロー自身のものが保たれます。</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>省略すると名前と同じになります。</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>任意のテキスト。</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>任意で <code ngNonBindable>true</code> または <code ngNonBindable>false</code>。どう使われるかは、テキストをどこに渡すかで変わります（後述）。</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>フローが実行時に持つ権限名の一覧。</td></tr>
+        <tr><td><code ngNonBindable>runners</code></td><td>フローを手動で開始できる人。<code ngNonBindable>users</code>、<code ngNonBindable>groups</code>、<code ngNonBindable>permission</code> のマップ。</td></tr>
+        <tr><td><code ngNonBindable>variables</code></td><td>マップ。開始時の <code ngNonBindable>vars</code>。</td></tr>
+        <tr><td><code ngNonBindable>limits</code></td><td><code ngNonBindable>max_concurrent_runs</code>、<code ngNonBindable>overlap</code>、<code ngNonBindable>max_queued</code> のマップ。</td></tr>
+        <tr><td><code ngNonBindable>trigger</code></td><td>必須。フローを開始するもの。</td></tr>
+        <tr><td><code ngNonBindable>steps</code></td><td>ステップの一覧。</td></tr>
+        <tr><td><code ngNonBindable>layout</code></td><td>任意。ビジュアルビルダー用の位置。ノード id から <code ngNonBindable>[x, y]</code> へのマップです（<code ngNonBindable>trigger</code> はトリガーの id）。</td></tr>
+    </tbody>
+</table>
+<p>この一覧にないキーは <code ngNonBindable>unknown_key</code> エラーになります。1 つのテキストに<strong>複数のフロー</strong>を入れることもでき、YAML ドキュメントごとに 1 つ、<code ngNonBindable>---</code> の行で区切ります。ライターはエクスポートしたフローを同じ方法で区切ります。ファイルにも複数入れられます（<a routerLink="/docs/flows/files-and-code">ファイルとコードからのフロー</a>をご覧ください）。</p>
+<p><strong>トリガー</strong>には、<code ngNonBindable>type</code>（<code ngNonBindable>manual</code>、<code ngNonBindable>event</code>、<code ngNonBindable>schedule</code>、<code ngNonBindable>webhook</code> のいずれか）、任意の <code ngNonBindable>name</code> と <code ngNonBindable>lane</code>、続いてスネークケースで書くトリガー固有の設定、最後に任意の <code ngNonBindable>next</code> があります。</p>
+<docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
+<h2 id="steps">ステップ</h2>
+<p><code ngNonBindable>steps</code> の各項目はマップです。ライターは、キーを <code ngNonBindable>id</code>、<code ngNonBindable>name</code>、<code ngNonBindable>lane</code>、<code ngNonBindable>type</code>、設定、配線、<code ngNonBindable>retry</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>on_error</code> の順に書きます。リーダーが必須とするのは <code ngNonBindable>id</code> と <code ngNonBindable>type</code> だけです（その種類に必要な設定は、検証で確認されます）。</p>
+<p><strong>種類。</strong>組み込みの種類には短い名前があります。正式名（<code ngNonBindable>control.if</code>）も読み取れますが、ライターは短い名前を書きます。プラグインのステップは、正式名のままです。</p>
+<table>
+    <thead>
+        <tr><th>YAML</th><th>正式名</th><th>YAML</th><th>正式名</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>set</code></td><td><code ngNonBindable>control.set</code></td><td><code ngNonBindable>task</code></td><td><code ngNonBindable>human.task</code></td></tr>
+        <tr><td><code ngNonBindable>if</code></td><td><code ngNonBindable>control.if</code></td><td><code ngNonBindable>log</code></td><td><code ngNonBindable>action.log</code></td></tr>
+        <tr><td><code ngNonBindable>switch</code></td><td><code ngNonBindable>control.switch</code></td><td><code ngNonBindable>check</code></td><td><code ngNonBindable>control.assert</code></td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td><code ngNonBindable>control.wait</code></td><td><code ngNonBindable>loop</code></td><td><code ngNonBindable>control.loop</code></td></tr>
+        <tr><td><code ngNonBindable>command</code></td><td><code ngNonBindable>action.command</code></td><td><code ngNonBindable>wait_for_event</code></td><td><code ngNonBindable>control.waitForEvent</code></td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td><code ngNonBindable>action.http</code></td><td><code ngNonBindable>run_flow</code></td><td><code ngNonBindable>control.subflow</code></td></tr>
+        <tr><td><code ngNonBindable>publish_event</code></td><td><code ngNonBindable>action.publishEvent</code></td><td><code ngNonBindable>end</code></td><td><code ngNonBindable>control.end</code></td></tr>
+        <tr><td><code ngNonBindable>notify</code></td><td><code ngNonBindable>action.notify</code></td><td><code ngNonBindable>fail</code></td><td><code ngNonBindable>control.fail</code></td></tr>
+    </tbody>
+</table>
+<p>トリガーの種類は、<code ngNonBindable>manual</code>、<code ngNonBindable>event</code>、<code ngNonBindable>schedule</code>、<code ngNonBindable>webhook</code> です（<code ngNonBindable>trigger.manual</code> など）。</p>
+<p><strong>設定。</strong>組み込みの種類では、設定はステップ自体にスネークケースで書きます。設定 <code ngNonBindable>expectStatus</code> は <code ngNonBindable>expect_status</code>、トリガーの <code ngNonBindable>timeZone</code> は <code ngNonBindable>time_zone</code> です。名前が変わるのは最上位だけで、その下のネストされたものは書いたとおりに保たれます。組み込みの設定をキャメルケースで書くと <code ngNonBindable>unknown_key</code> エラーになります。<strong>プラグインのステップ</strong>では、設定を <code ngNonBindable>with</code> の下に、プラグインが名付けたとおりに書きます（<code ngNonBindable>messaging.send</code>、<code ngNonBindable>jobs.trigger</code>、<code ngNonBindable>custom.&lt;name&gt;</code>）。ステップの種類にないキーは <code ngNonBindable>unknown_key</code> エラーです。プラグインのステップでは、設定は <code ngNonBindable>with</code> の下に置くとメッセージで案内されます。</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<p>このステップは、ジョブをプラグインのステップとして実行し（<code ngNonBindable>with</code>）、合計 3 回試し（<code ngNonBindable>retry</code>）、それでも失敗したら <code ngNonBindable>call_on_call</code> に進みます（<code ngNonBindable>on_error</code>）。</p>
+<p><strong>再試行とタイムアウト。</strong><code ngNonBindable>retry</code> は、<code ngNonBindable>times</code>、<code ngNonBindable>delay</code>、<code ngNonBindable>strategy</code> のマップです（ポリシーの <code ngNonBindable>retries</code>、<code ngNonBindable>retryDelay</code>、<code ngNonBindable>retryStrategy</code> に当たります）。<code ngNonBindable>timeout</code> は、1 回の試行にかけてよい時間です。どちらも<a routerLink="/docs/flows/definitions">フローの定義</a>で説明しています。2 つのステップでは、次の節で示すように、<code ngNonBindable>timeout</code> が別の意味で使われます。</p>
+<h2 id="wiring">配線</h2>
+<p>線は引きません。ステップの次の行き先を名前で指定します。行き先はすべて、ステップの <code ngNonBindable>id</code>、または「ここで実行を止める」を意味する <code ngNonBindable>end</code>（線なし）です。そのため <code ngNonBindable>end</code> と <code ngNonBindable>trigger</code> は、ステップの id にできません。どのステップも指さない行き先は、<code ngNonBindable>unknown_node</code> エラーです。</p>
+<table>
+    <thead>
+        <tr><th>キー</th><th>対象</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>（なし）</td><td>すべてのステップとトリガー</td><td><strong>一覧の次のステップ</strong>に進みます。最後のステップでフローは終わります。トリガーは最初のステップに進みます。</td></tr>
+        <tr><td><code ngNonBindable>next</code></td><td>出口が 1 つのすべてのステップと、トリガー</td><td>一覧の次のステップの代わりに行く、ステップの id または <code ngNonBindable>end</code>。</td></tr>
+        <tr><td><code ngNonBindable>then</code>, <code ngNonBindable>else</code></td><td><code ngNonBindable>if</code></td><td>条件が真または偽のときの行き先。省略すると <code ngNonBindable>end</code> です。</td></tr>
+        <tr><td><code ngNonBindable>cases</code>, <code ngNonBindable>default</code></td><td><code ngNonBindable>switch</code></td><td><code ngNonBindable>cases</code> は値からステップ id へのマップです（ケースの一覧を順番どおりに、かつ配線として示します）。<code ngNonBindable>default</code> は、どのケースにも一致しないときの行き先です。<code ngNonBindable>default</code> のない <code ngNonBindable>switch</code> は、何も一致しないと実行を終えます。</td></tr>
+        <tr><td><code ngNonBindable>each</code>, <code ngNonBindable>done</code></td><td><code ngNonBindable>loop</code></td><td><code ngNonBindable>each</code> はループ本体の最初のステップです（本体は <code ngNonBindable>next: &lt;loop id&gt;</code> でループに戻ります）。<code ngNonBindable>done</code> は最後の項目のあとの行き先です（省略すると一覧の次のステップ）。</td></tr>
+        <tr><td><code ngNonBindable>next</code>, <code ngNonBindable>on_timeout</code></td><td><code ngNonBindable>wait_for_event</code></td><td>イベントが届いたときは <code ngNonBindable>next</code>、時間切れになったときは <code ngNonBindable>on_timeout</code>。ここでの <code ngNonBindable>timeout</code> は設定（待つ時間）であり、ポリシーではありません。</td></tr>
+        <tr><td>結果の名前、<code ngNonBindable>timeout</code></td><td><code ngNonBindable>task</code></td><td>結果ごとに 1 つのキー（既定は <code ngNonBindable>approve</code> と <code ngNonBindable>reject</code>）と、時間内に誰も答えなかったときの <code ngNonBindable>timeout</code>。または、結果が自分の配線を持ちます（後述）。</td></tr>
+        <tr><td><code ngNonBindable>on_error</code></td><td><code ngNonBindable>end</code> と <code ngNonBindable>fail</code> を除くすべてのステップ</td><td>ステップの id（ステップが失敗したときにそこへ進みます。これは <code ngNonBindable>onError: branch</code> と <code ngNonBindable>error</code> ポートに当たります）、<code ngNonBindable>continue</code>（成功したかのように続行）、または <code ngNonBindable>fail</code>（実行を失敗させる。既定）。</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>end</code> と <code ngNonBindable>fail</code> のステップには、配線がまったくありません。</p>
+<p>再試行とエラー出口を持つ分岐と、<code ngNonBindable>switch</code> の例です。</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" step="how_cold"></docs-flow-example>
+<p>ループは各項目を本体（<code ngNonBindable>each</code>）に送り、本体はループに戻り、<code ngNonBindable>done</code> が最後の項目のあとの行き先を示します。</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="each_line"></docs-flow-example>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="add_line"></docs-flow-example>
+<p>タスクは人に尋ねて待ちます。結果の名前はステップのキーで、<code ngNonBindable>timeout</code> は、<code ngNonBindable>due</code> までに誰も答えなかったときに実行が向かう先です。</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<p>結果は、自分の配線を持つ一覧として書くこともできます。ステップに <code ngNonBindable>outcomes</code> の一覧がある場合、ライターは常にこの形で書き、すべての結果に <code ngNonBindable>next</code> を付けます。結果には、<code ngNonBindable>timeout</code> と <code ngNonBindable>error</code> 以外のどんな名前も付けられます。</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="review"></docs-flow-example>
+<p>2 つの出口を持つ、イベント待ちの例です。</p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<h2 id="reading">読み取りの規則</h2>
+<ul>
+    <li><strong>YAML 1.2、コアスキーマ。</strong>3 つのサーバーで結果が一致するよう、サーバーは引用符なしの値を自分で解決します。<code ngNonBindable>null</code>、<code ngNonBindable>~</code>、空は null、<code ngNonBindable>true</code> と <code ngNonBindable>false</code>（<code ngNonBindable>True</code>、<code ngNonBindable>TRUE</code> なども）は真偽値、<code ngNonBindable>010</code> は数値の 10、<code ngNonBindable>0x1F</code> と <code ngNonBindable>0o17</code> も数値です。それ以外はすべてテキストで、<code ngNonBindable>yes</code>、<code ngNonBindable>no</code>、<code ngNonBindable>on</code>、<code ngNonBindable>off</code>、<code ngNonBindable>1_000</code>、<code ngNonBindable>12:30:45</code>、<code ngNonBindable>2026-12-24</code> もテキストです。引用符付きのスカラーとブロックスカラーは、常にテキストです。<code ngNonBindable>.inf</code> と <code ngNonBindable>.nan</code> はエラーです。cron 式のように、テキストのままにしたいものは引用符で囲んでください: <code ngNonBindable>"0 7 * * *"</code>。</li>
+    <li><strong>拒否されるもの:</strong> アンカー、エイリアス、タグ、マージキー（<code ngNonBindable>yaml_unsupported</code>）、1 つのマップに 2 回書かれたキー（<code ngNonBindable>yaml_duplicate_key</code>）、256 KB を超えるテキスト（<code ngNonBindable>too_large</code>）。先頭のバイトオーダーマークは無視されます。空のテキストや空のドキュメントは、フローもエラーも生みません。</li>
+    <li><strong>保存形式</strong>も読み取れます。<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>definition</code>（<a routerLink="/docs/flows/definitions">フローの定義</a>の JSON 定義）を持つマップです。その定義も、ほかのものと同じように検証され、正規の形に整えられます。</li>
+    <li><strong>エラーのあるドキュメントからは、フローが作られません。</strong>まず構造が読み取られ、構造が問題なく読めたときだけ、定義が検証されます（<a routerLink="/docs/flows/definitions">フローの定義</a>のすべての問題が対象）。警告（到達できないステップなど）ではフローは止まらず、<code ngNonBindable>issues</code> に含まれて返されます。</li>
+    <li><strong><code ngNonBindable>enabled</code>。</strong>ファイルまたはコードが所有するフロー（モード <code ngNonBindable>code</code>）は <code ngNonBindable>enabled</code> に従います。新しいフローは、テキストに <code ngNonBindable>enabled: false</code> とない限り有効になります（<a routerLink="/docs/flows/files-and-code">ファイルとコードからのフロー</a>をご覧ください）。インポートでは、新しいフローは<em>下書き・無効</em>のままです。ただしテキストに <code ngNonBindable>enabled: true</code> とあれば、公開されて有効になります（<code ngNonBindable>flows:publish</code> と、フローが挙げているすべての権限が必要です）。</li>
+</ul>
+<h2 id="writing">書き出しの規則</h2>
+<p>ライターは、ライブラリのものではなく、サーバー自身のものです。同じフローは、常に同じテキストになります。ライターが書いたものを読み取れば同じ定義に戻り、読み取ったものを書き出せば同じテキストに戻ります。</p>
+<ul>
+    <li>インデントは 1 階層につき半角スペース 2 つ、末尾に改行 1 つ、複数のフローは <code ngNonBindable>---</code> で区切ります。<strong>コメントと空行は保持されません。</strong>手でコメントを付けたフローは、Console からエクスポートまたは保存すると、コメントが失われます。（サーバーが読み取るだけのファイルにあるコメントは、ファイルに残ります。）</li>
+    <li>ドキュメントのキーとステップのキーは、上に示した順で並びます。種類の設定は、そのスキーマの順で並び、そのほかのものはアルファベット順で続きます。</li>
+    <li><strong>配線は、既定と違うときだけ書かれます。</strong>ステップが一覧の次に進むときは <code ngNonBindable>next</code> を省略し、最後でないステップに出口がないときは <code ngNonBindable>next: end</code> と書きます。<code ngNonBindable>if</code> は常に <code ngNonBindable>then</code> と <code ngNonBindable>else</code> を書き、<code ngNonBindable>switch</code> は常にすべてのケースと <code ngNonBindable>default</code> を書き、ループは常に <code ngNonBindable>each</code> を書きます（<code ngNonBindable>done</code> は既定と違うとき）。どちらも、何も配線されていない場所には <code ngNonBindable>end</code> を書きます。</li>
+    <li><strong>省略されるもの:</strong> 空の <code ngNonBindable>description</code>、<code ngNonBindable>permissions</code>、<code ngNonBindable>variables</code>、<code ngNonBindable>limits</code>、<code ngNonBindable>runners</code>、空のときのプラグインステップの <code ngNonBindable>with</code>、ポリシーに 3 つのメンバーがどれもないときの <code ngNonBindable>retry</code>、どのノードにも位置がないときの <code ngNonBindable>layout</code>。</li>
+    <li><strong>常に書かれるもの:</strong> <code ngNonBindable>name</code> と <code ngNonBindable>title</code>（同じ値でも）、<code ngNonBindable>trigger</code>、<code ngNonBindable>steps</code>（ステップがなければ <code ngNonBindable>steps: []</code>）。保存済みフローのエクスポートでは、常に <code ngNonBindable>enabled</code> も書かれます。</li>
+    <li>単純な値のリストは 1 行で書かれます（<code ngNonBindable>[a, b]</code>）。マップを含むリストは <code ngNonBindable>- </code> の項目で書かれます。テキストは、読み戻しても同じテキストになるならそのまま、そうでなければダブルクォートで囲んで書かれます。改行を含むテキストは <code ngNonBindable>|</code> ブロックで書かれます。</li>
+</ul>
+<h2 id="check-import-export">検証、インポート、エクスポート</h2>
+<p>4 つのルートと、それを使ったツールです。どれも最大 256 KB で、それより大きい本文は 413 <code ngNonBindable>too_large</code> になります。</p>
+<table>
+    <thead>
+        <tr><th>内容</th><th>API（必要な権限）</th><th>ターミナル</th><th>Console</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>テキストを<strong>検証</strong>します。何も書き込みません。</td><td><code ngNonBindable>POST /yaml/check</code> に <code ngNonBindable>&#123; yaml &#125;</code> を渡すと、<code ngNonBindable>&#123; flows, errors &#125;</code> が返ります（<code ngNonBindable>flows:read</code>）</td><td><code ngNonBindable>flows check --definition '&lt;yaml&gt;'</code></td><td><em>コード</em>表示は、入力が止まってから 400 ミリ秒後に検証して問題を表示します。<em>インポート</em>は、貼り付けた時点で検証します</td></tr>
+        <tr><td>フローを YAML として<strong>エクスポート</strong>します。</td><td><code ngNonBindable>POST /yaml</code> に <code ngNonBindable>&#123; ids: [...] &#125;</code>（保存済みフロー。id または名前で指定）または <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code> を渡すと、<code ngNonBindable>&#123; yaml &#125;</code> が返ります（<code ngNonBindable>flows:read</code>）</td><td><code ngNonBindable>flows export &lt;name&gt;</code>（API の応答は <code ngNonBindable>--json</code>）, <code ngNonBindable>flows show &lt;name&gt; --yaml</code></td><td>一覧またはビルダーの<em>エクスポート</em>で <code ngNonBindable>&lt;name&gt;.flow.yaml</code> をダウンロードします</td></tr>
+        <tr><td>フローを<strong>インポート</strong>します。</td><td><code ngNonBindable>POST /import</code> with <code ngNonBindable>&#123; yaml, overwrite? &#125;</code> を渡すと、<code ngNonBindable>&#123; flows: [&#123; id, name, created &#125;] &#125;</code> が返ります（<code ngNonBindable>flows:edit</code>）</td><td><code ngNonBindable>flows import --definition '&lt;yaml|json&gt;' [--overwrite]</code></td><td><em>インポート</em>: 貼り付けるかファイルを選びます。作成または置き換えられるものが一覧され、エラーがある間はボタンが無効になります</td></tr>
+        <tr><td>ドキュメントの <strong>JSON Schema</strong>。</td><td><code ngNonBindable>GET /schema</code>（<code ngNonBindable>flows:read</code>。<code ngNonBindable>ETag</code> あり）</td><td></td><td>コードエディターが補完に使います</td></tr>
+    </tbody>
+</table>
+<p>MCP には <code ngNonBindable>flows_schema</code>、<code ngNonBindable>flows_check_yaml</code>、<code ngNonBindable>flows_import</code>、<code ngNonBindable>flows_export</code> があり、<code ngNonBindable>flows_save_draft</code> は定義の代わりに <code ngNonBindable>yaml</code> を受け付けます。</p>
+<p>スキーマは、<em>現在</em>利用できるステップの種類から作られ（ステップの種類ごとに 1 項目で、設定、タイトル、説明を含む）、プラグインをインストールまたは削除すると変わります。エディターの YAML サポートに <code ngNonBindable>/api/v1/qd/flows/schema</code> を指定すると、ファイルを書くときに補完が使えます。</p>
+<p><strong>インポートは、すべて成功するか、何も行われないかのどちらかです。</strong></p>
+<ul>
+    <li>テキストにエラーが 1 つでもあると、<code ngNonBindable>errors</code> の一覧を添えて 400 <code ngNonBindable>invalid_yaml</code> が返り、何も書き込まれません。</li>
+    <li>すでにある名前は 409 <code ngNonBindable>name_taken</code> です。ただし <code ngNonBindable>overwrite</code> が true なら、そのフローの<em>下書き</em>が置き換えられます（バージョンと実行は残ります）。テキストの中で同じ名前が 2 回出てきた場合も <code ngNonBindable>name_taken</code> です。</li>
+    <li>ファイルまたはコード由来のフローは、置き換えられません。409 <code ngNonBindable>code_flow</code> になります。</li>
+    <li>フローを含まないテキストは、<code ngNonBindable>yaml</code> について 400 <code ngNonBindable>invalid_field</code> になります。</li>
+    <li>新しいフローは、下書きで無効です。<code ngNonBindable>enabled: true</code> のフローは公開され（メモは <em>Imported from YAML</em>）、有効になります。そのためには <code ngNonBindable>flows:publish</code> と、フローが挙げているすべての権限が必要で、足りなければ 403 <code ngNonBindable>permission_escalation</code> になります（何かを書き込む前に確認されます）。</li>
+</ul>
+<h2 id="errors">エラー: 行、列、コード</h2>
+<p>エラーは <code ngNonBindable>&#123; line, column, code, field?, message &#125;</code> です。<code ngNonBindable>line</code> と <code ngNonBindable>column</code> は 1 から数え、問題のあるキーまたは値の最初の文字を指します。行は、問題がどのドキュメントにあっても、<em>テキスト全体</em>の先頭から数えます。コメントと空行も数えます。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "flows": [],
+  "errors": [ &#123; "line": 14, "column": 11, "code": "unknown_node",
+               "message": "next names tell_sals, which is not a step" &#125; ] &#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>コード</th><th>意味</th><th>指す位置</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>yaml_syntax</code></td><td>テキストが正しい YAML ではない。1 つのドキュメントに複数の問題があっても、最初の 1 つだけがエラーになります。</td><td>パーサーが諦めた位置（保証されるのはコードだけ）</td></tr>
+        <tr><td><code ngNonBindable>yaml_unsupported</code></td><td>アンカー、エイリアス、タグ、マージキー。</td><td>そのトークン（それぞれ個別に）</td></tr>
+        <tr><td><code ngNonBindable>yaml_duplicate_key</code></td><td>1 つのマップに 2 回書かれたキー。</td><td>2 つ目のキー</td></tr>
+        <tr><td><code ngNonBindable>too_large</code></td><td>テキストが 256 KB を超えている。</td><td>1 行目、1 列目</td></tr>
+        <tr><td><code ngNonBindable>unknown_key</code></td><td>フロー、ステップ、種類にないキー。組み込みの設定をキャメルケースで書いた場合も含みます。</td><td>そのキー</td></tr>
+        <tr><td><code ngNonBindable>invalid_type</code></td><td>種類の違う値: マップが必要な場所のリスト、テキストが必要な場所の数値、<code ngNonBindable>.nan</code>。</td><td>その値</td></tr>
+        <tr><td><code ngNonBindable>missing_field</code></td><td>必須のキーがない: <code ngNonBindable>name</code>、<code ngNonBindable>trigger</code>、<code ngNonBindable>trigger.type</code>、ステップの <code ngNonBindable>id</code> または <code ngNonBindable>type</code>。</td><td>そのキーが欠けているマップの先頭（最初のキー）</td></tr>
+        <tr><td><code ngNonBindable>invalid_id</code></td><td>パターンに合わないステップ id、または <code ngNonBindable>end</code> か <code ngNonBindable>trigger</code> である id。</td><td><code ngNonBindable>id</code> の値</td></tr>
+        <tr><td><code ngNonBindable>duplicate_id</code></td><td>2 つのステップが同じ id を持つ。</td><td>2 つ目の <code ngNonBindable>id</code> の値</td></tr>
+        <tr><td><code ngNonBindable>unknown_node</code></td><td>どのステップも指さない <code ngNonBindable>next</code>、<code ngNonBindable>then</code>、<code ngNonBindable>else</code>、<code ngNonBindable>cases</code>、<code ngNonBindable>default</code>、<code ngNonBindable>each</code>、<code ngNonBindable>done</code>、<code ngNonBindable>on_timeout</code>、結果、<code ngNonBindable>on_error</code> の行き先。どのノードも指さない <code ngNonBindable>layout</code> のキー。</td><td>行き先の名前（<code ngNonBindable>layout</code> ではキー）</td></tr>
+        <tr><td><a routerLink="/docs/flows/definitions">フローの定義</a>の、重大度がエラーのすべての問題</td><td><code ngNonBindable>invalid_field</code>, <code ngNonBindable>missing_permission</code>, <code ngNonBindable>unknown_type</code>, <code ngNonBindable>cycle_without_wait</code>, ほか。</td><td><code ngNonBindable>field</code> が指すキーが書かれていれば、そのキー（<code ngNonBindable>with</code> の下のキーも含む。ネストされたフィールドは最上位のキーを指し、<code ngNonBindable>policy.retries</code> は <code ngNonBindable>retry</code> の下の <code ngNonBindable>times</code>、<code ngNonBindable>policy.onError</code> は <code ngNonBindable>on_error</code> を指す）。<code ngNonBindable>unknown_type</code> はステップの <code ngNonBindable>type</code> キー、<code ngNonBindable>unknown_permission</code> は <code ngNonBindable>permissions</code>。それ以外はステップの <code ngNonBindable>id</code> キー。キーが書かれていないフローレベルの問題は、1 行目、1 列目を指します。</td></tr>
+    </tbody>
+</table>
+<p>パターンに合わない、または予約語であるフロー名は、<code ngNonBindable>name</code> の値について <code ngNonBindable>invalid_field</code> になります。<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code> はテキスト、<code ngNonBindable>enabled</code> は真偽値でなければなりません（<code ngNonBindable>invalid_type</code>）。1 つの問題は、1 つのエラーになります。</p>
+<h2 id="where-to-go-next">次に読むもの</h2>
+<ul>
+    <li><a routerLink="/docs/flows/files-and-code">ファイルとコードからのフロー</a>: <code ngNonBindable>*.flow.yaml</code> ファイルをアプリの隣に置き、サーバーに追従させます。</li>
+    <li><a routerLink="/docs/flows/examples">例</a>: 代表的なフローを、ステップごとに解説します。</li>
+    <li><a routerLink="/docs/flows/steps">ステップ</a>: すべてのステップの種類の設定。</li>
+</ul>

@@ -1,0 +1,127 @@
+<!-- source: 85348777659132fb -->
+<h1>Состояние: от чего зависит сервер</h1>
+<p>Сервер редко работает в одиночку: ему нужны транспорт событий, кэш, хранилище настроек, базы данных, движок вроде Docker, поставщик, который отправляет почту. Страница Console <strong>Система</strong>, вкладка <strong>Состояние</strong>, перечисляет эти зависимости и показывает, работает ли каждая. Сюда нужно смотреть в первую очередь, когда что-то «не работает»; на серверах Node.js, Python и .NET список один и тот же.</p>
+<p>На странице «Система» три вкладки: <strong>Сервер</strong> (что это за сервер: имя, версия, операционная система, время работы, память и процессор, транспорт событий и хранилище кэша, а также <a routerLink="/docs/events/copies" fragment="list">запущенные копии</a>), <strong>Состояние</strong> (эта страница) и <strong>Кэш</strong> (<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">что сервер хранит про запас</a>).</p>
+<h2 id="never-empty">Список никогда не бывает пустым</h2>
+<p>От чего зависит сервер, регистрируется <strong>при его запуске</strong>: у каждой записи есть id, имя и описание того, что это такое, поэтому исправный сервер показывает свои зависимости и сообщает «Все службы работают (7)». Пустой список ничего бы не говорил: нельзя было бы отличить «всё хорошо» от «ничего не проверяли». У записи одно из трёх состояний:</p>
+<table>
+    <thead>
+        <tr><th>Состояние</th><th>Console пишет</th><th>Что это значит</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ok</code></td><td><strong>Работает</strong></td><td>Последнее использование или проверка <strong>завершились ответом</strong>. Запись никогда не бывает <code ngNonBindable>ok</code>, пока то, что она описывает, не было по-настоящему запущено или опрошено</td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td><strong>Сбои</strong></td><td>Последний отчёт был о сбое. Запись показывает ошибку (не больше 500 символов), «Последний сбой ...» и «N из M с ошибкой за 24 ч»</td></tr>
+        <tr><td><code ngNonBindable>unknown</code></td><td><strong>Пока нет отчётов</strong></td><td>Запись зарегистрирована, но её ещё не использовали и не проверяли. Так остаётся до первого использования; сеть для этого никто сам не опрашивает</td></tr>
+    </tbody>
+</table>
+<p>Каждая запись показывает также <strong>С</strong> (когда она перешла в текущее состояние), «Последний успех ...» и, если копий несколько, сбойные записи других копий с пометкой «в &lt;копия&gt;». Над списком выводится сводка: «Все службы работают (N)», «Сбой: M из N» или, если часть записей не проверена, «Работают: X из N, ещё не проверено: Y». В счёт входят и сбойные записи других копий, если они перечислены. Сервер, слишком старый, чтобы сообщать о состоянии, пишет «Этот сервер не сообщает записей о состоянии.»</p>
+<h2 id="listed">Что перечислено с самого начала</h2>
+<p>Сервер регистрирует их сам. Идентификаторы, имена и правила одинаковы на всех трёх серверах.</p>
+<table>
+    <thead>
+        <tr><th>Id</th><th>Имя</th><th>Описание</th><th><code ngNonBindable>ok</code>, когда</th><th><code ngNonBindable>failing</code>, когда</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events</code></td><td>События</td><td>транспорт: <code ngNonBindable>memory</code>, <code ngNonBindable>database (PostgreSQL)</code>, <code ngNonBindable>RabbitMQ</code></td><td>транспорт запустился (транспорты database и RabbitMQ подключаются при запуске)</td><td>он не может запуститься или не удаётся публикация или чтение; снова <code ngNonBindable>ok</code>, когда он восстановился</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>Кэш</td><td>хранилище: <code ngNonBindable>memory</code>, <code ngNonBindable>Redis</code>, <code ngNonBindable>hybrid (memory and Redis)</code></td><td>хранилище запустилось; для Redis и гибридного хранилища — только после ответа на <strong>ping при запуске</strong></td><td>ping не удался или не удаётся вызов хранилища</td></tr>
+        <tr><td><code ngNonBindable>config</code></td><td>Хранилище настроек</td><td>используемое хранилище, например <code ngNonBindable>JSON file (qd-config.json)</code> или Redis</td><td>хранилище прочитано</td><td>его не удалось прочитать. Перечисляется, только если настройки хранятся, а не остаются в памяти</td></tr>
+        <tr><td><code ngNonBindable>config:reload</code></td><td>Перезагрузка настроек</td><td></td><td></td><td>раздел настроек не удалось перезагрузить из хранилища; перечисляется, только пока раздел отстаёт. См. <a routerLink="/docs/cache/one-mechanism" fragment="settings">один механизм кэширования</a></td></tr>
+        <tr><td><code ngNonBindable>copies:&lt;key&gt;</code></td><td></td><td></td><td></td><td>выполняется одна из <a routerLink="/docs/events/copies" fragment="problems">проблем нескольких копий</a>; перечисляется, только тогда</td></tr>
+    </tbody>
+</table>
+<p>Плагин admin перечисляет места, где он проверяет обновления: <code ngNonBindable>plugin-store</code> (Plugin store) и реестр пакета самого сервера: <code ngNonBindable>npm-registry</code> на сервере Node.js, <code ngNonBindable>pypi-registry</code> на сервере Python, <code ngNonBindable>nuget-registry</code> на сервере .NET. Они <code ngNonBindable>ok</code> после того, как проверка обновлений их прочитала, и <code ngNonBindable>failing</code>, если не смогла.</p>
+<h3 id="plugins">Плагины, которые от чего-то зависят снаружи</h3>
+<table>
+    <thead>
+        <tr><th>Плагин</th><th>Id</th><th>Имя</th><th><code ngNonBindable>ok</code> после</th><th><code ngNonBindable>failing</code> после</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>databases</td><td><code ngNonBindable>databases:&lt;name&gt;</code></td><td>База данных: &lt;name&gt;</td><td>на ней открыли сессию (кто угодно: хранилища джобов, flow, отчётов, контента, сообщений и пользователей, транспорт событий)</td><td>открыть сессию не удалось (подключение; запрос, который не удался внутри сессии, не считается)</td></tr>
+        <tr><td>messaging</td><td><code ngNonBindable>messaging:&lt;provider id&gt;</code></td><td>Сообщения: &lt;provider id&gt;</td><td>поставщик принял отправку</td><td>отправка не удалась из-за временной ошибки (постоянная — про само сообщение, а не про поставщика). Для поставщиков <code ngNonBindable>console</code> и <code ngNonBindable>capture</code> не перечисляется</td></tr>
+        <tr><td>docker</td><td><code ngNonBindable>docker:&lt;host&gt;</code></td><td>Docker: &lt;host&gt;</td><td>движок ответил (с любым статусом)</td><td>до движка не удалось достучаться: подключение не удалось. Тайм-аут или обрыв на подключении, которое работало, не считается. Хост, удалённый из настроек, исчезает из списка</td></tr>
+        <tr><td>weather</td><td><code ngNonBindable>weather</code></td><td>Погода</td><td>на запрос к Open-Meteo пришёл ответ</td><td>запрос не удался или ответ был 5xx</td></tr>
+        <tr><td>identity</td><td><code ngNonBindable>identity:&lt;provider id&gt;</code></td><td>Вход: &lt;title&gt;</td><td>профиль прочитан</td><td>поставщик дал сбой (не отказ человека)</td></tr>
+    </tbody>
+</table>
+<p>Хранилища джобов, flow, отчётов, контента и пользователей и транспорт событий на базе данных обращаются к своей базе через запись <code ngNonBindable>databases:&lt;name&gt;</code>; хранилища кэша и настроек на Redis и транспорт RabbitMQ — это <code ngNonBindable>cache</code>, <code ngNonBindable>config</code> и <code ngNonBindable>events</code>. Поэтому сервер с демо-базой SQLite и транспортом memory перечисляет «База данных: demo», «Кэш», «События», «Хранилище настроек», «Plugin store», реестр и, после использования, «Погода».</p>
+<h3 id="not-listed">Что не перечисляется</h3>
+<p>Не перечисляется то, у чего нет недорогого места, где можно увидеть первое использование и что используется при каждом запросе с учётными данными самого вызывающего: браузер генератора PDF, файловая система S3, команды AWS, источники обозревателя данных, публичный API и загрузка по URL. Если они дают сбой, об этом сообщит запрос, который их использовал.</p>
+<h2 id="register">Как плагин регистрирует свою зависимость</h2>
+<p>Плагин, который зависит от чего-то вне своего процесса, регистрирует это <strong>при запуске</strong>, сообщает <code ngNonBindable>ok</code> после первого реального успеха (или существующей недорогой проверки), сообщает о сбое, когда использование не удаётся, и <strong>снимает регистрацию при остановке</strong>. Пока нет первого отчёта, запись в состоянии <code ngNonBindable>unknown</code>.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: the mounted plugin object receives the services (setServices)
+import &#123; registerPluginHealth, type QdPluginHealthHandle &#125; from '@qodalis/server-abstractions';
+
+let health: QdPluginHealthHandle | undefined;
+const plugin = &#123;
+    // ...router, services...
+    setServices: (services) =&gt; &#123;
+        health?.unregister();
+        health = registerPluginHealth(services, 'billing', 'Billing', 'invoices.example.com');   // id, name, what it is
+    &#125;,
+    dispose: () =&gt; health?.unregister(),
+&#125;;
+// where the plugin calls the outside service
+try &#123; await callBilling(); health?.ok(); &#125; catch (error) &#123; health?.failing(error); throw error; &#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python: on_mount(server) of the mounted plugin object
+from qodalis_server_server_abstractions import register_plugin_health
+
+def on_mount(self, server):
+    services = getattr(getattr(server, "builder", None), "plugin_services", None)
+    self._health = register_plugin_health(services, "billing", "Billing", "invoices.example.com")
+
+# where the plugin calls the outside service
+try:
+    await call_billing()
+    self._health.ok()
+except Exception as error:
+    self._health.failing(error)
+    raise
+
+def dispose(self):
+    self._health.unregister()</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET: resolve IQdServiceHealth (also the plugin service "health") when the plugin starts
+using Qodalis.Server.Abstractions.Health;
+
+var handle = QdPluginHealth.Register(sp.GetService&lt;IQdServiceHealth&gt;(), "billing", "Billing", "invoices.example.com");
+try &#123; await CallBillingAsync(); handle.Ok(); &#125;
+catch (Exception error) &#123; handle.Failing(error); throw; &#125;
+// when the plugin stops
+handle.Unregister();</code></pre>
+</div>
+<ul>
+    <li><strong>Идентификаторы</strong> короткие и стабильные: <code ngNonBindable>&lt;plugin&gt;</code> или <code ngNonBindable>&lt;plugin&gt;:&lt;what&gt;</code>. Описание говорит, что это за запись (адрес, тип поставщика), и <strong>никогда не содержит строку подключения или секрет</strong>.</li>
+    <li>Без реестра (плагин, подключённый отдельно в тесте) обработчик ничего не делает.</li>
+    <li><strong>Запись не переживает то, что описывает.</strong> После <code ngNonBindable>unregister</code> отчёты по этому id (запрос, который ещё выполняется) игнорируются, пока он не будет зарегистрирован снова. Отчёт по id, который никогда не регистрировался, создаёт его с именем, совпадающим с id.</li>
+    <li>Не добавляйте для этого собственную периодическую проверку по сети. Запись отражает реальное использование; <code ngNonBindable>unknown</code> — честный ответ для того, что ещё не использовали.</li>
+</ul>
+<h2 id="api">Маршрут</h2>
+<p><code ngNonBindable>GET /api/v1/qd/status/services</code> (<code ngNonBindable>admin:access</code>) отвечает <code ngNonBindable>&#123; items &#125;</code>: сначала сбойные записи, затем по имени. У каждого элемента есть <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>description</code>, <code ngNonBindable>state</code> (<code ngNonBindable>ok</code>, <code ngNonBindable>failing</code> или <code ngNonBindable>unknown</code>), <code ngNonBindable>lastOkAt</code>, <code ngNonBindable>lastFailureAt</code>, <code ngNonBindable>lastError</code>, <code ngNonBindable>failuresInRow</code>, <code ngNonBindable>since</code>, <code ngNonBindable>checks24h</code> и <code ngNonBindable>failures24h</code> (почасовые корзины за последние 24 часа). Реестр живёт в памяти каждого процесса: после перезапуска история начинается заново.</p>
+<h2 id="attention">«Требует внимания» и публичные пробы</h2>
+<ul>
+    <li><strong>«Требует внимания».</strong> Список на странице «Обзор» и список внимания сервера показывают <strong>только сбойные записи</strong>. Исправный сервер ничего там не показывает, а запись <code ngNonBindable>unknown</code> проблемой не считается. Вкладка «Состояние» — полный список; «Требует внимания» — та его часть, которая требует действий.</li>
+    <li><strong>Пробы.</strong> <code ngNonBindable>GET /api/v1/qd/status/live</code> и <code ngNonBindable>/status/ready</code> предназначены для балансировщика нагрузки или оркестратора: они <strong>публичны</strong> (без учётных данных) и ничего не раскрывают. <em>Live</em> говорит, что процесс обслуживает запросы. <em>Ready</em> говорит, что сервер закончил запуск (хранилища, транспорт событий, кэш и стартовый обработчик каждого плагина): 200, либо 503 до этого или пока запуск какого-то плагина не удался. Они не перечисляют зависимости, а список состояния не публичен: нужно <code ngNonBindable>admin:access</code>. Сбойная запись нужна людям для чтения и списку «Требует внимания»; сама по себе она не выводит копию из ротации. Подробнее о пробах см. <a routerLink="/docs/events/copies" fragment="probes">запуск нескольких копий</a>.</li>
+</ul>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Страница «Система»</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Обзор и состояние</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/copies">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Несколько копий</span>
+    </a>
+</div>
