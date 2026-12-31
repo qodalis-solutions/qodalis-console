@@ -107,5 +107,6 @@ const pt = {
   "approval.wants": "O assistente quer executar",
   "approval.runAnyway": "Executar mesmo assim",
   "approval.addReason": "Adicionar um motivo",
+  "composer.hint": "Enter para enviar, Shift+Enter para uma nova linha",
 };
 export default pt;

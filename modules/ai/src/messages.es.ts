@@ -107,5 +107,6 @@ const es = {
   "approval.wants": "El asistente quiere ejecutar",
   "approval.runAnyway": "Ejecutar de todos modos",
   "approval.addReason": "Añadir un motivo",
+  "composer.hint": "Intro para enviar, Mayús+Intro para una nueva línea",
 };
 export default es;

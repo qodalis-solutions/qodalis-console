@@ -816,3 +816,42 @@ describe('the panel: tool rows', () => {
     expect(screen.queryByText('Waiting for you')).toBeNull();
   });
 });
+
+describe('the panel: the composer', () => {
+  it('grows with its content, capped, and says how to send', async () => {
+    mount();
+    const box = await screen.findByRole('textbox', { name: 'Message' });
+    expect(screen.getByText('Enter to send, Shift+Enter for a new line')).toBeTruthy();
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 96 });
+    fireEvent.change(box, { target: { value: 'one\ntwo\nthree' } });
+    expect((box as HTMLTextAreaElement).style.height).toBe('96px');
+    expect((box as HTMLTextAreaElement).style.maxHeight).toBe('10rem');
+  });
+
+  it('has no "Fill in" hint under Send, which keeps its name and is disabled while empty', async () => {
+    mount();
+    await screen.findByRole('textbox', { name: 'Message' });
+    expect(screen.queryByTestId('submit-reason')).toBeNull();
+    expect(screen.queryByText(/Fill in/)).toBeNull();
+    const send = screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    expect(send.title).toBe('');
+  });
+
+  it('shows Stop as a neutral outlined button with an icon, not in the primary style', async () => {
+    mount();
+    await sendTurn();
+    const stop = await screen.findByRole('button', { name: 'Stop' });
+    expect(stop.className).not.toContain('bg-primary');
+    expect(stop.className).toContain('border');
+    expect(stop.querySelector('svg')).toBeTruthy();
+  });
+
+  it('attaches with an icon button', async () => {
+    ai.status = { ...ai.status, assistant: { capabilities: { images: true } } };
+    mount();
+    const attach = await screen.findByRole('button', { name: 'Attach files' });
+    expect(attach.querySelector('svg')).toBeTruthy();
+    expect(attach.textContent).toBe('');
+  });
+});

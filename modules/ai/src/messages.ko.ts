@@ -107,5 +107,6 @@ const ko = {
   "approval.wants": "어시스턴트가 실행하려고 합니다:",
   "approval.runAnyway": "그래도 실행",
   "approval.addReason": "이유 추가",
+  "composer.hint": "Enter로 전송, Shift+Enter로 줄바꿈",
 };
 export default ko;

@@ -107,5 +107,6 @@ const it = {
   "approval.wants": "L’assistente vuole eseguire",
   "approval.runAnyway": "Esegui comunque",
   "approval.addReason": "Aggiungi un motivo",
+  "composer.hint": "Invio per inviare, Maiusc+Invio per andare a capo",
 };
 export default it;
