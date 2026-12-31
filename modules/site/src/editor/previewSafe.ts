@@ -25,6 +25,16 @@ export function stripUnsafe(root: ParentNode): void {
       else if (name === 'ping' || name === 'formaction') el.removeAttribute(attr.name);
     }
   });
+  // A `<template>` keeps its content in a fragment the queries above do not enter, and a declarative shadow root (`shadowrootmode`) turns that content into live DOM when the frame parses it
+  root.querySelectorAll('template').forEach(template => stripUnsafe(template.content));
+}
+
+/** The only sandbox tokens a preview frame may carry, whatever the server sends: never same-origin, top navigation, modals or popups that escape the sandbox. */
+export const SANDBOX_TOKENS = ['allow-scripts', 'allow-forms', 'allow-popups'];
+
+/** The tokens of a server's sandbox that are on the allow-list, each once. */
+export function allowedSandbox(sandbox: string): string {
+  return [...new Set(sandbox.split(/\s+/).filter(t => SANDBOX_TOKENS.includes(t)))].join(' ');
 }
 
 const meta = (policy: string) => `<meta http-equiv="Content-Security-Policy" content="${policy.replace(/"/g, '&quot;')}">`;
@@ -46,8 +56,7 @@ export function canvasBlock(html: string): string {
   return doc.body.innerHTML;
 }
 
-/** The sandbox of a frame that runs a page's scripts: the engine's tokens when it gave some, else `allow-scripts`; never `allow-same-origin`. */
+/** The sandbox of a frame that runs a page's scripts: the engine's tokens that are on the allow-list, else `allow-scripts`. */
 export function scriptsSandbox(engine?: string): string {
-  const tokens = (engine ?? '').split(/\s+/).filter(t => t && t !== 'allow-same-origin');
-  return tokens.length ? [...new Set(tokens)].join(' ') : 'allow-scripts';
+  return allowedSandbox(engine ?? '') || 'allow-scripts';
 }

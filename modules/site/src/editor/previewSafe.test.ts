@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CANVAS_CSP, canvasBlock, canvasDocument, scriptsSandbox, stripUnsafe } from './previewSafe';
 import { morphDocument, swapBlock } from './morph';
+import { themeSandbox } from '../themePreviewDoc';
 
 const HOSTILE = `<div data-block-id="b1" onclick="steal()">
   <script>steal()</script><base href="https://evil.test/"><object data="x"></object><embed src="x"><iframe src="https://evil.test"></iframe>
@@ -68,5 +69,29 @@ describe('the frame that runs scripts', () => {
     expect(scriptsSandbox()).toBe('allow-scripts');
     expect(scriptsSandbox('allow-scripts allow-same-origin allow-popups')).toBe('allow-scripts allow-popups');
     expect(scriptsSandbox('allow-same-origin')).toBe('allow-scripts');
+  });
+
+  it('keeps only the allow-listed tokens of what the server sends, for the scripts frame and the theme frame', () => {
+    const sent = 'allow-scripts allow-top-navigation allow-modals allow-popups-to-escape-sandbox allow-forms allow-same-origin allow-popups allow-scripts';
+    expect(scriptsSandbox(sent)).toBe('allow-scripts allow-forms allow-popups');
+    expect(themeSandbox(sent)).toBe('allow-scripts allow-forms allow-popups');
+    expect(themeSandbox('allow-top-navigation')).toBe('');
+  });
+});
+
+describe('a template (declarative shadow root)', () => {
+  it('is stripped inside too, nested ones as well', () => {
+    const doc = new DOMParser().parseFromString('<div><template shadowrootmode="open"><img src=x onerror="steal()"><a href="javascript:steal()">x</a><template><iframe src="https://evil.test"></iframe><b onclick="y()">b</b></template></template></div>', 'text/html');
+    stripUnsafe(doc);
+    const outer = doc.querySelector('template')!;
+    expect(outer.content.querySelector('img')!.hasAttribute('onerror')).toBe(false);
+    expect(outer.content.querySelector('a')!.hasAttribute('href')).toBe(false);
+    const inner = outer.content.querySelector('template')!;
+    expect(inner.content.querySelector('iframe')).toBeNull();
+    expect(inner.content.querySelector('b')!.hasAttribute('onclick')).toBe(false);
+  });
+  it('does not reach the canvas document', () => {
+    const html = canvasBlock('<div><template shadowrootmode="open"><img src=x onerror="steal()"></template></div>');
+    expect(html).not.toContain('onerror');
   });
 });
