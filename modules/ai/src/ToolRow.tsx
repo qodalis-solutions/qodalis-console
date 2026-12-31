@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { OutputBlocks } from '@qodalis/console-kit';
 import ApprovalCard from './ApprovalCard';
 import ArgsList from './ArgsList';
@@ -43,10 +43,11 @@ export default function ToolRow({ item, onDecide }: { item: ToolItem; onDecide?(
     }
     wasWaiting.current = waiting;
   }, [waiting]);
+  const answering = useCallback((had: boolean) => { answeredWithFocus.current = had; }, []);
   if (waiting) {
     return (
       <div ref={cardBox}>
-        <ApprovalCard key={item.approval!.id} item={item} onDecide={onDecide!} onAnswering={had => { answeredWithFocus.current = had; }} />
+        <ApprovalCard key={item.approval!.id} item={item} onDecide={onDecide!} onAnswering={answering} />
       </div>
     );
   }
