@@ -108,3 +108,19 @@ handle.Unregister();</code></pre>
     <li><strong>Needs attention.</strong> The Overview's list and the server's attention list show <strong>failing entries only</strong>. A healthy server shows nothing there, and an <code ngNonBindable>unknown</code> entry is not a problem. The Health tab is the complete list; Needs attention is the part that wants action.</li>
     <li><strong>The probes.</strong> <code ngNonBindable>GET /api/v1/qd/status/live</code> and <code ngNonBindable>/status/ready</code> are for a load balancer or an orchestrator: they are <strong>public</strong> (no credentials) and reveal nothing. <em>Live</em> says the process serves. <em>Ready</em> says the server has finished starting (the stores, the events transport, the cache and every plugin's start hook): 200, or 503 before that or while a plugin's start failed. They do not list dependencies, and the health list is not public: it needs <code ngNonBindable>admin:access</code>. A failing entry is for people to read and for Needs attention; it does not by itself take a copy out of rotation. See <a routerLink="/docs/events/copies" fragment="probes">running several copies</a> for the probes in detail.</li>
 </ul>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">The System page</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Overview and health</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/copies">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Several copies</span>
+    </a>
+</div>

@@ -1,4 +1,4 @@
-<h1>The Flows overview</h1>
+<h1>How flows are doing</h1>
 <p>One place answers "are my flows healthy, what runs now, what fails, what is slow". It is the <strong>Flows overview</strong> in the Console, backed by one read route, <code ngNonBindable>GET /api/v1/qd/flows/stats</code>, a terminal command and an MCP tool, so a person, a script and an AI client read the same numbers. The Events page has had the same kind of Overview since it got its tabs; this is the one for flows.</p>
 <p class="note">The overview works the same on the Node.js, Python and .NET servers: the same route, answer, ranges and rules, checked by shared test vectors. It needs the permission <code ngNonBindable>flows:read</code>, and everyone who holds it already sees every run.</p>
 <h2 id="questions">What it answers</h2>
