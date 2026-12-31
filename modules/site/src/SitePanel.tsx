@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, ErrorState, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Badge, ErrorState, SkeletonText, useApi, useAsync, useConsole, useLiveReload, usePageContext } from '@qodalis/console-kit';
 import { getSite, type Site, type SiteInfo } from './api';
 import { probeFlows } from './flowsApi';
 import type { StepEntry } from './flowsView';
@@ -9,7 +9,7 @@ import { abilities, type Abilities } from './siteView';
 import { navFromParams, navPatch, type NavId } from './siteNav';
 import GuessedAddress from './GuessedAddress';
 import { addressGuessed, siteState, tidyAddress, visitUrl, type SiteState } from './addressView';
-import { onSiteDataChange } from './pickers/data';
+import { invalidateSiteData, onSiteDataChange } from './pickers/data';
 import { useSiteStatus, type SiteStatus } from './useSiteStatus';
 import { BUTTON, LINK, PRIMARY_BUTTON } from './ui';
 import { CopyButton } from './uiParts';
@@ -82,6 +82,16 @@ export default function SitePanel({ siteId }: { siteId: string }) {
   const info = useSiteInfo();
   const status = useSiteStatus(siteId);
   const [publishing, setPublishing] = useState(false);
+  // What the person looks at, for the AI assistant
+  usePageContext(site.data ? { plugin: 'site', kind: 'site', id: site.data.id, title: site.data.name || site.data.title, data: { siteId: site.data.id, section: params.get('tab') ?? 'overview' } } : undefined);
+  // The assistant changed something: the site, its status and the open section load again (the section remounts; this page has no unsaved form of its own)
+  const [reloads, setReloads] = useState(0);
+  useLiveReload('site:*', () => {
+    invalidateSiteData(siteId);
+    void site.refresh();
+    status.refresh();
+    setReloads(n => n + 1);
+  });
   // Whether the live pages are out of date (`rebuildNeeded`) is the server's to say, after any save: the site is read again (quietly) when a screen tells the pickers something changed, when the section changes and when the window is shown again
   const refreshSite = useRef(site.refresh);
   useEffect(() => { refreshSite.current = site.refresh; });
@@ -178,6 +188,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
       <div className="flex flex-col min-[900px]:flex-row">
         <SiteNav active={active} can={can} onOpen={open} label={t('site.nav.label')} />
         <div className="flex-1 min-w-0 p-4 sm:p-6 space-y-4">
+          <Fragment key={reloads}>
           {active === 'overview' && <OverviewTab {...props} />}
           {active === 'pages' && <PagesTab {...props} />}
           {active === 'menus' && <MenusTab {...props} />}
@@ -196,6 +207,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
           {active === 'scripts' && <ScriptsSettings {...props} />}
           {active === 'packs' && <PacksSettings {...props} />}
           {active === 'danger' && <DangerZone {...props} />}
+          </Fragment>
         </div>
       </div>
       {publishing && status.pages && (
