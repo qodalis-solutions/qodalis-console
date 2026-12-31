@@ -275,15 +275,16 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
     setTab('settings');
   }, []);
   // Actions whose last button was deleted and the person agreed to remove: the server refuses (409 in_use) while a saved page still has the button, so they are removed after the next save
-  const pendingActions = useRef<Array<{ actionId: string; withFlow: boolean; name: string }>>([]);
+  const pendingActions = useRef<Array<{ actionId: string; name: string }>>([]);
   const flushActions = useCallback(async () => {
     const queue = pendingActions.current.splice(0);
     for (const item of queue) {
       try {
-        await deleteAction(api, site.id, item.actionId, item.withFlow);
+        await deleteAction(api, site.id, item.actionId);
         notify(t('site.actions.removed', { name: item.name }), 'success');
-      } catch {
-        // in use (a page or part still has a button for it): it stays, and shows in Site → Flows
+      } catch (err) {
+        // 403: the person may not remove the flow behind the button (nothing changed); 409 in use (a page or part still has a button for it): it stays, and shows in Site → Flows
+        if (errorBody(err)?.status === 403) notify(t('site.actions.removeForbidden', { name: item.name }), 'error');
       }
     }
   }, [api, site.id, notify, t]);
@@ -466,7 +467,7 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
           cancelLabel: t('site.actions.keep'),
           tone: 'danger',
         });
-        if (ok) pendingActions.current.push({ actionId, withFlow: !!action.recipe, name: action.name });
+        if (ok) pendingActions.current.push({ actionId, name: action.name });
       } catch {
         // the action is left as it is: it shows in Site → Flows, where it can be removed
       }

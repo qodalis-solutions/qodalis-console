@@ -3,6 +3,7 @@ import { Badge, Switch, useApi, useConfirm, useConsole } from '@qodalis/console-
 import { automationKey, deleteAutomation, setActionEnabled, type Automation } from './actionsApi';
 import { setFlowEnabled } from './flowsApi';
 import RecipeDialog from './RecipeDialog';
+import { refusedKey } from './actionsView';
 import { sentenceText, thenText, whenParts } from './sentenceView';
 import { Icon, type IconName } from './icons';
 import FlowEditorDialog, { useFlowEditorAvailable } from './FlowEditorDialog';
@@ -115,7 +116,7 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
             render: a => <Switch checked={a.enabled} disabled={!canPublish || busy === a.id} onChange={on => void toggle(a, on)} aria-label={t('site.automations.switchFor', { what: sentence(a) })} label={<span className="sr-only">{t('site.automations.switchFor', { what: sentence(a) })}</span>} />,
           },
           ...(compact ? [] : [
-            { key: 'count', header: t('site.automations.count'), className: 'hidden md:table-cell', render: (a: Automation) => <span className="text-sm text-muted">{a.stats.last7Days}</span> },
+            { key: 'count', header: t('site.automations.count'), className: 'hidden md:table-cell', render: (a: Automation) => <span className="text-sm text-muted" title={(a.stats.refused ?? 0) > 0 ? `${t('site.actions.refusedCount', { count: a.stats.refused ?? 0 })} · ${t(refusedKey(a.stats.lastRefused?.reason))}` : undefined}>{a.stats.last7Days}{(a.stats.refused ?? 0) > 0 && <span className="ml-1 text-xs text-warning">({t('site.actions.refusedCount', { count: a.stats.refused ?? 0 })})</span>}</span> },
             {
               key: 'last',
               header: t('site.flows.colLastRun'),

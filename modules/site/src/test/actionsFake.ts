@@ -28,6 +28,8 @@ export interface ActionsFake {
   automations?: Automation[];
   /** What `from-recipe` answers (default: a link to a new action `a-new`). */
   fromRecipe?: (body: Record<string, unknown>) => Response;
+  /** What `DELETE /actions/{id}` answers (default: 204). */
+  deleteAnswer?: () => Response;
   /** What `PUT /automations/{key}/recipe` answers (default: the recipe with the new params). */
   putRecipe?: (key: string, body: Record<string, unknown>) => Response;
   usage?: Record<string, Array<{ pageId: string; pageTitle: string; blockId: string }>>;
@@ -54,7 +56,7 @@ export function actionsOverride(fake: ActionsFake) {
     }
     if ((m = route.match(/^\/sites\/[^/]+\/actions\/([^/]+)$/))) {
       log(method, route, body);
-      if (method === 'DELETE') return new Response(null, { status: 204 });
+      if (method === 'DELETE') return fake.deleteAnswer ? fake.deleteAnswer() : new Response(null, { status: 204 });
       const found = (fake.actions ?? []).find(a => a.id === m![1]);
       if (!found) return json({ error: 'not found', code: 'not_found' }, 404);
       return json(method === 'PUT' ? { ...found, ...(body as object) } : found);

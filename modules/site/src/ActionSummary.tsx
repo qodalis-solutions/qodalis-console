@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import { getAction, testAction, type SiteAction } from './actionsApi';
+import { refusedKey } from './actionsView';
 import { useErrorText } from './errors';
 import { flowEditorLink, goTo, runState } from './flowsView';
 import { useI18n } from './i18n';
@@ -23,6 +24,8 @@ export default function ActionSummary({ siteId, actionId, editable, onEdit, onCh
   const a = action.data;
   const run = a?.stats?.lastRun ?? a?.lastRun ?? null;
   const pressed = a?.stats?.lastPressedAt ?? a?.stats?.lastAt ?? null;
+  const refusedCount = a?.stats?.refused ?? 0;
+  const refusedWhy = refusedCount > 0 ? refusedKey(a?.stats?.lastRefused?.reason ?? a?.stats?.lastRefusedReason) : null;
 
   const test = async () => {
     setTesting(true);
@@ -45,6 +48,7 @@ export default function ActionSummary({ siteId, actionId, editable, onEdit, onCh
     <div data-testid="action-summary" className="space-y-2 rounded-lg border border-border p-2.5 text-xs">
       <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-heading"><span aria-hidden>⚡</span>{a.name}{!a.enabled && <Badge variant="neutral">{t('site.actions.off')}</Badge>}</p>
       <p className="text-muted">{pressed ? <>{t('site.actions.lastPressed')} <RelTime iso={pressed} /></> : t('site.actions.neverPressed')}</p>
+      {refusedCount > 0 && <p data-testid="action-refused" className="text-warning">{t('site.actions.refusedCount', { count: refusedCount })}{refusedWhy && <> · {t(refusedWhy)}</>}</p>}
       {state && run && (
         <p className="flex flex-wrap items-center gap-2 text-muted">
           <Badge variant={state.tone} dot>{t(state.key)}</Badge>

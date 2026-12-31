@@ -52,13 +52,35 @@ export function paramsOf(recipe: Recipe, text: ParamText): Record<string, unknow
   return out;
 }
 
+/** The fields that may hold placeholders (the visitor's name, the page...). */
+export const PLACEHOLDER_FIELDS: readonly string[] = ['subject', 'message', 'title'];
+export const MAX_ADDRESSES = 5;
+const REFUSED_KEYS = {
+  origin: 'site.actions.refused.origin',
+  too_fast: 'site.actions.refused.too_fast',
+  invalid_field: 'site.actions.refused.invalid_field',
+  flow_unavailable: 'site.actions.refused.flow_unavailable',
+  limit_visitor: 'site.actions.refused.limit_visitor',
+  limit_site: 'site.actions.refused.limit_site',
+  spam: 'site.actions.refused.spam',
+} as const;
+/** The translation key of why a press was refused (the server's reason code), a general one for any other. */
+export const refusedKey = (reason: string | null | undefined) => REFUSED_KEYS[reason as keyof typeof REFUSED_KEYS] ?? ('site.actions.refused.other' as const);
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** What stops a recipe field from being accepted, as a key the dialog translates (null: fine). */
-export function fieldProblem(field: RecipeField, text: string): 'required' | 'email' | 'url' | 'mapping' | null {
+export function fieldProblem(field: RecipeField, text: string): 'required' | 'email' | 'emails' | 'https' | 'placeholder' | 'mapping' | null {
   const v = text.trim();
   if (v === '') return field.required ? 'required' : null;
-  if (field.type === 'email' && !EMAIL.test(v)) return 'email';
-  if (field.type === 'url' && !/^https?:\/\/[^\s]+$/i.test(v)) return 'url';
+  // only a subject, a message and a title may hold placeholders: everything else is a literal value or a plain pick
+  if (field.type !== 'mapping' && !PLACEHOLDER_FIELDS.includes(field.name) && /\{\{|\{%/.test(v)) return 'placeholder';
+  if (field.type === 'email') {
+    // one to five literal addresses
+    const list = v.split(/[,;\s]+/).filter(Boolean);
+    if (list.some(a => !EMAIL.test(a))) return 'email';
+    if (list.length > MAX_ADDRESSES) return 'emails';
+  }
+  if (field.type === 'url' && !/^https:\/\/[^\s]+$/i.test(v)) return 'https';
   if (field.type === 'mapping' && Object.keys(parseMapping(v)).length === 0) return 'mapping';
   return null;
 }

@@ -122,7 +122,7 @@ export default function TextsTab({ site, can }: TabProps) {
           onClose={() => setTarget(null)}
           onSaved={saved => {
             setTarget(null);
-            notify(saved.rebuilt ? t('site.texts.savedRebuilt', { name: saved.name }) : t('site.texts.saved', { name: saved.name }), 'success');
+            notify(savedNotice(saved, t), 'success');
             void list.refresh();
           }}
         />
@@ -132,10 +132,18 @@ export default function TextsTab({ site, can }: TabProps) {
   );
 }
 
+/** What a saved text says about the live site: live at once, live after the next publish, or (an older server) just saved. */
+export function savedNotice(saved: { name: string; rebuilt: boolean; live?: boolean; reason?: string }, t: (key: never, params?: Record<string, string>) => string): string {
+  const say = t as (key: string, params?: Record<string, string>) => string;
+  if (saved.live === false && saved.reason === 'publish_needed') return say('site.texts.savedPublishNeeded', { name: saved.name });
+  if (saved.live === true || saved.rebuilt) return say('site.texts.savedLive', { name: saved.name });
+  return say('site.texts.saved', { name: saved.name });
+}
+
 type TextValues = { name: string; value: string };
 
 /** Add or change one text: the name (fixed once made: other places point at it) and the text itself. */
-export function TextDialog({ siteId, text, existing, initialName = '', onClose, onSaved }: { siteId: string; text: SiteText | null; existing: readonly string[]; initialName?: string; onClose: () => void; onSaved: (saved: { name: string; value: string; rebuilt: boolean }) => void }) {
+export function TextDialog({ siteId, text, existing, initialName = '', onClose, onSaved }: { siteId: string; text: SiteText | null; existing: readonly string[]; initialName?: string; onClose: () => void; onSaved: (saved: { name: string; value: string; rebuilt: boolean; live?: boolean; reason?: string }) => void }) {
   const { t } = useI18n();
   const api = useApi();
   const form = useForm<TextValues>({
@@ -160,7 +168,7 @@ export function TextDialog({ siteId, text, existing, initialName = '', onClose, 
       onSubmit={async values => {
         const name = text?.name ?? values.name;
         const saved = await setText(api, siteId, name, values.value);
-        onSaved({ name, value: values.value, rebuilt: saved.rebuilt });
+        onSaved({ name, value: values.value, rebuilt: saved.rebuilt, live: saved.live, reason: saved.reason });
       }}
     >
       <div className="space-y-1 text-xs">

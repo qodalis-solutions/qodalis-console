@@ -249,7 +249,7 @@ function RecipeFieldControl({ recipeId, field, value, onChange, problem, serverP
   } else if (field.type === 'textarea' || field.type === 'mapping') {
     control = <textarea id={id} rows={field.type === 'mapping' ? 4 : 3} className={field.type === 'mapping' ? TEXTAREA : `${INPUT} resize-y`} value={value} onChange={e => onChange(e.target.value)} spellCheck={false} placeholder={field.type === 'mapping' ? 'column = field' : undefined} />;
   } else {
-    control = <input id={id} className={INPUT} type={field.type === 'email' ? 'email' : 'text'} inputMode={field.type === 'url' ? 'url' : undefined} value={value} onChange={e => onChange(e.target.value)} autoComplete="off" spellCheck={false} aria-invalid={problem ? true : undefined} />;
+    control = <input id={id} className={INPUT} type="text" inputMode={field.type === 'url' ? 'url' : field.type === 'email' ? 'email' : undefined} value={value} onChange={e => onChange(e.target.value)} autoComplete="off" spellCheck={false} aria-invalid={problem ? true : undefined} />;
   }
   return (
     <div className="space-y-1 text-xs">

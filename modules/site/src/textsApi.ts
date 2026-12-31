@@ -9,10 +9,12 @@ export interface SiteText {
   usedBy?: Array<{ pageId?: string; pageTitle?: string; partId?: string; partName?: string }>;
 }
 
-/** What `PUT /sites/{id}/texts/{name}` answers: `rebuilt` says the live site was built again because a published page shows the text. */
+/** What `PUT /sites/{id}/texts/{name}` answers: `rebuilt` says the live site was built again because a published page shows the text; `live: false` with `reason: 'publish_needed'` says visitors see it after the next publish. */
 export interface SiteTextSaved extends SiteText {
   changed: boolean;
   rebuilt: boolean;
+  live?: boolean;
+  reason?: string;
 }
 
 export const getTexts = (api: ExtensionApi, siteId: string, q: { page?: number; size?: number } = {}) =>

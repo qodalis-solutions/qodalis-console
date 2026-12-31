@@ -127,6 +127,17 @@ describe('deleting the last button that uses an action', () => {
     await waitFor(() => expect(calls.some(c => c.method === 'DELETE' && c.route.endsWith('/actions/a1'))).toBe(true));
   });
 
+  it('says so, and keeps the action, when the person may not remove the flow behind it (403)', async () => {
+    const fake: ActionsFake = { actions: [action('a1')], usage: { a1: [{ pageId: 'p1', pageTitle: 'Home', blockId: 'hero1' }] }, deleteAnswer: () => json({ error: 'forbidden', code: 'forbidden' }, 403) };
+    const { calls, fake: f } = await open(fake, hero({ type: 'action', actionId: 'a1' }));
+    await del();
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove it' }));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some(c => c.method === 'DELETE')).toBe(true));
+    expect(f.state.notices.map(n => n.message)).toContain('You may not remove the flow behind “Action a1”; ask someone who can edit flows. The button keeps its action.');
+  });
+
   it('keeps the action when another button still uses it', async () => {
     const fake: ActionsFake = { actions: [action('a1')], usage: { a1: [{ pageId: 'p1', pageTitle: 'Home', blockId: 'hero1' }, { pageId: 'p2', pageTitle: 'Pricing', blockId: 'x' }] } };
     const { calls } = await open(fake, hero({ type: 'action', actionId: 'a1' }));
@@ -144,6 +155,19 @@ describe('deleting the last button that uses an action', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Keep it' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(calls.some(c => c.method === 'DELETE')).toBe(false);
+  });
+});
+
+describe('the action card', () => {
+  it('says how many presses were refused and why, only when there are some', async () => {
+    const fake: ActionsFake = { actions: [action('a1', { stats: { total: 9, lastAt: '2026-12-30T10:00:00Z', refused: 3, lastRefused: { at: '2026-12-30T10:05:00Z', reason: 'limit_visitor' } } })] };
+    await open(fake, hero({ type: 'action', actionId: 'a1' }));
+    expect((await screen.findByTestId('action-refused')).textContent).toBe('3 refused · limit reached');
+  });
+  it('says nothing about refusals when there are none', async () => {
+    await open({ actions: [action('a1', { stats: { total: 9, refused: 0 } })] }, hero({ type: 'action', actionId: 'a1' }));
+    await screen.findByTestId('action-summary');
+    expect(screen.queryByTestId('action-refused')).toBeNull();
   });
 });
 
