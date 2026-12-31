@@ -98,6 +98,8 @@ export interface Totals {
   cacheRead: number;
   cacheWrite: number;
   billable: number;
+  /** The sum of the stored cost; `null` when no row has one. */
+  cost?: number | null;
 }
 /** A day of the person's usage; `model` only for `ai:admin`. */
 export interface UsageDay extends Totals {

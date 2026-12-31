@@ -77,6 +77,7 @@ const de = {
   "col.input": "Eingabe-Token",
   "col.output": "Ausgabe-Token",
   "col.billable": "Abrechenbare Token",
+  "col.cost": "Kosten",
   "state.idle": "Leerlauf",
   "state.running": "Läuft",
   "state.waiting_approval": "Wartet auf Freigabe",

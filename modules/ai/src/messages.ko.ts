@@ -77,6 +77,7 @@ const ko = {
   "col.input": "입력 토큰",
   "col.output": "출력 토큰",
   "col.billable": "청구 대상 토큰",
+  "col.cost": "비용",
   "state.idle": "대기 중",
   "state.running": "실행 중",
   "state.waiting_approval": "승인 대기 중",

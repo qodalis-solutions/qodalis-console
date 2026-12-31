@@ -77,6 +77,7 @@ const es = {
   "col.input": "Tokens de entrada",
   "col.output": "Tokens de salida",
   "col.billable": "Tokens facturables",
+  "col.cost": "Coste",
   "state.idle": "Inactiva",
   "state.running": "En curso",
   "state.waiting_approval": "Esperando aprobación",

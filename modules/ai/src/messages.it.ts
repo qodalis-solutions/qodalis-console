@@ -77,6 +77,7 @@ const it = {
   "col.input": "Token in ingresso",
   "col.output": "Token in uscita",
   "col.billable": "Token fatturabili",
+  "col.cost": "Costo",
   "state.idle": "Inattiva",
   "state.running": "In corso",
   "state.waiting_approval": "In attesa di approvazione",

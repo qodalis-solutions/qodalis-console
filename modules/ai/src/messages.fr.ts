@@ -77,6 +77,7 @@ const fr = {
   "col.input": "Jetons en entrée",
   "col.output": "Jetons en sortie",
   "col.billable": "Jetons facturables",
+  "col.cost": "Coût",
   "state.idle": "Inactive",
   "state.running": "En cours",
   "state.waiting_approval": "En attente d’approbation",

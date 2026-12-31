@@ -77,6 +77,7 @@ const zh = {
   "col.input": "输入令牌",
   "col.output": "输出令牌",
   "col.billable": "计费令牌",
+  "col.cost": "费用",
   "state.idle": "空闲",
   "state.running": "进行中",
   "state.waiting_approval": "等待审批",

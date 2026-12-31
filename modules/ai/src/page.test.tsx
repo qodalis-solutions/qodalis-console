@@ -196,6 +196,18 @@ describe('Usage', () => {
     expect(await screen.findByText('Everyone')).toBeTruthy();
     expect(await screen.findByText('ann')).toBeTruthy();
     expect(screen.queryByRole('columnheader', { name: 'Model' })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Cost' })).toBeNull();
+  });
+
+  it('shows the person\'s id when the server sent no name, and a cost column only when some row has a cost', async () => {
+    ai.usage = { items: [], total: 0 };
+    const row = { input: 10, output: 20, cacheRead: 0, cacheWrite: 0, billable: 30 };
+    ai.usageAll = { items: [{ userId: 'u1', userName: 'ann', ...row, cost: 1.25 }, { userId: 'u2', ...row, cost: null }], total: 2, byDay: [{ ...day('2026-12-30', 10), cost: 0.5 }] };
+    await renderPage({ path: '/?tab=usage', permissions: ['ai:use', 'ai:audit'] });
+    expect(await screen.findByText('ann')).toBeTruthy();
+    expect(screen.getByText('u2')).toBeTruthy();
+    expect(screen.getAllByRole('columnheader', { name: 'Cost' }).length).toBeGreaterThan(0);
+    expect(screen.getByText('1.25')).toBeTruthy();
   });
 });
 
