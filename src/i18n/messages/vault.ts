@@ -1196,7 +1196,7 @@ export default defineMessages({
     cardUnreadable: 'Illeggibili',
     cardNever: 'Mai usati',
     cardPlain: 'Impostazioni in chiaro',
-    moveTitle: 'Spostare le impostazioni in chiaro nel caveau?',
+    moveTitle: 'Spostare le impostazioni in chiaro nel vault?',
     folders: 'Cartelle',
     allSecrets: 'Tutti i segreti',
     folderSettings: 'Impostazioni',

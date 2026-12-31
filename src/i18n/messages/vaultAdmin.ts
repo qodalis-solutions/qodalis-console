@@ -1115,7 +1115,7 @@ export default defineMessages({
     reason_cut: 'Le regole superiori si interrompono qui e nessuna gli dà questa azione.',
     reason_baseline: 'Nessuna regola lo limita.',
     event_set: 'Valore modificato',
-    event_migrate: 'Spostato nel caveau',
+    event_migrate: 'Spostato nel vault',
     event_version_delete: 'Versione eliminata',
     event_folder_put: 'Cartella salvata',
     event_folder_rename: 'Cartella rinominata',
