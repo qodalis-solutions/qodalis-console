@@ -115,6 +115,7 @@ export default {
   'sentence.everyMonthDay': "每月{day}日 {time}",
   'themeScript.policy': "主题自带的脚本已关闭：此服务器不允许运行主题脚本（其主题脚本设置）。",
   'themeScript.siteScripts': "主题自带的脚本已关闭：此网站有自己的脚本，而非内置也非来自插件商店的主题不能与之并行运行脚本。",
+  'packWarning.needsOrigin': "在主题 {theme} 的脚本处于沙盒中时，区块 {block} 无法在线上页面加载其数据。请信任该主题，或关闭其脚本。",
   'texts.usedBy': "使用位置",
   'texts.notUsed': "尚未使用",
   'texts.usedTitle': "文本“{name}”仍在显示",

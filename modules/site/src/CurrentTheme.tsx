@@ -9,6 +9,7 @@ import { Icon } from './icons';
 import { ThemeImage } from './themeImage';
 import ThemeNotices from './ThemeNotices';
 import ThemeScriptNote from './ThemeScriptNote';
+import PackWarnings from './PackWarnings';
 import { applyTheme, getTheme, type ThemeApplied } from './themesApi';
 import { BUTTON, CARD } from './ui';
 
@@ -95,6 +96,7 @@ export default function CurrentTheme({ site, canDesign, canExport = false, reloa
         </div>
       )}
       <ThemeScriptNote site={site} />
+      <PackWarnings site={site} />
       {problem && <p role="alert" className="text-sm text-error">{problem}</p>}
       {changing && (
         <ChangeThemeDialog

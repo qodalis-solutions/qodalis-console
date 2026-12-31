@@ -1,4 +1,5 @@
 import { useI18n } from './i18n';
+import { usePublishWarningText } from './PackWarnings';
 
 /** More warnings than this are folded behind "Show all". */
 export const WARNINGS_OPEN_LIMIT = 5;
@@ -9,10 +10,11 @@ export const WARNINGS_OPEN_LIMIT = 5;
  */
 export default function BuildWarnings({ warnings, label }: { warnings: readonly string[]; label: string }) {
   const { t } = useI18n();
+  const say = usePublishWarningText();
   if (warnings.length === 0) return null;
   const list = (
     <ul aria-label={label} className="mt-1 max-h-60 space-y-1 overflow-y-auto text-xs text-text">
-      {warnings.map((text, i) => <li key={i} className="whitespace-pre-wrap break-words">{text}</li>)}
+      {warnings.map((text, i) => <li key={i} className="whitespace-pre-wrap break-words">{say(text)}</li>)}
     </ul>
   );
   if (warnings.length <= WARNINGS_OPEN_LIMIT) return list;

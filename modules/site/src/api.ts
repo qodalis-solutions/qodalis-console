@@ -31,6 +31,9 @@ export interface SiteStats {
   newSubmissions: number;
 }
 
+/** A warning about a block pack on a site: the code says what it is, the params name the block, its pack and the theme. */
+export interface PackWarning { code: string; params?: { block?: string; pack?: string; theme?: string } }
+
 export interface Site {
   id: string;
   name: string;
@@ -57,6 +60,8 @@ export interface Site {
   consent?: import('@qodalis/site-engine').SiteConsentTexts;
   /** Whether the theme's own script runs on the site and, when not, why: `policy` (the server's `themeScripts` setting), `site_scripts` (the site has its own scripts and the theme is not trusted), `none` (the theme has no script). Absent on an older server. */
   themeScripts?: { runs: boolean; reason: 'none' | 'policy' | 'site_scripts' | null };
+  /** Blocks of a pack that cannot load their data on the live page while the theme's script is sandboxed (`code` `pack_needs_origin`); absent or empty when none. */
+  packWarnings?: PackWarning[];
   themeId?: string;
   themeVersion?: string | null;
   themeScheme?: string | null;

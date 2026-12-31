@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Badge, FormDialog, FormField, Modal, Spinner, maxLength, useApi, useConsole, useForm } from '@qodalis/console-kit';
 import BuildWarnings from './BuildWarnings';
+import PackWarnings from './PackWarnings';
 import { isCode, type PageSummary, type Site, type SiteInfo, type SiteVersion } from './api';
 import { hasField, useErrorText } from './errors';
 import { useI18n } from './i18n';
@@ -98,6 +99,7 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
       submitDisabled={nothing && !again}
     >
       <p className="text-sm font-medium text-heading" data-testid="publish-state">{state}</p>
+      <PackWarnings site={site} />
       {info.render === 'client' && <p className="text-xs text-muted">{t('site.publish.clientHint')}</p>}
 
       {plan.publish.length > 0 && (

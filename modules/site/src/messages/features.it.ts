@@ -115,6 +115,7 @@ export default {
   'sentence.everyMonthDay': "Il giorno {day} di ogni mese alle {time}",
   'themeScript.policy': "Lo script del tema è disattivato: questo server non permette l’esecuzione degli script dei temi (la sua impostazione sugli script dei temi).",
   'themeScript.siteScripts': "Lo script del tema è disattivato: questo sito ha script propri, e un tema che non è incluso né dello store dei plugin non può eseguire uno script accanto a essi.",
+  'packWarning.needsOrigin': "Il blocco {block} non può caricare i suoi dati sulla pagina pubblicata finché lo script del tema {theme} è isolato. Considera attendibile il tema o disattiva il suo script.",
   'texts.usedBy': "Usato in",
   'texts.notUsed': "Non ancora usato",
   'texts.usedTitle': "Il testo \"{name}\" è ancora mostrato",

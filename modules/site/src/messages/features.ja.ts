@@ -115,6 +115,7 @@ export default {
   'sentence.everyMonthDay': "毎月{day}日の{time}",
   'themeScript.policy': "テーマ自身のスクリプトはオフです。このサーバーはテーマのスクリプトの実行を許可していません（テーマスクリプトの設定）。",
   'themeScript.siteScripts': "テーマ自身のスクリプトはオフです。このサイトには独自のスクリプトがあり、同梱でもプラグインストア由来でもないテーマは、それと並べてスクリプトを実行できません。",
+  'packWarning.needsOrigin': "テーマ {theme} のスクリプトがサンドボックス内で動いている間は、ブロック {block} は公開ページでデータを読み込めません。テーマを信頼するか、そのスクリプトをオフにしてください。",
   'texts.usedBy': "使用先",
   'texts.notUsed': "まだ使われていません",
   'texts.usedTitle': "テキスト「{name}」はまだ表示されています",

@@ -119,6 +119,7 @@ export default {
   'sentence.everyMonthDay': "On day {day} of every month at {time}",
   'themeScript.policy': "The theme's own script is off: this server does not let theme scripts run (its Theme scripts setting).",
   'themeScript.siteScripts': "The theme's own script is off: this site has scripts of its own, and a theme that is not bundled or from the Plugin store may not run a script beside them.",
+  'packWarning.needsOrigin': "The block {block} cannot load its data on the live page while the script of the theme {theme} is sandboxed. Trust the theme or switch its script off.",
   'texts.usedBy': 'Used on',
   'texts.notUsed': 'Not used yet',
   'texts.usedTitle': 'The text "{name}" is still shown',

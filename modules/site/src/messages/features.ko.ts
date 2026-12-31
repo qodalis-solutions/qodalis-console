@@ -115,6 +115,7 @@ export default {
   'sentence.everyMonthDay': "매월 {day}일 {time}",
   'themeScript.policy': "테마 자체 스크립트가 꺼져 있습니다. 이 서버는 테마 스크립트 실행을 허용하지 않습니다(테마 스크립트 설정).",
   'themeScript.siteScripts': "테마 자체 스크립트가 꺼져 있습니다. 이 사이트에는 자체 스크립트가 있고, 기본 제공이 아니거나 플러그인 스토어 출처가 아닌 테마는 함께 스크립트를 실행할 수 없습니다.",
+  'packWarning.needsOrigin': "테마 {theme}의 스크립트가 샌드박스에서 실행되는 동안 블록 {block}은(는) 실제 페이지에서 데이터를 불러올 수 없습니다. 테마를 신뢰하거나 해당 스크립트를 끄세요.",
   'texts.usedBy': "사용 위치",
   'texts.notUsed': "아직 사용 안 함",
   'texts.usedTitle': "\"{name}\" 텍스트가 아직 표시되고 있습니다",

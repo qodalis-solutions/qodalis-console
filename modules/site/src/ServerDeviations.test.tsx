@@ -100,3 +100,35 @@ describe('bulk statuses', () => {
     await waitFor(() => expect(ctx.site.state.submissions.map(s => s.status)).toEqual(['rejected', 'rejected']));
   });
 });
+
+describe('a block pack that needs the live page’s origin while the theme script is sandboxed', () => {
+  const W = { code: 'pack_needs_origin', params: { block: 'weather', pack: 'weather-pack', theme: 'Aurora' } };
+  const SENTENCE = 'The block weather cannot load its data on the live page while the script of the theme Aurora is sandboxed. Trust the theme or switch its script off.';
+
+  it('is a warning line per block on the Theme tab and the Scripts screen, translated from the code', async () => {
+    await renderSite('/s1?tab=theme', { sites: [site('s1', { packWarnings: [W, { ...W, params: { ...W.params, block: 'map' } }] })] }, ALL);
+    const list = await screen.findByTestId('pack-warnings');
+    expect(within(list).getAllByRole('listitem').map(li => li.textContent)).toEqual([SENTENCE, SENTENCE.replace('block weather', 'block map')]);
+    unmountSite();
+    await renderSite('/s1?tab=settings&section=scripts', { sites: [site('s1', { packWarnings: [W] })] }, ALL);
+    expect((await screen.findByTestId('pack-warnings')).textContent).toBe(SENTENCE);
+  });
+
+  it('shows nothing when the server sends none or a code it does not know', async () => {
+    await renderSite('/s1?tab=theme', { sites: [site('s1', { packWarnings: [{ code: 'something_new', params: {} }] })] }, ALL);
+    await screen.findByRole('region', { name: /theme/i }).catch(() => undefined);
+    expect(screen.queryByTestId('pack-warnings')).toBeNull();
+  });
+
+  it('is in the publish dialog, and a publish warning with a code: prefix is translated the same way', async () => {
+    await renderSite('/s1?tab=pages', { sites: [site('s1', { packWarnings: [W] })], publishWarnings: ['pack_needs_origin: the block weather of the pack weather-pack needs the page’s origin while the script of the theme Aurora is sandboxed', 'other_code: left as it is'] }, ALL);
+    await screen.findByRole('tree');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
+    const d = await screen.findByRole('dialog');
+    expect(within(d).getByTestId('pack-warnings').textContent).toBe(SENTENCE);
+    fireEvent.click(within(d).getByRole('button', { name: /^Publish (site|\d+ pages?)$/ }));
+    const done = await screen.findByRole('dialog', { name: /is live/ });
+    const items = within(within(done).getByRole('list', { name: 'Build warnings' })).getAllByRole('listitem').map(li => li.textContent);
+    expect(items).toEqual([SENTENCE, 'other_code: left as it is']);
+  });
+});

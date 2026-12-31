@@ -115,6 +115,7 @@ export default {
   'sentence.everyMonthDay': "Am {day}. jedes Monats um {time}",
   'themeScript.policy': "Das eigene Skript des Themes ist aus: Dieser Server lässt keine Theme-Skripte laufen (seine Einstellung für Theme-Skripte).",
   'themeScript.siteScripts': "Das eigene Skript des Themes ist aus: Diese Website hat eigene Skripte, und ein Theme, das weder mitgeliefert ist noch aus dem Plugin-Store stammt, darf daneben kein Skript ausführen.",
+  'packWarning.needsOrigin': "Der Block {block} kann seine Daten auf der Live-Seite nicht laden, solange das Skript des Themes {theme} abgeschottet läuft. Vertraue dem Theme oder schalte sein Skript aus.",
   'texts.usedBy': "Verwendet auf",
   'texts.notUsed': "Noch nicht verwendet",
   'texts.usedTitle': "Der Text „{name}“ wird noch angezeigt",
