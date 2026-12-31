@@ -86,9 +86,9 @@ export const paramMessages = {
     "builder.params.convert": "Преобразовать в параметры",
     "builder.params.cannotConvert": "Схема входных данных выражает больше, чем параметры, поэтому остаётся как есть",
     "builder.params.rawTitle": "Схема входных данных (для опытных)",
-    "builder.params.jobParams": "Параметры джоба",
-    "builder.params.jobParamsJson": "Параметры джоба (JSON)",
-    "builder.params.jobParamsJsonHint": "Значения параметров джоба; каждый текст может быть шаблоном",
+    "builder.params.jobParams": "Параметры задания",
+    "builder.params.jobParamsJson": "Параметры задания (JSON)",
+    "builder.params.jobParamsJsonHint": "Значения параметров задания; каждый текст может быть шаблоном",
   },
   ro: {
     "builder.params.hint": "Ce se completează la rularea fluxului; valorile ajung ca trigger.input",

@@ -126,7 +126,7 @@ result.mount_plugin(admin_plugin)
     Что вы увидите: страница <strong>«Обзор»</strong> показывает состояние сервера (время работы, зарегистрированные процессоры, подключения, память и нагрузку на процессор во времени) и список <em>«Требует внимания»</em>. В боковой панели перечислены страницы, которые вам можно открыть. На новом сервере только с двумя плагинами страниц немного; каждый плагин, добавленный позже, приносит свою.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/overview.webp" alt="Страница «Обзор» в Console: карточки с временем работы, зарегистрированными процессорами, подключениями, активными джобами и базами данных, сведения о сервере и графики ресурсов" loading="lazy" />
+    <img src="assets/console/overview.webp" alt="Страница «Обзор» в Console: карточки с временем работы, зарегистрированными процессорами, подключениями, активными заданиями и базами данных, сведения о сервере и графики ресурсов" loading="lazy" />
     <figcaption>Страница «Обзор» сервера Node с плагинами users, jobs и databases</figcaption>
 </figure>
 <p>
@@ -143,7 +143,7 @@ result.mount_plugin(admin_plugin)
 </p>
 <ol>
     <li>
-        Добавьте плагин и одну джобу:
+        Добавьте плагин и одно задание:
         <div class="code-block">
             <span class="code-label">Node: &#64;qodalis/server-plugin-jobs</span>
             <pre><code ngNonBindable>npm install @qodalis/server-plugin-jobs
@@ -162,7 +162,7 @@ await jobs.scheduler.start();</code></pre>
         <a href="https://github.com/qodalis-solutions/server-python/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">Python</a>.
     </li>
     <li>Перезапустите сервер и перезагрузите Console. В боковой панели появится <strong>«Задания»</strong> — для учётных записей с правом <code ngNonBindable>jobs:read</code>.</li>
-    <li>Откройте её. Вы увидите джобу с её расписанием, а после первого запуска — и историю.</li>
+    <li>Откройте её. Вы увидите задание с её расписанием, а после первого запуска — и историю.</li>
 </ol>
 <p>
     С любым плагином всё происходит так же. В <a routerLink="/docs/console">обзоре Console</a> перечислены страницы и плагин,

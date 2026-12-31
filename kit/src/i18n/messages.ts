@@ -1658,7 +1658,7 @@ export default defineMessages({
     paletteSearchGroup: 'Поиск',
     palettePages: 'Страницы',
     paletteEmpty: 'Ничего не найдено.',
-    palettePlaceholder: 'Перейти к странице, джобу или команде, или искать…',
+    palettePlaceholder: 'Перейти к странице, заданию или команде, или искать…',
     paletteTitle: 'Перейти',
     paletteOpen: 'Поиск…',
     autoScrollOn: 'Автопрокрутка: ВКЛ', autoScrollOff: 'Автопрокрутка: ВЫКЛ', breadcrumb: 'Путь', root: 'Корневой каталог',
