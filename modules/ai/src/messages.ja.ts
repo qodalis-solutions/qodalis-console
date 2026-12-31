@@ -99,7 +99,7 @@ const ja = {
   "starter.installed": "このサーバーには何がインストールされていますか?",
   "starter.failed": "最近失敗したものを見せて",
   "starter.settings": "ここで変更できる設定は何ですか?",
-  "starter.page": "この {kind} を説明して",
+  "starter.page": "「{title}」を説明して",
   "copy": "コピー",
   "copied": "コピーしました",
   "working": "アシスタントが作業中です…",
@@ -108,5 +108,6 @@ const ja = {
   "approval.runAnyway": "それでも実行",
   "approval.addReason": "理由を追加",
   "composer.hint": "Enterで送信、Shift+Enterで改行",
+  "copyFailed": "コピーできませんでした",
 };
 export default ja;

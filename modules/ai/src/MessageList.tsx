@@ -21,28 +21,52 @@ function Reasoning({ text }: { text: string }) {
   );
 }
 
+/** The clipboard API, else (a server reached over plain HTTP has none) a hidden field and the old copy command. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fall through to the old way
+  }
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.readOnly = true;
+  field.style.position = 'fixed';
+  field.style.opacity = '0';
+  document.body.append(field);
+  field.select();
+  try {
+    return typeof document.execCommand === 'function' && document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+  }
+}
+
 /** Copies an answer's Markdown source and says so for two seconds; visible on hover and on focus, reachable with Tab. */
 function CopyButton({ text }: { text: string }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const [failed, setFailed] = useState(false);
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      return;
-    }
-    setCopied(true);
+    const ok = await copyText(text);
+    setCopied(ok);
+    setFailed(!ok);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 2000);
+    timer.current = setTimeout(() => { setCopied(false); setFailed(false); }, 2000);
   }
   return (
     <div className="flex items-center gap-1 text-xs text-muted">
       <button type="button" aria-label={t('copy')} title={t('copy')} onClick={() => void copy()} className="rounded p-1 opacity-0 transition-opacity hover:bg-control hover:text-text focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-hover:opacity-100">
         {copied ? <CheckIcon width={14} height={14} /> : <CopyIcon width={14} height={14} />}
       </button>
-      <span aria-live="polite">{copied ? t('copied') : ''}</span>
+      <span aria-live="polite" className={failed ? 'text-error' : ''}>{copied ? t('copied') : failed ? t('copyFailed') : ''}</span>
     </div>
   );
 }
@@ -75,7 +99,7 @@ export default function MessageList({ view, capabilities, onDecide, autoScroll =
   const last = view.items.length - 1;
   const running = view.status === 'running';
   const lastItem = view.items[last];
-  const working = running && !(lastItem?.kind === 'tool' && lastItem.state === 'running') && !(lastItem?.kind === 'assistant' && lastItem.text);
+  const working = !!onDecide && running && !(lastItem?.kind === 'tool' && lastItem.state === 'waiting') && !(lastItem?.kind === 'tool' && lastItem.state === 'running') && !(lastItem?.kind === 'assistant' && lastItem.text);
 
   const render = (item: ViewItem, i: number) => {
     if (item.kind === 'user') {

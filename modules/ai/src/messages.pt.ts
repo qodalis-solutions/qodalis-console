@@ -95,11 +95,11 @@ const pt = {
   "notice": "O que você escreve aqui e o que as ferramentas devolvem é enviado ao serviço de IA escolhido pelo seu administrador.",
   "notice.ok": "Entendi",
   "empty.title": "O que posso fazer por você?",
-  "empty.hint": "Trabalho com as ferramentas deste servidor, como você, e pergunto antes de alterar algo.",
+  "empty.hint": "Trabalho com as ferramentas deste servidor, em seu nome, e pergunto antes de alterar algo.",
   "starter.installed": "O que está instalado neste servidor?",
   "starter.failed": "Mostre o que falhou recentemente",
   "starter.settings": "Quais configurações posso alterar aqui?",
-  "starter.page": "Explique este {kind}",
+  "starter.page": "Explique “{title}”",
   "copy": "Copiar",
   "copied": "Copiado",
   "working": "O assistente está trabalhando…",
@@ -108,5 +108,6 @@ const pt = {
   "approval.runAnyway": "Executar mesmo assim",
   "approval.addReason": "Adicionar um motivo",
   "composer.hint": "Enter para enviar, Shift+Enter para uma nova linha",
+  "copyFailed": "Falha ao copiar",
 };
 export default pt;

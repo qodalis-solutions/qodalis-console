@@ -99,7 +99,7 @@ const ru = {
   "starter.installed": "Что установлено на этом сервере?",
   "starter.failed": "Покажите, что недавно завершилось ошибкой",
   "starter.settings": "Какие настройки я могу здесь изменить?",
-  "starter.page": "Объясните этот объект: {kind}",
+  "starter.page": "Объясните «{title}»",
   "copy": "Копировать",
   "copied": "Скопировано",
   "working": "Ассистент работает…",
@@ -108,5 +108,6 @@ const ru = {
   "approval.runAnyway": "Всё равно выполнить",
   "approval.addReason": "Добавить причину",
   "composer.hint": "Enter — отправить, Shift+Enter — новая строка",
+  "copyFailed": "Не удалось скопировать",
 };
 export default ru;

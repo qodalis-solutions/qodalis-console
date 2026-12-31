@@ -99,7 +99,7 @@ const ko = {
   "starter.installed": "이 서버에는 무엇이 설치되어 있나요?",
   "starter.failed": "최근에 실패한 것을 보여 줘",
   "starter.settings": "여기서 어떤 설정을 바꿀 수 있나요?",
-  "starter.page": "이 {kind}을(를) 설명해 줘",
+  "starter.page": "“{title}” 설명해 줘",
   "copy": "복사",
   "copied": "복사됨",
   "working": "어시스턴트가 작업 중입니다…",
@@ -108,5 +108,6 @@ const ko = {
   "approval.runAnyway": "그래도 실행",
   "approval.addReason": "이유 추가",
   "composer.hint": "Enter로 전송, Shift+Enter로 줄바꿈",
+  "copyFailed": "복사하지 못했습니다",
 };
 export default ko;

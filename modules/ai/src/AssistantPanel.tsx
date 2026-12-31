@@ -3,7 +3,7 @@ import { ErrorState, Spinner, useApi, useAsync, useConsole, type ConsoleExtensio
 import Composer from './Composer';
 import EmptyState from './EmptyState';
 import { ArrowDownIcon, HistoryIcon, PlusIcon } from './icons';
-import { useFollowEnd } from './useFollowEnd';
+import { AtEndContext, useFollowEnd } from './useFollowEnd';
 import MessageList from './MessageList';
 import { createConversation, errorMessage, getStatus, listConversations, withMessage, type Attachment, type MessageContext, type Status } from './api';
 import { useConversation } from './useConversation';
@@ -101,7 +101,7 @@ export default function AssistantPanel() {
   }, [key]);
   const conversation = useConversation(active, { onChanged: () => context.reloadPage?.(), onMissing: () => choose(null) });
   const { view } = conversation;
-  const { area: scrollArea, onScroll, jump, behind } = useFollowEnd(view.items);
+  const { area: scrollArea, onScroll, jump, behind, isAtEnd } = useFollowEnd(view.items, active);
   const [noticeSeen, setNoticeSeen] = useState(() => readActive(noticeKey(context.user.id)) === '1');
   const acknowledge = () => {
     writeActive(noticeKey(context.user.id), '1');
@@ -177,6 +177,8 @@ export default function AssistantPanel() {
       )}
       <div className="relative min-h-0 flex-1">
       <div ref={scrollArea} onScroll={onScroll} data-testid="ai-scroll" className="h-full overflow-y-auto">
+      <AtEndContext.Provider value={isAtEnd}>
+      <div>
         {conversation.loading && <div className="flex justify-center p-4"><Spinner /></div>}
         {conversation.loadError != null && <div className="p-3"><ErrorState title={errorMessage(conversation.loadError)} onRetry={() => { void conversation.reload(); }} /></div>}
         {view.items.length === 0 && !conversation.loading && conversation.loadError == null && (
@@ -197,6 +199,8 @@ export default function AssistantPanel() {
         )}
         {view.error?.code === 'limit' && <p role="status" className="px-3 pb-3 text-xs text-muted">{view.error.message || t('limit')}</p>}
         {refusal && <p role="alert" className="px-3 pb-3 text-xs text-error break-words">{refusal.message || t('error.generic')}</p>}
+      </div>
+      </AtEndContext.Provider>
       </div>
       {behind && (
         <button type="button" onClick={jump} className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs text-text shadow-lg hover:bg-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">

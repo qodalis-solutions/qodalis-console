@@ -1,3 +1,4 @@
+import { SparkleIcon } from './icons';
 import { useI18n } from './i18n';
 import type { MessageContext } from './api';
 
@@ -8,14 +9,14 @@ import type { MessageContext } from './api';
 export default function EmptyState({ page, disabled, onPick }: { page?: NonNullable<MessageContext['page']>; disabled: boolean; onPick(text: string): void }) {
   const { t } = useI18n();
   const starters = [
-    ...(page ? [t('starter.page', { kind: page.kind })] : []),
+    ...(page ? [t('starter.page', { title: page.title })] : []),
     t('starter.installed'),
     t('starter.failed'),
     t('starter.settings'),
   ];
   return (
     <div className="flex flex-col items-center gap-4 px-4 py-8 text-center">
-      <span aria-hidden className="text-2xl">✨</span>
+      <SparkleIcon width={24} height={24} className="text-accent" />
       <div className="space-y-1">
         <h2 className="text-sm font-semibold text-heading">{t('empty.title')}</h2>
         <p className="text-xs text-muted">{t('empty.hint')}</p>
