@@ -139,6 +139,8 @@ export function fakeConsole(id: string, options: {
     page: undefined as PageContextValue | undefined,
     /** How many times the extension asked the Console to show its page again. */
     reloads: 0,
+    /** How many times the extension signalled "data changed" (`notifyDataChanged`). */
+    dataChanges: 0,
     /** The Console routes the extension opened with `openRoute`, oldest first. */
     opened: [] as string[],
   };
@@ -206,6 +208,12 @@ export function fakeConsole(id: string, options: {
     setPage: value => void (state.page = value),
     hrefFor: route => `/qd/admin${route}`,
     reloadPage: () => void (state.reloads += 1),
+    notifyDataChanged: () => {
+      state.dataChanges += 1;
+      const heard = [...eventListeners];
+      act(() => heard.forEach(e => e.listener({ type: 'console:data-changed', timestamp: new Date().toISOString() })));
+      return heard.length > 0;
+    },
     openRoute: route => void state.opened.push(route),
   };
   /** New settings, as when someone saves them on the Config page. */

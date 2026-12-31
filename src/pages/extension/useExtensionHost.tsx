@@ -13,6 +13,7 @@ import { extensionTitle } from '../../components/navItems';
 import { apiBase, extensionFetch, extensionUpload } from './extensionFetch';
 import { createExtensionConfig, isMarketplaceExtension } from './extensionConfig';
 import { useDocumentTheme } from './useDocumentTheme';
+import { listenForDataChanged, notifyDataChanged } from './dataChangedBus';
 import { clearPageContext, consoleHref, consoleRoute, getPageContext, setPageContext } from './pageContextStore';
 
 interface Listeners {
@@ -122,7 +123,15 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
       get config() { return config.values; },
       onConfigChange: listener => config.subscribe(listener),
       // The kit's public signature stays flat (`{ ...data, type, timestamp }`, plus `data` and the envelope's fields)
-      onServerEvent: (pattern, listener) => deps.current.subscribeEvents(String(pattern), event => listener(flattenEvent(event))),
+      onServerEvent: (pattern, listener) => {
+        const off = deps.current.subscribeEvents(String(pattern), event => listener(flattenEvent(event)));
+        const offChanged = listenForDataChanged(owner, listener);
+        return () => {
+          off();
+          offChanged();
+        };
+      },
+      notifyDataChanged: () => notifyDataChanged(owner),
       notify: (message, kind) => deps.current.notify(message, kind),
       confirm: options =>
         deps.current.confirm({

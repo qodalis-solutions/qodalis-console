@@ -55,7 +55,7 @@
     <li>Write a request and press <strong>Send</strong>. The answer streams in. Tool calls appear as rows (name, a one-line title, state); open one to see its arguments and result. <strong>Stop</strong> ends a running turn.</li>
     <li>The panel knows the page you are on. A chip such as "About: flow Invoice reminders" is sent with your message so "why did this fail" means that flow. Remove the chip to leave it out.</li>
     <li>With a model that takes images or files, <strong>Attach files</strong> sends up to 4 files of 5 MiB each (PNG, JPEG, WebP, GIF, PDF and text).</li>
-    <li>After a call that changed something, the panel reloads the page you are on once.</li>
+    <li>After a call that changed something, the page you are on refetches its data when it follows live updates, so a half-filled form stays; a page that does not is shown again once, when the answer is finished.</li>
     <li>If the server restarts during a turn, the panel says so and the conversation goes on when the server is back. After a crash the conversation is <em>Interrupted</em> and <strong>Continue</strong> runs it again.</li>
 </ul>
 <h2 id="leaves">What leaves the server</h2>
