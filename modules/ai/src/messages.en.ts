@@ -99,7 +99,7 @@ const en = {
   "starter.installed": "What is installed on this server?",
   "starter.failed": "Show me what failed recently",
   "starter.settings": "Which settings can I change here?",
-  "starter.page": "Explain this {kind}",
+  "starter.page": "Explain “{title}”",
   "copy": "Copy",
   "copied": "Copied",
   "working": "The assistant is working…",
@@ -108,5 +108,6 @@ const en = {
   "approval.runAnyway": "Run anyway",
   "approval.addReason": "Add a reason",
   "composer.hint": "Enter to send, Shift+Enter for a new line",
+  "copyFailed": "Copy failed",
 };
 export default en;

@@ -95,11 +95,11 @@ const it = {
   "notice": "Ciò che scrivi qui e ciò che restituiscono gli strumenti viene inviato al servizio di IA scelto dal tuo amministratore.",
   "notice.ok": "Capito",
   "empty.title": "Cosa posso fare per te?",
-  "empty.hint": "Lavoro con gli strumenti di questo server, come te, e chiedo prima di modificare qualcosa.",
+  "empty.hint": "Lavoro con gli strumenti di questo server, a nome tuo, e chiedo prima di modificare qualcosa.",
   "starter.installed": "Cosa è installato su questo server?",
   "starter.failed": "Mostrami cosa è fallito di recente",
   "starter.settings": "Quali impostazioni posso modificare qui?",
-  "starter.page": "Spiega questo {kind}",
+  "starter.page": "Spiega “{title}”",
   "copy": "Copia",
   "copied": "Copiato",
   "working": "L’assistente sta lavorando…",
@@ -108,5 +108,6 @@ const it = {
   "approval.runAnyway": "Esegui comunque",
   "approval.addReason": "Aggiungi un motivo",
   "composer.hint": "Invio per inviare, Maiusc+Invio per andare a capo",
+  "copyFailed": "Copia non riuscita",
 };
 export default it;

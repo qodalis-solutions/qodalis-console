@@ -109,14 +109,13 @@ export default function Composer({
         aria-label={t('message')}
         placeholder={t('message.placeholder')}
         rows={1}
-        style={{ maxHeight: '10rem' }}
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             if (form.valid && !running && !disabled && !form.saving) void submit();
           }
         }}
-        className={`${INPUT_CLASS} resize-none overflow-y-auto`}
+        className={`${INPUT_CLASS} max-h-40 resize-none overflow-y-auto`}
       />
       {problem && <p role="alert" className="text-xs text-error">{problem}</p>}
       <div className="flex items-center gap-2">

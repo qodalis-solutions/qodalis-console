@@ -95,11 +95,11 @@ const ro = {
   "notice": "Ce scrii aici și ce returnează instrumentele este trimis serviciului AI ales de administratorul tău.",
   "notice.ok": "Am înțeles",
   "empty.title": "Cu ce te pot ajuta?",
-  "empty.hint": "Lucrez cu instrumentele acestui server, ca tine, și întreb înainte să schimb ceva.",
+  "empty.hint": "Lucrez cu instrumentele acestui server, în numele tău, și întreb înainte să schimb ceva.",
   "starter.installed": "Ce este instalat pe acest server?",
   "starter.failed": "Arată-mi ce a eșuat recent",
   "starter.settings": "Ce setări pot schimba aici?",
-  "starter.page": "Explică acest {kind}",
+  "starter.page": "Explică „{title}”",
   "copy": "Copiază",
   "copied": "Copiat",
   "working": "Asistentul lucrează…",
@@ -108,5 +108,6 @@ const ro = {
   "approval.runAnyway": "Rulează oricum",
   "approval.addReason": "Adaugă un motiv",
   "composer.hint": "Enter pentru a trimite, Shift+Enter pentru o linie nouă",
+  "copyFailed": "Copierea a eșuat",
 };
 export default ro;

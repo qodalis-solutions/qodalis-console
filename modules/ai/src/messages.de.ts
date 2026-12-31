@@ -99,7 +99,7 @@ const de = {
   "starter.installed": "Was ist auf diesem Server installiert?",
   "starter.failed": "Zeig mir, was zuletzt fehlgeschlagen ist",
   "starter.settings": "Welche Einstellungen kann ich hier ändern?",
-  "starter.page": "Erkläre diesen Eintrag: {kind}",
+  "starter.page": "Erkläre „{title}“",
   "copy": "Kopieren",
   "copied": "Kopiert",
   "working": "Der Assistent arbeitet …",
@@ -108,5 +108,6 @@ const de = {
   "approval.runAnyway": "Trotzdem ausführen",
   "approval.addReason": "Grund angeben",
   "composer.hint": "Enter zum Senden, Umschalt+Enter für eine neue Zeile",
+  "copyFailed": "Kopieren fehlgeschlagen",
 };
 export default de;

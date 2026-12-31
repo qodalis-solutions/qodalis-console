@@ -660,10 +660,10 @@ describe('the panel: header and empty state', () => {
   it('puts the page the person is on first among the starters, sent with the page as context', async () => {
     mount();
     dashboard.state.page = { plugin: 'flows', kind: 'flow', id: '7', title: 'Invoice reminders' };
-    fireEvent.click(await screen.findByRole('button', { name: 'Explain this flow' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Explain “Invoice reminders”' }));
     await waitFor(() => expect(bodies('POST', /\/messages$/)).toHaveLength(1));
     const body = bodies('POST', /\/messages$/)[0].body as { text: string; context: { page?: { id: string } } };
-    expect(body.text).toBe('Explain this flow');
+    expect(body.text).toBe('Explain “Invoice reminders”');
     expect(body.context.page?.id).toBe('7');
   });
 
@@ -825,7 +825,7 @@ describe('the panel: the composer', () => {
     Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 96 });
     fireEvent.change(box, { target: { value: 'one\ntwo\nthree' } });
     expect((box as HTMLTextAreaElement).style.height).toBe('96px');
-    expect((box as HTMLTextAreaElement).style.maxHeight).toBe('10rem');
+    expect(box.className).toContain('max-h-40');
   });
 
   it('has no "Fill in" hint under Send, which keeps its name and is disabled while empty', async () => {
@@ -853,5 +853,157 @@ describe('the panel: the composer', () => {
     const attach = await screen.findByRole('button', { name: 'Attach files' });
     expect(attach.querySelector('svg')).toBeTruthy();
     expect(attach.textContent).toBe('');
+  });
+});
+
+describe('the panel: focus when a row and a card swap', () => {
+  const callRow = () => screen.findByRole('button', { name: /t_change/ });
+
+  it('moves the focus into the card when it replaces the row that had the focus, and not otherwise', async () => {
+    mount();
+    await sendTurn('Change it');
+    await push('tool-call', CALL);
+    const row = await callRow();
+    row.focus();
+    await push('approval', APPROVAL);
+    const card = await screen.findByRole('group', { name: 'Approval: t_change' });
+    expect(card.contains(document.activeElement)).toBe(true);
+    unmountPanels();
+
+    ai = new FakeAi();
+    localStorage.clear();
+    mount();
+    await sendTurn('Change it');
+    await push('tool-call', CALL);
+    await callRow();
+    const field = textbox();
+    field.focus();
+    await push('approval', APPROVAL);
+    await screen.findByRole('group', { name: 'Approval: t_change' });
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('gives the focus back to the row when the card that had it is decided', async () => {
+    mount();
+    await sendTurn('Change it');
+    await push('tool-call', CALL);
+    await push('approval', APPROVAL);
+    const card = await screen.findByRole('group', { name: 'Approval: t_change' });
+    const run = within(card).getByRole('button', { name: 'Run' });
+    run.focus();
+    fireEvent.click(run);
+    await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
+    await push('approval-decided', { approvalId: 'a1' });
+    const row = await callRow();
+    expect(document.activeElement).toBe(row);
+  });
+
+  it('does not take the focus back when it was elsewhere', async () => {
+    mount();
+    await sendTurn('Change it');
+    await push('tool-call', CALL);
+    await push('approval', APPROVAL);
+    await screen.findByRole('group', { name: 'Approval: t_change' });
+    const field = textbox();
+    field.focus();
+    await push('approval-decided', { approvalId: 'a1' });
+    await callRow();
+    expect(document.activeElement).toBe(field);
+  });
+});
+
+describe('the panel: scrolling, copy and starters, second round', () => {
+  it('opens a conversation at its end, also when the person had scrolled up in the one before', async () => {
+    ai.conversation({ id: 'c2', title: 'Old chat' });
+    ai.messages.c2 = [{ id: 'n0', conversationId: 'c2', index: 0, role: 'user', parts: [{ kind: 'text', text: 'Old question' }], createdAt: '' }];
+    waitingConversation();
+    mount();
+    await screen.findByRole('group', { name: /Approval/ });
+    const area = measure(100);
+    fireEvent.scroll(area);
+    fireEvent.click(screen.getByRole('button', { name: 'Recent conversations' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Old chat' }));
+    await screen.findByText('Old question');
+    expect(area.scrollTop).toBe(1000);
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull();
+  });
+
+  it('keeps following the end when something grows without a new item (the restart line)', async () => {
+    const observers: Array<() => void> = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { observers.push(cb); } observe() {} disconnect() {} unobserve() {} });
+    mount();
+    await sendTurn();
+    const area = measure(600);
+    fireEvent.scroll(area);
+    area.scrollTop = 600;
+    Object.defineProperty(area, 'scrollHeight', { configurable: true, value: 1200 });
+    act(() => observers.forEach(cb => cb()));
+    expect(area.scrollTop).toBe(1200);
+  });
+
+  it('does not pull a person who scrolled up down to a card that arrives', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      mount();
+      await sendTurn('Change it');
+      fireEvent.scroll(measure(100));
+      await push('tool-call', CALL);
+      await push('approval', APPROVAL);
+      await screen.findByRole('group', { name: 'Approval: t_change' });
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(await screen.findByRole('button', { name: 'New messages' })).toBeTruthy();
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
+  async function answer() {
+    mount();
+    await sendTurn();
+    await push('text', { messageId: 'm1', delta: 'Some **text**' });
+    await push('tool-call', { callId: 'r1', name: 'flows_list', title: 'Lists', args: {}, class: 'read' });
+    return screen.findByRole('button', { name: 'Copy' });
+  }
+
+  it('copies through a hidden field when the clipboard API is not there (plain HTTP)', async () => {
+    vi.stubGlobal('navigator', { ...navigator, clipboard: undefined });
+    const exec = vi.fn(() => true);
+    (document as unknown as { execCommand: unknown }).execCommand = exec;
+    try {
+      fireEvent.click(await answer());
+      expect(await screen.findByText('Copied')).toBeTruthy();
+      expect(exec).toHaveBeenCalledWith('copy');
+      expect(document.querySelector('textarea[readonly]')).toBeNull();
+    } finally {
+      delete (document as unknown as { execCommand?: unknown }).execCommand;
+    }
+  });
+
+  it('says Copy failed when neither way works', async () => {
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
+    (document as unknown as { execCommand: unknown }).execCommand = vi.fn(() => false);
+    try {
+      fireEvent.click(await answer());
+      expect(await screen.findByText('Copy failed')).toBeTruthy();
+    } finally {
+      delete (document as unknown as { execCommand?: unknown }).execCommand;
+    }
+  });
+
+  it('shows no working dots under a card that waits for the person', async () => {
+    mount();
+    await sendTurn('Change it');
+    await push('tool-call', CALL);
+    await push('approval', APPROVAL);
+    await screen.findByRole('group', { name: 'Approval: t_change' });
+    expect(screen.queryByRole('status', { name: 'The assistant is working…' })).toBeNull();
+  });
+
+  it('draws the empty state’s mark as an icon, not an emoji', async () => {
+    mount();
+    const heading = await screen.findByText('What can I do for you?');
+    expect(heading.parentElement!.parentElement!.querySelector('svg')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('✨');
   });
 });

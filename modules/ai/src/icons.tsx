@@ -22,3 +22,4 @@ export const PauseIcon = (p: Props) => <Icon {...p}><path d="M9 6v12" /><path d=
 export const SpinnerIcon = (p: Props) => <Icon {...p} className={`animate-spin motion-reduce:animate-none ${p.className ?? ''}`}><path d="M21 12a9 9 0 1 1-6.2-8.55" /></Icon>;
 export const ArrowDownIcon = (p: Props) => <Icon {...p}><path d="M12 5v14" /><path d="m6 13 6 6 6-6" /></Icon>;
 export const ChevronIcon = ({ open, ...p }: Props & { open: boolean }) => <Icon {...p}>{open ? <path d="m6 9 6 6 6-6" /> : <path d="m9 6 6 6-6 6" />}</Icon>;
+export const SparkleIcon = (p: Props) => <Icon {...p}><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.7 1.8L21.5 17.5l-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" /></Icon>;

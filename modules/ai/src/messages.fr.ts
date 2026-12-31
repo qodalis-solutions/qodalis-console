@@ -99,7 +99,7 @@ const fr = {
   "starter.installed": "Qu’est-ce qui est installé sur ce serveur ?",
   "starter.failed": "Montrez-moi ce qui a échoué récemment",
   "starter.settings": "Quels paramètres puis-je modifier ici ?",
-  "starter.page": "Expliquez ce {kind}",
+  "starter.page": "Expliquez « {title} »",
   "copy": "Copier",
   "copied": "Copié",
   "working": "L’assistant travaille…",
@@ -108,5 +108,6 @@ const fr = {
   "approval.runAnyway": "Exécuter quand même",
   "approval.addReason": "Ajouter un motif",
   "composer.hint": "Entrée pour envoyer, Maj+Entrée pour un retour à la ligne",
+  "copyFailed": "Échec de la copie",
 };
 export default fr;

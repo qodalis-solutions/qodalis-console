@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { AtEndContext } from './useFollowEnd';
 import { Badge, OutputBlocks, PRIMARY_BUTTON_CLASS, BUTTON_CLASS, SubmitButton, INPUT_CLASS, useForm } from '@qodalis/console-kit';
 import ArgsList from './ArgsList';
 import ArgsForm, { argsFrom, fieldsOf, initialValues, rulesFor } from './ArgsForm';
@@ -25,10 +26,13 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
   const [reason, setReason] = useState('');
   const [reasonOpen, setReasonOpen] = useState(false);
   const card = useRef<HTMLFormElement>(null);
+  const isAtEnd = useContext(AtEndContext);
   const reasonField = useRef<HTMLInputElement>(null);
   // A card that appears is brought into view where the person reads; the focus stays where it is
   useEffect(() => {
-    card.current?.scrollIntoView?.({ block: 'nearest' });
+    // Only for a person who is reading the end: someone who scrolled up gets the "New messages" pill instead
+    if (isAtEnd()) card.current?.scrollIntoView?.({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (reasonOpen) reasonField.current?.focus();
@@ -57,7 +61,7 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
 
   return (
     <form ref={card} id={form.formId} onSubmit={approve('once')} role="group" aria-label={t('approval.label', { title: item.name })} className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-3 text-sm">
-      <div className="space-y-1">
+      <div className="space-y-1 rounded outline-none" data-approval-heading tabIndex={-1}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-text">{t('approval.wants')}</span>
           <span className="font-mono font-medium text-heading">{item.name}</span>

@@ -128,6 +128,19 @@ describe('History', () => {
     expect(localStorage.getItem('qd_ai_conversation:1')).toBe('c1');
   });
 
+  it('keeps a call that waits for approval as a row in a transcript, with no card and no working dots', async () => {
+    ai.conversations = many(1);
+    ai.conversations[0] = { ...ai.conversations[0], status: 'running' };
+    ai.messages.c1 = [{ id: 'm1', conversationId: 'c1', index: 0, role: 'assistant', parts: [{ kind: 'tool-call', callId: 'k1', name: 't_change', args: { v: '1' } }], createdAt: '' }];
+    ai.approvals.c1 = [{ id: 'a1', callId: 'k1', tool: 't_change', args: { v: '1' }, class: 'change', canGrant: true, status: 'pending' }];
+    await renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Chat 1' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Chat 1' });
+    expect(await within(dialog).findByRole('button', { name: /t_change/ })).toBeTruthy();
+    expect(within(dialog).queryByRole('group')).toBeNull();
+    expect(within(dialog).queryByRole('status')).toBeNull();
+  });
+
   it('shows an empty list and a failed load as such', async () => {
     await renderPage();
     expect(await screen.findByText('No conversations yet. Ask the assistant something from any page.')).toBeTruthy();
