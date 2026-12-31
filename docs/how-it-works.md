@@ -21,7 +21,7 @@ You do not run the Console on its own. It ships as the npm package `@qodalis/con
 Terminal, Jobs, Filesystem and Audit appear only when the server provides them: the shell from
 `GET /api/v1/qd/capabilities` (`shell: true`), jobs, filesystem and audit from the admin status (`enabledFeatures`), or,
 on servers whose status has no `enabledFeatures`, from the plugin list (`/plugins`). They are left out of the
-sidebar, and a direct link to one of them shows "Not enabled on this server" instead of a page that would fail.
+sidebar, and a direct link to one of them shows "This page is not available" instead of a page that would fail.
 
 The Console keeps **one** events WebSocket for the whole session (not one per page). When it drops, it reconnects
 after 1 s, 2 s, 4 s … up to 30 s; the delay starts over once a connection has stayed up for 10 seconds.
