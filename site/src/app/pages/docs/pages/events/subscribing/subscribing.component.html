@@ -36,7 +36,7 @@ eventBus.subscribeBatch('order:*', async (events) =&gt; store.insertMany(events)
 events replay --group billing.ledger --all
 events discard --group billing.ledger --id &lt;event id&gt; --yes</code></pre>
 </div>
-<p>Replay puts the event back with no attempts. Discard deletes it. In the Console this is <strong>Events</strong>, <strong>Delivery</strong>. See <a routerLink="/docs/events/transports">transports</a> for what each transport keeps over a restart.</p>
+<p>Replay puts the event back with no attempts. Discard deletes it. In the Console this is <strong>Events</strong>, <strong>Queues</strong>. See <a routerLink="/docs/events/transports">transports</a> for what each transport keeps over a restart.</p>
 <h2 id="publish">Publishing</h2>
 <div class="code-block">
     <span class="code-label">ts</span>
