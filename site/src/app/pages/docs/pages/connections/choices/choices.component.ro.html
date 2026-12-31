@@ -43,5 +43,5 @@ export const settings: QdConfigSettingDefinition[] = [
     <li>Un furnizor răspunde pentru apelant (<code ngNonBindable>request.caller</code>): o listă nu arată niciodată ce apelantul nu are voie să vadă sau să acorde.</li>
     <li>Intrările pașilor din flow-uri și parametrii joburilor primesc același cuvânt-cheie, cu <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> pentru a lua un parametru al furnizorului din altă intrare a formularului.</li>
 </ul>
-<h3 id="other-hints-on-a-setting-hints">Alte indicii pentru o setare &#123;#hints&#125;</h3>
+<h3 id="hints">Alte indicii pentru o setare</h3>
 <p>O definiție de setare poate purta și <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (sub o secțiune <em>Avansat</em> restrânsă), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (o setare ascunsă nu este obligatorie și își păstrează valoarea stocată) și, pe o setare <code ngNonBindable>json</code>, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (editată ca rânduri). O Consolă care nu cunoaște un indiciu îl ignoră.</p>

@@ -43,5 +43,5 @@ export const settings: QdConfigSettingDefinition[] = [
     <li>提供程序按调用方来响应（<code ngNonBindable>request.caller</code>）：列表绝不会显示调用方无权查看或授予的内容。</li>
     <li>流程的步骤输入和作业参数使用同一个关键字，并可用 <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> 从表单的另一个输入取得提供程序的参数。</li>
 </ul>
-<h3 id="other-hints-on-a-setting-hints">设置项的其他提示 &#123;#hints&#125;</h3>
+<h3 id="hints">设置项的其他提示</h3>
 <p>设置项的定义还可以带有 <code ngNonBindable>placeholder</code>、<code ngNonBindable>unit</code>、<code ngNonBindable>group</code>、<code ngNonBindable>advanced: true</code>（放在折叠的<em>高级</em>部分下）、<code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code>（隐藏的设置项不是必填的，并保留其已保存的值），以及在 <code ngNonBindable>json</code> 设置项上的 <code ngNonBindable>items: &#123; fields, keyField? &#125;</code>（按行编辑）。不认识某个提示的 Console 会忽略它。</p>

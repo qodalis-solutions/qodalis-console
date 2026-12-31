@@ -43,5 +43,5 @@ export const settings: QdConfigSettingDefinition[] = [
     <li>Ein Anbieter antwortet für den Aufrufer (<code ngNonBindable>request.caller</code>): Eine Liste zeigt nie, was der Aufrufer nicht sehen oder vergeben darf.</li>
     <li>Schritt-Eingaben von Flows und Job-Parameter nehmen dasselbe Schlüsselwort, mit <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code>, um einen Anbieter-Parameter aus einer anderen Eingabe des Formulars zu übernehmen.</li>
 </ul>
-<h3 id="other-hints-on-a-setting-hints">Weitere Hinweise an einer Einstellung &#123;#hints&#125;</h3>
+<h3 id="hints">Weitere Hinweise an einer Einstellung</h3>
 <p>Eine Einstellungsdefinition kann außerdem <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (unter einem eingeklappten Abschnitt <em>Erweitert</em>), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (eine ausgeblendete Einstellung ist nicht erforderlich und behält ihren gespeicherten Wert) und, bei einer <code ngNonBindable>json</code>-Einstellung, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (als Zeilen bearbeitet) tragen. Eine Console, die einen Hinweis nicht kennt, ignoriert ihn.</p>

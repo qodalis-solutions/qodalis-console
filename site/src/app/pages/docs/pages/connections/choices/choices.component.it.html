@@ -43,5 +43,5 @@ export const settings: QdConfigSettingDefinition[] = [
     <li>Un provider risponde per il chiamante (<code ngNonBindable>request.caller</code>): un elenco non mostra mai ciò che il chiamante non può vedere o concedere.</li>
     <li>Gli input dei passi dei flussi e i parametri dei job accettano la stessa parola chiave, con <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> per prendere il parametro di un provider da un altro input del modulo.</li>
 </ul>
-<h3 id="other-hints-on-a-setting-hints">Altri suggerimenti su un'impostazione &#123;#hints&#125;</h3>
+<h3 id="hints">Altri suggerimenti su un'impostazione</h3>
 <p>La definizione di un'impostazione può portare anche <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (sotto una sezione <em>Avanzate</em> chiusa), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (un'impostazione nascosta non è obbligatoria e mantiene il valore salvato) e, su un'impostazione <code ngNonBindable>json</code>, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (modificata come righe). Una Console che non conosce un suggerimento lo ignora.</p>

@@ -43,5 +43,5 @@ export const settings: QdConfigSettingDefinition[] = [
     <li>Um provedor responde para quem chama (<code ngNonBindable>request.caller</code>): uma lista nunca mostra o que essa pessoa não pode ver nem conceder.</li>
     <li>As entradas das etapas de flows e os parâmetros de jobs aceitam a mesma palavra-chave, com <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> para obter um parâmetro do provedor de outra entrada do formulário.</li>
 </ul>
-<h3 id="other-hints-on-a-setting-hints">Outras dicas em uma configuração &#123;#hints&#125;</h3>
+<h3 id="hints">Outras dicas em uma configuração</h3>
 <p>A definição de uma configuração também pode trazer <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (em uma seção <em>Avançado</em> recolhida), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (uma configuração oculta não é obrigatória e mantém o valor guardado) e, em uma configuração <code ngNonBindable>json</code>, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (editada como linhas). Uma Console que não conhece uma dica a ignora.</p>
