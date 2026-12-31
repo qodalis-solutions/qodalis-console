@@ -24,7 +24,7 @@
 <ul>
     <li>The <code ngNonBindable>site</code> server plugin: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
     <li>The filesystem plugin: a site's pictures and documents are files of the <a routerLink="/docs/using/files">Files</a> page, never copies.</li>
-    <li>For permanent storage, a database from the databases plugin. Without one the site lives in memory and is lost on a restart.</li>
+    <li>For permanent storage, a SQL connection: by default the server's default SQL connection (or a database of the databases plugin). With none, or with the setting <code ngNonBindable>database</code> set to <code ngNonBindable>none</code>, the sites live in memory and are lost on a restart.</li>
     <li>Permissions. Every action has its own; see the table below.</li>
 </ul>
 

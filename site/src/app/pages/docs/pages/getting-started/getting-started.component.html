@@ -40,7 +40,7 @@ docker compose up --build</code></pre>
 <p>
     Two plugins make the Console. The <strong>admin</strong> plugin serves it. The <strong>users</strong> plugin gives it
     accounts, groups and permissions; without it, the admin plugin has one account of its own, set in its options.
-    Mount the users plugin before the admin plugin signs anyone in, and point the admin plugin at it.
+    Build the users plugin first and hand it to the admin plugin (<code ngNonBindable>setAuthProvider(users.serverAuth)</code> in Node, <code ngNonBindable>set_users_plugin</code> in Python); .NET connects them by itself.
 </p>
 <div class="code-block">
     <span class="code-label">Node</span>
@@ -81,7 +81,12 @@ app.UseQd();</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">Python</span>
-    <pre><code>pip install qodalis-server qodalis-server-plugin-users qodalis-server-plugin-admin
+    <pre><code># The Python plugin packages are not on PyPI yet (only qodalis-server and
+# qodalis-server-abstractions are): install them from a clone of server-python
+git clone https://github.com/qodalis-solutions/server-python.git
+cd server-python
+pip install -e . -e packages/abstractions -e plugins/audit -e plugins/users -e plugins/admin
+(cd plugins/admin && npm install && python scripts/copy_console.py)   # the Console's files
 
 from qodalis_server import QdServerOptions, create_qd_server
 from qodalis_server_users import QdUsersBuilder
@@ -97,6 +102,7 @@ result.mount_plugin(admin_plugin)
 # Start the users plugin with the app: await users_plugin.startup() in its lifespan</code></pre>
 </div>
 <p class="note">
+    The Python plugin packages are not on PyPI yet: only <code ngNonBindable>qodalis-server</code> and <code ngNonBindable>qodalis-server-abstractions</code> are, so the Python block installs the plugins from a clone of server-python.
     The Console is served from the server's own address, so it needs no CORS settings. Every plugin you add later brings
     its page with it.
 </p>
@@ -107,8 +113,7 @@ result.mount_plugin(admin_plugin)
     <li>
         Sign in as <code ngNonBindable>root</code>. If you did not set a password with
         <code ngNonBindable>setDefaultAdminPassword</code> (Node), <code ngNonBindable>DefaultAdminPassword</code> (.NET) or
-        <code ngNonBindable>set_default_admin_password</code> (Python), the Node server generates one and prints it once to
-        its standard error output, and <code ngNonBindable>root</code> must change it at the first sign-in.
+        <code ngNonBindable>set_default_admin_password</code> (Python), the server generates one and shows it once at its first start (on standard error for Node and .NET, in the log for Python), and <code ngNonBindable>root</code> must change it at the first sign-in.
     </li>
     <li>If the Console asks for a new password, choose your own. You then land on the Overview.</li>
 </ol>
@@ -117,12 +122,12 @@ result.mount_plugin(admin_plugin)
     <figcaption>The Console asks for a new password when an administrator set the old one</figcaption>
 </figure>
 <p>
-    What you see: the <strong>Overview</strong> shows the server's health (uptime, commands, connections, memory and CPU
+    What you see: the <strong>Overview</strong> shows the server's health (uptime, registered processors, connections, memory and CPU
     over time) and a <em>Needs attention</em> list. The sidebar lists the pages you may open. A fresh server with only
     the two plugins shows few pages; each plugin you add later adds its own.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/overview.webp" alt="The Console's Overview: uptime, commands, connections, active jobs and databases cards, server information and resource charts" loading="lazy" />
+    <img src="assets/console/overview.webp" alt="The Console's Overview: uptime, registered processors, connections, active jobs and databases cards, server information and resource charts" loading="lazy" />
     <figcaption>The Overview of a Node server with the users, jobs and databases plugins</figcaption>
 </figure>
 <p>
@@ -142,13 +147,20 @@ result.mount_plugin(admin_plugin)
         Add the plugin and one job:
         <div class="code-block">
             <span class="code-label">Node: &#64;qodalis/server-plugin-jobs</span>
-            <pre><code ngNonBindable>const jobs = new QdJobsBuilder()
+            <pre><code ngNonBindable>npm install @qodalis/server-plugin-jobs
+
+import &#123; QdJobsBuilder &#125; from '@qodalis/server-plugin-jobs';
+
+// NightlyReportJob is your own class: it implements IQdJob (see the plugin's README)
+const jobs = new QdJobsBuilder()
     .addJob(new NightlyReportJob(), &#123; name: 'nightly-report', group: 'reports', interval: '1d' &#125;)
     .build(cli.eventBus);
 cli.mountPlugin(jobs);
 await jobs.scheduler.start();</code></pre>
         </div>
-        The same code for .NET and Python is on <a routerLink="/docs/jobs/runtime">Jobs defined at runtime</a> and in the server READMEs.
+        The same code for .NET and Python is in the READMEs of the jobs plugins:
+        <a href="https://github.com/qodalis-solutions/server-dotnet/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">.NET</a> and
+        <a href="https://github.com/qodalis-solutions/server-python/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">Python</a>.
     </li>
     <li>Restart the server and reload the Console. You see <strong>Jobs</strong> in the sidebar, for accounts that hold <code ngNonBindable>jobs:read</code>.</li>
     <li>Open it. You see the job with its schedule and, after its first run, its history.</li>
@@ -168,7 +180,7 @@ await jobs.scheduler.start();</code></pre>
 </ul>
 <h3 id="password">You cannot sign in as root</h3>
 <ul>
-    <li>Use the password you set with <code ngNonBindable>setDefaultAdminPassword</code>. Without one, read the server's standard error output from its first start: the generated password is printed there once.</li>
+    <li>Use the password you set with <code ngNonBindable>setDefaultAdminPassword</code>. Without one, read the output of the server's first start: the generated password is shown there once (standard error for Node and .NET, the log for Python).</li>
     <li>The Docker demo uses <code ngNonBindable>root</code> as the password.</li>
     <li>After an upgrade to 3.1 the old sessions end: sign in again.</li>
 </ul>

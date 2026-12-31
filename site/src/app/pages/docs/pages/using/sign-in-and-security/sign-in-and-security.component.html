@@ -64,7 +64,7 @@
     It exists for servers where anyone may sign up with a provider but only some accounts may use the server. By default none is set.
 </p>
 <ul>
-    <li>An account without it gets <code ngNonBindable>403 server_access</code> from every route and socket, except its own sign-out, password, API tokens and identity links.</li>
+    <li>An account without it gets <code ngNonBindable>403 server_access</code> from every route and socket, except its own sign-out, password, API tokens and identity links, and <code ngNonBindable>GET /auth/me</code>, which tells the Console that the account has no access.</li>
     <li>In the Console that account sees <em>This account cannot use this server's Console.</em> and a <strong>Sign out</strong> button.</li>
     <li>Members of the group <code ngNonBindable>admin</code> and holders of <code ngNonBindable>*</code> always pass.</li>
 </ul>
@@ -76,14 +76,14 @@
 </p>
 <p>
     Your application signs the person in by opening the Console with the token in the address fragment: <code ngNonBindable>/qd/admin/#token=&lt;token&gt;</code>. A fragment is never sent to a server or written to a log.
-    The Console takes the token only after <em>it</em> sent the person to sign in, marked by a random single-use nonce kept for a short time; a link someone pasted is not trusted silently, and the Console asks once whether to continue as that person.
+    The Console takes the token silently when it sent the person to sign in itself (a random single-use nonce, valid 10 minutes), or on a full page load opened from its own origin or from your sign-in page's origin. Otherwise it asks once: <em>Sign in from a link?</em>
     Open the Console from your own origin without <code ngNonBindable>rel="noreferrer"</code> so the Console can trust the opener.
 </p>
 
 <h2 id="redirect-root">Send the server's root to the Console</h2>
 <p>
     The admin plugin has a setting <code ngNonBindable>redirectRoot</code> (section <code ngNonBindable>address</code> of the <code ngNonBindable>console</code> settings; off by default) that redirects <code ngNonBindable>/</code> to the Console.
-    The builders are <code ngNonBindable>setRedirectRoot</code> (Node), <code ngNonBindable>set_redirect_root</code> (Python) and <code ngNonBindable>RedirectRoot</code> (.NET). Leave it off when a site is served at the root: see <a routerLink="/docs/site/addresses">Addresses and hosts</a>.
+    The builders are <code ngNonBindable>setRedirectRoot</code> (Node), <code ngNonBindable>set_redirect_root</code> (Python) and <code ngNonBindable>RedirectRoot</code> (.NET). A live site at the root wins over it, and the Console stays at <code ngNonBindable>/qd/admin</code>: see <a routerLink="/docs/site/addresses">Addresses and hosts</a>.
 </p>
 
 <h2 id="security">What keeps it safe</h2>

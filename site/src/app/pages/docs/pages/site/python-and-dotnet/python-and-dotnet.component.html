@@ -1,7 +1,7 @@
 <h1>Python and .NET servers</h1>
 <p>
-    The site builder works on the Node, Python and .NET servers with the same pages, themes, forms and address rules. One thing
-    differs: who builds the pages. This page is for administrators of a Python or .NET server, and for anyone who publishes
+    The site builder works on the Node, Python and .NET servers with the same pages, themes, forms and address rules. The main
+    difference is who builds the pages. This page is for administrators of a Python or .NET server, and for anyone who publishes
     from a script.
 </p>
 
@@ -19,7 +19,7 @@
 
 <h2 id="publish-from-console">Publish from the Console</h2>
 <ol>
-    <li>Choose <strong>Publish site</strong> and confirm.</li>
+    <li>Choose <strong>Publish site…</strong> and confirm.</li>
     <li>The Console fetches the site's content from the server together with a stamp (a checksum of that content), builds the pages, and uploads the files with the same stamp.</li>
     <li>You see <em>Version N is live</em>. If someone changed the site in between, the server refuses the upload (409, a stale stamp) and you publish again.</li>
 </ol>
@@ -27,12 +27,12 @@
 
 <h2 id="publish-from-script">Publish from a script</h2>
 <ol>
-    <li>Create an API token with the publish permission (<code ngNonBindable>site:publish</code>) on the System page, tab <em>API tokens</em>.</li>
+    <li>Create an API token with the permissions <code ngNonBindable>site:read</code> and <code ngNonBindable>site:publish</code> on the System page, tab <em>API tokens</em>.</li>
     <li>
-        Run the engine's command line:
+        Run the engine's command line, from the npm package <code ngNonBindable>&#64;qodalis/site-engine</code>:
 <div class="code-block">
     <span class="code-label">Terminal</span>
-    <pre ngNonBindable><code>QD_TOKEN=qd_pat_... site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
+    <pre ngNonBindable><code>QD_TOKEN=qd_pat_... npx &#64;qodalis/site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
 </div>
 
         It prints <code ngNonBindable>Published version &lt;n&gt;</code>, or the server's error and exit code 1.
@@ -55,8 +55,8 @@
 </ul>
 <p>These checks stop an upload from putting its own script or page where the server would trust it.</p>
 
-<h2 id="terminal">Terminal on these servers</h2>
-<p>The publishing commands of the <code ngNonBindable>site</code> command end with exit code 1 and tell you to publish from the Console or with <code ngNonBindable>site-engine publish</code>. The MCP tool <code ngNonBindable>site_publish</code> answers an error.</p>
+<h2 id="terminal">Terminal and previews on these servers</h2>
+<p>The publishing commands of the <code ngNonBindable>site</code> command end with exit code 1 and tell you to publish from the Console or with <code ngNonBindable>site-engine publish</code>. The MCP tool <code ngNonBindable>site_publish</code> answers an error. The Console also draws the theme previews on these servers: <code ngNonBindable>site themes preview</code> and the preview routes answer <code ngNonBindable>render_on_client</code>, and the flow steps that publish fail the same way.</p>
 
 <h2 id="next">Next</h2>
 <div class="next-steps-grid">

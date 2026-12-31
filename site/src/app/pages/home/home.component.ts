@@ -129,7 +129,12 @@ app.UseQd();`,
         },
         python: {
             label: 'Python',
-            code: `pip install qodalis-server qodalis-server-plugin-users qodalis-server-plugin-admin
+            code: `# The Python plugin packages are not on PyPI yet (only qodalis-server and
+# qodalis-server-abstractions are): install them from a clone of server-python
+git clone https://github.com/qodalis-solutions/server-python.git
+cd server-python
+pip install -e . -e packages/abstractions -e plugins/audit -e plugins/users -e plugins/admin
+(cd plugins/admin && npm install && python scripts/copy_console.py)   # the Console's files
 
 from qodalis_server import QdServerOptions, create_qd_server
 from qodalis_server_users import QdUsersBuilder

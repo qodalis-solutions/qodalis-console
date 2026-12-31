@@ -10,7 +10,7 @@
 <ol>
     <li>Read the section of the version you move to in the changelog, and its "Changes that need action" list if it has one.</li>
     <li>For the servers, read the same section of the changelog of each server you run (Node, .NET, Python).</li>
-    <li>Stop every copy of a server before the first start of a new major or minor version, so two copies never write stored data in two formats.</li>
+    <li>Stop every copy of a server before the first start of a version whose changelog says it upgrades stored data (3.1 did), so two copies never write stored data in two formats.</li>
     <li>Update the server packages and the plugins together. Never update one package alone.</li>
 </ol>
 
@@ -65,9 +65,8 @@
     </tbody>
 </table>
 <p>
-    Two values stay as they were on the wire: the Plugin store still says <code>kind: "dashboard"</code> for a Console
-    plugin, and the keyword <code>qodalis-dashboard-plugin</code> is still read. The Console reads them as
-    <code>console</code>.
+    The Plugin store still sends <code>kind: "dashboard"</code> for a Console plugin, and the Console reads it as
+    <code>console</code>. The manifest forms <code>qodalis-dashboard-plugin</code> and <code>qodalis.dashboardApi</code> are still accepted.
 </p>
 
 <h2 id="whats-new">What is new in each release</h2>
@@ -90,7 +89,7 @@
 <p>The rename to <code>qd</code>: see the section above.</p>
 <h3 id="v3-0">3.0</h3>
 <p>
-    The first stable release. The Terminal runs on Qodalis CLI 3 with the full preset of commands. Connections and Secrets
+    The first stable release. The Terminal runs on Qodalis CLI 3 with the full preset of commands. Connections, Secrets and API tokens
     became tabs of the System page, with the vault, folders with access rules and connected vaults. See
     <a routerLink="/docs/connections/overview">Connections</a> and <a routerLink="/docs/secrets/overview">Secrets</a>.
     A terminal plugin built for CLI 2 is refused until its author releases a version for CLI 3.
