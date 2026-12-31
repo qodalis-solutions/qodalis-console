@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorState, Spinner, useApi, useAsync, useConsole, type ConsoleExtensionContext } from '@qodalis/console-kit';
 import Composer from './Composer';
 import EmptyState from './EmptyState';
@@ -99,7 +99,19 @@ export default function AssistantPanel() {
     setSendError(null);
     setRecent(false);
   }, [key]);
-  const conversation = useConversation(active, { onChanged: () => context.reloadPage?.(), onMissing: () => choose(null) });
+  // A change refetches the page by itself when it listens to events; a page that does not is shown again once, when the turn ends
+  const needsReload = useRef(false);
+  const conversation = useConversation(active, {
+    onChanged: () => {
+      if (!context.notifyDataChanged?.()) needsReload.current = true;
+    },
+    onTurnEnd: () => {
+      if (!needsReload.current) return;
+      needsReload.current = false;
+      context.reloadPage?.();
+    },
+    onMissing: () => choose(null),
+  });
   const { view } = conversation;
   const { area: scrollArea, onScroll, jump, behind, isAtEnd } = useFollowEnd(view.items, active);
   const [noticeSeen, setNoticeSeen] = useState(() => readActive(noticeKey(context.user.id)) === '1');

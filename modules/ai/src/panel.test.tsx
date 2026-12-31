@@ -226,6 +226,16 @@ describe('the panel: approvals', () => {
     expect(within(second).queryByRole('button', { name: /Always allow/ })).toBeNull();
   });
 
+  it('an always-ask tool (canGrant false from the server) offers no "Always allow in this conversation", whatever its class', async () => {
+    mount();
+    await sendTurn();
+    await push('tool-call', CALL);
+    await push('approval', { ...APPROVAL, canGrant: false });
+    const card = await screen.findByRole('group', { name: 'Approval: t_change' });
+    expect(within(card).getByRole('button', { name: 'Run' })).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: /Always allow/ })).toBeNull();
+  });
+
   it('No denies with the reason that was typed', async () => {
     mount();
     const card = await waitForCard();
@@ -403,20 +413,47 @@ describe('the panel: what a turn shows', () => {
     expect(screen.queryByRole('button', { name: 'Reasoning' })).toBeNull();
   });
 
-  it('asks the page to reload once after a change or destructive result, not after a read', async () => {
+  it('signals "data changed" after each change or destructive result (not a read) and never remounts a page that listens', async () => {
     mount();
+    const heard: Array<Record<string, unknown>> = [];
+    dashboard.context.onServerEvent('flows:*', e => void heard.push(e));
     await sendTurn();
     await push('tool-call', { callId: 'r1', name: 'flows_list', title: 'Lists', args: {}, class: 'read' });
     await push('tool-result', { callId: 'r1', isError: false, text: 'ok', truncated: false });
+    expect(dashboard.state.dataChanges).toBe(0);
     await push('tool-call', CALL);
     await push('tool-result', { callId: 'k1', isError: false, text: 'changed:1', truncated: false });
-    await waitFor(() => expect(dashboard.state.reloads).toBe(1));
-    await push('text', { messageId: 'm2', delta: 'All set' });
-    await screen.findByText('All set');
-    expect(dashboard.state.reloads).toBe(1);
+    await waitFor(() => expect(dashboard.state.dataChanges).toBe(1));
     await push('tool-call', { callId: 'k2', name: 't_delete', title: 'Deletes', args: { id: '1' }, class: 'destructive' });
     await push('tool-result', { callId: 'k2', isError: false, text: 'deleted:1', truncated: false });
-    await waitFor(() => expect(dashboard.state.reloads).toBe(2));
+    await waitFor(() => expect(dashboard.state.dataChanges).toBe(2));
+    expect(heard.map(e => e.type)).toEqual(['console:data-changed', 'console:data-changed']);
+    await push('done', { status: 'completed' });
+    await act(async () => {});
+    expect(dashboard.state.reloads).toBe(0);
+  });
+
+  it('a page that listens to no event is shown again once, when the turn ends', async () => {
+    mount();
+    await sendTurn();
+    await push('tool-call', CALL);
+    await push('tool-result', { callId: 'k1', isError: false, text: 'changed:1', truncated: false });
+    await push('tool-call', { callId: 'k2', name: 't_delete', title: 'Deletes', args: { id: '1' }, class: 'destructive' });
+    await push('tool-result', { callId: 'k2', isError: false, text: 'deleted:1', truncated: false });
+    await act(async () => {});
+    expect(dashboard.state.reloads).toBe(0);
+    await push('done', { status: 'completed' });
+    await waitFor(() => expect(dashboard.state.reloads).toBe(1));
+  });
+
+  it('an approval that is waiting does not count as the end of the turn', async () => {
+    mount();
+    await sendTurn();
+    await push('tool-call', CALL);
+    await push('tool-result', { callId: 'k1', isError: false, text: 'changed:1', truncated: false });
+    await push('done', { status: 'waiting_approval' });
+    await act(async () => {});
+    expect(dashboard.state.reloads).toBe(0);
   });
 
   it('does not reload for a change that failed, nor again for a conversation loaded from the store', async () => {
@@ -425,7 +462,7 @@ describe('the panel: what a turn shows', () => {
     ai.messages.c1.push({ id: 'm2', conversationId: 'c1', index: 2, role: 'tool', parts: [], result: { callId: 'k1', text: 'changed:1', isError: false, truncated: false }, createdAt: '' });
     mount();
     await screen.findByRole('button', { name: /t_change/ });
-    expect(dashboard.state.reloads).toBe(0);
+    expect(dashboard.state.reloads + dashboard.state.dataChanges).toBe(0);
     await streamOpen();
     await push('tool-call', { callId: 'k3', name: 't_change', title: 'Sets', args: { v: '3' }, class: 'change' });
     await push('tool-result', { callId: 'k3', isError: true, text: 'failed', truncated: false });

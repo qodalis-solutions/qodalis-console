@@ -25,6 +25,8 @@ export interface UseConversationOptions {
   live?: boolean;
   /** A call that changed something ended: the page behind the panel asks for its data again. */
   onChanged?: () => void;
+  /** The turn ended (not: waits for an approval). */
+  onTurnEnd?: () => void;
   /** The conversation does not exist (any more): the caller drops the id. */
   onMissing?(): void;
 }
@@ -46,7 +48,7 @@ function withKnown(next: ConversationView, previous: ConversationView): Conversa
  * page in the middle of a turn picks the turn up where it is; when a turn ends the stored messages are read again so
  * what a reload would show is what is shown.
  */
-export function useConversation(id: string | null, { live = true, onChanged, onMissing }: UseConversationOptions = {}) {
+export function useConversation(id: string | null, { live = true, onChanged, onTurnEnd, onMissing }: UseConversationOptions = {}) {
   const context = useConsole();
   const api = useApi();
   const [view, setViewState] = useState<ConversationView>(emptyView);
@@ -58,9 +60,10 @@ export function useConversation(id: string | null, { live = true, onChanged, onM
   /** A conversation this hook made itself: nothing to read yet, and what is shown must not be replaced by an empty read. */
   const fresh = useRef<string | null>(null);
   const changed = useRef(onChanged);
+  const turnEnd = useRef(onTurnEnd);
   const missing = useRef(onMissing);
   const restartingRef = useRef(false);
-  useEffect(() => { changed.current = onChanged; missing.current = onMissing; });
+  useEffect(() => { changed.current = onChanged; turnEnd.current = onTurnEnd; missing.current = onMissing; });
 
   const apply = useCallback((update: (v: ConversationView) => ConversationView) => {
     viewRef.current = update(viewRef.current);
@@ -147,7 +150,10 @@ export function useConversation(id: string | null, { live = true, onChanged, onM
       }
       apply(v => reduce(v, event));
       setRestarting(false);
-      if (event.type === 'done' && data.status !== 'waiting_approval') void reloadRef.current();
+      if (event.type === 'done' && data.status !== 'waiting_approval') {
+        void reloadRef.current();
+        turnEnd.current?.();
+      }
     },
     [apply],
   );

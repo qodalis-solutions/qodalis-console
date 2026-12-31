@@ -62,6 +62,21 @@ describe('the context an extension gets: reloading the page', () => {
     expect(reloadPage).toHaveBeenCalledTimes(1);
   });
 
+  it('notifyDataChanged reaches the listeners a page registered, not the sender\'s own, and says whether any heard', () => {
+    const page = renderHook(() => useExtensionHost(extension, '/'), { wrapper }).result.current.context;
+    const panel = renderHook(() => useExtensionHost({ ...extension, id: 'ai' }, '/'), { wrapper }).result.current.context;
+    const own = vi.fn();
+    panel.onServerEvent('x:*', own);
+    expect(panel.notifyDataChanged?.()).toBe(false);
+    const heard = vi.fn();
+    const off = page.onServerEvent('job:*', heard);
+    expect(panel.notifyDataChanged?.()).toBe(true);
+    expect(heard).toHaveBeenCalledWith(expect.objectContaining({ type: 'console:data-changed' }));
+    expect(own).not.toHaveBeenCalled();
+    off();
+    expect(panel.notifyDataChanged?.()).toBe(false);
+  });
+
   it('openRoute opens a Console page (not below the extension) in the page behind a panel', () => {
     const { context } = renderHook(() => useExtensionHost({ ...extension, id: 'ai' }, '/'), { wrapper }).result.current;
     act(() => context.openRoute?.('/x/flows/runs/9?tab=log'));
