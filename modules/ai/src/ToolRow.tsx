@@ -43,6 +43,9 @@ export default function ToolRow({ item, onDecide }: { item: ToolItem; onDecide?(
     }
     wasWaiting.current = waiting;
   }, [waiting]);
+  const rowGotFocus = useCallback(() => { rowFocused.current = true; }, []);
+  // A blur that comes from the element being removed is not the person leaving it
+  const rowLostFocus = useCallback((e: React.FocusEvent) => { if (e.currentTarget.isConnected) rowFocused.current = false; }, []);
   const answering = useCallback((had: boolean) => { answeredWithFocus.current = had; }, []);
   if (waiting) {
     return (
@@ -54,7 +57,7 @@ export default function ToolRow({ item, onDecide }: { item: ToolItem; onDecide?(
   const hasArgs = item.args !== null && typeof item.args === 'object' && Object.keys(item.args as object).length > 0;
   return (
     <div className="rounded-lg border border-border bg-surface text-xs">
-      <button ref={rowButton} onFocus={() => { rowFocused.current = true; }} onBlur={e => { if (e.currentTarget.isConnected) rowFocused.current = false; }} type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <button ref={rowButton} onFocus={rowGotFocus} onBlur={rowLostFocus} type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         <span aria-hidden className={`shrink-0 ${STATE_CLASS[item.state]}`}>{STATE_ICON[item.state]()}</span>
         <span className="min-w-0 flex-1 truncate font-mono text-text">{item.name}</span>
         <span className={`shrink-0 ${STATE_CLASS[item.state]}`}>{t(`tool.${item.state}`)}</span>
