@@ -573,3 +573,55 @@ describe('the panel: Stop, shell approvals and the data notice', () => {
     expect(screen.queryByRole('note')).toBeNull();
   });
 });
+
+describe('the panel: header and empty state', () => {
+  it('shows what the assistant can do in an empty conversation, and a starter sends its text', async () => {
+    mount();
+    expect(await screen.findByText('What can I do for you?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'What is installed on this server?' }));
+    await waitFor(() => expect(bodies('POST', /\/messages$/)).toHaveLength(1));
+    expect((bodies('POST', /\/messages$/)[0].body as { text: string }).text).toBe('What is installed on this server?');
+    // the empty state is gone once the message is in the list
+    await waitFor(() => expect(screen.queryByText('What can I do for you?')).toBeNull());
+  });
+
+  it('puts the page the person is on first among the starters, sent with the page as context', async () => {
+    mount();
+    dashboard.state.page = { plugin: 'flows', kind: 'flow', id: '7', title: 'Invoice reminders' };
+    fireEvent.click(await screen.findByRole('button', { name: 'Explain this flow' }));
+    await waitFor(() => expect(bodies('POST', /\/messages$/)).toHaveLength(1));
+    const body = bodies('POST', /\/messages$/)[0].body as { text: string; context: { page?: { id: string } } };
+    expect(body.text).toBe('Explain this flow');
+    expect(body.context.page?.id).toBe('7');
+  });
+
+  it('does not show the empty state in a conversation that has messages', async () => {
+    waitingConversation();
+    mount();
+    await screen.findByRole('group', { name: /Approval/ });
+    expect(screen.queryByText('What can I do for you?')).toBeNull();
+  });
+
+  it('gives the title the free width, with icon buttons that have names, and marks the active conversation in Recent', async () => {
+    waitingConversation();
+    ai.conversation({ id: 'c2', title: 'Old chat' });
+    mount();
+    const title = await screen.findByText('Invoice reminders');
+    expect(title.getAttribute('title')).toBe('Invoice reminders');
+    const recent = screen.getByRole('button', { name: 'Recent conversations' });
+    expect(recent.textContent).toBe('');
+    expect(recent.getAttribute('title')).toBe('Recent conversations');
+    expect(screen.getByRole('button', { name: 'New conversation' }).textContent).toBe('');
+    fireEvent.click(recent);
+    expect(recent.getAttribute('aria-expanded')).toBe('true');
+    const current = await screen.findByRole('button', { name: 'Invoice reminders' });
+    expect(current.getAttribute('aria-current')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Old chat' }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('shows "New conversation" in muted text while the conversation has no title', async () => {
+    mount();
+    const title = await screen.findByText('New conversation', { selector: 'span' });
+    expect(title.className).toContain('text-muted');
+  });
+});

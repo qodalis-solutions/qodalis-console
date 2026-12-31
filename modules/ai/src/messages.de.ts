@@ -94,5 +94,11 @@ const de = {
   "usage.byModel": "Nach Modell",
   "notice": "Was du hier schreibst und was die Werkzeuge zurückgeben, wird an den KI-Dienst gesendet, den dein Administrator gewählt hat.",
   "notice.ok": "Verstanden",
+  "empty.title": "Was kann ich für dich tun?",
+  "empty.hint": "Ich arbeite mit den Werkzeugen dieses Servers, als du, und frage nach, bevor ich etwas ändere.",
+  "starter.installed": "Was ist auf diesem Server installiert?",
+  "starter.failed": "Zeig mir, was zuletzt fehlgeschlagen ist",
+  "starter.settings": "Welche Einstellungen kann ich hier ändern?",
+  "starter.page": "Erkläre diesen Eintrag: {kind}",
 };
 export default de;

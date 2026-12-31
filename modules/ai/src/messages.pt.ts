@@ -94,5 +94,11 @@ const pt = {
   "usage.byModel": "Por modelo",
   "notice": "O que você escreve aqui e o que as ferramentas devolvem é enviado ao serviço de IA escolhido pelo seu administrador.",
   "notice.ok": "Entendi",
+  "empty.title": "O que posso fazer por você?",
+  "empty.hint": "Trabalho com as ferramentas deste servidor, como você, e pergunto antes de alterar algo.",
+  "starter.installed": "O que está instalado neste servidor?",
+  "starter.failed": "Mostre o que falhou recentemente",
+  "starter.settings": "Quais configurações posso alterar aqui?",
+  "starter.page": "Explique este {kind}",
 };
 export default pt;

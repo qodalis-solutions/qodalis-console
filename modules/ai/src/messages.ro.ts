@@ -94,5 +94,11 @@ const ro = {
   "usage.byModel": "Pe model",
   "notice": "Ce scrii aici și ce returnează instrumentele este trimis serviciului AI ales de administratorul tău.",
   "notice.ok": "Am înțeles",
+  "empty.title": "Cu ce te pot ajuta?",
+  "empty.hint": "Lucrez cu instrumentele acestui server, ca tine, și întreb înainte să schimb ceva.",
+  "starter.installed": "Ce este instalat pe acest server?",
+  "starter.failed": "Arată-mi ce a eșuat recent",
+  "starter.settings": "Ce setări pot schimba aici?",
+  "starter.page": "Explică acest {kind}",
 };
 export default ro;

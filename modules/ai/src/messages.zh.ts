@@ -94,5 +94,11 @@ const zh = {
   "usage.byModel": "按模型",
   "notice": "你在此输入的内容和工具返回的结果会发送到管理员选定的 AI 服务。",
   "notice.ok": "知道了",
+  "empty.title": "我能帮你做什么?",
+  "empty.hint": "我使用此服务器的工具,以你的身份工作,更改任何内容之前都会先征求你的同意。",
+  "starter.installed": "此服务器上安装了什么?",
+  "starter.failed": "显示最近失败的内容",
+  "starter.settings": "这里可以更改哪些设置?",
+  "starter.page": "解释这个 {kind}",
 };
 export default zh;

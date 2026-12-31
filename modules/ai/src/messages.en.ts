@@ -94,5 +94,11 @@ const en = {
   "usage.byModel": "By model",
   "notice": "What you write here and what the tools return are sent to the AI service your administrator chose.",
   "notice.ok": "Got it",
+  "empty.title": "What can I do for you?",
+  "empty.hint": "I work with this server’s tools, as you, and I ask before I change anything.",
+  "starter.installed": "What is installed on this server?",
+  "starter.failed": "Show me what failed recently",
+  "starter.settings": "Which settings can I change here?",
+  "starter.page": "Explain this {kind}",
 };
 export default en;

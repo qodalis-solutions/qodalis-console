@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ErrorState, Spinner, useApi, useAsync, useConsole, type ConsoleExtensionContext } from '@qodalis/console-kit';
 import Composer from './Composer';
+import EmptyState from './EmptyState';
+import { HistoryIcon, PlusIcon } from './icons';
 import MessageList from './MessageList';
 import { createConversation, errorMessage, getStatus, listConversations, withMessage, type Attachment, type MessageContext, type Status } from './api';
 import { useConversation } from './useConversation';
@@ -16,6 +18,7 @@ const noticeKey = (userId: string) => `qd_ai_notice:${userId}`;
 /** Below this share of the day's budget the panel says how much is left. */
 const BUDGET_WARNING = 20;
 const RECENT = 8;
+const ICON_BUTTON = 'shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-control hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const PAGE_POLL_MS = 1000;
 
 const readActive = (key: string) => {
@@ -49,7 +52,7 @@ function usePage(context: ConsoleExtensionContext) {
   return page;
 }
 
-function Recent({ onPick, onAll }: { onPick(id: string): void; onAll(): void }) {
+function Recent({ active, onPick, onAll }: { active: string | null; onPick(id: string): void; onAll(): void }) {
   const { t } = useI18n();
   const api = useApi();
   const context = useConsole();
@@ -62,7 +65,7 @@ function Recent({ onPick, onAll }: { onPick(id: string): void; onAll(): void }) 
       <ul>
         {data?.items.map(c => (
           <li key={c.id}>
-            <button type="button" onClick={() => onPick(c.id)} className="block w-full truncate rounded px-2 py-1 text-left hover:bg-control">{c.title || t('untitled')}</button>
+            <button type="button" aria-current={c.id === active ? 'true' : undefined} onClick={() => onPick(c.id)} className={`block w-full truncate rounded px-2 py-1 text-left hover:bg-control ${c.id === active ? 'text-accent' : ''}`}>{c.title || t('untitled')}</button>
           </li>
         ))}
       </ul>
@@ -84,6 +87,7 @@ export default function AssistantPanel() {
   const [active, setActive] = useState<string | null>(() => readActive(key));
   const [recent, setRecent] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const status = useAsync<Status>(() => withMessage(getStatus(api)), [api]);
   const page = usePage(context);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -115,6 +119,7 @@ export default function AssistantPanel() {
 
   async function send(text: string, attachments: Attachment[]): Promise<boolean> {
     setSendError(null);
+    setSending(true);
     try {
       let id = active;
       if (!id) {
@@ -127,6 +132,8 @@ export default function AssistantPanel() {
     } catch (error) {
       setSendError(errorMessage(error));
       return false;
+    } finally {
+      setSending(false);
     }
   }
 
@@ -153,12 +160,12 @@ export default function AssistantPanel() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 text-xs">
-        <span className="min-w-0 flex-1 truncate text-muted">{view.title ?? ''}</span>
-        <button type="button" aria-expanded={recent} onClick={() => setRecent(!recent)} className="rounded px-2 py-1 text-text hover:bg-control">{t('recent')}</button>
-        <button type="button" onClick={() => choose(null)} className="rounded px-2 py-1 text-text hover:bg-control">{t('new')}</button>
+      <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 py-2 text-xs">
+        <span title={view.title ?? t('new')} className={`min-w-0 flex-1 truncate ${view.title ? 'text-text' : 'text-muted'}`}>{view.title ?? t('new')}</span>
+        <button type="button" aria-expanded={recent} aria-label={t('recent')} title={t('recent')} onClick={() => setRecent(!recent)} className={ICON_BUTTON}><HistoryIcon /></button>
+        <button type="button" aria-label={t('new')} title={t('new')} onClick={() => choose(null)} className={ICON_BUTTON}><PlusIcon /></button>
       </div>
-      {recent && <Recent onPick={choose} onAll={() => { setRecent(false); context.openRoute?.('/x/ai'); }} />}
+      {recent && <Recent active={active} onPick={choose} onAll={() => { setRecent(false); context.openRoute?.('/x/ai'); }} />}
       {!noticeSeen && (
         <div role="note" className="flex shrink-0 items-start gap-2 border-b border-border bg-control px-3 py-2 text-xs text-text">
           <p className="flex-1">{t('notice')}</p>
@@ -168,6 +175,9 @@ export default function AssistantPanel() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         {conversation.loading && <div className="flex justify-center p-4"><Spinner /></div>}
         {conversation.loadError != null && <div className="p-3"><ErrorState title={errorMessage(conversation.loadError)} onRetry={() => { void conversation.reload(); }} /></div>}
+        {view.items.length === 0 && !conversation.loading && conversation.loadError == null && (
+          <EmptyState page={chip && messageContext.page ? messageContext.page : undefined} disabled={sending || restarting} onPick={text => void send(text, [])} />
+        )}
         <MessageList
           view={view}
           capabilities={server.assistant?.capabilities}
