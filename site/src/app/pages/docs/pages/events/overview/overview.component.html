@@ -79,7 +79,7 @@ result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.dat
 # 3. Publish
 await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
 </div>
-<p class="note">.NET samples: to be added when that port is done. The Python and Node servers publish and declare the same events and have the same API; only the code that you write against the bus differs.</p>
+<p class="note">All three servers publish and declare the same events and have the same API; only the code that you write against the bus differs.</p>
 <h2 id="next">Where to read next</h2>
 <ul>
     <li><a routerLink="/docs/events/how-it-works">How events work, as a picture</a>: the path of an event, groups, system subscribers</li>

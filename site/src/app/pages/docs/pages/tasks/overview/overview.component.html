@@ -7,7 +7,7 @@
         <tr><th>Where</th><th>What</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>A Tasks page (group <em>Operations</em>): My work, a board with drag and drop, a list with filters and bulk changes, a task drawer, and project settings. See <a routerLink="/docs/tasks/console">the Console</a>.</td></tr>
+        <tr><td>Console</td><td>A Tasks page (in the <em>Activity</em> section of the menu): My work, a board with drag and drop, a list with filters and bulk changes, a task drawer, and project settings. See <a routerLink="/docs/tasks/console">the Console</a>.</td></tr>
         <tr><td>Terminal</td><td>The server command <code ngNonBindable>todo</code> (<code ngNonBindable>todo ls</code>, <code ngNonBindable>add</code>, <code ngNonBindable>move</code>, <code ngNonBindable>board</code>, and more), and the <code ngNonBindable>todo</code> web plugin in server mode. See <a routerLink="/docs/tasks/terminal-and-mcp">terminal and MCP</a>.</td></tr>
         <tr><td>MCP</td><td>Eight tools, <code ngNonBindable>tasks_my_work</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_get</code>, <code ngNonBindable>tasks_create</code>, <code ngNonBindable>tasks_update</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>tasks_comment</code> and <code ngNonBindable>tasks_projects</code>.</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/tasks</code>. See <a routerLink="/docs/tasks/api">the API reference</a>.</td></tr>
@@ -112,7 +112,7 @@ result.mount_plugin(
     </tbody>
 </table>
 <h2 id="the-console-page">The Console page</h2>
-<p>The package carries the Console page and registers it (module <code ngNonBindable>tasks</code>, group <em>Operations</em>, permission <code ngNonBindable>tasks:use</code>); the server serves it at <code ngNonBindable>/qd/modules/tasks</code>. Each server can leave the page out or point at another build: <code ngNonBindable>setConsoleDir(false)</code> or <code ngNonBindable>setConsoleDir(dir)</code> on Node, <code ngNonBindable>set_console_dir(False)</code> or <code ngNonBindable>set_console_dir(dir)</code> on Python, <code ngNonBindable>t.SetConsolePage(false)</code> or <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> on .NET.</p>
+<p>The package carries the Console page and registers it (module <code ngNonBindable>tasks</code>, group <code ngNonBindable>operations</code>, which the Console shows in its <em>Activity</em> section, permission <code ngNonBindable>tasks:use</code>); the server serves it at <code ngNonBindable>/qd/modules/tasks</code>. Each server can leave the page out or point at another build: <code ngNonBindable>setConsoleDir(false)</code> or <code ngNonBindable>setConsoleDir(dir)</code> on Node, <code ngNonBindable>set_console_dir(False)</code> or <code ngNonBindable>set_console_dir(dir)</code> on Python, <code ngNonBindable>t.SetConsolePage(false)</code> or <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> on .NET.</p>
 <h2 id="limits">What is not in it</h2>
 <p>This version has no sprints and burndown, time tracking, recurring tasks, templates, checklists, attachments, task links (blocks and relates), swimlanes, WIP limits, calendar or timeline views, saved views, reports, import and export, GitHub links, email-to-task, or public roadmap. Attachments, time tracking, sprints and custom fields are not planned. Also not in it yet:</p>
 <ul>

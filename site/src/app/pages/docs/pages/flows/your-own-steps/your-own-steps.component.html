@@ -93,7 +93,6 @@ mountPlugin(
 </div>
 <p>In a flow it is <code ngNonBindable>type: demo.roll_dice</code> with its settings under <code ngNonBindable>with</code>, and the next step reads <code ngNonBindable>steps.&lt;id&gt;.output.value</code>.</p>
 <docs-flow-example file="roll-dice.flow.yaml"></docs-flow-example>
-<p class="docs-pending"><em>Python and .NET: being ported from the Node reference; the snippets are written from the spec and not yet verified.</em></p>
 <div class="code-block">
     <span class="code-label">python Python</span>
     <pre ngNonBindable><code>class RollDice:
@@ -112,8 +111,8 @@ flows.add_step(RollDice())</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">csharp .NET</span>
-    <pre ngNonBindable><code>// a class that implements the step contract (type, title, ports, configSchema, execute)
-services.AddFlowStep&lt;RollDiceStep&gt;();   // constructed through DI</code></pre>
+    <pre ngNonBindable><code>// a FlowStepType (type, title, ports, configSchema, execute)
+cli.AddFlows(f =&gt; f.AddStep(rollDice));   // a step type of the host</code></pre>
 </div>
 <h2 id="ship-steps-from-a-plugin">Ship steps from a plugin</h2>
 <p>A plugin shares its steps as the plugin service <code ngNonBindable>flows.steps:&lt;pluginId&gt;</code>, a list or a function that returns one. The plugin needs only the abstractions package, not the Flows package. Flows collects them when it mounts and again whenever plugins change (<code ngNonBindable>server:plugins-changed</code>), so a step appears when its plugin is installed.</p>
@@ -130,7 +129,6 @@ mountPlugin(&#123; /* ... */ flowSteps: &#123; plugin: 'acme', steps: [shout] &#
     <li>When the plugin is later removed, its steps stay in the catalog with <code ngNonBindable>available: false</code> and the reason (<em>the plugin acme is not installed</em>). Flows that use them still read; publishing one fails with <code ngNonBindable>unknown_type</code>; a run in flight fails the step with <code ngNonBindable>step_unavailable</code>.</li>
     <li>A step that cannot work without a service (no notifications, no jobs plugin) can return false from <code ngNonBindable>available</code> and say why in <code ngNonBindable>unavailableReason</code>.</li>
 </ul>
-<p class="docs-pending"><em>Python and .NET: being ported from the Node reference; the snippets are written from the spec and not yet verified.</em></p>
 <div class="code-block">
     <span class="code-label">python Python</span>
     <pre ngNonBindable><code># a plugin shares its steps as the plugin service "flows.steps:acme"
