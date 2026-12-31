@@ -1,0 +1,206 @@
+<!-- source: 04db6695f77b014e -->
+<h1>{{ 'docs.console.title' | translate }}</h1>
+<p>{{ 'docs.console.intro' | translate }}</p>
+<p>
+    このガイドツアーは、Qodalis サーバーを運用する人向けです。Console の各ページの役割、そのページを追加するプラグイン、開ける人を説明します。Console のインストールは<a routerLink="/docs/getting-started">はじめに</a>から始めてください。
+    独自のページを作るには、<a routerLink="/docs/extensions">Console のページを作る</a>をご覧ください。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Console の概要ページ: 稼働時間、登録済みプロセッサ、接続、実行中のジョブ、データベースの各カード、サーバー情報、リソースのグラフ" loading="lazy" />
+    <figcaption>users、jobs、databases の各プラグインを入れた Node サーバーの概要ページ</figcaption>
+</figure>
+
+<h2 id="how-it-is-organised">Console の構成</h2>
+<ul>
+    <li><strong>サイドバー</strong>には、サインインしている人が開けるページが並びます。Ctrl+B（Mac では Cmd+B）でアイコンだけに折りたためます。この設定はブラウザに記憶されます。スマートフォンではドロワーとして表示されます。</li>
+    <li><strong>ページが表示されるのは、サーバーにそのページがある場合だけです。</strong>Console 自身のページは少数で、それ以外のページはすべて、その API を持つサーバープラグインが提供します。プラグインがなければ、ページもありません。</li>
+    <li><strong>ページが表示されるのは、そのページの権限を持つ人だけです。</strong>権限はグループに付与され、人は所属するすべてのグループの権限を持ちます。<a routerLink="/docs/using/sign-in-and-security" fragment="give-access">アクセス権を付与する</a>をご覧ください。</li>
+    <li><strong>コマンドパレット</strong>は Ctrl+K（Cmd+K）で開きます。ページ、ジョブ、コマンドへ移動でき、ジョブ、ログ、監査ログも検索できます。</li>
+    <li>サイドバー下部の<strong>アカウントメニュー</strong>には、アカウントとサインアウトがあります。その下に言語の選択とテーマの選択があります（サイドバーをアイコンだけに折りたたんでいる間は非表示）。</li>
+    <li><strong>失敗したページ</strong>は、その場にエラーと「再試行」ボタンを表示します。Console のほかの部分は動き続けます。</li>
+</ul>
+
+<h2 id="pages">すべてのサーバーにあるページ</h2>
+<table>
+    <thead>
+        <tr><th>ページ</th><th>役割</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/using/overview">概要</a></td><td>サーバーのヘルスをひと目で確認: 稼働時間、登録済みプロセッサ、接続、メモリと CPU の推移、外部サービス、そして<em>要確認</em>のリスト。プラグインが独自のカードを追加します。</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">コマンド</a></td><td>登録されているすべてのコマンドとそのパラメーターを検索できます。</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">ターミナル</a></td><td>ブラウザ上の Qodalis CLI。自分としてサインインした状態で、サーバーのコマンドを使えます。</td></tr>
+        <tr><td><a routerLink="/docs/using/plugins">プラグイン</a></td><td>インストール済みのサーバープラグインとコマンドモジュール、プラグインストア、更新、各プラグインの要件。</td></tr>
+        <tr><td><a routerLink="/docs/events/console">イベント</a></td><td>サーバーのイベントを、最大 7 つのタブ（概要、ライブ、履歴、カタログ、マップ、キュー、接続）で表示します。</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit">ログ</a></td><td>サーバーのログを、レベル、テキスト、時間で絞り込み、ライブで表示します。</td></tr>
+        <tr><td><a routerLink="/docs/using/notifications">通知</a></td><td>サーバーとそのプラグインが知らせたいこと。</td></tr>
+        <tr><td><a routerLink="/docs/system/overview">システム</a></td><td>サーバー自体の管理。下のタブに分かれています。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="system-tabs">システムのタブ</h2>
+<p>各タブは、それを使える人にだけ表示されます。タブはアドレスにも含まれます: <code>/system/&lt;tab&gt;</code>。</p>
+<table>
+    <thead>
+        <tr><th>タブ</th><th>役割</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>サーバー</td><td>サーバーの情報と、動作中のコピー。<a routerLink="/docs/events/copies">複数のコピーで動かす</a>をご覧ください。</td></tr>
+        <tr><td>設定</td><td>サーバーとそのプラグインの設定。<code>config:read</code> が必要です。</td></tr>
+        <tr><td>接続</td><td>サーバーの接続を種類別に表示し、テストできます。<a routerLink="/docs/connections/overview">接続</a>をご覧ください。</td></tr>
+        <tr><td>シークレット</td><td>ボールト。<a routerLink="/docs/secrets/overview">シークレット</a>をご覧ください。</td></tr>
+        <tr><td>APIトークン</td><td>MCP クライアント、CI、スクリプト向けのトークン。それぞれ、選んだ権限だけに制限できます。</td></tr>
+        <tr><td>ヘルス</td><td>サーバーが依存しているものと、それぞれが動作しているかどうか。<a routerLink="/docs/system/health">ヘルス</a>をご覧ください。</td></tr>
+        <tr><td>キャッシュ</td><td>サーバーが後で使うために保持しているもの。<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">キャッシュのひとつの仕組み</a>をご覧ください。</td></tr>
+        <tr><td>エラーページ</td><td>404、403、500、メンテナンス（503）のときにサーバーがブラウザに表示するページと、メンテナンスモードのスイッチ。</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/console-system-config.webp" alt="システムページの設定タブ: 左にプロバイダーの一覧、右に選択したプロバイダーの設定" loading="lazy" />
+    <figcaption>設定はシステムのタブで、アドレスは <code>/system/config</code> です</figcaption>
+</figure>
+
+<h2 id="plugin-pages">プラグインが追加するページ</h2>
+<table>
+    <thead>
+        <tr><th>ページ</th><th>プラグイン</th><th>権限</th><th>できること</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/jobs/console">ジョブ</a></td><td>jobs</td><td><code>jobs:read</code></td><td>ジョブとその実行、スケジュール、ログ、操作。概要ページには件数、実行のグラフ、失敗しているジョブを追加し、コマンドパレットにはジョブを追加します。</td></tr>
+        <tr><td><a routerLink="/docs/flows/console">フロー</a></td><td>flows</td><td><code>flows:read</code></td><td>自動化の作成、公開、実行、デバッグ。</td></tr>
+        <tr><td><a routerLink="/docs/tasks/console">タスク</a></td><td>tasks</td><td><code>tasks:use</code></td><td>ボードとリストを持つプロジェクト、自分の作業、タスクのドロワー。メニュー項目の横に、自分を待っているタスクの数が表示されます。</td></tr>
+        <tr><td><a routerLink="/docs/reports/console">レポート</a></td><td>reports</td><td><code>reports:read</code></td><td>レポートの定義、実行、エクスポート、スケジュール。</td></tr>
+        <tr><td><a routerLink="/docs/using/data-explorer">データエクスプローラー</a></td><td>サーバー本体と、データエクスプローラーのソース</td><td><code>data:query</code></td><td>SQLite、PostgreSQL、MySQL、SQL Server、MongoDB、Redis、Elasticsearch などのソースに対応したデータベースワークベンチ。</td></tr>
+        <tr><td>データベース</td><td>databases</td><td><code>databases:read</code></td><td>各データベースのサイズ、負荷、最大のテーブルと、ページから適用できるマイグレーション（<code>databases:migrate</code>）。概要ページには、カードと、保留中または失敗したマイグレーションを追加します。</td></tr>
+        <tr><td><a routerLink="/docs/using/files">ファイル</a></td><td>サーバー本体（ファイルシステムを有効にした場合）</td><td><code>files:read</code></td><td>ファイルの参照、アップロード、ダウンロード、編集、削除。</td></tr>
+        <tr><td><a routerLink="/docs/using/docker">Docker</a></td><td>docker</td><td><code>docker:read</code></td><td>Docker ホストのコンテナー、イメージ、スタック、レジストリ。</td></tr>
+        <tr><td><a routerLink="/docs/using/messaging">メッセージング</a></td><td>messaging</td><td><code>messaging:read</code></td><td>サーバーが送ったメッセージと、そのチャンネル、テンプレート。</td></tr>
+        <tr><td><a routerLink="/docs/using/content">コンテンツ</a></td><td>content</td><td><code>content:read</code></td><td>ステータス、言語、カテゴリ、タグを持つ記事。</td></tr>
+        <tr><td><a routerLink="/docs/site/overview">サイト</a></td><td>site</td><td><code>site:read</code></td><td>Console から作るウェブサイト。</td></tr>
+        <tr><td>天気</td><td>weather</td><td>なし（Console を開けるすべてのアカウント）</td><td>選んだ場所の現在の天気と予報。</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit" fragment="audit">監査</a></td><td>audit（users プラグインが追加）</td><td><code>audit:read</code></td><td>絞り込める監査ログ。</td></tr>
+        <tr><td><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">ユーザー</a></td><td>users</td><td><code>users:read</code></td><td>ユーザー、グループとその権限、サインイン中のセッション（<code>sessions:read</code>）。</td></tr>
+        <tr><td>アカウント</td><td>users</td><td>なし</td><td>アカウントメニューにあります。自分のプロフィール、パスワード、サインイン方法、できること。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="add-pages">必要なページを追加する</h2>
+<p>
+    プラグインを追加すると、そのページが現れます。<a routerLink="/docs/getting-started" fragment="add-pages">はじめに</a>では jobs プラグインを例にしています。以下にさらに 2 つの例を示します。各プラグインの README にそれぞれのコードがあります。Python のプラグインパッケージはまだ PyPI にありません。インストール方法は<a routerLink="/docs/getting-started" fragment="add-plugins">はじめに</a>をご覧ください。
+</p>
+<h3 id="add-databases">データベース</h3>
+<p>各データベースのサイズ、負荷、最大のテーブルと、ページから適用またはロールバックできるマイグレーションを表示します。</p>
+<div class="code-block">
+    <span class="code-label">Node: &#64;qodalis/server-plugin-databases</span>
+    <pre><code>const databases = new QdDatabasesBuilder()
+    .addDatabase('main', &#123; connection: postgresConnection(pool), applyOnStartup: true &#125;)
+    .addSqlFolder('main', './migrations')
+    .build();
+await databases.applyOnStartup();
+cli.mountPlugin(databases);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET: Qodalis.Server.Plugin.Databases</span>
+    <pre><code>cli.AddDatabases(databases =&gt;
+&#123;
+    databases.AddDatabase("main", db =&gt; db
+        .UseConnection(_ =&gt; new NpgsqlConnection(connectionString))
+        .ApplyMigrationsOnStartup());
+    databases.AddSqlFolder("main", "./migrations");
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python: qodalis-server-plugin-databases</span>
+    <pre><code>databases = (
+    QdDatabasesBuilder()
+    .add_database("main", QdMigrationDatabaseOptions(postgres_connection(pool), apply_on_startup=True))
+    .add_sql_folder("main", "./migrations")
+    .build()
+)
+await databases.apply_on_startup()   # in the app's lifespan
+result.mount_plugin(databases)</code></pre>
+</div>
+<div class="guide-shots">
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database.webp" alt="データベースの概要: サイズと、最大のテーブルの行数およびサイズ" loading="lazy" />
+        <figcaption>データベース: サイズ、接続、負荷、最大のテーブル</figcaption>
+    </figure>
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database-migrations.webp" alt="データベースのマイグレーション: 適用済み 2 件、保留中 1 件。「ここまで戻す」と「ここまで適用」の操作" loading="lazy" />
+        <figcaption>マイグレーション: 適用、指定の時点まで適用、ロールバック</figcaption>
+    </figure>
+</div>
+
+<h3 id="add-files-data">ファイルとデータエクスプローラー</h3>
+<p>この 2 つはサーバー本体に含まれています。ファイルシステムを有効にするか、データエクスプローラーのソースを追加します。</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>createQdServer(&#123;
+    configure: (builder) =&gt; builder
+        .addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)
+        .addDataExplorerProvider(new SqlDataExplorerProvider(&#123; type: 'sqlite', filename: './app.db' &#125;), &#123; name: 'app' &#125;),
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddFileSystem(o =&gt; o.UseOsFileSystem(os =&gt; os.AllowedPaths = ["/srv/files"]));
+cli.AddDataExplorerSql("Data Source=app.db", o =&gt; o.Name = "app");</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>def configure(builder):
+    builder.add_filesystem(FileSystemOptions(allowed_paths=["/srv/files"]))
+    builder.add_data_explorer_provider(SqlDataExplorerProvider("./app.db"), DataExplorerProviderOptions(name="app"))
+
+result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
+</div>
+<p>
+    プラグインは、概要ページにカードを、<em>要確認</em>のリストに項目を追加します。ジョブは直近 24 時間の実行と失敗しているジョブを、データベースは保留中または失敗したマイグレーションを追加します。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview-modules.webp" alt="概要ページの要確認リストに保留中のマイグレーションが表示され、直近 24 時間のジョブの実行も表示されている" loading="lazy" />
+    <figcaption>プラグインが概要ページに追加するもの</figcaption>
+</figure>
+<h2 id="leave-out">ページを除外する、または別のビルドを配信する</h2>
+<p>
+    プラグインのページは、Console のリポジトリ（<code>qodalis-console</code>）でビルドされるモジュール（<code>&#64;qodalis/console-module-&lt;name&gt;</code>）で、プラグインのパッケージに組み込まれています。サーバーはそのファイルを <code>/qd/modules/&lt;id&gt;</code> で配信します。ページの別のビルドを配信したい場合や、ページを除外したい場合は、次のようにします。
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>new QdUsersBuilder().setUsersConsoleDir(false)   // no Users and Account pages
+cli.builder.setConsoleModuleDir('filesystem', './my-filesystem-build')</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.ConfigureConsoleModule("users", null);          // no Users and Account pages
+cli.ConfigureConsoleModule("filesystem", new PhysicalFileProvider("/srv/my-filesystem-build"));</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>QdUsersBuilder().set_users_console_dir(False)      # no Users and Account pages
+QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)</code></pre>
+</div>
+<p>
+    色、名前、アイコンは、admin プラグインのオプションと Console のテーマで設定します。詳しくは
+    <a routerLink="/docs/using/appearance">外観と言語</a>をご覧ください。
+</p>
+
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">サインインとセキュリティ</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">プラグインとプラグインストア</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">外観と言語</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Console のページを作る</span>
+    </a>
+</div>

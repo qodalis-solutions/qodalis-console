@@ -1,0 +1,211 @@
+<!-- source: 04db6695f77b014e -->
+<h1>{{ 'docs.console.title' | translate }}</h1>
+<p>{{ 'docs.console.intro' | translate }}</p>
+<p>
+    Turul acesta este pentru cei care administrează un server Qodalis: spune la ce servește fiecare pagină a Consolei, ce
+    plugin o adaugă și cine o poate deschide. Ca să instalezi Consola, începe cu <a routerLink="/docs/getting-started">Primii Pași</a>.
+    Ca să construiești o pagină proprie, vezi <a routerLink="/docs/extensions">Scrierea unei pagini a Consolei</a>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Pagina Prezentare generală a Consolei: carduri pentru timpul de funcționare, procesoarele înregistrate, conexiuni, joburi active și baze de date, informații despre server și grafice de resurse" loading="lazy" />
+    <figcaption>Prezentarea generală a unui server Node cu pluginurile users, jobs și databases</figcaption>
+</figure>
+
+<h2 id="how-it-is-organised">Cum este organizată Consola</h2>
+<ul>
+    <li><strong>Bara laterală</strong> listează paginile pe care persoana autentificată are voie să le deschidă. Restrânge-o la pictograme cu Ctrl+B (Cmd+B pe Mac); alegerea este ținută minte în browser. Pe telefon este un sertar.</li>
+    <li><strong>O pagină apare doar când serverul o are.</strong> Consola are câteva pagini proprii; fiecare altă pagină vine de la pluginul de server care deține API-ul ei. Fără plugin, nicio pagină.</li>
+    <li><strong>O pagină apare doar pentru cei care au permisiunea ei.</strong> Permisiunile aparțin grupurilor, iar o persoană le are pe ale tuturor grupurilor ei. Vezi <a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Dă acces oamenilor</a>.</li>
+    <li><strong>Paleta de comenzi</strong> se deschide cu Ctrl+K (Cmd+K). Sare la pagini, joburi și comenzi și caută în joburi, în jurnale și în jurnalul de audit.</li>
+    <li><strong>Meniul contului</strong> din partea de jos a barei laterale conține Cont și Deconectare. Sub el sunt selectorul de limbă și cel de temă (ascunse cât timp bara laterală este restrânsă la pictograme).</li>
+    <li><strong>O pagină care eșuează</strong> își arată eroarea pe loc, cu un buton Reîncearcă; restul Consolei continuă să funcționeze.</li>
+</ul>
+
+<h2 id="pages">Paginile pe care le are orice server</h2>
+<table>
+    <thead>
+        <tr><th>Pagina</th><th>La ce servește</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/using/overview">Prezentare generală</a></td><td>Starea serverului dintr-o privire: timpul de funcționare, procesoarele înregistrate, conexiunile, memoria și procesorul în timp, serviciile externe și o listă <em>Necesită atenție</em>. Pluginurile își adaugă propriile carduri.</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">Comenzi</a></td><td>Fiecare comandă înregistrată, cu parametrii ei, cu căutare.</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">Terminal</a></td><td>Qodalis CLI în browser, autentificat ca tine, cu comenzile serverului.</td></tr>
+        <tr><td><a routerLink="/docs/using/plugins">Pluginuri</a></td><td>Pluginurile de server și modulele de comenzi instalate, magazinul de pluginuri, actualizările și ce cere fiecare plugin.</td></tr>
+        <tr><td><a routerLink="/docs/events/console">Evenimente</a></td><td>Evenimentele serverului în până la șapte taburi: Prezentare, Live, Istoric, Catalog, Hartă, Cozi și Conexiuni.</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit">Jurnale</a></td><td>Jurnalul serverului, filtrat după nivel, text și timp, în direct.</td></tr>
+        <tr><td><a routerLink="/docs/using/notifications">Notificări</a></td><td>Ce vor serverul și pluginurile lui să vezi.</td></tr>
+        <tr><td><a routerLink="/docs/system/overview">Sistem</a></td><td>Serverul însuși, în taburile de mai jos.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="system-tabs">Taburile paginii Sistem</h2>
+<p>Fiecare tab este arătat doar celui care îl poate folosi. Tabul se vede în adresă: <code>/system/&lt;tab&gt;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Tab</th><th>La ce servește</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Server</td><td>Ce este serverul și copiile care rulează. Vezi <a routerLink="/docs/events/copies">Mai multe copii</a>.</td></tr>
+        <tr><td>Configurare</td><td>Setările serverului și ale pluginurilor lui. Cere <code>config:read</code>.</td></tr>
+        <tr><td>Conexiuni</td><td>Conexiunile serverului pe tipuri, cu un test. Vezi <a routerLink="/docs/connections/overview">Conexiuni</a>.</td></tr>
+        <tr><td>Secrete</td><td>Seiful. Vezi <a routerLink="/docs/secrets/overview">Secrete</a>.</td></tr>
+        <tr><td>Token-uri API</td><td>Token-uri pentru clienți MCP, CI și scripturi, fiecare limitat la permisiunile pe care le alegi.</td></tr>
+        <tr><td>Stare</td><td>De ce depinde serverul și dacă fiecare parte funcționează. Vezi <a routerLink="/docs/system/health">Sănătate</a>.</td></tr>
+        <tr><td>Cache</td><td>Ce păstrează serverul pentru mai târziu. Vezi <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">un singur mecanism de cache</a>.</td></tr>
+        <tr><td>Pagini de eroare</td><td>Paginile pe care serverul le arată în browser pentru un 404, 403, 500 sau mentenanță (503) și comutatorul Mod mentenanță.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/console-system-config.webp" alt="Pagina Sistem, tabul Configurare: o listă de furnizori în stânga și setările celui selectat în dreapta" loading="lazy" />
+    <figcaption>Configurarea este un tab al paginii Sistem, la <code>/system/config</code></figcaption>
+</figure>
+
+<h2 id="plugin-pages">Paginile pe care le adaugă pluginurile</h2>
+<table>
+    <thead>
+        <tr><th>Pagina</th><th>Plugin</th><th>Permisiune</th><th>Ce face</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/jobs/console">Joburi</a></td><td>jobs</td><td><code>jobs:read</code></td><td>Joburile și rulările, programările, jurnalele și acțiunile lor. Adaugă la Prezentare generală numărătorile ei, un grafic al rulărilor și joburile care eșuează, iar în paleta de comenzi adaugă joburile.</td></tr>
+        <tr><td><a routerLink="/docs/flows/console">Fluxuri</a></td><td>flows</td><td><code>flows:read</code></td><td>Construiește, publică, rulează și depanează automatizări.</td></tr>
+        <tr><td><a routerLink="/docs/tasks/console">Sarcini</a></td><td>tasks</td><td><code>tasks:use</code></td><td>Proiecte cu tablă și listă, Munca mea și sertarul de sarcini, cu o numărătoare a ce te așteaptă lângă intrarea din meniu.</td></tr>
+        <tr><td><a routerLink="/docs/reports/console">Rapoarte</a></td><td>reports</td><td><code>reports:read</code></td><td>Definiții, rulări, exporturi și programări de rapoarte.</td></tr>
+        <tr><td><a routerLink="/docs/using/data-explorer">Explorator de date</a></td><td>nucleul serverului, cu surse pentru exploratorul de date</td><td><code>data:query</code></td><td>Un banc de lucru pentru baze de date: SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch și alte surse.</td></tr>
+        <tr><td>Baze de date</td><td>databases</td><td><code>databases:read</code></td><td>Dimensiunea, încărcarea și cele mai mari tabele ale fiecărei baze de date; migrările ei, aplicate din pagină (<code>databases:migrate</code>). Adaugă la Prezentare generală un card și migrările în așteptare sau eșuate.</td></tr>
+        <tr><td><a routerLink="/docs/using/files">Fișiere</a></td><td>nucleul serverului, cu sistemul de fișiere activat</td><td><code>files:read</code></td><td>Răsfoiește, încarcă, descarcă, editează și șterge fișiere.</td></tr>
+        <tr><td><a routerLink="/docs/using/docker">Docker</a></td><td>docker</td><td><code>docker:read</code></td><td>Containere, imagini, stack-uri și registre ale gazdelor Docker.</td></tr>
+        <tr><td><a routerLink="/docs/using/messaging">Mesagerie</a></td><td>messaging</td><td><code>messaging:read</code></td><td>Mesajele trimise de server, canalele și șabloanele lui.</td></tr>
+        <tr><td><a routerLink="/docs/using/content">Conținut</a></td><td>content</td><td><code>content:read</code></td><td>Articole cu stare, limbă, categorie și etichete.</td></tr>
+        <tr><td><a routerLink="/docs/site/overview">Site</a></td><td>site</td><td><code>site:read</code></td><td>Site-uri construite din Consolă.</td></tr>
+        <tr><td>Vremea</td><td>weather</td><td>niciuna (orice cont care poate deschide Consola)</td><td>Vremea curentă și prognoza pentru locurile pe care le alegi.</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit" fragment="audit">Audit</a></td><td>audit (îl adaugă pluginul users)</td><td><code>audit:read</code></td><td>Jurnalul de audit, filtrat.</td></tr>
+        <tr><td><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Utilizatori</a></td><td>users</td><td><code>users:read</code></td><td>Utilizatori, grupuri și permisiunile lor, sesiunile deschise (<code>sessions:read</code>).</td></tr>
+        <tr><td>Cont</td><td>users</td><td>niciuna</td><td>În meniul contului: profilul tău, parola, modul în care te autentifici și ce ai voie să faci.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="add-pages">Adaugă paginile de care ai nevoie</h2>
+<p>
+    Adaugi pluginul și pagina lui apare. <a routerLink="/docs/getting-started" fragment="add-pages">Primii Pași</a>
+    arată pluginul jobs. Urmează încă două exemple; README-ul fiecărui plugin are propriul cod. Pachetele pluginurilor Python nu sunt încă pe PyPI: vezi <a routerLink="/docs/getting-started" fragment="add-plugins">Primii Pași</a> pentru cum se instalează.
+</p>
+<h3 id="add-databases">Baze de date</h3>
+<p>Fiecare bază de date, cu dimensiunea, încărcarea și cele mai mari tabele ale ei, și migrările ei, aplicate sau anulate din pagină.</p>
+<div class="code-block">
+    <span class="code-label">Node: &#64;qodalis/server-plugin-databases</span>
+    <pre><code>const databases = new QdDatabasesBuilder()
+    .addDatabase('main', &#123; connection: postgresConnection(pool), applyOnStartup: true &#125;)
+    .addSqlFolder('main', './migrations')
+    .build();
+await databases.applyOnStartup();
+cli.mountPlugin(databases);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET: Qodalis.Server.Plugin.Databases</span>
+    <pre><code>cli.AddDatabases(databases =&gt;
+&#123;
+    databases.AddDatabase("main", db =&gt; db
+        .UseConnection(_ =&gt; new NpgsqlConnection(connectionString))
+        .ApplyMigrationsOnStartup());
+    databases.AddSqlFolder("main", "./migrations");
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python: qodalis-server-plugin-databases</span>
+    <pre><code>databases = (
+    QdDatabasesBuilder()
+    .add_database("main", QdMigrationDatabaseOptions(postgres_connection(pool), apply_on_startup=True))
+    .add_sql_folder("main", "./migrations")
+    .build()
+)
+await databases.apply_on_startup()   # in the app's lifespan
+result.mount_plugin(databases)</code></pre>
+</div>
+<div class="guide-shots">
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database.webp" alt="Prezentarea unei baze de date: dimensiunea ei și cele mai mari tabele, cu rândurile și dimensiunea lor" loading="lazy" />
+        <figcaption>O bază de date: dimensiune, conexiuni, încărcare și cele mai mari tabele</figcaption>
+    </figure>
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database-migrations.webp" alt="Migrările unei baze de date: două aplicate, una în așteptare, cu Roll back to here și Migrate to here" loading="lazy" />
+        <figcaption>Migrările ei: aplicare, migrare până la una, anulare</figcaption>
+    </figure>
+</div>
+
+<h3 id="add-files-data">Fișiere și explorator de date</h3>
+<p>Aceste două vin cu serverul însuși: activează sistemul de fișiere sau adaugă o sursă pentru exploratorul de date.</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>createQdServer(&#123;
+    configure: (builder) =&gt; builder
+        .addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)
+        .addDataExplorerProvider(new SqlDataExplorerProvider(&#123; type: 'sqlite', filename: './app.db' &#125;), &#123; name: 'app' &#125;),
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddFileSystem(o =&gt; o.UseOsFileSystem(os =&gt; os.AllowedPaths = ["/srv/files"]));
+cli.AddDataExplorerSql("Data Source=app.db", o =&gt; o.Name = "app");</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>def configure(builder):
+    builder.add_filesystem(FileSystemOptions(allowed_paths=["/srv/files"]))
+    builder.add_data_explorer_provider(SqlDataExplorerProvider("./app.db"), DataExplorerProviderOptions(name="app"))
+
+result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
+</div>
+<p>
+    Pluginurile adaugă și carduri la Prezentarea generală, și elemente în lista ei <em>Necesită atenție</em>: Joburi, rulările din ultimele 24
+    de ore și joburile care eșuează, Baze de date, migrările în așteptare sau eșuate.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview-modules.webp" alt="Lista Necesită atenție din Prezentarea generală, cu o migrare în așteptare, și rulările joburilor din ultimele 24 de ore" loading="lazy" />
+    <figcaption>Ce adaugă pluginurile la Prezentarea generală</figcaption>
+</figure>
+<h2 id="leave-out">Omite o pagină sau servește altă versiune</h2>
+<p>
+    Pagina unui plugin este un modul construit în depozitul Consoleii (<code>qodalis-console</code>) (<code>&#64;qodalis/console-module-&lt;name&gt;</code>)
+    și încorporat în pachetul pluginului; serverul îi servește fișierele la <code>/qd/modules/&lt;id&gt;</code>. Ca să servești
+    altă versiune a unei pagini sau ca s-o omiți:
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>new QdUsersBuilder().setUsersConsoleDir(false)   // no Users and Account pages
+cli.builder.setConsoleModuleDir('filesystem', './my-filesystem-build')</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.ConfigureConsoleModule("users", null);          // no Users and Account pages
+cli.ConfigureConsoleModule("filesystem", new PhysicalFileProvider("/srv/my-filesystem-build"));</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>QdUsersBuilder().set_users_console_dir(False)      # no Users and Account pages
+QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)</code></pre>
+</div>
+<p>
+    Culorile, numele și pictograma se setează în opțiunile pluginului admin și în tema Consolei: vezi
+    <a routerLink="/docs/using/appearance">Aspect și limbi</a>.
+</p>
+
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Autentificare și securitate</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Pluginuri și Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Aspect și limbi</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Scrierea unei pagini a Consolei</span>
+    </a>
+</div>

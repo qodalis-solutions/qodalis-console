@@ -1,0 +1,207 @@
+<!-- source: 04db6695f77b014e -->
+<h1>{{ 'docs.console.title' | translate }}</h1>
+<p>{{ 'docs.console.intro' | translate }}</p>
+<p>
+    这份导览写给运行 Qodalis 服务器的人：说明 Console 的每个页面有什么用、由哪个插件添加，以及谁可以打开。
+    要安装 Console，请从<a routerLink="/docs/getting-started">快速入门</a>开始。
+    要构建你自己的页面，请见<a routerLink="/docs/extensions">编写 Console 页面</a>。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Console 的“概览”页：运行时间、已注册的处理器、连接、活动作业和数据库卡片，以及服务器信息和资源图表" loading="lazy" />
+    <figcaption>装有 users、jobs 和 databases 插件的 Node 服务器的“概览”页</figcaption>
+</figure>
+
+<h2 id="how-it-is-organised">Console 的组织方式</h2>
+<ul>
+    <li><strong>侧边栏</strong>列出已登录用户可以打开的页面。按 Ctrl+B（Mac 上按 Cmd+B）可将它收起为图标；浏览器会记住这个选择。在手机上它是一个抽屉。</li>
+    <li><strong>只有服务器具备时，页面才会出现。</strong>Console 自带几个页面；其余每个页面都来自拥有其 API 的服务器插件。没有插件，就没有页面。</li>
+    <li><strong>只有拥有相应权限的人才能看到页面。</strong>权限属于用户组，一个人拥有其所在所有用户组的权限。详见<a routerLink="/docs/using/sign-in-and-security" fragment="give-access">授予人员访问权限</a>。</li>
+    <li><strong>命令面板</strong>用 Ctrl+K（Cmd+K）打开。它可以跳转到页面、作业和命令，并搜索作业、日志和审计日志。</li>
+    <li>侧边栏底部的<strong>账户菜单</strong>包含“账户”和“退出登录”。其下是语言选择器和主题选择器（侧边栏收起为图标时隐藏）。</li>
+    <li><strong>出错的页面</strong>会在原位显示错误和“重试”按钮；Console 的其余部分继续正常工作。</li>
+</ul>
+
+<h2 id="pages">每台服务器都有的页面</h2>
+<table>
+    <thead>
+        <tr><th>页面</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/using/overview">概览</a></td><td>一眼看清服务器的健康状态：运行时间、已注册的处理器、连接数、内存和 CPU 随时间的变化、外部服务，以及一份<em>需要关注</em>列表。插件会添加它们自己的卡片。</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">命令</a></td><td>每个已注册的命令及其参数，可搜索。</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">终端</a></td><td>浏览器中的 Qodalis CLI，以你的身份登录，带有服务器的命令。</td></tr>
+        <tr><td><a routerLink="/docs/using/plugins">插件</a></td><td>已安装的服务器插件和命令模块、插件商店、更新，以及每个插件的依赖。</td></tr>
+        <tr><td><a routerLink="/docs/events/console">事件</a></td><td>服务器的事件，最多分为七个标签：概览、实时、历史、目录、地图、队列和连接。</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit">日志</a></td><td>服务器的日志，可按级别、文本和时间筛选，实时更新。</td></tr>
+        <tr><td><a routerLink="/docs/using/notifications">通知</a></td><td>服务器及其插件希望你看到的内容。</td></tr>
+        <tr><td><a routerLink="/docs/system/overview">系统</a></td><td>服务器本身，分为下面的几个标签。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="system-tabs">“系统”页面的标签</h2>
+<p>每个标签只对有权使用它的人显示。标签体现在地址中：<code>/system/&lt;tab&gt;</code>。</p>
+<table>
+    <thead>
+        <tr><th>标签</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>服务器</td><td>服务器是什么，以及正在运行的副本。详见<a routerLink="/docs/events/copies">运行多个副本</a>。</td></tr>
+        <tr><td>配置</td><td>服务器及其插件的设置。需要 <code>config:read</code>。</td></tr>
+        <tr><td>连接</td><td>按类型列出服务器的连接，可以测试。详见<a routerLink="/docs/connections/overview">连接</a>。</td></tr>
+        <tr><td>密钥</td><td>保险库。详见<a routerLink="/docs/secrets/overview">密钥</a>。</td></tr>
+        <tr><td>API 令牌</td><td>供 MCP 客户端、CI 和脚本使用的令牌，每个令牌只拥有你选定的权限。</td></tr>
+        <tr><td>健康状态</td><td>服务器依赖什么，以及每个部分是否正常。详见<a routerLink="/docs/system/health">健康状况</a>。</td></tr>
+        <tr><td>缓存</td><td>服务器留待以后使用的内容。详见<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">一种缓存机制</a>。</td></tr>
+        <tr><td>错误页面</td><td>服务器在浏览器中为 404、403、500 或维护（503）显示的页面，以及维护模式开关。</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/console-system-config.webp" alt="“系统”页面的“配置”标签：左侧是提供程序列表，右侧是所选提供程序的设置" loading="lazy" />
+    <figcaption>“配置”是“系统”的一个标签，地址为 <code>/system/config</code></figcaption>
+</figure>
+
+<h2 id="plugin-pages">插件添加的页面</h2>
+<table>
+    <thead>
+        <tr><th>页面</th><th>插件</th><th>权限</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/jobs/console">作业</a></td><td>jobs</td><td><code>jobs:read</code></td><td>作业及其运行、计划、日志和操作。向“概览”添加作业数量、运行图表和失败的作业，并把作业加入命令面板。</td></tr>
+        <tr><td><a routerLink="/docs/flows/console">流程</a></td><td>flows</td><td><code>flows:read</code></td><td>构建、发布、运行和调试自动化。</td></tr>
+        <tr><td><a routerLink="/docs/tasks/console">任务</a></td><td>tasks</td><td><code>tasks:use</code></td><td>带看板和列表的项目、“我的工作”和任务抽屉，菜单项旁边会显示等待你处理的数量。</td></tr>
+        <tr><td><a routerLink="/docs/reports/console">报表</a></td><td>reports</td><td><code>reports:read</code></td><td>报表的定义、运行、导出和计划。</td></tr>
+        <tr><td><a routerLink="/docs/using/data-explorer">数据浏览器</a></td><td>服务器核心，配合数据浏览器数据源</td><td><code>data:query</code></td><td>适用于 SQLite、PostgreSQL、MySQL、SQL Server、MongoDB、Redis、Elasticsearch 等数据源的数据库工作台。</td></tr>
+        <tr><td>数据库</td><td>databases</td><td><code>databases:read</code></td><td>每个数据库的大小、负载和最大的表；它的迁移，可在页面上执行（<code>databases:migrate</code>）。向“概览”添加一张卡片以及待执行或失败的迁移。</td></tr>
+        <tr><td><a routerLink="/docs/using/files">文件</a></td><td>服务器核心，需启用文件系统</td><td><code>files:read</code></td><td>浏览、上传、下载、编辑和删除文件。</td></tr>
+        <tr><td><a routerLink="/docs/using/docker">Docker</a></td><td>docker</td><td><code>docker:read</code></td><td>Docker 主机的容器、镜像、堆栈和镜像仓库。</td></tr>
+        <tr><td><a routerLink="/docs/using/messaging">消息</a></td><td>messaging</td><td><code>messaging:read</code></td><td>服务器发出的消息，以及它的渠道和模板。</td></tr>
+        <tr><td><a routerLink="/docs/using/content">内容</a></td><td>content</td><td><code>content:read</code></td><td>带状态、语言、分类和标签的文章。</td></tr>
+        <tr><td><a routerLink="/docs/site/overview">站点</a></td><td>site</td><td><code>site:read</code></td><td>在 Console 中构建的网站。</td></tr>
+        <tr><td>天气</td><td>weather</td><td>无（所有可以打开 Console 的账户）</td><td>你所选地点的当前天气和预报。</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit" fragment="audit">审计</a></td><td>audit（由 users 插件添加）</td><td><code>audit:read</code></td><td>审计日志，可筛选。</td></tr>
+        <tr><td><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">用户</a></td><td>users</td><td><code>users:read</code></td><td>用户、用户组及其权限，已登录的会话（<code>sessions:read</code>）。</td></tr>
+        <tr><td>账户</td><td>users</td><td>无</td><td>在账户菜单中：你的个人资料、密码、登录方式和你可以做的事。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="add-pages">添加你需要的页面</h2>
+<p>
+    添加插件，它的页面就会出现。<a routerLink="/docs/getting-started" fragment="add-pages">快速入门</a>演示了 jobs 插件。下面再给两个例子；每个插件的 README 都有它自己的代码。Python 插件包还没有发布到 PyPI：安装方法见<a routerLink="/docs/getting-started" fragment="add-plugins">快速入门</a>。
+</p>
+<h3 id="add-databases">数据库</h3>
+<p>每个数据库及其大小、负载和最大的表，还有它的迁移，可在页面上执行或回滚。</p>
+<div class="code-block">
+    <span class="code-label">Node: &#64;qodalis/server-plugin-databases</span>
+    <pre><code>const databases = new QdDatabasesBuilder()
+    .addDatabase('main', &#123; connection: postgresConnection(pool), applyOnStartup: true &#125;)
+    .addSqlFolder('main', './migrations')
+    .build();
+await databases.applyOnStartup();
+cli.mountPlugin(databases);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET: Qodalis.Server.Plugin.Databases</span>
+    <pre><code>cli.AddDatabases(databases =&gt;
+&#123;
+    databases.AddDatabase("main", db =&gt; db
+        .UseConnection(_ =&gt; new NpgsqlConnection(connectionString))
+        .ApplyMigrationsOnStartup());
+    databases.AddSqlFolder("main", "./migrations");
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python: qodalis-server-plugin-databases</span>
+    <pre><code>databases = (
+    QdDatabasesBuilder()
+    .add_database("main", QdMigrationDatabaseOptions(postgres_connection(pool), apply_on_startup=True))
+    .add_sql_folder("main", "./migrations")
+    .build()
+)
+await databases.apply_on_startup()   # in the app's lifespan
+result.mount_plugin(databases)</code></pre>
+</div>
+<div class="guide-shots">
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database.webp" alt="数据库概览：它的大小，以及最大的表的行数和大小" loading="lazy" />
+        <figcaption>一个数据库：大小、连接、负载和最大的表</figcaption>
+    </figure>
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database-migrations.webp" alt="数据库的迁移：两个已执行，一个待执行，带有“回滚到此处”和“迁移到此处”" loading="lazy" />
+        <figcaption>它的迁移：执行、迁移到某一个、回滚</figcaption>
+    </figure>
+</div>
+
+<h3 id="add-files-data">文件和数据浏览器</h3>
+<p>这两项随服务器本身提供：启用文件系统，或添加一个数据浏览器数据源。</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>createQdServer(&#123;
+    configure: (builder) =&gt; builder
+        .addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)
+        .addDataExplorerProvider(new SqlDataExplorerProvider(&#123; type: 'sqlite', filename: './app.db' &#125;), &#123; name: 'app' &#125;),
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddFileSystem(o =&gt; o.UseOsFileSystem(os =&gt; os.AllowedPaths = ["/srv/files"]));
+cli.AddDataExplorerSql("Data Source=app.db", o =&gt; o.Name = "app");</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>def configure(builder):
+    builder.add_filesystem(FileSystemOptions(allowed_paths=["/srv/files"]))
+    builder.add_data_explorer_provider(SqlDataExplorerProvider("./app.db"), DataExplorerProviderOptions(name="app"))
+
+result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
+</div>
+<p>
+    插件还会向“概览”添加卡片，并向其<em>需要关注</em>列表添加条目：作业插件添加最近 24 小时的运行和失败的作业，数据库插件添加待执行或失败的迁移。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview-modules.webp" alt="“概览”的“需要关注”列表中有一个待执行的迁移，以及最近 24 小时的作业运行" loading="lazy" />
+    <figcaption>插件向“概览”添加的内容</figcaption>
+</figure>
+<h2 id="leave-out">省略页面或提供另一个构建</h2>
+<p>
+    插件的页面是在 Console 仓库（<code>qodalis-console</code>）中构建的模块（<code>&#64;qodalis/console-module-&lt;name&gt;</code>），
+    并嵌入插件的包中；服务器在 <code>/qd/modules/&lt;id&gt;</code> 提供它的文件。要提供页面的另一个构建，或者省略某个页面：
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>new QdUsersBuilder().setUsersConsoleDir(false)   // no Users and Account pages
+cli.builder.setConsoleModuleDir('filesystem', './my-filesystem-build')</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.ConfigureConsoleModule("users", null);          // no Users and Account pages
+cli.ConfigureConsoleModule("filesystem", new PhysicalFileProvider("/srv/my-filesystem-build"));</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>QdUsersBuilder().set_users_console_dir(False)      # no Users and Account pages
+QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)</code></pre>
+</div>
+<p>
+    颜色、名称和图标在 admin 插件的选项和 Console 的主题中设置：见<a routerLink="/docs/using/appearance">外观与语言</a>。
+</p>
+
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">登录与安全</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">插件与 Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">外观与语言</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">编写 Console 页面</span>
+    </a>
+</div>

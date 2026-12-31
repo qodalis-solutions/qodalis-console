@@ -1,0 +1,103 @@
+<!-- source: 9a83d81e85221c7f -->
+<h1>{{ 'docs.what-is-console.title' | translate }}</h1>
+<p>{{ 'docs.what-is-console.intro' | translate }}</p>
+<p>
+    Console 是一个 React 单页应用，以 npm 包 <code>&#64;qodalis/console</code> 发布。你不需要单独运行它：每个 Qodalis
+    服务器的 admin 插件会复制它的文件，并在 <code>/qd/admin</code> 与服务器的 API 一起提供。它有十一种语言版本，支持浅色和深色主题，
+    在桌面和手机上都能使用。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Console 的“概览”页：运行时间、命令、连接、活动作业和数据库卡片，以及服务器信息和资源图表" loading="lazy" />
+    <figcaption>装有 users、jobs 和 databases 插件的 Node 服务器的“概览”页</figcaption>
+</figure>
+
+<h2 id="what-it-does">它能做什么</h2>
+<p>
+    服务器只有装了对应的插件才会显示相应的页面，每个页面也只对拥有相应权限的人开放。
+</p>
+<div class="parts">
+    <div class="part">
+        <h3>用户与权限</h3>
+        <p>账户、用户组、会话和 API 令牌，权限可按人员和用户组设置。</p>
+        <p><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">授予人员访问权限</a></p>
+    </div>
+    <div class="part">
+        <h3>报表</h3>
+        <p>报表定义、导出和计划，用图表查看。</p>
+        <p><a routerLink="/docs/reports/overview">报表</a></p>
+    </div>
+    <div class="part">
+        <h3>流程与任务</h3>
+        <p>用可视化构建器或 YAML 创建自动化，可追踪和调试每次运行，还有带看板的项目。</p>
+        <p><a routerLink="/docs/flows/overview">流程</a> · <a routerLink="/docs/tasks/overview">任务</a></p>
+    </div>
+    <div class="part">
+        <h3>作业</h3>
+        <p>计划作业及其运行、统计和历史，以及在运行时定义的作业。</p>
+        <p><a routerLink="/docs/jobs/runtime">作业</a></p>
+    </div>
+    <div class="part">
+        <h3>事件与缓存</h3>
+        <p>实时事件流、投递和死信，以及服务器的缓存。</p>
+        <p><a routerLink="/docs/events/how-it-works">事件</a> · <a routerLink="/docs/cache/overview">缓存</a></p>
+    </div>
+    <div class="part">
+        <h3>连接与数据</h3>
+        <p>服务器使用的连接，以及适用于 SQL、MongoDB、Redis 等数据源的数据浏览器。</p>
+        <p><a routerLink="/docs/connections/overview">连接</a></p>
+    </div>
+    <div class="part">
+        <h3>密钥</h3>
+        <p>存放服务器密钥的保险库，带版本、文件夹和外部保管库。</p>
+        <p><a routerLink="/docs/secrets/overview">密钥</a></p>
+    </div>
+    <div class="part">
+        <h3>系统</h3>
+        <p>服务器的健康状态和配置、日志、插件、终端和文件。</p>
+        <p><a routerLink="/docs/system/health">健康状况</a> · <a routerLink="/docs/console" fragment="pages">所有页面</a></p>
+    </div>
+    <div class="part">
+        <h3>插件商店</h3>
+        <p>从插件商店安装 Console 页面和服务器插件，并查看每个插件的需求。</p>
+        <p><a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a></p>
+    </div>
+</div>
+
+<h2 id="how-it-fits">它如何配合</h2>
+<p>
+    你在浏览器中打开 Console，它通过服务器的 REST API 和 WebSocket 与服务器通信。一切都运行在你自己的机器上：本地部署、你的云账户，或应用旁边的容器里。
+</p>
+<div class="diagram" role="img" aria-label="Console 在浏览器中运行，并与 Qodalis 服务器通信，服务器的插件提供 Console 的页面">
+    <div class="box"><strong>Console</strong><br />在浏览器中，由 /qd/admin 提供</div>
+    <div class="arrow">REST 和 WebSocket</div>
+    <div class="box"><strong>Qodalis server</strong><br />Node.js、.NET 或 Python</div>
+    <div class="arrow">服务器插件</div>
+    <div class="row">
+        <div class="box">users</div>
+        <div class="box">jobs</div>
+        <div class="box">flows</div>
+        <div class="box">reports</div>
+        <div class="box">databases</div>
+        <div class="box">你自己的插件</div>
+    </div>
+</div>
+<p>
+    Qodalis CLI 是另一半：可嵌入你自己网页应用的终端，服务器的每项功能也都是一条命令。Console 的“终端”页面里就内置了一个。详见
+    <a href="https://cli.qodalis.com/docs/what-is-qodalis-cli" target="_blank" rel="noopener">Qodalis CLI 文档</a>.
+</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/getting-started">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">快速入门</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Console 导览</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">编写 Console 页面</span>
+    </a>
+</div>

@@ -1,0 +1,218 @@
+<!-- source: 75f527a4fa9895ce -->
+<h1>{{ 'docs.getting-started.title' | translate }}</h1>
+<p>{{ 'docs.getting-started.intro' | translate }}</p>
+<p>
+    Pagina aceasta este pentru cineva care nu a deschis niciodată Consola. Te duce de la zero până la o Consolă în care
+    ești autentificat, cu o pagină de plugin, și se încheie cu ce să verifici când ceva nu funcționează.
+</p>
+
+<h2 id="need">De ce ai nevoie</h2>
+<ul>
+    <li>Un server Qodalis: Node.js, .NET sau Python. Consola funcționează la fel pe toate trei.
+        <a href="https://cli.qodalis.com/docs/server-integration" target="_blank" rel="noopener">Ghidurile de server din Qodalis CLI</a>
+        arată cum creezi unul în propria aplicație.</li>
+    <li>Un browser. Consola este o pagină web: nu instalezi nimic pe calculator.</li>
+    <li>Pentru calea cea mai rapidă de mai jos: Docker cu Docker Compose și Git.</li>
+</ul>
+
+<h2 id="try-it">Încearc-o cu Docker</h2>
+<p>
+    Serverul Node are o demonstrație cu Consola, pluginul users și multe alte pluginuri deja montate, ca să te uiți
+    în jur înainte să schimbi propriul server. Rulează din depozitul serverului: imaginea publicată
+    <code>ghcr.io/qodalis-solutions/server-node</code> rulează serverul de sine stătător, care nu are Consolă.
+</p>
+<ol>
+    <li>
+        Ia serverul și pornește demonstrația:
+        <div class="code-block">
+            <span class="code-label">Terminal</span>
+            <pre><code ngNonBindable>git clone https://github.com/qodalis-solutions/server-node.git
+cd server-node
+docker compose up --build</code></pre>
+        </div>
+        Prima construire durează câteva minute. Demonstrația ascultă pe portul 8047.
+    </li>
+    <li>Deschide <code ngNonBindable>http://localhost:8047/qd/admin</code> în browser. Vezi pagina de autentificare.</li>
+    <li>Autentifică-te ca <code ngNonBindable>root</code> cu parola <code ngNonBindable>root</code> (o setează demonstrația). Vezi Prezentarea generală, cu bara laterală în stânga.</li>
+</ol>
+<p>Oprește demonstrația cu <code ngNonBindable>docker compose down</code>, în același folder.</p>
+
+<h2 id="add-plugins">Adaugă Consola la propriul server</h2>
+<p>
+    Consola se compune din două pluginuri. Pluginul <strong>admin</strong> o servește. Pluginul <strong>users</strong> îi dă
+    conturi, grupuri și permisiuni; fără el, pluginul admin are un singur cont al lui, setat în opțiunile sale.
+    Construiește mai întâi pluginul users și dă-l pluginului admin (<code ngNonBindable>setAuthProvider(users.serverAuth)</code> în Node, <code ngNonBindable>set_users_plugin</code> în Python); .NET le conectează singur.
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>npm install &#64;qodalis/server-node &#64;qodalis/server-plugin-users &#64;qodalis/server-plugin-admin
+
+import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdUsersBuilder &#125; from '&#64;qodalis/server-plugin-users';
+import &#123; QdAdminBuilder &#125; from '&#64;qodalis/server-plugin-admin';
+
+const cli = createQdServer(&#123; configure: (builder) =&gt; builder &#125;);
+const users = new QdUsersBuilder().build(cli.eventBus);
+const admin = new QdAdminBuilder()
+    .setAuthProvider(users.serverAuth)    // sign in with the users plugin's accounts
+    .build(&#123; registry: cli.registry, eventSocketManager: cli.eventSocketManager, builder: cli.builder, executor: cli.executor &#125;);
+cli.mountPlugin(admin);
+cli.mountPlugin(users);
+
+const server = cli.app.listen(8047);
+cli.eventSocketManager.attach(server);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>dotnet add package Qodalis.Server.Plugin.Users
+dotnet add package Qodalis.Server.Plugin.Admin
+
+builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddUsers();
+    cli.AddAdmin();
+&#125;);
+
+var app = builder.Build();
+app.UseWebSockets();
+app.UseQodalisUsers();
+app.UseQodalisAdmin();
+app.MapControllers();
+app.UseQd();</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code># The Python plugin packages are not on PyPI yet (only qodalis-server and
+# qodalis-server-abstractions are): install them from a clone of server-python
+git clone https://github.com/qodalis-solutions/server-python.git
+cd server-python
+pip install -e . -e packages/abstractions -e plugins/audit -e plugins/users -e plugins/admin
+(cd plugins/admin && npm install && python scripts/copy_console.py)   # the Console's files
+
+from qodalis_server import QdServerOptions, create_qd_server
+from qodalis_server_users import QdUsersBuilder
+from qodalis_server_admin import QdAdminBuilder, AdminBuildDeps
+
+result = create_qd_server(QdServerOptions())
+users_plugin = QdUsersBuilder().build()
+result.mount_plugin(users_plugin)
+admin_plugin = QdAdminBuilder().set_users_plugin(users_plugin).build(AdminBuildDeps(
+    registry=result.registry, event_socket_manager=result.event_socket_manager, builder=result.builder,
+))
+result.mount_plugin(admin_plugin)
+# Start the users plugin with the app: await users_plugin.startup() in its lifespan</code></pre>
+</div>
+<p class="note">
+    Pachetele pluginurilor Python nu sunt încă pe PyPI: doar <code ngNonBindable>qodalis-server</code> și <code ngNonBindable>qodalis-server-abstractions</code> sunt, de aceea blocul Python instalează pluginurile dintr-o clonă a server-python.
+    Consola este servită de la adresa proprie a serverului, deci nu are nevoie de setări CORS. Fiecare plugin pe care îl
+    adaugi mai târziu își aduce pagina cu el.
+</p>
+
+<h2 id="sign-in">Prima autentificare</h2>
+<ol>
+    <li>Pornește serverul și deschide <code ngNonBindable>http://serverul-tau/qd/admin</code>. Vezi un formular de autentificare.</li>
+    <li>
+        Autentifică-te ca <code ngNonBindable>root</code>. Dacă nu ai setat o parolă cu
+        <code ngNonBindable>setDefaultAdminPassword</code> (Node), <code ngNonBindable>DefaultAdminPassword</code> (.NET) or
+        <code ngNonBindable>set_default_admin_password</code> (Python), serverul generează una și o afișează o singură dată la prima pornire (pe eroarea standard la Node și .NET, în jurnal la Python), iar <code ngNonBindable>root</code> trebuie s-o schimbe la prima autentificare.
+    </li>
+    <li>Dacă Consola cere o parolă nouă, alege-o pe a ta. Ajungi apoi pe Prezentarea generală.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/new-password.webp" alt="Setează o parolă nouă: parola lui carol a fost setată de un administrator. Alege-ți propria parolă pentru a continua." loading="lazy" />
+    <figcaption>Consola cere o parolă nouă atunci când parola veche a fost setată de un administrator</figcaption>
+</figure>
+<p>
+    Ce vezi: <strong>Prezentarea generală</strong> arată starea serverului (timpul de funcționare, procesoarele înregistrate, conexiunile, memoria și procesorul
+    în timp) și o listă <em>Necesită atenție</em>. Bara laterală listează paginile pe care ai voie să le deschizi. Un server
+    proaspăt, doar cu cele două pluginuri, arată puține pagini; fiecare plugin adăugat mai târziu își adaugă pagina.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Pagina Prezentare generală a Consolei: carduri pentru timpul de funcționare, procesoarele înregistrate, conexiuni, joburi active și baze de date, informații despre server și grafice de resurse" loading="lazy" />
+    <figcaption>Prezentarea generală a unui server Node cu pluginurile users, jobs și databases</figcaption>
+</figure>
+<p>
+    Schimbă parola lui <code ngNonBindable>root</code> înainte ca serverul să poată fi accesat de pe alte dispozitive: deschide
+    meniul contului din partea de jos a barei laterale și alege <strong>Cont</strong>. Când propria ta aplicație
+    autentifică utilizatorii, Consola nu are formular de parolă: trimite oamenii la pagina ta de autentificare și preia token-ul pe care îl
+    returnezi (<code ngNonBindable>#token=</code>). Vezi <a routerLink="/docs/using/sign-in-and-security">Autentificare și securitate</a>.
+</p>
+
+<h2 id="add-pages">Adaugă prima pagină de plugin</h2>
+<p>
+    O pagină vine cu pluginul de server care deține API-ul ei. Adaugă pluginul jobs și apare o pagină <strong>Joburi</strong>.
+    Nu mai ai nimic de instalat: fișierele paginii sunt în pachetul pluginului.
+</p>
+<ol>
+    <li>
+        Adaugă pluginul și un job:
+        <div class="code-block">
+            <span class="code-label">Node: &#64;qodalis/server-plugin-jobs</span>
+            <pre><code ngNonBindable>npm install @qodalis/server-plugin-jobs
+
+import &#123; QdJobsBuilder &#125; from '@qodalis/server-plugin-jobs';
+
+// NightlyReportJob is your own class: it implements IQdJob (see the plugin's README)
+const jobs = new QdJobsBuilder()
+    .addJob(new NightlyReportJob(), &#123; name: 'nightly-report', group: 'reports', interval: '1d' &#125;)
+    .build(cli.eventBus);
+cli.mountPlugin(jobs);
+await jobs.scheduler.start();</code></pre>
+        </div>
+        Același cod pentru .NET și Python se găsește în README-urile pluginurilor jobs:
+        <a href="https://github.com/qodalis-solutions/server-dotnet/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">.NET</a> și
+        <a href="https://github.com/qodalis-solutions/server-python/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">Python</a>.
+    </li>
+    <li>Repornește serverul și reîncarcă Consola. Vezi <strong>Joburi</strong> în bara laterală, pentru conturile care au <code ngNonBindable>jobs:read</code>.</li>
+    <li>Deschide pagina. Vezi jobul cu programul lui și, după prima rulare, cu istoricul.</li>
+</ol>
+<p>
+    La fel merge pentru orice plugin. <a routerLink="/docs/console">Turul Consolei</a> listează paginile și pluginul de care
+    are nevoie fiecare. Ca să obții un plugin fără să schimbi codul, folosește
+    <a routerLink="/docs/using/plugins">pagina Pluginuri și magazinul de pluginuri</a>.
+</p>
+
+<h2 id="troubleshooting">Când ceva nu funcționează</h2>
+<h3 id="not-found">Pagina de la <code ngNonBindable>/qd/admin</code> răspunde cu 404</h3>
+<ul>
+    <li>Pluginul admin nu este montat: verifică dacă codul tău îl montează (la Node <code ngNonBindable>cli.mountPlugin(admin)</code>, la .NET <code ngNonBindable>app.UseQodalisAdmin()</code>) și dacă serverul a fost repornit.</li>
+    <li>Ai folosit o adresă veche. Înainte de 3.1, Consola era la <code ngNonBindable>/qcli/admin</code>; acum este la <code ngNonBindable>/qd/admin</code>. Vezi <a routerLink="/docs/upgrading">Actualizare și noutăți</a>.</li>
+    <li>Un reverse proxy nu transmite calea mai departe. Deschide serverul direct (de exemplu <code ngNonBindable>http://localhost:8047/qd/admin</code>) ca să le deosebești.</li>
+</ul>
+<h3 id="password">Nu te poți autentifica ca root</h3>
+<ul>
+    <li>Folosește parola pe care ai setat-o cu <code ngNonBindable>setDefaultAdminPassword</code>. Dacă nu ai setat una, citește ce a afișat serverul la prima pornire: parola generată apare acolo o singură dată (eroarea standard la Node și .NET, jurnalul la Python).</li>
+    <li>Demonstrația Docker folosește <code ngNonBindable>root</code> ca parolă.</li>
+    <li>După actualizarea la 3.1, sesiunile vechi se încheie: autentifică-te din nou.</li>
+</ul>
+<h3 id="proxy">Merge direct, dar nu în spatele unui proxy</h3>
+<ul>
+    <li>Consola urmărește evenimentele și jurnalele prin WebSocket-uri sub <code ngNonBindable>/ws/v1/qd</code>. Proxy-ul trebuie să lase să treacă upgrade-urile WebSocket pe acea cale.</li>
+    <li>Consola și API-ul folosesc aceeași adresă, așa că păstrează-le pe același nume de host în spatele proxy-ului.</li>
+    <li>Un server fără autentificare refuză un nume de host pe care nu îl cunoaște cu <code ngNonBindable>403 host_not_allowed</code>: adaugă numele în <code ngNonBindable>QD_ALLOWED_HOSTS</code>. O pagină servită de la altă origine are nevoie de <code ngNonBindable>QD_ALLOWED_ORIGINS</code>.</li>
+</ul>
+<h3 id="missing-page">O pagină pe care o aștept nu apare în bara laterală</h3>
+<ul>
+    <li>Serverul nu are pluginul. Adaugă-l sau instalează-l din pagina Pluginuri.</li>
+    <li>Contul tău nu are permisiunea paginii. Roagă un administrator să o adauge la unul dintre grupurile tale.</li>
+</ul>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Consola: un tur ghidat</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Autentificare și securitate</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Pluginuri și Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Scrierea unei pagini a Consolei</span>
+    </a>
+</div>

@@ -1,0 +1,508 @@
+<!-- source: 53c29f5f3d676d20 -->
+<h1>{{ 'docs.extensions.title' | translate }}</h1>
+<p>{{ 'docs.extensions.intro' | translate }}</p>
+<p>
+    Pagina aceasta este pentru dezvoltatorii care vor o pagină proprie în Consolă. Începe cu cea mai rapidă cale de a obține un
+    proiect, apoi un tutorial care construiește o pagină, apoi contractul complet dintre server, Consola și pagina ta,
+    și se încheie cu cum împărtășești pagina prin magazinul de pluginuri.
+</p>
+
+<h2 id="scaffold">Pornește un proiect cu <code ngNonBindable>qd init</code></h2>
+<p>
+    <code ngNonBindable>qd init</code> este unealta pentru dezvoltatori a Qodalis (pachetul npm <code ngNonBindable>qodalis</code>). Cu
+    <code ngNonBindable>--kind console</code> creează o pagină a Consolei construită cu <code ngNonBindable>&#64;qodalis/console-kit</code>.
+</p>
+<ol>
+    <li>
+        Rulează-l într-un folder gol, fără instalare:
+        <div class="code-block">
+            <span class="code-label">Terminal</span>
+            <pre><code ngNonBindable>npx -y qodalis@latest init my-page --kind console</code></pre>
+        </div>
+        Alte opțiuni: <code ngNonBindable>--scope</code>, <code ngNonBindable>--package</code>, <code ngNonBindable>--description</code> și <code ngNonBindable>--no-install</code>.
+    </li>
+    <li>Primești un proiect de pagină a Consolei construit cu kitul. README-ul lui spune cum îl construiești.</li>
+    <li>Servește build-ul dintr-un plugin de server și înregistrează-l, ca în tutorialul de mai jos.</li>
+</ol>
+<p>
+    <code ngNonBindable>--kind server</code> creează un plugin de server (un pachet Node.js și, cu <code ngNonBindable>--platform</code>, unele Python și .NET),
+    unde trăiește API-ul paginii tale. <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Documentația Qodalis CLI</a>
+    descrie unealta.
+</p>
+
+<h2 id="your-own-pages">Construiește prima ta pagină, pas cu pas</h2>
+<p>
+    Un plugin al tău (sau aplicația gazdă) adaugă pagini în același fel: înregistrează o <em>extensie a Consolei</em> și
+    servește un modul ES. Consola listează extensia în navigare, pentru utilizatorii care au permisiunea ei, iar la
+    <code>/x/&lt;id&gt;</code> încarcă modulul și îl montează cu contextul lui: utilizatorul autentificat și permisiunile, tema,
+    limba, rutarea sub <code>/x/&lt;id&gt;</code>, notificări, un dialog de confirmare, evenimentele serverului și
+    <code>fetch</code> cu sesiunea Consolei.
+</p>
+
+<h3 id="own-step-1">Pasul 1: înregistrează pagina</h3>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>cli.builder.addConsoleExtension(&#123;
+    id: 'billing', title: 'Billing', titles: &#123; de: 'Abrechnung' &#125;, icon: '💳',
+    group: 'data', order: 30, permission: 'billing:read',
+    entry: '/billing/admin/extension.js', styles: ['/billing/admin/extension.css'],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddConsoleExtension(new QdConsoleExtension
+&#123;
+    Id = "billing", Title = "Billing", Icon = "💳", Group = "data", Permission = "billing:read",
+    Entry = "/billing/admin/extension.js", Styles = ["/billing/admin/extension.css"],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>builder.add_console_extension(&#123;
+    "id": "billing", "title": "Billing", "icon": "💳", "group": "data", "permission": "billing:read",
+    "entry": "/billing/admin/extension.js", "styles": ["/billing/admin/extension.css"],
+&#125;)</code></pre>
+</div>
+<table>
+    <thead>
+        <tr>
+            <th>Câmp</th>
+            <th>Semnificație</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>Litere mici, cifre și cratime; pagina se află la <code>/x/&lt;id&gt;</code>.</td></tr>
+        <tr><td><code>title</code>, <code>titles</code></td><td>Titlul și traducerile lui, după codul de limbă.</td></tr>
+        <tr><td><code>icon</code></td><td>Un caracter sau un URL de imagine.</td></tr>
+        <tr><td><code>group</code></td><td>Secțiunea din bara laterală: <code>overview</code>, <code>operations</code>, <code>data</code>, <code>access</code> sau <code>system</code> (implicită). <code>account</code> pune pagina în meniul contului, în loc de bara laterală.</td></tr>
+        <tr><td><code>order</code></td><td>Locul ei în secțiune (implicit 100).</td></tr>
+        <tr><td><code>permission</code></td><td>Pagina o văd doar utilizatorii care o au (se potrivesc și metacaracterele).</td></tr>
+        <tr><td><code>entry</code>, <code>styles</code></td><td>Modulul ES și foile lui de stiluri.</td></tr>
+        <tr><td><code>widgets</code></td><td><code>overview</code>: modulul adaugă carduri și elemente de atenție la Prezentarea generală; <code>palette</code>: intrări în paleta de comenzi; <code>menu</code>: o numărătoare lângă intrarea din meniu (vezi <a href="#a-count-next-to-the-menu-entry">o numărătoare lângă intrarea din meniu</a>).</td></tr>
+        <tr><td><code>search</code></td><td>Unde caută pagina, de ex. <code>/?q=</code>: paleta de comenzi oferă „Caută „…” în Billing”.</td></tr>
+    </tbody>
+</table>
+
+<h3 id="console-kit">Pasul 2: construiește pagina cu kitul</h3>
+<p>
+    <code>&#64;qodalis/console-kit</code> conține componentele Consolei, tema (un preset Tailwind), textele
+    componentelor ei în unsprezece limbi și API-ul de extensii, așa că o pagină arată și se comportă ca paginile proprii ale
+    Consolei.
+</p>
+<div class="code-block">
+    <span class="code-label">Install</span>
+    <pre><code>npm install &#64;qodalis/console-kit react react-dom
+npm install -D vite &#64;vitejs/plugin-react tailwindcss&#64;3 postcss autoprefixer</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">src/index.tsx</span>
+    <pre><code>import &#123; PageHeader, StatCard, defineExtension, defineMessages, useApi, useAsync, useTranslations &#125; from '&#64;qodalis/console-kit';
+
+const messages = &#123;
+    billing: defineMessages(&#123;
+        en: &#123; title: 'Billing', open: 'Open invoices' &#125;,
+        de: &#123; title: 'Abrechnung', open: 'Offene Rechnungen' &#125;,
+    &#125;),
+&#125;;
+
+function Billing() &#123;
+    const api = useApi();                       // JSON with the Console's session
+    const &#123; t &#125; = useTranslations(messages);    // the Console's language
+    const &#123; data &#125; = useAsync(() =&gt; api.get&lt;&#123; open: number &#125;&gt;('/api/billing/stats'), [api]);
+    return &lt;PageHeader title=&#123;t('billing.title')&#125; subtitle=&#123;`$&#123;data?.open ?? '…'&#125;`&#125; /&gt;;
+&#125;
+
+function OpenInvoices() &#123;
+    const &#123; t &#125; = useTranslations(messages);
+    return &lt;StatCard label=&#123;t('billing.open')&#125; value=&#123;3&#125; /&gt;;
+&#125;
+
+export default defineExtension(Billing, &#123;
+    // With widgets: ["overview", "palette"] in the registration
+    overview: &#123;
+        cards: [&#123; id: 'open', size: 'stat', component: OpenInvoices &#125;],   // stat, half or full
+        attention: async () =&gt; [&#123; id: 'late', level: 'warning', title: '3 invoices late', path: '/?status=late' &#125;],
+    &#125;,
+    palette: async () =&gt; [&#123; id: 'inv-42', label: 'Invoice 42', path: '/42' &#125;],
+&#125;);</code></pre>
+</div>
+
+<h3 id="own-styles">Restrânge stilurile la extensia ta</h3>
+<p>
+    Consola încarcă foaia de stiluri a fiecărei extensii în propria pagină. Clasele utilitare fără restricție
+    (<code>.grid-cols-1</code>, <code>.hidden</code>, <code>sm:table-cell</code>) ar suprascrie atunci aspectul responsiv al
+    Consolei pe celelalte pagini, iar utilitarele unei extensii le-ar suprascrie pe ale alteia. De aceea configurația
+    Tailwind a unei extensii trebuie să seteze <code>important: extensionScope('&lt;id&gt;')</code>, cu id-ul sub care serverul
+    înregistrează extensia: fiecare regulă se aplică atunci doar în interiorul elementelor în care Consola montează acea extensie
+    (pagina ei, un card din Prezentare generală, un editor de configurare), care poartă <code>class="qd-extension"</code> și
+    <code>data-qd-ext="&lt;id&gt;"</code>. Kitul își randează modalele, meniurile, selectoarele și tooltip-urile într-un
+    element de la nivelul body, cu aceeași clasă și același atribut, deci și ele sunt stilizate.
+</p>
+<div class="code-block">
+    <span class="code-label">js</span>
+    <pre ngNonBindable><code>// tailwind.config.js
+import kit, &#123; extensionScope &#125; from '@qodalis/console-kit/tailwind-preset';
+
+export default &#123;
+    presets: [kit],
+    content: ['./src/**/*.&#123;ts,tsx&#125;', './node_modules/@qodalis/console-kit/dist/**/*.js'],
+    corePlugins: &#123; preflight: false &#125;,           // the Console has its base styles
+    important: extensionScope('billing'),        // the id the server registers the extension under
+&#125;;</code></pre>
+</div>
+<p>
+    Kitul setează singur atributul, din id-ul pe care build-ul tău l-a pus în CSS, deci atributul și selectorul nu pot
+    diferi, oricare ar fi id-ul pe care îl înregistrează gazda: adaugă același id în bundle, în configurația Vite, cu
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> (un build înregistrat sub
+    mai multe id-uri le dă pe toate lui <code>extensionScope</code> ca un array). Fără el, kitul folosește id-ul sub care Consola
+    montează modulul, care trebuie atunci să fie egal cu cel din <code>extensionScope(...)</code>. Un modul construit cu un
+    kit mai vechi continuă să funcționeze, iar regulile lui nu se aplică în dialogurile unui modul construit cu unul mai nou.
+</p>
+<h3 id="own-step-3">Pasul 3: construiește-o și servește fișierele</h3>
+<div class="code-block">
+    <span class="code-label">vite.config.ts</span>
+    <pre><code>export default defineConfig(&#123;
+    plugins: [react()],
+    define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
+    build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    <code>vite build</code> scrie <code>dist/extension.js</code> și <code>dist/extension.css</code>; servește-le pe amândouă la
+    <code>entry</code> și <code>styles</code> pe care le-ai înregistrat (React și kitul sunt incluse în bundle). Paginile unui plugin de server
+    pot folosi ajutoarele serverelor, care servesc un build cu URL-uri versionate și îl înregistrează: Node
+    <code>consoleModulePage(dir, info)</code> în <code>consolePages</code> ale pluginului, .NET
+    <code>cli.AddConsoleModule(module, fileProvider)</code>, Python <code>console_module_page(dir, prefix, extension)</code>.
+</p>
+<p>
+    Kitul are și hook-urile Consolei (<code>useQueryParams</code>, <code>usePaging</code>,
+    <code>useStoredState</code>, <code>useLiveReload</code> pe evenimentele serverului), grafice și ajutoare de testare la
+    <code>&#64;qodalis/console-kit/testing</code>, pentru a monta o pagină cu un context și un server false. Contractul complet
+    dintre server, Consola și pagină este în secțiunile de mai jos,
+    iar ghidul kitului în
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">README</a>-ul lui.
+</p>
+
+<h2 id="pieces">Contractul: componentele</h2>
+<table>
+    <thead>
+        <tr><th>Componentă</th><th>Unde</th><th>Ce</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Registru + endpoint</td><td>fiecare server (Node, .NET, Python)</td><td><code>addConsoleExtension(...)</code> pe builderul nucleului; pluginul admin servește <code>GET /api/v1/qd/console/extensions</code></td></tr>
+        <tr><td>Gazda extensiilor</td><td>depozitul Consoleii, <code>src/</code></td><td>citește lista, adaugă intrări de navigare și rute, încarcă și montează bundle-urile</td></tr>
+        <tr><td>Kit</td><td>depozitul Consoleii, workspace-ul <code>kit/</code>, npm <code>&#64;qodalis/console-kit</code></td><td>componente comune, tokenuri de temă, preset Tailwind, <code>defineExtension</code>, tipuri</td></tr>
+        <tr><td>O extensie</td><td>depozitul propriu al pluginului</td><td>un bundle ESM construit cu kitul, servit de plugin</td></tr>
+    </tbody>
+</table>
+<h2 id="1-server-contract-all-three-servers">1. Contractul serverului (toate trei serverele)</h2>
+<p>
+    Un plugin (sau gazda) înregistrează extensii în builderul serverului; ordinea înregistrării este ordinea din listă. Nume: Node <code>builder.addConsoleExtension(ext)</code>, .NET <code>builder.AddConsoleExtension(ext)</code> (<code>QdConsoleExtension</code>), Python <code>builder.add_console_extension(ext)</code> (<code>QdConsoleExtension</code>). Un id înregistrat de două ori aruncă o eroare; unul invalid aruncă o eroare cu motivul.
+</p>
+<p>
+    <code>GET /api/v1/qd/console/extensions</code> (pluginul admin, în spatele autentificării Consolei și al lui <code>admin:access</code>, ca <code>/api/v1/qd/plugins</code>), JSON, <code>Cache-Control: no-cache</code>:
+</p>
+<div class="code-block">
+    <span class="code-label">JSON</span>
+    <pre><code>&#123;
+  "extensions": [
+    &#123;
+      "id": "marketplace",
+      "title": "Plugin store",
+      "titles": &#123; "de": "Plugin-Store" &#125;,
+      "icon": "🧩",
+      "group": "data",
+      "order": 100,
+      "permission": "marketplace:moderate",
+      "entry": "/qd/marketplace/admin/extension.js",
+      "styles": ["/qd/marketplace/admin/extension.css"],
+      "version": "0.1.0"
+    &#125;
+  ]
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Câmp</th><th>Reguli</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>obligatoriu, <code>^[a-z0-9][a-z0-9-]&#123;0,39&#125;$</code>, unic; este și segmentul de cale al paginii</td></tr>
+        <tr><td><code>title</code></td><td>obligatoriu, 1-40 de caractere</td></tr>
+        <tr><td><code>titles</code></td><td>opțional, cod de limbă (<code>de</code>, <code>pt-BR</code>) → titlu</td></tr>
+        <tr><td><code>icon</code></td><td>opțional: un emoji sau un URL de imagine <code>http(s)</code> / relativ la rădăcină; altfel Consola arată o pictogramă generică</td></tr>
+        <tr><td><code>group</code></td><td>grup de navigare opțional: <code>overview</code>, <code>operations</code>, <code>data</code>, <code>access</code>, <code>system</code> (implicit <code>system</code>); necunoscut → <code>system</code>. <code>account</code>: listată în meniul contului (meniul utilizatorului autentificat, cu Deconectare) și în paleta de comenzi, în loc de bara laterală, de ex. pagina Cont a pluginului users</td></tr>
+        <tr><td><code>order</code></td><td>întreg opțional, în cadrul grupului (implicit 100)</td></tr>
+        <tr><td><code>permission</code></td><td>opțional; pagina apare doar utilizatorilor care o au (se potrivesc și metacaracterele, ca peste tot)</td></tr>
+        <tr><td><code>entry</code></td><td>obligatoriu: o cale relativă la rădăcină (<code>/...</code>, nu <code>//</code>) sau un URL <code>http(s)</code>; Consola încarcă doar intrări de la aceeași origine</td></tr>
+        <tr><td><code>styles</code></td><td>opțional, aceleași reguli ca la <code>entry</code>, cel mult 5</td></tr>
+        <tr><td><code>version</code></td><td>opțional, afișat în panoul de eroare al paginii</td></tr>
+        <tr><td><code>widgets</code></td><td>sloturi opționale pe care modulul le umple pe lângă pagina lui: <code>overview</code> (carduri și elemente „Necesită atenție” în Prezentarea generală), <code>palette</code> (intrări în paleta de comenzi), <code>menu</code> (o numărătoare lângă intrarea modulului din meniu), <code>config</code> (câmpuri ale tabului Configurare din Sistem, după indiciul <code>editor</code>); sloturile necunoscute sunt ignorate</td></tr>
+        <tr><td><code>search</code></td><td>cale opțională sub pagină, care se termină unde intră textul căutat (<code>/?q=</code>): paleta de comenzi oferă „Caută „…” în &lt;titlu&gt;” și deschide <code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code></td></tr>
+        <tr><td><code>source</code></td><td><code>marketplace</code> pentru un plugin al Consolei instalat din magazinul de pluginuri (pluginul admin); absent la extensiile încorporate</td></tr>
+        <tr><td><code>package</code></td><td>opțional, pachetul npm al unei extensii din magazinul de pluginuri; altfel Consola îl găsește după <code>id</code> în <code>GET /api/v1/qd/console/marketplace/installed</code></td></tr>
+        <tr><td><code>menu</code></td><td><code>false</code> când un administrator a ascuns pagina din meniul din stânga (comutatorul „Arată în meniul din stânga” de pe pagina pluginului, <code>navigation.hiddenPages</code> al furnizorului de configurare <code>console</code>); absent în rest. O pagină ascunsă dispare din bara laterală și din sertar și rămâne în paleta de comenzi, pe pagina Pluginuri, în Prezentarea generală și la adresa ei. Consola citește lista din nou la <code>config:changed</code> pentru furnizorul <code>console</code></td></tr>
+    </tbody>
+</table>
+<p>
+    Fiecare extensie este returnată indiferent de permisiunile apelantului (lista nu conține secrete, iar API-ul propriu al pluginului impune accesul); Consola filtrează ce arată. Căile sunt returnate așa cum au fost înregistrate; Consola le rezolvă pe cele relative la rădăcină față de originea serverului și prefixul lui de cale (la fel ca celelalte URL-uri de API). Endpointul nu este listat nicăieri altundeva; un server fără el (404) pur și simplu nu are extensii.
+</p>
+<p>
+    Pluginul servește singur <code>entry</code> și <code>styles</code> (fișiere statice, <code>Cache-Control</code> cum dorește; se recomandă un hash de conținut în numele fișierului sau un parametru <code>?v=</code>). Pe un server protejat, acele căi trebuie să fie publice (bundle-ul nu este secret) sau în spatele aceleiași autentificări pe care o folosește Consola.
+</p>
+<h2 id="2-runtime-contract-console-extension">2. Contractul de rulare (Consola ↔ extensie)</h2>
+<p>
+    Intrarea este un modul ES. Exportul lui implicit (sau un export cu numele <code>extension</code>) este:
+</p>
+<div class="code-block">
+    <span class="code-label">TypeScript</span>
+    <pre><code>export interface ConsoleExtension &#123;
+    /** Renders into `element`; returns a cleanup function, or nothing. */
+    mount(element: HTMLElement, context: ConsoleExtensionContext): void | (() =&gt; void) | Promise&lt;void | (() =&gt; void)&gt;;
+&#125;</code></pre>
+</div>
+<p>
+    Consola: la prima vizită la <code>/x/&lt;id&gt;</code>, injectează <code>styles</code> (<code>&lt;link rel="stylesheet"&gt;</code>, o singură dată), face <code>import()</code> pe intrare, apelează <code>mount</code> cu un element nou în pagină (sub el nu mai e nimic: extensia își desenează singură antetul paginii cu kitul), apelează funcția de curățare când pagina este părăsită și arată un panou de eroare (titlu, eroarea, versiunea, „Reîncearcă”) când încărcarea sau montarea eșuează, într-o graniță de erori.
+</p>
+<div class="code-block">
+    <span class="code-label">TypeScript</span>
+    <pre><code>export interface ConsoleExtensionContext &#123;
+    /** The extension's id and its registration. */
+    extension: ConsoleExtensionInfo;
+    /** The server's API base, e.g. `https://host` or `https://host/prefix` (no trailing slash). */
+    apiBase: string;
+    /**
+     * fetch against the server: a path (`/api/v1/qd/...`) is resolved against `apiBase`, with the
+     * Console's credentials (bearer token or cookie) and JSON headers; a 401 signs the user out as
+     * the Console's own requests do.
+     */
+    fetch(path: string, init?: RequestInit): Promise&lt;Response&gt;;
+    user: &#123; id: string; name: string; email?: string &#125;;
+    permissions: string[];
+    /** Wildcard-aware, the same matcher the Console uses. */
+    hasPermission(permission: string): boolean;
+    /** Current theme and language, with change subscriptions (each returns an unsubscribe). */
+    theme: 'light' | 'dark';
+    onThemeChange(listener: (theme: 'light' | 'dark') =&gt; void): () =&gt; void;
+    language: string;
+    onLanguageChange(listener: (language: string) =&gt; void): () =&gt; void;
+    /** The extension's own routing below `/x/&lt;id&gt;`: `path` is e.g. `/` or `/plugins/abc?tab=log`. */
+    path: string;
+    navigate(path: string, options?: &#123; replace?: boolean &#125;): void;
+    onPathChange(listener: (path: string) =&gt; void): () =&gt; void;
+    /**
+     * Server events on the Console's own socket (`/ws/v1/qd/events`): `pattern` is a type (`databases:migration-run`),
+     * a prefix (`job:*`) or `*`; the event is the server's message (`&#123; type, ... &#125;`). Returns an unsubscribe.
+     */
+    onServerEvent(pattern: string, listener: (event: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
+    /**
+     * The settings of a plugin from the Plugin store (stored values over the defaults, by key), read before it mounts; `undefined`
+     * for built-in extensions, `&#123;&#125;` when they could not be read (the user gets a notice; use your defaults).
+     */
+    config?: Record&lt;string, unknown&gt;;
+    /** The new settings after each change (`config:changed` of its section), live. Returns an unsubscribe. */
+    onConfigChange?(listener: (config: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
+    /** The Console's toasts and confirmation dialog. */
+    notify(message: string, kind?: 'success' | 'error' | 'info'): void;
+    confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
+    /** The Console's version, for compatibility checks. */
+    consoleVersion: string;
+    /** The context API version (1); bumped only on breaking changes. */
+    apiVersion: 1;
+&#125;</code></pre>
+</div>
+<h3 id="settings-of-plugins-from-the-plugin-store">Setările pluginurilor din magazinul de pluginuri</h3>
+<p>
+    Un plugin al Consolei din magazinul de pluginuri își declară setările în package.json (<code>qodalis.config.entries</code>, modelul de intrări al furnizorilor de configurare, fără <code>secret</code>; exemplu și reguli în <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md#settings-of-a-plugin-from-the-plugin-store" target="_blank" rel="noopener">kit/README.md</a>). Pluginul admin le transformă în furnizorul de configurare <code>console-plugins</code>, o secțiune pentru fiecare plugin instalat (id-ul secțiunii = id-ul extensiei, intrări cu valorile implicite ale versiunii), validat ca orice furnizor de configurare (400 <code>&#123; error: 'validation failed', errors: &#123; key: message &#125; &#125;</code>, 409 pentru versiuni, audit, <code>config:changed</code>).
+</p>
+<ul>
+    <li><strong>Instalare și actualizare</strong> (pagina Pluginuri, tabul Magazin): confirmarea listează setările versiunii, editabile cu câmpurile tabului Configurare și verificate cu validatorii lui în timp ce scrii; Instalează (Actualizează) rămâne dezactivat cât timp una este invalidă. Instalarea pornește de la valorile implicite, actualizarea de la valorile curente (<code>GET .../installed/&#123;name&#125;/config</code>; o valoare pe care versiunea nouă nu o mai acceptă arată noua valoare implicită). Se trimit doar setările schimbate, ca <code>config</code> al lui <code>POST /installed</code> sau <code>PUT /installed/&#123;name&#125;</code>: cheile neatinse continuă să urmeze valorile implicite ale pluginului (se aplică valoarea implicită a unei versiuni noi) sau își păstrează valorile salvate. Erorile pe cheie ale serverului apar sub câmpurile lor, iar dialogul rămâne deschis; după o actualizare, notificarea numește setările pe care serverul le-a resetat (<code>configDropped</code>). Când setările nu pot fi citite, dialogul spune asta și instalează cu valorile implicite (o actualizare nu arată atunci niciun câmp).</li>
+    <li><strong>Detalii</strong>: un tabel Setări al ultimei versiuni (cheie, tip, valoare implicită, regulă).</li>
+    <li><strong>Instalate</strong>: fiecare plugin din magazinul de pluginuri care are o secțiune trimite la ea, <code>/system/config?provider=console-plugins&amp;section=&lt;id&gt;</code> (tabul Configurare al paginii Sistem deschide furnizorul sub oricare dintre cele două id-uri); tabul Configurare din Sistem derulează la secțiunea dată de <code>section=</code> și o încadrează, sau notează că nu există una.</li>
+    <li><strong>La rulare</strong>: înainte de a monta o pagină sau un card din Prezentarea generală cu <code>source: "marketplace"</code>, Consola citește <code>GET /api/v1/qd/console/marketplace/installed/&#123;name&#125;/config</code> (<code>&#123; values, version &#125;</code>; <code>&#123;name&#125;</code> este <code>package</code> trimis de lista de extensii, nu se face altă căutare) și dă <code>values</code> ca <code>context.config</code>; la <code>config:changed</code> cu furnizorul <code>console-plugins</code> și id-ul extensiei ca secțiune, le citește din nou și apelează ascultătorii <code>onConfigChange</code> când s-au schimbat. O primă citire eșuată montează pluginul cu <code>config: &#123;&#125;</code> și o notificare de eroare (pluginul își aplică propriile valori implicite); o citire ulterioară eșuată păstrează ultimele valori, tot cu o notificare. Extensiile încorporate primesc <code>config: undefined</code> și nu fac nicio cerere.</li>
+</ul>
+<h3 id="server-plugins-from-the-plugin-store">Pluginurile de server din magazinul de pluginuri</h3>
+<p>
+    Tabul Magazin al paginii Pluginuri comută între <strong>Pluginuri Console</strong> și <strong>Pluginuri de server</strong>, ținut în URL (<code>/plugins?tab=marketplace&amp;kind=server</code>). Pluginurile de server vin din <code>/api/v1/qd/server/marketplace</code> al pluginului admin (<code>GET /</code> cu <code>platform</code> al acestui server, <code>GET /plugins</code>, <code>GET /plugins/&#123;name&#125;</code>, <code>GET /installed</code>, <code>POST /installed</code>, <code>PUT</code>/<code>DELETE /installed/&#123;name&#125;</code>, 202 cu <code>restartRequired</code>):
+</p>
+<ul>
+    <li><strong>Carduri</strong>: insigne Node, Python și .NET, cu platforma acestui server evidențiată (din <code>GET /</code>, altfel platforma al cărei pachet este cel propriu al pluginului), versiunea instalată și o actualizare disponibilă, „Indisponibil pentru &lt;platformă&gt;” când nu există pachet pentru acest server, „Incompatibil” cu motivul dat de magazinul de pluginuri, „Necesită configurare în cod” (<code>autoInstall: false</code>) cu motivul ei și un link către pagina de pornire, depozit sau pagina din magazinul de pluginuri.</li>
+    <li><strong>Instalează, Actualizează, Elimină</strong> cer <code>plugins:install</code> (nu <code>console:install</code>). Confirmarea spune că pluginul rulează cod în procesul serverului, cu drepturi depline, numește publisherul și pachetul și spune că o repornire îl aplică. Apoi apare „Repornește serverul pentru a aplica” cu Repornește serverul (<code>server:restart</code> pe un server care se poate reporni singur); bannerul de repornire urmează <code>server:restart-required</code>. Erori: 502 inaccesibil sau integritate nepotrivită, 403 neverificat sau interzis, 400 incompatibil, necesită configurare în cod sau indisponibil, 409 pachetul propriu al gazdei. Un plugin care a primit răspunsul <code>status: "needs-configuration"</code> își deschide furnizorul de setări (<code>settings</code>) în tabul Configurare din Sistem.</li>
+    <li><strong>Detalii</strong>: pachetul și versiunile fiecărei platforme, comanda de instalare a fiecărei platforme cu un buton de copiere, setările pluginului și începutul fișierului lui readme.</li>
+    <li><strong>Tabul Instalate</strong>: pluginurile de server din magazinul de pluginuri (listate o dată, nu și printre pachetele gazdei), cu o insignă Magazin, starea lor (încărcat, rulează după o repornire, eșuat cu eroarea ultimei porniri, omis, eliminat, necesită configurare cu setările <code>missing</code> și Configurează, care deschide furnizorul <code>settings</code>), Actualizează și Elimină. Pluginurile adăugate în cod (<code>GET /plugins/installed</code> cu <code>source: "code"</code>) arată și ele „necesită configurare” și Configurează; pachetele cu <code>source: "marketplace"</code> sunt listate doar în secțiunea magazinului de pluginuri. <code>server:plugins-changed</code> reîncarcă ambele liste.</li>
+    <li><strong>Tabul Configurare</strong>: se arată <code>origin</code> al unei intrări: <code>code</code> („Setat în cod” sau „Din cod” lângă tipul din magazin: valoarea implicită, pe care o valoare salvată o suprascrie; fără resetare), <code>setting</code> („Salvat”); intrările cu <code>required: true</code> sunt marcate Obligatoriu sau, fără valoare, „Obligatoriu: încă nesetat”.</li>
+</ul>
+<h3 id="setup-wizard-of-a-server-plugin">Asistentul de configurare al unui plugin de server</h3>
+<p>
+    Un plugin de server instalat din magazinul de pluginuri care are nevoie de configurare deschide un <strong>asistent de configurare</strong> imediat după instalare. Pluginurile Consolei nu au unul: dialogul lor de instalare își arată deja setările. Asistentul este derivat din setările pe care package.json al pluginului le declară deja (<code>qodalis.config.entries</code>), așa că fiecare plugin publicat îl primește fără să fie republicat. Un plugin <strong>necesită configurare</strong> când o setare declarată este <code>required</code> cu valoare implicită goală, sau are tipul <code>connection</code> ori <code>secret</code> (sau este <code>sensitive</code>), sau manifestul are un bloc <code>qodalis.setup</code> cu un <code>intro</code> sau cu cel puțin o permisiune. Un plugin fără niciuna dintre acestea se instalează ca înainte.
+</p>
+<pre><code>"qodalis": &#123;
+  "kind": "server",
+  "config": &#123; "entries": [ ... ] &#125;,
+  "setup": &#123;
+    "intro": "Weather needs an Open-Meteo region and a cache connection.",
+    "intros": &#123; "ro": "..." &#125;,
+    "docs": "https://example.com/weather/setup",
+    "permissions": [&#123; "name": "weather:read", "description": "See the weather page", "groups": ["users"] &#125;]
+  &#125;
+&#125;</code></pre>
+<ul>
+    <li><code>intro</code> (cel mult 500 de caractere de text simplu, <code>intros</code> pe limbi) apare la primul pas, iar <code>docs</code> (un link <code>https</code>) ca „Ghid de configurare”. <code>permissions</code> (cel mult 20) sunt oferite la ultimul pas, cu <code>groups</code> listate preselectate; un grup pe care serverul nu îl are este ignorat, iar pasul este omis fără un plugin users sau când persoana nu poate acorda permisiuni. Un bloc malformat este ignorat.</li>
+    <li><strong>Serverul</strong> transformă manifestul în pași, în această ordine, fiecare omis când este gol: Conexiuni (setări <code>connection</code>; una obligatorie pornește ca conexiunea pe care o rezolvă serverul, un răspuns explicit pe care persoana îl poate schimba, și trebuie aleasă când niciuna nu se rezolvă), Secrete (<code>secret</code> sau <code>sensitive</code>), Setări (celelalte; cele <code>advanced</code> în spatele lui „Arată avansate”, grupate după <code>group</code>, ascunse de <code>visibleWhen</code> ca în tabul Configurare), Permisiuni. O pagină Finalizare îl închide întotdeauna, cu Repornește serverul pentru un plugin de server. Autorii modelează asistentul cu <code>group</code>, <code>advanced</code> și <code>visibleWhen</code> ale setărilor.</li>
+    <li>Rute (<code>plugins:install</code>, sub <code>/api/v1/qd/server/marketplace</code>): <code>GET /installed/&#123;name&#125;/setup</code> (planul și starea, 404 <code>no-setup</code> fără configurare), <code>PUT /installed/&#123;name&#125;/setup</code> (<code>&#123; values, grants, finish &#125;</code>, câte un pas; 400 cu erori pe cheie ca peste tot, 400 cu cheile lipsă când <code>finish</code> este refuzat, 409 <code>vault-read-only</code>), <code>POST /installed/&#123;name&#125;/setup/skip</code>. Rezultatul instalării și <code>GET /installed</code> conțin <code>setup</code>: <code>pending</code>, <code>skipped</code> sau <code>done</code> (absent fără configurare).</li>
+    <li>Unde se deschide: după instalare (și, pentru un plugin al Consolei instalat împreună cu pluginul lui de server, după ambele instalări); din pagina Pluginuri, prin <strong>Continuă configurarea</strong> pe un card (și pe pagina pluginului) care arată „Configurare neterminată” cât timp <code>setup</code> este <code>pending</code> sau <code>skipped</code>. Omite configurarea, butonul de închidere și Escape îl marchează <code>skipped</code>, iar pluginul rămâne cum era (<code>needs-configuration</code>, cu Configurează). Un plugin care trebuie încărcat o dată înainte de a putea fi configurat (<code>preload: false</code>) arată o explicație și Repornește serverul în loc de câmpuri.</li>
+    <li>Secretele se scriu sau se iau dintr-un secret salvat; <strong>Secret nou…</strong> din selector salvează un secret partajat (nume și valoare) fără să părăsești asistentul.</li>
+</ul>
+<h3 id="overview-cards-attention-items-and-palette-entries">Carduri din Prezentare generală, elemente de atenție și intrări în paletă</h3>
+<p>
+    Un modul înregistrat cu <code>widgets: ["overview"]</code> este încărcat când se deschide Prezentarea generală; exportul lui <code>overview</code> adaugă:
+</p>
+<ul>
+    <li><code>cards</code>: <code>&#123; id, size, mount, path? &#125;</code> cu <code>size</code> <code>stat</code> (rândul de cifre de sus, randează un <code>StatCard</code>), <code>half</code> (două pe rând pe ecrane late) sau <code>full</code> (pe toată lățimea). Fiecare card este montat cu contextul modulului, <code>path</code> <code>/</code>; <code>navigate</code> al lui deschide pagina modulului (<code>navigate('/?at=…')</code> → <code>/x/&lt;id&gt;/?at=…</code>). Un clic oriunde pe un card deschide pagina modulului (<code>/x/&lt;id&gt;</code>), plus <code>path</code> al cardului când declară unul (relativ la pagina modulului, de ex. <code>/?tab=runs</code>); Enter pe cardul focalizat face același lucru, iar Ctrl/Cmd+clic sau clic pe rotiță deschide un tab nou. Un clic care începe pe un buton, un link sau un câmp din card aparține cardului și nu navighează, deci cardurile cu navigare proprie continuă să funcționeze. Cardurile stat stau într-o grilă de cel mult patru coloane.</li>
+    <li><code>attention(context)</code>: <code>Promise&lt;AttentionItem[]&gt;</code>, <code>&#123; id, level: 'error' | 'warning', title, detail?, time?, path? &#125;</code>, cerut când se deschide Prezentarea generală și în fiecare minut; combinat cu erorile din jurnal sub „Necesită atenție” (erorile întâi, apoi cele mai noi), fiecare cu link către <code>/x/&lt;id&gt;&lt;path&gt;</code>.</li>
+</ul>
+<p>
+    Cu <code>widgets: ["palette"]</code>, modulul este încărcat când se deschide paleta de comenzi, iar <code>palette(context)</code> dă intrări <code>&#123; id, label, hint?, icon?, path &#125;</code>, listate sub titlul modulului.
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(JobsPage, &#123;
+  overview: &#123;
+    cards: [&#123; id: 'active', size: 'stat', component: ActiveJobsCard &#125;, &#123; id: 'runs', size: 'full', component: RunsChart &#125;],
+    attention: async (context) =&gt; failingJobs(createApi(context.fetch)),
+  &#125;,
+  palette: async (context) =&gt; (await createApi(context.fetch).get&lt;Job[]&gt;('/api/v1/qd/jobs')).map(toEntry),
+&#125;);</code></pre>
+</div>
+<h3 id="a-count-next-to-the-menu-entry">O numărătoare lângă intrarea din meniu</h3>
+<p>
+    Cu <code>widgets: ["menu"]</code>, modulul este încărcat când pornește Consola, iar <code>menuBadge(context)</code> dă un număr (<code>null</code> sau <code>0</code>: nu se arată nimic) pentru ce așteaptă persoana, afișat ca o pastilă lângă intrarea lui din bara laterală și din meniul de pe telefon; linkul este numit „&lt;titlu&gt;, &lt;n&gt; în așteptare” pentru cititoarele de ecran, iar o numărătoare peste 99 se citește <code>99+</code>. <code>menuBadgeEvents</code> listează tipare de evenimente ale serverului (<code>task:*</code>) care îl cer din nou (cel mult la 2 secunde); este cerut și la fiecare 30 de secunde. Nu este cerut niciodată unei persoane fără <code>permission</code> al modulului, iar o insignă care eșuează nu strică niciodată meniul.
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(TasksPage, &#123;
+  menuBadge: async (context) =&gt; (await (await context.fetch('/api/v1/qd/tasks/my-work/count')).json()).total,
+  menuBadgeEvents: ['task:*', 'flow:task-*'],
+&#125;);</code></pre>
+</div>
+<h3 id="config-editors">Editoare de configurare</h3>
+<p>
+    Tabul Configurare alege câmpul fiecărei intrări după <code>type</code> (<code>string</code>, <code>number</code>, <code>boolean</code>, <code>string[]</code>, <code>enum</code>, <code>secret</code>, <code>json</code>, <code>duration</code>, <code>url</code>). O intrare poate cere unul mai bogat printr-un indiciu <code>editor</code> (<code>cron</code>, <code>origins</code>, <code>code</code>, ...): un modul înregistrat cu <code>widgets: ["config"]</code> este încărcat când se deschide tabul Configurare din Sistem, iar exportul lui <code>configEditors</code> (<code>&#123; [hint]: mount &#125;</code>) randează fiecare intrare cu acel indiciu. <code>mount(element, props, context)</code> primește <code>&#123; entry, value, onChange, disabled, error? &#125;</code> și returnează <code>&#123; update(props), unmount() &#125;</code>; pagina apelează <code>update</code> la fiecare schimbare. Valoarea raportată trece prin validarea intrării și prin diff înainte de salvare, ca orice alt câmp. Un indiciu pe care niciun modul nu îl satisface revine la câmpul tipului; secretele folosesc mereu câmpul de secret. În interiorul Consolei, <code>registerConfigEditor(hint, Component)</code> (<code>src/pages/config/configEditors.ts</code>) face același lucru.
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(SchedulerPage, &#123;
+  configEditors: &#123; cron: (&#123; value, onChange, disabled &#125;) =&gt; &lt;CronPicker value=&#123;String(value ?? '')&#125; onChange=&#123;onChange&#125; disabled=&#123;disabled&#125; /&gt; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    Stilizare: Consola își ține tema ca proprietăți CSS personalizate pe <code>:root</code> (aceleași tokenuri pe care le definește <code>src/theme/tokens.ts</code>). Extensiile se stilizează doar cu acele variabile (prin presetul Tailwind și componentele kitului), așa că urmează modul luminos/întunecat și culorile gazdei fără cod. Clasele lor utilitare sunt restrânse: configurația Tailwind a extensiei setează <code>important: extensionScope('&lt;id&gt;')</code> (<code>EXTENSION_SCOPE</code> și <code>EXTENSION_ID_ATTRIBUTE</code> ale kitului: <code>:is(.qd-extension[data-qd-ext="&lt;id&gt;"], .qd-extension:not([data-qd-ext], [data-qd-overlays]))</code>), Consola pune clasa și <code>data-qd-ext="&lt;id-ul extensiei&gt;"</code> pe fiecare element în care montează o extensie, un card din Prezentarea generală sau un editor de configurare, iar suprapunerile kitului se randează într-un element de la nivelul body, cu aceeași clasă și același id (<code>defineExtension</code> activează asta și ia id-ul din contextul montării). Clasele nerestrânse din foaia de stiluri a unei extensii ar suprascrie aspectul propriu al Consolei (grilele ei responsive) pe fiecare pagină, odată încărcată foaia, iar clasa singură ar lăsa utilitarele unei extensii să le suprascrie pe ale alteia (fiecare foaie are aceleași <code>.hidden</code> și <code>sm:table-cell</code>; cea de după câștigă), așa că fiecare extensie se aplică doar în propriile montări. Modulele oficiale folosesc în comun <code>modules/tailwind.module.js</code>, care ia id-ul din numele pachetului (<code>&#64;qodalis/console-module-&lt;id&gt;</code>) sau din <code>qodalis.extensionIds</code> din package.json. Partea <code>:not([data-qd-ext])</code> face ca o extensie construită cu atributul să funcționeze pe o Consolă fără el, iar o extensie construită înainte de el (restrânsă doar prin clasă) funcționează ca înainte pe această Consolă, dar utilitarele ei se aplică în continuare în montarea fiecărei extensii.
+</p>
+<h2 id="3-the-kit-qodalisconsole-kit">3. Kitul (<code>&#64;qodalis/console-kit</code>)</h2>
+<p>
+    Un workspace al depozitului Consolei (<code>kit/</code>), versionat împreună cu Consola și publicat odată cu ea. Extensiile îl includ în bundle (și propriul React; <code>react</code>/<code>react-dom</code> sunt dependențe peer). Consola importă din el aceleași componente, așa că paginile încorporate și extensiile arată la fel.
+</p>
+<ul>
+    <li><code>defineExtension(App)</code>: <code>ConsoleExtension</code> pentru o componentă React; montează o rădăcină React cu contextul într-un provider și se randează din nou la schimbarea temei, a limbii și a căii. <code>useConsole()</code> returnează contextul; <code>useApi()</code> oferă ajutoarele <code>get/post/put/patch/del</code>, care returnează JSON parsat și aruncă <code>&#123; status, error &#125;</code>; <code>useServerEvents(patterns, reload)</code> apelează <code>reload</code> după evenimentele serverului (o rafală face un singur apel), pentru paginile care rămân live; <code>useExtensionConfig()</code> dă setările unui plugin din magazinul de pluginuri și se randează din nou când se schimbă; <code>useOpenSocket()</code> deschide un WebSocket cu tichet către o cale a serverului (vezi README-ul kitului).</li>
+    <li><code>defineExtension(App, &#123; serverPlugin &#125;)</code>: pluginul de server care servește API-ul paginii (<code>&#123; id, title, packages: &#123; node, python, dotnet &#125;, api, codeOnly? &#125;</code>). <code>fetch</code> al paginii urmărește ruta <code>api</code> (cea pe care o încarcă prima): dacă primește 404 fără un JSON <code>&#123; error &#125;</code> (pagina „Cannot GET” din Express, un 404 gol în .NET, <code>detail</code> din FastAPI), pagina este înlocuită cu „This page needs the server plugin …”, cu un buton care deschide Pluginuri → Magazin → Pluginuri de server pe acel plugin (<code>/plugins?tab=marketplace&amp;kind=server&amp;q=&lt;id&gt;</code>; niciunul când <code>codeOnly</code>) și cu pachetele de adăugat în cod. Nu face nicio cerere proprie. Fiecare modul oficial îl declară (<code>src/serverPlugin.ts</code>) și declară aceleași pachete în package.json (<code>qodalis.serverPackages</code>, pe care magazinul de pluginuri îl citește pentru <code>requires</code>); un test le ține egale.</li>
+    <li>Erori: <code>errorText(error)</code> nu arată niciodată un corp brut: un JSON <code>&#123; error &#125;</code> (sau <code>message</code>, <code>detail</code>, <code>title</code>) ca mesaj, o pagină de eroare HTML prin textul ei <code>&lt;pre&gt;</code>, <code>&lt;h1&gt;</code> sau <code>&lt;title&gt;</code>, altfel <code>HTTP 404 Not Found</code>; <code>responseErrorText(status, statusText, body)</code> pentru un <code>Error</code> construit dintr-un răspuns (îl folosește <code>createApi</code>). <code>accessDenied(error)</code> recunoaște un refuz (un status 403, <code>forbidden: missing permission …</code>, <code>permission denied: …</code>) și permisiunea pe care o numește; <code>ErrorState</code> arată atunci <code>NoAccessState</code> („Nu ai acces la această pagină”, permisiunea lipsă) în loc de un eșec, iar unul <code>compact</code> arată „Lipsește permisiunea: …” ca motiv.</li>
+    <li>Componente: blocurile comune ale Consolei (antetul paginii, butoane și grupuri de butoane, insignă, card/card stat, tabel de date cu sortare și paginare, modal, dialog de confirmare, meniu derulant, select, taburi, input/textarea, stări goale și de eroare, spinner, panou mono, ...), mutate din <code>src/components</code> în kit, cu aceleași props.</li>
+    <li>Temă: <code>tokens</code> (numele variabilelor CSS), <code>kit/tailwind-preset</code> (culori, raze, fonturi mapate pe variabile), <code>kit/styles.css</code> (clasele de bază de care au nevoie componentele).</li>
+    <li>Hook-uri comune cu Consola: <code>useAsync(fetcher, deps)</code> (date, încărcare, eroare, refetch, reîmprospătare discretă), <code>useLiveReload(patterns, reload, &#123; filter, paused, delay &#125;)</code> pe evenimentele Consolei, <code>usePaging</code>, <code>useQueryPaging</code> (pagina și dimensiunea ținute în URL, pentru liste paginate de server), <code>useClampPage</code>, <code>fetchAllPages</code>, <code>useStoredState</code>; grafice: <code>LineChart</code>, <code>ColumnChart</code>, <code>ChartCard</code>, <code>ChartLegend</code>.</li>
+    <li>Tipuri: <code>ConsoleExtension</code>, <code>ConsoleExtensionContext</code>, <code>ConsoleExtensionInfo</code>, <code>OverviewCard</code>, <code>AttentionItem</code>, <code>PaletteEntry</code>, <code>ConsolePluginConfig</code>, <code>ConsolePluginConfigEntry</code>, <code>ConsoleExtensionConfig</code>.</li>
+    <li>Texte: <code>useTranslations(messages)</code> / <code>createTranslations(messages, language)</code> cu <code>defineMessages</code> pe spațiu de nume: fiecare extensie vine cu propriile mesaje (reguli de plural, date, numere, timpi relativi, limba engleză ca rezervă); textele proprii ale Consolei rămân în Consolă și nu sunt niciodată date pluginurilor.</li>
+</ul>
+<h3 id="forms">Formulare</h3>
+<p>
+    Butoanele de salvare sunt dezactivate cât timp formularul lor este invalid. Construiește formularele cu <code>useForm</code> din kit (reguli: <code>required</code>, <code>minLength</code>, <code>maxLength</code>, <code>pattern</code>, <code>httpUrl</code>, <code>email</code>, <code>integer</code>, <code>number</code>, <code>json</code>, <code>custom</code>; <code>validate</code> între câmpuri), <code>FormField</code> (etichetă, indiciu, eroare odată atins sau după o încercare de salvare, <code>aria-invalid</code>/<code>aria-describedby</code>), <code>SubmitButton</code> (dezactivat cât timp este invalid sau se salvează, cu motivul „Completează: …”) și <code>FormDialog</code>. Un 400 al serverului cu <code>field</code> apare sub acel câmp. Detalii și un exemplu: README-ul kitului, „Forms”.
+</p>
+<h2 id="more-components">Componente dincolo de cele de bază</h2>
+<p>
+    Kitul are mai mult decât carduri și tabele. Acestea sunt cele pe care oamenii le cer primele;
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">README-ul kitului</a>
+    are props și exemple pentru fiecare.
+</p>
+<table>
+    <thead>
+        <tr><th>Componentă</th><th>La ce servește</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>CodeEditor</code></td><td>Un editor CodeMirror pentru SQL, interogări de tip shell MongoDB, comenzi Redis, cereri HTTP, JSON, YAML și text simplu, cu căutare și înlocuire, completări și culorile Consolei.</td></tr>
+        <tr><td><code ngNonBindable>FileEditor</code></td><td>Editează un fișier text printr-un adaptor de încărcare și salvare. Întreabă înainte să pleci cu modificări nesalvate și, dacă între timp fișierul s-a schimbat pe server, arată ambele versiuni cu Suprascrie și Reîncarcă.</td></tr>
+        <tr><td><code ngNonBindable>FilePicker</code>, <code ngNonBindable>FileField</code></td><td>Un dialog și un câmp de formular pentru alegerea fișierelor din stocarea de fișiere a serverului, ca un plugin să nu își păstreze propriile încărcări.</td></tr>
+        <tr><td><code ngNonBindable>SchemaForm</code></td><td>Desenează setările descrise de o schemă JSON. Gazda ține valoarea; <code ngNonBindable>validateAgainstSchema</code> o verifică.</td></tr>
+        <tr><td><code ngNonBindable>SecretInput</code></td><td>Un câmp pentru o valoare secretă, cu un selector pentru un secret salvat și <strong>Secret nou…</strong> când persoana are voie să scrie secrete.</td></tr>
+        <tr><td><code ngNonBindable>Tabs</code>, <code ngNonBindable>SplitPane</code>, <code ngNonBindable>Tree</code>, <code ngNonBindable>SidePanel</code>, <code ngNonBindable>ContextMenu</code>, <code ngNonBindable>DataGrid</code></td><td>Componentele de banc de lucru din care este construit exploratorul de date, pentru pagini de tip unealtă. Toate se pot folosi de la tastatură și sunt traduse.</td></tr>
+        <tr><td><code ngNonBindable>StepList</code></td><td>O listă de pași, așa cum o folosește asistentul de configurare.</td></tr>
+        <tr><td><code ngNonBindable>registerSiteBuilderExtension</code></td><td>Adaugă blocuri în editorul constructorului de site-uri, pentru un pachet de blocuri pe care pluginul tău de server l-a înregistrat la pluginul site. Vezi <a routerLink="/docs/site/pages-and-blocks">Pagini și blocuri</a>.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="publish">Împărtășește pagina prin magazinul de pluginuri</h2>
+<p>
+    Magazinul de pluginuri (<a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>) listează pluginuri pe care
+    administratorii le instalează din pagina Pluginuri a Consolei. O pagină Consola se publică ca pachet npm; magazinul citește
+    <code ngNonBindable>package.json</code> al ei.
+</p>
+<ol>
+    <li>Autentifică-te în magazinul de pluginuri cu GitHub. Un cont nou intră în grupul <code ngNonBindable>publishers</code>, care poate doar să publice.</li>
+    <li>Revendică scope-ul npm sau pachetul cu un cod de revendicare: pune codul în câmpul <code ngNonBindable>qodalis.publisher</code> al pachetului.</li>
+    <li>Pe calculatorul tău, rulează <code ngNonBindable>qd login</code>, apoi <code ngNonBindable>qd publish</code> în folderul proiectului. Token-ul pe care îl păstrează <code ngNonBindable>qd login</code> poate doar să publice.</li>
+    <li>Îți vezi pluginurile în magazin la <code ngNonBindable>/me/plugins</code>. Oamenii le găsesc pe ale tale în tabul <em>Magazin</em> al paginii lor Pluginuri.</li>
+</ol>
+<p>
+    Unealta mai are <code ngNonBindable>qd whoami</code>, <code ngNonBindable>qd logout</code>, <code ngNonBindable>qd token</code>, <code ngNonBindable>qd owner</code>,
+    <code ngNonBindable>qd search</code>, <code ngNonBindable>qd view</code>, <code ngNonBindable>qd ls</code> și <code ngNonBindable>qd doctor</code>. Vezi
+    <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">documentația Qodalis CLI</a> pentru detalii.
+    Un plugin care are nevoie de setări le declară în <code ngNonBindable>qodalis.config.entries</code> (vezi
+    <a href="#settings-of-plugins-from-the-plugin-store">Setările pluginurilor din magazinul de pluginuri</a>).
+</p>
+
+<h2 id="security">Securitate</h2>
+<p>
+    Extensiile rulează ca cod în pagina Consolei, cu drepturile utilizatorului autentificat, ca Consola însăși: se încarcă doar intrări de la aceeași origine și doar ce înregistrează pluginurile serverului (gazda decide ce pluginuri montează). <code>fetch</code> din context nu trimite niciodată credențiale către altă origine.
+</p>
+<h2 id="plugin-shipped-modules">Module livrate de pluginuri</h2>
+<p>
+    Paginile pluginurilor de server nu fac parte din Consolă: fiecare este un modul (<code>modules/&lt;name&gt;</code>, npm <code>&#64;qodalis/console-module-&lt;name&gt;</code>, versionat odată cu Consola) construit cu kitul, încorporat de pluginul care servește API-ul ei în fiecare server (Node, .NET, Python) și înregistrat când pluginul este montat, deci un server arată o pagină doar când are pluginul. Paginile sunt servite la <code>/qd/modules/&lt;id&gt;</code> (databases la <code>/qd/databases</code>).
+</p>
+<table>
+    <thead>
+        <tr><th>Modul</th><th>Plugin</th><th>Pagina</th><th>Prezentare generală / paletă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>jobs</code></td><td>jobs</td><td><code>/x/jobs</code>, a job <code>/x/jobs/&lt;id&gt;</code></td><td>cifra joburilor active, rulările din ultimele 24 de ore, joburile care eșuează ca elemente de atenție; joburile în paletă; căutare</td></tr>
+        <tr><td><code>audit</code></td><td>audit (users)</td><td><code>/x/audit</code></td><td>căutare</td></tr>
+        <tr><td><code>filesystem</code></td><td>filesystem</td><td><code>/x/filesystem</code></td><td></td></tr>
+        <tr><td><code>flows</code></td><td>flows</td><td><code>/x/flows</code></td><td></td></tr>
+        <tr><td><code>data-explorer</code></td><td>explorator de date</td><td><code>/x/data-explorer</code></td><td></td></tr>
+        <tr><td><code>tokens</code></td><td>users</td><td><code>/system/tokens</code> (tabul Token-uri API din Sistem; <code>/x/tokens</code> redirecționează)</td><td></td></tr>
+        <tr><td><code>users</code></td><td>users</td><td><code>/x/users</code> (utilizatori, grupuri, sesiuni); înregistrat din nou ca <code>account</code> (grupul <code>account</code>): <code>/x/account</code> în meniul contului</td><td>căutare</td></tr>
+        <tr><td><code>databases</code></td><td>databases</td><td><code>/x/databases</code></td><td>cifra bazelor de date; bazele de date ilizibile, problemele și migrările în așteptare ca elemente de atenție</td></tr>
+        <tr><td><code>reports</code></td><td>reports</td><td><code>/x/reports</code></td><td></td></tr>
+        <tr><td><code>tasks</code></td><td>tasks</td><td><code>/x/tasks</code></td><td>o numărătoare a ce te așteaptă lângă intrarea din meniu</td></tr>
+        <tr><td><code>site</code></td><td>site</td><td><code>/x/site</code></td><td></td></tr>
+        <tr><td><code>weather</code></td><td>weather</td><td><code>/x/weather</code>, un loc <code>/x/weather?place=&lt;place&gt;</code></td><td>starea vremii și temperatura locației implicite</td></tr>
+        <tr><td><code>docker</code></td><td>docker</td><td><code>/x/docker</code> (<code>?tab=</code>, <code>?host=</code>, <code>?container=</code>, <code>?stack=</code>)</td><td>containere în rulare / total pe gazda implicită, tendințele procesorului și memoriei, cele nesănătoase și cele care se repornesc; „Necesită atenție”: containere nesănătoase și oprirea din lipsă de memorie</td></tr>
+        <tr><td><code>content</code></td><td>content</td><td><code>/x/content</code> (<code>?tab=</code>, <code>?article=&lt;id&gt;</code> or <code>new</code>; list filters <code>?status=</code>, <code>?kind=</code>, <code>?language=</code>, <code>?category=</code>, <code>?tag=</code>, <code>?source=</code>, <code>?q=</code>, <code>?sort=</code>)</td><td></td></tr>
+        <tr><td><code>messaging</code></td><td>messaging</td><td><code>/x/messaging</code> (<code>?tab=</code>, <code>?message=&lt;id&gt;</code>, <code>?edit=&lt;key&gt;&amp;editChannel=&amp;editLanguage=</code>; log filters <code>?status=</code>, <code>?channel=</code>, <code>?to=</code>, <code>?template=</code>, <code>?tag=</code>, <code>?from=</code>)</td><td></td></tr>
+    </tbody>
+</table>
+<p>
+    Consola însăși păstrează ce are orice server: autentificarea, structura și navigarea, Prezentarea generală (cifrele serverului, resursele, erorile din jurnal, evenimentele live și cardurile modulelor), terminalul, comenzile, pluginurile, evenimentele, jurnalele, pagina Sistem (cu Configurare ca tab) și gazda extensiilor. Rutele ei vechi (<code>/jobs</code>, <code>/jobs/&lt;id&gt;</code>, <code>/audit</code>, <code>/filesystem</code>, <code>/data-explorer</code>, <code>/tokens</code>) redirecționează către paginile modulelor.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Pluginuri și Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Aspect și limbi</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Actualizare și noutăți</span>
+    </a>
+</div>

@@ -1,0 +1,244 @@
+<!-- source: bd9e8a1da0f31935 -->
+<h1>{{ 'docs.architecture.title' | translate }}</h1>
+<p>{{ 'docs.architecture.intro' | translate }}</p>
+
+<h2 id="parts">Les composants</h2>
+<p>
+    Qodalis Console est une application React d’une seule page. Vous ne la lancez pas seule : le <strong>plugin admin</strong> d’un
+    serveur Qodalis (Node.js, .NET ou Python, avec la même API sur les trois) sert ses fichiers statiques à
+    <code>/qd/admin</code> et l’API avec laquelle elle dialogue sous <code>/api/v1/qd</code>. La Console est servie depuis
+    l’origine même du serveur : elle n’a donc besoin d’aucune configuration CORS. Elle suit les événements et les journaux du serveur par WebSockets (le
+    socket des événements, celui des journaux et, pour la page Terminal, celui du shell).
+</p>
+<p>
+    La Console a quelques pages à elle (Aperçu, Commandes, Plugins, Terminal, Événements, Journaux, Notifications et Système). Toutes les autres
+    pages appartiennent à un <strong>plugin serveur</strong> : le plugin fournit les routes de l’API, et un <em>module</em> créé avec
+    le kit de la Console fournit la page. Les fichiers du module sont intégrés au paquet du plugin et servis à
+    <code>/qd/modules/&lt;id&gt;</code>. Un plugin peut aussi ajouter des <strong>commandes</strong> : ce que fait une page peut alors se faire
+    aussi depuis le terminal. La Console contient Qodalis CLI, voir <a href="#terminal">Le terminal</a>.
+</p>
+<figure class="diagram" id="arch-parts">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Le navigateur, le serveur et ses plugins (défile horizontalement sur un écran étroit)">
+        <svg viewBox="0 0 740 490" role="img" aria-labelledby="arch-parts-t arch-parts-d" style="min-width: 640px">
+            <title id="arch-parts-t">Le navigateur, le serveur et ses plugins</title>
+            <desc id="arch-parts-d">Dans le navigateur, les pages de la Console et son terminal, qui est le moteur de Qodalis CLI. Les pages chargent leurs fichiers depuis le plugin admin et appellent l’API REST et les événements du serveur. Le terminal exécute des commandes par l’API de commandes et ouvre un shell par WebSocket. Chaque plugin serveur ajoute des routes d’API, une page de la Console et des commandes.</desc>
+            <defs><marker id="arch-parts-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="300" height="270" rx="6" class="dg-box dg-system"/>
+            <text x="150.0" y="147.5" text-anchor="middle"></text>
+            <text x="16" y="22" text-anchor="start" class="dg-muted"><tspan x="16" dy="0" class="dg-b">Navigateur</tspan></text>
+            <rect x="440" y="0" width="300" height="270" rx="6" class="dg-box dg-system"/>
+            <text x="590.0" y="147.5" text-anchor="middle"></text>
+            <text x="456" y="22" text-anchor="start" class="dg-muted"><tspan x="456" dy="0" class="dg-b">Serveur Qodalis : Node.js, .NET ou Python</tspan></text>
+            <rect x="16" y="34" width="268" height="96" rx="6" class="dg-box dg-key"/>
+            <text x="150.0" y="69.75" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Pages de la Console</tspan><tspan x="150.0" dy="16.5" class="dg-s">Aperçu, Jobs, Flux, Rapports, ...</tspan><tspan x="150.0" dy="16.5" class="dg-s">React, créées avec le kit de la Console</tspan></text>
+            <rect x="16" y="150" width="268" height="106" rx="6" class="dg-box dg-key"/>
+            <text x="150.0" y="182.5" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Terminal et panneau CLI</tspan><tspan x="150.0" dy="16.5" class="dg-s">Moteur de Qodalis CLI</tspan><tspan x="150.0" dy="16.5" class="dg-s">&#64;qodalis/cli, react-cli, cli-core</tspan><tspan x="150.0" dy="16.5" class="dg-s">connecté comme la personne</tspan></text>
+            <rect x="456" y="34" width="268" height="42" rx="6" class="dg-box "/>
+            <text x="590.0" y="51.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">Plugin admin</tspan><tspan x="590.0" dy="16.5" class="dg-s">sert la Console à /qd/admin</tspan></text>
+            <rect x="456" y="86" width="268" height="44" rx="6" class="dg-box "/>
+            <text x="590.0" y="104.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">API et événements</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qd, /ws/v1/qd/events</tspan></text>
+            <rect x="456" y="150" width="268" height="54" rx="6" class="dg-box "/>
+            <text x="590.0" y="164.75" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">API de commandes</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qd/commands</tspan><tspan x="590.0" dy="16.5" class="dg-s">/execute et /execute/stream</tspan></text>
+            <rect x="456" y="212" width="268" height="44" rx="6" class="dg-box "/>
+            <text x="590.0" y="230.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">Shell (si le serveur l’active)</tspan><tspan x="590.0" dy="16.5" class="dg-s">/ws/v1/qd/shell</tspan></text>
+            <path d="M456,55 L286,55" class="dg-line dg-dash" marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="47" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">Fichiers de la Console</tspan></text>
+            <path d="M286,106 L454,106" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,116 L286,116" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="99" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">REST, événements</tspan></text>
+            <path d="M286,172 L454,172" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,182 L286,182" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="165" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">commandes</tspan></text>
+            <path d="M286,230 L454,230" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,240 L286,240" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="223" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">session shell</tspan></text>
+            <rect x="0" y="310" width="740" height="170" rx="6" class="dg-box dg-system"/>
+            <text x="370.0" y="377.5" text-anchor="middle"></text>
+            <text x="16" y="466" text-anchor="start" class="dg-muted"><tspan x="16" dy="0" class="dg-b">Un plugin serveur : users, jobs, flows, tasks, reports, events, databases, ...</tspan></text>
+            <rect x="16" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="129.0" y="363.75" text-anchor="middle"><tspan x="129.0" dy="0" class="dg-b">Page de la Console</tspan><tspan x="129.0" dy="16.5" class="dg-s">un module créé avec le kit,</tspan><tspan x="129.0" dy="16.5" class="dg-s">servie à /qd/modules/&lt;id&gt;</tspan></text>
+            <rect x="257" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="370.0" y="363.75" text-anchor="middle"><tspan x="370.0" dy="0" class="dg-b">Routes d’API</tspan><tspan x="370.0" dy="16.5" class="dg-s">REST et WebSocket,</tspan><tspan x="370.0" dy="16.5" class="dg-s">avec les permissions du plugin</tspan></text>
+            <rect x="498" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="611.0" y="347.25" text-anchor="middle"><tspan x="611.0" dy="0" class="dg-b">Commandes</tspan><tspan x="611.0" dy="16.5" class="dg-s">exécutées dans le terminal de la</tspan><tspan x="611.0" dy="16.5" class="dg-s">Console, dans un terminal intégré à</tspan><tspan x="611.0" dy="16.5" class="dg-s">une application, et par des clients</tspan><tspan x="611.0" dy="16.5" class="dg-s">MCP si le serveur active MCP</tspan></text>
+            <path d="M129,326 L129,272" class="dg-line dg-dash" marker-end="url(#arch-parts-a)"/>
+            <path d="M370,326 L540,272" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M611,326 L660,272" class="dg-line " marker-end="url(#arch-parts-a)"/>
+        </svg>
+    </div>
+    <figcaption>La Console est une application statique servie par le serveur, et Qodalis CLI en est la partie qui exécute les commandes : chaque plugin qui ajoute une page peut aussi ajouter des commandes.</figcaption>
+</figure>
+
+<h2 id="which-pages">Les pages que la Console affiche</h2>
+<p>Une page n’est dans le menu que si deux conditions sont réunies :</p>
+<ul>
+    <li>
+        <strong>Le serveur la fournit.</strong> Terminal, Jobs, Fichiers et Audit n’apparaissent que si le serveur les a :
+        le shell d’après <code>GET /api/v1/qd/capabilities</code> (<code>shell: true</code>), les jobs, les fichiers et l’audit d’après
+        l’état de l’admin (<code>enabledFeatures</code>) ou, sur les serveurs dont l’état n’a pas de <code>enabledFeatures</code>, d’après
+        la liste des plugins. Un lien direct vers une page non activée affiche « Cette page nâest pas disponible ». Les pages des autres
+        plugins viennent de la liste des extensions (ci-dessous).
+    </li>
+    <li>
+        <strong>La personne peut l’ouvrir.</strong> Une page peut nommer une permission ; la Console ne l’affiche qu’aux personnes qui
+        la détiennent (les jokers correspondent). Le serveur applique la même permission sur l’API du plugin : masquer une page est donc une
+        simple commodité, pas la protection.
+    </li>
+</ul>
+<p>
+    Une page ou un panneau qui échoue affiche son erreur sur place, avec <strong>Réessayer</strong>, au lieu de faire tomber toute la
+    Console. La Console fonctionne aussi avec des serveurs plus anciens et laisse de côté ce qu’ils n’envoient pas ; le tableau des versions se trouve dans
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/how-it-works.md#server-compatibility" target="_blank" rel="noopener">How the Console works</a> (en anglais).
+</p>
+
+<h2 id="plugin-pages">Comment la page d’un plugin est chargée</h2>
+<p>
+    Un plugin enregistre sa page auprès du builder du serveur comme une <em>extension de la Console</em> (<code>addConsoleExtension</code> en
+    Node.js, <code>AddConsoleExtension</code> en .NET, <code>add_console_extension</code> en Python). Le plugin admin
+    liste chaque extension à <code>GET /api/v1/qd/console/extensions</code>. La Console lit la liste, la filtre selon les
+    permissions de la personne, ajoute les entrées de menu et, la première fois qu’une page est ouverte à <code>/x/&lt;id&gt;</code>, charge
+    la feuille de style de l’extension et importe son module ES. La fonction <code>mount</code> du module dessine la page dans un
+    élément fourni par la Console et reçoit un contexte : la base de l’API et un <code>fetch</code> qui porte la session de la
+    Console, la personne connectée et ses permissions, le thème et la langue, ainsi que les événements du serveur.
+</p>
+<figure class="diagram" id="arch-page">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Comment la page d’un plugin arrive à l’écran (défile horizontalement sur un écran étroit)">
+        <svg viewBox="0 0 740 200" role="img" aria-labelledby="arch-page-t arch-page-d" style="min-width: 640px">
+            <title id="arch-page-t">Comment la page d’un plugin arrive à l’écran</title>
+            <desc id="arch-page-d">Le plugin enregistre une extension. Le serveur liste les extensions. La Console garde celles que la personne peut ouvrir et les ajoute au menu. À l’ouverture de la page, la Console charge son module et le monte, dans une périmètre d’erreur.</desc>
+            <defs><marker id="arch-page-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="66.0" y="54.5" text-anchor="middle"><tspan x="66.0" dy="0" class="dg-b">Le plugin enregistre</tspan><tspan x="66.0" dy="16.5" class="dg-s">une extension</tspan><tspan x="66.0" dy="16.5" class="dg-s">(id, titre,</tspan><tspan x="66.0" dy="16.5" class="dg-s">permission, entry)</tspan></text>
+            <rect x="152" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="218.0" y="54.5" text-anchor="middle"><tspan x="218.0" dy="0" class="dg-b">Le serveur les liste</tspan><tspan x="218.0" dy="16.5" class="dg-s">à</tspan><tspan x="218.0" dy="16.5" class="dg-s">/api/v1/qd/</tspan><tspan x="218.0" dy="16.5" class="dg-s">console/extensions</tspan></text>
+            <rect x="304" y="20" width="132" height="110" rx="6" class="dg-box dg-key"/>
+            <text x="370.0" y="34.5" text-anchor="middle"><tspan x="370.0" dy="0" class="dg-b">La Console garde</tspan><tspan x="370.0" dy="16.5" class="dg-s">celles que la personne</tspan><tspan x="370.0" dy="16.5" class="dg-s">peut ouvrir et ajoute</tspan><tspan x="370.0" dy="16.5" class="dg-s">les entrées de menu</tspan></text>
+            <rect x="456" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="522.0" y="54.5" text-anchor="middle"><tspan x="522.0" dy="0" class="dg-b">À /x/&lt;id&gt; elle</tspan><tspan x="522.0" dy="16.5" class="dg-s">charge le module</tspan><tspan x="522.0" dy="16.5" class="dg-s">et appelle</tspan><tspan x="522.0" dy="16.5" class="dg-s">mount()</tspan></text>
+            <rect x="608" y="20" width="132" height="110" rx="6" class="dg-box dg-system"/>
+            <text x="674.0" y="54.5" text-anchor="middle"><tspan x="674.0" dy="0" class="dg-b">La page s’exécute</tspan><tspan x="674.0" dy="16.5" class="dg-s">dans une barrière</tspan><tspan x="674.0" dy="16.5" class="dg-s">d’erreur, avec</tspan><tspan x="674.0" dy="16.5" class="dg-s">Réessayer</tspan></text>
+            <path d="M132,75 L150,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M284,75 L302,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M436,75 L454,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M588,75 L606,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            </svg>
+    </div>
+    <figcaption>Le même chemin sert les pages officielles (jobs, flows, ...) et celles que vous écrivez.</figcaption>
+</figure>
+<p>
+    La Console ne charge que des entrées de sa propre origine. Les extensions s’exécutent comme du code dans la page de la Console avec les droits de la
+    personne connectée : le serveur ne charge donc que ce que les plugins de l’hôte enregistrent. Le contrat complet est dans
+    <a routerLink="/docs/extensions">Écrire une page de la Console</a>.
+</p>
+
+<h2 id="sign-in">Connexion et sécurité</h2>
+<p>Au démarrage, la Console demande à <code>GET /api/v1/qd/auth/mode</code> quelle connexion afficher :</p>
+<table>
+    <thead>
+        <tr><th>Configuration du serveur</th><th>Comment vous vous connectez</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Avec le plugin users</td><td>Un compte du serveur avec la permission <code>admin:access</code>. Le jeton de la Console est une session du serveur.</td></tr>
+        <tr><td>Sans le plugin users</td><td>Les identifiants propres du plugin admin, définis dans le code ou avec <code>QD_ADMIN_USERNAME</code>, <code>QD_ADMIN_PASSWORD</code> et <code>QD_ADMIN_JWT_SECRET</code>.</td></tr>
+        <tr><td>Plugin users avec un adaptateur d’authentification externe</td><td>La connexion de l’application hôte : la Console renvoie les personnes vers son <code>signInUrl</code> et reprend le jeton qu’elle rend dans le fragment de l’URL (<code>#token=</code>).</td></tr>
+    </tbody>
+</table>
+<p>
+    Quand le serveur liste des fournisseurs d’identité (<code>GET /api/v1/qd/identity/providers</code>), la page de connexion affiche aussi
+    un bouton « Continuer avec … » pour chacun. Sur un serveur protégé, les connexions WebSocket ne mettent jamais le jeton dans l’URL :
+    chaque connexion obtient d’abord un ticket à usage unique auprès de <code>POST /api/v1/qd/sessions/ws-ticket</code>. Se déconnecter met fin à
+    la session (<code>DELETE /api/v1/qd/sessions/current</code>). Le <code>index.html</code> construit porte une
+    Content-Security-Policy stricte : la page d’un plugin peut donc utiliser la session, mais ne peut pas envoyer de données vers une autre origine.
+</p>
+<p>
+    Pour en savoir plus, voir <a routerLink="/docs/getting-started" fragment="sign-in">Premiers Pas</a>, ainsi que
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/sign-in-and-security.md" target="_blank" rel="noopener">Connexion et sécurité</a> (en anglais) pour
+    la transmission du jeton et la politique complète.
+</p>
+
+<h2 id="live">Mises à jour en direct</h2>
+<p>
+    La Console garde un seul WebSocket d’événements pour toute la session, et non un par page. Les pages suivent les événements du serveur et
+    rechargent ce qu’elles affichent environ 1,5 seconde après une rafale d’événements. Quand le socket tombe, elle se reconnecte après 1, 2, 4
+    secondes, et ainsi de suite jusqu’à 30 secondes ; le délai repart de zéro dès qu’une connexion est restée active 10 secondes. Ce que
+    transportent les événements est décrit dans <a routerLink="/docs/events/how-it-works">Événements</a>.
+</p>
+
+<h2 id="terminal">Le terminal : Qodalis CLI dans la Console</h2>
+<p>
+    La page Terminal et le panneau CLI (un petit onglet en bas de chaque autre page, démarré à sa première ouverture) sont
+    Qodalis CLI exécuté dans le navigateur. Ils utilisent les paquets du CLI : le moteur <code>&#64;qodalis/cli</code> via son adaptateur
+    React <code>&#64;qodalis/react-cli</code>, avec <code>&#64;qodalis/cli-core</code>, <code>&#64;qodalis/cli-panel</code>,
+    <code>&#64;qodalis/cli-users</code>, les packs de langue et le preset complet (<code>&#64;qodalis/cli-preset-full</code>).
+</p>
+<ul>
+    <li>
+        <strong>Ce qui s’exécute dans le navigateur :</strong> le shell, la ligne de commande et les commandes du preset (<code>nano</code>,
+        <code>htop</code>, <code>json</code>, <code>ping</code> et d’autres), chargées à la première utilisation.
+    </li>
+    <li>
+        <strong>Ce qui s’exécute sur le serveur :</strong> les commandes du serveur lui-même et celles de ses plugins. Le terminal est lié au
+        serveur d’où vient la Console. Il liste les commandes avec <code>GET /api/v1/qd/commands</code> et les exécute avec
+        <code>POST /api/v1/qd/execute</code> (<code>/execute/stream</code> diffuse la sortie en flux). Quand le serveur active un
+        shell, <code>/ws/v1/qd/shell</code> porte la session interactive.
+    </li>
+    <li>
+        <strong>Connecté comme vous :</strong> le terminal envoie le jeton de la Console avec chaque requête et obtient un ticket à usage unique
+        pour ses WebSockets : une commande s’exécute donc avec vos permissions.
+    </li>
+    <li>
+        <strong>Plugins :</strong> le terminal peut charger des plugins CLI avec <code>pkg add</code> (la politique de la Console autorise les
+        hôtes de paquets dont il a besoin). Un plugin de terminal conçu pour CLI 2 est refusé tant que son auteur n’a pas publié une version pour CLI 3.
+    </li>
+</ul>
+<p>
+    Comme chaque plugin serveur peut apporter des commandes à côté de ses routes d’API et de sa page de la Console, tout ce que fait une page
+    peut aussi se faire sous forme de commande. Les mêmes commandes sont accessibles depuis un terminal intégré à n’importe quelle autre application, et par des
+    clients MCP sur les serveurs qui activent MCP. La construction du terminal lui-même est décrite sur le site de Qodalis CLI :
+    <a href="https://cli.qodalis.com/docs/architecture" target="_blank" rel="noopener">Architecture de Qodalis CLI</a>.
+</p>
+
+<h2 id="plugin-store">Le Plugin store</h2>
+<p>
+    La page Plugins a un onglet Boutique qui liste ce que vous pouvez installer depuis le
+    <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">Plugin store</a> : des <strong>plugins de la Console</strong>
+    (pages) et des <strong>plugins serveur</strong>. Installer un plugin de la Console demande <code>console:install</code>, un plugin
+    serveur demande <code>plugins:install</code>, et un plugin serveur prend effet après un redémarrage. Le code d’un plugin de la Console s’exécute dans la Console
+    avec la session de l’administrateur connecté : n’installez donc que depuis des éditeurs de confiance. La page Plugins a aussi un
+    onglet Dépendances qui montre ce dont chaque plugin a besoin et ce qui a besoin de lui.
+</p>
+
+<h2 id="packages">Les paquets et leur intégration dans les serveurs</h2>
+<table>
+    <thead>
+        <tr><th>Paquet</th><th>Ce que c’est</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>&#64;qodalis/console</code></td><td>L’application Console : des fichiers statiques dans <code>dist/</code>.</td></tr>
+        <tr><td><code>&#64;qodalis/console-kit</code></td><td>Le kit pour les pages : les composants, le thème et les textes de la Console, ainsi que l’API des extensions (<code>defineExtension</code>, <code>useConsole</code>, <code>useApi</code>, ...). La Console elle-même utilise les mêmes composants.</td></tr>
+        <tr><td><code>&#64;qodalis/console-module-&lt;name&gt;</code></td><td>La page d’un plugin serveur (jobs, flows, reports, ...), créée avec le kit et intégrée par ce plugin.</td></tr>
+    </tbody>
+</table>
+<p>
+    Chaque plugin admin copie la Console au moment de la construction : il préfère une copie voisine du dépôt de la Console et
+    utilise sinon le paquet npm publié, et les constructions des modules se trouvent de la même façon. En Node.js, les fichiers finissent dans le
+    dossier <code>console/</code> du plugin, dans le paquet Python sous <code>qodalis_server_admin/console/</code>, et en .NET ils
+    sont intégrés à l’assembly du plugin. Les images Docker des serveurs installent le paquet npm : elles livrent donc la version
+    publiée. Les paquets sont publiés sur npm quand <code>main</code> du dépôt de la Console est poussé.
+</p>
+
+<h2 id="next">Suite</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">La Console : une visite guidée</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Écrire une page de la Console</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/how-it-works">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Événements</span>
+    </a>
+</div>

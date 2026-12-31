@@ -1,0 +1,223 @@
+<!-- source: bd9e8a1da0f31935 -->
+<h1>{{ 'docs.architecture.title' | translate }}</h1>
+<p>{{ 'docs.architecture.intro' | translate }}</p>
+
+<h2 id="parts">组成部分</h2>
+<p>
+    Qodalis Console 是一个 React 单页应用。你不需要单独运行它：Qodalis 服务器（Node.js、.NET 或 Python，三者的 API 相同）的
+    <strong>admin 插件</strong>在 <code>/qd/admin</code> 提供它的静态文件，并在 <code>/api/v1/qd</code> 下提供它所调用的 API。
+    Console 由服务器自己的源提供，因此不需要配置 CORS。它通过 WebSocket 跟踪服务器的事件和日志（事件套接字、日志套接字，以及“终端”页面用的 shell 套接字）。
+</p>
+<p>
+    Console 自带几个页面（概览、命令、插件、终端、事件、日志、通知和系统）。其余每个页面都属于某个<strong>服务器插件</strong>：
+    插件提供 API 路由，用 Console 工具包构建的<em>模块</em>提供页面。模块的文件嵌入在插件的包中，由 <code>/qd/modules/&lt;id&gt;</code> 提供。
+    插件还可以添加<strong>命令</strong>，所以页面能做的事，在终端里也能做：Console 内含 Qodalis CLI，见<a href="#terminal">终端</a>。
+</p>
+<figure class="diagram" id="arch-parts">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="浏览器、服务器及其插件（窄屏上可横向滚动）">
+        <svg viewBox="0 0 740 490" role="img" aria-labelledby="arch-parts-t arch-parts-d" style="min-width: 640px">
+            <title id="arch-parts-t">浏览器、服务器及其插件</title>
+            <desc id="arch-parts-d">浏览器中有 Console 的页面和它的终端，终端就是 Qodalis CLI 引擎。页面从 admin 插件加载文件，并调用服务器的 REST API 和事件。终端通过命令 API 运行命令，并通过 WebSocket 打开 shell。每个服务器插件都会添加 API 路由、一个 Console 页面和命令。</desc>
+            <defs><marker id="arch-parts-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="300" height="270" rx="6" class="dg-box dg-system"/>
+            <text x="150.0" y="147.5" text-anchor="middle"></text>
+            <text x="16" y="22" text-anchor="start" class="dg-muted"><tspan x="16" dy="0" class="dg-b">浏览器</tspan></text>
+            <rect x="440" y="0" width="300" height="270" rx="6" class="dg-box dg-system"/>
+            <text x="590.0" y="147.5" text-anchor="middle"></text>
+            <text x="456" y="22" text-anchor="start" class="dg-muted"><tspan x="456" dy="0" class="dg-b">Qodalis 服务器：Node.js、.NET 或 Python</tspan></text>
+            <rect x="16" y="34" width="268" height="96" rx="6" class="dg-box dg-key"/>
+            <text x="150.0" y="69.75" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Console 页面</tspan><tspan x="150.0" dy="16.5" class="dg-s">概览、作业、流程、报表……</tspan><tspan x="150.0" dy="16.5" class="dg-s">React，用 Console 工具包构建</tspan></text>
+            <rect x="16" y="150" width="268" height="106" rx="6" class="dg-box dg-key"/>
+            <text x="150.0" y="182.5" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">终端和 CLI 面板</tspan><tspan x="150.0" dy="16.5" class="dg-s">Qodalis CLI 引擎</tspan><tspan x="150.0" dy="16.5" class="dg-s">&#64;qodalis/cli, react-cli, cli-core</tspan><tspan x="150.0" dy="16.5" class="dg-s">以当前用户身份登录</tspan></text>
+            <rect x="456" y="34" width="268" height="42" rx="6" class="dg-box "/>
+            <text x="590.0" y="51.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">admin 插件</tspan><tspan x="590.0" dy="16.5" class="dg-s">在 /qd/admin 提供 Console</tspan></text>
+            <rect x="456" y="86" width="268" height="44" rx="6" class="dg-box "/>
+            <text x="590.0" y="104.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">API 和事件</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qd, /ws/v1/qd/events</tspan></text>
+            <rect x="456" y="150" width="268" height="54" rx="6" class="dg-box "/>
+            <text x="590.0" y="164.75" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">命令 API</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qd/commands</tspan><tspan x="590.0" dy="16.5" class="dg-s">/execute 和 /execute/stream</tspan></text>
+            <rect x="456" y="212" width="268" height="44" rx="6" class="dg-box "/>
+            <text x="590.0" y="230.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">Shell（服务器启用时）</tspan><tspan x="590.0" dy="16.5" class="dg-s">/ws/v1/qd/shell</tspan></text>
+            <path d="M456,55 L286,55" class="dg-line dg-dash" marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="47" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">Console 文件</tspan></text>
+            <path d="M286,106 L454,106" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,116 L286,116" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="99" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">REST、事件</tspan></text>
+            <path d="M286,172 L454,172" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,182 L286,182" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="165" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">命令</tspan></text>
+            <path d="M286,230 L454,230" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,240 L286,240" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="223" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">shell 会话</tspan></text>
+            <rect x="0" y="310" width="740" height="170" rx="6" class="dg-box dg-system"/>
+            <text x="370.0" y="377.5" text-anchor="middle"></text>
+            <text x="16" y="466" text-anchor="start" class="dg-muted"><tspan x="16" dy="0" class="dg-b">服务器插件：users、jobs、flows、tasks、reports、events、databases……</tspan></text>
+            <rect x="16" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="129.0" y="363.75" text-anchor="middle"><tspan x="129.0" dy="0" class="dg-b">Console 页面</tspan><tspan x="129.0" dy="16.5" class="dg-s">用工具包构建的模块，</tspan><tspan x="129.0" dy="16.5" class="dg-s">由 /qd/modules/&lt;id&gt; 提供</tspan></text>
+            <rect x="257" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="370.0" y="363.75" text-anchor="middle"><tspan x="370.0" dy="0" class="dg-b">API 路由</tspan><tspan x="370.0" dy="16.5" class="dg-s">REST 和 WebSocket，</tspan><tspan x="370.0" dy="16.5" class="dg-s">带有该插件的权限</tspan></text>
+            <rect x="498" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="611.0" y="347.25" text-anchor="middle"><tspan x="611.0" dy="0" class="dg-b">命令</tspan><tspan x="611.0" dy="16.5" class="dg-s">在 Console 的终端和嵌入</tspan><tspan x="611.0" dy="16.5" class="dg-s">任何应用的终端中运行，</tspan><tspan x="611.0" dy="16.5" class="dg-s">在启用 MCP 的服务器上，</tspan><tspan x="611.0" dy="16.5" class="dg-s">MCP 客户端也能运行</tspan></text>
+            <path d="M129,326 L129,272" class="dg-line dg-dash" marker-end="url(#arch-parts-a)"/>
+            <path d="M370,326 L540,272" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M611,326 L660,272" class="dg-line " marker-end="url(#arch-parts-a)"/>
+        </svg>
+    </div>
+    <figcaption>Console 是由服务器提供的静态应用，Qodalis CLI 是其中运行命令的部分：每个添加页面的插件也可以添加命令。</figcaption>
+</figure>
+
+<h2 id="which-pages">Console 显示哪些页面</h2>
+<p>只有同时满足两个条件，页面才会出现在菜单中：</p>
+<ul>
+    <li>
+        <strong>服务器提供它。</strong>终端、作业、文件和审计只有在服务器具备时才会出现：
+        shell 由 <code>GET /api/v1/qd/capabilities</code> 得知（<code>shell: true</code>），作业、文件和审计由 admin 状态
+        （<code>enabledFeatures</code>）得知；如果服务器的状态里没有 <code>enabledFeatures</code>，则由插件列表得知。
+        直接打开一个未启用页面的链接，会显示“此页面不可用”。其他插件的页面来自扩展列表（见下文）。
+    </li>
+    <li>
+        <strong>当前用户有权打开它。</strong>页面可以指定一个权限；Console 只向拥有该权限的人显示它（支持通配符）。
+        服务器对插件的 API 执行同样的权限检查，所以隐藏页面只是出于方便，并不起保护作用。
+    </li>
+</ul>
+<p>
+    页面或面板出错时，会在原位显示错误和<strong>重试</strong>按钮，而不会拖垮整个 Console。Console 也能配合较旧的服务器使用，并省略它们没有提供的内容；版本对照表见
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/how-it-works.md#server-compatibility" target="_blank" rel="noopener">Console 的工作方式</a>.
+</p>
+
+<h2 id="plugin-pages">插件页面如何加载</h2>
+<p>
+    插件在服务器构建器上把自己的页面注册为 <em>Console 扩展</em>（Node.js 用 <code>addConsoleExtension</code>，.NET 用
+    <code>AddConsoleExtension</code>，Python 用 <code>add_console_extension</code>）。admin 插件在
+    <code>GET /api/v1/qd/console/extensions</code> 列出所有扩展。Console 读取这份列表，按当前用户的权限过滤，添加菜单项；
+    第一次在 <code>/x/&lt;id&gt;</code> 打开页面时，加载该扩展的样式表并导入它的 ES 模块。模块的 <code>mount</code> 函数把页面绘制到 Console
+    提供的元素中，并收到一个上下文：API 基础地址、带有 Console 会话的 <code>fetch</code>、已登录的用户及其权限、主题和语言，以及服务器事件。
+</p>
+<figure class="diagram" id="arch-page">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="插件页面如何呈现到屏幕上（窄屏上可横向滚动）">
+        <svg viewBox="0 0 740 200" role="img" aria-labelledby="arch-page-t arch-page-d" style="min-width: 640px">
+            <title id="arch-page-t">插件页面如何呈现到屏幕上</title>
+            <desc id="arch-page-d">插件注册一个扩展。服务器列出这些扩展。Console 保留当前用户可以打开的扩展，并把它们加入菜单。打开页面时，Console 加载它的模块并将其挂载，外面套着错误边界。</desc>
+            <defs><marker id="arch-page-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="66.0" y="54.5" text-anchor="middle"><tspan x="66.0" dy="0" class="dg-b">插件注册</tspan><tspan x="66.0" dy="16.5" class="dg-s">一个扩展</tspan><tspan x="66.0" dy="16.5" class="dg-s">（id、标题、</tspan><tspan x="66.0" dy="16.5" class="dg-s">权限、入口）</tspan></text>
+            <rect x="152" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="218.0" y="54.5" text-anchor="middle"><tspan x="218.0" dy="0" class="dg-b">服务器列出</tspan><tspan x="218.0" dy="16.5" class="dg-s">它们，地址为</tspan><tspan x="218.0" dy="16.5" class="dg-s">/api/v1/qd/</tspan><tspan x="218.0" dy="16.5" class="dg-s">console/extensions</tspan></text>
+            <rect x="304" y="20" width="132" height="110" rx="6" class="dg-box dg-key"/>
+            <text x="370.0" y="34.5" text-anchor="middle"><tspan x="370.0" dy="0" class="dg-b">Console 保留</tspan><tspan x="370.0" dy="16.5" class="dg-s">当前用户</tspan><tspan x="370.0" dy="16.5" class="dg-s">可打开的扩展，</tspan><tspan x="370.0" dy="16.5" class="dg-s">并添加菜单项</tspan></text>
+            <rect x="456" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="522.0" y="54.5" text-anchor="middle"><tspan x="522.0" dy="0" class="dg-b">在 /x/&lt;id&gt; 时</tspan><tspan x="522.0" dy="16.5" class="dg-s">加载模块</tspan><tspan x="522.0" dy="16.5" class="dg-s">并调用</tspan><tspan x="522.0" dy="16.5" class="dg-s">mount()</tspan></text>
+            <rect x="608" y="20" width="132" height="110" rx="6" class="dg-box dg-system"/>
+            <text x="674.0" y="54.5" text-anchor="middle"><tspan x="674.0" dy="0" class="dg-b">页面运行</tspan><tspan x="674.0" dy="16.5" class="dg-s">在错误边界内，</tspan><tspan x="674.0" dy="16.5" class="dg-s">带有</tspan><tspan x="674.0" dy="16.5" class="dg-s">重试</tspan></text>
+            <path d="M132,75 L150,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M284,75 L302,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M436,75 L454,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M588,75 L606,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            </svg>
+    </div>
+    <figcaption>官方页面（作业、流程等）和你自己编写的页面走的是同一条路径。</figcaption>
+</figure>
+<p>
+    Console 只加载来自它自己源的入口。扩展作为代码在 Console 的页面中以已登录用户的权限运行，所以服务器只加载宿主的插件注册的内容。完整约定见
+    <a routerLink="/docs/extensions">编写 Console 页面</a>。
+</p>
+
+<h2 id="sign-in">登录与安全</h2>
+<p>启动时，Console 通过 <code>GET /api/v1/qd/auth/mode</code> 询问应显示哪种登录方式：</p>
+<table>
+    <thead>
+        <tr><th>服务器配置</th><th>登录方式</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>有 users 插件</td><td>拥有 <code>admin:access</code> 权限的服务器账户。Console 的令牌就是一个服务器会话。</td></tr>
+        <tr><td>没有 users 插件</td><td>admin 插件自己的凭据，在代码中设置，或通过 <code>QD_ADMIN_USERNAME</code>、<code>QD_ADMIN_PASSWORD</code> 和 <code>QD_ADMIN_JWT_SECRET</code> 设置。</td></tr>
+        <tr><td>users 插件配外部认证适配器</td><td>宿主应用自己的登录：Console 把人引到它的 <code>signInUrl</code>，并从 URL 片段（<code>#token=</code>）中接收它传回的令牌。</td></tr>
+    </tbody>
+</table>
+<p>
+    如果服务器列出了身份提供方（<code>GET /api/v1/qd/identity/providers</code>），登录页面还会为每个提供方显示一个“使用 … 继续”按钮。
+    在受保护的服务器上，WebSocket 连接从不把令牌放进 URL：每个连接先从 <code>POST /api/v1/qd/sessions/ws-ticket</code> 获得一张一次性票据。
+    退出登录会结束会话（<code>DELETE /api/v1/qd/sessions/current</code>）。构建出的 <code>index.html</code> 带有严格的
+    Content-Security-Policy，因此插件的页面可以使用会话，但不能向其他源发送数据。
+</p>
+<p>
+    更多内容见<a routerLink="/docs/getting-started" fragment="sign-in">快速入门</a>；令牌交接和完整策略见
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/sign-in-and-security.md" target="_blank" rel="noopener">登录与安全</a>。
+</p>
+
+<h2 id="live">实时更新</h2>
+<p>
+    Console 在整个会话中只保持一个事件 WebSocket，而不是每个页面一个。页面跟踪服务器事件，并在一阵事件过后约 1.5 秒重新加载所显示的内容。
+    套接字断开后，它会在 1 秒、2 秒、4 秒……直到最长 30 秒后重新连接；连接保持 10 秒之后，等待时间重新从头计算。事件携带的内容见
+    <a routerLink="/docs/events/how-it-works">事件</a>。
+</p>
+
+<h2 id="terminal">终端：Console 内的 Qodalis CLI</h2>
+<p>
+    “终端”页面和 CLI 面板（每个其他页面底部的一个小标签，第一次打开时才启动）都是在浏览器中运行的 Qodalis CLI。它们使用 CLI 的包：
+    通过 React 封装 <code>&#64;qodalis/react-cli</code> 使用引擎 <code>&#64;qodalis/cli</code>，并搭配 <code>&#64;qodalis/cli-core</code>, <code>&#64;qodalis/cli-panel</code>,
+    <code>&#64;qodalis/cli-users</code>、语言包和完整预设（<code>&#64;qodalis/cli-preset-full</code>）。
+</p>
+<ul>
+    <li>
+        <strong>在浏览器中运行的部分：</strong>shell、命令行和预设中的命令（<code>nano</code>、
+        <code>htop</code>、<code>json</code>、<code>ping</code> 等），在首次使用时加载。
+    </li>
+    <li>
+        <strong>在服务器上运行的部分：</strong>服务器自己的命令和它的插件提供的命令。终端连接到提供该 Console 的服务器。
+        它用 <code>GET /api/v1/qd/commands</code> 列出命令，用 <code>POST /api/v1/qd/execute</code> 运行命令
+        （<code>/execute/stream</code> 以流的形式返回输出）。服务器启用 shell 时，交互式会话通过 <code>/ws/v1/qd/shell</code> 进行。
+    </li>
+    <li>
+        <strong>以你的身份登录：</strong>终端在每个请求中带上 Console 的令牌，并为它的 WebSocket 获取一次性票据，因此命令以你的权限运行。
+    </li>
+    <li>
+        <strong>插件：</strong>终端可以用 <code>pkg add</code> 加载 CLI 插件（Console 的策略允许它所需的软件包主机）。
+        为 CLI 2 构建的终端插件会被拒绝，直到其作者发布适用于 CLI 3 的版本。
+    </li>
+</ul>
+<p>
+    由于每个服务器插件除了 API 路由和 Console 页面，还可以提供命令，页面能做的任何事也都能用命令完成。同样的命令可以从嵌入任何其他应用的终端访问，
+    在启用 MCP 的服务器上也可以由 MCP 客户端访问。终端本身的构建方式见 Qodalis CLI 网站：
+    <a href="https://cli.qodalis.com/docs/architecture" target="_blank" rel="noopener">Qodalis CLI 的架构</a>。
+</p>
+
+<h2 id="plugin-store">插件商店</h2>
+<p>
+    “插件”页面有一个“商店”标签，列出可以从<a href="https://plugins.qodalis.com" target="_blank" rel="noopener">插件商店</a>安装的内容：
+    <strong>Console 插件</strong>（页面）和<strong>服务器插件</strong>。安装 Console 插件需要 <code>console:install</code>，安装服务器插件需要
+    <code>plugins:install</code>，服务器插件在重启后生效。Console 插件的代码在 Console 中以已登录管理员的会话运行，所以只从你信任的发布者那里安装。
+    “插件”页面还有一个“依赖”标签，显示每个插件需要什么，以及什么需要它。
+</p>
+
+<h2 id="packages">软件包以及服务器如何嵌入它们</h2>
+<table>
+    <thead>
+        <tr><th>软件包</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>&#64;qodalis/console</code></td><td>Console 应用：<code>dist/</code> 中的静态文件。</td></tr>
+        <tr><td><code>&#64;qodalis/console-kit</code></td><td>页面工具包：Console 的组件、主题、文本和扩展 API（<code>defineExtension</code>、<code>useConsole</code>、<code>useApi</code> 等）。Console 本身也使用同样的组件。</td></tr>
+        <tr><td><code>&#64;qodalis/console-module-&lt;name&gt;</code></td><td>某个服务器插件（jobs、flows、reports 等）的页面，用工具包构建，并由该插件嵌入。</td></tr>
+    </tbody>
+</table>
+<p>
+    每个 admin 插件在构建时复制 Console：优先使用 Console 仓库旁边的同级检出，否则使用已发布的 npm 包，模块的构建也以同样的方式查找。
+    在 Node.js 上，这些文件最终位于插件的 <code>console/</code> 文件夹；在 Python 包中位于 <code>qodalis_server_admin/console/</code>；
+    在 .NET 上则嵌入插件的程序集。服务器的 Docker 镜像安装的是 npm 包，因此带的是已发布的版本。每当推送 Console 仓库的 <code>main</code> 分支，这些软件包就会发布到 npm。
+</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Console 导览</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">编写 Console 页面</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/how-it-works">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">事件</span>
+    </a>
+</div>

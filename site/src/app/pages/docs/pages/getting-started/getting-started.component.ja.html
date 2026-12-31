@@ -1,0 +1,205 @@
+<!-- source: 75f527a4fa9895ce -->
+<h1>{{ 'docs.getting-started.title' | translate }}</h1>
+<p>{{ 'docs.getting-started.intro' | translate }}</p>
+<p>
+    このページは、Console を一度も開いたことがない人向けです。何もない状態から、サインインした Console にプラグインのページをひとつ表示するところまで進み、最後にうまく動かないときの確認点をまとめています。
+</p>
+
+<h2 id="need">必要なもの</h2>
+<ul>
+    <li>Qodalis サーバー（Node.js、.NET、Python のいずれか）。Console は 3 つのどれでも同じように動きます。自分のアプリケーションにサーバーを作る方法は、
+        <a href="https://cli.qodalis.com/docs/server-integration" target="_blank" rel="noopener">Qodalis CLI のサーバーガイド</a>にあります。</li>
+    <li>ブラウザ。Console は Web ページなので、パソコンに何かをインストールする必要はありません。</li>
+    <li>下の最短の方法を使う場合: Docker と Docker Compose、そして Git。</li>
+</ul>
+
+<h2 id="try-it">Docker で試す</h2>
+<p>
+    Node サーバーには、Console、users プラグイン、そして多くのプラグインを最初から組み込んだデモがあります。自分のサーバーに手を加える前に、まず中を見て回れます。デモはサーバーのリポジトリから起動します。公開イメージ
+    <code>ghcr.io/qodalis-solutions/server-node</code> は単体のサーバーで、Console は含まれていません。
+</p>
+<ol>
+    <li>
+        サーバーを取得して、デモを起動します。
+        <div class="code-block">
+            <span class="code-label">Terminal</span>
+            <pre><code ngNonBindable>git clone https://github.com/qodalis-solutions/server-node.git
+cd server-node
+docker compose up --build</code></pre>
+        </div>
+        最初のビルドには数分かかります。デモはポート 8047 で待ち受けます。
+    </li>
+    <li>ブラウザで <code ngNonBindable>http://localhost:8047/qd/admin</code> を開きます。サインインページが表示されます。</li>
+    <li>ユーザー <code ngNonBindable>root</code>、パスワード <code ngNonBindable>root</code>（デモが設定しています）でサインインします。左にサイドバーがあり、概要ページが表示されます。</li>
+</ol>
+<p>デモを止めるには、同じフォルダーで <code ngNonBindable>docker compose down</code> を実行します。</p>
+
+<h2 id="add-plugins">自分のサーバーに Console を追加する</h2>
+<p>
+    Console は 2 つのプラグインで成り立っています。<strong>admin</strong> プラグインが Console を配信し、<strong>users</strong> プラグインがアカウント、グループ、権限を提供します。users プラグインがない場合、admin プラグインにはオプションで設定する専用のアカウントが 1 つだけあります。
+    先に users プラグインを作り、それを admin プラグインに渡します（Node は <code ngNonBindable>setAuthProvider(users.serverAuth)</code>、Python は <code ngNonBindable>set_users_plugin</code>）。.NET では自動的に連携します。
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>npm install &#64;qodalis/server-node &#64;qodalis/server-plugin-users &#64;qodalis/server-plugin-admin
+
+import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdUsersBuilder &#125; from '&#64;qodalis/server-plugin-users';
+import &#123; QdAdminBuilder &#125; from '&#64;qodalis/server-plugin-admin';
+
+const cli = createQdServer(&#123; configure: (builder) =&gt; builder &#125;);
+const users = new QdUsersBuilder().build(cli.eventBus);
+const admin = new QdAdminBuilder()
+    .setAuthProvider(users.serverAuth)    // sign in with the users plugin's accounts
+    .build(&#123; registry: cli.registry, eventSocketManager: cli.eventSocketManager, builder: cli.builder, executor: cli.executor &#125;);
+cli.mountPlugin(admin);
+cli.mountPlugin(users);
+
+const server = cli.app.listen(8047);
+cli.eventSocketManager.attach(server);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>dotnet add package Qodalis.Server.Plugin.Users
+dotnet add package Qodalis.Server.Plugin.Admin
+
+builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddUsers();
+    cli.AddAdmin();
+&#125;);
+
+var app = builder.Build();
+app.UseWebSockets();
+app.UseQodalisUsers();
+app.UseQodalisAdmin();
+app.MapControllers();
+app.UseQd();</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code># The Python plugin packages are not on PyPI yet (only qodalis-server and
+# qodalis-server-abstractions are): install them from a clone of server-python
+git clone https://github.com/qodalis-solutions/server-python.git
+cd server-python
+pip install -e . -e packages/abstractions -e plugins/audit -e plugins/users -e plugins/admin
+(cd plugins/admin && npm install && python scripts/copy_console.py)   # the Console's files
+
+from qodalis_server import QdServerOptions, create_qd_server
+from qodalis_server_users import QdUsersBuilder
+from qodalis_server_admin import QdAdminBuilder, AdminBuildDeps
+
+result = create_qd_server(QdServerOptions())
+users_plugin = QdUsersBuilder().build()
+result.mount_plugin(users_plugin)
+admin_plugin = QdAdminBuilder().set_users_plugin(users_plugin).build(AdminBuildDeps(
+    registry=result.registry, event_socket_manager=result.event_socket_manager, builder=result.builder,
+))
+result.mount_plugin(admin_plugin)
+# Start the users plugin with the app: await users_plugin.startup() in its lifespan</code></pre>
+</div>
+<p class="note">
+    Python のプラグインパッケージはまだ PyPI にありません。公開されているのは <code ngNonBindable>qodalis-server</code> と <code ngNonBindable>qodalis-server-abstractions</code> だけなので、Python のコードブロックでは server-python のクローンからプラグインをインストールしています。
+    Console はサーバー自身のアドレスから配信されるため、CORS の設定は不要です。あとから追加するプラグインは、それぞれのページも一緒に持ってきます。
+</p>
+
+<h2 id="sign-in">初めてサインインする</h2>
+<ol>
+    <li>サーバーを起動し、<code ngNonBindable>http://your-server/qd/admin</code> を開きます。サインインフォームが表示されます。</li>
+    <li>
+        <code ngNonBindable>root</code> としてサインインします。
+        <code ngNonBindable>setDefaultAdminPassword</code>（Node）、<code ngNonBindable>DefaultAdminPassword</code>（.NET）、<code ngNonBindable>set_default_admin_password</code>（Python）でパスワードを設定していない場合は、サーバーが最初の起動時にパスワードを生成して一度だけ表示します（Node と .NET は標準エラー出力、Python はログ）。<code ngNonBindable>root</code> は、最初のサインインでそのパスワードを変更する必要があります。
+    </li>
+    <li>Console が新しいパスワードを求めたら、自分のパスワードを設定します。その後、概要ページが開きます。</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/new-password.webp" alt="新しいパスワードを設定: carol のパスワードは管理者が設定しました。続行するには自分のパスワードを設定してください" loading="lazy" />
+    <figcaption>管理者が以前のパスワードを設定した場合、Console は新しいパスワードを求めます</figcaption>
+</figure>
+<p>
+    表示される内容: <strong>概要</strong>ページには、サーバーのヘルス（稼働時間、登録済みプロセッサ、接続、メモリと CPU の推移）と、<em>要確認</em>のリストが並びます。サイドバーには、開けるページが並びます。2 つのプラグインだけの新しいサーバーではページは少なく、あとから追加するプラグインごとにページが増えます。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Console の概要ページ: 稼働時間、登録済みプロセッサ、接続、実行中のジョブ、データベースの各カード、サーバー情報、リソースのグラフ" loading="lazy" />
+    <figcaption>users、jobs、databases の各プラグインを入れた Node サーバーの概要ページ</figcaption>
+</figure>
+<p>
+    サーバーに他の端末からアクセスできるようになる前に、<code ngNonBindable>root</code> のパスワードを変更してください。サイドバー下部のアカウントメニューを開き、<strong>アカウント</strong>を選びます。自分のアプリケーションでユーザーをサインインさせる場合、Console にはパスワードのフォームがありません。ユーザーをアプリケーションのサインインページへ送り、そこから返されるトークン（<code ngNonBindable>#token=</code>）を受け取ります。詳しくは<a routerLink="/docs/using/sign-in-and-security">サインインとセキュリティ</a>をご覧ください。
+</p>
+
+<h2 id="add-pages">最初のプラグインページを追加する</h2>
+<p>
+    ページは、その API を持つサーバープラグインと一緒に提供されます。jobs プラグインを追加すると、<strong>ジョブ</strong>ページが現れます。ほかにインストールするものはありません。ページのファイルはプラグインのパッケージに入っています。
+</p>
+<ol>
+    <li>
+        プラグインとジョブをひとつ追加します。
+        <div class="code-block">
+            <span class="code-label">Node: &#64;qodalis/server-plugin-jobs</span>
+            <pre><code ngNonBindable>npm install @qodalis/server-plugin-jobs
+
+import &#123; QdJobsBuilder &#125; from '@qodalis/server-plugin-jobs';
+
+// NightlyReportJob is your own class: it implements IQdJob (see the plugin's README)
+const jobs = new QdJobsBuilder()
+    .addJob(new NightlyReportJob(), &#123; name: 'nightly-report', group: 'reports', interval: '1d' &#125;)
+    .build(cli.eventBus);
+cli.mountPlugin(jobs);
+await jobs.scheduler.start();</code></pre>
+        </div>
+        .NET と Python の同じコードは、jobs プラグインの README にあります:
+        <a href="https://github.com/qodalis-solutions/server-dotnet/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">.NET</a> and
+        <a href="https://github.com/qodalis-solutions/server-python/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">Python</a>.
+    </li>
+    <li>サーバーを再起動し、Console を再読み込みします。<code ngNonBindable>jobs:read</code> を持つアカウントには、サイドバーに<strong>ジョブ</strong>が表示されます。</li>
+    <li>開くと、ジョブとそのスケジュールが表示され、最初の実行のあとは履歴も表示されます。</li>
+</ol>
+<p>
+    どのプラグインでも同じです。<a routerLink="/docs/console">Console のガイドツアー</a>に、各ページとそのページに必要なプラグインの一覧があります。コードを変えずにプラグインを入れるには、
+    <a routerLink="/docs/using/plugins">プラグインページとプラグインストア</a>を使います。
+</p>
+
+<h2 id="troubleshooting">うまく動かないとき</h2>
+<h3 id="not-found"><code ngNonBindable>/qd/admin</code> のページが 404 になる</h3>
+<ul>
+    <li>admin プラグインが組み込まれていません。コードで組み込んでいること（Node は <code ngNonBindable>cli.mountPlugin(admin)</code>、.NET は <code ngNonBindable>app.UseQodalisAdmin()</code>）と、サーバーを再起動したことを確認してください。</li>
+    <li>古いアドレスを使っています。3.1 より前の Console は <code ngNonBindable>/qcli/admin</code> にありました。現在は <code ngNonBindable>/qd/admin</code> です。<a routerLink="/docs/upgrading">アップグレードと新機能</a>をご覧ください。</li>
+    <li>リバースプロキシがパスを渡していません。サーバーに直接アクセスして（例: <code ngNonBindable>http://localhost:8047/qd/admin</code>）、原因がプロキシかどうかを切り分けてください。</li>
+</ul>
+<h3 id="password">root でサインインできない</h3>
+<ul>
+    <li><code ngNonBindable>setDefaultAdminPassword</code> で設定したパスワードを使います。設定していない場合は、サーバーの最初の起動時の出力を確認してください。生成されたパスワードが一度だけ表示されています（Node と .NET は標準エラー出力、Python はログ）。</li>
+    <li>Docker のデモでは、パスワードは <code ngNonBindable>root</code> です。</li>
+    <li>3.1 にアップグレードすると、古いセッションは終了します。もう一度サインインしてください。</li>
+</ul>
+<h3 id="proxy">直接なら動くが、プロキシ経由だと動かない</h3>
+<ul>
+    <li>Console は、<code ngNonBindable>/ws/v1/qd</code> 以下の WebSocket でイベントとログを受け取ります。プロキシは、そのパスの WebSocket アップグレードを通す必要があります。</li>
+    <li>Console と API は同じアドレスを共有します。プロキシの内側でも、両方を同じホスト名にしておいてください。</li>
+    <li>サインインのないサーバーは、知らないホスト名を <code ngNonBindable>403 host_not_allowed</code> で拒否します。そのホスト名を <code ngNonBindable>QD_ALLOWED_HOSTS</code> に追加してください。別のオリジンから配信されるページには <code ngNonBindable>QD_ALLOWED_ORIGINS</code> が必要です。</li>
+</ul>
+<h3 id="missing-page">あるはずのページがサイドバーにない</h3>
+<ul>
+    <li>サーバーにそのプラグインがありません。追加するか、プラグインページからインストールしてください。</li>
+    <li>アカウントにそのページの権限がありません。管理者に、自分のグループへ権限を追加してもらってください。</li>
+</ul>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Console のガイドツアー</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">サインインとセキュリティ</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">プラグインとプラグインストア</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Console のページを作る</span>
+    </a>
+</div>

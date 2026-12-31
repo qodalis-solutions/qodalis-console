@@ -1,0 +1,211 @@
+<!-- source: 04db6695f77b014e -->
+<h1>{{ 'docs.console.title' | translate }}</h1>
+<p>{{ 'docs.console.intro' | translate }}</p>
+<p>
+    Этот обзор для тех, кто управляет сервером Qodalis: в нём сказано, для чего нужна каждая страница Console, какой плагин
+    её добавляет и кто может её открыть. Чтобы установить Console, начните с раздела <a routerLink="/docs/getting-started">«Начало Работы»</a>.
+    Чтобы создать собственную страницу, см. <a routerLink="/docs/extensions">«Написание страницы Console»</a>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Страница «Обзор» в Console: карточки с временем работы, зарегистрированными процессорами, подключениями, активными джобами и базами данных, сведения о сервере и графики ресурсов" loading="lazy" />
+    <figcaption>Страница «Обзор» сервера Node с плагинами users, jobs и databases</figcaption>
+</figure>
+
+<h2 id="how-it-is-organised">Как устроена Console</h2>
+<ul>
+    <li><strong>Боковая панель</strong> перечисляет страницы, которые вошедшему человеку можно открыть. Сверните её до значков сочетанием Ctrl+B (Cmd+B на Mac); выбор запоминается в браузере. На телефоне она выдвигается сбоку.</li>
+    <li><strong>Страница появляется, только если она есть на сервере.</strong> У Console есть несколько собственных страниц; все остальные приходят от серверного плагина, которому принадлежит их API. Нет плагина — нет и страницы.</li>
+    <li><strong>Страница появляется только у тех, у кого есть нужное право.</strong> Права принадлежат группам, а у человека есть права всех его групп. См. <a routerLink="/docs/using/sign-in-and-security" fragment="give-access">«Как дать людям доступ»</a>.</li>
+    <li><strong>Палитра команд</strong> открывается сочетанием Ctrl+K (Cmd+K). Она переходит к страницам, джобам и командам и ищет по джобам, журналам и журналу аудита.</li>
+    <li><strong>Меню учётной записи</strong> внизу боковой панели содержит пункты «Учётная запись» и «Выйти». Под ним находятся выбор языка и выбор темы (они скрыты, пока боковая панель свёрнута до значков).</li>
+    <li><strong>Страница, в которой произошёл сбой,</strong> показывает ошибку на своём месте с кнопкой «Повторить»; остальная Console продолжает работать.</li>
+</ul>
+
+<h2 id="pages">Страницы, которые есть на каждом сервере</h2>
+<table>
+    <thead>
+        <tr><th>Страница</th><th>Для чего она</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/using/overview">Обзор</a></td><td>Состояние сервера с первого взгляда: время работы, зарегистрированные процессоры, подключения, память и нагрузка на процессор во времени, внешние службы и список <em>«Требует внимания»</em>. Плагины добавляют свои карточки.</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">Команды</a></td><td>Все зарегистрированные команды с их параметрами, с поиском.</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">Терминал</a></td><td>Qodalis CLI в браузере: вход от вашего имени и команды сервера.</td></tr>
+        <tr><td><a routerLink="/docs/using/plugins">Плагины</a></td><td>Установленные серверные плагины и модули команд, Plugin store, обновления и то, что нужно каждому плагину.</td></tr>
+        <tr><td><a routerLink="/docs/events/console">События</a></td><td>События сервера на вкладках (их до семи): «Обзор», «В реальном времени», «История», «Каталог», «Карта», «Очереди» и «Подключения».</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit">Журналы</a></td><td>Журнал сервера в реальном времени с фильтрами по уровню, тексту и времени.</td></tr>
+        <tr><td><a routerLink="/docs/using/notifications">Уведомления</a></td><td>То, что сервер и его плагины хотят вам показать.</td></tr>
+        <tr><td><a routerLink="/docs/system/overview">Система</a></td><td>Сам сервер, на вкладках ниже.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="system-tabs">Вкладки страницы «Система»</h2>
+<p>Каждая вкладка показывается только тому, кто может ею пользоваться. Вкладка указана в адресе: <code>/system/&lt;tab&gt;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Вкладка</th><th>Для чего она</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Сервер</td><td>Что это за сервер и какие копии запущены. См. <a routerLink="/docs/events/copies">«Несколько копий»</a>.</td></tr>
+        <tr><td>Настройки</td><td>Параметры сервера и его плагинов. Нужно право <code>config:read</code>.</td></tr>
+        <tr><td>Подключения</td><td>Подключения сервера по видам, с проверкой. См. <a routerLink="/docs/connections/overview">«Подключения»</a>.</td></tr>
+        <tr><td>Секреты</td><td>Хранилище секретов. См. <a routerLink="/docs/secrets/overview">«Секреты»</a>.</td></tr>
+        <tr><td>API-токены</td><td>Токены для клиентов MCP, CI и скриптов; каждый ограничен правами, которые вы выберете.</td></tr>
+        <tr><td>Состояние</td><td>От чего зависит сервер и работает ли каждая часть. См. <a routerLink="/docs/system/health">«Состояние»</a>.</td></tr>
+        <tr><td>Кэш</td><td>Что сервер хранит про запас. См. <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">«Один механизм, много копий»</a>.</td></tr>
+        <tr><td>Страницы ошибок</td><td>Страницы, которые сервер показывает в браузере при ошибках 404, 403, 500 или при обслуживании (503), и переключатель режима обслуживания.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/console-system-config.webp" alt="Страница «Система», вкладка «Настройки»: слева список поставщиков, справа параметры выбранного" loading="lazy" />
+    <figcaption>«Настройки» — вкладка страницы «Система», по адресу <code>/system/config</code></figcaption>
+</figure>
+
+<h2 id="plugin-pages">Страницы, которые добавляют плагины</h2>
+<table>
+    <thead>
+        <tr><th>Страница</th><th>Плагин</th><th>Право</th><th>Что делает</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/jobs/console">Задания</a></td><td>jobs</td><td><code>jobs:read</code></td><td>Джобы и их запуски, расписания, журналы и действия. Добавляет на страницу «Обзор» свои счётчики, график запусков и джобы со сбоями, а в палитру команд — джобы.</td></tr>
+        <tr><td><a routerLink="/docs/flows/console">Потоки</a></td><td>flows</td><td><code>flows:read</code></td><td>Создание, публикация, запуск и отладка автоматизаций.</td></tr>
+        <tr><td><a routerLink="/docs/tasks/console">Задачи</a></td><td>tasks</td><td><code>tasks:use</code></td><td>Проекты с доской и списком, «Моя работа» и панель задачи; рядом с пунктом меню показано, сколько всего ждёт вас.</td></tr>
+        <tr><td><a routerLink="/docs/reports/console">Отчёты</a></td><td>reports</td><td><code>reports:read</code></td><td>Определения, запуски, экспорт и расписания отчётов.</td></tr>
+        <tr><td><a routerLink="/docs/using/data-explorer">Обозреватель данных</a></td><td>ядро сервера с источниками обозревателя данных</td><td><code>data:query</code></td><td>Рабочее место для баз данных: SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch и другие источники.</td></tr>
+        <tr><td>Базы данных</td><td>databases</td><td><code>databases:read</code></td><td>Размер, нагрузка и самые большие таблицы каждой базы; её миграции, которые применяют прямо на странице (<code>databases:migrate</code>). Добавляет на страницу «Обзор» карточку и ожидающие или неудавшиеся миграции.</td></tr>
+        <tr><td><a routerLink="/docs/using/files">Файлы</a></td><td>ядро сервера с включённой файловой системой</td><td><code>files:read</code></td><td>Просмотр, загрузка, скачивание, правка и удаление файлов.</td></tr>
+        <tr><td><a routerLink="/docs/using/docker">Docker</a></td><td>docker</td><td><code>docker:read</code></td><td>Контейнеры, образы, стеки и реестры хостов Docker.</td></tr>
+        <tr><td><a routerLink="/docs/using/messaging">Сообщения</a></td><td>messaging</td><td><code>messaging:read</code></td><td>Сообщения, которые отправил сервер, его каналы и шаблоны.</td></tr>
+        <tr><td><a routerLink="/docs/using/content">Контент</a></td><td>content</td><td><code>content:read</code></td><td>Статьи со статусом, языком, категорией и тегами.</td></tr>
+        <tr><td><a routerLink="/docs/site/overview">Сайт</a></td><td>site</td><td><code>site:read</code></td><td>Сайты, которые создаются в Console.</td></tr>
+        <tr><td>Погода</td><td>weather</td><td>нет (любая учётная запись, которая может открыть Console)</td><td>Текущая погода и прогноз для выбранных вами мест.</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit" fragment="audit">Аудит</a></td><td>audit (его добавляет плагин users)</td><td><code>audit:read</code></td><td>Журнал аудита с фильтрами.</td></tr>
+        <tr><td><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Пользователи</a></td><td>users</td><td><code>users:read</code></td><td>Пользователи, группы и их права, сессии вошедших (<code>sessions:read</code>).</td></tr>
+        <tr><td>Учётная запись</td><td>users</td><td>нет</td><td>В меню учётной записи: ваш профиль, пароль, способ входа и то, что вам разрешено.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="add-pages">Добавьте нужные страницы</h2>
+<p>
+    Добавьте плагин — и появится его страница. В разделе <a routerLink="/docs/getting-started" fragment="add-pages">«Начало Работы»</a>
+    показан плагин jobs. Ниже ещё два примера; в README каждого плагина есть его собственный код. Пакетов плагинов для Python в PyPI пока нет: как их установить, см. <a routerLink="/docs/getting-started" fragment="add-plugins">«Начало Работы»</a>.
+</p>
+<h3 id="add-databases">Базы данных</h3>
+<p>Каждая база с её размером, нагрузкой и самыми большими таблицами и её миграции, которые применяют и откатывают прямо на странице.</p>
+<div class="code-block">
+    <span class="code-label">Node: &#64;qodalis/server-plugin-databases</span>
+    <pre><code>const databases = new QdDatabasesBuilder()
+    .addDatabase('main', &#123; connection: postgresConnection(pool), applyOnStartup: true &#125;)
+    .addSqlFolder('main', './migrations')
+    .build();
+await databases.applyOnStartup();
+cli.mountPlugin(databases);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET: Qodalis.Server.Plugin.Databases</span>
+    <pre><code>cli.AddDatabases(databases =&gt;
+&#123;
+    databases.AddDatabase("main", db =&gt; db
+        .UseConnection(_ =&gt; new NpgsqlConnection(connectionString))
+        .ApplyMigrationsOnStartup());
+    databases.AddSqlFolder("main", "./migrations");
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python: qodalis-server-plugin-databases</span>
+    <pre><code>databases = (
+    QdDatabasesBuilder()
+    .add_database("main", QdMigrationDatabaseOptions(postgres_connection(pool), apply_on_startup=True))
+    .add_sql_folder("main", "./migrations")
+    .build()
+)
+await databases.apply_on_startup()   # in the app's lifespan
+result.mount_plugin(databases)</code></pre>
+</div>
+<div class="guide-shots">
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database.webp" alt="Обзор базы данных: размер и самые большие таблицы с числом строк и размером" loading="lazy" />
+        <figcaption>База данных: размер, подключения, нагрузка и самые большие таблицы</figcaption>
+    </figure>
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database-migrations.webp" alt="Миграции базы данных: две применены, одна ожидает; есть действия «Откатить до этой» и «Применить до этой»" loading="lazy" />
+        <figcaption>Её миграции: применить, мигрировать до выбранной, откатить</figcaption>
+    </figure>
+</div>
+
+<h3 id="add-files-data">Файлы и обозреватель данных</h3>
+<p>Эти две страницы идут с самим сервером: включите файловую систему или добавьте источник обозревателя данных.</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>createQdServer(&#123;
+    configure: (builder) =&gt; builder
+        .addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)
+        .addDataExplorerProvider(new SqlDataExplorerProvider(&#123; type: 'sqlite', filename: './app.db' &#125;), &#123; name: 'app' &#125;),
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddFileSystem(o =&gt; o.UseOsFileSystem(os =&gt; os.AllowedPaths = ["/srv/files"]));
+cli.AddDataExplorerSql("Data Source=app.db", o =&gt; o.Name = "app");</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>def configure(builder):
+    builder.add_filesystem(FileSystemOptions(allowed_paths=["/srv/files"]))
+    builder.add_data_explorer_provider(SqlDataExplorerProvider("./app.db"), DataExplorerProviderOptions(name="app"))
+
+result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
+</div>
+<p>
+    Плагины добавляют на страницу «Обзор» ещё и карточки, а в её список <em>«Требует внимания»</em> — свои пункты: «Задания» — запуски за последние 24
+    часа и джобы со сбоями, «Базы данных» — ожидающие или неудавшиеся миграции.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview-modules.webp" alt="Список «Требует внимания» на странице «Обзор» с ожидающей миграцией и запуски джоб за последние 24 часа" loading="lazy" />
+    <figcaption>Что плагины добавляют на страницу «Обзор»</figcaption>
+</figure>
+<h2 id="leave-out">Убрать страницу или отдать другую сборку</h2>
+<p>
+    Страница плагина — это модуль, собранный в репозитории Console (<code>qodalis-console</code>) (<code>&#64;qodalis/console-module-&lt;name&gt;</code>)
+    и встроенный в пакет плагина; сервер отдаёт его файлы по адресу <code>/qd/modules/&lt;id&gt;</code>. Чтобы отдать
+    другую сборку страницы или убрать её:
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>new QdUsersBuilder().setUsersConsoleDir(false)   // no Users and Account pages
+cli.builder.setConsoleModuleDir('filesystem', './my-filesystem-build')</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.ConfigureConsoleModule("users", null);          // no Users and Account pages
+cli.ConfigureConsoleModule("filesystem", new PhysicalFileProvider("/srv/my-filesystem-build"));</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>QdUsersBuilder().set_users_console_dir(False)      # no Users and Account pages
+QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)</code></pre>
+</div>
+<p>
+    Цвета, имя и значок задаются в настройках плагина admin и в теме Console: см.
+    <a routerLink="/docs/using/appearance">«Оформление и языки»</a>.
+</p>
+
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Вход и безопасность</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Плагины и Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Оформление и языки</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Написание страницы Console</span>
+    </a>
+</div>

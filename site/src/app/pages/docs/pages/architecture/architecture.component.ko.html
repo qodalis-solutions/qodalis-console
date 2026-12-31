@@ -1,0 +1,239 @@
+<!-- source: bd9e8a1da0f31935 -->
+<h1>{{ 'docs.architecture.title' | translate }}</h1>
+<p>{{ 'docs.architecture.intro' | translate }}</p>
+
+<h2 id="parts">구성 요소</h2>
+<p>
+    Qodalis Console은 React 단일 페이지 앱입니다. 단독으로 실행하지 않습니다. Qodalis 서버(Node.js, .NET 또는 Python이며 세 서버의 API는 같습니다)의
+    <strong>admin 플러그인</strong>이 정적 파일을 <code>/qd/admin</code>에서 제공하고, Console이 호출하는 API는
+    <code>/api/v1/qd</code> 아래에 있습니다. Console은 서버 자신의 출처에서 제공되므로 CORS 설정이 필요 없습니다.
+    서버의 이벤트와 로그는 WebSocket으로 받습니다(이벤트 소켓, 로그 소켓, 그리고 터미널 페이지용 셸 소켓).
+</p>
+<p>
+    Console에는 자체 페이지가 몇 개 있습니다(개요, 명령, 플러그인, 터미널, 이벤트, 로그, 알림, 시스템). 나머지 페이지는 모두
+    <strong>서버 플러그인</strong>에 속합니다. 플러그인이 API 경로를 제공하고, Console 키트로 만든 <em>모듈</em>이 페이지를 제공합니다.
+    모듈의 파일은 플러그인 패키지에 포함되어 <code>/qd/modules/&lt;id&gt;</code>에서 제공됩니다. 플러그인은 <strong>명령</strong>도 추가할 수 있어서,
+    페이지에서 하는 일을 터미널에서도 할 수 있습니다. Console에는 Qodalis CLI가 들어 있습니다. <a href="#terminal">터미널: Console 안의 Qodalis CLI</a>를 참고하세요.
+</p>
+<figure class="diagram" id="arch-parts">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="브라우저, 서버, 서버 플러그인 (좁은 화면에서는 옆으로 스크롤됩니다)">
+        <svg viewBox="0 0 740 490" role="img" aria-labelledby="arch-parts-t arch-parts-d" style="min-width: 640px">
+            <title id="arch-parts-t">브라우저, 서버, 서버 플러그인</title>
+            <desc id="arch-parts-d">브라우저에는 Console의 페이지와 터미널이 있으며, 터미널은 Qodalis CLI 엔진입니다. 페이지는 admin 플러그인에서 파일을 불러오고 서버의 REST API와 이벤트를 호출합니다. 터미널은 명령 API로 명령을 실행하고 WebSocket으로 셸을 엽니다. 서버 플러그인은 각각 API 경로, Console 페이지, 명령을 추가합니다.</desc>
+            <defs><marker id="arch-parts-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="300" height="270" rx="6" class="dg-box dg-system"/>
+            <text x="150.0" y="147.5" text-anchor="middle"></text>
+            <text x="16" y="22" text-anchor="start" class="dg-muted"><tspan x="16" dy="0" class="dg-b">브라우저</tspan></text>
+            <rect x="440" y="0" width="300" height="270" rx="6" class="dg-box dg-system"/>
+            <text x="590.0" y="147.5" text-anchor="middle"></text>
+            <text x="456" y="22" text-anchor="start" class="dg-muted"><tspan x="456" dy="0" class="dg-b">Qodalis 서버: Node.js, .NET 또는 Python</tspan></text>
+            <rect x="16" y="34" width="268" height="96" rx="6" class="dg-box dg-key"/>
+            <text x="150.0" y="69.75" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Console 페이지</tspan><tspan x="150.0" dy="16.5" class="dg-s">개요, 작업, 플로우, 보고서, ...</tspan><tspan x="150.0" dy="16.5" class="dg-s">React, Console 키트로 제작</tspan></text>
+            <rect x="16" y="150" width="268" height="106" rx="6" class="dg-box dg-key"/>
+            <text x="150.0" y="182.5" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">터미널과 CLI 패널</tspan><tspan x="150.0" dy="16.5" class="dg-s">Qodalis CLI 엔진</tspan><tspan x="150.0" dy="16.5" class="dg-s">&#64;qodalis/cli, react-cli, cli-core</tspan><tspan x="150.0" dy="16.5" class="dg-s">사용자 본인으로 로그인</tspan></text>
+            <rect x="456" y="34" width="268" height="42" rx="6" class="dg-box "/>
+            <text x="590.0" y="51.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">admin 플러그인</tspan><tspan x="590.0" dy="16.5" class="dg-s">/qd/admin에서 Console 제공</tspan></text>
+            <rect x="456" y="86" width="268" height="44" rx="6" class="dg-box "/>
+            <text x="590.0" y="104.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">API와 이벤트</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qd, /ws/v1/qd/events</tspan></text>
+            <rect x="456" y="150" width="268" height="54" rx="6" class="dg-box "/>
+            <text x="590.0" y="164.75" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">명령 API</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qd/commands</tspan><tspan x="590.0" dy="16.5" class="dg-s">/execute와 /execute/stream</tspan></text>
+            <rect x="456" y="212" width="268" height="44" rx="6" class="dg-box "/>
+            <text x="590.0" y="230.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">셸(서버가 켠 경우)</tspan><tspan x="590.0" dy="16.5" class="dg-s">/ws/v1/qd/shell</tspan></text>
+            <path d="M456,55 L286,55" class="dg-line dg-dash" marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="47" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">Console 파일</tspan></text>
+            <path d="M286,106 L454,106" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,116 L286,116" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="99" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">REST, 이벤트</tspan></text>
+            <path d="M286,172 L454,172" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,182 L286,182" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="165" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">명령</tspan></text>
+            <path d="M286,230 L454,230" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,240 L286,240" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="223" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">셸 세션</tspan></text>
+            <rect x="0" y="310" width="740" height="170" rx="6" class="dg-box dg-system"/>
+            <text x="370.0" y="377.5" text-anchor="middle"></text>
+            <text x="16" y="466" text-anchor="start" class="dg-muted"><tspan x="16" dy="0" class="dg-b">서버 플러그인: users, jobs, flows, tasks, reports, events, databases, ...</tspan></text>
+            <rect x="16" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="129.0" y="363.75" text-anchor="middle"><tspan x="129.0" dy="0" class="dg-b">Console 페이지</tspan><tspan x="129.0" dy="16.5" class="dg-s">키트로 만든 모듈,</tspan><tspan x="129.0" dy="16.5" class="dg-s">/qd/modules/&lt;id&gt;에서 제공</tspan></text>
+            <rect x="257" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="370.0" y="363.75" text-anchor="middle"><tspan x="370.0" dy="0" class="dg-b">API 경로</tspan><tspan x="370.0" dy="16.5" class="dg-s">REST와 WebSocket,</tspan><tspan x="370.0" dy="16.5" class="dg-s">플러그인의 권한 적용</tspan></text>
+            <rect x="498" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="611.0" y="347.25" text-anchor="middle"><tspan x="611.0" dy="0" class="dg-b">명령</tspan><tspan x="611.0" dy="16.5" class="dg-s">Console의 터미널, 앱에 내장된</tspan><tspan x="611.0" dy="16.5" class="dg-s">터미널에서 실행되며, 서버가</tspan><tspan x="611.0" dy="16.5" class="dg-s">MCP를 켠 경우 MCP 클라이언트도</tspan><tspan x="611.0" dy="16.5" class="dg-s">실행할 수 있음</tspan></text>
+            <path d="M129,326 L129,272" class="dg-line dg-dash" marker-end="url(#arch-parts-a)"/>
+            <path d="M370,326 L540,272" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M611,326 L660,272" class="dg-line " marker-end="url(#arch-parts-a)"/>
+        </svg>
+    </div>
+    <figcaption>Console은 서버가 제공하는 정적 앱이며, 명령을 실행하는 부분이 Qodalis CLI입니다. 페이지를 추가하는 플러그인은 명령도 추가할 수 있습니다.</figcaption>
+</figure>
+
+<h2 id="which-pages">Console이 표시하는 페이지</h2>
+<p>페이지는 다음 두 조건이 모두 충족될 때만 메뉴에 나타납니다.</p>
+<ul>
+    <li>
+        <strong>서버가 그 페이지를 제공합니다.</strong> 터미널, 작업, 파일, 감사는 서버에 있을 때만 표시됩니다.
+        셸은 <code>GET /api/v1/qd/capabilities</code>(<code>shell: true</code>)로, jobs, 파일 시스템, 감사는
+        admin 상태(<code>enabledFeatures</code>)로 판단하며, 상태에 <code>enabledFeatures</code>가 없는 서버에서는
+        플러그인 목록으로 판단합니다. 켜지지 않은 페이지로 직접 링크하면 "이 페이지를 사용할 수 없습니다"라고 표시됩니다. 다른
+        플러그인의 페이지는 확장 목록(아래)에서 옵니다.
+    </li>
+    <li>
+        <strong>사용자가 열 수 있습니다.</strong> 페이지는 권한을 지정할 수 있으며, Console은 그 권한이 있는 사람에게만
+        페이지를 표시합니다(와일드카드도 일치합니다). 서버는 플러그인의 API에도 같은 권한을 적용하므로, 페이지를 숨기는 것은
+        배려일 뿐 보호 수단이 아닙니다.
+    </li>
+</ul>
+<p>
+    페이지나 패널에서 오류가 나면 Console 전체가 멈추지 않고 그 자리에 오류와 <strong>다시 시도</strong> 버튼이 표시됩니다. Console은 이전 버전의 서버에서도 동작하며,
+    서버가 보내지 않는 것은 생략합니다. 버전 표는
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/how-it-works.md#server-compatibility" target="_blank" rel="noopener">How the Console works</a>(영문)에 있습니다.
+</p>
+
+<h2 id="plugin-pages">플러그인 페이지가 불러와지는 방식</h2>
+<p>
+    플러그인은 서버 빌더에 자기 페이지를 <em>Console 확장</em>으로 등록합니다(Node.js는 <code>addConsoleExtension</code>, .NET은
+    <code>AddConsoleExtension</code>, Python은 <code>add_console_extension</code>). admin 플러그인은 모든 확장을
+    <code>GET /api/v1/qd/console/extensions</code>에 나열합니다. Console은 이 목록을 읽어 사용자의 권한으로 걸러 내고, 메뉴 항목을 추가하며,
+    <code>/x/&lt;id&gt;</code> 페이지를 처음 열 때 확장의 스타일시트를 불러오고 ES 모듈을 가져옵니다. 모듈의 <code>mount</code> 함수는
+    Console이 제공하는 요소에 페이지를 그리고 컨텍스트를 받습니다. 컨텍스트에는 API 기준 주소, Console의 세션을 실어 보내는 <code>fetch</code>,
+    로그인한 사용자와 그 권한, 테마와 언어, 서버 이벤트가 들어 있습니다.
+</p>
+<figure class="diagram" id="arch-page">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="플러그인의 페이지가 화면에 표시되는 과정 (좁은 화면에서는 옆으로 스크롤됩니다)">
+        <svg viewBox="0 0 740 200" role="img" aria-labelledby="arch-page-t arch-page-d" style="min-width: 640px">
+            <title id="arch-page-t">플러그인의 페이지가 화면에 표시되는 과정</title>
+            <desc id="arch-page-d">플러그인이 확장을 등록합니다. 서버가 확장 목록을 제공합니다. Console은 사용자가 열 수 있는 것만 남겨 메뉴에 추가합니다. 페이지를 열면 Console이 모듈을 불러와 오류 경계 안에 마운트합니다.</desc>
+            <defs><marker id="arch-page-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="66.0" y="54.5" text-anchor="middle"><tspan x="66.0" dy="0" class="dg-b">플러그인이</tspan><tspan x="66.0" dy="16.5" class="dg-s">확장을 등록</tspan><tspan x="66.0" dy="16.5" class="dg-s">(id, 제목,</tspan><tspan x="66.0" dy="16.5" class="dg-s">권한, 진입점)</tspan></text>
+            <rect x="152" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="218.0" y="54.5" text-anchor="middle"><tspan x="218.0" dy="0" class="dg-b">서버가 목록을</tspan><tspan x="218.0" dy="16.5" class="dg-s">제공하는 주소</tspan><tspan x="218.0" dy="16.5" class="dg-s">/api/v1/qd/</tspan><tspan x="218.0" dy="16.5" class="dg-s">console/extensions</tspan></text>
+            <rect x="304" y="20" width="132" height="110" rx="6" class="dg-box dg-key"/>
+            <text x="370.0" y="34.5" text-anchor="middle"><tspan x="370.0" dy="0" class="dg-b">Console이 사용자가</tspan><tspan x="370.0" dy="16.5" class="dg-s">열 수 있는 것만</tspan><tspan x="370.0" dy="16.5" class="dg-s">남기고 메뉴 항목을</tspan><tspan x="370.0" dy="16.5" class="dg-s">추가</tspan></text>
+            <rect x="456" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="522.0" y="54.5" text-anchor="middle"><tspan x="522.0" dy="0" class="dg-b">/x/&lt;id&gt;에서</tspan><tspan x="522.0" dy="16.5" class="dg-s">모듈을 불러오고</tspan><tspan x="522.0" dy="16.5" class="dg-s">mount()를</tspan><tspan x="522.0" dy="16.5" class="dg-s">호출</tspan></text>
+            <rect x="608" y="20" width="132" height="110" rx="6" class="dg-box dg-system"/>
+            <text x="674.0" y="54.5" text-anchor="middle"><tspan x="674.0" dy="0" class="dg-b">페이지는 오류</tspan><tspan x="674.0" dy="16.5" class="dg-s">경계 안에서</tspan><tspan x="674.0" dy="16.5" class="dg-s">실행되며 다시</tspan><tspan x="674.0" dy="16.5" class="dg-s">시도 버튼이 있음</tspan></text>
+            <path d="M132,75 L150,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M284,75 L302,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M436,75 L454,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M588,75 L606,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            </svg>
+    </div>
+    <figcaption>공식 페이지(jobs, flows 등)와 직접 만든 페이지가 같은 경로로 제공됩니다.</figcaption>
+</figure>
+<p>
+    Console은 자신의 출처에 있는 진입점만 불러옵니다. 확장은 Console 페이지 안에서 로그인한 사용자의 권한으로 코드로 실행되므로,
+    서버는 호스트의 플러그인이 등록한 것만 불러옵니다. 전체 규약은
+    <a routerLink="/docs/extensions">Console 페이지 작성하기</a>에 있습니다.
+</p>
+
+<h2 id="sign-in">로그인과 보안</h2>
+<p>Console은 시작할 때 <code>GET /api/v1/qd/auth/mode</code>로 어떤 로그인을 보여 줄지 묻습니다.</p>
+<table>
+    <thead>
+        <tr><th>서버 구성</th><th>로그인 방법</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>users 플러그인이 있는 경우</td><td><code>admin:access</code> 권한이 있는 서버 계정. Console 토큰은 서버 세션입니다.</td></tr>
+        <tr><td>users 플러그인이 없는 경우</td><td>admin 플러그인 자체의 자격 증명. 코드에서 설정하거나 <code>QD_ADMIN_USERNAME</code>, <code>QD_ADMIN_PASSWORD</code> and <code>QD_ADMIN_JWT_SECRET</code>로 설정합니다.</td></tr>
+        <tr><td>users 플러그인과 외부 인증 어댑터</td><td>호스트 애플리케이션의 자체 로그인. Console이 사용자를 그 <code>signInUrl</code>로 보내고, 돌려받는 토큰을 URL 조각(<code>#token=</code>)으로 받습니다.</td></tr>
+    </tbody>
+</table>
+<p>
+    서버가 ID 공급자를 나열하면(<code>GET /api/v1/qd/identity/providers</code>) 로그인 페이지에 공급자마다 "…(으)로 계속하기" 버튼이 표시됩니다.
+    보호된 서버에서는 WebSocket 연결이 토큰을 URL에 넣지 않습니다. 각 연결은 먼저
+    <code>POST /api/v1/qd/sessions/ws-ticket</code>에서 일회용 티켓을 받습니다. 로그아웃하면 세션이 끝납니다
+    (<code>DELETE /api/v1/qd/sessions/current</code>). 빌드된 <code>index.html</code>에는 엄격한
+    Content-Security-Policy가 있으므로, 플러그인의 페이지는 세션을 사용할 수는 있어도 다른 출처로 데이터를 보낼 수는 없습니다.
+</p>
+<p>
+    자세한 내용은 <a routerLink="/docs/getting-started" fragment="sign-in">시작하기</a>에 있고, 토큰 전달과 정책 전체는
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/sign-in-and-security.md" target="_blank" rel="noopener">Sign-in and security</a>(영문)에 있습니다.
+</p>
+
+<h2 id="live">실시간 업데이트</h2>
+<p>
+    Console은 페이지마다가 아니라 세션 전체에서 이벤트 WebSocket을 하나만 유지합니다. 페이지는 서버 이벤트를 따라가며,
+    이벤트가 몰려 들어오면 약 1.5초 뒤에 표시 내용을 다시 불러옵니다. 소켓이 끊기면 1초, 2초, 4초 하는 식으로 최대 30초까지 간격을 늘려 다시 연결하고,
+    연결이 10초 동안 유지되면 간격을 처음부터 다시 시작합니다. 이벤트가 담고 있는 내용은
+    <a routerLink="/docs/events/how-it-works">이벤트 작동 방식</a>에 설명되어 있습니다.
+</p>
+
+<h2 id="terminal">터미널: Console 안의 Qodalis CLI</h2>
+<p>
+    터미널 페이지와 CLI 패널(다른 모든 페이지 아래쪽의 작은 탭이며, 처음 열 때 시작됩니다)은
+    브라우저에서 실행되는 Qodalis CLI입니다. CLI의 패키지를 사용합니다. 엔진 <code>&#64;qodalis/cli</code>를 React
+    래퍼 <code>&#64;qodalis/react-cli</code>로 쓰고, <code>&#64;qodalis/cli-core</code>, <code>&#64;qodalis/cli-panel</code>,
+    <code>&#64;qodalis/cli-users</code>, 언어 팩, 전체 프리셋(<code>&#64;qodalis/cli-preset-full</code>)을 함께 사용합니다.
+</p>
+<ul>
+    <li>
+        <strong>브라우저에서 실행되는 것:</strong> 셸, 명령줄, 프리셋의 명령(<code>nano</code>,
+        <code>htop</code>, <code>json</code>, <code>ping</code> 등)이며, 처음 사용할 때 불러옵니다.
+    </li>
+    <li>
+        <strong>서버에서 실행되는 것:</strong> 서버 자체의 명령과 플러그인의 명령입니다. 터미널은 Console을 받아 온
+        서버에 연결됩니다. <code>GET /api/v1/qd/commands</code>로 명령 목록을 가져오고
+        <code>POST /api/v1/qd/execute</code>로 실행합니다(<code>/execute/stream</code>은 출력을 스트리밍합니다). 서버가
+        셸을 켜면 <code>/ws/v1/qd/shell</code>이 대화형 세션을 전달합니다.
+    </li>
+    <li>
+        <strong>내 계정으로 로그인:</strong> 터미널은 요청마다 Console의 토큰을 보내고 WebSocket용 일회용 티켓을 받으므로,
+        명령은 내 권한으로 실행됩니다.
+    </li>
+    <li>
+        <strong>플러그인:</strong> 터미널은 <code>pkg add</code>로 CLI 플러그인을 불러올 수 있습니다(Console의 정책이 필요한
+        패키지 호스트를 허용합니다). CLI 2용으로 만든 터미널 플러그인은 작성자가 CLI 3용 버전을 내놓을 때까지 거부됩니다.
+    </li>
+</ul>
+<p>
+    모든 서버 플러그인은 API 경로와 Console 페이지 옆에 명령도 추가할 수 있으므로, 페이지에서 하는 일은 명령으로도 할 수 있습니다.
+    같은 명령을 다른 애플리케이션에 내장된 터미널에서도 쓸 수 있고, MCP를 켠 서버에서는 MCP 클라이언트도 쓸 수 있습니다. 터미널 자체의 구조는
+    Qodalis CLI 사이트에 설명되어 있습니다.
+    <a href="https://cli.qodalis.com/docs/architecture" target="_blank" rel="noopener">Qodalis CLI 아키텍처</a>.
+</p>
+
+<h2 id="plugin-store">플러그인 스토어</h2>
+<p>
+    플러그인 페이지에는 <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">플러그인 스토어</a>에서 설치할 수 있는 것을 나열하는
+    스토어 탭이 있습니다. <strong>Console 플러그인</strong>(페이지)과 <strong>서버 플러그인</strong>이 있습니다. Console 플러그인을 설치하려면
+    <code>console:install</code>, 서버 플러그인을 설치하려면 <code>plugins:install</code> 권한이 필요하며, 서버 플러그인은 재시작한 뒤에 적용됩니다.
+    Console 플러그인의 코드는 로그인한 관리자의 세션으로 Console 안에서 실행되므로, 신뢰하는 게시자의 것만 설치하세요.
+    플러그인 페이지에는 각 플러그인에 필요한 것과 그 플러그인을 필요로 하는 것을 보여 주는 종속성 탭도 있습니다.
+</p>
+
+<h2 id="packages">패키지와 서버가 내장하는 방식</h2>
+<table>
+    <thead>
+        <tr><th>패키지</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>&#64;qodalis/console</code></td><td>Console 앱. 정적 파일이 <code>dist/</code>에 있습니다.</td></tr>
+        <tr><td><code>&#64;qodalis/console-kit</code></td><td>페이지용 키트. Console의 컴포넌트, 테마, 텍스트, 확장 API(<code>defineExtension</code>, <code>useConsole</code>, <code>useApi</code> 등)가 들어 있습니다. Console 자신도 같은 컴포넌트를 사용합니다.</td></tr>
+        <tr><td><code>&#64;qodalis/console-module-&lt;name&gt;</code></td><td>서버 플러그인 하나(jobs, flows, reports 등)의 페이지. 키트로 만들어 해당 플러그인에 내장됩니다.</td></tr>
+    </tbody>
+</table>
+<p>
+    각 admin 플러그인은 빌드할 때 Console을 복사합니다. 옆에 있는 Console 저장소 체크아웃을 우선 사용하고, 없으면
+    배포된 npm 패키지를 사용하며, 모듈 빌드도 같은 방식으로 찾습니다. Node.js에서는 파일이 플러그인의 <code>console/</code> 폴더에,
+    Python 패키지에서는 <code>qodalis_server_admin/console/</code>에 들어가고, .NET에서는 플러그인의 어셈블리에
+    내장됩니다. 서버의 Docker 이미지는 npm 패키지를 설치하므로 배포된 버전이 들어 있습니다. 패키지는 Console 저장소의
+    <code>main</code>을 푸시할 때 npm에 게시됩니다.
+</p>
+
+<h2 id="next">다음 단계</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">콘솔 둘러보기</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Console 페이지 작성하기</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/how-it-works">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">이벤트</span>
+    </a>
+</div>

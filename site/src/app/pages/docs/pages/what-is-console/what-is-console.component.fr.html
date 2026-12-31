@@ -1,0 +1,108 @@
+<!-- source: 9a83d81e85221c7f -->
+<h1>{{ 'docs.what-is-console.title' | translate }}</h1>
+<p>{{ 'docs.what-is-console.intro' | translate }}</p>
+<p>
+    La Console est une application React d’une seule page, publiée sous la forme du paquet npm
+    <code>&#64;qodalis/console</code>. Vous ne la lancez pas seule : le plugin d’administration de chaque serveur Qodalis
+    copie ses fichiers et les sert à côté de l’API du serveur, à l’adresse <code>/qd/admin</code>. Elle est traduite en
+    onze langues et s’utilise en thème clair ou sombre, sur ordinateur comme sur téléphone.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="L’Aperçu de la Console : cartes de disponibilité, commandes, connexions, jobs actifs et bases de données, informations sur le serveur et graphiques des ressources" loading="lazy" />
+    <figcaption>L’Aperçu d’un serveur Node avec les plugins users, jobs et databases</figcaption>
+</figure>
+
+<h2 id="what-it-does">Ce qu’elle fait</h2>
+<p>
+    Un serveur n’affiche une page que s’il a le plugin qui la fournit, et chaque page est réservée aux personnes qui en
+    détiennent la permission.
+</p>
+<div class="parts">
+    <div class="part">
+        <h3>Utilisateurs et permissions</h3>
+        <p>Comptes, groupes, sessions et jetons d’API, avec des permissions par personne et par groupe.</p>
+        <p><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Donner accès aux personnes</a></p>
+    </div>
+    <div class="part">
+        <h3>Rapports</h3>
+        <p>Définitions de rapports, exports et planifications, consultés avec des graphiques.</p>
+        <p><a routerLink="/docs/reports/overview">Rapports</a></p>
+    </div>
+    <div class="part">
+        <h3>Flux et tâches</h3>
+        <p>Des automatisations créées dans un éditeur visuel ou en YAML, avec des exécutions que vous pouvez suivre et déboguer, et des projets avec un tableau.</p>
+        <p><a routerLink="/docs/flows/overview">Flux</a> · <a routerLink="/docs/tasks/overview">Tâches</a></p>
+    </div>
+    <div class="part">
+        <h3>Jobs</h3>
+        <p>Jobs planifiés avec leurs exécutions, statistiques et historique, et jobs définis à l’exécution.</p>
+        <p><a routerLink="/docs/jobs/runtime">Jobs</a></p>
+    </div>
+    <div class="part">
+        <h3>Événements et cache</h3>
+        <p>Le flux d’événements en direct, la livraison et les dead letters, ainsi que les caches du serveur.</p>
+        <p><a routerLink="/docs/events/how-it-works">Événements</a> · <a routerLink="/docs/cache/overview">Cache</a></p>
+    </div>
+    <div class="part">
+        <h3>Connexions et données</h3>
+        <p>Les connexions utilisées par votre serveur et un explorateur de données pour SQL, MongoDB, Redis et d’autres sources.</p>
+        <p><a routerLink="/docs/connections/overview">Connexions</a></p>
+    </div>
+    <div class="part">
+        <h3>Secrets</h3>
+        <p>Un coffre pour les secrets du serveur, avec versions, dossiers et coffres externes.</p>
+        <p><a routerLink="/docs/secrets/overview">Secrets</a></p>
+    </div>
+    <div class="part">
+        <h3>System</h3>
+        <p>La santé et la configuration du serveur, ses journaux, plugins, terminal et fichiers.</p>
+        <p><a routerLink="/docs/system/health">État de santé</a> · <a routerLink="/docs/console" fragment="pages">Toutes les pages</a></p>
+    </div>
+    <div class="part">
+        <h3>Boutique de plugins</h3>
+        <p>Installez des pages de la Console et des plugins serveur depuis la boutique de plugins, et voyez ce dont chacun a besoin.</p>
+        <p><a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a></p>
+    </div>
+</div>
+
+<h2 id="how-it-fits">Comment elle s’intègre</h2>
+<p>
+    Vous ouvrez la Console dans un navigateur et elle dialogue avec l’API REST et les WebSockets du serveur. Tout
+    s’exécute sur vos propres machines : sur site, dans votre compte cloud ou dans un conteneur à côté de votre
+    application.
+</p>
+<div class="diagram" role="img" aria-label="La Console s’exécute dans le navigateur et dialogue avec un serveur Qodalis dont les plugins fournissent les pages">
+    <div class="box"><strong>Console</strong><br />dans le navigateur, servie à /qd/admin</div>
+    <div class="arrow">REST et WebSocket</div>
+    <div class="box"><strong>Qodalis server</strong><br />Node.js, .NET ou Python</div>
+    <div class="arrow">plugins serveur</div>
+    <div class="row">
+        <div class="box">users</div>
+        <div class="box">jobs</div>
+        <div class="box">flows</div>
+        <div class="box">reports</div>
+        <div class="box">databases</div>
+        <div class="box">les vôtres</div>
+    </div>
+</div>
+<p>
+    Qodalis CLI est l’autre moitié : le terminal que vous pouvez intégrer à votre propre application web, où chaque
+    fonction du serveur est aussi une commande. La Console en a même un, sur sa page Terminal. Voir la
+    <a href="https://cli.qodalis.com/docs/what-is-qodalis-cli" target="_blank" rel="noopener">documentation de Qodalis CLI</a>.
+</p>
+
+<h2 id="next">Suite</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/getting-started">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Premiers Pas</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">La Console : une visite guidée</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Écrire une page de la Console</span>
+    </a>
+</div>
