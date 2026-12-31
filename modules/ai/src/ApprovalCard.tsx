@@ -46,7 +46,7 @@ export default function ApprovalCard({ item, onDecide, onAnswering }: { item: To
   /** Sends the decision; an approval is sent with the edited arguments only when the person changed some. */
   async function answer(decision: Decision) {
     // Noted now: a button that becomes disabled loses the focus (a browser blurs it), so later the card cannot tell
-    onAnswering?.(card.current?.contains(document.activeElement) === true);
+    onAnswering?.(document.getElementById(form.formId)?.contains(document.activeElement) === true);
     setBusy(true);
     setError(null);
     try {
