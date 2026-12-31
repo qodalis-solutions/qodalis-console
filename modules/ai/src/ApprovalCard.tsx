@@ -10,7 +10,7 @@ import { useI18n } from './i18n';
 
 const isShell = (tool: string) => tool.startsWith('shell_');
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
-const DANGER_BUTTON_CLASS = 'px-3 py-1.5 text-xs font-medium bg-error text-white enabled:hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error';
+const DANGER_BUTTON_CLASS = 'px-3 py-1.5 text-xs font-medium bg-error text-on-primary enabled:hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error';
 
 /**
  * What a call will do, and the person's answer: Run (once; "Run anyway" for a destructive call), Always allow this tool in
