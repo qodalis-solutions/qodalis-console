@@ -8,6 +8,7 @@ import themes from './messages/themes.zh';
 import themeStore from './messages/themeStore.zh';
 import actions from './messages/actions.zh';
 import features from './messages/features.zh';
+import reviewFixes from './messages/reviewFixes.zh';
 
 const zh: Record<string, string> = {
   ...admin,
@@ -19,6 +20,7 @@ const zh: Record<string, string> = {
   ...themeStore,
   ...actions,
   ...features,
+  ...reviewFixes,
   'title': '站点',
   'subtitle': '构建并发布网站：页面、菜单、上传文件、表单和主题',
   'back': '返回',

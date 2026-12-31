@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Badge, Switch, useApi, useAsync, useConfirm, useConsole, FormField, useForm, SubmitButton, EmptyState, ErrorState, SkeletonText } from '@qodalis/console-kit';
 import type { SiteScript, SiteScriptPreset } from '@qodalis/site-engine';
-import { getAllPages, updateSite, type Site } from './api';
+import { getAllPages, isCode, updateSite, type Site } from './api';
 import { useErrorText } from './errors';
 import { useI18n, type MessageKey } from './i18n';
 import { Icon } from './icons';
@@ -37,7 +37,7 @@ export default function ScriptsSettings({ site, can, reloadSite, open }: TabProp
 
   /** Saves the whole list (the scripts are part of the site, saved with its revision). */
   const persist = async (next: SiteScript[]) => {
-    await updateSite(api, site.id, { scripts: next, revision: site.revision });
+    await conflictAware(() => updateSite(api, site.id, { scripts: next, revision: site.revision }), reloadSite, t('site.scripts.conflict'));
     reloadSite();
   };
   const toggle = async (script: SiteScript, enabled: boolean) => {
@@ -105,7 +105,7 @@ export default function ScriptsSettings({ site, can, reloadSite, open }: TabProp
             {
               key: 'on',
               header: t('site.scripts.enabledShort'),
-              render: s => <Switch checked={s.enabled} disabled={!editable || busy === s.id} aria-label={t('site.scripts.switch', { name: s.name })} label={<span className="sr-only">{t('site.scripts.switch', { name: s.name })}</span>} onChange={on => void toggle(s, on)} />,
+              render: s => <Switch checked={s.enabled} disabled={!editable || busy !== null} aria-label={t('site.scripts.switch', { name: s.name })} label={<span className="sr-only">{t('site.scripts.switch', { name: s.name })}</span>} onChange={on => void toggle(s, on)} />,
             },
             {
               key: 'actions',
@@ -169,6 +169,19 @@ function AddScriptDialog({ presets, loading, onPick, onClose }: { presets: SiteS
   );
 }
 
+/** A save that came back 409 `conflict` (the site changed since this screen read it): the site is read again, and the person is told nothing was saved, so the screen shows the real state. */
+async function conflictAware<T>(save: () => Promise<T>, reload: () => void, message: string): Promise<T> {
+  try {
+    return await save();
+  } catch (err) {
+    if (isCode(err, 'conflict', 409)) {
+      reload();
+      throw Object.assign(new Error(message), { cause: err });
+    }
+    throw err;
+  }
+}
+
 type ConsentForm = { text: string; accept: string; reject: string };
 
 /** The texts of the consent banner (shown once a script has a consent category): empty is the default text in the site's language. */
@@ -183,7 +196,7 @@ function ConsentTexts({ site, editable, reloadSite }: { site: Site; editable: bo
   });
   const save = async (v: ConsentForm) => {
     const consent = Object.fromEntries(Object.entries(v).filter(([, x]) => x.trim() !== '').map(([k, x]) => [k, x.trim()]));
-    await updateSite(api, site.id, { consent, revision: site.revision });
+    await conflictAware(() => updateSite(api, site.id, { consent, revision: site.revision }), reloadSite, t('site.scripts.conflict'));
     form.reset(v);
     notify(t('site.scripts.consentTexts.saved'), 'success');
     reloadSite();

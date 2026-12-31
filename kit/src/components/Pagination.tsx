@@ -37,9 +37,9 @@ export default function Pagination({ page, pageSize, total, onPage, onPageSize, 
         <span className="tabular-nums">
           {t('pageRange', { from: formatNumber(from), to: formatNumber(to), total: formatNumber(total) })}
         </span>
-        <button onClick={() => onPage(current - 1)} disabled={current === 0} className={BUTTON}>{t('previousPage')}</button>
+        <button type="button" onClick={() => onPage(current - 1)} disabled={current === 0} className={BUTTON}>{t('previousPage')}</button>
         <span className="tabular-nums">{t('pageOf', { page: formatNumber(current + 1), pages: formatNumber(pages) })}</span>
-        <button onClick={() => onPage(current + 1)} disabled={current >= pages - 1} className={BUTTON}>{t('nextPage')}</button>
+        <button type="button" onClick={() => onPage(current + 1)} disabled={current >= pages - 1} className={BUTTON}>{t('nextPage')}</button>
       </div>
     </nav>
   );

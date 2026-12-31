@@ -8,6 +8,7 @@ import themes from './messages/themes.ro';
 import themeStore from './messages/themeStore.ro';
 import actions from './messages/actions.ro';
 import features from './messages/features.ro';
+import reviewFixes from './messages/reviewFixes.ro';
 
 const ro: Record<string, string> = {
   ...admin,
@@ -19,6 +20,7 @@ const ro: Record<string, string> = {
   ...themeStore,
   ...actions,
   ...features,
+  ...reviewFixes,
   'title': 'Site',
   'subtitle': 'Creează și publică site-uri web: pagini, meniuri, încărcări, formulare și teme',
   'back': 'Înapoi',

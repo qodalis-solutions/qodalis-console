@@ -8,6 +8,7 @@ import themes from './messages/themes.ja';
 import themeStore from './messages/themeStore.ja';
 import actions from './messages/actions.ja';
 import features from './messages/features.ja';
+import reviewFixes from './messages/reviewFixes.ja';
 
 const ja: Record<string, string> = {
   ...admin,
@@ -19,6 +20,7 @@ const ja: Record<string, string> = {
   ...themeStore,
   ...actions,
   ...features,
+  ...reviewFixes,
   'title': 'サイト',
   'subtitle': 'ウェブサイトの作成と公開: ページ、メニュー、アップロード、フォーム、テーマ',
   'back': '戻る',

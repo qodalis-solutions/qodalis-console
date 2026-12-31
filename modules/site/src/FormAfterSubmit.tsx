@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ApiError, EmptyState, ErrorState, PluginRequired, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
+import { ApiError, EmptyState, ErrorState, Pagination, PluginRequired, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import { getAutomations } from './actionsApi';
 import AutomationsTable from './Automations';
 import { useI18n } from './i18n';
@@ -14,10 +14,13 @@ export default function FormAfterSubmit({ site, form, canEdit, canPublish, flows
   const { t } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
-  const list = useAsync(() => (flowsMissing ? Promise.resolve(null) : getAutomations(api, site.id, { formId: form.id, page: 1, size: 50 }).then(page => ({ page, forbidden: false })).catch(err => {
+  // The list is paged in the dialog's own state: the address belongs to the page behind it
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const list = useAsync(() => (flowsMissing ? Promise.resolve(null) : getAutomations(api, site.id, { formId: form.id, page: page + 1, size: pageSize }).then(page => ({ page, forbidden: false })).catch(err => {
     if (err instanceof ApiError && err.status === 403) return { page: null, forbidden: true };
     throw err;
-  })), [api, site.id, form.id, flowsMissing]);
+  })), [api, site.id, form.id, flowsMissing, page, pageSize]);
   const [adding, setAdding] = useState(false);
 
   return (
@@ -37,7 +40,10 @@ export default function FormAfterSubmit({ site, form, canEdit, canPublish, flows
       ) : list.data.forbidden || !list.data.page ? (
         <PluginRequired compact plugin="flows" name={t('site.nav.flows')} state="noAccess" text={t('site.forms.flows.offer')} />
       ) : (
-        <AutomationsTable siteId={site.id} rows={list.data.page.items} canEdit={canEdit} canPublish={canPublish} canRead={!flowsDenied} compact onChanged={() => void list.refresh()} empty={<EmptyState message={t('site.forms.after.none')} />} />
+        <>
+          <AutomationsTable siteId={site.id} rows={list.data.page.items} canEdit={canEdit} canPublish={canPublish} canRead={!flowsDenied} compact onChanged={() => void list.refresh()} empty={<EmptyState message={t('site.forms.after.none')} />} />
+          <Pagination page={page} pageSize={pageSize} total={list.data.page.total} onPage={setPage} onPageSize={size => { setPageSize(size); setPage(0); }} sizes={[10, 25, 50]} />
+        </>
       )}
       {adding && (
         <RecipeDialog

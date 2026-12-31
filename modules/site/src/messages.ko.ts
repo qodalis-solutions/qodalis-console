@@ -8,6 +8,7 @@ import themes from './messages/themes.ko';
 import themeStore from './messages/themeStore.ko';
 import actions from './messages/actions.ko';
 import features from './messages/features.ko';
+import reviewFixes from './messages/reviewFixes.ko';
 
 const ko: Record<string, string> = {
   ...admin,
@@ -19,6 +20,7 @@ const ko: Record<string, string> = {
   ...themeStore,
   ...actions,
   ...features,
+  ...reviewFixes,
   'title': '사이트',
   'subtitle': '웹사이트 제작 및 게시: 페이지, 메뉴, 업로드, 양식, 테마',
   'back': '뒤로',

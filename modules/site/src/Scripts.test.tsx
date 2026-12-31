@@ -5,6 +5,7 @@ import { json } from '@qodalis/console-kit/testing';
 import type { SiteScript } from '@qodalis/site-engine';
 import { renderSite, unmountSite, ALL } from './test/mount';
 import { page, site } from './test/server';
+import { problemMessage } from './scriptsView';
 
 afterEach(unmountSite);
 
@@ -148,5 +149,38 @@ describe('Settings → Scripts', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save script' }));
     expect(await within(dialog).findByRole('alert')).toBeTruthy();
     expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+});
+
+describe('what the engine finds, in the Console’s language', () => {
+  it('shows the message chosen by the finding’s code, not the engine’s English text', async () => {
+    await open();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Add script' }))[0]);
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /External script/ }));
+    const dialog = await screen.findByRole('dialog');
+    const src = within(dialog).getByLabelText(/^Script address/);
+    fireEvent.change(src, { target: { value: 'http://insecure.example.com/a.js' } });
+    fireEvent.blur(src);
+    expect(await within(dialog).findByText('The address must be an absolute https address of at most 2000 characters, without a user name or password.')).toBeTruthy();
+    expect(within(dialog).queryByText(/^src is an absolute https address/)).toBeNull();
+  });
+
+  it('names the preset value in a missing-value message', () => {
+    expect(problemMessage({ path: 'scripts[0].values.measurementId', code: 'missing_preset_value' }, { id: 'ga4', label: 'Google Analytics 4', description: '', hosts: [], values: [{ name: 'measurementId', label: 'Measurement ID', example: 'G-ABC', required: true }] } as never)?.params.label).toBe('Measurement ID');
+    expect(problemMessage({ path: 'scripts[0].x', code: 'some_new_code' })).toBeNull();
+  });
+});
+
+describe('a save on a site that changed meanwhile', () => {
+  it('reads the site again and says nothing was saved, for the switches and for the consent texts', async () => {
+    const r = await open([ga, chat]);
+    const stored = r.site.state.sites.find(s => s.id === 's1')!;
+    stored.revision = 9;
+    const reads = () => r.site.calls.filter(c => c.method === 'GET' && /\/sites\/s1$/.test(c.path)).length;
+    await rowOf('Chat');
+    const before = reads();
+    fireEvent.click(within(await rowOf('Chat')).getByRole('switch'));
+    await waitFor(() => expect(r.fake.state.notices.map(n => n.message).join()).toContain('The site changed meanwhile, so nothing was saved.'));
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 });

@@ -114,7 +114,7 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, ca
           {
             key: 'enabled',
             header: t('site.flows.colEnabled'),
-            render: a => <Switch checked={a.enabled} disabled={!canPublish || busy === a.id} title={canRead ? undefined : t('site.automations.masked')} onChange={on => void toggle(a, on)} aria-label={t('site.automations.switchFor', { what: sentence(a) })} label={<span className="sr-only">{t('site.automations.switchFor', { what: sentence(a) })}</span>} />,
+            render: a => <Switch checked={a.enabled} disabled={!canPublish || busy === a.id} title={!canRead ? t('site.automations.masked') : !canPublish ? t('site.automations.needsPublish') : undefined} onChange={on => void toggle(a, on)} aria-label={t('site.automations.switchFor', { what: sentence(a) })} label={<span className="sr-only">{t('site.automations.switchFor', { what: sentence(a) })}</span>} />,
           },
           ...(compact ? [] : [
             { key: 'count', header: t('site.automations.count'), className: 'hidden md:table-cell', render: (a: Automation) => <span className="text-sm text-muted" title={(a.stats.refused ?? 0) > 0 ? `${t('site.actions.refusedCount', { count: a.stats.refused ?? 0 })} · ${t(refusedKey(a.stats.lastRefused?.reason))}` : undefined}>{a.stats.last7Days}{(a.stats.refused ?? 0) > 0 && <span className="ml-1 text-xs text-warning">({t('site.actions.refusedCount', { count: a.stats.refused ?? 0 })})</span>}</span> },

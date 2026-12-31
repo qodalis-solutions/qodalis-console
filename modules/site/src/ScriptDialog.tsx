@@ -3,7 +3,7 @@ import { FormDialog, FormField, SelectField, useForm } from '@qodalis/console-ki
 import type { SiteScript, SiteScriptPreset } from '@qodalis/site-engine';
 import type { PageSummary } from './api';
 import { useI18n, type MessageKey } from './i18n';
-import { CATEGORIES, fieldOf, formFrom, scriptFrom, scriptIssues, type PagesMode, type ScriptForm } from './scriptsView';
+import { CATEGORIES, fieldOf, formFrom, problemMessage, scriptFrom, scriptIssues, type PagesMode, type ScriptForm } from './scriptsView';
 import { INPUT, TEXTAREA, Check } from './ui';
 
 /**
@@ -30,7 +30,9 @@ export default function ScriptDialog({ script, isNew, preset, scripts, pages, on
       const out: Partial<Record<keyof ScriptForm, string>> = {};
       for (const issue of scriptIssues(list, pageIds).get(index) ?? []) {
         const field = fieldOf(issue.path);
-        if (field && !out[field]) out[field] = issue.message;
+        // The engine's check speaks English: the message is chosen by its stable code, and the engine's own text is only the fallback for a code this Console does not know
+        const known = problemMessage(issue, preset);
+        if (field && !out[field]) out[field] = known ? t(known.key, known.params) : issue.message;
       }
       return out;
     },

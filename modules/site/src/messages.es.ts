@@ -8,6 +8,7 @@ import themes from './messages/themes.es';
 import themeStore from './messages/themeStore.es';
 import actions from './messages/actions.es';
 import features from './messages/features.es';
+import reviewFixes from './messages/reviewFixes.es';
 
 const es: Record<string, string> = {
   ...admin,
@@ -19,6 +20,7 @@ const es: Record<string, string> = {
   ...themeStore,
   ...actions,
   ...features,
+  ...reviewFixes,
   'title': 'Sitio',
   'subtitle': 'Crea y publica sitios web: páginas, menús, archivos, formularios y temas',
   'back': 'Volver',

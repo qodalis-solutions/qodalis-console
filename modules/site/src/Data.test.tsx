@@ -35,11 +35,11 @@ describe('Data tab: collections', () => {
     expect(sw('Allow Articles').getAttribute('aria-checked')).toBe('false');
     fireEvent.click(sw('Allow Articles'));
     await waitFor(() => expect(puts(ctx)).toHaveLength(1));
-    expect(puts(ctx)[0].body).toEqual({ dataCollections: ['content/articles'] });
+    expect(puts(ctx)[0].body).toMatchObject({ dataCollections: ['content/articles'], revision: expect.any(Number) });
     await waitFor(() => expect(sw('Allow Articles').getAttribute('aria-checked')).toBe('true'));
     fireEvent.click(sw('Allow People'));
     await waitFor(() => expect(puts(ctx)).toHaveLength(2));
-    expect(puts(ctx)[1].body).toEqual({ dataCollections: ['content/articles', 'datasets/people'] });
+    expect(puts(ctx)[1].body).toMatchObject({ dataCollections: ['content/articles', 'datasets/people'], revision: expect.any(Number) });
   });
 
   it('denies an allowed collection', async () => {
@@ -48,7 +48,7 @@ describe('Data tab: collections', () => {
     expect(sw('Allow Articles').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(sw('Allow Articles'));
     await waitFor(() => expect(puts(ctx)).toHaveLength(1));
-    expect(puts(ctx)[0].body).toEqual({ dataCollections: [] });
+    expect(puts(ctx)[0].body).toMatchObject({ dataCollections: [], revision: expect.any(Number) });
     await waitFor(() => expect(sw('Allow Articles').getAttribute('aria-checked')).toBe('false'));
   });
 
@@ -141,7 +141,7 @@ describe('Data tab: collections', () => {
     expect(within(group).queryByText('content/articles')).toBeNull();
     fireEvent.click(within(group).getByRole('switch', { name: 'Remove old/stuff' }));
     await waitFor(() => expect(puts(ctx)).toHaveLength(1));
-    expect(puts(ctx)[0].body).toEqual({ dataCollections: ['content/articles'] });
+    expect(puts(ctx)[0].body).toMatchObject({ dataCollections: ['content/articles'], revision: expect.any(Number) });
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Not offered by the server any more' })).toBeNull());
   });
 
@@ -460,5 +460,25 @@ describe('Data tab: data sets', () => {
     expect(writes(ctx, 'DELETE')[0].path).toContain('/datasets/people');
     await waitFor(() => expect(list().queryByText('Staff')).toBeNull());
     await waitFor(() => expect(collectionReads(ctx)).toBeGreaterThan(before));
+  });
+});
+
+describe('allowed collections: the list is the site’s, not a copy', () => {
+  it('sends the revision it is based on, and after another admin changed the list nothing is saved: the site is read again and the person is told', async () => {
+    const ctx = await open(undefined, withArticles());
+    await screen.findByText('Articles');
+    // another admin (or a command) changes the site, and withdraws nothing here but moves the revision on
+    const stored = ctx.site.state.sites.find(s => s.id === 's1')!;
+    stored.revision = 9;
+    stored.dataCollections = [];
+    const reads = () => ctx.site.calls.filter(c => c.method === 'GET' && /\/sites\/s1$/.test(c.path)).length;
+    const before = reads();
+    fireEvent.click(sw('Allow People'));
+    await waitFor(() => expect(ctx.fake.state.notices.map(n => n.message)).toContain('The allowed collections changed meanwhile, so nothing was saved. The list now shows what is allowed; try again.'));
+    expect(puts(ctx)).toHaveLength(1);
+    expect((puts(ctx)[0].body as { revision: number }).revision).toBe(1);
+    expect(stored.dataCollections).toEqual([]);
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    await waitFor(() => expect(sw('Allow Articles').getAttribute('aria-checked')).toBe('false'));
   });
 });

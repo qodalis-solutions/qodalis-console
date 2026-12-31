@@ -8,6 +8,7 @@ import themes from './messages/themes.ru';
 import themeStore from './messages/themeStore.ru';
 import actions from './messages/actions.ru';
 import features from './messages/features.ru';
+import reviewFixes from './messages/reviewFixes.ru';
 
 const ru: Record<string, string> = {
   ...admin,
@@ -19,6 +20,7 @@ const ru: Record<string, string> = {
   ...themeStore,
   ...actions,
   ...features,
+  ...reviewFixes,
   'title': 'Сайт',
   'subtitle': 'Создание и публикация сайтов: страницы, меню, загрузки, формы и темы',
   'back': 'Назад',

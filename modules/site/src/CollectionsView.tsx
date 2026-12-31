@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Badge, EmptyState, ErrorState, Modal, Pagination, SkeletonTable, SkeletonText, Switch, useApi, useAsync, useClampPage, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { invalidateSiteData } from './pickers/data';
-import { errorBody, getAllDataCollections, getDataCollections, getSampleRows, updateSite, type DataCollection, type SampleRows, type Site } from './api';
+import { errorBody, isCode, getAllDataCollections, getDataCollections, getSampleRows, updateSite, type DataCollection, type SampleRows, type Site } from './api';
 import { isFormCollection, notOffered, PREVIEW_ROWS, toggled } from './dataView';
 import { useI18n } from './i18n';
 import { useErrorText } from './errors';
@@ -21,8 +21,13 @@ export default function CollectionsView({ site, can, reloadSite, version = 0 }: 
   useClampPage(paging, list.data?.total);
   // Every collection id the server offers, to find the allowed ones that nothing offers any more
   const everything = useAsync(() => getAllDataCollections(api, site.id), [api, site.id, version]);
-  // The allowed list as last saved (the prop follows after reloadSite)
+  // The allowed list and the site revision as last known: they follow the site whenever it is read again (another admin or a command may have changed the list), and a save sends the revision it is based on
   const [allowed, setAllowed] = useState<string[]>(site.dataCollections);
+  const [revision, setRevision] = useState(site.revision);
+  useEffect(() => {
+    setAllowed(site.dataCollections);
+    setRevision(site.revision);
+  }, [site.dataCollections, site.revision]);
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [preview, setPreview] = useState<DataCollection | { id: string; label: string } | null>(null);
@@ -32,13 +37,19 @@ export default function CollectionsView({ site, can, reloadSite, version = 0 }: 
   const change = async (id: string, on: boolean) => {
     setSaving(true);
     try {
-      const updated = await updateSite(api, site.id, { dataCollections: toggled(allowed, id, on) });
+      const updated = await updateSite(api, site.id, { dataCollections: toggled(allowed, id, on), revision });
       invalidateSiteData(site.id, 'collections');
       setAllowed(updated.dataCollections);
+      setRevision(updated.revision);
       notify(t('site.data.saved'), 'success');
       reloadSite();
     } catch (err) {
-      notify(`${t('site.data.saveFailed')}: ${errorText(err)}`, 'error');
+      // The list changed under this screen: nothing was saved; the site is read again so the switches show what is allowed now
+      if (isCode(err, 'conflict', 409)) {
+        reloadSite();
+        invalidateSiteData(site.id, 'collections');
+        notify(t('site.data.conflict'), 'error');
+      } else notify(`${t('site.data.saveFailed')}: ${errorText(err)}`, 'error');
     } finally {
       setSaving(false);
     }

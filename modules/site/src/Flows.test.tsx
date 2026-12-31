@@ -440,3 +440,25 @@ describe('masked automations (no flows:read)', () => {
     expect(within(menu).getByRole('menuitem', { name: 'Remove' })).toBeTruthy();
   });
 });
+
+describe('the switch of an automation says why it cannot be used', () => {
+  it('without the permission to publish flows, with flows:read, the switch has that reason as its tooltip', async () => {
+    await open({ flows: { items: [] }, override: actionsOverride({ automations: [automation('a1', { when: { kind: 'action', label: 'Request a callback', actionId: 'a1', pageId: 'p1', pageTitle: 'Pricing' }, then: { text: 'email sales' } })] }) }, [...ALL, 'flows:read']);
+    const row = await rowWhen('When the button Request a callback on Pricing is pressed');
+    const sw = within(row).getByRole('switch') as HTMLButtonElement;
+    expect(sw.disabled).toBe(true);
+    expect(sw.title).toBe('You need permission to publish flows to switch this on or off.');
+  });
+});
+
+describe('a form’s After someone submits is paged', () => {
+  it('shows ten at a time with a pager, so none is cut off', async () => {
+    const rows = Array.from({ length: 12 }, (_, i) => automation(`x${i}`, { kind: 'form', recipe: null, editable: 'flow', flow: { id: `f${i}`, name: `flow-${i}`, title: `Flow ${i}` }, when: { kind: 'form', label: 'someone submits “Contact”', formId: 'f1', formName: 'Contact' }, then: { text: `Flow ${i}` } }));
+    await open({ forms: [form('f1', { name: 'Contact' })], flows: { items: [] }, override: actionsOverride({ automations: rows }) }, FLOWS_PERMISSIONS, '/s1?tab=forms');
+    fireEvent.click(await screen.findByRole('button', { name: 'Contact' }));
+    const section = await screen.findByRole('region', { name: 'After someone submits' });
+    await waitFor(() => expect(within(section).getAllByTestId('automation-when')).toHaveLength(10));
+    fireEvent.click(within(section).getByRole('button', { name: /next/i }));
+    await waitFor(() => expect(within(section).getAllByTestId('automation-when')).toHaveLength(2));
+  });
+});

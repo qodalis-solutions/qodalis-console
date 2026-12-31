@@ -1,4 +1,4 @@
-import { MAX_SITE_SCRIPTS, validateSiteScripts, type SiteScript, type SiteScriptPreset } from '@qodalis/site-engine';
+import { MAX_SITE_SCRIPT_CODE, MAX_SITE_SCRIPTS, validateSiteScripts, type SiteScript, type SiteScriptPreset } from '@qodalis/site-engine';
 
 export { MAX_SITE_SCRIPTS };
 export const CATEGORIES = ['analytics', 'marketing', 'preferences'] as const;
@@ -114,4 +114,21 @@ export const needsConsentTexts = (scripts: readonly SiteScript[]): boolean => sc
 /** A short account of where a script runs, for the list. */
 export function pagesSummary(pages: Pages): { mode: PagesMode; count: number } {
   return pages === 'all' ? { mode: 'all', count: 0 } : 'only' in pages ? { mode: 'only', count: pages.only.length } : { mode: 'except', count: pages.except.length };
+}
+
+const PROBLEM_CODES = [
+  'invalid_script_name', 'invalid_src', 'invalid_code', 'code_too_large', 'invalid_integrity', 'invalid_script_attribute', 'unknown_page', 'invalid_pages', 'missing_preset_value', 'invalid_preset_value',
+  'unknown_preset_value', 'unknown_preset', 'invalid_script_id', 'duplicate_script_id', 'too_many_scripts', 'invalid_consent', 'invalid_placement', 'invalid_kind', 'unexpected_field', 'invalid_type', 'invalid_script',
+] as const;
+
+/**
+ * The message (`site.scripts.problem.<code>`, with its values) for a finding of the engine's check, by its stable `code`; null for a code this Console has no text for
+ * (the caller shows the engine's own message then). `preset` gives the label and the example of the value a preset finding names.
+ */
+export function problemMessage(issue: { path: string; code: string }, preset?: SiteScriptPreset | null): { key: `site.scripts.problem.${(typeof PROBLEM_CODES)[number]}`; params: Record<string, string | number> } | null {
+  if (!(PROBLEM_CODES as readonly string[]).includes(issue.code)) return null;
+  const code = issue.code as (typeof PROBLEM_CODES)[number];
+  const name = /\.values\.([^.]+)$/.exec(issue.path)?.[1];
+  const value = preset?.values.find(v => v.name === name);
+  return { key: `site.scripts.problem.${code}`, params: { kb: MAX_SITE_SCRIPT_CODE / 1024, max: MAX_SITE_SCRIPTS, label: value?.label ?? name ?? '', example: value?.example ?? '' } };
 }

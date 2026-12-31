@@ -8,6 +8,7 @@ import themes from './messages/themes.de';
 import themeStore from './messages/themeStore.de';
 import actions from './messages/actions.de';
 import features from './messages/features.de';
+import reviewFixes from './messages/reviewFixes.de';
 
 const de: Record<string, string> = {
   ...admin,
@@ -19,6 +20,7 @@ const de: Record<string, string> = {
   ...themeStore,
   ...actions,
   ...features,
+  ...reviewFixes,
   'title': 'Website',
   'subtitle': 'Websites erstellen und veröffentlichen: Seiten, Menüs, Uploads, Formulare und Designs',
   'back': 'Zurück',
