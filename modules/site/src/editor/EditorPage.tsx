@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { catalog as bundledCatalog, type Catalog, type CollectionInfo, type Refs, type SiteBundle } from '@qodalis/site-engine';
-import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone, useSiteBuilderExtensions } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone, useLiveReload, usePageContext, useSiteBuilderExtensions } from '@qodalis/console-kit';
 import { addFromTheme, getTheme } from '../themesApi';
 import { humanPageName } from '../themesView';
 import { createPart, errorBody, getCatalog, getDraftBundle, getPage, getPart, getSite, isCode, type Page, type PartKind, type PartSummary, type Site, type SiteInfo } from '../api';
@@ -180,6 +180,14 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
   const { catalog, inspectors, packNames } = useMemo(() => applyBuilderExtensions(serverCatalog, extensions), [serverCatalog, extensions]);
   const ed = useEditor({ page: initialPage, catalog, refs, home, readOnly });
   const { page } = ed;
+  // What the person looks at, for the AI assistant: the page, with its site in the id (`<site>/<page>`)
+  usePageContext({ plugin: 'site', kind: 'page', id: `${site.id}/${initialPage.id}`, title: initialPage.title, data: { siteId: site.id, siteName: site.name, pageId: initialPage.id, path: initialPage.path } });
+  // The assistant changed something: the page is read again and replaces the editor, but never while it holds unsaved edits (the reload waits until they are saved or undone)
+  useLiveReload('site:*', () => {
+    invalidateSiteData(site.id);
+    refreshBundle();
+    void getPage(api, initialPage.id).then(next => { if (next.updatedAt !== page.updatedAt) onReplaced(next); }, () => undefined);
+  }, { paused: ed.dirty });
 
   const [device, setDevice] = useState<Device>('desktop');
   // The zoom the person chose (kept for the browser session); until then the device's own default: Fit for the desktop, 100% for a phone and a tablet

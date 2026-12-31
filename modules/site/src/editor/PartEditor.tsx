@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { catalog as bundledCatalog, type Catalog, type CollectionInfo, type Refs, type SiteBundle } from '@qodalis/site-engine';
-import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone, useSiteBuilderExtensions } from '@qodalis/console-kit';
+import { EmptyState, ErrorState, SkeletonText, Tabs, tabId, useApi, useAsync, useConfirm, useConsole, useIsPhone, useLiveReload, useSiteBuilderExtensions } from '@qodalis/console-kit';
 import { errorBody, getCatalog, getDraftBundle, getPart, getSite, type Part, type Site } from '../api';
 import { useI18n } from '../i18n';
 import { useErrorText } from '../errors';
-import { useSiteData } from '../pickers/data';
+import { invalidateSiteData, useSiteData } from '../pickers/data';
 import { nameProblem, partDenied } from '../partsView';
 import { abilities, designPath, type Abilities } from '../siteView';
 import { BUTTON, INPUT } from '../ui';
@@ -167,6 +167,12 @@ function PartShell({ site, part: initial, catalog: serverCatalog, can, bundle, b
   const context = useMemo(() => partContextOf(kind), [kind]);
   const ed = useEditor({ page: asPage, catalog: editCatalog, validationCatalog: catalog, refs, home: true, readOnly, context });
   const { page } = ed;
+  // The assistant changed something: the part is read again and replaces the editor, but never while it holds unsaved edits
+  useLiveReload('site:*', () => {
+    invalidateSiteData(site.id);
+    refreshBundle();
+    void getPart(api, initial.id).then(next => { if (next.updatedAt !== initial.updatedAt) onReplaced(next); }, () => undefined);
+  }, { paused: ed.dirty });
 
   const [device, setDevice] = useState<Device>('desktop');
   const [zoomChoice, setZoomChoice] = useState<Zoom | null>(() => parseZoom(readSession(ZOOM_KEY)));

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   DropdownMenu, EmptyState, ErrorState, PageHeader, Pagination, SearchBox,
-  useApi, useAsync, useClampPage, useConsole, useQueryPaging, useQueryParams, type DropdownMenuItem,
+  useApi, useAsync, useClampPage, useConsole, useLiveReload, useQueryPaging, useQueryParams, type DropdownMenuItem,
 } from '@qodalis/console-kit';
 import { getPages, getSites, getStats, getVersions, type Site } from './api';
 import { useI18n } from './i18n';
@@ -43,6 +43,8 @@ function SitesList() {
   const list = useAsync(() => getSites(api, { q, page: paging.page + 1, size: paging.pageSize }), [api, q, paging.page, paging.pageSize]);
   useClampPage(paging, list.data?.total);
   const stats = useAsync(() => getStats(api), [api]);
+  // The assistant changed something: the list and the counts load again
+  useLiveReload('site:*', () => { void list.refresh(); void stats.refresh(); });
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<Site | null>(null);
 
