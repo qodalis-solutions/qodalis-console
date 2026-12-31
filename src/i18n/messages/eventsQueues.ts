@@ -708,7 +708,7 @@ export default defineMessages({
     queuesEmpty: "큐가 없습니다.",
     queuesNoMatch: "검색과 일치하는 큐가 없습니다.",
     queuesFailed: "큐를 불러오지 못했습니다",
-    actions: "작업",
+    actions: "동작",
     pause: "일시 중지",
     resume: "다시 시작",
     purge: "비우기",

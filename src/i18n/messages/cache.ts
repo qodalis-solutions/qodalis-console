@@ -602,7 +602,7 @@ export default defineMessages({
     openEntry: "항목 {key} 열기",
     refresh: "새로 고침",
     entryPrivate: "이 값은 표시되지 않습니다",
-    announceFailures_other: "캐시 비우기 {count}건을 다른 복사본에 알리지 못했습니다",
+    announceFailures_other: "캐시 비우기 {count}건을 다른 사본에 알리지 못했습니다",
     clearedOn: "{copy}에서 비웠습니다",
     private: "비공개",
     statsOnly: "통계와 비우기만 사용할 수 있습니다.",
