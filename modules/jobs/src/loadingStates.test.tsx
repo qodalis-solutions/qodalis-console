@@ -178,7 +178,7 @@ describe('job page', () => {
 
     expect(screen.getByRole('status').textContent).toBe('Loading job details…');
     await act(async () => detail.resolve(json(JOBS[0])));
-    expect(await screen.findByText('Job Information')).toBeTruthy();
+    expect(await screen.findByText('Job information')).toBeTruthy();
   });
 
   it('says so when the job cannot be loaded, and Retry loads it', async () => {
@@ -188,7 +188,7 @@ describe('job page', () => {
     const reason = await screen.findByText(/job store offline/);
     fail = false;
     await act(async () => fireEvent.click(within(reason.closest('[role=alert]') as HTMLElement).getByRole('button', { name: 'Retry' })));
-    expect(await screen.findByText('Job Information')).toBeTruthy();
+    expect(await screen.findByText('Job information')).toBeTruthy();
   });
 
   it('shows a history table skeleton until the runs arrive, and a failed history with Retry', async () => {

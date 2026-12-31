@@ -44,16 +44,16 @@ describe('job edit dialog', () => {
     fireEvent.change(screen.getByPlaceholderText('30s, 5m, 1h'), { target: { value: '10m' } });
     expect(save().disabled).toBe(false);
 
-    fireEvent.change(screen.getByLabelText('Max Retries'), { target: { value: '-1' } });
+    fireEvent.change(screen.getByLabelText('Max retries'), { target: { value: '-1' } });
     expect(save().disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Max Retries'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Max retries'), { target: { value: '3' } });
     expect(save().disabled).toBe(false);
   });
 
   it('sends only the changed fields', async () => {
     await openEdit();
     fireEvent.change(screen.getByPlaceholderText('30s, 5m, 1h'), { target: { value: ' 10M ' } });
-    fireEvent.change(screen.getByLabelText('Max Retries'), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText('Max retries'), { target: { value: '0' } });
     await act(async () => fireEvent.click(save()));
 
     await waitFor(() => expect(server!.fetch.mock.calls.some(([p, init]) => p === '/api/v1/qd/jobs/fetch-rates' && init?.method === 'PUT')).toBe(true));
@@ -64,7 +64,7 @@ describe('job edit dialog', () => {
   it('shows a server refusal that is not about a field in the dialog', async () => {
     await openEdit();
     server!.fetch.mockImplementationOnce(async () => new Response(JSON.stringify({ error: 'Job is locked' }), { status: 500, headers: { 'Content-Type': 'application/json' } }));
-    fireEvent.change(screen.getByLabelText('Max Retries'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Max retries'), { target: { value: '5' } });
     await act(async () => fireEvent.click(save()));
     expect((await screen.findByRole('alert')).textContent).toContain('Job is locked');
   });

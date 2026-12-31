@@ -396,7 +396,7 @@ describe('versions', () => {
         '/api/v1/qd/jobs/plain/history': { items: [], total: 0, limit: 20, offset: 0 },
       },
     });
-    await screen.findByText('Job Information');
+    await screen.findByText('Job information');
     expect(screen.queryByText('Versions')).toBeNull();
   });
 });
