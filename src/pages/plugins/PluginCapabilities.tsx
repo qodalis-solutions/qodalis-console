@@ -3,11 +3,11 @@ import { useI18n, type MessageKey } from '../../i18n';
 
 /** The capabilities a plugin can declare, a closed list: an id not in it is ignored. `warn`: what a person should weigh before installing. */
 export const CAPABILITIES = {
-  'site-blocks': { key: 'capabilities.site-blocks', warn: false },
-  'visitor-scripts': { key: 'capabilities.visitor-scripts', warn: true },
-  'public-routes': { key: 'capabilities.public-routes', warn: false },
-  'outbound-http': { key: 'capabilities.outbound-http', warn: true },
-} as const satisfies Record<string, { key: MessageKey; warn: boolean }>;
+  'site-blocks': { key: 'capabilities.site-blocks', short: 'capabilities.short.site-blocks', warn: false },
+  'visitor-scripts': { key: 'capabilities.visitor-scripts', short: 'capabilities.short.visitor-scripts', warn: true },
+  'public-routes': { key: 'capabilities.public-routes', short: 'capabilities.short.public-routes', warn: false },
+  'outbound-http': { key: 'capabilities.outbound-http', short: 'capabilities.short.outbound-http', warn: true },
+} as const satisfies Record<string, { key: MessageKey; short: MessageKey; warn: boolean }>;
 export type CapabilityId = keyof typeof CAPABILITIES;
 
 /** The known ids of a declaration, once each, in the order given (unknown ones dropped). */
@@ -49,7 +49,7 @@ export function CapabilityList({ ids, title, testId = 'plugin-capabilities' }: {
   );
 }
 
-/** Small chips with a tooltip each, on a plugin's card or details. */
+/** Chips on a plugin's card or details: an icon and a short label each (wrapping to more lines on a narrow card), the long sentence as the tooltip. */
 export function CapabilityChips({ ids }: { ids: readonly string[] | undefined }) {
   const { t } = useI18n();
   const known = knownCapabilities(ids);
@@ -61,10 +61,9 @@ export function CapabilityChips({ ids }: { ids: readonly string[] | undefined })
           key={id}
           data-capability={id}
           title={t(CAPABILITIES[id].key)}
-          aria-label={t(CAPABILITIES[id].key)}
-          className={`inline-flex items-center rounded-full border px-1.5 py-0.5 ${CAPABILITIES[id].warn ? 'border-warning/30 bg-warning/10 text-warning' : 'border-border bg-control text-muted'}`}
+          className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] leading-tight ${CAPABILITIES[id].warn ? 'border-warning/30 bg-warning/10 text-warning' : 'border-border bg-control text-muted'}`}
         >
-          <Icon id={id} />
+          <Icon id={id} />{t(CAPABILITIES[id].short)}
         </li>
       ))}
     </ul>

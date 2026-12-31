@@ -1054,6 +1054,7 @@ describe('Server plugins: what a plugin does (capabilities)', () => {
     await sessionLoaded();
     const chips = await screen.findByTestId('capability-chips');
     expect(Array.from(chips.querySelectorAll('li')).map(li => li.getAttribute('title'))).toEqual(['Adds blocks to the site builder', 'Calls other servers']);
+    expect(Array.from(chips.querySelectorAll('li')).map(li => li.textContent)).toEqual(['Site blocks', 'Outside calls']);
   });
 });
 
@@ -1065,6 +1066,7 @@ describe('Server plugins: capabilities of a plugin added in code', () => {
     const card = await screen.findByRole('article', { name: 'Weather' });
     const chips = within(card).getByTestId('capability-chips');
     expect(Array.from(chips.querySelectorAll('li')).map(li => li.getAttribute('title'))).toEqual(['Calls other servers', 'Answers anonymous requests']);
+    expect(Array.from(chips.querySelectorAll('li')).map(li => li.textContent)).toEqual(['Outside calls', 'Public routes']);
   });
 });
 
