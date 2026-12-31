@@ -259,10 +259,17 @@ describe('live, but out of date (the server says rebuildNeeded)', () => {
     const band = await screen.findByRole('region', { name: 'Status' });
     expect(within(band).getByText('Live, but out of date: changes are waiting to be published')).toBeTruthy();
     expect(screen.getAllByText('Live · changes waiting').length).toBeGreaterThan(0);
-    expect(screen.getByTestId('header-waiting').textContent).toBe('Live, but out of date: changes are waiting to be published');
+    // the band says it on the Overview, so the header does not say it twice
+    expect(screen.queryByTestId('header-waiting')).toBeNull();
+    expect(within(band).getByTestId('band-icon').dataset.icon).toBe('waiting');
     expect(within(screen.getByRole('banner')).getByRole('button', { name: /Publish/ }).querySelector('[role="img"]')).toBeTruthy();
     fireEvent.click(within(band).getByRole('button', { name: 'Publish now' }));
     expect(await screen.findByRole('dialog', { name: 'Publish site' })).toBeTruthy();
+  });
+
+  it('says it in the header on the other sections', async () => {
+    await renderSite('/s1?tab=pages', { sites: [live({ rebuildNeeded: true })], pages: pages() }, ALL);
+    expect((await screen.findByTestId('header-waiting')).textContent).toBe('Live, but out of date: changes are waiting to be published');
   });
 
   it('says plain "Live" when nothing waits, and offers no Publish now without site:publish', async () => {

@@ -178,7 +178,7 @@ function StatusBand({ label, state, title, detail, loading, action }: { label: s
   return (
     <section aria-label={label} className={`${CARD} flex flex-wrap items-center justify-between gap-4 border-l-4 p-5 ${tone.split(' ').pop()}`}>
       <div className="flex min-w-0 items-center gap-4">
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${tone.split(' ').slice(0, 2).join(' ')}`}><Icon name={state === 'never' ? 'publish' : 'check'} className="h-5 w-5" /></span>
+        <span data-testid="band-icon" data-icon={state === 'waiting' ? 'waiting' : state} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${tone.split(' ').slice(0, 2).join(' ')}`}><Icon name={state === 'never' ? 'publish' : state === 'waiting' ? 'versions' : 'check'} className="h-5 w-5" /></span>
         <div className="min-w-0">
           <h3 className="text-xl font-semibold text-heading">{title}</h3>
           <div className="text-sm text-muted">{loading ? <SkeletonText lines={1} label="…" /> : detail}</div>
