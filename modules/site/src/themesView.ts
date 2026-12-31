@@ -96,8 +96,8 @@ export function unconfirmedReview(theme: Pick<ThemeItem, 'trusted' | 'trust'>): 
   return { since, until: new Date(since.getTime() + 7 * 24 * 60 * 60 * 1000) };
 }
 
-/** The Plugin store took its review back: the trust record is the store's and says no. */
-export const storeWithdrew = (theme: Pick<ThemeItem, 'trusted' | 'trust'>): boolean => !!theme.trust?.withdrawnAt || (!theme.trusted && theme.trust?.givenBy === 'store');
+/** The Plugin store took its review back: only when the record says when (`withdrawnAt` is a date); nothing else is guessed from `givenBy`. */
+export const storeWithdrew = (theme: Pick<ThemeItem, 'trust'>): boolean => !!theme.trust?.withdrawnAt && !Number.isNaN(new Date(theme.trust.withdrawnAt).getTime());
 
 /** The store said its scripts are reviewed, but this server does not trust them (the store is not reached over https), and the store did not withdraw anything. */
 export const reviewedNotTrusted = (theme: Pick<ThemeItem, 'trusted' | 'trust'>): boolean => !theme.trusted && theme.trust?.storeReviewed === true && !storeWithdrew(theme);

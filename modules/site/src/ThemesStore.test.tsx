@@ -232,24 +232,27 @@ describe('store themes that are installed', () => {
     expect(withdrawn.state).toBe('sandboxed');
     expect(withdrawn.withdrew).toMatch(/^The Plugin store withdrew its review on /);
     expect(withdrawn.notTrusted).toBe(false);
-    // store said no without a date
-    expect((await note({ trusted: false, trust: { givenBy: 'store' } })).withdrew).toBe('The Plugin store withdrew its review.');
-    // a bad date falls back to the plain sentence
-    expect((await note({ trusted: false, trust: { withdrawnAt: 'x' } })).withdrew).toBe('The Plugin store withdrew its review.');
+    // nothing is guessed from givenBy: no date, no withdrawal
+    expect((await note({ trusted: false, trust: { givenBy: 'store' } })).withdrew).toBeNull();
+    // a bad date says nothing
+    expect((await note({ trusted: false, trust: { withdrawnAt: 'x' } })).withdrew).toBeNull();
     // trusted by the store: reviewed, no notes
     expect(await note({ trusted: true, trust: { givenBy: 'store', storeReviewed: true } })).toEqual({ state: 'reviewed', withdrew: null, notTrusted: false });
   });
 
-  it('says that the Plugin store withdrew its review, when the item says so', async () => {
-    const { dialog } = await details({ themes: [scripted({ trusted: false, trust: { givenBy: 'store', by: 'Ana', at: '2026-12-30T10:00:00Z' } })] });
-    expect((await within(dialog).findByTestId('trust-withdrew')).textContent).toBe('The Plugin store withdrew its review.');
-    expect(within(dialog).getByTestId('trust-state').dataset.state).toBe('sandboxed');
-    expect(within(dialog).getByTestId('trust-by').textContent).toMatch(/^by Ana, /);
-    unmountSite();
-    const none = await details({ themes: [scripted({ trust: { givenBy: 'admin' } })] });
-    await within(none.dialog).findByTestId('trust-state');
-    expect(within(none.dialog).queryByTestId('trust-withdrew')).toBeNull();
-    expect(within(none.dialog).queryByTestId('trust-by')).toBeNull();
+  it('shows only what the record says: the exact record of an untrusted install over the http store, with and without the decision fields', async () => {
+    const record = { givenBy: 'store' as const, unconfirmedSince: null, publisher: 'x', verified: true, storeReviewed: true, withdrawnAt: null, by: 'root', at: '2026-12-31T03:58:40.328Z' };
+    for (const trust of [record, { ...record, givenBy: undefined, by: undefined, at: undefined }]) {
+      const { dialog } = await details({ themes: [scripted({ trusted: false, trust })] });
+      const state = await within(dialog).findByTestId('trust-state');
+      expect(state.dataset.state).toBe('sandboxed');
+      expect(state.textContent).toBe('Nobody has vouched for its scripts yet, so they run sandboxed.');
+      expect(within(dialog).getByTestId('trust-store-reviewed').textContent).toBe('Reviewed by the Plugin store, but not trusted on this server (the store is not reached over https).');
+      expect(within(dialog).queryByTestId('trust-withdrew')).toBeNull();
+      expect(within(dialog).queryByTestId('trust-by')).toBeNull();
+      expect(within(dialog).queryByTestId('trust-unconfirmed')).toBeNull();
+      unmountSite();
+    }
   });
 });
 
@@ -296,7 +299,7 @@ describe('browser-pass fixes', () => {
     expect(within(dialog).queryByTestId('trust-by')).toBeNull();
     unmountSite();
     await renderSite('/?view=themes&theme=neon', { override: themesOverride({ themes: [{ ...scripted, trusted: true, trust: { givenBy: 'admin', by: 'root', at: '2026-12-30T10:00:00Z' } }] }) }, WITH_THEMES);
-    expect((await within(await screen.findByRole('dialog')).findByTestId('trust-by')).textContent).toMatch(/^by root, /);
+    expect((await within(await screen.findByRole('dialog')).findByTestId('trust-by')).textContent).toMatch(/^Decided by root, /);
   });
 });
 
