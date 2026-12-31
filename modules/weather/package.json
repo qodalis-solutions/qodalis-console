@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-weather",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "description": "Weather page of Qodalis Console, the web interface of a Qodalis server: current conditions and a 3-day forecast for any place, recent places, plus an Overview card for the default place. A Console extension the servers' weather plugins embed",
   "license": "MIT",
   "private": false,
@@ -30,7 +30,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "3.4.0"
+    "@qodalis/console-kit": "3.5.0"
   },
   "qodalis": {
     "serverPackages": {

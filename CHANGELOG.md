@@ -3,6 +3,15 @@
 This document records all notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 This project adheres to [Semantic Versioning](https://semver.org/). Each version has a `## <version>` section; when the version reaches `main`, its section becomes the GitHub release notes (`tools/release-notes.js`).
 
+## 3.5.0
+
+- **Released together with the Qodalis CLI 3.5.0 packages and the servers 3.5.0.** Every Qodalis package keeps one version, so the Console, the kit, the modules and the portal move to 3.5.0 as well.
+- **Embedded terminal.** The terminal of the Console is the web CLI 3.5.0.
+- **Site themes.** A cover picture that failed to draw is tried again when its address comes back.
+- **Overview.** "All clear" no longer shows for a moment before the error log has answered. The kit's `useAsync` reports loading from the render in which its inputs change.
+- **Docs site (console.qodalis.com).** Refreshed guides (Getting started, a tour of the Console, using the Console, the site builder and upgrading), search, an "On this page" list, new pictures, and the five entry pages translated in the ten other languages.
+- **How the Console works (repo docs).** The text shown for a page that is not enabled is "This page is not available".
+
 ## 3.4.0
 
 - **Released together with the Qodalis CLI 3.4.0 packages and the servers 3.4.0.** Every Qodalis package keeps one version, so the Console, the kit, the modules and the portal move to 3.4.0 as well.
