@@ -62,7 +62,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
     const path = String(input).split('?')[0];
     const answer = () => (answers[path] ?? (() => json({ error: 'not found' }, 404)))();
-    if (path in answers || !['/api/v1/qd/status', '/api/v1/qd/capabilities', '/api/v1/qd/status/history', '/api/v1/qd/logs'].includes(path)) {
+    if (path in answers || !['/api/v1/qd/status', '/api/v1/qd/capabilities', '/api/v1/qd/status/history', '/api/v1/qd/logs', '/api/v1/qd/sessions/current'].includes(path)) {
       return Promise.resolve(answer());
     }
     return new Promise<Response>(resolve => held.set(path, [...(held.get(path) ?? []), () => resolve(answer())]));
@@ -124,14 +124,16 @@ describe('Overview loading', () => {
     expect(await screen.findByText('Uptime')).toBeTruthy();
     expect(screen.getByText('7')).toBeTruthy();
     expect(screen.getByText('Server resources')).toBeTruthy();
-    expect(screen.getByText(ALL_CLEAR)).toBeTruthy();
-    expect(screen.queryAllByRole('status')).toHaveLength(0);
+    expect(await screen.findByText(ALL_CLEAR)).toBeTruthy();
+    await waitFor(() => expect(screen.queryAllByRole('status')).toHaveLength(0));
   });
 
   it('shows "All clear" only once the error log has answered', async () => {
     hold('/api/v1/qd/logs');
     renderOverview();
     expect(await screen.findByText('Uptime')).toBeTruthy();
+    // The error log is being asked for (it is not known to be held before the session is read)
+    await waitFor(() => expect(held.has('/api/v1/qd/logs')).toBe(true));
     expect(screen.queryByText(ALL_CLEAR)).toBeNull();
     expect(within(attention()).getByRole('status')).toBeTruthy();
 
@@ -144,6 +146,37 @@ describe('Overview loading', () => {
     expect(params.get('level')).toBe('ERROR');
     expect(params.get('range')).toBe('custom');
     expect(params.get('at')).toBe('2026-11-25T10:00:00.000Z');
+  });
+
+  it('never shows "All clear" in a render before the error log has answered, even when the session arrives after the status', async () => {
+    hold('/api/v1/qd/logs');
+    hold('/api/v1/qd/sessions/current');
+    // Every node added to the page is looked at as it is added, not after the test's own waits
+    let shown = false;
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        const nodes = [...record.addedNodes, ...(record.type === 'characterData' ? [record.target] : [])];
+        if (nodes.some(node => node.textContent?.includes(ALL_CLEAR))) shown = true;
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    try {
+      renderOverview();
+      expect(await screen.findByText('Uptime')).toBeTruthy();
+      await waitFor(() => expect(held.has('/api/v1/qd/sessions/current')).toBe(true));
+      const logsBefore = shown;
+      // The session arrives: the page may read the logs now, and must not claim "all clear" until they are in
+      await act(async () => release('/api/v1/qd/sessions/current', () => json({ user: { id: 'u1', name: 'root' }, permissions: ['*'] })));
+      await waitFor(() => expect(held.has('/api/v1/qd/logs')).toBe(true));
+      expect({ beforeSession: logsBefore, afterSession: shown }).toEqual({ beforeSession: false, afterSession: false });
+      expect(within(attention()).getByRole('status')).toBeTruthy();
+
+      await act(async () => release('/api/v1/qd/logs', () => json({ entries: [{ timestamp: '2026-11-25T10:00:00.000Z', level: 'ERROR', message: 'disk failed' }] })));
+      expect(await screen.findByText('disk failed')).toBeTruthy();
+      expect(shown).toBe(false);
+    } finally {
+      observer.disconnect();
+    }
   });
 
   it('leaves the error log out for a user without logs:read (the logs page is not theirs)', async () => {
@@ -330,8 +363,9 @@ describe('Overview cards', () => {
     answers['/api/v1/qd/sessions/current'] = () => json({ user: { id: 'u1', name: 'bob' }, permissions: ['admin:access'] });
     renderOverview();
     await screen.findByText('Uptime');
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Uptime' })).toBeNull());
-    expect(screen.getByRole('link', { name: 'Commands' })).toBeTruthy();
+    // The session is read once Commands (allowed to everyone with admin:access) is a link; only then is Uptime known not to be
+    expect(await screen.findByRole('link', { name: 'Commands' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Uptime' })).toBeNull();
     fireEvent.click(screen.getByText('Uptime'));
     expect(where.path).not.toBe('/logs');
   });
