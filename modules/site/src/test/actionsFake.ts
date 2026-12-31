@@ -32,6 +32,8 @@ export interface ActionsFake {
   deleteAnswer?: () => Response;
   /** What `PUT /automations/{key}/recipe` answers (default: the recipe with the new params). */
   putRecipe?: (key: string, body: Record<string, unknown>) => Response;
+  /** `GET /sites/{id}/automations` answers 403 (no access at all). */
+  automationsForbidden?: boolean;
   usage?: Record<string, Array<{ pageId: string; pageTitle: string; blockId: string }>>;
   testAnswer?: { runId: string; status: string; error?: string };
   calls?: Array<{ method: string; route: string; body?: unknown }>;
@@ -70,6 +72,7 @@ export function actionsOverride(fake: ActionsFake) {
       return new Response(null, { status: 204 });
     }
     if (/^\/sites\/[^/]+\/automations$/.test(route) && method === 'GET') {
+      if (fake.automationsForbidden) return json({ error: 'forbidden', code: 'forbidden' }, 403);
       let list = fake.automations ?? [];
       if (query.get('formId')) list = list.filter(a => a.when.formId === query.get('formId'));
       const size = Number(query.get('size') ?? 20);

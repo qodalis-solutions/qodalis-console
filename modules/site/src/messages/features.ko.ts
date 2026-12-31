@@ -150,6 +150,7 @@ export default {
   'editor.noActionYet': "아직 동작이 없는 버튼: {count}개. 비활성으로 표시됩니다.",
   'canvas.noActionYet': "아직 동작 없음",
   'automations.masked': "자세한 내용을 보려면 플로우를 읽을 권한이 필요합니다",
+  'automations.maskedNote': "이 사이트에서 무슨 일이 일어나는지는 볼 수 있지만 자세한 내용은 볼 수 없습니다. 플로우를 읽으려면 다른 권한이 필요합니다.",
   'texts.publishNow': "지금 게시",
   'texts.savedScheduled': "“{name}”을(를) 저장했습니다. 게시 중인 사이트가 몇 초 안에 업데이트됩니다.",
   'texts.savedRateLimited': "“{name}”을(를) 저장했습니다. 짧은 시간에 변경이 너무 많습니다. 방문자에게는 나중에 또는 다음 게시 후 표시됩니다.",

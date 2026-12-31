@@ -150,6 +150,7 @@ export default {
   'editor.noActionYet': "Botones sin acción todavía: {count}. Se muestran desactivados.",
   'canvas.noActionYet': "aún sin acción",
   'automations.masked': "Necesitas permiso para leer flujos para ver los detalles",
+  'automations.maskedNote': "Ves qué ocurre en este sitio, pero no los detalles. Leer flujos requiere otro permiso.",
   'texts.publishNow': "Publicar ahora",
   'texts.savedScheduled': "Se guardó «{name}». El sitio en vivo se actualiza en unos segundos.",
   'texts.savedRateLimited': "Se guardó «{name}». Demasiados cambios en poco tiempo: los visitantes lo verán más tarde o tras la próxima publicación.",

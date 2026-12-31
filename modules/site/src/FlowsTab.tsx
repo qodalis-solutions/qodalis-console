@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EmptyState, PluginRequired, ErrorState, Pagination, SkeletonTable, useApi, useAsync, useClampPage, useQueryPaging } from '@qodalis/console-kit';
+import { ApiError, EmptyState, PluginRequired, ErrorState, Pagination, SkeletonTable, useApi, useAsync, useClampPage, useQueryPaging } from '@qodalis/console-kit';
 import { getAutomations, getRecipes } from './actionsApi';
 import RecipeDialog from './RecipeDialog';
 import AutomationsTable from './Automations';
@@ -13,7 +13,7 @@ import { BUTTON, PRIMARY_BUTTON } from './ui';
 /** Automation → Flows: the flows of this site (made with the flows plugin, scoped to the site), a switch each, and New flow from starters. Shown only when the server has the flows plugin. */
 export default function FlowsTab(props: TabProps) {
   const { t } = useI18n();
-  if (props.flowsState === 'missing' || props.flowsState === 'noAccess') {
+  if (props.flowsState === 'missing') {
     return (
       <Screen width="list">
         <PluginRequired
@@ -26,14 +26,21 @@ export default function FlowsTab(props: TabProps) {
       </Screen>
     );
   }
-  return props.flowsState === 'ready' ? <FlowsList {...props} /> : null;
+  // Without flows:read the site's own list still answers, masked (a sentence without values): shown read-only; only a 403 of that list is "no access"
+  return props.flowsState === 'ready' || props.flowsState === 'noAccess' ? <FlowsList {...props} /> : null;
 }
 
-function FlowsList({ site, flowSteps, flowPermissions, open: openSection }: TabProps) {
+function FlowsList({ site, flowSteps, flowPermissions, flowsState, open: openSection }: TabProps) {
+  const denied = flowsState === 'noAccess';
   const { t } = useI18n();
   const api = useApi();
   const paging = useQueryPaging();
-  const list = useAsync(() => getAutomations(api, site.id, { page: paging.page + 1, size: paging.pageSize }), [api, site.id, paging.page, paging.pageSize]);
+  // a 403 of the list itself is "no access" (a null answer); anything else is a failure
+  const answer = useAsync(() => getAutomations(api, site.id, { page: paging.page + 1, size: paging.pageSize }).then(page => ({ page, forbidden: false })).catch(err => {
+    if (err instanceof ApiError && err.status === 403) return { page: null, forbidden: true };
+    throw err;
+  }), [api, site.id, paging.page, paging.pageSize]);
+  const list = { ...answer, data: answer.data?.page ?? null };
   useClampPage(paging, list.data?.total);
   const [creating, setCreating] = useState(false);
   const [recipeOpen, setRecipeOpen] = useState(false);
@@ -42,11 +49,15 @@ function FlowsList({ site, flowSteps, flowPermissions, open: openSection }: TabP
   const eventRecipes = (recipes.data?.items ?? []).filter(r => r.for.includes('event'));
   const covered = eventRecipes.map(r => r.when?.event ?? EVENT_RECIPE_EVENTS[r.id] ?? '').filter(Boolean);
 
-  if (list.loading && !list.data) return <SkeletonTable rows={3} columns={4} label={t('site.flows.loading')} />;
+  if (list.loading && !answer.data) return <SkeletonTable rows={3} columns={4} label={t('site.flows.loading')} />;
+  if (answer.data?.forbidden) {
+    return <Screen width="list"><PluginRequired plugin="flows" name={t('site.nav.flows')} state="noAccess" title={t('site.flows.offerTitle')} text={t('site.flows.offerText')} /></Screen>;
+  }
   if (!list.data) return <ErrorState title={t('site.flows.loadFailed')} error={list.error} onRetry={list.refetch} />;
 
   return (
     <Screen width="list">
+      {denied && <p role="note" data-testid="flows-masked-note" className="rounded-lg bg-control px-3 py-2 text-xs text-muted">{t('site.automations.maskedNote')}</p>}
       <ListToolbar hint={t('site.automations.hint')}>
         {flowPermissions.edit && eventRecipes.length > 0 && <button type="button" className={PRIMARY_BUTTON} onClick={() => setRecipeOpen(true)}>{t('site.flows.doWhen')}</button>}
         {flowPermissions.edit && <button type="button" className={eventRecipes.length > 0 ? BUTTON : PRIMARY_BUTTON} onClick={() => setCreating(true)}>{t('site.flows.new')}</button>}
@@ -61,7 +72,7 @@ function FlowsList({ site, flowSteps, flowPermissions, open: openSection }: TabP
           <EmptyState
             message={t('site.automations.empty')}
             detail={t('site.automations.emptyHint')}
-            action={<span className="flex flex-wrap justify-center gap-2"><button type="button" className={BUTTON} onClick={() => openSection('pages')}>{t('site.automations.fromPage')}</button><button type="button" className={BUTTON} onClick={() => openSection('forms')}>{t('site.automations.fromForm')}</button></span>}
+            action={denied ? undefined : <span className="flex flex-wrap justify-center gap-2"><button type="button" className={BUTTON} onClick={() => openSection('pages')}>{t('site.automations.fromPage')}</button><button type="button" className={BUTTON} onClick={() => openSection('forms')}>{t('site.automations.fromForm')}</button></span>}
           />
         }
       />

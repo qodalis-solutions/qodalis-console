@@ -150,6 +150,7 @@ export default {
   'editor.noActionYet': "Buttons ohne Aktion: {count}. Sie werden deaktiviert angezeigt.",
   'canvas.noActionYet': "noch keine Aktion",
   'automations.masked': "Du brauchst die Berechtigung, Abläufe zu lesen, um die Details zu sehen",
+  'automations.maskedNote': "Du siehst, was auf dieser Website passiert, aber nicht die Details. Zum Lesen von Abläufen brauchst du eine weitere Berechtigung.",
   'texts.publishNow': "Jetzt veröffentlichen",
   'texts.savedScheduled': "„{name}“ ist gespeichert. Die Live-Website wird in wenigen Sekunden aktualisiert.",
   'texts.savedRateLimited': "„{name}“ ist gespeichert. Zu viele Änderungen in kurzer Zeit: Besucher sehen es später oder nach der nächsten Veröffentlichung.",

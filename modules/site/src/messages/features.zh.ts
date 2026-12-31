@@ -150,6 +150,7 @@ export default {
   'editor.noActionYet': "尚无操作的按钮：{count} 个。将以禁用状态显示。",
   'canvas.noActionYet': "尚无操作",
   'automations.masked': "需要有读取流程的权限才能查看详情",
+  'automations.maskedNote': "你可以看到此站点上会发生什么，但看不到详情。读取流程需要另一项权限。",
   'texts.publishNow': "立即发布",
   'texts.savedScheduled': "“{name}”已保存。线上网站将在几秒内更新。",
   'texts.savedRateLimited': "“{name}”已保存。短时间内更改过多：访客稍后或在下次发布后才会看到。",

@@ -42,16 +42,23 @@ describe('the flows plugin is optional: the screens offer it', () => {
     expect(screen.queryByRole('link', { name: 'Install Flows' })).toBeNull();
   });
 
-  it('says so when the plugin is installed but the viewer has no access to flows', async () => {
-    await open({ flows: { items: [], forbidden: true } }, [...ALL, 'console:install']);
+  it('says so when the plugin is installed but the viewer has no access to flows and the site’s list answers 403 too', async () => {
+    await open({ flows: { items: [], forbidden: true }, override: actionsOverride({ automations: [], automationsForbidden: true }) }, [...ALL, 'console:install']);
     expect(await screen.findByText('You do not have access to Flows.')).toBeTruthy();
     expect(screen.queryByText(OFFER_TITLE)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Install Flows' })).toBeNull();
   });
 
-  it('says so when the server answers but the viewer lacks flows:read', async () => {
-    await open({ flows: { items: [] } }, ALL);
-    expect(await screen.findByText('You do not have access to Flows.')).toBeTruthy();
+  it('without flows:read shows the site’s own list, masked and read-only, with one line saying why', async () => {
+    const masked = automation('m1', { recipe: { id: 'email-me', params: {}, masked: true }, flow: { id: 'f1', name: 'flow-1', title: 'send an email' }, when: { kind: 'action', label: 'Request a callback', actionId: 'a1', pageId: 'p1', pageTitle: 'Pricing' }, then: { text: 'send an email' } });
+    await open({ flows: { items: [] }, override: actionsOverride({ automations: [masked] }) }, ALL);
+    expect((await screen.findByTestId('flows-masked-note')).textContent).toBe('You see what happens on this site, but not the details. Reading flows needs another permission.');
+    expect(screen.queryByText('You do not have access to Flows.')).toBeNull();
+    const row = await rowWhen('When the button Request a callback on Pricing is pressed');
+    expect(within(row).getByRole('img', { name: 'You need permission to read flows to see the details' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'New flow' })).toBeNull();
+    expect((within(row).getByRole('switch') as HTMLInputElement).disabled).toBe(true);
+    expect(within(row).queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
   it('shows the list, not the offer, when the plugin is there', async () => {
@@ -389,6 +396,18 @@ describe('Forms → a form: After someone submits', () => {
     const d = await screen.findByRole('dialog');
     expect(within(d).getAllByText('Flows can email you when this form is submitted.').length).toBeGreaterThan(0);
     expect(within(d).getAllByRole('link', { name: 'Install Flows' }).length).toBe(1);
+  });
+});
+
+describe('a form’s After someone submits without flows:read', () => {
+  it('shows the locked sentence with the note, not an empty chooser or nothing', async () => {
+    const masked = automation('x', { kind: 'form', recipe: { id: 'email-me', params: {}, masked: true }, flow: { id: 'f1', name: 'flow-1', title: 'send an email' }, when: { kind: 'form', label: 'someone submits “Contact”', formId: 'f1', formName: 'Contact' }, then: { text: 'send an email' } });
+    await open({ forms: [form('f1', { name: 'Contact' })], flows: { items: [] }, override: actionsOverride({ automations: [masked] }) }, ALL, '/s1?tab=forms');
+    fireEvent.click(await screen.findByRole('button', { name: 'Contact' }));
+    const section = await screen.findByRole('region', { name: 'After someone submits' });
+    expect(await within(section).findByTestId('flows-masked-note')).toBeTruthy();
+    expect(await within(section).findByRole('img', { name: 'You need permission to read flows to see the details' })).toBeTruthy();
+    expect(within(section).queryByRole('button', { name: 'Do something' })).toBeNull();
   });
 });
 

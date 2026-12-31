@@ -137,6 +137,7 @@ function FormList({ site, can, go, flowSteps, flowPermissions, flowsState }: Tab
           siteName={site.name}
           flowSteps={flowSteps}
           flowsMissing={flowsState === 'missing'}
+          flowsDenied={flowsState === 'noAccess'}
           canAddFlow={flowPermissions.edit}
           target={target}
           readOnly={!can.edit}
@@ -168,7 +169,7 @@ const nameText = (t: Translate, p: NonNullable<FieldProblems['name']>) =>
   p === 'required' ? t('site.forms.nameRequired') : p === 'format' ? t('site.forms.nameFormat') : p === 'reserved' ? t('site.forms.nameReserved') : t('site.forms.nameDuplicate');
 const textError = (t: Translate, p: 'required' | 'long', max: number) => (p === 'required' ? t('site.forms.required') : t('site.forms.tooLong', { max }));
 
-function FormEditor({ siteId, flowSteps, flowsMissing, canAddFlow, target, readOnly, onClose, onSaved }: { siteId: string; siteName: string; flowSteps: StepEntry[]; flowsMissing: boolean; canAddFlow: boolean; target: Target; readOnly: boolean; onClose: () => void; onSaved: (name: string) => void }) {
+function FormEditor({ siteId, flowSteps, flowsMissing, flowsDenied, canAddFlow, target, readOnly, onClose, onSaved }: { siteId: string; siteName: string; flowSteps: StepEntry[]; flowsMissing: boolean; flowsDenied: boolean; canAddFlow: boolean; target: Target; readOnly: boolean; onClose: () => void; onSaved: (name: string) => void }) {
   const { t } = useI18n();
   const api = useApi();
   const editing = target.kind === 'edit' ? target.form : null;
@@ -311,7 +312,7 @@ function FormEditor({ siteId, flowSteps, flowsMissing, canAddFlow, target, readO
         <Switch label={t('site.forms.moderation')} description={t('site.forms.moderationHint')} checked={v.moderation} disabled={readOnly} onChange={on => form.setValue('moderation', on)} />
         <Switch label={t('site.forms.notify')} description={t('site.forms.notifyHint')} checked={v.notify} disabled={readOnly} onChange={on => form.setValue('notify', on)} />
       </fieldset>
-      {editing && (flowSteps.length > 0 || flowsMissing) && <FormAfterSubmit site={{ id: siteId }} form={{ id: editing.id, name: editing.name }} canEdit={canAddFlow} canPublish={canAddFlow} flowsMissing={flowsMissing} />}
+      {editing && (flowSteps.length > 0 || flowsMissing || flowsDenied) && <FormAfterSubmit site={{ id: siteId }} form={{ id: editing.id, name: editing.name }} canEdit={canAddFlow} canPublish={canAddFlow} flowsMissing={flowsMissing} flowsDenied={flowsDenied} />}
     </FormDialog>
   );
 }

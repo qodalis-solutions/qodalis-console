@@ -150,6 +150,7 @@ export default {
   'editor.noActionYet': "Butoane încă fără acțiune: {count}. Sunt afișate dezactivate.",
   'canvas.noActionYet': "încă fără acțiune",
   'automations.masked': "Ai nevoie de permisiunea de a citi fluxurile ca să vezi detaliile",
+  'automations.maskedNote': "Vezi ce se întâmplă pe acest site, dar nu și detaliile. Citirea fluxurilor necesită o altă permisiune.",
   'texts.publishNow': "Publică acum",
   'texts.savedScheduled': "„{name}” este salvat. Site-ul live se actualizează în câteva secunde.",
   'texts.savedRateLimited': "„{name}” este salvat. Prea multe modificări într-un timp scurt: vizitatorii îl văd mai târziu sau după următoarea publicare.",

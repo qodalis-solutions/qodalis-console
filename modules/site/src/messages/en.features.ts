@@ -154,6 +154,7 @@ export default {
   'editor.noActionYet': "Buttons with no action yet: {count}. They are shown disabled.",
   'canvas.noActionYet': "no action yet",
   'automations.masked': "You need permission to read flows to see the details",
+  'automations.maskedNote': "You see what happens on this site, but not the details. Reading flows needs another permission.",
   'texts.publishNow': "Publish now",
   'texts.savedScheduled': "Saved \"{name}\". The live site updates in a few seconds.",
   'texts.savedRateLimited': "Saved \"{name}\". Too many changes in a short time: visitors see it later or after the next publish.",
