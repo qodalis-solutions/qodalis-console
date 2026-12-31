@@ -10,10 +10,10 @@
         <tr><td><code ngNonBindable>reports:run</code></td><td>Run a report, export it, and make a signed download link</td></tr>
         <tr><td><code ngNonBindable>reports:write</code></td><td>Create, edit, duplicate, import and delete reports made in the Console; preview, compile, and list providers, sources and schemas for the builder</td></tr>
         <tr><td><code ngNonBindable>reports:schedule</code></td><td>Create, change, enable, disable, delete and run schedules</td></tr>
-        <tr><td><code ngNonBindable>reports:admin</code></td><td>The plugin's settings, deleting any run, and **writing reports on <code ngNonBindable>code</code> data sources** (handlers)</td></tr>
+        <tr><td><code ngNonBindable>reports:admin</code></td><td>The plugin's settings, deleting any run, and <strong>writing reports on <code ngNonBindable>code</code> data sources</strong> (handlers)</td></tr>
     </tbody>
 </table>
-<p>On top of these, a report can set a **<code ngNonBindable>requiredPermission</code>** (for example <code ngNonBindable>billing.view</code>): the person also needs that permission to open or run this one report. A user without it does not see it in the list. The builder offers the server's permission catalog as a list (grouped, with label and name); a name outside the catalog is only accepted through the terminal flag <code ngNonBindable>--required-permission</code>.</p>
+<p>On top of these, a report can set a <strong><code ngNonBindable>requiredPermission</code></strong> (for example <code ngNonBindable>billing.view</code>): the person also needs that permission to open or run this one report. A user without it does not see it in the list. The builder offers the server's permission catalog as a list (grouped, with label and name); a name outside the catalog is only accepted through the terminal flag <code ngNonBindable>--required-permission</code>.</p>
 <h2 id="who-can-see-what-running-is-not-querying">Who can see what: running is not querying</h2>
 <p>A run reads its sources with <strong>the plugin's own access</strong>, not the viewer's. So a person with <code ngNonBindable>reports:run</code> sees what the report shows without having any right to query the source behind it: that is the point of a report (an owner shares "Revenue by month" without giving anyone the database). The consequence is that <strong>writing</strong> reports is restricted:</p>
 <ul>
