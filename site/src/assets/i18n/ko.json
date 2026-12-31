@@ -208,5 +208,6 @@
   "sidebar.using-sign-in": "로그인과 보안",
   "sidebar.using-terminal": "터미널과 명령",
   "sidebar.what-is-console": "Qodalis Console이란",
+  "ui.onThisPage": "이 페이지의 내용",
   "ui.untranslated": "이 페이지는 아직 번역되지 않아 영어로 표시됩니다."
 }

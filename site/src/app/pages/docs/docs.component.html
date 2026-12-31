@@ -16,6 +16,12 @@
         <docs-sidebar (linkClicked)="sidebarOpen = false"></docs-sidebar>
     </aside>
     <main class="docs-content">
+        @if (headings.length >= minTocEntries) {
+            <details #inlineToc class="docs-toc-inline">
+                <summary>{{ 'ui.onThisPage' | translate }}</summary>
+                <ng-container *ngTemplateOutlet="tocList; context: { details: inlineToc }"></ng-container>
+            </details>
+        }
         @if (untranslated) {
             <p class="docs-untranslated" role="note">{{ 'ui.untranslated' | translate }}</p>
         }
@@ -39,4 +45,27 @@
             </nav>
         }
     </main>
+    @if (headings.length >= minTocEntries) {
+        <nav class="docs-toc" [attr.aria-label]="'ui.onThisPage' | translate">
+            <p class="docs-toc-title">{{ 'ui.onThisPage' | translate }}</p>
+            <ng-container *ngTemplateOutlet="tocList"></ng-container>
+        </nav>
+    }
 </div>
+
+<ng-template #tocList let-details="details">
+    <ul class="docs-toc-list">
+        @for (h of headings; track h.id) {
+            <li [class.sub]="h.level === 3">
+                <a
+                    [routerLink]="[]"
+                    [fragment]="h.id"
+                    [class.active]="h.id === activeId"
+                    [attr.aria-current]="h.id === activeId ? 'location' : null"
+                    (click)="onTocClick(h, details)"
+                    >{{ h.text }}</a
+                >
+            </li>
+        }
+    </ul>
+</ng-template>

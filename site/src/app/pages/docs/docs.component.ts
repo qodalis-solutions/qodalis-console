@@ -1,4 +1,6 @@
 import {
+    AfterViewInit,
+    ChangeDetectorRef,
     Component,
     ComponentRef,
     DestroyRef,
@@ -15,6 +17,17 @@ import { TranslateService } from '@ngx-translate/core';
 import { filter, merge } from 'rxjs';
 import { DOCS_NAV, NavItem } from '../../data/navigation';
 import { PAGE_TRANSLATIONS } from './page-translations.generated';
+
+/** One entry of the "On this page" list. */
+export interface TocEntry {
+    id: string;
+    text: string;
+    /** 2 for an h2, 3 for an h3 (shown nested). */
+    level: number;
+}
+
+/** A list needs at least this many headings to be worth showing. */
+const MIN_TOC_ENTRIES = 3;
 
 const SITE_NAME = 'Qodalis Console';
 
@@ -51,12 +64,16 @@ const ANCHOR_OFFSET = 72;
     templateUrl: './docs.component.html',
     styleUrls: ['./docs.component.sass'],
 })
-export class DocsComponent {
+export class DocsComponent implements AfterViewInit {
     sidebarOpen = false;
     /** The pages before and after the current one, for the links below it. */
     pager: { prev?: NavItem; next?: NavItem } = {};
     /** The reader reads another language than English and this page has no translated body. */
     untranslated = false;
+    /** The h2 and h3 of the body on screen, and the one the reader is at. */
+    headings: TocEntry[] = [];
+    activeId = '';
+    readonly minTocEntries = MIN_TOC_ENTRIES;
 
     @ViewChild('translatedAnchor', { read: ViewContainerRef }) private translatedAnchor!: ViewContainerRef;
 
@@ -64,8 +81,12 @@ export class DocsComponent {
     private english?: HTMLElement;
     private translatedRef?: ComponentRef<unknown>;
     private bodyToken = 0;
+    private headingsObserver?: IntersectionObserver;
+    private scanTimer?: ReturnType<typeof setTimeout>;
 
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly cdr = inject(ChangeDetectorRef);
     private readonly router = inject(Router);
     private readonly title = inject(Title);
     private readonly translate = inject(TranslateService);
@@ -81,7 +102,69 @@ export class DocsComponent {
             .subscribe(() => this.update());
         this.update();
         this.translate.onLangChange.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(() => this.showBody());
-        inject(DestroyRef).onDestroy(() => this.clearTranslated());
+    }
+
+    ngAfterViewInit(): void {
+        // The body changes under the shell (lazy page, translated body, language, titles that load): build the list
+        // of headings from whatever is rendered, a moment after the DOM settles
+        const main = this.host.nativeElement.querySelector('main');
+        const mutations = new MutationObserver(() => this.scheduleScan());
+        if (main) mutations.observe(main, { childList: true, subtree: true, characterData: true });
+        this.destroyRef.onDestroy(() => {
+            this.clearTranslated();
+            mutations.disconnect();
+            this.headingsObserver?.disconnect();
+            clearTimeout(this.scanTimer);
+        });
+        this.scheduleScan();
+    }
+
+    onTocClick(entry: TocEntry, details?: HTMLDetailsElement): void {
+        this.activeId = entry.id;
+        if (details) details.open = false;
+    }
+
+    private scheduleScan(): void {
+        clearTimeout(this.scanTimer);
+        this.scanTimer = setTimeout(() => this.scanHeadings(), 60);
+    }
+
+    private scanHeadings(): void {
+        const elements = Array.from(this.bodyElement()?.querySelectorAll<HTMLElement>('h2[id], h3[id]') ?? []);
+        const entries = elements.map((el) => ({
+            id: el.id,
+            text: (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
+            level: el.tagName === 'H3' ? 3 : 2,
+        }));
+        const same =
+            entries.length === this.headings.length &&
+            entries.every((e, i) => e.id === this.headings[i].id && e.text === this.headings[i].text);
+        if (same) return;
+        this.headings = entries;
+        this.headingsObserver?.disconnect();
+        this.headingsObserver = undefined;
+        if (entries.length < MIN_TOC_ENTRIES) {
+            this.activeId = '';
+            this.cdr.detectChanges();
+            return;
+        }
+        // The observer only says "a heading crossed the band below the nav": which section the reader is in is
+        // worked out from the positions, the last heading above the band's top.
+        const update = () => {
+            const line = ANCHOR_OFFSET + 24;
+            let current = elements[0];
+            for (const el of elements) {
+                if (el.getBoundingClientRect().top <= line) current = el;
+            }
+            if (this.activeId === current.id) return;
+            this.activeId = current.id;
+            // Observer callbacks may run outside Angular's zone
+            this.cdr.detectChanges();
+        };
+        this.headingsObserver = new IntersectionObserver(update, { rootMargin: `-${ANCHOR_OFFSET}px 0px -70% 0px` });
+        elements.forEach((el) => this.headingsObserver!.observe(el));
+        update();
+        this.cdr.detectChanges();
     }
 
     /** The router outlet activated a page: its English body is in the DOM now. */

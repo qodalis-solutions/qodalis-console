@@ -1982,3 +1982,84 @@ a.feature-link
   line-height: 1.5
   color: $text-muted
   border-left: 2px solid $border-light
+
+// ─── On this page ───
+// A sticky column beside the body on wide screens; below that a collapsed
+// disclosure above the body (the body's own h1 follows it)
+.docs-toc
+  display: none
+  width: 220px
+  flex-shrink: 0
+  position: sticky
+  top: $nav-h
+  align-self: flex-start
+  max-height: calc(100vh - #{$nav-h})
+  overflow-y: auto
+  padding: 44px 16px 24px 8px
+
+  @media (min-width: 1180px)
+    display: block
+
+.docs-toc-title
+  margin: 0 0 10px
+  font-size: 0.72rem
+  font-weight: 700
+  text-transform: uppercase
+  letter-spacing: 0.06em
+  color: $text-secondary
+
+.docs-toc-list
+  list-style: none
+  margin: 0
+  padding: 0
+  border-left: 1px solid $border
+
+  li
+    margin: 0
+
+  a
+    display: block
+    margin-left: -1px
+    padding: 4px 8px 4px 12px
+    border-left: 2px solid transparent
+    font-size: 0.8rem
+    line-height: 1.4
+    color: $text-secondary
+    text-decoration: none
+    overflow-wrap: anywhere
+    transition: color 0.15s, border-color 0.15s
+
+    &:hover
+      color: $text-strong
+
+    &.active
+      color: $accent
+      border-left-color: $accent
+      font-weight: 600
+
+  .sub a
+    padding-left: 24px
+    font-size: 0.76rem
+
+.docs-toc-inline
+  margin: 0 0 24px
+  border: 1px solid $border
+  border-radius: $radius-sm
+  background: $bg-card
+
+  @media (min-width: 1180px)
+    display: none
+
+  summary
+    cursor: pointer
+    padding: 10px 14px
+    font-size: 0.82rem
+    font-weight: 600
+    color: $text-secondary
+
+  &[open] summary
+    color: $text-strong
+    border-bottom: 1px solid $border
+
+  .docs-toc-list
+    margin: 8px 14px 12px
