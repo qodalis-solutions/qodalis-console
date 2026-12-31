@@ -208,6 +208,8 @@
   "sidebar.using-sign-in": "Вход и безопасность",
   "sidebar.using-terminal": "Терминал и команды",
   "sidebar.what-is-console": "Что такое Qodalis Console",
+  "ui.copied": "Скопировано!",
+  "ui.copy": "Копировать",
   "ui.onThisPage": "На этой странице",
   "ui.search.close": "Закрыть поиск",
   "ui.search.count": "Результатов: {{count}}",

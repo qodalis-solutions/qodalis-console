@@ -694,6 +694,10 @@ html
     color: $success
     border-color: currentColor
 
+// A bare <pre> the copy directive wrapped at run time: no label to leave room for
+.code-block--bare pre
+  padding-top: 20px
+
 // Consecutive code blocks (e.g. npm + runtime install) need a gap between them
 .code-block + .code-block
   margin-top: 12px
@@ -1383,6 +1387,11 @@ html
   font-size: 0.95rem
   font-weight: 600
   color: $link
+
+// The sidebar group a neighbour page belongs to, when it is not the current one
+.pager-group
+  font-weight: 400
+  color: $text-muted
 
 // ─── Sidebar Nav ───
 .sidebar-nav

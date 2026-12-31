@@ -208,6 +208,8 @@
   "sidebar.using-sign-in": "로그인과 보안",
   "sidebar.using-terminal": "터미널과 명령",
   "sidebar.what-is-console": "Qodalis Console이란",
+  "ui.copied": "복사됨!",
+  "ui.copy": "복사",
   "ui.onThisPage": "이 페이지의 내용",
   "ui.search.close": "검색 닫기",
   "ui.search.count": "결과 {{count}}개",

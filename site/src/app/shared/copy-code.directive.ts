@@ -5,6 +5,8 @@ import {
     OnDestroy,
     Renderer2,
 } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
+import { Subscription } from 'rxjs';
 
 import * as Prism from 'prismjs';
 import 'prismjs/components/prism-typescript';
@@ -15,6 +17,11 @@ import 'prismjs/components/prism-sass';
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-python';
 import 'prismjs/components/prism-csharp';
+import 'prismjs/components/prism-yaml';
+import 'prismjs/components/prism-jsx';
+import 'prismjs/components/prism-tsx';
+import 'prismjs/components/prism-docker';
+import 'prismjs/components/prism-http';
 
 const LABEL_LANG_MAP: Record<string, string> = {
     'app.module.ts': 'typescript',
@@ -45,6 +52,14 @@ const LABEL_LANG_MAP: Record<string, string> = {
     'readmultiselect': 'typescript',
     'readnumber': 'typescript',
     'angular.json': 'json',
+    'yaml': 'yaml',
+    'yml': 'yaml',
+    'tsx': 'tsx',
+    'jsx': 'jsx',
+    'js': 'javascript',
+    'http': 'http',
+    'dockerfile': 'docker',
+    'text': 'none',
     'shell': 'bash',
     'json': 'json',
     'node.js': 'typescript',
@@ -65,52 +80,108 @@ const LABEL_LANG_MAP: Record<string, string> = {
     'vue': 'markup',
 };
 
+/** The first word of a label ("ts Node", "json schema", "bash .NET") names its language. */
+const FIRST_WORD_LANG: Record<string, string> = {
+    ts: 'typescript',
+    typescript: 'typescript',
+    js: 'javascript',
+    javascript: 'javascript',
+    tsx: 'tsx',
+    jsx: 'jsx',
+    json: 'json',
+    bash: 'bash',
+    sh: 'bash',
+    shell: 'bash',
+    python: 'python',
+    csharp: 'csharp',
+    yaml: 'yaml',
+    yml: 'yaml',
+    dockerfile: 'docker',
+    http: 'http',
+    text: 'none',
+};
+
+/**
+ * A code block with a Copy button and syntax highlighting. `.code-block` is the block itself; a bare `<pre>` that is
+ * not inside one (some pages have them) gets a block wrapped around it at run time, with the button but no highlighting.
+ */
 @Directive({
     standalone: false,
-    selector: '.code-block',
+    selector: '.code-block, pre',
 })
 export class CopyCodeDirective implements AfterViewInit, OnDestroy {
-    private btn!: HTMLButtonElement;
+    private btn?: HTMLButtonElement;
     private listener?: () => void;
     private timeout?: ReturnType<typeof setTimeout>;
+    private lang?: Subscription;
+    private wrapper?: HTMLElement;
+    private copied = false;
 
     constructor(
         private el: ElementRef<HTMLElement>,
         private renderer: Renderer2,
+        private translate: TranslateService,
     ) {}
 
     ngAfterViewInit(): void {
-        const host = this.el.nativeElement;
+        let host = this.el.nativeElement;
+        const bare = host.tagName === 'PRE';
+        // A <pre> inside a .code-block belongs to that block's directive
+        if (bare && host.closest('.code-block')) return;
+        if (bare) host = this.wrap(host);
         this.renderer.setStyle(host, 'position', 'relative');
 
         // Copy button
         this.btn = this.renderer.createElement('button');
+        this.btn!.type = 'button';
         this.renderer.addClass(this.btn, 'code-copy-btn');
-        this.btn.textContent = 'Copy';
         this.renderer.appendChild(host, this.btn);
+        this.label();
+        this.lang = this.translate.onLangChange.subscribe(() => this.label());
 
         this.listener = this.renderer.listen(this.btn, 'click', () =>
             this.copy(),
         );
 
         // Syntax highlighting
-        this.highlight();
+        if (!bare) this.highlight();
     }
 
     ngOnDestroy(): void {
         if (this.listener) this.listener();
+        this.lang?.unsubscribe();
         if (this.timeout) clearTimeout(this.timeout);
+        this.wrapper?.remove();
+    }
+
+    /** "Copy" or "Copied!" in the reader's language. */
+    private label(): void {
+        if (this.btn) this.btn.textContent = this.translate.instant(this.copied ? 'ui.copied' : 'ui.copy');
+    }
+
+    private wrap(pre: HTMLElement): HTMLElement {
+        const parent = this.renderer.parentNode(pre);
+        const wrapper = this.renderer.createElement('div') as HTMLElement;
+        this.renderer.addClass(wrapper, 'code-block');
+        this.renderer.addClass(wrapper, 'code-block--bare');
+        this.renderer.insertBefore(parent, wrapper, pre);
+        this.renderer.appendChild(wrapper, pre);
+        this.wrapper = wrapper;
+        return wrapper;
     }
 
     private copy(): void {
-        const code =
-            this.el.nativeElement.querySelector('code')?.textContent ?? '';
+        const host = this.wrapper ?? this.el.nativeElement;
+        const code = (host.querySelector('code') ?? host.querySelector('pre'))?.textContent ?? '';
         navigator.clipboard.writeText(code).then(() => {
-            this.btn.textContent = 'Copied!';
-            this.btn.classList.add('copied');
+            this.copied = true;
+            this.label();
+            this.btn?.classList.add('copied');
+            clearTimeout(this.timeout);
             this.timeout = setTimeout(() => {
-                this.btn.textContent = 'Copy';
-                this.btn.classList.remove('copied');
+                this.copied = false;
+                this.label();
+                this.btn?.classList.remove('copied');
             }, 2000);
         });
     }
@@ -120,7 +191,7 @@ export class CopyCodeDirective implements AfterViewInit, OnDestroy {
         if (!codeEl) return;
 
         const lang = this.detectLanguage();
-        if (lang) {
+        if (lang && lang !== 'none') {
             codeEl.classList.add(`language-${lang}`);
             Prism.highlightElement(codeEl);
         }
@@ -133,7 +204,11 @@ export class CopyCodeDirective implements AfterViewInit, OnDestroy {
             if (LABEL_LANG_MAP[label]) {
                 return LABEL_LANG_MAP[label];
             }
+            const first = FIRST_WORD_LANG[label.split(/\s+/)[0]];
+            if (first) return first;
             // Fallback heuristics from label
+            if (label.endsWith('.tsx')) return 'tsx';
+            if (label.endsWith('.yaml') || label.endsWith('.yml')) return 'yaml';
             if (label.endsWith('.ts')) return 'typescript';
             if (label.endsWith('.js')) return 'javascript';
             if (label.endsWith('.py')) return 'python';

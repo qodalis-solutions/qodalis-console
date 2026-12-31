@@ -208,6 +208,8 @@
   "sidebar.using-sign-in": "サインインとセキュリティ",
   "sidebar.using-terminal": "ターミナルとコマンド",
   "sidebar.what-is-console": "Qodalis Console とは",
+  "ui.copied": "コピーしました",
+  "ui.copy": "コピー",
   "ui.onThisPage": "このページの内容",
   "ui.search.close": "検索を閉じる",
   "ui.search.count": "{{count}} 件の結果",

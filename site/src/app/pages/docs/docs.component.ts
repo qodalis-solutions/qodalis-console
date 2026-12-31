@@ -68,7 +68,7 @@ const ANCHOR_OFFSET = 72;
 export class DocsComponent implements AfterViewInit {
     sidebarOpen = false;
     /** The pages before and after the current one, for the links below it. */
-    pager: { prev?: NavItem; next?: NavItem } = {};
+    pager: { prev?: NavItem; next?: NavItem; prevGroup?: string; nextGroup?: string } = {};
     /** The reader reads another language than English and this page has no translated body. */
     untranslated = false;
     /** The h2 and h3 of the body on screen, and the one the reader is at. */
@@ -176,9 +176,15 @@ export class DocsComponent implements AfterViewInit {
 
     /** The router outlet activated a page: its English body is in the DOM now. */
     onActivate(): void {
-        // The outlet puts the page's component right after itself (the view's queries are not ready yet here)
-        const outlet = this.host.nativeElement.querySelector('main > router-outlet');
-        this.english = (outlet?.nextElementSibling as HTMLElement | null) ?? undefined;
+        // The outlet puts the page's component after itself, before its container marker (a comment). The page that
+        // was left can still be there (it is removed after its leave animation): the new one is the last element.
+        let node = this.host.nativeElement.querySelector('main > router-outlet')?.nextSibling ?? null;
+        let host: HTMLElement | undefined;
+        while (node && node.nodeType !== Node.COMMENT_NODE) {
+            if (node.nodeType === Node.ELEMENT_NODE) host = node as HTMLElement;
+            node = node.nextSibling;
+        }
+        this.english = host;
         this.showBody();
     }
 
@@ -271,7 +277,22 @@ export class DocsComponent implements AfterViewInit {
         this.updateTitle();
         const path = this.router.url.split(/[?#]/)[0];
         const index = PAGES.findIndex((p) => p.path === path);
-        this.pager = index < 0 ? {} : { prev: PAGES[index - 1], next: PAGES[index + 1] };
+        if (index < 0) {
+            this.pager = {};
+            return;
+        }
+        // A neighbour in another sidebar group is named with its group ("Tasks · Overview")
+        const here = navLabels(path)?.section;
+        const groupOf = (item?: NavItem) => {
+            const section = item && navLabels(item.path)?.section;
+            return section && section !== here ? section : undefined;
+        };
+        this.pager = {
+            prev: PAGES[index - 1],
+            next: PAGES[index + 1],
+            prevGroup: groupOf(PAGES[index - 1]),
+            nextGroup: groupOf(PAGES[index + 1]),
+        };
     }
 
     private updateTitle(): void {
