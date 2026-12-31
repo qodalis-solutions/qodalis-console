@@ -39,6 +39,24 @@ describe('History', () => {
     expect(screen.getByRole('tab', { name: 'History' }).getAttribute('aria-selected')).toBe('true');
   });
 
+  it('is titled Assistant activity', async () => {
+    await renderPage();
+    expect(await screen.findByRole('heading', { name: 'Assistant activity' })).toBeTruthy();
+  });
+
+  it('shows the state of a conversation as a badge in the colour of its meaning', async () => {
+    const at = (id: string, status: ConversationInfo['status']): ConversationInfo => ({ id, title: `Chat ${id}`, status, lastSeq: 0, createdAt: '2026-12-30T09:00:00Z', updatedAt: '2026-12-30T09:30:00Z' });
+    ai.conversations = [at('a', 'waiting_approval'), at('b', 'running'), at('c', 'interrupted'), at('d', 'restarting'), at('e', 'idle')];
+    await renderPage();
+    await screen.findByText('Chat a');
+    const colour = (label: string) => screen.getByText(label).className;
+    expect(colour('Waiting for approval')).toContain('text-warning');
+    expect(colour('Running')).toContain('text-info');
+    expect(colour('Interrupted')).toContain('text-error');
+    expect(colour('Restarting')).toContain('text-warning');
+    expect(colour('Idle')).toContain('text-muted');
+  });
+
   it('is paged with the page and the size in the URL', async () => {
     ai.conversations = many(120);
     await renderPage();
@@ -182,7 +200,7 @@ describe('the module', () => {
     const { context } = fakeConsole('ai', { server: ai.server });
     const entries = await (extension as ConsoleExtension).palette!(context, '');
     expect(entries.map(entry => entry.path)).toEqual(['/', '/?tab=usage']);
-    expect(entries.map(e => e.label)).toEqual(['AI assistant: History', 'AI assistant: Usage']);
+    expect(entries.map(e => e.label)).toEqual(['Assistant activity: History', 'Assistant activity: Usage']);
   });
 
   it('says the server plugin is missing when its API is', async () => {

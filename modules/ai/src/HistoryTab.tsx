@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react';
 import {
-  ButtonGroup, ConfirmDialog, DataTable, DeleteIcon, EmptyState, ErrorState, Pagination, SearchBox, SkeletonTable,
+  Badge, ButtonGroup, ConfirmDialog, DataTable, DeleteIcon, EmptyState, ErrorState, Pagination, SearchBox, SkeletonTable,
   useApi, useAsync, useClampPage, useQueryPaging, useQueryParams,
 } from '@qodalis/console-kit';
 import Transcript from './Transcript';
 import { deleteConversation, errorMessage, listConversations, withMessage, type ConversationInfo } from './api';
 import { useI18n } from './i18n';
+
+const STATE_VARIANT = { idle: 'neutral', running: 'info', waiting_approval: 'warning', restarting: 'warning', interrupted: 'error' } as const;
 
 /** The person's conversations, newest first: paged with the pager in the URL (`?page=`, `?size=`), searched by title (`?q=`), opened to read and deleted after a confirmation. */
 export default function HistoryTab() {
@@ -56,7 +58,7 @@ export default function HistoryTab() {
         </button>
       ),
     },
-    { key: 'state', header: t('col.state'), render: (c: ConversationInfo) => <span className="text-xs text-muted">{t(`state.${c.status}`)}</span> },
+    { key: 'state', header: t('col.state'), render: (c: ConversationInfo) => <Badge variant={STATE_VARIANT[c.status] ?? 'neutral'}>{t(`state.${c.status}`)}</Badge> },
     { key: 'updated', header: t('col.updated'), render: (c: ConversationInfo) => <span className="whitespace-nowrap text-xs text-muted">{formatDate(c.updatedAt, { dateStyle: 'medium', timeStyle: 'short' })}</span> },
     {
       key: 'actions',

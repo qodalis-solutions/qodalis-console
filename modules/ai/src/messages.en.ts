@@ -1,6 +1,6 @@
 /** The assistant's texts, en. */
 const en = {
-  "title": "AI assistant",
+  "title": "Assistant activity",
   "panelLabel": "Assistant",
   "subtitle": "Your conversations with the assistant and what they used",
   "tabs": "Assistant views",

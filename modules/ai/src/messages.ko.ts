@@ -1,6 +1,6 @@
 /** The assistant's texts, ko. */
 const ko = {
-  "title": "AI 어시스턴트",
+  "title": "어시스턴트 활동",
   "panelLabel": "어시스턴트",
   "subtitle": "어시스턴트와의 대화와 사용량",
   "tabs": "어시스턴트 보기",

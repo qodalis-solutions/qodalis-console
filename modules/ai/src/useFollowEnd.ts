@@ -29,7 +29,6 @@ export function useFollowEnd(changed: unknown) {
     const el = area.current;
     if (!el) return;
     if (atEnd.current) el.scrollTop = el.scrollHeight;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to content that arrived while the person reads above
     else setBehind(true);
   }, [changed]);
   return { area, onScroll, jump, behind };
