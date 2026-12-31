@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderSite, unmountSite } from './test/mount';
-import { page, site } from './test/server';
+import { page, part, site } from './test/server';
 
 afterEach(unmountSite);
 
@@ -15,10 +15,10 @@ describe('the page context for the AI assistant', () => {
     expect(fake.state.page?.title).toBeTruthy();
   });
 
-  it('an open page publishes kind page with `<site>/<page>` as id and its title', async () => {
+  it('an open page publishes kind page with the page id alone as id (the site stays in data) and its title', async () => {
     const { fake } = await renderSite('/s1/pages/p2');
     await screen.findByRole('tree', { name: 'Outline' });
-    await waitFor(() => expect(fake.state.page).toMatchObject({ plugin: 'site', kind: 'page', id: 's1/p2', title: 'About' }));
+    await waitFor(() => expect(fake.state.page).toMatchObject({ plugin: 'site', kind: 'page', id: 'p2', title: 'About', data: { siteId: 's1', pageId: 'p2' } }));
   });
 
   it('the context is cleared when the page unmounts', async () => {
@@ -64,5 +64,22 @@ describe('the data-changed signal of the assistant', () => {
     await new Promise(r => setTimeout(r, 1500));
     expect(gets(s, /\/pages\/p2$/)).toBe(before);
     expect(document.querySelector('textarea')!.value).toBe('Changed text');
+  });
+});
+
+describe('the part editor and the data-changed signal', () => {
+  it('after one save the editor is not replaced by the signal (it compares with the part it shows)', async () => {
+    const { site: s, fake } = await renderSite('/s1/parts/a', { parts: [part('a', { kind: 'shared', name: 'Promo', updatedAt: '2026-01-01T00:00:00Z' })] });
+    const editor = await screen.findByTestId('part-editor');
+    const name = document.getElementById('part-name') as HTMLInputElement;
+    // the name field is on the part's settings panel, which a wide screen shows beside the canvas
+    fireEvent.change(name, { target: { value: 'Promo 2' } });
+    fireEvent.click(await screen.findByRole('button', { name: /^save$/i }));
+    await waitFor(() => expect(s.calls.filter(c => c.method === 'PUT' && c.path.endsWith('/parts/a'))).toHaveLength(1));
+    const before = gets(s, /\/parts\/a$/);
+    fake.context.notifyDataChanged?.();
+    await waitFor(() => expect(gets(s, /\/parts\/a$/)).toBeGreaterThan(before), { timeout: 3000 });
+    await new Promise(r => setTimeout(r, 200));
+    expect(editor.isConnected).toBe(true);
   });
 });
