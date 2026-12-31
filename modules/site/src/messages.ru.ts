@@ -5,6 +5,7 @@ import round3 from './messages/round3.ru';
 import files from './messages/files.ru';
 import flows from './messages/flows.ru';
 import themes from './messages/themes.ru';
+import themeStore from './messages/themeStore.ru';
 import actions from './messages/actions.ru';
 import features from './messages/features.ru';
 
@@ -15,6 +16,7 @@ const ru: Record<string, string> = {
   ...files,
   ...flows,
   ...themes,
+  ...themeStore,
   ...actions,
   ...features,
   'title': 'Сайт',

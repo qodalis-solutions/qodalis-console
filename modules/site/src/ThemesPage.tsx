@@ -14,12 +14,35 @@ import { ThemeImage } from './themeImage';
 import { deleteTheme, downloadTheme, getThemes, type ThemeItem } from './themesApi';
 import { sourceKey } from './themesView';
 import { abilities } from './siteView';
+import ThemesStore, { ThemeViews } from './ThemesStore';
 import { BUTTON, CARD, PRIMARY_BUTTON } from './ui';
 
 const GRID = 'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(18rem,100%),1fr))]';
 
 /** The Themes screen of the site list (`/?view=themes`, with `site:themes`): the installed themes as cards, search and pager in the address, upload, details, download and delete. */
 export default function ThemesPage() {
+  const [query] = useQueryParams();
+  return query.get('tab') === 'store' ? <StoreScreen /> : <InstalledThemes />;
+}
+
+/** The Store tab with the screen around it: the same header and tabs, the Plugin store's themes below. */
+function StoreScreen() {
+  const { t } = useI18n();
+  return (
+    <>
+      <PageHeader title={t('site.themes.title')} subtitle={t('site.themes.subtitle')} />
+      <SitesTabs active="themes" />
+      <ThemeViews active="store" />
+      <div className="p-4 sm:p-6">
+        <Screen width="list">
+          <ThemesStore onChanged={() => undefined} />
+        </Screen>
+      </div>
+    </>
+  );
+}
+
+function InstalledThemes() {
   const { t } = useI18n();
   const api = useApi();
   const { fetch, hasPermission, notify } = useConsole();
@@ -82,6 +105,7 @@ export default function ThemesPage() {
     <>
       <PageHeader title={t('site.themes.title')} subtitle={t('site.themes.subtitle')} actions={items.length > 0 || q ? uploadButton : undefined} />
       <SitesTabs active="themes" />
+      <ThemeViews active="installed" />
       <div className="p-4 sm:p-6">
         <Screen width="list">
           {list.loading && !list.data ? (

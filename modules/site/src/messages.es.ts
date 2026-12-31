@@ -5,6 +5,7 @@ import round3 from './messages/round3.es';
 import files from './messages/files.es';
 import flows from './messages/flows.es';
 import themes from './messages/themes.es';
+import themeStore from './messages/themeStore.es';
 import actions from './messages/actions.es';
 import features from './messages/features.es';
 
@@ -15,6 +16,7 @@ const es: Record<string, string> = {
   ...files,
   ...flows,
   ...themes,
+  ...themeStore,
   ...actions,
   ...features,
   'title': 'Sitio',

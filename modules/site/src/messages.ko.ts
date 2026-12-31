@@ -5,6 +5,7 @@ import round3 from './messages/round3.ko';
 import files from './messages/files.ko';
 import flows from './messages/flows.ko';
 import themes from './messages/themes.ko';
+import themeStore from './messages/themeStore.ko';
 import actions from './messages/actions.ko';
 import features from './messages/features.ko';
 
@@ -15,6 +16,7 @@ const ko: Record<string, string> = {
   ...files,
   ...flows,
   ...themes,
+  ...themeStore,
   ...actions,
   ...features,
   'title': '사이트',

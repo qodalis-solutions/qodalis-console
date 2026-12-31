@@ -199,3 +199,46 @@ export function parseNotice(notice: ThemeNotice): { code: string; message: strin
   const m = /^([a-z][a-z0-9_]*): ([\s\S]*)$/.exec(notice);
   return m ? { code: m[1], message: m[2], params: {} } : { code: '', message: notice, params: {} };
 }
+
+/** A theme of the Plugin store as `GET /themes/store` passes it through, with what this server has of it. */
+export interface StoreTheme {
+  /** The npm package name. */
+  name: string;
+  /** The theme id. */
+  shortName?: string;
+  title?: string;
+  description?: string;
+  tags?: string[];
+  publisher?: { id?: string; name?: string; verified?: boolean };
+  official?: boolean;
+  featured?: boolean;
+  downloads?: { weekly?: number };
+  latest?: string;
+  version?: string;
+  /** False: this server cannot install it, `reason` says why. */
+  compatible?: boolean;
+  reason?: string;
+  theme?: {
+    id?: string;
+    name?: string;
+    description?: string;
+    hasScripts?: boolean;
+    schemes?: Array<string | { id?: string; name?: string; primary?: string | null; background?: string | null }>;
+    colors?: { primary?: string; background?: string };
+    /** The address of the cover picture. */
+    cover?: string | null;
+    counts?: { pages?: number; sections?: number; blocks?: number };
+    /** True when the Plugin store reviewed the theme's scripts (they then run unsandboxed). */
+    scriptsReviewed?: boolean;
+  };
+  /** The theme of this server that came from this package. */
+  installed: { version: string; id?: string } | null;
+  update: boolean;
+}
+
+/** `GET /themes/store`: the store's themes, paged and searched. 503 `store_unavailable` with `reason` `not_configured` or `unreachable`. */
+export const getStoreThemes = (api: ExtensionApi, p: { q?: string; page?: number; size?: number } = {}) => api.get<Paged<StoreTheme>>(`${API}/themes/store${qs({ q: p.q, page: p.page, size: p.size })}`);
+/** `POST /themes/store/install`: installs a store theme (the newest compatible version unless one is named). */
+export const installStoreTheme = (api: ExtensionApi, input: { name: string; version?: string }) => api.post<ThemeItem>(`${API}/themes/store/install`, input);
+/** `POST /themes/{id}/update`: `{ updated: false, version }` when nothing is newer, else the updated theme. */
+export const updateStoreTheme = (api: ExtensionApi, id: string) => api.post<ThemeItem | { updated: false; version: string }>(`${API}/themes/${enc(id)}/update`, {});

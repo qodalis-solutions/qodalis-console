@@ -5,6 +5,7 @@ import round3 from './messages/round3.zh';
 import files from './messages/files.zh';
 import flows from './messages/flows.zh';
 import themes from './messages/themes.zh';
+import themeStore from './messages/themeStore.zh';
 import actions from './messages/actions.zh';
 import features from './messages/features.zh';
 
@@ -15,6 +16,7 @@ const zh: Record<string, string> = {
   ...files,
   ...flows,
   ...themes,
+  ...themeStore,
   ...actions,
   ...features,
   'title': '站点',

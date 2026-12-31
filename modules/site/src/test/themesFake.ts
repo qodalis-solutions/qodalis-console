@@ -1,5 +1,5 @@
 import { json } from '@qodalis/console-kit/testing';
-import type { ThemeCheck, ThemeDetail, ThemeItem, ThemePreview } from '../themesApi';
+import type { StoreTheme, ThemeCheck, ThemeDetail, ThemeItem, ThemePreview } from '../themesApi';
 
 type Answer = Response | undefined | Promise<Response | undefined>;
 
@@ -26,7 +26,19 @@ export const detail = (t: ThemeItem, extra: Partial<ThemeDetail> & { schemes?: A
 
 export const previewOf = (extra: Partial<ThemePreview> = {}): ThemePreview => ({ html: '<!DOCTYPE html><html><head><title>x</title></head><body><h1>Preview</h1></body></html>', csp: "default-src 'none'", sandbox: '', scripts: 'none', notes: [], ...extra });
 
+export const storeTheme = (name: string, extra: Partial<StoreTheme> = {}): StoreTheme => ({
+  name, shortName: name.replace(/^@[^/]+\//, ''), title: `Store ${name}`, description: `The ${name} look`, publisher: { id: 'p1', name: 'Pixel Co', verified: true },
+  latest: '1.0.0', version: '1.0.0', compatible: true, theme: { id: name, hasScripts: false, scriptsReviewed: false, colors: { primary: '#0055ff', background: '#ffffff' }, counts: { pages: 3, sections: 2, blocks: 1 } },
+  installed: null, update: false, ...extra,
+});
+
 export interface ThemesFake {
+  /** What `GET /themes/store` answers: the items, or a Response (e.g. 503 `store_unavailable`). */
+  store?: StoreTheme[] | Response;
+  /** What `POST /themes/store/install` answers (default: a theme of the asked package). */
+  storeInstall?: Response;
+  /** What `POST /themes/{id}/update` answers (default: `{ updated: false }`). */
+  storeUpdate?: Response;
   themes: ThemeItem[];
   details?: Record<string, ThemeDetail>;
   /** What `POST /themes/check` answers. */
@@ -50,6 +62,16 @@ export function themesOverride(fake: ThemesFake) {
       const page = Number(query.get('page') ?? 1);
       return json({ items: all.slice((page - 1) * size, page * size), total: all.length });
     }
+    if (route === '/themes/store' && method === 'GET') {
+      if (fake.store instanceof Response) return fake.store;
+      const q = (query.get('q') ?? '').toLowerCase();
+      const all = (fake.store ?? []).filter(x => !q || x.name.toLowerCase().includes(q) || (x.title ?? '').toLowerCase().includes(q));
+      const size = Number(query.get('size') ?? 20);
+      const page = Number(query.get('page') ?? 1);
+      return json({ items: all.slice((page - 1) * size, page * size), total: all.length, page, size });
+    }
+    if (route === '/themes/store/install' && method === 'POST') return fake.storeInstall ?? json(theme((body as { name: string }).name.replace(/^@[^/]+\//, ''), { source: 'store', version: '1.0.0' }), 201);
+    if ((m = route.match(/^\/themes\/([^/]+)\/update$/)) && method === 'POST') return fake.storeUpdate ?? json({ updated: false, version: '1.0.0' });
     if (route === '/themes/check' && method === 'POST') return json(fake.check ?? { ok: true, manifest: manifestOf(theme('uploaded')), errors: [], warnings: [] });
     if (route === '/themes/upload' && method === 'POST') return fake.upload ?? json(theme('uploaded'), 201);
     if ((m = route.match(/^\/themes\/([^/]+)\/download$/)) && method === 'GET') return new Response(new Blob(['zip']), { status: 200, headers: { 'Content-Type': 'application/zip' } });

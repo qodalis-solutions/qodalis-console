@@ -5,6 +5,7 @@ import round3 from './messages/round3.ja';
 import files from './messages/files.ja';
 import flows from './messages/flows.ja';
 import themes from './messages/themes.ja';
+import themeStore from './messages/themeStore.ja';
 import actions from './messages/actions.ja';
 import features from './messages/features.ja';
 
@@ -15,6 +16,7 @@ const ja: Record<string, string> = {
   ...files,
   ...flows,
   ...themes,
+  ...themeStore,
   ...actions,
   ...features,
   'title': 'サイト',

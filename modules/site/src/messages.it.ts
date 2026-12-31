@@ -5,6 +5,7 @@ import round3 from './messages/round3.it';
 import files from './messages/files.it';
 import flows from './messages/flows.it';
 import themes from './messages/themes.it';
+import themeStore from './messages/themeStore.it';
 import actions from './messages/actions.it';
 import features from './messages/features.it';
 
@@ -15,6 +16,7 @@ const it: Record<string, string> = {
   ...files,
   ...flows,
   ...themes,
+  ...themeStore,
   ...actions,
   ...features,
   'title': 'Sito',
