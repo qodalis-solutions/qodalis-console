@@ -159,6 +159,7 @@ export default {
   'overview.band.publishNow': "立即发布",
   'share.warning': "此站点的脚本与 Console 运行在同一地址上。能在这里添加脚本的人，以及你添加其脚本的公司，都可能冒充已登录并访问站点的管理员。请为站点设置独立地址，并让 Console 不使用该地址。",
   'share.short': "此站点的脚本与 Console 运行在同一地址上，因此可能冒充已登录并访问站点的管理员。",
+  'share.more': "以及另外 {count} 个站点",
   'share.link': "为站点设置独立地址",
   'address.isolate.label': "让 Console 不使用此地址",
   'address.isolate.hint': "开启后，站点自己的地址只显示站点；Console 保留在服务器的另一个地址上。",

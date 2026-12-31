@@ -77,7 +77,7 @@ export default function OverviewTab({ site, can, status, open, publish, go }: Ta
   return (
     <Screen width="list" gap="sections">
       <MaintenanceBanner site={site} can={can} open={open} />
-      <ShareConsoleWarning site={site} short onOpen={() => open('address')} />
+      <ShareConsoleWarning site={site} short when="running" onOpen={() => open('address')} />
       <StatusBand
         label={t('site.overview.status')}
         state={state}

@@ -159,6 +159,7 @@ export default {
   'overview.band.publishNow': "Publicar ahora",
   'share.warning': "Los scripts de este sitio se ejecutan en la misma dirección que la Console. Quien pueda añadir un script aquí, y las empresas cuyos scripts añadas, podrían actuar como un administrador que visite el sitio con la sesión iniciada. Dale al sitio su propia dirección y mantén la Console fuera de ella.",
   'share.short': "Los scripts de este sitio se ejecutan en la misma dirección que la Console, así que podrían actuar como un administrador que visite el sitio con la sesión iniciada.",
+  'share.more': "y {count} sitios más",
   'share.link': "Dar al sitio su propia dirección",
   'address.isolate.label': "Mantener la Console fuera de esta dirección",
   'address.isolate.hint': "Con esto activado, las direcciones propias del sitio muestran solo el sitio; la Console queda en la otra dirección del servidor.",

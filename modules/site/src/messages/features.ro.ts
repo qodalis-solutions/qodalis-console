@@ -159,6 +159,7 @@ export default {
   'overview.band.publishNow': "Publică acum",
   'share.warning': "Scripturile acestui site rulează la aceeași adresă ca Console. Oricine poate adăuga un script aici, și companiile ale căror scripturi le adaugi, ar putea acționa ca un administrator care vizitează site-ul autentificat. Dă site-ului propria adresă și ține Console departe de ea.",
   'share.short': "Scripturile acestui site rulează la aceeași adresă ca Console, deci ar putea acționa ca un administrator care vizitează site-ul autentificat.",
+  'share.more': "și încă {count} site-uri",
   'share.link': "Dă site-ului propria adresă",
   'address.isolate.label': "Ține Console departe de această adresă",
   'address.isolate.hint': "Când e activat, adresele proprii ale site-ului arată doar site-ul; Console rămâne la cealaltă adresă a serverului.",

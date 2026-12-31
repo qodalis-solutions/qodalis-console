@@ -159,6 +159,7 @@ export default {
   'overview.band.publishNow': "Jetzt veröffentlichen",
   'share.warning': "Skripte dieser Website laufen unter derselben Adresse wie die Console. Wer hier ein Skript hinzufügen kann, und die Firmen, deren Skripte du hinzufügst, könnten als Administrator handeln, der die Website angemeldet besucht. Gib der Website eine eigene Adresse und halte die Console davon fern.",
   'share.short': "Skripte dieser Website laufen unter derselben Adresse wie die Console und könnten als angemeldeter Administrator handeln, der die Website besucht.",
+  'share.more': "und {count} weitere Websites",
   'share.link': "Der Website eine eigene Adresse geben",
   'address.isolate.label': "Console von dieser Adresse fernhalten",
   'address.isolate.hint': "Eingeschaltet zeigen die eigenen Adressen der Website nur die Website; die Console bleibt unter der anderen Adresse des Servers.",

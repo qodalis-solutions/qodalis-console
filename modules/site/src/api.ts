@@ -82,6 +82,8 @@ export interface Site {
   isolateHost?: boolean;
   /** Live pages run scripts without the sandbox on an address that also serves the Console: a script there acts as the signed-in administrator who visits. Absent: the server does not say. */
   scriptsShareConsole?: boolean;
+  /** The site can be reached on a host that also serves the Console (scripts or not): where scripts are decided on, say it before the first one goes live. Absent: the server does not say. */
+  sharesConsoleAddress?: boolean;
   createdAt: string;
   updatedAt: string;
   pageCount: number;

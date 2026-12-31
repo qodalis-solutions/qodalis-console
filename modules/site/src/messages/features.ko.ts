@@ -159,6 +159,7 @@ export default {
   'overview.band.publishNow': "지금 게시",
   'share.warning': "이 사이트의 스크립트는 Console과 같은 주소에서 실행됩니다. 여기에 스크립트를 추가할 수 있는 사람과 추가한 스크립트를 제공한 회사가 로그인한 상태로 사이트를 방문한 관리자처럼 행동할 수 있습니다. 사이트에 전용 주소를 지정하고 Console을 그 주소에서 분리하세요.",
   'share.short': "이 사이트의 스크립트는 Console과 같은 주소에서 실행되므로, 로그인한 상태로 방문한 관리자처럼 행동할 수 있습니다.",
+  'share.more': "외 {count}개 사이트",
   'share.link': "사이트에 전용 주소 지정하기",
   'address.isolate.label': "이 주소에서 Console 분리하기",
   'address.isolate.hint': "켜면 사이트 전용 주소에는 사이트만 표시되고, Console은 서버의 다른 주소에 남습니다.",

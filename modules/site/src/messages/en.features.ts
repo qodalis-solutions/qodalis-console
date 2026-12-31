@@ -163,6 +163,7 @@ export default {
   'overview.band.publishNow': "Publish now",
   'share.warning': "Scripts on this site run on the same address as the Console. Anyone who can add a script here, and the companies whose scripts you add, could act as an administrator who visits the site while signed in. Give the site its own address and keep the Console off it.",
   'share.short': "Scripts on this site run on the same address as the Console, so they could act as an administrator who visits while signed in.",
+  'share.more': "and {count} more sites",
   'share.link': "Give the site its own address",
   'address.isolate.label': "Keep the Console off this address",
   'address.isolate.hint': "With this on, the site’s own addresses show only the site; the Console stays on the server’s other address.",

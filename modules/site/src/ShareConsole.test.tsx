@@ -10,7 +10,8 @@ afterEach(unmountSite);
 
 const WARNING = 'Scripts on this site run on the same address as the Console. Anyone who can add a script here, and the companies whose scripts you add, could act as an administrator who visits the site while signed in. Give the site its own address and keep the Console off it.';
 const SHORT = 'Scripts on this site run on the same address as the Console, so they could act as an administrator who visits while signed in.';
-const sharing = (extra: Record<string, unknown> = {}) => site('s1', { scriptsShareConsole: true, ...extra });
+const sharing = (extra: Record<string, unknown> = {}) => site('s1', { sharesConsoleAddress: true, ...extra });
+const running = (extra: Record<string, unknown> = {}) => site('s1', { sharesConsoleAddress: true, scriptsShareConsole: true, ...extra });
 
 describe('scripts on the Console’s own address', () => {
   it('say so on the Scripts screen, with a link to the Address screen', async () => {
@@ -28,18 +29,29 @@ describe('scripts on the Console’s own address', () => {
     unmountSite();
     await renderSite('/s1?tab=settings&section=address', { sites: [sharing()] }, ALL);
     expect((await screen.findByTestId('share-console-warning')).textContent).toBe(WARNING);
+  });
+
+  it('say it on the Overview in one line only once such scripts are live', async () => {
+    await renderSite('/s1', { sites: [running()] }, ALL);
+    expect((await screen.findByTestId('share-console-warning')).textContent).toContain(SHORT);
     unmountSite();
     await renderSite('/s1', { sites: [sharing()] }, ALL);
-    expect((await screen.findByTestId('share-console-warning')).textContent).toContain(SHORT);
+    await screen.findByRole('region', { name: 'Status' });
+    expect(screen.queryByTestId('share-console-warning')).toBeNull();
   });
 
   it('say nothing when the server says false or does not say', async () => {
-    for (const extra of [{ scriptsShareConsole: false }, {}]) {
+    for (const extra of [{ sharesConsoleAddress: false }, { sharesConsoleAddress: undefined }]) {
       await renderSite('/s1?tab=settings&section=scripts', { sites: [site('s1', extra)] }, ALL);
       await screen.findByRole('region', { name: 'Scripts' });
       expect(screen.queryByTestId('share-console-warning')).toBeNull();
       unmountSite();
     }
+  });
+
+  it('say it on the Scripts screen before the first script exists, so the decision is made knowing it', async () => {
+    await renderSite('/s1?tab=settings&section=scripts', { sites: [sharing()] }, ALL);
+    expect((await screen.findByTestId('share-console-warning')).textContent).toContain(WARNING);
   });
 
   it('are said in the theme trust confirmation for a site that uses the theme and shares the address, with a link to it', async () => {
@@ -51,6 +63,18 @@ describe('scripts on the Console’s own address', () => {
     expect(note.textContent).toContain(WARNING);
     fireEvent.click(within(note).getByRole('button', { name: 'Give the site its own address' }));
     await waitFor(() => expect(ctx.fake.state.path).toContain('section=address'));
+  });
+});
+
+describe('the theme trust confirmation with many sites', () => {
+  it('lists a few links and says how many more', async () => {
+    const neon = theme('neon', { name: 'Neon', source: 'store', hasScripts: true, scriptsActive: true, version: '2.0.0', trusted: false });
+    const ids = ['s1', 's2', 's3', 's4', 's5'];
+    await renderSite('/?view=themes&theme=neon', { sites: ids.map(id => site(id, { name: `Site ${id}`, sharesConsoleAddress: true })), override: themesOverride({ themes: [neon], details: { neon: detail(neon, { sites: ids.map(id => ({ id, name: `Site ${id}` })) }) } }) }, WITH_THEMES);
+    fireEvent.click(await screen.findByRole('switch', { name: 'Trust this theme’s scripts' }));
+    const note = await within((await screen.findAllByRole('dialog')).pop()!).findByTestId('share-console-warning');
+    expect(within(note).getAllByRole('button')).toHaveLength(3);
+    expect(note.textContent).toContain('and 2 more sites');
   });
 });
 

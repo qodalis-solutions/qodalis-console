@@ -159,6 +159,7 @@ export default {
   'overview.band.publishNow': "今すぐ公開",
   'share.warning': "このサイトのスクリプトは Console と同じアドレスで動作します。ここにスクリプトを追加できる人や、追加したスクリプトの提供元の企業が、サインイン中にサイトを訪れた管理者として操作できてしまう可能性があります。サイトに専用のアドレスを与え、Console をそこから切り離してください。",
   'share.short': "このサイトのスクリプトは Console と同じアドレスで動作するため、サインイン中にサイトを訪れた管理者として操作できてしまう可能性があります。",
+  'share.more': "ほか {count} サイト",
   'share.link': "サイトに専用のアドレスを与える",
   'address.isolate.label': "このアドレスから Console を切り離す",
   'address.isolate.hint': "オンにすると、サイト専用のアドレスにはサイトだけが表示され、Console はサーバーのもう一方のアドレスに残ります。",

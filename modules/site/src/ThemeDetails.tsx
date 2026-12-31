@@ -173,7 +173,7 @@ function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () 
   const { confirm, dialog } = useConfirm();
   // The sites that use this theme and run scripts on the Console's own address: trusting the theme's scripts there is an administrator-level act
   const siteList = useAsync(() => getSites(api, { page: 1, size: 100 }).catch(() => null), [api]);
-  const sharing = (siteList.data?.items ?? []).filter(s => s.scriptsShareConsole === true && theme.sites.some(x => x.id === s.id));
+  const sharing = (siteList.data?.items ?? []).filter(s => s.sharesConsoleAddress === true && theme.sites.some(x => x.id === s.id));
   const [busy, setBusy] = useState(false);
   /** The answer of the last change (until the details reload); else what the list said. */
   const [answer, setAnswer] = useState<ThemeItem | null>(null);
@@ -188,9 +188,10 @@ function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () 
       message: on && sharing.length > 0 ? (
         <div className="space-y-3">
           <p>{t('site.store.trust.confirmOn.message', { version: theme.version })}</p>
-          <ShareConsoleWarning site={{ scriptsShareConsole: true }}>
+          <ShareConsoleWarning site={{ sharesConsoleAddress: true }}>
             <span className="mt-1 flex flex-col items-start gap-0.5">
-              {sharing.map(s => <button key={s.id} type="button" className={`${LINK} font-medium`} onClick={() => navigate(navPath(s.id, 'address'))}>{t('site.share.link')}{sharing.length > 1 ? ` · ${s.name}` : ''}</button>)}
+              {sharing.slice(0, 3).map(s => <button key={s.id} type="button" className={`${LINK} font-medium`} onClick={() => navigate(navPath(s.id, 'address'))}>{t('site.share.link')}{sharing.length > 1 ? ` · ${s.name}` : ''}</button>)}
+              {sharing.length > 3 && <span className="text-muted">{t('site.share.more', { count: sharing.length - 3 })}</span>}
             </span>
           </ShareConsoleWarning>
         </div>
