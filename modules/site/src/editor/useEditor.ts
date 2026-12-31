@@ -89,6 +89,12 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly, co
 
   // What the server refused (until the next edit is validated)
   const [serverDoc, setServerDoc] = useState<ValidationError[]>([]);
+  // The draft the server's errors were about: the debounced check below must not wipe them while the draft is still that one (a save can be answered before the check of the same edit has run)
+  const refusedDraft = useRef<PageDraft | null>(null);
+  const showServerDoc = useCallback((list: ValidationError[]) => {
+    refusedDraft.current = hRef.current.present;
+    setServerDoc(list);
+  }, []);
   const [serverFields, setServerFields] = useState<Record<string, string>>({});
 
   // --- Validation, debounced
@@ -103,7 +109,7 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly, co
     const timer = setTimeout(() => {
       checked.current = { draft, refs, catalog };
       setErrors(compute(draft));
-      setServerDoc(list => (list.length ? [] : list));
+      setServerDoc(list => (list.length && refusedDraft.current !== draft ? [] : list));
     }, VALIDATE_MS);
     return () => clearTimeout(timer);
   }, [draft, refs, catalog, compute]);
@@ -295,7 +301,7 @@ export function useEditor({ page: initialPage, catalog, refs, home, readOnly, co
     page, setPage, draft, doc, rows, history, dirty, canUndo: history.canUndo, canRedo: history.canRedo, neverPublished,
     selectedId: current, selectedFrom, select,
     errors, docErrors, grouped, errored, selectedErrors, selectedStyleErrors, selectedIssues, itemIssues, pageContext, seo, invalid, validateNow,
-    serverFields, setServerDoc, setServerFields,
+    serverFields, setServerDoc: showServerDoc, setServerFields,
     getDraft: () => hRef.current.present,
     edit, editDoc, editSettings, editStyle, setHideOn, toggleHide, add, addAt, remove, duplicate, moveBy, nest, unnest, drop, editDraft, loadSnapshot, undo, redo,
     clipboardCount, copy, paste, clearCopied, insertBlocks, convertToShared,

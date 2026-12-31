@@ -565,8 +565,8 @@ describe('saving', () => {
     await waitFor(() => expect(notices(fake)).toContain('1 problem to fix before saving'));
     expect(calls(site, 'PUT', '/pages/p2')).toHaveLength(1);
     // the block is selected and its form shows the message under the field
-    expect(row(/^Hero/).getAttribute('aria-selected')).toBe('true');
-    expect(within(row(/^Hero/)).getByRole('img', { name: 'Has errors' })).toBeTruthy();
+    await waitFor(() => expect(row(/^Hero/).getAttribute('aria-selected')).toBe('true'));
+    expect(await within(row(/^Hero/)).findByRole('img', { name: 'Has errors' })).toBeTruthy();
     expect(await screen.findByText('Give the hero a title')).toBeTruthy();
     // fixing something clears what the server said
     typeIn(/^Title/, 'Fixed');
