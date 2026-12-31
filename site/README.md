@@ -91,3 +91,71 @@ and depends on no `@qodalis/*` package.
 push to `main` (or a manual run) publishes `site/dist` to the `gh-pages` branch with `peaceiris/actions-gh-pages`.
 GitHub Pages must serve that branch with the custom domain `console.qodalis.com` (DNS: a CNAME to
 `qodalis-solutions.github.io`).
+
+## Screenshots
+
+`tools/screenshots.mjs` takes every picture of the docs (`src/assets/console`, `src/assets/guide`, `src/assets/screenshots`; WebP,
+1440x900 at 2x, dark, each under about 400 KB) from the **Node demo of server-node on Console 3.4.0**, with demo data it seeds itself
+through the server's REST API (`tools/screenshots-seed.mjs`: alice, bob and carol at example.com, the site "Garden Studio" at
+`/garden-studio`, ...). The pictures are listed in `tools/screenshots.mjs` itself, one entry per
+file name. Seeding looks things up before it creates them, so the script can run again on the same demo.
+
+```bash
+cd site
+npm run screenshots                       # every picture (QD_URL, QD_USER, QD_PASSWORD; ONLY=audit,logs for some)
+node tools/screenshots.mjs --check        # no browser: every <img src="assets/..."> of src/app has a file
+node tools/screenshots.mjs --prepare      # once on a fresh demo, before its restart (see below)
+```
+
+It needs Playwright (found next to the Console checkout, or `PLAYWRIGHT_PATH=<folder>`) and uses the system Chrome when no Playwright
+browser is downloaded. `QD_SHOT_DEBUG=<folder>` writes a screenshot of the page of a picture that failed. The Docker page needs a Docker
+daemon the demo does not have, so `console/docker.webp` is taken by hand.
+
+### Start the demo (no Docker)
+
+A clean checkout of `server-node` at `develop` (the version of the Console to photograph), then what `demo/Dockerfile` does, with npm:
+
+```bash
+cd server-node
+npm install && npm rebuild better-sqlite3 node-pty esbuild
+(cd packages/abstractions && npx tsc)
+(cd plugins/site && npm install --omit=dev --no-save ../../packages/abstractions && node scripts/pack-themes.js)
+mkdir -p node_modules/@qodalis && ln -sfn ../../plugins/site/node_modules/@qodalis/site-engine node_modules/@qodalis/site-engine
+# the Console pages of the plugins, from npm (the released product): install the modules in a scratch folder and copy their dist
+mkdir /tmp/qd-modules && cd /tmp/qd-modules && npm init -y >/dev/null
+npm i @qodalis/console-module-{audit,content,data-explorer,databases,docker,filesystem,flows,jobs,messaging,reports,site,tasks,tokens,users,weather}@3.4.0
+cd -; for m in audit content data-explorer databases docker filesystem flows jobs messaging reports site tasks weather; do
+  rm -rf plugins/$m/console && cp -R /tmp/qd-modules/node_modules/@qodalis/console-module-$m/dist plugins/$m/console; done
+# the users plugin carries two pages: API tokens in console/, Users and Account in console-users/
+rm -rf plugins/users/console plugins/users/console-users
+cp -R /tmp/qd-modules/node_modules/@qodalis/console-module-tokens/dist plugins/users/console
+cp -R /tmp/qd-modules/node_modules/@qodalis/console-module-users/dist plugins/users/console-users
+# every plugin, one tsc at a time, in the order of demo/Dockerfile (plugins/admin: npm install first, its copy-console takes the Console from npm; plugins/aws: npm install first)
+for p in plugins/*/; do (cd $p && [ -f tsconfig.json ] && npx tsc); done   # then `cd plugins/admin && npm install && node scripts/copy-console.js && npx tsc`
+npx tsc                                    # the server itself
+(cd demo && npm install)
+for d in plugins/*/; do n=$(basename $d); [ -e node_modules/@qodalis/server-plugin-$n ] || ln -sfn ../../plugins/$n node_modules/@qodalis/server-plugin-$n; done
+```
+
+Run it from `demo/` with tsx (the compiled `demo/dist` looks for its flows and reports folders in another place). The Plugin store's
+install dialog needs a plugin that is *not* in the demo, so the demo has a switch to leave the weather plugin out
+(`if (process.env.QD_DEMO_NO_WEATHER !== '1') builder.addPlugin(weatherPluginEntry);` in `demo/src/index.ts`, a local edit):
+
+```bash
+cd demo
+export PORT=8047 QD_DATA_DIR=/tmp/qd-shots/qd-data QD_DEMO_DB=/tmp/qd-shots/demo.sqlite QD_DEMO_CONFIG=/tmp/qd-shots/config.json \
+       QD_DEMO_FILES=/tmp/qd-shots/files.json QD_DEMO_NO_WEATHER=1 QD_DEMO_EVENTS=database \
+       QD_GITHUB_CLIENT_ID=dummy-client-id QD_GITHUB_CLIENT_SECRET=dummy-client-secret QD_PUBLIC_URL=http://localhost:8047
+node_modules/.bin/tsx src/index.ts         # http://localhost:8047/qd/admin, sign in root / root
+```
+
+- The dummy GitHub client id and secret only make the sign-in page show "Continue with GitHub" (the identity-github plugin); nobody can sign in with them.
+- `QD_DEMO_EVENTS=database` keeps the events in the demo database, so several copies of the server see each other: the System page picture
+  shows three copies. Start two more with the same `QD_DEMO_DB`, `QD_DEMO_EVENTS=database` and `QD_DEMO_NO_WEATHER=1`, other ports and data folders
+  (a copy of the first one's `server-plugins` folder, so the plugins match), and a made-up host name each (the real one would show in the picture):
+  `NODE_OPTIONS="--require ./hostname.js" QD_HOSTNAME=garden-web-2 PORT=8051 ...` with a `hostname.js` of `require('os').hostname = () => process.env.QD_HOSTNAME;`
+  (the first copy `garden-web-1`).
+- **Two passes on a fresh demo.** Run `node tools/screenshots.mjs --prepare` (it installs the store plugin `users-postgres`, which has a setup wizard,
+  and an expired secret, both of which only show after a restart), restart the first copy (and the others), then run `npm run screenshots`. The store
+  install needs the network (plugins.qodalis.com and npm).
+- Check nothing else listens on the port first (`lsof -ti:8047`), and kill the demo processes when you are done.
