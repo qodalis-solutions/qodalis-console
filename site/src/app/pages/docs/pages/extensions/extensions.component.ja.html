@@ -1,4 +1,4 @@
-<!-- source: 53c29f5f3d676d20 -->
+<!-- source: ca716db464972a3b -->
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
 <p>
@@ -210,7 +210,7 @@ export default &#123;
         <tr><td><code>entry</code></td><td>必須。ルート相対のパス（<code>/...</code>。<code>//</code> は不可）または <code>http(s)</code> の URL。Console は同一オリジンのエントリだけを読み込みます</td></tr>
         <tr><td><code>styles</code></td><td>省略可。ルールは <code>entry</code> と同じで、最大 5 つ</td></tr>
         <tr><td><code>version</code></td><td>省略可。ページのエラーパネルに表示されます</td></tr>
-        <tr><td><code>widgets</code></td><td>省略可。モジュールが、ページのほかに埋めるスロット: <code>overview</code>（概要ページのカードと「要確認」の項目）、<code>palette</code>（コマンドパレットの項目）、<code>menu</code>（モジュールのメニュー項目の横の件数）、<code>config</code>（システムの設定タブの入力欄。<code>editor</code> ヒントで指定）。不明なスロットは無視されます</td></tr>
+        <tr><td><code>widgets</code></td><td>省略可。モジュールが、ページのほかに埋めるスロット: <code>overview</code>（概要ページのカードと「要確認」の項目）、<code>palette</code>（コマンドパレットの項目）、<code>menu</code>（モジュールのメニュー項目の横の件数）、<code>panel</code>（すべてのページの横に出るサイドパネル）、<code>config</code>（システムの設定タブの入力欄。<code>editor</code> ヒントで指定）。不明なスロットは無視されます</td></tr>
         <tr><td><code>search</code></td><td>省略可。ページ以下のパスで、検索テキストが入る位置で終わります（<code>/?q=</code>）。コマンドパレットに「&lt;title&gt; を … で検索」という項目が表示され、<code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code> を開きます</td></tr>
         <tr><td><code>source</code></td><td>プラグインストアからインストールした Console プラグインでは <code>marketplace</code>（admin プラグインが設定）。組み込みの拡張機能にはありません</td></tr>
         <tr><td><code>package</code></td><td>省略可。プラグインストアの拡張機能の npm パッケージ。省略した場合、Console は <code>GET /api/v1/qd/console/marketplace/installed</code> から <code>id</code> で探します</td></tr>
@@ -278,6 +278,9 @@ export default &#123;
     /** The Console's toasts and confirmation dialog. */
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
     confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
+    /** What is on screen: the Console's route and the item the page published with usePageContext. Always present. */
+    page(): &#123; route: string; page?: &#123; plugin: string; kind: string; id: string; title: string; data?: unknown &#125; &#125;;
+    /** Optional: setPage(value), hrefFor(route), reloadPage(), openRoute(route). */
     /** The Console's version, for compatibility checks. */
     consoleVersion: string;
     /** The context API version (1); bumped only on breaking changes. */
@@ -358,6 +361,15 @@ export default &#123;
   menuBadgeEvents: ['task:*', 'flow:task-*'],
 &#125;);</code></pre>
 </div>
+<h3 id="a-side-panel">サイドパネルとページコンテキスト</h3>
+<p>
+    <code>widgets: ["panel"]</code> を指定すると、拡張の <code>panel</code> がメニューにボタンを追加し、押すとすべてのページの横に列を開きます（スマートフォンでは全画面。開いているパネルとその幅はブラウザーに保存されます）。Console は、ページをマウントするのと同じ方法で、<code>ConsolePanelMount</code>（<code>mount(element, context, onClose)</code>）を通してパネルをマウントします。モジュール自身の React を使う React ルートの中です。<code>panel.component</code> も引き続き使えます。<code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> は、React コンポーネント <code>(&#123; context, onClose &#125;)</code> を <code>ConsolePanelMount</code> で包みます。<code>shortcut</code>（例: <code>Mod+J</code>）で開閉し、<code>badge(context)</code> でボタンに件数を付けられます。Console はフォーカスをパネルの中へ移し、閉じるときに戻します。開始に失敗した場合は「再試行」を表示します。
+</p>
+<ul>
+    <li><code>context.page()</code> は常に使えます。現在の route と、表示中のページが公開した項目です。ページはキットの <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code> で公開します。例: <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>。ページがアンマウントされると消えます。</li>
+    <li><code>context.reloadPage()</code>、<code>context.openRoute(route)</code>、<code>context.hrefFor(route)</code> は省略可能です。変更後にパネルの背後のページを更新し、そこで別の Console ページを開き、ページへのリンクを作ります。</li>
+    <li><code>streamEvents(context, path, &#123; after?, signal, onEvent, onState? &#125;)</code> は、Console の認証情報で server-sent event ストリーム（<code>event:</code>、<code>seq</code> としての <code>id:</code>、JSON の <code>data:</code>）を読みます。<code>signal</code> が中止されたとき、またはサーバーが 401、403、404 を返したときに終了します。接続が切れた後は <code>after=&lt;last seq&gt;</code> でストリームを開き直し、同じ <code>seq</code> を二度渡しません。</li>
+</ul>
 <h3 id="config-editors">設定エディター</h3>
 <p>
     設定タブは、各エントリの入力欄を <code>type</code>（<code>string</code>、<code>number</code>、<code>boolean</code>、<code>string[]</code>、<code>enum</code>、<code>secret</code>、<code>json</code>、<code>duration</code>、<code>url</code>）から選びます。エントリは <code>editor</code> ヒント（<code>cron</code>、<code>origins</code>、<code>code</code> など）で、より高機能な入力欄を指定できます。<code>widgets: ["config"]</code> で登録したモジュールは、システムの設定タブを開くときに読み込まれ、その <code>configEditors</code> エクスポート（<code>&#123; [hint]: mount &#125;</code>）が、そのヒントを持つすべてのエントリを描画します。<code>mount(element, props, context)</code> は <code>&#123; entry, value, onChange, disabled, error? &#125;</code> を受け取り、<code>&#123; update(props), unmount() &#125;</code> を返します。ページは、変更のたびに <code>update</code> を呼び出します。報告された値は、ほかの入力欄と同じように、保存の前にエントリの検証と差分の処理を通ります。どのモジュールも担当しないヒントは、型に応じた入力欄になります。シークレットは常にシークレット用の入力欄を使います。Console の内部では、<code>registerConfigEditor(hint, Component)</code>（<code>src/pages/config/configEditors.ts</code>）が同じことを行います。

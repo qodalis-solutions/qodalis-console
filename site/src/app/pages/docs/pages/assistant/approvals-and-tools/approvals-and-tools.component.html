@@ -10,11 +10,11 @@
     <li>A change that the person allowed for this conversation: <strong>run</strong>.</li>
     <li>Anything else: <strong>ask</strong>.</li>
 </ol>
-<p>An approval card shows what will run, the real arguments (edit them as a form or as JSON), and a <strong>preview</strong> when the tool can show what the call would do (a plan, a diff, the rendered message). The preview is for you: it is never sent to the model. The buttons are:</p>
+<p>An approval card shows what will run, the real arguments (you can edit them as a form or as JSON in the Console panel), and a <strong>preview</strong> when the tool can show what the call would do (a plan, a diff, the rendered message). The preview is for you: it is never sent to the model. The buttons are:</p>
 <ul>
-    <li><strong>Run</strong>: runs the call once, with the arguments as shown. If you edited them, the call runs with your version and the assistant is told.</li>
-    <li><strong>Run, don't ask again for this in this conversation</strong>: also allows that tool for the rest of the conversation. It is never offered for destructive calls or the shell. A tool in <code ngNonBindable>alwaysAsk</code> asks every time: "don't ask again" does not apply to it.</li>
-    <li><strong>No</strong>: the assistant is told you declined, with the reason if you give one.</li>
+    <li><strong>Run</strong>: runs the call once, with the arguments as shown. If you chose <strong>Edit arguments</strong> and changed them, the call runs with your version and the assistant is told.</li>
+    <li><strong>Always allow in this conversation</strong>: runs the call and allows that tool for the rest of the conversation. It is never offered for destructive calls or the shell. A tool in <code ngNonBindable>alwaysAsk</code> asks every time: this button does not appear for it. (The terminal calls it "Run, don't ask again".)</li>
+    <li><strong>Don't run</strong>: the assistant is told you declined, with the reason if you give one.</li>
 </ul>
 <p>An approval is bound to the exact arguments. Approvals and refusals are audited (<code ngNonBindable>ai.approval.approved</code>, <code ngNonBindable>ai.approval.denied</code>); the action itself is audited by its feature and marked as made through the assistant. Pending approvals survive a restart.</p>
 <p>A data query is classified by statement: a <code ngNonBindable>SELECT</code> runs, an <code ngNonBindable>INSERT</code> or an <code ngNonBindable>UPDATE</code> with a condition asks, a <code ngNonBindable>DROP</code>, a <code ngNonBindable>DELETE</code> or <code ngNonBindable>UPDATE</code> without a <code ngNonBindable>WHERE</code> or several statements at once always ask.</p>
@@ -30,4 +30,4 @@
     <li><strong>Add a preview.</strong> <code ngNonBindable>preview(args)</code> is a dry run that changes nothing and answers output blocks (text, table, key-value, code, diff, callout). It is shown on the approval card and never sent to the model.</li>
     <li><strong>Keep secrets out of results.</strong> Secret values are removed from tool results before they are stored or sent, but a tool should never return one.</li>
 </ul>
-<p>The Console side (a panel that stays beside every page, page context, streamed events) is described in <a routerLink="/docs/extensions">extensions</a>.</p>
+<p>The Console side (a panel that stays beside every page, page context, streamed events) is described in <a routerLink="/docs/extensions">extensions</a>. How people use the approvals: <a routerLink="/docs/assistant/using">Using the assistant in the Console</a>.</p>

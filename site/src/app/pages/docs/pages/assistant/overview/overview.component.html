@@ -1,74 +1,44 @@
 <h1>The AI assistant</h1>
 <p>The <strong>assistant</strong> lets a person tell the server what they want in plain language: "install the weather plugin", "why did last night's job fail", "make a report of open tasks". The server carries the request out with its own tools and commands, <strong>as that person</strong>, and asks before it changes anything.</p>
-<p class="note">The assistant is a server plugin (<code ngNonBindable>ai</code>) plus one plugin for the model provider. The Console part is built in. It works with the Node.js and Python servers; the .NET server follows.</p>
+<p class="note">The assistant is a server plugin (<code ngNonBindable>ai</code>) plus one plugin for the model provider. It is on the Node.js, Python and .NET servers. The Console part is built in.</p>
 <h2 id="where">Where it is</h2>
 <ul>
-    <li><strong>The panel:</strong> the <strong>Assistant</strong> button in the menu, or <code ngNonBindable>Mod+J</code>, opens a column beside any page (full screen on a phone). It shows the conversation, the tool calls as rows, the approvals and a box to write in.</li>
-    <li><strong>The page:</strong> <strong>Assistant activity</strong> (<code ngNonBindable>/x/ai</code>) has <strong>History</strong> (your conversations, searchable) and <strong>Usage</strong> (tokens by day and model; with <code ngNonBindable>ai:audit</code> everyone's, by person).</li>
-    <li><strong>The terminal:</strong> the <code ngNonBindable>ai</code> command of the <code ngNonBindable>@qodalis/cli-ai</code> plugin (<code ngNonBindable>ai &lt;request&gt;</code>, <code ngNonBindable>ai chat</code>, <code ngNonBindable>ai history</code>, <code ngNonBindable>ai show &lt;id&gt;</code>, <code ngNonBindable>ai usage</code>).</li>
+    <li><strong>The panel:</strong> the <strong>Assistant</strong> button in the menu, or <code ngNonBindable>Mod+J</code>, opens a column beside any page (full screen on a phone). See <a routerLink="/docs/assistant/using">Using the assistant in the Console</a>.</li>
+    <li><strong>The page:</strong> <strong>Assistant activity</strong> (<code ngNonBindable>/x/ai</code>) has <strong>History</strong> (your conversations, searchable) and <strong>Usage</strong> (tokens by day and model).</li>
+    <li><strong>The terminal:</strong> the <code ngNonBindable>ai</code> command of the Qodalis CLI. See <a routerLink="/docs/assistant/terminal">The assistant in the terminal</a>.</li>
     <li><strong>The REST API:</strong> <code ngNonBindable>/api/v1/qd/ai</code>.</li>
 </ul>
-<p>The panel and the page are hidden for a person without <code ngNonBindable>ai:use</code>, and when the server has no <code ngNonBindable>ai</code> plugin.</p>
-<h2 id="turn-on">Turn it on</h2>
-<ol>
-    <li>Add the core plugin <code ngNonBindable>ai</code> and one provider plugin to the server: <code ngNonBindable>ai-anthropic</code>, <code ngNonBindable>ai-openai</code> (also Azure and any OpenAI-compatible endpoint) or <code ngNonBindable>ai-ollama</code>. Install them from the Plugin store or add them in code.</li>
-    <li>On the <strong>Connections</strong> tab of the System page, create a connection of the provider's type (kind <code ngNonBindable>ai</code>) with its API key. <strong>Test</strong> lists the models.</li>
-    <li>On the plugin's settings, choose the <strong>connection</strong> and a <strong>model</strong>. The model must support tools; the form says which capability is missing.</li>
-    <li>Give the people who may use it the permission <code ngNonBindable>ai:use</code>.</li>
-</ol>
-<p>Until a connection and a model are set, the panel says "The assistant is not set up on this server yet", and a person with <code ngNonBindable>ai:admin</code> sees a <strong>Set up</strong> button.</p>
-<h2 id="permissions">Permissions</h2>
+<p>The panel and the page are hidden for a person without <code ngNonBindable>ai:use</code>, and when the server has no <code ngNonBindable>ai</code> plugin. To set the assistant up, see <a routerLink="/docs/assistant/setting-up">Setting up the assistant</a>.</p>
+<h2 id="can-do">What it can work with</h2>
+<p>The assistant uses the same tools and commands as the rest of the server, so it works with what the person may use. It comes with a guide for each area and reads before it writes.</p>
 <table>
     <thead>
-        <tr><th>Permission</th><th>Lets a person</th></tr>
+        <tr><th>Area</th><th>Examples</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>ai:use</code></td><td>Talk to the assistant, and see their own conversations and usage</td></tr>
-        <tr><td><code ngNonBindable>ai:admin</code></td><td>See which provider and model are used, list the provider's models, change the assistant's settings</td></tr>
-        <tr><td><code ngNonBindable>ai:audit</code></td><td>Read other people's conversations and everyone's usage</td></tr>
+        <tr><td>Plugins</td><td>List, install, update, configure and restart</td></tr>
+        <tr><td>Flows</td><td>Read and check a flow, save a draft, run a test, publish</td></tr>
+        <tr><td>Jobs</td><td>List jobs and runs, create a job (disabled), test, enable</td></tr>
+        <tr><td>Reports</td><td>Preview a report, save it, schedule it</td></tr>
+        <tr><td>Data</td><td>Browse a data source and run queries (a read runs, a change asks)</td></tr>
+        <tr><td>Tasks and messaging</td><td>Projects and tasks, templates, previews, messages</td></tr>
+        <tr><td>Commands</td><td>Any server command the person may run</td></tr>
+        <tr><td>Shell</td><td>Only when the administrator turned it on (see <a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">the shell</a>)</td></tr>
+        <tr><td>Connections and secrets</td><td>List and change connections; a secret value is never shown to the assistant</td></tr>
+        <tr><td>Users</td><td>Read only: list and get users, list groups</td></tr>
+        <tr><td>Site builder</td><td>Sites, pages and blocks, themes, menus, forms and their submissions, maintenance mode. Publishing a site and setting a site script always ask for approval</td></tr>
     </tbody>
 </table>
-<p>The assistant has no more rights than the person: a tool the person may not use is not offered to the model and is refused if called. A server without the users plugin has no accounts; there the assistant is as open as the rest of that server.</p>
-<h2 id="settings">Settings</h2>
-<table>
-    <thead>
-        <tr><th>Setting</th><th>Default</th><th>Meaning</th></tr>
-    </thead>
-    <tbody>
-        <tr><td><code ngNonBindable>connection</code>, <code ngNonBindable>model</code></td><td>none</td><td>The model provider and the assistant's model (both required)</td></tr>
-        <tr><td><code ngNonBindable>smallModel</code></td><td>the model</td><td>The model for titles, summaries and short completions</td></tr>
-        <tr><td><code ngNonBindable>effort</code></td><td><code ngNonBindable>medium</code></td><td>How much a model that reasons thinks</td></tr>
-        <tr><td><code ngNonBindable>database</code></td><td>the default SQL connection</td><td>Where conversations and usage are kept; "None (in memory)" loses them on a restart</td></tr>
-        <tr><td><code ngNonBindable>instructions</code></td><td>empty</td><td>Text added to the assistant's instructions</td></tr>
-        <tr><td><code ngNonBindable>tools</code>, <code ngNonBindable>exclude</code></td><td>all, none</td><td>Allow-list and deny-list of the tools the assistant may use</td></tr>
-        <tr><td><code ngNonBindable>alwaysAsk</code></td><td><code ngNonBindable>plugins_install</code>, <code ngNonBindable>plugins_update</code></td><td>Tools that ask every time, even after "don't ask again"</td></tr>
-        <tr><td><code ngNonBindable>shell</code></td><td>off</td><td>Lets the assistant use shell commands (see <a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">the shell</a>)</td></tr>
-        <tr><td><code ngNonBindable>maxSteps</code></td><td>25</td><td>The most model calls in one turn</td></tr>
-        <tr><td><code ngNonBindable>dailyTokensPerUser</code></td><td>2000000</td><td>Billable tokens one person may use a day (UTC); 0 is no limit</td></tr>
-        <tr><td><code ngNonBindable>monthlyTokens</code></td><td>0</td><td>Billable tokens the whole server may use a month; 0 is no limit</td></tr>
-        <tr><td><code ngNonBindable>retentionDays</code></td><td>90</td><td>Conversations idle this long are deleted; 0 keeps them</td></tr>
-    </tbody>
-</table>
-<p>The assistant cannot change its own settings, limits or lists: a call that targets the settings of the <code ngNonBindable>ai</code> plugins is refused before any approval. When less than 20% of today's budget is left, the panel says so.</p>
-<h2 id="using">Using it</h2>
-<ul>
-    <li>Write a request and press <strong>Send</strong>. The answer streams in. Tool calls appear as rows (name, a one-line title, state); open one to see its arguments and result. <strong>Stop</strong> ends a running turn.</li>
-    <li>The panel knows the page you are on. A chip such as "About: flow Invoice reminders" is sent with your message so "why did this fail" means that flow. Remove the chip to leave it out.</li>
-    <li>With a model that takes images or files, <strong>Attach files</strong> sends up to 4 files of 5 MiB each (PNG, JPEG, WebP, GIF, PDF and text).</li>
-    <li>After a call that changed something, the page you are on refetches its data when it follows live updates, so a half-filled form stays; a page that does not is shown again once, when the answer is finished.</li>
-    <li>If the server restarts during a turn, the panel says so and the conversation goes on when the server is back. After a crash the conversation is <em>Interrupted</em> and <strong>Continue</strong> runs it again.</li>
-</ul>
+<p>It creates things unpublished and disabled, checks them with tools that change nothing, and publishes, enables or schedules only when you ask.</p>
 <h2 id="leaves">What leaves the server</h2>
-<p>The conversation, the assistant's instructions (which name the server, its version and installed plugins, your name and language, the page you are on) and the <strong>results of the tools</strong> are sent to the model provider the administrator chose, at the address of its connection. The person never talks to the provider: the Console talks to the Qodalis server only, and the key stays on the server. A secret value in a tool result is removed before it is sent.</p>
-<table>
-    <thead>
-        <tr><th>Plugin</th><th>Data goes to</th></tr>
-    </thead>
-    <tbody>
-        <tr><td><code ngNonBindable>ai-anthropic</code></td><td>The connection's address, <code ngNonBindable>https://api.anthropic.com</code> by default</td></tr>
-        <tr><td><code ngNonBindable>ai-openai</code></td><td>The connection's address, <code ngNonBindable>https://api.openai.com/v1</code> by default; Azure OpenAI, a gateway or a local server when you set another</td></tr>
-        <tr><td><code ngNonBindable>ai-ollama</code></td><td>The connection's address, <code ngNonBindable>http://localhost:11434</code> by default: it stays on your machine or network unless you point it at a remote Ollama or <code ngNonBindable>https://ollama.com</code></td></tr>
-    </tbody>
-</table>
-<p>To keep data away from the model, exclude the tools that return it (<code ngNonBindable>exclude</code>). The data explorer's masking and read-only rules apply as for any caller.</p>
-<p>Next: <a routerLink="/docs/assistant/approvals-and-tools">approvals, the shell and tools for plugin authors</a>.</p>
+<p>The conversation and the <strong>results of the tools</strong> go from the server to the model provider the administrator chose, at the address of its connection. Attachments go too. The assistant's instructions are part of the conversation: they name the server, its version and installed plugins, your name and language, and the page you are on. A secret value in a tool result is removed before it is sent.</p>
+<p>The browser and the terminal talk only to the Qodalis server. They never talk to the provider, and the provider's key stays on the server. With <strong>Ollama</strong> on your own machine or network, the data stays there; it goes elsewhere only when you point the connection at a remote Ollama or a hosted one.</p>
+<p>To keep data away from the model, exclude the tools that return it (<a routerLink="/docs/assistant/setting-up" fragment="settings">setting <code ngNonBindable>exclude</code></a>). The data explorer's masking and read-only rules apply as for any caller.</p>
+<h2 id="limits">Limits worth knowing</h2>
+<ul>
+    <li>The assistant is as good as its model. A small local model handles one-step requests and short multi-step ones. Writing a whole flow or report from scratch may need a larger model.</li>
+    <li>It can be wrong. Read the approval card before you press <strong>Run</strong>: it shows the real arguments.</li>
+    <li>It cannot change its own settings, limits or lists. A budget stops a turn before a model call when it is reached.</li>
+    <li>Its model must support tools. The settings form says when it does not.</li>
+</ul>
+<p>Next: <a routerLink="/docs/assistant/setting-up">setting up the assistant</a>.</p>

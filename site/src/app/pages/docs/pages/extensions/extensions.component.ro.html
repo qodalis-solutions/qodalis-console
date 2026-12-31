@@ -1,4 +1,4 @@
-<!-- source: 53c29f5f3d676d20 -->
+<!-- source: ca716db464972a3b -->
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
 <p>
@@ -236,7 +236,7 @@ export default &#123;
         <tr><td><code>entry</code></td><td>obligatoriu: o cale relativă la rădăcină (<code>/...</code>, nu <code>//</code>) sau un URL <code>http(s)</code>; Consola încarcă doar intrări de la aceeași origine</td></tr>
         <tr><td><code>styles</code></td><td>opțional, aceleași reguli ca la <code>entry</code>, cel mult 5</td></tr>
         <tr><td><code>version</code></td><td>opțional, afișat în panoul de eroare al paginii</td></tr>
-        <tr><td><code>widgets</code></td><td>sloturi opționale pe care modulul le umple pe lângă pagina lui: <code>overview</code> (carduri și elemente „Necesită atenție” în Prezentarea generală), <code>palette</code> (intrări în paleta de comenzi), <code>menu</code> (o numărătoare lângă intrarea modulului din meniu), <code>config</code> (câmpuri ale tabului Configurare din Sistem, după indiciul <code>editor</code>); sloturile necunoscute sunt ignorate</td></tr>
+        <tr><td><code>widgets</code></td><td>sloturi opționale pe care modulul le umple pe lângă pagina lui: <code>overview</code> (carduri și elemente „Necesită atenție” în Prezentarea generală), <code>palette</code> (intrări în paleta de comenzi), <code>menu</code> (o numărătoare lângă intrarea modulului din meniu), <code>panel</code> (un panou lateral lângă fiecare pagină), <code>config</code> (câmpuri ale tabului Configurare din Sistem, după indiciul <code>editor</code>); sloturile necunoscute sunt ignorate</td></tr>
         <tr><td><code>search</code></td><td>cale opțională sub pagină, care se termină unde intră textul căutat (<code>/?q=</code>): paleta de comenzi oferă „Caută „…” în &lt;titlu&gt;” și deschide <code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code></td></tr>
         <tr><td><code>source</code></td><td><code>marketplace</code> pentru un plugin al Consolei instalat din magazinul de pluginuri (pluginul admin); absent la extensiile încorporate</td></tr>
         <tr><td><code>package</code></td><td>opțional, pachetul npm al unei extensii din magazinul de pluginuri; altfel Consola îl găsește după <code>id</code> în <code>GET /api/v1/qd/console/marketplace/installed</code></td></tr>
@@ -304,6 +304,9 @@ export default &#123;
     /** The Console's toasts and confirmation dialog. */
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
     confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
+    /** What is on screen: the Console's route and the item the page published with usePageContext. Always present. */
+    page(): &#123; route: string; page?: &#123; plugin: string; kind: string; id: string; title: string; data?: unknown &#125; &#125;;
+    /** Optional: setPage(value), hrefFor(route), reloadPage(), openRoute(route). */
     /** The Console's version, for compatibility checks. */
     consoleVersion: string;
     /** The context API version (1); bumped only on breaking changes. */
@@ -384,6 +387,15 @@ export default &#123;
   menuBadgeEvents: ['task:*', 'flow:task-*'],
 &#125;);</code></pre>
 </div>
+<h3 id="a-side-panel">Un panou lateral și contextul paginii</h3>
+<p>
+    Cu <code>widgets: ["panel"]</code>, <code>panel</code> al extensiei adaugă în meniu un buton care deschide o coloană lângă fiecare pagină (pe tot ecranul pe telefon; panoul deschis și lățimea lui sunt păstrate în browser). Console montează un panou prin <code>ConsolePanelMount</code> (<code>mount(element, context, onClose)</code>), la fel cum montează o pagină: într-o rădăcină React cu React-ul propriu al modulului. <code>panel.component</code> este încă acceptat: <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> înfășoară o componentă React <code>(&#123; context, onClose &#125;)</code> într-un <code>ConsolePanelMount</code>. <code>shortcut</code> (de exemplu <code>Mod+J</code>) îl deschide și îl închide, iar <code>badge(context)</code> pune o numărătoare pe buton. Console mută focusul în panou, îl dă înapoi la închidere și arată o pornire eșuată cu „Reîncearcă”.
+</p>
+<ul>
+    <li><code>context.page()</code> este mereu disponibil: ruta și elementul pe care pagina de pe ecran le-a publicat. O pagină îl publică cu <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code> din kit, de exemplu <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>. Este șters când pagina se demontează.</li>
+    <li><code>context.reloadPage()</code>, <code>context.openRoute(route)</code> și <code>context.hrefFor(route)</code> sunt opționale: reîncarcă pagina din spatele panoului după o schimbare, deschid acolo o altă pagină Console și fac un link spre una.</li>
+    <li><code>streamEvents(context, path, &#123; after?, signal, onEvent, onState? &#125;)</code> citește un flux de evenimente trimise de server (<code>event:</code>, <code>id:</code> ca <code>seq</code>, <code>data:</code> ca JSON) cu datele de autentificare ale Console. Se termină când <code>signal</code> este anulat sau serverul răspunde 401, 403 sau 404, iar după o conexiune întreruptă redeschide fluxul cu <code>after=&lt;last seq&gt;</code> fără să livreze un <code>seq</code> de două ori.</li>
+</ul>
 <h3 id="config-editors">Editoare de configurare</h3>
 <p>
     Tabul Configurare alege câmpul fiecărei intrări după <code>type</code> (<code>string</code>, <code>number</code>, <code>boolean</code>, <code>string[]</code>, <code>enum</code>, <code>secret</code>, <code>json</code>, <code>duration</code>, <code>url</code>). O intrare poate cere unul mai bogat printr-un indiciu <code>editor</code> (<code>cron</code>, <code>origins</code>, <code>code</code>, ...): un modul înregistrat cu <code>widgets: ["config"]</code> este încărcat când se deschide tabul Configurare din Sistem, iar exportul lui <code>configEditors</code> (<code>&#123; [hint]: mount &#125;</code>) randează fiecare intrare cu acel indiciu. <code>mount(element, props, context)</code> primește <code>&#123; entry, value, onChange, disabled, error? &#125;</code> și returnează <code>&#123; update(props), unmount() &#125;</code>; pagina apelează <code>update</code> la fiecare schimbare. Valoarea raportată trece prin validarea intrării și prin diff înainte de salvare, ca orice alt câmp. Un indiciu pe care niciun modul nu îl satisface revine la câmpul tipului; secretele folosesc mereu câmpul de secret. În interiorul Consolei, <code>registerConfigEditor(hint, Component)</code> (<code>src/pages/config/configEditors.ts</code>) face același lucru.

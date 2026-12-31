@@ -1,4 +1,4 @@
-<!-- source: 53c29f5f3d676d20 -->
+<!-- source: ca716db464972a3b -->
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
 <p>
@@ -236,7 +236,7 @@ export default &#123;
         <tr><td><code>entry</code></td><td>obligatoire : un chemin relatif à la racine (<code>/...</code>, pas <code>//</code>) ou une URL <code>http(s)</code> ; la Console ne charge que les entrées de même origine</td></tr>
         <tr><td><code>styles</code></td><td>facultatif, mêmes règles que <code>entry</code>, 5 au plus</td></tr>
         <tr><td><code>version</code></td><td>facultative, affichée dans le panneau d’erreur de la page</td></tr>
-        <tr><td><code>widgets</code></td><td>emplacements facultatifs que le module remplit en plus de sa page : <code>overview</code> (cartes et éléments « À surveiller » de l’Aperçu), <code>palette</code> (entrées de la palette de commandes), <code>menu</code> (un compteur à côté de l’entrée du module dans le menu), <code>config</code> (champs de l’onglet Configuration de Système selon l’indication <code>editor</code>) ; les emplacements inconnus sont ignorés</td></tr>
+        <tr><td><code>widgets</code></td><td>emplacements facultatifs que le module remplit en plus de sa page : <code>overview</code> (cartes et éléments « À surveiller » de l’Aperçu), <code>palette</code> (entrées de la palette de commandes), <code>menu</code> (un compteur à côté de l’entrée du module dans le menu), <code>panel</code> (un panneau latéral à côté de chaque page), <code>config</code> (champs de l’onglet Configuration de Système selon l’indication <code>editor</code>) ; les emplacements inconnus sont ignorés</td></tr>
         <tr><td><code>search</code></td><td>chemin facultatif sous la page, qui se termine là où va le texte recherché (<code>/?q=</code>) : la palette de commandes propose « Rechercher … dans &lt;title&gt; » et ouvre <code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code></td></tr>
         <tr><td><code>source</code></td><td><code>marketplace</code> pour un plugin de la Console installé depuis le Plugin store (plugin admin) ; absent pour les extensions intégrées</td></tr>
         <tr><td><code>package</code></td><td>facultatif, le paquet npm d’une extension du Plugin store ; sinon la Console le trouve par <code>id</code> dans <code>GET /api/v1/qd/console/marketplace/installed</code></td></tr>
@@ -304,6 +304,9 @@ export default &#123;
     /** The Console's toasts and confirmation dialog. */
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
     confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
+    /** What is on screen: the Console's route and the item the page published with usePageContext. Always present. */
+    page(): &#123; route: string; page?: &#123; plugin: string; kind: string; id: string; title: string; data?: unknown &#125; &#125;;
+    /** Optional: setPage(value), hrefFor(route), reloadPage(), openRoute(route). */
     /** The Console's version, for compatibility checks. */
     consoleVersion: string;
     /** The context API version (1); bumped only on breaking changes. */
@@ -384,6 +387,15 @@ export default &#123;
   menuBadgeEvents: ['task:*', 'flow:task-*'],
 &#125;);</code></pre>
 </div>
+<h3 id="a-side-panel">Un panneau latéral et le contexte de la page</h3>
+<p>
+    Avec <code>widgets: ["panel"]</code>, le <code>panel</code> de l’extension ajoute au menu un bouton qui ouvre une colonne à côté de chaque page (en plein écran sur un téléphone ; le panneau ouvert et sa largeur sont gardés dans le navigateur). La Console monte un panneau avec <code>ConsolePanelMount</code> (<code>mount(element, context, onClose)</code>), comme elle monte une page : dans une racine React avec le React propre du module. <code>panel.component</code> reste accepté : <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> enveloppe un composant React <code>(&#123; context, onClose &#125;)</code> dans un <code>ConsolePanelMount</code>. <code>shortcut</code> (par exemple <code>Mod+J</code>) l’ouvre et le ferme, et <code>badge(context)</code> met un compteur sur le bouton. La Console place le focus dans le panneau, le rend à la fermeture et affiche un démarrage échoué avec « Réessayer ».
+</p>
+<ul>
+    <li><code>context.page()</code> est toujours là : la route et l’élément publié par la page affichée. Une page le publie avec <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code> du kit, par exemple <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>. Il est effacé quand la page se démonte.</li>
+    <li><code>context.reloadPage()</code>, <code>context.openRoute(route)</code> et <code>context.hrefFor(route)</code> sont facultatifs : ils actualisent la page derrière le panneau après un changement, y ouvrent une autre page de la Console et font un lien vers une page.</li>
+    <li><code>streamEvents(context, path, &#123; after?, signal, onEvent, onState? &#125;)</code> lit un flux d’événements envoyés par le serveur (<code>event:</code>, <code>id:</code> comme <code>seq</code>, <code>data:</code> en JSON) avec les identifiants de la Console. Il se termine quand <code>signal</code> s’interrompt ou que le serveur répond 401, 403 ou 404, et après une connexion coupée il rouvre le flux avec <code>after=&lt;last seq&gt;</code> sans livrer deux fois un même <code>seq</code>.</li>
+</ul>
 <h3 id="config-editors">Éditeurs de configuration</h3>
 <p>
     L’onglet Configuration choisit le champ de chaque entrée d’après son <code>type</code> (<code>string</code>, <code>number</code>, <code>boolean</code>, <code>string[]</code>, <code>enum</code>, <code>secret</code>, <code>json</code>, <code>duration</code>, <code>url</code>). Une entrée peut demander un champ plus riche avec une indication <code>editor</code> (<code>cron</code>, <code>origins</code>, <code>code</code>, ...) : un module enregistré avec <code>widgets: ["config"]</code> est chargé à l’ouverture de l’onglet Configuration de Système, et son export <code>configEditors</code> (<code>&#123; [hint]: mount &#125;</code>) affiche chaque entrée portant cette indication. <code>mount(element, props, context)</code> reçoit <code>&#123; entry, value, onChange, disabled, error? &#125;</code> et renvoie <code>&#123; update(props), unmount() &#125;</code> ; la page appelle <code>update</code> à chaque changement. La valeur qu’il rapporte passe par la validation de l’entrée et la comparaison avant l’enregistrement, comme tout autre champ. Une indication qu’aucun module ne remplit retombe sur le champ du type ; les secrets utilisent toujours le champ secret. Dans la Console elle-même, <code>registerConfigEditor(hint, Component)</code> (<code>src/pages/config/configEditors.ts</code>) fait la même chose.

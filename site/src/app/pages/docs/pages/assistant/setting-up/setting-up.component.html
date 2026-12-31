@@ -1,0 +1,62 @@
+<h1>Setting up the assistant</h1>
+<p>An administrator sets the assistant up once for the server: two plugins, a connection to a model provider, a model, and the permission for the people who may use it.</p>
+<h2 id="plugins">1. The plugins</h2>
+<p>Add the core plugin <code ngNonBindable>ai</code> and <strong>one</strong> provider plugin. Install them from the Plugin store (the setup wizard asks for the connection and the model) or add them in code.</p>
+<table>
+    <thead>
+        <tr><th>Provider plugin</th><th>Use it for</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai-anthropic</code></td><td>The Anthropic API (Claude models)</td></tr>
+        <tr><td><code ngNonBindable>ai-openai</code></td><td>OpenAI, Azure OpenAI and any endpoint that copies the OpenAI API (a gateway or a local server)</td></tr>
+        <tr><td><code ngNonBindable>ai-ollama</code></td><td>Local models served by Ollama</td></tr>
+    </tbody>
+</table>
+<p>To keep conversations and usage in a database, load the databases plugin before <code ngNonBindable>ai</code>. Without a database they are kept in memory and lost on a restart.</p>
+<h2 id="connection">2. A connection</h2>
+<p>On the <strong>Connections</strong> tab of the System page, create a connection of the provider's type. Its <strong>Test</strong> button lists the models.</p>
+<ul>
+    <li><strong>Anthropic and OpenAI:</strong> an <strong>API key</strong>. It is kept as a secret in the vault and is never shown or logged. The address is the provider's own unless you change it.</li>
+    <li><strong>Ollama:</strong> only a <strong>base URL</strong>, such as <code ngNonBindable>http://localhost:11434</code>. A local Ollama needs no key. A key is optional, for a protected proxy in front of Ollama or for the hosted API.</li>
+</ul>
+<p>More on connections: <a routerLink="/docs/connections/overview">Connections</a>. More on secrets: <a routerLink="/docs/secrets/overview">Secrets</a>.</p>
+<h2 id="model">3. The model</h2>
+<p>In the assistant's settings (the plugin's page, or the System page, Plugins) choose the <strong>connection</strong> and a <strong>model</strong>. The model must support tools; the form names the capability that is missing. With Ollama, pull a model that has the <code ngNonBindable>tools</code> capability first. Give a local model a context of at least 32768 tokens.</p>
+<p>Until a connection and a model are saved, the plugin is "needs configuration": it is not loaded. It loads after the settings are saved and the server restarts. When a loaded plugin loses its connection, the panel says "The assistant is not set up on this server yet" and a person with <code ngNonBindable>ai:admin</code> sees a <strong>Set up</strong> button.</p>
+<h2 id="permissions">4. The permission</h2>
+<p>Give the people who may use the assistant the permission <code ngNonBindable>ai:use</code>. The plugin has no preselected group.</p>
+<table>
+    <thead>
+        <tr><th>Permission</th><th>Lets a person</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai:use</code></td><td>Talk to the assistant, and see their own conversations and usage</td></tr>
+        <tr><td><code ngNonBindable>ai:admin</code></td><td>See which provider and model are used, list the provider's models, change the assistant's settings</td></tr>
+        <tr><td><code ngNonBindable>ai:audit</code></td><td>Read other people's conversations and everyone's usage</td></tr>
+    </tbody>
+</table>
+<p>The assistant has no more rights than the person: a tool the person may not use is not offered to the model and is refused if called. A server without the users plugin has no accounts; there the assistant is as open as the rest of that server.</p>
+<h2 id="settings">Settings</h2>
+<table>
+    <thead>
+        <tr><th>Setting</th><th>Default</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connection</code>, <code ngNonBindable>model</code></td><td>none</td><td>The model provider and the assistant's model (both required)</td></tr>
+        <tr><td><code ngNonBindable>smallModel</code></td><td>the model</td><td>The model for titles, summaries and short completions</td></tr>
+        <tr><td><code ngNonBindable>effort</code></td><td><code ngNonBindable>medium</code></td><td><code ngNonBindable>off</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code> or <code ngNonBindable>high</code>: how much a model that reasons thinks (see below)</td></tr>
+        <tr><td><code ngNonBindable>database</code></td><td>the default SQL connection</td><td>Where conversations and usage are kept; "None (in memory)" loses them on a restart</td></tr>
+        <tr><td><code ngNonBindable>instructions</code></td><td>empty</td><td>Text added to the assistant's instructions</td></tr>
+        <tr><td><code ngNonBindable>tools</code>, <code ngNonBindable>exclude</code></td><td>all, none</td><td>Allow-list and deny-list of the tools the assistant may use</td></tr>
+        <tr><td><code ngNonBindable>alwaysAsk</code></td><td><code ngNonBindable>plugins_install</code>, <code ngNonBindable>plugins_update</code></td><td>Tools that ask every time, even after "Always allow in this conversation"</td></tr>
+        <tr><td><code ngNonBindable>shell</code></td><td>off</td><td>Lets the assistant use shell commands (see <a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">the shell</a>)</td></tr>
+        <tr><td><code ngNonBindable>maxSteps</code></td><td>25</td><td>The most model calls in one turn</td></tr>
+        <tr><td><code ngNonBindable>dailyTokensPerUser</code></td><td>2000000</td><td>Billable tokens one person may use a day (UTC); 0 is no limit</td></tr>
+        <tr><td><code ngNonBindable>monthlyTokens</code></td><td>0</td><td>Billable tokens the whole server may use a month; 0 is no limit</td></tr>
+        <tr><td><code ngNonBindable>retentionDays</code></td><td>90</td><td>Conversations idle this long are deleted; 0 keeps them</td></tr>
+    </tbody>
+</table>
+<p>The assistant cannot change its own settings, limits or lists: a call that targets the settings of the <code ngNonBindable>ai</code> plugins is refused before any approval.</p>
+<h3 id="effort">Effort</h3>
+<p><strong>Effort</strong> sets how long a model that can reason thinks before it answers. <code ngNonBindable>low</code>, <code ngNonBindable>medium</code> (the default) and <code ngNonBindable>high</code> give it more room to plan. <code ngNonBindable>off</code> means <strong>no thinking</strong>: answers come much faster. That is fine for one-step requests ("list the failed jobs"). It is weaker on multi-step work, such as building a flow, where planning helps. A model that cannot reason takes no effort level.</p>
+<p>Next: <a routerLink="/docs/assistant/using">using the assistant in the Console</a>.</p>

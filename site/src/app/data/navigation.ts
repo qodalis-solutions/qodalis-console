@@ -78,6 +78,9 @@ export const DOCS_NAV: NavItem[] = [
         group: true,
         children: [
             { label: 'sidebar.assistant-overview', path: '/docs/assistant/overview' },
+            { label: 'sidebar.assistant-setting-up', path: '/docs/assistant/setting-up' },
+            { label: 'sidebar.assistant-using', path: '/docs/assistant/using' },
+            { label: 'sidebar.assistant-terminal', path: '/docs/assistant/terminal' },
             { label: 'sidebar.assistant-approvals-and-tools', path: '/docs/assistant/approvals-and-tools' },
         ],
     },

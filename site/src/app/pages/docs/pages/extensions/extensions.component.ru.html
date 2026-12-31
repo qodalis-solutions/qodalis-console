@@ -1,4 +1,4 @@
-<!-- source: 53c29f5f3d676d20 -->
+<!-- source: ca716db464972a3b -->
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
 <p>
@@ -236,7 +236,7 @@ export default &#123;
         <tr><td><code>entry</code></td><td>обязательно: путь от корня (<code>/...</code>, не <code>//</code>) или URL <code>http(s)</code>; Console загружает только точки входа с того же источника (origin)</td></tr>
         <tr><td><code>styles</code></td><td>необязательно, правила те же, что у <code>entry</code>, не более 5</td></tr>
         <tr><td><code>version</code></td><td>необязательно, показывается в панели ошибки страницы</td></tr>
-        <tr><td><code>widgets</code></td><td>необязательные места, которые модуль заполняет помимо своей страницы: <code>overview</code> (карточки и пункты «Требует внимания» на странице «Обзор»), <code>palette</code> (пункты палитры команд), <code>menu</code> (число рядом с пунктом модуля в меню), <code>config</code> (поля вкладки «Настройки» страницы «Система» по подсказке <code>editor</code>); неизвестные места игнорируются</td></tr>
+        <tr><td><code>widgets</code></td><td>необязательные места, которые модуль заполняет помимо своей страницы: <code>overview</code> (карточки и пункты «Требует внимания» на странице «Обзор»), <code>palette</code> (пункты палитры команд), <code>menu</code> (число рядом с пунктом модуля в меню), <code>panel</code> (боковая панель рядом с каждой страницей), <code>config</code> (поля вкладки «Настройки» страницы «Система» по подсказке <code>editor</code>); неизвестные места игнорируются</td></tr>
         <tr><td><code>search</code></td><td>необязательный путь ниже страницы, который заканчивается там, где подставляется текст поиска (<code>/?q=</code>): палитра команд предлагает «Искать «…» в разделе &lt;title&gt;» и открывает <code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code></td></tr>
         <tr><td><code>source</code></td><td><code>marketplace</code> для плагина Console, установленного из Plugin store (плагин admin); у встроенных расширений отсутствует</td></tr>
         <tr><td><code>package</code></td><td>необязательно, npm-пакет расширения из Plugin store; иначе Console находит его по <code>id</code> в <code>GET /api/v1/qd/console/marketplace/installed</code></td></tr>
@@ -304,6 +304,9 @@ export default &#123;
     /** The Console's toasts and confirmation dialog. */
     notify(message: string, kind?: 'success' | 'error' | 'info'): void;
     confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
+    /** What is on screen: the Console's route and the item the page published with usePageContext. Always present. */
+    page(): &#123; route: string; page?: &#123; plugin: string; kind: string; id: string; title: string; data?: unknown &#125; &#125;;
+    /** Optional: setPage(value), hrefFor(route), reloadPage(), openRoute(route). */
     /** The Console's version, for compatibility checks. */
     consoleVersion: string;
     /** The context API version (1); bumped only on breaking changes. */
@@ -384,6 +387,15 @@ export default &#123;
   menuBadgeEvents: ['task:*', 'flow:task-*'],
 &#125;);</code></pre>
 </div>
+<h3 id="a-side-panel">Боковая панель и контекст страницы</h3>
+<p>
+    С <code>widgets: ["panel"]</code> поле <code>panel</code> расширения добавляет в меню кнопку, которая открывает колонку рядом с каждой страницей (на телефоне на весь экран; открытая панель и её ширина сохраняются в браузере). Console монтирует панель через <code>ConsolePanelMount</code> (<code>mount(element, context, onClose)</code>), так же как монтирует страницу: в корне React с собственным React модуля. <code>panel.component</code> по-прежнему принимается: <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> оборачивает React-компонент <code>(&#123; context, onClose &#125;)</code> в <code>ConsolePanelMount</code>. <code>shortcut</code> (например, <code>Mod+J</code>) открывает и закрывает панель, а <code>badge(context)</code> ставит на кнопку число. Console переносит фокус в панель, возвращает его при закрытии и показывает неудачный запуск с кнопкой «Повторить».
+</p>
+<ul>
+    <li><code>context.page()</code> есть всегда: маршрут и элемент, которые опубликовала страница на экране. Страница публикует его через <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code> из набора, например <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>. При размонтировании страницы он очищается.</li>
+    <li><code>context.reloadPage()</code>, <code>context.openRoute(route)</code> и <code>context.hrefFor(route)</code> необязательны: они обновляют страницу за панелью после изменения, открывают там другую страницу Console и делают ссылку на страницу.</li>
+    <li><code>streamEvents(context, path, &#123; after?, signal, onEvent, onState? &#125;)</code> читает поток серверных событий (<code>event:</code>, <code>id:</code> как <code>seq</code>, <code>data:</code> как JSON) с учётными данными Console. Он завершается, когда <code>signal</code> прерван или сервер ответил 401, 403 или 404, а после обрыва соединения открывает поток заново с <code>after=&lt;last seq&gt;</code>, не доставляя один <code>seq</code> дважды.</li>
+</ul>
 <h3 id="config-editors">Редакторы настроек</h3>
 <p>
     Вкладка «Настройки» выбирает поле ввода для каждой записи по её <code>type</code> (<code>string</code>, <code>number</code>, <code>boolean</code>, <code>string[]</code>, <code>enum</code>, <code>secret</code>, <code>json</code>, <code>duration</code>, <code>url</code>). Запись может запросить более богатое поле подсказкой <code>editor</code> (<code>cron</code>, <code>origins</code>, <code>code</code>, ...): модуль, зарегистрированный с <code>widgets: ["config"]</code>, загружается при открытии вкладки «Настройки» страницы «Система», а его экспорт <code>configEditors</code> (<code>&#123; [hint]: mount &#125;</code>) отображает каждую запись с такой подсказкой. <code>mount(element, props, context)</code> получает <code>&#123; entry, value, onChange, disabled, error? &#125;</code> и возвращает <code>&#123; update(props), unmount() &#125;</code>; страница вызывает <code>update</code> при каждом изменении. Значение, которое оно сообщает, перед сохранением проходит проверку записи и сравнение с прежним, как и любое другое поле. Подсказка, которую не обслуживает ни один модуль, заменяется полем по типу; секреты всегда используют поле для секретов. Внутри Console то же делает <code>registerConfigEditor(hint, Component)</code> (<code>src/pages/config/configEditors.ts</code>).
