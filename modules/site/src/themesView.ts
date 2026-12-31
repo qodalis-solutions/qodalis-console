@@ -88,5 +88,5 @@ export function scriptTrust(theme: Pick<ThemeItem, 'trusted' | 'trust'>): Script
   return givenBy === 'admin' ? 'denied' : 'sandboxed';
 }
 
-/** The Plugin store took its review back (when the item says so). */
-export const storeWithdrew = (theme: Pick<ThemeItem, 'trust'>): boolean => theme.trust?.withdrawn === true || /withdr/i.test(theme.trust?.reason ?? '');
+/** The Plugin store took its review back: the trust record is the store's and says no. */
+export const storeWithdrew = (theme: Pick<ThemeItem, 'trusted' | 'trust'>): boolean => !theme.trusted && theme.trust?.givenBy === 'store';

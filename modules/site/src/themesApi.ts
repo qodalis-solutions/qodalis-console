@@ -32,7 +32,7 @@ export interface ThemeItem {
   /** The Plugin store package of a store theme. */
   package?: string;
   /** Who vouches for the scripts: all fields may be missing on an older server. `givenBy` says who decided (`store` or `admin`). */
-  trust?: { publisher?: string | null; verified?: boolean | null; reviewed?: boolean | null; by?: string | null; at?: string | null; givenBy?: 'store' | 'admin' | null; trusted?: boolean | null; withdrawn?: boolean | null; reason?: string | null };
+  trust?: { publisher?: string | null; verified?: boolean | null; reviewed?: boolean | null; by?: string | null; at?: string | null; givenBy?: 'store' | 'admin' | null; trusted?: boolean | null };
 }
 
 /** What `GET /themes/{id}` adds. */

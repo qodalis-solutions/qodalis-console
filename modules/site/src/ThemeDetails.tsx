@@ -162,7 +162,7 @@ function Info({ theme, when, onTrust }: { theme: ThemeDetail; when: string; onTr
 
 /** Whether a store theme's scripts are trusted, and for an administrator the switch (with a confirmation that says what it means). */
 function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () => void }) {
-  const { t } = useI18n();
+  const { t, formatDate } = useI18n();
   const api = useApi();
   const { hasPermission, notify } = useConsole();
   const errorText = useErrorText();
@@ -198,7 +198,8 @@ function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () 
     <section aria-label={t('site.store.trust.title')} className="space-y-2">
       <h3 className="text-sm font-semibold text-heading">{t('site.store.trust.title')}</h3>
       <p data-testid="trust-state" data-state={state} className="text-sm text-muted">{t(`site.store.trust.state.${state}`)}</p>
-      {storeWithdrew(theme) && <p role="note" data-testid="trust-withdrew" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t('site.store.trust.withdrew')}</p>}
+      {(shown.trust?.by || shown.trust?.at) && <p data-testid="trust-by" className="text-xs text-subtle">{shown.trust?.by && shown.trust?.at ? t('site.store.trust.byAt', { name: shown.trust.by, date: formatDate(shown.trust.at) }) : shown.trust?.by ? t('site.store.trust.by', { name: shown.trust.by }) : t('site.store.trust.at', { date: formatDate(shown.trust.at as string) })}</p>}
+      {storeWithdrew(shown) && <p role="note" data-testid="trust-withdrew" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t('site.store.trust.withdrew')}</p>}
       <Switch label={t('site.store.trust.switch')} checked={trusted} disabled={!admin || busy} title={admin ? undefined : t('site.store.trust.needsAdmin')} onChange={on => void change(on)} />
       {dialog}
     </section>

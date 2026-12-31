@@ -212,6 +212,7 @@ function ThemeCard({ theme, onOpen, onDownload, onDelete, onUpdate }: { theme: T
           )}
           <span className="truncate">{theme.usedBy > 0 ? t('site.themes.usedBy', { count: theme.usedBy }) : t('site.themes.unused')}</span>
         </span>
+        {theme.update && <button type="button" className={PRIMARY_BUTTON} onClick={onUpdate}>{t('site.store.update', { version: theme.update.version })}</button>}
         <DropdownMenu items={menu} label={t('site.themes.more', { name: theme.name })} align="end" buttonClassName={BUTTON}>⋯</DropdownMenu>
       </div>
     </li>

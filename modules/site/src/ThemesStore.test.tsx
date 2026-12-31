@@ -124,6 +124,7 @@ describe('store themes that are installed', () => {
     const harbor = (await screen.findByRole('button', { name: 'Open Harbor' })).closest('li') as HTMLElement;
     expect(harbor.textContent).toContain('Update available: 1.3.0');
     expect((await screen.findByRole('button', { name: 'Open Plain' })).closest('li')!.textContent).not.toContain('Update available');
+    expect(within(harbor).getByRole('button', { name: 'Update to 1.3.0' })).toBeTruthy();
     fireEvent.click(within(harbor).getByRole('button', { name: 'More actions for Harbor' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Update to 1.3.0' }));
     await waitFor(() => expect(calls(site, 'POST', '/themes/harbor/update')).toHaveLength(1));
@@ -193,12 +194,15 @@ describe('store themes that are installed', () => {
   });
 
   it('says that the Plugin store withdrew its review, when the item says so', async () => {
-    const { dialog } = await details({ themes: [scripted({ trusted: false, trust: { givenBy: 'store', withdrawn: true } })] });
+    const { dialog } = await details({ themes: [scripted({ trusted: false, trust: { givenBy: 'store', by: 'Ana', at: '2026-12-30T10:00:00Z' } })] });
     expect((await within(dialog).findByTestId('trust-withdrew')).textContent).toBe('The Plugin store withdrew its review.');
+    expect(within(dialog).getByTestId('trust-state').dataset.state).toBe('sandboxed');
+    expect(within(dialog).getByTestId('trust-by').textContent).toMatch(/^by Ana, /);
     unmountSite();
-    const none = await details({ themes: [scripted()] });
+    const none = await details({ themes: [scripted({ trust: { givenBy: 'admin' } })] });
     await within(none.dialog).findByTestId('trust-state');
     expect(within(none.dialog).queryByTestId('trust-withdrew')).toBeNull();
+    expect(within(none.dialog).queryByTestId('trust-by')).toBeNull();
   });
 });
 
