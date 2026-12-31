@@ -75,7 +75,7 @@
         <strong>The server provides it.</strong> Terminal, Jobs, Filesystem and Audit appear only when the server has them:
         the shell from <code>GET /api/v1/qd/capabilities</code> (<code>shell: true</code>), jobs, filesystem and audit from
         the admin status (<code>enabledFeatures</code>), or, on servers whose status has no <code>enabledFeatures</code>, from
-        the plugin list. A direct link to a page that is not enabled shows "Not enabled on this server". The pages of other
+        the plugin list. A direct link to a page that is not enabled shows "This page is not available". The pages of other
         plugins come from the list of extensions (below).
     </li>
     <li>
@@ -150,7 +150,7 @@
     Content-Security-Policy, so a page of a plugin can use the session but cannot send data to another origin.
 </p>
 <p>
-    More in <a routerLink="/docs/getting-started" fragment="sign-in">The Console</a>, and in the
+    More in <a routerLink="/docs/getting-started" fragment="sign-in">Getting started</a>, and in the
     <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/sign-in-and-security.md" target="_blank" rel="noopener">Sign-in and security</a> for the
     handoff and the policy in full.
 </p>
