@@ -208,6 +208,8 @@
   "sidebar.using-sign-in": "登录与安全",
   "sidebar.using-terminal": "终端与命令",
   "sidebar.what-is-console": "什么是 Qodalis Console",
+  "ui.copied": "已复制！",
+  "ui.copy": "复制",
   "ui.onThisPage": "本页内容",
   "ui.search.close": "关闭搜索",
   "ui.search.count": "{{count}} 条结果",

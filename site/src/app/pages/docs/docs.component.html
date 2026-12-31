@@ -40,13 +40,23 @@
                 @if (pager.prev) {
                     <a class="pager-link prev" [routerLink]="pager.prev.path">
                         <span class="pager-dir">&larr; {{ 'docs.pager.previous' | translate }}</span>
-                        <span class="pager-title">{{ pager.prev.label | translate }}</span>
+                        <span class="pager-title">
+                            @if (pager.prevGroup) {
+                                <span class="pager-group">{{ pager.prevGroup | translate }} &middot; </span>
+                            }
+                            {{ pager.prev.label | translate }}
+                        </span>
                     </a>
                 }
                 @if (pager.next) {
                     <a class="pager-link next" [routerLink]="pager.next.path">
                         <span class="pager-dir">{{ 'docs.pager.next' | translate }} &rarr;</span>
-                        <span class="pager-title">{{ pager.next.label | translate }}</span>
+                        <span class="pager-title">
+                            @if (pager.nextGroup) {
+                                <span class="pager-group">{{ pager.nextGroup | translate }} &middot; </span>
+                            }
+                            {{ pager.next.label | translate }}
+                        </span>
                     </a>
                 }
             </nav>

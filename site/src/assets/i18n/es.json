@@ -208,6 +208,8 @@
   "sidebar.using-sign-in": "Inicio de sesión y seguridad",
   "sidebar.using-terminal": "Terminal y comandos",
   "sidebar.what-is-console": "Qué es Qodalis Console",
+  "ui.copied": "¡Copiado!",
+  "ui.copy": "Copiar",
   "ui.onThisPage": "En esta página",
   "ui.search.close": "Cerrar la búsqueda",
   "ui.search.count": "{{count}} resultados",
