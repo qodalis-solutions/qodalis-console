@@ -90,3 +90,15 @@ export function scriptTrust(theme: Pick<ThemeItem, 'trusted' | 'trust'>): Script
 
 /** The Plugin store took its review back: the trust record is the store's and says no. */
 export const storeWithdrew = (theme: Pick<ThemeItem, 'trusted' | 'trust'>): boolean => !theme.trusted && theme.trust?.givenBy === 'store';
+
+/** A cover is shown only from an https address (the store's own pictures), or from http on this machine (a store on localhost); no referrer is sent. */
+export function safeCover(address: string | null | undefined): string | null {
+  if (!address) return null;
+  try {
+    const url = new URL(address);
+    if (url.protocol === 'https:') return address;
+    return url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ? address : null;
+  } catch {
+    return null;
+  }
+}

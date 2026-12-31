@@ -4,6 +4,7 @@ import { errorBody, type Paged } from './api';
 import { useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { Icon } from './icons';
+import { ThemeImage } from './themeImage';
 import { getStoreThemes, installStoreTheme, updateStoreTheme, type StoreTheme } from './themesApi';
 import { humanSize } from './themesView';
 import { BUTTON, CARD, PRIMARY_BUTTON, Tabs } from './ui';
@@ -32,17 +33,6 @@ export function scriptsNote(x: StoreTheme): 'site.store.scriptsReviewed' | 'site
   return (x.willTrustScripts ?? true) ? 'site.store.scriptsReviewed' : 'site.store.scriptsReviewedNotTrusted';
 }
 
-/** A cover is shown only from an https address (the store's own pictures), or from http on this machine (a store on localhost); no referrer is sent. */
-export function safeCover(address: string | null | undefined): string | null {
-  if (!address) return null;
-  try {
-    const url = new URL(address);
-    if (url.protocol === 'https:') return address;
-    return url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ? address : null;
-  } catch {
-    return null;
-  }
-}
 
 /** The Store tab of the Themes screen (`?tab=store`): the Plugin store's themes as cards; search and pager in the address; install and update. */
 export default function ThemesStore({ onChanged }: { onChanged: () => void }) {
@@ -156,7 +146,6 @@ export default function ThemesStore({ onChanged }: { onChanged: () => void }) {
 
 function StoreCard({ item, title, busy, onInstall, onUpdate }: { item: StoreTheme; title: string; busy: string | null; onInstall: () => void; onUpdate: () => void }) {
   const { t } = useI18n();
-  const cover = safeCover(item.theme?.cover);
   const version = item.version ?? item.latest;
   const dots = storeDots(item);
   const counts = item.theme?.counts;
@@ -164,11 +153,7 @@ function StoreCard({ item, title, busy, onInstall, onUpdate }: { item: StoreThem
   const mine = busy === item.name;
   return (
     <li className={`${CARD} flex flex-col overflow-hidden`}>
-      {cover ? (
-        <img src={cover} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[8/5] w-full bg-control object-cover object-top" />
-      ) : (
-        <div className="flex aspect-[8/5] w-full items-center justify-center bg-control text-subtle"><span className="flex flex-col items-center gap-1 text-xs"><Icon name="image" className="h-6 w-6" />{t('site.themes.noCover')}</span></div>
-      )}
+      <ThemeImage address={item.theme?.cover ?? null} className="aspect-[8/5] w-full" />
       <div className="flex-1 space-y-2 p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="min-w-0 break-words text-sm font-semibold text-heading">{title}</h3>

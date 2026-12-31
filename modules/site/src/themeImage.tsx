@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useConsole } from '@qodalis/console-kit';
 import { fetchThemeImage } from './themesApi';
+import { safeCover } from './themesView';
 import { useI18n } from './i18n';
 import { Icon } from './icons';
 
@@ -9,12 +10,15 @@ export function ThemeImage({ address, alt = '', className = '' }: { address: str
   const { t } = useI18n();
   const { fetch } = useConsole();
   const [src, setSrc] = useState<string | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'none'>(address ? 'loading' : 'none');
+  /** An absolute address (a picture of the store itself): shown straight from there when it is https or on this machine, else not at all. */
+  const absolute = !!address && /^[a-z][a-z0-9+.-]*:/i.test(address);
+  const direct = absolute ? safeCover(address) : null;
+  const [state, setState] = useState<'loading' | 'ready' | 'none'>(address && !absolute ? 'loading' : direct ? 'ready' : 'none');
   useEffect(() => {
     let live = true;
     setSrc(null);
-    if (!address) {
-      setState('none');
+    if (!address || absolute) {
+      setState(direct ? 'ready' : 'none');
       return;
     }
     setState('loading');
@@ -26,8 +30,10 @@ export function ThemeImage({ address, alt = '', className = '' }: { address: str
     return () => {
       live = false;
     };
-  }, [fetch, address]);
-  if (state === 'ready' && src) return <img src={src} alt={alt} loading="lazy" className={`bg-control object-cover object-top ${className}`} />;
+  }, [fetch, address, absolute, direct]);
+  // A picture that cannot be shown (a refused address, a broken file) is the placeholder, never the browser's broken-image icon
+  const shown = direct ?? src;
+  if (state === 'ready' && shown) return <img src={shown} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={() => setState('none')} className={`bg-control object-cover object-top ${className}`} />;
   return (
     <div role={state === 'loading' ? 'status' : undefined} aria-label={state === 'loading' ? t('site.themes.loading') : undefined} className={`flex items-center justify-center bg-control text-subtle ${state === 'loading' ? 'animate-pulse' : ''} ${className}`}>
       {state === 'none' && <span className="flex flex-col items-center gap-1 text-xs"><Icon name="image" className="h-6 w-6" />{t('site.themes.noCover')}</span>}

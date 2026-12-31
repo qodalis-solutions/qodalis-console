@@ -259,3 +259,28 @@ describe('browser-pass fixes', () => {
     expect((await within(await screen.findByRole('dialog')).findByTestId('trust-by')).textContent).toMatch(/^by root, /);
   });
 });
+
+describe('pictures of themes', () => {
+  const open = (store: ReturnType<typeof storeTheme>[]) => renderSite('/?view=themes&tab=store', { override: themesOverride({ themes: [], store }) }, WITH_THEMES);
+
+  it('loads a cover that is an address of this server with the sign-in, like the installed themes do', async () => {
+    const { site } = await open([storeTheme('a', { title: 'Alpha', theme: { id: 'a', cover: '/api/v1/qd/site/themes/a/files/screenshots/cover.png' } })]);
+    const img = await waitFor(() => { const i = (screen.getByRole('heading', { name: 'Alpha' }).closest('li') as HTMLElement).querySelector('img'); expect(i).toBeTruthy(); return i as HTMLImageElement; });
+    expect(img.src.startsWith('data:')).toBe(true);
+    expect(site.calls.some(c => c.path.includes('/themes/a/files/screenshots/cover.png'))).toBe(true);
+  });
+
+  it('shows "No picture" instead of the broken-image icon when a picture cannot be shown', async () => {
+    await open([
+      storeTheme('a', { title: 'Alpha', theme: { id: 'a', cover: 'https://store.example/a.png' } }),
+      storeTheme('b', { title: 'Beta', theme: { id: 'b', cover: 'http://store.example/b.png' } }),
+    ]);
+    const alpha = await card('Alpha');
+    const img = alpha.querySelector('img') as HTMLImageElement;
+    expect(img).toBeTruthy();
+    fireEvent.error(img);
+    await waitFor(() => expect(alpha.querySelector('img')).toBeNull());
+    expect(alpha.textContent).toContain('No picture');
+    expect((await card('Beta')).textContent).toContain('No picture');
+  });
+});
