@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkconsole_site=self.webpackChunkconsole_site||[]).push([[76],{3887(o,e,s){s.d(e,{G:()=>n});var a=s(7266),c=s(6089);let n=(()=>{class t{static{this.\u0275fac=function(_){return new(_||t)}}static{this.\u0275mod=c.$C({type:t})}static{this.\u0275inj=a.G2t({})}}return t})()}}]);
