@@ -173,5 +173,6 @@
   "sidebar.tasks-permissions": "权限与项目角色",
   "sidebar.tasks-projects-and-tasks": "项目与任务",
   "sidebar.tasks-terminal-mcp": "终端与 MCP",
+  "sidebar.upgrading": "升级与新功能",
   "sidebar.what-is-console": "什么是 Qodalis Console"
 }
