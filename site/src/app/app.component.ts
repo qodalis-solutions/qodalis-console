@@ -33,6 +33,9 @@ export class AppComponent {
         }
 
         this.translate.use(langCode);
+        // Screen readers and the browser's hyphenation and quotes follow the language of the page
+        document.documentElement.lang = langCode;
+        this.translate.onLangChange.subscribe((e) => (document.documentElement.lang = e.lang));
         this.currentLang = LANGUAGES.find((l) => l.code === langCode) || LANGUAGES[0];
     }
 

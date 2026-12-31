@@ -207,5 +207,6 @@
   "sidebar.using-plugins": "插件与 Plugin store",
   "sidebar.using-sign-in": "登录与安全",
   "sidebar.using-terminal": "终端与命令",
-  "sidebar.what-is-console": "什么是 Qodalis Console"
+  "sidebar.what-is-console": "什么是 Qodalis Console",
+  "ui.untranslated": "此页面尚未翻译，以英文显示。"
 }

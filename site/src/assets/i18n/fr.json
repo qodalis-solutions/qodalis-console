@@ -207,5 +207,6 @@
   "sidebar.using-plugins": "Plugins et le Plugin store",
   "sidebar.using-sign-in": "Connexion et sécurité",
   "sidebar.using-terminal": "Terminal et commandes",
-  "sidebar.what-is-console": "Qu’est-ce que Qodalis Console"
+  "sidebar.what-is-console": "Qu’est-ce que Qodalis Console",
+  "ui.untranslated": "Cette page n'est pas encore traduite ; elle s'affiche en anglais."
 }
