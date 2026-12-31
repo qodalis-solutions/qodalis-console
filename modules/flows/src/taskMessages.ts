@@ -304,7 +304,7 @@ export const taskMessages = {
     "tasks.button": "Le mie attività",
     "tasks.buttonCount": "Le mie attività ({count})",
     "tasks.title": "Le mie attività",
-    "tasks.subtitle": "Passaggi di flussi che aspettano una persona",
+    "tasks.subtitle": "Passi di flussi che aspettano una persona",
     "tasks.scope.mine": "Mie",
     "tasks.scope.all": "Tutte le attività",
     "tasks.scope.label": "Quali attività",
