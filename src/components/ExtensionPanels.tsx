@@ -220,10 +220,11 @@ function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void 
   useEffect(() => {
     label.current = entry.label;
   });
-  // Decided once per open: only a panel the person opened takes focus, not one restored on load, mounted again or retried
+  // Decided once per open: only a panel the person opened takes focus, not one restored on load, mounted again or retried.
+  // takeFocus answers yes once, so a repeated run of this effect (React StrictMode) must not overwrite the first answer.
   const wantsFocus = useRef(false);
   useEffect(() => {
-    wantsFocus.current = takeFocus(entry.id);
+    if (takeFocus(entry.id)) wantsFocus.current = true;
   }, [takeFocus, entry.id]);
   const close = useRef(onClose);
   const [failure, setFailure] = useState<string | null>(null);
@@ -257,12 +258,14 @@ function PanelBody({ entry, onClose }: { entry: PanelEntry; onClose: () => void 
       // Settings first, as for a page: the panel reads them when it starts
       await ready().catch(() => {});
       if (!live) return;
+      // Whatever happens next (also a failed start), this open has had its one chance: a Retry does not take the focus
+      const focus = wantsFocus.current;
+      wantsFocus.current = false;
       try {
         if (typeof entry.panel.mount !== 'function') throw new Error('This module was built for an older Console: its panel cannot be mounted.');
         unmount = entry.panel.mount(target, context, () => close.current());
         if (!live) return;
-        if (wantsFocus.current) {
-          wantsFocus.current = false;
+        if (focus) {
           if (!focusFirst()) {
             // The panel draws later: wait for its first control, unless the person has gone elsewhere meanwhile
             const stop = () => {

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ConsolePanelMount } from '@qodalis/console-kit';
 import Sidebar from './Sidebar';
@@ -244,6 +245,37 @@ describe('side panels', () => {
     await waitFor(() => expect(document.activeElement).toBe(box));
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
     await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it('moves focus into the panel when it opens under React StrictMode too (effects run twice)', async () => {
+    render(<StrictMode>{shell(<><Sidebar /><PanelHost desktop /></>)}</StrictMode>);
+    const opener = await button('Assistant, 2');
+    opener.focus();
+    fireEvent.click(opener);
+    const box = await screen.findByRole('textbox', { name: 'Message' });
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
+  it('does not move the focus when Retry starts a panel that failed to start', async () => {
+    let attempts = 0;
+    const working = panels.ask;
+    panels.ask = {
+      ...working,
+      mount(element, context, close) {
+        if (++attempts === 1) throw new Error('boom');
+        return working.mount(element, context, close);
+      },
+    };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(shell(<><input aria-label="Page field" /><Sidebar /><PanelHost desktop /></>));
+    fireEvent.click(await button('Assistant, 2'));
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    const field = screen.getByRole('textbox', { name: 'Page field' });
+    field.focus();
+    fireEvent.click(retry);
+    await screen.findByTestId('body-ask');
+    await act(async () => { await new Promise(r => setTimeout(r, 50)); });
+    expect(document.activeElement).toBe(field);
   });
 
   it('closes through the panel’s own onClose and its close button', async () => {
