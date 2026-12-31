@@ -31,9 +31,9 @@
 <h2 id="apply">Put a theme on a site</h2>
 <ol>
     <li>Open the site and choose <strong>Theme</strong> in the Design group. You see the theme the site uses now.</li>
-    <li>Choose a different theme. You see a preview of the pages with it and its colour schemes.</li>
-    <li>Choose what to keep: the site's own colours and fonts (<em>keep tokens</em>) and its own header and footer (<em>keep chrome</em>).</li>
-    <li>Apply. Nothing is published: the site's pages become drafts to review. The Console shows an <strong>Undo</strong>.</li>
+    <li>Choose <strong>Change theme</strong> and pick another theme. You see a preview of the pages with it and its colour schemes.</li>
+    <li>For <em>Colours and fonts</em> and for <em>Header and footer</em>, choose <em>Use the theme's</em> or <em>Keep mine</em>. In a terminal these are <code ngNonBindable>--keep-tokens</code> and <code ngNonBindable>--keep-chrome</code>.</li>
+    <li>Choose <strong>Apply theme</strong>. Nothing is published, and your pages, menus, forms and files stay as they are. The new look goes live at the next publish. The Console offers <strong>Undo</strong>.</li>
 </ol>
 <p>
     You can also add only the ready pages and sections of a theme to a site (they arrive as drafts, with free
@@ -44,7 +44,7 @@
 <h2 id="more-themes">Install more themes</h2>
 <p>You need <code ngNonBindable>site:themes</code>.</p>
 <ul>
-    <li><strong>From the Plugin store.</strong> The <em>Store</em> tab of the Themes screen lists themes with Install and Update. It says before an install whether the store reviewed the theme's scripts.</li>
+    <li><strong>From the Plugin store.</strong> The <em>Store</em> tab of the Themes screen lists themes with Install and Update to a newer version. It says before an install whether the store reviewed the theme's scripts.</li>
     <li><strong>From a zip.</strong> Upload a theme package. The server checks it first and tells you what is wrong. A package is at most 20 MB packed and 400 files.</li>
     <li><strong>From your own site.</strong> A site can be exported as a theme: choose which pages and sections go in, give it a name, version and author, and it is installed on the server.</li>
 </ul>
@@ -53,14 +53,16 @@
 <h2 id="scripts">Scripts and trust</h2>
 <p>
     Most themes are only styles. A theme can also ship a script. A script of a theme runs on the published pages
-    without a sandbox only when:
+    without a sandbox when:
 </p>
 <ul>
-    <li>an administrator <strong>trusted</strong> it in the Themes screen (the Console shows who gave the trust and the exact version it applies to), or</li>
-    <li>the theme comes from the Plugin store and a moderator approved that exact version. Every version of a theme with scripts needs that approval, including the ones Qodalis Solutions publishes.</li>
+    <li>the theme ships with the plugin (the ten themes above): bundled themes are always trusted;</li>
+    <li>an administrator <strong>trusted</strong> the theme in the Themes screen (the Console shows who gave the trust and the exact version it applies to); or</li>
+    <li>the theme comes from the Plugin store and a moderator approved that exact version. Every version of a store theme with scripts needs that approval, including the ones Qodalis Solutions publishes.</li>
 </ul>
 <p>
-    Otherwise the theme installs and the script is held back. The server setting <code ngNonBindable>themeScripts</code> sets the policy:
+    Otherwise the theme installs and its script runs sandboxed. On a page that also has the site's own scripts, it does not run at all.
+    The server setting <code ngNonBindable>themeScripts</code> sets the policy:
     <code ngNonBindable>allow</code> (the default), <code ngNonBindable>official</code> or <code ngNonBindable>deny</code>; when scripts are not allowed, pages are built without them.
     When a site and the Console answer on the same address, a script on the site could act as an administrator: see
     <a routerLink="/docs/site/addresses" fragment="isolate-host">Keep the Console off a site's address</a>.
@@ -72,7 +74,7 @@
 <h2 id="own-theme">Write a theme</h2>
 <p>
     A theme is a folder with a <code ngNonBindable>theme.json</code> (id, name, version, colours, fonts), and optional pages, sections, blocks, styles and scripts. The
-    <code ngNonBindable>site-engine</code> command line checks one: <code ngNonBindable>node dist/bin.js theme check &lt;dir&gt;</code> in the site-engine repository.
+    <code ngNonBindable>site-engine</code> command line checks one: <code ngNonBindable>npx &#64;qodalis/site-engine theme check &lt;dir&gt;</code>.
     The ten shipped themes are the examples.
 </p>
 

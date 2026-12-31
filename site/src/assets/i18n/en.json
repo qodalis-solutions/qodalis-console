@@ -199,7 +199,7 @@
   "sidebar.using-content": "Content",
   "sidebar.using-data-explorer": "Data explorer",
   "sidebar.using-docker": "Docker",
-  "sidebar.using-files": "Files",
+  "sidebar.using-files": "Filesystem",
   "sidebar.using-logs": "Logs and audit",
   "sidebar.using-messaging": "Messaging",
   "sidebar.using-notifications": "Notifications",

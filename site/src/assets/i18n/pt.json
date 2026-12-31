@@ -43,7 +43,7 @@
   "home.features.heading": "Uma Console, uma página para cada parte do seu servidor",
   "home.features.jobs.description": "Jobs agendados com suas execuções, estatísticas e histórico, e jobs que você define em tempo de execução.",
   "home.features.jobs.title": "Jobs",
-  "home.features.more.description": "Gira contentores e stacks, veja o que o servidor enviou às pessoas e edite artigos e feeds.",
+  "home.features.more.description": "Gerencie contêineres e stacks, veja o que o servidor enviou às pessoas e edite artigos e feeds.",
   "home.features.more.title": "Docker, mensagens e conteúdo",
   "home.features.reports.description": "Defina relatórios, veja-os com gráficos, exporte-os e envie-os em um agendamento.",
   "home.features.reports.title": "Relatórios",

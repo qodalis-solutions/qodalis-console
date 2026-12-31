@@ -12,7 +12,7 @@ Rules for every picture: WebP, saved in `site/src/assets/console/<name>.webp` (t
 | `content.webp` | `/qd/admin/x/content` | Articles tab with 8 articles in mixed statuses | desktop 1440x900 | dark | Content |
 | `data-explorer-workbench.webp` | `/qd/admin/x/data-explorer` | a SQLite source with a query run and 5 result rows, dark | desktop 1440x900 | dark | Data explorer |
 | `docker.webp` | `/qd/admin/x/docker` | Containers tab with 5 containers, one unhealthy | desktop 1440x900 | dark | Docker |
-| `files.webp` | `/qd/admin/x/filesystem` | a folder with 6 files including an image and a text file | desktop 1440x900 | dark | Files |
+| `files.webp` | `/qd/admin/x/filesystem` | the Filesystem page (its heading reads Files; the sidebar entry reads Filesystem): a folder with 6 files including an image and a text file | desktop 1440x900 | dark | Filesystem |
 | `logs.webp` | `/qd/admin/logs` | a server with a few warnings and one error, the live tail on | desktop 1440x900 | dark | Logs and audit |
 | `messaging.webp` | `/qd/admin/x/messaging` | Log tab with 8 messages, one failed and one bounced | desktop 1440x900 | dark | Messaging |
 | `notifications.webp` | `/qd/admin/notifications` | 3 notifications, one unread of each severity | desktop 1440x900 | dark | Notifications |

@@ -10,7 +10,7 @@
 <table>
     <thead><tr><th>Choice</th><th>What it means</th></tr></thead>
     <tbody>
-        <tr><td><strong>Under a path on this server</strong></td><td>The site lives at, for example, <code ngNonBindable>https://your-server/garden-studio</code>. A path is one to three parts of lowercase letters, digits and hyphens, each up to 63 characters (<code ngNonBindable>docs</code> or <code ngNonBindable>docs/v2</code>). The words <code ngNonBindable>api</code>, <code ngNonBindable>ws</code> and <code ngNonBindable>qd</code> cannot start a path.</td></tr>
+        <tr><td><strong>Under a path on this server</strong></td><td>The site lives at, for example, <code ngNonBindable>https://your-server/garden-studio</code>. A path is one to three parts of lowercase letters, digits and hyphens, each up to 63 characters (<code ngNonBindable>/docs</code> or <code ngNonBindable>/docs/v2</code>). The words <code ngNonBindable>api</code>, <code ngNonBindable>ws</code> and <code ngNonBindable>qd</code> cannot start a path.</td></tr>
         <tr><td><strong>At the root of this server</strong></td><td>The site answers at <code ngNonBindable>/</code>. The Console and the API keep their own paths (<code ngNonBindable>/qd</code>, <code ngNonBindable>/api</code> and <code ngNonBindable>/ws</code>), so they still work.</td></tr>
         <tr><td><strong>On its own domain</strong></td><td>You list up to 20 domain names, for example <code ngNonBindable>www.example.com</code>. The site answers on those names, with an optional path.</td></tr>
     </tbody>
@@ -35,7 +35,7 @@
 <h2 id="public-address">The public address</h2>
 <p>
     The <em>public address</em> (<code ngNonBindable>baseUrl</code>, such as <code ngNonBindable>https://example.com/blog</code>) is used only for absolute links: the canonical links and the sitemap.
-    The Console proposes one from the first own domain with <code ngNonBindable>https</code>, else from the address you opened the Console at, and says when it is only a guess.
+    The Console proposes one: the site's first own domain with the scheme and port you opened the Console with or, without a domain, the Console's own address plus the path. It says when the address is only a guess.
     Check it, because the scheme and the port depend on how the server is reached.
 </p>
 
@@ -45,7 +45,7 @@
     <code ngNonBindable>allowedHosts</code> or <code ngNonBindable>QD_ALLOWED_HOSTS</code>, or the site answers 403. A server with sign-in is not affected.
 </p>
 <p>
-    Serve a site at <code ngNonBindable>/</code>? Turn off the admin plugin's <code ngNonBindable>redirectRoot</code> setting, which sends <code ngNonBindable>/</code> to the Console.
+    Serve a site at <code ngNonBindable>/</code>? A live site at <code ngNonBindable>/</code> wins over the admin plugin's <code ngNonBindable>redirectRoot</code> setting, which sends <code ngNonBindable>/</code> to the Console, and the Console stays at <code ngNonBindable>/qd/admin</code>. The address check tells you while <code ngNonBindable>redirectRoot</code> is on.
     See <a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">Sign-in and security</a>.
 </p>
 
@@ -71,7 +71,7 @@
 <h2 id="proxy">Behind a reverse proxy</h2>
 <p>
     Some public limits (form posts, button presses) count the visitor's address as the server sees it. Behind a proxy that is the proxy's address
-    unless you set <code ngNonBindable>trust proxy</code> on the server (the Express setting, or the option of <code ngNonBindable>createQdServer</code>). Without it all visitors share one limit and a few use it up.
+    unless the server trusts the proxy: <code ngNonBindable>trust proxy</code> on Node (the Express setting, or the option of <code ngNonBindable>createQdServer</code>), <code ngNonBindable>trust_proxy</code> on Python, <code ngNonBindable>ForwardedHeadersOptions</code> on .NET. Without it all visitors share one limit and a few use it up.
 </p>
 
 <h2 id="next">Next</h2>

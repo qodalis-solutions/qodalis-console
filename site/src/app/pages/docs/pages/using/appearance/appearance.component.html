@@ -21,7 +21,7 @@
 </div>
 <div class="code-block">
     <span class="code-label">.NET</span>
-    <pre ngNonBindable><code>cli.AddAdmin(o =>
+    <pre ngNonBindable><code>qd.AddAdmin(o =>
 &#123;
     o.Theme.Mode = AdminThemeMode.System;
     o.Theme.Light = new AdminThemeColors &#123; Primary = "#2a6bba", Background = "#f1f6fa" &#125;;
@@ -55,7 +55,7 @@
         <tr><td><code ngNonBindable>success</code>, <code ngNonBindable>warning</code>, <code ngNonBindable>error</code>, <code ngNonBindable>info</code></td><td>Status colours</td></tr>
     </tbody>
 </table>
-<p>Python also accepts snake_case token names (<code ngNonBindable>primary_hover</code>). The embedded terminal keeps the CLI's own theme; change it with the <code ngNonBindable>theme</code> command.</p>
+<p>Python also accepts snake_case token names (<code ngNonBindable>primary_hover</code>). The embedded terminal follows the Console's light or dark scheme: on light it takes the Console's colours. The CLI's own themes are still available with the <code ngNonBindable>theme</code> command.</p>
 
 <h2 id="branding">Your own name and icon</h2>
 <p>
@@ -63,19 +63,19 @@
 </p>
 <div class="code-block">
     <span class="code-label">Node</span>
-    <pre ngNonBindable><code>new QdAdminBuilder().setBranding(&#123; name: 'RateBell', iconUrl: '/favicon.svg', cliName: 'RateBell CLI' &#125;);</code></pre>
+    <pre ngNonBindable><code>new QdAdminBuilder().setBranding(&#123; name: 'RateBell', iconUrl: '/favicon.svg', qdName: 'RateBell CLI' &#125;);</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">.NET</span>
-    <pre ngNonBindable><code>cli.AddAdmin(o => &#123; o.Branding.Name = "RateBell"; o.Branding.IconUrl = "/favicon.svg"; o.Branding.CliName = "RateBell CLI"; &#125;);</code></pre>
+    <pre ngNonBindable><code>qd.AddAdmin(o => &#123; o.Branding.Name = "RateBell"; o.Branding.IconUrl = "/favicon.svg"; o.Branding.QdName = "RateBell CLI"; &#125;);</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">Python</span>
-    <pre ngNonBindable><code>QdAdminBuilder().set_branding(&#123;"name": "RateBell", "icon_url": "/favicon.svg"&#125;)</code></pre>
+    <pre ngNonBindable><code>QdAdminBuilder().set_branding(&#123;"name": "RateBell", "icon_url": "/favicon.svg", "qd_name": "RateBell CLI"&#125;)</code></pre>
 </div>
 <p>
     The icon is an absolute <code ngNonBindable>http(s)</code> address, a root-relative path or a base64 <code ngNonBindable>data:image</code> address. Because of the Console's content policy it must be served by the server itself, be a
-    <code ngNonBindable>data:</code> address or come from jsDelivr; anything else falls back to the Qodalis logo. <code ngNonBindable>cliName</code> is the name the terminal shows in its welcome banner.
+    <code ngNonBindable>data:</code> address or come from jsDelivr; anything else falls back to the Qodalis Solutions logo. <code ngNonBindable>qdName</code> (Python <code ngNonBindable>qd_name</code>, .NET <code ngNonBindable>QdName</code>) is the name the terminal shows in its welcome banner.
     The terminal's copyright line, docs link and <code ngNonBindable>version</code> stay Qodalis CLI's.
 </p>
 

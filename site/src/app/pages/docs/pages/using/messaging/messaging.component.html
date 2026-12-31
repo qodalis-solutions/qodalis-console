@@ -20,7 +20,7 @@
     <tbody>
         <tr><td>Log</td><td>The delivery log: every message with its status. Filter by status, channel, recipient, template and tag. Open one for its detail.</td></tr>
         <tr><td>Templates</td><td>The templates per type, channel and language. Edit one and see it rendered.</td></tr>
-        <tr><td>Providers</td><td>The providers you created from the provider types the server has, with their state. Provider secrets are stored encrypted.</td></tr>
+        <tr><td>Providers</td><td>The providers you created from the provider types the server has, with their state. Provider secrets are stored encrypted when the plugin has a <code ngNonBindable>secret</code> (set it, and keep it across restarts).</td></tr>
         <tr><td>Suppressions</td><td>Addresses the server will not write to.</td></tr>
         <tr><td>Capture inbox</td><td>Messages kept here when the server runs with the development provider <code ngNonBindable>capture</code> (setting <code ngNonBindable>devProvider</code>) instead of a real provider.</td></tr>
     </tbody>

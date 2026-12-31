@@ -6,7 +6,7 @@
     To build a page of your own, see <a routerLink="/docs/extensions">Writing a Console page</a>.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/overview.webp" alt="The Console's Overview: uptime, commands, connections, active jobs and databases cards, server information and resource charts" loading="lazy" />
+    <img src="assets/console/overview.webp" alt="The Console's Overview: uptime, registered processors, connections, active jobs and databases cards, server information and resource charts" loading="lazy" />
     <figcaption>The Overview of a Node server with the users, jobs and databases plugins</figcaption>
 </figure>
 
@@ -16,7 +16,7 @@
     <li><strong>A page appears only when the server has it.</strong> The Console has a few pages of its own; every other page comes from the server plugin that owns its API. No plugin, no page.</li>
     <li><strong>A page appears only for people who hold its permission.</strong> Permissions belong to groups and a person holds those of all their groups. See <a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Give people access</a>.</li>
     <li><strong>The command palette</strong> opens with Ctrl+K (Cmd+K). It jumps to pages, jobs and commands, and searches the jobs, logs and audit log.</li>
-    <li><strong>The account menu</strong> at the bottom of the sidebar holds Account and Sign out. The language picker is there too.</li>
+    <li><strong>The account menu</strong> at the bottom of the sidebar holds Account and Sign out. Below it are the language picker and the theme picker (hidden while the sidebar is collapsed to icons).</li>
     <li><strong>A page that fails</strong> shows its error in place with a Retry button; the rest of the Console keeps working.</li>
 </ul>
 
@@ -26,11 +26,11 @@
         <tr><th>Page</th><th>What it is for</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/using/overview">Overview</a></td><td>Server health at a glance: uptime, commands, connections, memory and CPU over time, outside services, and a <em>Needs attention</em> list. Plugins add their own cards.</td></tr>
+        <tr><td><a routerLink="/docs/using/overview">Overview</a></td><td>Server health at a glance: uptime, registered processors, connections, memory and CPU over time, outside services, and a <em>Needs attention</em> list. Plugins add their own cards.</td></tr>
         <tr><td><a routerLink="/docs/using/terminal-and-commands">Commands</a></td><td>Every registered command with its parameters, searchable.</td></tr>
         <tr><td><a routerLink="/docs/using/terminal-and-commands">Terminal</a></td><td>The Qodalis CLI in the browser, signed in as you, with the server's commands.</td></tr>
         <tr><td><a routerLink="/docs/using/plugins">Plugins</a></td><td>The server plugins and command modules installed, the Plugin store, updates, and what each plugin requires.</td></tr>
-        <tr><td><a routerLink="/docs/events/console">Events</a></td><td>The server's events in six tabs: Overview, Live, History, Catalog, Map and Queues.</td></tr>
+        <tr><td><a routerLink="/docs/events/console">Events</a></td><td>The server's events in up to seven tabs: Overview, Live, History, Catalog, Map, Queues and Connections.</td></tr>
         <tr><td><a routerLink="/docs/using/logs-and-audit">Logs</a></td><td>The server's log, filtered by level, text and time, live.</td></tr>
         <tr><td><a routerLink="/docs/using/notifications">Notifications</a></td><td>What the server and its plugins want you to see.</td></tr>
         <tr><td><a routerLink="/docs/system/overview">System</a></td><td>The server itself, in the tabs below.</td></tr>
@@ -71,12 +71,12 @@
         <tr><td><a routerLink="/docs/reports/console">Reports</a></td><td>reports</td><td><code>reports:read</code></td><td>Definitions, runs, exports and schedules of reports.</td></tr>
         <tr><td><a routerLink="/docs/using/data-explorer">Data explorer</a></td><td>server core, with data explorer sources</td><td><code>data:query</code></td><td>A database workbench for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch and other sources.</td></tr>
         <tr><td>Databases</td><td>databases</td><td><code>databases:read</code></td><td>Size, load and largest tables of each database; its migrations, applied from the page (<code>databases:migrate</code>). Adds a card and pending or failed migrations to the Overview.</td></tr>
-        <tr><td><a routerLink="/docs/using/files">Files</a></td><td>server core, with the filesystem enabled</td><td><code>files:read</code></td><td>Browse, upload, download, edit and delete files.</td></tr>
+        <tr><td><a routerLink="/docs/using/files">Filesystem</a></td><td>server core, with the filesystem enabled</td><td><code>files:read</code></td><td>Browse, upload, download, edit and delete files.</td></tr>
         <tr><td><a routerLink="/docs/using/docker">Docker</a></td><td>docker</td><td><code>docker:read</code></td><td>Containers, images, stacks and registries of Docker hosts.</td></tr>
         <tr><td><a routerLink="/docs/using/messaging">Messaging</a></td><td>messaging</td><td><code>messaging:read</code></td><td>The messages the server sent, its channels and templates.</td></tr>
         <tr><td><a routerLink="/docs/using/content">Content</a></td><td>content</td><td><code>content:read</code></td><td>Articles with a status, language, category and tags.</td></tr>
         <tr><td><a routerLink="/docs/site/overview">Site</a></td><td>site</td><td><code>site:read</code></td><td>Websites built from the Console.</td></tr>
-        <tr><td>Weather</td><td>weather</td><td>set by the plugin</td><td>Current weather and forecast for places you pick.</td></tr>
+        <tr><td>Weather</td><td>weather</td><td>none (every account that may open the Console)</td><td>Current weather and forecast for places you pick.</td></tr>
         <tr><td><a routerLink="/docs/using/logs-and-audit" fragment="audit">Audit</a></td><td>audit (the users plugin adds it)</td><td><code>audit:read</code></td><td>The audit log, filtered.</td></tr>
         <tr><td><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Users</a></td><td>users</td><td><code>users:read</code></td><td>Users, groups and their permissions, signed-in sessions (<code>sessions:read</code>).</td></tr>
         <tr><td>Account</td><td>users</td><td>none</td><td>In the account menu: your profile, your password, how you sign in and what you may do.</td></tr>
@@ -86,7 +86,7 @@
 <h2 id="add-pages">Add the pages you need</h2>
 <p>
     Add the plugin and its page appears. <a routerLink="/docs/getting-started" fragment="add-pages">Getting started</a>
-    shows the Jobs plugin. Two more examples follow; every plugin's README has its own code.
+    shows the Jobs plugin. Two more examples follow; every plugin's README has its own code. The Python plugin packages are not on PyPI yet: see <a routerLink="/docs/getting-started" fragment="add-plugins">Getting started</a> for how to install them.
 </p>
 <h3 id="add-databases">Databases</h3>
 <p>Each database with its size, load and largest tables, and its migrations, applied or rolled back from the page.</p>
@@ -162,17 +162,6 @@ result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
     <img src="assets/console/overview-modules.webp" alt="The Overview's Needs attention list with a pending migration, and the jobs' runs over the last 24 hours" loading="lazy" />
     <figcaption>What the plugins add to the Overview</figcaption>
 </figure>
-
-
-<p>
-    Plugins also add cards to the Overview and items to its <em>Needs attention</em> list: Jobs its runs of the last 24
-    hours and failing jobs, Databases pending or failed migrations.
-</p>
-<figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/overview-modules.webp" alt="The Overview's Needs attention list with a pending migration, and the jobs' runs over the last 24 hours" loading="lazy" />
-    <figcaption>What the plugins add to the Overview</figcaption>
-</figure>
-
 <h2 id="leave-out">Leave a page out or serve another build</h2>
 <p>
     A plugin's page is a module built in the Console's repository (<code>qodalis-console</code>) (<code>&#64;qodalis/console-module-&lt;name&gt;</code>)
