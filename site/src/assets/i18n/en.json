@@ -209,5 +209,14 @@
   "sidebar.using-terminal": "Terminal and commands",
   "sidebar.what-is-console": "What is Qodalis Console",
   "ui.onThisPage": "On this page",
+  "ui.search.close": "Close search",
+  "ui.search.count": "{{count}} results",
+  "ui.search.error": "The search index could not be loaded. Try again in a moment.",
+  "ui.search.hint": "Type to search every page. ↑ ↓ to choose, Enter to open, Esc to close.",
+  "ui.search.label": "Search",
+  "ui.search.loading": "Loading the search index…",
+  "ui.search.noResults": "No results for “{{query}}”.",
+  "ui.search.open": "Search the docs (shortcut: /)",
+  "ui.search.placeholder": "Search the docs",
   "ui.untranslated": "This page is not translated yet; it is shown in English."
 }

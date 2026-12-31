@@ -209,5 +209,14 @@
   "sidebar.using-terminal": "Терминал и команды",
   "sidebar.what-is-console": "Что такое Qodalis Console",
   "ui.onThisPage": "На этой странице",
+  "ui.search.close": "Закрыть поиск",
+  "ui.search.count": "Результатов: {{count}}",
+  "ui.search.error": "Не удалось загрузить поисковый индекс. Повторите попытку чуть позже.",
+  "ui.search.hint": "Введите запрос для поиска по всем страницам. ↑ ↓ — выбор, Enter — открыть, Esc — закрыть.",
+  "ui.search.label": "Поиск",
+  "ui.search.loading": "Загрузка поискового индекса…",
+  "ui.search.noResults": "По запросу «{{query}}» ничего не найдено.",
+  "ui.search.open": "Поиск по документации (клавиша: /)",
+  "ui.search.placeholder": "Поиск по документации",
   "ui.untranslated": "Эта страница ещё не переведена; она показана на английском."
 }

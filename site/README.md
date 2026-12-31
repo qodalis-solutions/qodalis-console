@@ -66,6 +66,17 @@ build; update the translation, then the hash. The check also prints how many pag
 The CLI site (`apps/docs` of web-cli) uses the same Angular setup and can adopt the same three pieces: the file naming
 (`<name>.component.<lang>.html` with the `source:` line), the generator and the check (plus the small shell logic).
 
+## Search and "On this page"
+
+The search is client-side, with no service. `tools/build-search-index.mjs` (run by `prestart` and `prebuild`) reads the
+page templates and writes, git-ignored, `src/assets/search/en.json` (every page) and `<lang>.json` (only the pages with
+a translated body in that language; the browser merges it over the English one). Per page and per `h2`/`h3` section it
+keeps the route, the fragment, the titles and the plain text (no `<pre>` code). The shell fetches the index on first
+open (`services/search.service.ts`, `search/search.component.*`): `/` or Ctrl/Cmd+K opens it, from the top bar or the
+phone drawer too. Every word must match (a word of the page, the beginning of one for the last word and for words of
+three letters or more); accents and case are ignored; title beats heading beats text. "On this page" is built by the
+docs shell from the `h2[id]` and `h3[id]` that are on screen, so a new heading needs an `id` to appear in both.
+
 ## Relation to the Qodalis CLI site
 
 The structure, look and behaviour copy https://cli.qodalis.com (the `apps/docs` app of the `web-cli` repository). The

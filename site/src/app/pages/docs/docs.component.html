@@ -13,6 +13,13 @@
         <div class="sidebar-backdrop" (click)="sidebarOpen = false"></div>
     }
     <aside id="docs-sidebar" class="docs-sidebar" [class.open]="sidebarOpen">
+        <button class="sidebar-search" type="button" aria-haspopup="dialog" (click)="openSearch()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+            </svg>
+            {{ 'ui.search.placeholder' | translate }}
+        </button>
         <docs-sidebar (linkClicked)="sidebarOpen = false"></docs-sidebar>
     </aside>
     <main class="docs-content">

@@ -209,5 +209,14 @@
   "sidebar.using-terminal": "ターミナルとコマンド",
   "sidebar.what-is-console": "Qodalis Console とは",
   "ui.onThisPage": "このページの内容",
+  "ui.search.close": "検索を閉じる",
+  "ui.search.count": "{{count}} 件の結果",
+  "ui.search.error": "検索インデックスを読み込めませんでした。しばらくしてからもう一度お試しください。",
+  "ui.search.hint": "入力するとすべてのページを検索します。↑ ↓ で選択、Enter で開く、Esc で閉じる。",
+  "ui.search.label": "検索",
+  "ui.search.loading": "検索インデックスを読み込み中…",
+  "ui.search.noResults": "「{{query}}」に一致する結果はありません。",
+  "ui.search.open": "ドキュメントを検索（ショートカット: /）",
+  "ui.search.placeholder": "ドキュメントを検索",
   "ui.untranslated": "このページはまだ翻訳されていないため、英語で表示しています。"
 }

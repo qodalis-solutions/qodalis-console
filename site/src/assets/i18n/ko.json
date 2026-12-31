@@ -209,5 +209,14 @@
   "sidebar.using-terminal": "터미널과 명령",
   "sidebar.what-is-console": "Qodalis Console이란",
   "ui.onThisPage": "이 페이지의 내용",
+  "ui.search.close": "검색 닫기",
+  "ui.search.count": "결과 {{count}}개",
+  "ui.search.error": "검색 색인을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
+  "ui.search.hint": "입력하면 모든 페이지를 검색합니다. ↑ ↓ 선택, Enter 열기, Esc 닫기.",
+  "ui.search.label": "검색",
+  "ui.search.loading": "검색 색인을 불러오는 중…",
+  "ui.search.noResults": "“{{query}}”에 대한 결과가 없습니다.",
+  "ui.search.open": "문서 검색 (단축키: /)",
+  "ui.search.placeholder": "문서 검색",
   "ui.untranslated": "이 페이지는 아직 번역되지 않아 영어로 표시됩니다."
 }

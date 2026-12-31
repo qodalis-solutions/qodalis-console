@@ -6,9 +6,10 @@ import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { AppComponent } from './app.component';
 import { AppRoutingModule } from './app-routing.module';
+import { SearchComponent } from './search/search.component';
 
 @NgModule({
-    declarations: [AppComponent],
+    declarations: [AppComponent, SearchComponent],
     imports: [
         BrowserModule,
         BrowserAnimationsModule,
