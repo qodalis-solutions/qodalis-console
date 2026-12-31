@@ -7,7 +7,8 @@ import { getPages, getSites, getStats, getVersions, type Site } from './api';
 import { useI18n } from './i18n';
 import { abilities, sitePath } from './siteView';
 import { navPath } from './siteNav';
-import { siteState, tidyAddress, visitUrl } from './addressView';
+import GuessedAddress from './GuessedAddress';
+import { addressGuessed, siteState, tidyAddress, visitUrl } from './addressView';
 import { relativeTime } from './timeView';
 import { DeleteDialog } from './DangerZone';
 import NewSiteDialog from './NewSiteDialog';
@@ -90,7 +91,7 @@ function SitesList() {
             {(q || list.data.total > SEARCH_FROM) && <SearchBox value={q} onApply={v => setQuery(prev => { const next = new URLSearchParams(prev); next.delete('page'); if (v) next.set('q', v); else next.delete('q'); return next; })} label={t('site.sites.search')} />}
             <ul aria-label={t('site.sites.list')} className={GRID}>
               {sites.map(site => (
-                <SiteCard key={site.id} site={site} canAdmin={can.admin} onOpen={() => navigate(sitePath(site.id))} onSettings={() => navigate(navPath(site.id, 'general'))} onDelete={() => setDeleting(site)} />
+                <SiteCard key={site.id} site={site} canAdmin={can.admin} onOpen={() => navigate(sitePath(site.id))} onSettings={() => navigate(navPath(site.id, 'general'))} onAddress={() => navigate(navPath(site.id, 'address'))} onDelete={() => setDeleting(site)} />
               ))}
               {can.admin && (
                 <li className="flex">
@@ -156,7 +157,7 @@ function languageName(code: string, locale: string): string {
 }
 
 /** One site: a band in its theme colour with the favicon or the initial, its name and state, its address, a meta line, and the actions in a footer row; the card opens the site. */
-function SiteCard({ site, canAdmin, onOpen, onSettings, onDelete }: { site: Site; canAdmin: boolean; onOpen: () => void; onSettings: () => void; onDelete: () => void }) {
+function SiteCard({ site, canAdmin, onOpen, onSettings, onAddress, onDelete }: { site: Site; canAdmin: boolean; onOpen: () => void; onSettings: () => void; onAddress: () => void; onDelete: () => void }) {
   const { t, formatDate, locale } = useI18n();
   const api = useApi();
   const live = site.activeVersionId !== null;
@@ -202,6 +203,7 @@ function SiteCard({ site, canAdmin, onOpen, onSettings, onDelete }: { site: Site
             <span className="truncate">{address}</span><Icon name="external" className="h-3 w-3" />
           </a>
         </div>
+        {addressGuessed(site) && <GuessedAddress className="relative z-10" onOpen={onAddress} />}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
           {meta.map((part, i) => (
             <span key={i} className="inline-flex items-center gap-2">{i > 0 && <span aria-hidden="true" className="text-subtle">·</span>}{part}</span>

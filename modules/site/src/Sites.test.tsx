@@ -26,8 +26,9 @@ describe('sites list', () => {
     expect(card.textContent).toContain('German');
     expect(card.textContent).toContain('·');
     await waitFor(() => expect(card.textContent).toMatch(/Last published/));
-    const link = within(card).getByRole('link', { name: /Open https:\/\/docs\.example\.com\/docs in a new tab/ }) as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('https://docs.example.com/docs');
+    const link = within(card).getByRole('link', { name: /Open http:\/\/docs\.example\.com:3000\/docs in a new tab/ }) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('http://docs.example.com:3000/docs');
+    expect(within(card).getByTestId('address-guessed').textContent).toBe('Guessed from this Console’s address. Set the public address.');
     expect(link.target).toBe('_blank');
     expect(link.rel).toContain('noopener');
     const root = (await screen.findByRole('button', { name: 'Open Root site' })).closest('li') as HTMLElement;

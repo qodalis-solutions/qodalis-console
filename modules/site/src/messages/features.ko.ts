@@ -171,6 +171,8 @@ export default {
   'address.confirm.publicToo': "{old}이(가) 새 도메인 중 하나가 아니므로 공개 주소도 {address}(으)로 바뀝니다.",
   'address.isolate.turnOn': "아래의 “이 주소에서 Console 분리하기”를 켜세요.",
   'address.isolate.needDomain': "켜려면 먼저 사이트에 전용 도메인을 지정하세요. 그때까지 아래 스위치는 비활성 상태입니다.",
+  'address.guessed': "이 Console의 주소에서 추정했습니다.",
+  'address.guessed.link': "공개 주소 설정하기.",
   'texts.publishNow': "지금 게시",
   'texts.savedScheduled': "“{name}”을(를) 저장했습니다. 게시 중인 사이트가 몇 초 안에 업데이트됩니다.",
   'texts.savedRateLimited': "“{name}”을(를) 저장했습니다. 짧은 시간에 변경이 너무 많습니다. 방문자에게는 나중에 또는 다음 게시 후 표시됩니다.",

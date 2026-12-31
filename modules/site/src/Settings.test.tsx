@@ -358,10 +358,10 @@ describe('Settings → Address', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('derives the public address from the first own domain with https', async () => {
+  it('derives the public address from the first own domain with the scheme and port of this Console (never an invented https)', async () => {
     await address(undefined, { sites: [site('s1', { hosts: ['www.example.com', 'example.com'] })] });
     fireEvent.click(await screen.findByRole('button', { name: 'Advanced' }));
-    expect((await screen.findByTestId('derived-address')).textContent).toBe('https://www.example.com');
+    expect((await screen.findByTestId('derived-address')).textContent).toBe('http://www.example.com:3000');
   });
 
   it('shows the address read-only to someone without site:admin', async () => {

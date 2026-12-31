@@ -171,6 +171,8 @@ export default {
   'address.confirm.publicToo': "Die öffentliche Adresse wechselt ebenfalls zu {address}, weil {old} nicht zu den neuen Domains gehört.",
   'address.isolate.turnOn': "Schalte unten „Console von dieser Adresse fernhalten“ ein.",
   'address.isolate.needDomain': "Gib der Website dafür zuerst eine eigene Domain; der Schalter unten bleibt bis dahin deaktiviert.",
+  'address.guessed': "Aus der Adresse dieser Console abgeleitet.",
+  'address.guessed.link': "Öffentliche Adresse festlegen.",
   'texts.publishNow': "Jetzt veröffentlichen",
   'texts.savedScheduled': "„{name}“ ist gespeichert. Die Live-Website wird in wenigen Sekunden aktualisiert.",
   'texts.savedRateLimited': "„{name}“ ist gespeichert. Zu viele Änderungen in kurzer Zeit: Besucher sehen es später oder nach der nächsten Veröffentlichung.",

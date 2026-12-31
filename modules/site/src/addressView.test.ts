@@ -41,15 +41,15 @@ describe('the address of a site', () => {
     expect(localProblems({ placement: 'domain', pathPrefix: '', hosts: ['ok.com'] }).any).toBe(false);
   });
 
-  it('lists the addresses: own domains with https, else this server and the path', () => {
+  it('lists the addresses: own domains with the scheme and port of this Console, else this server and the path', () => {
     expect(siteAddresses({ pathPrefix: '/blog', hosts: [] }, O)).toEqual([`${O}/blog`]);
     expect(siteAddresses({ pathPrefix: '', hosts: [] }, O)).toEqual([`${O}/`]);
-    expect(siteAddresses({ pathPrefix: '/b', hosts: ['a.com', 'b.com'] }, O)).toEqual(['https://a.com/b', 'https://b.com/b']);
+    expect(siteAddresses({ pathPrefix: '/b', hosts: ['a.com', 'b.com'] }, O)).toEqual(['http://a.com:3000/b', 'http://b.com:3000/b']);
   });
 
   it('derives the public address unless one is set, and builds page addresses from it', () => {
     expect(publicBase({ pathPrefix: '/blog', hosts: [], baseUrl: '' }, O)).toBe(`${O}/blog`);
-    expect(publicBase({ pathPrefix: '', hosts: ['a.com', 'b.com'], baseUrl: '' }, O)).toBe('https://a.com');
+    expect(publicBase({ pathPrefix: '', hosts: ['a.com', 'b.com'], baseUrl: '' }, O)).toBe('http://a.com:3000');
     expect(publicBase({ pathPrefix: '/x', hosts: ['a.com'], baseUrl: 'https://www.a.com' }, O)).toBe('https://www.a.com');
     expect(visitUrl({ pathPrefix: '/blog', hosts: [], baseUrl: '' }, O)).toBe(`${O}/blog/`);
     expect(visitUrl({ pathPrefix: '', hosts: [], baseUrl: '' }, O)).toBe(`${O}/`);

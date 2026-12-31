@@ -175,6 +175,8 @@ export default {
   'address.confirm.publicToo': "The public address changes to {address} too, because {old} is not one of the new domains.",
   'address.isolate.turnOn': "Turn on “Keep the Console off this address” below.",
   'address.isolate.needDomain': "To turn that on, give the site a domain of its own first; the switch below stays disabled until then.",
+  'address.guessed': "Guessed from this Console’s address.",
+  'address.guessed.link': "Set the public address.",
   'texts.publishNow': "Publish now",
   'texts.savedScheduled': "Saved \"{name}\". The live site updates in a few seconds.",
   'texts.savedRateLimited': "Saved \"{name}\". Too many changes in a short time: visitors see it later or after the next publish.",

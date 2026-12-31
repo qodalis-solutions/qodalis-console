@@ -171,6 +171,8 @@ export default {
   'address.confirm.publicToo': "O endereço público também muda para {address}, porque {old} não é um dos novos domínios.",
   'address.isolate.turnOn': "Ative «Manter a Console fora deste endereço» abaixo.",
   'address.isolate.needDomain': "Para o ativar, dê primeiro ao site um domínio próprio; o interruptor abaixo fica desativado até lá.",
+  'address.guessed': "Deduzido do endereço desta Console.",
+  'address.guessed.link': "Defina o endereço público.",
   'texts.publishNow': "Publicar agora",
   'texts.savedScheduled': "“{name}” foi guardado. O site no ar é atualizado em alguns segundos.",
   'texts.savedRateLimited': "“{name}” foi guardado. Alterações demais em pouco tempo: os visitantes verão mais tarde ou após a próxima publicação.",

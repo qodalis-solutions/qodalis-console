@@ -7,7 +7,8 @@ import { useGo, useSiteInfo, type Go } from './hooks';
 import { useI18n } from './i18n';
 import { abilities, type Abilities } from './siteView';
 import { navFromParams, navPatch, type NavId } from './siteNav';
-import { siteState, tidyAddress, visitUrl, type SiteState } from './addressView';
+import GuessedAddress from './GuessedAddress';
+import { addressGuessed, siteState, tidyAddress, visitUrl, type SiteState } from './addressView';
 import { onSiteDataChange } from './pickers/data';
 import { useSiteStatus, type SiteStatus } from './useSiteStatus';
 import { BUTTON, LINK, PRIMARY_BUTTON } from './ui';
@@ -151,6 +152,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
               <a href={address} target="_blank" rel="noopener noreferrer" title={address} className={`${LINK} min-w-0 truncate font-mono`} aria-label={t('site.header.openAddress', { address })}>{address}</a>
               <CopyButton text={address} label={t('site.header.copy')} done={t('site.header.copied')} failed={t('site.header.copyFailed')} />
             </div>
+            {addressGuessed(current) && <GuessedAddress onOpen={() => open('address')} />}
             {status.changed.length > 0 && <p className="text-xs text-warning">{t('site.header.changes', { count: status.changed.length })}</p>}
             {state === 'waiting' && active !== 'overview' && <p data-testid="header-waiting" className="text-xs text-warning">{t('site.header.waiting')}</p>}
           </div>

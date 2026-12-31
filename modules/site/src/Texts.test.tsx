@@ -301,3 +301,18 @@ describe('live, but out of date (the server says rebuildNeeded)', () => {
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 });
+
+describe('the address in the site header', () => {
+  it('is worked out from this Console’s address for a domain without a public address, with a hint that links to Address; nothing when a public address is set', async () => {
+    const ctx = await renderSite('/s1', { sites: [site('s1', { hosts: ['www.example.com'], activeVersionId: 'v1' })], pages: [page('p1', { state: 'published', title: 'Home', slug: '', path: '/' })] }, ALL);
+    const header = await screen.findByRole('banner');
+    expect(within(header).getByRole('link', { name: /^Open / }).getAttribute('href')).toBe('http://www.example.com:3000/');
+    fireEvent.click(within(header).getByRole('button', { name: 'Set the public address.' }));
+    await waitFor(() => expect(ctx.fake.state.path).toContain('section=address'));
+    unmountSite();
+    await renderSite('/s1', { sites: [site('s1', { hosts: ['www.example.com'], baseUrl: 'https://www.example.com', activeVersionId: 'v1' })], pages: [page('p1', { state: 'published', title: 'Home', slug: '', path: '/' })] }, ALL);
+    const again = await screen.findByRole('banner');
+    expect(within(again).getByRole('link', { name: /^Open / }).getAttribute('href')).toBe('https://www.example.com/');
+    expect(within(again).queryByTestId('address-guessed')).toBeNull();
+  });
+});

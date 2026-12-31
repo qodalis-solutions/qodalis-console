@@ -106,8 +106,24 @@ function punyDecode(input: string): string {
 /** Every address the site is served at: its own domains (https) with the path, else this server's origin with the path. */
 export function siteAddresses(site: Pick<Site, 'pathPrefix' | 'hosts'>, origin: string): string[] {
   const path = site.pathPrefix || '/';
-  return site.hosts.length > 0 ? site.hosts.map(h => `https://${h}${path}`) : [`${origin}${path}`];
+  return site.hosts.length > 0 ? site.hosts.map(h => `${hostOrigin(h, origin)}${path}`) : [`${origin}${path}`];
 }
+
+/**
+ * An own domain with the scheme and the port the Console itself is reached on: the same server answers both, and the server does not say which
+ * scheme and port the outside world uses. `https` is never assumed (without an origin the address is scheme-relative).
+ */
+export function hostOrigin(host: string, origin: string): string {
+  try {
+    const url = new URL(origin);
+    return `${url.protocol}//${host}${url.port ? `:${url.port}` : ''}`;
+  } catch {
+    return `//${host}`;
+  }
+}
+
+/** Whether the address the Console shows for a site is a guess from its own address: the site has a domain and no public address set. */
+export const addressGuessed = (site: Pick<Site, 'hosts' | 'baseUrl'>): boolean => site.hosts.length > 0 && !site.baseUrl;
 
 /** Whether a stored public address (`baseUrl`) is not on one of the site's own domains: its links, the sitemap and Visit site would point elsewhere. False without a domain or without a public address. */
 export function publicOffDomain(baseUrl: string, hosts: string[]): boolean {
@@ -119,10 +135,10 @@ export function publicOffDomain(baseUrl: string, hosts: string[]): boolean {
 /** The public address to offer when the stored one is off the domains: the first domain with https and the path. */
 export const suggestedPublic = (hosts: string[], pathPrefix: string): string => `https://${asciiHost(hosts[0] ?? '')}${pathPrefix.replace(/\/+$/, '')}`;
 
-/** The public address (sitemap and canonical links): the set one, else derived: the first own domain with https, else this server's origin and the path. */
+/** The public address (sitemap and canonical links): the set one, else derived: the first own domain with the scheme and port of this Console, else this server's origin and the path. */
 export function publicBase(site: Pick<Site, 'pathPrefix' | 'hosts' | 'baseUrl'>, origin: string): string {
   if (site.baseUrl) return site.baseUrl;
-  return `${site.hosts.length > 0 ? `https://${site.hosts[0]}` : origin}${site.pathPrefix}`;
+  return `${site.hosts.length > 0 ? hostOrigin(site.hosts[0], origin) : origin}${site.pathPrefix}`;
 }
 
 /** The address a person opens to see the site: the public address, then `/` for the home. */

@@ -171,6 +171,8 @@ export default {
   'address.confirm.publicToo': "{old} は新しいドメインのいずれでもないため、公開アドレスも {address} に変わります。",
   'address.isolate.turnOn': "下の「このアドレスから Console を切り離す」をオンにしてください。",
   'address.isolate.needDomain': "オンにするには、まずサイト専用のドメインを設定してください。それまで下のスイッチは無効のままです。",
+  'address.guessed': "この Console のアドレスから推測しています。",
+  'address.guessed.link': "公開アドレスを設定する。",
   'texts.publishNow': "今すぐ公開",
   'texts.savedScheduled': "「{name}」を保存しました。公開中のサイトは数秒で更新されます。",
   'texts.savedRateLimited': "「{name}」を保存しました。短時間の変更が多すぎます。訪問者には後ほど、または次回の公開後に表示されます。",

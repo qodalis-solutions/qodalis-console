@@ -171,6 +171,8 @@ export default {
   'address.confirm.publicToo': "Anche l’indirizzo pubblico diventa {address}, perché {old} non è uno dei nuovi domini.",
   'address.isolate.turnOn': "Attiva «Tieni la Console fuori da questo indirizzo» qui sotto.",
   'address.isolate.needDomain': "Per attivarlo, dai prima al sito un dominio proprio; l’interruttore qui sotto resta disattivato fino ad allora.",
+  'address.guessed': "Dedotto dall’indirizzo di questa Console.",
+  'address.guessed.link': "Imposta l’indirizzo pubblico.",
   'texts.publishNow': "Pubblica ora",
   'texts.savedScheduled': "«{name}» è salvato. Il sito online si aggiorna in pochi secondi.",
   'texts.savedRateLimited': "«{name}» è salvato. Troppe modifiche in poco tempo: i visitatori lo vedranno più tardi o dopo la prossima pubblicazione.",

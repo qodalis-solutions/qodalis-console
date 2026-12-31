@@ -171,6 +171,8 @@ export default {
   'address.confirm.publicToo': "Adresa publică se schimbă și ea în {address}, pentru că {old} nu este unul dintre noile domenii.",
   'address.isolate.turnOn': "Activează mai jos „Ține Console departe de această adresă”.",
   'address.isolate.needDomain': "Pentru a o activa, dă mai întâi site-ului un domeniu propriu; comutatorul de mai jos rămâne dezactivat până atunci.",
+  'address.guessed': "Dedusă din adresa acestei Console.",
+  'address.guessed.link': "Setează adresa publică.",
   'texts.publishNow': "Publică acum",
   'texts.savedScheduled': "„{name}” este salvat. Site-ul live se actualizează în câteva secunde.",
   'texts.savedRateLimited': "„{name}” este salvat. Prea multe modificări într-un timp scurt: vizitatorii îl văd mai târziu sau după următoarea publicare.",

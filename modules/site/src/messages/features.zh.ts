@@ -171,6 +171,8 @@ export default {
   'address.confirm.publicToo': "因为 {old} 不是新域名之一，公开地址也将改为 {address}。",
   'address.isolate.turnOn': "请开启下方的“让 Console 不使用此地址”。",
   'address.isolate.needDomain': "要开启它，请先为站点设置独立域名；在此之前，下方的开关保持禁用。",
+  'address.guessed': "根据此 Console 的地址推测。",
+  'address.guessed.link': "设置公开地址。",
   'texts.publishNow': "立即发布",
   'texts.savedScheduled': "“{name}”已保存。线上网站将在几秒内更新。",
   'texts.savedRateLimited': "“{name}”已保存。短时间内更改过多：访客稍后或在下次发布后才会看到。",
