@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-site",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "description": "Site page of Qodalis Console, the web interface of a Qodalis server: a site builder with a page tree, a block editor with live preview, menus, uploads, forms and submissions, theme, versions and redirects. A Console extension the servers' site plugins embed",
   "license": "MIT",
   "private": false,
@@ -33,7 +33,7 @@
   "devDependencies": {
     "@dnd-kit/core": "6.3.1",
     "@dnd-kit/sortable": "10.0.0",
-    "@qodalis/console-kit": "3.5.0",
+    "@qodalis/console-kit": "3.6.0",
     "@qodalis/site-engine": "3.4.0"
   },
   "qodalis": {
