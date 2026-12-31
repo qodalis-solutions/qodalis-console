@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge, OutputBlocks, PRIMARY_BUTTON_CLASS, BUTTON_CLASS, SubmitButton, INPUT_CLASS, useForm } from '@qodalis/console-kit';
+import ArgsList from './ArgsList';
 import ArgsForm, { argsFrom, fieldsOf, initialValues, rulesFor } from './ArgsForm';
 import { errorMessage } from './api';
 import type { ToolItem } from './conversation';
@@ -8,10 +9,11 @@ import { useI18n } from './i18n';
 
 const isShell = (tool: string) => tool.startsWith('shell_');
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
+const DANGER_BUTTON_CLASS = 'px-3 py-1.5 text-xs font-medium bg-error text-white enabled:hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error';
 
 /**
- * What a call will do, and the person's answer: Run (once), Run and don't ask again for this tool in this conversation (only
- * when the server says the call can be granted), No with an optional reason. The arguments can be edited first; the
+ * What a call will do, and the person's answer: Run (once; "Run anyway" for a destructive call), Always allow this tool in
+ * this conversation (only when the server says the call can be granted), Don't run, with a reason the person can add. The arguments can be edited first; the
  * server checks and classifies the edited ones again. Run and the grant stay disabled while the edited arguments are not valid.
  */
 export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDecide(decision: Decision): Promise<unknown> }) {
@@ -21,6 +23,16 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
   const fields = fieldsOf(args);
   const [editing, setEditing] = useState(false);
   const [reason, setReason] = useState('');
+  const [reasonOpen, setReasonOpen] = useState(false);
+  const card = useRef<HTMLFormElement>(null);
+  const reasonField = useRef<HTMLInputElement>(null);
+  // A card that appears is brought into view where the person reads; the focus stays where it is
+  useEffect(() => {
+    card.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
+  useEffect(() => {
+    if (reasonOpen) reasonField.current?.focus();
+  }, [reasonOpen]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const form = useForm<Record<string, unknown>>({ initial: initialValues(args), rules: rulesFor(fields) });
@@ -44,10 +56,14 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
   const off = busy || form.saving;
 
   return (
-    <form id={form.formId} onSubmit={approve('once')} role="group" aria-label={t('approval.label', { title: item.title })} className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-heading">{item.title}</span>
-        {destructive ? <Badge variant="error">{t('class.destructive')}</Badge> : <Badge variant="warning">{t('class.change')}</Badge>}
+    <form ref={card} id={form.formId} onSubmit={approve('once')} role="group" aria-label={t('approval.label', { title: item.name })} className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-3 text-sm">
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-text">{t('approval.wants')}</span>
+          <span className="font-mono font-medium text-heading">{item.name}</span>
+          {destructive ? <Badge variant="error">{t('class.destructive')}</Badge> : <Badge variant="warning">{t('class.change')}</Badge>}
+        </div>
+        {item.title && item.title !== item.name && <p title={item.title} className="line-clamp-2 text-xs text-muted">{item.title}</p>}
       </div>
 
       {shell && typeof args.command === 'string' ? (
@@ -62,14 +78,7 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
       ) : editing ? (
         <ArgsForm form={form} fields={fields} disabled={off} />
       ) : (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-          {fields.map(({ name }) => (
-            <div key={name} className="contents">
-              <dt className="text-muted">{name}</dt>
-              <dd className="font-mono text-text break-all">{typeof args[name] === 'string' ? (args[name] as string) : JSON.stringify(args[name])}</dd>
-            </div>
-          ))}
-        </dl>
+        <ArgsList args={args} />
       )}
 
       {approval.preview && approval.preview.length > 0 && (
@@ -87,13 +96,9 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
       )}
 
       <div className="space-y-2">
-        <label className="block text-xs text-muted">
-          {t('approval.reason')}
-          <input type="text" value={reason} onChange={e => setReason(e.target.value)} disabled={off} className={`${INPUT_CLASS} mt-1`} />
-        </label>
         <div className="flex flex-wrap gap-2">
-          <SubmitButton form={form} savingLabel={t('approval.running')} className={PRIMARY_BUTTON_CLASS} disabled={busy}>
-            {t('approval.run')}
+          <SubmitButton form={form} savingLabel={t('approval.running')} className={destructive ? DANGER_BUTTON_CLASS : PRIMARY_BUTTON_CLASS} disabled={busy}>
+            {destructive ? t('approval.runAnyway') : t('approval.run')}
           </SubmitButton>
           {!shell && approval.canGrant === true && (
             <button type="button" disabled={!form.valid || off} onClick={() => void approve('conversation')()} className={BUTTON_CLASS}>
@@ -104,6 +109,14 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
             {t('approval.no')}
           </button>
         </div>
+        {reasonOpen ? (
+          <label className="block text-xs text-muted">
+            {t('approval.reason')}
+            <input ref={reasonField} type="text" value={reason} onChange={e => setReason(e.target.value)} disabled={off} className={`${INPUT_CLASS} mt-1`} />
+          </label>
+        ) : (
+          <button type="button" onClick={() => setReasonOpen(true)} disabled={off} className="text-xs text-accent underline disabled:opacity-60">{t('approval.addReason')}</button>
+        )}
         {error && <p role="alert" className="text-xs text-error break-words">{error}</p>}
       </div>
     </form>

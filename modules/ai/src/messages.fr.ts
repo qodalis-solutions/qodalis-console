@@ -39,9 +39,9 @@ const fr = {
   "approval.label": "Approbation : {title}",
   "approval.run": "Exécuter",
   "approval.running": "Exécution…",
-  "approval.runAlways": "Exécuter et ne plus demander pour cela dans cette conversation",
-  "approval.no": "Non",
-  "approval.reason": "Motif (facultatif)",
+  "approval.runAlways": "Toujours autoriser dans cette conversation",
+  "approval.no": "Ne pas exécuter",
+  "approval.reason": "Motif",
   "approval.edit": "Modifier les arguments",
   "approval.useOriginal": "Utiliser les arguments d’origine",
   "approval.cwd": "Dossier de travail",
@@ -104,5 +104,8 @@ const fr = {
   "copied": "Copié",
   "working": "L’assistant travaille…",
   "newMessages": "Nouveaux messages",
+  "approval.wants": "L’assistant veut exécuter",
+  "approval.runAnyway": "Exécuter quand même",
+  "approval.addReason": "Ajouter un motif",
 };
 export default fr;

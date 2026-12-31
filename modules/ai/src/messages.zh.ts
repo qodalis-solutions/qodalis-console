@@ -39,9 +39,9 @@ const zh = {
   "approval.label": "审批：{title}",
   "approval.run": "运行",
   "approval.running": "正在运行…",
-  "approval.runAlways": "运行，并且在此对话中不再就此询问",
-  "approval.no": "否",
-  "approval.reason": "原因（可选）",
+  "approval.runAlways": "在此对话中始终允许",
+  "approval.no": "不运行",
+  "approval.reason": "原因",
   "approval.edit": "编辑参数",
   "approval.useOriginal": "使用原始参数",
   "approval.cwd": "工作目录",
@@ -104,5 +104,8 @@ const zh = {
   "copied": "已复制",
   "working": "助手正在处理…",
   "newMessages": "新消息",
+  "approval.wants": "助手想要运行",
+  "approval.runAnyway": "仍然运行",
+  "approval.addReason": "添加原因",
 };
 export default zh;

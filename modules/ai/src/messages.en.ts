@@ -39,9 +39,9 @@ const en = {
   "approval.label": "Approval: {title}",
   "approval.run": "Run",
   "approval.running": "Running…",
-  "approval.runAlways": "Run, don’t ask again for this in this conversation",
-  "approval.no": "No",
-  "approval.reason": "Reason (optional)",
+  "approval.runAlways": "Always allow in this conversation",
+  "approval.no": "Don’t run",
+  "approval.reason": "Reason",
   "approval.edit": "Edit arguments",
   "approval.useOriginal": "Use the original arguments",
   "approval.cwd": "Working directory",
@@ -104,5 +104,8 @@ const en = {
   "copied": "Copied",
   "working": "The assistant is working…",
   "newMessages": "New messages",
+  "approval.wants": "The assistant wants to run",
+  "approval.runAnyway": "Run anyway",
+  "approval.addReason": "Add a reason",
 };
 export default en;

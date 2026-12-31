@@ -39,9 +39,9 @@ const ko = {
   "approval.label": "승인: {title}",
   "approval.run": "실행",
   "approval.running": "실행 중…",
-  "approval.runAlways": "실행하고 이 대화에서는 다시 묻지 않기",
-  "approval.no": "아니요",
-  "approval.reason": "사유(선택)",
+  "approval.runAlways": "이 대화에서는 항상 허용",
+  "approval.no": "실행 안 함",
+  "approval.reason": "이유",
   "approval.edit": "인수 편집",
   "approval.useOriginal": "원래 인수 사용",
   "approval.cwd": "작업 디렉터리",
@@ -104,5 +104,8 @@ const ko = {
   "copied": "복사됨",
   "working": "어시스턴트가 작업 중입니다…",
   "newMessages": "새 메시지",
+  "approval.wants": "어시스턴트가 실행하려고 합니다:",
+  "approval.runAnyway": "그래도 실행",
+  "approval.addReason": "이유 추가",
 };
 export default ko;

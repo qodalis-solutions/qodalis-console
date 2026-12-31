@@ -39,9 +39,9 @@ const ja = {
   "approval.label": "承認: {title}",
   "approval.run": "実行",
   "approval.running": "実行中…",
-  "approval.runAlways": "実行し、この会話ではこれについて今後確認しない",
-  "approval.no": "いいえ",
-  "approval.reason": "理由（任意）",
+  "approval.runAlways": "この会話では常に許可",
+  "approval.no": "実行しない",
+  "approval.reason": "理由",
   "approval.edit": "引数を編集",
   "approval.useOriginal": "元の引数を使う",
   "approval.cwd": "作業ディレクトリ",
@@ -104,5 +104,8 @@ const ja = {
   "copied": "コピーしました",
   "working": "アシスタントが作業中です…",
   "newMessages": "新しいメッセージ",
+  "approval.wants": "アシスタントが実行しようとしています:",
+  "approval.runAnyway": "それでも実行",
+  "approval.addReason": "理由を追加",
 };
 export default ja;
