@@ -129,10 +129,18 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
         </section>
       )}
 
-      <div className="space-y-0.5">
-        <Check label={siteChanged ? t('site.publish.siteWide') : t('site.publish.rebuild')} checked={again} onChange={on => form.setValue('again', on)} />
-        <p className="pl-7 text-xs text-muted">{siteChanged ? t('site.publish.siteWideHint') : t('site.publish.rebuildHint')}</p>
-      </div>
+      {/* What a publish does here is the same for every request: the whole site is built again, so site-wide changes always go live with it. The box exists only where it changes the request: nothing picked, rebuild anyway */}
+      {siteChanged ? (
+        <div data-testid="publish-sitewide" className="space-y-0.5">
+          <p className="text-sm font-medium text-heading">{t('site.publish.siteWide')}</p>
+          <p className="text-xs text-muted">{t('site.publish.siteWideHint')}</p>
+        </div>
+      ) : nothing && !rebuildBecause ? (
+        <div className="space-y-0.5">
+          <Check label={t('site.publish.rebuild')} checked={again} onChange={on => form.setValue('again', on)} />
+          <p className="pl-7 text-xs text-muted">{t('site.publish.rebuildHint')}</p>
+        </div>
+      ) : null}
 
       <FormField form={form} name="note" label={t('site.publish.note')} hint={t('site.publish.noteHint')}>
         {p => <textarea {...p} className={TEXTAREA} rows={2} />}

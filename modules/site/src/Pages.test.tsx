@@ -489,21 +489,23 @@ describe('publish dialog', () => {
 
   it('ticks the site-wide row when the site revision is newer than the one the version recorded, whatever the times say', async () => {
     const r = await open({ pages: published, sites: [site('s1', { homePageId: 'p1', activeVersionId: 'v2', revision: 5, updatedAt: '2026-12-29T10:00:00Z' })], versions: [version('v2', 2, { active: true, createdAt: '2026-12-31T10:00:00Z', siteRevision: 4 })] });
-    expect((within(r.dialog).getByRole('checkbox', { name: 'Site-wide changes: menus, theme, header and footer' }) as HTMLInputElement).checked).toBe(true);
+    // site-wide changes always go live with a publish: said as text, not offered as a box that would change nothing
+    expect(within(r.dialog).getByTestId('publish-sitewide').textContent).toContain('Site-wide changes: menus, theme, header and footer');
+    expect(within(r.dialog).queryByRole('checkbox', { name: /Site-wide changes|Rebuild/ })).toBeNull();
   });
 
-  it('ticks the site-wide row, explained, when the site itself changed since the newest version, so nothing else has to be ticked', async () => {
-    const r = await open({ pages: [page('p1', { slug: '', path: '/', title: 'Home', state: 'published', publishedRevision: 1, publishedAt: '2026-12-30T10:00:00Z' })], sites: [site('s1', { homePageId: 'p1', activeVersionId: 'v2', updatedAt: '2026-12-31T10:00:00Z' })], versions: [version('v2', 2, { active: true, createdAt: '2026-12-30T10:00:00Z' })] });
+  it('says, as text, that site-wide changes go live with any publish, so nothing else has to be ticked; what is shown is what is sent', async () => {
+    const r = await open({ pages: [page('p1', { slug: '', path: '/', title: 'Home', state: 'published', publishedRevision: 1, publishedAt: '2026-12-30T10:00:00Z' })], sites: [site('s1', { homePageId: 'p1', activeVersionId: 'v2', revision: 5, updatedAt: '2026-12-31T10:00:00Z' })], versions: [version('v2', 2, { active: true, createdAt: '2026-12-30T10:00:00Z', siteRevision: 4 })] });
     const { dialog } = r;
     expect(within(dialog).getByTestId('publish-state').textContent).toBe('Everything is published');
-    const row = within(dialog).getByRole('checkbox', { name: 'Site-wide changes: menus, theme, header and footer' }) as HTMLInputElement;
-    expect(row.checked).toBe(true);
+    expect(within(dialog).queryByRole('checkbox', { name: /Site-wide changes|Rebuild/ })).toBeNull();
     expect(within(dialog).getByText(/The site itself changed since the last version/)).toBeTruthy();
     expect(submit().textContent).toBe('Publish site');
     expect(submit().disabled).toBe(false);
-    fireEvent.click(row);
-    expect(submit().disabled).toBe(true);
-    expect(within(dialog).getByText(/Nothing is selected/)).toBeTruthy();
+    fireEvent.click(submit());
+    await waitFor(() => expect(calls(r, 'POST', '/sites/s1/publish')).toHaveLength(1));
+    // nothing picked, so nothing is named in the request: the whole site is built again, as the dialog said
+    expect(calls(r, 'POST', '/sites/s1/publish')[0].body).toEqual({ publish: [], unpublish: [] });
   });
 
   it('keeps the take-down list in "More options", closed at first', async () => {

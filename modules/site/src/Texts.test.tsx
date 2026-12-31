@@ -213,7 +213,7 @@ describe('what a saved text says about the live site', () => {
     fireEvent.click(within(await screen.findByTestId('texts-publish-needed')).getByRole('button', { name: 'Publish now' }));
     const dialog = await screen.findByRole('dialog', { name: 'Publish site' });
     expect(within(dialog).getByTestId('publish-rebuild-because').textContent).toBe('The text "phone" changed: the site is built again so the pages that show it are up to date.');
-    expect((within(dialog).getByRole('checkbox', { name: /Rebuild/ }) as HTMLInputElement).checked).toBe(true);
+    expect(within(dialog).queryByRole('checkbox', { name: /Rebuild/ })).toBeNull();
     const publish = within(dialog).getByRole('button', { name: /^Publish (site|\d+ pages?)$/ }) as HTMLButtonElement;
     expect(publish.disabled).toBe(false);
     fireEvent.click(publish);
@@ -227,18 +227,17 @@ describe('what a saved text says about the live site', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByTestId('publish-state').textContent).toBe('The live pages are out of date: the site needs to be built again');
-    expect((within(dialog).getByRole('checkbox', { name: /Site-wide changes/ }) as HTMLInputElement).checked).toBe(true);
+    expect(within(dialog).getByTestId('publish-sitewide')).toBeTruthy();
+    expect(within(dialog).queryByRole('checkbox', { name: /Site-wide changes|Rebuild/ })).toBeNull();
     expect((within(dialog).getByRole('button', { name: /^Publish (site|\d+ pages?)$/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('says what happens to the live pages: they stay as they are, or with the rebuild ticked they are all built again', async () => {
+  it('says what happens to the live pages: with a rebuild waiting they are all built again', async () => {
     await renderSite('/s1?tab=pages', { sites: [site('s1', { rebuildNeeded: true })], pages: [page('p1', { state: 'published', title: 'Home', slug: '', path: '/' }), page('p2', { state: 'published', title: 'About', slug: 'about', path: '/about' })] }, ALL);
     await screen.findByRole('tree');
     fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
     const dialog = await screen.findByRole('dialog');
     expect((await within(dialog).findByTestId('publish-unchanged')).textContent).toBe('All 2 live pages are built again.');
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: /Site-wide changes/ }));
-    expect(within(dialog).getByTestId('publish-unchanged').textContent).toBe('2 live pages stay as they are.');
   });
 
   it('offers no Publish now without site:publish, and a live rebuild says it is live', async () => {
