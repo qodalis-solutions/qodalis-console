@@ -66,6 +66,7 @@ const EXTENSION_GROUPS: Record<string, NavGroup> = {
   overview: 'general',
   operations: 'activity',
   data: 'data',
+  insights: 'data',
   access: 'settings',
   system: 'settings',
 };
