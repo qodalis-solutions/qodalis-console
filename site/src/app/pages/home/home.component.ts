@@ -26,7 +26,8 @@ export type Server = 'node' | 'dotnet' | 'python';
 export class HomeComponent {
     private readonly cdr = inject(ChangeDetectorRef);
 
-    readonly installCommand = 'npm install @qodalis/server-plugin-admin';
+    /** The packages of a Node.js server with the Console: the full code is in the install section below and on Getting started. */
+    readonly installCommand = 'npm install @qodalis/server-node @qodalis/server-plugin-users @qodalis/server-plugin-admin';
 
     copied = false;
     activeServer: Server = 'node';
@@ -36,7 +37,7 @@ export class HomeComponent {
             src: 'assets/screenshots/overview-dark.webp',
             alt: 'The Console overview: server health, resources over time and the jobs that need attention',
             caption: 'home.screens.overview',
-            link: '/docs/console',
+            link: '/docs/using/overview',
         },
         {
             src: 'assets/console/flows-tasks-palette.webp',
@@ -60,27 +61,30 @@ export class HomeComponent {
             src: 'assets/screenshots/data-explorer.webp',
             alt: 'The data explorer with a SQL query and its result',
             caption: 'home.screens.data',
-            link: '/docs/connections/data-sources',
+            link: '/docs/using/data-explorer',
         },
         {
             src: 'assets/console/users.webp',
             alt: 'The Users page with the users, their groups and last sign-in',
             caption: 'home.screens.users',
-            link: '/docs/console',
+            link: '/docs/using/sign-in-and-security',
         },
     ];
 
     features: Feature[] = [
-        { icon: '\u263A', title: 'home.features.console.title', description: 'home.features.console.description', link: '/docs/console' },
+        { icon: '\u263A', title: 'home.features.console.title', description: 'home.features.console.description', link: '/docs/using/sign-in-and-security' },
+        { icon: '\u25A3', title: 'home.features.site.title', description: 'home.features.site.description', link: '/docs/site/overview' },
         { icon: '\u25A4', title: 'home.features.reports.title', description: 'home.features.reports.description', link: '/docs/reports/overview' },
         { icon: '\u21C4', title: 'home.features.flows.title', description: 'home.features.flows.description', link: '/docs/flows/overview' },
         { icon: '\u2611', title: 'home.features.tasks.title', description: 'home.features.tasks.description', link: '/docs/tasks/overview' },
-        { icon: '\u23F1', title: 'home.features.jobs.title', description: 'home.features.jobs.description', link: '/docs/jobs/runtime' },
+        { icon: '\u23F1', title: 'home.features.jobs.title', description: 'home.features.jobs.description', link: '/docs/jobs/console' },
         { icon: '\u26A1', title: 'home.features.events.title', description: 'home.features.events.description', link: '/docs/events/how-it-works' },
         { icon: '\u25A6', title: 'home.features.cache.title', description: 'home.features.cache.description', link: '/docs/cache/overview' },
         { icon: '\u26D3', title: 'home.features.connections.title', description: 'home.features.connections.description', link: '/docs/connections/overview' },
         { icon: '\u26BF', title: 'home.features.secrets.title', description: 'home.features.secrets.description', link: '/docs/secrets/overview' },
-        { icon: '\u2699', title: 'home.features.system.title', description: 'home.features.system.description', link: '/docs/system/health' },
+        { icon: '\u2699', title: 'home.features.system.title', description: 'home.features.system.description', link: '/docs/system/overview' },
+        { icon: '\u2630', title: 'home.features.more.title', description: 'home.features.more.description', link: '/docs/using/docker' },
+        { icon: '\u263C', title: 'home.features.appearance.title', description: 'home.features.appearance.description', link: '/docs/using/appearance' },
         { icon: '\u29C9', title: 'home.features.store.title', description: 'home.features.store.description', link: 'https://plugins.qodalis.com' },
         { icon: '\u270E', title: 'home.features.extensions.title', description: 'home.features.extensions.description', link: '/docs/extensions' },
     ];

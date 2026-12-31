@@ -81,6 +81,9 @@
     <p class="section-subheading">
       {{ "home.install.subheading" | translate }}
     </p>
+    <p class="section-subheading">
+      <a routerLink="/docs/getting-started" fragment="try-it">{{ "home.install.demo" | translate }}</a>
+    </p>
     <div class="framework-tabs">
       @for (server of ["node", "dotnet", "python"]; track server) {
         <button
