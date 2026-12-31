@@ -948,7 +948,7 @@ export default defineMessages({
     folderRenamed: 'Pasta renomeada para {to}: {secrets} segredos movidos, {references} referências reescritas.',
     folderRenamedRefs: 'Pasta renomeada para {to}: {secrets} segredos movidos, {references} referências reescritas ({settings} em configurações, {connections} em conexões).',
     unrewritten: 'Não reescritas, altere-as manualmente: {list}.',
-    counts: '{create} novos · {update} a substituir · {same} sem alterações · {invalid} inválidos',
+    counts: '{create} novos · {update} para substituir · {same} sem alterações · {invalid} inválidos',
     forEnv: 'para {env}',
     noHistoryRestored: 'O histórico de versões não é restaurado, nem de um arquivo feito com ele: só o valor atual de cada segredo é recuperado.',
     fileMade: 'Arquivo criado {date}',
