@@ -91,7 +91,7 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
     // Changing the domains while the stored public address is on none of them: offered in this same save (the confirmation says so), not left for later
     const stored = changingPublic ? values.baseUrl.trim() : site.baseUrl;
     const fixPublic = 'hosts' in addressChanges(site, body, stored, undefined) && publicOffDomain(stored, body.hosts);
-    const fixTo = suggestedPublic(body.hosts, body.pathPrefix);
+    const fixTo = suggestedPublic(body.hosts, body.pathPrefix, origin());
     const changes = addressChanges(site, body, fixPublic ? fixTo : changingPublic ? values.baseUrl : '', isolate);
     if (Object.keys(changes).length === 0) return;
     if ('pathPrefix' in changes || 'hosts' in changes) {
@@ -140,7 +140,7 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
   const hasHost = next.hosts.length > 0;
   const publicTyped = changingPublic ? form.values.baseUrl.trim() : '';
   const offDomain = publicOffDomain(publicTyped, next.hosts);
-  const suggestion = suggestedPublic(next.hosts, next.pathPrefix);
+  const suggestion = suggestedPublic(next.hosts, next.pathPrefix, origin());
   const derived = publicBase({ ...site, baseUrl: '', ...addressBody(form.values.address) }, origin());
   return (
     <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="space-y-4">

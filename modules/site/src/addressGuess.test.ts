@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressGuessed, hostOrigin, publicBase, siteAddresses, visitUrl } from './addressView';
+import { addressGuessed, hostOrigin, publicBase, siteAddresses, suggestedPublic, visitUrl } from './addressView';
 
 const site = (extra: Record<string, unknown> = {}) => ({ pathPrefix: '', hosts: ['localhost'], baseUrl: '', ...extra }) as Parameters<typeof publicBase>[0];
 
@@ -25,5 +25,10 @@ describe('the address of a site with a domain and no public address', () => {
     expect(addressGuessed(site())).toBe(true);
     expect(addressGuessed(site({ baseUrl: 'https://www.example.com' }))).toBe(false);
     expect(addressGuessed(site({ hosts: [] }))).toBe(false);
+  });
+
+  it('offers the same guess as the public address to use: the Console’s scheme and port, with the path', () => {
+    expect(suggestedPublic(['localhost'], '', 'http://localhost:18047')).toBe('http://localhost:18047');
+    expect(suggestedPublic(['www.example.com'], '/shop/', 'https://console.example.com')).toBe('https://www.example.com/shop');
   });
 });

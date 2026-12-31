@@ -50,8 +50,8 @@ describe('a public address that is not one of the domains', () => {
     await openAdvanced();
     const note = await screen.findByTestId('public-off-domain');
     expect(note.textContent).toContain('The public address is not one of this site’s domains: links, the sitemap and Visit site would point elsewhere.');
-    fireEvent.click(within(note).getByRole('button', { name: 'Use https://www.example.com' }));
-    expect((screen.getByLabelText('Public address') as HTMLInputElement).value).toBe('https://www.example.com');
+    fireEvent.click(within(note).getByRole('button', { name: 'Use http://www.example.com:3000' }));
+    expect((screen.getByLabelText('Public address') as HTMLInputElement).value).toBe('http://www.example.com:3000');
     expect(screen.queryByTestId('public-off-domain')).toBeNull();
   });
 
@@ -73,10 +73,10 @@ describe('a public address that is not one of the domains', () => {
     await waitFor(() => expect(save().disabled).toBe(false), { timeout: 2000 });
     fireEvent.click(save());
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByTestId('confirm-public-too').textContent).toBe('The public address changes to https://new.example.com too, because https://old.example.com is not one of the new domains.');
+    expect(within(dialog).getByTestId('confirm-public-too').textContent).toBe('The public address changes to http://new.example.com:3000 too, because https://old.example.com is not one of the new domains.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Change address' }));
     await waitFor(() => expect(puts(ctx)).toHaveLength(1));
-    expect(puts(ctx)[0].body).toMatchObject({ hosts: ['new.example.com'], baseUrl: 'https://new.example.com' });
+    expect(puts(ctx)[0].body).toMatchObject({ hosts: ['new.example.com'], baseUrl: 'http://new.example.com:3000' });
   });
 });
 

@@ -132,8 +132,8 @@ export function publicOffDomain(baseUrl: string, hosts: string[]): boolean {
   return !own.includes(asciiHost(baseUrl));
 }
 
-/** The public address to offer when the stored one is off the domains: the first domain with https and the path. */
-export const suggestedPublic = (hosts: string[], pathPrefix: string): string => `https://${asciiHost(hosts[0] ?? '')}${pathPrefix.replace(/\/+$/, '')}`;
+/** The public address to offer when the stored one is off the domains: the same guess the header shows (the first domain with the scheme and port of this Console) and the path. */
+export const suggestedPublic = (hosts: string[], pathPrefix: string, origin: string): string => `${hostOrigin(asciiHost(hosts[0] ?? ''), origin)}${pathPrefix.replace(/\/+$/, '')}`;
 
 /** The public address (sitemap and canonical links): the set one, else derived: the first own domain with the scheme and port of this Console, else this server's origin and the path. */
 export function publicBase(site: Pick<Site, 'pathPrefix' | 'hosts' | 'baseUrl'>, origin: string): string {
