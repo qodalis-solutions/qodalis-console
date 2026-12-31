@@ -1,6 +1,6 @@
 /** The assistant's texts, pt. */
 const pt = {
-  "title": "Assistente de IA",
+  "title": "Atividade do assistente",
   "panelLabel": "Assistente",
   "subtitle": "Suas conversas com o assistente e o que elas consumiram",
   "tabs": "Visões do assistente",

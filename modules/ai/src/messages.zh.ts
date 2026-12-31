@@ -1,6 +1,6 @@
 /** The assistant's texts, zh. */
 const zh = {
-  "title": "AI 助手",
+  "title": "助手活动",
   "panelLabel": "助手",
   "subtitle": "你与助手的对话及其用量",
   "tabs": "助手视图",

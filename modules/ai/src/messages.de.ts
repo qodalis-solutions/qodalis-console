@@ -1,6 +1,6 @@
 /** The assistant's texts, de. */
 const de = {
-  "title": "KI-Assistent",
+  "title": "Assistent-Aktivität",
   "panelLabel": "Assistent",
   "subtitle": "Deine Unterhaltungen mit dem Assistenten und ihr Verbrauch",
   "tabs": "Ansichten des Assistenten",

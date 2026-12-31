@@ -1,6 +1,6 @@
 /** The assistant's texts, ja. */
 const ja = {
-  "title": "AIアシスタント",
+  "title": "アシスタントのアクティビティ",
   "panelLabel": "アシスタント",
   "subtitle": "アシスタントとの会話と使用量",
   "tabs": "アシスタントの表示",

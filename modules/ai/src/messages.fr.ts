@@ -1,6 +1,6 @@
 /** The assistant's texts, fr. */
 const fr = {
-  "title": "Assistant IA",
+  "title": "Activité de l’assistant",
   "panelLabel": "Assistant",
   "subtitle": "Vos conversations avec l’assistant et ce qu’elles ont consommé",
   "tabs": "Vues de l’assistant",

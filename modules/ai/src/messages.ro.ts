@@ -1,6 +1,6 @@
 /** The assistant's texts, ro. */
 const ro = {
-  "title": "Asistent AI",
+  "title": "Activitatea asistentului",
   "panelLabel": "Asistent",
   "subtitle": "Conversațiile tale cu asistentul și ce au consumat",
   "tabs": "Vizualizările asistentului",
