@@ -19,3 +19,6 @@ token qodalis_cli_wasm                        file name of the web CLI's WebAsse
 # The check itself and its allow-list name the forbidden strings
 file scripts/check-names.mjs                  the forbidden patterns
 file scripts/check-names.allow                the reasons above
+# Docs site: the two pages that tell a reader upgrading from 3.0 what the old names were (and their translations)
+file site/src/app/pages/docs/pages/upgrading/          the Upgrading page lists the names before 3.1
+file site/src/app/pages/docs/pages/getting-started/    troubleshooting names the old address /qcli/admin
