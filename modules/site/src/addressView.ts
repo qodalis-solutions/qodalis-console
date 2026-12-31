@@ -109,6 +109,16 @@ export function siteAddresses(site: Pick<Site, 'pathPrefix' | 'hosts'>, origin: 
   return site.hosts.length > 0 ? site.hosts.map(h => `https://${h}${path}`) : [`${origin}${path}`];
 }
 
+/** Whether a stored public address (`baseUrl`) is not on one of the site's own domains: its links, the sitemap and Visit site would point elsewhere. False without a domain or without a public address. */
+export function publicOffDomain(baseUrl: string, hosts: string[]): boolean {
+  if (!baseUrl.trim() || hosts.length === 0) return false;
+  const own = hosts.map(h => asciiHost(h));
+  return !own.includes(asciiHost(baseUrl));
+}
+
+/** The public address to offer when the stored one is off the domains: the first domain with https and the path. */
+export const suggestedPublic = (hosts: string[], pathPrefix: string): string => `https://${asciiHost(hosts[0] ?? '')}${pathPrefix.replace(/\/+$/, '')}`;
+
 /** The public address (sitemap and canonical links): the set one, else derived: the first own domain with https, else this server's origin and the path. */
 export function publicBase(site: Pick<Site, 'pathPrefix' | 'hosts' | 'baseUrl'>, origin: string): string {
   if (site.baseUrl) return site.baseUrl;

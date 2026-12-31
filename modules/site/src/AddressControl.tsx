@@ -20,11 +20,13 @@ const shown = (prefix: string) => prefix.replace(/^\/+/, '');
  * Controlled: the parent holds the value and the check (`useAddressCheck`). `saved` (the address as saved, for an existing site) makes the result addresses links
  * while the value is that one; before saving they are plain text.
  */
-export default function AddressControl({ value, onChange, state, saved, disabled = false, idPrefix = 'address' }: {
+export default function AddressControl({ value, onChange, state, saved, publicAddress = '', disabled = false, idPrefix = 'address' }: {
   value: AddressValue;
   onChange: (next: AddressValue) => void;
   state: AddressCheckState;
   saved?: { pathPrefix: string; hosts: string[] } | null;
+  /** The public address that is set (not the derived one): when it is on one of the domains it is the address shown; otherwise the domains are shown as they are. */
+  publicAddress?: string;
   disabled?: boolean;
   idPrefix?: string;
 }) {
@@ -140,20 +142,31 @@ export default function AddressControl({ value, onChange, state, saved, disabled
         {state.local.any ? (
           <div className="text-sm text-subtle">{t('site.address.resultIncomplete')}</div>
         ) : (
+          <>
           <ul className="space-y-1.5">
-            {(check?.addresses ?? previewAddresses(value, host).map(url => ({ url, host: '', state: null as null | string, takenBy: null as null | { name?: string } }))).map(a => (
-              <li key={a.url} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                {isSaved ? (
-                  <a href={a.url} target="_blank" rel="noopener noreferrer" className={`${LINK} inline-flex min-w-0 items-center gap-1.5 break-all font-mono text-base`}>{a.url}<Icon name="external" className="h-3.5 w-3.5" /></a>
-                ) : (
-                  <span className="break-all font-mono text-base text-heading">{a.url}</span>
-                )}
-                {a.state === 'served' && <Badge variant="success" dot>{t('site.address.badge.served')}</Badge>}
-                {a.state === 'taken' && <span title={t('site.address.state.taken', { name: a.takenBy?.name ?? '' })}><Badge variant="error" dot>{t('site.address.badge.taken')}</Badge></span>}
-                {a.state !== null && a.state !== 'served' && a.state !== 'taken' && <span title={t('site.address.state.hostNotAllowed')}><Badge variant="warning" dot>{t('site.address.badge.notAllowed')}</Badge></span>}
-              </li>
-            ))}
+            {(check?.addresses ?? previewAddresses(value, host).map(url => ({ url, host: '', state: null as null | string, takenBy: null as null | { name?: string } }))).map(a => {
+              // On an own domain the scheme and the port are not known here: the public address stands for it when it is on that domain, else the domain is shown as it is
+              const ownDomain = value.placement === 'domain';
+              const hostOfUrl = bare(a.url).replace(/[/?#].*$/, '').replace(/:\d+$/, '');
+              const publicHere = ownDomain && publicAddress !== '' && asciiHost(publicAddress) === asciiHost(hostOfUrl);
+              const text = ownDomain ? (publicHere ? publicAddress.replace(/\/+$/, '') + '/' : bare(a.url)) : a.url;
+              const checked = !state.pending && !state.failed && !!check;
+              return (
+                <li key={a.url} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {isSaved && (!ownDomain || publicHere) ? (
+                    <a href={ownDomain ? text : a.url} target="_blank" rel="noopener noreferrer" className={`${LINK} inline-flex min-w-0 items-center gap-1.5 break-all font-mono text-base`}>{text}<Icon name="external" className="h-3.5 w-3.5" /></a>
+                  ) : (
+                    <span className="break-all font-mono text-base text-heading">{text}</span>
+                  )}
+                  {checked && a.state === 'served' && <Badge variant="success" dot>{t('site.address.badge.served')}</Badge>}
+                  {checked && a.state === 'taken' && <span title={t('site.address.state.taken', { name: a.takenBy?.name ?? '' })}><Badge variant="error" dot>{t('site.address.badge.taken')}</Badge></span>}
+                  {checked && a.state !== null && a.state !== 'served' && a.state !== 'taken' && <span title={t('site.address.state.hostNotAllowed')}><Badge variant="warning" dot>{t('site.address.badge.notAllowed')}</Badge></span>}
+                </li>
+              );
+            })}
           </ul>
+          {value.placement === 'domain' && !value.hosts.some(h => publicAddress !== '' && asciiHost(h) === asciiHost(publicAddress)) && <p data-testid="address-scheme-note" className="text-xs text-muted">{t('site.address.schemeNote')}</p>}
+          </>
         )}
         {!state.local.any && check?.addresses.some(a => a.state !== 'served' && a.state !== 'taken') && <p className="text-xs text-warning">{t('site.address.state.hostNotAllowed')}</p>}
         {state.pending && !state.local.any && <div className="text-xs text-subtle">{t('site.address.checking')}</div>}

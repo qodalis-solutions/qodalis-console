@@ -28,7 +28,7 @@ describe('scripts on the Console’s own address', () => {
     expect((await screen.findByTestId('share-console-warning')).textContent).toContain(WARNING);
     unmountSite();
     await renderSite('/s1?tab=settings&section=address', { sites: [sharing()] }, ALL);
-    expect((await screen.findByTestId('share-console-warning')).textContent).toBe(WARNING);
+    expect((await screen.findByTestId('share-console-warning')).textContent).toContain(WARNING);
   });
 
   it('say it on the Overview in one line only once such scripts are live', async () => {

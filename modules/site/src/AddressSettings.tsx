@@ -5,7 +5,7 @@ import { publishSite, type PublishStep } from './publish';
 import { hasField, useErrorText } from './errors';
 import { useI18n, type MessageKey } from './i18n';
 import AddressControl from './AddressControl';
-import { addressBody, publicBase, sameAddress, siteAddresses, valueOf, type AddressValue } from './addressView';
+import { addressBody, publicBase, publicOffDomain, suggestedPublic, sameAddress, siteAddresses, valueOf, type AddressValue } from './addressView';
 import { addressChanges, validateBaseUrl } from './settingsView';
 import { addressProblem, useAddressCheck } from './useAddressCheck';
 import { Screen, Section } from './layout';
@@ -34,8 +34,7 @@ export default function AddressSettings({ site, info, can, reloadSite }: TabProp
   return (
     <Screen width="form">
     <Section title={t('site.nav.address')} description={t('site.settings.addressHint')} settings>
-      <ShareConsoleWarning site={saved} className="mb-3" />
-      {can.admin ? <AddressEditor site={saved} info={info} onSaved={(next, reload) => { setSaved(next); if (reload) reloadSite(); }} /> : <AddressReadOnly site={saved} />}
+      {can.admin ? <AddressEditor site={saved} info={info} onSaved={(next, reload) => { setSaved(next); if (reload) reloadSite(); }} /> : <><ShareConsoleWarning site={saved} className="mb-3">{null}</ShareConsoleWarning><AddressReadOnly site={saved} /></>}
     </Section>
     </Screen>
   );
@@ -88,7 +87,12 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
   const save = async (values: AddressForm) => {
     // a site without a host of its own cannot keep the Console off it: the switch is off then
     const isolate = addressBody(values.address).hosts.length > 0 && values.isolateHost;
-    const changes = addressChanges(site, addressBody(values.address), changingPublic ? values.baseUrl : '', isolate);
+    const body = addressBody(values.address);
+    // Changing the domains while the stored public address is on none of them: offered in this same save (the confirmation says so), not left for later
+    const stored = changingPublic ? values.baseUrl.trim() : site.baseUrl;
+    const fixPublic = 'hosts' in addressChanges(site, body, stored, undefined) && publicOffDomain(stored, body.hosts);
+    const fixTo = suggestedPublic(body.hosts, body.pathPrefix);
+    const changes = addressChanges(site, body, fixPublic ? fixTo : changingPublic ? values.baseUrl : '', isolate);
     if (Object.keys(changes).length === 0) return;
     if ('pathPrefix' in changes || 'hosts' in changes) {
       const was = siteAddresses(site, origin());
@@ -101,6 +105,7 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
             <ul className="font-mono break-all">{was.map(u => <li key={u}>{u}</li>)}</ul>
             <p>{t('site.address.confirm.to')}</p>
             <ul className="font-mono break-all">{will.map(u => <li key={u}>{u}</li>)}</ul>
+            {fixPublic && <p data-testid="confirm-public-too" className="text-warning">{t('site.address.confirm.publicToo', { address: fixTo, old: stored })}</p>}
             <p>{t('site.address.confirm.breaks')}</p>
             <p>{t('site.address.confirm.now')}</p>
             {site.activeVersionId !== null && <p>{t('site.address.confirm.rebuild')}</p>}
@@ -133,10 +138,14 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
   };
 
   const hasHost = next.hosts.length > 0;
+  const publicTyped = changingPublic ? form.values.baseUrl.trim() : '';
+  const offDomain = publicOffDomain(publicTyped, next.hosts);
+  const suggestion = suggestedPublic(next.hosts, next.pathPrefix);
   const derived = publicBase({ ...site, baseUrl: '', ...addressBody(form.values.address) }, origin());
   return (
     <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="space-y-4">
-      <AddressControl value={form.values.address} onChange={address => form.setValue('address', address)} state={state} saved={current} />
+      <ShareConsoleWarning site={site}>{<> {hasHost ? t('site.address.isolate.turnOn') : t('site.address.isolate.needDomain')}</>}</ShareConsoleWarning>
+      <AddressControl value={form.values.address} onChange={address => form.setValue('address', address)} state={state} saved={current} publicAddress={changingPublic ? form.values.baseUrl.trim() : ''} />
       {moving && site.activeVersionId !== null && <p role="note" className="text-xs text-warning">{t('site.address.movingNote')}</p>}
       <div className="space-y-1">
         <Switch
@@ -150,12 +159,18 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
       </div>
       <Collapsible title={t('site.settings.advanced')} open={advancedOpen} onToggle={setAdvancedOpen}>
         <div className="space-y-2">
-          <div className="text-xs text-muted">{t('site.settings.baseUrl')}</div>
+          {!changingPublic && <div className="text-xs text-muted">{t('site.settings.baseUrl')}</div>}
           {changingPublic ? (
             <>
               <FormField form={form} name="baseUrl" label={t('site.settings.baseUrl')} hint={t('site.settings.baseUrlHint')}>
                 {p => <input {...p} className={`${INPUT} font-mono`} autoComplete="off" spellCheck={false} placeholder="https://www.example.com" />}
               </FormField>
+              {offDomain && (
+                <div role="note" data-testid="public-off-domain" className="flex flex-wrap items-center gap-2 rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">
+                  <span className="min-w-0">{t('site.address.publicOff')}</span>
+                  <button type="button" className={BUTTON} onClick={() => form.setValue('baseUrl', suggestion)}>{t('site.address.publicUse', { address: suggestion })}</button>
+                </div>
+              )}
               <button type="button" className={`${LINK} text-xs`} onClick={() => { form.setValue('baseUrl', ''); setChangingPublic(false); }}>{t('site.address.useDerived')}</button>
             </>
           ) : (
