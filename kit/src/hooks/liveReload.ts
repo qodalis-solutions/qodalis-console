@@ -38,6 +38,11 @@ export interface LiveReloadOptions {
    */
   paused?: boolean;
   delay?: number;
+  /**
+   * The context's `onDataChanged` (`useLiveReload` passes it): a "data changed" signal always causes the (debounced)
+   * reload, whatever `filter` says; `paused` still holds it back.
+   */
+  onDataChanged?: (handler: () => void) => () => void;
 }
 
 /** Subscribes `listener` to server events matching `pattern`; returns the unsubscribe function. */
@@ -54,7 +59,7 @@ export function useLiveReloadFrom(
   reload: () => void,
   options: LiveReloadOptions = {},
 ) {
-  const { filter, paused = false, delay = LIVE_RELOAD_DELAY } = options;
+  const { filter, paused = false, delay = LIVE_RELOAD_DELAY, onDataChanged } = options;
   const reloadRef = useRef(reload);
   const filterRef = useRef(filter);
   const pausedRef = useRef(paused);
@@ -68,18 +73,22 @@ export function useLiveReloadFrom(
   const key = typeof patterns === 'string' ? patterns : patterns.join('\n');
 
   useEffect(() => {
-    const onEvent = (event: ServerEvent) => {
-      if (filterRef.current && !filterRef.current(event)) return;
+    const request = () => {
       if (pausedRef.current) pendingRef.current = true;
       else schedule(timerRef, () => reloadRef.current(), delay);
     };
+    const onEvent = (event: ServerEvent) => {
+      if (filterRef.current && !filterRef.current(event)) return;
+      request();
+    };
     // One handler for every pattern: an event matching two of them is still one reload
     const unsubscribers = key.split('\n').map(pattern => subscribe(pattern, onEvent));
+    if (onDataChanged) unsubscribers.push(onDataChanged(request));
     return () => {
       clearTimeout(timerRef.current);
       unsubscribers.forEach(unsubscribe => unsubscribe());
     };
-  }, [key, delay, subscribe]);
+  }, [key, delay, subscribe, onDataChanged]);
 
   useEffect(() => {
     pausedRef.current = paused;

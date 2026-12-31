@@ -187,12 +187,18 @@ export interface ConsoleExtensionContext {
      */
     reloadPage?(): void;
     /**
-     * Tells the page in view that data changed (the assistant ran a change): the listeners the page registered with
-     * `onServerEvent` (`useLiveReload`, `useServerEvents`) get an event of type `console:data-changed` and refetch,
-     * debounced as for a server event. True when at least one page listener heard it; false when the page listens to
-     * nothing, so the caller may fall back to `reloadPage`. Absent on Consoles before this signal.
+     * Tells the other extensions that data changed (the assistant ran a change): every `onDataChanged` handler of
+     * another context runs (a throwing one is skipped). True when the routed page in view has at least one; false
+     * when it has none (panels and widgets do not count), so the caller may fall back to `reloadPage`. Raw
+     * `onServerEvent` listeners never get this signal. Absent on Consoles before this signal.
      */
     notifyDataChanged?(): boolean;
+    /**
+     * Subscribes `handler` to the "data changed" signal of `notifyDataChanged`: read your data again. `useLiveReload`
+     * and `useServerEvents` do it for you (their `filter` does not apply to this signal); returns the unsubscribe
+     * function. Absent on Consoles before this signal.
+     */
+    onDataChanged?(handler: () => void): () => void;
     /** Opens a Console route (`/x/flows/runs/9`, `/plugins/ai`) in the page behind a panel; `navigate` only goes below the extension's own page. */
     openRoute?(route: string): void;
 }

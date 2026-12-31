@@ -145,6 +145,7 @@ export function fakeConsole(id: string, options: {
     opened: [] as string[],
   };
   const eventListeners = new Set<{ pattern: string; listener: (event: Record<string, unknown>) => void }>();
+  const dataListeners = new Set<() => void>();
   const pathListeners = new Set<(p: string) => void>();
   const configListeners = new Set<(config: ConsoleExtensionConfig) => void>();
   let config = options.config;
@@ -208,10 +209,16 @@ export function fakeConsole(id: string, options: {
     setPage: value => void (state.page = value),
     hrefFor: route => `/qd/admin${route}`,
     reloadPage: () => void (state.reloads += 1),
+    onDataChanged: handler => {
+      dataListeners.add(handler);
+      return () => void dataListeners.delete(handler);
+    },
     notifyDataChanged: () => {
       state.dataChanges += 1;
-      const heard = [...eventListeners];
-      act(() => heard.forEach(e => e.listener({ type: 'console:data-changed', timestamp: new Date().toISOString() })));
+      const heard = [...dataListeners];
+      act(() => heard.forEach(handler => {
+        try { handler(); } catch { /* a throwing listener does not stop the rest */ }
+      }));
       return heard.length > 0;
     },
     openRoute: route => void state.opened.push(route),

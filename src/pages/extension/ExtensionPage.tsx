@@ -64,7 +64,7 @@ export function ExtensionHost({ extension, base = extensionPath(extension.id) }:
   const location = useLocation();
   const title = extensionTitle(extension, locale);
   const path = innerPath(location.pathname, location.search, location.hash, base);
-  const { context, overlays, ready } = useExtensionHost(extension, path, base);
+  const { context, overlays, ready } = useExtensionHost(extension, path, base, true);
 
   const element = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<{ status: 'loading' | 'ready' } | { status: 'error'; error: string }>({ status: 'loading' });

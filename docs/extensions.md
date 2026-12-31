@@ -138,6 +138,10 @@ export interface ConsoleExtensionContext {
     hrefFor?(route: string): string;
     /** Shows the page behind a panel again so it loads its data anew (it mounts again). Optional. */
     reloadPage?(): void;
+    /** Tells the other extensions that data changed: runs every `onDataChanged` handler; true when the routed page in view has one (panels and widgets do not count). Optional. */
+    notifyDataChanged?(): boolean;
+    /** Subscribes to that signal (read your data again); `useLiveReload` and `useServerEvents` do it, ignoring their `filter` for it. Optional. */
+    onDataChanged?(handler: () => void): () => void;
     /** Opens a Console route (`/x/flows/runs/9`) in the page behind a panel; `navigate` only goes below the extension's own page. Optional. */
     openRoute?(route: string): void;
     /** The Console's version, for compatibility checks. */
@@ -296,6 +300,7 @@ As for a page, the Console mounts it (the module's own React renders it, never t
 #### What a panel can read and do
 
 - **`context.page()`** is always there: `{ route, page? }`, the Console's route and the item the page on screen published. A page publishes it with the kit's `usePageContext({ plugin, kind, id, title, data? })` (for example the flows module: `{ plugin: 'flows', kind: 'flow', id }`). The value is cleared when the page unmounts; of several components that publish at once, the one rendered last counts. On a Console before the assistant `usePageContext` does nothing.
+- **`context.notifyDataChanged()`** and **`context.onDataChanged(handler)`** (optional): after a change a panel signals it; a page that uses `useLiveReload` or `useServerEvents` refetches (debounced, whatever its `filter`), and when the page in view subscribed to nothing the panel falls back to `reloadPage()`. Raw `onServerEvent` listeners do not get the signal.
 - **`context.reloadPage()`**, **`context.openRoute(route)`** and **`context.hrefFor(route)`** (optional; check before use) let a panel refresh the page behind it after a change, open another Console page there, and link to one.
 - **`streamEvents(context, path, { after?, signal, onEvent, onState? })`** reads a server-sent event stream (`event:`, `id:` as `seq`, `data:` as JSON) over `context.fetch`, with the Console's credentials. It ends when `signal` aborts or the server answers 401, 403 or 404. When the connection drops it waits (one second, growing to 15) and opens the stream again with `after=<last seq>`; a `seq` is never delivered twice.
 

@@ -62,19 +62,38 @@ describe('the context an extension gets: reloading the page', () => {
     expect(reloadPage).toHaveBeenCalledTimes(1);
   });
 
-  it('notifyDataChanged reaches the listeners a page registered, not the sender\'s own, and says whether any heard', () => {
-    const page = renderHook(() => useExtensionHost(extension, '/'), { wrapper }).result.current.context;
+  it('notifyDataChanged reaches onDataChanged listeners only (not raw onServerEvent ones) and is heard only by the routed page\'s', () => {
+    const page = renderHook(() => useExtensionHost(extension, '/', undefined, true), { wrapper }).result.current.context;
+    const widget = renderHook(() => useExtensionHost({ ...extension, id: 'jobs' }, '/'), { wrapper }).result.current.context;
     const panel = renderHook(() => useExtensionHost({ ...extension, id: 'ai' }, '/'), { wrapper }).result.current.context;
     const own = vi.fn();
-    panel.onServerEvent('x:*', own);
+    panel.onDataChanged?.(own);
     expect(panel.notifyDataChanged?.()).toBe(false);
+    const raw = vi.fn();
+    page.onServerEvent('docker:operation', raw);
+    expect(panel.notifyDataChanged?.()).toBe(false);
+    expect(raw).not.toHaveBeenCalled();
+    const widgetListener = vi.fn();
+    widget.onDataChanged?.(widgetListener);
+    expect(panel.notifyDataChanged?.()).toBe(false);
+    expect(widgetListener).toHaveBeenCalledTimes(1);
     const heard = vi.fn();
-    const off = page.onServerEvent('job:*', heard);
+    const off = page.onDataChanged?.(heard);
     expect(panel.notifyDataChanged?.()).toBe(true);
-    expect(heard).toHaveBeenCalledWith(expect.objectContaining({ type: 'console:data-changed' }));
+    expect(heard).toHaveBeenCalledTimes(1);
     expect(own).not.toHaveBeenCalled();
-    off();
+    off?.();
     expect(panel.notifyDataChanged?.()).toBe(false);
+  });
+
+  it('a throwing listener does not stop the others or the sender', () => {
+    const page = renderHook(() => useExtensionHost(extension, '/', undefined, true), { wrapper }).result.current.context;
+    const panel = renderHook(() => useExtensionHost({ ...extension, id: 'ai' }, '/'), { wrapper }).result.current.context;
+    const after = vi.fn();
+    page.onDataChanged?.(() => { throw new Error('boom'); });
+    page.onDataChanged?.(after);
+    expect(panel.notifyDataChanged?.()).toBe(true);
+    expect(after).toHaveBeenCalledTimes(1);
   });
 
   it('openRoute opens a Console page (not below the extension) in the page behind a panel', () => {

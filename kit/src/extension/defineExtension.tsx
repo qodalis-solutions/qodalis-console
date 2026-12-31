@@ -331,8 +331,8 @@ export function useApi(): ExtensionApi {
  * of events causes one reload, `delay` ms after the last; `paused` keeps them for later, `filter` picks events.
  */
 export function useLiveReload(patterns: string | readonly string[], reload: () => void, options: LiveReloadOptions = {}): void {
-    const { onServerEvent } = useConsole();
-    useLiveReloadFrom(onServerEvent, patterns, reload, options);
+    const { onServerEvent, onDataChanged } = useConsole();
+    useLiveReloadFrom(onServerEvent, patterns, reload, { ...options, onDataChanged });
 }
 
 /**
@@ -340,7 +340,7 @@ export function useLiveReload(patterns: string | readonly string[], reload: () =
  * causes one call, `delay` ms after the last. `reload` may change on every render.
  */
 export function useServerEvents(patterns: string | readonly string[], reload: () => void, delay = 500): void {
-    const { onServerEvent } = useConsole();
+    const { onServerEvent, onDataChanged } = useConsole();
     const reloadRef = useRef(reload);
     useEffect(() => {
         reloadRef.current = reload;
@@ -353,11 +353,12 @@ export function useServerEvents(patterns: string | readonly string[], reload: ()
             timer = setTimeout(() => reloadRef.current(), delay);
         };
         const offs = key.split('\n').map((pattern) => onServerEvent(pattern, fire));
+        if (onDataChanged) offs.push(onDataChanged(fire));
         return () => {
             clearTimeout(timer);
             offs.forEach((off) => off());
         };
-    }, [onServerEvent, key, delay]);
+    }, [onServerEvent, onDataChanged, key, delay]);
 }
 
 /**

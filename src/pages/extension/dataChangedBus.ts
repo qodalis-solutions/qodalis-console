@@ -1,24 +1,32 @@
 /**
- * The Console-side "data changed" signal: the assistant changed something, so the page in view should read its data
- * again. Listeners are the ones pages registered with `onServerEvent` (what `useLiveReload` / `useServerEvents` use),
- * so they treat it like a server event of type {@link DATA_CHANGED_EVENT} and refetch, debounced as for any event.
+ * The Console-side "data changed" signal: the assistant changed something, so what is on screen should read its data
+ * again. Only explicit `onDataChanged` subscriptions are on this bus (the kit's `useLiveReload` / `useServerEvents`
+ * make one, bypassing their `filter`); raw `onServerEvent` listeners are not, since they may ignore the signal.
  */
-export const DATA_CHANGED_EVENT = 'console:data-changed';
-
-type Entry = { owner: symbol; listener: (event: Record<string, unknown>) => void };
+type Entry = { owner: symbol; page: boolean; handler: () => void };
 const entries = new Set<Entry>();
 
-/** Registers a page's event listener (whatever pattern it asked for) for the signal; returns the unsubscribe function. */
-export function listenForDataChanged(owner: symbol, listener: Entry['listener']): () => void {
-  const entry = { owner, listener };
+/** Registers a handler of the context `owner`; `page` marks the context of the routed page (what counts as "heard"). */
+export function listenForDataChanged(owner: symbol, page: boolean, handler: () => void): () => void {
+  const entry = { owner, page, handler };
   entries.add(entry);
   return () => void entries.delete(entry);
 }
 
-/** Tells every listener except the sender's own; true when at least one heard it (the page refetches by itself). */
+/**
+ * Runs every handler except the sender's own (one that throws is skipped); true when the routed page in view has at
+ * least one, so it refetches by itself. Panels and widgets of other pages are told but do not count.
+ */
 export function notifyDataChanged(sender: symbol): boolean {
-  const heard = [...entries].filter(e => e.owner !== sender);
-  const event = { type: DATA_CHANGED_EVENT, timestamp: new Date().toISOString() };
-  heard.forEach(e => e.listener(event));
-  return heard.length > 0;
+  let heard = false;
+  for (const entry of [...entries]) {
+    if (entry.owner === sender) continue;
+    try {
+      entry.handler();
+    } catch {
+      // A page's failing handler must not stop the others, nor the caller
+    }
+    if (entry.page) heard = true;
+  }
+  return heard;
 }
