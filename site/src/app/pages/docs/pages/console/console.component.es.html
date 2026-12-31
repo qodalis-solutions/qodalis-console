@@ -7,7 +7,7 @@
     Para crear una página propia, consulta <a routerLink="/docs/extensions">Escribir una página de la Console</a>.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/overview.webp" alt="El Resumen de la Console: tarjetas de tiempo de actividad, procesadores registrados, conexiones, jobs activos y bases de datos, información del servidor y gráficos de recursos" loading="lazy" />
+    <img src="assets/console/overview.webp" alt="El Resumen de la Console: tarjetas de tiempo de actividad, procesadores registrados, conexiones, trabajos activos y bases de datos, información del servidor y gráficos de recursos" loading="lazy" />
     <figcaption>El Resumen de un servidor Node con los plugins users, jobs y databases</figcaption>
 </figure>
 
@@ -16,7 +16,7 @@
     <li><strong>La barra lateral</strong> enumera las páginas que puede abrir la persona que ha iniciado sesión. Contráela a solo iconos con Ctrl+B (Cmd+B en Mac); la elección se recuerda en el navegador. En un móvil es un panel lateral.</li>
     <li><strong>Una página aparece solo cuando el servidor la tiene.</strong> La Console tiene unas pocas páginas propias; todas las demás vienen del plugin de servidor que posee su API. Sin plugin, no hay página.</li>
     <li><strong>Una página aparece solo para quienes tienen su permiso.</strong> Los permisos pertenecen a los grupos, y una persona tiene los de todos sus grupos. Consulta <a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Dar acceso a las personas</a>.</li>
-    <li><strong>La paleta de comandos</strong> se abre con Ctrl+K (Cmd+K). Salta a páginas, jobs y comandos, y busca en los jobs, los registros y el registro de auditoría.</li>
+    <li><strong>La paleta de comandos</strong> se abre con Ctrl+K (Cmd+K). Salta a páginas, trabajos y comandos, y busca en los trabajos, los registros y el registro de auditoría.</li>
     <li><strong>El menú de la cuenta</strong>, al final de la barra lateral, contiene Cuenta y Cerrar sesión. Debajo están el selector de idioma y el de tema (ocultos mientras la barra lateral está contraída a iconos).</li>
     <li><strong>Una página que falla</strong> muestra su error en el mismo sitio con un botón Reintentar; el resto de la Console sigue funcionando.</li>
 </ul>
@@ -66,7 +66,7 @@
         <tr><th>Página</th><th>Plugin</th><th>Permiso</th><th>Qué hace</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/jobs/console">Jobs</a></td><td>jobs</td><td><code>jobs:read</code></td><td>Jobs y sus ejecuciones, programaciones, registros y acciones. Añade al Resumen sus recuentos, un gráfico de ejecuciones y los jobs que fallan, y añade los jobs a la paleta de comandos.</td></tr>
+        <tr><td><a routerLink="/docs/jobs/console">Trabajos</a></td><td>jobs</td><td><code>jobs:read</code></td><td>Trabajos y sus ejecuciones, programaciones, registros y acciones. Añade al Resumen sus recuentos, un gráfico de ejecuciones y los trabajos que fallan, y añade los trabajos a la paleta de comandos.</td></tr>
         <tr><td><a routerLink="/docs/flows/console">Flujos</a></td><td>flows</td><td><code>flows:read</code></td><td>Crear, publicar, ejecutar y depurar automatizaciones.</td></tr>
         <tr><td><a routerLink="/docs/tasks/console">Tareas</a></td><td>tasks</td><td><code>tasks:use</code></td><td>Proyectos con tablero y lista, Mi trabajo y el panel de tareas, con un recuento de lo que te espera junto a la entrada del menú.</td></tr>
         <tr><td><a routerLink="/docs/reports/console">Informes</a></td><td>reports</td><td><code>reports:read</code></td><td>Definiciones, ejecuciones, exportaciones y programaciones de informes.</td></tr>
@@ -156,11 +156,11 @@ cli.AddDataExplorerSql("Data Source=app.db", o =&gt; o.Name = "app");</code></pr
 result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
 </div>
 <p>
-    Los plugins también añaden tarjetas al Resumen y elementos a su lista <em>Requiere atención</em>: Jobs, sus ejecuciones de las últimas 24
-    horas y los jobs que fallan; Bases de datos, las migraciones pendientes o fallidas.
+    Los plugins también añaden tarjetas al Resumen y elementos a su lista <em>Requiere atención</em>: Trabajos, sus ejecuciones de las últimas 24
+    horas y los trabajos que fallan; Bases de datos, las migraciones pendientes o fallidas.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/overview-modules.webp" alt="La lista Requiere atención del Resumen con una migración pendiente, y las ejecuciones de los jobs de las últimas 24 horas" loading="lazy" />
+    <img src="assets/console/overview-modules.webp" alt="La lista Requiere atención del Resumen con una migración pendiente, y las ejecuciones de los trabajos de las últimas 24 horas" loading="lazy" />
     <figcaption>Lo que los plugins añaden al Resumen</figcaption>
 </figure>
 <h2 id="leave-out">Omitir una página o servir otra compilación</h2>

@@ -126,7 +126,7 @@ result.mount_plugin(admin_plugin)
     나중에 플러그인을 추가할 때마다 그 플러그인의 페이지가 늘어납니다.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/overview.webp" alt="Console의 개요 페이지: 가동 시간, 등록된 프로세서, 연결, 활성 작업, 데이터베이스 카드와 서버 정보, 리소스 차트" loading="lazy" />
+    <img src="assets/console/overview.webp" alt="Console의 개요 페이지: 가동 시간, 등록된 프로세서, 연결, 활성 잡, 데이터베이스 카드와 서버 정보, 리소스 차트" loading="lazy" />
     <figcaption>users, jobs, databases 플러그인이 있는 Node 서버의 개요 페이지</figcaption>
 </figure>
 <p>
@@ -138,12 +138,12 @@ result.mount_plugin(admin_plugin)
 
 <h2 id="add-pages">첫 플러그인 페이지 추가하기</h2>
 <p>
-    페이지는 그 API를 가진 서버 플러그인과 함께 제공됩니다. jobs 플러그인을 추가하면 <strong>작업</strong> 페이지가 나타납니다.
+    페이지는 그 API를 가진 서버 플러그인과 함께 제공됩니다. jobs 플러그인을 추가하면 <strong>잡</strong> 페이지가 나타납니다.
     따로 설치할 것은 없습니다. 페이지의 파일이 플러그인 패키지 안에 들어 있습니다.
 </p>
 <ol>
     <li>
-        플러그인과 작업 하나를 추가합니다.
+        플러그인과 잡 하나를 추가합니다.
         <div class="code-block">
             <span class="code-label">Node: &#64;qodalis/server-plugin-jobs</span>
             <pre><code ngNonBindable>npm install @qodalis/server-plugin-jobs
@@ -161,8 +161,8 @@ await jobs.scheduler.start();</code></pre>
         <a href="https://github.com/qodalis-solutions/server-dotnet/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">.NET</a>,
         <a href="https://github.com/qodalis-solutions/server-python/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">Python</a>.
     </li>
-    <li>서버를 재시작하고 Console을 새로 고칩니다. <code ngNonBindable>jobs:read</code> 권한이 있는 계정의 사이드바에 <strong>작업</strong>이 표시됩니다.</li>
-    <li>페이지를 엽니다. 작업과 그 일정이 보이고, 첫 실행 후에는 실행 기록도 보입니다.</li>
+    <li>서버를 재시작하고 Console을 새로 고칩니다. <code ngNonBindable>jobs:read</code> 권한이 있는 계정의 사이드바에 <strong>잡</strong>이 표시됩니다.</li>
+    <li>페이지를 엽니다. 잡과 그 일정이 보이고, 첫 실행 후에는 실행 기록도 보입니다.</li>
 </ol>
 <p>
     모든 플러그인이 같은 방식으로 동작합니다. <a routerLink="/docs/console">콘솔 둘러보기</a>에 페이지와 각 페이지에 필요한 플러그인이
