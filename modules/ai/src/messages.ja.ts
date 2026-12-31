@@ -77,6 +77,7 @@ const ja = {
   "col.input": "入力トークン",
   "col.output": "出力トークン",
   "col.billable": "課金対象トークン",
+  "col.cost": "コスト",
   "state.idle": "待機中",
   "state.running": "実行中",
   "state.waiting_approval": "承認待ち",

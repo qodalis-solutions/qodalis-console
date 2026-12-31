@@ -77,6 +77,7 @@ const ru = {
   "col.input": "Входные токены",
   "col.output": "Выходные токены",
   "col.billable": "Оплачиваемые токены",
+  "col.cost": "Стоимость",
   "state.idle": "Простаивает",
   "state.running": "Выполняется",
   "state.waiting_approval": "Ждёт подтверждения",

@@ -77,6 +77,7 @@ const ro = {
   "col.input": "Tokeni de intrare",
   "col.output": "Tokeni de ieșire",
   "col.billable": "Tokeni facturabili",
+  "col.cost": "Cost",
   "state.idle": "Inactivă",
   "state.running": "În curs",
   "state.waiting_approval": "Așteaptă aprobarea",

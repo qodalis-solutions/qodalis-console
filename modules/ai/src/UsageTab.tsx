@@ -6,12 +6,14 @@ import { useI18n } from './i18n';
 type Row = Totals & { key: string; label: string; model?: string };
 
 /** Token columns every usage table has. */
-function useTokenColumns() {
+function useTokenColumns(rows: Array<Totals> = []) {
   const { t, formatNumber } = useI18n();
+  const withCost = rows.some(r => typeof r.cost === 'number');
   return [
     { key: 'input', header: t('col.input'), className: 'text-right', render: (r: Totals) => <span className="tabular-nums">{formatNumber(r.input)}</span> },
     { key: 'output', header: t('col.output'), className: 'text-right', render: (r: Totals) => <span className="tabular-nums">{formatNumber(r.output)}</span> },
     { key: 'billable', header: t('col.billable'), className: 'text-right', render: (r: Totals) => <span className="tabular-nums">{formatNumber(r.billable)}</span> },
+    ...(withCost ? [{ key: 'cost', header: t('col.cost'), className: 'text-right', render: (r: Totals) => <span className="tabular-nums">{typeof r.cost === 'number' ? formatNumber(r.cost, { maximumFractionDigits: 4 }) : ''}</span> }] : []),
   ];
 }
 
@@ -19,7 +21,7 @@ function useTokenColumns() {
 function LocalTable({ prefix, rows, label, extra }: { prefix: string; rows: Row[]; label: string; extra?: boolean }) {
   const { t } = useI18n();
   const paging = useQueryPaging({ prefix });
-  const tokens = useTokenColumns();
+  const tokens = useTokenColumns(rows);
   useClampPage(paging, rows.length);
   const columns = [{ key: 'label', header: label, render: (r: Row) => <span className="text-sm">{r.label}</span> }, ...tokens];
   void extra;
@@ -38,10 +40,10 @@ function Everyone() {
   const paging = useQueryPaging({ prefix: 'p' });
   const { data, loading, error, refetch } = useAsync<UsageAll>(() => withMessage(getUsageAll(api, { page: paging.page + 1, size: paging.pageSize })), [api, paging.page, paging.pageSize]);
   useClampPage(paging, data?.total);
-  const tokens = useTokenColumns();
   const byDay = useMemo(() => (data?.byDay ?? []).map((d): Row => ({ ...d, key: d.day, label: d.day })), [data]);
   const byModel = useMemo(() => (data?.byModel ?? []).map((m): Row => ({ ...m, key: m.model, label: m.model })), [data]);
   const people = (data?.items ?? []).map((p, i) => ({ ...p, key: String(p.userId ?? p.userName ?? i), label: String(p.userName ?? p.userId ?? '') }));
+  const tokens = useTokenColumns(people);
   const columns = [{ key: 'person', header: t('col.person'), render: (r: (typeof people)[number]) => <span className="text-sm">{r.label}</span> }, ...tokens];
   return (
     <section aria-labelledby="ai-usage-all" className="space-y-4">
@@ -79,8 +81,8 @@ export default function UsageTab() {
   const paging = useQueryPaging({ prefix: 'u' });
   const { data, loading, error, refetch } = useAsync(() => withMessage(getUsage(api, { page: paging.page + 1, size: paging.pageSize })), [api, paging.page, paging.pageSize]);
   useClampPage(paging, data?.total);
-  const tokens = useTokenColumns();
   const items = data?.items ?? [];
+  const tokens = useTokenColumns(items);
   const withModel = items.some(i => i.model);
   const columns = [
     { key: 'day', header: t('col.day'), render: (r: UsageDay) => <span className="text-sm">{r.day}</span> },
