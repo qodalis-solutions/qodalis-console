@@ -16,7 +16,11 @@
         <docs-sidebar (linkClicked)="sidebarOpen = false"></docs-sidebar>
     </aside>
     <main class="docs-content">
-        <router-outlet></router-outlet>
+        @if (untranslated) {
+            <p class="docs-untranslated" role="note">{{ 'ui.untranslated' | translate }}</p>
+        }
+        <router-outlet (activate)="onActivate()" (deactivate)="onDeactivate()"></router-outlet>
+        <ng-container #translatedAnchor></ng-container>
 
         @if (pager.prev || pager.next) {
             <nav class="docs-pager" [attr.aria-label]="'docs.pager.label' | translate">

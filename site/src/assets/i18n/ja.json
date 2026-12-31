@@ -207,5 +207,6 @@
   "sidebar.using-plugins": "プラグインと Plugin store",
   "sidebar.using-sign-in": "サインインとセキュリティ",
   "sidebar.using-terminal": "ターミナルとコマンド",
-  "sidebar.what-is-console": "Qodalis Console とは"
+  "sidebar.what-is-console": "Qodalis Console とは",
+  "ui.untranslated": "このページはまだ翻訳されていないため、英語で表示しています。"
 }

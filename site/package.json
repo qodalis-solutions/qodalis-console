@@ -4,11 +4,12 @@
   "private": true,
   "description": "The documentation site of Qodalis Console, published at https://console.qodalis.com",
   "scripts": {
-    "prestart": "node tools/build-flows-examples.js",
+    "prestart": "node tools/build-page-translations.mjs && node tools/build-flows-examples.js",
     "start": "ng serve --port 4310",
     "flows-examples": "node tools/build-flows-examples.js",
+    "page-translations": "node tools/build-page-translations.mjs",
     "check-i18n": "node tools/check-i18n.mjs",
-    "prebuild": "node tools/check-i18n.mjs && node tools/build-flows-examples.js",
+    "prebuild": "node tools/check-i18n.mjs && node tools/build-page-translations.mjs && node tools/build-flows-examples.js",
     "build": "ng build --configuration production && node scripts/generate-static-routes.mjs dist --site=https://console.qodalis.com"
   },
   "dependencies": {

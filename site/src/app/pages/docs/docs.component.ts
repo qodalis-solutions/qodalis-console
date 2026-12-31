@@ -1,10 +1,20 @@
-import { Component, DestroyRef, HostListener, inject } from '@angular/core';
+import {
+    Component,
+    ComponentRef,
+    DestroyRef,
+    ElementRef,
+    HostListener,
+    ViewChild,
+    ViewContainerRef,
+    inject,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { filter, merge } from 'rxjs';
 import { DOCS_NAV, NavItem } from '../../data/navigation';
+import { PAGE_TRANSLATIONS } from './page-translations.generated';
 
 const SITE_NAME = 'Qodalis Console';
 
@@ -32,6 +42,9 @@ function flattenNav(items: NavItem[] = DOCS_NAV): NavItem[] {
 
 const PAGES = flattenNav();
 
+/** Offset below the fixed nav that anchor jumps keep (see scrollOffset in the routing module). */
+const ANCHOR_OFFSET = 72;
+
 @Component({
     standalone: false,
     selector: 'docs-shell',
@@ -42,7 +55,17 @@ export class DocsComponent {
     sidebarOpen = false;
     /** The pages before and after the current one, for the links below it. */
     pager: { prev?: NavItem; next?: NavItem } = {};
+    /** The reader reads another language than English and this page has no translated body. */
+    untranslated = false;
 
+    @ViewChild('translatedAnchor', { read: ViewContainerRef }) private translatedAnchor!: ViewContainerRef;
+
+    /** The English body the router outlet activated, and the translated one shown instead of it. */
+    private english?: HTMLElement;
+    private translatedRef?: ComponentRef<unknown>;
+    private bodyToken = 0;
+
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly router = inject(Router);
     private readonly title = inject(Title);
     private readonly translate = inject(TranslateService);
@@ -57,6 +80,96 @@ export class DocsComponent {
             .pipe(takeUntilDestroyed(inject(DestroyRef)))
             .subscribe(() => this.update());
         this.update();
+        this.translate.onLangChange.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(() => this.showBody());
+        inject(DestroyRef).onDestroy(() => this.clearTranslated());
+    }
+
+    /** The router outlet activated a page: its English body is in the DOM now. */
+    onActivate(): void {
+        // The outlet puts the page's component right after itself (the view's queries are not ready yet here)
+        const outlet = this.host.nativeElement.querySelector('main > router-outlet');
+        this.english = (outlet?.nextElementSibling as HTMLElement | null) ?? undefined;
+        this.showBody();
+    }
+
+    onDeactivate(): void {
+        this.english = undefined;
+        this.clearTranslated();
+        this.untranslated = false;
+    }
+
+    /** The element holding the body the reader sees: the translated one, else the English one. */
+    bodyElement(): HTMLElement | undefined {
+        return this.translatedRef?.location.nativeElement ?? this.english;
+    }
+
+    /**
+     * Shows the page in the reader's language: its translated body when there is one (instead of the English one, as a
+     * whole page), else the English body, with a note above it when the reader's language is not English.
+     */
+    private async showBody(): Promise<void> {
+        const token = ++this.bodyToken;
+        const english = this.english;
+        if (!english) return;
+        const lang = this.translate.getCurrentLang() ?? 'en';
+        const load = PAGE_TRANSLATIONS[english.tagName.toLowerCase()]?.[lang];
+        if (!load) {
+            this.clearTranslated();
+            this.setEnglishVisible(english, true);
+            this.untranslated = lang !== 'en' && PAGES.some((p) => p.path === this.router.url.split(/[?#]/)[0]);
+            return;
+        }
+        // Hidden at once, so the English body never flashes before the translated one
+        this.setEnglishVisible(english, false);
+        this.untranslated = false;
+        let type;
+        try {
+            type = await load();
+        } catch {
+            if (token === this.bodyToken) this.setEnglishVisible(english, true);
+            return;
+        }
+        if (token !== this.bodyToken || english !== this.english) return;
+        this.clearTranslated();
+        this.translatedRef = this.translatedAnchor.createComponent(type);
+        this.translatedRef.changeDetectorRef.detectChanges();
+        this.scrollToFragment();
+    }
+
+    private clearTranslated(): void {
+        this.translatedRef?.destroy();
+        this.translatedRef = undefined;
+    }
+
+    /**
+     * Hides or shows the English body. While hidden its ids are parked in data-id, so that a link to `#section`
+     * finds the heading of the translated body (the same id) and not the hidden one.
+     */
+    private setEnglishVisible(english: HTMLElement, visible: boolean): void {
+        english.hidden = !visible;
+        english.style.display = visible ? '' : 'none';
+        if (visible) {
+            english.querySelectorAll('[data-parked-id]').forEach((el) => {
+                el.id = el.getAttribute('data-parked-id') ?? '';
+                el.removeAttribute('data-parked-id');
+            });
+        } else {
+            english.querySelectorAll('[id]').forEach((el) => {
+                el.setAttribute('data-parked-id', el.id);
+                el.removeAttribute('id');
+            });
+        }
+    }
+
+    /** The router scrolls to a fragment before the translated body exists: do it again once it does. */
+    private scrollToFragment(): void {
+        const fragment = this.router.url.split('#')[1];
+        if (!fragment) return;
+        const id = decodeURIComponent(fragment);
+        setTimeout(() => {
+            const el = this.bodyElement()?.querySelector(`[id="${CSS.escape(id)}"]`) as HTMLElement | null;
+            if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - ANCHOR_OFFSET, behavior: 'auto' });
+        });
     }
 
     @HostListener('document:keydown.escape')
