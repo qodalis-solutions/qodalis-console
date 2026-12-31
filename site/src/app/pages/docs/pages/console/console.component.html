@@ -1,137 +1,94 @@
 <h1>{{ 'docs.console.title' | translate }}</h1>
 <p>{{ 'docs.console.intro' | translate }}</p>
 <p>
-    The admin plugin serves the Console at <code>/qd/admin</code> on the Node, .NET and Python servers: the same
-    single-page app, in eleven languages, light or dark. It has a few pages of its own; every other page comes from the
-    server plugin that owns its API, so a server shows a page only when it has the plugin. Below: how to set it up step
-    by step, what each page does, and how to add pages of your own.
+    This tour is for the people who run a Qodalis server: it says what each page of the Console is for, which plugin adds
+    it, and who may open it. To install the Console, start with <a routerLink="/docs/getting-started">Getting started</a>.
+    To build a page of your own, see <a routerLink="/docs/extensions">Writing a Console page</a>.
 </p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/overview.webp" alt="The Console's Overview: uptime, commands, connections, active jobs and databases cards, server information and resource charts" loading="lazy" />
     <figcaption>The Overview of a Node server with the users, jobs and databases plugins</figcaption>
 </figure>
 
-<h2 id="set-up">Set it up, step by step</h2>
+<h2 id="how-it-is-organised">How the Console is organised</h2>
+<ul>
+    <li><strong>The sidebar</strong> lists the pages the signed-in person may open. Collapse it to icons with Ctrl+B (Cmd+B on a Mac); the choice is remembered in the browser. On a phone it is a drawer.</li>
+    <li><strong>A page appears only when the server has it.</strong> The Console has a few pages of its own; every other page comes from the server plugin that owns its API. No plugin, no page.</li>
+    <li><strong>A page appears only for people who hold its permission.</strong> Permissions belong to groups and a person holds those of all their groups. See <a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Give people access</a>.</li>
+    <li><strong>The command palette</strong> opens with Ctrl+K (Cmd+K). It jumps to pages, jobs and commands, and searches the jobs, logs and audit log.</li>
+    <li><strong>The account menu</strong> at the bottom of the sidebar holds Account and Sign out. The language picker is there too.</li>
+    <li><strong>A page that fails</strong> shows its error in place with a Retry button; the rest of the Console keeps working.</li>
+</ul>
 
-<h3 id="step-1">1. Add the admin and users plugins</h3>
-<p>
-    The <strong>admin</strong> plugin serves the Console; the <strong>users</strong> plugin gives it accounts, groups and
-    permissions (without it, the admin plugin has one account of its own, set in its options). Mount the users plugin
-    before the admin plugin signs anyone in, and point the admin plugin at it:
-</p>
-<div class="code-block">
-    <span class="code-label">Node</span>
-    <pre><code>npm install &#64;qodalis/server-node &#64;qodalis/server-plugin-users &#64;qodalis/server-plugin-admin
+<h2 id="pages">Pages every server has</h2>
+<table>
+    <thead>
+        <tr><th>Page</th><th>What it is for</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/using/overview">Overview</a></td><td>Server health at a glance: uptime, commands, connections, memory and CPU over time, outside services, and a <em>Needs attention</em> list. Plugins add their own cards.</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">Commands</a></td><td>Every registered command with its parameters, searchable.</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">Terminal</a></td><td>The Qodalis CLI in the browser, signed in as you, with the server's commands.</td></tr>
+        <tr><td><a routerLink="/docs/using/plugins">Plugins</a></td><td>The server plugins and command modules installed, the Plugin store, updates, and what each plugin requires.</td></tr>
+        <tr><td><a routerLink="/docs/events/console">Events</a></td><td>The server's events in six tabs: Overview, Live, History, Catalog, Map and Queues.</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit">Logs</a></td><td>The server's log, filtered by level, text and time, live.</td></tr>
+        <tr><td><a routerLink="/docs/using/notifications">Notifications</a></td><td>What the server and its plugins want you to see.</td></tr>
+        <tr><td><a routerLink="/docs/system/overview">System</a></td><td>The server itself, in the tabs below.</td></tr>
+    </tbody>
+</table>
 
-import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
-import &#123; QdUsersBuilder &#125; from '&#64;qodalis/server-plugin-users';
-import &#123; QdAdminBuilder &#125; from '&#64;qodalis/server-plugin-admin';
-
-const cli = createQdServer(&#123; configure: (builder) =&gt; builder &#125;);
-const users = new QdUsersBuilder().build(cli.eventBus);
-const admin = new QdAdminBuilder()
-    .setAuthProvider(users.serverAuth)    // sign in with the users plugin's accounts
-    .build(&#123; registry: cli.registry, eventSocketManager: cli.eventSocketManager, builder: cli.builder, executor: cli.executor &#125;);
-cli.mountPlugin(admin);
-cli.mountPlugin(users);
-
-const server = cli.app.listen(8047);
-cli.eventSocketManager.attach(server);</code></pre>
-</div>
-<div class="code-block">
-    <span class="code-label">.NET</span>
-    <pre><code>dotnet add package Qodalis.Server.Plugin.Users
-dotnet add package Qodalis.Server.Plugin.Admin
-
-builder.Services.AddControllers().AddQd(cli =&gt;
-&#123;
-    cli.AddUsers();
-    cli.AddAdmin();
-&#125;);
-
-var app = builder.Build();
-app.UseWebSockets();
-app.UseQodalisUsers();
-app.UseQodalisAdmin();
-app.MapControllers();
-app.UseQd();</code></pre>
-</div>
-<div class="code-block">
-    <span class="code-label">Python</span>
-    <pre><code>pip install qodalis-server qodalis-server-plugin-users qodalis-server-plugin-admin
-
-from qodalis_server import QdServerOptions, create_qd_server
-from qodalis_server_users import QdUsersBuilder
-from qodalis_server_admin import QdAdminBuilder, AdminBuildDeps
-
-result = create_qd_server(QdServerOptions())
-users_plugin = QdUsersBuilder().build()
-result.mount_plugin(users_plugin)
-admin_plugin = QdAdminBuilder().set_users_plugin(users_plugin).build(AdminBuildDeps(
-    registry=result.registry, event_socket_manager=result.event_socket_manager, builder=result.builder,
-))
-result.mount_plugin(admin_plugin)
-# Start the users plugin with the app: await users_plugin.startup() in its lifespan</code></pre>
-</div>
-
-<h3 id="step-2">2. Sign in and set your own password</h3>
-<p>
-    Open <code>http://your-server/qd/admin</code> and sign in as <code>root</code>. Its first password is the users
-    plugin's default (set it with <code>setDefaultAdminPassword</code> / <code>DefaultAdminPassword</code> /
-    <code>set_default_admin_password</code>); change it before the server is reachable from other devices, on the
-    <a href="#step-5">Account page</a>. A user whose password an administrator set is asked for a new one right after
-    signing in, before the Console opens:
-</p>
-<figure class="guide-shot">
-    <img src="assets/console/new-password.webp" alt="Set a new password: the password of carol was set by an administrator, choose your own to continue" loading="lazy" />
-    <figcaption>The first sign-in with a password an administrator set</figcaption>
-</figure>
-<p>
-    When your own application signs users in (the users plugin with an auth adapter), the Console has no password form:
-    it sends people to your sign-in page and takes the token you hand back (<code>#token=</code>). Set the address with the
-    admin plugin's <code>signInUrl</code>.
-</p>
-
-<h3 id="step-3">3. Add the pages you need</h3>
-<p>
-    Each page comes with its plugin: add the plugin and its page appears in the sidebar, for the users allowed to open
-    it. Nothing else to install: the page's build is embedded in the plugin's package.
-</p>
-
-<h4 id="add-jobs">Jobs</h4>
-<div class="code-block">
-    <span class="code-label">Node: &#64;qodalis/server-plugin-jobs</span>
-    <pre><code>const jobs = new QdJobsBuilder()
-    .addJob(new NightlyReportJob(), &#123; name: 'nightly-report', group: 'reports', interval: '1d' &#125;)
-    .build(cli.eventBus);
-cli.mountPlugin(jobs);
-await jobs.scheduler.start();</code></pre>
-</div>
-<div class="code-block">
-    <span class="code-label">.NET: Qodalis.Server.Plugin.Jobs</span>
-    <pre><code>cli.AddJob&lt;NightlyReportJob&gt;(o =&gt;
-&#123;
-    o.Name = "nightly-report";
-    o.Group = "reports";
-    o.Interval = TimeSpan.FromDays(1);
-&#125;);</code></pre>
-</div>
-<div class="code-block">
-    <span class="code-label">Python: qodalis-server-plugin-jobs</span>
-    <pre><code>jobs_plugin = (
-    QdJobsBuilder()
-    .add_job(NightlyReportJob(), QdJobOptions(name="nightly-report", group="reports", interval="1d"))
-    .build()
-)
-result.mount_plugin(jobs_plugin)
-# Start it with the app: await jobs_plugin.scheduler.start() in its lifespan</code></pre>
-</div>
+<h2 id="system-tabs">The tabs of System</h2>
+<p>Each tab is shown only to a person who may use it. The tab is in the address: <code>/system/&lt;tab&gt;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Tab</th><th>What it is for</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Server</td><td>What the server is, and the copies that run. See <a routerLink="/docs/events/copies">Several copies</a>.</td></tr>
+        <tr><td>Configuration</td><td>The server's settings and those of its plugins. Needs <code>config:read</code>.</td></tr>
+        <tr><td>Connections</td><td>The server's connections by kind, with a test. See <a routerLink="/docs/connections/overview">Connections</a>.</td></tr>
+        <tr><td>Secrets</td><td>The vault. See <a routerLink="/docs/secrets/overview">Secrets</a>.</td></tr>
+        <tr><td>API tokens</td><td>Tokens for MCP clients, CI and scripts, each limited to permissions you choose.</td></tr>
+        <tr><td>Health</td><td>What the server depends on and whether each part works. See <a routerLink="/docs/system/health">Health</a>.</td></tr>
+        <tr><td>Cache</td><td>What the server keeps for later. See <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">one caching mechanism</a>.</td></tr>
+        <tr><td>Error pages</td><td>The pages the server shows in a browser for a 404, 403, 500 or maintenance (503), and the Maintenance mode switch.</td></tr>
+    </tbody>
+</table>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/jobs.webp" alt="The Jobs page: runs, success rate, failed runs and duration, and each job with its schedule, last runs and actions" loading="lazy" />
-    <figcaption>Jobs: runs, schedules, history, logs; trigger, pause, resume and stop</figcaption>
+    <img src="assets/console/console-system-config.webp" alt="The System page on its Configuration tab: a list of providers on the left and the settings of the selected one on the right" loading="lazy" />
+    <figcaption>Configuration is a tab of System, at <code>/system/config</code></figcaption>
 </figure>
 
-<h4 id="add-databases">Databases</h4>
+<h2 id="plugin-pages">Pages that plugins add</h2>
+<table>
+    <thead>
+        <tr><th>Page</th><th>Plugin</th><th>Permission</th><th>What it does</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/jobs/console">Jobs</a></td><td>jobs</td><td><code>jobs:read</code></td><td>Jobs and their runs, schedules, logs and actions. Adds its counts, a runs chart and failing jobs to the Overview, and the jobs to the command palette.</td></tr>
+        <tr><td><a routerLink="/docs/flows/console">Flows</a></td><td>flows</td><td><code>flows:read</code></td><td>Build, publish, run and debug automations.</td></tr>
+        <tr><td><a routerLink="/docs/tasks/console">Tasks</a></td><td>tasks</td><td><code>tasks:use</code></td><td>Projects with a board and a list, My work, and the task drawer, with a count of what waits for you next to the menu entry.</td></tr>
+        <tr><td><a routerLink="/docs/reports/console">Reports</a></td><td>reports</td><td><code>reports:read</code></td><td>Definitions, runs, exports and schedules of reports.</td></tr>
+        <tr><td><a routerLink="/docs/using/data-explorer">Data explorer</a></td><td>server core, with data explorer sources</td><td><code>data:query</code></td><td>A database workbench for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch and other sources.</td></tr>
+        <tr><td>Databases</td><td>databases</td><td><code>databases:read</code></td><td>Size, load and largest tables of each database; its migrations, applied from the page (<code>databases:migrate</code>). Adds a card and pending or failed migrations to the Overview.</td></tr>
+        <tr><td><a routerLink="/docs/using/files">Files</a></td><td>server core, with the filesystem enabled</td><td><code>files:read</code></td><td>Browse, upload, download, edit and delete files.</td></tr>
+        <tr><td><a routerLink="/docs/using/docker">Docker</a></td><td>docker</td><td><code>docker:read</code></td><td>Containers, images, stacks and registries of Docker hosts.</td></tr>
+        <tr><td><a routerLink="/docs/using/messaging">Messaging</a></td><td>messaging</td><td><code>messaging:read</code></td><td>The messages the server sent, its channels and templates.</td></tr>
+        <tr><td><a routerLink="/docs/using/content">Content</a></td><td>content</td><td><code>content:read</code></td><td>Articles with a status, language, category and tags.</td></tr>
+        <tr><td><a routerLink="/docs/site/overview">Site</a></td><td>site</td><td><code>site:read</code></td><td>Websites built from the Console.</td></tr>
+        <tr><td>Weather</td><td>weather</td><td>set by the plugin</td><td>Current weather and forecast for places you pick.</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit" fragment="audit">Audit</a></td><td>audit (the users plugin adds it)</td><td><code>audit:read</code></td><td>The audit log, filtered.</td></tr>
+        <tr><td><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Users</a></td><td>users</td><td><code>users:read</code></td><td>Users, groups and their permissions, signed-in sessions (<code>sessions:read</code>).</td></tr>
+        <tr><td>Account</td><td>users</td><td>none</td><td>In the account menu: your profile, your password, how you sign in and what you may do.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="add-pages">Add the pages you need</h2>
+<p>
+    Add the plugin and its page appears. <a routerLink="/docs/getting-started" fragment="add-pages">Getting started</a>
+    shows the Jobs plugin. Two more examples follow; every plugin's README has its own code.
+</p>
+<h3 id="add-databases">Databases</h3>
 <p>Each database with its size, load and largest tables, and its migrations, applied or rolled back from the page.</p>
 <div class="code-block">
     <span class="code-label">Node: &#64;qodalis/server-plugin-databases</span>
@@ -174,7 +131,7 @@ result.mount_plugin(databases)</code></pre>
     </figure>
 </div>
 
-<h4 id="add-files-data">Files and data explorer</h4>
+<h3 id="add-files-data">Files and data explorer</h3>
 <p>These two come with the server itself: enable the filesystem, or add a data explorer source.</p>
 <div class="code-block">
     <span class="code-label">Node</span>
@@ -206,103 +163,17 @@ result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
     <figcaption>What the plugins add to the Overview</figcaption>
 </figure>
 
-<h3 id="step-4">4. Give people access</h3>
-<p>
-    On the <strong>Users</strong> page, create the accounts and put them in groups. A group holds permissions, and a user
-    holds those of all their groups. To open the Console a user needs <code>admin:access</code>; each page needs its
-    own (<a href="#pages">see the table below</a>). Wildcards work: <code>jobs:*</code> is every jobs permission,
-    <code>*</code> everything. A first password is temporary by default: the user picks their own at the first sign-in.
-</p>
-<figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/users.webp" alt="The Users page: alice, bob (disabled), carol (must change password) and root, with their groups and last sign-in" loading="lazy" />
-    <figcaption>Users: create, edit, set a password, disable, delete</figcaption>
-</figure>
-<div class="guide-shots">
-    <figure class="guide-shot guide-shot--half">
-        <img src="assets/console/group-edit.webp" alt="Editing the operators group: its description and the server's permissions as checkboxes, with jobs:* typed" loading="lazy" />
-        <figcaption>A group: the server's permissions, and wildcards</figcaption>
-    </figure>
-    <figure class="guide-shot guide-shot--half">
-        <img src="assets/console/sessions.webp" alt="The Sessions tab: who is signed in, from which client, since when, with Sign out" loading="lazy" />
-        <figcaption>Sessions: who is signed in, and sign one out</figcaption>
-    </figure>
-</div>
-<p>
-    Where your application manages the users (read-only users and groups) or signs them in, the Users page only shows
-    them: no forms to change them.
-</p>
 
-<h3 id="step-5">5. Each user's own account</h3>
 <p>
-    Every signed-in user has an <strong>Account</strong> page in the account menu: their profile and email, their password,
-    and what they may do. When your application signs users in, the password is changed there instead.
+    Plugins also add cards to the Overview and items to its <em>Needs attention</em> list: Jobs its runs of the last 24
+    hours and failing jobs, Databases pending or failed migrations.
 </p>
-<div class="guide-shots">
-    <figure class="guide-shot">
-        <img src="assets/console/account-menu.webp" alt="The account menu at the bottom of the sidebar: Account and Sign out" loading="lazy" />
-        <figcaption>The account menu</figcaption>
-    </figure>
-</div>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/account.webp" alt="The Account page: profile with email, change password, and the permissions the user holds" loading="lazy" />
-    <figcaption>Account: profile, password, permissions</figcaption>
+    <img src="assets/console/overview-modules.webp" alt="The Overview's Needs attention list with a pending migration, and the jobs' runs over the last 24 hours" loading="lazy" />
+    <figcaption>What the plugins add to the Overview</figcaption>
 </figure>
 
-<h2 id="pages">Pages</h2>
-<p>The Console's own pages, on every server:</p>
-<table>
-    <thead>
-        <tr>
-            <th>Page</th>
-            <th>What it shows</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr><td>Overview</td><td>Server health: uptime, commands, connections, memory and CPU over time, and what needs attention. Plugins add their own cards.</td></tr>
-        <tr><td>Commands</td><td>Every registered command with its parameters, searchable.</td></tr>
-        <tr><td>Plugins</td><td>The server plugins installed and the command modules. A <em>Dependencies</em> tab draws what each plugin requires and what requires it, coloured by status; installing, updating or removing a plugin shows first what it brings along or breaks (see <a href="https://cli.qodalis.com/docs/publishing-plugins#dependencies">plugin dependencies</a>).</td></tr>
-        <tr><td>Terminal</td><td>The web CLI over the server's commands, in the Console's language.</td></tr>
-        <tr><td>Events</td><td>The live server events.</td></tr>
-        <tr><td>Logs</td><td>The server's logs, filtered by level and text, live.</td></tr>
-        <tr><td>System</td><td>Eight tabs, each shown only to a person who may use it: <em>Server</em> (what the server is and the copies that run), <em>Configuration</em> (the server's settings and those of its plugins, at <code>/system/config</code>; needs <code>config:read</code>), <em>Connections</em> and <em>Secrets</em> (see <a routerLink="/docs/connections/overview">Connections</a> and <a routerLink="/docs/secrets/overview">Secrets</a>), <em>API tokens</em>, <em>Health</em> (what the server depends on and whether each part works: see <a routerLink="/docs/system/health">Health</a>), <em>Cache</em> (what it keeps for later: see <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">one caching mechanism</a>) and <em>Error pages</em>. The old address <code>/config</code> goes to the Configuration tab.</td></tr>
-        <tr><td>Events</td><td>The server's events in six tabs: Overview, Live, History, Catalog, Map and Queues. See <a routerLink="/docs/events/console">Events in the Console</a>.</td></tr>
-        <tr><td>Notifications</td><td>What the server and its plugins want you to see, with filters for unread and severity. Open one, mark it as read or dismiss it.</td></tr>
-        <tr><td>Command palette</td><td>Ctrl+K (Cmd+K on a Mac) opens a search for pages, jobs and commands, and searches the jobs, logs and audit log.</td></tr>
-    </tbody>
-</table>
-<figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/console-system-config.webp" alt="The System page on its Configuration tab: a list of providers on the left and the settings of the selected one on the right" loading="lazy" />
-    <figcaption>Configuration is a tab of System, at <code>/system/config</code></figcaption>
-</figure>
-<p>The pages the server plugins add:</p>
-<table>
-    <thead>
-        <tr>
-            <th>Page</th>
-            <th>Plugin</th>
-            <th>Permission</th>
-            <th>What it does</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr><td>Jobs</td><td>jobs</td><td><code>jobs:read</code></td><td>Jobs and their runs, schedules, logs and actions. Adds its counts, a runs chart and failing jobs to the Overview, and the jobs to the command palette.</td></tr>
-        <tr><td>Tasks</td><td>tasks</td><td><code>tasks:use</code></td><td>Projects with a board and a list, My work, and the task drawer, with a count of what waits for you next to the menu entry. See <a routerLink="/docs/tasks/console">Tasks in the Console</a>.</td></tr>
-        <tr><td>Flows</td><td>flows</td><td><code>flows:read</code></td><td>Build, publish, run and debug automations. See <a routerLink="/docs/flows/overview">Flows</a>.</td></tr>
-        <tr><td>Reports</td><td>reports</td><td><code>reports:read</code></td><td>Definitions, runs, exports and schedules of reports. See <a routerLink="/docs/reports/console">Reports in the Console</a>.</td></tr>
-        <tr><td>Docker</td><td>docker</td><td><code>docker:read</code></td><td>Containers, images, stacks and registries of Docker hosts.</td></tr>
-        <tr><td>Content</td><td>content</td><td><code>content:read</code></td><td>Articles with a status, language, category and tags.</td></tr>
-        <tr><td>Messaging</td><td>messaging</td><td><code>messaging:read</code></td><td>The messages the server sent, its channels and templates.</td></tr>
-        <tr><td>Weather</td><td>weather</td><td>set by the plugin</td><td>Current weather and forecast for places you pick.</td></tr>
-        <tr><td>Site</td><td>site</td><td><code>site:read</code></td><td>Websites built from the Console: pages of blocks, themes, forms, versions and addresses.</td></tr>
-        <tr><td>Audit</td><td>audit (the users plugin adds it)</td><td><code>audit:read</code></td><td>The audit log, filtered.</td></tr>
-        <tr><td>Filesystem</td><td>server core, with the filesystem enabled</td><td><code>files:read</code></td><td>Browse, upload, download and delete files.</td></tr>
-        <tr><td>Data explorer</td><td>server core, with data explorer sources</td><td><code>data:query</code></td><td>A database workbench for SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch and other sources: an object tree, tabs, a query editor with parameters, results with export and a chart, saved queries (sharing needs <code>data:manage</code>), a diagram of the relations between tables and what the connection's database account may do.</td></tr>
-        <tr><td>Databases</td><td>databases</td><td><code>databases:read</code></td><td>Size, load and largest tables of each database; its migrations, applied from the page (<code>databases:migrate</code>). Adds a card and pending or failed migrations to the Overview.</td></tr>
-        <tr><td>Users</td><td>users</td><td><code>users:read</code></td><td>Users, groups and their permissions, signed-in sessions (<code>sessions:read</code>).</td></tr>
-        <tr><td>API tokens</td><td>users</td><td>none</td><td>Your API tokens, everyone's with <code>tokens:read</code>.</td></tr>
-        <tr><td>Account</td><td>users</td><td>none</td><td>In the account menu: your profile, your password and what you may do.</td></tr>
-    </tbody>
-</table>
+<h2 id="leave-out">Leave a page out or serve another build</h2>
 <p>
     A plugin's page is a module built in the Console's repository (<code>qodalis-console</code>) (<code>&#64;qodalis/console-module-&lt;name&gt;</code>)
     and embedded in the plugin's package; the server serves its files at <code>/qd/modules/&lt;id&gt;</code>. To serve
@@ -328,176 +199,23 @@ QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)
     <a routerLink="/docs/appearance">Appearance and languages</a>.
 </p>
 
-<h2 id="your-own-pages">Your own pages</h2>
-<p>
-    A plugin of yours (or the host application) adds pages the same way: it registers a <em>Console extension</em> and
-    serves an ES module. The Console lists the extension in its navigation, for users holding its permission, and at
-    <code>/x/&lt;id&gt;</code> loads the module and mounts it with its context: the signed-in user and permissions, the
-    theme, the language, routing below <code>/x/&lt;id&gt;</code>, notices, a confirm dialog, server events and
-    <code>fetch</code> with the Console's session.
-</p>
 
-<h3 id="own-step-1">1. Register the page</h3>
-<div class="code-block">
-    <span class="code-label">Node</span>
-    <pre><code>cli.builder.addConsoleExtension(&#123;
-    id: 'billing', title: 'Billing', titles: &#123; de: 'Abrechnung' &#125;, icon: '💳',
-    group: 'data', order: 30, permission: 'billing:read',
-    entry: '/billing/admin/extension.js', styles: ['/billing/admin/extension.css'],
-&#125;);</code></pre>
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Sign-in and security</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins and the Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Appearance and languages</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Writing a Console page</span>
+    </a>
 </div>
-<div class="code-block">
-    <span class="code-label">.NET</span>
-    <pre><code>cli.AddConsoleExtension(new QdConsoleExtension
-&#123;
-    Id = "billing", Title = "Billing", Icon = "💳", Group = "data", Permission = "billing:read",
-    Entry = "/billing/admin/extension.js", Styles = ["/billing/admin/extension.css"],
-&#125;);</code></pre>
-</div>
-<div class="code-block">
-    <span class="code-label">Python</span>
-    <pre><code>builder.add_console_extension(&#123;
-    "id": "billing", "title": "Billing", "icon": "💳", "group": "data", "permission": "billing:read",
-    "entry": "/billing/admin/extension.js", "styles": ["/billing/admin/extension.css"],
-&#125;)</code></pre>
-</div>
-<table>
-    <thead>
-        <tr>
-            <th>Field</th>
-            <th>Meaning</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr><td><code>id</code></td><td>Lower case letters, digits and dashes; the page is at <code>/x/&lt;id&gt;</code>.</td></tr>
-        <tr><td><code>title</code>, <code>titles</code></td><td>The title, and its translations by language code.</td></tr>
-        <tr><td><code>icon</code></td><td>A character or an image URL.</td></tr>
-        <tr><td><code>group</code></td><td>The sidebar section: <code>overview</code>, <code>operations</code>, <code>data</code>, <code>access</code> or <code>system</code> (the default). <code>account</code> lists the page in the account menu instead of the sidebar.</td></tr>
-        <tr><td><code>order</code></td><td>Its place in the section (default 100).</td></tr>
-        <tr><td><code>permission</code></td><td>Only users holding it see the page (wildcards match).</td></tr>
-        <tr><td><code>entry</code>, <code>styles</code></td><td>The ES module and its stylesheets.</td></tr>
-        <tr><td><code>widgets</code></td><td><code>overview</code>: the module adds cards and attention items to the Overview; <code>palette</code>: entries in the command palette; <code>menu</code>: a count next to the entry in the menu (see <a href="#menu-badge">a count next to the menu entry</a>).</td></tr>
-        <tr><td><code>search</code></td><td>Where the page searches, e.g. <code>/?q=</code>: the command palette offers "Search Billing for …".</td></tr>
-    </tbody>
-</table>
-
-<h3 id="console-kit">2. Build the page with the kit</h3>
-<p>
-    <code>&#64;qodalis/console-kit</code> holds the Console's components, theme (a Tailwind preset), the
-    texts of its components in eleven languages and the extension API, so a page looks and behaves like the Console's
-    own.
-</p>
-<div class="code-block">
-    <span class="code-label">Install</span>
-    <pre><code>npm install &#64;qodalis/console-kit react react-dom
-npm install -D vite &#64;vitejs/plugin-react tailwindcss&#64;3 postcss autoprefixer</code></pre>
-</div>
-<div class="code-block">
-    <span class="code-label">src/index.tsx</span>
-    <pre><code>import &#123; PageHeader, StatCard, defineExtension, defineMessages, useApi, useAsync, useTranslations &#125; from '&#64;qodalis/console-kit';
-
-const messages = &#123;
-    billing: defineMessages(&#123;
-        en: &#123; title: 'Billing', open: 'Open invoices' &#125;,
-        de: &#123; title: 'Abrechnung', open: 'Offene Rechnungen' &#125;,
-    &#125;),
-&#125;;
-
-function Billing() &#123;
-    const api = useApi();                       // JSON with the Console's session
-    const &#123; t &#125; = useTranslations(messages);    // the Console's language
-    const &#123; data &#125; = useAsync(() =&gt; api.get&lt;&#123; open: number &#125;&gt;('/api/billing/stats'), [api]);
-    return &lt;PageHeader title=&#123;t('billing.title')&#125; subtitle=&#123;`$&#123;data?.open ?? '…'&#125;`&#125; /&gt;;
-&#125;
-
-function OpenInvoices() &#123;
-    const &#123; t &#125; = useTranslations(messages);
-    return &lt;StatCard label=&#123;t('billing.open')&#125; value=&#123;3&#125; /&gt;;
-&#125;
-
-export default defineExtension(Billing, &#123;
-    // With widgets: ["overview", "palette"] in the registration
-    overview: &#123;
-        cards: [&#123; id: 'open', size: 'stat', component: OpenInvoices &#125;],   // stat, half or full
-        attention: async () =&gt; [&#123; id: 'late', level: 'warning', title: '3 invoices late', path: '/?status=late' &#125;],
-    &#125;,
-    palette: async () =&gt; [&#123; id: 'inv-42', label: 'Invoice 42', path: '/42' &#125;],
-&#125;);</code></pre>
-</div>
-
-<h3 id="menu-badge">A count next to the menu entry</h3>
-<p>
-    With <code>widgets: ["menu"]</code> in the registration, the module is loaded when the Console starts and its
-    <code>menuBadge(context)</code> gives a number for what waits for the person (<code>null</code> or <code>0</code>:
-    nothing is shown). The Console shows it as a small pill next to the entry in the sidebar and in the phone menu, and
-    names the link "&lt;title&gt;, &lt;n&gt; waiting" for screen readers (a count above 99 reads <code>99+</code>).
-    <code>menuBadgeEvents</code> lists server event patterns that make the Console ask again.
-</p>
-<div class="code-block">
-    <span class="code-label">src/index.tsx</span>
-    <pre><code>export default defineExtension(TasksPage, &#123;
-    menuBadge: async (ctx) =&gt; (await (await ctx.fetch('/api/v1/qd/tasks/my-work/count')).json()).total,
-    menuBadgeEvents: ['task:*', 'flow:task-*'],
-&#125;);</code></pre>
-</div>
-<p>
-    The badge is asked at once, every 30 seconds, and on a matching event (at most every 2 seconds). It is never asked
-    of a person without the module's <code>permission</code>, and a badge that throws or fails only leaves its number
-    out: it never breaks the menu. The Tasks page uses it for the total of My work.
-</p>
-<h3 id="own-styles">Scope the styles to your extension</h3>
-<p>
-    The Console loads the stylesheet of every extension into its own page. Utility classes that are not scoped
-    (<code>.grid-cols-1</code>, <code>.hidden</code>, <code>sm:table-cell</code>) would then override the Console's
-    responsive layout on its other pages, and one extension's utilities would override another's. So the Tailwind
-    config of an extension must set <code>important: extensionScope('&lt;id&gt;')</code>, with the id the server
-    registers the extension under: every rule then applies only inside the elements the Console mounts that extension
-    into (its page, an Overview card, a Config editor), which carry <code>class="qd-extension"</code> and
-    <code>data-qd-ext="&lt;id&gt;"</code>. The kit renders its modals, menus, selects and tooltips into a body-level
-    element with the same class and attribute, so they are styled too.
-</p>
-<div class="code-block">
-    <span class="code-label">js</span>
-    <pre ngNonBindable><code>// tailwind.config.js
-import kit, &#123; extensionScope &#125; from '@qodalis/console-kit/tailwind-preset';
-
-export default &#123;
-    presets: [kit],
-    content: ['./src/**/*.&#123;ts,tsx&#125;', './node_modules/@qodalis/console-kit/dist/**/*.js'],
-    corePlugins: &#123; preflight: false &#125;,           // the Console has its base styles
-    important: extensionScope('billing'),        // the id the server registers the extension under
-&#125;;</code></pre>
-</div>
-<p>
-    The kit sets the attribute itself, from the id your build put in the CSS, so the attribute and the selector cannot
-    disagree whatever id the host registers: add the same id to the bundle in the Vite config with
-    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> (a build registered under
-    several ids passes all of them to <code>extensionScope</code> as an array). Without it the kit uses the id the Console
-    mounts the module under, which must then equal the one in <code>extensionScope(...)</code>. A module built with an
-    older kit keeps working, and its rules do not apply inside the dialogs of a module built with a newer one.
-</p>
-<h3 id="own-step-3">3. Build it and serve the files</h3>
-<div class="code-block">
-    <span class="code-label">vite.config.ts</span>
-    <pre><code>export default defineConfig(&#123;
-    plugins: [react()],
-    define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
-    build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
-&#125;);</code></pre>
-</div>
-<p>
-    <code>vite build</code> writes <code>dist/extension.js</code> and <code>dist/extension.css</code>; serve both at the
-    <code>entry</code> and <code>styles</code> you registered (React and the kit are bundled in). Pages of a server plugin
-    can use the servers' helpers, which serve a build with versioned URLs and register it: Node
-    <code>consoleModulePage(dir, info)</code> in the plugin's <code>consolePages</code>, .NET
-    <code>cli.AddConsoleModule(module, fileProvider)</code>, Python <code>console_module_page(dir, prefix, extension)</code>.
-</p>
-<p>
-    The kit also has the Console's hooks (<code>useQueryParams</code>, <code>usePaging</code>,
-    <code>useStoredState</code>, <code>useLiveReload</code> on server events), charts, and test helpers at
-    <code>&#64;qodalis/console-kit/testing</code> to mount a page with a fake context and server. The full
-    contract between server, Console and page is in
-    <a routerLink="/docs/extensions">Writing a Console page</a>,
-    and the kit's guide in its
-    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">README</a>.
-</p>

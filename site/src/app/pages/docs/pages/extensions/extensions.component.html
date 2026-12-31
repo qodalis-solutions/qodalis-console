@@ -1,6 +1,188 @@
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
-<h2 id="pieces">Pieces</h2>
+<p>
+    This page is for developers who want a page of their own in the Console. It starts with the quickest way to get a
+    project, then a tutorial that builds one page, then the full contract between the server, the Console and your
+    page, and ends with how to share the page through the Plugin store.
+</p>
+
+<h2 id="scaffold">Start a project with <code ngNonBindable>qd init</code></h2>
+<p>
+    <code ngNonBindable>qd init</code> is the developer tool of Qodalis (the npm package <code ngNonBindable>qodalis</code>). With
+    <code ngNonBindable>--kind console</code> it creates a Console page built with <code ngNonBindable>&#64;qodalis/console-kit</code>.
+</p>
+<ol>
+    <li>
+        Run it in an empty folder, with no install:
+        <div class="code-block">
+            <span class="code-label">Terminal</span>
+            <pre><code ngNonBindable>npx -y qodalis@latest init my-page --kind console</code></pre>
+        </div>
+        Other options: <code ngNonBindable>--scope</code>, <code ngNonBindable>--package</code>, <code ngNonBindable>--description</code> and <code ngNonBindable>--no-install</code>.
+    </li>
+    <li>You get a Console page project built with the kit. Its README says how to build it.</li>
+    <li>Serve the build from a server plugin and register it, as in the tutorial below.</li>
+</ol>
+<p>
+    <code ngNonBindable>--kind server</code> creates a server plugin (a Node.js package and, with <code ngNonBindable>--platform</code>, Python and .NET ones),
+    which is where your page's API lives. The <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI documentation</a>
+    describes the tool.
+</p>
+
+<h2 id="your-own-pages">Build your first page, step by step</h2>
+<p>
+    A plugin of yours (or the host application) adds pages the same way: it registers a <em>Console extension</em> and
+    serves an ES module. The Console lists the extension in its navigation, for users holding its permission, and at
+    <code>/x/&lt;id&gt;</code> loads the module and mounts it with its context: the signed-in user and permissions, the
+    theme, the language, routing below <code>/x/&lt;id&gt;</code>, notices, a confirm dialog, server events and
+    <code>fetch</code> with the Console's session.
+</p>
+
+<h3 id="own-step-1">Step 1: register the page</h3>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>cli.builder.addConsoleExtension(&#123;
+    id: 'billing', title: 'Billing', titles: &#123; de: 'Abrechnung' &#125;, icon: '💳',
+    group: 'data', order: 30, permission: 'billing:read',
+    entry: '/billing/admin/extension.js', styles: ['/billing/admin/extension.css'],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddConsoleExtension(new QdConsoleExtension
+&#123;
+    Id = "billing", Title = "Billing", Icon = "💳", Group = "data", Permission = "billing:read",
+    Entry = "/billing/admin/extension.js", Styles = ["/billing/admin/extension.css"],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>builder.add_console_extension(&#123;
+    "id": "billing", "title": "Billing", "icon": "💳", "group": "data", "permission": "billing:read",
+    "entry": "/billing/admin/extension.js", "styles": ["/billing/admin/extension.css"],
+&#125;)</code></pre>
+</div>
+<table>
+    <thead>
+        <tr>
+            <th>Field</th>
+            <th>Meaning</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>Lower case letters, digits and dashes; the page is at <code>/x/&lt;id&gt;</code>.</td></tr>
+        <tr><td><code>title</code>, <code>titles</code></td><td>The title, and its translations by language code.</td></tr>
+        <tr><td><code>icon</code></td><td>A character or an image URL.</td></tr>
+        <tr><td><code>group</code></td><td>The sidebar section: <code>overview</code>, <code>operations</code>, <code>data</code>, <code>access</code> or <code>system</code> (the default). <code>account</code> lists the page in the account menu instead of the sidebar.</td></tr>
+        <tr><td><code>order</code></td><td>Its place in the section (default 100).</td></tr>
+        <tr><td><code>permission</code></td><td>Only users holding it see the page (wildcards match).</td></tr>
+        <tr><td><code>entry</code>, <code>styles</code></td><td>The ES module and its stylesheets.</td></tr>
+        <tr><td><code>widgets</code></td><td><code>overview</code>: the module adds cards and attention items to the Overview; <code>palette</code>: entries in the command palette; <code>menu</code>: a count next to the entry in the menu (see <a href="#a-count-next-to-the-menu-entry">a count next to the menu entry</a>).</td></tr>
+        <tr><td><code>search</code></td><td>Where the page searches, e.g. <code>/?q=</code>: the command palette offers "Search Billing for …".</td></tr>
+    </tbody>
+</table>
+
+<h3 id="console-kit">Step 2: build the page with the kit</h3>
+<p>
+    <code>&#64;qodalis/console-kit</code> holds the Console's components, theme (a Tailwind preset), the
+    texts of its components in eleven languages and the extension API, so a page looks and behaves like the Console's
+    own.
+</p>
+<div class="code-block">
+    <span class="code-label">Install</span>
+    <pre><code>npm install &#64;qodalis/console-kit react react-dom
+npm install -D vite &#64;vitejs/plugin-react tailwindcss&#64;3 postcss autoprefixer</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">src/index.tsx</span>
+    <pre><code>import &#123; PageHeader, StatCard, defineExtension, defineMessages, useApi, useAsync, useTranslations &#125; from '&#64;qodalis/console-kit';
+
+const messages = &#123;
+    billing: defineMessages(&#123;
+        en: &#123; title: 'Billing', open: 'Open invoices' &#125;,
+        de: &#123; title: 'Abrechnung', open: 'Offene Rechnungen' &#125;,
+    &#125;),
+&#125;;
+
+function Billing() &#123;
+    const api = useApi();                       // JSON with the Console's session
+    const &#123; t &#125; = useTranslations(messages);    // the Console's language
+    const &#123; data &#125; = useAsync(() =&gt; api.get&lt;&#123; open: number &#125;&gt;('/api/billing/stats'), [api]);
+    return &lt;PageHeader title=&#123;t('billing.title')&#125; subtitle=&#123;`$&#123;data?.open ?? '…'&#125;`&#125; /&gt;;
+&#125;
+
+function OpenInvoices() &#123;
+    const &#123; t &#125; = useTranslations(messages);
+    return &lt;StatCard label=&#123;t('billing.open')&#125; value=&#123;3&#125; /&gt;;
+&#125;
+
+export default defineExtension(Billing, &#123;
+    // With widgets: ["overview", "palette"] in the registration
+    overview: &#123;
+        cards: [&#123; id: 'open', size: 'stat', component: OpenInvoices &#125;],   // stat, half or full
+        attention: async () =&gt; [&#123; id: 'late', level: 'warning', title: '3 invoices late', path: '/?status=late' &#125;],
+    &#125;,
+    palette: async () =&gt; [&#123; id: 'inv-42', label: 'Invoice 42', path: '/42' &#125;],
+&#125;);</code></pre>
+</div>
+
+<h3 id="own-styles">Scope the styles to your extension</h3>
+<p>
+    The Console loads the stylesheet of every extension into its own page. Utility classes that are not scoped
+    (<code>.grid-cols-1</code>, <code>.hidden</code>, <code>sm:table-cell</code>) would then override the Console's
+    responsive layout on its other pages, and one extension's utilities would override another's. So the Tailwind
+    config of an extension must set <code>important: extensionScope('&lt;id&gt;')</code>, with the id the server
+    registers the extension under: every rule then applies only inside the elements the Console mounts that extension
+    into (its page, an Overview card, a Config editor), which carry <code>class="qd-extension"</code> and
+    <code>data-qd-ext="&lt;id&gt;"</code>. The kit renders its modals, menus, selects and tooltips into a body-level
+    element with the same class and attribute, so they are styled too.
+</p>
+<div class="code-block">
+    <span class="code-label">js</span>
+    <pre ngNonBindable><code>// tailwind.config.js
+import kit, &#123; extensionScope &#125; from '@qodalis/console-kit/tailwind-preset';
+
+export default &#123;
+    presets: [kit],
+    content: ['./src/**/*.&#123;ts,tsx&#125;', './node_modules/@qodalis/console-kit/dist/**/*.js'],
+    corePlugins: &#123; preflight: false &#125;,           // the Console has its base styles
+    important: extensionScope('billing'),        // the id the server registers the extension under
+&#125;;</code></pre>
+</div>
+<p>
+    The kit sets the attribute itself, from the id your build put in the CSS, so the attribute and the selector cannot
+    disagree whatever id the host registers: add the same id to the bundle in the Vite config with
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> (a build registered under
+    several ids passes all of them to <code>extensionScope</code> as an array). Without it the kit uses the id the Console
+    mounts the module under, which must then equal the one in <code>extensionScope(...)</code>. A module built with an
+    older kit keeps working, and its rules do not apply inside the dialogs of a module built with a newer one.
+</p>
+<h3 id="own-step-3">Step 3: build it and serve the files</h3>
+<div class="code-block">
+    <span class="code-label">vite.config.ts</span>
+    <pre><code>export default defineConfig(&#123;
+    plugins: [react()],
+    define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
+    build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    <code>vite build</code> writes <code>dist/extension.js</code> and <code>dist/extension.css</code>; serve both at the
+    <code>entry</code> and <code>styles</code> you registered (React and the kit are bundled in). Pages of a server plugin
+    can use the servers' helpers, which serve a build with versioned URLs and register it: Node
+    <code>consoleModulePage(dir, info)</code> in the plugin's <code>consolePages</code>, .NET
+    <code>cli.AddConsoleModule(module, fileProvider)</code>, Python <code>console_module_page(dir, prefix, extension)</code>.
+</p>
+<p>
+    The kit also has the Console's hooks (<code>useQueryParams</code>, <code>usePaging</code>,
+    <code>useStoredState</code>, <code>useLiveReload</code> on server events), charts, and test helpers at
+    <code>&#64;qodalis/console-kit/testing</code> to mount a page with a fake context and server. The full
+    contract between server, Console and page is in the sections below,
+    and the kit's guide in its
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">README</a>.
+</p>
+
+<h2 id="pieces">The contract: pieces</h2>
 <table>
     <thead>
         <tr><th>Piece</th><th>Where</th><th>What</th></tr>
@@ -232,6 +414,48 @@
 <p>
     Save buttons are disabled while their form is invalid. Build forms with the kit's <code>useForm</code> (rules: <code>required</code>, <code>minLength</code>, <code>maxLength</code>, <code>pattern</code>, <code>httpUrl</code>, <code>email</code>, <code>integer</code>, <code>number</code>, <code>json</code>, <code>custom</code>; cross-field <code>validate</code>), <code>FormField</code> (label, hint, error once touched or after a save attempt, <code>aria-invalid</code>/<code>aria-describedby</code>), <code>SubmitButton</code> (disabled while invalid or saving, with the reason "Fill in: …") and <code>FormDialog</code>. A server 400 with <code>field</code> shows under that field. Details and an example: the kit's README, "Forms".
 </p>
+<h2 id="more-components">Components beyond the basics</h2>
+<p>
+    The kit has more than cards and tables. These are the ones people ask for first; the
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">kit README</a>
+    has the props and examples of each.
+</p>
+<table>
+    <thead>
+        <tr><th>Component</th><th>What it is for</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>CodeEditor</code></td><td>A CodeMirror editor for SQL, MongoDB shell-like queries, Redis commands, HTTP requests, JSON, YAML and plain text, with find and replace, completions and the Console's colours.</td></tr>
+        <tr><td><code ngNonBindable>FileEditor</code></td><td>Edits one text file with a load and save adapter. It asks before you leave with unsaved changes and, when the file changed on the server meanwhile, shows both versions with Overwrite and Reload.</td></tr>
+        <tr><td><code ngNonBindable>FilePicker</code>, <code ngNonBindable>FileField</code></td><td>A dialog and a form field to pick files from the server's file storage, so a plugin does not keep its own uploads.</td></tr>
+        <tr><td><code ngNonBindable>SchemaForm</code></td><td>Draws the settings a JSON schema describes. The host keeps the value; <code ngNonBindable>validateAgainstSchema</code> checks it.</td></tr>
+        <tr><td><code ngNonBindable>SecretInput</code></td><td>A field for a secret value, with a picker for a saved secret and <strong>New secret…</strong> when the person may write secrets.</td></tr>
+        <tr><td><code ngNonBindable>Tabs</code>, <code ngNonBindable>SplitPane</code>, <code ngNonBindable>Tree</code>, <code ngNonBindable>SidePanel</code>, <code ngNonBindable>ContextMenu</code>, <code ngNonBindable>DataGrid</code></td><td>The workbench components the data explorer is built from, for tool-like pages. All are keyboard operable and translated.</td></tr>
+        <tr><td><code ngNonBindable>StepList</code></td><td>A list of steps, as the setup wizard uses it.</td></tr>
+        <tr><td><code ngNonBindable>registerSiteBuilderExtension</code></td><td>Adds blocks to the site builder's editor for a block pack your server plugin registered with the site plugin. See <a routerLink="/docs/site/pages-and-blocks">Pages and blocks</a>.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="publish">Share the page through the Plugin store</h2>
+<p>
+    The Plugin store (<a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>) lists plugins that
+    administrators install from the Console's Plugins page. A Console page is published as an npm package; the store reads
+    its <code ngNonBindable>package.json</code>.
+</p>
+<ol>
+    <li>Sign in to the Plugin store with GitHub. A new account joins the group <code ngNonBindable>publishers</code>, which can only publish.</li>
+    <li>Claim the npm scope or the package with a claim code: put the code in the package's <code ngNonBindable>qodalis.publisher</code> field.</li>
+    <li>On your computer, run <code ngNonBindable>qd login</code>, then <code ngNonBindable>qd publish</code> in the project folder. The token <code ngNonBindable>qd login</code> keeps can only publish.</li>
+    <li>You see your plugins on the store at <code ngNonBindable>/me/plugins</code>. People find yours on the <em>Store</em> tab of their Plugins page.</li>
+</ol>
+<p>
+    The tool also has <code ngNonBindable>qd whoami</code>, <code ngNonBindable>qd logout</code>, <code ngNonBindable>qd token</code>, <code ngNonBindable>qd owner</code>,
+    <code ngNonBindable>qd search</code>, <code ngNonBindable>qd view</code>, <code ngNonBindable>qd ls</code> and <code ngNonBindable>qd doctor</code>. See the
+    <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI documentation</a> for the details.
+    A plugin that needs settings declares them in <code ngNonBindable>qodalis.config.entries</code> (see
+    <a href="#settings-of-plugins-from-the-plugin-store">Settings of plugins from the Plugin store</a>).
+</p>
+
 <h2 id="security">Security</h2>
 <p>
     Extensions run as code in the Console's page with the signed-in user's rights, like the Console itself: only same-origin entries are loaded, and only what the server's plugins register (the host decides which plugins it mounts). The context's <code>fetch</code> never sends credentials to another origin.
@@ -265,3 +489,19 @@
 <p>
     The Console itself keeps what every server has: sign-in, layout and navigation, the Overview (server figures, resources, log errors, live events, and the modules' cards), terminal, commands, plugins, events, logs, the System page (with Configuration as a tab) and the extension host. Its old routes (<code>/jobs</code>, <code>/jobs/&lt;id&gt;</code>, <code>/audit</code>, <code>/filesystem</code>, <code>/data-explorer</code>, <code>/tokens</code>) redirect to the modules' pages.
 </p>
+
+<h2 id="next">Next</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins and the Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Appearance and languages</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Upgrading and what's new</span>
+    </a>
+</div>
