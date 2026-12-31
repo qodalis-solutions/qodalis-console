@@ -14,7 +14,7 @@
         <tr><td>Durable</td><td>no</td><td>yes</td><td>yes (persistent messages)</td></tr>
     </tbody>
 </table>
-<p>Pick <strong>memory</strong> for one server and development. Pick <strong>database</strong> when you run several copies and already have a database: it needs nothing new. Pick <strong>RabbitMQ</strong> when you already run a broker, or when the event rate should not load your database. Set it with the plugin, or with <code ngNonBindable>QD_EVENTS_TRANSPORT</code>. The Console shows the active one on <strong>Events</strong>, <strong>Delivery</strong>.</p>
+<p>Pick <strong>memory</strong> for one server and development. Pick <strong>database</strong> when you run several copies and already have a database: it needs nothing new. Pick <strong>RabbitMQ</strong> when you already run a broker, or when the event rate should not load your database. Set it with the plugin, or with <code ngNonBindable>QD_EVENTS_TRANSPORT</code>. The Console shows the active one on <strong>Events</strong>, <strong>Queues</strong>.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-delivery.webp" alt="The Queues tab of the Events page" loading="lazy" />
     <figcaption>The Queues tab: the transport, this copy's id and the groups with pending, in flight and dead letters</figcaption>

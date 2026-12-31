@@ -56,7 +56,7 @@
 <p>A <code ngNonBindable>dateRange</code> is resolved in the <strong>run's time zone</strong> to <code ngNonBindable>&#123; from, to &#125;</code> as ISO instants, <code ngNonBindable>from</code> inclusive and <code ngNonBindable>to</code> <strong>exclusive</strong>. A preset name works as the <code ngNonBindable>default</code> and as a value:</p>
 <p><code ngNonBindable>today</code>, <code ngNonBindable>yesterday</code>, <code ngNonBindable>last-7-days</code>, <code ngNonBindable>last-30-days</code>, <code ngNonBindable>last-90-days</code>, <code ngNonBindable>this-week</code>, <code ngNonBindable>last-week</code>, <code ngNonBindable>this-month</code>, <code ngNonBindable>last-month</code>, <code ngNonBindable>this-quarter</code>, <code ngNonBindable>this-year</code>, <code ngNonBindable>last-year</code></p>
 <p><code ngNonBindable>last-N-days</code> includes today (<code ngNonBindable>from</code> is the start of today minus N-1 days, <code ngNonBindable>to</code> the start of tomorrow). Weeks start on Monday; a quarter starts in January, April, July or October.</p>
-<p>A range is accepted as a preset, as <code ngNonBindable>&#123; "from": "2026-01-01", "to": "2026-02-01" &#125;</code>, as a JSON string, or as the text **<code ngNonBindable>from..to</code>** that people type in the terminal and in share links:</p>
+<p>A range is accepted as a preset, as <code ngNonBindable>&#123; "from": "2026-01-01", "to": "2026-02-01" &#125;</code>, as a JSON string, or as the text <strong><code ngNonBindable>from..to</code></strong> that people type in the terminal and in share links:</p>
 <div class="code-block">
     <span class="code-label">Terminal</span>
     <pre ngNonBindable><code>reports run sales --param range=last-30-days
@@ -65,7 +65,7 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
 </div>
 <p>In the text form a date-only <code ngNonBindable>to</code> is the <strong>last day, included</strong> (the range ends at the start of the next day), so <code ngNonBindable>2026-01-01..2026-01-31</code> covers all of January. A <code ngNonBindable>to</code> with a time stays exclusive. <code ngNonBindable>from</code> after <code ngNonBindable>to</code> is <code ngNonBindable>invalid_parameter</code>.</p>
 <h3 id="using-a-parameter-in-a-dataset">Using a parameter in a dataset</h3>
-<p>A parameter <code ngNonBindable>status</code> is bound to a query as <code ngNonBindable>&#64;status</code>. A date range <code ngNonBindable>range</code> is bound as **<code ngNonBindable>&#64;range_from</code><strong> and </strong><code ngNonBindable>&#64;range_to</code>**, because a placeholder cannot hold a dot. In the visual builder and in mappings it is <code ngNonBindable>range.from</code> and <code ngNonBindable>range.to</code>. A dataset's <code ngNonBindable>params</code> maps a query's own names to report parameters when they differ:</p>
+<p>A parameter <code ngNonBindable>status</code> is bound to a query as <code ngNonBindable>&#64;status</code>. A date range <code ngNonBindable>range</code> is bound as <strong><code ngNonBindable>&#64;range_from</code> and <code ngNonBindable>&#64;range_to</code></strong>, because a placeholder cannot hold a dot. In the visual builder and in mappings it is <code ngNonBindable>range.from</code> and <code ngNonBindable>range.to</code>. A dataset's <code ngNonBindable>params</code> maps a query's own names to report parameters when they differ:</p>
 <div class="code-block">
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123; "id": "daily",
