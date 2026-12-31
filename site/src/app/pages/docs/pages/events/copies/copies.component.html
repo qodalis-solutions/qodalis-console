@@ -1,4 +1,4 @@
-<h1>Running several copies</h1>
+<h1>Several copies</h1>
 <p>You can run the same server as several copies behind one address. Each copy then needs to know what the others do, and you need to know when a copy is missing something. Every copy says so itself: a <strong>heartbeat</strong> every 15 seconds.</p>
 <p class="note">Heartbeats, the list of copies, summed numbers, problems and the probes work the same on the Node.js, Python and .NET servers: the same events, routes, fields and rules. Roles are planned: a copy that only serves the web, and one that only does background work (<code ngNonBindable>web</code> and <code ngNonBindable>worker</code>). Today every copy has the role <code ngNonBindable>all</code>.</p>
 <h2 id="picture">The picture</h2>

@@ -1,4 +1,4 @@
-<h1>One caching mechanism for every feature</h1>
+<h1>One mechanism, many copies</h1>
 <p>Several copies of one server can run behind one address, and a feature that keeps a value "to avoid asking again" must then behave the same on every copy. The server therefore has <strong>one</strong> way to keep such a value, its <a routerLink="/docs/cache/overview">cache</a>, and a few clear rules for what may stay in the memory of one process. This page is for plugin authors (the rule, with a sample per server) and for administrators (what the Console's Cache tab shows and what reaches every copy).</p>
 <p class="note">Everything here is the same on the Node.js, Python and .NET servers: the same events, routes, names and rules, checked by shared test vectors. Only the code differs.</p>
 <h2 id="rule">The rule for a plugin author</h2>
