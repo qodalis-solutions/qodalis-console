@@ -59,6 +59,8 @@ export interface PreviewPaneProps {
     onHover?: (id: string | null) => void;
     /** The page editor: opens the editor of the header, footer or shared block the page shows. */
     onEditPart?: (part: PartRegion) => void;
+    /** The ids of the block packs whose blocks run a script on the live page: the canvas never runs them and says so on those blocks. */
+    scriptPacks?: ReadonlySet<string>;
   };
 }
 
@@ -240,6 +242,7 @@ export default function PreviewPane({ bundle, bundleError, onRetry, pageId, draf
         pageKind={pageInfo?.kind ?? 'page'}
         ownPartId={part?.id}
         onEditPart={canvas.onEditPart}
+        scriptPacks={canvas.scriptPacks}
         readOnly={canvas.readOnly}
         canPaste={canvas.canPaste}
         actions={canvas.actions}

@@ -44,6 +44,8 @@ describe('what a saved text says', () => {
     expect(savedNotice({ name: 'a', rebuilt: false, live: true }, t)).toBe('site.texts.savedLive:a');
     expect(savedNotice({ name: 'a', rebuilt: true }, t)).toBe('site.texts.savedLive:a');
     expect(savedNotice({ name: 'a', rebuilt: false, live: false, reason: 'publish_needed' }, t)).toBe('site.texts.savedPublishNeeded:a');
+    expect(savedNotice({ name: 'a', rebuilt: false, live: false, reason: 'scheduled' }, t)).toBe('site.texts.savedScheduled:a');
+    expect(savedNotice({ name: 'a', rebuilt: false, live: false, reason: 'rate_limited' }, t)).toBe('site.texts.savedRateLimited:a');
     expect(savedNotice({ name: 'a', rebuilt: false }, t)).toBe('site.texts.saved:a');
   });
 });

@@ -136,6 +136,8 @@ export default function TextsTab({ site, can }: TabProps) {
 export function savedNotice(saved: { name: string; rebuilt: boolean; live?: boolean; reason?: string }, t: (key: never, params?: Record<string, string>) => string): string {
   const say = t as (key: string, params?: Record<string, string>) => string;
   if (saved.live === false && saved.reason === 'publish_needed') return say('site.texts.savedPublishNeeded', { name: saved.name });
+  if (saved.live === false && saved.reason === 'scheduled') return say('site.texts.savedScheduled', { name: saved.name });
+  if (saved.live === false && saved.reason === 'rate_limited') return say('site.texts.savedRateLimited', { name: saved.name });
   if (saved.live === true || saved.rebuilt) return say('site.texts.savedLive', { name: saved.name });
   return say('site.texts.saved', { name: saved.name });
 }

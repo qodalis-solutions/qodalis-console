@@ -26,6 +26,22 @@ const cardTypes = () => Array.from(document.querySelectorAll<HTMLElement>('[data
 const group = (name: string) => within(screen.getByRole('group', { name }));
 const recent = () => JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as string[];
 
+describe('blocks of a plugin the server offers', () => {
+  const forecast = { ...catalog.blocks.find(b => b.type === 'text')!, type: 'weather:forecast', title: 'Weather', source: { kind: 'pack' as const, id: 'weather' }, pack: { id: 'weather', name: 'Weather forecasts' } };
+  const withPack = { ...catalog, blocks: [...catalog.blocks, forecast] };
+
+  it('are grouped under the pack\'s own name (the server\'s pack.name) when no Console module registered one', () => {
+    mount({ catalog: withPack });
+    expect(screen.getByRole('group', { name: 'From Weather forecasts' })).toBeTruthy();
+    expect(cardTypes()).toContain('own:pack:weather:weather:forecast');
+  });
+
+  it('use the registered name before the server\'s', () => {
+    mount({ catalog: withPack, packNames: { weather: 'Weather (plugin)' } });
+    expect(screen.getByRole('group', { name: 'From Weather (plugin)' })).toBeTruthy();
+  });
+});
+
 describe('the block cards', () => {
   it('shows a card per block with its icon, title and description, in two columns', () => {
     mount();

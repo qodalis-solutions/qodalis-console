@@ -42,6 +42,8 @@ interface Options {
   scale?: number;
   hoveredId?: string | null;
   onHover?: (id: string | null) => void;
+  scriptPacks?: ReadonlySet<string>;
+  catalog?: typeof catalog;
 }
 
 /** The canvas over a real jsdom iframe whose document is filled and whose elements report fixed rectangles. */
@@ -60,7 +62,8 @@ function mount(options: Options = {}) {
         hoveredId={o.hoveredId}
         onHover={o.onHover}
         page={o.doc ?? doc}
-        catalog={catalog}
+        catalog={o.catalog ?? catalog}
+        scriptPacks={o.scriptPacks}
         rows={flatten(o.doc ?? doc)}
         selectedId={o.selectedId ?? null}
         scrollToSelected={false}
@@ -146,6 +149,30 @@ describe('a button that names no action yet', () => {
   it('is not marked for a block without a placeholder action link', () => {
     mount({ doc: docOf(leaf('h', 'hero')), html, rects });
     expect(screen.queryByTestId('canvas-no-action')).toBeNull();
+  });
+});
+
+describe('a block of a plugin that fills in with a script on the live page', () => {
+  const pack = { ...catalog.blocks.find(b => b.type === 'text')!, type: 'weather:forecast', source: { kind: 'pack' as const, id: 'weather' } };
+  const withPack = { ...catalog, blocks: [...catalog.blocks, pack] };
+  const doc = docOf(leaf('h', 'hero'), leaf('w', 'weather:forecast'));
+  const html = '<div data-block-id="h">H</div><div data-block-id="w">template</div>';
+  const rects = { h: r(0, 0, 800, 100), w: r(0, 100, 800, 200) };
+
+  it('says so on the block, from the overlay, for a pack that has scripts', () => {
+    mount({ doc, html, rects, catalog: withPack, scriptPacks: new Set(['weather']) });
+    const note = screen.getByTestId('canvas-fills-live');
+    expect(note.getAttribute('data-block')).toBe('w');
+    expect(note.textContent).toBe('fills in on the live page');
+    expect(note.style.top).toBe('278px');
+  });
+
+  it('says nothing for a pack without scripts, for other blocks, or when no pack is known', () => {
+    mount({ doc, html, rects, catalog: withPack, scriptPacks: new Set(['other']) });
+    expect(screen.queryByTestId('canvas-fills-live')).toBeNull();
+    cleanup();
+    mount({ doc, html, rects, catalog: withPack });
+    expect(screen.queryByTestId('canvas-fills-live')).toBeNull();
   });
 });
 

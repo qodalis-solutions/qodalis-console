@@ -7,7 +7,7 @@ export const NAV_GROUPS = [
   { id: 'design', items: ['theme', 'chrome', 'shared', 'templates'] },
   { id: 'automation', items: ['flows'] },
   { id: 'publishing', items: ['versions', 'redirects'] },
-  { id: 'settings', items: ['general', 'address', 'search', 'scripts', 'danger'] },
+  { id: 'settings', items: ['general', 'address', 'search', 'scripts', 'packs', 'danger'] },
 ] as const;
 
 export type NavGroupId = (typeof NAV_GROUPS)[number]['id'];
@@ -33,6 +33,7 @@ const QUERY: Record<NavId, Record<string, string>> = {
   address: { tab: 'settings', section: 'address' },
   search: { tab: 'settings', section: 'search' },
   scripts: { tab: 'settings', section: 'scripts' },
+  packs: { tab: 'settings', section: 'packs' },
   danger: { tab: 'settings', section: 'danger' },
 };
 
@@ -67,7 +68,7 @@ export function navFromParams(params: URLSearchParams, can: Abilities): NavId {
   const section = params.get('section');
   let id: NavId = 'overview';
   if (tab === 'design') id = view === 'shared' || view === 'snippet' ? 'shared' : view === 'template' ? 'templates' : 'chrome';
-  else if (tab === 'settings') id = section === 'address' ? 'address' : section === 'search' ? 'search' : section === 'scripts' ? 'scripts' : section === 'danger' ? 'danger' : 'general';
+  else if (tab === 'settings') id = section === 'address' ? 'address' : section === 'search' ? 'search' : section === 'scripts' ? 'scripts' : section === 'packs' ? 'packs' : section === 'danger' ? 'danger' : 'general';
   else if (tab) id = (['pages', 'menus', 'media', 'forms', 'texts', 'data', 'theme', 'versions', 'redirects', 'flows'] as const).find(x => x === tab) ?? 'overview';
   return navAllowed(id, can) ? id : 'overview';
 }

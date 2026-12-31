@@ -15,6 +15,7 @@ import { BUTTON } from '../ui';
 import AdvancedTab from './AdvancedTab';
 import BlockForm from './BlockForm';
 import { actionIdsOfBlock } from './actionLinks';
+import { getBlockPacks, scriptPackIds } from '../packsApi';
 import { countPlaceholderActions } from '../actionsView';
 import { deleteAction, getAction, getActionUsage } from '../actionsApi';
 import { applyBuilderExtensions } from './builderExtensions';
@@ -174,6 +175,9 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
   const home = initialPage.id === site.homePageId;
   // The blocks other plugins' Console modules registered, on top of what the server's catalogue has
   const extensions = useSiteBuilderExtensions();
+  // the packs whose blocks run a script on the live page (the canvas shows their template only)
+  const packs = useAsync(() => getBlockPacks(api, { page: 1, size: 100 }).catch(() => null), [api]);
+  const scriptPacks = useMemo(() => scriptPackIds(packs.data?.items ?? []), [packs.data]);
   const { catalog, inspectors, packNames } = useMemo(() => applyBuilderExtensions(serverCatalog, extensions), [serverCatalog, extensions]);
   const ed = useEditor({ page: initialPage, catalog, refs, home, readOnly });
   const { page } = ed;
@@ -727,7 +731,7 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
       onScale={setPreviewScale}
       selectedId={ed.selectedId}
       scrollToSelected={ed.selectedFrom === 'outline'}
-      canvas={{ doc: ed.doc, catalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi, hoveredId: layerHover, onHover: setCanvasHover, onEditPart: openPart }}
+      canvas={{ doc: ed.doc, catalog, rows: ed.rows, readOnly, canPaste: ed.clipboardCount > 0, actions: canvasActions, apiRef: canvasApi, hoveredId: layerHover, onHover: setCanvasHover, onEditPart: openPart, scriptPacks }}
     />
     </>
   );

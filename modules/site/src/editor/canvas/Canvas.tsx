@@ -64,6 +64,8 @@ export interface CanvasProps {
   onHover?: (id: string | null) => void;
   page: PageDocument;
   catalog: Catalog;
+  /** The ids of the block packs whose blocks fill in with a script on the live page (never run here): their blocks carry a note. */
+  scriptPacks?: ReadonlySet<string>;
   rows: FlatRow[];
   selectedId: string | null;
   scrollToSelected: boolean;
@@ -135,7 +137,7 @@ function BarButton({ label, tip, onClick, disabled, danger, children, ...rest }:
  * drop indicator of a drag. It is also the keyboard surface: a `role="group"` that takes the focus, with the arrow keys, Delete and the
  * Ctrl/Cmd shortcuts (keys pressed inside the frame are forwarded to it).
  */
-export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredId = null, onHover, page, catalog, rows, selectedId, scrollToSelected, pageKind, ownPartId, onEditPart, readOnly, canPaste, actions, apiRef, onEditing, children }: CanvasProps) {
+export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredId = null, onHover, page, catalog, scriptPacks, rows, selectedId, scrollToSelected, pageKind, ownPartId, onEditPart, readOnly, canPaste, actions, apiRef, onEditing, children }: CanvasProps) {
   const { t, blockTitle } = useI18n();
   const wrapper = useRef<HTMLDivElement>(null);
   const geo = useCanvasGeometry({ frame, wrapper, doc: frameDoc, scale, renderKey });
@@ -495,6 +497,23 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [page, geo.doc, geo.scale, geo.tick, stage],
   );
+  // A block of a pack that fills in with a script on the live page: the canvas shows its template only, and says so (drawn here, not in the page)
+  const scriptBlocks = useMemo(() => {
+    if (!scriptPacks || scriptPacks.size === 0) return [];
+    const types = new Set(catalog.blocks.filter(b => b.source?.kind === 'pack' && scriptPacks.has(b.source.id)).map(b => b.type));
+    const out: Array<{ id: string; rect: Rect }> = [];
+    const walk = (blocks: PageDocument['blocks']) => {
+      for (const b of blocks) {
+        const r = geo.rects.get(b.id);
+        if (types.has(b.type) && r && isVisible(r, stage)) out.push({ id: b.id, rect: r });
+        if (b.children) walk(b.children);
+      }
+    };
+    walk(page.blocks);
+    return out;
+    // geo.tick: the rectangles move when the frame scrolls or resizes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, catalog, scriptPacks, geo.rects, geo.tick, stage]);
   // A button that names no action yet is drawn disabled by the page; the overlay outlines it and says so
   const holes = useMemo(
     () => (geo.doc ? placeholderButtonRects(geo.doc, placeholderBlocks(page), geo.scale) : []).filter(m => isVisible(m.rect, stage)),
@@ -577,6 +596,9 @@ export default function Canvas({ frame, frameDoc, renderKey, scale = 1, hoveredI
           </>
         )}
 
+        {scriptBlocks.map(m => (
+          <span key={m.id} data-testid="canvas-fills-live" data-block={m.id} aria-hidden style={{ position: 'absolute', left: m.rect.left + 6, top: m.rect.top + m.rect.height - 22, pointerEvents: 'none', whiteSpace: 'nowrap', fontSize: 10, lineHeight: '14px' }} className="rounded bg-heading/80 px-1.5 py-0.5 font-medium text-bg">{t('site.canvas.fillsLive')}</span>
+        ))}
         {holes.map((m, i) => (
           <div key={`${m.blockId}:${i}`} data-testid="canvas-no-action" data-block={m.blockId} aria-hidden style={{ position: 'absolute', left: m.rect.left - 3, top: m.rect.top - 3, width: m.rect.width + 6, height: m.rect.height + 6, pointerEvents: 'none' }} className="rounded border-2 border-dashed border-warning">
             <span style={{ position: 'absolute', left: -2, top: -17, whiteSpace: 'nowrap', fontSize: 10, lineHeight: '14px' }} className="rounded bg-warning px-1 font-medium text-white">{t('site.canvas.noActionYet')}</span>
