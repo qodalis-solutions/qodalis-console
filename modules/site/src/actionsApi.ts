@@ -69,7 +69,8 @@ export interface SiteAction {
   failure?: string;
   /** The names a visitor may send with the button (from the button's `data-*` or the row of a data list). */
   fields?: Array<{ name: string; type?: string; maxLength?: number }>;
-  recipe?: { id: string; params: Record<string, unknown> } | null;
+  /** `masked`: the person may not read flows, so the server sends no values (`params` is empty): never show or save them. */
+  recipe?: { id: string; params: Record<string, unknown>; masked?: boolean } | null;
   flow?: { id: string; name: string; title?: string } | null;
   stats?: { total?: number; lastAt?: string | null; lastPressedAt?: string | null; lastRefusedAt?: string | null; lastRefusedReason?: string | null; /** Presses refused (too fast, over a limit, robot check, wrong origin) and the last one. */ refused?: number; lastRefused?: { at: string; reason: string } | null; lastRun?: AutomationRun | null };
   lastRun?: AutomationRun | null;
@@ -93,7 +94,7 @@ export interface Automation {
   kind: 'action' | 'form' | 'event' | 'schedule';
   enabled: boolean;
   flow: { id: string; name: string; title?: string };
-  recipe: { id: string; params: Record<string, unknown> } | null;
+  recipe: { id: string; params: Record<string, unknown>; masked?: boolean } | null;
   when: { kind: string; label: string; pageId?: string; pageTitle?: string; formId?: string; formName?: string; actionId?: string; event?: string; schedule?: string };
   then: { text: string };
   usedBy: Array<{ pageId: string; pageTitle: string; blockId: string }>;

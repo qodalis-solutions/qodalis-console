@@ -149,6 +149,7 @@ export default {
   'sentence.then.other': "etwas tun",
   'editor.noActionYet': "Buttons ohne Aktion: {count}. Sie werden deaktiviert angezeigt.",
   'canvas.noActionYet': "noch keine Aktion",
+  'automations.masked': "Du brauchst die Berechtigung, Abläufe zu lesen, um die Details zu sehen",
   'texts.publishNow': "Jetzt veröffentlichen",
   'texts.savedScheduled': "„{name}“ ist gespeichert. Die Live-Website wird in wenigen Sekunden aktualisiert.",
   'texts.savedRateLimited': "„{name}“ ist gespeichert. Zu viele Änderungen in kurzer Zeit: Besucher sehen es später oder nach der nächsten Veröffentlichung.",

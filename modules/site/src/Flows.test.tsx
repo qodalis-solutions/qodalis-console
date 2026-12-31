@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { json } from '@qodalis/console-kit/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { pickRowAction, rowOf } from './test/rowMenu';
+import { openRowMenu, pickRowAction, rowOf } from './test/rowMenu';
 import { ALL, renderSite, unmountSite } from './test/mount';
 import { ALL_FLOW_STEPS, flow, form } from './test/server';
 import { action, actionsOverride, automation, recipe } from './test/actionsFake';
@@ -389,5 +389,23 @@ describe('Forms → a form: After someone submits', () => {
     const d = await screen.findByRole('dialog');
     expect(within(d).getAllByText('Flows can email you when this form is submitted.').length).toBeGreaterThan(0);
     expect(within(d).getAllByRole('link', { name: 'Install Flows' }).length).toBe(1);
+  });
+});
+
+describe('masked automations (no flows:read)', () => {
+  const masked = automation('m1', { recipe: { id: 'email-me', params: {}, masked: true }, flow: { id: 'f1', name: 'flow-1', title: 'send an email' }, when: { kind: 'action', label: 'Request a callback', actionId: 'a1', pageId: 'p1', pageTitle: 'Pricing' }, then: { text: 'send an email' } });
+  const plain = automation('p1', { when: { kind: 'action', label: 'Subscribe', actionId: 'a2', pageId: 'p1', pageTitle: 'Pricing' }, then: { text: 'email sales@example.com' } });
+
+  it('shows the sentence as given with a lock mark and a tooltip, and no Edit or Open flow, but still Remove', async () => {
+    await open({ flows: { items: [] }, override: actionsOverride({ automations: [masked, plain], actions: [action('a2')] }) });
+    const row = await rowWhen('When the button Request a callback on Pricing is pressed');
+    expect(within(row).getByText('→ send an email')).toBeTruthy();
+    expect(within(row).getByRole('img', { name: 'You need permission to read flows to see the details' })).toBeTruthy();
+    const other = await rowWhen('When the button Subscribe on Pricing is pressed');
+    expect(within(other).queryByRole('img', { name: /permission to read flows/ })).toBeNull();
+    const menu = await openRowMenu(row);
+    expect(within(menu).queryByRole('menuitem', { name: 'Edit' })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: 'Open flow' })).toBeNull();
+    expect(within(menu).getByRole('menuitem', { name: 'Remove' })).toBeTruthy();
   });
 });

@@ -197,6 +197,26 @@ describe('the action card', () => {
   });
 });
 
+describe('a masked action (no flows:read)', () => {
+  it('shows the sentence with a lock and offers no Try it and no Edit, so nothing empty can be saved', async () => {
+    const masked = action('a1', { recipe: { id: 'email-me', params: {}, masked: true }, flow: { id: 'f1', name: 'flow-1', title: 'send an email' } });
+    const fake: ActionsFake = { actions: [masked] };
+    await open(fake, hero({ type: 'action', actionId: 'a1' }));
+    const summary = await screen.findByTestId('action-summary');
+    expect(within(summary).getByTestId('action-masked').textContent).toBe('send an email');
+    expect(within(summary).getByRole('img', { name: 'You need permission to read flows to see the details' })).toBeTruthy();
+    expect(within(summary).queryByRole('button', { name: /^Try it/ })).toBeNull();
+    expect(within(summary).queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(fake.calls?.filter(c => c.method === 'PUT')).toHaveLength(0);
+  });
+  it('keeps Edit and Try it for an action with its values', async () => {
+    await open({ actions: [action('a1')] }, hero({ type: 'action', actionId: 'a1' }));
+    const summary = await screen.findByTestId('action-summary');
+    expect(within(summary).queryByTestId('action-masked')).toBeNull();
+    expect(within(summary).getByRole('button', { name: 'Edit' })).toBeTruthy();
+  });
+});
+
 describe('a data list’s row button', () => {
   it('takes the values the action declares from the fields of the row (the link value { from: row, field })', async () => {
     const list = page('p1', { slug: '', path: '/', title: 'Home', document: { version: 1, blocks: [{ id: 'dl1', type: 'data-list', settings: { collection: 'content/articles', rowAction: { type: 'action', actionId: 'a1' } } }] } });

@@ -6,6 +6,7 @@ import { useErrorText } from './errors';
 import { flowEditorLink, goTo, runState } from './flowsView';
 import { useI18n } from './i18n';
 import { RelTime } from './layout';
+import MaskedMark from './MaskedMark';
 import { BUTTON } from './ui';
 import { Badge } from '@qodalis/console-kit';
 
@@ -44,9 +45,12 @@ export default function ActionSummary({ siteId, actionId, editable, onEdit, onCh
   if (!a) return <p role="alert" className="text-xs text-error">{t('site.actions.actionGone')}</p>;
   const state = run ? runState(run.status) : null;
   const flowId = a.flow?.id ?? a.flowId;
+  // Without flows:read the server gives a sentence instead of the values: shown as it is; no Try it, no editor
+  const masked = !!a.recipe?.masked;
   return (
     <div data-testid="action-summary" className="space-y-2 rounded-lg border border-border p-2.5 text-xs">
       <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-heading"><span aria-hidden>⚡</span>{a.name}{!a.enabled && <Badge variant="neutral">{t('site.actions.off')}</Badge>}</p>
+      {masked && <p data-testid="action-masked" className="flex items-center gap-1.5 text-muted">{a.flow?.title ?? a.flow?.name}<MaskedMark /></p>}
       <p className="text-muted">{pressed ? <>{t('site.actions.lastPressed')} <RelTime iso={pressed} /></> : t('site.actions.neverPressed')}</p>
       {refusedCount > 0 && <p data-testid="action-refused" className="text-warning">{t('site.actions.refusedCount', { count: refusedCount })}{refusedWhy && <> · {t(refusedWhy)}</>}</p>}
       {state && run && (
@@ -59,9 +63,9 @@ export default function ActionSummary({ siteId, actionId, editable, onEdit, onCh
       {result && <p role="status" data-testid="action-test-result" className={result.status === 'failed' ? 'text-error' : 'text-success'}>{result.status === 'failed' ? t('site.actions.testFailedRun', { reason: result.error ?? '' }) : t('site.actions.testOk')}</p>}
       {children?.(a)}
       <div className="flex flex-wrap gap-2">
-        {editable && <button type="button" className={BUTTON} disabled={testing || !a.enabled} title={a.enabled ? t('site.actions.tryHint') : t('site.actions.tryOff')} onClick={() => void test()}>{testing ? t('site.actions.trying') : t('site.actions.try')}</button>}
-        {editable && onEdit && a.recipe && <button type="button" className={BUTTON} onClick={() => onEdit(a)}>{t('site.actions.editShort')}</button>}
-        {editable && !a.recipe && flowId && <button type="button" className={BUTTON} onClick={() => goTo(flowEditorLink(window.location.pathname, flowId))}>{t('site.actions.openFlow')}</button>}
+        {editable && !masked && <button type="button" className={BUTTON} disabled={testing || !a.enabled} title={a.enabled ? t('site.actions.tryHint') : t('site.actions.tryOff')} onClick={() => void test()}>{testing ? t('site.actions.trying') : t('site.actions.try')}</button>}
+        {editable && !masked && onEdit && a.recipe && <button type="button" className={BUTTON} onClick={() => onEdit(a)}>{t('site.actions.editShort')}</button>}
+        {editable && !masked && !a.recipe && flowId && <button type="button" className={BUTTON} onClick={() => goTo(flowEditorLink(window.location.pathname, flowId))}>{t('site.actions.openFlow')}</button>}
         {editable && <button type="button" className={BUTTON} onClick={onChange}>{t('site.actions.change')}</button>}
       </div>
     </div>

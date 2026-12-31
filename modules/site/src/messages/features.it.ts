@@ -149,6 +149,7 @@ export default {
   'sentence.then.other': "fare qualcosa",
   'editor.noActionYet': "Pulsanti ancora senza azione: {count}. Vengono mostrati disattivati.",
   'canvas.noActionYet': "ancora senza azione",
+  'automations.masked': "Serve il permesso di leggere i flussi per vedere i dettagli",
   'texts.publishNow': "Pubblica ora",
   'texts.savedScheduled': "«{name}» è salvato. Il sito online si aggiorna in pochi secondi.",
   'texts.savedRateLimited': "«{name}» è salvato. Troppe modifiche in poco tempo: i visitatori lo vedranno più tardi o dopo la prossima pubblicazione.",

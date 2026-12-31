@@ -3,6 +3,7 @@ import { Badge, Switch, useApi, useConfirm, useConsole } from '@qodalis/console-
 import { automationKey, deleteAutomation, setActionEnabled, type Automation } from './actionsApi';
 import { setFlowEnabled } from './flowsApi';
 import RecipeDialog from './RecipeDialog';
+import MaskedMark from './MaskedMark';
 import { recipeIcon, refusedKey } from './actionsView';
 import { sentenceText, thenText, whenParts } from './sentenceView';
 import { Icon } from './icons';
@@ -56,6 +57,8 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
   const [framed, setFramed] = useState<string | null>(null);
   const openFlow = (a: Automation) => (embeddable ? setFramed(a.flow.id) : goTo(flowEditorLink(window.location.pathname, a.flow.id)));
   const edit = async (a: Automation) => {
+    // Without flows:read the values are not there: an editor would show empty fields and a save would wipe them
+    if (a.recipe?.masked) return;
     if (a.editable === 'recipe' && a.kind === 'action' && a.when.actionId && a.recipe) {
       try {
         const action = await getAction(api, siteId, a.when.actionId);
@@ -102,7 +105,7 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
                   {a.recipe && <Icon name={recipeIcon(a.recipe.id)} className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
                   <div className="min-w-0">
                     <p className="text-sm text-heading" data-testid="automation-when">{sentence.when(a).map((p, i) => (p.strong ? <strong key={i} className="font-medium">{p.text}</strong> : <span key={i}>{p.text}</span>))}</p>
-                    <p className="text-xs text-muted" data-testid="automation-then">→ {sentence.then(a)}</p>
+                    <p className="text-xs text-muted" data-testid="automation-then">→ {sentence.then(a)} {a.recipe?.masked && <MaskedMark />}</p>
                   </div>
                 </div>
               </NameCell>
@@ -141,9 +144,9 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
             render: a => (
               <RowActions
                 label={t('site.automations.actionsFor', { what: sentence(a) })}
-                items={canEdit ? [{ key: 'edit', label: t('site.actions.editShort'), onClick: () => void edit(a) }] : [{ key: 'open', label: t('site.flows.open'), onClick: () => openFlow(a) }]}
+                items={a.recipe?.masked ? [] : canEdit ? [{ key: 'edit', label: t('site.actions.editShort'), onClick: () => void edit(a) }] : [{ key: 'open', label: t('site.flows.open'), onClick: () => openFlow(a) }]}
                 overflow={[
-                  ...(canEdit && a.editable === 'recipe' ? [{ key: 'flow', label: t('site.actions.openFlow'), onSelect: () => openFlow(a) }] : []),
+                  ...(canEdit && !a.recipe?.masked && a.editable === 'recipe' ? [{ key: 'flow', label: t('site.actions.openFlow'), onSelect: () => openFlow(a) }] : []),
                   ...(canEdit ? [{ key: 'remove', label: t('site.scripts.remove'), tone: 'danger' as const, onSelect: () => remove(a) }] : []),
                 ]}
               />
