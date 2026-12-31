@@ -36,12 +36,12 @@ const NO_EVENTS = () => () => {};
 /**
  * The context the Console gives an extension (docs/extensions.md), for its page or one of its Overview cards:
  * `path` is the extension's own path (always `/` for a card), `navigate` opens a path below its page. Returns the
- * context, built once per extension, what has to be rendered with it (the confirm dialog, the notices), and `ready`:
+ * context, built once per extension (`isPage`: the routed page's, whose `onDataChanged` subscriptions count as heard), what has to be rendered with it (the confirm dialog, the notices), and `ready`:
  * awaited before mounting, it reads a marketplace extension's settings (`ctx.config`; a failed read mounts it with
  * `{}` and a notice), which then follow `config:changed` of its section live (`onConfigChange`). Built-in extensions
  * get `config: undefined` at once.
  */
-export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, base: string = extensionPath(extension.id)): {
+export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, base: string = extensionPath(extension.id), isPage = false): {
   context: ConsoleExtensionContext;
   overlays: ReactNode;
   ready: () => Promise<void>;
@@ -124,13 +124,9 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
       onConfigChange: listener => config.subscribe(listener),
       // The kit's public signature stays flat (`{ ...data, type, timestamp }`, plus `data` and the envelope's fields)
       onServerEvent: (pattern, listener) => {
-        const off = deps.current.subscribeEvents(String(pattern), event => listener(flattenEvent(event)));
-        const offChanged = listenForDataChanged(owner, listener);
-        return () => {
-          off();
-          offChanged();
-        };
+        return deps.current.subscribeEvents(String(pattern), event => listener(flattenEvent(event)));
       },
+      onDataChanged: handler => listenForDataChanged(owner, isPage, handler),
       notifyDataChanged: () => notifyDataChanged(owner),
       notify: (message, kind) => deps.current.notify(message, kind),
       confirm: options =>
@@ -151,7 +147,7 @@ export function useExtensionHost(extension: ConsoleExtensionInfo, path: string, 
       openRoute: route => deps.current.navigateTo(route.startsWith('/') ? route : `/${route}`),
       setPage: value => (value ? setPageContext(owner, value) : clearPageContext(owner)),
     };
-  }, [extension, listeners, config, owner]);
+  }, [extension, listeners, config, owner, isPage]);
 
   const overlays = (
     <>

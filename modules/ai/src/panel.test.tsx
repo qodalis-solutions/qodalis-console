@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { fakeConsole, json } from '@qodalis/console-kit/testing';
-import type { ConsoleExtension } from '@qodalis/console-kit';
+import { fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { defineExtension, useLiveReload, type ConsoleExtension } from '@qodalis/console-kit';
 import extension from './index';
 import { FakeAi } from './test/fakeAi';
 import type { StoredMessage } from './api';
@@ -416,7 +416,7 @@ describe('the panel: what a turn shows', () => {
   it('signals "data changed" after each change or destructive result (not a read) and never remounts a page that listens', async () => {
     mount();
     const heard: Array<Record<string, unknown>> = [];
-    dashboard.context.onServerEvent('flows:*', e => void heard.push(e));
+    dashboard.context.onDataChanged?.(() => void heard.push({ type: 'console:data-changed' }));
     await sendTurn();
     await push('tool-call', { callId: 'r1', name: 'flows_list', title: 'Lists', args: {}, class: 'read' });
     await push('tool-result', { callId: 'r1', isError: false, text: 'ok', truncated: false });
@@ -431,6 +431,67 @@ describe('the panel: what a turn shows', () => {
     await push('done', { status: 'completed' });
     await act(async () => {});
     expect(dashboard.state.reloads).toBe(0);
+  });
+
+  it('a page whose only listener is a payload-specific onServerEvent still gets one reload at done', async () => {
+    mount();
+    dashboard.context.onServerEvent('docker:operation', () => {});
+    await sendTurn();
+    await push('tool-call', CALL);
+    await push('tool-result', { callId: 'k1', isError: false, text: 'changed:1', truncated: false });
+    await act(async () => {});
+    expect(dashboard.state.reloads).toBe(0);
+    await push('done', { status: 'completed' });
+    await waitFor(() => expect(dashboard.state.reloads).toBe(1));
+  });
+
+  it('a page with a filtered useLiveReload refetches on the signal and is not reloaded', async () => {
+    mount();
+    const refetch = vi.fn();
+    function Page() {
+      useLiveReload('docker:operation', refetch, { filter: () => false, delay: 5 });
+      return null;
+    }
+    const unmountPage = await mountExtension(defineExtension(Page), dashboard.context);
+    await sendTurn();
+    await push('tool-call', CALL);
+    await push('tool-result', { callId: 'k1', isError: false, text: 'changed:1', truncated: false });
+    await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
+    await push('done', { status: 'completed' });
+    await act(async () => {});
+    expect(dashboard.state.reloads).toBe(0);
+    unmountPage();
+  });
+
+  it('a throwing data-changed listener does not stop the panel from showing the tool result', async () => {
+    mount();
+    dashboard.context.onDataChanged?.(() => { throw new Error('boom'); });
+    await sendTurn();
+    await push('tool-call', CALL);
+    await push('tool-result', { callId: 'k1', isError: false, text: 'changed:1', truncated: false });
+    await waitFor(() => expect(screen.getByRole('button', { name: /t_change/ }).textContent).toContain('Done'));
+  });
+
+  it('reloads at done only the page that needed it: not after the person moved to another one', async () => {
+    mount();
+    await sendTurn();
+    await push('tool-call', CALL);
+    await push('tool-result', { callId: 'k1', isError: false, text: 'changed:1', truncated: false });
+    dashboard.state.path = '/elsewhere';
+    await push('done', { status: 'completed' });
+    await act(async () => {});
+    expect(dashboard.state.reloads).toBe(0);
+  });
+
+  it('reloads when the panel closes with a reload pending for the page still in view', async () => {
+    const { unmount } = mount();
+    await sendTurn();
+    await push('tool-call', CALL);
+    await push('tool-result', { callId: 'k1', isError: false, text: 'changed:1', truncated: false });
+    await act(async () => {});
+    expect(dashboard.state.reloads).toBe(0);
+    unmount();
+    expect(dashboard.state.reloads).toBe(1);
   });
 
   it('a page that listens to no event is shown again once, when the turn ends', async () => {

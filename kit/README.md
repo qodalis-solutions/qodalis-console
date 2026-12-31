@@ -63,6 +63,7 @@ The context (`useConsole()`):
 | `language`, `onLanguageChange` | the Console's language (`en`, `de`, ...) |
 | `path`, `navigate(path)`, `onPathChange` | the page's own routing below `/x/<id>` |
 | `onServerEvent(pattern, listener)` | server events (`databases:migration-run`, `job:*`, `*`) on the Console's socket; `useServerEvents(patterns, reload)` reloads after them |
+| `onDataChanged(handler)`, `notifyDataChanged()` | "data changed" (a panel, e.g. the assistant, ran a change): `useLiveReload` / `useServerEvents` refetch on it, whatever their `filter`; `notifyDataChanged()` is true when the routed page in view subscribed, else the panel may call `reloadPage()`; the testing helper's `fakeConsole` implements both |
 | `config`, `onConfigChange(listener)` | the settings of a plugin from the plugin store (below); `undefined` for built-in extensions; `useExtensionConfig()` reads them and renders again on every change |
 | `notify(message, kind)`, `confirm(options)` | the Console's notices and confirm dialog |
 | `openSocket(path, params)` (optional member; call it through `useOpenSocket()`) | opens a WebSocket to a server path with a single-use ticket, see below |

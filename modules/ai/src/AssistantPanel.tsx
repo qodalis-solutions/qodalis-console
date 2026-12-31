@@ -99,17 +99,28 @@ export default function AssistantPanel() {
     setSendError(null);
     setRecent(false);
   }, [key]);
-  // A change refetches the page by itself when it listens to events; a page that does not is shown again once, when the turn ends
-  const needsReload = useRef(false);
+  // A change refetches the page by itself when it subscribed to "data changed"; a page that did not is shown again once,
+  // when the turn ends (or the panel closes first), if it is still the page in view: the route that needed it is kept
+  const needsReload = useRef<string | null>(null);
+  const reloadIfStillInView = () => {
+    const route = needsReload.current;
+    needsReload.current = null;
+    if (route !== null && context.page().route === route) context.reloadPage?.();
+  };
+  const reloadRef = useRef(reloadIfStillInView);
+  useEffect(() => { reloadRef.current = reloadIfStillInView; });
+  useEffect(() => () => reloadRef.current(), []);
   const conversation = useConversation(active, {
     onChanged: () => {
-      if (!context.notifyDataChanged?.()) needsReload.current = true;
+      let heard = false;
+      try {
+        heard = context.notifyDataChanged?.() ?? false;
+      } catch {
+        // The signal is a courtesy: whatever fails in a listener, the result is still shown
+      }
+      if (!heard) needsReload.current = context.page().route;
     },
-    onTurnEnd: () => {
-      if (!needsReload.current) return;
-      needsReload.current = false;
-      context.reloadPage?.();
-    },
+    onTurnEnd: reloadIfStillInView,
     onMissing: () => choose(null),
   });
   const { view } = conversation;
