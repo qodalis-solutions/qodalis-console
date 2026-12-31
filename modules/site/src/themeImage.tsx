@@ -12,6 +12,12 @@ export function ThemeImage({ address, alt = '', className = '' }: { address: str
   // The picture read for an address (null url: it could not be read) and the address whose picture the browser refused to draw
   const [fetched, setFetched] = useState<{ address: string; url: string | null } | null>(null);
   const [broken, setBroken] = useState<string | null>(null);
+  // An address that comes back is tried again: forget the refusal when the address changes (adjusted while rendering, not in an effect)
+  const [shownAddress, setShownAddress] = useState(address);
+  if (shownAddress !== address) {
+    setShownAddress(address);
+    setBroken(null);
+  }
   /** An absolute address (a picture of the store itself): shown straight from there when it is https or on this machine, else not at all. */
   const absolute = !!address && /^[a-z][a-z0-9+.-]*:/i.test(address);
   const direct = absolute ? safeCover(address) : null;
