@@ -173,6 +173,8 @@ export default {
   'address.isolate.needDomain': "Gib der Website dafür zuerst eine eigene Domain; der Schalter unten bleibt bis dahin deaktiviert.",
   'address.guessed': "Aus der Adresse dieser Console abgeleitet.",
   'address.guessed.link': "Öffentliche Adresse festlegen.",
+  'address.rebuildNote': "Adresse geändert",
+  'address.stops.needsPublish': "Eine Live-Website zu verschieben braucht auf diesem Server die Berechtigung zum Veröffentlichen, weil die Console die Website hier neu erstellt.",
   'texts.publishNow': "Jetzt veröffentlichen",
   'texts.savedScheduled': "„{name}“ ist gespeichert. Die Live-Website wird in wenigen Sekunden aktualisiert.",
   'texts.savedRateLimited': "„{name}“ ist gespeichert. Zu viele Änderungen in kurzer Zeit: Besucher sehen es später oder nach der nächsten Veröffentlichung.",

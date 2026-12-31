@@ -173,6 +173,8 @@ export default {
   'address.isolate.needDomain': "Para activarlo, dale primero al sitio un dominio propio; el interruptor de abajo seguirá desactivado hasta entonces.",
   'address.guessed': "Deducida de la dirección de esta Console.",
   'address.guessed.link': "Define la dirección pública.",
+  'address.rebuildNote': "Dirección cambiada",
+  'address.stops.needsPublish': "Mover un sitio publicado requiere el permiso de publicar en este servidor, porque la Console vuelve a construir el sitio aquí.",
   'texts.publishNow': "Publicar ahora",
   'texts.savedScheduled': "Se guardó «{name}». El sitio en vivo se actualiza en unos segundos.",
   'texts.savedRateLimited': "Se guardó «{name}». Demasiados cambios en poco tiempo: los visitantes lo verán más tarde o tras la próxima publicación.",

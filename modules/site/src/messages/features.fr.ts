@@ -173,6 +173,8 @@ export default {
   'address.isolate.needDomain': "Pour l’activer, donnez d’abord au site un domaine propre ; l’interrupteur ci-dessous reste désactivé d’ici là.",
   'address.guessed': "Déduite de l’adresse de cette Console.",
   'address.guessed.link': "Définir l’adresse publique.",
+  'address.rebuildNote': "Adresse modifiée",
+  'address.stops.needsPublish': "Déplacer un site en ligne demande l’autorisation de publier sur ce serveur, car la Console reconstruit le site ici.",
   'texts.publishNow': "Publier maintenant",
   'texts.savedScheduled': "« {name} » est enregistré. Le site en ligne se met à jour dans quelques secondes.",
   'texts.savedRateLimited': "« {name} » est enregistré. Trop de changements en peu de temps : les visiteurs le verront plus tard ou après la prochaine publication.",

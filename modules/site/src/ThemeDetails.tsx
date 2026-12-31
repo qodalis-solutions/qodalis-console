@@ -134,7 +134,7 @@ function Info({ theme, when, onTrust }: { theme: ThemeDetail; when: string; onTr
           {row(t('site.themes.details.source'), t(sourceKey(theme.source)))}
           {theme.author && row(t('site.themes.details.author'), theme.author)}
           {theme.license && row(t('site.themes.details.license'), theme.license)}
-          {theme.homepage && row(t('site.themes.details.homepage'), <a href={theme.homepage} target="_blank" rel="noopener noreferrer" className={LINK}>{theme.homepage}</a>)}
+          {theme.homepage && row(t('site.themes.details.homepage'), /^https:\/\//i.test(theme.homepage) ? <a href={theme.homepage} target="_blank" rel="noopener noreferrer" className={LINK}>{theme.homepage}</a> : <span className="break-all">{theme.homepage}</span>)}
           {row(t('site.themes.details.size'), humanSize(theme.size))}
           {row(t('site.themes.details.installed'), when)}
         </dl>

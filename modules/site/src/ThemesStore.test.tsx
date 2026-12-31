@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
 import { renderSite, unmountSite, WITH_THEMES } from './test/mount';
-import { storeTheme, theme, themesOverride, type ThemesFake } from './test/themesFake';
+import { detail, storeTheme, theme, themesOverride, type ThemesFake } from './test/themesFake';
 
 afterEach(unmountSite);
 
@@ -325,5 +325,25 @@ describe('pictures of themes', () => {
     await waitFor(() => expect(alpha.querySelector('img')).toBeNull());
     expect(alpha.textContent).toContain('No picture');
     expect((await card('Beta')).textContent).toContain('No picture');
+  });
+});
+
+describe('links that a theme supplies', () => {
+  it('are links only when they are https, else plain text', async () => {
+    const open = async (homepage: string) => {
+      const neon = theme('neon', { name: 'Neon' });
+      await renderSite('/?view=themes&theme=neon', { override: themesOverride({ themes: [neon], details: { neon: detail(neon, { homepage }) } }) }, WITH_THEMES);
+      const dialog = await screen.findByRole('dialog');
+      await within(dialog).findByText(homepage);
+      return dialog;
+    };
+    let dialog = await open('https://example.com/neon');
+    expect((within(dialog).getByText('https://example.com/neon') as HTMLAnchorElement).closest('a')?.getAttribute('href')).toBe('https://example.com/neon');
+    unmountSite();
+    for (const bad of ['javascript:alert(1)', 'http://example.com', 'data:text/html,x']) {
+      dialog = await open(bad);
+      expect(within(dialog).getByText(bad).closest('a')).toBeNull();
+      unmountSite();
+    }
   });
 });

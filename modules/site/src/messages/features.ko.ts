@@ -173,6 +173,8 @@ export default {
   'address.isolate.needDomain': "켜려면 먼저 사이트에 전용 도메인을 지정하세요. 그때까지 아래 스위치는 비활성 상태입니다.",
   'address.guessed': "이 Console의 주소에서 추정했습니다.",
   'address.guessed.link': "공개 주소 설정하기.",
+  'address.rebuildNote': "주소 변경",
+  'address.stops.needsPublish': "게시된 사이트를 옮기려면 이 서버에서 게시 권한이 필요합니다. Console이 여기서 사이트를 다시 빌드하기 때문입니다.",
   'texts.publishNow': "지금 게시",
   'texts.savedScheduled': "“{name}”을(를) 저장했습니다. 게시 중인 사이트가 몇 초 안에 업데이트됩니다.",
   'texts.savedRateLimited': "“{name}”을(를) 저장했습니다. 짧은 시간에 변경이 너무 많습니다. 방문자에게는 나중에 또는 다음 게시 후 표시됩니다.",

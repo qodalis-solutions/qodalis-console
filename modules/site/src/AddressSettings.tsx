@@ -34,13 +34,13 @@ export default function AddressSettings({ site, info, can, reloadSite }: TabProp
   return (
     <Screen width="form">
     <Section title={t('site.nav.address')} description={t('site.settings.addressHint')} settings>
-      {can.admin ? <AddressEditor site={saved} info={info} onSaved={(next, reload) => { setSaved(next); if (reload) reloadSite(); }} /> : <><ShareConsoleWarning site={saved} className="mb-3">{null}</ShareConsoleWarning><AddressReadOnly site={saved} /></>}
+      {can.admin ? <AddressEditor site={saved} info={info} canPublish={can.publish} onSaved={(next, reload) => { setSaved(next); if (reload) reloadSite(); }} /> : <><ShareConsoleWarning site={saved} className="mb-3">{null}</ShareConsoleWarning><AddressReadOnly site={saved} /></>}
     </Section>
     </Screen>
   );
 }
 
-function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; onSaved: (site: Site, reload: boolean) => void }) {
+function AddressEditor({ site, info, canPublish, onSaved }: { site: Site; info: SiteInfo; canPublish: boolean; onSaved: (site: Site, reload: boolean) => void }) {
   const { t } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
@@ -59,23 +59,27 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
     },
   });
   const state = useAddressCheck(form.values.address, site.id);
+  // Moving a live site on a server that cannot render needs the Console to build it again, and uploading that build needs site:publish: without it the move would leave the old pages linked at the old address
+  const moveBlocked = info.render === 'client' && site.activeVersionId !== null && !canPublish;
   const problem = addressProblem(state);
-  useEffect(() => {
-    if (form.values.problem !== problem) form.setValue('problem', problem);
-    // `form.setValue` is stable for a given form
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [problem]);
-  useUnsavedChanges(form.dirty);
   const next = addressBody(form.values.address);
   const current = { pathPrefix: site.pathPrefix, hosts: site.hosts };
   const moving = !sameAddress(next, current);
+  const blocked = moving && moveBlocked;
+  useEffect(() => {
+    const stop = problem || (blocked ? 'needsPublish' : '');
+    if (form.values.problem !== stop) form.setValue('problem', stop);
+    // `form.setValue` is stable for a given form
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [problem, blocked]);
+  useUnsavedChanges(form.dirty);
   const labels = { address: t('site.nav.address'), baseUrl: t('site.settings.baseUrl'), problem: t('site.nav.address') };
 
   /** The save of a server that cannot render: build the site here and upload it, so the new address works. */
   const rebuildHere = async () => {
     setRebuild({ step: 'working', failed: null });
     try {
-      await publishSite(api, info, site.id, { publish: [], unpublish: [], note: 'Address changed' }, { onStep: step => setRebuild({ step, failed: null }) });
+      await publishSite(api, info, site.id, { publish: [], unpublish: [], note: t('site.address.rebuildNote') }, { onStep: step => setRebuild({ step, failed: null }) });
       setRebuild({ step: null, failed: null });
       notify(t('site.address.rebuilt'), 'success');
       onSaved(await getSite(api, site.id), true);
@@ -147,6 +151,7 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
       <ShareConsoleWarning site={site}>{<> {hasHost ? t('site.address.isolate.turnOn') : t('site.address.isolate.needDomain')}</>}</ShareConsoleWarning>
       <AddressControl value={form.values.address} onChange={address => form.setValue('address', address)} state={state} saved={current} publicAddress={changingPublic ? form.values.baseUrl.trim() : ''} />
       {moving && site.activeVersionId !== null && <p role="note" className="text-xs text-warning">{t('site.address.movingNote')}</p>}
+      {blocked && <p role="alert" data-testid="move-needs-publish" className="text-sm text-error">{t('site.address.stops.needsPublish')}</p>}
       <div className="space-y-1">
         <Switch
           label={t('site.address.isolate.label')}

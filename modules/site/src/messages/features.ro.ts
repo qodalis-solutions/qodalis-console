@@ -173,6 +173,8 @@ export default {
   'address.isolate.needDomain': "Pentru a o activa, dă mai întâi site-ului un domeniu propriu; comutatorul de mai jos rămâne dezactivat până atunci.",
   'address.guessed': "Dedusă din adresa acestei Console.",
   'address.guessed.link': "Setează adresa publică.",
+  'address.rebuildNote': "Adresă modificată",
+  'address.stops.needsPublish': "Mutarea unui site publicat necesită permisiunea de publicare pe acest server, deoarece Console reconstruiește aici site-ul.",
   'texts.publishNow': "Publică acum",
   'texts.savedScheduled': "„{name}” este salvat. Site-ul live se actualizează în câteva secunde.",
   'texts.savedRateLimited': "„{name}” este salvat. Prea multe modificări într-un timp scurt: vizitatorii îl văd mai târziu sau după următoarea publicare.",

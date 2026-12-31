@@ -177,6 +177,8 @@ export default {
   'address.isolate.needDomain': "To turn that on, give the site a domain of its own first; the switch below stays disabled until then.",
   'address.guessed': "Guessed from this Console’s address.",
   'address.guessed.link': "Set the public address.",
+  'address.rebuildNote': "Address changed",
+  'address.stops.needsPublish': "Moving a live site needs the publish permission on this server, because the Console builds the site again here.",
   'texts.publishNow': "Publish now",
   'texts.savedScheduled': "Saved \"{name}\". The live site updates in a few seconds.",
   'texts.savedRateLimited': "Saved \"{name}\". Too many changes in a short time: visitors see it later or after the next publish.",

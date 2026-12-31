@@ -90,3 +90,34 @@ describe('the warning on the Address screen points at the switch', () => {
     expect((await screen.findByTestId('share-console-warning')).textContent).toContain('give the site a domain of its own first; the switch below stays disabled until then.');
   });
 });
+
+describe('moving a live site on a server that cannot render', () => {
+  const move = async (options: Record<string, unknown>, permissions: string[]) => {
+    await address({ sites: [site('s1', { pathPrefix: '/blog', activeVersionId: 'v1' })], ...options }, permissions);
+    fireEvent.change(await screen.findByLabelText('Path'), { target: { value: 'news' } });
+    await new Promise(r => setTimeout(r, 500));
+  };
+  const NO_PUBLISH = ['site:read', 'site:admin'];
+
+  it('needs the publish permission: Save stays disabled and the reason is shown', async () => {
+    await move({ info: { render: 'client' } }, NO_PUBLISH);
+    expect((await screen.findByTestId('move-needs-publish')).textContent).toContain('needs the publish permission on this server');
+    await waitFor(() => expect(save().disabled).toBe(true));
+  });
+
+  it('is allowed with the publish permission, and without it on a server that renders itself', async () => {
+    await move({ info: { render: 'client' } }, ALL);
+    expect(screen.queryByTestId('move-needs-publish')).toBeNull();
+    await waitFor(() => expect(save().disabled).toBe(false), { timeout: 2000 });
+    unmountSite();
+    await move({ info: { render: 'server' } }, NO_PUBLISH);
+    expect(screen.queryByTestId('move-needs-publish')).toBeNull();
+    await waitFor(() => expect(save().disabled).toBe(false), { timeout: 2000 });
+  });
+
+  it('does not stop a change that is not a move', async () => {
+    await address({ sites: [site('s1', { pathPrefix: '/blog', activeVersionId: 'v1', hosts: [], baseUrl: '' })], info: { render: 'client' } }, NO_PUBLISH);
+    await screen.findByLabelText('Path');
+    expect(screen.queryByTestId('move-needs-publish')).toBeNull();
+  });
+});
