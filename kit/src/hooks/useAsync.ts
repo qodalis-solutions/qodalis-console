@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 export interface AsyncResult<T> {
   data: T | null;
@@ -18,6 +18,11 @@ export function useAsync<T>(fetcher: () => Promise<T>, deps: unknown[] = []): As
   const requestRef = useRef(0);
   // The newest request still running: a quiet refresh joins it instead of starting another one
   const pendingRef = useRef<Promise<boolean> | null>(null);
+  // One token per deps: the deps are loading from the render they change in, until a request made for them has settled
+  // (setLoading(true) alone only runs in the effect, one committed render too late)
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
+  const key = useMemo(() => ({}), deps);
+  const [settledKey, setSettledKey] = useState<object | null>(null);
 
   const run = useCallback(async (quiet?: boolean): Promise<boolean> => {
     const request = ++requestRef.current;
@@ -36,7 +41,10 @@ export function useAsync<T>(fetcher: () => Promise<T>, deps: unknown[] = []): As
       if (request === requestRef.current) setError(e instanceof Error ? e.message : 'Failed to fetch');
       return false;
     } finally {
-      if (request === requestRef.current) setLoading(false);
+      if (request === requestRef.current) {
+        setLoading(false);
+        setSettledKey(key);
+      }
     }
   // The caller's deps decide when to refetch
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
@@ -53,5 +61,5 @@ export function useAsync<T>(fetcher: () => Promise<T>, deps: unknown[] = []): As
 
   const refetch = useCallback(() => { void fetch(); }, [fetch]);
   const refresh = useCallback(() => fetch(true), [fetch]);
-  return { data, loading, error, refetch, refresh };
+  return { data, loading: loading || settledKey !== key, error, refetch, refresh };
 }
