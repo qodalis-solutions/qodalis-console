@@ -1,0 +1,50 @@
+<!-- source: 96e89d7d3c001002 -->
+<h1>Inhalte</h1>
+<p>
+    Die Seite „Inhalte“ verwaltet Artikel und Nachrichtenlinks mit Kategorien, Tags, Feed-Importern und Kommentaren. Sie richtet sich an Redakteure und Administratoren.
+    Zum Ansehen brauchst du <code ngNonBindable>content:read</code>; Schreiben, Veröffentlichen, Quellen verwalten, Kommentare moderieren und die Einstellungen haben eigene Berechtigungen
+    (<code ngNonBindable>content:write</code>, <code ngNonBindable>content:publish</code>, <code ngNonBindable>content:sources</code>, <code ngNonBindable>comments:moderate</code>, <code ngNonBindable>content:admin</code>).
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/content.webp" alt="Die Seite „Inhalte“ auf dem Tab „Artikel“: eine Liste von Artikeln mit Status, Sprache, Kategorie und Tags" loading="lazy" />
+    <figcaption>Die Seite „Inhalte“</figcaption>
+</figure>
+
+<h2 id="tabs">Die Tabs</h2>
+<table>
+    <thead><tr><th>Tab</th><th>Wofür er da ist</th></tr></thead>
+    <tbody>
+        <tr><td>Artikel</td><td>Artikel schreiben und verwalten. Filtere nach Status, Art, Sprache, Kategorie, Tag und Quelle, suche und sortiere. Die Filter stehen in der Adresse.</td></tr>
+        <tr><td>Quellen</td><td>Feeds, aus denen der Server Artikel importiert (RSS 2.0 und Atom 1.0).</td></tr>
+        <tr><td>Kommentare</td><td>Kommentare moderieren: wartend auf Freigabe, freigegeben, Spam oder gelöscht.</td></tr>
+        <tr><td>Einstellungen</td><td>Die Einstellungen des Plugins.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="write">Einen Artikel schreiben und veröffentlichen</h2>
+<ol>
+    <li>Öffne <strong>Inhalte</strong>, Tab <strong>Artikel</strong>, und lege einen Artikel an. Es öffnet sich ein Editor.</li>
+    <li>Schreibe Titel und Text und wähle Sprache, Kategorie und Tags.</li>
+    <li>Wähle den Status: <em>Entwurf</em>, <em>Geplant</em>, <em>Veröffentlicht</em>, <em>Ausgeblendet</em> oder <em>Archiviert</em>.</li>
+    <li>Speichere. Ein veröffentlichter Artikel steht der öffentlichen Lese-API zur Verfügung (JSON, RSS- und Atom-Feeds sowie eine Sitemap).</li>
+</ol>
+<p>
+    Mit den Sammelaktionen der Liste veröffentlichst du (<code ngNonBindable>content:publish</code>) oder löschst du (<code ngNonBindable>content:admin</code>) mehrere Artikel auf einmal.
+    Artikel lassen sich auch auf einer Website zeigen: Die Datenblöcke des Website-Baukastens nutzen sie als Sammlung. Siehe <a routerLink="/docs/site/pages-and-blocks" fragment="data">Seiten und Blöcke</a>.
+</p>
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Seiten und Blöcke</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/messaging">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Nachrichten</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins und der Plugin-Store</span>
+    </a>
+</div>

@@ -1,0 +1,81 @@
+<!-- source: 759575424a62889c -->
+<h1>첫 번째 사이트</h1>
+<p>
+    이 페이지에서는 아무것도 없는 상태에서 작은 사이트를 만들어 온라인에 올립니다. Console을 열어 두었고
+    site 플러그인이 설치된 사람을 위한 내용입니다. <code ngNonBindable>site:admin</code>(사이트 만들기)과
+    <code ngNonBindable>site:publish</code> 권한이 필요하며, <code ngNonBindable>admin</code> 그룹의 계정에는 두 권한이 있습니다.
+</p>
+
+<h2 id="create">1. 사이트 만들기</h2>
+<ol>
+    <li>사이드바에서 <strong>사이트</strong>를 엽니다. 사이트 목록이나 "아직 사이트가 없습니다"가 표시됩니다.</li>
+    <li><strong>새 사이트</strong>를 선택합니다. 단계가 있는 대화 상자가 열립니다.</li>
+    <li><strong>이름</strong>: 사이트 이름을 입력합니다. 예: <em>Garden Studio</em>.</li>
+    <li>
+        <strong>주소</strong>: 사이트를 제공할 위치를 고릅니다. 처음에는 <em>이 서버의 경로 아래</em>를 고르고
+        대화 상자가 이름으로 만들어 제안하는 경로(<code ngNonBindable>/garden-studio</code>)를 그대로 두세요. 대화 상자에
+        <em>사이트 주소:</em>와 함께 전체 주소가 표시됩니다. 다른 선택지는 <a routerLink="/docs/site/addresses">주소와 호스트</a>를 참고하세요.
+    </li>
+    <li>
+        <strong>테마 선택</strong>: 테마에 준비된 페이지가 있으면 원하는 페이지를 고릅니다. 테마를 고르지 않거나 서버에 테마가 없으면
+        이 단계는 <strong>시작 방식</strong>이 되며, 빈 사이트, 랜딩 페이지, 비즈니스, 블로그의 네 가지 시작 방식이 있습니다.
+    </li>
+    <li><strong>요약</strong>을 확인하고 만듭니다. Console이 홈 페이지, 페이지, 메뉴, 헤더, 푸터를 작성하고 사이트를 엽니다.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-new-site.webp" alt="주소 단계의 새 사이트 대화 상자: 사이트가 갖게 될 주소가 표시됨" loading="lazy" />
+    <figcaption>새 사이트 대화 상자의 주소 단계</figcaption>
+</figure>
+<p>화면에는 사이트의 <strong>개요</strong>가 표시되며, 페이지 목록과 아직 아무것도 게시되지 않았다는 상태가 보입니다.</p>
+
+<h2 id="edit">2. 홈 페이지 편집하기</h2>
+<ol>
+    <li>사이트 탐색에서 <strong>페이지</strong>를 열고 홈 페이지를 고릅니다. 블록과 미리보기가 있는 페이지가 표시됩니다.</li>
+    <li>페이지의 텍스트를 클릭해 바꿉니다. 변경 내용은 초안이며, 방문자에게는 아직 보이지 않습니다.</li>
+    <li>블록 선택기로 블록을 추가합니다(예: <em>cta</em>, 행동 유도 버튼). 그리고 필드를 채웁니다.</li>
+    <li>저장합니다. 이제 페이지는 <em>변경됨</em> 상태입니다. 마지막 게시 이후에 저장되었다는 뜻이며, 한 번도 게시한 적이 없으면 <em>초안</em>입니다.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-page-editor.webp" alt="페이지 편집기: 블록 개요, 페이지 미리보기, 선택한 블록의 설정" loading="lazy" />
+    <figcaption>페이지 편집기</figcaption>
+</figure>
+<p>블록에 대해 더 알아보려면 <a routerLink="/docs/site/pages-and-blocks">페이지와 블록</a>을 참고하세요.</p>
+
+<h2 id="publish">3. 게시하기</h2>
+<ol>
+    <li><strong>사이트 게시…</strong>를 선택합니다. 대화 상자가 열립니다.</li>
+    <li>원하면 메모를 적고 확인합니다. 사이트 전체가 빌드됩니다.</li>
+    <li><em>버전 1이(가) 게시되었습니다</em>가 표시됩니다. 빌드에 경고가 있었다면 대화 상자에 경고가 나열됩니다.</li>
+</ol>
+<p>1단계의 대화 상자에서 본 주소를 엽니다. 만든 사이트가 보입니다.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-done.webp" alt="게시에 성공한 뒤의 게시 대화 상자: 버전 1이 게시되었습니다" loading="lazy" />
+    <figcaption>첫 번째 버전 게시하기</figcaption>
+</figure>
+
+<h2 id="when-it-does-not-work">제대로 되지 않을 때</h2>
+<ul>
+    <li><strong>주소에서 404가 나옵니다.</strong> 아직 아무것도 게시하지 않았거나 경로가 잘못되었습니다. 사이트의 <em>주소</em> 섹션을 확인하세요.</li>
+    <li><strong>도메인 이름이 거부됩니다.</strong> 로그인이 없는 서버는 알고 있는 호스트 이름만 받습니다. 그 이름을 <code ngNonBindable>allowedHosts</code> 또는 <code ngNonBindable>QD_ALLOWED_HOSTS</code>에 추가하세요. <a routerLink="/docs/site/addresses">주소와 호스트</a>를 참고하세요.</li>
+    <li><strong>Python이나 .NET 서버에서 게시가 실패합니다.</strong> 그 서버에서는 Console이 사이트를 빌드합니다. <a routerLink="/docs/site/python-and-dotnet">Python 및 .NET 서버</a>를 참고하세요.</li>
+</ul>
+
+<h2 id="next">다음 단계</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">페이지와 블록</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">테마</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">양식과 제출 내용</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">게시와 버전</span>
+    </a>
+</div>

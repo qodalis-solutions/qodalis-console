@@ -1,0 +1,72 @@
+<!-- source: f2ab437c9092d5ef -->
+<h1>Meniuri, redirecționări și limbi</h1>
+<p>
+    Pagina tratează ce leagă între ele paginile unui site: meniurile, redirecționările, imaginile, textele partajate și limba
+    site-ului. Este pentru editori.
+</p>
+
+<h2 id="menus">Meniuri</h2>
+<ol>
+    <li>Deschide <strong>Meniuri</strong> în grupul Conținut și creează un meniu cu un nume.</li>
+    <li>Adaugă elemente: o etichetă și un link (o pagină, o adresă, un e-mail sau un număr de telefon). Un element poate avea subelemente, pe un singur nivel. Un meniu conține cel mult 50 de elemente.</li>
+    <li>Folosește meniul: adaugă un bloc <em>menu</em> într-o pagină sau alege-l ca meniu de antet ori de subsol al site-ului în <em>General</em>.</li>
+</ol>
+<p>Un meniu folosit de o pagină sau de antet nu poate fi șters.</p>
+
+<h2 id="redirects">Redirecționări</h2>
+<p>O redirecționare trimite o adresă veche către una nouă.</p>
+<ul>
+    <li><strong>Automate.</strong> Când o publicare mută o pagină pe o cale nouă, calea veche primește o redirecționare către cea nouă. O redirecționare a cărei cale este din nou o pagină activă este eliminată.</li>
+    <li><strong>Manuale.</strong> În <strong>Redirecționări</strong>, adaugă o cale și destinația ei: altă cale a site-ului sau o adresă absolută <code ngNonBindable>http</code> ori <code ngNonBindable>https</code>. Redirecționările manuale nu sunt niciodată suprascrise.</li>
+</ul>
+<p>Vizitatorii primesc o redirecționare permanentă (301). Crearea unei redirecționări cere <code ngNonBindable>site:publish</code>.</p>
+
+<h2 id="media">Imagini și fișiere</h2>
+<p>
+    Un site nu păstrează copii proprii ale imaginilor. El <strong>face legătura</strong> cu fișiere din <a routerLink="/docs/using/files">Fișiere</a>.
+</p>
+<ol>
+    <li>Deschide <strong>Media</strong> și încarcă o imagine sau leagă un fișier care este deja în Fișiere. Înainte de a-l lega, Consola te anunță că fișierul devine public la adresa media a site-ului.</li>
+    <li>Dă fiecărei imagini un text alternativ. Imaginile au nevoie de unul; o imagine decorativă se marchează ca atare.</li>
+    <li>Folosește-o într-un bloc.</li>
+</ol>
+<p>
+    Se acceptă PNG, JPEG, GIF, WebP, AVIF și PDF, recunoscute după primii octeți, nu după nume. Un SVG este acceptat doar dacă trece de o verificare de siguranță.
+    Dezlegarea nu șterge niciodată fișierul. Dacă muți sau redenumești un fișier în Fișiere, site-ul îl urmărește.
+    Un fișier folosit de o pagină nu poate fi dezlegat: Consola enumeră locurile unde este folosit. Folderul în care merg încărcările este setarea <em>folder media</em> a site-ului.
+</p>
+
+<h2 id="texts">Texte partajate</h2>
+<p>
+    <strong>Textele</strong> sunt propoziții cu nume, pe care le scrii o singură dată (program, un număr de telefon, o linie de banner). În orice setare de text a unui bloc,
+    alege <em>Folosește un text al site-ului</em>. Schimbi textul, iar fiecare pagină care îl afișează este reconstruită la următoarea publicare.
+</p>
+
+<h2 id="language">Limba site-ului</h2>
+<p>
+    Fiecare site are o limbă, setată în <em>General</em> (sau cu <code ngNonBindable>site sites set &lt;site&gt; language=de</code> în terminal).
+    Textele Consolei însăși sunt separate: ele urmează limba persoanei, vezi
+    <a routerLink="/docs/using/appearance">Aspect și limbi</a>.
+</p>
+
+<h2 id="search">Motoare de căutare</h2>
+<p>
+    La <em>Setări</em>, <em>Motoare de căutare</em>, un administrator hotărăște dacă site-ul poate fi indexat. Site-ul publică un
+    <code ngNonBindable>sitemap.xml</code> când are o adresă publică și un <code ngNonBindable>robots.txt</code> care interzice totul când site-ul nu poate fi indexat.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Formulare și trimiteri</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicare și versiuni</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Adrese și gazde</span>
+    </a>
+</div>

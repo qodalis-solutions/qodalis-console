@@ -1,0 +1,49 @@
+<!-- source: 9006661540fc02ca -->
+<h1>La pagina Sistema</h1>
+<p>
+    Sistema è il posto in cui guardi il server stesso invece di un singolo plugin. È una pagina con fino a otto schede, e una scheda viene mostrata solo a chi può usarla.
+    Questa pagina è per gli amministratori: dice a quale domanda risponde ogni scheda e dove si trova la sua guida.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/system-server.webp" alt="La pagina Sistema nella scheda Server: che cos'è il server e le copie in esecuzione" loading="lazy" />
+    <figcaption>La pagina Sistema, scheda Server</figcaption>
+</figure>
+
+<h2 id="how-it-works">Come funzionano le schede</h2>
+<ul>
+    <li>La scheda fa parte dell'indirizzo: <code ngNonBindable>/system/&lt;tab&gt;</code>, per esempio <code ngNonBindable>/system/health</code>. Il vecchio indirizzo <code ngNonBindable>/config</code> porta alla scheda Configurazione.</li>
+    <li>Una scheda che non puoi usare non compare nella barra, e il suo indirizzo ti porta alla scheda Server.</li>
+    <li>La scheda Token API può essere nascosta dal menu da un amministratore; il suo indirizzo la apre comunque.</li>
+    <li>Ogni scheda va in errore per conto suo: un errore compare sul posto con un pulsante Riprova e le altre schede continuano a funzionare.</li>
+</ul>
+
+<h2 id="tabs">Quale scheda per quale domanda</h2>
+<table>
+    <thead><tr><th>Domanda</th><th>Scheda</th></tr></thead>
+    <tbody>
+        <tr><td>Che cos'è questo server, quale versione, e quante copie sono in esecuzione?</td><td><strong>Server</strong>. Con più copie elenca ogni copia, i suoi plugin e ciò che esegue, e i problemi come un plugin che non gira da nessuna parte. Vedi <a routerLink="/docs/events/copies">Più copie</a>.</td></tr>
+        <tr><td>A che cosa è impostata un'impostazione e come la cambio?</td><td><strong>Configurazione</strong> (<code ngNonBindable>config:read</code>): le impostazioni del server e dei suoi plugin, raggruppate per provider. Le impostazioni che possono cambiare a runtime sono modificabili.</td></tr>
+        <tr><td>Quali database, cache e broker usa il server?</td><td><strong>Connessioni</strong>. Vedi <a routerLink="/docs/connections/overview">Connessioni</a>.</td></tr>
+        <tr><td>Dove sono conservate le password e le chiavi?</td><td><strong>Segreti</strong>. Vedi <a routerLink="/docs/secrets/overview">Segreti</a>.</td></tr>
+        <tr><td>Come accede uno script o un client AI?</td><td><strong>Token API</strong>. Un token contiene solo i permessi che scegli. I tuoi sono elencati; quelli di tutti con <code ngNonBindable>tokens:read</code>.</td></tr>
+        <tr><td>Funziona tutto ciò di cui il server ha bisogno?</td><td><strong>Salute</strong>. Vedi <a routerLink="/docs/system/health">Stato di salute</a>.</td></tr>
+        <tr><td>Che cosa conserva il server per dopo?</td><td><strong>Cache</strong>: i suoi namespace e le sue voci, con la possibilità di svuotarli. Vedi <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">un solo meccanismo di cache</a>.</td></tr>
+        <tr><td>Che cosa vede un visitatore quando qualcosa va storto?</td><td><strong>Pagine di errore</strong>: le pagine per 404, 403, 500 e manutenzione (503), con un'anteprima per desktop e telefono, e l'interruttore <em>Modalità manutenzione</em>. Per salvare serve il permesso di scrivere le impostazioni.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Avanti</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Stato di salute</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Panoramica e stato</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">La Console: un giro guidato</span>
+    </a>
+</div>

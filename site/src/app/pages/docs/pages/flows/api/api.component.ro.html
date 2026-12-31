@@ -1,0 +1,209 @@
+<!-- source: 45c7e66bed062494 -->
+<h1>Referință API</h1>
+<p>API-ul de administrare se află la <strong><code ngNonBindable>/api/v1/qd/flows</code></strong> pe fiecare server, cu aceleași rute, corpuri și erori. Folosește autentificarea serverului (o sesiune sau un token API <code ngNonBindable>qd_pat_...</code> pentru scripturi și CI) și permisiunile de mai jos. Corpurile sunt JSON (până la 2 MB; rutele YAML primesc cel mult 256 KB). Listele sunt paginate cu <code ngNonBindable>page</code> (de la 1) și <code ngNonBindable>size</code> (implicit 20, maximum 100) și răspund cu <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>; o valoare greșită este 400 <code ngNonBindable>invalid_field</code> cu <code ngNonBindable>field</code>. Erorile sunt <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code>, plus detaliile codului (vezi <a routerLink="/docs/flows/api" fragment="errors">erori</a>).</p>
+<p>Poarta API-ului cere <code ngNonBindable>flows:read</code> (rutele de sarcini cer <code ngNonBindable>flows:tasks</code>); apoi fiecare rută cere permisiunea din tabel (vezi <a routerLink="/docs/flows/permissions">permisiuni</a>). Rutele care numesc un flux primesc <strong>id-ul sau numele lui</strong>.</p>
+<h2 id="flows">Fluxuri și versiuni</h2>
+<table>
+    <thead>
+        <tr><th>Metodă</th><th>Cale</th><th>Permisiune</th><th>Interogare</th><th>Răspunde</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>q</code> (nume, titlu), <code ngNonBindable>enabled</code>, <code ngNonBindable>origin</code> (<code ngNonBindable>ui</code>, <code ngNonBindable>code</code> sau un id de sursă), <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>o pagină de rânduri de flux (vezi mai jos)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>201, fluxul. Corp <code ngNonBindable>&#123; name, title?, description?, definition? &#125;</code>; fără definiție, doar un declanșator manual. 409 <code ngNonBindable>name_taken</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>rândul fluxului plus <code ngNonBindable>definition</code> a schiței, <code ngNonBindable>draftRevision</code>, <code ngNonBindable>issues</code> ale schiței și <code ngNonBindable>inputSchema</code> când declanșatorul manual cere intrare</td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>fluxul. Corp <code ngNonBindable>&#123; title?, description?, definition?, expectedRevision &#125;</code>. 409 <code ngNonBindable>conflict</code> (răspunde cu <code ngNonBindable>draftRevision</code> curentă), 409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td><code ngNonBindable>force=true</code></td><td>204. 409 <code ngNonBindable>has_active_runs</code> (cu <code ngNonBindable>runs</code>), dacă nu se dă <code ngNonBindable>force</code>, care le anulează; 409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>201, un flux nou cu aceeași schiță. Corp <code ngNonBindable>&#123; name, title? &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/validate</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td><code ngNonBindable>&#123; valid, issues &#125;</code>. Corp <code ngNonBindable>&#123; definition? &#125;</code> (schița, când lipsește); nu se salvează nimic</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/publish</code></td><td><code ngNonBindable>flows:publish</code></td><td></td><td><code ngNonBindable>&#123; version &#125;</code>. Corp <code ngNonBindable>&#123; note? &#125;</code> (cel mult 500 de caractere)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/enable</code>, <code ngNonBindable>/&#123;id&#125;/disable</code></td><td><code ngNonBindable>flows:publish</code></td><td></td><td>rândul fluxului. Activarea unui flux nepublicat este 400 <code ngNonBindable>not_published</code>; 409 <code ngNonBindable>code_flow</code> când un fișier setează <code ngNonBindable>enabled</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>o pagină de versiuni, cele mai noi întâi: <code ngNonBindable>version</code>, <code ngNonBindable>note</code>, <code ngNonBindable>publishedAt</code>, <code ngNonBindable>publishedBy</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>versiunea cu <code ngNonBindable>definition</code> a ei; 404 <code ngNonBindable>not_found</code> pentru un număr necunoscut</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;/restore</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>fluxul, cu acea versiune copiată în schiță (o revizie nouă)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td>202 <code ngNonBindable>&#123; runId &#125;</code>. Corp <code ngNonBindable>&#123; input?, version? &#125;</code> (vezi <a href="#runs-api">rulări</a>)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/webhook</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td><code ngNonBindable>&#123; token, path, url, signed &#125;</code> ale declanșatorului webhook al fluxului; 400 <code ngNonBindable>invalid_field</code> când fluxul nu are unul</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/webhook/rotate</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>la fel, cu un token nou; cel vechi nu mai funcționează</td></tr>
+    </tbody>
+</table>
+<p>Un <strong>rând de flux</strong> are <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>publishedVersion</code> (null cât timp nu e publicat nimic), <code ngNonBindable>hasDraftChanges</code>, <code ngNonBindable>trigger</code> (<code ngNonBindable>type</code>, plus <code ngNonBindable>event</code>, <code ngNonBindable>filter</code>, <code ngNonBindable>cron</code>, <code ngNonBindable>timeZone</code> când declanșatorul le are: din versiunea publicată, altfel din schiță), <code ngNonBindable>limits</code> (<code ngNonBindable>maxConcurrentRuns</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>maxQueued</code>), <code ngNonBindable>runners</code>, <code ngNonBindable>origin</code> (<code ngNonBindable>ui</code> sau <code ngNonBindable>code</code>), <code ngNonBindable>originSource</code>, <code ngNonBindable>originTitle</code>, <code ngNonBindable>originDetail</code>, <code ngNonBindable>missing</code>, <code ngNonBindable>lastRun</code> (<code ngNonBindable>id</code>, <code ngNonBindable>status</code>, <code ngNonBindable>startedAt</code>), <code ngNonBindable>canRun</code> pentru apelant și câmpurile <code ngNonBindable>createdAt</code>, <code ngNonBindable>createdBy</code>, <code ngNonBindable>updatedAt</code>, <code ngNonBindable>updatedBy</code>. Lista nu încarcă niciodată documente, deci este ieftină pe un server mare.</p>
+<p>Doi membri vin de la pluginuri. <strong><code ngNonBindable>lastTriggerError</code></strong> (<code ngNonBindable>&#123; message, at, code? &#125;</code>, <code ngNonBindable>code</code> este <code ngNonBindable>forbidden</code>, <code ngNonBindable>not_member</code> sau <code ngNonBindable>error</code>) apare pe un rând de flux și pe <code ngNonBindable>GET /&#123;id&#125;</code> când un declanșator de plugin, precum <code ngNonBindable>trigger.task</code>, nu a putut porni fluxul; se stochează odată cu fluxul (rezistă unei reporniri și fiecare copie îl arată), se scrie cel mult o dată pe minut pentru fiecare flux și se șterge la o publicare și la o rulare pornită de declanșator. Scrierea lui nu este o editare a fluxului. <strong><code ngNonBindable>dataHidden: true</code></strong> apare pe o rulare, pe un rând de rulare sau pe o pagină de pași când o gardă de plugin ascunde datele rulării de apelant (intrarea, ieșirile, variabilele, jurnalele și textele de eroare sunt omise). O gardă poate refuza și <code ngNonBindable>publish</code>, <code ngNonBindable>enable</code> și o rulare a schiței, o rulare de depanare sau o versiune numită, cu 403 <code ngNonBindable>forbidden</code>. Vezi <a routerLink="/docs/flows/your-own-steps" fragment="guards">gărzi</a> și <a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">Flows și sarcini</a>. Fluxurile cu un declanșator de plugin apar în <code ngNonBindable>GET /events/subscribers</code>.</p>
+<p><strong>Avertismentele de la gărzi</strong> (pentru pluginul de sarcini <code ngNonBindable>tasks_use_missing</code> și <code ngNonBindable>not_a_member</code>, severitatea <code ngNonBindable>warning</code>) vin în <code ngNonBindable>issues</code> la fiecare răspuns care poartă probleme: creare, salvarea schiței, restaurare, duplicare, <code ngNonBindable>GET /&#123;id&#125;</code>, validare, publicare (<code ngNonBindable>&#123; version, issues &#125;</code>), import (fiecare flux din <code ngNonBindable>flows</code> are <code ngNonBindable>issues</code>) și <code ngNonBindable>POST /yaml/check</code> (<code ngNonBindable>issues</code> ale fiecărui flux sunt avertismentele cititorului plus cele ale gărzilor, fără repetări; pentru un flux cu acel nume care este deja salvat, garda judecă apartenențele lui, altfel doar permisiunea lipsă). Un avertisment nu face niciodată un flux invalid.</p>
+<h3 id="creating-and-saving">Creare, salvare, publicare</h3>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BASE=https://server/api/v1/qd/flows
+curl -X POST $BASE -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "name": "hello", "title": "Say hello" &#125;'
+
+# save the draft: send the draftRevision you read
+curl -X PUT $BASE/hello -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "title": "Say hello", "expectedRevision": 1, "definition": &#123; "schema": 1, "nodes": [ ... ], "edges": [ ... ] &#125; &#125;'
+
+curl -X POST $BASE/hello/publish -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '&#123; "note": "first version" &#125;'</code></pre>
+</div>
+<p><code ngNonBindable>draftRevision</code> începe de la 1 și crește la fiecare salvare. O schiță poate fi salvată cu probleme (ele revin ca <code ngNonBindable>issues</code>); doar o definiție care nu se poate folosi deloc (nu este schema 1, nu are liste de noduri și de muchii, depășește 200 de noduri, 400 de muchii sau 256 KB) este 400 <code ngNonBindable>invalid_field</code> pe <code ngNonBindable>definition</code>. Titlul are cel mult 200 de caractere, descrierea 2000. YAML-ul este de obicei mai ușor de scris: vezi <a routerLink="/docs/flows/yaml">YAML</a>.</p>
+<p>O eroare de definiție la publicare este 400 <code ngNonBindable>invalid_definition</code>, cu lista de probleme:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "invalid_definition", "message": "the definition has errors",
+  "issues": [ &#123; "severity": "error", "code": "missing_permission", "nodeId": "greet", "field": "permissions",
+                "message": "the flow must grant commands:execute for greet" &#125; ] &#125;</code></pre>
+</div>
+<h2 id="runs-api">Rulare și rulări</h2>
+<table>
+    <thead>
+        <tr><th>Metodă</th><th>Cale</th><th>Permisiune</th><th>Interogare</th><th>Răspunde</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/stats</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>range</code> (<code ngNonBindable>1h</code>, <code ngNonBindable>24h</code> implicit, <code ngNonBindable>7d</code>)</td><td>prezentarea generală: fluxuri, ce rulează acum, rulări pe stări, durate, un grafic pe intervale, fluxurile cele mai ocupate și cele care eșuează. 400 <code ngNonBindable>invalid_field</code> (câmpul <code ngNonBindable>range</code>) pentru alt interval sau unul repetat. Se păstrează 10 secunde în cache-ul serverului. Vezi <a routerLink="/docs/flows/stats">prezentarea generală a fluxurilor</a></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>flow</code> (id sau nume), <code ngNonBindable>status</code> (una sau o listă separată prin virgule), <code ngNonBindable>from</code>, <code ngNonBindable>to</code> (ore ISO pe <code ngNonBindable>createdAt</code>), <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>o pagină de rulări, cele mai noi întâi (fără stare, intrare sau ieșire)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;id&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>rularea cu <code ngNonBindable>input</code>, <code ngNonBindable>output</code>, <code ngNonBindable>state</code>, <code ngNonBindable>error</code> și <code ngNonBindable>definition</code> pe care o rulează</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;id&#125;/steps</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>o pagină de rânduri de pași, după <code ngNonBindable>seq</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/runs/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td><code ngNonBindable>&#123; runId, cancelRequested: true &#125;</code>; 400 <code ngNonBindable>not_cancellable</code> pentru o rulare terminată</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/runs/&#123;id&#125;/retry</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td><code ngNonBindable>&#123; runId &#125;</code>; 400 <code ngNonBindable>not_retryable</code> dacă rularea nu este <code ngNonBindable>failed</code> sau <code ngNonBindable>timed_out</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>POST /&#123;id&#125;/run</code> primește <code ngNonBindable>&#123; "input"?: &#123;...&#125;, "version"?: 3 | "draft" &#125;</code>. Fără <code ngNonBindable>version</code> rulează versiunea publicată. <code ngNonBindable>"draft"</code> rulează o copie a schiței și cere și <code ngNonBindable>flows:edit</code>. Intrarea se verifică față de <code ngNonBindable>params</code> ale declanșatorului manual (valorile implicite se completează, iar un nume pe care lista nu îl are este refuzat): 400 <code ngNonBindable>invalid_input</code> cu <code ngNonBindable>field</code>. Alte răspunsuri: 400 <code ngNonBindable>not_published</code>, 403 <code ngNonBindable>not_runner</code>, 409 <code ngNonBindable>flow_busy</code> (limita <code ngNonBindable>overlap: skip</code> sau <code ngNonBindable>maxQueued</code> a fluxului).</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST $BASE/hello/run -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "input": &#123; "name": "Ana" &#125; &#125;'
+# &#123; "runId": "3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10" &#125;
+
+curl -H "Authorization: Bearer $TOKEN" $BASE/runs/3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10", "flowName": "hello", "flowVersion": 1, "status": "completed",
+  "error": null, "correlationId": "...", "hops": 0, "startedBy": &#123; "userId": "u1", "userName": "ana" &#125;,
+  "createdAt": "2026-12-25T09:00:00.000Z", "startedAt": "2026-12-25T09:00:00.120Z", "completedAt": "2026-12-25T09:00:00.310Z",
+  "input": &#123; "name": "Ana" &#125;, "output": &#123; "greeting": "Hello, Ana!" &#125;, "state": &#123; ... &#125;, "definition": &#123; ... &#125;
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>status</code> al rulării este <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>cancelled</code> sau <code ngNonBindable>timed_out</code>; <code ngNonBindable>flowVersion</code> este 0 pentru o rulare a schiței. Un <strong>rând de pas</strong> are <code ngNonBindable>seq</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>type</code>, <code ngNonBindable>status</code> (<code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>skipped</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>timed_out</code>), <code ngNonBindable>visit</code>, <code ngNonBindable>attempt</code>, <code ngNonBindable>port</code>, <code ngNonBindable>input</code>, <code ngNonBindable>output</code>, <code ngNonBindable>error</code> (<code ngNonBindable>code</code>, <code ngNonBindable>message</code>), <code ngNonBindable>startedAt</code> și <code ngNonBindable>completedAt</code>. Vezi <a routerLink="/docs/flows/runs">rulări</a>.</p>
+<h2 id="catalog-and-yaml">Catalogul de pași, schema și YAML</h2>
+<table>
+    <thead>
+        <tr><th>Metodă</th><th>Cale</th><th>Permisiune</th><th>Răspunde</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/steps</code></td><td><code ngNonBindable>flows:read</code></td><td>catalogul de pași (fiecare tip de pas cu <code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>icon</code>, <code ngNonBindable>description</code>, <code ngNonBindable>ports</code>, <code ngNonBindable>configSchema</code>, <code ngNonBindable>outputSchema</code>, porturi, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>available</code>, <code ngNonBindable>unavailableReason</code>, <code ngNonBindable>plugin</code>); se trimite cu un <code ngNonBindable>ETag</code>, 304 la <code ngNonBindable>If-None-Match</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/schema</code></td><td><code ngNonBindable>flows:read</code></td><td>schema JSON a unui flux scris ca YAML, construită din tipurile de pași disponibile acum; <code ngNonBindable>ETag</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml/check</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flows, errors &#125;</code>; corp <code ngNonBindable>&#123; yaml &#125;</code>; nu scrie niciodată. Fiecare eroare are <code ngNonBindable>line</code>, <code ngNonBindable>column</code>, <code ngNonBindable>code</code> și <code ngNonBindable>message</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; yaml &#125;</code>; corp <code ngNonBindable>&#123; ids: [...] &#125;</code> pentru fluxuri stocate sau <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code> pentru o definiție</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>flows:edit</code></td><td>200 <code ngNonBindable>&#123; flows: [ &#123; id, name, created &#125; ] &#125;</code>; corp <code ngNonBindable>&#123; yaml, overwrite? &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>Importul este <strong>toate sau niciunul</strong>: orice eroare a cititorului este 400 <code ngNonBindable>invalid_yaml</code> cu <code ngNonBindable>errors</code>, iar nimic nu se scrie; un nume existent este 409 <code ngNonBindable>name_taken</code>, dacă <code ngNonBindable>overwrite</code> nu îi înlocuiește schița; un flux dintr-un fișier sau din cod nu este niciodată suprascris (409 <code ngNonBindable>code_flow</code>). Un document cu <code ngNonBindable>enabled: true</code> este publicat și activat, ceea ce cere și <code ngNonBindable>flows:publish</code> și toate permisiunile pe care le listează fluxul (403 <code ngNonBindable>permission_escalation</code>, verificat înainte să se scrie ceva). Un corp de peste 256 KB este 413 <code ngNonBindable>too_large</code>.</p>
+<h2 id="tasks-api">Sarcini pentru oameni</h2>
+<p>Toate rutele de sarcini cer <code ngNonBindable>flows:tasks</code>. O persoană vede sarcinile care o numesc (după id sau nume de utilizator, după unul dintre grupurile ei sau după o permisiune pe care o deține) sau pe care le-a preluat; <code ngNonBindable>flows:admin</code> le vede pe toate.</p>
+<table>
+    <thead>
+        <tr><th>Metodă</th><th>Cale</th><th>Permisiune</th><th>Interogare</th><th>Răspunde</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks</code></td><td><code ngNonBindable>flows:tasks</code></td><td><code ngNonBindable>status</code> (implicit <code ngNonBindable>open</code>; <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>expired</code>, o listă separată prin virgule), <code ngNonBindable>flow</code> (numele unui flux), <code ngNonBindable>run</code> (id de rulare), <code ngNonBindable>scope=all</code> (cere <code ngNonBindable>flows:admin</code>), <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>o pagină de înregistrări de sarcini</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks/count</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td><code ngNonBindable>&#123; open, claimedByMe &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks/&#123;id&#125;</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>o sarcină; 404 pentru o persoană care nu are voie să acționeze asupra ei și nu este administrator</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/claim</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>sarcina, preluată de tine; 409 <code ngNonBindable>conflict</code> când o deține altcineva</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/release</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>sarcina, eliberată</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/complete</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>sarcina, încheiată. Corp <code ngNonBindable>&#123; outcome, values?, comment? &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/reassign</code></td><td><code ngNonBindable>flows:tasks</code> + <code ngNonBindable>flows:admin</code></td><td></td><td>sarcina. Corp <code ngNonBindable>&#123; actors: &#123; users?, groups?, permission? &#125; &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:tasks</code> + <code ngNonBindable>flows:admin</code></td><td></td><td>sarcina, anulată; pasul care aștepta eșuează cu <code ngNonBindable>task_cancelled</code></td></tr>
+    </tbody>
+</table>
+<p>O <strong>înregistrare de sarcină</strong> are <code ngNonBindable>id</code>, <code ngNonBindable>runId</code>, <code ngNonBindable>flowId</code>, <code ngNonBindable>flowName</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>form</code> (parametri), <code ngNonBindable>outcomes</code> (<code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>style</code>), <code ngNonBindable>actors</code>, <code ngNonBindable>status</code>, <code ngNonBindable>claimedBy</code>, <code ngNonBindable>claimedAt</code>, <code ngNonBindable>completedBy</code>, <code ngNonBindable>completedAt</code>, <code ngNonBindable>outcome</code>, <code ngNonBindable>values</code>, <code ngNonBindable>comment</code>, <code ngNonBindable>dueAt</code>, <code ngNonBindable>remindAt</code> și <code ngNonBindable>createdAt</code>. O sarcină închisă este 409 <code ngNonBindable>task_closed</code> (cu <code ngNonBindable>status</code>); o persoană care nu are voie să acționeze primește 403 <code ngNonBindable>not_actor</code>; un rezultat sau o valoare de formular greșită este 400 <code ngNonBindable>invalid_input</code>.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "$BASE/tasks?status=open,expired&amp;flow=refund-approval&amp;page=1&amp;size=20"
+curl -X POST $BASE/tasks/8a1d3c70/complete -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "outcome": "approve", "values": &#123; "note": "Checked" &#125; &#125;'</code></pre>
+</div>
+<h2 id="actions-api">Acțiuni proprii</h2>
+<table>
+    <thead>
+        <tr><th>Metodă</th><th>Cale</th><th>Permisiune</th><th>Răspunde</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/actions</code></td><td><code ngNonBindable>flows:read</code></td><td>o pagină de acțiuni (<code ngNonBindable>q</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code>): <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>origin</code> (<code ngNonBindable>ui</code> sau <code ngNonBindable>code</code>), <code ngNonBindable>revision</code>, <code ngNonBindable>type</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/actions/&#123;idOrName&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td>acțiunea cu <code ngNonBindable>definition</code> a ei</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions/validate</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; issues &#125;</code>; corp <code ngNonBindable>&#123; definition &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions</code></td><td><code ngNonBindable>flows:edit</code></td><td>201, acțiunea; corp <code ngNonBindable>&#123; definition &#125;</code>; 409 <code ngNonBindable>name_taken</code></td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/actions/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td>acțiunea; corp <code ngNonBindable>&#123; definition, expectedRevision &#125;</code>; 409 <code ngNonBindable>conflict</code> (răspunde cu <code ngNonBindable>revision</code> curentă), 409 <code ngNonBindable>code_action</code></td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/actions/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td>204; 409 <code ngNonBindable>in_use</code> (cu <code ngNonBindable>flows</code>) dacă nu se dă <code ngNonBindable>?force=true</code>; 409 <code ngNonBindable>code_action</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions/&#123;id&#125;/test</code></td><td><code ngNonBindable>flows:run</code></td><td><code ngNonBindable>&#123; status, output?, error?, durationMs &#125;</code>; corp <code ngNonBindable>&#123; input &#125;</code>; cere și permisiunea tipului acțiunii</td></tr>
+    </tbody>
+</table>
+<p>Vezi <a routerLink="/docs/flows/custom-actions">acțiuni proprii</a>.</p>
+<h2 id="sources-api">Surse de definiții</h2>
+<table>
+    <thead>
+        <tr><th>Metodă</th><th>Cale</th><th>Permisiune</th><th>Răspunde</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>flows:admin</code></td><td><code ngNonBindable>[ &#123; id, title, kind, mode, flows, lastLoadedAt, error? &#125; ]</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>flows:admin</code></td><td>sursa, reîncărcată; 422 <code ngNonBindable>source_error</code> când încărcarea eșuează (fluxurile de dinainte rămân), 409 <code ngNonBindable>not_reloadable</code> pentru fluxurile adăugate din cod</td></tr>
+    </tbody>
+</table>
+<h2 id="webhook-api">Webhookul</h2>
+<table>
+    <thead>
+        <tr><th>Metodă</th><th>Cale</th><th>Permisiune</th><th>Răspunde</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>POST</td><td><code ngNonBindable>/api/qd/flows/hooks/&#123;token&#125;</code></td><td>niciuna: tokenul este acreditarea</td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>Calea este în afara lui <code ngNonBindable>/api/v1/qd</code>. Corpul JSON (cel mult 256 KB) devine <code ngNonBindable>trigger.data</code> și <code ngNonBindable>trigger.input</code>; antetele (cu litere mici, fără <code ngNonBindable>authorization</code> și <code ngNonBindable>cookie</code>) devin <code ngNonBindable>trigger.headers</code>. Când declanșatorul are un <code ngNonBindable>secret</code>, trimite <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code> (altfel 401 <code ngNonBindable>bad_signature</code>). Alte răspunsuri: 404 <code ngNonBindable>not_found</code> pentru un token necunoscut sau pentru un flux dezactivat ori nepublicat, 413 <code ngNonBindable>too_large</code>, 429 <code ngNonBindable>rate_limited</code> peste 60 de apeluri pe minut pentru fiecare token și 429 <code ngNonBindable>flow_busy</code> când limitele fluxului refuză o rulare. Vezi <a routerLink="/docs/flows/triggers">declanșatoare</a>.</p>
+<h2 id="events">Evenimente</h2>
+<p>Pluginul publică aceste evenimente pe magistrala de evenimente a serverului (sursa <code ngNonBindable>flows</code>). Un client vede un eveniment doar dacă deține permisiunea din a doua coloană.</p>
+<table>
+    <thead>
+        <tr><th>Tip</th><th>Public</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:published</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name, version &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name, runId, status, error? &#125;</code>; o rulare expirată se trimite ca <code ngNonBindable>flow:run-failed</code> cu <code ngNonBindable>status: "timed_out"</code></td></tr>
+        <tr><td><code ngNonBindable>flow:task-created</code>, <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-expired</code>, <code ngNonBindable>flow:task-cancelled</code></td><td><code ngNonBindable>flows:tasks</code></td><td><code ngNonBindable>&#123; taskId, runId, flowName, ... &#125;</code> (<code ngNonBindable>title</code> la creare, <code ngNonBindable>claimedBy</code> la preluare, <code ngNonBindable>outcome</code> și <code ngNonBindable>completedBy</code> la încheiere)</td></tr>
+        <tr><td><code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code>, <code ngNonBindable>flow:action-deleted</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; name, type, revision? &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:source-error</code></td><td><code ngNonBindable>flows:admin</code></td><td><code ngNonBindable>&#123; source, detail, message &#125;</code></td></tr>
+    </tbody>
+</table>
+<h2 id="errors">Coduri de eroare</h2>
+<table>
+    <thead>
+        <tr><th>Stare</th><th><code ngNonBindable>error</code></th><th>Înțeles și membri suplimentari</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>400</td><td><code ngNonBindable>invalid_field</code></td><td>o valoare este greșită; <code ngNonBindable>field</code> o numește (și un <code ngNonBindable>page</code> sau <code ngNonBindable>size</code> greșit, o stare care nu există, un nume rezervat sau prost format: <code ngNonBindable>stats</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>tasks</code> și <code ngNonBindable>actions</code> sunt rezervate)</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>corpul nu este JSON valid</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_definition</code></td><td>definiția are erori; <code ngNonBindable>issues</code> le listează (fiecare cu <code ngNonBindable>severity</code>, <code ngNonBindable>code</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>field</code>, <code ngNonBindable>message</code>)</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_yaml</code></td><td>YAML-ul are probleme și nu s-a importat nimic; <code ngNonBindable>errors</code> listează <code ngNonBindable>line</code>, <code ngNonBindable>column</code>, <code ngNonBindable>code</code>, <code ngNonBindable>message</code></td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_input</code></td><td>intrarea rulării sau valorile unei sarcini nu se potrivesc cu parametrii; <code ngNonBindable>field</code> numește valoarea</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>nothing_to_publish</code></td><td>schița este definiția publicată</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_published</code></td><td>fluxul nu are nicio versiune publicată (pentru rulare sau activare)</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_cancellable</code></td><td>rularea este terminată</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_retryable</code></td><td>doar o rulare eșuată sau expirată poate fi reîncercată</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>forbidden</code></td><td>apelantului îi lipsește o permisiune; <code ngNonBindable>permission</code> o numește</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>permission_escalation</code></td><td>fluxul listează permisiuni pe care publicatorul nu le are (<code ngNonBindable>permissions</code>) sau cine salvează nu are voie să pornească un flux pe care îl pornește un job, o acțiune sau un pas <code ngNonBindable>run_flow</code> (<code ngNonBindable>flow</code>)</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>not_runner</code></td><td>fluxul numește executanți, iar apelantul nu este unul dintre ei</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>not_actor</code></td><td>sarcina nu este pentru apelant</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>nu există un asemenea flux, versiune, rulare, sarcină, acțiune sau sursă</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>name_taken</code></td><td>numele fluxului sau al acțiunii este folosit</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>conflict</code></td><td>schița s-a schimbat de când ai citit-o (<code ngNonBindable>draftRevision</code>), la fel acțiunea (<code ngNonBindable>revision</code>), sau sarcina este preluată de altcineva (<code ngNonBindable>claimedBy</code>)</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>code_flow</code>, <code ngNonBindable>code_action</code></td><td>vine dintr-un fișier sau din cod și nu poate fi schimbat aici</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>has_active_runs</code></td><td>fluxul are rulări neterminate (<code ngNonBindable>runs</code>); folosește <code ngNonBindable>force</code></td></tr>
+        <tr><td>409</td><td><code ngNonBindable>in_use</code></td><td>acțiunea este folosită de fluxuri (<code ngNonBindable>flows</code>); folosește <code ngNonBindable>force</code></td></tr>
+        <tr><td>409</td><td><code ngNonBindable>flow_busy</code></td><td>limita <code ngNonBindable>overlap: skip</code> sau <code ngNonBindable>maxQueued</code> a fluxului refuză o rulare</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>task_closed</code></td><td>sarcina nu mai este deschisă (<code ngNonBindable>status</code>)</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_reloadable</code></td><td>sursa nu poate fi reîncărcată</td></tr>
+        <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>corpul depășește limita</td></tr>
+        <tr><td>422</td><td><code ngNonBindable>source_error</code></td><td>o sursă de definiții nu s-a putut încărca (<code ngNonBindable>source</code>)</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>rate_limited</code>, <code ngNonBindable>flow_busy</code></td><td>limita webhookului de 60 de apeluri pe minut sau limitele fluxului (doar la webhook)</td></tr>
+        <tr><td>503</td><td><code ngNonBindable>unavailable</code></td><td>registrul de pași nu este disponibil (instrumentul MCP <code ngNonBindable>flows_schema</code>)</td></tr>
+    </tbody>
+</table>
+<p>Codurile cu care eșuează un <strong>pas</strong> (<code ngNonBindable>command_failed</code>, <code ngNonBindable>http_status</code>, <code ngNonBindable>http_blocked</code>, <code ngNonBindable>http_error</code>, <code ngNonBindable>step_timeout</code>, <code ngNonBindable>step_unavailable</code>, <code ngNonBindable>config_error</code>, <code ngNonBindable>permission_denied</code>, <code ngNonBindable>step_error</code>, <code ngNonBindable>check_failed</code>, <code ngNonBindable>subflow_failed</code>, <code ngNonBindable>too_deep</code>, <code ngNonBindable>task_cancelled</code>) și codurile care încheie o <strong>rulare</strong> (<code ngNonBindable>step_limit</code>, <code ngNonBindable>run_timeout</code>, <code ngNonBindable>state_too_large</code>, <code ngNonBindable>definition_missing</code>, <code ngNonBindable>failed</code>) se află în <code ngNonBindable>error</code> al rulării și al pasului, nu într-un răspuns HTTP; vezi <a routerLink="/docs/flows/runs">rulări</a>.</p>

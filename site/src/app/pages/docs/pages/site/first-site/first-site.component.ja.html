@@ -1,0 +1,80 @@
+<!-- source: 759575424a62889c -->
+<h1>最初のサイト</h1>
+<p>
+    このページでは、何もないところから小さなサイトを作り、公開します。Console を開いていて、site プラグインがインストールされている人向けです。
+    権限 <code ngNonBindable>site:admin</code> (サイトの作成用) と
+    <code ngNonBindable>site:publish</code> が必要です。グループ <code ngNonBindable>admin</code> のアカウントは、どちらも持っています。
+</p>
+
+<h2 id="create">1. サイトを作成する</h2>
+<ol>
+    <li>サイドバーの<strong>サイト</strong>を開きます。サイトの一覧が表示されます。まだサイトがなければ「サイトはまだありません」と表示されます。</li>
+    <li><strong>新しいサイト</strong>を選びます。ステップつきのダイアログが開きます。</li>
+    <li><strong>名前</strong>: サイトの名前を入力します (例: <em>Garden Studio</em>)。</li>
+    <li>
+        <strong>アドレス</strong>: サイトを配信する場所を選びます。最初は<em>このサーバー上のパスの下</em>を選び、ダイアログが名前から作って提案するパス (<code ngNonBindable>/garden-studio</code>) をそのまま使います。ダイアログには、完全なアドレスつきで
+        <em>サイトのアドレス:</em>が表示されます。ほかの選択肢は<a routerLink="/docs/site/addresses">アドレスとホスト</a>を参照してください。
+    </li>
+    <li>
+        <strong>テーマを選択</strong>し、テーマに用意されたページがあれば、使うものを選びます。テーマを選ばない場合や、サーバーにテーマがない場合、
+        このステップは<strong>開始点</strong>になり、空白、ランディングページ、ビジネス、ブログの 4 つのスターターがあります。
+    </li>
+    <li><strong>概要</strong>を確認して、作成します。Console が、ホームページ、各ページ、メニュー、ヘッダー、フッターを作成し、サイトを開きます。</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-new-site.webp" alt="新しいサイトのダイアログのアドレスのステップ。サイトのアドレスが表示されている" loading="lazy" />
+    <figcaption>新しいサイトのダイアログ: アドレスのステップ</figcaption>
+</figure>
+<p>表示されるのは、サイトの<strong>概要</strong>です。ページの一覧と、まだ何も公開されていないことを示す状態が表示されます。</p>
+
+<h2 id="edit">2. ホームページを編集する</h2>
+<ol>
+    <li>サイトのナビゲーションで<strong>ページ</strong>を開き、ホームページを選びます。ブロックつきのページとプレビューが表示されます。</li>
+    <li>ページ上のテキストをクリックして、書き換えます。変更は下書きなので、訪問者にはまだ見えません。</li>
+    <li>ブロックピッカーでブロックを追加します (例: <em>cta</em>、行動を促すボタン)。そして、そのフィールドを入力します。</li>
+    <li>保存します。ページは<em>変更あり</em>の状態になります。最後の公開より後に保存された状態です (一度も公開していなければ<em>下書き</em>です)。</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-page-editor.webp" alt="ページエディター: ブロックのアウトライン、ページのプレビュー、選択したブロックの設定" loading="lazy" />
+    <figcaption>ページエディター</figcaption>
+</figure>
+<p>ブロックについては、<a routerLink="/docs/site/pages-and-blocks">ページとブロック</a>を参照してください。</p>
+
+<h2 id="publish">3. 公開する</h2>
+<ol>
+    <li><strong>サイトを公開…</strong>を選びます。ダイアログが開きます。</li>
+    <li>必要ならメモを添えて、確定します。サイト全体がビルドされます。</li>
+    <li><em>バージョン 1 が公開されました</em>と表示されます。ビルドに警告があれば、ダイアログに一覧表示されます。</li>
+</ol>
+<p>手順 1 のダイアログに表示されたアドレスを開きます。作成したサイトが表示されます。</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-done.webp" alt="公開に成功したあとの公開ダイアログ: バージョン 1 が公開された" loading="lazy" />
+    <figcaption>最初のバージョンを公開する</figcaption>
+</figure>
+
+<h2 id="when-it-does-not-work">うまくいかないとき</h2>
+<ul>
+    <li><strong>アドレスが 404 になる。</strong> まだ何も公開されていないか、パスが間違っています。サイトの<em>アドレス</em>セクションを確認してください。</li>
+    <li><strong>ドメイン名が拒否される。</strong> サインインのないサーバーは、知っているホスト名しか受け付けません。その名前を <code ngNonBindable>allowedHosts</code> または <code ngNonBindable>QD_ALLOWED_HOSTS</code> に追加してください。<a routerLink="/docs/site/addresses">アドレスとホスト</a>を参照してください。</li>
+    <li><strong>Python や .NET のサーバーで公開に失敗する。</strong> そこでは Console がサイトをビルドします。<a routerLink="/docs/site/python-and-dotnet">Python と .NET のサーバー</a>を参照してください。</li>
+</ul>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">ページとブロック</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">テーマ</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">フォームと送信内容</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">公開とバージョン</span>
+    </a>
+</div>

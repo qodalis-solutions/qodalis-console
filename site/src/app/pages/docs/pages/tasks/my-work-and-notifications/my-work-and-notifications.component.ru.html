@@ -1,0 +1,74 @@
+<!-- source: 0e808ac2cd31fdc0 -->
+<h1>Моя работа и уведомления</h1>
+<p><strong>Моя работа</strong> — это один список входящих на человека: всё, что его ждёт, из каждого проекта, который он видит. <strong>Уведомления</strong> сообщают человеку, когда что-то происходит с задачей, а раз в день — что подходит к сроку и что просрочено.</p>
+<h2 id="my-work">Моя работа</h2>
+<p><code ngNonBindable>GET /my-work</code> отвечает элементами вызывающего, самые срочные первыми, в виде <code ngNonBindable>&#123; total, totals, unavailable, items &#125;</code>: <code ngNonBindable>items</code> — одна страница (<code ngNonBindable>kind</code>, <code ngNonBindable>page</code> и <code ngNonBindable>size</code> сужают и делят её на страницы), <code ngNonBindable>totals</code> считает каждый вид. У элемента есть <code ngNonBindable>kind</code>, <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>subtitle</code>, <code ngNonBindable>url</code>, <code ngNonBindable>dueAt</code>, <code ngNonBindable>priority</code>, <code ngNonBindable>state</code>, <code ngNonBindable>source</code> и <code ngNonBindable>createdAt</code>.</p>
+<table>
+    <thead>
+        <tr><th>Вид</th><th>Что перечисляет</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>assigned</code></td><td>Открытые задачи, назначенные вам</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>Ваши открытые назначенные задачи со сроком до 3 дней от сегодняшнего дня и все просроченные (дни считаются в <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">часовом поясе задач</a>)</td></tr>
+        <tr><td><code ngNonBindable>mentioned</code></td><td>Задачи, где у вас есть непрочитанное упоминание</td></tr>
+        <tr><td><code ngNonBindable>watching</code></td><td>Задачи, за которыми вы наблюдаете</td></tr>
+        <tr><td><code ngNonBindable>approval</code></td><td>Его добавляет плагин Flows, когда есть оба плагина: задачи flow (ожидающие шаги), с которыми человек может что-то сделать, показываются как <strong>Согласования</strong>. См. <a routerLink="/docs/tasks/flows-and-tasks" fragment="approvals">Flows и задачи</a></td></tr>
+        <tr><td>другие</td><td>Виды, которые добавляют другие плагины, см. <a href="#providers">поставщиков</a></td></tr>
+    </tbody>
+</table>
+<h3 id="count">Счётчик</h3>
+<p><code ngNonBindable>GET /my-work/count</code> отвечает только числами, для значка в меню: <code ngNonBindable>&#123; total, totals, unavailable, timeZone, today &#125;</code>. <code ngNonBindable>total</code> — то, что ждёт человека: назначенные и упомянутые задачи и все виды поставщиков (включая согласования). <code ngNonBindable>due</code> входит в <code ngNonBindable>assigned</code>, а <code ngNonBindable>watching</code> приведён для сведения, поэтому ни то ни другое не прибавляется повторно. Счётчик кешируется на 10 секунд для каждого человека и сбрасывается любой записью задачи и тем, что человек прочитал свои упоминания; <code ngNonBindable>timeZone</code> и <code ngNonBindable>today</code> никогда не кешируются.</p>
+<h3 id="mentions">Чтение упоминаний</h3>
+<p><strong>Чтение ничего не записывает.</strong> <code ngNonBindable>GET /tasks/&#123;ref&#125;</code>, <code ngNonBindable>tasks_get</code> и <code ngNonBindable>todo show</code> оставляют ваши непрочитанные упоминания как есть. Упоминание становится прочитанным только через <code ngNonBindable>POST /my-work/mentions/read</code> с <code ngNonBindable>&#123; "refs": ["RB-42"] &#125;</code> (ключи или id задач; задача, которую вызывающий не видит, пропускается) или <code ngNonBindable>&#123; "all": true &#125;</code>. Он отвечает <code ngNonBindable>&#123; marked, mentioned &#125;</code>: <code ngNonBindable>marked</code> считает только ваши собственные упоминания, которые изменились (задача, которую вы не видите, удалённая или уже прочитанная, не считается), а <code ngNonBindable>mentioned</code> — то, что остаётся непрочитанным. Console вызывает его для задачи, панель которой вы открываете, и для кнопки <em>Отметить прочитанным</em>. Вам отправляется событие <code ngNonBindable>task:mentions-read</code>, чтобы другие ваши вкладки обновили свой значок.</p>
+<h3 id="providers">Поставщики: другие плагины добавляют виды</h3>
+<p>Плагин добавляет собственные виды в «Мою работу» и в её счётчик, регистрируя <strong>поставщика</strong> в общем сервисе <code ngNonBindable>tasks</code>. У поставщика есть <code ngNonBindable>source</code>, его <code ngNonBindable>kinds</code> (строчные буквы, цифры, <code ngNonBindable>-</code> и <code ngNonBindable>_</code>, начиная с буквы, до 32 символов), функция <code ngNonBindable>list</code> (для человека и запрошенных видов, не больше <code ngNonBindable>limit</code> элементов, самые срочные первыми) и функция <code ngNonBindable>count</code> (число элементов по видам).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// service = context.services.get('tasks') (or builder.pluginServices of the server)
+service.myWork.register(&#123; source, kinds, list, count &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># service = context.services.get("tasks") (or builder.plugin_services of the server)
+service.my_work.register(&#123;"source": ..., "kinds": [...], "list": ..., "count": ...&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// the shared service "tasks" (context.Provide("tasks", ...)), or TasksService from the container
+TasksService.MyWork.Register(provider);</code></pre>
+</div>
+<p>Поставщик, который дал сбой или отвечает дольше <strong>2 секунд</strong>, пропускается в этом ответе и называется в <code ngNonBindable>unavailable</code>; остальные отвечают как обычно. Console называет его в неброской заметке. Плагин Flows регистрирует такого поставщика, когда есть оба плагина (вид <code ngNonBindable>approval</code>, <code ngNonBindable>source: flows</code>), в любом порядке подключения. Поставщик может также указать <code ngNonBindable>invalidateOn</code> — типы событий, которые меняют его числа: кешированный счётчик сбрасывается, когда одно из них опубликовано (поставщик Flows называет события, при которых задача flow открывается, берётся в работу и закрывается).</p>
+<h2 id="notifications">Уведомления</h2>
+<p>Уведомления идут через сервис уведомлений сервера (колокольчик в Console и каналы сообщений человека) названному человеку, со ссылкой на задачу (<code ngNonBindable>/x/tasks?task=RB-42</code>). Каждая ситуация — отдельное уведомление, ключом которого служат вид, задача, человек и то, что произошло (версия задачи, комментарий), поэтому повторное сообщение об одном и том же ничего не меняет.</p>
+<table>
+    <thead>
+        <tr><th>Вид</th><th>Кого уведомляют</th><th>Когда</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.assigned</code></td><td>Вновь назначенных людей</td><td>Задача создана с исполнителями, либо исполнителей добавляют обновление, массовое изменение или команда</td></tr>
+        <tr><td><code ngNonBindable>tasks.mentioned</code></td><td>Вновь упомянутых людей</td><td>В описании или комментарии назван <code ngNonBindable>&#64;кто-то</code> (при редактировании уже имевшиеся упоминания не повторяются). Упоминание остаётся непрочитанным в разделе «Моя работа», пока его не отметят прочитанным</td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code></td><td>Исполнителей и наблюдателей задачи</td><td>Добавлен комментарий. Не его автора и не тех, кого он упоминает (они получают <code ngNonBindable>tasks.mentioned</code>)</td></tr>
+        <tr><td><code ngNonBindable>tasks.status</code></td><td>Наблюдателей задачи</td><td>Её статус меняется (маршрут перемещения, <code ngNonBindable>PUT</code>, массовое изменение, <code ngNonBindable>todo done</code>)</td></tr>
+        <tr><td><code ngNonBindable>tasks.reminders</code></td><td>Исполнителей открытых задач</td><td>Одна сводка на человека в день от ежедневного джоба, см. ниже</td></tr>
+    </tbody>
+</table>
+<p>Правила:</p>
+<ul>
+    <li><strong>Никогда о собственном действии.</strong> Никогда тому, кто не видит проект <em>в момент отправки уведомления</em>: человек, потерявший доступ, больше ничего не получает, как и отключённая учётная запись или запись без <code ngNonBindable>tasks:use</code>.</li>
+    <li><strong>Одно уведомление на человека за одну запись.</strong> Человек, названный сразу несколькими видами, получает первый вид из таблицы выше.</li>
+    <li><strong>Одно на человека за один массовый запрос.</strong> Массовое изменение уведомляет каждого один раз («ann назначила вам 12 задач», с первыми ключами), а не по разу на каждую задачу.</li>
+    <li><strong>Они никогда не ломают и не задерживают запись.</strong> Их создают после того, как запись зафиксирована и на неё дан ответ, не дожидаясь их. Каждое отправляется в собственной защите, так что сбой одного не останавливает остальные, а сам сбой записывается в журнал.</li>
+    <li><strong>Переключатели общие для всех.</strong> Настройки <code ngNonBindable>notifyAssigned</code>, <code ngNonBindable>notifyMentioned</code>, <code ngNonBindable>notifyComments</code>, <code ngNonBindable>notifyStatus</code>, <code ngNonBindable>notifyDue</code> и <code ngNonBindable>notifyOverdue</code> включают или отключают каждый вид для всего плагина (две последние решают, будут ли в сводке «срок завтра» и «просрочено»). Тексты на английском. Переключатель для каждого человека и тексты на 11 языках Console ждут настроек уведомлений для каждого человека в сервисе уведомлений сервера, которых у него пока нет.</li>
+    <li><strong>Сервис уведомлений хранит свои элементы отдельно в каждой копии сервера</strong> (в памяти и в файле): не больше 200 на получателя и 500 адресованных всем, запись происходит через 250 мс после изменения и при остановке сервера. Человек видит то, что есть в копии, к которой он обращается, а уведомление, созданное при записи, попадает в копию, которая обслужила запись. Общее хранилище — дело будущего. Никого не уведомляют, если на сервере нет сервиса уведомлений или плагина users.</li>
+</ul>
+<h2 id="reminders">Ежедневная сводка</h2>
+<p>Один джоб, <code ngNonBindable>tasks.reminders</code>, запускается каждый день в <strong>08:00 по часовому поясу задач</strong> (cron <code ngNonBindable>0 8 * * *</code>, зарегистрирован с этим поясом). <strong>Ему нужен плагин jobs</strong>; без него напоминаний нет, а остальные виды это не затрагивает.</p>
+<ul>
+    <li>Каждый человек получает <strong>одну сводку в день</strong>: открытые назначенные ему задачи со сроком завтра и те, что стали просроченными за последние 7 дней, например «2 задачи со сроком завтра, 1 просрочена». Она ведёт в «Мою работу» и имеет ключ <code ngNonBindable>tasks.reminders:&lt;userId&gt;:&lt;day&gt;</code>.</li>
+    <li>Удалённая задача, задача в статусе <code ngNonBindable>done</code>, задача архивного проекта и проект, который человек больше не видит, в сводку не попадают. Не получают её и отключённая учётная запись, и запись без <code ngNonBindable>tasks:use</code>.</li>
+    <li>Когда отправляется новая сводка, сводка более раннего дня отзывается, так же как и сводка человека, которому больше нечего сообщить.</li>
+    <li><strong>Он запускается один раз в день на всё развёртывание.</strong> Перед отправкой джоб вносит день в <code ngNonBindable>QdTasksReminderRuns</code>, а копия сервера, у которой вставка не удалась, потому что строка уже есть, пропускает запуск. Строки старше 30 дней удаляет тот же джоб.</li>
+    <li>После простоя в 08:00 джоб запускается в своё следующее время и <strong>не наверстывает</strong> пропущенные дни; просроченная задача остаётся в сводках 7 дней.</li>
+    <li>Смена пояса джоба в плагине jobs сдвигает час запуска, но не дни, за которые считается сводка: они следуют за <code ngNonBindable>timeZone</code> плагина.</li>
+</ul>
+<p>Плагин jobs запускает и <code ngNonBindable>tasks.cleanup</code>, который удаляет задачи, удалённые более <code ngNonBindable>deletedTaskDays</code> назад. Без него это делает ежедневный таймер.</p>

@@ -1,0 +1,51 @@
+<!-- source: 2fb0a052b0a83f93 -->
+<h1>数据资源管理器数据源</h1>
+<p>数据资源管理器的<strong>数据源</strong>是一条保存的记录，指向某个<a routerLink="/docs/connections/overview">连接</a>。一个提供程序插件可以服务任意数量的数据源，数据源可以在服务器运行期间添加、修改和移除。</p>
+<h2 id="what">有什么变化</h2>
+<p>提供程序插件（<code ngNonBindable>data-explorer-postgres</code>、<code ngNonBindable>-mysql</code>、<code ngNonBindable>-mssql</code>、用于 SQLite 的 <code ngNonBindable>-sql</code>、<code ngNonBindable>-mongo</code>、<code ngNonBindable>-redis</code>、<code ngNonBindable>-elasticsearch</code>）不再有自己的设置。每个插件注册一个<strong>数据源类型</strong>和一个连接测试器。数据源说明它读取哪个连接以及如何读取：</p>
+<table>
+    <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>字母、数字、<code ngNonBindable>.</code>、<code ngNonBindable>-</code>、<code ngNonBindable>_</code>；之后不能更改</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>自由文本</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>数据源类型（<code ngNonBindable>postgres</code>、<code ngNonBindable>mongo</code> 等）；只有多个类型都适合该连接时才需要</td></tr>
+        <tr><td><code ngNonBindable>connection</code></td><td>它读取的连接的名称。不能为空。多个数据源可以共用一个连接（一个带脱敏的只读数据源，一个供管理员使用）</td></tr>
+        <tr><td><code ngNonBindable>readOnly</code></td><td>默认开启：服务器会拒绝修改数据的查询</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code>、<code ngNonBindable>maxRows</code></td><td>限制（默认 30000 毫秒和 1000 行）</td></tr>
+        <tr><td><code ngNonBindable>masking</code>、<code ngNonBindable>maskColumns</code>、<code ngNonBindable>dropColumns</code>、<code ngNonBindable>allowedObjects</code>、<code ngNonBindable>requiredPermissions</code>、<code ngNonBindable>exportPermissions</code>、<code ngNonBindable>audit</code></td><td>数据源的访问、脱敏和审计选项（与在代码中声明的数据源相同）</td></tr>
+    </tbody>
+</table>
+<h2 id="console">在 Console 中</h2>
+<p><strong>数据浏览器</strong>页面的数据源选择器末尾有<strong>添加数据源…</strong>和<strong>管理数据源…</strong>（两者都需要 <code ngNonBindable>data:admin</code>）。</p>
+<ul>
+    <li><strong>添加数据源</strong>就是连接对话框再加最后一步：选择或创建连接，然后填写名称、说明、数据源类型（只有多个类型都适合时才有）、<em>只读</em>、<em>最多行数</em>、<em>超时（毫秒）</em>，以及包含审计和脱敏的<em>限制与保护</em>组。<strong>测试</strong>会显示“数据源可以打开。”并附带服务器版本；对于没有测试器的类型，则显示“主机有响应；未检查登录。”</li>
+    <li><strong>管理数据源</strong>列出已保存的数据源和来自代码的数据源及其<strong>状态</strong>（<em>就绪</em>，或带消息的<em>错误</em>），并可编辑或删除已保存的数据源。在代码中声明的数据源显示<em>来自代码</em>，不能更改（“由服务器的代码定义：请在那里修改。”）。</li>
+    <li>删除数据源：已打开的标签页和已保存的查询会保留其文本，但在你选择另一个数据源之前无法运行。</li>
+</ul>
+<p>无法打开的数据源（连接已不存在、缺少提供程序插件、密钥无法读取）会留在列表中，状态为<em>错误</em>，并附带一条不含任何凭据的消息，且不会在查询时提供。创建、修改或删除数据源会立即生效，无需重启。</p>
+<h2 id="terminal">在终端和 API 中</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>data sources types
+data sources list
+data sources add billing --connection main --max-rows 500
+data sources set billing --read-write
+data sources rm billing</code></pre>
+</div>
+<p>路由位于 <code ngNonBindable>/api/qd/data-explorer</code> 下（查询需要 <code ngNonBindable>data:query</code>，管理需要 <code ngNonBindable>data:admin</code>）：</p>
+<table>
+    <thead>
+        <tr><th>路由</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /source-types</code></td><td>已安装的数据源类型，以及它们能打开哪些连接类型</td></tr>
+        <tr><td><code ngNonBindable>GET /admin/sources</code>、<code ngNonBindable>POST /admin/sources</code></td><td>列出（分页）和创建</td></tr>
+        <tr><td><code ngNonBindable>GET</code>、<code ngNonBindable>PUT</code>、<code ngNonBindable>DELETE /admin/sources/&#123;name&#125;</code></td><td><code ngNonBindable>PUT</code> 需要 <code ngNonBindable>expectedVersion</code>；更新只写明要更改的内容；来自代码的数据源返回 409 <code ngNonBindable>read_only_origin</code></td></tr>
+        <tr><td><code ngNonBindable>POST /admin/sources/test</code></td><td><code ngNonBindable>&#123; connection, type? &#125;</code>，在保存之前试用一个数据源</td></tr>
+        <tr><td><code ngNonBindable>GET /sources</code></td><td>对执行查询的人保持不变；每一项增加 <code ngNonBindable>type</code> 和 <code ngNonBindable>origin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="upgrade">升级</h2>
+<p>以前由其设置提供一个数据源的提供程序，会被转换一次：它的连接字符串成为一个连接，它的选项成为一个同名的已保存数据源。见<a routerLink="/docs/connections/upgrade">升级时会发生什么</a>。</p>

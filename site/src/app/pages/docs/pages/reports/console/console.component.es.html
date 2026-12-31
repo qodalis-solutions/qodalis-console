@@ -1,0 +1,52 @@
+<!-- source: 0859367f073572b1 -->
+<h1>Informes en la Console</h1>
+<p>El plugin de informes incluye su propia página para la <a routerLink="/docs/console">Qodalis Console</a>: <strong>Informes</strong>, en el grupo <em>Insights</em> del menú izquierdo, visible para todas las personas que tienen <code ngNonBindable>reports:read</code>. Está disponible en los once idiomas de la Console. La página forma parte del paquete del plugin; un servidor sin el plugin (o sin la compilación de la Console dentro del paquete) no tiene página Informes.</p>
+<h2 id="the-list">La lista</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="La lista de informes" loading="lazy" />
+    <figcaption>Búsqueda, filtro por categoría, favoritos, insignias de origen, Nuevo informe e Importar JSON</figcaption>
+</figure>
+<ul>
+    <li>La <strong>búsqueda</strong> coincide con el id, el título y la descripción; el filtro de <strong>categoría</strong> y la estrella de <strong>favoritos</strong> reducen la lista; la lista está paginada y la página se conserva en la URL.</li>
+    <li>Un informe creado en código lleva la insignia <strong>Desde código</strong>. No se puede editar ni eliminar, solo duplicar en un informe propio.</li>
+    <li><strong>Nuevo informe</strong> abre el constructor; <strong>Importar JSON</strong> toma un archivo de definición (JSON) y pregunta antes de sobrescribir un informe con el mismo id. El terminal hace lo mismo: consulta <a routerLink="/docs/reports/terminal-and-mcp" fragment="import-export-duplicate">terminal y MCP</a>.</li>
+</ul>
+<h2 id="the-viewer">El visor</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-viewer-with-charts.webp" alt="Un informe con indicadores, gráficos y una tabla" loading="lazy" />
+    <figcaption>Un informe con indicadores (comparación y minigráfico), gráficos y una tabla</figcaption>
+</figure>
+<p>Al abrir un informe verás:</p>
+<ul>
+    <li>el <strong>formulario de parámetros</strong>: un intervalo de fechas con ajustes predefinidos (hoy, últimos 7 días, este mes, ...) y un intervalo personalizado, selectores para <code ngNonBindable>enum</code>, chips para <code ngNonBindable>multiEnum</code>, y campos de número y de texto con sus límites. <strong>Ejecutar</strong> ejecuta el informe con la zona horaria del navegador;</li>
+    <li>los <strong>bloques</strong> en la cuadrícula de 12 columnas (una sola columna en el móvil). Un bloque que falla muestra su propio error y el resto del informe se dibuja igualmente; un conjunto de datos que falla marca la ejecución como <em>Parcial</em>;</li>
+    <li>el <strong>menú de exportación</strong>: todos los formatos que anuncia el servidor (CSV, JSON, HTML, SVG y, si los plugins están instalados, XLSX, PDF y PNG). Al elegir uno se descarga el archivo con el nombre que da el servidor. Cada bloque de <strong>gráfico</strong> tiene además su propio menú de exportación (SVG, y PNG con el plugin de PDF);</li>
+    <li><strong>Copiar enlace</strong>: copia una URL con los parámetros incluidos, para que un compañero abra la misma vista (un intervalo de fechas con la forma de texto <code ngNonBindable>from..to</code>);</li>
+    <li><strong>Duplicar</strong>, y <strong>Editar</strong> para los informes creados en la Console;</li>
+    <li>las pestañas <strong>Ejecuciones</strong> (el historial, con el estado, la duración, el usuario y el origen de cada una; una ejecución que se exportó o se programó puede reabrirse con sus filas y sus archivos pueden descargarse de nuevo) y <strong>Programaciones</strong>.</li>
+</ul>
+<h2 id="the-builder">El constructor</h2>
+<p><em>Nuevo informe</em> o <em>Editar</em> abre el constructor. Valida mientras escribes y <strong>Guardar queda desactivado mientras el formulario no sea válido</strong> (un error nombra el campo).</p>
+<ol>
+    <li><strong>Detalles</strong>: id, título, categoría, icono, descripción y el <strong>permiso requerido</strong>, que se elige de la lista de permisos del servidor (no se escribe).</li>
+    <li><strong>Parámetros</strong>: añade un parámetro, su tipo, su valor por defecto, <code ngNonBindable>required</code>, los límites y las opciones (estáticas, o tomadas de un conjunto de datos).</li>
+    <li><strong>Conjuntos de datos</strong>: elige el <strong>proveedor</strong> y el <strong>origen de datos</strong> (el selector agrupa los orígenes por proveedor) y usa el modo que el origen permita: - <strong>Visual</strong>, para orígenes SQL con un dialecto conocido: elige una tabla (del esquema del origen), añade uniones (tabla, tipo, las columnas que coinciden), elige las columnas con una agregación o una agrupación de fechas, añade condiciones (columna, operador, un valor o un parámetro del informe, o <em>in range</em> para un intervalo de fechas), orden y límite. <strong>Mostrar consulta</strong> compila el modelo y muestra la consulta; <strong>Convertir en consulta</strong> lo transforma en un conjunto de datos de consulta, sin vuelta atrás; - <strong>Consulta</strong>: el editor SQL de la Console (el mismo que el del explorador de datos) con autocompletado de <code ngNonBindable>&#64;parameter</code>; - en un origen de <strong>código</strong> no hay ninguno de los dos: sus parámetros declarados se pueden añadir al informe con un clic.</li>
+    <li><strong>Bloques</strong>: elige el tipo y el conjunto de datos; el formulario del gráfico se alimenta con las columnas de la vista previa (tipo, x, series, división, agrupación, apilado, formatos). Define el <code ngNonBindable>width</code> y mueve los bloques hacia arriba o abajo.</li>
+    <li><strong>Vista previa</strong>: cada conjunto de datos tiene una vista previa de sus primeras 200 filas, y el informe completo tiene una vista previa en vivo.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-visual-builder.webp" alt="El constructor visual de consultas" loading="lazy" />
+    <figcaption>El constructor visual: tabla, uniones, columnas con agregación y agrupación, condiciones, orden y límite</figcaption>
+</figure>
+<p>El constructor también exporta la definición como JSON e importa una, que es la manera de mover informes entre servidores o de guardarlos en un repositorio (el terminal tiene <code ngNonBindable>reports definition</code> y <code ngNonBindable>reports import</code> para lo mismo).</p>
+<p>Guardar un informe requiere <code ngNonBindable>reports:write</code> <strong>y</strong> el derecho de consultar cada origen que usa (la comprobación propia del explorador de datos); un conjunto de datos de manejador (<code ngNonBindable>code</code>) requiere <code ngNonBindable>reports:admin</code>. Si alguien guardó una versión más reciente entretanto, se rechaza el guardado (<code ngNonBindable>stale_version</code>): recarga, combina los cambios y guarda de nuevo. Consulta <a routerLink="/docs/reports/permissions">permisos</a>.</p>
+<h2 id="schedules">Programaciones</h2>
+<p>La pestaña <strong>Programaciones</strong> de un informe (visible cuando el plugin de trabajos está presente) muestra sus programaciones con la última ejecución y su estado, y permite añadir, editar, activar, desactivar y eliminar, y también <strong>ejecutar una ahora</strong>. Una programación tiene un nombre, una expresión cron (con ajustes predefinidos diario, semanal y mensual), una zona horaria, los valores de los parámetros (un ajuste como <em>Últimos 7 días</em> se resuelve cuando se ejecuta la programación), los formatos y la entrega: ninguna, el hook de tu aplicación o un canal de mensajería (correo, SMS, push, chat) con los destinatarios y <em>adjuntar los archivos</em>. Consulta <a routerLink="/docs/reports/schedules">programaciones y entrega</a>.</p>
+<h2 id="pin-to-the-overview">Fijar en el Resumen</h2>
+<p>Un bloque de <strong>stat</strong> o de <strong>gráfico</strong> tiene un botón <em>Fijar en Resumen</em> que lo coloca en la página Resumen de la Console. Las fijaciones pertenecen a la persona que ha iniciado sesión y se guardan <strong>en el navegador</strong> (almacenamiento local), por lo que no la acompañan a otro navegador. El Resumen ejecuta una sola vez cada informe fijado, con los parámetros con los que se fijó, y los bloques fijados de un mismo informe comparten esa ejecución. Un enlace sobre los bloques abre el informe; un bloque cuyo informe o bloque se eliminó muestra un aviso con <em>Desfijar</em>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-overview-pin.webp" alt="Un bloque de informe fijado en el Resumen" loading="lazy" />
+    <figcaption>Un stat y un gráfico fijados en el Resumen, junto a las tarjetas del servidor</figcaption>
+</figure>
+<h2 id="settings">Ajustes</h2>
+<p>Los ajustes del plugin (base de datos, límite de filas, tiempo de espera, retención, directorio de archivos, secreto de los enlaces) se editan en la página <strong>Plugins</strong> de la Console, en la página propia del plugin. Consulta <a routerLink="/docs/reports/overview" fragment="install">resumen</a> y <a routerLink="/docs/reports/exports">exportaciones</a>.</p>

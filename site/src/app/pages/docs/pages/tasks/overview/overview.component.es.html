@@ -1,0 +1,131 @@
+<!-- source: 9778e46becc3f2ad -->
+<h1>Tareas</h1>
+<p>El plugin <strong>Tasks</strong> gestiona las tareas de un equipo en tu servidor: <strong>proyectos</strong> con un tablero y una lista, <strong>tareas</strong> con un estado, personas, etiquetas, una fecha límite, comentarios y un historial, y un lugar para cada persona, <strong>Mi trabajo</strong>, que reúne todo lo que la espera. Es un plugin de servidor creado una sola vez para los servidores Node, .NET y Python, con la misma API, las mismas reglas y la misma página de la Console en los tres.</p>
+<p>Una tarea tiene una referencia legible, <code ngNonBindable>RB-42</code> (la clave del proyecto y un número), que sirve en todas las rutas, comandos y herramientas. Cada proyecto tiene su propio <strong>flujo de trabajo</strong>: una lista ordenada de estados, cada uno con una categoría (<code ngNonBindable>todo</code>, <code ngNonBindable>active</code> o <code ngNonBindable>done</code>).</p>
+<h2 id="what-you-get">Qué incluye</h2>
+<table>
+    <thead>
+        <tr><th>Dónde</th><th>Qué</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>Una página Tareas (grupo <em>Operaciones</em>): Mi trabajo, un tablero con arrastrar y soltar, una lista con filtros y cambios en bloque, un panel de tarea y los ajustes del proyecto. Consulta <a routerLink="/docs/tasks/console">la Console</a>.</td></tr>
+        <tr><td>Terminal</td><td>El comando de servidor <code ngNonBindable>todo</code> (<code ngNonBindable>todo ls</code>, <code ngNonBindable>add</code>, <code ngNonBindable>move</code>, <code ngNonBindable>board</code> y más) y el plugin web <code ngNonBindable>todo</code> en modo servidor. Consulta <a routerLink="/docs/tasks/terminal-and-mcp">terminal y MCP</a>.</td></tr>
+        <tr><td>MCP</td><td>Ocho herramientas, <code ngNonBindable>tasks_my_work</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_get</code>, <code ngNonBindable>tasks_create</code>, <code ngNonBindable>tasks_update</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>tasks_comment</code> y <code ngNonBindable>tasks_projects</code>.</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/tasks</code>. Consulta <a routerLink="/docs/tasks/api">la referencia de la API</a>.</td></tr>
+        <tr><td>Notificaciones</td><td>La campana de la Console y los canales de mensajería de la persona avisan cuando se asigna una tarea, se menciona a alguien, etc., además de un resumen diario de lo que vence y de lo vencido. Consulta <a routerLink="/docs/tasks/my-work-and-notifications">Mi trabajo y notificaciones</a>.</td></tr>
+        <tr><td>Flows</td><td>Cinco pasos y un disparador para los flujos (<code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> y más), y los pasos de espera del plugin Flows como <em>Aprobaciones</em> en Mi trabajo. Consulta <a routerLink="/docs/tasks/flows-and-tasks">Flows y tareas</a>.</td></tr>
+        <tr><td>Eventos</td><td><code ngNonBindable>task:created</code>, <code ngNonBindable>task:updated</code>, <code ngNonBindable>task:moved</code>, <code ngNonBindable>task:deleted</code>, <code ngNonBindable>task:commented</code> y más en el bus de eventos del servidor, que solo ven las personas que pueden ver el proyecto. Consulta <a routerLink="/docs/tasks/api" fragment="events">los eventos</a>.</td></tr>
+    </tbody>
+</table>
+<h2 id="install">Instalación</h2>
+<p>Tasks es un plugin de servidor. Un servidor que no lo tiene no muestra la página Tareas, ni el comando de servidor <code ngNonBindable>todo</code>, ni las rutas <code ngNonBindable>/tasks</code>. Instálalo desde la Tienda de plugins (la página Plugins de la Console, pestaña <em>Tienda</em>) o en código.</p>
+<table>
+    <thead>
+        <tr><th>Paquete</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Tasks (obligatorio)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-tasks</code></td><td><code ngNonBindable>qodalis-server-plugin-tasks</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Tasks</code></td></tr>
+        <tr><td>Almacenamiento en base de datos</td><td>el ajuste <code ngNonBindable>database</code> (el plugin databases)</td><td><code ngNonBindable>qodalis-server-plugin-tasks[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Tasks.EfCore</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-tasks</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-tasks
+pip install "qodalis-server-plugin-tasks[database]"   # keep tasks in a database of the databases plugin</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Tasks
+dotnet add package Qodalis.Server.Plugin.Tasks.EfCore   # tasks kept in a database</code></pre>
+</div>
+<p>El plugin <strong>necesita el plugin users</strong> (quién es quién, los grupos y los nombres de los asignados y las menciones). Los demás plugins son opcionales o dependen de cómo guardes los datos:</p>
+<ul>
+    <li>el plugin <strong>databases</strong> guarda las tareas en una base de datos (Node y Python; la entrada del plugin de Node lo indica como obligatorio). .NET usa Entity Framework Core en su lugar;</li>
+    <li>el plugin <strong>jobs</strong> ejecuta como trabajos la limpieza diaria (<code ngNonBindable>tasks.cleanup</code>) y los recordatorios de vencimiento (<code ngNonBindable>tasks.reminders</code>). Sin él, un temporizador diario hace la limpieza y <strong>no hay recordatorios de vencimiento</strong>; las demás notificaciones no se ven afectadas;</li>
+    <li>el servicio de <strong>notificaciones</strong> del servidor entrega las notificaciones.</li>
+</ul>
+<h2 id="register">Registrarlo en código</h2>
+<p>Añade el plugin jobs antes que tasks, para que los recordatorios se registren en él.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdTasksBuilder &#125; from '&#64;qodalis/server-plugin-tasks';
+
+const &#123; mountPlugin &#125; = createQdServer(&#123; /* ... */ &#125;);
+mountPlugin(new QdTasksBuilder().useDatabase(databasesPlugin, 'main').build());
+
+// or, with the plugin loader:
+builder.addPlugin(tasksEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>from qodalis_server import QdServerOptions, create_qd_server
+from qodalis_server_tasks import QdTasksBuilder
+
+result = create_qd_server(QdServerOptions(...))
+result.mount_plugin(
+    QdTasksBuilder()
+    .use_database(databases_plugin.databases, "main")  # or .use_memory()
+    .set_scheduler(jobs_plugin.scheduler)
+    .build()
+)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddTasks();                                     // in memory (a notice in "Needs attention" says so)
+    cli.AddTasksEfCore(o =&gt; o.UseSqlite("Data Source=tasks.db"));   // Qodalis.Server.Plugin.Tasks.EfCore: a database
+&#125;);</code></pre>
+</div>
+<p>Como entrada de plugin (el paquete instalado desde la Tienda de plugins), lo mismo son opciones. En Python la entrada es <code ngNonBindable>tasks</code> con la opción <code ngNonBindable>database</code>; en .NET es <code ngNonBindable>cli.AddPlugin&lt;TasksPluginEntry&gt;()</code>, con <code ngNonBindable>TasksEfCorePluginEntry</code> para la base de datos (sus ajustes son <code ngNonBindable>dialect</code>, <code ngNonBindable>connection</code> y un prefijo de tabla).</p>
+<h2 id="storage">Dónde se guardan las tareas</h2>
+<p>Sin base de datos, las tareas viven <strong>en memoria y se pierden al reiniciar</strong>; el servidor muestra un aviso que lo indica. Basta para probar el plugin. Para un uso real, dale una base de datos.</p>
+<table>
+    <thead>
+        <tr><th></th><th>Node y Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Cómo</td><td>una base de datos del plugin databases: el ajuste <code ngNonBindable>database</code>, o <code ngNonBindable>useDatabase</code> / <code ngNonBindable>use_database</code></td><td><code ngNonBindable>cli.AddTasksEfCore(...)</code>, o <code ngNonBindable>AddTasksEfCore&lt;AppDbContext&gt;()</code> con las tablas mapeadas en tu propio contexto</td></tr>
+        <tr><td>Dialectos</td><td><strong>cuatro</strong>: PostgreSQL, MySQL, SQL Server y SQLite</td><td><strong>tres</strong>, según el proveedor que configures: SQLite, PostgreSQL y SQL Server. Un host con un proveedor de MySQL mapea él mismo las tablas con <code ngNonBindable>modelBuilder.ApplyQdTasks()</code></td></tr>
+        <tr><td>Tablas</td><td>las crean las migraciones del plugin databases (origen <code ngNonBindable>qd-tasks</code>: la migración <code ngNonBindable>1</code> las tablas de proyectos y tareas, la <code ngNonBindable>2</code> las ejecuciones de recordatorios)</td><td>el contexto propio del plugin las crea en el primer uso; en tu propio contexto las crean tus migraciones. <code ngNonBindable>AddTasksSchema("db")</code> en el plugin databases añade el mismo origen <code ngNonBindable>qd-tasks</code></td></tr>
+    </tbody>
+</table>
+<p>Las tablas son <code ngNonBindable>QdTasksProjects</code>, <code ngNonBindable>QdTasksMembers</code>, <code ngNonBindable>QdTasksStatuses</code>, <code ngNonBindable>QdTasksLabels</code>, <code ngNonBindable>QdTasksTasks</code>, <code ngNonBindable>QdTasksAssignees</code>, <code ngNonBindable>QdTasksTaskLabels</code>, <code ngNonBindable>QdTasksComments</code>, <code ngNonBindable>QdTasksActivity</code>, <code ngNonBindable>QdTasksWatchers</code>, <code ngNonBindable>QdTasksMentions</code> y <code ngNonBindable>QdTasksReminderRuns</code>. Una tarea toma su número de la fila del proyecto dentro de la transacción que la crea, así que un número nunca se reutiliza.</p>
+<h2 id="options">Opciones</h2>
+<p>Las opciones son los ajustes del plugin, que se muestran en su página de la Console y se pasan como opciones de la entrada. La <strong>zona horaria</strong> y la <strong>base de datos</strong> se leen al arrancar el servidor; las demás se aplican de inmediato.</p>
+<table>
+    <thead>
+        <tr><th>Clave</th><th>Valor por defecto</th><th>Qué hace</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>database</code></td><td>vacío</td><td>Una base de datos del plugin databases que guarda las tareas. Vacío: en memoria. Solo en Node y Python: .NET elige la base de datos en código (<code ngNonBindable>AddTasksEfCore</code>)</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>la del servidor</td><td>La zona horaria IANA (<code ngNonBindable>Europe/Chisinau</code>) cuyos días de calendario deciden qué está vencido, qué vence hoy o esta semana, el <code ngNonBindable>due</code> de Mi trabajo y los recordatorios; el trabajo de recordatorios se registra con ella. Un nombre que no sea una zona horaria se ignora con una advertencia. En código: <code ngNonBindable>setTimeZone</code> (Node), <code ngNonBindable>set_time_zone</code> (Python), <code ngNonBindable>SetTimeZone</code> (.NET)</td></tr>
+        <tr><td><code ngNonBindable>allowProjectCreation</code></td><td><code ngNonBindable>everyone</code></td><td><code ngNonBindable>everyone</code> (todo el que tiene <code ngNonBindable>tasks:use</code>) o <code ngNonBindable>admins</code> (solo <code ngNonBindable>tasks:admin</code>)</td></tr>
+        <tr><td><code ngNonBindable>deletedTaskDays</code></td><td>30</td><td>Días que se conserva una tarea eliminada antes de que la limpieza la borre definitivamente</td></tr>
+        <tr><td><code ngNonBindable>defaultStatuses</code></td><td>Backlog, To do, In progress, Review, Done, Cancelled</td><td>El flujo de trabajo de un proyecto nuevo: una lista JSON de <code ngNonBindable>&#123; name, category, color? &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flowTasksPerRun</code>, <code ngNonBindable>flowTasksPerHour</code></td><td>100, 1,000</td><td>Cuántas tareas puede crear un flujo en una ejecución y en una hora (<code ngNonBindable>0</code>: sin límite). Consulta <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">los límites</a></td></tr>
+        <tr><td><code ngNonBindable>notifyAssigned</code>, <code ngNonBindable>notifyMentioned</code>, <code ngNonBindable>notifyComments</code>, <code ngNonBindable>notifyStatus</code>, <code ngNonBindable>notifyDue</code>, <code ngNonBindable>notifyOverdue</code></td><td>todas activadas</td><td>Si se envía cada tipo de notificación, para todos. Consulta <a routerLink="/docs/tasks/my-work-and-notifications" fragment="notifications">las notificaciones</a></td></tr>
+    </tbody>
+</table>
+<h2 id="the-console-page">La página de la Console</h2>
+<p>El paquete incluye la página de la Console y la registra (módulo <code ngNonBindable>tasks</code>, grupo <em>Operaciones</em>, permiso <code ngNonBindable>tasks:use</code>); el servidor la sirve en <code ngNonBindable>/qd/modules/tasks</code>. Cada servidor puede omitir la página o apuntar a otra compilación: <code ngNonBindable>setConsoleDir(false)</code> o <code ngNonBindable>setConsoleDir(dir)</code> en Node, <code ngNonBindable>set_console_dir(False)</code> o <code ngNonBindable>set_console_dir(dir)</code> en Python, <code ngNonBindable>t.SetConsolePage(false)</code> o <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> en .NET.</p>
+<h2 id="limits">Qué no incluye</h2>
+<p>Esta versión no tiene sprints ni burndown, registro de tiempo, tareas recurrentes, plantillas, listas de comprobación, archivos adjuntos, vínculos entre tareas (bloquea y se relaciona con), carriles, límites de trabajo en curso, vistas de calendario o de cronograma, vistas guardadas, informes, importación y exportación, enlaces con GitHub, creación de tareas por correo ni hoja de ruta pública. Los archivos adjuntos, el registro de tiempo, los sprints y los campos personalizados no están previstos. Tampoco incluye todavía:</p>
+<ul>
+    <li><strong>interruptores de notificación por persona</strong> ni textos de notificación en los 11 idiomas de la Console: los textos están en inglés y cada tipo está activado o desactivado para todos;</li>
+    <li>un almacén compartido de notificaciones: se guardan por cada copia del servidor.</li>
+</ul>
+<p><strong>Flows no depende de Tasks y Tasks no depende de Flows.</strong> Cada uno encuentra al otro al arrancar el servidor y no hace nada si no está; consulta <a routerLink="/docs/tasks/flows-and-tasks">Flows y tareas</a>.</p>
+<h2 id="where-to-go-next">Siguientes pasos</h2>
+<ul>
+    <li><a routerLink="/docs/tasks/permissions">Permisos y roles de proyecto</a>: quién ve qué, los roles de proyecto y los proyectos privados.</li>
+    <li><a routerLink="/docs/tasks/projects-and-tasks">Proyectos y tareas</a>: el modelo, las fechas límite y la zona horaria, los nombres de estado.</li>
+    <li><a routerLink="/docs/tasks/my-work-and-notifications">Mi trabajo y notificaciones</a>: la bandeja, las notificaciones y el resumen diario.</li>
+    <li><a routerLink="/docs/tasks/flows-and-tasks">Flows y tareas</a>: los pasos y el disparador, un flujo como miembro del proyecto, los límites y las aprobaciones.</li>
+    <li><a routerLink="/docs/tasks/api">Referencia de la API</a>, <a routerLink="/docs/tasks/terminal-and-mcp">Terminal y MCP</a> y <a routerLink="/docs/tasks/console">Tareas en la Console</a>.</li>
+</ul>

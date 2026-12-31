@@ -1,0 +1,99 @@
+<!-- source: 62a3a03887a390dc -->
+<h1>Für Plugin-Autoren: Verbindungen</h1>
+<p>Ein Plugin, das eine Datenbank, Redis oder einen Broker braucht, deklariert eine Einstellung vom Typ <code ngNonBindable>connection</code> und liest die aufgelöste Verbindung. Es hält keine eigene Verbindungszeichenfolge. Die Beispiele sind Node.js; die anderen Server haben dieselben Konzepte unter ihren eigenen Namen.</p>
+<h2 id="setting">Die Einstellung</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import type &#123; QdConfigSettingDefinition, QdPluginContext, QdPluginEntryResult &#125; from '@qodalis/server-abstractions';
+
+export const settings: QdConfigSettingDefinition[] = [
+    &#123;
+        key: 'connection',
+        label: 'Redis',
+        description: 'The Redis connection. Empty: the default Redis connection',
+        type: 'connection',
+        connection: &#123; kind: 'redis', optional: true, noneLabel: 'None (the cache stays in memory)' &#125;,
+        requiresRestart: true,
+    &#125;,
+];
+
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
+    await context.settings(&#123; title: 'My cache', description: 'A cache on Redis', settings &#125;);
+    // context.connections is undefined on a server older than connections and for a plugin of load order 20 or less
+    const resolved = context.connections?.forSetting('connection');
+    if (!resolved?.connectionString) &#123;
+        return context.needsConfiguration(['settings.connection: no Redis connection chosen']);
+    &#125;
+    // resolved: &#123; name, type, kind, settings, connectionString &#125;, secrets resolved
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>connection: &#123; kind?, types?, optional?, noneLabel?, legacy? &#125;</code>. <code ngNonBindable>kind</code> oder <code ngNonBindable>types</code> grenzt ein, was das Auswahlfeld anbietet und was ein Schreibzugriff akzeptiert.</li>
+    <li>Der gespeicherte Wert ist ein Verbindungsname. <code ngNonBindable>''</code> ist der Standard von <code ngNonBindable>kind</code>; <code ngNonBindable>none</code> ist keine Verbindung (wird angeboten, wenn <code ngNonBindable>optional</code> true ist, mit <code ngNonBindable>noneLabel</code> als Wortlaut). Der Eintrag der Config-API trägt <code ngNonBindable>resolved: &#123; name, type, isDefault &#125; | null</code>.</li>
+    <li><code ngNonBindable>context.connections.forSetting(key)</code> gibt die Verbindung zurück, die die Einstellung nennt (den Standard, wenn sie leer ist, nichts bei <code ngNonBindable>none</code>). <code ngNonBindable>context.connections</code> hat außerdem <code ngNonBindable>resolve</code>, <code ngNonBindable>get</code>, <code ngNonBindable>list</code>, <code ngNonBindable>defaultOf(kind)</code>, <code ngNonBindable>onChange(listener)</code> und <code ngNonBindable>registerExternal(...)</code>. Es ist undefined auf einem Server, der älter ist als die Verbindungen, und bei einem Plugin mit Ladereihenfolge 20 oder weniger: Halte einen Rückfall bereit.</li>
+    <li>Eine Einstellung mit <code ngNonBindable>requiresRestart</code> wird in der Update-Antwort aufgeführt, und die Console sagt es. Auf Änderungen ohne Neustart reagierst du mit <code ngNonBindable>context.connections.onChange</code>.</li>
+    <li>SQL-Konsumenten fragen das Plugin <code ngNonBindable>databases</code> nach der Datenbank einer Verbindung (<code ngNonBindable>databases.database(name)</code>), statt sie selbst zu öffnen.</li>
+    <li>Ein Plugin, das auch eine Umgebungsvariable liest, sollte in dieser Reihenfolge auflösen: die benannte Verbindung, dann die Variable, dann den Standard der Art, dann „braucht Konfiguration“.</li>
+    <li><code ngNonBindable>legacy</code> deklariert die alten Einstellungen des Plugins (eine Verbindungszeichenfolge, eine URL), damit das <a routerLink="/docs/connections/upgrade">Upgrade</a> sie einmalig umwandeln kann.</li>
+</ul>
+<h2 id="types">Typen und Tester</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import type &#123; QdPluginContext &#125; from '@qodalis/server-abstractions';
+
+export function register(context: QdPluginContext): void &#123;
+    const builder = context.builder;
+    builder.addConnectionType?.(&#123;
+    id: 'nats',
+    title: 'NATS',
+    kind: 'nats',
+    fields: [
+        &#123; key: 'host', label: 'Host', type: 'string', validation: &#123; required: true &#125;, endpoint: true &#125;,
+        &#123; key: 'port', label: 'Port', type: 'number', default: 4222, endpoint: true &#125;,
+        &#123; key: 'token', label: 'Token', type: 'secret' &#125;,
+    ],
+    compose: (s) =&gt; `nats://$&#123;String(s.host)&#125;:$&#123;String(s.port)&#125;`,
+&#125;);
+
+builder.addConnectionTester?.('nats', async (resolved) =&gt; (&#123; ok: true, serverVersion: '2.10' &#125;));
+
+builder.addConnection?.('reporting', &#123;
+    type: 'postgres',
+    settings: &#123; host: 'db.example.com', database: 'reports', username: 'ro', password: &#123; secretRef: 'prod/reporting-db#password' &#125; &#125;,
+    default: true,
+&#125;);
+&#125;</code></pre>
+</div>
+<ul>
+    <li>Ein mit <code ngNonBindable>endpoint: true</code> markiertes Feld entscheidet, wohin Zugangsdaten gesendet werden (Host, Port, Region, Adresse, TLS und Vertrauen). Ändert es sich bei einer gespeicherten Verbindung, werden die gespeicherten Secrets nicht wiederverwendet und müssen erneut eingegeben werden.</li>
+    <li>Ein Tester verbindet sich, fragt die Version des Servers ab, schließt die Verbindung und gibt <code ngNonBindable>&#123; ok, message?, serverVersion? &#125;</code> zurück. Die Meldung darf nie Zugangsdaten enthalten. Ohne Tester prüft der Kern nur, ob der Host antwortet.</li>
+    <li><code ngNonBindable>addConnection</code> deklariert eine Verbindung im Code (Herkunft <code ngNonBindable>code</code>, in der Console schreibgeschützt). <code ngNonBindable>default: true</code> legt den Standard seiner Art fest, angezeigt als <em>Standard im Code festgelegt</em>. Eine Verbindung mit <code ngNonBindable>opaque: true</code> ist ein lebendes Objekt, das ein Host registriert hat, ohne Felder.</li>
+    <li>Um <code ngNonBindable>endpoint</code>, <code ngNonBindable>group</code> oder <code ngNonBindable>visibleWhen</code> zu bereits vorhandenen Definitionen hinzuzufügen, setzt <code ngNonBindable>addConfigHints(settings, &#123; host: &#123; endpoint: true &#125; &#125;)</code> sie nach Schlüssel und wirft eine Ausnahme bei einem Schlüssel, den die Einstellungen nicht haben.</li>
+    <li>Das Ergebnis eines Tests trägt <code ngNonBindable>level: 'reachable'</code>, wenn nur der Host geantwortet hat (kein Tester für den Typ), woran man das von einem echten Test unterscheidet.</li>
+    <li>Optionen im Code unter den alten Einstellungsschlüsseln funktionieren noch ein Release lang: Das Plugin macht daraus eine Verbindung im Code und schreibt einmal eine Warnung zur Veraltung ins Log.</li>
+</ul>
+<h2 id="source-type">Ein Quellentyp des Data Explorers</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import &#123; DataExplorerLanguage, DataExplorerOutputFormat, dataExplorerConnectionTester, type QdPluginContext, type QdPluginEntryResult, type DataExplorerSourceType &#125; from '@qodalis/server-abstractions';
+
+export const sourceType: DataExplorerSourceType = &#123;
+    type: 'postgres',
+    title: 'PostgreSQL',
+    connectionTypes: ['postgres'],
+    language: DataExplorerLanguage.Sql,
+    dialect: 'postgres',
+    kind: 'relational',
+    defaultOutputFormat: DataExplorerOutputFormat.Table,
+    create: (connection, source) =&gt; new PostgresDataExplorerProvider(&#123; connectionString: connection.connectionString! &#125;),
+    check: async (provider) =&gt; (&#123; serverVersion: '16' &#125;),
+&#125;;
+
+export async function createPlugin(context: QdPluginContext): Promise&lt;QdPluginEntryResult&gt; &#123;
+    context.builder.addDataExplorerSourceType?.(sourceType);
+    context.builder.addConnectionTester?.('postgres', dataExplorerConnectionTester(sourceType));
+    await context.settings(&#123; title: 'Data explorer: PostgreSQL', description: 'A PostgreSQL source type', settings: [] &#125;);
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>create</code> erhält die aufgelöste Verbindung und den Datensatz der Quelle und gibt den Provider zurück; es öffnet nichts, bis er benutzt wird. Ein Provider implementiert <code ngNonBindable>disposeAsync()</code>, um Pools zu schließen, was die Registry aufruft, wenn eine Quelle ersetzt oder entfernt wird. Wie eine Person das nutzt, steht unter <a routerLink="/docs/connections/data-sources">Data-Explorer-Quellen</a>.</p>
+<p>Weiter: <a routerLink="/docs/secrets/for-plugin-authors">Secrets für Plugin-Autoren</a>, <a routerLink="/docs/connections/choices">Auswahlanbieter</a>.</p>

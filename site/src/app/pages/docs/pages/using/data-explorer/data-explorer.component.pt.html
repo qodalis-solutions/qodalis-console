@@ -1,0 +1,82 @@
+<!-- source: 9795b8ec782b3cf9 -->
+<h1>Explorador de dados</h1>
+<p>
+    O Explorador de dados é uma bancada de banco de dados dentro da Console: você navega pelas tabelas, executa consultas e vê os resultados sem sair do navegador.
+    Esta página é para administradores e desenvolvedores que precisam olhar os dados. Ela exige a permissão <code ngNonBindable>data:query</code>; consultas salvas compartilhadas com outras pessoas exigem <code ngNonBindable>data:manage</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/data-explorer-workbench.webp" alt="O Explorador de dados: seletor de fonte, árvore de objetos à esquerda, uma aba de consulta com o editor e uma grade de resultados abaixo" loading="lazy" />
+    <figcaption>O Explorador de dados</figcaption>
+</figure>
+
+<h2 id="sources">Fontes</h2>
+<p>
+    Uma fonte é um banco de dados ou armazenamento que o servidor pode ler: SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch ou qualquer coisa que um plugin adicione. As fontes são configuradas no servidor
+    (<a routerLink="/docs/connections/data-sources">Origens do explorador de dados</a>). O seletor de fontes mostra a linguagem de cada fonte e se ela é somente leitura; um resumo de uma linha diz como a conexão age,
+    por exemplo <em>Conecta como app_ro · lê alguns · sem escrita</em>. Uma fonte com regras de mascaramento ganha um selo (<em>Mascarado: estrito</em>, <em>Mascarado: só resultados</em> ou <em>Mascaramento desligado</em>).
+</p>
+
+<h2 id="first-query">Execute sua primeira consulta</h2>
+<ol>
+    <li>Abra o <strong>Explorador de dados</strong> e escolha uma fonte. A árvore de objetos lista as tabelas dela (coleções, chaves ou índices, com o nome que a fonte dá a eles).</li>
+    <li>Abra o menu "..." de uma tabela e escolha <strong>Consultar</strong>, ou abra uma nova aba com <strong>Alt+N</strong> e digite uma consulta. O editor destaca a sintaxe e completa a partir do esquema.</li>
+    <li>Pressione <strong>Ctrl+Enter</strong> (Cmd+Enter no Mac). Os resultados aparecem em uma grade abaixo do editor.</li>
+</ol>
+<p>
+    Execute a seleção, o texto inteiro ou a instrução sob o cursor (<strong>Ctrl+Shift+Enter</strong>). <em>Cancelar</em> interrompe uma execução; onde a fonte não consegue interromper, o botão diz <em>Parar de esperar</em>.
+    <em>Explicar</em> mostra o plano, e <em>Formatar</em> organiza o SQL sem mexer em textos, nomes entre aspas ou comentários.
+</p>
+
+<h2 id="parameters">Parâmetros</h2>
+<p>
+    Escreva <code ngNonBindable>@name</code> (ou <code ngNonBindable>:name</code>) em uma consulta e o painel de parâmetros ganha uma linha para ele. Preencha-o como um <em>Formulário</em> tipado, como JSON <em>Bruto</em>, ou confira a <em>Pré-visualização</em> da instrução exatamente como será enviada.
+    Executar não chama o servidor enquanto faltar um valor, e diz qual.
+</p>
+
+<h2 id="results">Resultados</h2>
+<ul>
+    <li>Uma subaba por conjunto de resultados, além das mensagens e do plano. Um gráfico (barras, linhas ou rosca) está a um clique.</li>
+    <li>A grade filtra, ordena e redimensiona colunas, mostra inteiros de 64 bits exatos, decimais, datas, bytes e JSON, e tem um painel de registro para uma linha.</li>
+    <li>Copie uma célula, uma linha, uma página ou todas as linhas carregadas como TSV, CSV, JSON ou instruções INSERT. Exporte CSV, JSON ou NDJSON pelo servidor; o limite de linhas é informado, e o servidor executa o texto de novo, então uma leitura com efeitos colaterais roda duas vezes.</li>
+    <li>Uma recusa (permissão, limite de taxa, somente leitura, coluna mascarada, tempo esgotado) é explicada em palavras.</li>
+</ul>
+
+<h2 id="writes">Escritas pedem confirmação</h2>
+<p>
+    Em uma fonte que permite escrita, a página mostra o que as instruções tocam e quantas linhas elas alterariam, e pede confirmação antes de executar. A confirmação vale por 5 minutos e só para aquele texto exato; se você mudar o texto, ela é retirada.
+</p>
+
+<h2 id="saved-queries">Consultas salvas e histórico</h2>
+<ul>
+    <li>As <strong>Consultas salvas</strong> vêm do servidor quando ele tem um armazenamento (privadas, ou compartilhadas com <code ngNonBindable>data:manage</code>); caso contrário, ficam neste navegador. Salve, abra, renomeie, edite, exclua e compartilhe.</li>
+    <li>O <strong>Histórico</strong> guarda as últimas 200 execuções de cada fonte, com Abrir, Inserir, Executar de novo, Copiar e Remover.</li>
+    <li>As <strong>Abas</strong> (no máximo 20) são mantidas para você entre recarregamentos; clique duas vezes ou use F2 para renomear, e clique com o botão do meio para fechar.</li>
+</ul>
+
+<h2 id="diagram-and-access">Abas Diagrama e Acesso</h2>
+<ul>
+    <li>O <strong>Diagrama</strong> (Alt+G) desenha as tabelas com suas chaves e as relações entre elas. Mova, aplique zoom, arraste caixas, pesquise, filtre por esquema, exporte como SVG ou PNG, ou passe para uma <em>Lista</em> das mesmas relações. Um banco grande mostra "primeiras 200 de N".</li>
+    <li>O <strong>Acesso</strong> (Alt+A) diz o que a conta de banco de dados da conexão pode fazer: os selos Leitura, Escrita, DDL e Admin, seus papéis e concessões (exibidos com <code ngNonBindable>data:manage</code>) e seus privilégios por objeto.</li>
+</ul>
+
+<h2 id="shortcuts">Atalhos e celulares</h2>
+<p>
+    Pressione <strong>?</strong> para listar todos os atalhos. Os atalhos com Alt ficam desligados enquanto um editor tem o foco, porque a tecla Option digita caracteres em alguns layouts de Mac. No celular, a página tem três abas: Objetos, Consulta e Resultados.
+</p>
+<p>Um link pode abrir uma fonte, uma aba, um texto ou um objeto (<code ngNonBindable>?source=</code>, <code ngNonBindable>tab</code>, <code ngNonBindable>query</code>, <code ngNonBindable>object</code>). Um link nunca executa uma consulta.</p>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/connections/data-sources">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Origens do explorador de dados</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/connections/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Conexões</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Terminal e comandos</span>
+    </a>
+</div>

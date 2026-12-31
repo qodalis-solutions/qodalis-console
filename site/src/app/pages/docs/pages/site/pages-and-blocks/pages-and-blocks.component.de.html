@@ -1,0 +1,91 @@
+<!-- source: e3ab3f62d80fc99f -->
+<h1>Seiten und Blöcke</h1>
+<p>
+    Eine Seite ist eine Liste von Blöcken. Diese Seite erklärt, wie Seiten angeordnet sind, welche Blöcke es gibt, wie das Speichern funktioniert und was
+    Kopf- und Fußzeile sind. Sie richtet sich an Redakteure, die den Inhalt einer Website aufbauen und ändern.
+</p>
+
+<h2 id="pages">Seiten</h2>
+<ul>
+    <li>Eine Website hat eine <strong>Startseite</strong>. Sie entsteht zusammen mit der Website und lässt sich weder löschen noch verschieben.</li>
+    <li>Die übrigen Seiten bilden einen <strong>Baum</strong> mit bis zu vier Ebenen und höchstens 2.000 Seiten. Die Adresse einer Seite ist die Adresse ihrer übergeordneten Seite plus ihr <em>Slug</em>.</li>
+    <li>Ein <strong>Slug</strong> besteht aus Kleinbuchstaben, Ziffern und Bindestrichen. Er wird aus dem Titel gebildet, wenn du keinen angibst, bei einer Kollision mit <code ngNonBindable>-2</code>, <code ngNonBindable>-3</code>. Die Wörter <code ngNonBindable>api</code>, <code ngNonBindable>ws</code>, <code ngNonBindable>qd</code>, <code ngNonBindable>assets</code> und <code ngNonBindable>404</code> werden auf der obersten Ebene abgelehnt.</li>
+    <li>Eine Seite ist <strong>Entwurf</strong> (nie veröffentlicht), <strong>veröffentlicht</strong> oder <strong>geändert</strong> (nach ihrer letzten Veröffentlichung gespeichert).</li>
+</ul>
+
+<h2 id="blocks">Blöcke</h2>
+<p>Die Blöcke gibt es in fünf Gruppen.</p>
+<table>
+    <thead><tr><th>Gruppe</th><th>Blöcke</th></tr></thead>
+    <tbody>
+        <tr><td>Layout</td><td>section, columns, spacer, container, grid, divider, shared</td></tr>
+        <tr><td>Marketing</td><td>hero, features, cta, pricing, testimonials, logos, stats, team, banner</td></tr>
+        <tr><td>Inhalt</td><td>richText, cards, faq, heading, buttons, iconList, quote, table, tabs, steps, breadcrumbs, social, menu, data-list, data-text</td></tr>
+        <tr><td>Medien</td><td>image, gallery, video, carousel, logo, data-image</td></tr>
+        <tr><td>Formular</td><td>form</td></tr>
+    </tbody>
+</table>
+<p>
+    Ein Block lässt sich auf Smartphone, Tablet oder Desktop ausblenden. Videos werden nur von YouTube (die Adresse ohne Cookies) und Vimeo eingebettet;
+    jede andere Videoadresse wird als Link angezeigt. Ein Theme kann eigene Blöcke mitbringen, und ein Server-Plugin kann ein
+    Blockpaket hinzufügen (das Wetter-Plugin fügt einen Vorhersageblock hinzu).
+</p>
+
+<h2 id="editing">Bearbeiten</h2>
+<ol>
+    <li>Öffne <strong>Seiten</strong>, dann eine Seite. Der Editor zeigt eine Gliederung der Blöcke, eine Vorschau und die Einstellungen des gewählten Blocks.</li>
+    <li>Klicke in der Vorschau auf Text, um ihn direkt zu ändern, oder nutze die Einstellungen.</li>
+    <li>Füge mit der Blockauswahl einen Block hinzu.</li>
+    <li>Speichere. Findet das Speichern die Seite in der Zwischenzeit von jemand anderem geändert, wird es mit einem Konflikt abgelehnt: Lade neu und wende deine Änderung noch einmal an.</li>
+</ol>
+<p>Der Editor führt beim Bearbeiten kein Skript der Seite aus; Skripte, die ein Block braucht, laufen nur auf der veröffentlichten Website.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-block-picker.webp" alt="Die Blockauswahl über einer Seite, gruppiert als Layout, Marketing, Inhalt, Medien und Formular" loading="lazy" />
+    <figcaption>Einen Block hinzufügen</figcaption>
+</figure>
+
+<h2 id="revisions">Revisionen</h2>
+<p>
+    Jedes Speichern schreibt eine Revision. Die letzten 50 und die veröffentlichte bleiben erhalten. Im Terminal
+    listet <code ngNonBindable>site pages revisions &lt;page&gt;</code> sie auf, und <code ngNonBindable>site pages restore &lt;page&gt; &lt;n&gt;</code> holt eine zurück.
+</p>
+
+<h2 id="header-footer">Kopfzeile, Fußzeile und wiederverwendbare Teile</h2>
+<p>
+    Kopf- und Fußzeile sind Dokumente aus denselben Blöcken; die Website wählt einen Standard, und eine Seite kann eine andere
+    oder keine verwenden. <strong>Wiederverwendbare Blöcke</strong> sind geteilte Abschnitte: Du bearbeitest einen einmal, und jede Seite, die ihn zeigt, folgt
+    bei der nächsten Veröffentlichung. <strong>Seitenvorlagen</strong> sind gespeicherte Seiten, von denen aus du neue Seiten beginnst. Die Gruppe Design der
+    Navigation der Website listet sie auf (<em>Kopf- und Fußzeile</em>, <em>Wiederverwendbare Blöcke</em>, <em>Seitenvorlagen</em>); Kopf- oder Fußzeile zu ändern
+    braucht <code ngNonBindable>site:design</code>. Ein Teil, das in Gebrauch ist, lässt sich nicht löschen: Die Console listet auf, wo es verwendet wird.
+</p>
+
+<h2 id="data">Blöcke, die Daten zeigen</h2>
+<p>
+    Die Blöcke <em>data-list</em>, <em>data-text</em> und <em>data-image</em> zeigen Zeilen einer <strong>Sammlung</strong>: Artikel des
+    <a routerLink="/docs/using/content">Inhalte-Plugins</a>, ein Datensatz (eine gespeicherte Abfrage des Data Explorers), die freigegebenen Einsendungen eines Formulars
+    oder alles, was ein anderes Plugin teilt. Ein Administrator legt im Abschnitt <em>Daten</em> fest, welche Sammlungen eine Website verwenden darf.
+    Eine <em>Elementseite</em> liefert eine Zeile unter <code ngNonBindable>&lt;parent path&gt;/&lt;key&gt;</code> aus, zum Beispiel <code ngNonBindable>/blog/&lt;slug&gt;</code>.
+</p>
+
+<h2 id="block-packs">Blöcke aus Plugins</h2>
+<p>
+    Ein Server-Plugin kann Blöcke hinzufügen. Sie erscheinen in der Blockauswahl unter <em>Von &lt;pack&gt;</em>, und nur auf einer Website, deren
+    Server das Paket hat. Pakete schaltest du pro Website in den <em>Einstellungen</em> unter <em>Plugin-Blöcke</em> aus. Wenn du ein Plugin schreibst, das Blöcke hinzufügt, siehe
+    <a routerLink="/docs/extensions" fragment="more-components">Eine Console-Seite schreiben</a> für <code ngNonBindable>registerSiteBuilderExtension</code>.
+</p>
+
+<h2 id="next">Weiter</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Themes</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Formulare und Einsendungen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Veröffentlichen und Versionen</span>
+    </a>
+</div>

@@ -1,0 +1,309 @@
+<!-- source: 6f1d384a56ebc9ae -->
+<h1>配方</h1>
+<p>可以直接复制的完整报表。每个都是 JSON，可以粘贴到 Console 的<em>导入</em>中或 <code ngNonBindable>reports import --json</code> 中，也可以在代码里交给 <code ngNonBindable>addReport</code>。表和数据源的名称（<code ngNonBindable>main</code>、<code ngNonBindable>users</code>、<code ngNonBindable>orders</code>、<code ngNonBindable>job_runs</code>）只是示例：请换成你自己的。SQL 数据源的名称可以在 Console 的数据浏览器页面中查看。</p>
+<h2 id="sign-ups-per-week">每周注册数</h2>
+<p>每周创建了多少账户。</p>
+<p><strong>用可视化构建器写成 JSON</strong>（适用于任何有方言的 SQL 数据源，无需编写 SQL）：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "signups-per-week",
+  "title": "Sign-ups per week",
+  "category": "Growth",
+  "icon": "🧑‍🤝‍🧑",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-90-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "weekly",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "model": &#123;
+          "from": &#123; "table": "users" &#125;,
+          "columns": [
+            &#123; "column": "created_at", "bucket": "week", "as": "week" &#125;,
+            &#123; "column": "*", "aggregate": "count", "as": "signups" &#125;
+          ],
+          "where": [&#123; "column": "created_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;],
+          "orderBy": [&#123; "column": "week" &#125;]
+        &#125;
+      &#125;,
+      "columns": [
+        &#123; "key": "week", "type": "date", "label": "Week" &#125;,
+        &#123; "key": "signups", "type": "integer", "label": "Sign-ups" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "weekly", "value": "signups", "aggregate": "sum", "label": "Sign-ups", "compare": "previous-period", "sparkline": &#123; "x": "week", "bucket": "week" &#125;, "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "weekly", "title": "Per week", "width": 8,
+      "chart": &#123; "kind": "bar", "x": "week", "series": [&#123; "column": "signups", "label": "Sign-ups" &#125;] &#125; &#125;,
+    &#123; "id": "table", "type": "table", "dataset": "weekly", "totals": ["signups"] &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p><strong>用代码实现</strong>，适用于数据不在数据浏览器所知的 SQL 数据源中的情况（用处理程序返回行数据）：</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+<pre ngNonBindable><code>new QdReportsBuilder()
+    .addDataSource('app.signups', async (params, ctx) =&gt; &#123;
+        const rows = await db.query(
+            "SELECT date_trunc('day', created_at) AS day, COUNT(*) AS signups FROM users WHERE created_at &gt;= $1 AND created_at &lt; $2 GROUP BY 1 ORDER BY 1",
+            [params.range_from, params.range_to],
+        );
+        return &#123; columns: ['day', 'signups'], rows: rows.map((r) =&gt; [r.day, Number(r.signups)]) &#125;;
+    &#125;, &#123; title: 'Sign-ups per day', params: [&#123; key: 'range', label: 'Period', type: 'dateRange', default: 'last-90-days' &#125;] &#125;)
+    .addReport(&#123;
+        id: 'signups-per-week',
+        title: 'Sign-ups per week',
+        parameters: [&#123; key: 'range', label: 'Period', type: 'dateRange', default: 'last-90-days' &#125;],
+        datasets: [&#123; id: 'daily', source: &#123; provider: 'code', source: 'app.signups' &#125;, columns: [&#123; key: 'day', type: 'date' &#125;, &#123; key: 'signups', type: 'integer' &#125;] &#125;],
+        blocks: [&#123; id: 'trend', type: 'chart', dataset: 'daily', chart: &#123; kind: 'bar', x: 'day', bucket: 'week', series: [&#123; column: 'signups', aggregate: 'sum' &#125;] &#125; &#125;],
+    &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>async def signups(params, ctx):
+    rows = await db.fetch(
+        "SELECT date_trunc('day', created_at) AS day, COUNT(*) AS signups FROM users "
+        "WHERE created_at &gt;= $1 AND created_at &lt; $2 GROUP BY 1 ORDER BY 1",
+        params["range_from"], params["range_to"])
+    return &#123;"columns": ["day", "signups"], "rows": [[r["day"], r["signups"]] for r in rows]&#125;
+
+(QdReportsBuilder()
+    .add_data_source("app.signups", signups, &#123;"title": "Sign-ups per day",
+        "params": [&#123;"key": "range", "label": "Period", "type": "dateRange", "default": "last-90-days"&#125;]&#125;)
+    .add_report(&#123;
+        "id": "signups-per-week", "title": "Sign-ups per week",
+        "parameters": [&#123;"key": "range", "label": "Period", "type": "dateRange", "default": "last-90-days"&#125;],
+        "datasets": [&#123;"id": "daily", "source": &#123;"provider": "code", "source": "app.signups"&#125;,
+                      "columns": [&#123;"key": "day", "type": "date"&#125;, &#123;"key": "signups", "type": "integer"&#125;]&#125;],
+        "blocks": [&#123;"id": "trend", "type": "chart", "dataset": "daily",
+                    "chart": &#123;"kind": "bar", "x": "day", "bucket": "week", "series": [&#123;"column": "signups", "aggregate": "sum"&#125;]&#125;&#125;],
+    &#125;))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+<pre ngNonBindable><code>cli.AddReports(r =&gt; r
+    .AddDataSource("app.signups", async (p, ctx) =&gt;
+    &#123;
+        // range_from / range_to: the ISO instants of the period
+        var rows = await db.SignupsPerDayAsync(Convert.ToString(p["range_from"])!, Convert.ToString(p["range_to"])!, ctx.Signal);
+        return ExecutedDataset.Of(["day", "signups"], rows.Select(x =&gt; new object?[] &#123; x.Day, x.Count &#125;).ToArray());
+    &#125;)
+    .AddReport(signupsPerWeek));   // a ReportDefinition: the JSON above with provider "code" and source "app.signups"</code></pre>
+</div>
+<p>（在 .NET 中，来自代码的报表是一个 <code ngNonBindable>ReportDefinition</code> 对象，字段与上面的 JSON 相同。）处理程序返回按天的数据，由<strong>图表把它们按周分桶</strong>（<code ngNonBindable>bucket: "week"</code>，周在运行所用时区中从周一开始）。</p>
+<h2 id="sales-by-month-with-the-previous-period">按月销售额及上一周期对比</h2>
+<p>每月的收入，以及总额与前一周期的对比。统计数据的 <code ngNonBindable>compare</code> 需要恰好一个日期范围参数。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales-by-month",
+  "title": "Sales by month",
+  "category": "Sales",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-year" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "monthly",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "model": &#123;
+          "from": &#123; "table": "orders" &#125;,
+          "columns": [
+            &#123; "column": "created_at", "bucket": "month", "as": "month" &#125;,
+            &#123; "column": "amount", "aggregate": "sum", "as": "revenue" &#125;,
+            &#123; "column": "*", "aggregate": "count", "as": "orders" &#125;
+          ],
+          "where": [
+            &#123; "column": "status", "op": "=", "value": "paid" &#125;,
+            &#123; "column": "created_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;
+          ],
+          "orderBy": [&#123; "column": "month" &#125;]
+        &#125;
+      &#125;,
+      "columns": [
+        &#123; "key": "month", "type": "date", "label": "Month" &#125;,
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "revenue", "type": "stat", "dataset": "monthly", "value": "revenue", "aggregate": "sum", "label": "Revenue", "format": "currency", "compare": "previous-period", "sparkline": &#123; "x": "month", "bucket": "month" &#125;, "width": 6 &#125;,
+    &#123; "id": "orders", "type": "stat", "dataset": "monthly", "value": "orders", "aggregate": "sum", "label": "Paid orders", "compare": "previous-period", "width": 6 &#125;,
+    &#123; "id": "by-month", "type": "chart", "dataset": "monthly", "title": "Revenue and orders per month",
+      "chart": &#123;
+        "kind": "combo", "x": "month", "bucket": "month",
+        "series": [
+          &#123; "column": "revenue", "aggregate": "sum", "kind": "bar", "axis": "left", "label": "Revenue" &#125;,
+          &#123; "column": "orders", "aggregate": "sum", "kind": "line", "axis": "right", "label": "Orders" &#125;
+        ],
+        "yFormat": "currency"
+      &#125; &#125;,
+    &#123; "id": "table", "type": "table", "dataset": "monthly", "totals": ["revenue", "orders"] &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>以 <code ngNonBindable>last-year</code> 作为周期时，统计数据会与前一年对比：数据集会再运行一次，范围按自身长度向前平移。<code ngNonBindable>change</code> 是小数（0.12 表示 +12 %），上一个值为 0 时为空。</p>
+<h2 id="failed-jobs-by-job">按作业统计的失败作业</h2>
+<p>哪些计划作业会失败，数据来自你数据库中的作业表。（jobs 插件自带一份<em>按作业统计的失败运行</em>报表；这是同样的思路，适用于任何表。）</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "failed-jobs",
+  "title": "Failed jobs by job",
+  "category": "Operations",
+  "requiredPermission": "jobs:read",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "byJob",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "model": &#123;
+          "from": &#123; "table": "job_runs" &#125;,
+          "columns": [
+            &#123; "column": "job" &#125;,
+            &#123; "column": "*", "aggregate": "count", "as": "failed" &#125;,
+            &#123; "column": "duration_ms", "aggregate": "avg", "as": "avg_ms" &#125;
+          ],
+          "where": [
+            &#123; "column": "status", "op": "=", "value": "failed" &#125;,
+            &#123; "column": "started_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;
+          ],
+          "orderBy": [&#123; "column": "failed", "desc": true &#125;],
+          "limit": 50
+        &#125;
+      &#125;,
+      "columns": [
+        &#123; "key": "job", "type": "string", "label": "Job" &#125;,
+        &#123; "key": "failed", "type": "integer", "label": "Failed runs" &#125;,
+        &#123; "key": "avg_ms", "type": "duration", "format": "duration", "label": "Average duration" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "byJob", "value": "failed", "aggregate": "sum", "label": "Failed runs", "width": 4 &#125;,
+    &#123; "id": "jobs", "type": "stat", "dataset": "byJob", "value": "job", "aggregate": "count", "label": "Jobs that failed", "width": 4 &#125;,
+    &#123; "id": "chart", "type": "chart", "dataset": "byJob", "title": "Failed runs per job", "width": 12,
+      "chart": &#123; "kind": "bar", "x": "job", "horizontal": true, "series": [&#123; "column": "failed", "label": "Failed" &#125;], "limit": 10 &#125; &#125;,
+    &#123; "id": "table", "type": "table", "dataset": "byJob", "totals": ["failed"] &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>如果要把列表截断在查看者选择的数量，请改用 SQL 查询数据集，带有 <code ngNonBindable>LIMIT &#64;top</code> 和一个整数参数 <code ngNonBindable>top</code>，而不用可视化模型。</p>
+<h2 id="a-kpi-page">KPI 页面</h2>
+<p>一个屏幕：带迷你趋势图和对比的统计数据、一个图表和一个表格，每个数据集一条 SQL 查询。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "kpi",
+  "title": "KPIs",
+  "category": "Overview",
+  "icon": "📈",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "kpis",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT (SELECT COUNT(*) FROM users WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to) AS signups, (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to) AS revenue, (SELECT COUNT(*) FROM job_runs WHERE status = 'failed' AND started_at &gt;= &#64;range_from AND started_at &lt; &#64;range_to) AS failures" &#125;,
+      "columns": [
+        &#123; "key": "signups", "type": "integer", "label": "Sign-ups" &#125;,
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;,
+        &#123; "key": "failures", "type": "integer", "label": "Failed jobs" &#125;
+      ]
+    &#125;,
+    &#123;
+      "id": "daily",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, COUNT(*) AS signups FROM users WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day" &#125;,
+      "columns": [ &#123; "key": "day", "type": "date" &#125;, &#123; "key": "signups", "type": "integer" &#125; ]
+    &#125;,
+    &#123;
+      "id": "top",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT customer, COUNT(*) AS orders, SUM(amount) AS revenue FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY customer ORDER BY revenue DESC LIMIT 10" &#125;,
+      "columns": [
+        &#123; "key": "customer", "type": "string", "label": "Customer" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;,
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "s1", "type": "stat", "dataset": "kpis", "value": "signups", "label": "Sign-ups", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "s2", "type": "stat", "dataset": "kpis", "value": "revenue", "label": "Revenue", "format": "currency", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "s3", "type": "stat", "dataset": "kpis", "value": "failures", "label": "Failed jobs", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Sign-ups per day", "width": 12,
+      "chart": &#123; "kind": "area", "x": "day", "bucket": "day", "series": [&#123; "column": "signups", "label": "Sign-ups" &#125;] &#125; &#125;,
+    &#123; "id": "top", "type": "table", "dataset": "top", "title": "Top customers", "totals": ["orders", "revenue"], "pageSize": 10 &#125;,
+    &#123; "id": "note", "type": "text", "markdown": "From **&#123;&#123; params.range.from | date:'yyyy-MM-dd' &#125;&#125;** to **&#123;&#123; params.range.to | date:'yyyy-MM-dd' &#125;&#125;** (end excluded), &#123;&#123; run.timeZone &#125;&#125;. Run &#123;&#123; run.date &#125;&#125;." &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>用区块的<em>固定到概览</em>按钮把这三个统计数据固定到 Console 的概览页，就能在服务器卡片旁边看到它们。这些统计数据读取的是只有一行的数据集，所以没有迷你趋势图；读取带日期列的数据集的统计数据可以加上 <code ngNonBindable>"sparkline": &#123; "x": "day", "bucket": "day" &#125;</code>。</p>
+<h2 id="a-weekly-pdf-by-email">每周一封带 PDF 的邮件</h2>
+<p>以<a routerLink="/docs/reports/definitions" fragment="a-complete-definition">定义页面</a>中的销售报表为例，每周一 08:00 把它发给所有者。你需要带 Chromium 的 <code ngNonBindable>reports-pdf</code> 软件包、<strong>jobs</strong> 插件，以及已配置电子邮件提供程序的 <strong>messaging</strong> 插件。如果想用链接而不是附件，请设置 <code ngNonBindable>publicBaseUrl</code>。</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports schedules add sales --name "Weekly sales" --cron "0 8 * * 1" --tz Europe/Chisinau \
+  --param range=last-7-days --formats pdf \
+  --channel email --to owner&#64;example.com --attach
+reports schedules sales
+reports schedules run &lt;schedule-id&gt;      # try it now</code></pre>
+</div>
+<p>通过 API 的做法相同：</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/schedules -d '&#123;
+    "name": "Weekly sales",
+    "cron": "0 8 * * 1",
+    "timeZone": "Europe/Chisinau",
+    "params": &#123; "range": "last-7-days" &#125;,
+    "formats": ["pdf"],
+    "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["owner&#64;example.com"], "attach": true &#125;,
+    "enabled": true
+  &#125;'</code></pre>
+</div>
+<p><code ngNonBindable>last-7-days</code> 在周一早晨解析，因此 PDF 涵盖截至今天的七天。电子邮件由模板 <code ngNonBindable>reports.run.delivered</code> 生成（主题 <code ngNonBindable>Sales overview — 2026-12-21</code>、统计数据和文件）；要改变它的外观，请在 messaging 插件中创建同名模板。对于自己发送邮件的应用，请使用 <code ngNonBindable>&#123; "kind": "hook" &#125;</code> 和你自己的 <code ngNonBindable>deliver</code> 函数（参见<a routerLink="/docs/reports/schedules" fragment="delivery-by-your-own-hook">计划</a>）。</p>
+<h2 id="a-report-on-a-custom-provider">基于自定义提供程序的报表</h2>
+<p>注册了<a routerLink="/docs/reports/data-providers" fragment="complete-example-a-rest-json-provider">数据提供程序</a>中的 <code ngNonBindable>rest</code> 提供程序后，报表可以像读取数据库一样读取 HTTP API：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "api-signups",
+  "title": "Sign-ups from the API",
+  "category": "Growth",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "signups",
+      "source": &#123; "provider": "rest", "source": "signups", "options": &#123; "rows": "data.items" &#125; &#125;,
+      "columns": [
+        &#123; "key": "day", "type": "date", "label": "Day" &#125;,
+        &#123; "key": "signups", "type": "integer", "label": "Sign-ups" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "signups", "value": "signups", "aggregate": "sum", "label": "Sign-ups", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "signups", "title": "Per day", "width": 8,
+      "chart": &#123; "kind": "line", "x": "day", "series": [&#123; "column": "signups" &#125;] &#125; &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>该提供程序会把 <code ngNonBindable>range</code> 转换为端点查询字符串中的 <code ngNonBindable>from</code> 和 <code ngNonBindable>to</code> 值（<code ngNonBindable>range_from</code>、<code ngNonBindable>range_to</code>，按其数据源的配置），统计数据的 <code ngNonBindable>compare</code> 会为上一周期再调用一次该端点。编写这份报表需要 <code ngNonBindable>reports:admin</code>（提供程序的 <code ngNonBindable>canUse</code>）；<strong>查看</strong>和导出它只需要 <code ngNonBindable>reports:run</code>。其余一切都一样：导出、计划、固定、终端。</p>

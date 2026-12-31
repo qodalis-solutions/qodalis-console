@@ -1,0 +1,219 @@
+<!-- source: 19cbd559381128ab -->
+<h1>谁订阅了什么</h1>
+<p>目录说明谁在<em>发布</em>某个类型。本页讲另一面：谁在<em>响应</em>。一个请求、一个 Console 标签页和一条命令，就能为整台服务器回答这个问题。</p>
+<h2 id="map">示意图</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="发布者、事件类型和订阅者（窄屏上可横向滚动）">
+        <svg viewBox="0 0 780 462" role="img" aria-labelledby="ev-map-t ev-map-d" style="min-width: 640px">
+            <title id="ev-map-t">发布者、事件类型和订阅者</title>
+            <desc id="ev-map-d">四个发布者（核心、作业、一个计费插件、Redis 缓存插件）发布六种事件类型。订阅者作出响应：一个流程响应 user:created，一个作业响应 job:failed，一个处理器响应 invoice:*，三个系统订阅者，以及一个响应所有事件的事件套接字。invoice:refunded 类型只有模式处理器会响应。</desc>
+            <defs><marker id="ev-map-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <text x="70" y="12" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">发布者</tspan></text>
+            <text x="385" y="12" text-anchor="middle"><tspan x="385" dy="0" class="dg-b">事件类型</tspan></text>
+            <text x="690" y="12" text-anchor="middle"><tspan x="690" dy="0" class="dg-b">订阅者</tspan></text>
+            <rect x="300" y="40" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="61.5" text-anchor="middle"><tspan x="385" dy="0">user:created</tspan></text>
+            <rect x="300" y="98" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="119.5" text-anchor="middle"><tspan x="385" dy="0">job:failed</tspan></text>
+            <rect x="300" y="156" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="177.5" text-anchor="middle"><tspan x="385" dy="0">invoice:paid</tspan></text>
+            <rect x="300" y="214" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="235.5" text-anchor="middle"><tspan x="385" dy="0">invoice:refunded</tspan></text>
+            <rect x="300" y="272" width="170" height="34" rx="6" class="dg-box dg-system"/>
+            <text x="385" y="293.5" text-anchor="middle"><tspan x="385" dy="0">cache:invalidated</tspan></text>
+            <rect x="300" y="330" width="170" height="34" rx="6" class="dg-box dg-system"/>
+            <text x="385" y="351.5" text-anchor="middle"><tspan x="385" dy="0">events:types-changed</tspan></text>
+            <rect x="300" y="392" width="170" height="34" rx="6" class="dg-box dg-ghost"/>
+            <text x="385" y="413.5" text-anchor="middle"><tspan x="385" dy="0" class="dg-s">所有事件 (*)</tspan></text>
+            <rect x="0" y="52" width="140" height="70" rx="6" class="dg-box "/>
+            <text x="70" y="75.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">核心</tspan><tspan x="70" dy="16" class="dg-s">user:created,</tspan><tspan x="70" dy="16" class="dg-s">events:types-changed</tspan></text>
+            <rect x="0" y="130" width="140" height="40" rx="6" class="dg-box "/>
+            <text x="70" y="154.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">jobs</tspan></text>
+            <rect x="0" y="200" width="140" height="70" rx="6" class="dg-box "/>
+            <text x="70" y="223.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">计费插件</tspan><tspan x="70" dy="16" class="dg-s">invoice:paid</tspan><tspan x="70" dy="16" class="dg-s">invoice:refunded</tspan></text>
+            <rect x="0" y="282" width="140" height="50" rx="6" class="dg-box "/>
+            <text x="70" y="311.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">cache-redis</tspan></text>
+            <path d="M140,80 C220,80 220,57 298,57" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,96 C220,96 230,347 298,347" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,150 C220,150 220,115 298,115" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,225 C220,225 220,173 298,173" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,245 C220,245 220,231 298,231" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,307 C220,307 220,289 298,289" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <rect x="560" y="30" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="48.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">流程</tspan><tspan x="670" dy="16" class="dg-b">welcome-new-user</tspan></text>
+            <rect x="560" y="84" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="102.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">系统 · user:*</tspan><tspan x="670" dy="16" class="dg-b">忘掉已缓存的登录</tspan></text>
+            <rect x="560" y="140" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="158.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">作业</tspan><tspan x="670" dy="16" class="dg-b">失败时通知</tspan></text>
+            <rect x="560" y="196" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="214.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">处理器 · invoice:*</tspan><tspan x="670" dy="16" class="dg-b">统计发票</tspan></text>
+            <rect x="560" y="262" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="280.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">系统 · cache:invalidated</tspan><tspan x="670" dy="16" class="dg-b">丢弃另一副本的条目</tspan></text>
+            <rect x="560" y="322" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="340.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">系统 · events:types-changed</tspan><tspan x="670" dy="16" class="dg-b">重新加载自定义类型</tspan></text>
+            <rect x="560" y="386" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="404.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">套接字 · *</tspan><tspan x="670" dy="16" class="dg-b">Console，3 个连接</tspan></text>
+            <path d="M470,57 C520,57 510,52 558,52" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,57 C520,57 510,106 558,106" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,115 C520,115 510,162 558,162" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,173 C520,173 510,218 558,218" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,231 C520,231 510,218 558,218" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,289 C520,289 510,284 558,284" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,347 C520,347 510,344 558,344" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,409 C520,409 510,408 558,408" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <text x="385" y="452" text-anchor="middle" class="dg-muted"><tspan x="385" dy="0" class="dg-s">invoice:refunded：只有模式处理器会响应</tspan></text>
+        </svg>
+    </div>
+    <figcaption>“地图”标签页的思路，一图尽览：左边是发布者，中间是类型，右边是订阅者。虚线轮廓表示系统订阅者。</figcaption>
+</figure>
+<p>发布者在左，事件类型在中，订阅者在右。从类型连向订阅者的线，表示订阅者的模式匹配该类型。像 <code ngNonBindable>invoice:*</code> 这样的模式只画一次，并连到它匹配的每个类型。<code ngNonBindable>*</code> 的订阅者会响应所有事件，所以它连到一个“所有事件”标记，而不是连到每个类型。</p>
+<h2 id="kinds">五种订阅者</h2>
+<table>
+    <thead>
+        <tr><th>类型</th><th>说明</th><th>来源</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow</code></td><td>已启用且已发布、带事件触发器的流程</td><td>flows 插件</td></tr>
+        <tr><td><code ngNonBindable>flow-wait</code></td><td>正在等待某个事件类型的流程运行（<code ngNonBindable>count</code> = 等待中的运行数；最多 200 条）</td><td>flows 插件</td></tr>
+        <tr><td><code ngNonBindable>job</code></td><td>由事件启动的已启用作业</td><td>jobs 插件</td></tr>
+        <tr><td><code ngNonBindable>handler</code></td><td>核心或插件中的代码，如果有组则带上组</td><td>总线</td></tr>
+        <tr><td><code ngNonBindable>socket</code></td><td><strong>本副本</strong>的事件套接字，每个模式一条，<code ngNonBindable>count</code> = 连接数；不显示是谁</td><td>套接字</td></tr>
+    </tbody>
+</table>
+<p>标记为<strong>系统</strong>的订阅者是服务器自己的响应（登录缓存、套接字、缓存存储）。默认会显示它们；用筛选项<strong>显示系统订阅者和类型</strong>可以隐藏。只有核心和<strong>官方插件</strong>的 <code ngNonBindable>system</code> 标记才会生效。谁是官方插件，由每台服务器中保存的一份固定的插件 id 名单决定（三种服务器上对各自拥有的插件使用相同的 id）：它不看名称前缀、作用域或程序集名称，所以名字起得像官方插件的插件并不是官方插件。其他插件无法声称这个标记；它的标题会保留。</p>
+<h2 id="where">在哪里查看</h2>
+<ul>
+    <li><strong>Console、事件、地图</strong>（需要 <code ngNonBindable>events:admin</code>）。指向或聚焦某个节点，会点亮它的连线并淡化其余部分；选中则会保持这个状态。地址中保存着筛选项：搜索、发布方、类型、“仅显示有人响应的类型”（类型超过 40 个时默认开启）和系统订阅者。没人响应的类型，以及模式不匹配任何已声明类型的订阅者，会以淡色画出，因为这两种正是人们要找的。它最多画 500 个类型和 500 个订阅者，超出时会要求你使用筛选。宽度小于 640 px 时，图会换成内容相同的列表，“以列表显示”则可在任何宽度下使用。</li>
+    <li><strong>Console、事件、目录。</strong>类型的<strong>谁会响应它</strong>部分列出它的订阅者：类型、作为链接的标题、来源。</li>
+    <li><strong>API。</strong><code ngNonBindable>GET /api/v1/qd/events/subscribers?type=&amp;kind=&amp;q=&amp;page=&amp;size=</code>，权限 <code ngNonBindable>events:admin</code>。<code ngNonBindable>size</code> 为 1 到 500，默认 20；page 或 size 无效时返回 400。</li>
+    <li><strong>终端。</strong><code ngNonBindable>events subscribers [--type &lt;type&gt;] [--kind &lt;kind&gt;]</code>，所需权限相同。</li>
+</ul>
+<h2 id="answer">返回结果</h2>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "items": [
+    &#123; "kind": "flow", "pattern": "user:created", "id": "ee17f093-…", "title": "welcome-new-user",
+      "link": "/flows/ee17f093-…", "key": "flow~ee17f093-…", "source": "@qodalis/server-plugin-flows" &#125;,
+    &#123; "kind": "job", "pattern": "job:failed", "id": "def:on-fail", "title": "Tell on failure",
+      "link": "/jobs/def%3Aon-fail", "source": "@qodalis/server-plugin-jobs" &#125;,
+    &#123; "kind": "handler", "pattern": "order:*", "source": "core" &#125;
+  ],
+  "total": 3
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>type</code> 保留模式匹配该事件类型的订阅者；<code ngNonBindable>kind</code> 保留某一种类型；<code ngNonBindable>q</code> 在模式、标题、id、来源和组中搜索。排序：先按类型（flow、flow-wait、job、handler、socket），再按模式，最后按标题。</li>
+    <li><code ngNonBindable>source</code> 是总线盖在事件上的名称（<code ngNonBindable>core</code>、<code ngNonBindable>cache</code>、插件的包名）。它由服务器设置，绝不由插件设置。Console 会缩短官方插件的名称。</li>
+    <li><code ngNonBindable>key</code> 是稳定且适用于 URL 的名称：带组的处理器用组名，否则是 <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>；此外还有 <code ngNonBindable>flow~&lt;id&gt;</code>、<code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>、<code ngNonBindable>job~&lt;id&gt;</code>、<code ngNonBindable>socket~&lt;pattern&gt;</code>。键相同的处理器合并为一条，并带 <code ngNonBindable>count</code>。统计数字使用的就是这个键（<a routerLink="/docs/events/monitoring">查看发生了什么</a>）。</li>
+    <li>调用者无权读取的流程或作业（<code ngNonBindable>flows:read</code>、<code ngNonBindable>jobs:read</code>），列出时不带 <code ngNonBindable>id</code>、<code ngNonBindable>title</code>、<code ngNonBindable>link</code> 和 <code ngNonBindable>key</code>。这些字段会在筛选和排序<em>之前</em>去掉，所以没有人能按自己看不到的内容去查找或排序。</li>
+    <li><code ngNonBindable>incomplete: true</code> 表示某个插件在 2 秒内没有应答或抛出了异常，或者它给出了格式错误的条目（没有模式、模式不是文本、类型未知）。这些条目会被略去并记录错误；路由本身绝不会因此失败。</li>
+    <li><code ngNonBindable>link</code> 是 Console 内部的路径。服务器会对放进链接的 id 做百分号编码（<code ngNonBindable>/jobs/def%3Aon-fail</code>），Console 只在链接是这样的路径时才会跟随：它以一个 <code ngNonBindable>/</code> 开头（不是 <code ngNonBindable>//</code> 或 <code ngNonBindable>/\</code>），没有 <code ngNonBindable>https:</code> 或 <code ngNonBindable>javascript:</code> 之类的协议，也没有控制字符。其他任何情况都按纯文本显示。</li>
+    <li>调用者无权读取的流程或作业，在统计数字中同样被隐藏：统计和历史路由对它的应答，与对一个不存在的订阅者完全相同（404 <code ngNonBindable>unknown_subscriber</code>）。</li>
+    <li>流程和作业来自共享存储，所以每个副本对它们的回答都相同。处理器在每个副本上是同样的代码。<code ngNonBindable>socket</code> 条目则是应答副本自己的。</li>
+</ul>
+<h2 id="providers">插件如何描述自己的订阅</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="GET /events/subscribers 的条目从哪里来（窄屏上可横向滚动）">
+        <svg viewBox="0 0 740 260" role="img" aria-labelledby="ev-sources-t ev-sources-d" style="min-width: 640px">
+            <title id="ev-sources-t">GET /events/subscribers 的条目从哪里来</title>
+            <desc id="ev-sources-d">插件提供者（flows、jobs）在每次请求时应答。总线补充其他所有订阅，带上来源、标题和系统标记。事件套接字按模式添加，并带连接数。三者合并后，对没有读取权限的调用者去掉隐藏字段，再对列表筛选和排序。</desc>
+            <defs><marker id="ev-sources-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="21.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">插件提供者</tspan><tspan x="125" dy="16" class="dg-s">flows：flow、flow-wait · jobs：job</tspan><tspan x="125" dy="16" class="dg-s">各限时 2 秒</tspan></text>
+            <rect x="0" y="84" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="105.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">总线</tspan><tspan x="125" dy="16" class="dg-s">其他所有订阅：</tspan><tspan x="125" dy="16" class="dg-s">handler，带来源和标题</tspan></text>
+            <rect x="0" y="168" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="189.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">事件套接字</tspan><tspan x="125" dy="16" class="dg-s">每个模式一条</tspan><tspan x="125" dy="16" class="dg-s">count = 连接数</tspan></text>
+            <rect x="330" y="40" width="190" height="150" rx="6" class="dg-box dg-key"/>
+            <text x="425" y="77" text-anchor="middle"><tspan x="425" dy="0" class="dg-b">合并</tspan><tspan x="425" dy="17" class="dg-s">1. 无读取权限则隐藏</tspan><tspan x="425" dy="17" class="dg-s">id、title、link、</tspan><tspan x="425" dy="17" class="dg-s">key</tspan><tspan x="425" dy="17" class="dg-s">2. 按 type、kind、q 筛选</tspan><tspan x="425" dy="17" class="dg-s">3. 排序，再分页</tspan></text>
+            <path d="M250,33 C290,33 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <path d="M250,117 C290,117 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <path d="M250,201 C290,201 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <rect x="590" y="70" width="150" height="90" rx="6" class="dg-box "/>
+            <text x="665" y="103.5" text-anchor="middle"><tspan x="665" dy="0" class="dg-b">&#123; items, total,</tspan><tspan x="665" dy="16" class="dg-b">incomplete? &#125;</tspan><tspan x="665" dy="16" class="dg-s">size 最大 500</tspan></text>
+            <path d="M520,115 L588,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+        </svg>
+    </div>
+    <figcaption>列表在每次请求时现场构建。没有任何内容的缓存时间会超过这次请求。</figcaption>
+</figure>
+<p>有两种办法，通常只需要第一种。</p>
+<h3>1. 给订阅命名</h3>
+<p>给订阅设置 <code ngNonBindable>title</code>。插件通过总线订阅的所有内容，都会带着该插件的来源列出。标题用几个词说明这个响应做什么。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>eventBus.subscribe('invoice:paid', async (e) =&gt; ledger.record(e.id, e.data), &#123;
+    group: 'billing.ledger',
+    title: 'Writes the invoice to the ledger',
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventSubscribeOptions
+
+event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(
+    group="billing.ledger",
+    title="Writes the invoice to the ledger",
+))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new QdEventSubscribeOptions
+&#123;
+    Group = "billing.ledger",
+    Title = "Writes the invoice to the ledger",
+&#125;);</code></pre>
+</div>
+<h3>2. 描述一个通配组</h3>
+<p>有些插件在 <code ngNonBindable>*</code> 上持有一个组，在内部再决定事件启动哪个流程或作业。从总线看，这只是一个订阅者，什么也说明不了。这样的插件会注册一个<strong>提供者</strong>：服务器在每次请求时调用的函数，它返回真正的订阅者。指明了 <code ngNonBindable>group</code> 的提供者，会取代该组的 <code ngNonBindable>handler</code> 条目。提供者要说明哪项权限允许调用者看到该条目的 id、标题和链接（<code ngNonBindable>readPermission</code>）；来源由服务器添加。flows 插件的触发器就是这样做的：</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// plugin.setEventSubscribers(registrar), or context.eventSubscribers in a loader plugin
+registrar.register('flows.triggers', async () =&gt;
+    (await store().listTriggerFlows())
+        .filter((row) =&gt; row.trigger.type === 'trigger.event' &amp;&amp; row.trigger.event)
+        .map((row) =&gt; (&#123;
+            kind: 'flow',
+            pattern: row.trigger.event,
+            id: row.id,
+            title: row.name,
+            link: `/flows/$&#123;row.id&#125;`,
+            readPermission: 'flows:read',
+        &#125;)),
+);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># registrar: set_event_subscribers(registrar) on the plugin result, or context.event_subscribers
+async def triggers():
+    return [
+        QdEventSubscriberDraft("flow", row["trigger"]["event"], id=row["id"], title=row["name"],
+                                link=f"/flows/&#123;row['id']&#125;", read_permission="flows:read")
+        for row in await store().list_trigger_flows()
+        if row["trigger"].get("type") == "trigger.event" and row["trigger"].get("event")
+    ]
+
+registrar.register("flows.triggers", triggers)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>var registrar = subscribers.ForSource(FlowsEvents.Source);   // subscribers: IQdEventSubscribers
+registrar.Register(FlowTriggers.Group, async ct =&gt;
+    [.. (await store.ListTriggerFlowsAsync(ct))
+        .Where(row =&gt; row.Trigger.Type == "trigger.event" &amp;&amp; !string.IsNullOrEmpty(row.Trigger.Event))
+        .Select(row =&gt; new QdEventSubscriberDraft(QdEventSubscriberKinds.Flow, row.Trigger.Event!, row.Id, row.Name,
+            $"/flows/&#123;row.Id&#125;", ReadPermission: "flows:read"))]);</code></pre>
+</div>
+<p class="note">每次请求都会询问提供者，其结果的缓存时间绝不会超过这次请求。抛出异常或耗时超过 2 秒的提供者会被略去，格式错误的条目同样如此；返回结果中会带有 <code ngNonBindable>incomplete</code>。</p>
+<p>这些提供者示例就是各服务器上 flows 插件的真实代码。提供者和 <code ngNonBindable>title</code> 在 Node.js、Python 和 .NET 服务器中都有，应答方式也相同。</p>
+<h2 id="permissions">权限</h2>
+<table>
+    <thead>
+        <tr><th>操作</th><th>权限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /events/subscribers</code>、<code ngNonBindable>events subscribers</code>、“地图”标签页</td><td><code ngNonBindable>events:admin</code></td></tr>
+        <tr><td>在列表中看到流程或作业的 id、标题、链接和键</td><td><code ngNonBindable>flows:read</code> / <code ngNonBindable>jobs:read</code></td></tr>
+        <tr><td>没有该路由时（服务器较旧，或没有 <code ngNonBindable>events:admin</code>）目录中的“谁会响应它”</td><td>回退为显示传输层的组</td></tr>
+    </tbody>
+</table>

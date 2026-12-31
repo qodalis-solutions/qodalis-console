@@ -1,0 +1,80 @@
+<!-- source: ddc32e0440ed180c -->
+<h1>Terminal și MCP</h1>
+<p>Tasks are trei căi de acces în afară de Consolă: <strong>comanda de server</strong> <code ngNonBindable>todo</code>, pluginul <code ngNonBindable>todo</code> <strong>web, în modul server</strong> și <strong>instrumentele MCP</strong> pentru clienții AI. Toate trec prin același serviciu ca rutele, deci permisiunile și rolurile de proiect sunt aceleași.</p>
+<h2 id="server-commands">Comanda de server <code ngNonBindable>todo</code></h2>
+<p>Pluginul înregistrează pe server arborele de comenzi <code ngNonBindable>todo</code>, așa că <code ngNonBindable>server exec</code>, scripturile și agenții folosesc aceleași verbe ca rutele. Un cont fără <code ngNonBindable>tasks:use</code> și fără <code ngNonBindable>tasks:admin</code> este refuzat cu <code ngNonBindable>requires tasks:use</code>, iar un proiect pe care nu îl poate vedea este <code ngNonBindable>not found</code>. Fiecare comandă acceptă <code ngNonBindable>--json</code> (răspunsul rutei corespunzătoare); fără el, ieșirea este un tabel sau perechi cheie-valoare (<a href="https://cli.qodalis.com/docs/server-plugin-commands">output v2</a>).</p>
+<table>
+    <thead>
+        <tr><th>Comandă</th><th>Ce face</th><th>Rută</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>todo ls</code></td><td>Sarcinile tale deschise, cele mai apropiate de termen întâi. <code ngNonBindable>--project KEY</code> (<code ngNonBindable>-p</code>), <code ngNonBindable>--all</code> (fiecare sarcină din proiectele pe care le vezi, nu doar ale tale și cele deschise), <code ngNonBindable>--status NAME</code>, <code ngNonBindable>--label NAME</code> (<code ngNonBindable>-l</code>), <code ngNonBindable>--assignee &#64;user</code> (<code ngNonBindable>-a</code>; <code ngNonBindable>me</code>), <code ngNonBindable>--priority</code>, <code ngNonBindable>--pending</code> (nefinalizate), <code ngNonBindable>--completed</code>, <code ngNonBindable>--overdue</code>, un text sau o referință, <code ngNonBindable>--sort</code>, <code ngNonBindable>--page</code>, <code ngNonBindable>--size</code></td><td><code ngNonBindable>GET /tasks</code></td></tr>
+        <tr><td><code ngNonBindable>todo add "title"</code></td><td><code ngNonBindable>-p KEY</code> (implicit: singurul tău proiect activ în care poți scrie, cu rolul member sau admin), <code ngNonBindable>-a &#64;user</code> (repetat sau separat prin virgulă), <code ngNonBindable>-l label</code>, <code ngNonBindable>--due DATE</code>, <code ngNonBindable>--start DATE</code>, <code ngNonBindable>--priority</code>, <code ngNonBindable>--status</code>, <code ngNonBindable>--description</code>, <code ngNonBindable>--parent</code></td><td><code ngNonBindable>POST /tasks</code></td></tr>
+        <tr><td><code ngNonBindable>todo edit &lt;ref&gt; ["title"]</code></td><td><code ngNonBindable>--due DATE|none</code>, <code ngNonBindable>--start DATE|none</code>, <code ngNonBindable>--priority</code>, <code ngNonBindable>--status</code>, <code ngNonBindable>--description</code>, <code ngNonBindable>-l +x -y</code> și <code ngNonBindable>-a +&#64;u -&#64;u</code> (<code ngNonBindable>+</code> adaugă, <code ngNonBindable>-</code> elimină, fără semn adaugă)</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo done &lt;ref&gt;</code></td><td>Mută în prima stare <code ngNonBindable>done</code> a proiectului</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo toggle &lt;ref&gt;</code></td><td>O sarcină terminată merge în prima stare <code ngNonBindable>todo</code>, oricare alta în prima stare <code ngNonBindable>done</code></td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo rm &lt;ref&gt; --yes</code></td><td>Șterge sarcina (rolul de proiect admin)</td><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo show &lt;ref&gt;</code></td><td>Sarcina, descrierea ei și primele 20 de comentarii. Nu îți citește mențiunile</td><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code>, <code ngNonBindable>.../comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo move &lt;ref&gt; &lt;status&gt;</code></td><td>O stare a proiectului după nume (<code ngNonBindable>in-progress</code>, <code ngNonBindable>"In progress"</code>) sau după id</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo assign &lt;ref&gt; &#64;user ...</code></td><td>Adaugă persoane; <code ngNonBindable>--only</code> le face singurii responsabili</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo comment &lt;ref&gt; "text"</code></td><td>Un comentariu; <code ngNonBindable>&#64;name</code> menționează</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo board [KEY]</code></td><td>Un tabel pentru fiecare stare (primele 50 de sarcini). Fără cheie, singurul tău proiect</td><td><code ngNonBindable>GET /projects/&#123;key&#125;/board</code></td></tr>
+        <tr><td><code ngNonBindable>todo projects</code></td><td>Cheia, numele, rolul tău, sarcinile deschise și toate sarcinile</td><td><code ngNonBindable>GET /projects</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>todo ls --project DEMO --overdue
+todo add "Fix the login" -p DEMO -a &#64;ann -l bug --due fri --priority high
+todo move DEMO-12 "in progress"
+todo board DEMO
+todo comment DEMO-12 "Looks good &#64;ann"</code></pre>
+</div>
+<h3 id="the-rules">Regulile comenzilor</h3>
+<ul>
+    <li><strong>Referințele</strong> se scriu cu orice litere (<code ngNonBindable>rb-42</code>) sau ca id.</li>
+    <li><strong>Datele</strong> sunt o dată sau o oră ISO (<code ngNonBindable>2026-12-30</code>, <code ngNonBindable>2026-12-30T08:15Z</code>), <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code>, o zi a săptămânii (<code ngNonBindable>fri</code>, <code ngNonBindable>friday</code>: următoarea după azi), <code ngNonBindable>+3d</code>, <code ngNonBindable>-1d</code> sau <code ngNonBindable>+2w</code>; <code ngNonBindable>none</code> șterge o dată în <code ngNonBindable>edit</code>. Cuvintele se numără de la azi, în <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">fusul orar al sarcinilor</a>, iar un text ISO își păstrează partea de dată.</li>
+    <li><strong>O opțiune pe care comanda nu o cunoaște este o eroare</strong> (<code ngNonBindable>unknown option --asignee</code>, cod de ieșire 1), niciodată ignorată.</li>
+    <li>O <strong>stare</strong> se numește după id sau după nume, fără a ține seama de majuscule, spații, cratime și linii de subliniere, la fel în fiecare comandă și instrument.</li>
+    <li><code ngNonBindable>add</code>, <code ngNonBindable>edit</code> și <code ngNonBindable>assign</code> citesc linia de comandă brută, așa că un indicator repetat, valorile cu semn și un titlu care începe cu o liniuță rămân întregi. Este înțeles și un apelant care trimite doar argumente structurate.</li>
+    <li>Comenzile scriu pe versiunea pe care au citit-o și citesc din nou când cineva a scris între timp. Orice schimbare de stare este o mutare: crește versiunea și publică <code ngNonBindable>task:moved</code>, ca rutele.</li>
+</ul>
+<p>În terminalul web, numele simplu <code ngNonBindable>todo</code> aparține pluginului todo propriu al terminalului (o comandă locală câștigă în fața uneia de server), așa că rulează comenzile serverului ca <code ngNonBindable>&lt;server-name&gt;:todo ...</code> sau <code ngNonBindable>server exec ... todo ...</code>, sau treci pluginul în modul server, mai jos.</p>
+<h2 id="server-mode">Pluginul todo în modul server</h2>
+<p>Pluginul web <a href="https://cli.qodalis.com/docs/plugins/todo"><code ngNonBindable>&#64;qodalis/cli-todo</code></a> păstrează o listă locală în browser. Poate lucra și cu pluginul tasks al unui server conectat, cu aceleași comenzi: pentru asta ai nevoie de un server conectat care are pluginul Tasks și de un cont cu <code ngNonBindable>tasks:use</code>. Trecerea de la un mod la altul este întotdeauna alegerea ta:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>todo use              # prints the mode
+todo use server       # checks the server first, then switches
+todo use local</code></pre>
+</div>
+<ul>
+    <li>În modul server, <code ngNonBindable>ls</code>, <code ngNonBindable>add</code>, <code ngNonBindable>edit</code>, <code ngNonBindable>done</code>, <code ngNonBindable>toggle</code> și <code ngNonBindable>rm</code> apelează API-ul tasks cu sesiunea autentificată, și se adaugă <code ngNonBindable>show</code>, <code ngNonBindable>move</code>, <code ngNonBindable>assign</code>, <code ngNonBindable>comment</code>, <code ngNonBindable>board</code> și <code ngNonBindable>projects</code>. Termenele sunt trimise așa cum au fost tastate; serverul rezolvă cuvintele și răspunde cu ziua.</li>
+    <li>O cerere care nu ajunge la server eșuează și numește <code ngNonBindable>todo use local</code>. Nu revine niciodată la lista locală.</li>
+    <li><code ngNonBindable>todo push</code> copiază lista locală într-un proiect (<code ngNonBindable>--project KEY</code>, implicit proiectul tău privat <em>Personal</em>, creat dacă lipsește). Refolosește un proiect ca fiind al tău doar când este privat și îți listează propriul cont ca membru admin, iar un al doilea push nu copiază nimic de două ori.</li>
+</ul>
+<p>Pagina pluginului are detaliile: <a href="https://cli.qodalis.com/docs/plugins/todo">Todo</a>.</p>
+<h2 id="mcp">Instrumente MCP</h2>
+<p>Cu endpointul MCP al serverului pornit (<code ngNonBindable>mcp: true</code> în Node, <code ngNonBindable>mcp=True</code> în Python, <code ngNonBindable>cli.AddMcp()</code> în .NET), pluginul adaugă opt instrumente. Ele folosesc aceleași permisiuni și aceleași roluri de proiect ca rutele: un instrument nu vede niciodată un proiect pe care apelantul nu îl vede, iar un refuz este un rezultat de eroare cu corpul rutei (<code ngNonBindable>&#123; error: "forbidden", ... &#125;</code>). Un token API cu domeniu limitat (<code ngNonBindable>qd_pat_…</code>) care nu are <code ngNonBindable>tasks:use</code> este refuzat de fiecare instrument, deși proprietarul lui îl deține.</p>
+<table>
+    <thead>
+        <tr><th>Instrument</th><th>Ce face</th><th>Scrie</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks_my_work</code></td><td>Munca mea a apelantului</td><td>nu</td></tr>
+        <tr><td><code ngNonBindable>tasks_list</code></td><td>Listează sarcinile cu filtrele din <code ngNonBindable>GET /tasks</code></td><td>nu</td></tr>
+        <tr><td><code ngNonBindable>tasks_get</code></td><td>O sarcină. Nu citește mențiunile apelantului</td><td>nu</td></tr>
+        <tr><td><code ngNonBindable>tasks_projects</code></td><td>Proiectele, fiecare cu stările și etichetele ei, adică numele pe care le primește o scriere</td><td>nu</td></tr>
+        <tr><td><code ngNonBindable>tasks_create</code></td><td>Creează o sarcină</td><td>da</td></tr>
+        <tr><td><code ngNonBindable>tasks_update</code></td><td>Modifică o sarcină. Primește <code ngNonBindable>expectedVersion</code> ca să eșueze cu un conflict când cineva a modificat sarcina între timp; <code ngNonBindable>dueAt: null</code> șterge data</td><td>da</td></tr>
+        <tr><td><code ngNonBindable>tasks_move</code></td><td>Mută o sarcină într-o stare; <code ngNonBindable>before</code> și <code ngNonBindable>after</code> o așază în coloană</td><td>da</td></tr>
+        <tr><td><code ngNonBindable>tasks_comment</code></td><td>Adaugă un comentariu</td><td>da</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Cele patru citiri sunt marcate <code ngNonBindable>readOnlyHint: true</code>; cele patru scrieri nu sunt, așa că <strong>comutatorul numai-citire</strong> al serverului le ascunde și le refuză (<code ngNonBindable>mcp: &#123; readOnly: true &#125;</code> sau <code ngNonBindable>QD_READ_ONLY</code> în Node, <code ngNonBindable>QdMcpOptions(read_only=True)</code> sau <code ngNonBindable>QD_READ_ONLY</code> în Python, opțiunea MCP numai-citire în .NET).</li>
+    <li>Persoanele, etichetele și starea se scriu <strong>după nume</strong>. O dată este <code ngNonBindable>YYYY-MM-DD</code>, o dată și oră ISO (contează partea de dată), <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, o zi a săptămânii sau <code ngNonBindable>+3d</code>, numărate în fusul orar al sarcinilor. Schemele conțin limitele (titlu 300, descriere și comentariu 50.000, 20 de responsabili, 10 etichete, dimensiunea paginii de la 1 la 100).</li>
+    <li>Comenzile <code ngNonBindable>todo</code> <strong>nu</strong> sunt oferite ca instrumente MCP lângă acestea, deci nu există ștergere prin MCP.</li>
+</ul>
+<p><strong>În interiorul unui flux.</strong> O comandă <code ngNonBindable>todo ...</code> sau un instrument MCP executat de un pas al unei rulări acționează ca fluxul: cu apartenențele lui la proiecte, cu <em>Flux: &lt;nume&gt;</em> în istoric și cu încă un nivel de adâncime a evenimentelor. Vezi <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows și sarcini</a>.</p>
+<p><a href="https://cli.qodalis.com/docs/ai-plugin-development">Serverul MCP local pentru dezvoltarea de pluginuri</a> transmite mai departe și instrumentele MCP ale unui server, inclusiv pe acestea, când primește adresa serverului și un token.</p>

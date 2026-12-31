@@ -1,0 +1,51 @@
+<!-- source: 4da50cbd8668c5be -->
+<h1>이벤트 API와 명령</h1>
+<h2 id="routes">라우트</h2>
+<p>모든 라우트는 <code ngNonBindable>/api/v1/qd/events</code> 아래에 있습니다.</p>
+<table>
+    <thead>
+        <tr><th>라우트</th><th>권한</th><th>응답</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /catalog?q&amp;source&amp;page&amp;size</code></td><td><code ngNonBindable>events:read</code></td><td>선언 목록. 호출자가 대상에 포함되지 않은 타입은 <code ngNonBindable>schema</code>와 <code ngNonBindable>sample</code> 없이 나옵니다</td></tr>
+        <tr><td><code ngNonBindable>POST /publish</code> <code ngNonBindable>&#123; type, data?, delaySeconds?, notBefore? &#125;</code></td><td><code ngNonBindable>events:publish</code></td><td><code ngNonBindable>201 &#123; id, type &#125;</code>. 다른 플러그인이 소유한 타입은 <code ngNonBindable>403 reserved_event_type</code>, <code ngNonBindable>400 invalid_data</code>, 제한을 넘으면 <code ngNonBindable>400 invalid_event</code></td></tr>
+        <tr><td><code ngNonBindable>GET /types</code>, <code ngNonBindable>POST /types</code>, <code ngNonBindable>PUT /types/&#123;type&#125;</code>, <code ngNonBindable>DELETE /types/&#123;type&#125;</code></td><td>목록은 <code ngNonBindable>events:read</code>, 변경은 <code ngNonBindable>events:admin</code></td><td>설정 저장소에 보관되는 사용자 지정 <code ngNonBindable>app:...</code> 타입(최대 200개)</td></tr>
+        <tr><td><code ngNonBindable>GET /transport</code></td><td><code ngNonBindable>events:read</code></td><td><code ngNonBindable>&#123; name, durable, instanceId, groups &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /history?type&amp;q&amp;correlationId</code></td><td><code ngNonBindable>events:read</code></td><td><strong>이 복사본</strong>이 본 최근 이벤트 1,000개를 최신순으로, 호출자의 대상과 스키마에 맞게 걸러서 보여 줍니다. <code ngNonBindable>events:admin</code>은 모든 데이터를 포함해 전부 봅니다</td></tr>
+        <tr><td><code ngNonBindable>GET /connections</code></td><td><code ngNonBindable>events:admin</code></td><td>열려 있는 소켓: 프로토콜, 사용자, 주소, 구독, 전송, 누락</td></tr>
+        <tr><td><code ngNonBindable>GET /dead-letters?group</code></td><td><code ngNonBindable>events:admin</code></td><td><code ngNonBindable>&#123; items, total &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>, <code ngNonBindable>POST /dead-letters/discard</code> <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; replayed &#125;</code>, <code ngNonBindable>&#123; discarded &#125;</code>. id는 최대 500개(400 <code ngNonBindable>too_many_ids</code>). 시스템 그룹에는 <code ngNonBindable>confirm=&lt;group&gt;</code>이 필요합니다. id가 없으면 그룹 전체를 재실행하거나 폐기하며 <code ngNonBindable>more</code>와 <code ngNonBindable>before</code>로 응답합니다. 감사 대상입니다. <a routerLink="/docs/events/queues" fragment="api">그룹이 곧 큐입니다</a>를 참고하세요</td></tr>
+        <tr><td><code ngNonBindable>GET /scheduled</code>, <code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td>목록은 <code ngNonBindable>events:admin</code>, 취소는 <code ngNonBindable>events:operate</code></td><td>대기 중인 지연 이벤트. <a routerLink="/docs/events/queues" fragment="delay">지연 전달</a>을 참고하세요</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>POST /publish</code>, <code ngNonBindable>events publish</code>, <code ngNonBindable>publish_event</code> 단계로 발행한 이벤트의 출처는 <code ngNonBindable>manual</code>이며, 시각은 항상 <strong>서버의 시간</strong>입니다. 보낸 <code ngNonBindable>data.timestamp</code>는 이벤트의 시각을 바꾸지 않습니다. 누가 받는지는 선언의 대상이 정합니다.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST https://server.example.com/api/v1/qd/events/publish \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '&#123;"type":"app:deploy-finished","data":&#123;"service":"api","ok":true&#125;&#125;'</code></pre>
+</div>
+<h2 id="commands">터미널 명령</h2>
+<table>
+    <thead>
+        <tr><th>명령</th><th>권한</th><th>동작</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events catalog [--q text] [--page n] [--size n] [--json]</code></td><td><code ngNonBindable>events:read</code></td><td>선언된 타입을 나열합니다</td></tr>
+        <tr><td><code ngNonBindable>events publish &lt;type&gt; [--data '&lt;json&gt;']</code></td><td><code ngNonBindable>events:publish</code></td><td>출처 <code ngNonBindable>manual</code>로 발행합니다(JSON은 작은따옴표로 감쌉니다)</td></tr>
+        <tr><td><code ngNonBindable>events list</code></td><td><code ngNonBindable>events:read</code></td><td>이 복사본의 기록. <code ngNonBindable>--json</code>은 대상을 출력하지 않습니다</td></tr>
+        <tr><td><code ngNonBindable>events tail [pattern...]</code></td><td><code ngNonBindable>events:read</code></td><td>이벤트를 실시간으로 따라갑니다. <strong>시작한 시점</strong>의 호출자 대상을 사용합니다</td></tr>
+        <tr><td><code ngNonBindable>events transport</code></td><td><code ngNonBindable>events:read</code></td><td>트랜스포트와 그 그룹</td></tr>
+        <tr><td><code ngNonBindable>events connections</code></td><td><code ngNonBindable>events:admin</code></td><td>열려 있는 소켓</td></tr>
+        <tr><td><code ngNonBindable>events types [add|update|remove]</code></td><td><code ngNonBindable>events:read</code> / <code ngNonBindable>events:admin</code></td><td>사용자 지정 타입</td></tr>
+        <tr><td><code ngNonBindable>events dead-letters --group &lt;g&gt;</code></td><td><code ngNonBindable>events:admin</code></td><td>그룹의 데드 레터</td></tr>
+        <tr><td><code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>데드 레터를 되돌립니다(<code ngNonBindable>--all</code>은 한 번에 최대 500개)</td></tr>
+        <tr><td><code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>데드 레터를 삭제합니다</td></tr>
+        <tr><td><code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>, <code ngNonBindable>events cancel &lt;id&gt;</code></td><td><code ngNonBindable>events:admin</code>, <code ngNonBindable>events:operate</code></td><td>지연 이벤트 목록, 그리고 하나를 취소</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">권한</h2>
+<p><code ngNonBindable>events:read</code>(카탈로그, 기록, 트랜스포트, 볼 수 있는 사용자 지정 타입), <code ngNonBindable>events:publish</code>(<code ngNonBindable>publishable</code> 타입 발행), <code ngNonBindable>events:admin</code>(사용자 지정 타입, 연결, 데드 레터, 예약 목록, 기록 전체), <code ngNonBindable>events:operate</code>(데드 레터 재실행과 폐기, 일시 중지, 비우기, 예약된 이벤트 취소. 관리자만 가집니다). Console 페이지에는 <code ngNonBindable>events:read</code>가 필요합니다.</p>
+<h2 id="mcp">MCP</h2>
+<p>MCP를 켜면 위의 명령이 명령 공급자를 통해 같은 권한의 도구가 됩니다.</p>
+<p class="note">Python과 .NET도 라우트, 명령, 권한이 같습니다. 공유 테스트 벡터 파일이 전송 형식을 검사합니다.</p>

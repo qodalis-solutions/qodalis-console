@@ -1,0 +1,82 @@
+<!-- source: 9795b8ec782b3cf9 -->
+<h1>Daten-Explorer</h1>
+<p>
+    Der Daten-Explorer ist eine Datenbank-Werkbank in der Console: Du durchsuchst die Tabellen einer Datenbank, führst Abfragen aus und siehst die Ergebnisse, ohne den Browser zu verlassen.
+    Die Seite richtet sich an Administratoren und Entwickler, die Daten ansehen müssen. Sie braucht die Berechtigung <code ngNonBindable>data:query</code>; gespeicherte Abfragen, die du mit anderen teilst, brauchen <code ngNonBindable>data:manage</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/data-explorer-workbench.webp" alt="Der Daten-Explorer: Quellenauswahl, links der Objektbaum, rechts ein Abfrage-Tab mit Editor und darunter dem Ergebnisraster" loading="lazy" />
+    <figcaption>Der Daten-Explorer</figcaption>
+</figure>
+
+<h2 id="sources">Quellen</h2>
+<p>
+    Eine Quelle ist eine Datenbank oder ein Speicher, den der Server lesen kann: SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch oder alles, was ein Plugin hinzufügt. Quellen richtest du im Server ein
+    (<a routerLink="/docs/connections/data-sources">Data-Explorer-Quellen</a>). Die Quellenauswahl zeigt für jede Quelle die Sprache und ob sie schreibgeschützt ist; eine Zeile fasst zusammen, wie die Verbindung arbeitet,
+    zum Beispiel <em>Connects as app_ro · reads some · no writes</em>. Eine Quelle mit Maskierungsregeln trägt ein Abzeichen (<em>Maskiert: streng</em>, <em>Maskiert: nur Ergebnisse</em> oder <em>Maskierung aus</em>).
+</p>
+
+<h2 id="first-query">Deine erste Abfrage ausführen</h2>
+<ol>
+    <li>Öffne den <strong>Daten-Explorer</strong> und wähle eine Quelle. Der Objektbaum listet ihre Tabellen (Collections, Schlüssel oder Indizes, so benannt, wie die Quelle sie nennt).</li>
+    <li>Öffne das Menü „...“ einer Tabelle und wähle <strong>Abfragen</strong>, oder öffne mit <strong>Alt+N</strong> einen neuen Tab und tippe eine Abfrage. Der Editor hebt hervor und vervollständigt anhand des Schemas.</li>
+    <li>Drücke <strong>Strg+Enter</strong> (Cmd+Enter am Mac). Die Ergebnisse erscheinen in einem Raster unter dem Editor.</li>
+</ol>
+<p>
+    Du kannst die Auswahl, den ganzen Text oder die Anweisung unter dem Cursor ausführen (<strong>Strg+Umschalt+Enter</strong>). <em>Abbrechen</em> beendet einen Lauf; wo die Quelle ihn nicht stoppen kann, heißt die Schaltfläche <em>Nicht mehr warten</em>.
+    <em>Erklären</em> zeigt den Plan, <em>Formatieren</em> ordnet SQL, ohne Zeichenketten, in Anführungszeichen stehende Namen oder Kommentare anzutasten.
+</p>
+
+<h2 id="parameters">Parameter</h2>
+<p>
+    Schreibe <code ngNonBindable>@name</code> (oder <code ngNonBindable>:name</code>) in eine Abfrage, und das Parameter-Panel bekommt dafür eine Zeile. Fülle sie als typisiertes <em>Formular</em>, als <em>Roh</em>-JSON, oder prüfe die <em>Vorschau</em> der Anweisung genau so, wie sie gesendet wird.
+    Ausführen ruft den Server nicht auf, solange ein Wert fehlt, und sagt, welcher.
+</p>
+
+<h2 id="results">Ergebnisse</h2>
+<ul>
+    <li>Ein Unter-Tab pro Ergebnismenge, dazu Meldungen und der Plan. Ein Diagramm (Balken, Linie oder Donut) ist einen Klick entfernt.</li>
+    <li>Das Raster filtert, sortiert und ändert die Spaltenbreite, zeigt exakte 64-Bit-Ganzzahlen, Dezimalzahlen, Datumswerte, Bytes und JSON und hat ein Datensatz-Panel für eine Zeile.</li>
+    <li>Kopiere eine Zelle, eine Zeile, eine Seite oder alle geladenen Zeilen als TSV, CSV, JSON oder INSERT-Anweisungen. Exportiere CSV, JSON oder NDJSON vom Server; das Zeilenlimit wird genannt, und der Server führt den Text erneut aus, sodass ein Lesezugriff mit Nebenwirkungen zweimal läuft.</li>
+    <li>Eine Ablehnung (Berechtigung, Ratenbegrenzung, schreibgeschützt, maskierte Spalte, Zeitüberschreitung) wird in Worten erklärt.</li>
+</ul>
+
+<h2 id="writes">Schreibzugriffe fragen zuerst</h2>
+<p>
+    Bei einer Quelle, die Schreibzugriffe erlaubt, zeigt die Seite, was die Anweisungen berühren und wie viele Zeilen sie ändern würden, und fragt vor dem Ausführen nach einer Bestätigung. Die Bestätigung gilt 5 Minuten und für genau diesen Text; ändert sich der Text, verfällt sie.
+</p>
+
+<h2 id="saved-queries">Gespeicherte Abfragen und Verlauf</h2>
+<ul>
+    <li><strong>Gespeicherte Abfragen</strong> kommen vom Server, wenn er einen Speicher hat (privat oder mit <code ngNonBindable>data:manage</code> geteilt); sonst bleiben sie in diesem Browser. Speichern, öffnen, umbenennen, bearbeiten, löschen und teilen.</li>
+    <li>Der <strong>Verlauf</strong> hält die letzten 200 Läufe jeder Quelle, mit Öffnen, Einfügen, Erneut ausführen, Kopieren und Entfernen.</li>
+    <li><strong>Tabs</strong> (höchstens 20) bleiben dir über Neuladen hinweg erhalten; per Doppelklick oder F2 benennst du um, per Mittelklick schließt du.</li>
+</ul>
+
+<h2 id="diagram-and-access">Die Tabs „Diagramm“ und „Zugriff“</h2>
+<ul>
+    <li><strong>Diagramm</strong> (Alt+G) zeichnet die Tabellen mit ihren Schlüsseln und den Beziehungen zwischen ihnen. Verschiebe, zoome, ziehe Kästen, suche, filtere nach Schema, exportiere als SVG oder PNG oder wechsle zu einer <em>Liste</em> derselben Beziehungen. Bei einer großen Datenbank steht dort „first 200 of N“.</li>
+    <li><strong>Zugriff</strong> (Alt+A) zeigt, was das Datenbankkonto der Verbindung darf: die Abzeichen Lesen, Schreiben, DDL und Admin, seine Rollen und Rechte (angezeigt mit <code ngNonBindable>data:manage</code>) und seine Berechtigungen pro Objekt.</li>
+</ul>
+
+<h2 id="shortcuts">Tastenkürzel und Smartphones</h2>
+<p>
+    Drücke <strong>?</strong>, um alle Tastenkürzel aufzulisten. Die Alt-Kürzel sind aus, solange ein Editor den Fokus hat, weil die Wahltaste (Option) bei manchen Mac-Layouts Zeichen tippt. Auf dem Smartphone hat die Seite drei Tabs: Objekte, Abfrage und Ergebnisse.
+</p>
+<p>Ein Link kann eine Quelle, einen Tab, einen Text oder ein Objekt öffnen (<code ngNonBindable>?source=</code>, <code ngNonBindable>tab</code>, <code ngNonBindable>query</code>, <code ngNonBindable>object</code>). Ein Link führt nie eine Abfrage aus.</p>
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/connections/data-sources">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Data-Explorer-Quellen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/connections/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Verbindungen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Terminal und Befehle</span>
+    </a>
+</div>

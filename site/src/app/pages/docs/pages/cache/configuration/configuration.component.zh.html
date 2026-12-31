@@ -1,0 +1,45 @@
+<!-- source: 69e152e9dde7d717 -->
+<h1>配置与 API</h1>
+<h2 id="config">配置</h2>
+<table>
+    <thead>
+        <tr><th>选项 / 变量</th><th>默认值</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>QD_CACHE_BACKEND</code></td><td>已挂载的插件，否则为 <code ngNonBindable>memory</code></td><td><code ngNonBindable>memory</code>、<code ngNonBindable>redis</code> 或 <code ngNonBindable>hybrid</code></td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_MAX_ENTRIES</code></td><td>10,000</td><td>内存存储：最大条目数</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_MAX_BYTES</code></td><td>67,108,864</td><td>内存存储：值占用的最大字节数</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_DEFAULT_TTL</code></td><td>300</td><td>秒数，调用未给出 <code ngNonBindable>ttl</code> 时使用</td></tr>
+        <tr><td><code ngNonBindable>cache.maxEntryBytes</code>（选项）</td><td>1,048,576</td><td>单个条目的最大大小</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_REDIS_URL</code></td><td>无</td><td><code ngNonBindable>cache-redis</code> 设置 <code ngNonBindable>url</code> 的默认值</td></tr>
+        <tr><td><code ngNonBindable>QD_DEPLOYMENT_ID</code></td><td>无</td><td>让共用同一个 Redis 或消息代理的各个部署彼此分开</td></tr>
+        <tr><td><code ngNonBindable>principalCacheSeconds</code>（users 插件）</td><td>10</td><td>0 到 60。会话或令牌对应的身份缓存多久；0 表示关闭</td></tr>
+    </tbody>
+</table>
+<p>服务器的所有变量集中在一张表里，见<a href="https://cli.qodalis.com/docs/security-and-deployment#env">安全与部署</a>。</p>
+<h2 id="api">API</h2>
+<p><code ngNonBindable>/api/v1/qd/cache</code> 下的路由：</p>
+<table>
+    <thead>
+        <tr><th>路由</th><th>权限</th><th>响应</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /stats</code></td><td><code ngNonBindable>cache:read</code></td><td><code ngNonBindable>backend</code>、<code ngNonBindable>shared</code>、<code ngNonBindable>lists</code>、<code ngNonBindable>entries</code>、<code ngNonBindable>bytes</code>、各项限制、<code ngNonBindable>defaultTtl</code>，以及每个命名空间的计数器</td></tr>
+        <tr><td><code ngNonBindable>GET /keys?namespace&amp;q&amp;page&amp;size</code></td><td><code ngNonBindable>cache:read</code></td><td><code ngNonBindable>&#123; items: [&#123; key, bytes, expiresAt, tags &#125;], total &#125;</code>，按键排序。存储无法列出键时为空</td></tr>
+        <tr><td><code ngNonBindable>GET /entry?key</code></td><td><code ngNonBindable>cache:manage</code></td><td>条目及其值，值在 4,096 个字符处截断（<code ngNonBindable>truncated</code>）</td></tr>
+        <tr><td><code ngNonBindable>POST /clear</code></td><td><code ngNonBindable>cache:manage</code></td><td>请求体：<code ngNonBindable>&#123; key &#125;</code>、<code ngNonBindable>&#123; tag &#125;</code>、<code ngNonBindable>&#123; namespace &#125;</code>、<code ngNonBindable>&#123; all: true &#125;</code> 或 <code ngNonBindable>&#123; registered: "&lt;name&gt;" &#125;</code>（插件保存在自己内存中的缓存，仅限此副本）中恰好一个。返回 <code ngNonBindable>&#123; deleted &#125;</code>；对 <code ngNonBindable>registered</code> 返回 <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code>；记入审计，名称为 <code ngNonBindable>cache.clear</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>cache.local</code> 和其他存储一样列出。<code ngNonBindable>GET /cache/stats</code> 返回 <code ngNonBindable>stores</code>：<code ngNonBindable>main</code>、<code ngNonBindable>memory</code>（两级模式）和 <code ngNonBindable>local</code>。每个缓存路由和 <code ngNonBindable>cache</code> 命令都接受 <code ngNonBindable>store</code>（<code ngNonBindable>--store</code>）；未知的存储会得到 400 <code ngNonBindable>unknown_store</code>。清除 <code ngNonBindable>memory</code> 或 <code ngNonBindable>local</code> 只作用于此副本。私有条目（主体、为某个令牌保存的响应，以及私有命名空间如 <code ngNonBindable>flows.steps</code> 中的任何内容）从不显示其值：它只返回 <code ngNonBindable>private</code> 和大小。<code ngNonBindable>stores</code> 还会列出插件保存在自己内存中的<strong>已注册</strong>缓存（<code ngNonBindable>kind: "registered"</code>，只有数字），<code ngNonBindable>announceFailures</code> 统计未能通知到其他副本的清除次数。见<a routerLink="/docs/cache/one-mechanism">一种缓存机制</a>。</p>
+<h2 id="commands">命令</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>cache stats [--namespace &lt;n&gt;]
+cache keys [--namespace &lt;n&gt;] [--q &lt;text&gt;] [--page &lt;n&gt;] [--size &lt;n&gt;]
+cache get &lt;key&gt;
+cache clear (--key &lt;k&gt; | --tag &lt;t&gt; | --namespace &lt;n&gt; | --all | --registered &lt;name&gt;) --yes
+# every command also takes --store main|memory|local</code></pre>
+</div>
+<p>这些命令也通过命令提供程序成为 MCP 工具，权限相同。</p>
+<h2 id="console">“缓存”选项卡</h2>
+<p>Console 的<strong>系统</strong>页面有一个<strong>缓存</strong>选项卡（<code ngNonBindable>/system/cache</code>，需要 <code ngNonBindable>cache:read</code>）：显示后端以及它是否共享；条目、大小和命中率的卡片；一张命名空间表，列出条目、大小、命中、未命中、命中率和驱逐；每个命名空间的<strong>清除</strong>；一个键列表（可按命名空间筛选、搜索、分页），点击一行可打开该条目并可删除它（<code ngNonBindable>cache:manage</code>）；以及<strong>按标签清除</strong>和<strong>全部清除</strong>，两者都要先确认。一个开关用来选择存储（<strong>主存储</strong>、两级模式下此副本的内存、<strong>本地（此进程）</strong>）。<strong>保留在此进程中</strong>一组列出插件保存在自己内存中的内容；当清除未能通知到其他副本时，会出现一条提示。所有这些在<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">一种缓存机制</a>中都有说明。该选项卡提供 Console 的十一种语言。</p>

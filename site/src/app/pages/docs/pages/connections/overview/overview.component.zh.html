@@ -1,0 +1,58 @@
+<!-- source: d0de24de8a435862 -->
+<h1>连接</h1>
+<p><strong>连接</strong>是一个有名称、有类型的方式，让服务器可以访问数据库或其他服务：PostgreSQL 数据库、Redis 缓存、RabbitMQ 消息代理。你只需设置一次并测试，之后每个需要这类服务的插件都从列表中<strong>按名称选取</strong>它，而不是每个插件各自保存一个连接字符串。</p>
+<p class="note">本节以 Node.js 服务器为准。Python 和 .NET 服务器遵循相同的路由、JSON、命令和规则；只有代码（构建器成员、包名）按各平台命名。</p>
+<h2 id="why">为什么需要连接</h2>
+<ul>
+    <li><strong>集中一处。</strong>密码集中在一个列表中，保存在<a routerLink="/docs/secrets/overview">密钥保管库</a>里，而不是散落在十几个插件的表单里。</li>
+    <li><strong>用选择器，而不是靠猜。</strong>插件中需要数据库的设置项是一个选择框，列出已有的数据库，每个旁边还显示上次测试的结果。</li>
+    <li><strong>有默认连接。</strong>每种类型的连接有一个默认连接。你之后安装的插件，如果其连接设置留空，就使用它。</li>
+    <li><strong>同一种东西可以有多个。</strong>多个数据资源管理器的数据源、多个报表数据库、只读用户与读写用户并存：每个都是一个有自己名称的连接。</li>
+    <li><strong>添加时无需重启。</strong>你可以在服务器运行时添加、修改、测试和删除连接。只在启动时读取连接的插件会说明这一点，Console 会告诉你哪些需要重启。</li>
+</ul>
+<h2 id="what">连接是什么</h2>
+<table>
+    <thead>
+        <tr><th></th><th></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>名称</strong></td><td>字母、数字、<code ngNonBindable>_</code>、<code ngNonBindable>.</code> 和 <code ngNonBindable>-</code>，最多 64 个字符，以字母或数字开头。在所有类型中唯一。之后<strong>不能更改</strong>，因为设置和数据源是按名称引用它的。不允许使用 <code ngNonBindable>none</code> 和 <code ngNonBindable>default</code>。</td></tr>
+        <tr><td><strong>类型</strong></td><td>它连接的对象：<code ngNonBindable>postgres</code>、<code ngNonBindable>mysql</code>、<code ngNonBindable>mssql</code>、<code ngNonBindable>sqlite</code>、<code ngNonBindable>mongodb</code>、<code ngNonBindable>redis</code>、<code ngNonBindable>elasticsearch</code>、<code ngNonBindable>rabbitmq</code>。插件可以添加更多类型。</td></tr>
+        <tr><td><strong>种类</strong></td><td>类型所属的族：<code ngNonBindable>sql</code>（PostgreSQL、MySQL、SQL Server、SQLite）、<code ngNonBindable>mongodb</code>、<code ngNonBindable>redis</code>、<code ngNonBindable>elasticsearch</code>、<code ngNonBindable>rabbitmq</code>。每个种类有一个默认连接，设置项按种类提出要求（“一个 SQL 连接”）。</td></tr>
+        <tr><td><strong>字段</strong></td><td>该类型的表单：主机、端口、数据库、用户名、密码、SSL 等。密码和 API 密钥是<strong>机密字段</strong>：它们作为受管密钥保存在保管库中，名称为 <code ngNonBindable>connection:&lt;name&gt;:&lt;field&gt;</code>，服务器的任何响应都不会带出它们。</td></tr>
+        <tr><td><strong>来源</strong></td><td><code ngNonBindable>stored</code>（在 Console、终端或 API 中创建）、<code ngNonBindable>code</code>（由服务器的代码声明）或 <code ngNonBindable>plugin</code>（由插件注册）。后两种会被列出，可以测试，但不能在 Console 中编辑或删除。</td></tr>
+    </tbody>
+</table>
+<h2 id="types">内置的类型</h2>
+<table>
+    <thead>
+        <tr><th>类型</th><th>种类</th><th>字段（机密字段标有 *）</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>postgres</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>、<code ngNonBindable>port</code> (5432)、<code ngNonBindable>database</code>、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>ssl</code>（<code ngNonBindable>off</code>、<code ngNonBindable>require</code>、<code ngNonBindable>verify-full</code>）、<code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>mysql</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>、<code ngNonBindable>port</code> (3306)、<code ngNonBindable>database</code>、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>ssl</code>（<code ngNonBindable>off</code>、<code ngNonBindable>require</code>）、<code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>mssql</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>、<code ngNonBindable>port</code> (1433)、<code ngNonBindable>database</code>、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>encrypt</code>（开）、<code ngNonBindable>trustServerCertificate</code>（关）、<code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>sqlite</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>file</code>（相对路径的文件保存在数据文件夹的 <code ngNonBindable>connections</code> 文件夹下）</td></tr>
+        <tr><td><code ngNonBindable>mongodb</code></td><td><code ngNonBindable>mongodb</code></td><td><code ngNonBindable>connectionString</code>*（<code ngNonBindable>mongodb://</code> 或 <code ngNonBindable>mongodb+srv://</code>）、<code ngNonBindable>database</code></td></tr>
+        <tr><td><code ngNonBindable>redis</code></td><td><code ngNonBindable>redis</code></td><td><code ngNonBindable>host</code>、<code ngNonBindable>port</code> (6379)、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>database</code> (0)、<code ngNonBindable>tls</code>、<code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>elasticsearch</code></td><td><code ngNonBindable>elasticsearch</code></td><td><code ngNonBindable>node</code>（一个 URL）、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>apiKey</code>*</td></tr>
+        <tr><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>host</code>、<code ngNonBindable>port</code> (5672)、<code ngNonBindable>vhost</code>（<code ngNonBindable>/</code>）、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>tls</code>、<code ngNonBindable>connectionString</code>*</td></tr>
+    </tbody>
+</table>
+<p>类型有 <code ngNonBindable>connectionString</code> 字段时，它是一个<strong>覆盖项</strong>：设置后，其他字段不再必填并被忽略，字符串原样交给驱动。它用于表单没有涵盖的选项。粘贴到这里的、带有 <code ngNonBindable>user:password&#64;</code> 的 URL 会在保存时被拆开：用户名和密码移到各自的字段，所以凭据绝不会保存在普通字段中。</p>
+<h2 id="where">在哪里管理</h2>
+<ul>
+    <li><strong>Console：</strong><strong>系统</strong>页面的<strong>连接</strong>选项卡（查看需要 <code ngNonBindable>connections:read</code>，更改需要 <code ngNonBindable>connections:write</code>）。见<a routerLink="/docs/connections/add-and-use">添加和使用连接</a>。</li>
+    <li><strong>终端：</strong>服务器命令 <code ngNonBindable>connections</code>（<code ngNonBindable>list</code>、<code ngNonBindable>show</code>、<code ngNonBindable>add</code>、<code ngNonBindable>set</code>、<code ngNonBindable>rm</code>、<code ngNonBindable>test</code>、<code ngNonBindable>default</code>、<code ngNonBindable>types</code>）。见 <a routerLink="/docs/connections/api">API 和命令</a>。</li>
+    <li><strong>REST API：</strong><code ngNonBindable>/api/v1/qd/connections</code>，供脚本使用，也供 Console 本身使用。</li>
+    <li><strong>在代码中：</strong>宿主用 <code ngNonBindable>builder.addConnection</code> 声明连接，见<a routerLink="/docs/connections/for-plugin-authors">面向插件作者</a>。</li>
+</ul>
+<h2 id="next">后续页面</h2>
+<ul>
+    <li><a routerLink="/docs/connections/add-and-use">添加和使用连接</a>：对话框、测试、“默认”和“无”、删除。</li>
+    <li><a routerLink="/docs/connections/upgrade">升级时会发生什么</a>：已有插件各自带着连接字符串的服务器。</li>
+    <li><a routerLink="/docs/connections/data-sources">数据资源管理器数据源</a>：每个连接对应多个数据源，在服务器运行时添加。</li>
+    <li><a routerLink="/docs/connections/for-plugin-authors">面向插件作者</a>：<code ngNonBindable>connection</code> 设置项、类型、测试器、数据源类型。</li>
+    <li><a routerLink="/docs/connections/choices">选项提供程序</a>：从列表中选取的设置项。</li>
+    <li><a routerLink="/docs/connections/api">API 和命令</a>。</li>
+</ul>

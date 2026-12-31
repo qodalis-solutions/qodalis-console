@@ -1,0 +1,92 @@
+<!-- source: 94549da02a52137d -->
+<h1>插件与 Plugin store</h1>
+<p>
+    “插件”页面显示服务器由什么构成，并让管理员无需修改代码就能添加、更新和移除插件。
+    本页面向管理员。插件有两种：<strong>服务器插件</strong>在服务器内部运行代码，
+    并带来 API、命令，通常还有一个页面；<strong>Console 插件</strong>只有页面。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/plugins-installed.webp" alt="“插件”页面的“已安装”标签页：带图标的服务器插件和命令模块" loading="lazy" />
+    <figcaption>“插件”页面</figcaption>
+</figure>
+
+<h2 id="tabs">标签页</h2>
+<table>
+    <thead><tr><th>标签页</th><th>显示的内容</th></tr></thead>
+    <tbody>
+        <tr><td>已安装</td><td>服务器上已安装的服务器插件、命令模块，以及从 Plugin store 安装的 Console 插件和服务器插件及其状态。打开某个插件可查看它的命令、Console 页面和设置，并可在左侧菜单中显示或隐藏它的页面。</td></tr>
+        <tr><td>商店</td><td><a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a> 上的 Plugin store。用开关选择 <em>Console 插件</em>或<em>服务器插件</em>；可以搜索，按是否已安装筛选，服务器插件还可按平台筛选。</td></tr>
+        <tr><td>更新</td><td>服务器的版本，以及从商店安装且有新版本的插件，提供<strong>立即检查</strong>和<strong>全部更新</strong>。服务器每 6 小时检查一次。在服务器代码中添加的插件会列出在代码中更新它们的命令。</td></tr>
+        <tr><td>依赖</td><td>一张图，显示每个插件需要什么、又被什么需要，并按状态着色（正常、缺失、不兼容、未加载、循环）。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="install">从 Plugin store 安装插件</h2>
+<p>安装服务器插件需要权限 <code ngNonBindable>plugins:install</code>；安装 Console 插件需要 <code ngNonBindable>console:install</code>。服务器可以关闭安装功能；此时你只能浏览。</p>
+<ol>
+    <li>打开<strong>插件</strong>的<strong>商店</strong>标签页，选择<em>服务器插件</em>或<em>Console 插件</em>。</li>
+    <li>搜索插件并选择<strong>详情</strong>。你会看到它的自述文件、版本、文件，对于服务器插件，还会看到它提供软件包的平台。</li>
+    <li>选择<strong>安装</strong>。会打开一个确认对话框。它会写明发布者，并说明该插件能做什么：
+        Console 插件<em>以你的权限在你的 Console 内运行</em>；服务器插件<em>以完整权限在服务器进程内运行代码</em>。自 3.4 起，它还会列出服务器插件声明自己要做的事（站点构建器的区块、面向访客的脚本、匿名路由、对其他服务器的调用）。</li>
+    <li>如果插件有设置，你可以在同一个对话框中修改它们。</li>
+    <li>确认。Console 插件的页面会立即出现在菜单中。服务器插件会在<strong>服务器重启后</strong>运行：在此之前，Console 会如此提示，并显示<em>重启后运行</em>。</li>
+</ol>
+<p>
+    页面写明需要其他插件时，该插件才需要它们。<strong>安装缺少的插件</strong>会在商店中查找它们。
+    在只安装已验证发布者插件的服务器上，发布者未经验证的插件会被拒绝。
+    无法在运行时安装的服务器插件会显示<em>需要在代码中设置</em>，并链接到如何在服务器代码中添加它。
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-store-confirm.webp" alt="服务器插件的安装确认：发布者、风险说明，以及插件声明它能做的事" loading="lazy" />
+    <figcaption>安装确认</figcaption>
+</figure>
+
+<h2 id="setup-wizard">设置向导</h2>
+<p>需要设置的服务器插件在安装后会立即打开一个向导（自 3.2 起）。各个步骤来自插件声明的设置。</p>
+<ol>
+    <li><strong>连接</strong>：选择每项设置使用的连接，或保留该类型的默认连接。</li>
+    <li><strong>密钥</strong>：输入一个值或选择已保存的密钥。这些值会进入密钥保险库，之后不会再显示。</li>
+    <li><strong>设置</strong>：其他设置；高级设置在<em>显示高级</em>之后。</li>
+    <li><strong>权限</strong>：选择获得插件所添加的每项权限的用户组。</li>
+    <li><strong>完成</strong>：列出已设置的内容和仍然缺少的内容，并提供<strong>重启服务器</strong>。</li>
+</ol>
+<p>
+    <strong>跳过设置</strong>（或关闭按钮、Escape）会把它留到以后：此时插件卡片会显示
+    <em>设置未完成</em>和<strong>继续设置</strong>。需要先加载一次的插件会显示
+    <em>设置前请先重启一次</em>。你的回答会被保留，并在重启后插件加载时应用。
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-setup-wizard.webp" alt="设置向导的“连接”步骤，针对需要数据库连接的插件" loading="lazy" />
+    <figcaption>设置向导</figcaption>
+</figure>
+
+<h2 id="update-remove">更新和移除</h2>
+<ul>
+    <li><strong>更新</strong>：在插件的卡片上操作，或在“更新”标签页中点<em>全部更新</em>。Console 插件会立即替换并保留其设置；不再适用的值会恢复为默认值。服务器插件在重启后生效。</li>
+    <li><strong>移除</strong>：该页面会对所有用户从 Console 中消失。被移除的服务器插件会一直运行到服务器重启。</li>
+    <li>在服务器代码中添加的插件会显示<em>已在代码中添加</em>：请在代码中更新或移除它。</li>
+</ul>
+<p>服务器插件的设置在<strong>系统</strong>的<strong>配置</strong>标签页中修改（“已安装”标签页有指向它的链接）。</p>
+
+<h2 id="dependencies">依赖</h2>
+<p>
+    插件可以要求其他插件或功能。打开“依赖”标签页查看关系图。在安装、更新或移除之前，
+    确认对话框会列出它会带来或破坏什么。需要某个缺失内容的插件会显示<em>需要其他插件</em>：在它所需的插件安装并加载之后（重启后），它才会加载。
+    面向插件作者：<a href="https://cli.qodalis.com/docs/publishing-plugins#dependencies" target="_blank" rel="noopener">插件依赖</a>。
+</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">登录与安全</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">编写 Console 页面</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">升级与新功能</span>
+    </a>
+</div>

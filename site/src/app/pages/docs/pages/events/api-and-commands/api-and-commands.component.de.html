@@ -1,0 +1,51 @@
+<!-- source: 4da50cbd8668c5be -->
+<h1>Events: API und Befehle</h1>
+<h2 id="routes">Routen</h2>
+<p>Alle Routen liegen unter <code ngNonBindable>/api/v1/qd/events</code>.</p>
+<table>
+    <thead>
+        <tr><th>Route</th><th>Berechtigung</th><th>Antwort</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /catalog?q&amp;source&amp;page&amp;size</code></td><td><code ngNonBindable>events:read</code></td><td>Die Deklarationen. Ein Typ, zu dessen Publikum der Aufrufer nicht gehört, kommt ohne <code ngNonBindable>schema</code> oder <code ngNonBindable>sample</code></td></tr>
+        <tr><td><code ngNonBindable>POST /publish</code> <code ngNonBindable>&#123; type, data?, delaySeconds?, notBefore? &#125;</code></td><td><code ngNonBindable>events:publish</code></td><td><code ngNonBindable>201 &#123; id, type &#125;</code>. <code ngNonBindable>403 reserved_event_type</code> für einen Typ, den ein anderes Plugin besitzt; <code ngNonBindable>400 invalid_data</code>; <code ngNonBindable>400 invalid_event</code> bei überschrittenem Limit</td></tr>
+        <tr><td><code ngNonBindable>GET /types</code>, <code ngNonBindable>POST /types</code>, <code ngNonBindable>PUT /types/&#123;type&#125;</code>, <code ngNonBindable>DELETE /types/&#123;type&#125;</code></td><td><code ngNonBindable>events:read</code> zum Auflisten, <code ngNonBindable>events:admin</code> zum Ändern</td><td>Eigene Typen <code ngNonBindable>app:...</code> (höchstens 200), im Konfigurationsspeicher abgelegt</td></tr>
+        <tr><td><code ngNonBindable>GET /transport</code></td><td><code ngNonBindable>events:read</code></td><td><code ngNonBindable>&#123; name, durable, instanceId, groups &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /history?type&amp;q&amp;correlationId</code></td><td><code ngNonBindable>events:read</code></td><td>Die letzten 1.000 Events, die <strong>diese Kopie</strong> gesehen hat, neueste zuerst, nach Publikum des Aufrufers und Schema eingeschränkt. <code ngNonBindable>events:admin</code> sieht alles, mit allen Daten</td></tr>
+        <tr><td><code ngNonBindable>GET /connections</code></td><td><code ngNonBindable>events:admin</code></td><td>Offene Sockets: Protokoll, Benutzer, Adresse, Abonnements, gesendet, verworfen</td></tr>
+        <tr><td><code ngNonBindable>GET /dead-letters?group</code></td><td><code ngNonBindable>events:admin</code></td><td><code ngNonBindable>&#123; items, total &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>, <code ngNonBindable>POST /dead-letters/discard</code> <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; replayed &#125;</code>, <code ngNonBindable>&#123; discarded &#125;</code>; höchstens 500 IDs (400 <code ngNonBindable>too_many_ids</code>); <code ngNonBindable>confirm=&lt;group&gt;</code> bei einer Systemgruppe; ohne IDs „Alle wiederholen“ bzw. „Alle verwerfen“ der Gruppe, mit den Antwortfeldern <code ngNonBindable>more</code> und <code ngNonBindable>before</code>. Wird im Audit-Protokoll festgehalten. Siehe <a routerLink="/docs/events/queues" fragment="api">Gruppen sind die Queues</a></td></tr>
+        <tr><td><code ngNonBindable>GET /scheduled</code>, <code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td><code ngNonBindable>events:admin</code> zum Auflisten, <code ngNonBindable>events:operate</code> zum Abbrechen</td><td>Die verzögerten Events, die warten; siehe <a routerLink="/docs/events/queues" fragment="delay">verzögerte Zustellung</a></td></tr>
+    </tbody>
+</table>
+<p>Ein Event, das über <code ngNonBindable>POST /publish</code>, <code ngNonBindable>events publish</code> oder einen Schritt <code ngNonBindable>publish_event</code> veröffentlicht wird, hat die Quelle <code ngNonBindable>manual</code> und erhält immer die <strong>Zeit des Servers</strong>: Ein <code ngNonBindable>data.timestamp</code>, den du sendest, ändert die Zeit des Events nicht. Wer es erhält, bestimmt das Publikum der Deklaration.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST https://server.example.com/api/v1/qd/events/publish \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '&#123;"type":"app:deploy-finished","data":&#123;"service":"api","ok":true&#125;&#125;'</code></pre>
+</div>
+<h2 id="commands">Terminal-Befehle</h2>
+<table>
+    <thead>
+        <tr><th>Befehl</th><th>Berechtigung</th><th>Wirkung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events catalog [--q text] [--page n] [--size n] [--json]</code></td><td><code ngNonBindable>events:read</code></td><td>Listet die deklarierten Typen</td></tr>
+        <tr><td><code ngNonBindable>events publish &lt;type&gt; [--data '&lt;json&gt;']</code></td><td><code ngNonBindable>events:publish</code></td><td>Veröffentlicht mit der Quelle <code ngNonBindable>manual</code> (setze das JSON in einfache Anführungszeichen)</td></tr>
+        <tr><td><code ngNonBindable>events list</code></td><td><code ngNonBindable>events:read</code></td><td>Der Verlauf dieser Kopie; <code ngNonBindable>--json</code> gibt kein Publikum aus</td></tr>
+        <tr><td><code ngNonBindable>events tail [pattern...]</code></td><td><code ngNonBindable>events:read</code></td><td>Verfolgt Events live. Es nutzt das Publikum des Aufrufers <strong>ab dem Start</strong></td></tr>
+        <tr><td><code ngNonBindable>events transport</code></td><td><code ngNonBindable>events:read</code></td><td>Der Transport und seine Gruppen</td></tr>
+        <tr><td><code ngNonBindable>events connections</code></td><td><code ngNonBindable>events:admin</code></td><td>Offene Sockets</td></tr>
+        <tr><td><code ngNonBindable>events types [add|update|remove]</code></td><td><code ngNonBindable>events:read</code> / <code ngNonBindable>events:admin</code></td><td>Eigene Typen</td></tr>
+        <tr><td><code ngNonBindable>events dead-letters --group &lt;g&gt;</code></td><td><code ngNonBindable>events:admin</code></td><td>Dead Letters einer Gruppe</td></tr>
+        <tr><td><code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>Legt Dead Letters zurück (<code ngNonBindable>--all</code>: höchstens 500 pro Aufruf)</td></tr>
+        <tr><td><code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>Löscht Dead Letters</td></tr>
+        <tr><td><code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>, <code ngNonBindable>events cancel &lt;id&gt;</code></td><td><code ngNonBindable>events:admin</code>, <code ngNonBindable>events:operate</code></td><td>Die verzögerten Events, und eines abbrechen</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">Berechtigungen</h2>
+<p><code ngNonBindable>events:read</code> (Katalog, Verlauf, Transport, eigene Typen, die du sehen darfst), <code ngNonBindable>events:publish</code> (einen Typ mit <code ngNonBindable>publishable</code> veröffentlichen), <code ngNonBindable>events:admin</code> (eigene Typen, Verbindungen, Dead Letters, die Liste der geplanten Events, der gesamte Verlauf), <code ngNonBindable>events:operate</code> (Dead Letters wiederholen und verwerfen, pausieren, leeren, ein geplantes Event abbrechen; nur Administratoren haben sie). Die Seite der Console braucht <code ngNonBindable>events:read</code>.</p>
+<h2 id="mcp">MCP</h2>
+<p>Ist MCP aktiviert, sind die obigen Befehle über den Befehlsanbieter als Tools verfügbar, mit denselben Berechtigungen.</p>
+<p class="note">Python und .NET: Die Routen, die Befehle und die Berechtigungen sind dieselben. Eine gemeinsame Datei mit Testvektoren prüft die Übertragungsformate.</p>

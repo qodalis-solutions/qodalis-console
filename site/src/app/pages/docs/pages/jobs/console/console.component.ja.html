@@ -1,0 +1,53 @@
+<!-- source: b051fe5cdd0d3e21 -->
+<h1>Console のジョブ</h1>
+<p>
+    ジョブページでは、サーバーがスケジュールで実行しているジョブ、その実行、うまくいかなかった点を確認でき、ジョブの開始、一時停止、停止もできます。jobs プラグインが追加するページで、
+    <code ngNonBindable>jobs:read</code> が必要です。ジョブを変更するには、より強い権限が必要です。このページは管理者向けです。サーバーの稼働中にジョブを定義する方法は、
+    <a routerLink="/docs/jobs/runtime">実行時に定義するJobs</a>をご覧ください。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/jobs.webp" alt="ジョブページ: 実行数、成功率、失敗した実行、所要時間、そしてスケジュール、直近の実行、操作を持つ各ジョブ" loading="lazy" />
+    <figcaption>ジョブページ</figcaption>
+</figure>
+
+<h2 id="see">実行中のものを確認する</h2>
+<ol>
+    <li><strong>ジョブ</strong>を開きます。<em>ジョブ</em>と<em>最近の実行</em>の 2 つのタブがあります。タブはアドレスに保持されます。</li>
+    <li>上部には、成功率、失敗、平均と 95 パーセンタイルの所要時間、実行数の推移が表示されます。</li>
+    <li>ジョブは、検索、状態、グループ、時間範囲、タグ (複数選択。タグごとに色があります) で絞り込めます。フィルターは折りたたまれ、設定されている数が表示されます。</li>
+    <li>各ジョブには、スケジュールと直近の実行が小さなバーで表示されます。バーにカーソルを合わせると、実行の状態、所要時間、エラー、ログの最後の数行が表示されます。クリックするとその実行が開きます。</li>
+</ol>
+
+<h2 id="control">ジョブを操作する</h2>
+<p>各ジョブには、実行、一時停止または再開、停止のボタングループがあります。実行テーブルと履歴テーブルの各行にもそれぞれボタングループがあり、ログ、詳細、再実行、削除など、使用頻度の低い操作は「⋯」メニューにあります。</p>
+<ol>
+    <li>ジョブの<strong>実行</strong>を選びます。新しい実行が現れて、動き始めます。</li>
+    <li>実行を開いて、そのログを読みます。</li>
+    <li><strong>一時停止</strong>を選ぶと、ジョブを残したままスケジュールを止められます。<strong>再開</strong>で再び動き出します。</li>
+</ol>
+
+<h2 id="settings">ジョブのページ</h2>
+<p>
+    ジョブを開くと、その設定、統計、履歴が見られます。スケジュールまたは間隔、再試行、タイムアウト、重複時の扱い、同時実行数、タグは、ダイアログで編集します。
+    <strong>履歴の保持</strong>では、ジョブの実行を保持する最大期間と最大実行数を指定します (失敗した実行は別に指定できます)。履歴を整理するジョブがこれを適用します。
+    実行は 1 件ずつ、結果ごとに、または終了済みの実行すべてを削除できます。削除はいずれも確認が表示され、進捗も表示されます。
+</p>
+
+<h2 id="overview">概要では</h2>
+<p>jobs プラグインは、アクティブなジョブと直近 24 時間の実行を示すカードを追加し、失敗しているジョブを<em>対応が必要</em>に表示します。ジョブはコマンドパレット (Ctrl+K) からも検索できます。</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/jobs/runtime">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">実行時に定義するJobs</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">フロー</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">概要とヘルス</span>
+    </a>
+</div>

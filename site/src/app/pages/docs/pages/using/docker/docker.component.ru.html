@@ -1,0 +1,47 @@
+<!-- source: b30428a2da31de3a -->
+<h1>Docker</h1>
+<p>
+    Страница Docker управляет контейнерами, образами, стеками, томами и сетями одного или нескольких хостов Docker прямо из Console. Эта страница для администраторов, которые запускают Docker рядом с сервером.
+    Сокет Docker на своём хосте равносилен root, поэтому плагин подключается только по желанию, а владелец сервера сам указывает, каким движком можно пользоваться. Для чтения нужно право <code ngNonBindable>docker:read</code>. Для запуска, остановки и загрузки образов нужно <code ngNonBindable>docker:manage</code>, для exec — <code ngNonBindable>docker:exec</code>, а для удаления, очистки и остановки стеков — <code ngNonBindable>docker:admin</code>.
+</p>
+
+<h2 id="enable">Как включить</h2>
+<ol>
+    <li>Добавьте плагин <code ngNonBindable>&#64;qodalis/server-plugin-docker</code> (Python — <code ngNonBindable>qodalis-server-plugin-docker</code>, .NET — <code ngNonBindable>Qodalis.Server.Plugin.Docker</code>).</li>
+    <li>Задайте ему <code ngNonBindable>endpoint</code>, например <code ngNonBindable>unix:///var/run/docker.sock</code> или <code ngNonBindable>tcp://host:2376</code> с файлами TLS. Без endpoint плагину <em>нужна настройка</em>, и он ничего не регистрирует.</li>
+    <li>Перезапустите сервер. В боковой панели появится <strong>Docker</strong>.</li>
+</ol>
+<p>
+    Настройки безопасности: <code ngNonBindable>readOnly</code> запрещает любые изменения; <code ngNonBindable>hide</code> перечисляет контейнеры, которые никому не видны; <code ngNonBindable>protect</code> перечисляет контейнеры, которые можно читать, но нельзя менять; <code ngNonBindable>hosts</code> добавляет другие хосты Docker.
+    Изменения настроек применяются без перезапуска, кроме хостов и файлов TLS: они действуют для новых подключений.
+</p>
+
+<h2 id="tabs">Вкладки</h2>
+<table>
+    <thead><tr><th>Вкладка</th><th>Что можно делать</th></tr></thead>
+    <tbody>
+        <tr><td>Обзор</td><td>Запущенные и все контейнеры, динамика CPU и памяти, нездоровые и перезапускающиеся контейнеры.</td></tr>
+        <tr><td>Контейнеры</td><td>Просматривать список, запускать, останавливать, перезапускать, удалять, читать журналы, открывать интерактивный сеанс exec, создавать контейнер из формы.</td></tr>
+        <tr><td>Стеки</td><td>Стеки Compose: создавать, редактировать файл compose, разворачивать и останавливать. Файлы compose читаются только из папок, указанных в <code ngNonBindable>composeRoots</code>.</td></tr>
+        <tr><td>Образы, Тома, Сети</td><td>Просматривать, проверять, загружать, очищать и удалять.</td></tr>
+        <tr><td>Реестры</td><td>Реестры, в которые вы вошли, чтобы хост мог загружать приватные образы (для администраторов; пароли никогда не показываются).</td></tr>
+        <tr><td>Система</td><td>Сведения о движке и использование диска.</td></tr>
+    </tbody>
+</table>
+<p>Если хостов несколько, выберите нужный вверху страницы. Хост и контейнер входят в адрес, поэтому ссылкой можно поделиться.</p>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Обзор и состояние</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Состояние</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Плагины и Plugin store</span>
+    </a>
+</div>

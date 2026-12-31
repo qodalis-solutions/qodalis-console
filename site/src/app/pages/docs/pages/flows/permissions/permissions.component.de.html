@@ -1,0 +1,142 @@
+<!-- source: 010759e8f1e9b7bb -->
+<h1>Berechtigungen</h1>
+<h2 id="the-permissions">Die sieben Berechtigungen von Flows</h2>
+<p>Das Plugin fügt dem Berechtigungskatalog des Servers sieben Berechtigungen hinzu, in der Gruppe <strong>Flows</strong> (vergib sie an Gruppen im Users-Plugin oder auf der Seite „Benutzer“ der Console). Ein Server ohne Anmeldung behandelt jeden Aufrufer als vertrauenswürdigen Code, der alles darf.</p>
+<table>
+    <thead>
+        <tr><th>Berechtigung</th><th>Erlaubt</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows:read</code></td><td>Die Seite „Abläufe“ und die lesende API: Flows auflisten und öffnen, ihre Versionen, Läufe und Schritte, den Schrittkatalog, das YAML-Schema, YAML prüfen und exportieren, eigene Aktionen (lesen) und die Ereignisse der Gruppe. Sie ist das Tor der Flows-API (die Aufgaben-Routen haben ein eigenes Tor, <code ngNonBindable>flows:tasks</code>). Auch einen Entwurf prüfen und <code ngNonBindable>flow:*</code>-Ereignisse empfangen</td></tr>
+        <tr><td><code ngNonBindable>flows:edit</code></td><td>Flows erstellen, ihren Entwurf bearbeiten, duplizieren, wiederherstellen, löschen und importieren; eigene Aktionen erstellen, ändern und löschen; ein Webhook-Token sehen und erneuern; den <strong>Entwurf</strong> eines Flows ausführen</td></tr>
+        <tr><td><code ngNonBindable>flows:publish</code></td><td>Eine Version eines Flows veröffentlichen sowie einen Flow aktivieren oder deaktivieren</td></tr>
+        <tr><td><code ngNonBindable>flows:run</code></td><td>Einen Flow von Hand ausführen, Läufe abbrechen und wiederholen, eine eigene Aktion testen. Auch die Berechtigung, die ein Flow braucht, um einen anderen Flow zu starten (<code ngNonBindable>run_flow</code>)</td></tr>
+        <tr><td><code ngNonBindable>flows:cache</code></td><td>Ein Flow darf mit dem Schritt <code ngNonBindable>cache.invalidate</code> Cache-Einträge löschen. Der Flow führt sie in seinen <code ngNonBindable>permissions</code> auf, und wer ihn veröffentlicht, muss sie besitzen. Sonst braucht sie nichts: Die Option <code ngNonBindable>cache</code> eines Schritts liest und schreibt nur die Ergebnisse dieses Schritts</td></tr>
+        <tr><td><code ngNonBindable>flows:tasks</code></td><td>Aufgaben für Menschen sehen und bearbeiten: die übernehmen, freigeben und abschließen, bei denen du handeln darfst. Die <code ngNonBindable>flow:task-*</code>-Ereignisse empfangen</td></tr>
+        <tr><td><code ngNonBindable>flows:admin</code></td><td>Alles, was ein Administrator braucht: Definitionsquellen (auflisten und neu laden), Läufe bereinigen, jede Aufgabe jedes Flows sehen (<code ngNonBindable>scope=all</code>), Aufgaben neu zuweisen und abbrechen und, zusammen mit <code ngNonBindable>flows:run</code>, einen Flow starten, was auch immer seine Runners sagen</td></tr>
+    </tbody>
+</table>
+<p>Das Tor der API verlangt nur <code ngNonBindable>flows:read</code> (die Aufgaben-Routen verlangen <code ngNonBindable>flows:tasks</code>); der Dienst prüft danach die feinere Berechtigung jeder Aktion. Ein Token mit <code ngNonBindable>flows:run</code> und <code ngNonBindable>flows:read</code> kann also Flows ausführen, aber nicht bearbeiten. Die eingebaute Gruppe <code ngNonBindable>admin</code> hat jede Berechtigung.</p>
+<table>
+    <thead>
+        <tr><th>Rolle</th><th>Berechtigungen</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Betrachter</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td>Operator</td><td>Betrachter + <code ngNonBindable>flows:run</code></td></tr>
+        <tr><td>Autor</td><td>Operator + <code ngNonBindable>flows:edit</code> (und <code ngNonBindable>flows:publish</code>, wenn er einen Flow in Betrieb nehmen darf)</td></tr>
+        <tr><td>Genehmiger</td><td><code ngNonBindable>flows:tasks</code> (und <code ngNonBindable>flows:read</code>, um die Seite „Abläufe“ in der Console zu öffnen)</td></tr>
+        <tr><td>Administrator</td><td>alles, einschließlich <code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="what-a-flow-does">Was ein Flow darf: seine eigenen Berechtigungen</h2>
+<p>Ein Flow läuft nicht mit den Berechtigungen der Person, die ihn gestartet hat. Jeder Flow führt die Berechtigungen, die er braucht, in seinen <code ngNonBindable>permissions</code> auf und läuft mit <strong>genau dieser Liste</strong> und mit nichts sonst. Das ist die <strong>Laufidentität</strong>: der Benutzer <code ngNonBindable>flow:&lt;name&gt;</code> (zum Beispiel <code ngNonBindable>flow:welcome-user</code>) mit den Berechtigungen der Definition. Ein Lauf, den eine Person, ein Ereignis, ein Zeitplan oder ein Webhook startet, hat immer dieselbe Identität.</p>
+<ul>
+    <li>Ein Schritt prüft seine eigenen Anforderungen beim Ausführen gegen diese Liste. Ein Befehlsschritt prüft außerdem die Berechtigungen des Befehls, den er ausführt. Ein Schritt, dem eine Berechtigung fehlt, schlägt mit <code ngNonBindable>permission_denied</code> fehl, und die Meldung nennt, was fehlt.</li>
+    <li>Der Editor zeigt das Problem schon vorher: Die Prüfung meldet <code ngNonBindable>missing_permission</code> bei einem Schritt, dessen Bedarf die Liste nicht abdeckt (die Meldung nennt den Schritt und die Berechtigungen), und <code ngNonBindable>unknown_permission</code> bei einem Namen, der nicht im Berechtigungskatalog steht.</li>
+</ul>
+<h3 id="which-steps-need-which">Welcher Schritt welche Berechtigung braucht</h3>
+<table>
+    <thead>
+        <tr><th>Schritt</th><th>Braucht in den <code ngNonBindable>permissions</code> des Flows</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>action.command</code> (<code ngNonBindable>command</code>)</td><td><code ngNonBindable>commands:execute</code>, dazu alles, was der Befehl selbst braucht (wird beim Ausführen geprüft)</td></tr>
+        <tr><td><code ngNonBindable>action.http</code> (<code ngNonBindable>http</code>)</td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>action.publishEvent</code> (<code ngNonBindable>publish_event</code>)</td><td><code ngNonBindable>events:publish</code></td></tr>
+        <tr><td><code ngNonBindable>cache.invalidate</code> (<code ngNonBindable>invalidate_cache</code>)</td><td><code ngNonBindable>flows:cache</code></td></tr>
+        <tr><td><code ngNonBindable>control.subflow</code> (<code ngNonBindable>run_flow</code>)</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>databases.query</code></td><td><code ngNonBindable>databases:query</code>; mit <code ngNonBindable>write: true</code> auch <code ngNonBindable>databases:migrate</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.read</code></td><td><code ngNonBindable>files:read</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.write</code></td><td><code ngNonBindable>files:write</code></td></tr>
+        <tr><td><code ngNonBindable>docker.container</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
+        <tr><td><code ngNonBindable>users.notify</code></td><td><code ngNonBindable>users:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports.generate</code></td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>messaging.send</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
+        <tr><td><code ngNonBindable>jobs.trigger</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, Art <code ngNonBindable>http</code></td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, Art <code ngNonBindable>flow</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, Art <code ngNonBindable>command</code></td><td><code ngNonBindable>commands:execute</code> und die eigenen Berechtigungen des Befehls, beide beim Ausführen des Schritts geprüft (das Veröffentlichen verlangt nicht, dass der Flow sie auflistet)</td></tr>
+        <tr><td><code ngNonBindable>set</code>, <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>wait</code>, <code ngNonBindable>wait_for_event</code>, <code ngNonBindable>loop</code>, <code ngNonBindable>check</code>, <code ngNonBindable>log</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>, <code ngNonBindable>fail</code>, <code ngNonBindable>task</code></td><td>nichts</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>flows steps</code> (oder die Schrittpalette der Console) zeigt die Berechtigungen jedes Schritts deines Servers, auch der Schritte, die Plugins hinzufügen. Die Schritttypen anderer Plugins, etwa <code ngNonBindable>databases.query</code>, werden nur aufgelistet, wenn dieses Plugin installiert ist; siehe <a routerLink="/docs/flows/steps">Schritte</a>.</p>
+<h3 id="the-example">Ein Beispiel</h3>
+<p>Der Flow <a routerLink="/docs/flows/examples" fragment="welcome-user">welcome-user</a> führt einen Befehl aus und veröffentlicht ein Ereignis, deshalb führt er <code ngNonBindable>commands:execute</code> und <code ngNonBindable>events:publish</code> auf. Der Flow <a routerLink="/docs/flows/examples" fragment="weather-check">weather-check</a> ruft eine HTTP-API auf und führt <code ngNonBindable>http:request</code> auf. Der Flow <a routerLink="/docs/flows/examples" fragment="order-fulfilment">order-fulfilment</a> startet einen Job und sendet eine E-Mail: <code ngNonBindable>jobs:manage</code> und <code ngNonBindable>messaging:send</code>.</p>
+<h2 id="who-may-publish">Niemand kann eine Berechtigung verleihen, die er nicht hat</h2>
+<p>Ein Flow ist eine Möglichkeit, Dinge später und ohne eine Person zu tun. Deshalb kann eine Person keine Berechtigung in einen Flow legen, die sie selbst nicht besitzt.</p>
+<ul>
+    <li><strong>Das Veröffentlichen</strong> prüft, ob die veröffentlichende Person jede Berechtigung in den <code ngNonBindable>permissions</code> des Flows besitzt; wenn nicht, gibt es 403 <code ngNonBindable>permission_escalation</code>, und die Antwort listet sie auf (<code ngNonBindable>permissions</code>). Die Console sagt „Sie besitzen nicht alle Berechtigungen, die dieser Ablauf gewährt“ und nennt sie.</li>
+    <li>Das <strong>Importieren</strong> eines Dokuments mit <code ngNonBindable>enabled: true</code> (das es veröffentlicht und aktiviert) macht dieselbe Prüfung, bevor etwas geschrieben wird, und braucht außerdem <code ngNonBindable>flows:publish</code>.</li>
+    <li>Die Prüfung findet beim <strong>Veröffentlichen</strong> statt, nicht beim Speichern: Ein Entwurf darf Berechtigungen auflisten, die du nicht besitzt, kann aber nicht in Betrieb gehen. Die Reihenfolge der Prüfungen beim Veröffentlichen ist die Berechtigung <code ngNonBindable>flows:publish</code>, dann <code ngNonBindable>code_flow</code>, <code ngNonBindable>invalid_definition</code>, <code ngNonBindable>nothing_to_publish</code> und danach <code ngNonBindable>permission_escalation</code>.</li>
+    <li>Flows aus <strong>Dateien und Code</strong> sind die eigene Konfiguration des Hosts und gelten als vertrauenswürdig: Sie werden nicht geprüft.</li>
+    <li>Das Testen einer eigenen Aktion (<code ngNonBindable>POST /actions/&#123;id&#125;/test</code>) führt sie <strong>als du</strong> aus, du brauchst also <code ngNonBindable>flows:run</code> und die Berechtigung der Art der Aktion: Ein Test kann nichts tun, was du nicht darfst.</li>
+</ul>
+<h2 id="who-may-start">Wer einen Flow von Hand starten darf: Runners</h2>
+<p>Ein Flow kann in seiner Definition <strong>Runners</strong> nennen (Benutzer, Gruppen oder eine Berechtigung). Ohne Runners darf ihn jeder mit <code ngNonBindable>flows:run</code> starten; mit Runners darf es nur eine passende Person, und wer <code ngNonBindable>flows:run</code> und <code ngNonBindable>flows:admin</code> hat, darf immer. Eine Person, die nicht passt, bekommt 403 <code ngNonBindable>not_runner</code>. Die Flow-Liste und der Flow selbst antworten für den Aufrufer mit <code ngNonBindable>canRun</code>, sodass die Console die Schaltfläche Ausführen ausblenden kann.</p>
+<p>Runners sind für Menschen. Automatische Auslöser (Zeitplan, Ereignis, Webhook) werden nie gegen sie geprüft. Ein <strong>Job der Art <code ngNonBindable>flow</code>, eine eigene Aktion der Art <code ngNonBindable>flow</code> und ein Schritt <code ngNonBindable>run_flow</code><strong> werden auch beim Ausführen nicht geprüft, deshalb wandert die Prüfung auf den Moment, in dem sie </strong>gespeichert</strong> werden: Die Person, die den Job oder die Aktion speichert oder den Flow veröffentlicht, muss den Ziel-Flow starten dürfen (ein ausgeschriebener Name, keine Vorlage). Sonst gibt es 403 <code ngNonBindable>permission_escalation</code> mit <code ngNonBindable>details.flow</code>, das den Flow nennt („you may not start the flow X, so you cannot save something that starts it“). So lässt sich eine Beschränkung der Runners nicht über einen Job umgehen.</p>
+<p>Ein Plugin kann darüber hinaus einen Wächter hinzufügen (siehe <a routerLink="/docs/flows/your-own-steps" fragment="guards">Wächter</a>). Das Aufgaben-Plugin tut das: Ein Flow, der Mitglied von Projekten ist, kann nur von jemandem veröffentlicht, aktiviert oder als Entwurf ausgeführt werden, der in diesen Projekten seine Rolle hat, und die Läufe eines Flows in einem privaten Projekt verbergen ihre Daten vor Personen, die das Projekt nicht sehen können, auch vor <code ngNonBindable>flows:admin</code>. Siehe <a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">Flows und Aufgaben</a>.</p>
+<h2 id="jobs-permissions">Berechtigungen von Jobs, die zur Laufzeit definiert werden</h2>
+<p>Flows und zur Laufzeit definierte Jobs sind zwei Funktionen desselben Servers, und ein Flow kann einen Job starten und ein Job einen Flow. Die Berechtigungen für Jobs sind:</p>
+<table>
+    <thead>
+        <tr><th>Berechtigung</th><th>Erlaubt</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs:read</code></td><td>Jobs, ihre Läufe und Definitionen sehen; Definitionen prüfen und exportieren</td></tr>
+        <tr><td><code ngNonBindable>jobs:edit</code></td><td>Zur Laufzeit definierte Jobs <strong>erstellen, ändern, löschen, wiederherstellen und importieren</strong> (die Definitions-API, <code ngNonBindable>jobs definitions create|update|delete|restore|import</code> und die MCP-Tools <code ngNonBindable>jobs_definitions_save</code> und <code ngNonBindable>jobs_definitions_delete</code>)</td></tr>
+        <tr><td><code ngNonBindable>jobs:manage</code></td><td>Jobs auslösen, pausieren, fortsetzen, stoppen, abbrechen und planen sowie eine Job-Definition <strong>testen</strong>. Der Schritt <code ngNonBindable>jobs.trigger</code> eines Flows braucht sie</td></tr>
+    </tbody>
+</table>
+<p>Ein Job läuft als <code ngNonBindable>job:&lt;name&gt;</code> mit genau den <code ngNonBindable>permissions</code>, die er auflistet, auf dieselbe Weise wie ein Flow, und wer bearbeitet, kann einem Job keine Berechtigung geben, die ihm fehlt (403 <code ngNonBindable>permission_escalation</code>). Siehe die <a routerLink="/docs/jobs/runtime">Job-Definitionen</a>.</p>
+<p><strong>Bestehende Installationen.</strong> Das Speichern eines Laufzeit-Jobs brauchte früher <code ngNonBindable>jobs:manage</code>; jetzt braucht es <strong><code ngNonBindable>jobs:edit</code></strong>, eine neue Berechtigung. Die eingebaute Gruppe <code ngNonBindable>admin</code> hat <code ngNonBindable>*</code>, Administratoren haben sie also, ohne etwas zu tun. <strong>Jede andere Gruppe und jedes andere API-Token, das Jobs mit <code ngNonBindable>jobs:manage</code> gespeichert hat, braucht jetzt <code ngNonBindable>jobs:edit</code></strong>, sonst werden seine Speicherungen mit 403 abgelehnt. <code ngNonBindable>jobs:manage</code> behält das Auslösen, Pausieren, Fortsetzen, Stoppen, Abbrechen und Planen von Jobs und das Testen einer Definition. Lesen, das Schema, die YAML-Prüfung und der Export bleiben bei <code ngNonBindable>jobs:read</code>.</p>
+<p><code ngNonBindable>databases:query</code> ist die Berechtigung des Databases-Plugins zum Ausführen von Abfragen; ein Flow, dessen Schritt <code ngNonBindable>databases.query</code> eine Datenbank liest, braucht sie in seinen <code ngNonBindable>permissions</code>, und ein Schritt mit <code ngNonBindable>write: true</code> braucht außerdem <code ngNonBindable>databases:migrate</code>.</p>
+<h2 id="secrets">Secrets</h2>
+<p>Ein Schritt liest ein benanntes Secret mit <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>, während seine Einstellungen ausgefüllt werden. Secrets kommen der Reihe nach aus der Option <code ngNonBindable>secrets</code> des Hosts (eine Map oder eine Funktion), der Umgebungsvariable <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code> und dem Plugin-Dienst <code ngNonBindable>flows.secrets</code>, wenn ein anderes Plugin einen bereitstellt. Ein fehlendes Secret ist leer.</p>
+<ul>
+    <li>Jeder Secret-Wert mit 4 oder mehr Zeichen, der während eines Laufs gelesen wurde, wird in den Schrittzeilen, im Fehler des Laufs, in den Protokollen, im Zustand des Laufs und in seiner Ausgabe durch <code ngNonBindable>***</code> ersetzt.</li>
+    <li>Secrets sind nie Teil von <code ngNonBindable>steps</code>, <code ngNonBindable>vars</code> oder einer Definition, deshalb verrät das Exportieren oder Versionieren eines Flows sie nicht. Lege Secrets in die Einstellung, die sie aufnimmt, nie in den Text eines Flows.</li>
+    <li>Ein Webhook-Auslöser mit einem <code ngNonBindable>secret</code> (das <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> sein darf) verlangt einen Aufruf, der mit <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code> signiert ist; eine falsche Signatur ergibt 401.</li>
+</ul>
+<h2 id="webhooks">Der Webhook ist öffentlich</h2>
+<p><code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> braucht keine Anmeldung: Das Token aus 64 Hexadezimalzeichen <strong>ist die Zugangsberechtigung</strong>. Es liegt außerhalb von <code ngNonBindable>/api/v1/qd</code>, weil der Server dort kein öffentliches Präfix öffnet. Wer das Token sehen kann (es wird nur Personen mit <code ngNonBindable>flows:edit</code> gezeigt), kann den Flow starten. Behandle es also wie ein Passwort: Füge dem Auslöser ein <code ngNonBindable>secret</code> hinzu, sende es nur über HTTPS und erneuere es, wenn es durchgesickert ist (<code ngNonBindable>POST /flows/&#123;id&#125;/webhook/rotate</code>, das das alte ungültig macht). Der Body ist höchstens 256 KB groß, die Header <code ngNonBindable>authorization</code> und <code ngNonBindable>cookie</code> werden nicht an den Flow weitergegeben, und ein Token darf höchstens 60-mal pro Minute aufrufen (darüber 429). Ein unbekanntes Token oder ein Flow, der deaktiviert oder nicht veröffentlicht ist, ergibt 404.</p>
+<h2 id="other-limits">Weitere Schutzmaßnahmen</h2>
+<ul>
+    <li><strong>HTTP-Schritt</strong>: nur öffentliche Hosts; eine Adresse, die nicht öffentlich ist, wird abgelehnt (<code ngNonBindable>http_blocked</code>). Die Einstellung <code ngNonBindable>httpAllowedHosts</code> schränkt die erlaubten Hosts weiter ein (Einträge dürfen mit <code ngNonBindable>*.</code> beginnen); leer heißt jeder öffentliche Host.</li>
+    <li><strong>Datenbankschritt</strong>: Ein Lesen ist genau eine Anweisung SELECT, WITH, SHOW, DESCRIBE, EXPLAIN oder VALUES ohne Schreib-Schlüsselwort, ausgeführt in einer schreibgeschützten Transaktion, wo die Datenbank eine hat. Bei SQL Server ist die Schlüsselwortprüfung der einzige Schutz, gib dieser Verbindung also ein Login nur zum Lesen. Werte werden als Parameter gebunden, nie in das SQL eingesetzt.</li>
+    <li><strong>Dateischritt</strong>: geht über den Dateispeicher des Servers, daher gelten dessen erlaubte Ordner und die Nur-Lesen-Regel.</li>
+    <li><strong>Zustand eines Laufs</strong>: Die Daten eines Laufs sind begrenzt (siehe <a routerLink="/docs/flows/performance">Leistung und Grenzen</a>), ein Flow kann die Datenbank also nicht füllen.</li>
+    <li><strong>Definitionen sind sichtbar</strong> für alle mit <code ngNonBindable>flows:read</code>: Schreibe kein Secret in eine Definition.</li>
+    <li><strong>Aufgaben</strong>: Die Benachrichtigung einer Aufgabe sehen nur die in ihren <code ngNonBindable>actors</code> genannten Personen; und eine Person, die weder Handelnde noch Administrator ist, bekommt beim Öffnen 404.</li>
+</ul>
+<h2 id="review-rules">Regeln, die verhindern, dass ein Flow mehr tut, als sein Autor darf</h2>
+<ul>
+    <li><strong>Entwürfe.</strong> Das Ausführen eines Entwurfs braucht jede Berechtigung, die der Entwurf angibt (<code ngNonBindable>403 permission_escalation</code>), wie das Veröffentlichen. Ein Debug-Lauf braucht auch <code ngNonBindable>flows:edit</code> (siehe <a routerLink="/docs/flows/tracing-and-debugging">Nachverfolgen und Debuggen</a>).</li>
+    <li><strong>Runners</strong> sind die der neuesten veröffentlichten Version, welche Version auch immer läuft. Eine Wiederholung prüft sie (<code ngNonBindable>403 not_runner</code>). Ein Flow, der durch eine Vorlage benannt wird (ein Schritt <code ngNonBindable>run_flow</code> oder eine Aktion oder ein Job der Art flow), lässt sich beim Speichern nicht prüfen, deshalb startet er zur Laufzeit nur einen Flow, der keine Runners nennt (sonst <code ngNonBindable>permission_denied</code>).</li>
+    <li><strong>Eigene Aktionen</strong> haben eine eigene Liste <code ngNonBindable>permissions</code>: siehe <a routerLink="/docs/flows/custom-actions" fragment="permissions">Eigene Aktionen</a>.</li>
+    <li><strong>Secrets</strong> werden nur als <strong>bloße Referenz</strong> gelesen, allein in ihren Klammern: <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>. Eine Funktion, ein Operator oder ein Index darum ist <code ngNonBindable>secret_expression</code>. Nur Schritte, die einen Wert nach außen senden, dürfen ein Secret lesen: <code ngNonBindable>http</code>, <code ngNonBindable>command</code>, <code ngNonBindable>messaging.send</code>, <code ngNonBindable>databases.query</code>, das <code ngNonBindable>run</code> einer eigenen Aktion und die Arten HTTP und Befehl bei zur Laufzeit definierten Jobs. Überall sonst ist es <code ngNonBindable>secret_not_allowed</code>. Das <code ngNonBindable>secret</code> eines Webhooks ist genau <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> (<code ngNonBindable>secret_literal</code> bei einem eingetippten Text).</li>
+    <li><strong>Befehlswörter.</strong> Eine Befehlszeile wird in Wörter zerlegt, <em>bevor</em> Werte eingesetzt werden, und jeder Wert bleibt innerhalb seines Worts. Ein Wort, das aus einem Wert besteht und zu einem Text wird, der mit <code ngNonBindable>-</code> beginnt (und keine Zahl ist), lässt den Schritt mit <code ngNonBindable>config_error</code> fehlschlagen: „a value cannot be a flag“. So kann eine Eingabe deinem Befehl keine Optionen hinzufügen.</li>
+    <li><strong>SQL ist nie eine Vorlage.</strong> Das <code ngNonBindable>sql</code> von <code ngNonBindable>databases.query</code> ist Text, wie er geschrieben steht (<code ngNonBindable>sql_template</code>, wenn er Klammern hat); Werte kommen in <code ngNonBindable>parameters</code> und werden gebunden. Die Nur-Lesen-Prüfung liest die Anführungszeichen jeder Datenbank und lehnt ab, was sie nicht sicher lesen kann.</li>
+    <li><strong>Ereignisse.</strong> <code ngNonBindable>events publish</code> und der Schritt <code ngNonBindable>publish_event</code> können keinen Typ veröffentlichen, den ein anderes Plugin deklariert, es sei denn, die Deklaration sagt <code ngNonBindable>publishable: true</code> (<code ngNonBindable>reserved_event_type</code>). Ein Flow kann nur von einem Ereignis gestartet werden, das er sehen darf: siehe <a routerLink="/docs/flows/triggers" fragment="event-permissions">Auslöser</a>.</li>
+</ul>
+<h2 id="audit">Audit</h2>
+<p>Ist das Audit-Plugin vorhanden, wird jede Änderung und manuelle Aktion ins Audit-Protokoll geschrieben. Der Benutzer ist die Person (oder <code ngNonBindable>system</code>).</p>
+<table>
+    <thead>
+        <tr><th>Ereignis</th><th>Wann</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows.create</code>, <code ngNonBindable>flows.update</code>, <code ngNonBindable>flows.delete</code></td><td>ein Flow wird erstellt oder dupliziert, ein Entwurf wird gespeichert, ein Flow wird gelöscht (<code ngNonBindable>force</code> wird festgehalten)</td></tr>
+        <tr><td><code ngNonBindable>flows.import</code>, <code ngNonBindable>flows.restore</code></td><td>YAML wird importiert, eine Version wird in den Entwurf zurückgeholt</td></tr>
+        <tr><td><code ngNonBindable>flows.publish</code>, <code ngNonBindable>flows.enable</code>, <code ngNonBindable>flows.disable</code></td><td>eine Version wird veröffentlicht, ein Flow wird aktiviert oder deaktiviert</td></tr>
+        <tr><td><code ngNonBindable>flows.run</code></td><td>ein Lauf wird von Hand (Console, API, Terminal oder MCP) oder von einem anderen Flow, einem Job oder einer eigenen Aktion gestartet; Läufe, die Auslöser starten, werden nicht einzeln protokolliert</td></tr>
+        <tr><td><code ngNonBindable>flows.run.cancel</code>, <code ngNonBindable>flows.run.retry</code></td><td>ein Lauf wird abgebrochen oder wiederholt</td></tr>
+        <tr><td><code ngNonBindable>flows.runs.prune</code></td><td>beendete Läufe werden von Hand bereinigt</td></tr>
+        <tr><td><code ngNonBindable>flows.trigger.refused</code></td><td>ein Ereignis-Auslöser hat ein Ereignis abgelehnt, weil es aus einer zu tiefen Kette von Ereignissen stammt (ein Flow, der ein Ereignis veröffentlicht, das einen Flow startet, der veröffentlicht ...); höchstens ein Eintrag pro Flow und Minute</td></tr>
+        <tr><td><code ngNonBindable>flows.source.reload</code></td><td>eine Definitionsquelle wird von Hand neu geladen</td></tr>
+        <tr><td><code ngNonBindable>flows.action.create</code>, <code ngNonBindable>.update</code>, <code ngNonBindable>.delete</code>, <code ngNonBindable>.test</code></td><td>eigene Aktionen</td></tr>
+        <tr><td><code ngNonBindable>flows.task.claim</code>, <code ngNonBindable>.release</code>, <code ngNonBindable>.complete</code>, <code ngNonBindable>.reassign</code>, <code ngNonBindable>.cancel</code></td><td>Aufgaben</td></tr>
+    </tbody>
+</table>
+<p>Die eigenen Änderungen eines Jobs werden als <code ngNonBindable>jobs.definition.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>restore</code>, <code ngNonBindable>import</code> und <code ngNonBindable>test</code> protokolliert.</p>
+<p>Das Plugin veröffentlicht außerdem Ereignisse auf dem Bus des Servers (Quelle <code ngNonBindable>flows</code>): <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> (ein abgelaufener Lauf wird ebenfalls als fehlgeschlagen gesendet), <code ngNonBindable>flow:run-cancelled</code>, die Aufgaben-Ereignisse <code ngNonBindable>flow:task-created</code>, <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-expired</code>, <code ngNonBindable>flow:task-cancelled</code>, die Aktions-Ereignisse <code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code>, <code ngNonBindable>flow:action-deleted</code> und <code ngNonBindable>flow:source-error</code>. Personen sehen die, deren Berechtigung sie besitzen: <code ngNonBindable>flows:read</code> für Flows, Läufe und Aktionen, <code ngNonBindable>flows:tasks</code> für Aufgaben, <code ngNonBindable>flows:admin</code> für Quellenfehler.</p>

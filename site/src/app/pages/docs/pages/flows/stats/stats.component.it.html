@@ -1,0 +1,109 @@
+<!-- source: 69f64bca523dee08 -->
+<h1>Come stanno andando i flow</h1>
+<p>Un solo posto risponde a «i miei flow sono in salute, cosa è in esecuzione ora, cosa fallisce, cosa è lento». È la <strong>Panoramica dei flussi</strong> nella Console, che si appoggia a una sola route di lettura, <code ngNonBindable>GET /api/v1/qd/flows/stats</code>, a un comando del terminale e a uno strumento MCP: una persona, uno script e un client AI leggono quindi gli stessi numeri. La pagina Eventi ha una Panoramica dello stesso tipo da quando ha le sue schede; questa è quella dei flow.</p>
+<p class="note">La panoramica funziona allo stesso modo sui server Node.js, Python e .NET: la stessa route, la stessa risposta, gli stessi intervalli e le stesse regole, verificati con vettori di test condivisi. Richiede il permesso <code ngNonBindable>flows:read</code>, e chi lo ha vede già tutte le esecuzioni.</p>
+<h2 id="questions">A cosa risponde</h2>
+<table>
+    <thead>
+        <tr><th>Domanda</th><th>Dove trovi la risposta</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Quanti flow sono in servizio?</td><td><code ngNonBindable>flows</code>: <code ngNonBindable>total</code> ed <code ngNonBindable>enabled</code></td></tr>
+        <tr><td>Cosa è in esecuzione o in attesa in questo momento, e da quando?</td><td><code ngNonBindable>now</code>: <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>queued</code> e <code ngNonBindable>waitingSince</code></td></tr>
+        <tr><td>Come sono finite le esecuzioni dell’ultima ora, del giorno o della settimana?</td><td><code ngNonBindable>runs</code> e il grafico denso in <code ngNonBindable>buckets</code></td></tr>
+        <tr><td>Sono lente?</td><td><code ngNonBindable>durationMs</code>: media, 95º percentile e massimo</td></tr>
+        <tr><td>Quali flow fanno di più, e quali falliscono?</td><td><code ngNonBindable>topFlows</code> e <code ngNonBindable>failing</code></td></tr>
+    </tbody>
+</table>
+<h2 id="console">La pagina nella Console</h2>
+<p>Nell’elenco dei Flussi il pulsante <strong>Panoramica</strong> (il primo della fila di pulsanti) apre <code ngNonBindable>/x/flows/overview</code>, intitolata <strong>Panoramica dei flussi</strong>; un link <strong>Flussi</strong> riporta all’elenco. La pagina è per chi ha <code ngNonBindable>flows:read</code>.</p>
+<ul>
+    <li><strong>L’intervallo.</strong> Un selettore <strong>1 ora</strong>, <strong>24 ore</strong> (il predefinito) e <strong>7 giorni</strong>, conservato nell’indirizzo come <code ngNonBindable>range</code>, così un link apre la stessa vista. <strong>Aggiornato</strong> mostra l’ora in cui la pagina ha ricevuto l’ultima risposta.</li>
+    <li><strong>Le schede dei numeri.</strong>
+        <ul>
+            <li><strong>Flussi attivi</strong> («su 23» è il totale); apre l’elenco già filtrato.</li>
+            <li><strong>In esecuzione ora</strong> e <strong>In attesa ora</strong>, la seconda con «la più vecchia da ...»; aprono le esecuzioni filtrate per stato.</li>
+            <li><strong>Esecuzioni</strong> nell’intervallo, con quante sono ancora attive.</li>
+            <li><strong>Fallite</strong>: la quota delle esecuzioni concluse che sono fallite o scadute («0 di 18 esecuzioni concluse»); apre le esecuzioni di quello stato e di quell’intervallo di tempo.</li>
+            <li><strong>Durata (media)</strong> con il 95º percentile.</li>
+            <li><strong>Attività aperte</strong>, solo con <code ngNonBindable>flows:tasks</code>.</li>
+        </ul>
+    </li>
+    <li><strong>Esecuzioni nel tempo.</strong> Un grafico delle esecuzioni avviate, completate e fallite per intervallo, con una vista <strong>Tabella</strong> degli stessi numeri.</li>
+    <li><strong>Flussi più attivi</strong>: flusso, esecuzioni, fallite, durata media e ultima esecuzione; una riga apre il flusso.</li>
+    <li><strong>Flussi che falliscono</strong>: flusso, errori, ultimo errore e ultimo messaggio; una riga apre le esecuzioni fallite di quel flusso nell’intervallo.</li>
+    <li><strong>In attesa da più tempo</strong>: le cinque esecuzioni che attendono da più tempo (per un’attesa, un evento o una persona), ciascuna con ciò che sta aspettando; una riga apre l’esecuzione.</li>
+</ul>
+<p>Un’area vuota dice cosa la riempirebbe («Nessun flusso è fallito in questo intervallo. Qui compariranno i flussi con esecuzioni fallite o scadute.»). La pagina è nelle undici lingue della Console.</p>
+<h3 id="reload">Come resta aggiornata</h3>
+<p>La pagina chiede di nuovo i dati 30 secondi dopo l’ultima risposta, e prima quando arriva un evento <code ngNonBindable>flow:*</code>, ma mai entro 10 secondi dall’ultima richiesta. Non ha mai due richieste in corso, aspetta di più dopo un errore e si ferma in una scheda nascosta. Poiché il server conserva ogni risposta per 10 secondi (vedi <a href="#cost">costo</a>), molte pagine aperte costano un solo calcolo.</p>
+<h2 id="api">La route</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/stats?range=1h|24h|7d</code>, permesso <code ngNonBindable>flows:read</code>. Un <code ngNonBindable>range</code> mancante o vuoto vale <code ngNonBindable>24h</code>. Qualsiasi altro valore, e un <code ngNonBindable>range</code> ripetuto, dà 400 <code ngNonBindable>invalid_field</code> con il campo <code ngNonBindable>range</code>; il permesso viene controllato prima dell’intervallo.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "range": "24h",
+  "from": "2026-12-25T10:00:00.000Z",
+  "to":   "2026-12-26T10:00:00.000Z",
+  "bucketSeconds": 3600,
+  "flows": &#123; "total": 12, "enabled": 9 &#125;,
+  "now":   &#123; "running": 2, "waiting": 5, "queued": 0, "waitingSince": "2026-12-26T08:12:00.000Z" &#125;,
+  "runs":  &#123; "total": 340, "completed": 301, "failed": 21, "timedOut": 3, "cancelled": 8, "active": 7 &#125;,
+  "durationMs": &#123; "avg": 840, "p95": 4100, "max": 61000, "sample": 333 &#125;,
+  "buckets": [ &#123; "at": "2026-12-25T10:00:00.000Z", "started": 14, "completed": 12, "failed": 1 &#125; ],
+  "topFlows": [ &#123; "flowId": "f1", "flowName": "failed-job-alert", "runs": 120, "failed": 4, "avgMs": 610, "lastRunAt": "2026-12-26T09:58:00.000Z" &#125; ],
+  "failing":  [ &#123; "flowId": "f2", "flowName": "nightly-report", "failed": 9, "lastFailedAt": "2026-12-26T03:00:02.000Z", "lastError": "step_failed" &#125; ]
+&#125;</code></pre>
+</div>
+<h3 id="answer">La risposta, campo per campo</h3>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>range</code>, <code ngNonBindable>from</code>, <code ngNonBindable>to</code></td><td>L’intervallo richiesto e la finestra che copre: <code ngNonBindable>to</code> è l’ora attuale arrotondata <strong>per eccesso</strong> al confine del prossimo intervallo (in UTC; se l’ora attuale cade esattamente su un confine, quello successivo), <code ngNonBindable>from</code> è <code ngNonBindable>to</code> meno l’intervallo</td></tr>
+        <tr><td><code ngNonBindable>bucketSeconds</code></td><td>La larghezza di un intervallo del grafico</td></tr>
+        <tr><td><code ngNonBindable>flows</code></td><td>I flow <code ngNonBindable>total</code> e <code ngNonBindable>enabled</code></td></tr>
+        <tr><td><code ngNonBindable>now</code></td><td>Le esecuzioni in ogni stato attivo <strong>in questo momento</strong>, qualunque sia l’intervallo: <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>queued</code>. <code ngNonBindable>waitingSince</code> è l’istante da cui attende l’esecuzione in attesa più vecchia, <code ngNonBindable>null</code> se nessuna attende</td></tr>
+        <tr><td><code ngNonBindable>runs</code></td><td>Le esecuzioni <strong>create</strong> in <code ngNonBindable>[from, to)</code>, per lo stato che hanno adesso: <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>timedOut</code>, <code ngNonBindable>cancelled</code> e <code ngNonBindable>active</code> (in coda, in esecuzione o in attesa). <code ngNonBindable>total</code> è la somma dei cinque. Le esecuzioni di debug contano come tutte le altre</td></tr>
+        <tr><td><code ngNonBindable>durationMs</code></td><td><code ngNonBindable>avg</code>, <code ngNonBindable>p95</code> e <code ngNonBindable>max</code>, e <code ngNonBindable>sample</code>, cioè da quante esecuzioni derivano; tutti e tre sono <code ngNonBindable>null</code> se il campione è vuoto. Vedi <a href="#duration">su cosa si calcola la durata</a></td></tr>
+        <tr><td><code ngNonBindable>buckets</code></td><td>Denso (un intervallo senza esecuzioni ha degli zeri), dal più vecchio. Un’esecuzione viene contata nell’intervallo della sua creazione: <code ngNonBindable>started</code> tutte, <code ngNonBindable>completed</code> quelle ora completate, <code ngNonBindable>failed</code> quelle ora fallite o scadute</td></tr>
+        <tr><td><code ngNonBindable>topFlows</code></td><td>Al massimo 10, prima quelli con più esecuzioni, poi per nome, poi per id: <code ngNonBindable>runs</code>, <code ngNonBindable>failed</code> (fallite e scadute), <code ngNonBindable>avgMs</code> (<code ngNonBindable>null</code> se quel flow non ha esecuzioni nel campione di durata), <code ngNonBindable>lastRunAt</code></td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td>Al massimo 10 flow con un’esecuzione fallita o scaduta nell’intervallo, prima quelli con più errori, poi quelli con l’errore più recente: <code ngNonBindable>failed</code>, <code ngNonBindable>lastFailedAt</code> e <code ngNonBindable>lastError</code>, il codice di errore del fallimento più recente (<code ngNonBindable>null</code> se non ne ha)</td></tr>
+    </tbody>
+</table>
+<p>Un flow compare una sola volta in ogni elenco, con il nome salvato nella sua esecuzione più recente dell’intervallo: un flow eliminato conserva il nome che aveva, e un flow rinominato mostra il nuovo.</p>
+<h3 id="buckets">Intervalli e bucket</h3>
+<table>
+    <thead>
+        <tr><th>Intervallo</th><th>Bucket</th><th>Bucket</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1h</code></td><td>60 secondi</td><td>60</td></tr>
+        <tr><td><code ngNonBindable>24h</code></td><td>3.600 secondi</td><td>24</td></tr>
+        <tr><td><code ngNonBindable>7d</code></td><td>3.600 secondi</td><td>168</td></tr>
+    </tbody>
+</table>
+<p>Un’esecuzione viene collocata in base al momento della sua creazione, in UTC, quindi la stessa esecuzione finisce nello stesso bucket su ogni copia e su ogni database.</p>
+<h3 id="duration">Su cosa si calcola la «durata»</h3>
+<p>La durata è il tempo da <code ngNonBindable>startedAt</code> a <code ngNonBindable>completedAt</code> di un’esecuzione, calcolato sulle <strong>esecuzioni terminate create nell’intervallo</strong> che hanno entrambi gli orari, al massimo le 5.000 completate più di recente (<code ngNonBindable>sample</code> dice quante sono state usate). È l’intera vita dell’esecuzione, quindi un’esecuzione che ha atteso una persona, un evento o un’attesa programmata conta anche quell’attesa: un flow che chiede un’approvazione dura quanto è durata l’approvazione. <code ngNonBindable>avg</code> è arrotondata a un numero intero (la metà per eccesso), <code ngNonBindable>p95</code> è l’elemento <code ngNonBindable>ceil(0.95 * n) - 1</code> dell’elenco in ordine crescente (nearest rank), e una durata negativa conta come 0. L’<code ngNonBindable>avgMs</code> di ogni flow viene dallo stesso campione.</p>
+<h3 id="reserved">Il nome riservato <code ngNonBindable>stats</code></h3>
+<p>La route sta accanto a quelle dei flow, quindi <code ngNonBindable>stats</code> è un <strong>nome di flow riservato</strong>, come <code ngNonBindable>runs</code>, <code ngNonBindable>tasks</code> e <code ngNonBindable>actions</code>: un flow non si può creare né rinominare con quel nome (400 <code ngNonBindable>invalid_field</code> su <code ngNonBindable>name</code>). Un flow che ha già quel nome si raggiunge con il suo id. Allo stesso modo <code ngNonBindable>GET /flows/runs?flow=</code> con un valore che non corrisponde a nessun flow viene letto come id di un flow (le esecuzioni di un flow eliminato, oppure nessuna); non è un 404.</p>
+<h2 id="cost">Costo e cache di 10 secondi</h2>
+<p>La risposta viene calcolata al momento della richiesta a partire dalle esecuzioni salvate, quindi è la stessa su ogni copia e dopo un riavvio, e non gira nessun campionatore. Il conteggio lo fa il database: le esecuzioni vengono raggruppate per flow e stato e per bucket e stato; solo il campione delle durate legge delle righe, e l’intervallo usa l’indice dell’ora di creazione. Le stesse istruzioni girano su SQLite, PostgreSQL, MySQL e SQL Server.</p>
+<p>Il server conserva inoltre la risposta di ogni intervallo nella sua cache per <strong>10 secondi</strong> (chiave <code ngNonBindable>flows:stats:&lt;range&gt;</code>, tag <code ngNonBindable>flows:stats</code>; nulla la invalida, il limite sono i 10 secondi). Ogni persona che guarda e ogni copia su uno store condiviso condividono quindi un unico calcolo, e <code ngNonBindable>to</code> e i bucket sono quelli della risposta conservata. La voce compare nella <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">scheda Cache</a> nel namespace <code ngNonBindable>flows</code>. Un plugin dei flow usato senza la cache del server la calcola a ogni chiamata.</p>
+<h2 id="terminal">Terminale e MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows stats                 # the last 24 hours
+flows stats --range 7d
+flows stats --range 1h --json</code></pre>
+</div>
+<p><code ngNonBindable>flows stats [--range 1h|24h|7d]</code> richiede <code ngNonBindable>flows:read</code> e stampa la risposta come testo: i flow, cosa succede ora, le esecuzioni, le durate, poi i flow più attivi e quelli che falliscono come tabelle. <code ngNonBindable>--json</code> stampa la risposta stessa. Lo strumento MCP <code ngNonBindable>flows_stats</code> (parametro <code ngNonBindable>range</code>; <code ngNonBindable>null</code> è l’intervallo predefinito) è elencato insieme agli altri strumenti di lettura del plugin e porta l’indicazione di sola lettura, così un client AI può chiedere «sta fallendo qualcosa?» senza effetti collaterali. Vedi <a routerLink="/docs/flows/terminal-and-mcp">Terminale e MCP</a> e <a routerLink="/docs/flows/api">il riferimento API</a>.</p>
+<h2 id="read">Come leggerla</h2>
+<ul>
+    <li>Un <strong>In attesa ora</strong> che cresce, con una «più vecchia da» lontana nel tempo, di solito indica un’attività che nessuno prende in carico, o un evento che non arriva mai: apri <strong>In attesa da più tempo</strong>.</li>
+    <li>Una quota alta di <strong>Fallite</strong> nomina i suoi flow in <strong>Flussi che falliscono</strong>; una riga apre le loro esecuzioni fallite, e la pagina dell’esecuzione spiega il fallimento (vedi <a routerLink="/docs/flows/tracing-and-debugging">Tracciamento e debug</a>).</li>
+    <li>Le esecuzioni attive appartengono alla finestra di creazione dell’intervallo; <strong>In esecuzione ora</strong> e <strong>In attesa ora</strong> no, quindi un’attesa iniziata la settimana scorsa compare comunque lì.</li>
+    <li>La pagina Panoramica del server elenca gli stessi fallimenti come voci sotto <em>Richiede attenzione</em> (vedi <a routerLink="/docs/flows/console" fragment="overview">Flow nella Console</a>).</li>
+</ul>

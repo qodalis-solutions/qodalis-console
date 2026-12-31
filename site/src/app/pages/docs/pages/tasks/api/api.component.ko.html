@@ -1,0 +1,104 @@
+<!-- source: cc66de01c46c87ff -->
+<h1>API 레퍼런스</h1>
+<p>API는 모든 서버의 <code ngNonBindable>/api/v1/qd/tasks</code>에 있으며, 경로, 본문, 오류가 모두 같습니다. 서버의 로그인(세션, 또는 스크립트와 CI용 API 토큰 <code ngNonBindable>qd_pat_...</code>)을 사용하고, <a routerLink="/docs/tasks/permissions">권한 페이지</a>에 설명한 권한과 프로젝트 역할을 따릅니다. 본문은 JSON입니다. API가 모르는 본문 필드는 무시하므로, 클라이언트는 읽은 것을 그대로 다시 보내도 됩니다.</p>
+<h2 id="conventions">규칙</h2>
+<ul>
+    <li><strong>목록</strong>은 <code ngNonBindable>&#123; items, total &#125;</code>로 응답하며 <code ngNonBindable>page</code>와 <code ngNonBindable>size</code>(기본 20, 최대 100)를 받습니다. 아래의 필터는 경로마다 따로 적혀 있고, <code ngNonBindable>q</code>는 검색, <code ngNonBindable>sort</code>는 정렬입니다.</li>
+    <li><strong>작업은</strong> <code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code>(<code ngNonBindable>RB-42</code>, 대소문자 무관)나 id로 가리킵니다.</li>
+    <li><strong>오류</strong>는 서버의 오류 형식에 코드를 담아 보냅니다. 400 <code ngNonBindable>invalid_field</code>(필드 이름 포함), 403 <code ngNonBindable>forbidden</code>(두 권한이 모두 없는 계정도 403), 404 <code ngNonBindable>not_found</code>(호출자가 볼 수 없는 것도 포함), 409 <code ngNonBindable>conflict</code>(그 사이에 버전이나 상태가 바뀜. 응답에 현재 작업이 들어 있음), 409 <code ngNonBindable>key_taken</code>, 409 <code ngNonBindable>project_archived</code>, 429 <code ngNonBindable>limit_reached</code>(플로우가 작업을 너무 많이 만듦)입니다.</li>
+    <li><strong>버전.</strong> 쓰기 요청은 읽은 <code ngNonBindable>version</code>을 <code ngNonBindable>expectedVersion</code>으로 보냅니다. 보드 이동과 일괄 변경에는 필요 없습니다. <a routerLink="/docs/tasks/projects-and-tasks" fragment="versions">버전과 충돌</a>을 참고하세요.</li>
+    <li><strong>생성</strong>은 새 항목과 함께 201로 응답하고, 프로젝트나 작업의 <strong>삭제</strong>는 204로 응답합니다.</li>
+</ul>
+<h2 id="routes">경로</h2>
+<p><em>필요 권한</em> 열은 프로젝트에서 가장 낮은 역할이거나 권한입니다.</p>
+<table>
+    <thead>
+        <tr><th>메서드와 경로</th><th>필요 권한</th><th>내용</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /projects</code></td><td><code ngNonBindable>tasks:use</code></td><td>호출자가 볼 수 있는 프로젝트이며, 각각 <code ngNonBindable>role</code>과 <code ngNonBindable>member</code>가 있습니다. <code ngNonBindable>?archived=true|false|all</code></td></tr>
+        <tr><td><code ngNonBindable>POST /projects</code></td><td><code ngNonBindable>tasks:use</code></td><td>프로젝트를 만듭니다(호출자가 그 프로젝트의 관리자가 됩니다). 키가 이미 있으면 409 <code ngNonBindable>key_taken</code>. <code ngNonBindable>allowProjectCreation</code>이 <code ngNonBindable>admins</code>이면 <code ngNonBindable>tasks:admin</code>만 가능합니다</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;</code></td><td>viewer</td><td>프로젝트 하나와 <code ngNonBindable>role</code>, <code ngNonBindable>member</code></td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;</code></td><td>admin</td><td>프로젝트 변경(<code ngNonBindable>expectedVersion</code>)</td></tr>
+        <tr><td><code ngNonBindable>DELETE /projects/&#123;key&#125;?confirm=&#123;key&#125;</code></td><td><code ngNonBindable>tasks:admin</code></td><td>프로젝트를 작업과 함께 삭제합니다. 204</td></tr>
+        <tr><td><code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>, <code ngNonBindable>/unarchive</code></td><td>admin</td><td>보관된 프로젝트는 쓰기를 409 <code ngNonBindable>project_archived</code>로 거부합니다</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/members</code></td><td>viewer</td><td>멤버: 사용자, 그룹, 플로우와 각각의 역할</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/members</code></td><td>admin</td><td>멤버 목록 전체를 저장합니다. 항목은 <code ngNonBindable>&#123; kind: 'user' | 'group' | 'flow', subjectId, role &#125;</code>이고, <code ngNonBindable>flow</code> 항목은 플로우가 존재해야 하고 호출자가 <code ngNonBindable>flows:read</code>를 가져야 합니다(이미 목록에 있는 플로우는 다른 사람이 저장해도 그대로 남습니다). Flows 플러그인이 없으면 400 <code ngNonBindable>invalid_field</code>입니다. 응답에는 플로우의 이름이 들어 있습니다. 프로젝트에는 사람이나 그룹인 관리자가 한 명 이상 남아 있어야 합니다</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/statuses</code></td><td>viewer</td><td>순서대로 나열한 워크플로</td></tr>
+        <tr><td><code ngNonBindable>POST /projects/&#123;key&#125;/statuses</code></td><td>admin</td><td>상태 추가(이름, 카테고리, 색). 201</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/statuses/&#123;id&#125;</code></td><td>admin</td><td>상태 변경. 카테고리를 바꾸면 그 상태에 있는 작업의 <code ngNonBindable>completedAt</code>이 설정되거나 지워집니다</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/statuses/order</code></td><td>admin</td><td>순서 지정</td></tr>
+        <tr><td><code ngNonBindable>DELETE /projects/&#123;key&#125;/statuses/&#123;id&#125;?moveTo=</code></td><td>admin</td><td>상태를 삭제하고 그 작업을 <code ngNonBindable>moveTo</code>로 옮깁니다. <code ngNonBindable>todo</code> 상태와 <code ngNonBindable>done</code> 상태는 항상 하나씩 남습니다</td></tr>
+        <tr><td><code ngNonBindable>GET</code>과 <code ngNonBindable>POST /projects/&#123;key&#125;/labels</code></td><td>viewer, admin</td><td>목록 조회, 레이블 추가(이름, 색). 201</td></tr>
+        <tr><td><code ngNonBindable>PUT</code>과 <code ngNonBindable>DELETE /projects/&#123;key&#125;/labels/&#123;id&#125;</code></td><td>admin</td><td>레이블 변경, 삭제</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/board</code></td><td>viewer</td><td>보드: 순서대로 나열한 상태와, 각 상태의 랭크순 처음 50개 작업 및 전체 개수</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/board/&#123;statusId&#125;?page=</code></td><td>viewer</td><td>한 상태의 작업 더 보기</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks</code></td><td>viewer</td><td>호출자가 볼 수 있는 프로젝트 전체의 목록. <a href="#list-filters">필터</a> 참고</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks</code></td><td>member</td><td>작업 만들기. 201</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code></td><td>viewer</td><td>작업 하나. 호출자의 멘션은 읽음 처리하지 않습니다</td></tr>
+        <tr><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td><td>member</td><td>작업 변경(<code ngNonBindable>expectedVersion</code>). <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>, <code ngNonBindable>addLabels</code>, <code ngNonBindable>removeLabels</code>도 받습니다(사람과 레이블은 id나 이름. 같은 본문에 전체 <code ngNonBindable>assignees</code>나 <code ngNonBindable>labels</code>가 있으면 그쪽이 우선합니다)</td></tr>
+        <tr><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;?expectedVersion=</code></td><td>admin</td><td>삭제(소프트). 204</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td><td>member</td><td><code ngNonBindable>&#123; statusId, before?, after? &#125;</code>: 한 번의 쓰기로 상태와 보드 위치를 정합니다. 버전은 필요 없습니다</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/bulk</code></td><td>작업마다 member</td><td><a href="#bulk">일괄 변경</a> 참고</td></tr>
+        <tr><td><code ngNonBindable>GET</code>과 <code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td><td>viewer, member</td><td>목록 조회, 댓글 추가. 201</td></tr>
+        <tr><td><code ngNonBindable>PUT</code>과 <code ngNonBindable>DELETE /tasks/&#123;ref&#125;/comments/&#123;id&#125;</code></td><td>member</td><td>댓글 변경 또는 삭제. 작성자가 할 수 있고, 프로젝트 관리자는 누구의 댓글이든 삭제할 수 있습니다</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;ref&#125;/activity</code></td><td>viewer</td><td>기록: 필드 변경마다 한 행(누가, 언제, 필드, 이전 값, 새 값)</td></tr>
+        <tr><td><code ngNonBindable>PUT</code>과 <code ngNonBindable>DELETE /tasks/&#123;ref&#125;/watch</code></td><td>viewer</td><td>구독, 구독 해제</td></tr>
+        <tr><td><code ngNonBindable>GET /my-work</code></td><td><code ngNonBindable>tasks:use</code></td><td>호출자의 받은 항목함(<code ngNonBindable>kind</code>는 <code ngNonBindable>assigned</code>, <code ngNonBindable>due</code>, <code ngNonBindable>mentioned</code>, <code ngNonBindable>watching</code>, Flows 플러그인이 있으면 <code ngNonBindable>approval</code>, 또는 다른 플러그인이 추가한 종류). <a routerLink="/docs/tasks/my-work-and-notifications" fragment="my-work">내 작업</a> 참고</td></tr>
+        <tr><td><code ngNonBindable>GET /my-work/count</code></td><td><code ngNonBindable>tasks:use</code></td><td>메뉴 배지용 <code ngNonBindable>&#123; total, totals, unavailable, timeZone, today &#125;</code>. <code ngNonBindable>timeZone</code>은 작업 시간대이고 <code ngNonBindable>today</code>는 그 시간대의 달력상 날짜이므로, 클라이언트는 서버가 세는 방식 그대로 날짜에 라벨을 붙일 수 있습니다</td></tr>
+        <tr><td><code ngNonBindable>POST /my-work/mentions/read</code></td><td><code ngNonBindable>tasks:use</code></td><td>멘션을 읽음으로 표시: <code ngNonBindable>&#123; refs &#125;</code> 또는 <code ngNonBindable>&#123; all: true &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /people?project=</code></td><td>viewer</td><td>프로젝트에서 담당자로 지정하고 멘션할 수 있는 사람(id, 이름). 선택기용이며, <code ngNonBindable>q</code>는 이름으로 거르고 페이지로 나뉩니다</td></tr>
+    </tbody>
+</table>
+<h2 id="list-filters">작업 필터링</h2>
+<p><code ngNonBindable>GET /tasks</code>는 다음 쿼리 매개변수를 받으며, 이들은 <em>and</em>로 결합됩니다.</p>
+<table>
+    <thead>
+        <tr><th>매개변수</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>project</code></td><td>프로젝트 키</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td>상태 <strong>이름이나 id</strong>. 이름은 대소문자, 공백, 대시, 밑줄을 무시하고 일치시키며(<code ngNonBindable>in-progress</code>는 "In progress"를 찾습니다) 한 프로젝트에서도 여러 프로젝트에 걸쳐서도 동작하고, id는 정확히 일치해야 합니다. <a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">상태 이름</a> 참고</td></tr>
+        <tr><td><code ngNonBindable>category</code></td><td><code ngNonBindable>todo</code>, <code ngNonBindable>active</code>, <code ngNonBindable>done</code>, 또는 <code ngNonBindable>open</code>(<code ngNonBindable>done</code>이 아닌 모든 상태)</td></tr>
+        <tr><td><code ngNonBindable>assignee</code></td><td>사람, 또는 <code ngNonBindable>me</code></td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>사람</td></tr>
+        <tr><td><code ngNonBindable>label</code></td><td>레이블</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>, <code ngNonBindable>high</code>, <code ngNonBindable>urgent</code></td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td><strong>마감 단어</strong>: <code ngNonBindable>overdue</code>(날짜가 오늘보다 이전이고 상태가 <code ngNonBindable>done</code>이 아님), <code ngNonBindable>today</code>(날짜가 오늘), <code ngNonBindable>week</code>(오늘부터 6일 뒤까지), <code ngNonBindable>none</code>(마감일 없음). 날짜는 <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">작업 시간대</a>로 셉니다</td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>상위 작업: 그 하위 작업을 나열합니다</td></tr>
+        <tr><td><code ngNonBindable>q</code></td><td>검색 텍스트</td></tr>
+        <tr><td><code ngNonBindable>sort</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>정렬과 페이지 나누기</td></tr>
+    </tbody>
+</table>
+<p>마감 <em>필터</em>는 이 네 단어를 씁니다. 내가 쓰는 마감일의 <em>값</em>(<code ngNonBindable>POST /tasks</code>, <code ngNonBindable>PUT /tasks/&#123;ref&#125;</code>, 일괄 변경의 <code ngNonBindable>dueAt</code>과 <code ngNonBindable>startAt</code>)은 날짜, 또는 <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code>, 요일, <code ngNonBindable>+3d</code> 같은 오프셋을 받습니다. <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes">dueAt에 쓸 수 있는 값</a>을 참고하세요.</p>
+<h2 id="bulk">일괄 변경</h2>
+<p><code ngNonBindable>POST /tasks/bulk</code>는 한 번의 요청으로 작업을 최대 200개까지 변경합니다.</p>
+<div class="code-block">
+    <span class="code-label">json Body</span>
+    <pre ngNonBindable><code>&#123;
+  "refs": ["RB-41", "RB-42"],
+  "set": &#123; "priority": "high", "addAssignees": ["ann"], "dueAt": "friday" &#125;
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>set</code>은 <code ngNonBindable>statusId</code>, <code ngNonBindable>priority</code>, <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>, <code ngNonBindable>addLabels</code>, <code ngNonBindable>removeLabels</code>, <code ngNonBindable>dueAt</code>을 받으며, 하나 이상 지정해야 합니다. 작업마다 따로 검사하고 따로 응답합니다. 응답은 <code ngNonBindable>&#123; results, succeeded, failed &#125;</code>이고, 각 결과에는 <code ngNonBindable>ref</code>, <code ngNonBindable>ok</code>, 그리고 작업 또는 오류가 들어 있습니다. 항목마다 읽고, 검사하고, 방금 읽은 버전으로 씁니다. 버전 충돌이 나면 다시 읽어 한 번 더 적용하고, 두 번째 충돌이 나면 그 항목은 <code ngNonBindable>conflict</code>가 됩니다. 그 사이에 삭제된 상태는 <code ngNonBindable>statusId</code>에 대해 <code ngNonBindable>invalid_field</code>가 됩니다. 예상하지 못한 오류가 나면 그 항목은 <code ngNonBindable>&#123; ref, ok: false, error: "internal" &#125;</code>(메시지 없음, 로그에 남음)가 되고 나머지 항목은 계속 처리됩니다. 마감 단어는 요청마다 한 번 해석하므로 모든 작업이 같은 날짜를 받습니다. 각 사람은 요청 전체에 대해 한 번만 알림을 받습니다.</p>
+<h2 id="events">이벤트</h2>
+<p>플러그인은 서버의 이벤트 카탈로그(<em>Tasks</em> 그룹)에 이벤트를 선언하고, 대상 <code ngNonBindable>authenticated</code>로 이벤트 버스에 발행하되 <strong>이벤트마다 대상을 좁혀</strong> 프로젝트를 볼 수 있는 계정에게만 보냅니다. 프로젝트의 멤버, 그 그룹, <code ngNonBindable>tasks:admin</code>, 그리고 비공개가 아닌 프로젝트라면 <code ngNonBindable>tasks:use</code>가 있는 모든 사람입니다. 이벤트에는 값이 담기지 않으므로, 필드를 볼 수 없는 사람에게 그 값이 알려지지 않습니다.</p>
+<table>
+    <thead>
+        <tr><th>이벤트</th><th>시점</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task:created</code></td><td>작업이 만들어졌습니다</td></tr>
+        <tr><td><code ngNonBindable>task:updated</code></td><td>작업이 변경되었습니다. <code ngNonBindable>fields</code>에 바뀐 필드의 이름이 들어 있습니다</td></tr>
+        <tr><td><code ngNonBindable>task:moved</code></td><td>작업의 상태나 위치가 바뀌었습니다. 상태 변경은 모두 이동이며, <code ngNonBindable>fromStatusId</code>, <code ngNonBindable>toStatusId</code>, <code ngNonBindable>fromCategory</code>, <code ngNonBindable>toCategory</code>가 있습니다. <code ngNonBindable>moveTo</code>로 상태를 삭제하면 작업마다 하나씩 발행합니다</td></tr>
+        <tr><td><code ngNonBindable>task:deleted</code></td><td>작업이 삭제되었습니다</td></tr>
+        <tr><td><code ngNonBindable>task:commented</code></td><td>댓글이 추가, 수정, 삭제되었습니다. <code ngNonBindable>commentId</code>와 <code ngNonBindable>commentAction</code>(<code ngNonBindable>added</code>, <code ngNonBindable>edited</code>, <code ngNonBindable>deleted</code>)도 있으며, id와 단어일 뿐 텍스트는 담지 않습니다</td></tr>
+        <tr><td><code ngNonBindable>task:project-changed</code></td><td>프로젝트, 그 멤버, 워크플로, 레이블이 바뀌었습니다. 상태의 카테고리를 바꿀 때도 작업마다 <code ngNonBindable>task:moved</code>를 발행하는 대신 이것을 발행합니다</td></tr>
+        <tr><td><code ngNonBindable>task:mentions-read</code></td><td>사람이 자신의 멘션을 읽었습니다. 그 사람에게만 보냅니다(<code ngNonBindable>actor</code>, <code ngNonBindable>marked</code>)</td></tr>
+    </tbody>
+</table>
+<p>나머지 이벤트의 데이터는 <code ngNonBindable>projectId</code>, <code ngNonBindable>projectKey</code>, <code ngNonBindable>ref</code>, <code ngNonBindable>taskId</code>, <code ngNonBindable>actor</code>, <code ngNonBindable>version</code>, <code ngNonBindable>fields</code>입니다. Console의 보드와 목록은 이 이벤트를 듣고 바뀐 것을 다시 읽습니다. 다른 플러그인도 여느 이벤트처럼 구독할 수 있습니다. <a routerLink="/docs/events/subscribing">구독</a>을 참고하세요. 플로우의 단계가 만든 변경에는 <code ngNonBindable>actor: &#123; id, name, flowId, runId &#125;</code>가 있고 <code ngNonBindable>hops</code>는 실행의 값보다 하나 큽니다. 이것이 플로우의 연쇄를 깊이 5에서 멈추는 방법입니다. 플로우 트리거 <code ngNonBindable>trigger.task</code>는 <code ngNonBindable>task:created</code>, <code ngNonBindable>task:moved</code>, <code ngNonBindable>task:commented</code>를 듣습니다. <a routerLink="/docs/tasks/flows-and-tasks">Flows와 작업</a>을 참고하세요.</p>
+<h2 id="flows-api">Flows API에 속하는 것</h2>
+<p>작업에서 비롯되지만 Flows 플러그인이 <code ngNonBindable>/api/v1/qd/flows</code>에서 응답하는 것이 두 가지 있습니다(<a routerLink="/docs/flows/api">Flows API 레퍼런스</a> 참고). 플로우의 <strong><code ngNonBindable>lastTriggerError</code></strong>(<code ngNonBindable>&#123; message, at, code? &#125;</code>, <code ngNonBindable>GET /flows</code>와 <code ngNonBindable>GET /flows/&#123;id&#125;</code>에 있음), 그리고 비공개 프로젝트의 멤버인 플로우의 실행에 붙는 <strong><code ngNonBindable>dataHidden: true</code></strong>입니다. 두 플러그인이 모두 있으면 단계 카탈로그(<code ngNonBindable>GET /flows/steps</code>)에 <code ngNonBindable>tasks.*</code> 단계와 <code ngNonBindable>trigger.task</code>가 나열됩니다.</p>
+<h2 id="deleted-tasks">삭제된 작업</h2>
+<p>삭제된 작업은 API에서 즉시 보이지 않게 되고, <code ngNonBindable>deletedTaskDays</code>가 지나면 매일 도는 잡 <code ngNonBindable>tasks.cleanup</code>이 저장소에서 제거합니다.</p>

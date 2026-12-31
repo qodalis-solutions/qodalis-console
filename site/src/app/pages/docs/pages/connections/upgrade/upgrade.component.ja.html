@@ -1,0 +1,44 @@
+<!-- source: 7a52155bcf734c02 -->
+<h1>アップグレード時の動作</h1>
+<p>独自の接続文字列を持つプラグインがすでに動いているサーバーを接続の仕組みに移行しても、失われるものはありません。<strong>どのプラグインも、これまで使っていたストレージを使い続け</strong>、プラグインが勝手に使い始めてしまうようなものが、知らないうちに移されたり作られたりすることもありません。</p>
+<h2 id="short">要点</h2>
+<ol>
+    <li>先にデータフォルダーをバックアップします。このリリースより古いサーバーは、ボールトに移された設定を読めません。バックアップするのは <code ngNonBindable>connections.json</code>（<code ngNonBindable>QD_CONNECTIONS_FILE</code> で場所を変えられます）、<code ngNonBindable>data-explorer/sources.json</code>、<code ngNonBindable>secrets.json</code>、<code ngNonBindable>secrets.key</code>、<code ngNonBindable>secret-mounts.json</code>、<code ngNonBindable>secrets-usage.json</code> です。共有の設定ストアでは、同じレコードがストア自身に入っています。</li>
+    <li>サーバーを更新して起動します。接続文字列を持っていた各プラグインは、読み込まれるときに<strong>1 回だけ</strong>変換されます。接続文字列は接続になり、パスワードはボールトに移り、プラグインの設定にはその接続の名前が入ります。</li>
+    <li><strong>システム &gt; 接続</strong>を開きます。アップグレードで作られた接続が、プラグインの名前（データエクスプローラーのプロバイダーならソースの名前）で並んでいます。</li>
+    <li>何かをする必要はありません。別の接続を使いたくなったら、いつでも設定を変更できます。</li>
+</ol>
+<h2 id="converted">何が変換されるか</h2>
+<table>
+    <thead>
+        <tr><th>変換前</th><th>変換後</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>databases</code> プラグインの接続文字列</td><td>その <code ngNonBindable>name</code> 設定（既定は <code ngNonBindable>main</code>）の名前を持つ、そのダイアレクトの種類の接続</td></tr>
+        <tr><td>データエクスプローラーのプロバイダーの設定（ソース 1 つ）</td><td>同じ名前の接続と<strong>保存済みソース</strong>。説明、読み取り専用、タイムアウト、行数の上限も引き継がれます</td></tr>
+        <tr><td><code ngNonBindable>cache-redis</code>、<code ngNonBindable>events-rabbitmq</code> の URL、<code ngNonBindable>users-postgres</code> の接続文字列</td><td>プラグインの名前を持つ接続。プラグインの <code ngNonBindable>connection</code> 設定がそれを指します</td></tr>
+        <tr><td>.NET の <code ngNonBindable>*-efcore</code> プラグインとドライバープラグインの接続文字列</td><td>それぞれ 1 つの接続。同じ種類で同一の文字列は、1 つの接続を共有します</td></tr>
+        <tr><td>すでにデータベース名を持っていた設定</td><td>そのまま</td></tr>
+    </tbody>
+</table>
+<p>シークレットの値（パスワード、接続文字列）は、新しい接続の管理されたシークレットとしてボールトに入り、古い設定は消去されます。それ以外の平文のシークレット設定は、シークレットタブの<strong>保管庫へ移す</strong>を押すまで（または <code ngNonBindable>secrets migrate</code> を実行するまで）そのままです。</p>
+<h2 id="nothing-moves">何も移動しない理由</h2>
+<p>空の <code ngNonBindable>connection</code> 設定は「その種類の既定」を意味します。アップグレードしたサーバーでは、データをメモリに置いていたプラグインが、接続が 1 つできたとたんに突然データベースを使い始めてしまいます。そこでアップグレードでは、すでにあったすべてのプラグインの、すべての接続設定に<strong>明示的な値</strong>を書き込みます。</p>
+<ul>
+    <li>古い値が変換されてできた接続の名前。または</li>
+    <li>すでに入っていた名前を、そのまま。または</li>
+    <li>ホストがコードで値を与えている場合は、何も書かない（コードのオプションが引き続き優先されます）。または</li>
+    <li><strong>なし</strong>。これは<em>プラグインがこれまでしていたこと</em>を意味します。データがメモリや専用ファイルに置かれたままになるか、設定が必要なままになります。<code ngNonBindable>events-database</code> は、これまでの既定を、明示的な名前 <code ngNonBindable>main</code> として保ちます。</li>
+</ul>
+<p>アップグレードで作られる接続は、<strong>既定にならない状態</strong>で作られます。その起動でのすべてのプラグインのアップグレードが終わると、保存済みの接続があって既定がない系統には、最初に作られた接続が既定として設定されます。その時点で既存のすべてのプラグインは明示的な値を持っているので、その既定が使われるのは、<strong>あとから</strong>インストールするプラグインと、設定を空のままにすると既定を意味する新しいサーバーだけです。</p>
+<p>プラグインの選択画面では、<strong>既定（名前）</strong>は、その系統の既定になっている接続に従い（既定を変えると、プラグインもそれに従います）、<strong>なし</strong>は接続なしを意味するので、プラグインはこれまでどおりに動き続けます。アップグレードのあとにインストールしたプラグインは、<strong>既定</strong>で始まります。</p>
+<p>コードで宣言されたデータベースは、あとから同じ名前の保存済み接続を作っても、引き続き自分自身に解決されます（その名前での作成は拒否されます）。</p>
+<h2 id="know">知っておくこと</h2>
+<ul>
+    <li><strong>プラグインごとに 1 回。</strong>変換はプラグインごとに記録され、そのプラグインについては二度と実行されません。アップグレードのあとにインストールしたプラグインには変換するものがなく、記録されるだけです。</li>
+    <li><strong>接続に対応していない古いバージョンのプラグイン</strong>は、独自の設定を保ち、それが登録するもの（データエクスプローラーのソース、データベース）は、プラグイン由来の読み取り専用として一覧されます。新しい設定を宣言するバージョンに更新したときに、変換が行われます。</li>
+    <li><strong>失敗しても古い設定は残ります。</strong>プラグインの変換に失敗すると、古い設定がそのまま使われ、記録はされず、次の起動でもう一度試されます。サーバーは起動します。</li>
+    <li><strong>データは移動しません。</strong>書き込まれるのは設定と接続だけです。プラグインが JSON ファイルやメモリを使っていたなら、接続を選ぶまで、そのままです。</li>
+    <li>古いキー（データベースの <code ngNonBindable>connectionString</code> と <code ngNonBindable>dialect</code>、<code ngNonBindable>cache-redis</code> の <code ngNonBindable>url</code>）で<strong>コードに書かれたオプション</strong>は、このリリースでは引き続き動作します。プラグインがそれらをコードで宣言された接続に変換し、非推奨の警告を 1 回ログに残します。</li>
+    <li>ある起動のプラグインが接続より前のものかどうかは、<strong>サーバー全体で 1 回</strong>決まります。新しいサーバーは最初の起動で接続の時代に入ります（すべてのプラグインが新規です）。以前から存在していたサーバーは、アップグレードされるまで、すべてのプラグインがこれまで使っていたものを使い続けます。</li>
+</ul>

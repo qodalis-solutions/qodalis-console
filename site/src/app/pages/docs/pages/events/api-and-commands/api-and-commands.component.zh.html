@@ -1,0 +1,51 @@
+<!-- source: 4da50cbd8668c5be -->
+<h1>事件 API 与命令</h1>
+<h2 id="routes">路由</h2>
+<p>所有路由都在 <code ngNonBindable>/api/v1/qd/events</code> 之下。</p>
+<table>
+    <thead>
+        <tr><th>路由</th><th>权限</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /catalog?q&amp;source&amp;page&amp;size</code></td><td><code ngNonBindable>events:read</code></td><td>各项声明。调用者不在其受众范围内的类型，返回时不带 <code ngNonBindable>schema</code> 或 <code ngNonBindable>sample</code></td></tr>
+        <tr><td><code ngNonBindable>POST /publish</code> <code ngNonBindable>&#123; type, data?, delaySeconds?, notBefore? &#125;</code></td><td><code ngNonBindable>events:publish</code></td><td><code ngNonBindable>201 &#123; id, type &#125;</code>。类型属于其他插件时返回 <code ngNonBindable>403 reserved_event_type</code>；<code ngNonBindable>400 invalid_data</code>；超出限制时返回 <code ngNonBindable>400 invalid_event</code></td></tr>
+        <tr><td><code ngNonBindable>GET /types</code>、<code ngNonBindable>POST /types</code>、<code ngNonBindable>PUT /types/&#123;type&#125;</code>、<code ngNonBindable>DELETE /types/&#123;type&#125;</code></td><td>列出需要 <code ngNonBindable>events:read</code>，修改需要 <code ngNonBindable>events:admin</code></td><td>自定义的 <code ngNonBindable>app:...</code> 类型（最多 200 个），保存在配置存储中</td></tr>
+        <tr><td><code ngNonBindable>GET /transport</code></td><td><code ngNonBindable>events:read</code></td><td><code ngNonBindable>&#123; name, durable, instanceId, groups &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /history?type&amp;q&amp;correlationId</code></td><td><code ngNonBindable>events:read</code></td><td><strong>本副本</strong>见到的最近 1,000 个事件，最新的在前，并按调用者的受众和 schema 裁剪。<code ngNonBindable>events:admin</code> 可以看到全部事件和全部数据</td></tr>
+        <tr><td><code ngNonBindable>GET /connections</code></td><td><code ngNonBindable>events:admin</code></td><td>已打开的套接字：协议、用户、地址、订阅、已发送、已丢弃</td></tr>
+        <tr><td><code ngNonBindable>GET /dead-letters?group</code></td><td><code ngNonBindable>events:admin</code></td><td><code ngNonBindable>&#123; items, total &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>、<code ngNonBindable>POST /dead-letters/discard</code> <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; replayed &#125;</code>、<code ngNonBindable>&#123; discarded &#125;</code>；最多 500 个 id（400 <code ngNonBindable>too_many_ids</code>）；系统组需要 <code ngNonBindable>confirm=&lt;group&gt;</code>；不带 id 时表示该组全部重放或全部丢弃，并返回 <code ngNonBindable>more</code> 和 <code ngNonBindable>before</code>。会记入审计。见<a routerLink="/docs/events/queues" fragment="api">消费组就是队列</a></td></tr>
+        <tr><td><code ngNonBindable>GET /scheduled</code>、<code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td>列出需要 <code ngNonBindable>events:admin</code>，取消需要 <code ngNonBindable>events:operate</code></td><td>正在等待的延迟事件；见<a routerLink="/docs/events/queues" fragment="delay">延迟投递</a></td></tr>
+    </tbody>
+</table>
+<p>通过 <code ngNonBindable>POST /publish</code>、<code ngNonBindable>events publish</code> 或 <code ngNonBindable>publish_event</code> 步骤发布的事件，来源为 <code ngNonBindable>manual</code>，并且始终使用<strong>服务器的时间</strong>：你发送的 <code ngNonBindable>data.timestamp</code> 不会改变事件的时间。谁能收到它，由声明中的受众决定。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST https://server.example.com/api/v1/qd/events/publish \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '&#123;"type":"app:deploy-finished","data":&#123;"service":"api","ok":true&#125;&#125;'</code></pre>
+</div>
+<h2 id="commands">终端命令</h2>
+<table>
+    <thead>
+        <tr><th>命令</th><th>权限</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events catalog [--q text] [--page n] [--size n] [--json]</code></td><td><code ngNonBindable>events:read</code></td><td>列出已声明的类型</td></tr>
+        <tr><td><code ngNonBindable>events publish &lt;type&gt; [--data '&lt;json&gt;']</code></td><td><code ngNonBindable>events:publish</code></td><td>以来源 <code ngNonBindable>manual</code> 发布（JSON 请放在单引号中）</td></tr>
+        <tr><td><code ngNonBindable>events list</code></td><td><code ngNonBindable>events:read</code></td><td>本副本的历史记录；<code ngNonBindable>--json</code> 不输出受众</td></tr>
+        <tr><td><code ngNonBindable>events tail [pattern...]</code></td><td><code ngNonBindable>events:read</code></td><td>实时跟踪事件。它使用调用者<strong>在启动时</strong>的受众</td></tr>
+        <tr><td><code ngNonBindable>events transport</code></td><td><code ngNonBindable>events:read</code></td><td>传输层及其组</td></tr>
+        <tr><td><code ngNonBindable>events connections</code></td><td><code ngNonBindable>events:admin</code></td><td>已打开的套接字</td></tr>
+        <tr><td><code ngNonBindable>events types [add|update|remove]</code></td><td><code ngNonBindable>events:read</code> / <code ngNonBindable>events:admin</code></td><td>自定义类型</td></tr>
+        <tr><td><code ngNonBindable>events dead-letters --group &lt;g&gt;</code></td><td><code ngNonBindable>events:admin</code></td><td>某个组的死信</td></tr>
+        <tr><td><code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>把死信放回去（<code ngNonBindable>--all</code>：每次调用最多 500 个）</td></tr>
+        <tr><td><code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>删除死信</td></tr>
+        <tr><td><code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>、<code ngNonBindable>events cancel &lt;id&gt;</code></td><td><code ngNonBindable>events:admin</code>、<code ngNonBindable>events:operate</code></td><td>查看延迟事件，以及取消其中一个</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">权限</h2>
+<p><code ngNonBindable>events:read</code>（目录、历史、传输层、你有权查看的自定义类型）、<code ngNonBindable>events:publish</code>（发布 <code ngNonBindable>publishable</code> 类型）、<code ngNonBindable>events:admin</code>（自定义类型、连接、死信、计划列表、全部历史）、<code ngNonBindable>events:operate</code>（重放和丢弃死信、暂停、清空、取消计划事件；仅管理员拥有）。Console 的这个页面需要 <code ngNonBindable>events:read</code>。</p>
+<h2 id="mcp">MCP</h2>
+<p>启用 MCP 后，上面的命令会通过命令提供者成为工具，权限相同。</p>
+<p class="note">Python 和 .NET：路由、命令和权限都相同。有一个共享的测试向量文件负责检查传输格式。</p>

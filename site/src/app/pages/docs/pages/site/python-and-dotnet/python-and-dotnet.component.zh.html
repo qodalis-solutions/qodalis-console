@@ -1,0 +1,71 @@
+<!-- source: 8890ffba5ebf3278 -->
+<h1>Python 和 .NET 服务器</h1>
+<p>
+    站点构建器在 Node、Python 和 .NET 服务器上都能使用，页面、主题、表单和地址规则都相同。主要的区别在于由谁来构建页面。
+    本页面向 Python 或 .NET 服务器的管理员，以及通过脚本发布的人。
+</p>
+
+<h2 id="who-renders">由谁构建页面</h2>
+<table>
+    <thead><tr><th>服务器</th><th>谁来构建</th></tr></thead>
+    <tbody>
+        <tr><td>Node</td><td>发布时，服务器用站点引擎构建站点。</td></tr>
+        <tr><td>Python, .NET</td><td>Console 在你的浏览器中构建站点并上传文件。服务器保存这些文件，并检查每个文件。<code ngNonBindable>site-engine</code> 命令行可以在终端中完成同样的事。</td></tr>
+    </tbody>
+</table>
+<p>
+    在 Console 中你不需要做任何不同的事：“发布”对话框会显示<em>此服务器无法渲染：由浏览器构建站点并上传。</em>，你照常点击“发布”即可。
+</p>
+
+<h2 id="publish-from-console">从 Console 发布</h2>
+<ol>
+    <li>选择<strong>发布站点…</strong>并确认。</li>
+    <li>Console 从服务器获取站点内容以及一个戳记（该内容的校验和），构建页面，并带着同一个戳记上传文件。</li>
+    <li>你会看到<em>版本 N 已上线</em>。如果在此期间有人修改了站点，服务器会拒绝这次上传（409，戳记已过期），你需要重新发布。</li>
+</ol>
+<p>当站点内容在上线版本构建之后发生了变化（例如更换主题之后），Console 会显示<em>线上页面已过期：需要重新构建站点</em>。</p>
+
+<h2 id="publish-from-script">从脚本发布</h2>
+<ol>
+    <li>在“系统”页面的 <em>API 令牌</em>标签页中，创建一个拥有 <code ngNonBindable>site:read</code> 和 <code ngNonBindable>site:publish</code> 权限的 API 令牌。</li>
+    <li>
+        运行引擎的命令行，它来自 npm 包 <code ngNonBindable>&#64;qodalis/site-engine</code>：
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>QD_TOKEN=qd_pat_... npx &#64;qodalis/site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
+</div>
+
+        它会输出 <code ngNonBindable>Published version &lt;n&gt;</code>，或服务器返回的错误并以退出码 1 结束。
+    </li>
+</ol>
+<p>
+    服务器必须使用 <code ngNonBindable>https</code>（只有 <code ngNonBindable>localhost</code> 可以用 <code ngNonBindable>http</code>）。令牌也可以来自 <code ngNonBindable>--token-file</code>；<code ngNonBindable>--server</code> 可以来自
+    <code ngNonBindable>QD_URL</code>。<code ngNonBindable>--publish</code> 和 <code ngNonBindable>--unpublish</code> 接受用逗号分隔的页面 ID。
+    <code ngNonBindable>site-engine build bundle.json --out ./site</code> 会把文件写入一个文件夹，而不是上传。
+</p>
+
+<h2 id="what-the-server-checks">服务器检查什么</h2>
+<p>上传的构建结果会被拒绝（400 <code ngNonBindable>invalid_build</code>），除非满足以下全部条件：</p>
+<ul>
+    <li>只有类型为 <code ngNonBindable>text/html</code> 的文件会被填充并应用页面策略；</li>
+    <li>唯一的 XML 文件是 <code ngNonBindable>/sitemap.xml</code>；</li>
+    <li><code ngNonBindable>/assets/</code> 下每个带哈希的文件，其名称都是它自身字节的哈希；</li>
+    <li>最多 2,500 个文件、20 MB，且路径安全；</li>
+    <li>站点的每个页面都有对应的文件。</li>
+</ul>
+<p>这些检查可以防止上传的内容把它自己的脚本或页面放到服务器会信任的位置。</p>
+
+<h2 id="terminal">这些服务器上的终端和预览</h2>
+<p><code ngNonBindable>site</code> 命令中与发布相关的命令会以退出码 1 结束，并提示你从 Console 发布或使用 <code ngNonBindable>site-engine publish</code>。MCP 工具 <code ngNonBindable>site_publish</code> 会返回错误。在这些服务器上，主题预览也由 Console 绘制：<code ngNonBindable>site themes preview</code> 和预览路由会返回 <code ngNonBindable>render_on_client</code>，执行发布的流程步骤也会以同样的方式失败。</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">发布与版本</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">命令与 MCP 工具</span>
+    </a>
+</div>

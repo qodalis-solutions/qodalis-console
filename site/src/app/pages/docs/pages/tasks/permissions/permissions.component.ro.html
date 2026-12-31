@@ -1,0 +1,46 @@
+<!-- source: 881c20b9d9e03eae -->
+<h1>Permisiuni și roluri de proiect</h1>
+<p>Accesul la Tasks are două straturi: două <strong>permisiuni</strong> care spun dacă un cont poate folosi pluginul în general și un <strong>rol în fiecare proiect</strong> care spune ce poate face acolo. Un server fără autentificare tratează fiecare apelant ca pe un cod de încredere, care are voie să facă orice.</p>
+<h2 id="the-permissions">Cele două permisiuni</h2>
+<p>Pluginul adaugă două permisiuni la catalogul de permisiuni al serverului, în grupul <strong>Tasks</strong> (le acorzi grupurilor în pluginul users sau în pagina Utilizatori a Consolei).</p>
+<table>
+    <thead>
+        <tr><th>Permisiune</th><th>Permite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks:use</code></td><td>Folosirea pluginului: să vezi proiectele care nu sunt private (ca observator), să lucrezi în proiectele în care ești membru, să fii adăugat în proiecte și să creezi proiecte (când <code ngNonBindable>allowProjectCreation</code> îți dă voie; devii administratorul proiectului)</td></tr>
+        <tr><td><code ngNonBindable>tasks:admin</code></td><td>Administrator în fiecare proiect, cele private incluse; ștergerea unui proiect; setările pluginului. Include <code ngNonBindable>tasks:use</code></td></tr>
+    </tbody>
+</table>
+<p>Un cont fără niciuna dintre cele două permisiuni primește <strong>403</strong> de la fiecare rută și <code ngNonBindable>requires tasks:use</code> de la fiecare comandă <code ngNonBindable>todo</code>. Grupul încorporat <code ngNonBindable>admin</code> are toate permisiunile. Un token API cu domeniu limitat (<code ngNonBindable>qd_pat_…</code>) care nu are <code ngNonBindable>tasks:use</code> este refuzat de fiecare instrument MCP, chiar dacă proprietarul lui deține permisiunea.</p>
+<h2 id="roles">Rolurile dintr-un proiect</h2>
+<p>În interiorul unui proiect, o persoană este <strong>viewer</strong> (observator), <strong>member</strong> (membru) sau <strong>admin</strong> (administrator). Rolul vine de la persoană sau de la un grup al ei, iar cel mai bun este cel care contează.</p>
+<table>
+    <thead>
+        <tr><th>Rol</th><th>Are voie</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>viewer</td><td>Să citească proiectul, tabla, sarcinile, comentariile și istoricul lui; să urmărească o sarcină</td></tr>
+        <tr><td>member</td><td>Tot ce poate un viewer, plus să creeze și să modifice sarcini, să le mute, să comenteze și să modifice sau să șteargă propriile comentarii</td></tr>
+        <tr><td>admin</td><td>Tot ce poate un member, plus să modifice proiectul și membrii, stările și etichetele lui, să-l arhiveze, să șteargă sarcini și să șteargă comentariile altora</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>tasks:admin</code> are rolul <code ngNonBindable>admin</code> peste tot. <strong>Ștergerea unui proiect</strong> (cu toate sarcinile lui) cere <code ngNonBindable>tasks:admin</code> și cheia proiectului tastată drept confirmare; administratorul propriu al unui proiect îl poate arhiva, dar nu îl poate șterge.</p>
+<h3 id="role-and-member">role și member în răspunsuri</h3>
+<p>Fiecare proiect dintr-un răspuns poartă <code ngNonBindable>role</code> (ce poate face apelantul acolo) și <code ngNonBindable>member</code> (<code ngNonBindable>true</code> când contul, sau unul dintre grupurile lui, este în lista de membri a proiectului). Ele diferă când rolul nu vine din listă: <code ngNonBindable>tasks:admin</code> este admin peste tot, iar oricine are <code ngNonBindable>tasks:use</code> este viewer într-un proiect care nu este privat. Un client care vrea „un proiect al meu” verifică <code ngNonBindable>member: true</code> și <code ngNonBindable>role: 'admin'</code>. Așa face și <code ngNonBindable>todo push</code> din terminal, deci faptul că ești administratorul pluginului nu face niciodată din proiectul altcuiva unul al tău.</p>
+<h2 id="private-projects">Proiecte private</h2>
+<p>Un proiect este <strong>privat</strong> sau nu (o setare a proiectului, oprită implicit).</p>
+<ul>
+    <li>Un proiect care <strong>nu este privat</strong> poate fi citit de orice deținător al <code ngNonBindable>tasks:use</code> (rolul viewer); scriu doar membrii lui.</li>
+    <li>Un proiect <strong>privat</strong> poate fi văzut de membrii lui (persoane și grupuri) și de <code ngNonBindable>tasks:admin</code>, de nimeni altcineva.</li>
+</ul>
+<h2 id="not-found">404 pentru ce nu poți vedea</h2>
+<p>Un proiect, o sarcină, un comentariu sau o cheie pe care apelantul nu are voie să le vadă primesc răspunsul <strong>404 <code ngNonBindable>not_found</code></strong>, cu același corp și aceleași citiri ca pentru unul care nu există, în fiecare rută, comandă, instrument, eveniment și notificare. Astfel o cheie nu poate fi sondată. Un rol prea mic pentru acțiune primește <strong>403 <code ngNonBindable>forbidden</code></strong>.</p>
+<p>Există o excepție, cât timp cheile de proiect sunt unice pe tot serverul: crearea unui proiect cu o cheie deja luată răspunde <strong>409 <code ngNonBindable>key_taken</code></strong>, indiferent dacă apelantul poate vedea acel proiect. Un cont care are voie să creeze proiecte poate deci afla că o cheie există, și nimic altceva despre proiect. Cu <code ngNonBindable>allowProjectCreation: admins</code> poate întreba doar <code ngNonBindable>tasks:admin</code>, care oricum vede fiecare proiect.</p>
+<h2 id="people">Responsabili și mențiuni</h2>
+<p>Persoanele cărora li se atribuie o sarcină sau care sunt menționate trebuie să poată vedea proiectul; numirea cuiva care nu îl poate vedea dă 400 <code ngNonBindable>invalid_field</code>. <code ngNonBindable>GET /people?project=</code> răspunde cine poate fi numit: pentru un proiect care nu este privat, fiecare cont activ cu <code ngNonBindable>tasks:use</code> sau <code ngNonBindable>tasks:admin</code>; pentru unul privat, membrii lui (utilizatori și grupuri) și conturile cu <code ngNonBindable>tasks:admin</code>.</p>
+<p>O mențiune este verificată <strong>când este adăugată</strong>. O mențiune deja existentă în text rămâne valabilă și când persoana pierde mai târziu accesul (iar ea nu mai primește alte notificări).</p>
+<h2 id="flows-as-members">Fluxurile ca membri</h2>
+<p>Membrii unui proiect pot fi și <strong>fluxuri</strong> (tipul de membru <code ngNonBindable>flow</code>, id-ul fluxului ca subiect, rolul <code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> sau <code ngNonBindable>admin</code>). Un flux vede un proiect doar când este membru, iar un proiect care nu este privat <em>nu</em> îi este deschis. El are nevoie și de <code ngNonBindable>tasks:use</code> printre permisiunile primite. Un administrator de proiect adaugă și elimină fluxuri în lista de membri; pentru a adăuga unul, fluxul trebuie să existe, iar persoana să dețină <code ngNonBindable>flows:read</code>. Ștergerea unui flux îi elimină apartenențele. <code ngNonBindable>GET /people</code> nu listează niciodată fluxuri. Regulile, și cine poate publica un flux membru al unor proiecte, sunt la <a routerLink="/docs/tasks/flows-and-tasks">Flows și sarcini</a>.</p>
+<h2 id="commands-without-a-person">Comenzi rulate fără o persoană</h2>
+<p>O comandă sau un instrument trece prin aceleași metode de serviciu ca rutele, deci permisiunile și rolurile sunt cele ale rutelor. În .NET, o comandă rulată în afara unei cereri HTTP (de un job sau de altă cale din fundal) nu are un cont autentificat și acționează ca sistemul: în fiecare proiect, ca administrator, la fel ca comenzile celorlalte pluginuri.</p>

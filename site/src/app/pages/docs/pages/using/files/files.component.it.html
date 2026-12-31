@@ -1,0 +1,50 @@
+<!-- source: a0a0eda2567f13a7 -->
+<h1>File system</h1>
+<p>
+    La pagina File system (il suo titolo dice File) è il gestore di file della Console per le cartelle che il proprietario del server ha reso accessibili. È anche l'archivio multimediale condiviso: plugin come il costruttore di siti ti lasciano scegliere un'immagine da qui
+    invece di tenere caricamenti propri. Questa pagina è per chiunque gestisca i file sul server. Per aprire un file o una cartella serve <code ngNonBindable>files:read</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/files.webp" alt="La pagina File system: una cartella con dei file, le loro dimensioni e le azioni di download ed eliminazione" loading="lazy" />
+    <figcaption>La pagina File system, con il titolo File</figcaption>
+</figure>
+
+<h2 id="open">Rendere disponibili le cartelle</h2>
+<p>
+    File è opt-in. Il proprietario del server elenca le cartelle che l'API dei file può raggiungere (in Node <code ngNonBindable>addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)</code>; per .NET e Python vedi
+    <a routerLink="/docs/console" fragment="add-files-data">il giro guidato</a>). Tutto ciò che sta fuori da quelle cartelle viene rifiutato, il che impedisce i trucchi sui percorsi.
+    Altri archivi, come JSON, SQLite o S3, vengono dai loro plugin.
+</p>
+
+<h2 id="use">Sfogliare, caricare e scaricare</h2>
+<ol>
+    <li>Apri <strong>File system</strong> nella barra laterale. Vedi le cartelle che puoi raggiungere.</li>
+    <li>Apri una cartella. La cartella in cui ti trovi fa parte dell'indirizzo, quindi puoi condividerne il link.</li>
+    <li><strong>Carica</strong> scegliendo dei file o trascinandoli. Vedi i byte inviati e puoi annullare un caricamento.</li>
+    <li><strong>Scarica</strong> un file. I download grandi vengono scritti direttamente su disco dove il browser lo consente.</li>
+    <li><strong>Elimina</strong> un file o una cartella dopo la conferma. Se un plugin usa il file (per esempio i contenuti multimediali di un sito), File chiede prima di eliminarlo.</li>
+</ol>
+
+<h2 id="preview-edit">Anteprima e modifica</h2>
+<ul>
+    <li>Immagini e video hanno un'anteprima; un video o un'immagine grande viene letto in streaming invece di essere caricato per intero. Un PDF si apre in una scheda.</li>
+    <li>Un file di testo si apre in un editor. Salva con Ctrl+S (Cmd+S). Se qualcuno ha modificato il file dopo che l'hai aperto, l'editor mostra entrambe le versioni e ti lascia scegliere tra <em>Overwrite</em> e <em>Reload</em>. Il testo non salvato resta quando l'elenco si aggiorna, e la pagina chiede conferma prima che tu esca.</li>
+</ul>
+
+<h2 id="picker">Il selettore di file nelle altre pagine</h2>
+<p>
+    Le pagine di altri plugin usano lo stesso selettore di file, con due colonne e il percorso di navigazione. Un plugin che pubblica un file, come il
+    <a routerLink="/docs/site/menus-redirects-languages" fragment="media">costruttore di siti</a>, avvisa prima che il file diventa pubblico.
+</p>
+
+<h2 id="next">Per continuare</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Costruttore di siti</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">La Console: un giro guidato</span>
+    </a>
+</div>

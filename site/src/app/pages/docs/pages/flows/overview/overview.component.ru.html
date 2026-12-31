@@ -1,0 +1,59 @@
+<!-- source: dc000ec1077b0ca2 -->
+<h1>Flows</h1>
+<p><strong>Flow</strong> (поток) — это небольшая автоматизация: вы описываете её один раз, а сервер выполняет её за вас по схеме <em>когда что-то происходит или наступает нужное время, сделай вот это, в зависимости от вот того</em>. У потока один <strong>триггер</strong> (то, что его запускает) и список <strong>шагов</strong> (то, что он делает). Шаги выполняют команды, вызывают HTTP API, публикуют события, отправляют уведомления, ждут времени или события, просят людей принять решение и ветвятся по условиям. Каждый раз, когда поток запускается, сервер записывает <strong>запуск</strong>: состояние этого выполнения и историю каждого шага.</p>
+<p>Flow создают в <strong>Qodalis Console</strong> (администратор собирает их без деплоя), берут из <strong>YAML-файлов</strong> рядом с приложением или задают в <strong>коде</strong> (приложение-хост или другой плагин). Плагин Flows — серверный плагин, его устанавливают из магазина плагинов, как любой другой. Эталонная реализация — сервер Node; серверы Python и .NET переносятся с неё.</p>
+<h2 id="the-picture">Общая картина: триггер, шаги, запуск</h2>
+<p>Поток — это граф. Словами:</p>
+<ul>
+    <li><strong>Триггер</strong> — точка входа. Это запуск <code ngNonBindable>manual</code> вручную (кто-то нажимает «Запустить», либо запускает команда или вызов API), <code ngNonBindable>event</code> (на сервере что-то произошло, например <code ngNonBindable>job:failed</code> или <code ngNonBindable>user:created</code>), <code ngNonBindable>schedule</code> (время по cron) или <code ngNonBindable>webhook</code> (HTTP-вызов извне).</li>
+    <li>От триггера путь ведёт к первому <strong>шагу</strong>. Шаг делает одно дело и завершается через один из своих <strong>портов</strong>. У большинства шагов один порт, <code ngNonBindable>out</code>. У условия их два (<code ngNonBindable>true</code> и <code ngNonBindable>false</code>), у переключателя — по одному на каждый вариант, а любой шаг может завершиться и через <code ngNonBindable>error</code>.</li>
+    <li><strong>Связь</strong> (ребро) соединяет порт со следующим шагом. Порт без связи завершает запуск.</li>
+</ul>
+<p>Когда триггер срабатывает, сервер создаёт <strong>запуск</strong>. Запуск переходит от шага к шагу: <em>в очереди</em>, затем <em>выполняется</em>, иногда <em>ожидает</em> (паузу, событие или человека) и в конце <em>завершён</em>, <em>неудачен</em>, <em>отменён</em> или <em>просрочен</em>. Запуск хранит данные триггера, переменные и результат каждого шага, поэтому следующие шаги могут использовать их в шаблонах <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (см. <a routerLink="/docs/flows/expressions">выражения</a>). Запуски долговечны: повторы, ожидания и история переживают перезапуск сервера (если потоки хранятся в базе данных; см. <a routerLink="/docs/flows/quick-start">быстрый старт</a>).</p>
+<p>Flow состоит из <strong>черновика</strong>, который вы редактируете, и <strong>опубликованных версий</strong>, которые выполняются. Публикация фиксирует черновик как версию с номером; запуск, который уже идёт, остаётся на той версии, с которой начался. См. <a routerLink="/docs/flows/definitions">определения</a>.</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>Это целый поток: ручной триггер, три шага (<code ngNonBindable>set</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>) и ни одной связи, потому что каждый шаг передаёт управление следующему в списке.</p>
+<h2 id="flow-job-or-command">Flow, задания или команда?</h2>
+<p>На сервере есть три способа что-то выполнить. Выбирайте самый простой из тех, что справляются с задачей.</p>
+<table>
+    <thead>
+        <tr><th></th><th>Команда</th><th>Задания</th><th>Flow</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Что это</td><td>Одна строка, которую человек вводит в терминале (или отправляет клиент API или MCP)</td><td>Одно действие, которое сервер выполняет по расписанию, через интервал, по событию или вручную</td><td>Граф шагов с триггером, ветвлениями, ожиданиями и участием людей</td></tr>
+        <tr><td>Запускается</td><td>Когда вы её отправили</td><td>По cron, по интервалу, по событию или по требованию</td><td>Вручную, по событию, по расписанию или по webhook</td></tr>
+        <tr><td>Шаги</td><td>Один</td><td>Один (команда, HTTP-вызов или запуск flow)</td><td>До 200 узлов (триггер и шаги) в любом сочетании</td></tr>
+        <tr><td>Решает по тому, что произошло</td><td>Нет</td><td>Только фильтр по событию, которое её запускает</td><td>Да: условия, переключатели, ветви ошибок, циклы</td></tr>
+        <tr><td>Ожидание</td><td>Нет</td><td>Нет</td><td>Да: времени, события или решения человека, хоть несколько дней</td></tr>
+        <tr><td>История</td><td>Прокрутка терминала</td><td>Запуски задания с их журналом</td><td>Каждый шаг каждого запуска с входными данными, результатом и ошибкой</td></tr>
+        <tr><td>Когда использовать</td><td>Вы делаете это один раз, сейчас</td><td>Одно действие должно выполняться в своё время (чистить старые данные в 03:00, проверять сайт каждую минуту)</td><td>Несколько действий зависят друг от друга или решение должен принять человек</td></tr>
+    </tbody>
+</table>
+<p>Они работают вместе. Задания вида <code ngNonBindable>flow</code> ставит по расписанию flow, который вы запускаете вручную, а flow может запустить заданию шагом <code ngNonBindable>jobs.trigger</code>. Flow с триггером по расписанию делает то же без задания и к тому же даёт ветвления и историю шагов. Начните с задания; переходите на flow, когда поймёте, что вам нужен второй шаг.</p>
+<h2 id="what-you-get">Что вы получаете</h2>
+<table>
+    <thead>
+        <tr><th>Где</th><th>Что</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>Страница Flows (группа <em>Operations</em>): обзор того, как дела у flow, список с поиском и значками источника, визуальный конструктор, режим кода, версии, запуски с путём, которым прошёл каждый из них, задачи для людей, импорт и экспорт и источники определений. См. <a routerLink="/docs/flows/console">Console</a>.</td></tr>
+        <tr><td>Терминал</td><td>Команда <code ngNonBindable>flows</code>: list, show, check, import, export, publish, run, runs, tasks. См. <a routerLink="/docs/flows/terminal-and-mcp">терминал и MCP</a>.</td></tr>
+        <tr><td>MCP</td><td>Инструменты, которыми ИИ-клиент читает, проверяет, импортирует, запускает и исправляет flow (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code> и другие).</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. См. <a routerLink="/docs/flows/api">справочник API</a>.</td></tr>
+        <tr><td>YAML</td><td>Формат, в котором flow пишут вручную, проверяют в pull request и переносят между серверами. См. <a routerLink="/docs/flows/yaml">flow в YAML</a>.</td></tr>
+        <tr><td>Файлы и код</td><td>Flow, прочитанные из файлов <code ngNonBindable>*.flow.yaml</code>, папки, пакета или вашего собственного источника, и flow, добавленные в коде. См. <a routerLink="/docs/flows/files-and-code">файлы и код</a>.</td></tr>
+        <tr><td>События</td><td>Flow публикуют <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> и другие, чтобы на них могли реагировать другие flow, задания и страницы Console. Flow никогда не запускается по событиям запусков самого себя.</td></tr>
+    </tbody>
+</table>
+<h2 id="install">Установка</h2>
+<p>Flows — серверный плагин. На сервере без него нет страницы Flows, команды <code ngNonBindable>flows</code> и маршрутов <code ngNonBindable>/flows</code>. Установите его из магазина плагинов (страница «Плагины» в Console, вкладка <em>Магазин</em>) или в коде. Шаги для Node, Python и .NET описаны в <a routerLink="/docs/flows/quick-start">быстром старте</a>.</p>
+<h2 id="where-to-go-next">Что читать дальше</h2>
+<ul>
+    <li><a routerLink="/docs/flows/quick-start">Быстрый старт</a>: установите плагин, соберите первый flow и запустите его.</li>
+    <li><a routerLink="/docs/flows/definitions">Определения</a>: шаги, порты, переменные, права, лимиты, версии и проверка.</li>
+    <li><a routerLink="/docs/flows/yaml">Flow в YAML</a>: формат, его правила и ошибки.</li>
+    <li><a routerLink="/docs/flows/files-and-code">Файлы и код</a>: храните flow рядом с приложением.</li>
+    <li><a routerLink="/docs/flows/caching">Flow и кеш</a>: сохраните результат медленного шага и удалите его, когда он устареет.</li>
+    <li><a routerLink="/docs/flows/stats">Как дела у flow</a>: состояние, нагрузка и сбои с первого взгляда.</li>
+    <li><a routerLink="/docs/flows/examples">Примеры</a>: готовые flow, которые можно скопировать.</li>
+</ul>

@@ -1,0 +1,236 @@
+<!-- source: 3312757c2bfda9ee -->
+<h1>定义来源</h1>
+<p>报表不一定要用代码来写。<strong>定义来源</strong>可以让插件从别处获得一组报表定义：配置、JSON 文件、投放文件夹、软件包或程序集、https URL，或者你自己的来源。来源每次加载都返回它的<strong>完整集合</strong>；插件会像 <code ngNonBindable>addReport</code> 一样逐一校验每个定义，把这组定义与上一次加载比较（新增、变更、移除），再应用差异。</p>
+<p>定义的 JSON 与 <code ngNonBindable>reports definition &lt;id&gt;</code>、Console 的导出和 <code ngNonBindable>reports import</code> 给出的相同，所以在 Console 中构建的报表可以导出后放进某个来源。</p>
+<table>
+    <thead>
+        <tr><th>来源</th><th>Id（默认）</th><th>定义所在的位置</th><th>重新加载</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>configuration</td><td><code ngNonBindable>configuration</code></td><td>appsettings、环境变量或一个对象</td><td>.NET：配置节变化时；Node 和 Python：你重新加载时（Node 的函数每次都会重新读取）</td></tr>
+        <tr><td>files</td><td><code ngNonBindable>files</code></td><td>路径或 glob（<code ngNonBindable>*</code>、<code ngNonBindable>**</code>）</td><td>监视文件，最后一次变化后 500 毫秒</td></tr>
+        <tr><td>directory</td><td><code ngNonBindable>directory</code></td><td>文件夹中的每个 <code ngNonBindable>*.json</code></td><td>监视文件</td></tr>
+        <tr><td>embedded</td><td><code ngNonBindable>embedded.&lt;assembly or package&gt;</code></td><td>.NET：程序集资源；Node 和 Python：软件包的 <code ngNonBindable>reports</code> 文件夹</td><td>加载时</td></tr>
+        <tr><td>url</td><td><code ngNonBindable>url.&lt;host&gt;</code></td><td>一个 https 地址</td><td>每隔 <code ngNonBindable>refreshMinutes</code>（默认 15，至少 1）</td></tr>
+        <tr><td>你自己的</td><td>你指定的 id</td><td>任何位置</td><td>你的 <code ngNonBindable>watch</code> 信号</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>code</code> 和 <code ngNonBindable>plugins</code> 也会出现在来源列表中：它们是用 <code ngNonBindable>addReport</code> 添加的报表，以及其他插件（jobs、audit、users）自带的报表。它们不能重新加载。</p>
+<h2 id="content">文件、URL 或配置值里放什么</h2>
+<p>可以是一个定义（对象）、一组定义（数组），或导出文件自带的包装 <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code> 和 <code ngNonBindable>&#123; "definitions": [...] &#125;</code>。文件是 UTF-8 的 JSON（带字节顺序标记也可以）。不是定义的 <code ngNonBindable>.json</code> 文件会报错；其他扩展名会被忽略。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "orders-by-status",
+  "title": "Orders by status",
+  "category": "Sales",
+  "parameters": [&#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;],
+  "datasets": [&#123;
+    "id": "d",
+    "source": &#123; "provider": "data-explorer", "source": "main", "query": "SELECT status, COUNT(*) AS n FROM orders WHERE created_at &gt;= &#64;range_from GROUP BY status" &#125;,
+    "columns": [&#123; "key": "status", "type": "string" &#125;, &#123; "key": "n", "type": "number" &#125;]
+  &#125;],
+  "blocks": [&#123; "id": "t", "type": "table", "dataset": "d" &#125;]
+&#125;</code></pre>
+</div>
+<h2 id="configuration">配置</h2>
+<p>把你已经保存在应用设置中的定义交给插件。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// an array, one definition, &#123; definitions: [...] &#125; or an object of definitions by key;
+// a function is read again on every reload
+builder.definitionsFromConfig(() =&gt; config.reports);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># a dict of definitions by key (a value may also be a JSON string), a list, or one definition
+builder.definitions_from_config(&#123;"sales": &#123;...&#125;, "ops": json_string&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// appsettings.json, environment variables, a secret store: Qd:Reports:Definitions (the default section)
+cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration());
+
+// or any other section
+cli.AddReports(r =&gt; r.AddDefinitionsFromConfiguration(config.GetSection("MyReports")));</code></pre>
+</div>
+<p><strong>.NET appsettings.json。</strong>配置节的每个子项是一个定义（用名称作键或用数字）。<code ngNonBindable>IConfiguration</code> 只保存文本，并把数组变成带编号的键，所以配置节会按定义的架构转换：模型中是数字和布尔值的地方转成数字和布尔值，其他地方保持为文本，而自由格式的成员（<code ngNonBindable>source.options</code>、参数的 <code ngNonBindable>default</code>）则按值的形态转换（<code ngNonBindable>true</code>/<code ngNonBindable>false</code>、数字，否则为文本）。</p>
+<div class="code-block">
+    <span class="code-label">json .NET appsettings.json</span>
+    <pre ngNonBindable><code>&#123; "Qd": &#123; "Reports": &#123; "Definitions": &#123; "sales": &#123;
+  "Id": "sales", "Title": "Sales", "Category": "Sales",
+  "Parameters": [&#123; "Key": "range", "Label": "Period", "Type": "dateRange", "Default": "last-30-days" &#125;],
+  "Datasets": [&#123; "Id": "d", "Source": &#123; "Provider": "data-explorer", "Source": "main", "Query": "SELECT day, total FROM sales WHERE day &gt;= &#64;range_from" &#125;,
+                 "Columns": [&#123; "Key": "day", "Type": "date" &#125;, &#123; "Key": "total", "Type": "number", "Decimals": 2 &#125;] &#125;],
+  "Blocks": [&#123; "Id": "t", "Type": "table", "Dataset": "d", "PageSize": 25 &#125;]
+&#125; &#125; &#125; &#125; &#125;</code></pre>
+</div>
+<p><strong>环境变量</strong>用 <code ngNonBindable>__</code> 表示层级，架构中的名称不区分大小写。结构复杂的定义最好写成<strong>一段 JSON 文本</strong>：值会原样解析，这正是密钥存储或单个变量所需要的形式。</p>
+<div class="code-block">
+    <span class="code-label">bash .NET environment variables</span>
+    <pre ngNonBindable><code># level by level
+Qd__Reports__Definitions__0__Id=sales
+Qd__Reports__Definitions__0__Title=Sales
+Qd__Reports__Definitions__0__Datasets__0__Source__Provider=data-explorer
+
+# or the whole definition as JSON
+Qd__Reports__Definitions__sales='&#123;"id":"sales","title":"Sales","datasets":[...],"blocks":[...]&#125;'</code></pre>
+</div>
+<h2 id="files">文件和 glob</h2>
+<p>路径或 glob（<code ngNonBindable>*</code>、<code ngNonBindable>**</code>）。相对路径在 .NET 上从<strong>内容根目录</strong>读取，在 Node 和 Python 上从<strong>当前目录</strong>读取（<code ngNonBindable>baseDir</code> 可以改变它）。不含通配符的路径必须存在；没有匹配任何文件的 glob 没有问题。修改会在最后一次变化后 500 毫秒被读取，新文件只要匹配 glob 就会出现，无需重启。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionFiles(['reports/*.json', 'shared/**/*.json'], &#123; baseDir: __dirname &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_files(["reports/*.json", "extra/**/*.json"], base_dir=app_dir)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddDefinitionFiles(["reports/*.json", "shared/**/*.json"]));</code></pre>
+</div>
+<h2 id="directory">投放文件夹</h2>
+<p>文件夹中的每个 <code ngNonBindable>*.json</code>（加上 <code ngNonBindable>recursive</code> 则包括子文件夹）。文件夹必须存在。放进一个文件，报表就会出现；拿走它，报表也随之消失（在 <code ngNonBindable>code</code> 模式下）。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionDirectory('/etc/myapp/reports', &#123; recursive: true &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_directory("/etc/app/reports", recursive=True)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddDefinitionDirectory("reports/drop-in", recursive: true));</code></pre>
+</div>
+<h2 id="packaged">打包或嵌入的报表</h2>
+<p>把报表放进库或软件包里发布，应用安装它就能得到这些报表。<strong>.NET</strong> 读取程序集中以 <code ngNonBindable>.report.json</code> 结尾的清单资源（可以只读取以某个前缀开头的）；请把这些文件标记为 <code ngNonBindable>&lt;EmbeddedResource Include="reports\*.report.json" /&gt;</code>。<strong>Node</strong> 读取已安装软件包的 <code ngNonBindable>reports/</code> 文件夹（或某个目录：存在 <code ngNonBindable>&lt;dir&gt;/reports</code> 就读它，否则读该目录本身）。<strong>Python</strong> 用 <code ngNonBindable>importlib.resources</code> 读取软件包中的一个文件夹。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addPackageDefinitions('&#64;acme/standard-reports');</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_package_definitions("my_package", "reports")    # id "embedded.my-package"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddEmbeddedDefinitions(typeof(Program).Assembly, "MyApp.Reports."));</code></pre>
+</div>
+<h2 id="url">URL</h2>
+<p>返回一个定义或一组定义的 https 地址。它每隔 <code ngNonBindable>refreshMinutes</code>（默认 15，至少 1）刷新一次。最后一份可用的副本保存在插件的状态文件夹中：启动时地址不可用的话，就使用这份副本并记录一条警告。如果 URL 来源两者都没有，它不会导致启动失败（URL 的 <code ngNonBindable>failOnError</code> 默认为 false）。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionUrl('https://reports.example.com/defs.json', &#123;
+    refreshMinutes: 30,
+    headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125;,
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_definition_url("https://example.com/reports.json", refresh_minutes=15,
+                           headers=&#123;"Authorization": "Bearer ..."&#125;)
+builder.state_dir("/var/lib/app/reports")      # last good copies and seeded ids</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>var headers = new Dictionary&lt;string, string&gt; &#123; ["Authorization"] = "Bearer ..." &#125;;
+cli.AddReports(r =&gt; r.AddDefinitionUrl("https://example.com/reports.json", refreshMinutes: 15, headers: headers));</code></pre>
+</div>
+<p>限制与 <code ngNonBindable>reports import --url</code> 相同：只允许 https；不允许 <code ngNonBindable>localhost</code>、<code ngNonBindable>.local</code>、<code ngNonBindable>.internal</code>，也不允许私有、环回、链路本地或唯一本地地址，而且域名解析出的<strong>每一个</strong>地址都会被检查（连接只会连到检查过的地址，所以 DNS 无法在中途被替换）；不跟随重定向；超时 15 秒；大小上限 1 MB。</p>
+<h2 id="custom">你自己的来源</h2>
+<p>来源有一个 <code ngNonBindable>id</code>（<code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code>，在服务器上唯一）、可选的 <code ngNonBindable>title</code>（Console 的徽标会写“来自 &lt;title&gt;”）、可选的 <code ngNonBindable>mode</code>、<code ngNonBindable>load</code>（每次返回<strong>完整</strong>集合），以及可选的 <code ngNonBindable>watch</code>，在集合可能发生变化时回调你。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addDefinitionSource(&#123;
+    id: 'crm',
+    title: 'CRM',
+    load: async () =&gt; await crm.reportDefinitions(),          // the whole set, every time
+    watch: (onChange) =&gt; crm.onChange(onChange),               // optional; returns the unsubscribe
+&#125;);
+// another plugin: the plugin option definitionSources, or the shared service
+// context.services.set('reports.definitionSources:crm', source)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class DbSource:
+    id = "db"
+    title = "Reports table"
+    mode = "code"                                   # or "seed"
+
+    async def load(self, ctx):
+        return [json.loads(row.json) for row in await fetch_rows()]
+
+    def watch(self, on_change):                     # optional: call on_change() when the set may have changed
+        return listen(on_change)                    # returns the unsubscribe function
+
+builder.add_definition_source(DbSource())
+
+# another plugin: the plugin option definition_sources=[DbSource()], or share it as the service
+# "reports.definitionSources:db" (one source, or a list of sources)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>public sealed class MyStoreSource(IMyReportStore store) : IReportDefinitionSource
+&#123;
+    public string Id =&gt; "my-store";
+    public string? Title =&gt; "my store";
+    public ReportDefinitionMode Mode =&gt; ReportDefinitionMode.Code;
+    public async Task&lt;IReadOnlyList&lt;ReportDefinition&gt;&gt; LoadAsync(ReportDefinitionLoadContext context, CancellationToken ct) =&gt;
+        (await store.AllAsync(ct)).Select(r =&gt; new ReportDefinition &#123; /* ... */ OriginDetail = $"row &#123;r.Id&#125;" &#125;).ToList();
+    public IChangeToken? Watch() =&gt; store.ChangeToken;      // optional
+&#125;
+
+cli.AddReports(r =&gt; r.AddDefinitionSource&lt;MyStoreSource&gt;());   // or services.AddSingleton&lt;IReportDefinitionSource, MyStoreSource&gt;()
+// on a running server: await reports.AddDefinitionSourceAsync(source);   (IQdReports, loaded at once)</code></pre>
+</div>
+<p>每个内置来源除了自己的选项，都接受 <code ngNonBindable>id</code>、<code ngNonBindable>title</code>、<code ngNonBindable>mode</code> 和 <code ngNonBindable>failOnError</code>，所以同一种类的多个来源需要各自不同的 id。</p>
+<h2 id="modes">code 与 seed 模式</h2>
+<table>
+    <thead>
+        <tr><th>模式</th><th>这些报表是</th><th>重新加载时</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>code</code>（默认）</td><td><code ngNonBindable>origin: "code"</code>：在 Console 和 API 中只读（编辑和删除会返回 409 <code ngNonBindable>code_report</code>；<strong>复制</strong>会生成一份可编辑的 Console 副本）。<code ngNonBindable>originSource</code> 是来源 id，<code ngNonBindable>originDetail</code> 是每份报表的出处</td><td>替换有变化的报表，并移除来源中不再有的报表；被移除报表的运行记录、计划和收藏仍然保留，该报表显示为缺失</td></tr>
+        <tr><td><code ngNonBindable>seed</code></td><td><strong>只导入一次</strong>，成为 Console 报表（<code ngNonBindable>origin: "ui"</code>，版本 1，<code ngNonBindable>originSource</code> 仅作参考保留），这样人们可以编辑它们</td><td>已存在的 id 绝不会被改动，即使来源改了它。在 Console 中删除的种子报表<strong>不会</strong>再次创建：每个来源已导入的 id 都会被记住（数据库存储时记在状态文件夹中，内存存储时记在进程内）</td></tr>
+    </tbody>
+</table>
+<p>应用自己拥有的报表用 <code ngNonBindable>code</code>，作为起点、之后由人们改成自己的报表则用 <code ngNonBindable>seed</code>。</p>
+<h2 id="reload-conflicts-errors">重新加载、冲突与错误</h2>
+<ul>
+    <li><strong>重新加载。</strong>文件和文件夹会被监视，URL 按各自的间隔刷新，配置跟随它的变更令牌（.NET），你自己的来源跟随它的 <code ngNonBindable>watch</code>。可以用 <code ngNonBindable>reports origins reload &lt;id&gt;</code>、Console 的<strong>重新加载</strong>按钮或 API 立即重新加载某个来源。</li>
+    <li><strong>冲突。</strong>同一个 id 出现在两个 <code ngNonBindable>code</code> 所有者中（两个来源，或一个来源和 <code ngNonBindable>addReport</code>，或某个插件的报表），会报错并指出两个出处。属于 code 报表的 <code ngNonBindable>seed</code> id 会被跳过并记录一条警告。</li>
+    <li><strong>启动时</strong>，无效的定义、无法读取或缺失的文件、没有缓存副本且无法访问的 URL、<code ngNonBindable>load</code> 抛出异常的来源，或者冲突，都会<strong>使服务器停止</strong>，并给出 <code ngNonBindable>Reports: source &lt;id&gt;: &lt;file|key|url&gt;: &lt;path&gt;: &lt;message&gt;</code>，例如 <code ngNonBindable>Reports: source files: reports/sales.json: datasets[0].source.provider: unknown provider "x"</code>。来源作为一个整体加载：它的第一个错误就会使这次加载失败。</li>
+    <li><code ngNonBindable>failOnError: false</code>（URL 来源的默认值）会记录错误，然后继续运行，只是没有该来源的报表。</li>
+    <li><strong>重新加载时</strong>，来源保留它之前的集合。错误对每条不同的信息只记录一次，显示在 <code ngNonBindable>reports origins</code> 和 Console 中该来源上，作为<strong>需要关注的事项</strong>提出（<code ngNonBindable>reports.source:&lt;id&gt;</code>，级别 <code ngNonBindable>error</code>，下一次成功加载后清除），并作为事件 <code ngNonBindable>reports:source-error</code>（<code ngNonBindable>&#123; source, message &#125;</code>）发布。</li>
+</ul>
+<p><code ngNonBindable>reports origins</code> 会列出各个来源、它们的模式、各自有多少份报表、上次加载时间和错误。在 Console 中，“报表”页面有一个<strong>定义来源</strong>标签（需要 <code ngNonBindable>reports:admin</code>），显示同样的表格，每个来源带一个“重新加载”按钮；报表的徽标会写“来自 &lt;来源标题&gt;”，鼠标悬停时显示文件、键或 URL。</p>
+<h2 id="settings">商店安装的设置</h2>
+<p>从 Plugin store 安装的服务器没有可以调用构建器的代码。下面这些插件设置（都是可选的，无需重启：设置变化时来源会被重建）可以在 Console 的插件设置页面中添加来源：</p>
+<table>
+    <thead>
+        <tr><th>设置</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>definitionFiles</code></td><td>路径或 glob 的列表；来源 id 为 <code ngNonBindable>settings.files</code></td></tr>
+        <tr><td><code ngNonBindable>definitionDirectory</code></td><td>一个文件夹；来源 id 为 <code ngNonBindable>settings.directory</code></td></tr>
+        <tr><td><code ngNonBindable>definitionUrls</code></td><td>https URL 的列表；来源 id 为 <code ngNonBindable>settings.url.&lt;host&gt;</code></td></tr>
+        <tr><td><code ngNonBindable>definitionUrlToken</code></td><td>一个密钥，仅以 <code ngNonBindable>Authorization: Bearer</code> 的形式发送给这些 URL</td></tr>
+        <tr><td><code ngNonBindable>definitionMode</code></td><td>这些来源使用的 <code ngNonBindable>code</code>（默认）或 <code ngNonBindable>seed</code></td></tr>
+    </tbody>
+</table>
+<p>相对路径相对于<strong>服务器的数据目录</strong>（商店安装没有内容根目录）。</p>
+<h2 id="api">API、终端与 MCP</h2>
+<table>
+    <thead>
+        <tr><th>方法</th><th>路径</th><th>权限</th><th>返回</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td><code ngNonBindable>[&#123; id, title, kind, mode, reports, lastLoadedAt, error? &#125;]</code>；<code ngNonBindable>code</code> 和 <code ngNonBindable>plugins</code> 也在列表中，kind 分别为 <code ngNonBindable>code</code> / <code ngNonBindable>plugins</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/api/v1/qd/reports/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>该来源的行。id 未知时返回 404，对 <code ngNonBindable>code</code> 和 <code ngNonBindable>plugins</code> 返回 409 <code ngNonBindable>not_reloadable</code>，加载失败时返回 422 <code ngNonBindable>source_error</code>（之前的报表保留）</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports?origin=&lt;code|ui|source id&gt;</code></td><td><code ngNonBindable>reports:read</code></td><td>条目带有 <code ngNonBindable>originSource</code>、<code ngNonBindable>originTitle</code>（来源的标题，没有 <code ngNonBindable>reports:admin</code> 也能读取）和 <code ngNonBindable>originDetail</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>definition-sources</code> 是保留的报表 id。终端：<code ngNonBindable>reports origins [--json]</code> 和 <code ngNonBindable>reports origins reload &lt;id&gt;</code>。MCP：<code ngNonBindable>reports_origins</code>（只读，需要 <code ngNonBindable>reports:admin</code>），<code ngNonBindable>reports_list</code> 接受可选的 <code ngNonBindable>origin</code>。</p>
+<p>下一篇：<a routerLink="/docs/reports/exports" fragment="api-and-worker">带 API 和 worker 的导出</a>。</p>

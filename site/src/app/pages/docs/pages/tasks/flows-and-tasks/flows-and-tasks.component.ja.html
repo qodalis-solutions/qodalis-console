@@ -1,0 +1,222 @@
+<!-- source: 766a579d34bddf0f -->
+<h1>Flows とタスク</h1>
+<p><a routerLink="/docs/flows/overview">Flows</a> プラグインと Tasks プラグインの両方がサーバーにあると、フローは<strong>プロジェクトのタスクを扱え</strong>ます。タスクの作成、変更、移動、コメント、待機を行う 5 つのステップと、タスクが作成、移動、コメントされたときにフローを開始するトリガーがあります。Flows は、人を待つステップを<a href="#approvals">自分の作業</a>にも追加します。</p>
+<p>どちらのプラグインも、もう一方には依存しません。それぞれサーバーの起動時に、もう一方の共有サービスを（マウントの順序を問わず）見つけ、いなければ何もしません。Tasks がなければ、Flows プラグインには <em>Tasks</em> のステップがなく、これまでどおり動作します。Flows がなければ、Tasks プラグインにはフローのステップも <code ngNonBindable>approval</code> の種類もありません。ステップ、トリガー、規則は、Node、Python、.NET のサーバーで同じです。</p>
+<table>
+    <thead>
+        <tr><th>登録するもの</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Tasks（Flows がある場合）</td><td>ステップ <code ngNonBindable>tasks.create</code>、<code ngNonBindable>tasks.update</code>、<code ngNonBindable>tasks.move</code>、<code ngNonBindable>tasks.comment</code>、<code ngNonBindable>tasks.wait</code>（ステップ一覧のグループ <em>Tasks</em>）と、トリガーの種類 <code ngNonBindable>trigger.task</code></td></tr>
+        <tr><td>Flows（Tasks がある場合）</td><td>「自分の作業」のプロバイダー。<code ngNonBindable>source: flows</code>、種類 <code ngNonBindable>approval</code></td></tr>
+    </tbody>
+</table>
+<p>これらは、Flows プラグインの待機ステップである<a routerLink="/docs/flows/people">人とタスク</a>とは別のものです。後者は人に判断を求めるもので、<em>フローのタスク</em>と呼びます。Tasks プラグインのタスクは<em>プロジェクトのタスク</em>です。フローのタスクは、「自分の作業」に<strong>承認</strong>として表示されます。</p>
+<h2 id="set-up">フローをタスクと連携させる</h2>
+<p>フローは、それを開始した人としては動作しません。<strong>フロー自身</strong>として動作し、プラグインごとに 1 つずつ、合わせて 2 つのものを与えます。</p>
+<ol>
+    <li><strong>権限。</strong>フローの <code ngNonBindable>permissions</code> に <code ngNonBindable>tasks:use</code> を入れます。フローを公開する人もこの権限を持っている必要があります（<a routerLink="/docs/flows/permissions">権限</a>）。ない場合、ステップは <code ngNonBindable>forbidden</code>（<em>requires tasks:use</em>）で失敗し、検証では <code ngNonBindable>missing_permission</code> が報告されます。</li>
+    <li><strong>メンバーシップ。</strong>フローが作業する各プロジェクトに、ロールつきの<strong>種類 <code ngNonBindable>flow</code> のメンバー</strong>として追加します。Console では <em>プロジェクト → そのプロジェクト → メンバー → メンバーを追加 → フロー</em> です。API では、<code ngNonBindable>PUT /projects/&#123;key&#125;/members</code> にエントリ <code ngNonBindable>&#123; "kind": "flow", "subjectId": "&lt;flow id&gt;", "role": "member" &#125;</code> を指定します。これはプロジェクトの管理者が行い、まだ一覧にないフローには <code ngNonBindable>flows:read</code> が必要です（ピッカーは <code ngNonBindable>GET /api/v1/qd/flows?q=</code> で、その人が読めるフローです）。プロジェクトには、人またはグループの管理者が少なくとも 1 つ必要です。</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-members-flow.webp" alt="プロジェクトの「メンバー」タブ: フローがロール「メンバー」でメンバーとして表示されている" loading="lazy" />
+    <figcaption>プロジェクトのメンバー一覧にあるフロー</figcaption>
+</figure>
+<h2 id="acts-as-itself">フローは自分自身として動作する</h2>
+<p>ステップは、種類 <code ngNonBindable>flow</code> の呼び出し元です。フローに付与された権限を持ち、プロジェクトを見られるのは<strong>メンバーである場合だけ</strong>です。</p>
+<table>
+    <thead>
+        <tr><th>フローの状態</th><th>できること</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>プロジェクトの <code ngNonBindable>viewer</code></td><td>タスクの読み取りと待機。書き込みは不可</td></tr>
+        <tr><td><code ngNonBindable>member</code></td><td>作成、変更、移動、コメント。そのロールの人と同じ</td></tr>
+        <tr><td><code ngNonBindable>admin</code></td><td>プロジェクトの管理者と同じ（タスクの削除、プロジェクトの変更）</td></tr>
+        <tr><td>一覧にない</td><td>何もできません。非公開でないプロジェクトを含め、プロジェクトは<strong>404</strong>になります（人がそこで持つ閲覧者のロールは、フローには付きません）</td></tr>
+        <tr><td><code ngNonBindable>tasks:admin</code> を付与されている</td><td>アカウントと同様に、どこでも管理者。付与するバージョンを公開できるのは、<code ngNonBindable>tasks:admin</code> を持つ人だけです</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li><strong>表示のされ方。</strong>ステップが作ったタスクの報告者、そのコメントの作成者、履歴の操作者は、<strong>フロー: &lt;名前&gt;</strong>と表示されます。すでに存在しないフローは<em>フロー（削除済み）</em>と表示されます。ステップが作ったタスクには <code ngNonBindable>source: flows</code> が付き、タスクドロワーにはそれを作った実行へのリンクが表示されます。ステップが引き起こすイベントには <code ngNonBindable>actor: &#123; id, name, flowId, runId &#125;</code> が付きます。</li>
+    <li><strong>ステップでの人の指定。</strong><code ngNonBindable>assignees</code>、<code ngNonBindable>addAssignees</code>、<code ngNonBindable>removeAssignees</code> の各エントリは、アカウント id またはユーザー名です（先頭の <code ngNonBindable>&#64;</code> は取り除かれ、大文字小文字は無視されます）。プロジェクトを見られない人や、存在しない人は <code ngNonBindable>invalid_field</code> になります。</li>
+    <li><strong>削除されたフロー</strong>は、すべてのプロジェクトからすぐに外され（<code ngNonBindable>flow:deleted</code> イベント）、保留中の待機は終了します。tasks プラグインが待ち受けていない間に削除されたフローのメンバーシップは<strong>整理されます</strong>。起動後に 1 回、Flows プラグインが準備完了を伝えた時点で、そして毎日のクリーンアップでもう一度行われます。メンバーシップが削除されるのは、Flows プラグインが応答し、そのフローが一覧になかった場合だけです。プラグインがない、30 秒以内に準備できない、または失敗した場合は、何も削除されず、次のクリーンアップでやり直されます。</li>
+    <li><strong>フローの ID を作れるのは、Flows エンジンだけです。</strong>リクエスト、ホスト独自の認証アダプター、呼び出し元のコピーは、ふつうのアカウントであり、フローになることはありません。</li>
+</ul>
+<h2 id="steps">ステップ</h2>
+<p>5 つとも、グループは <em>Tasks</em> で、フローの権限に <code ngNonBindable>tasks:use</code> が必要で、すべてのテキスト設定でテンプレートが使えます。ステータス、ラベル、人の名前は、コマンドと同じ規則で照合されます（<a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">ステータス名</a>）。<code ngNonBindable>due</code> と <code ngNonBindable>start</code> には、<a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes"><code ngNonBindable>dueAt</code> の語と日数</a>が使えます。YAML では、設定は <code ngNonBindable>with</code> の下に書きます。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-tasks-palette.webp" alt="フローのビルダー: ステップ一覧をグループ「Tasks」までスクロールした状態。Comment on a task、Create a task、Move a task、Update a task、Wait for a task が並んでいる" loading="lazy" />
+    <figcaption>両方のプラグインがサーバーにあると、ビルダーに Tasks のステップが表示される</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th>ステップ（ビルダーでの名前）</th><th>設定（* は必須）</th><th>出力</th><th>ポート</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.create</code> (Create a task)</td><td><code ngNonBindable>project</code>*、<code ngNonBindable>title</code>*、<code ngNonBindable>description</code>、<code ngNonBindable>status</code>（名前。空ならプロジェクトの最初の <code ngNonBindable>todo</code> ステータス）、<code ngNonBindable>priority</code>（<code ngNonBindable>none</code> から <code ngNonBindable>urgent</code>）、<code ngNonBindable>assignees</code>、<code ngNonBindable>labels</code>（名前）、<code ngNonBindable>due</code>、<code ngNonBindable>start</code>、<code ngNonBindable>parent</code>（参照）</td><td>タスク: <code ngNonBindable>ref</code>、<code ngNonBindable>id</code>、<code ngNonBindable>projectKey</code>、<code ngNonBindable>title</code>、<code ngNonBindable>status</code>（<code ngNonBindable>id</code>、<code ngNonBindable>name</code>、<code ngNonBindable>category</code>）、<code ngNonBindable>priority</code>、<code ngNonBindable>assignees</code>、<code ngNonBindable>dueAt</code>、<code ngNonBindable>version</code>、<code ngNonBindable>source</code>、<code ngNonBindable>sourceRef</code>、...</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.update</code> (Update a task)</td><td><code ngNonBindable>ref</code>*、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>priority</code>、<code ngNonBindable>due</code>、<code ngNonBindable>clearDue</code>、<code ngNonBindable>start</code>、<code ngNonBindable>clearStart</code>、<code ngNonBindable>assignees</code>（置き換え）、<code ngNonBindable>addAssignees</code>、<code ngNonBindable>removeAssignees</code>、<code ngNonBindable>addLabels</code>、<code ngNonBindable>removeLabels</code></td><td>タスク</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.move</code> (Move a task)</td><td><code ngNonBindable>ref</code>*、<code ngNonBindable>status</code>*（名前）。タスクは列の末尾に移動します</td><td>タスク</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code> (Comment on a task)</td><td><code ngNonBindable>ref</code>*、<code ngNonBindable>body</code>*（Markdown、50,000 文字まで。<code ngNonBindable>&#64;name</code> でプロジェクトを見られる人をメンションします）</td><td>コメント: <code ngNonBindable>id</code>、<code ngNonBindable>author</code>、<code ngNonBindable>body</code>、<code ngNonBindable>ref</code>、...</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.wait</code> (Wait for a task)</td><td><code ngNonBindable>ref</code>*、<code ngNonBindable>status</code> または <code ngNonBindable>category</code>（両方は不可。カテゴリの初期値は <code ngNonBindable>done</code>）、<code ngNonBindable>timeout</code></td><td>タスク。<code ngNonBindable>deleted</code> ポートでは <code ngNonBindable>&#123; ref, id, deleted: true &#125;</code></td><td><code ngNonBindable>out</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>deleted</code>（と <code ngNonBindable>error</code>）</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-tasks-step-settings.webp" alt="ステップ「Comment on a task」の設定パネル: テンプレートで指定したタスクの参照と、コメントのテキスト" loading="lazy" />
+    <figcaption>Tasks のステップの設定。ビルダーでは、プロジェクト、ステータス、人、ラベルの設定はピッカーになります</figcaption>
+</figure>
+<h3 id="step-errors">ステップが失敗したとき</h3>
+<p>失敗すると、ステップのエラーに原因を示すコードが入るので、フロー自身の処理が適用されます。<code ngNonBindable>retry</code>、<code ngNonBindable>error</code> ポート、<code ngNonBindable>on_error</code> です。停止されたステップ（実行がキャンセルされた、またはタイムアウトした）は、書き込む前に <code ngNonBindable>aborted</code> で失敗します。</p>
+<table>
+    <thead>
+        <tr><th>コード</th><th>タイミング</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>not_found</code></td><td>プロジェクトまたはタスクが存在しない、<strong>またはフローが見られない</strong>（メンバーではない）</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>フローに <code ngNonBindable>tasks:use</code> がない、またはロールが低すぎる（閲覧者が書き込もうとした）。フローがもうタスクを読めなくなった <code ngNonBindable>tasks.wait</code> も同じ</td></tr>
+        <tr><td><code ngNonBindable>invalid_field</code></td><td>設定が正しくない、ステータス名やラベル名が不明、優先度や期限の語が不正、<code ngNonBindable>body</code> が空、プロジェクトを見られない人を指定した</td></tr>
+        <tr><td><code ngNonBindable>invalid_request</code></td><td>変更する内容のない <code ngNonBindable>tasks.update</code></td></tr>
+        <tr><td><code ngNonBindable>project_archived</code></td><td>プロジェクトがアーカイブされている</td></tr>
+        <tr><td><code ngNonBindable>conflict</code></td><td>ステップの実行中にタスクが変更され、1 回再試行しても同じだった</td></tr>
+        <tr><td><code ngNonBindable>limit_reached</code></td><td>フローが作成したタスクが多すぎる。<a href="#limits">制限</a>を参照（429）</td></tr>
+        <tr><td><code ngNonBindable>config_error</code></td><td><code ngNonBindable>timeout</code> または待機の対象が不正。再試行されません</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>tasks.update</code> と <code ngNonBindable>tasks.move</code> は、タスクの<strong>現在のバージョン</strong>に対して書き込み、バージョンの競合では 1 回やり直します。<code ngNonBindable>tasks.move</code> はボードでの移動なので、最後の移動が優先されます。</p>
+<h3 id="wait">tasks.wait</h3>
+<p>このステップは<strong>ポーリングしません</strong>。Flows プラグインのイベント待機を使って、タスクのイベント（<code ngNonBindable>task:moved</code>、<code ngNonBindable>task:updated</code>、<code ngNonBindable>task:deleted</code>）を待ちます。イベント待機は Flows のストアの行なので、再起動後も残り、どのサーバーのコピーでもイベントを配信できます。イベントのたびに、タスクはフローとして読み直されます。</p>
+<table>
+    <thead>
+        <tr><th>ポート</th><th>タイミング</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>out</code></td><td>タスクが指定のステータス（名前。<code ngNonBindable>tasks.move</code> と同じように照合されます）またはカテゴリに達した。すでにそこにある場合は<strong>すぐに</strong></td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td><code ngNonBindable>timeout</code> に指定した時間が過ぎた</td></tr>
+        <tr><td><code ngNonBindable>deleted</code></td><td>タスクが削除された。この場合だけです。フローがもう読めなくなったタスクは <code ngNonBindable>deleted</code> ではありません。下記を参照してください</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li><strong>タイムアウト:</strong> 初期値は <strong>7 日</strong>、最長 <strong>30 日</strong>です。<code ngNonBindable>250ms</code>、<code ngNonBindable>30s</code>、<code ngNonBindable>1.5h</code>、<code ngNonBindable>2d</code> のように書きます。<code ngNonBindable>0s</code>、<code ngNonBindable>5 m</code>、<code ngNonBindable>5M</code>、時間でないテキスト、30 日を超える値は <code ngNonBindable>config_error</code> です。</li>
+    <li><code ngNonBindable>task:moved</code> イベントは、<em>タスクの移動先</em>で判定されます。そのため、ステータスに達したタスクがステップが確認する前に別の場所へ移動されても、見逃されません。<code ngNonBindable>task:updated</code> は、タスクの現在の状態で判定されます。</li>
+    <li><strong>待機中にアクセス権を失った場合。</strong>フローがタスクを見られなくなると（プロジェクトのメンバーから外された、<code ngNonBindable>tasks:use</code> が取り消された、プロジェクトが非公開になった）、ステップは <code ngNonBindable>forbidden</code> で失敗します。フローのメンバーシップを外す、またはフローを削除すると、保留中の待機はいくつあってもすべて同じように終了します。</li>
+</ul>
+<h2 id="trigger">トリガー trigger.task</h2>
+<p><code ngNonBindable>trigger.task</code> は、タスクに何かが起きたときにフローを開始します。ビルダーのトリガー一覧には <em>Task</em> として表示されます。YAML では、設定は <code ngNonBindable>trigger:</code> の下にフラットに書きます。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>on</code>*</td><td><code ngNonBindable>created</code>、<code ngNonBindable>moved</code>、<code ngNonBindable>commented</code> の 1 つ以上。単一のテキストは一覧として扱われます</td></tr>
+        <tr><td><code ngNonBindable>project</code>*</td><td>プロジェクトのキー</td></tr>
+        <tr><td><code ngNonBindable>toStatus</code> または <code ngNonBindable>toCategory</code></td><td><code ngNonBindable>moved</code> でのみ使え、両方は指定できません。そのステータス（名前）またはカテゴリへの移動だけが対象です。複数の種類を指定した場合は、moved のイベントにだけ適用されます</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>commented</code> のトリガーは、コメントが<strong>追加された</strong>ときに起動します。編集や削除されたコメントでは何も始まりません。トリガーの設定は書かれたとおりに読まれ、テンプレートを使うと <code ngNonBindable>invalid_field</code> になります。</p>
+<p>実行の入力（<code ngNonBindable>trigger.input</code> も同じ）は次のとおりです。</p>
+<div class="code-block">
+    <span class="code-label">json trigger.input</span>
+    <pre ngNonBindable><code>&#123;
+  "event": "created",           // or "moved", "commented"
+  "task": &#123; "ref": "WEB-7", "title": "...", "status": &#123; "name": "To do", "category": "todo" &#125;, ... &#125;,
+  "comment": &#123; "id": "...", "author": ..., "body": "..." &#125;,   // only for "commented"
+  "actor": &#123; "id": "...", "name": "ann", "kind": "user" &#125;   // for a flow: "kind": "flow", "flowId", "runId"
+&#125;</code></pre>
+</div>
+<p>タスクは、<em>フローから見えるとおりの</em>タスクです。フローは自身のメンバーシップで読み取り、読めないタスクでは何も始まりません。</p>
+<h3 id="trigger-rules">起動する条件（順番に）</h3>
+<ol>
+    <li>イベントが、指定したプロジェクトについて <code ngNonBindable>on</code> の種類のいずれかである。</li>
+    <li><code ngNonBindable>moved</code> では、ステータスまたはカテゴリが一致する（ステータスは、タスクの移動先ステータスの id から解決されます）。</li>
+    <li><strong>自己起動の禁止。</strong>このフローのステップによる変更が、同じフローの実行を開始することはありません。<em>別の</em>フローによる変更は開始します。</li>
+    <li><strong>深さ 5。</strong>すべてのイベントには深さ（<code ngNonBindable>hops</code>）があり、ステップは自分が引き起こすイベントを、自分の実行より 1 段深いものとして発行します。タスクのイベントで開始されるフローの連鎖は、深さが 0 から 4 の間は続き、6 番目の連鎖は破棄されます。Flows プラグインの破棄数に数えられ、監査されます（<code ngNonBindable>flows.trigger.refused</code>、1 分に 1 回まで）。</li>
+    <li>フローが <code ngNonBindable>tasks:use</code>（または <code ngNonBindable>tasks:admin</code>）を持ち、プロジェクトの<strong>メンバー</strong>であり（フローに付与された <code ngNonBindable>tasks:admin</code> はメンバーシップの代わりにはなりません）、タスクを読める。</li>
+</ol>
+<p>負荷の小さい検査（種類、プロジェクト、ステータス）が先に実行され、その後にフローが数えられたり、制限（重複、頻度）で受け入れられたりするので、ほかのプロジェクトのイベントがフローの枠を使い切ることはありません。タスクのトリガーを持つフローは、ほかのイベントトリガーと同様に <code ngNonBindable>GET /api/v1/qd/events/subscribers</code> に一覧表示されます。</p>
+<h3 id="last-trigger-error">トリガーがフローを開始できなかったとき</h3>
+<p>拒否されたトリガーが、ほかのフローを止めることはありません。イベントはほかのフローへ引き続き渡され、このフローだけが何も始めません。フローは、その拒否を<strong>最後のトリガーエラー</strong>として記憶します。<code ngNonBindable>GET /flows/&#123;id&#125;</code> と <code ngNonBindable>GET /flows</code> のすべての行にある <code ngNonBindable>lastTriggerError: &#123; message, at, code? &#125;</code> です。Console は一覧でそのフローに警告マークを付け、フローのページにパネルを表示します。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-trigger-warning-list.webp" alt="「warn」で絞り込んだフローの一覧: タスクのトリガーを持つ 2 つのフローに、状態「有効」の横に警告マークが付いている" loading="lazy" />
+    <figcaption>フローの一覧の警告マーク</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-trigger-error.webp" alt="フローのページ: tasks:use が付与されていないためトリガーがフローを開始できなかったと説明するパネルが、よくある 2 つの原因とともに表示されている" loading="lazy" />
+    <figcaption>フローのページに原因が表示される</figcaption>
+</figure>
+<p>よくある原因は<strong>2 つ</strong>あり、エラーのコードは次のとおりです。</p>
+<table>
+    <thead>
+        <tr><th>コード</th><th>メッセージ</th><th>対処</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>the flow is not granted tasks:use</td><td>フローの権限に <code ngNonBindable>tasks:use</code> を付与して公開します</td></tr>
+        <tr><td><code ngNonBindable>not_member</code></td><td>the flow is not a member of the project KEY</td><td>フローをプロジェクトのメンバーに追加します</td></tr>
+    </tbody>
+</table>
+<p>権限が先に判定され、キーはフロー自身の設定にあるものが使われ、イベントから取られることはありません。どのプラグインのトリガーも、<code ngNonBindable>error</code>（その <code ngNonBindable>accept</code> が例外を投げた）や、待ち受けているイベントに対する権限の拒否（<em>the flow is not granted &lt;permission&gt;</em>）を記録できます。エラーの書き込みは 1 分に 1 回まで（メッセージが変わった場合も待ちます）で、トリガーが実行を開始したときとバージョンが公開されたときにクリアされ、<strong>フローとともに保存されます</strong>。つまり再起動後も残り、サーバーのどのコピーにも表示されます。書き込みはフローを編集しません（下書き、バージョン、リビジョンは変わりません）。重複、キュー、頻度、深さによる拒否と、単に一致しなかったトリガーは、エラーではありません。</p>
+<p>検証は、最初のイベントの前に警告します。<code ngNonBindable>trigger.task</code> または <code ngNonBindable>tasks.*</code> のノードがあるのに <code ngNonBindable>tasks:use</code> が付与されていない場合は <code ngNonBindable>tasks_use_missing</code>、フローが保存済みで、ノードが指定するプロジェクト（リテラルのプロジェクト、またはリテラルの参照のプロジェクト。テンプレートは対象外）のメンバーでない場合は <code ngNonBindable>not_a_member</code> です。これらは、作成、下書きの保存、復元、複製、<code ngNonBindable>GET /flows/&#123;id&#125;</code>、検証、公開（<code ngNonBindable>&#123; version, issues &#125;</code>）、インポート、YAML のチェックで <code ngNonBindable>issues</code> に含まれて返ります（<a routerLink="/docs/flows/api">Flows API</a>）。</p>
+<h2 id="limits">制限、再試行、重複</h2>
+<ul>
+    <li><strong>制限。</strong>フローは、1 回の実行で最大 <code ngNonBindable>flowTasksPerRun</code> 件（初期値 <strong>100</strong>）、1 時間で <code ngNonBindable>flowTasksPerHour</code> 件（初期値 <strong>1,000</strong>）のタスクを作成できます。<code ngNonBindable>0</code> は制限なしです。どちらも tasks プラグインの設定です。その次の <code ngNonBindable>tasks.create</code> は <code ngNonBindable>limit_reached</code>（429）で失敗します。件数はストアから読み取るので、サーバーの複数のコピーにまたがっても正確で、その後に削除されたタスクも数えられます。再試行されたステップが自分のタスクを見つけた場合は、拒否されません。</li>
+    <li><strong>再試行で重複しません。</strong><code ngNonBindable>tasks.create</code> が作ったタスクには、ステップの冪等性キーである <code ngNonBindable>sourceRef</code> <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code> が付きます。作成の処理は、そのキーをトランザクション内（プロジェクトの行をロックした後）で検索し、すでに作ったタスクがあればそれを返して、イベントも通知も出しません。そのため、再試行、再開された実行、同じステップを再試行するサーバーの 2 つのコピーがあっても、タスクは 1 つしかできません。ステップが作ったコメントにも同じキーが付きます。<code ngNonBindable>tasks.update</code>、<code ngNonBindable>tasks.move</code>、<code ngNonBindable>tasks.wait</code> は、内容によって、繰り返しても安全です。タスクドロワーは、最初の <code ngNonBindable>:</code> より前のテキストを実行 id として読みます。</li>
+    <li><strong>重複を除くのは、ステップ自身による作成だけです。</strong>ステップが実行するコマンドやツールが作ったタスクには <code ngNonBindable>source: flows</code> と <code ngNonBindable>sourceRef: &lt;runId&gt;</code> が付き、検索されることはありません。1 回の実行で <code ngNonBindable>todo add</code> を 2 回実行すると、タスクが 2 つできます。</li>
+    <li><strong>コマンドとツールはフローとして動作します。</strong>実行のステップが実行する <code ngNonBindable>todo ...</code> コマンドや MCP ツールは、フローを呼び出し元として使います。そのメンバーシップ、<em>フロー: &lt;名前&gt;</em>、そして <code ngNonBindable>tasks.*</code> のステップと同じく、イベントの深さが 1 段階増えます。フローが独自のトークンで HTTP 経由（<code ngNonBindable>action.http</code>）で行う呼び出しは、<strong>そのトークンのアカウント</strong>として扱われ、フローとしては追跡されません。</li>
+</ul>
+<h2 id="publishing">プロジェクトのメンバーであるフローを公開できる人</h2>
+<p>フローは、メンバーシップが許すことを、後から、人を介さずに行います。そのため、人が同じことをできないプロジェクトで、フローの動作を変えられてはなりません。</p>
+<ul>
+    <li>このようなフローのバージョンの<strong>公開</strong>、フローの<strong>有効化</strong>、付与された権限の変更ができるのは、フローが所属する<strong>すべての</strong>プロジェクトで、少なくともフローのロール以上のロールを持つ人、または <code ngNonBindable>tasks:admin</code> を持つ人だけです。そうでない場合は 403 <code ngNonBindable>forbidden</code> になります。<em>the flow acts in projects where you do not have its role: A, Z and 1 they cannot see</em>（その人が見られるプロジェクトの名前を示し、見られないものは件数で示します）。無効化は拒否されません。</li>
+    <li>同じ検査は、公開されたままではないものを実行するすべての操作に適用されます。<strong>下書き</strong>の実行、<strong>デバッグ</strong>実行、モックや上書きを使う実行、公開されていない番号つきバージョンの実行、変更つきの再実行です。公開済みのバージョンをそのまま開始する場合（手動、トリガー、スケジュール、ジョブ、サブフロー）は、これまで以上の条件は必要ありません。</li>
+    <li><code ngNonBindable>enabled: true</code> の YAML インポートは、公開と有効化を行うので、検査の対象です。古いバージョンの復元は下書きに書き込むだけなので、検査されません。</li>
+    <li><code ngNonBindable>tasks:admin</code> をフローに付与する定義は、それを持たない呼び出し元には拒否されます。</li>
+    <li>これらの検査が判定するのは、開始または公開した<em>人</em>であり、フロー自身のメンバーシップではありません。ステップが実行するコマンドでも同じです。</li>
+</ul>
+<h2 id="hidden-data">非公開プロジェクトのフローの実行データ</h2>
+<p>実行の入力（<code ngNonBindable>trigger.input</code> にはタスクのタイトルと説明が入ります）、ステップの入出力、変数、ログ、エラーテキストは、非公開プロジェクトが保持するものを漏らす可能性があります。そのため、フローが<strong>非公開</strong>プロジェクトのメンバーである場合、Flows プラグインは、そのようなプロジェクトの<strong>すべて</strong>を見られない呼び出し元に対して、これらをすべての応答から除外し、応答には <code ngNonBindable>dataHidden: true</code> が付きます。</p>
+<ul>
+    <li>非表示になるもの: 実行の <code ngNonBindable>input</code>、<code ngNonBindable>trigger</code>、<code ngNonBindable>output</code>、変数、各ステップの入力・出力・トレース、エラーメッセージ（<code ngNonBindable>[hidden]</code> と表示されます）、待機中の実行が待っているもの。残るもの: ステータス、時刻、ノード id、ステップの種類、エラーコード。</li>
+    <li>実行のルート、<code ngNonBindable>explain</code>、MCP ツールと <code ngNonBindable>flows runs</code> コマンド、統計（<code ngNonBindable>lastError</code> は null）、エクスポート、過去の実行からの実行開始、<code ngNonBindable>flow:run-*</code> イベント（エラーメッセージは <code ngNonBindable>[hidden]</code>）に適用されます。</li>
+    <li><strong>見られる人:</strong> フローがメンバーである非公開プロジェクトのすべてを見られる人と、<code ngNonBindable>tasks:admin</code> を持つ人。<strong><code ngNonBindable>flows:admin</code> でもこの制限は回避できません。</strong>システム（ジョブ、ホスト自身のコード）は制限を受けません。</li>
+</ul>
+<h2 id="approvals">自分の作業の承認</h2>
+<p>両方のプラグインがあると、Flows プラグインは「自分の作業」のプロバイダーを登録します。人が操作できるフローのタスク、つまりフローが人の判断を待っているタスクは、種類 <code ngNonBindable>approval</code> の項目になります（<strong>承認</strong>として一覧の先頭に表示されます）。<code ngNonBindable>id</code> はフローのタスクの id、<code ngNonBindable>title</code> はそのタイトル、<code ngNonBindable>subtitle</code> はフローの名前、<code ngNonBindable>url</code> はそのタスクの Flows ページ、<code ngNonBindable>dueAt</code> は期限（ある場合）、<code ngNonBindable>state</code> は <code ngNonBindable>open</code> または <code ngNonBindable>claimed</code>、<code ngNonBindable>source: flows</code> です。表示されるのは、<code ngNonBindable>flows:tasks</code> を持ち、そのタスクを操作できる人だけで、ほかの人が担当したタスクは、他の人の一覧から消えます。件数は <code ngNonBindable>totals.approval</code> と <code ngNonBindable>total</code> に含まれるので、メニューバッジにも反映されます。<code ngNonBindable>GET /my-work/count</code> は、フローのタスクが開く、担当される、閉じるときに、キャッシュされた応答を破棄します。操作（担当する、完了する）は、これまでどおり Flows のページとルートで行います。<code ngNonBindable>kind=approval</code> で一覧を絞り込めます。<a routerLink="/docs/tasks/my-work-and-notifications" fragment="providers">プロバイダー</a>を参照してください。</p>
+<h2 id="example">実例: 別のプロジェクトでのフォローアップ</h2>
+<p><strong>プロジェクト WEB でタスクが作成されたら、プロジェクト QA にフォローアップを作成し、最初のタスクにコメントを付け、フォローアップが完了するまで待ち、最初のタスクを Done に移動します。</strong>実行する前に、フローの権限に <code ngNonBindable>tasks:use</code> が必要で、WEB と QA の両方に、<strong>メンバー</strong>（ロールは <code ngNonBindable>member</code>）として追加されている必要があります。</p>
+<h3 id="example-builder">ビルダーで</h3>
+<table>
+    <thead>
+        <tr><th>ノード</th><th>種類</th><th>設定</th><th>接続</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>trigger</code></td><td>Task (<code ngNonBindable>trigger.task</code>)</td><td>on: <em>created</em>、project: <code ngNonBindable>WEB</code></td><td><code ngNonBindable>out</code> から <code ngNonBindable>make</code> へ</td></tr>
+        <tr><td><code ngNonBindable>make</code></td><td>Create a task</td><td>project <code ngNonBindable>QA</code>、title <code ngNonBindable>Follow up: &#123;&#123; trigger.input.task.title &#125;&#125;</code>、description <code ngNonBindable>From &#123;&#123; trigger.input.task.ref &#125;&#125;</code>、priority <code ngNonBindable>high</code>、due <code ngNonBindable>+3d</code></td><td><code ngNonBindable>out</code> から <code ngNonBindable>note</code> へ</td></tr>
+        <tr><td><code ngNonBindable>note</code></td><td>Comment on a task</td><td>task <code ngNonBindable>&#123;&#123; trigger.input.task.ref &#125;&#125;</code>、comment <code ngNonBindable>Follow-up &#123;&#123; steps.make.output.ref &#125;&#125; created</code></td><td><code ngNonBindable>out</code> から <code ngNonBindable>hold</code> へ</td></tr>
+        <tr><td><code ngNonBindable>hold</code></td><td>Wait for a task</td><td>task <code ngNonBindable>&#123;&#123; steps.make.output.ref &#125;&#125;</code>、category <code ngNonBindable>done</code>、timeout <code ngNonBindable>7d</code></td><td><code ngNonBindable>out</code> から <code ngNonBindable>close</code> へ。<code ngNonBindable>timeout</code> と <code ngNonBindable>deleted</code> から <code ngNonBindable>gave_up</code> へ</td></tr>
+        <tr><td><code ngNonBindable>close</code></td><td>Move a task</td><td>task <code ngNonBindable>&#123;&#123; trigger.input.task.ref &#125;&#125;</code>、status <code ngNonBindable>Done</code></td><td><code ngNonBindable>out</code> からフローの終端へ</td></tr>
+        <tr><td><code ngNonBindable>gave_up</code></td><td>Fail</td><td>message <code ngNonBindable>the follow-up did not finish</code></td><td></td></tr>
+    </tbody>
+</table>
+<p>フローの権限を <code ngNonBindable>tasks:use</code> に設定し（<em>フローの実行ユーザー</em>）、保存して公開してから、WEB と QA のメンバー一覧にそのフローを追加します。</p>
+<h3 id="example-yaml">YAML で</h3>
+<p>これは同じフローです。Console で、<code ngNonBindable>flows import</code> で、または <code ngNonBindable>POST /flows/import</code> でインポートします。<code ngNonBindable>POST /flows/yaml/check</code> は、両方のプラグインがあるサーバーで、エラーも issues もなく読み取ります。</p>
+<docs-flow-example file="task-follow-up.flow.yaml"></docs-flow-example>
+<ul>
+    <li><code ngNonBindable>next</code> のないステップは、一覧の次のステップへ進みます。<code ngNonBindable>hold</code> は <code ngNonBindable>out</code> で <code ngNonBindable>close</code> へ進み、プラグインのステップのそのほかのポートは <code ngNonBindable>on_&lt;port&gt;</code> と書きます（<code ngNonBindable>on_timeout</code>、<code ngNonBindable>on_deleted</code>）。</li>
+    <li><code ngNonBindable>enabled: true</code> は、インポート時にフローを公開して有効にするので、インポートする人は <code ngNonBindable>flows:publish</code> と、フローが列挙するすべての権限を持っている必要があります。プロジェクトのメンバーであるフローには、<a href="#publishing">公開の規則</a>も適用されます。無効な下書きとしてインポートするには、<code ngNonBindable>enabled</code> を省略します。</li>
+</ul>
+<h3 id="example-runs">何が起きるか</h3>
+<ol>
+    <li>人が <code ngNonBindable>WEB-7</code> を作成します。<code ngNonBindable>trigger.task</code> が起動します。フローは WEB のメンバーです。</li>
+    <li><code ngNonBindable>make</code> が <code ngNonBindable>QA-3</code> を作成します。報告者は <em>フロー: follow-up</em>、<code ngNonBindable>source: flows</code>、<code ngNonBindable>sourceRef</code> は <code ngNonBindable>&lt;runId&gt;:make:1</code> です。<code ngNonBindable>note</code> は <code ngNonBindable>WEB-7</code> に <em>フロー: follow-up</em> としてコメントします。</li>
+    <li>実行は、保留中のイベント待機で <code ngNonBindable>QA-3</code> を待ちます。ポーリングはありません。</li>
+    <li>誰かが <code ngNonBindable>QA-3</code> を <code ngNonBindable>done</code> のステータスに移動すると、待機は <code ngNonBindable>out</code> から抜け、<code ngNonBindable>close</code> が <code ngNonBindable>WEB-7</code> を <em>Done</em> に移動します。<code ngNonBindable>WEB-7</code> の履歴には、フローが行ったと記録されます。フローは 1 回だけ実行されます。フロー自身の移動で再び起動することはありません（自己起動なし）。</li>
+    <li>7 日たっても完了しない場合、または <code ngNonBindable>QA-3</code> が削除された場合、実行は <code ngNonBindable>gave_up</code> で終わります。</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="ドロワーに表示されたタスク: 作成者が「フロー: demo-comment-on-done」であるコメントに、フローのアイコンが付いている" loading="lazy" />
+    <figcaption>フローが書いたコメント。名前はそのフローへのリンクになっている</figcaption>
+</figure>
+<h2 id="more">関連項目</h2>
+<ul>
+    <li>ほかのプラグインの作者向けに、Tasks プラグインが使う<a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">拡張ポイント</a>。</li>
+    <li>Flows プラグインの<a routerLink="/docs/flows/triggers">トリガー</a>と<a routerLink="/docs/flows/steps">ステップ</a>、<a routerLink="/docs/flows/permissions">フローの権限</a>。</li>
+</ul>

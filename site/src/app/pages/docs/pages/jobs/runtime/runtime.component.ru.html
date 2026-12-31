@@ -1,0 +1,167 @@
+<!-- source: 7ce289a7df58e5c5 -->
+<h1>Jobs, заданные во время работы</h1>
+<p><strong>Задание</strong> (job) — это работа, которую сервер выполняет сам: по cron, раз в несколько минут, при наступлении события или когда кто-то её запускает. Плагин jobs всегда умел выполнять задания, написанные в коде. Кроме них, он хранит <strong>задания, заданные во время работы</strong>: вы создаёте их в Qodalis Console, через API, из терминала, по MCP или в виде файлов <code ngNonBindable>*.job.yaml</code>. Без развёртывания и без кода. Они используют тот же планировщик, историю запусков, повторы, события и страницу Console, что и задания в коде.</p>
+<p>Каждое такое задание регистрируется в планировщике как <code ngNonBindable>def:&lt;name&gt;</code> и имеет <strong>источник</strong> (origin):</p>
+<table>
+    <thead>
+        <tr><th>Источник</th><th>Откуда он берётся</th><th>Можно ли редактировать</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>code</code></td><td>код хоста или другой плагин</td><td>Только расписание и параметры (на странице задания). Это не задание, заданное во время работы.</td></tr>
+        <tr><td><code ngNonBindable>ui</code></td><td>Console, API, терминал, MCP или импорт</td><td>Да, с правом <code ngNonBindable>jobs:edit</code></td></tr>
+        <tr><td><code ngNonBindable>file</code></td><td>файл <code ngNonBindable>*.job.yaml</code></td><td>Нет. Оно только для чтения и следует за своим файлом.</td></tr>
+    </tbody>
+</table>
+<p>Вот полное задание. Оно каждую ночь выполняет команду, повторяет её дважды и поднимает уведомление, если не удалось.</p>
+<docs-flow-example file="prune-flow-runs.job.yaml"></docs-flow-example>
+<p>Ключи пишутся в таком порядке: <code ngNonBindable>name</code> (строчные буквы, цифры и дефисы, начинается с буквы, не больше 60 символов; сохранённое задание нельзя переименовать), <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>enabled</code> (по умолчанию true), когда оно выполняется, <code ngNonBindable>permissions</code>, <code ngNonBindable>params</code>, <code ngNonBindable>run</code>, <code ngNonBindable>retry</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>notify_on_failure</code>, <code ngNonBindable>group</code> и <code ngNonBindable>tags</code>. Отключённое задание регистрируется как остановленное. В YAML ключи в <code ngNonBindable>snake_case</code> (<code ngNonBindable>time_zone</code>); в JSON API используется camelCase (<code ngNonBindable>timeZone</code>).</p>
+<h2 id="kinds">Типы: что делает задание</h2>
+<p><code ngNonBindable>run.type</code> определяет, что делает задание.</p>
+<table>
+    <thead>
+        <tr><th>Тип</th><th>Что делает</th><th>Настройки</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td>Выполняет серверные команды по порядку, как это делал бы терминал.</td><td><code ngNonBindable>commands</code> (минимум одна), <code ngNonBindable>continue_on_error</code></td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td>Отправляет HTTP-запрос и проверяет ответ. Частные адреса отклоняются, а настройка <code ngNonBindable>httpAllowedHosts</code> может ограничить запросы указанными хостами.</td><td><code ngNonBindable>method</code>, <code ngNonBindable>url</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>body</code>, <code ngNonBindable>expect_status</code></td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td>Запускает опубликованный <a routerLink="/docs/flows/overview">поток</a> и ждёт его завершения. Отмена запуска задания отменяет запуск потока. Нужен плагин flows.</td><td><code ngNonBindable>flow</code>, <code ngNonBindable>input</code>, <code ngNonBindable>wait</code></td></tr>
+        <tr><td>любое действие</td><td>Если установлен плагин flows, задание может один раз выполнить любой <a routerLink="/docs/flows/steps">шаг-действие</a>: <code ngNonBindable>action.notify</code>, <code ngNonBindable>action.publishEvent</code> и любое действие плагина, хоста или <a routerLink="/docs/flows/custom-actions">собственное действие</a>, например <code ngNonBindable>messaging.send</code>, <code ngNonBindable>jobs.trigger</code> или <code ngNonBindable>custom.&lt;name&gt;</code>. Его настройки идут в <code ngNonBindable>with</code>.</td><td><code ngNonBindable>with</code></td></tr>
+    </tbody>
+</table>
+<p>Шаг становится типом, только если его порты — <code ngNonBindable>out</code> либо <code ngNonBindable>out</code> и <code ngNonBindable>error</code>. Триггеры и управляющие шаги (условия, циклы, ожидания) типами не являются. <code ngNonBindable>action.command</code> и <code ngNonBindable>action.http</code> отдельно не перечислены, потому что это типы <code ngNonBindable>command</code> и <code ngNonBindable>http</code>. Сбой действия приводит к сбою запуска задания с его кодом и сообщением. Права задания должны покрывать то, что нужно типу: <code ngNonBindable>http:request</code> для HTTP, <code ngNonBindable>flows:run</code> для потока и собственные права шага для действия; иначе сохранение отклоняется, а запуск отклоняется ещё раз во время выполнения. Заданию типа command не нужно <code ngNonBindable>commands:execute</code> в списке: каждая команда проверяет свои права при запуске.</p>
+<p>Задание типа <code ngNonBindable>command</code> — то, которое вы видели выше. Задание типа <code ngNonBindable>http</code> выглядит так: оно каждые 15 минут обращается по URL и завершается ошибкой, а также отправляет уведомление, если ответ не 2xx.</p>
+<docs-flow-example file="ping-site.job.yaml"></docs-flow-example>
+<p><code ngNonBindable>expect_status</code> принимает коды или классы (<code ngNonBindable>200</code>, <code ngNonBindable>2xx</code>); одно значение читается как список из одного элемента. Задание типа <code ngNonBindable>flow</code> — самый простой способ поставить по расписанию поток, который вы запускаете вручную:</p>
+<docs-flow-example file="daily-hello.job.yaml"></docs-flow-example>
+<p>Это задание каждый день в 09:00 запускает поток <code ngNonBindable>hello</code> с входными данными и завершается со статусом запуска потока. С <code ngNonBindable>wait: false</code> оно только запускает поток и не следит за ним. Задание, которое ждёт поток, читает запуск с неявным правом <code ngNonBindable>flows:read</code>.</p>
+<h2 id="parameters">Параметры</h2>
+<p>Задание может запрашивать значения, когда кто-то его запускает. <code ngNonBindable>params</code> — тот же список параметров, что и в потоках (см. <a routerLink="/docs/flows/parameters">параметры</a>): у каждого есть <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code> (<code ngNonBindable>string</code>, <code ngNonBindable>text</code>, <code ngNonBindable>number</code>, <code ngNonBindable>boolean</code>, <code ngNonBindable>select</code> или <code ngNonBindable>json</code>), <code ngNonBindable>required</code>, <code ngNonBindable>default</code> и, для <code ngNonBindable>select</code>, <code ngNonBindable>options</code>.</p>
+<docs-flow-example file="greet.job.yaml"></docs-flow-example>
+<p>Каждый текст внутри <code ngNonBindable>run</code> (значения, не ключи) — шаблон. Здесь <code ngNonBindable>&#123;&#123; params.name &#125;&#125;</code> превращается в значение, переданное при запуске задания. Запустите его со значением, и оно поприветствует этого человека. У запуска по расписанию спросить некого, поэтому он берёт значение по умолчанию, <code ngNonBindable>world</code>.</p>
+<div class="code-block">
+    <span class="code-label">text</span>
+    <pre ngNonBindable><code>jobs trigger greet --params '&#123;"name":"Ana"&#125;'
+jobs definitions test greet --params '&#123;"name":"Ana"&#125;'</code></pre>
+</div>
+<p>То же тело <code ngNonBindable>&#123; "params": ... &#125;</code> передаётся в <code ngNonBindable>POST /api/v1/qd/jobs/&#123;id&#125;/trigger</code> и <code ngNonBindable>POST /api/v1/qd/jobs/definitions/&#123;id&#125;/test</code>, а также в инструменты MCP <code ngNonBindable>jobs_trigger</code> и <code ngNonBindable>jobs_definitions_test</code>. Неверное значение даёт 400 <code ngNonBindable>invalid_input</code> с именем поля; остальное заполняется значениями по умолчанию. Свойства запуска сохраняют полученные значения.</p>
+<p>Обязательный параметр работает, только если кто-то задаёт ему значение. Задание, которое запускается само (по cron, по интервалу или по событию), использует только значения по умолчанию, поэтому <strong>обязательный параметр без значения по умолчанию у такого задания — проблема при сохранении</strong>. У задания без расписания, которое запускают вручную или из потока, обязательные параметры быть могут:</p>
+<docs-flow-example file="pack-order.job.yaml"></docs-flow-example>
+<p>У этого задания нет расписания. Пример потока <code ngNonBindable>order-fulfilment</code> запускает его для каждого одобренного заказа и передаёт номер заказа, который печатает команда. В Console кнопка «Запустить» открывает форму, построенную по списку параметров.</p>
+<p>Шаблоны видят <code ngNonBindable>params</code>, <code ngNonBindable>job</code> (<code ngNonBindable>id</code>, <code ngNonBindable>name</code>) и <code ngNonBindable>run</code> (<code ngNonBindable>id</code>). Задание, запущенное событием, видит ещё и <code ngNonBindable>event</code> (<code ngNonBindable>type</code>, <code ngNonBindable>data</code>, <code ngNonBindable>id</code>), а с плагином flows — и <code ngNonBindable>secrets</code>, которые журнал запуска маскирует. Шаблоны работают и без плагина flows. Задание типа <code ngNonBindable>flow</code> передаёт потоку свой шаблонизированный <code ngNonBindable>input</code>, а действие <code ngNonBindable>jobs.trigger</code> принимает <code ngNonBindable>params</code> для запускаемого задания. Задание в коде тоже может объявлять <code ngNonBindable>params</code> и читает проверенные значения из <code ngNonBindable>context.params</code>.</p>
+<h2 id="when-it-runs">Когда выполняется задание</h2>
+<p>Напишите не больше одного из этих ключей. Если ни одного нет, задание выполняется только тогда, когда его кто-то запускает.</p>
+<table>
+    <thead>
+        <tr><th>Ключ</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>schedule</code></td><td>Cron из пяти полей (минута, час, день месяца, месяц, день недели). <code ngNonBindable>time_zone</code> — имя IANA, например <code ngNonBindable>Europe/Bucharest</code>; cron вычисляется в этом поясе с учётом перехода на летнее время. Без него используется пояс сервера.</td></tr>
+        <tr><td><code ngNonBindable>interval</code></td><td>Длительность, например <code ngNonBindable>30s</code>, <code ngNonBindable>15m</code> или <code ngNonBindable>1h</code>, не меньше <code ngNonBindable>10s</code>. Следующий запуск — время последнего запуска плюс интервал.</td></tr>
+        <tr><td><code ngNonBindable>on_event</code></td><td>Тип события или пространство имён, например <code ngNonBindable>store:*</code>. Необязательный <code ngNonBindable>filter</code> — выражение над событием (<code ngNonBindable>data.total &gt; 100</code>). Для <code ngNonBindable>filter</code> нужен плагин flows: без него сохранение задания с фильтром даёт 400 <code ngNonBindable>flows_required</code>. Задание игнорирует события, которые несут его собственный идентификатор задания.</td></tr>
+    </tbody>
+</table>
+<p>Остальные ключи управляют самим запуском:</p>
+<ul>
+    <li><code ngNonBindable>retry</code>: <code ngNonBindable>times</code> (по умолчанию 0, так что задание, заданное во время работы, не повторяется, если вы не попросите), <code ngNonBindable>delay</code> и <code ngNonBindable>strategy</code> (<code ngNonBindable>fixed</code>, <code ngNonBindable>linear</code> или <code ngNonBindable>exponential</code>).</li>
+    <li><code ngNonBindable>timeout</code>: у такого задания он есть всегда. По умолчанию <code ngNonBindable>5m</code>, максимум <code ngNonBindable>24h</code>.</li>
+    <li><code ngNonBindable>overlap</code>: что происходит, когда подходит время запуска, а предыдущий ещё идёт. <code ngNonBindable>skip</code> (по умолчанию) отбрасывает новый, <code ngNonBindable>queue</code> оставляет один в ожидании, <code ngNonBindable>cancel</code> отменяет идущий.</li>
+    <li><code ngNonBindable>notify_on_failure</code>: если не удалась <em>последняя</em> попытка, поднимает системное уведомление уровня «ошибка» (ключ <code ngNonBindable>jobs:failed:&lt;name&gt;</code>). Следующий успешный запуск его закрывает.</li>
+    <li><code ngNonBindable>group</code> и <code ngNonBindable>tags</code>: метки, по которым фильтрует страница заданий.</li>
+</ul>
+<h2 id="identity-and-permissions">Идентичность и права</h2>
+<p>Задание, заданное во время работы, выполняется не от имени того, кто его сохранил. Оно выполняется как <code ngNonBindable>job:&lt;name&gt;</code> ровно с теми правами, что указаны в его списке <code ngNonBindable>permissions</code>, и больше ни с какими. Человек, который сохраняет задание, не может дать ему право, которого нет у него самого: это 403 <code ngNonBindable>permission_escalation</code>. Задания из файлов и системные задания считаются доверенными и так не проверяются.</p>
+<table>
+    <thead>
+        <tr><th>Право</th><th>Что разрешает</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs:read</code></td><td>Видеть задания, определения, версии и схему; проверять YAML; экспортировать YAML</td></tr>
+        <tr><td><code ngNonBindable>jobs:edit</code></td><td>Создавать, изменять, удалять и восстанавливать задания, заданные во время работы, и импортировать их (API, терминал, MCP и кнопки Console)</td></tr>
+        <tr><td><code ngNonBindable>jobs:manage</code></td><td>Запускать, приостанавливать, возобновлять, останавливать и отменять любое задание, менять его расписание и выполнять пробный запуск определения</td></tr>
+    </tbody>
+</table>
+<p><strong>Для уже существующей установки:</strong> <code ngNonBindable>jobs:edit</code> — новое право. Группа или API-токен, у которых до обновления было <code ngNonBindable>jobs:manage</code>, само по себе его не получают, поэтому эти люди по-прежнему могут запускать и останавливать задания, но больше не могут создавать и менять задания, заданные во время работы, пока вы не дадите их группе <code ngNonBindable>jobs:edit</code>. На сервере без входа любой вызывающий считается доверенным, и ничего не меняется.</p>
+<h2 id="yaml">YAML</h2>
+<p>Любое задание можно увидеть и записать в виде YAML. В Console есть вид <em>Код</em>, который проверяет текст по мере ввода и показывает каждую проблему с номером строки и столбца. <code ngNonBindable>POST /yaml/check</code> делает ту же проверку без сохранения, а <code ngNonBindable>POST /yaml</code> превращает определение в YAML. Для обоих нужно только <code ngNonBindable>jobs:read</code>, и они ничего не меняют. Проверка сообщает обо всех проблемах сразу, у каждой есть код, поле и сообщение.</p>
+<h2 id="files">Файлы</h2>
+<p>Файл с именем <code ngNonBindable>*.job.yaml</code>, <code ngNonBindable>*.job.yml</code> или <code ngNonBindable>*.job.json</code> определяет задание с источником <code ngNonBindable>file</code>. Храните такие файлы в своём репозитории и разворачивайте вместе с сервером. Все примеры на этой странице — такие файлы. У плагина jobs две настройки (пути отсчитываются от каталога данных сервера):</p>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>definitionFiles</code></td><td>Пути или шаблоны (<code ngNonBindable>*</code>, <code ngNonBindable>**</code>). Задания перезагружаются при изменении файла.</td></tr>
+        <tr><td><code ngNonBindable>definitionDirectory</code></td><td>Каталог, файлы заданий которого загружаются</td></tr>
+    </tbody>
+</table>
+<p>Код может добавлять файлы через <code ngNonBindable>addJobFiles(globs)</code>, <code ngNonBindable>addJobDirectory(dir)</code> и <code ngNonBindable>addPackageJobs</code>. Задание из файла только для чтения: вы редактируете файл, а не задание. Испорченный файл сохраняет последнюю рабочую версию своего задания и поднимает пункт внимания <code ngNonBindable>jobs.source</code> и уведомление <code ngNonBindable>jobs:source:&lt;id&gt;</code>. Если файл удалить, его задание снимается с регистрации, а история остаётся. У плагина flows есть настройка <code ngNonBindable>definitionMode</code> (<code ngNonBindable>code</code> или <code ngNonBindable>seed</code>) для его собственных файлов. У плагина jobs такой настройки нет: его файлы всегда только для чтения.</p>
+<h2 id="test-runs">Пробные запуски</h2>
+<p><strong>Пробный запуск</strong> выполняет задание один раз, прямо сейчас и напрямую, и показывает результат и журнал. Для него нужно <code ngNonBindable>jobs:manage</code>. Пробный запуск не сохраняется в истории запусков, у него нет повторов и правила перекрытия. Он идёт не дольше тайм-аута задания и заканчивается статусом <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>timed_out</code> или <code ngNonBindable>cancelled</code>. Используйте его, прежде чем включить задание, особенно такое, которое что-то отправляет.</p>
+<h2 id="versions">Версии</h2>
+<p>Каждое сохранение — это <strong>версия</strong>, а каждый запуск записывает <code ngNonBindable>definitionVersion</code>, с которой он выполнялся. Вкладка «Версии» перечисляет их с указанием, кто и когда сохранил каждую. <strong>Восстановить</strong> возвращает старую версию, сохраняя её как новую, так что ничего не теряется. Двое, редактирующие одно задание, не перезапишут друг друга: обновление несёт <code ngNonBindable>expectedRevision</code>, на котором оно основано, а устаревшее получает 409 <code ngNonBindable>conflict</code> с текущей <code ngNonBindable>revision</code>. Тогда Console сохраняет то, что вы ввели, и предлагает перезагрузить или перезаписать.</p>
+<p>Определения хранятся в <code ngNonBindable>&lt;dataDir&gt;/jobs/definitions.json</code> (запись атомарная). С настройкой <code ngNonBindable>database</code> они хранятся в таблицах <code ngNonBindable>QdJobDefinitions</code> и <code ngNonBindable>QdJobDefinitionVersions</code> этой базы данных. При удалении задания его история остаётся в той мере, в какой её хранит планировщик, а в Node история запусков остаётся в памяти, если вы не дадите плагину провайдер хранилища.</p>
+<h2 id="console">Страница заданий в Console</h2>
+<p>Страница заданий перечисляет все задания со значками источника и типа. <strong>Новое задание</strong> открывает редактор: выберите, что оно делает, когда выполняется, настройки этого типа (форма, построенная по схеме сервера), права, параметры и опции. Вид <em>Код</em> показывает YAML с проверкой на лету. На странице самого задания есть <strong>Изменить</strong> и <strong>Пробный запуск</strong> (журнал и результат), а также раздел <em>Версии</em> со списком версий и кнопкой <strong>Восстановить</strong>. Пока в форме есть проблемы, сохранение недоступно. Тип flow перечисляет потоки сервера; без плагина flows он показан неактивным, с указанием причины. Люди без <code ngNonBindable>jobs:edit</code> могут просматривать задание, но не менять его. У задания из кода или из файла вместо «Изменить» есть <strong>Показать определение</strong>: оно открывает форму только для чтения с пояснением, что задание пришло из файла (или кода) и здесь его изменить нельзя.</p>
+<h2 id="api">API</h2>
+<p>Все маршруты находятся в <code ngNonBindable>/api/v1/qd/jobs/definitions</code>. <code ngNonBindable>&#123;id&#125;</code> — это имя или <code ngNonBindable>def:&lt;name&gt;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Метод</th><th>Путь</th><th>Право</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/schema</code></td><td><code ngNonBindable>jobs:read</code></td><td>Схема JSON задания и <code ngNonBindable>kinds</code> (type, title, <code ngNonBindable>configSchema</code>, <code ngNonBindable>available</code>) с <code ngNonBindable>ETag</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml/check</code></td><td><code ngNonBindable>jobs:read</code></td><td><code ngNonBindable>&#123; jobs, errors &#125;</code> со строкой и столбцом</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml</code></td><td><code ngNonBindable>jobs:read</code></td><td><code ngNonBindable>&#123; yaml &#125;</code> для <code ngNonBindable>definition</code> или <code ngNonBindable>ids</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>jobs:edit</code></td><td>201 <code ngNonBindable>&#123; definitions &#125;</code>; всё или ничего; <code ngNonBindable>overwrite</code> заменяет</td></tr>
+        <tr><td>GET, POST</td><td><code ngNonBindable>/</code></td><td>read, edit</td><td>Страница <code ngNonBindable>&#123; items, total &#125;</code> (<code ngNonBindable>q</code>, <code ngNonBindable>origin</code>); 201 и определение</td></tr>
+        <tr><td>GET, PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td>read, edit, edit</td><td>Определение; для обновления нужен <code ngNonBindable>expectedRevision</code>; 204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/test</code></td><td><code ngNonBindable>jobs:manage</code></td><td><code ngNonBindable>&#123; status, duration, error?, logs &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions[/&#123;n&#125;]</code></td><td><code ngNonBindable>jobs:read</code></td><td>Версии</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;/restore</code></td><td><code ngNonBindable>jobs:edit</code></td><td>Определение</td></tr>
+    </tbody>
+</table>
+<p>Создание — это <code ngNonBindable>POST /</code> с <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code>; обновление — <code ngNonBindable>PUT /&#123;id&#125;</code> с <code ngNonBindable>&#123; "definition": ..., "expectedRevision": 3 &#125;</code>. Определение отвечает полями <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>origin</code>, <code ngNonBindable>kind</code>, <code ngNonBindable>revision</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>definitionVersion</code> и <code ngNonBindable>definition</code>. Список и сведения о заданиях (<code ngNonBindable>GET /api/v1/qd/jobs</code>) содержат <code ngNonBindable>origin</code>, <code ngNonBindable>kind</code>, <code ngNonBindable>definitionVersion</code> и <code ngNonBindable>params</code>. Изменение или удаление задания из кода или из файла — 409 <code ngNonBindable>code_job</code>.</p>
+<p>У ошибок есть статус и <code ngNonBindable>code</code>:</p>
+<table>
+    <thead>
+        <tr><th>Код</th><th>Статус</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>invalid_definition</code>, <code ngNonBindable>invalid_field</code>, <code ngNonBindable>invalid_input</code>, <code ngNonBindable>invalid_yaml</code></td><td>400</td><td>Проблемы в определении, поле, входных данных запуска или YAML (проблемы перечислены)</td></tr>
+        <tr><td><code ngNonBindable>flows_required</code></td><td>400</td><td>Заданию нужен плагин flows</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code>, <code ngNonBindable>permission_escalation</code></td><td>403</td><td>Не хватает права, или у задания было бы право, которого нет у редактирующего</td></tr>
+        <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>Нет такого задания или версии</td></tr>
+        <tr><td><code ngNonBindable>name_taken</code>, <code ngNonBindable>conflict</code>, <code ngNonBindable>code_job</code></td><td>409</td><td>Имя занято, ревизия устарела или задание здесь нельзя изменить</td></tr>
+    </tbody>
+</table>
+<p>События <code ngNonBindable>job:created</code>, <code ngNonBindable>job:updated</code> и <code ngNonBindable>job:deleted</code> получают все, у кого есть <code ngNonBindable>jobs:read</code>; <code ngNonBindable>job:source-error</code> получают все, у кого есть <code ngNonBindable>jobs:manage</code>. Сохранения, удаления, восстановления, импорты и тесты попадают в аудит как <code ngNonBindable>jobs.definition.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>restore</code>, <code ngNonBindable>import</code> и <code ngNonBindable>test</code>.</p>
+<h2 id="terminal-and-mcp">Терминал и MCP</h2>
+<p>Команда <code ngNonBindable>jobs definitions</code> работает с определениями. Каждая форма принимает <code ngNonBindable>--json</code>, кроме <code ngNonBindable>delete</code> (она принимает <code ngNonBindable>--yes</code>).</p>
+<table>
+    <thead>
+        <tr><th>Команда</th><th>Право</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs definitions list</code>, <code ngNonBindable>show &lt;name&gt; [--yaml]</code>, <code ngNonBindable>versions &lt;name&gt;</code>, <code ngNonBindable>check</code>, <code ngNonBindable>export</code></td><td><code ngNonBindable>jobs:read</code></td></tr>
+        <tr><td><code ngNonBindable>create --definition &lt;yaml|json&gt;</code>, <code ngNonBindable>update &lt;name&gt; --definition</code>, <code ngNonBindable>delete &lt;name&gt; --yes</code>, <code ngNonBindable>restore &lt;name&gt; &lt;n&gt;</code>, <code ngNonBindable>import [--overwrite]</code></td><td><code ngNonBindable>jobs:edit</code></td></tr>
+        <tr><td><code ngNonBindable>test &lt;name&gt; [--params &lt;json&gt;]</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+    </tbody>
+</table>
+<p>Инструменты MCP — <code ngNonBindable>jobs_definitions_list</code>, <code ngNonBindable>_get</code>, <code ngNonBindable>_schema</code>, <code ngNonBindable>_check_yaml</code>, <code ngNonBindable>_save</code>, <code ngNonBindable>_delete</code> и <code ngNonBindable>_test</code> (у всех префикс <code ngNonBindable>jobs_definitions</code>). ИИ-клиенту стоит сначала прочитать схему, потом проверить свой YAML и только потом сохранять.</p>
+<p>См. также: <a routerLink="/docs/flows/overview">Flows</a>, <a routerLink="/docs/flows/parameters">параметры</a> и <a routerLink="/docs/flows/permissions">права потоков</a>.</p>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/jobs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Задания в Console</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">События</span>
+    </a>
+</div>

@@ -1,0 +1,50 @@
+<!-- source: 6006daf71975405a -->
+<h1>Log e audit</h1>
+<p>
+    Due pagine rispondono alla domanda «cosa è successo?». <strong>Log</strong> è il log del server stesso; <strong>Audit</strong> è il registro di chi ha fatto cosa. Questa pagina è per gli amministratori.
+</p>
+
+<h2 id="logs">Log</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/logs.webp" alt="La pagina Log: un grafico del volume per livello, i filtri e le voci del log" loading="lazy" />
+    <figcaption>La pagina Log</figcaption>
+</figure>
+<ol>
+    <li>Apri <strong>Log</strong>. Vedi un grafico delle voci per livello e sotto il log, in diretta.</li>
+    <li>Filtra per <strong>livello</strong> (fai clic su un livello per mostrarlo o nasconderlo), per testo, per <strong>servizio</strong> e per <strong>intervallo di tempo</strong> (In diretta, ultimi 15 minuti, ultima ora, ultime 24 ore, ultimi 7 giorni o un intervallo personalizzato). Fai clic su una colonna del grafico per vedere quel momento.</li>
+    <li>Premi <strong>Pausa</strong> per trattenere le nuove voci mentre leggi. Il pulsante indica poi quante ne sono arrivate; <strong>Riprendi</strong> le mostra. <strong>Vai alle più recenti</strong> ti riporta in fondo.</li>
+    <li>Scorri in alto e scegli <strong>Carica log precedenti</strong> per le voci più vecchie. Le eccezioni lunghe sono compresse: <em>Mostra altre N righe</em> le apre.</li>
+    <li><strong>Copia</strong> una voce, oppure <strong>Esporta</strong> le voci visualizzate come file di testo.</li>
+</ol>
+<p>
+    Una nota sotto la pagina dice dove è conservato il log: <em>in memoria: le ultime voci di questo processo</em>, oppure in un archivio che lo conserva dopo un riavvio (il plugin logs-seq lo conserva in Seq).
+    Quando il server esegue più copie, una voce indica con <em>Dalla copia</em> quale l'ha scritta. I messaggi del log e i nomi dei livelli non sono tradotti.
+</p>
+
+<h2 id="audit">Audit</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/audit.webp" alt="La pagina Audit: un grafico dell'attività, gli eventi e gli utenti più frequenti e il registro di chi ha fatto cosa" loading="lazy" />
+    <figcaption>La pagina Audit</figcaption>
+</figure>
+<ol>
+    <li>Apri <strong>Audit</strong> (permesso <code ngNonBindable>audit:read</code>). La pagina arriva con il plugin audit, che il plugin users aggiunge. Vedi chi ha fatto cosa e a chi, un grafico dell'attività e gli eventi e gli utenti più frequenti.</li>
+    <li>Filtra per evento, autore e utente. L'elenco si aggiorna in diretta man mano che si registrano nuove voci; in una pagina successiva aspetta finché non torni alla prima.</li>
+    <li>Esporta in CSV l'elenco filtrato.</li>
+</ol>
+<p>I plugin scrivono le proprie voci di audit per ciò che conta: un accesso, una modifica alle impostazioni, una pubblicazione, l'installazione di un tema, la creazione di un token.</p>
+
+<h2 id="next">Per continuare</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Panoramica e stato</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/console">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">Eventi</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Accesso e sicurezza</span>
+    </a>
+</div>

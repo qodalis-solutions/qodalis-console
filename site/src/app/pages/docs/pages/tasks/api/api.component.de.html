@@ -1,0 +1,104 @@
+<!-- source: cc66de01c46c87ff -->
+<h1>API-Referenz</h1>
+<p>Die API liegt auf jedem Server unter <code ngNonBindable>/api/v1/qd/tasks</code>, mit denselben Routen, Bodies und Fehlern. Sie nutzt die Anmeldung des Servers (eine Sitzung oder einen API-Token <code ngNonBindable>qd_pat_...</code> für Skripte und CI) sowie die Berechtigungen und Projektrollen, die auf <a routerLink="/docs/tasks/permissions">der Seite zu den Berechtigungen</a> beschrieben sind. Bodies sind JSON. Ein Body-Feld, das die API nicht kennt, wird ignoriert, sodass ein Client zurücksenden darf, was er gelesen hat.</p>
+<h2 id="conventions">Konventionen</h2>
+<ul>
+    <li><strong>Listen</strong> antworten mit <code ngNonBindable>&#123; items, total &#125;</code> und nehmen <code ngNonBindable>page</code> und <code ngNonBindable>size</code> (standardmäßig 20, höchstens 100). Die Filter unten sind bei jeder Route benannt; <code ngNonBindable>q</code> sucht und <code ngNonBindable>sort</code> ordnet.</li>
+    <li><strong>Eine Aufgabe wird angesprochen</strong> über <code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code> (<code ngNonBindable>RB-42</code>, in beliebiger Schreibweise) oder über ihre ID.</li>
+    <li><strong>Fehler</strong> nutzen die Fehlerform des Servers mit einem Code: 400 <code ngNonBindable>invalid_field</code> (mit dem Namen des Feldes), 403 <code ngNonBindable>forbidden</code> (und 403 für ein Konto ohne eine der beiden Berechtigungen), 404 <code ngNonBindable>not_found</code> (auch für das, was der Aufrufer nicht sehen darf), 409 <code ngNonBindable>conflict</code> (eine Version oder ein Status hat sich inzwischen geändert; die Antwort enthält die aktuelle Aufgabe), 409 <code ngNonBindable>key_taken</code>, 409 <code ngNonBindable>project_archived</code> und 429 <code ngNonBindable>limit_reached</code> (ein Flow hat zu viele Aufgaben angelegt).</li>
+    <li><strong>Versionen.</strong> Ein Schreibvorgang sendet die <code ngNonBindable>version</code>, die er gelesen hat, als <code ngNonBindable>expectedVersion</code>. Eine Verschiebung auf dem Board und eine Sammeländerung brauchen keine. Siehe <a routerLink="/docs/tasks/projects-and-tasks" fragment="versions">Versionen und Konflikte</a>.</li>
+    <li><strong>Anlegen</strong> antwortet mit 201 und dem neuen Element; das <strong>Löschen</strong> eines Projekts oder einer Aufgabe antwortet mit 204.</li>
+</ul>
+<h2 id="routes">Routen</h2>
+<p>Die Spalte <em>Braucht</em> ist die niedrigste Rolle im Projekt oder die Berechtigung.</p>
+<table>
+    <thead>
+        <tr><th>Methode und Pfad</th><th>Braucht</th><th>Was</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /projects</code></td><td><code ngNonBindable>tasks:use</code></td><td>Die Projekte, die der Aufrufer sieht, jeweils mit <code ngNonBindable>role</code> und <code ngNonBindable>member</code>; <code ngNonBindable>?archived=true|false|all</code></td></tr>
+        <tr><td><code ngNonBindable>POST /projects</code></td><td><code ngNonBindable>tasks:use</code></td><td>Ein Projekt anlegen (der Aufrufer wird sein Administrator). 409 <code ngNonBindable>key_taken</code>, wenn der Schlüssel existiert. Nur <code ngNonBindable>tasks:admin</code>, wenn <code ngNonBindable>allowProjectCreation</code> den Wert <code ngNonBindable>admins</code> hat</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;</code></td><td>viewer</td><td>Ein Projekt, mit <code ngNonBindable>role</code> und <code ngNonBindable>member</code></td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;</code></td><td>admin</td><td>Es ändern (<code ngNonBindable>expectedVersion</code>)</td></tr>
+        <tr><td><code ngNonBindable>DELETE /projects/&#123;key&#125;?confirm=&#123;key&#125;</code></td><td><code ngNonBindable>tasks:admin</code></td><td>Das Projekt mit seinen Aufgaben löschen; 204</td></tr>
+        <tr><td><code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>, <code ngNonBindable>/unarchive</code></td><td>admin</td><td>Ein archiviertes Projekt lehnt Schreibvorgänge mit 409 <code ngNonBindable>project_archived</code> ab</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/members</code></td><td>viewer</td><td>Die Mitglieder: Benutzer, Gruppen oder Flows, jeweils mit einer Rolle</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/members</code></td><td>admin</td><td>Die ganze Mitgliederliste speichern. Ein Eintrag ist <code ngNonBindable>&#123; kind: 'user' | 'group' | 'flow', subjectId, role &#125;</code>; ein Eintrag <code ngNonBindable>flow</code> braucht einen existierenden Flow und einen Aufrufer mit <code ngNonBindable>flows:read</code> (ein Flow, der schon in der Liste steht, bleibt, wenn jemand anderes speichert); ohne das Plugin Flows ist es 400 <code ngNonBindable>invalid_field</code>. Die Antwort nennt den Flow. Ein Projekt behält einen Administrator, der eine Person oder eine Gruppe ist</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/statuses</code></td><td>viewer</td><td>Der Workflow, in Reihenfolge</td></tr>
+        <tr><td><code ngNonBindable>POST /projects/&#123;key&#125;/statuses</code></td><td>admin</td><td>Einen Status hinzufügen (Name, Kategorie, Farbe); 201</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/statuses/&#123;id&#125;</code></td><td>admin</td><td>Einen Status ändern. Wird seine Kategorie geändert, setzt oder löscht das <code ngNonBindable>completedAt</code> seiner Aufgaben</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/statuses/order</code></td><td>admin</td><td>Die Reihenfolge festlegen</td></tr>
+        <tr><td><code ngNonBindable>DELETE /projects/&#123;key&#125;/statuses/&#123;id&#125;?moveTo=</code></td><td>admin</td><td>Einen Status löschen und seine Aufgaben nach <code ngNonBindable>moveTo</code> verschieben. Ein Status <code ngNonBindable>todo</code> und ein Status <code ngNonBindable>done</code> bleiben immer</td></tr>
+        <tr><td><code ngNonBindable>GET</code> und <code ngNonBindable>POST /projects/&#123;key&#125;/labels</code></td><td>viewer, admin</td><td>Auflisten, ein Label hinzufügen (Name, Farbe); 201</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> und <code ngNonBindable>DELETE /projects/&#123;key&#125;/labels/&#123;id&#125;</code></td><td>admin</td><td>Ein Label ändern, löschen</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/board</code></td><td>viewer</td><td>Das Board: die Status in Reihenfolge, jeweils mit ihren ersten 50 Aufgaben nach Rang und ihrer Gesamtzahl</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/board/&#123;statusId&#125;?page=</code></td><td>viewer</td><td>Weitere Aufgaben eines Status</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks</code></td><td>viewer</td><td>Die Liste über die Projekte, die der Aufrufer sieht, siehe <a href="#list-filters">Filter</a></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks</code></td><td>member</td><td>Eine Aufgabe anlegen; 201</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code></td><td>viewer</td><td>Eine Aufgabe. Sie liest die Erwähnungen des Aufrufers nicht</td></tr>
+        <tr><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td><td>member</td><td>Eine Aufgabe ändern (<code ngNonBindable>expectedVersion</code>). Nimmt auch <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>, <code ngNonBindable>addLabels</code> und <code ngNonBindable>removeLabels</code> (Personen und Labels per ID oder Name; ein vollständiges <code ngNonBindable>assignees</code> oder <code ngNonBindable>labels</code> im selben Body gewinnt)</td></tr>
+        <tr><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;?expectedVersion=</code></td><td>admin</td><td>Löschen (weich); 204</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td><td>member</td><td><code ngNonBindable>&#123; statusId, before?, after? &#125;</code>: ein Status und ein Platz auf dem Board in einem Schreibvorgang. Keine Version nötig</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/bulk</code></td><td>member, pro Aufgabe</td><td>Siehe <a href="#bulk">Sammeländerungen</a></td></tr>
+        <tr><td><code ngNonBindable>GET</code> und <code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td><td>viewer, member</td><td>Auflisten, einen Kommentar hinzufügen; 201</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> und <code ngNonBindable>DELETE /tasks/&#123;ref&#125;/comments/&#123;id&#125;</code></td><td>member</td><td>Einen Kommentar ändern oder löschen. Sein Autor darf das; ein Projektadministrator darf jeden löschen</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;ref&#125;/activity</code></td><td>viewer</td><td>Der Verlauf: eine Zeile pro Feldänderung (wer, wann, Feld, von, nach)</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> und <code ngNonBindable>DELETE /tasks/&#123;ref&#125;/watch</code></td><td>viewer</td><td>Beobachten, nicht mehr beobachten</td></tr>
+        <tr><td><code ngNonBindable>GET /my-work</code></td><td><code ngNonBindable>tasks:use</code></td><td>Der Posteingang des Aufrufers (<code ngNonBindable>kind</code> ist <code ngNonBindable>assigned</code>, <code ngNonBindable>due</code>, <code ngNonBindable>mentioned</code>, <code ngNonBindable>watching</code>, <code ngNonBindable>approval</code> mit dem Plugin Flows oder eine Art, die ein anderes Plugin hinzufügt). Siehe <a routerLink="/docs/tasks/my-work-and-notifications" fragment="my-work">Meine Arbeit</a></td></tr>
+        <tr><td><code ngNonBindable>GET /my-work/count</code></td><td><code ngNonBindable>tasks:use</code></td><td><code ngNonBindable>&#123; total, totals, unavailable, timeZone, today &#125;</code> für das Menü-Badge: <code ngNonBindable>timeZone</code> ist die Zeitzone von Tasks und <code ngNonBindable>today</code> ihr Kalendertag, sodass ein Client Tage so beschriftet, wie der Server sie zählt</td></tr>
+        <tr><td><code ngNonBindable>POST /my-work/mentions/read</code></td><td><code ngNonBindable>tasks:use</code></td><td>Erwähnungen als gelesen markieren: <code ngNonBindable>&#123; refs &#125;</code> oder <code ngNonBindable>&#123; all: true &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /people?project=</code></td><td>viewer</td><td>Wer im Projekt zugewiesen und erwähnt werden darf, für Auswahlfelder (ID, Name); <code ngNonBindable>q</code> filtert nach Name; seitenweise</td></tr>
+    </tbody>
+</table>
+<h2 id="list-filters">Aufgaben filtern</h2>
+<p><code ngNonBindable>GET /tasks</code> nimmt diese Query-Parameter. Sie werden mit <em>und</em> verknüpft.</p>
+<table>
+    <thead>
+        <tr><th>Parameter</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>project</code></td><td>Ein Projektschlüssel</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td>Ein <strong>Name oder eine ID</strong> eines Status. Ein Name passt ohne Beachtung von Groß- und Kleinschreibung, Leerzeichen, Bindestrichen und Unterstrichen (<code ngNonBindable>in-progress</code> findet „In progress“), in einem Projekt oder über Projekte hinweg; eine ID passt exakt. Siehe <a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">Statusnamen</a></td></tr>
+        <tr><td><code ngNonBindable>category</code></td><td><code ngNonBindable>todo</code>, <code ngNonBindable>active</code>, <code ngNonBindable>done</code> oder <code ngNonBindable>open</code> (jeder Status, der nicht <code ngNonBindable>done</code> ist)</td></tr>
+        <tr><td><code ngNonBindable>assignee</code></td><td>Eine Person oder <code ngNonBindable>me</code></td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>Eine Person</td></tr>
+        <tr><td><code ngNonBindable>label</code></td><td>Ein Label</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>, <code ngNonBindable>high</code> oder <code ngNonBindable>urgent</code></td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>Ein <strong>Fälligkeitswort</strong>: <code ngNonBindable>overdue</code> (der Tag liegt vor heute und der Status ist nicht <code ngNonBindable>done</code>), <code ngNonBindable>today</code> (der Tag ist heute), <code ngNonBindable>week</code> (heute bis heute plus 6 Tage) oder <code ngNonBindable>none</code> (kein Fälligkeitsdatum). Tage werden in der <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">Zeitzone von Tasks</a> gezählt</td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>Eine übergeordnete Aufgabe: listet ihre Unteraufgaben</td></tr>
+        <tr><td><code ngNonBindable>q</code></td><td>Suchtext</td></tr>
+        <tr><td><code ngNonBindable>sort</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>Reihenfolge und Seiten</td></tr>
+    </tbody>
+</table>
+<p>Der <em>Filter</em> für die Fälligkeit nutzt diese vier Wörter. Der <em>Wert</em> eines Fälligkeitsdatums, das du schreibst (<code ngNonBindable>dueAt</code> und <code ngNonBindable>startAt</code> in <code ngNonBindable>POST /tasks</code>, <code ngNonBindable>PUT /tasks/&#123;ref&#125;</code> und Sammeländerung), nimmt ein Datum oder die Wörter <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code>, einen Wochentag und Versätze wie <code ngNonBindable>+3d</code> an: siehe <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes">Was dueAt annimmt</a>.</p>
+<h2 id="bulk">Sammeländerungen</h2>
+<p><code ngNonBindable>POST /tasks/bulk</code> ändert bis zu 200 Aufgaben in einer Anfrage:</p>
+<div class="code-block">
+    <span class="code-label">json Body</span>
+    <pre ngNonBindable><code>&#123;
+  "refs": ["RB-41", "RB-42"],
+  "set": &#123; "priority": "high", "addAssignees": ["ann"], "dueAt": "friday" &#125;
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>set</code> nimmt <code ngNonBindable>statusId</code>, <code ngNonBindable>priority</code>, <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>, <code ngNonBindable>addLabels</code>, <code ngNonBindable>removeLabels</code> und <code ngNonBindable>dueAt</code> und muss mindestens eines nennen. Jede Aufgabe wird für sich geprüft und beantwortet: Die Antwort ist <code ngNonBindable>&#123; results, succeeded, failed &#125;</code>, und jedes Ergebnis enthält <code ngNonBindable>ref</code>, <code ngNonBindable>ok</code> und die Aufgabe oder den Fehler. Jeder Eintrag wird gelesen, geprüft und auf der gerade gelesenen Version geschrieben; bei einem Versionskonflikt wird er neu gelesen und noch einmal angewendet, und ein zweiter Konflikt ergibt für diesen Eintrag <code ngNonBindable>conflict</code>. Ein Status, der inzwischen gelöscht wurde, ergibt <code ngNonBindable>invalid_field</code> bei <code ngNonBindable>statusId</code>. Ein unerwarteter Fehler ergibt für diesen Eintrag <code ngNonBindable>&#123; ref, ok: false, error: "internal" &#125;</code> (ohne Meldung; er wird protokolliert), und die übrigen Einträge laufen weiter. Ein Fälligkeitswort wird einmal für die Anfrage aufgelöst, daher erhält jede Aufgabe denselben Tag. Jede Person wird für die ganze Anfrage einmal benachrichtigt.</p>
+<h2 id="events">Events</h2>
+<p>Das Plugin deklariert seine Events im Event-Katalog des Servers (Gruppe <em>Tasks</em>) und veröffentlicht sie auf dem Event-Bus mit der Zielgruppe <code ngNonBindable>authenticated</code>, <strong>pro Event eingegrenzt</strong> auf die Konten, die das Projekt sehen können: seine Mitglieder, ihre Gruppen, <code ngNonBindable>tasks:admin</code> und bei einem Projekt, das nicht privat ist, alle mit <code ngNonBindable>tasks:use</code>. Ein Event trägt nie Werte, daher erfährt eine Person, die ein Feld nicht sehen darf, nichts davon.</p>
+<table>
+    <thead>
+        <tr><th>Event</th><th>Wann</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task:created</code></td><td>Eine Aufgabe wurde angelegt</td></tr>
+        <tr><td><code ngNonBindable>task:updated</code></td><td>Eine Aufgabe wurde geändert. <code ngNonBindable>fields</code> enthält die Namen der geänderten Felder</td></tr>
+        <tr><td><code ngNonBindable>task:moved</code></td><td>Eine Aufgabe hat Status oder Platz gewechselt. Jede Statusänderung ist eine Verschiebung: Sie hat <code ngNonBindable>fromStatusId</code>, <code ngNonBindable>toStatusId</code>, <code ngNonBindable>fromCategory</code> und <code ngNonBindable>toCategory</code>. Ein mit <code ngNonBindable>moveTo</code> gelöschter Status veröffentlicht eines pro Aufgabe</td></tr>
+        <tr><td><code ngNonBindable>task:deleted</code></td><td>Eine Aufgabe wurde gelöscht</td></tr>
+        <tr><td><code ngNonBindable>task:commented</code></td><td>Ein Kommentar wurde hinzugefügt, bearbeitet oder gelöscht. Es hat außerdem <code ngNonBindable>commentId</code> und <code ngNonBindable>commentAction</code> (<code ngNonBindable>added</code>, <code ngNonBindable>edited</code> oder <code ngNonBindable>deleted</code>): eine ID und ein Wort, nie den Text</td></tr>
+        <tr><td><code ngNonBindable>task:project-changed</code></td><td>Ein Projekt, seine Mitglieder, sein Workflow oder seine Labels haben sich geändert. Auch das, was die Änderung der Kategorie eines Status veröffentlicht, anstelle eines <code ngNonBindable>task:moved</code> pro Aufgabe</td></tr>
+        <tr><td><code ngNonBindable>task:mentions-read</code></td><td>Eine Person hat ihre Erwähnungen gelesen. Nur an diese Person gesendet (<code ngNonBindable>actor</code>, <code ngNonBindable>marked</code>)</td></tr>
+    </tbody>
+</table>
+<p>Die Daten der übrigen sind <code ngNonBindable>projectId</code>, <code ngNonBindable>projectKey</code>, <code ngNonBindable>ref</code>, <code ngNonBindable>taskId</code>, <code ngNonBindable>actor</code>, <code ngNonBindable>version</code> und <code ngNonBindable>fields</code>. Das Board und die Liste der Console hören auf sie und lesen neu, was sich geändert hat. Andere Plugins können sie wie jedes Event abonnieren: siehe <a routerLink="/docs/events/subscribing">Abonnieren</a>. Eine Änderung durch einen Schritt eines Flows hat <code ngNonBindable>actor: &#123; id, name, flowId, runId &#125;</code> und <code ngNonBindable>hops</code> um eins mehr als der Lauf, womit eine Kette von Flows bei Tiefe 5 gestoppt wird. Der Flows-Trigger <code ngNonBindable>trigger.task</code> hört auf <code ngNonBindable>task:created</code>, <code ngNonBindable>task:moved</code> und <code ngNonBindable>task:commented</code>: siehe <a routerLink="/docs/tasks/flows-and-tasks">Flows und Aufgaben</a>.</p>
+<h2 id="flows-api">Was zur Flows-API gehört</h2>
+<p>Zwei Dinge, die von Tasks kommen, beantwortet das Plugin Flows unter <code ngNonBindable>/api/v1/qd/flows</code> (siehe <a routerLink="/docs/flows/api">seine API-Referenz</a>): das <strong><code ngNonBindable>lastTriggerError</code></strong> eines Flows (<code ngNonBindable>&#123; message, at, code? &#125;</code>, bei <code ngNonBindable>GET /flows</code> und <code ngNonBindable>GET /flows/&#123;id&#125;</code>) und <strong><code ngNonBindable>dataHidden: true</code></strong> bei den Läufen eines Flows, der Mitglied eines privaten Projekts ist. Der Schrittkatalog (<code ngNonBindable>GET /flows/steps</code>) listet die Schritte <code ngNonBindable>tasks.*</code> und <code ngNonBindable>trigger.task</code>, wenn beide Plugins da sind.</p>
+<h2 id="deleted-tasks">Gelöschte Aufgaben</h2>
+<p>Eine gelöschte Aufgabe ist für die API sofort unsichtbar und wird nach <code ngNonBindable>deletedTaskDays</code> vom täglichen Job <code ngNonBindable>tasks.cleanup</code> aus dem Speicher entfernt.</p>

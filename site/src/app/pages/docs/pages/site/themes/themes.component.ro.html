@@ -1,0 +1,96 @@
+<!-- source: 74f43185ed3e921b -->
+<h1>Teme</h1>
+<p>
+    O temă dă unui site aspectul: culori, fonturi, un antet și un subsol, pagini și secțiuni gata făcute de la care poți porni și,
+    uneori, blocuri, stiluri și scripturi proprii. Pagina este pentru cel care alege cum arată un site și pentru
+    administratorul care hotărăște ce teme oferă un server și în care are încredere.
+</p>
+
+<h2 id="shipped">Cele zece teme livrate</h2>
+<p>Se instalează odată cu pluginul și nu au nevoie de nimic altceva.</p>
+<table>
+    <thead><tr><th>Temă</th><th>Pentru</th></tr></thead>
+    <tbody>
+        <tr><td>Atlas</td><td>Firme de consultanță, finanțe, drept și B2B: bleumarin profund și piatră caldă, cu un singur accent de alamă.</td></tr>
+        <tr><td>Ember</td><td>Restaurante, cafenele, brutării și baruri: cărbune și crem cu portocaliu de jar, un card în stil de meniu tipărit și o bandă de rezervări.</td></tr>
+        <tr><td>Folio</td><td>Portofolii de designeri, dezvoltatori și fotografi: tipografie supradimensionată și coperți mari de proiect.</td></tr>
+        <tr><td>Harbor</td><td>Servicii și afaceri locale: un aspect calm, aerisit, construit în jurul fotografiilor.</td></tr>
+        <tr><td>Lumen</td><td>Site-uri de software și de produs: întâi întunecat, cu un singur accent luminos, grile bento și un bloc de terminal.</td></tr>
+        <tr><td>Manual</td><td>Documentație, centre de ajutor și manuale: navigare în stânga, „Pe această pagină” în dreapta, un câmp de căutare.</td></tr>
+        <tr><td>Market</td><td>Meșteșugari și mărci mici: grile de produse, etichete de preț și insigne, fără coș și fără finalizarea comenzii.</td></tr>
+        <tr><td>Quill</td><td>Bloguri, reviste și newslettere: o pagină ca hârtia caldă, un font cu serife pentru lectură lungă și un mod de noapte.</td></tr>
+        <tr><td>Summit</td><td>Conferințe, lansări, cursuri și întâlniri: culori saturate, date uriașe, un bloc de program.</td></tr>
+        <tr><td>Verde</td><td>Clinici, wellness și meserii locale prietenoase: verde salvie pe alb cald, text mare.</td></tr>
+    </tbody>
+</table>
+<p>Aspectul simplu încorporat este o temă numită <code ngNonBindable>base</code>. Nu are fișiere și nu poate fi eliminată.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-themes.webp" alt="Ecranul Teme, cu lista temelor instalate și o previzualizare a fiecăreia" loading="lazy" />
+    <figcaption>Ecranul Teme</figcaption>
+</figure>
+
+<h2 id="apply">Pune o temă pe un site</h2>
+<ol>
+    <li>Deschide site-ul și alege <strong>Temă</strong> în grupul Design. Vezi tema pe care o folosește acum site-ul.</li>
+    <li>Alege <strong>Schimbă tema</strong> și alege altă temă. Vezi o previzualizare a paginilor cu ea și schemele ei de culori.</li>
+    <li>Pentru <em>Culori și fonturi</em> și pentru <em>Antet și subsol</em>, alege <em>Folosește-le pe cele ale temei</em> sau <em>Păstrează-le pe ale mele</em>. În terminal acestea sunt <code ngNonBindable>--keep-tokens</code> și <code ngNonBindable>--keep-chrome</code>.</li>
+    <li>Alege <strong>Aplică tema</strong>. Nu se publică nimic, iar paginile, meniurile, formularele și fișierele tale rămân cum sunt. Noul aspect devine activ la următoarea publicare. Consola oferă <strong>Anulează</strong>.</li>
+</ol>
+<p>
+    Poți adăuga la un site și doar paginile și secțiunile gata făcute ale unei teme (ajung ca ciorne, cu adrese
+    libere) și poți porni un site nou de la o temă în dialogul Site nou. În terminal:
+    <code ngNonBindable>site themes apply</code>, <code ngNonBindable>site themes add</code> and <code ngNonBindable>site themes preview</code>.
+</p>
+
+<h2 id="more-themes">Instalează mai multe teme</h2>
+<p>Ai nevoie de <code ngNonBindable>site:themes</code>.</p>
+<ul>
+    <li><strong>Din Plugin store.</strong> Fila <em>Magazin</em> a ecranului Teme listează teme cu Instalează și cu actualizare la o versiune mai nouă. Înainte de instalare spune dacă magazinul a verificat scripturile temei.</li>
+    <li><strong>Dintr-un zip.</strong> Încarcă un pachet de temă. Serverul îl verifică mai întâi și îți spune ce nu este în regulă. Un pachet are cel mult 20 MB împachetat și 400 de fișiere.</li>
+    <li><strong>Din propriul site.</strong> Un site poate fi exportat ca temă: alegi ce pagini și secțiuni intră, îi dai un nume, o versiune și un autor, iar tema se instalează pe server.</li>
+</ul>
+<p>Serverul refuză să înlocuiască o temă instalată cu același id sau să instaleze o versiune mai veche peste una mai nouă, dacă nu îi ceri explicit. O temă folosită de un site nu poate fi eliminată.</p>
+
+<h2 id="scripts">Scripturi și încredere</h2>
+<p>
+    Cele mai multe teme sunt doar stiluri. O temă poate aduce și un script. Scriptul unei teme rulează pe paginile publicate
+    fără sandbox când:
+</p>
+<ul>
+    <li>tema vine cu pluginul (cele zece teme de mai sus): temele livrate sunt întotdeauna de încredere;</li>
+    <li>un administrator a <strong>acordat încredere</strong> temei în ecranul Teme (Consola arată cine a acordat încrederea și versiunea exactă la care se aplică); sau</li>
+    <li>tema vine din Plugin store, iar un moderator a aprobat exact acea versiune. Fiecare versiune a unei teme din magazin care are scripturi are nevoie de această aprobare, inclusiv cele publicate de Qodalis Solutions.</li>
+</ul>
+<p>
+    Altfel, tema se instalează, iar scriptul ei rulează într-un sandbox. Pe o pagină care are și scripturile proprii ale site-ului, nu rulează deloc.
+    Setarea serverului <code ngNonBindable>themeScripts</code> stabilește politica:
+    <code ngNonBindable>allow</code> (implicit), <code ngNonBindable>official</code> sau <code ngNonBindable>deny</code>; când scripturile nu sunt permise, paginile se construiesc fără ele.
+    Când un site și Consola răspund la aceeași adresă, un script al site-ului ar putea acționa ca administrator: vezi
+    <a routerLink="/docs/site/addresses" fragment="isolate-host">Ține Consola departe de adresa unui site</a>.
+</p>
+<p class="note">
+    Verificarea magazinului contează doar prin <code ngNonBindable>https</code>. Prin <code ngNonBindable>http</code> simplu, chiar și pe <code ngNonBindable>localhost</code>, nimic din magazin nu este considerat de încredere.
+</p>
+
+<h2 id="own-theme">Scrie o temă</h2>
+<p>
+    O temă este un folder cu un <code ngNonBindable>theme.json</code> (id, nume, versiune, culori, fonturi) și, opțional, pagini, secțiuni, blocuri, stiluri și scripturi.
+    Linia de comandă <code ngNonBindable>site-engine</code> verifică una: <code ngNonBindable>npx &#64;qodalis/site-engine theme check &lt;dir&gt;</code>.
+    Cele zece teme livrate sunt exemplele.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Pagini și blocuri</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicare și versiuni</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Pluginuri și Plugin store</span>
+    </a>
+</div>

@@ -1,0 +1,173 @@
+<!-- source: 4a34b1ef2f061fce -->
+<h1>Ein Mechanismus, viele Kopien</h1>
+<p>Mehrere Kopien eines Servers können hinter einer Adresse laufen, und eine Funktion, die einen Wert aufbewahrt, „um nicht erneut zu fragen“, muss sich dann auf jeder Kopie gleich verhalten. Der Server hat deshalb <strong>einen</strong> Weg, einen solchen Wert aufzubewahren, seinen <a routerLink="/docs/cache/overview">Cache</a>, und ein paar klare Regeln dafür, was im Arbeitsspeicher eines einzelnen Prozesses bleiben darf. Diese Seite richtet sich an Plugin-Autoren (die Regel, mit einem Beispiel pro Server) und an Administratoren (was der Tab Cache der Console zeigt und was jede Kopie erreicht).</p>
+<p class="note">Alles hier ist auf den Servern für Node.js, Python und .NET gleich: dieselben Events, Routen, Namen und Regeln, geprüft mit gemeinsamen Testvektoren. Nur der Code unterscheidet sich.</p>
+<h2 id="rule">Die Regel für Plugin-Autoren</h2>
+<p>Alles, was du nur aufbewahrst, um einen Wert nicht neu zu berechnen oder erneut abzurufen, und was sich <strong>als JSON schreiben lässt</strong>, geht durch den Cache: <code ngNonBindable>context.cache</code> (oder <code ngNonBindable>context.cache.local</code>, wenn der Wert diese Maschine betrifft), mit <code ngNonBindable>getOrCreate</code>, einer TTL und Tags. Invalidiert wird mit <code ngNonBindable>invalidateOn(&lt;the change event&gt;)</code>, <strong>nie allein durch ein lokales Löschen</strong>. Ein lokales Löschen sieht nur eine Kopie; die anderen behalten den alten Wert, bis er abläuft.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js
+const rates = await context.cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600, tags: ['rates'] &#125;);
+// when the rates change anywhere (an event every copy receives), drop the tag
+context.cache.invalidateOn('shop:rates-changed', () =&gt; ['rates']);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python
+rates = await context.cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, tags=["rates"]))
+context.cache.invalidate_on("shop:rates-changed", lambda event: ["rates"])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
+var rates = await cache.GetOrCreateAsync("rates", () =&gt; LoadRatesAsync(), new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);   // returns an IDisposable: dispose it when the plugin stops</code></pre>
+</div>
+<p>Eine Factory, die eine Ausnahme wirft, speichert nichts, gleichzeitige Aufrufer führen sie nur einmal aus, und ein Wert, der vor einer Invalidierung gelesen wurde, wird danach nie gespeichert. Alle Optionen findest du unter <a routerLink="/docs/cache/api">die Cache-API</a>.</p>
+<h2 id="process">Was im Prozess bleiben darf</h2>
+<p>Manches darf nicht durch den Cache gehen. Es bleibt im Arbeitsspeicher des Prozesses:</p>
+<ul>
+    <li>lebende Handles und Clients (eine Verbindung, ein Socket, ein Scheduler);</li>
+    <li>Secrets;</li>
+    <li>synchrone Hot Paths, bei denen das Warten auf einen Speicher nicht infrage kommt (kompilierte Flow-Graphen, geparste Ausdrücke);</li>
+    <li>Zustand, der aus nichts abgeleitet ist und sich deshalb nicht neu berechnen lässt (Trigger-Indizes, Sperren nach Fehlversuchen, Ratenbegrenzungen);</li>
+    <li>dauerhafte Rückfallstände (die letzte gute Kopie einer Datei);</li>
+    <li>alles innerhalb der Event-Maschinerie (Transporte, der Bus, die Liste der Abonnenten, Event-Nummern). <strong>Der Events-Code verwendet nie den Cache</strong>, denn der Cache sagt es den anderen Kopien über Events: Ein Cache, von dem Events abhängen, würde auf sich selbst warten.</li>
+</ul>
+<h3 id="register">Ein lokaler Cache registriert sich, damit man ihn sieht</h3>
+<p>Ein Wert, der im Prozess bleibt und ein Cache ist (er lässt sich neu aufbauen und hat eine Größe), <strong>registriert sich selbst</strong>, damit ein Administrator ihn sieht und sich nicht fragen muss, was der Server im Arbeitsspeicher hält. Die Registrierung besteht aus einem Namen, einem Titel, einer Funktion für die Zahlen und, wenn Leeren unbedenklich ist, einer Funktion, die ihn leert.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: a plugin receives the cache when it is mounted (setCache)
+const unregister = cache.registerLocal(&#123;
+    name: 'shop.parsed-prices',            // &lt;plugin&gt;.&lt;what&gt;, one per name
+    title: 'Parsed price lists',           // what a person reads
+    stats: () =&gt; (&#123; entries: parsed.size, bytes: parsedBytes, hits, misses &#125;),   // bytes, hits, misses are optional
+    clear: () =&gt; parsed.clear(),           // optional: without it the Console offers no Clear
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python
+unregister = cache.register_local(QdLocalCacheRegistration(
+    "shop.parsed-prices", "Parsed price lists",
+    lambda: &#123;"entries": len(parsed), "hits": hits, "misses": misses&#125;,   # entries, and optionally bytes, hits, misses
+    parsed.clear,                                                       # optional; may be a coroutine function
+))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET
+var handle = cache.RegisterLocal(new QdLocalCacheRegistration
+&#123;
+    Name = "shop.parsed-prices",
+    Title = "Parsed price lists",
+    Stats = () =&gt; new QdLocalCacheNumbers(entries, bytes, hits, misses),
+    Clear = () =&gt; parsed.Clear(),       // optional
+&#125;);
+// dispose the handle to unregister; QdLocalCacheRegistrar does it for you when the server stops</code></pre>
+</div>
+<ul>
+    <li>Ein Name hat die Form <code ngNonBindable>&lt;plugin&gt;.&lt;what&gt;</code> und ist eindeutig. Der Host verwirft die Registrierungen eines Plugins, wenn das Plugin stoppt.</li>
+    <li>Nur Zahlen verlassen den Prozess: nie Schlüssel oder Werte.</li>
+    <li>Wenn <code ngNonBindable>stats</code> eine Ausnahme wirft, wird der Cache mit Nullen und <code ngNonBindable>unavailable: true</code> aufgeführt.</li>
+    <li>Die eigenen des Servers: <code ngNonBindable>flows.compiled-graphs</code>, <code ngNonBindable>flows.expressions</code>, <code ngNonBindable>events-database.groups</code> (nur Statistik: Das Plugin übergibt die Funktion, der Events-Code ruft den Cache nie auf) und <code ngNonBindable>docker.folder-checks</code>.</li>
+</ul>
+<h2 id="private">Private Namensräume</h2>
+<p>Ein Namensraum kann als <strong>privat</strong> deklariert werden, und mit ihm jeder Namensraum darin. Die API (<code ngNonBindable>GET /cache/entry</code>), der Befehl <code ngNonBindable>cache get</code>, MCP und die Console zeigen dann Schlüssel, Größe, Ablauf und Tags seiner Einträge, <strong>nie den Wert</strong>: Die Antwort trägt <code ngNonBindable>private: true</code>, und die Console sagt „Dieser Wert wird nicht angezeigt“. Verwende das für alles, was nur das Plugin lesen soll, etwa die gespeicherten Ergebnisse von Flow-Schritten.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>context.cache.namespace('vault', &#123; private: true &#125;);            // Node.js</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>context.cache.namespace("vault", private=True)                  # Python</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>cache.Namespace("vault", new QdCacheNamespaceOptions &#123; Private = true &#125;);   // .NET</code></pre>
+</div>
+<p>Ein privater Namensraum verbirgt den Wert vor den Personen, die den Cache durchsuchen. Er verschlüsselt ihn nicht: Bei einem Redis-Speicher liegt der Wert wie jede gecachte Antwort unverschlüsselt in Redis, also halte dieses Redis dort, wo nur die Server es erreichen. Die Principals des Users-Plugins und die HTTP-Antworten pro Token sind auf dieselbe Weise privat.</p>
+<h2 id="copies">Wie eine Änderung jede Kopie erreicht</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Wie eine gespeicherte Einstellung oder eine Cache-Leerung auf einer Kopie die anderen erreicht (scrollt auf einem schmalen Bildschirm seitwärts)">
+        <svg viewBox="0 0 780 392" role="img" aria-labelledby="cm-copies-t cm-copies-d" style="min-width: 640px">
+            <title id="cm-copies-t">Wie eine gespeicherte Einstellung oder eine Cache-Leerung auf einer Kopie die anderen Kopien erreicht</title>
+            <desc id="cm-copies-d">Kopie A speichert eine Einstellung oder leert einen Cache-Eintrag. Sie speichert den Abschnitt im gemeinsamen Einstellungsspeicher oder löscht die Einträge und meldet die Änderung auf dem Event-Transport, den alle Kopien teilen: config:changed mit dem Namen des Abschnitts oder cache:invalidated mit dem Namensraum und den Schlüsseln oder Tags. Kopie B und Kopie C empfangen das Event, ignorieren es, wenn es von ihnen selbst kam, und lesen den Abschnitt erneut aus dem Speicher oder verwerfen dieselben Einträge aus ihrem eigenen Speicher. Alle 5 Minuten vergleicht außerdem jede Kopie die Versionen ihrer Einstellungsabschnitte mit dem Speicher und lädt die zurückliegenden neu, sodass eine verlorene Meldung nachgeholt wird. Ein fehlgeschlagenes Neuladen wird nach 5 Sekunden wiederholt, mit jeweils doppelter Wartezeit bis zu 5 Minuten.</desc>
+            <defs><marker id="cm-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Event-Transport, den alle Kopien teilen (Datenbank oder RabbitMQ)</tspan></text>
+            <rect x="0" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="120" y="142" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Kopie A</tspan><tspan x="120" dy="18" class="dg-s">ein Administrator speichert eine Einstellung</tspan><tspan x="120" dy="16" class="dg-s">oder leert einen Cache-Eintrag</tspan></text>
+            <rect x="270" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="390" y="142" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Kopie B</tspan><tspan x="390" dy="18" class="dg-s">liest den Abschnitt erneut</tspan><tspan x="390" dy="16" class="dg-s">oder verwirft dieselben Einträge</tspan></text>
+            <rect x="540" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="660" y="142" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">Kopie C</tspan><tspan x="660" dy="18" class="dg-s">liest den Abschnitt erneut</tspan><tspan x="660" dy="16" class="dg-s">oder verwirft dieselben Einträge</tspan></text>
+            <path d="M120,110 L120,42" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <text x="128" y="80" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">1  config:changed oder cache:invalidated</tspan></text>
+            <path d="M390,42 L390,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <path d="M660,42 L660,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <text x="398" y="92" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">2  jede andere Kopie wendet es an</tspan></text>
+            <rect x="0" y="260" width="780" height="52" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="282" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Einstellungsspeicher und Cache-Speicher</tspan><tspan x="390" dy="17" class="dg-s">Ein Abschnitt wird zuerst hier gespeichert, mit einer Version. Ein Speicher, den alle Kopien teilen (Redis), braucht keine Meldung.</tspan></text>
+            <path d="M120,210 L120,258" class="dg-line dg-dash "/>
+            <text x="128" y="240" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">speichert, löscht</tspan></text>
+            <path d="M390,258 L390,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
+            <path d="M660,258 L660,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
+            <text x="398" y="240" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">3  lesen den Abschnitt</tspan></text>
+            <rect x="0" y="336" width="780" height="52" rx="6" class="dg-box dg-ghost"/>
+            <text x="390" y="358" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Der Abgleich</tspan><tspan x="390" dy="17" class="dg-s">Alle 5 Minuten vergleicht jede Kopie die Versionen ihrer Abschnitte mit dem Speicher und lädt zurückliegende neu.</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Ein Speichern oder Leeren auf Kopie A wird einmal gemeldet; die Kopien B und C wenden es an. Eine verlorene Meldung wird durch den 5-Minuten-Vergleich nachgeholt.</figcaption>
+</figure>
+<h3 id="settings">Einstellungen</h3>
+<p>Die gespeicherte Konfiguration des Servers und die Einstellungen der Console-Plugins im Admin-Plugin hören auf das interne Event <code ngNonBindable>config:changed</code> (ein System-Abonnement mit dem Titel „Reloads changed settings“). Es trägt den <strong>Namen des Abschnitts und die ID der veröffentlichenden Kopie, nie die Werte</strong>. Eine Kopie, die es von einer anderen Kopie erhält, liest diesen Abschnitt erneut aus dem Speicher und wendet ihn an wie bei einem lokalen Speichern; ein Event, das diese Kopie selbst veröffentlicht hat, wird ignoriert.</p>
+<ul>
+    <li><strong>Ein Neuladen lässt nie einen alten Wert stehen.</strong> Neuladen und Speichern eines Abschnitts laufen nacheinander, und ein Neuladen liest den Speicher, wenn es an der Reihe ist. Es wird angewendet, wenn die gelesene Version sich von der Version dieser Kopie <em>unterscheidet</em>, nicht nur, wenn sie größer ist: Ein Speicher, der einen Abschnitt verloren hat und wieder bei 1 zu zählen beginnt (ein Redis ohne Persistenz, eine wiederhergestellte Datei), lässt die anderen Kopien nicht beim alten Wert zurück.</li>
+    <li><strong>Ein fehlgeschlagenes Neuladen behält den alten Wert</strong>, schreibt eine Warnung ins Log und wird nach 5 Sekunden wiederholt, dann nach der doppelten Zeit, bis zu 5 Minuten, bis es klappt. Solange ein Abschnitt zurückliegt, schlägt der Health-Eintrag <code ngNonBindable>config:reload</code> („Settings reload“) fehl, siehe <a routerLink="/docs/system/health">Zustand</a>.</li>
+    <li><strong>Der Abgleich.</strong> Alle 5 Minuten vergleicht jede Kopie die Versionen aller ihrer Abschnitte mit dem Speicher (eine günstige Abfrage) und lädt die abweichenden neu, sodass ein verlorenes <code ngNonBindable>config:changed</code> nachgeholt wird.</li>
+    <li>Eine Einstellungs-<em>Datei</em> gilt pro Host. Kopien auf mehreren Maschinen brauchen einen gemeinsamen Speicher (zum Beispiel das Plugin <code ngNonBindable>config-redis</code>).</li>
+</ul>
+<h3 id="clears">Löschen und Leeren des Caches</h3>
+<p>Bei einem Speicher, den jede Kopie teilt (Redis), sehen schon alle ein Löschen. Beim Speicher im Arbeitsspeicher hat jede Kopie ihre eigenen Einträge, deshalb wird ein ausdrückliches <code ngNonBindable>delete</code>, <code ngNonBindable>deleteByTag</code>, <code ngNonBindable>deleteByPrefix</code> oder Leeren <strong>gemeldet</strong>, wenn der Event-Transport einer ist, den die Kopien teilen (Datenbank oder RabbitMQ): Das interne Event <code ngNonBindable>cache:invalidated</code> trägt <code ngNonBindable>&#123; origin, namespace, keys | tags | prefixes | all &#125;</code>, und jede andere Kopie wendet es auf ihren eigenen Speicher an.</p>
+<ul>
+    <li>Höchstens 100 Schlüssel reisen in einem Event; mehr werden zu <code ngNonBindable>all</code> für den Namensraum.</li>
+    <li>Eine Kopie ignoriert ihre eigenen Meldungen, und das Anwenden einer Meldung wird nie erneut gemeldet.</li>
+    <li>Der Typ wird vom Kern des Servers deklariert: intern, nicht im Verlauf, und kein Trigger kann daraus einen Flow oder Job starten.</li>
+    <li>Im Zwei-Ebenen-Modus (<code ngNonBindable>hybrid</code>) wird der Arbeitsspeicher vor Redis mit demselben Event gemeldet, sodass jede Kopie ihre Speicherebene verwirft. Beim Memory-Event-Transport gibt es nur eine Kopie und nichts mitzuteilen.</li>
+    <li><code ngNonBindable>invalidateOn</code> funktioniert wie bisher: Jede Kopie verwirft die Tags, wenn das Änderungs-Event eintrifft.</li>
+    <li>Das <code ngNonBindable>?refresh=1</code> des Plugin-Stores und das Aktualisieren des Data Explorers leeren deshalb jede Kopie.</li>
+</ul>
+<p><strong>Eine verlorene Meldung ist sichtbar.</strong> Wenn <code ngNonBindable>cache:invalidated</code> nicht veröffentlicht werden kann, schreibt der Cache eine Warnung ins Log (höchstens einmal pro Minute) und zählt sie als <code ngNonBindable>announceFailures</code> in <code ngNonBindable>GET /cache/stats</code>; der Tab Cache zeigt sie an (siehe unten). Kopien, die sich eine <code ngNonBindable>QD_INSTANCE_ID</code> teilen, ignorieren die Meldungen der jeweils anderen: Das ist ein Deployment-Fehler, und nichts erkennt ihn.</p>
+<h3 id="moved">Was der Server auf diese Weise aufbewahrt</h3>
+<table>
+    <thead>
+        <tr><th>Was</th><th>Wie</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Die letzte Update-Prüfung von Console und Server</td><td>Namensraum <code ngNonBindable>admin</code>, Schlüssel <code ngNonBindable>updates</code>, das Doppelte des Prüfintervalls. Eine Kopie prüft (sie nimmt vorher die Sperre <code ngNonBindable>admin:updates</code> des Caches), die anderen lesen das Ergebnis. Eine fehlgeschlagene Prüfung wird nicht gespeichert</td></tr>
+        <tr><td>Die Aufmerksamkeitsliste, die Prüfung der Docker-Compose-Version</td><td><code ngNonBindable>cache.local</code>: Sie betreffen diese Maschine</td></tr>
+        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>10 Sekunden pro Zeitraum, Tag <code ngNonBindable>flows:stats</code>, siehe <a routerLink="/docs/flows/stats">den Flows-Überblick</a></td></tr>
+        <tr><td>Ergebnisse gecachter Flow-Schritte</td><td>der private Namensraum <code ngNonBindable>flows.steps</code>, siehe <a routerLink="/docs/flows/caching">Flows und der Cache</a></td></tr>
+        <tr><td>Eigene Flow-Aktionen und Messaging-Provider</td><td>nicht der Cache: Die Events <code ngNonBindable>flows:actions-changed</code> und <code ngNonBindable>messaging:providers-changed</code> laden sie auf allen Kopien auf einmal neu; die alten Abfragen alle 30 und 60 Sekunden bleiben als Sicherheitsnetz</td></tr>
+    </tbody>
+</table>
+<h2 id="cache-tab">Was ein Administrator sieht: System, Cache</h2>
+<p>Die Seite <strong>System</strong> der Console hat drei Tabs: <strong>Server</strong>, <strong>Zustand</strong> und <strong>Cache</strong>. Der Tab Cache (<code ngNonBindable>/system/cache</code>, für <code ngNonBindable>cache:read</code>) trägt den Untertitel „Was der Server für später aufbewahrt: Backend, Namensräume und Schlüssel“.</p>
+<ul>
+    <li><strong>Die Speicher.</strong> Ein Umschalter zwischen den Caches, die der Server hält: <strong>Haupt</strong> (der eingebundene Speicher, mit seiner Art in Klammern, zum Beispiel „Haupt (memory)“), im Zwei-Ebenen-Modus der Arbeitsspeicher dieser Kopie und <strong>Lokal (dieser Prozess)</strong>. Die Seite nennt das <strong>Backend</strong>, sagt, ob es geteilt ist oder „Nur diese Kopie“, und zeigt die Grenzen („10.000 Einträge . 64 MB“).</li>
+    <li><strong>Die Zahlen.</strong> Kacheln für <strong>Einträge</strong>, <strong>Größe</strong> und <strong>Trefferquote</strong>, dann eine Tabelle der <strong>Namensräume</strong> mit Einträgen, Größe, Treffern, Fehlschlägen, Trefferquote, Verdrängungen und einer Schaltfläche <strong>Leeren</strong>.</li>
+    <li><strong>In diesem Prozess gehalten.</strong> Eine Gruppe „Werte, die eine Funktion im Arbeitsspeicher dieses Servers hält, außerhalb des Cache-Speichers. Die Zahlen gelten für diese Kopie.“ Sie führt jeden registrierten Cache mit Name, Titel, Plugin, Einträgen, Größe und Trefferquote auf, dazu <strong>Leeren</strong>, wenn der Cache eine Möglichkeit zum Leeren angegeben hat. Der Dialog sagt, dass das Leeren <em>nur diese Kopie</em> betrifft, und die Seite antwortet mit „Geleert auf &lt;copy&gt;“, mit dem Namen, den die Kopie in ihren Heartbeats verwendet. Ein Cache, dessen Zahlen sich nicht lesen ließen, zeigt „Nicht verfügbar“. Für diese gibt es keine Kopien-Auswahl: Die Zahlen sind immer die der antwortenden Kopie.</li>
+    <li><strong>Schlüssel.</strong> Eine Liste, nach Namensraum gefiltert und durchsuchbar, seitenweise; eine Zeile öffnet den Eintrag. Ein Badge <strong>Privat</strong> kennzeichnet die Einträge, deren Wert nie angezeigt wird; ihre Seite sagt „Dieser Wert wird nicht angezeigt“ und nennt Schlüssel, Größe, Ablauf und Tags.</li>
+    <li><strong>Meldefehler.</strong> Wenn <code ngNonBindable>announceFailures</code> nicht null ist, zeigt die Seite einen Hinweis wie „2 Cache-Leerungen konnten den anderen Kopien nicht mitgeteilt werden“: Die anderen Kopien halten womöglich noch, was hier geleert wurde. Leere es auch dort, oder sieh dir den Health-Eintrag des Event-Transports an.</li>
+    <li><strong>Die Schaltflächen.</strong> <strong>Aktualisieren</strong>, <strong>Nach Tag leeren</strong> und <strong>Alles leeren</strong>, jeweils mit einer Bestätigung (<code ngNonBindable>cache:manage</code>). Alles zu leeren entfernt auch die gespeicherten Ergebnisse gecachter Flow-Schritte und den Schlüssel, der sie benennt (beim ersten Gebrauch wird ein neuer Schlüssel erzeugt; verloren gehen nur die gespeicherten Ergebnisse).</li>
+</ul>
+<h3 id="api">API und Befehle</h3>
+<ul>
+    <li><code ngNonBindable>GET /api/v1/qd/cache/stats</code> führt die Caches in <code ngNonBindable>stores</code> auf; ein registrierter hat <code ngNonBindable>kind: "registered"</code>, <code ngNonBindable>title</code>, <code ngNonBindable>plugin</code>, <code ngNonBindable>canClear</code>, und seine <code ngNonBindable>id</code> ist sein Name. Er lässt sich nicht mit <code ngNonBindable>?store=</code> auswählen. <code ngNonBindable>announceFailures</code> steht in derselben Antwort.</li>
+    <li><code ngNonBindable>POST /api/v1/qd/cache/clear</code> mit <code ngNonBindable>&#123; "registered": "&lt;name&gt;" &#125;</code> leert einen und antwortet mit <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code> (<code ngNonBindable>cache:manage</code>; im Audit als <code ngNonBindable>cache.clear</code>, „registered &lt;name&gt; (this copy only)“).</li>
+    <li>Terminal: <code ngNonBindable>cache stats</code> gibt die registrierten Caches unter „Kept in this process“ aus; <code ngNonBindable>cache clear --registered &lt;name&gt; --yes</code> leert einen auf dieser Kopie.</li>
+</ul>
+<p>Mehr zu Routen und Befehlen: <a routerLink="/docs/cache/configuration">Konfiguration, API und Befehle</a>. Wo der Tab Cache unter den Tabs von System sitzt: <a routerLink="/docs/system/health">Zustand</a>.</p>

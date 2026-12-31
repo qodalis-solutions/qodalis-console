@@ -1,0 +1,362 @@
+<!-- source: 2495d7a2d2878361 -->
+<h1>消费组就是队列</h1>
+<p>Qodalis 没有单独的队列产品。持久传输层上的事件<strong>消费组</strong>本身就是一个队列：它保存等待处理的内容，把每一项交给一个处理器，会重试，会保留失败的内容，还可以被减速、暂停和清空。流程、作业、登录链接和你自己的处理器都使用消费组，所以同一套工具可以管理它们全部。</p>
+<h2 id="choose">什么情况用什么</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="在作业、流程和消费组处理器之间做选择（窄屏上可横向滚动）">
+        <svg viewBox="0 0 760 370" role="img" aria-labelledby="ev-choose-t ev-choose-d" style="min-width: 640px">
+            <title id="ev-choose-t">在作业、流程和消费组处理器之间做选择</title>
+            <desc id="ev-choose-d">从事件发生时应该做什么出发。如果你在服务器插件中写代码，并且它必须在所有副本中只运行一次且带重试，就用消费组处理器；如果每个副本都必须为自己执行，就用广播订阅者。如果你不写插件代码：有多个步骤、等待或分支，就用流程；只是一条命令或一个任务，就用作业。</desc>
+            <defs><marker id="ev-choose-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="215" y="0" width="330" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="380" y="24.5" text-anchor="middle"><tspan x="380" dy="0" class="dg-b">事件发生时必须做点什么</tspan></text>
+            <rect x="215" y="70" width="330" height="40" rx="6" class="dg-box "/>
+            <text x="380" y="94.5" text-anchor="middle"><tspan x="380" dy="0">你是在服务器插件里写代码吗？</tspan></text>
+            <path d="M380,40 L380,68" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <rect x="20" y="160" width="270" height="44" rx="6" class="dg-box "/>
+            <text x="155" y="186.5" text-anchor="middle"><tspan x="155" dy="0">有多个步骤、等待或分支吗？</tspan></text>
+            <rect x="470" y="160" width="270" height="44" rx="6" class="dg-box "/>
+            <text x="605" y="186.5" text-anchor="middle"><tspan x="605" dy="0">必须在所有副本中只运行一次吗？</tspan></text>
+            <path d="M215,90 C150,90 160,120 160,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="130" y="112" text-anchor="middle" class="dg-label"><tspan x="130" dy="0" class="dg-s">否</tspan></text>
+            <path d="M545,90 C610,90 600,120 600,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="630" y="112" text-anchor="middle" class="dg-label"><tspan x="630" dy="0" class="dg-s">是</tspan></text>
+            <rect x="0" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="75" y="298.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">流程</tspan><tspan x="75" dy="16" class="dg-s">步骤、等待、重试</tspan><tspan x="75" dy="16" class="dg-s">以及按次调试</tspan></text>
+            <rect x="180" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="255" y="298.5" text-anchor="middle"><tspan x="255" dy="0" class="dg-b">作业</tspan><tspan x="255" dy="16" class="dg-s">一条命令或一个任务、</tspan><tspan x="255" dy="16" class="dg-s">运行历史、可停止</tspan></text>
+            <path d="M90,204 C90,235 75,240 75,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="40" y="236" text-anchor="middle" class="dg-label"><tspan x="40" dy="0" class="dg-s">是</tspan></text>
+            <path d="M230,204 C230,235 255,240 255,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="268" y="236" text-anchor="middle" class="dg-label"><tspan x="268" dy="0" class="dg-s">否</tspan></text>
+            <rect x="430" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="510" y="298.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">消费组处理器</tspan><tspan x="510" dy="16" class="dg-s">只处理一次、至少一次、</tspan><tspan x="510" dy="16" class="dg-s">重试、死信</tspan></text>
+            <rect x="600" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="680" y="298.5" text-anchor="middle"><tspan x="680" dy="0" class="dg-b">广播订阅者</tspan><tspan x="680" dy="16" class="dg-s">每个副本各自</tspan><tspan x="680" dy="16" class="dg-s">处理自己的状态</tspan></text>
+            <path d="M560,204 C560,235 510,240 510,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="520" y="236" text-anchor="middle" class="dg-label"><tspan x="520" dy="0" class="dg-s">是</tspan></text>
+            <path d="M650,204 C650,235 680,240 680,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="690" y="236" text-anchor="middle" class="dg-label"><tspan x="690" dy="0" class="dg-s">否</tspan></text>
+        </svg>
+    </div>
+    <figcaption>每个选择都从同一条总线出发。作业和流程在 Console 中配置；处理器是服务器插件中的代码。</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th>我想……</th><th>使用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>按计划运行任务，或在事件发生时启动一条命令，并保留可以停止的运行历史</td><td>带事件触发器的<strong>作业</strong></td></tr>
+        <tr><td>执行多个步骤，等待某个人或另一个事件，分支，并调试每次运行</td><td>由事件启动的<strong>流程</strong></td></tr>
+        <tr><td>写代码，让每个事件只做一次某件事，带重试和死信</td><td>服务器插件中的<strong>消费组处理器</strong>（<a routerLink="/docs/events/subscribing">在代码中订阅</a>）</td></tr>
+        <tr><td>让每个副本自己的缓存或视图保持最新</td><td><strong>广播订阅者</strong></td></tr>
+        <tr><td>稍后再发送这项工作</td><td><a href="#delay">延迟事件</a></td></tr>
+        <tr><td>让消费者慢下来，以保护它所调用的东西</td><td>给消费组设置<a href="#rate">速率限制</a></td></tr>
+        <tr><td>让消费者停一会儿</td><td><a href="#pause">暂停</a></td></tr>
+    </tbody>
+</table>
+<h2 id="life">一次投递的一生</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="消费组中一次投递的一生（窄屏上可横向滚动）">
+        <svg viewBox="0 0 760 330" role="img" aria-labelledby="ev-states-t ev-states-d" style="min-width: 640px">
+            <title id="ev-states-t">消费组中一次投递的一生</title>
+            <desc id="ev-states-d">投递从待处理开始。某个副本领取后，它进入处理中。如果处理器正常返回，就算完成。如果它抛出异常、60 秒后超时或副本崩溃，这次尝试就失败了：投递依次等待 5 秒、30 秒、3 分钟、18 分钟，之后一直是 18 分钟，然后回到待处理。第 maxAttempts 次（默认 5）尝试失败时，它就成为死信。死信可以重放回待处理（尝试次数清零），也可以丢弃。</desc>
+            <defs><marker id="ev-states-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="20" width="150" height="56" rx="6" class="dg-box dg-key"/>
+            <text x="75" y="44.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">待处理</tspan><tspan x="75" dy="16" class="dg-s">等待副本领取</tspan></text>
+            <rect x="270" y="20" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="345" y="44.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">处理中</tspan><tspan x="345" dy="16" class="dg-s">处理器正在运行</tspan></text>
+            <rect x="610" y="20" width="150" height="56" rx="6" class="dg-box dg-ok"/>
+            <text x="685" y="44.5" text-anchor="middle"><tspan x="685" dy="0" class="dg-b">完成</tspan><tspan x="685" dy="16" class="dg-s">行已删除</tspan></text>
+            <path d="M150,48 L268,48" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="209" y="40" text-anchor="middle" class="dg-label"><tspan x="209" dy="0" class="dg-s">副本领取</tspan></text>
+            <path d="M420,48 L608,48" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="514" y="40" text-anchor="middle" class="dg-label"><tspan x="514" dy="0" class="dg-s">处理器返回</tspan></text>
+            <rect x="270" y="150" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="345" y="174.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">重试等待</tspan><tspan x="345" dy="16" class="dg-s">本次尝试失败</tspan></text>
+            <path d="M345,76 L345,148" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="352" y="118" text-anchor="start" class="dg-label"><tspan x="352" dy="0" class="dg-s">抛出异常、60 秒，</tspan><tspan x="352" dy="16" class="dg-s">或副本崩溃</tspan></text>
+            <path d="M270,178 C100,178 75,140 75,78" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="160" y="198" text-anchor="middle" class="dg-label"><tspan x="160" dy="0" class="dg-s">延迟结束</tspan></text>
+            <rect x="270" y="260" width="150" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="345" y="284.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">死信</tspan><tspan x="345" dy="16" class="dg-s">连同错误一起保留</tspan></text>
+            <path d="M345,206 L345,258" class="dg-line  dg-bad" marker-end="url(#ev-states-a)"/>
+            <text x="352" y="238" text-anchor="start" class="dg-label"><tspan x="352" dy="0" class="dg-s">第 maxAttempts 次尝试失败</tspan></text>
+            <path d="M270,288 C20,288 20,150 20,78" class="dg-line dg-dash " marker-end="url(#ev-states-a)"/>
+            <text x="150" y="304" text-anchor="middle" class="dg-label"><tspan x="150" dy="0" class="dg-s">重放：回到待处理，尝试次数清零</tspan></text>
+            <rect x="610" y="260" width="150" height="56" rx="6" class="dg-box dg-ghost"/>
+            <text x="685" y="284.5" text-anchor="middle"><tspan x="685" dy="0" class="dg-b">已删除</tspan><tspan x="685" dy="16" class="dg-s">丢弃</tspan></text>
+            <path d="M420,288 L608,288" class="dg-line dg-dash " marker-end="url(#ev-states-a)"/>
+            <rect x="470" y="150" width="290" height="76" rx="6" class="dg-box dg-ghost"/>
+            <text x="615" y="176.5" text-anchor="middle"><tspan x="615" dy="0" class="dg-b">第 n 次尝试失败后的延迟</tspan><tspan x="615" dy="16" class="dg-s">5 秒 · 30 秒 · 3 分钟 · 18 分钟 · 18 分钟</tspan><tspan x="615" dy="16" class="dg-s">maxAttempts：默认 5，范围 1 到 10</tspan></text>
+        </svg>
+    </div>
+    <figcaption>投递的状态。暂停会阻止从待处理到处理中的转换，不影响其他箭头。</figcaption>
+</figure>
+<ul>
+    <li>处理器工作完成时<strong>返回</strong>，失败时<strong>抛出异常</strong>。运行超过 60 秒的处理器，或所在副本崩溃的处理器，同样算作失败。</li>
+    <li>第 n 次尝试失败后，投递会等待 <strong>5 秒、30 秒、3 分钟、18 分钟</strong>，此后每次尝试都等 18 分钟，然后回到待处理。</li>
+    <li>第 <code ngNonBindable>maxAttempts</code> 次（默认 5，范围 1 到 10）尝试失败时，它就成为<strong>死信</strong>：事件、消费组、尝试次数和最后一次错误都会保留。</li>
+    <li><strong>重放</strong>会把死信放回去，尝试次数清零。<strong>丢弃</strong>会把它删除。</li>
+    <li>投递是<em>至少一次</em>。要让处理器运行两次也安全：用事件的 <code ngNonBindable>id</code> 作为键。</li>
+</ul>
+<h2 id="delay">延迟投递</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="延迟投递（窄屏上可横向滚动）">
+        <svg viewBox="0 0 760 270" role="img" aria-labelledby="ev-delay-t ev-delay-d" style="min-width: 640px">
+            <title id="ev-delay-t">延迟投递</title>
+            <desc id="ev-delay-d">带有 notBefore 或 delaySeconds 的发布会被保存在计划存储中，而不是传输层。每 5 秒一次的扫描让一个副本领取到期的行，领取期 60 秒，每页 20 行。该行作为一个普通事件释放：id 不变，释放时间作为它的时间，请求时间放在 requestedAt 中，受众是它的类型在那一刻的受众，然后该行被删除。在此之前，管理员可以列出计划中的事件，并取消其中一个。</desc>
+            <defs><marker id="ev-delay-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="40" width="160" height="80" rx="6" class="dg-box dg-key"/>
+            <text x="80" y="60.5" text-anchor="middle"><tspan x="80" dy="0" class="dg-b">请求</tspan><tspan x="80" dy="16" class="dg-s">notBefore 或</tspan><tspan x="80" dy="16" class="dg-s">delaySeconds</tspan><tspan x="80" dy="16" class="dg-s">最多提前 7 天</tspan></text>
+            <rect x="230" y="20" width="200" height="120" rx="6" class="dg-box "/>
+            <text x="330" y="52.5" text-anchor="middle"><tspan x="330" dy="0" class="dg-b">计划存储</tspan><tspan x="330" dy="16" class="dg-s">id、类型、数据（16 KB）</tspan><tspan x="330" dy="16" class="dg-s">notBefore、requestedAt</tspan><tspan x="330" dy="16" class="dg-s">内存：10,000 行，16 MB</tspan><tspan x="330" dy="16" class="dg-s">数据库、RabbitMQ：100,000 行</tspan></text>
+            <path d="M160,80 L228,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
+            <rect x="500" y="40" width="130" height="80" rx="6" class="dg-box "/>
+            <text x="565" y="60.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">扫描</tspan><tspan x="565" dy="16" class="dg-s">每 5 秒</tspan><tspan x="565" dy="16" class="dg-s">一个副本领取</tspan><tspan x="565" dy="16" class="dg-s">到期的行（60 秒）</tspan></text>
+            <path d="M430,80 L498,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
+            <text x="464" y="70" text-anchor="middle" class="dg-label"><tspan x="464" dy="0" class="dg-s">到期</tspan></text>
+            <rect x="660" y="40" width="100" height="80" rx="6" class="dg-box "/>
+            <text x="710" y="76.5" text-anchor="middle"><tspan x="710" dy="0" class="dg-b">事件总线</tspan><tspan x="710" dy="16" class="dg-s">照常处理</tspan></text>
+            <path d="M630,80 L658,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
+            <text x="500" y="172" text-anchor="start" class="dg-muted"><tspan x="500" dy="0" class="dg-s">释放的事件：id 不变，</tspan><tspan x="500" dy="16" class="dg-s">timestamp = 释放时间，</tspan><tspan x="500" dy="16" class="dg-s">requestedAt = 请求时间，</tspan><tspan x="500" dy="16" class="dg-s">受众 = 该类型当前的受众</tspan></text>
+            <rect x="0" y="190" width="430" height="64" rx="6" class="dg-box dg-ghost"/>
+            <text x="215" y="218.5" text-anchor="middle"><tspan x="215" dy="0" class="dg-s">在此之前：GET /events/scheduled 会列出它（events:admin），</tspan><tspan x="215" dy="16" class="dg-s">DELETE /events/scheduled/&lt;id&gt; 会取消它（events:operate）</tspan></text>
+            <path d="M330,140 L330,188" class="dg-line dg-dash "/>
+        </svg>
+    </div>
+    <figcaption>延迟事件在到期之前不在传输层上。释放时，它是一个 id 不变、受众为其类型当时受众的普通事件。</figcaption>
+</figure>
+<p>带上时间发布，事件就会在<strong>计划存储</strong>中等待。它不在传输层上，所以不会提前投递或广播。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code># in 30 seconds
+events publish invoice:reminder --data '&#123;"invoiceId":"inv-42"&#125;' --delay 30
+
+# over HTTP: delaySeconds, or notBefore (an ISO time with a zone), not both
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123;"type":"invoice:reminder","data":&#123;"invoiceId":"inv-42"&#125;,"notBefore":"2026-12-27T09:00:00+02:00"&#125;' \
+  https://server.example/api/v1/qd/events/publish</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>await eventBus.publish('invoice:reminder', &#123; invoiceId: 'inv-42' &#125;, undefined, &#123;
+    notBefore: new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString(),
+&#125;);</code></pre>
+</div>
+<p>流程的 <code ngNonBindable>publish_event</code> 步骤接受 <code ngNonBindable>delaySeconds</code>（它的输出会得到 <code ngNonBindable>notBefore</code>），发件箱也一样。HTTP 路由的响应是 201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code>。</p>
+<h3>规则与限制</h3>
+<ul>
+    <li><code ngNonBindable>notBefore</code> 必须是带时区的真实日历时间，最多提前 <strong>7 天</strong>。不晚于现在的时间会立即发布。没有时区，或像 <code ngNonBindable>2026-02-30</code> 这样的日期，会返回 400 <code ngNonBindable>invalid_event</code>。<code ngNonBindable>delaySeconds</code> 可以是小数；0 表示立即。</li>
+    <li>数据最多 <strong>16 KB</strong>，按 UTF-8 字节计算（400 <code ngNonBindable>invalid_event</code>）。一个已登录的用户或令牌最多持有 <strong>500</strong> 个计划事件（429 <code ngNonBindable>too_many_scheduled</code>）；负责安排的代码（插件、流程步骤）只受存储自身上限的限制。内存存储还最多保存 16 MB 的数据。每个上限都由插入操作本身检查，而不是先计数再插入，所以两个副本不可能同时越过它（在 PostgreSQL 上，上限可能被此刻同时插入的副本数量超过；上限是安全边界，不是精确的配额）。</li>
+    <li>释放时<strong>保留同一个 id</strong>。它的 <code ngNonBindable>timestamp</code> 是释放时间，<code ngNonBindable>requestedAt</code> 是提出请求的时间（在 CloudEvents 中是 <code ngNonBindable>qdrequestedat</code>）。受众是该类型立即发布时的受众，取的是<em>释放时</em>的，即使你安排事件之后这个类型被修改或删除（已不存在的类型会像未声明的类型一样释放：只给服务器上的代码）。</li>
+    <li><strong>使用发件箱时，</strong>传输层无法容纳的延迟（数据超过 16 KB，或没有 <code ngNonBindable>scheduleDatabase</code> 的 RabbitMQ）会在事件入队时就被拒绝，而不是之后；传输层永久拒绝的行会被移除，其后的行继续处理；已满的存储（429）只会把那一行推迟一段时间，其后的行继续处理。</li>
+    <li>扫描每 5 秒运行一次。一个副本领取到期的行，领取期 60 秒，每页 20 行，传输层收到事件后该行立即被删除。发布失败的行会保留，并在下次扫描时重试。数据库存储按数据库的时钟判断“到期”，所以时钟不一致的各副本也能达成一致。</li>
+</ul>
+<table>
+    <thead>
+        <tr><th>传输层</th><th>延迟事件在哪里等待</th><th>限制</th><th>重启后保留</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>内存</td><td>进程内</td><td>10,000 个事件和 16 MB 数据</td><td><strong>否</strong></td></tr>
+        <tr><td>数据库</td><td>事件数据库的表 <code ngNonBindable>QdScheduledEvents</code></td><td>100,000 个事件</td><td>是</td></tr>
+        <tr><td>RabbitMQ</td><td>databases 插件某个数据库中的一张表，由设置 <code ngNonBindable>scheduleDatabase</code> 指定（与数据库传输层是同一张表）</td><td>100,000 个事件（超过后为 429 <code ngNonBindable>too_many_scheduled</code>）</td><td>是；没有这个设置时，延迟发布会返回 409 <code ngNonBindable>delay_needs_database</code></td></tr>
+    </tbody>
+</table>
+<p class="note"><strong>警告：</strong>在内存传输层上，服务器重启时延迟事件会丢失。</p>
+<p>查看正在等待的事件：<code ngNonBindable>GET /events/scheduled?type=&amp;page=&amp;size=</code> 和 <code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>。<strong>两者都需要 <code ngNonBindable>events:admin</code></strong>（只有 <code ngNonBindable>events:read</code> 时返回 403）：管理员能看到每个计划事件及其数据和 <code ngNonBindable>requestedBy</code>，所以不会按受众过滤；列表按到期先后排序并分页。用 <code ngNonBindable>DELETE /events/scheduled/&lt;id&gt;</code> 或 <code ngNonBindable>events cancel &lt;id&gt;</code> 取消一个（<code ngNonBindable>events:operate</code>）：返回 204；如果它已被释放或你看不到它，则返回 404 <code ngNonBindable>unknown_scheduled</code>。Console 在概览上显示一个<strong>已计划</strong>磁贴，在“队列”下显示一个<strong>计划中的事件</strong>列表，其中有“取消”（仅限 <code ngNonBindable>events:admin</code>；取消需要 <code ngNonBindable>events:operate</code>），发布对话框中还有“稍后投递”选项。</p>
+<h2 id="rate">速率限制与并行</h2>
+<p>订阅上的两个设置限制消费组的工作速度。两者都是<strong>按副本</strong>计算的。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>eventBus.subscribe('invoice:paid', async (e) =&gt; ledger.record(e.id, e.data), &#123;
+    group: 'billing.ledger',
+    parallel: 4,          // at most 4 deliveries at the same time on this copy (1 to 100, default 10)
+    ratePerSecond: 5,     // starts at most 5 deliveries a second on this copy (0.1 to 1,000)
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>options = QdEventSubscribeOptions(group="billing.ledger", parallel=4, rate_per_second=5)
+event_bus.subscribe("invoice:paid", record, options)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new QdEventSubscribeOptions
+&#123; Group = "billing.ledger", Parallel = 4, RatePerSecond = 5 &#125;);</code></pre>
+</div>
+<p class="note"><strong>按副本：</strong>三个设置了 <code ngNonBindable>ratePerSecond: 5</code> 的副本，每秒最多启动 15 次投递。如果需要总量，请除以副本数。</p>
+<ul>
+    <li>速率采用令牌桶。超出 0.1 到 1,000 范围的值会在订阅时抛出异常。批量消费组每个事件消耗一个令牌，一次最多取 <code ngNonBindable>min(maxBatch, tokens)</code> 个。</li>
+    <li>在数据库传输层上，副本只领取它现在就能开始的投递数量，所以低速率绝不会让租约在尚未开始的工作上过期。RabbitMQ 把预取数限制为 <code ngNonBindable>ceil(rate)</code>。</li>
+    <li>限制在代码中设置。“队列”标签页把它显示在“限制”列；没有可以在运行时修改它的设置。</li>
+</ul>
+<h2 id="pause">暂停与恢复</h2>
+<p>已暂停的消费组<strong>不再启动新的投递</strong>。正在运行的会完成。副本已领取但还没开始的投递会退回，不计入尝试次数。事件仍会到达并等待。暂停或被限速的消费组绝不会把等待中的事件变成死信：等待不算一次尝试。</p>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="各传输层上，消费组的暂停保存在哪里（窄屏上可横向滚动）">
+        <svg viewBox="0 0 780 250" role="img" aria-labelledby="ev-pausewhere-t ev-pausewhere-d" style="min-width: 640px">
+            <title id="ev-pausewhere-t">各传输层上，消费组的暂停保存在哪里</title>
+            <desc id="ev-pausewhere-d">在内存传输层上，暂停保存在这一个进程的内存中，重启时丢失。在数据库传输层上，它是事件数据库中该消费组的一列；每个副本在轮询时读取它，重启后仍然有效。在 RabbitMQ 上，它是代理中一个持久的标记队列，名称由 exchange、paused 和消费组名组成；每台主机上的每个副本读取的是同一个队列，重启后仍然有效。不涉及配置存储或设置文件。</desc>
+            <rect x="0" y="0" width="240" height="150" rx="6" class="dg-box dg-warn"/>
+            <text x="120" y="28" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">内存</tspan><tspan x="120" dy="20" class="dg-s">进程的内存</tspan><tspan x="120" dy="18" class="dg-s">只对此副本有效</tspan><tspan x="120" dy="18" class="dg-s">重启时丢失</tspan><tspan x="120" dy="18" class="dg-s">durable: false</tspan></text>
+            <rect x="270" y="0" width="240" height="150" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="28" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">数据库</tspan><tspan x="390" dy="20" class="dg-s">消费组的一列</tspan><tspan x="390" dy="18" class="dg-s">每个副本轮询时读取</tspan><tspan x="390" dy="18" class="dg-s">通常 1 秒内，最迟 5 秒内</tspan><tspan x="390" dy="18" class="dg-s">重启后仍有效</tspan></text>
+            <rect x="540" y="0" width="240" height="150" rx="6" class="dg-box dg-ok"/>
+            <text x="660" y="28" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">RabbitMQ</tspan><tspan x="660" dy="20" class="dg-s">代理中的标记队列</tspan><tspan x="660" dy="18" class="dg-s">存在：已暂停，删除：运行中</tspan><tspan x="660" dy="18" class="dg-s">每台主机的每个副本都读取</tspan><tspan x="660" dy="18" class="dg-s">重启后仍有效，durable: true</tspan></text>
+            <text x="14" y="176" text-anchor="start" class="dg-muted"><tspan x="14" dy="0" class="dg-s">标记队列：qd.events.&lt;deployment&gt;.paused.&lt;group&gt;。在启动时、添加消费组时、</tspan><tspan x="14" dy="17" class="dg-s">收到 events:group-changed 通知时以及每 60 秒读取一次。读不到它的副本不消费任何内容。</tspan><tspan x="14" dy="17" class="dg-s">不涉及配置存储和设置文件，所以两次暂停不会互相覆盖。</tspan></text>
+        </svg>
+    </div>
+    <figcaption>暂停保存在哪里。只有内存传输层会在重启时忘掉它。</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th>传输层</th><th>暂停保存在哪里</th><th>重启后保留</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>内存</td><td>只对此副本有效</td><td><strong>否</strong>（<code ngNonBindable>durable: false</code>）</td></tr>
+        <tr><td>数据库</td><td>消费组的一列；每个副本默认在一秒内看到，最迟 5 秒内看到，并在启动后的第一次投递之前读取它</td><td>是</td></tr>
+        <tr><td>RabbitMQ</td><td>代理中一个持久的标记队列 <code ngNonBindable>qd.events.&lt;deployment&gt;.paused.&lt;group&gt;</code>：消费组暂停期间它存在，恢复时被删除。任何主机上的每个副本都会在启动时、添加消费组时、收到事件 <code ngNonBindable>events:group-changed</code> 时以及每 60 秒读取它</td><td>是，始终如此（<code ngNonBindable>durable: true</code>）</td></tr>
+    </tbody>
+</table>
+<p class="note"><strong>警告：</strong>内存传输层上的暂停会在重启时被遗忘；暂停的响应会在 <code ngNonBindable>durable</code> 中说明这一点，Console 会显示“此次暂停不会保存”。在 RabbitMQ 上，代理之外不保存任何东西：没有配置存储，没有设置文件，所以暂停对每台主机上的每个副本都一样，也不需要为此共享任何设置。两个不同消费组的暂停不会互相覆盖。读不到某个消费组状态的副本（代理无法连接）在能读到之前，不会消费该消费组的任何内容。<code ngNonBindable>durable: false</code> 只存在于内存传输层。</p>
+<p>消费组名称<strong>不能以 <code ngNonBindable>paused.</code> 开头</strong>：在 RabbitMQ 上，它的队列会变成另一个消费组的标记队列。三种服务器都会拒绝订阅这样命名的消费组。</p>
+<h3>内存传输层满了的时候</h3>
+<p>内存传输层上被暂停或被限速的消费组，会把它等待中的事件保存在内存中，最多 100,000 个。满了之后，<strong>发布不会失败</strong>：只有这个消费组收不到新事件，其他每个消费组和每个广播订阅者仍然能收到，发布者也不会得到错误（出错会让发件箱重试，并让其他消费者收到两次事件）。服务器每分钟为该消费组记录一次警告，并把它显示在该消费组的数字里。请恢复这个消费组，或者对不能漏掉的工作使用数据库或 RabbitMQ 传输层。</p>
+<h3>暂停对系统消费组有什么影响</h3>
+<p>每个官方消费组都会用一句话声明暂停它会对服务器的其余部分造成什么影响（<code ngNonBindable>pauseEffect</code>）。Console 会在你确认之前显示这句话，例如“暂停期间，没有任何流程会被事件启动”。</p>
+<table>
+    <thead>
+        <tr><th>消费组</th><th>它承载什么</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows.triggers</code></td><td>启动流程的事件</td></tr>
+        <tr><td><code ngNonBindable>flows.waits</code></td><td>恢复正在等待事件的运行的事件</td></tr>
+        <tr><td><code ngNonBindable>jobs.events</code></td><td>启动作业的事件</td></tr>
+        <tr><td><code ngNonBindable>identity.links</code></td><td>解除已删除用户的登录账户链接（清空会被拒绝：<code ngNonBindable>purge: false</code>）</td></tr>
+    </tbody>
+</table>
+<p>每个消费组的这句话来自该消费组自己的声明：请用 <code ngNonBindable>GET /events/groups</code> 读取，而不要只信这份列表。<code ngNonBindable>jobs.run-requests</code> 在系统消费组列表中，但目前还没有这个名称的消费组。</p>
+<h2 id="purge">清空、全部重放、全部丢弃</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="暂停、清空、全部重放和全部丢弃各自影响什么（窄屏上可横向滚动）">
+        <svg viewBox="0 0 780 330" role="img" aria-labelledby="ev-ops-t ev-ops-d" style="min-width: 640px">
+            <title id="ev-ops-t">暂停、清空、全部重放和全部丢弃各自影响什么</title>
+            <desc id="ev-ops-d">一个网格，每个操作一行，消费组的每个部分一列。暂停让待处理的投递不再启动，其余不受影响。清空会丢掉待处理的投递；在内存和 RabbitMQ 上，等待重试的投递也会被丢掉，在数据库传输层上则不会。全部重放把死信移回待处理。全部丢弃删除死信。没有任何操作会动事件本身或其他消费组。</desc>
+            <defs><marker id="ev-ops-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <text x="175" y="22" text-anchor="middle"><tspan x="175" dy="0" class="dg-b">待处理</tspan></text>
+            <text x="309" y="22" text-anchor="middle"><tspan x="309" dy="0" class="dg-b">等待重试</tspan></text>
+            <text x="443" y="22" text-anchor="middle"><tspan x="443" dy="0" class="dg-b">处理中</tspan></text>
+            <text x="577" y="22" text-anchor="middle"><tspan x="577" dy="0" class="dg-b">死信</tspan></text>
+            <text x="711" y="22" text-anchor="middle"><tspan x="711" dy="0" class="dg-b">其他消费组</tspan></text>
+            <text x="0" y="71" text-anchor="start"><tspan x="0" dy="0" class="dg-b">暂停</tspan></text>
+            <rect x="110" y="40" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="173" y="66.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">不再启动</tspan></text>
+            <rect x="244" y="40" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="307" y="66.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">不再启动</tspan></text>
+            <rect x="378" y="40" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="66.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">运行完成</tspan></text>
+            <rect x="512" y="40" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="575" y="66.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">保留</tspan></text>
+            <rect x="646" y="40" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="66.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">继续运行</tspan></text>
+            <text x="0" y="125" text-anchor="start"><tspan x="0" dy="0" class="dg-b">清空</tspan></text>
+            <rect x="110" y="94" width="126" height="44" rx="6" class="dg-box dg-warn"/>
+            <text x="173" y="120.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">丢弃</tspan></text>
+            <rect x="244" y="94" width="126" height="44" rx="6" class="dg-box dg-warn"/>
+            <text x="307" y="120.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">丢弃 *</tspan></text>
+            <rect x="378" y="94" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="120.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">运行完成</tspan></text>
+            <rect x="512" y="94" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="575" y="120.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">保留</tspan></text>
+            <rect x="646" y="94" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="120.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">继续运行</tspan></text>
+            <text x="0" y="179" text-anchor="start"><tspan x="0" dy="0" class="dg-b">全部重放</tspan></text>
+            <rect x="110" y="148" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="173" y="174.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">接收它们</tspan></text>
+            <rect x="244" y="148" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="307" y="174.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">保留</tspan></text>
+            <rect x="378" y="148" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="174.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">保留</tspan></text>
+            <rect x="512" y="148" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="575" y="174.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">回到待处理</tspan></text>
+            <rect x="646" y="148" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="174.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">继续运行</tspan></text>
+            <text x="0" y="233" text-anchor="start"><tspan x="0" dy="0" class="dg-b">全部丢弃</tspan></text>
+            <rect x="110" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="173" y="228.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">保留</tspan></text>
+            <rect x="244" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="307" y="228.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">保留</tspan></text>
+            <rect x="378" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="228.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">保留</tspan></text>
+            <rect x="512" y="202" width="126" height="44" rx="6" class="dg-box dg-warn"/>
+            <text x="575" y="228.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">删除</tspan></text>
+            <rect x="646" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="228.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">继续运行</tspan></text>
+            <text x="0" y="288" text-anchor="start" class="dg-muted"><tspan x="0" dy="0" class="dg-s">* 在内存和 RabbitMQ 传输层上会丢弃；数据库传输层会保留等待重试的内容。</tspan><tspan x="0" dy="16" class="dg-s">内存上的暂停会在重启时丢失；清空和丢弃无法撤销。</tspan></text>
+        </svg>
+    </div>
+    <figcaption>高亮的单元格是操作会改变的内容。没有任何操作会改变事件本身，或收到该事件的其他消费组。</figcaption>
+</figure>
+<ul>
+    <li><strong>清空</strong>会丢掉消费组中待处理的投递。它从不动处理中的投递、死信、事件本身，或仍会收到该事件的其他消费组。内存传输层还会丢掉等待重试的投递，以及没有人消费的消费组所保留的事件；RabbitMQ 会清空消费组队列及其四个重试队列；数据库传输层会保留租约仍有效的行，其中包括等待重试的投递。声明为 <code ngNonBindable>purge: false</code> 的消费组会拒绝清空（409 <code ngNonBindable>not_purgeable</code>）。</li>
+    <li><strong>全部重放</strong>和<strong>全部丢弃</strong>（以及下面介绍的、不带 id 的旧路由和旧命令）作用于死信，<strong>每次调用最多 500 条</strong>。响应是 <code ngNonBindable>&#123; group, count, more, before &#125;</code>。只要 <code ngNonBindable>more</code> 为 true，就再次调用，并把响应中的 <code ngNonBindable>before</code> 送回去（查询参数或 JSON 请求体；命令中用 <code ngNonBindable>--before</code>）：只会处理在这次运行开始之前就已失败的死信，所以立即失败的处理器不会让运行永远持续下去。Console 会替你完成这些，并带有“停止”按钮。</li>
+</ul>
+<p class="note"><strong>警告：</strong>清空和丢弃无法撤销。清空会丢掉该消费组尚未处理的事件；其他消费组和任何历史都不会改变，但如果丢掉的工作无法重新计算，它就没有了。</p>
+<h2 id="api">路由、命令与权限</h2>
+<p>都在 <code ngNonBindable>/api/v1/qd/events</code> 之下。读取需要 <code ngNonBindable>events:admin</code>；<strong>执行操作需要 <code ngNonBindable>events:operate</code></strong>，只有管理员拥有它（只有 <code ngNonBindable>events:admin</code> 时返回 403）。没有登录的服务器会拒绝匿名调用者（除非开启了 <code ngNonBindable>allowAnonymousAdmin</code>）。</p>
+<table>
+    <thead>
+        <tr><th>路由</th><th>权限</th><th>响应</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /groups?q&amp;page&amp;size</code></td><td><code ngNonBindable>events:admin</code></td><td>每个消费组：<code ngNonBindable>group, pattern, source, title?, system?, purge, pauseEffect?, state, durable, parallel, ratePerSecond?, maxAttempts, pending, inFlight, dead, consumers</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/pause</code>, <code ngNonBindable>/resume</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, state, previous, durable, pauseEffect? &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/purge</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, purged &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/dead-letters/replay-all</code>, <code ngNonBindable>/discard-all</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, count, more, before &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /scheduled</code></td><td><code ngNonBindable>events:admin</code></td><td>见上文</td></tr>
+        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>, <code ngNonBindable>/discard</code></td><td><code ngNonBindable>events:operate</code></td><td>带 <code ngNonBindable>ids</code>：<code ngNonBindable>&#123; replayed &#125;</code> 或 <code ngNonBindable>&#123; discarded &#125;</code>；不带：<code ngNonBindable>&#123; replayed|discarded, more, before &#125;</code>（见下文）</td></tr>
+        <tr><td><code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td><code ngNonBindable>events:operate</code></td><td>204</td></tr>
+        <tr><td>带 <code ngNonBindable>notBefore</code> 或 <code ngNonBindable>delaySeconds</code> 的 <code ngNonBindable>POST /publish</code></td><td><code ngNonBindable>events:publish</code></td><td>201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>命令：<code ngNonBindable>events groups</code>、<code ngNonBindable>events group pause|resume|purge|replay-all|discard-all &lt;group&gt; [--confirm &lt;group&gt;]</code>、<code ngNonBindable>events scheduled</code>（<code ngNonBindable>events:admin</code>）、<code ngNonBindable>events cancel &lt;id&gt;</code>、<code ngNonBindable>events publish &lt;type&gt; --delay &lt;seconds&gt;</code>，以及较早的 <code ngNonBindable>events replay</code> 和 <code ngNonBindable>events discard</code>。</p>
+<h3>较早的死信路由和命令</h3>
+<p><code ngNonBindable>POST /events/dead-letters/replay</code> 和 <code ngNonBindable>/discard</code>（请求体 <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code>）以及命令 <code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code> 和 <code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes</code> 与消费组操作遵循相同的规则：</p>
+<ul>
+    <li>它们需要 <code ngNonBindable>events:operate</code>（不再只靠 <code ngNonBindable>events:admin</code>），没有登录的服务器会拒绝匿名调用者；</li>
+    <li>系统消费组的死信需要 <code ngNonBindable>confirm=&lt;group&gt;</code>（409 <code ngNonBindable>confirm_required</code>）；</li>
+    <li>每次调用最多 <strong>500 个 id</strong>：超过则返回 400 <code ngNonBindable>too_many_ids</code>（不会悄悄截断）；</li>
+    <li>每次尝试都会审计（<code ngNonBindable>events.replay</code>、<code ngNonBindable>events.discard</code>），被拒绝或失败时也一样；</li>
+    <li>不带 id 时，它们就是该消费组的全部重放 / 全部丢弃，响应 <code ngNonBindable>&#123; replayed|discarded, more, before &#125;</code>，要像消费组操作那样带上 <code ngNonBindable>before</code> 重复调用。</li>
+</ul>
+<p><code ngNonBindable>consumers</code> 是心跳中列出该消费组的副本数量（在会发送心跳的服务器上，见<a routerLink="/docs/events/copies">副本</a>）；没有心跳时，如果本副本消费它则为 1，否则为 0。副本自己的广播消费组（<code ngNonBindable>instance.*</code>）从不列出，对它的每个操作都返回 404 <code ngNonBindable>unknown_group</code>。</p>
+<h3>系统消费组需要确认</h3>
+<p>对系统消费组做暂停、恢复、清空、全部重放和全部丢弃时，需要 <code ngNonBindable>confirm=&lt;group name&gt;</code>（查询参数或 JSON 请求体）。这只是一次确认，不是访问控制。在 Console 中，你要输入该消费组的名称。</p>
+<h3>所有错误码</h3>
+<table>
+    <thead>
+        <tr><th>状态</th><th><code ngNonBindable>code</code></th><th>何时出现</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>403</td><td>（forbidden）</td><td>执行操作时只有 <code ngNonBindable>events:admin</code> 而没有 <code ngNonBindable>events:operate</code>；查看计划列表时只有 <code ngNonBindable>events:read</code> 而没有 <code ngNonBindable>events:admin</code>；发布时的 <code ngNonBindable>reserved_event_type</code> 等</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>unknown_group</code></td><td>没有这个消费组，或是 <code ngNonBindable>instance.*</code> 消费组</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>unknown_scheduled</code></td><td>已被释放，或你看不到它</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_purgeable</code></td><td>该消费组声明为 <code ngNonBindable>purge: false</code></td></tr>
+        <tr><td>409</td><td><code ngNonBindable>confirm_required</code></td><td>系统消费组没有带 <code ngNonBindable>confirm</code></td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_supported_by_transport</code></td><td>传输层做不到</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>delay_needs_database</code></td><td>没有 <code ngNonBindable>scheduleDatabase</code> 的 RabbitMQ</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>too_many_ids</code></td><td>按 id 调用死信操作时，id 超过 500 个</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_event</code></td><td><code ngNonBindable>notBefore</code> 或 <code ngNonBindable>delaySeconds</code> 无效（或两者都给了）、数据超过 16 KB、类型含有控制字符，或类型无效</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>too_many_scheduled</code></td><td>此用户或令牌已持有 500 个计划事件</td></tr>
+        <tr><td>500</td><td><code ngNonBindable>action_failed</code></td><td>操作抛出了异常；它会被审计</td></tr>
+    </tbody>
+</table>
+<p>每次尝试都会审计：<code ngNonBindable>events.group.pause|resume|purge|replay-all|discard-all</code>（较早的路由则是 <code ngNonBindable>events.replay</code> / <code ngNonBindable>events.discard</code>），记录消费组以及新旧状态或数量；被拒绝或失败时记录 <code ngNonBindable>refused &lt;code&gt;</code> 或 <code ngNonBindable>failed &lt;message&gt;</code>。取消计划事件记为 <code ngNonBindable>events.scheduled.cancel</code>；发布记为 <code ngNonBindable>events.publish</code>，延迟发布时带有 <code ngNonBindable>notBefore=</code>。调用者提供的文本在写入审计之前，会去掉控制字符和双向字符并被截断。</p>
+<h2 id="console">“队列”标签页</h2>
+<ul>
+    <li><strong>事件，队列</strong>（旧的 Delivery 标签页；它原来的地址仍然有效）。每个消费组一行：名称（是链接）、标题或模式、<strong>系统</strong>徽章、<strong>运行中</strong>或<strong>已暂停</strong>、待处理、处理中、死信（带警告徽章）、速率、限制和消费者。搜索和分页都保存在地址中。</li>
+    <li><strong>消费组的页面</strong>就是订阅者页面，再加上<strong>操作</strong>：暂停或恢复、清空、全部重放、全部丢弃。已暂停的消费组会显示一个带有 <code ngNonBindable>pauseEffect</code> 的横幅。按钮在无法工作时会被禁用并说明原因（没有死信、<code ngNonBindable>purge: false</code>、没有待处理的内容）。没有 <code ngNonBindable>events:operate</code> 时没有按钮，并有一句话说明谁可以操作。</li>
+    <li>重放和丢弃（针对所选死信和针对全部死信）只在有 <code ngNonBindable>events:operate</code> 时才显示；没有它时列表是只读的。对于系统消费组，Console 会要求你输入它的名称（<code ngNonBindable>confirm</code>）。计划列表需要 <code ngNonBindable>events:admin</code>：没有它时，Console 不会发出请求，并会说明这一点。</li>
+    <li>在没有 <code ngNonBindable>/groups</code> 的旧服务器上，该标签页会退回到旧的内容。</li>
+</ul>

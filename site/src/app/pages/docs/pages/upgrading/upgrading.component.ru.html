@@ -1,0 +1,109 @@
+<!-- source: d75a4b9399200ee4 -->
+<h1>Обновление и новости</h1>
+<p>
+    У всех пакетов Qodalis один номер версии: Console, её набор и модули, три сервера с их
+    плагинами и пакеты Qodalis CLI обновляются вместе. Эта страница для того, кто запускает сервер и хочет знать,
+    что делать при смене версии и что добавил каждый недавний выпуск. Полный список изменений — это
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/CHANGELOG.md" target="_blank" rel="noopener">журнал изменений на GitHub</a>.
+</p>
+
+<h2 id="before-you-upgrade">Перед обновлением</h2>
+<ol>
+    <li>Прочитайте в журнале изменений раздел версии, на которую переходите, и список «Изменения, требующие действий», если он есть.</li>
+    <li>Для серверов прочитайте тот же раздел журнала изменений каждого сервера, который вы запускаете (Node, .NET, Python).</li>
+    <li>Остановите все копии сервера перед первым запуском версии, в журнале изменений которой сказано, что она обновляет сохранённые данные (так было в 3.1), чтобы две копии никогда не записывали данные в двух форматах.</li>
+    <li>Обновляйте пакеты сервера и плагины вместе. Никогда не обновляйте один пакет отдельно.</li>
+</ol>
+
+<h2 id="from-3-0-to-3-1">С 3.0 на 3.1</h2>
+<p>
+    В 3.1 всё, что называлось <code>qcli</code>, переименовано в <code>qd</code>. Console нужны серверы версии 3.1 или новее.
+    Три вещи требуют ваших действий:
+</p>
+<ol>
+    <li>
+        <strong>Используйте новый адрес.</strong> Console находится по адресу <code>/qd/admin</code> (раньше <code>/qcli/admin</code>).
+        Обновите закладки, ссылки и правила обратного прокси. Портал, модули и документ OpenAPI переехали
+        так же: <code>/qd/portal</code>, <code>/qd/modules</code>, <code>/qd/api</code>.
+    </li>
+    <li>
+        <strong>Войдите снова.</strong> Console хранит токен сессии под новым именем и не копирует старый.
+        Сервер также завершает старые сессии и API-токены: токены, которые начинаются с <code>qcli_pat_</code>, перестают работать.
+        Создайте новые, они начинаются с <code>qd_pat_</code>.
+    </li>
+    <li>
+        <strong>Переименуйте переменные окружения.</strong> Сервер, у которого всё ещё задана переменная <code>QCLI_*</code>,
+        отказывается запускаться. Используйте <code>QD_*</code>.
+    </li>
+</ol>
+<p>
+    Первый запуск сервера 3.1 также обновляет сохранённые данные: таблицы <code>Qcli*</code> становятся <code>Qd*</code>,
+    а папка данных по умолчанию <code>qcli-data</code> становится <code>qd-data</code>.
+</p>
+<p class="note">
+    Плагин Console, который вы написали, нужно пересобрать с <code>&#64;qodalis/console-kit</code> 3.1. Контракт оформления перешёл
+    с <code>qcli</code> на <code>qd</code> (класс <code>.qd-extension</code>, переменные CSS <code>--qd-*</code>),
+    поэтому плагин, собранный с набором 3.0, не получит оформления в Console 3.1, пока вы его не пересоберёте. См.
+    <a routerLink="/docs/extensions">«Написание страницы Console»</a>.
+</p>
+<p>Console переносит ваши предпочтения сама при первой загрузке: язык, тему и другие настройки, которые она хранит в браузере.</p>
+
+<h2 id="the-old-dashboard-names">Старые названия «dashboard»</h2>
+<p>
+    До 1.0.0-beta.33 интерфейс администратора назывался dashboard. Его переименовали в Qodalis Console, а в 3.1 старые
+    названия удалены без псевдонимов. Если вы найдёте что-либо из этого, замените:
+</p>
+<table>
+    <thead>
+        <tr><th>Было</th><th>Стало</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Пакеты <code>&#64;qodalis/cli-server-dashboard*</code> и <code>&#64;qodalis/cli-dashboard-module-*</code></td><td><code>&#64;qodalis/console</code>, <code>&#64;qodalis/console-kit</code>, <code>&#64;qodalis/console-module-&lt;name&gt;</code></td></tr>
+        <tr><td><code>addDashboardExtension</code>, <code>admin dashboard ...</code></td><td><code>addConsoleExtension</code>, <code>admin console ...</code></td></tr>
+        <tr><td>Право <code>dashboard:install</code></td><td><code>console:install</code></td></tr>
+        <tr><td>Маршруты <code>/api/v1/qd/dashboard/*</code></td><td><code>/api/v1/qd/console/*</code></td></tr>
+        <tr><td>Имена в наборе <code>useDashboard</code>, <code>fakeDashboard</code>, <code>DashboardExtension*</code>, <code>context.dashboardVersion</code></td><td><code>useConsole</code>, <code>fakeConsole</code>, <code>ConsoleExtension*</code>, <code>context.consoleVersion</code></td></tr>
+    </tbody>
+</table>
+<p>
+    Plugin store по-прежнему присылает <code>kind: "dashboard"</code> для плагина Console, а Console читает это как
+    <code>console</code>. Формы манифеста <code>qodalis-dashboard-plugin</code> и <code>qodalis.dashboardApi</code> по-прежнему принимаются.
+</p>
+
+<h2 id="whats-new">Что нового в каждом выпуске</h2>
+<h3 id="v3-4">3.4: конструктор сайтов</h3>
+<p>
+    Новая страница <strong>Сайт</strong> создаёт веб-сайты: страницы из блоков, темы, формы, меню, версии и адреса.
+    Страница «Плагины» теперь показывает, что умеет плагин, ещё до установки, а страница «Файлы» передаёт большие файлы потоком.
+    Меню слева сворачивается до значков по Ctrl+B (Cmd+B на Mac). Начните с
+    <a routerLink="/docs/site/overview">обзора конструктора сайтов</a>.
+</p>
+<h3 id="v3-3">3.3</h3>
+<p>В Console изменений нет. У серверов появился плагин, который хранит историю журналов в Seq, и страница «Журналы» её показывает.</p>
+<h3 id="v3-2">3.2: мастер настройки</h3>
+<p>
+    Серверный плагин из Plugin store, которому нужны настройки, сразу после установки открывает мастер, а на его карточке
+    до завершения написано <strong>Продолжить настройку</strong>. См.
+    <a routerLink="/docs/using/plugins" fragment="setup-wizard">«Плагины и Plugin store»</a>.
+</p>
+<h3 id="v3-1">3.1</h3>
+<p>Переименование в <code>qd</code>: см. раздел выше.</p>
+<h3 id="v3-0">3.0</h3>
+<p>
+    Первый стабильный выпуск. Терминал работает на Qodalis CLI 3 с полным набором команд. Подключения, «Секреты» и API-токены
+    стали вкладками страницы «Система», вместе с хранилищем, папками с правилами доступа и подключёнными хранилищами. См.
+    <a routerLink="/docs/connections/overview">«Подключения»</a> и <a routerLink="/docs/secrets/overview">«Секреты»</a>.
+    Плагин терминала, собранный для CLI 2, отклоняется, пока его автор не выпустит версию для CLI 3.
+</p>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/getting-started">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Начало Работы</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Написание страницы Console</span>
+    </a>
+</div>

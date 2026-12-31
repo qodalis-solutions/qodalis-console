@@ -1,0 +1,80 @@
+<!-- source: ddc32e0440ed180c -->
+<h1>Terminal e MCP</h1>
+<p>Tarefas tem três formas de acesso além da Console: o <strong>comando de servidor</strong> <code ngNonBindable>todo</code>, o <strong>plugin web</strong> <code ngNonBindable>todo</code> <strong>no modo servidor</strong> e as <strong>ferramentas MCP</strong> para clientes de IA. Todos passam pelo mesmo serviço das rotas, então as permissões e as funções de projeto são as mesmas.</p>
+<h2 id="server-commands">O comando de servidor <code ngNonBindable>todo</code></h2>
+<p>O plugin registra a árvore de comandos <code ngNonBindable>todo</code> no servidor, então <code ngNonBindable>server exec</code>, scripts e agentes usam os mesmos verbos das rotas. Uma conta sem <code ngNonBindable>tasks:use</code> nem <code ngNonBindable>tasks:admin</code> é recusada com <code ngNonBindable>requires tasks:use</code>, e um projeto que ela não pode ver é <code ngNonBindable>not found</code>. Todo comando aceita <code ngNonBindable>--json</code> (a resposta da rota correspondente); sem ele, a saída é uma tabela ou pares chave-valor (<a href="https://cli.qodalis.com/docs/server-plugin-commands">saída v2</a>).</p>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>O que faz</th><th>Rota</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>todo ls</code></td><td>Suas tarefas abertas, as que vencem primeiro no início. <code ngNonBindable>--project KEY</code> (<code ngNonBindable>-p</code>), <code ngNonBindable>--all</code> (todas as tarefas dos projetos que você vê, não só as suas e as abertas), <code ngNonBindable>--status NAME</code>, <code ngNonBindable>--label NAME</code> (<code ngNonBindable>-l</code>), <code ngNonBindable>--assignee &#64;user</code> (<code ngNonBindable>-a</code>; <code ngNonBindable>me</code>), <code ngNonBindable>--priority</code>, <code ngNonBindable>--pending</code> (não concluídas), <code ngNonBindable>--completed</code>, <code ngNonBindable>--overdue</code>, um texto ou uma ref, <code ngNonBindable>--sort</code>, <code ngNonBindable>--page</code>, <code ngNonBindable>--size</code></td><td><code ngNonBindable>GET /tasks</code></td></tr>
+        <tr><td><code ngNonBindable>todo add "title"</code></td><td><code ngNonBindable>-p KEY</code> (padrão: o seu único projeto ativo em que você pode escrever, função member ou admin), <code ngNonBindable>-a &#64;user</code> (repita ou separe por vírgula), <code ngNonBindable>-l label</code>, <code ngNonBindable>--due DATE</code>, <code ngNonBindable>--start DATE</code>, <code ngNonBindable>--priority</code>, <code ngNonBindable>--status</code>, <code ngNonBindable>--description</code>, <code ngNonBindable>--parent</code></td><td><code ngNonBindable>POST /tasks</code></td></tr>
+        <tr><td><code ngNonBindable>todo edit &lt;ref&gt; ["title"]</code></td><td><code ngNonBindable>--due DATE|none</code>, <code ngNonBindable>--start DATE|none</code>, <code ngNonBindable>--priority</code>, <code ngNonBindable>--status</code>, <code ngNonBindable>--description</code>, <code ngNonBindable>-l +x -y</code> e <code ngNonBindable>-a +&#64;u -&#64;u</code> (<code ngNonBindable>+</code> adiciona, <code ngNonBindable>-</code> remove, sem sinal adiciona)</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo done &lt;ref&gt;</code></td><td>Move para o primeiro status <code ngNonBindable>done</code> do projeto</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo toggle &lt;ref&gt;</code></td><td>Uma tarefa concluída vai para o primeiro status <code ngNonBindable>todo</code>, qualquer outra para o primeiro status <code ngNonBindable>done</code></td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo rm &lt;ref&gt; --yes</code></td><td>Exclui a tarefa (função de projeto admin)</td><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo show &lt;ref&gt;</code></td><td>A tarefa, a sua descrição e os seus primeiros 20 comentários. Não lê as suas menções</td><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code>, <code ngNonBindable>.../comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo move &lt;ref&gt; &lt;status&gt;</code></td><td>Um status do projeto, por nome (<code ngNonBindable>in-progress</code>, <code ngNonBindable>"In progress"</code>) ou id</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo assign &lt;ref&gt; &#64;user ...</code></td><td>Adiciona pessoas; <code ngNonBindable>--only</code> faz delas as únicas responsáveis</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo comment &lt;ref&gt; "text"</code></td><td>Um comentário; <code ngNonBindable>&#64;name</code> menciona</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo board [KEY]</code></td><td>Uma tabela por status (as primeiras 50 tarefas). Sem uma chave, o seu único projeto</td><td><code ngNonBindable>GET /projects/&#123;key&#125;/board</code></td></tr>
+        <tr><td><code ngNonBindable>todo projects</code></td><td>Chave, nome, a sua função, tarefas abertas e todas</td><td><code ngNonBindable>GET /projects</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>todo ls --project DEMO --overdue
+todo add "Fix the login" -p DEMO -a &#64;ann -l bug --due fri --priority high
+todo move DEMO-12 "in progress"
+todo board DEMO
+todo comment DEMO-12 "Looks good &#64;ann"</code></pre>
+</div>
+<h3 id="the-rules">As regras dos comandos</h3>
+<ul>
+    <li>As <strong>refs</strong> são escritas em maiúsculas ou minúsculas (<code ngNonBindable>rb-42</code>) ou como o id.</li>
+    <li>As <strong>datas</strong> são uma data ou hora ISO (<code ngNonBindable>2026-12-30</code>, <code ngNonBindable>2026-12-30T08:15Z</code>), <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code>, um dia da semana (<code ngNonBindable>fri</code>, <code ngNonBindable>friday</code>: o próximo depois de hoje), <code ngNonBindable>+3d</code>, <code ngNonBindable>-1d</code> ou <code ngNonBindable>+2w</code>; <code ngNonBindable>none</code> limpa uma data em <code ngNonBindable>edit</code>. As palavras são contadas a partir de hoje no <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">fuso horário das tarefas</a>, e um texto ISO mantém a sua parte de data.</li>
+    <li><strong>Uma opção que o comando não conhece é um erro</strong> (<code ngNonBindable>unknown option --asignee</code>, código de saída 1), nunca é ignorada.</li>
+    <li>Um <strong>status</strong> é indicado por id ou por nome, sem diferenciar maiúsculas, espaços, hífens e sublinhados, do mesmo jeito em todo comando e ferramenta.</li>
+    <li><code ngNonBindable>add</code>, <code ngNonBindable>edit</code> e <code ngNonBindable>assign</code> leem a linha de comando bruta, então uma flag repetida, valores com sinal e um título que começa com um hífen sobrevivem. Quem chama enviando só argumentos estruturados também é compreendido.</li>
+    <li>Os comandos escrevem sobre a versão que leram e leem de novo quando alguém escreveu nesse intervalo. Toda mudança de status é um movimento: aumenta a versão e publica <code ngNonBindable>task:moved</code>, como as rotas fazem.</li>
+</ul>
+<p>No terminal web, o nome simples <code ngNonBindable>todo</code> pertence ao plugin todo do próprio terminal (um comando local vence o de um servidor), então execute os comandos do servidor como <code ngNonBindable>&lt;server-name&gt;:todo ...</code> ou <code ngNonBindable>server exec ... todo ...</code>, ou mude o plugin para o modo servidor, abaixo.</p>
+<h2 id="server-mode">O plugin todo no modo servidor</h2>
+<p>O plugin web <a href="https://cli.qodalis.com/docs/plugins/todo"><code ngNonBindable>&#64;qodalis/cli-todo</code></a> guarda uma lista local no navegador. Ele também pode trabalhar sobre o plugin de tarefas de um servidor conectado, com os mesmos comandos: isso exige um servidor conectado que tenha o plugin Tarefas e uma conta com <code ngNonBindable>tasks:use</code>. A troca é sempre uma escolha sua:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>todo use              # prints the mode
+todo use server       # checks the server first, then switches
+todo use local</code></pre>
+</div>
+<ul>
+    <li>No modo servidor, <code ngNonBindable>ls</code>, <code ngNonBindable>add</code>, <code ngNonBindable>edit</code>, <code ngNonBindable>done</code>, <code ngNonBindable>toggle</code> e <code ngNonBindable>rm</code> chamam a API de tarefas com a sessão autenticada, e <code ngNonBindable>show</code>, <code ngNonBindable>move</code>, <code ngNonBindable>assign</code>, <code ngNonBindable>comment</code>, <code ngNonBindable>board</code> e <code ngNonBindable>projects</code> são adicionados. Os prazos são enviados como digitados; o servidor resolve as palavras e responde o dia.</li>
+    <li>Uma requisição que não consegue chegar ao servidor falha e cita <code ngNonBindable>todo use local</code>. Ela nunca recorre à lista local.</li>
+    <li><code ngNonBindable>todo push</code> copia a lista local para um projeto (<code ngNonBindable>--project KEY</code>, por padrão o seu projeto privado <em>Personal</em>, criado quando não existe). Ele só reaproveita um projeto como seu quando ele é privado e traz a sua própria conta como membro administrador, e um segundo push não copia nada duas vezes.</li>
+</ul>
+<p>A página do plugin tem os detalhes: <a href="https://cli.qodalis.com/docs/plugins/todo">Todo</a>.</p>
+<h2 id="mcp">Ferramentas MCP</h2>
+<p>Com o endpoint MCP do servidor ativado (<code ngNonBindable>mcp: true</code> no Node, <code ngNonBindable>mcp=True</code> no Python, <code ngNonBindable>cli.AddMcp()</code> no .NET), o plugin adiciona oito ferramentas. Elas usam as mesmas permissões e funções de projeto das rotas: uma ferramenta nunca vê um projeto que quem chama não pode ver, e uma recusa é um resultado de erro com o corpo da rota (<code ngNonBindable>&#123; error: "forbidden", ... &#125;</code>). Um token de API com escopo (<code ngNonBindable>qd_pat_…</code>) sem <code ngNonBindable>tasks:use</code> é recusado por toda ferramenta, ainda que o dono dele tenha a permissão.</p>
+<table>
+    <thead>
+        <tr><th>Ferramenta</th><th>O que faz</th><th>Escreve</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks_my_work</code></td><td>O Meu trabalho de quem chama</td><td>não</td></tr>
+        <tr><td><code ngNonBindable>tasks_list</code></td><td>Lista tarefas com os filtros de <code ngNonBindable>GET /tasks</code></td><td>não</td></tr>
+        <tr><td><code ngNonBindable>tasks_get</code></td><td>Uma tarefa. Não lê as menções de quem chama</td><td>não</td></tr>
+        <tr><td><code ngNonBindable>tasks_projects</code></td><td>Os projetos, cada um com os seus status e etiquetas, que são os nomes que uma escrita aceita</td><td>não</td></tr>
+        <tr><td><code ngNonBindable>tasks_create</code></td><td>Cria uma tarefa</td><td>sim</td></tr>
+        <tr><td><code ngNonBindable>tasks_update</code></td><td>Altera uma tarefa. Aceita <code ngNonBindable>expectedVersion</code> para falhar com um conflito quando alguém alterou a tarefa nesse meio-tempo; <code ngNonBindable>dueAt: null</code> limpa a data</td><td>sim</td></tr>
+        <tr><td><code ngNonBindable>tasks_move</code></td><td>Move uma tarefa para um status; <code ngNonBindable>before</code> e <code ngNonBindable>after</code> a posicionam na coluna</td><td>sim</td></tr>
+        <tr><td><code ngNonBindable>tasks_comment</code></td><td>Adiciona um comentário</td><td>sim</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>As quatro de leitura levam a anotação <code ngNonBindable>readOnlyHint: true</code>; as quatro de escrita não, então o <strong>interruptor de somente leitura</strong> do servidor as oculta e as recusa (<code ngNonBindable>mcp: &#123; readOnly: true &#125;</code> ou <code ngNonBindable>QD_READ_ONLY</code> no Node, <code ngNonBindable>QdMcpOptions(read_only=True)</code> ou <code ngNonBindable>QD_READ_ONLY</code> no Python, a opção MCP de somente leitura no .NET).</li>
+    <li>Pessoas, etiquetas e o status são escritos <strong>por nome</strong>. Uma data é <code ngNonBindable>YYYY-MM-DD</code>, uma data e hora ISO (vale a parte da data), <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, um dia da semana ou <code ngNonBindable>+3d</code>, contados no fuso horário das tarefas. Os esquemas trazem os limites (título 300, descrição e comentário 50.000, 20 responsáveis, 10 etiquetas, tamanho de página de 1 a 100).</li>
+    <li>Os comandos <code ngNonBindable>todo</code> <strong>não</strong> são oferecidos como ferramentas MCP ao lado destas, então não há exclusão por MCP.</li>
+</ul>
+<p><strong>Dentro de um flow.</strong> Um comando <code ngNonBindable>todo ...</code> ou uma ferramenta MCP que uma etapa de uma execução executa age como o flow: com as participações dele em projetos, <em>Fluxo: &lt;nome&gt;</em> no histórico e um nível a mais de profundidade de evento. Veja <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows e tarefas</a>.</p>
+<p>O <a href="https://cli.qodalis.com/docs/ai-plugin-development">servidor MCP local para desenvolvimento de plugins</a> também repassa as ferramentas MCP de um servidor, inclusive estas, quando recebe o endereço do servidor e um token.</p>

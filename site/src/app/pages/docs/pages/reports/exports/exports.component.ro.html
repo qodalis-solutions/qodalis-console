@@ -1,0 +1,172 @@
+<!-- source: 0bd5022fc5e6e495 -->
+<h1>Exporturi și descărcări</h1>
+<p>Fiecare raport poate fi descărcat în mai multe formate din Consolă, din terminal și prin API. Formatele oferite de un server sunt listate de <code ngNonBindable>GET /api/v1/qd/capabilities</code> (<code ngNonBindable>reports.formats</code>), așa că Consola arată doar ce este instalat.</p>
+<table>
+    <thead>
+        <tr><th>Format</th><th>Pachet</th><th>Conținut</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>csv</code></td><td>reports</td><td>Un set de date (<code ngNonBindable>dataset=</code>) sau o arhivă zip cu câte un CSV pentru fiecare set de date. UTF-8 cu BOM, ghilimele conform RFC 4180, CRLF, separator <code ngNonBindable>,</code> (<code ngNonBindable>separator=semicolon</code> pentru <code ngNonBindable>;</code>). Antetul: eticheta coloanei (sau cheia); coloanele ascunse sunt omise</td></tr>
+        <tr><td><code ngNonBindable>json</code></td><td>reports</td><td>Rularea: parametri, seturi de date cu rânduri, datele graficelor, statistici, texte</td></tr>
+        <tr><td><code ngNonBindable>html</code></td><td>reports</td><td>O pagină de sine stătătoare: titlu, parametri, ora rulării, statistici, fiecare rând de tabel (până la <code ngNonBindable>maxRows</code>), grafice ca SVG încorporat, text. Fără URL extern; include stiluri de tipărire. Linkurile markdown din text apar ca <code ngNonBindable>text (url)</code></td></tr>
+        <tr><td><code ngNonBindable>svg</code></td><td>reports</td><td>Un bloc de grafic (<code ngNonBindable>block=</code>)</td></tr>
+        <tr><td><code ngNonBindable>xlsx</code></td><td>reports-xlsx</td><td>O foaie <em>Summary</em> (parametri și statistici), apoi câte o foaie pentru fiecare set de date, în ordinea din definiție, cu celule tipizate și formate de număr, un rând de antet înghețat, filtru automat și lățimi de coloană</td></tr>
+        <tr><td><code ngNonBindable>pdf</code></td><td>reports-pdf</td><td>Exportul HTML tipărit de un Chromium fără interfață: dimensiunea și orientarea paginii, fundaluri, un antet cu titlul, un subsol cu ora rulării și <code ngNonBindable>Page x of y</code></td></tr>
+        <tr><td><code ngNonBindable>png</code></td><td>reports-pdf</td><td>Un bloc de grafic (<code ngNonBindable>block=</code>; opțional când raportul are exact un grafic), captat la 2x (un grafic de 800 x 420 devine o imagine de 1600 x 840)</td></tr>
+    </tbody>
+</table>
+<h2 id="downloading">Descărcarea</h2>
+<div class="code-block">
+    <span class="code-label">bash curl</span>
+    <pre ngNonBindable><code># run the report and download in one call
+curl -H "Authorization: Bearer $TOKEN" -OJ \
+  "https://server/api/v1/qd/reports/sales/export?format=csv&amp;dataset=daily&amp;params=%7B%22range%22%3A%22last-30-days%22%7D&amp;timeZone=Europe/Chisinau"</code></pre>
+</div>
+<p><code ngNonBindable>GET /api/v1/qd/reports/&#123;id&#125;/export</code> primește:</p>
+<table>
+    <thead>
+        <tr><th>Parametru</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>format</code></td><td>id-ul formatului din tabelul de mai sus</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>valorile parametrilor, ca JSON codificat pentru URL (un interval de date poate fi o presetare, <code ngNonBindable>&#123;from, to&#125;</code> sau textul <code ngNonBindable>from..to</code>)</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>un fus orar IANA, implicit <code ngNonBindable>UTC</code>; hotărăște presetările, grupările, datele din fișiere și numele fișierului</td></tr>
+        <tr><td><code ngNonBindable>dataset</code></td><td>csv: singurul set de date de exportat</td></tr>
+        <tr><td><code ngNonBindable>block</code></td><td>svg și png: blocul de grafic</td></tr>
+        <tr><td><code ngNonBindable>separator</code></td><td>csv: <code ngNonBindable>comma</code> (implicit) sau <code ngNonBindable>semicolon</code></td></tr>
+        <tr><td><code ngNonBindable>pageSize</code>, <code ngNonBindable>landscape</code></td><td>pdf: înlocuiesc setările pentru această descărcare (<code ngNonBindable>A4</code>, <code ngNonBindable>Letter</code>, <code ngNonBindable>A3</code>, <code ngNonBindable>Legal</code>; <code ngNonBindable>true</code>)</td></tr>
+    </tbody>
+</table>
+<p>Răspunsul este fișierul, cu <code ngNonBindable>Content-Disposition: attachment; filename="..."</code> (și cu <code ngNonBindable>filename*</code> din RFC 5987). Rularea se stochează împreună cu rândurile și fișierul ei (declanșator <code ngNonBindable>export</code>), așa că apare în istoricul rulărilor. Pentru a exporta o rulare pe care o ai deja: <code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;/export?format=</code> (rândurile trebuie să fi fost păstrate: o rulare care a fost doar vizualizată răspunde 404 <code ngNonBindable>not_found</code>; un fișier făcut mai devreme se servește în continuare).</p>
+<p><strong>Numele fișierelor</strong> sunt <code ngNonBindable>&lt;report-id&gt;-&lt;yyyy-MM-dd-HHmm&gt;.&lt;ext&gt;</code>, în fusul orar al rulării, și <code ngNonBindable>&lt;report-id&gt;-&lt;dataset-or-block&gt;-&lt;yyyy-MM-dd-HHmm&gt;.&lt;ext&gt;</code> pentru o singură parte a unui raport (un CSV al unui set de date, un SVG sau un PNG al unui grafic).</p>
+<p>Din terminal, <code ngNonBindable>reports export &lt;id&gt; --format csv --dataset daily --param range=last-7-days</code> afișează un <strong>link semnat</strong> către fișier (ieșirea terminalului nu are bloc de fișier, așa că terminalul web deschide linkul). Meniul Exportă al Consolei salvează fișierul direct.</p>
+<h2 id="signed-links">Linkuri semnate</h2>
+<p>Un link servește un fișier stocat <strong>fără autentificare</strong>, așa funcționează emailurile și linkurile de partajare:</p>
+<div class="code-block">
+    <pre ngNonBindable><code>POST /api/v1/qd/reports/&#123;id&#125;/runs/&#123;runId&#125;/link      &#123; "format": "pdf", "expiresInHours": 48 &#125;
+-&gt; &#123; "url": "https://server/api/qd/reports/files/&lt;token&gt;", "token": "&lt;token&gt;", "expiresAt": "2026-12-21T10:30:00.000Z", "name": "sales-2026-12-19-1030.pdf" &#125;</code></pre>
+</div>
+<ul>
+    <li>Tokenul este <code ngNonBindable>base64url("&lt;runId&gt;.&lt;format&gt;.&lt;expirySeconds&gt;").base64url(HMAC-SHA256)</code>, semnat cu setarea <code ngNonBindable>linkSecret</code>. Dacă <code ngNonBindable>linkSecret</code> este gol, o cheie se generează o singură dată și se păstrează în starea pluginului, așa că linkurile supraviețuiesc repornirilor (setează-l explicit când mai multe servere împart linkuri).</li>
+    <li><code ngNonBindable>expiresInHours</code> este implicit 24 și cel mult <code ngNonBindable>runRetentionDays x 24</code>. Un token greșit dă 404, unul expirat <strong>410</strong> <code ngNonBindable>link_expired</code>. Comparația se face în timp constant.</li>
+    <li>Rularea trebuie să fie stocată cu rândurile și fișierele ei (o rulare exportată sau programată). Fișierele se află în <code ngNonBindable>&lt;filesDir&gt;/&lt;runId&gt;/&lt;name&gt;</code> (<code ngNonBindable>filesDir</code> este implicit <code ngNonBindable>&lt;dataDir&gt;/reports/files</code>) și se șterg odată cu rularea după <code ngNonBindable>runRetentionDays</code>.</li>
+    <li>Linkurile sunt <strong>absolute</strong>: opțiunea <code ngNonBindable>publicBaseUrl</code> când este setată, altfel originea cererii care le-a creat (citită ca celelalte URL-uri absolute ale serverului; antetele <code ngNonBindable>X-Forwarded-*</code> contează doar în spatele unui proxy de încredere). O livrare programată nu are nicio cerere, așa că are nevoie de <code ngNonBindable>publicBaseUrl</code> ca să pună linkuri în mesaje.</li>
+</ul>
+<p>Tratează un link ca pe o parolă: oricine îl are poate descărca fișierul până expiră. Creează linkuri cu expirare scurtă și setează <code ngNonBindable>linkSecret</code> explicit, ca să poți invalida toate linkurile dacă este nevoie (schimbă-l).</p>
+<h2 id="csv-and-spreadsheet-formula-protection">Protecția împotriva formulelor în CSV și în foi de calcul</h2>
+<p>Un raport poate conține text scris de altcineva (un nume, un comentariu). O celulă pe care o foaie de calcul o citește ca formulă este o cale de a ataca persoana care deschide fișierul. De aceea:</p>
+<ul>
+    <li><strong>CSV</strong>: o celulă a cărei coloană nu este de tip <code ngNonBindable>number</code>, <code ngNonBindable>integer</code> sau <code ngNonBindable>boolean</code> și al cărei text începe cu <code ngNonBindable>=</code>, <code ngNonBindable>+</code>, <code ngNonBindable>-</code>, <code ngNonBindable>&#64;</code>, o tabulare sau un retur de car este scrisă cu un <code ngNonBindable>'</code> în față. Numerele și valorile booleene se scriu ca atare.</li>
+    <li><strong>XLSX</strong>: un astfel de text se scrie ca <strong>celulă de tip șir</strong>, niciodată ca formulă. Nicio celulă nu se creează vreodată din text ca formulă.</li>
+</ul>
+<h2 id="xlsx-details">Detalii despre XLSX</h2>
+<p>Instalează <code ngNonBindable>reports-xlsx</code> (Node: <a href="https://github.com/exceljs/exceljs" target="_blank" rel="noopener">exceljs</a>, Python: openpyxl, .NET: ClosedXML). Adaugă formatul <code ngNonBindable>xlsx</code>; nu e nimic de configurat.</p>
+<ul>
+    <li>numerele sunt numere, datele sunt date, orice altceva este șir; întregii mai mari de 2^53 care sosesc ca text rămân text;</li>
+    <li>celulele <code ngNonBindable>percent</code> păstrează valoarea raportului (25 pentru 25 %) cu formatul <code ngNonBindable>#,##0.0"%"</code>; variația unui indicator este o fracție afișată ca <code ngNonBindable>0.0%</code>;</li>
+    <li>datele cu oră sunt ora locală a fusului orar al rulării; duratele sunt o fracție de zi cu formatul <code ngNonBindable>[h]:mm:ss</code>.</li>
+</ul>
+<h2 id="pdf-and-png-chromium">PDF și PNG: Chromium</h2>
+<p><code ngNonBindable>reports-pdf</code> comandă un <strong>Chromium</strong> fără interfață; pachetul <strong>nu</strong> descarcă unul. Instalează un browser o singură dată, pe mașina (sau în imaginea) care rulează serverul. Fără browser (sau cu un <code ngNonBindable>chromiumPath</code> greșit), un export PDF sau PNG răspunde 400 <code ngNonBindable>format_unavailable</code>, cu un mesaj care spune cum se instalează unul; restul serverului nu este afectat.</p>
+<p>Setări (pagina pluginului din Consolă; se citesc la fiecare export):</p>
+<table>
+    <thead>
+        <tr><th>Cheie</th><th>Implicit</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>chromiumPath</code></td><td><code ngNonBindable>""</code></td><td>Executabilul Chromium sau Chrome; gol: Chromium gestionat de Playwright</td></tr>
+        <tr><td><code ngNonBindable>pageSize</code></td><td><code ngNonBindable>A4</code></td><td><code ngNonBindable>A4</code>, <code ngNonBindable>Letter</code>, <code ngNonBindable>A3</code> sau <code ngNonBindable>Legal</code></td></tr>
+        <tr><td><code ngNonBindable>landscape</code></td><td><code ngNonBindable>false</code></td><td>Orientare peisaj în loc de portret</td></tr>
+        <tr><td><code ngNonBindable>maxConcurrent</code></td><td><code ngNonBindable>2</code></td><td>Pagini randate simultan (1 până la 8); celelalte exporturi așteaptă un loc liber</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code># Playwright's managed Chromium, in the cache of the user that runs the server
+npx playwright-core install chromium
+# Docker / a slim Linux image: also the system libraries Chromium needs
+npx playwright-core install --with-deps chromium
+# or the distribution's package, then set chromiumPath to /usr/bin/chromium
+apt-get install -y chromium</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports-pdf
+playwright install chromium             # add --with-deps in a slim Docker image</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code># Microsoft.Playwright ships a script that needs PowerShell (pwsh); it is copied next to your build output
+dotnet build
+pwsh bin/Debug/net10.0/playwright.ps1 install chromium
+pwsh bin/Release/net10.0/playwright.ps1 install --with-deps chromium   # Docker / slim Linux
+# without pwsh: npx playwright-core install chromium, or point chromiumPath at a Chromium you have</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">dockerfile Docker (Node server)</span>
+    <pre ngNonBindable><code>FROM node:22-slim
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev \
+ &amp;&amp; npx playwright-core install --with-deps chromium \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY . .
+CMD ["node", "server.js"]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">dockerfile Docker (use the distribution's Chromium)</span>
+    <pre ngNonBindable><code>FROM node:22-slim
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends chromium fonts-liberation \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+# then set the plugin's chromiumPath setting to /usr/bin/chromium</code></pre>
+</div>
+<p>Cum funcționează: <strong>un browser pe proces</strong>, pornit la primul export și refolosit (repornit dacă se oprește brusc), închis la oprirea serverului. Fiecare export deschide o pagină într-un context nou, cu <strong>JavaScript dezactivat și orice cerere de rețea blocată</strong> (HTML-ul raportului este de sine stătător), o tipărește sau o captează și o închide. Cel mult <code ngNonBindable>maxConcurrent</code> pagini sunt deschise simultan, așa că pe un server mic (un container de 512 MB) setează <code ngNonBindable>maxConcurrent</code> la 1. Fonturi: o imagine minimală are nevoie de un pachet de fonturi (de exemplu <code ngNonBindable>fonts-liberation</code>), altfel textul se randează cu fonturi de rezervă.</p>
+<h2 id="adding-a-format">Adăugarea unui format</h2>
+<p>Un format este un exportator: un obiect cu <code ngNonBindable>format</code>, <code ngNonBindable>title</code>, <code ngNonBindable>contentType</code>, <code ngNonBindable>extension</code> și un <code ngNonBindable>export(run, definition, options)</code> care returnează octeții. Îl înregistrezi cu <code ngNonBindable>addExporter</code> (<code ngNonBindable>add_exporter</code>, <code ngNonBindable>AddExporter</code> sau un <code ngNonBindable>IReportExporter</code> în DI pe .NET) și apare în <code ngNonBindable>/capabilities</code>, în meniul Exportă al Consolei și în <code ngNonBindable>reports export</code>:</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addExporter(&#123;
+    format: 'txt',
+    title: 'Plain text',
+    contentType: 'text/plain; charset=utf-8',
+    extension: 'txt',
+    export: (run) =&gt; Buffer.from(Object.values(run.stats).map((s) =&gt; String(s.value)).join('\n')),
+&#125;);</code></pre>
+</div>
+<h2 id="api-and-worker">API și worker</h2>
+<p>O gazdă poate ține Chromium (și lucrul de fundal) în afara procesului API. Rulează pluginul <strong>de două ori</strong>: în API cu <code ngNonBindable>background: false</code> și fără <code ngNonBindable>reports-pdf</code>, și într-un worker cu <code ngNonBindable>background: true</code> și <code ngNonBindable>reports-pdf</code>. Ambele folosesc aceeași bază de date a rapoartelor, același plugin jobs și <strong>același folder de fișiere</strong>. Un proces care nu poate face o bucată de lucru o predă unuia care poate; fără pluginul jobs nu se schimbă nimic.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// API process: no Chromium
+builder.addPlugin(reportsEntry, &#123; background: false, filesDir: '/shared/reports-files', publicBaseUrl: 'https://example.com' &#125;);
+
+// worker process: schedules, PDF and PNG
+builder.addPlugin(reportsEntry, &#123; background: true, filesDir: '/shared/reports-files' &#125;);
+builder.addPlugin(reportsPdfEntry);</code></pre>
+</div>
+<ul>
+    <li><strong>Folderul de fișiere partajat este obligatoriu.</strong> <code ngNonBindable>filesDir</code> trebuie să fie un singur volum partajat: worker-ul scrie fișierul, iar API-ul servește linkul lui. Un worker al cărui fișier nu se află în <code ngNonBindable>filesDir</code> al API-ului încheie rularea ca <code ngNonBindable>failed</code> cu <code ngNonBindable>file_unavailable</code>. Setează același <code ngNonBindable>linkSecret</code> în ambele.</li>
+    <li><strong>Predarea</strong> este o coadă în stocul rapoartelor, nu planificatorul jobs: o rulare cu starea <code ngNonBindable>queued</code> care își poartă cererea. Fiecare proces cu <code ngNonBindable>background: true</code> și cu pluginul jobs se uită în coadă la fiecare 5 secunde și preia rulările pe care le poate face (preluarea este o singură actualizare atomică, așa că doi workeri nu rulează niciodată aceeași rulare).</li>
+    <li><strong>Ce formate are un worker.</strong> Fiecare worker scrie un heartbeat (formatele lui și ora) la pornire și în fiecare minut; un heartbeat mai nou de 3 minute înseamnă că worker-ul este viu. <code ngNonBindable>GET /api/v1/qd/capabilities</code> arată <code ngNonBindable>reports.formats</code> (acest proces) și <strong><code ngNonBindable>reports.queuedFormats</code></strong> (formatele pe care le are doar un worker viu).</li>
+    <li><strong>Exporturi în coadă.</strong> <code ngNonBindable>GET</code> sau <code ngNonBindable>POST /reports/&#123;id&#125;/export</code> (și <code ngNonBindable>GET /reports/&#123;id&#125;/runs/&#123;runId&#125;/export</code>) într-un format pe care acest proces nu îl are, dar un worker viu îl are, răspunde <strong>202</strong> <code ngNonBindable>&#123; runId, reportId, status: "queued", format &#125;</code> în loc de un fișier. Urmărește-l cu <code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code>. Dacă niciun worker viu nu are formatul, răspunsul rămâne 400 <code ngNonBindable>format_unavailable</code> („... and no worker that can make it is running”).</li>
+    <li><strong>Evenimente.</strong> Worker-ul publică <code ngNonBindable>reports:export-ready</code> (<code ngNonBindable>runId</code>, <code ngNonBindable>reportId</code>, <code ngNonBindable>format</code>, <code ngNonBindable>user</code>, <code ngNonBindable>name</code>) sau <code ngNonBindable>reports:export-failed</code> (<code ngNonBindable>error</code>) către utilizatorul care a cerut exportul.</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>GET /api/v1/qd/reports/runs/r_01H...
+&#123; "runId": "r_01H...", "reportId": "sales", "kind": "export", "status": "done", "format": "pdf", "queuedAt": "2026-12-21T10:00:00.000Z",
+  "file": &#123; "format": "pdf", "name": "sales-2026-12-21-1000.pdf", "size": 48211, "url": "https://server/api/qd/reports/files/eyJ...", "expiresAt": "2026-12-22T10:00:00.000Z" &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>status</code> este <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>done</code> sau <code ngNonBindable>failed</code>. <code ngNonBindable>done</code> conține <code ngNonBindable>file</code>, cu un link semnat care funcționează fără autentificare; <code ngNonBindable>failed</code> conține <code ngNonBindable>error: &#123; code, message &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Eșec</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_worker</code></td><td>o rulare în coadă pe care niciun worker nu a preluat-o în 10 minute</td></tr>
+        <tr><td><code ngNonBindable>interrupted</code></td><td>o rulare în desfășurare al cărei worker s-a oprit</td></tr>
+        <tr><td><code ngNonBindable>file_unavailable</code></td><td>worker-ul a făcut fișierul, dar acesta nu se află în <code ngNonBindable>filesDir</code> al API-ului: folderul nu este partajat</td></tr>
+    </tbody>
+</table>
+<p><strong>Terminal și MCP.</strong> <code ngNonBindable>reports export &lt;id&gt; --format pdf</code> afișează un indicator de progres („Waiting for the worker...”) și tipărește linkul când fișierul este gata, cel mult <code ngNonBindable>timeoutSeconds</code> + 30 de secunde; după aceea afișează id-ul rulării, iar <code ngNonBindable>reports run-status &lt;runId&gt;</code> arată rularea mai târziu. Instrumentul MCP <code ngNonBindable>reports_export</code> răspunde <code ngNonBindable>&#123; status: "queued", runId &#125;</code>, iar <code ngNonBindable>reports_run_status</code> (<code ngNonBindable>reports:read</code>, argument <code ngNonBindable>runId</code>) îl urmărește. Consola arată „Se pregătește… (în worker)” în meniul Exportă și descarcă fișierul când este gata.</p>
+<p>Rularea imediată a unei programări pe o gazdă împărțită este descrisă în <a routerLink="/docs/reports/schedules" fragment="api-and-worker">pagina Programări</a>.</p>

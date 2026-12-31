@@ -1,0 +1,51 @@
+<!-- source: 2fb0a052b0a83f93 -->
+<h1>Origens do explorador de dados</h1>
+<p>Uma <strong>fonte</strong> do explorador de dados é um registro guardado que aponta para uma <a routerLink="/docs/connections/overview">conexão</a>. Um plugin provedor atende qualquer número de fontes, e as fontes são adicionadas, alteradas e removidas com o servidor em execução.</p>
+<h2 id="what">O que mudou</h2>
+<p>Os plugins provedores (<code ngNonBindable>data-explorer-postgres</code>, <code ngNonBindable>-mysql</code>, <code ngNonBindable>-mssql</code>, <code ngNonBindable>-sql</code> para SQLite, <code ngNonBindable>-mongo</code>, <code ngNonBindable>-redis</code>, <code ngNonBindable>-elasticsearch</code>) não têm mais configurações próprias. Cada um registra um <strong>tipo de fonte</strong> e um testador de conexão. Uma fonte diz qual conexão ela lê e como:</p>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Letras, dígitos, <code ngNonBindable>.</code>, <code ngNonBindable>-</code>, <code ngNonBindable>_</code>; não pode mudar depois</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Texto livre</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>O tipo da fonte (<code ngNonBindable>postgres</code>, <code ngNonBindable>mongo</code> e assim por diante); só é necessário quando vários servem para a conexão</td></tr>
+        <tr><td><code ngNonBindable>connection</code></td><td>O nome da conexão que ela lê. Nunca vazio. Várias fontes podem compartilhar uma conexão (uma somente leitura, com mascaramento, e outra para administradores)</td></tr>
+        <tr><td><code ngNonBindable>readOnly</code></td><td>Ligado por padrão: o servidor recusa consultas que alteram dados</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code>, <code ngNonBindable>maxRows</code></td><td>Limites (30000 ms e 1000 linhas por padrão)</td></tr>
+        <tr><td><code ngNonBindable>masking</code>, <code ngNonBindable>maskColumns</code>, <code ngNonBindable>dropColumns</code>, <code ngNonBindable>allowedObjects</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>exportPermissions</code>, <code ngNonBindable>audit</code></td><td>Opções de acesso, mascaramento e auditoria da fonte (as mesmas das fontes declaradas no código)</td></tr>
+    </tbody>
+</table>
+<h2 id="console">Na Console</h2>
+<p>O seletor de fontes da página <strong>Explorador de dados</strong> termina com <strong>Adicionar fonte de dados…</strong> e <strong>Gerenciar fontes…</strong> (ambos exigem <code ngNonBindable>data:admin</code>).</p>
+<ul>
+    <li><strong>Adicionar fonte de dados</strong> é a janela de conexão com um último passo: escolha ou crie a conexão e depois o nome, a descrição, o tipo de fonte (só quando vários servem), <em>Somente leitura</em>, <em>Máximo de linhas</em>, <em>Tempo limite (ms)</em> e o grupo <em>Limites e proteção</em>, com auditoria e mascaramento. <strong>Testar</strong> mostra "A fonte de dados abre." com a versão do servidor, ou "O host responde; o login não foi verificado." para um tipo sem testador.</li>
+    <li><strong>Gerenciar fontes</strong> lista as fontes guardadas e as do código com seu <strong>estado</strong> (<em>Pronta</em>, ou <em>Erro</em> com uma mensagem), e edita ou exclui as guardadas. As fontes declaradas no código mostram <em>Do código</em> e não podem ser alteradas ("Definida pelo código do servidor: altere-a lá.").</li>
+    <li>Ao excluir uma fonte: as abas abertas e as consultas salvas mantêm o texto, mas não podem ser executadas até você escolher outra fonte.</li>
+</ul>
+<p>Uma fonte que não pode ser aberta (a conexão sumiu, falta o plugin provedor, um segredo não pode ser lido) continua na lista com o estado <em>Erro</em> e uma mensagem que não contém nenhuma credencial, e não é oferecida para consultas. Criar, alterar ou excluir uma fonte vale na hora, sem reiniciar.</p>
+<h2 id="terminal">No terminal e na API</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>data sources types
+data sources list
+data sources add billing --connection main --max-rows 500
+data sources set billing --read-write
+data sources rm billing</code></pre>
+</div>
+<p>As rotas ficam em <code ngNonBindable>/api/qd/data-explorer</code> (<code ngNonBindable>data:query</code> para o prefixo, <code ngNonBindable>data:admin</code> para gerenciar):</p>
+<table>
+    <thead>
+        <tr><th>Rota</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /source-types</code></td><td>Os tipos de fonte instalados e quais tipos de conexão eles abrem</td></tr>
+        <tr><td><code ngNonBindable>GET /admin/sources</code>, <code ngNonBindable>POST /admin/sources</code></td><td>Listar (paginado) e criar</td></tr>
+        <tr><td><code ngNonBindable>GET</code>, <code ngNonBindable>PUT</code>, <code ngNonBindable>DELETE /admin/sources/&#123;name&#125;</code></td><td><code ngNonBindable>PUT</code> exige <code ngNonBindable>expectedVersion</code>; uma atualização cita só o que muda; uma fonte do código responde 409 <code ngNonBindable>read_only_origin</code></td></tr>
+        <tr><td><code ngNonBindable>POST /admin/sources/test</code></td><td><code ngNonBindable>&#123; connection, type? &#125;</code>, experimenta uma fonte antes de salvar</td></tr>
+        <tr><td><code ngNonBindable>GET /sources</code></td><td>Sem mudança para quem consulta; cada item ganha <code ngNonBindable>type</code> e <code ngNonBindable>origin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="upgrade">Atualização</h2>
+<p>Um provedor que tinha uma fonte vinda das suas configurações é convertido uma vez: sua string de conexão vira uma conexão e suas opções viram uma fonte guardada com o mesmo nome. Veja <a routerLink="/docs/connections/upgrade">O que acontece na atualização</a>.</p>

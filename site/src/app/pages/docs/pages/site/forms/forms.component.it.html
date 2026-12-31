@@ -1,0 +1,64 @@
+<!-- source: 9f84fc404a5d014d -->
+<h1>Moduli e invii</h1>
+<p>
+    Un modulo in una pagina permette ai visitatori di scriverti. Questa pagina è per i redattori che aggiungono moduli e per le persone che leggono
+    ciò che i visitatori inviano. Gli invii sono dati personali: solo chi ha <code ngNonBindable>site:forms</code> può leggerli.
+</p>
+
+<h2 id="add-form">Aggiungere un modulo</h2>
+<ol>
+    <li>Apri il sito e scegli <strong>Moduli</strong> nel gruppo Contenuti. Vedi i moduli del sito.</li>
+    <li>Crea un modulo: dagli un nome e da 1 a 30 campi tipizzati (per esempio un nome, un indirizzo email e un messaggio).</li>
+    <li>Imposta ciò che vedono i visitatori: l'etichetta del pulsante di invio, un messaggio di successo, un messaggio di errore e, se ti serve, una riga di consenso.</li>
+    <li>Apri una pagina, aggiungi il blocco <em>form</em> e scegli il tuo modulo.</li>
+    <li>Pubblica il sito. Ora i visitatori vedono il modulo.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-forms.webp" alt="La sezione Moduli di un sito: l'elenco dei moduli con il numero di invii" loading="lazy" />
+    <figcaption>I moduli di un sito</figcaption>
+</figure>
+
+<h2 id="what-happens">Che cosa succede quando un visitatore lo invia</h2>
+<ul>
+    <li>Il server controlla ogni campo, scarta i campi che il modulo non dichiara e salva l'invio. I visitatori non effettuano l'accesso.</li>
+    <li>Il visitatore torna alla pagina con un messaggio di «inviato», oppure con un messaggio di errore mostrato dalla stessa pagina.</li>
+    <li>Il modulo ha un campo nascosto che le persone non compilano mai. Un invio che lo compila viene salvato come <em>spam</em> e riceve una risposta di successo.</li>
+    <li>Più di 10 invii all'ora da un solo indirizzo verso un solo modulo vengono rifiutati (l'impostazione <code ngNonBindable>submissionsPerHour</code>). Il server conserva un hash con salt dell'indirizzo, non l'indirizzo.</li>
+    <li>Un invio pesa al massimo 64 KB.</li>
+    <li>Chi ha <code ngNonBindable>site:forms</code> riceve una notifica quando il modulo ha <em>notifica</em> attiva.</li>
+</ul>
+
+<h2 id="read">Leggere gli invii</h2>
+<ol>
+    <li>Apri un modulo e i suoi <strong>Invii</strong>. Li vedi dal più recente, con uno stato.</li>
+    <li>Aprine uno per leggerlo. Contrassegnalo: <em>Nuovo</em>, <em>Letto</em>, <em>Approvato</em>, <em>Rifiutato</em>, <em>Fatto</em> o <em>Spam</em>.</li>
+    <li>Esporta l'elenco in CSV. Le celle che iniziano con un carattere che un foglio di calcolo eseguirebbe come formula vengono rese sicure.</li>
+    <li>Elimina quelli che non ti servono più. Un modulo può anche eliminarli dopo un certo numero di giorni (<em>giorni di conservazione</em>).</li>
+</ol>
+
+<h2 id="after-submit">Fare qualcosa quando un modulo viene inviato</h2>
+<p>
+    La Console mostra come frasi ciò che succede dopo un invio. Può mandarti un'email, avvisarti, creare un'attività,
+    chiamare un indirizzo o eseguire un flusso, a partire da ricette già pronte. Servono il plugin dei flussi. L'evento
+    <code ngNonBindable>site:form-submitted</code> può anche avviare un <a routerLink="/docs/flows/triggers">flusso</a> tuo.
+    Anche un <em>pulsante</em> può avviare un flusso: la sezione Flussi elenca ciò che fa il sito, ciascuno con un interruttore.
+</p>
+
+<h2 id="delete">Eliminare un modulo</h2>
+<p>Un modulo usato da una pagina non si può eliminare: la Console elenca le pagine che lo usano.</p>
+
+<h2 id="next">Avanti</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Pubblicazione e versioni</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Comandi e strumenti MCP</span>
+    </a>
+</div>

@@ -1,0 +1,125 @@
+<!-- source: 4f0a784d2e8d7262 -->
+<h1>追踪与调试</h1>
+<p>一次运行如果没有结束，或者做错了事，你需要两个答案：<strong>它在等什么</strong>，以及<strong>每个步骤看到了什么、做了什么决定</strong>。每次运行都能回答第一个问题。<strong>调试运行</strong>回答第二个问题，还能让你在某个步骤之前停下、一步一步往下走，或者用一个虚构的结果跳过某个步骤。</p>
+<h2 id="waiting">运行在等什么</h2>
+<p>状态为 <code ngNonBindable>queued</code> 或 <code ngNonBindable>waiting</code> 的运行会说明原因。运行带有 <code ngNonBindable>waitingFor</code>：等待的类型、所在的步骤、从何时开始、到何时为止（如果有终点），以及一段简短的说明。</p>
+<table>
+    <thead>
+        <tr><th>类型</th><th>运行在等待</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task</code></td><td>有人完成一个任务（说明里写明任务，以及谁可以领取）</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td><code ngNonBindable>wait_for_event</code> 步骤指定类型的事件</td></tr>
+        <tr><td><code ngNonBindable>timer</code></td><td><code ngNonBindable>wait</code> 结束，或某个日期到来</td></tr>
+        <tr><td><code ngNonBindable>retry</code></td><td>失败步骤的下一次尝试（说明里有第几次尝试和错误）</td></tr>
+        <tr><td><code ngNonBindable>subflow</code></td><td>子运行结束（说明里有流程和子运行）</td></tr>
+        <tr><td><code ngNonBindable>debugger</code></td><td>有人操作：调试运行已暂停</td></tr>
+        <tr><td><code ngNonBindable>queue</code></td><td>一个空位：该流程已有 <code ngNonBindable>max_concurrent_runs</code> 个运行在进行</td></tr>
+        <tr><td><code ngNonBindable>worker</code></td><td>一个 worker：运行已排队超过 10 秒，且没有其他原因</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-waiting-texts.webp" alt="运行列表的“等待”列" loading="lazy" />
+    <figcaption>运行列表用文字说明每个等待中的运行在等什么</figcaption>
+</figure>
+<p>运行列表可以按它筛选：<code ngNonBindable>waitingFor</code> 接受一个或多个类型，<code ngNonBindable>waitingOver</code> 接受一个时间（<code ngNonBindable>1h</code>），只显示等待时间更长的运行，<code ngNonBindable>sort=waiting</code> 则把等得最久的排在最前。在 Console 中，它们对应<strong>所有运行</strong>页面上的筛选项<strong>等待</strong>和<strong>等待超过</strong>。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-runs-waiting-filter.webp" alt="运行列表上展开的“等待”筛选项" loading="lazy" />
+    <figcaption>按运行在等什么来筛选</figcaption>
+</figure>
+<p>用它来找出卡住的运行：<code ngNonBindable>waitingOver=1h</code> 加上 <code ngNonBindable>waitingFor=event</code>，就是一份在等一个始终没有到来的事件的运行清单。</p>
+<h2 id="debug-runs">调试运行与跟踪</h2>
+<p><strong>调试运行</strong>是一次普通运行，只是会为每个步骤记录一份<strong>跟踪</strong>。启动时用 <code ngNonBindable>debug: true</code>（API）、<code ngNonBindable>--debug</code>（终端），或在构建器（Console）中点<strong>调试</strong>。它除了 <code ngNonBindable>flows:run</code> 还需要 <code ngNonBindable>flows:edit</code>，因为跟踪会展示运行的数据。普通运行不记录跟踪。一个步骤的跟踪包含：</p>
+<ul>
+    <li><strong>evaluations</strong>：步骤设置中的每个模板和表达式，以及它得到的值（每个步骤最多 50 条）</li>
+    <li><strong>vars</strong>：步骤结束时运行的变量</li>
+    <li><strong>decision</strong>：<code ngNonBindable>if</code>、<code ngNonBindable>switch</code>、<code ngNonBindable>loop</code> 或任务做出的决定</li>
+    <li><strong>mocked</strong>：该步骤是否用模拟结果跳过（见下文）</li>
+    <li><strong>events</strong>：引擎做了什么：已启动、已安排重试、已挂起、已恢复、已超时、已中止、已模拟</li>
+</ul>
+<p>机密值会被遮盖，跟踪超过 64 KB 时会被截断。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-run-detail.webp" alt="带跟踪的调试运行详情" loading="lazy" />
+    <figcaption>调试运行：各个步骤，以及每个步骤看到了什么、做了什么决定</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-step-trace.webp" alt="一个步骤的输入和输出" loading="lazy" />
+    <figcaption>打开一个步骤，查看它的输入、输出和跟踪</figcaption>
+</figure>
+<p>本页使用的流程是 <code ngNonBindable>debug-me</code>，Node 演示自带的示例。它设置两个变量，按金额分支，然后等待或发出通知。</p>
+<docs-flow-example file="debug-me.flow.yaml"></docs-flow-example>
+<h2 id="pause">暂停、单步和断点</h2>
+<p>调试运行可以在某个步骤之前停下。启动时可以带上：</p>
+<ul>
+    <li><code ngNonBindable>pause</code>：<code ngNonBindable>first</code> 在第一个步骤之前停下，<code ngNonBindable>each</code> 在每个步骤之前停下</li>
+    <li><code ngNonBindable>breakpoints</code>：要在其之前停下的步骤 id 列表</li>
+</ul>
+<p>暂停的运行状态是 <code ngNonBindable>waiting</code>，<code ngNonBindable>waitingFor.kind</code> 为 <code ngNonBindable>debugger</code>。<strong>该步骤还没有运行任何内容</strong>，所以你可以查看当前的变量和到目前为止的跟踪。然后用三个动作之一来回应：</p>
+<table>
+    <thead>
+        <tr><th>动作</th><th>效果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>step</code></td><td>运行该步骤，然后在下一个步骤之前暂停</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>一直运行到下一个断点、下一次等待或结束</td></tr>
+        <tr><td><code ngNonBindable>stop</code></td><td>取消该运行</td></tr>
+    </tbody>
+</table>
+<p>暂停和其他等待一样：服务器重启后依然保留，服务器运行多个副本时也能正常工作。它会在<strong>一小时</strong>后自行结束：运行被取消，错误为 <code ngNonBindable>debug_timeout</code>。在回应暂停的同一次调用里，可以修改 <code ngNonBindable>breakpoints</code> 和 <code ngNonBindable>mocks</code>。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-paused-first.webp" alt="在第一个步骤之前暂停的调试运行" loading="lazy" />
+    <figcaption>在第一个步骤之前暂停：单步、继续、停止和重新开始</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-breakpoint.webp" alt="停在断点处的调试运行" loading="lazy" />
+    <figcaption>步骤上的断点让运行暂停：它之前的步骤已完成，该步骤本身还没有运行</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-panel.webp" alt="选中了一个步骤的调试面板" loading="lazy" />
+    <figcaption>右侧的面板显示运行的变量和你所选步骤的内容</figcaption>
+</figure>
+<h2 id="mocks">模拟</h2>
+<p><strong>模拟</strong>（mock）会跳过一个步骤。该步骤不会执行，而是从你指定的端口、带着你给出的输出结束。当你需要越过一个会发邮件、会调用已宕机的服务，或者要等上一天的步骤时，就用它。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "quote": &#123; "port": "out", "output": &#123; "fee": 0 &#125; &#125; &#125;</code></pre>
+</div>
+<p>模拟一个不存在的步骤 id，或步骤没有的端口，会返回 <code ngNonBindable>400 invalid_request</code>。触发器、<code ngNonBindable>end</code> 和 <code ngNonBindable>fail</code> 不能被模拟。被模拟的步骤在跟踪中标为 <code ngNonBindable>mocked</code>。</p>
+<h2 id="again">用相同的输入再运行一次</h2>
+<p>有两种办法，用之前某次运行的数据再试一次流程：</p>
+<ul>
+    <li>启动时的 <code ngNonBindable>fromRun</code> 会取另一次运行的输入和触发器数据。普通运行也适用。</li>
+    <li>在 Console 中，运行页面上的<strong>用此输入再次运行</strong>效果相同，并会询问是运行草稿而不是已发布版本，以及是否作为调试运行。</li>
+</ul>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-run-again.webp" alt="“用此输入再次运行”对话框" loading="lazy" />
+    <figcaption>用此输入再次运行：选草稿或已发布版本，带或不带跟踪</figcaption>
+</figure>
+<p>运行草稿需要草稿声明的所有权限，与发布时一样。</p>
+<h2 id="console">在 Console 中</h2>
+<p>打开流程的构建器，点<strong>调试</strong>。构建器会在画布上显示这次运行：已完成的步骤是绿色，正在等待的步骤有轮廓线，没有运行的步骤则变淡。画布上方的栏会说明运行在做什么，并有<strong>单步</strong>、<strong>继续</strong>、<strong>停止</strong>、<strong>重新开始</strong>和<strong>关闭调试</strong>。点一个步骤，右侧会显示它的输入、输出和跟踪。点步骤角上的标记可以设置或移除断点，断点显示为红点。只要该流程的调试运行还开着，流程就是只读的，这样你调试的内容和你看到的内容始终一致。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-dialog.webp" alt="带有“调试”按钮的构建器" loading="lazy" />
+    <figcaption>“调试”按钮在构建器的工具栏上</figcaption>
+</figure>
+<h2 id="terminal">终端与 MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows run debug-me --debug --pause first --input '&#123;"amount": 1500&#125;'
+flows run debug &lt;run id&gt; step
+flows run trace &lt;run id&gt;                  # what every step saw and decided
+flows run trace &lt;run id&gt; --step big       # one step
+flows run debug &lt;run id&gt; continue
+flows run debug &lt;run id&gt; stop
+flows run debug-me --debug --break big --mock 'quote=out:&#123;"fee":0&#125;'
+flows run debug-me --from-run &lt;run id&gt;    # same input as an earlier run
+flows runs --waiting-for event --waiting-over 1h</code></pre>
+</div>
+<p>每条命令都接受 <code ngNonBindable>--json</code>。MCP 工具 <code ngNonBindable>flows_run_explain</code> 回答“这次运行为什么失败，或者卡在哪里”：它读取运行、运行的步骤、它在等什么以及错误，返回一段简短的说明，助手可以据此采取行动。<code ngNonBindable>flows_run_get</code> 返回运行及其前 100 个步骤。</p>
+<h2 id="permissions">谁可以做什么</h2>
+<ul>
+    <li>查看运行及其等待的内容需要 <code ngNonBindable>flows:read</code>。</li>
+    <li>启动调试运行、回应暂停和读取跟踪需要 <code ngNonBindable>flows:edit</code> 和 <code ngNonBindable>flows:run</code>。</li>
+    <li>运行草稿需要草稿声明的所有权限，否则返回 <code ngNonBindable>403 permission_escalation</code>。</li>
+</ul>
+<p>完整的权限表见<a routerLink="/docs/flows/permissions">权限页面</a>，各种状态见<a routerLink="/docs/flows/runs">运行</a>。</p>

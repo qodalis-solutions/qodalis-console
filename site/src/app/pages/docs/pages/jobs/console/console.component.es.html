@@ -1,0 +1,53 @@
+<!-- source: b051fe5cdd0d3e21 -->
+<h1>Trabajos en la Console</h1>
+<p>
+    La página Trabajos muestra los trabajos que el servidor ejecuta con una programación, sus ejecuciones y qué salió mal, y te permite iniciarlos, pausarlos y detenerlos. La añade el plugin jobs y requiere
+    <code ngNonBindable>jobs:read</code>; cambiar un trabajo requiere permisos más fuertes. Esta página es para administradores. Para definir trabajos mientras el servidor está en marcha, consulta
+    <a routerLink="/docs/jobs/runtime">Trabajos definidos en tiempo de ejecución</a>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/jobs.webp" alt="La página Trabajos: ejecuciones, tasa de éxito, ejecuciones fallidas y duración, y cada trabajo con su programación, sus últimas ejecuciones y sus acciones" loading="lazy" />
+    <figcaption>La página Trabajos</figcaption>
+</figure>
+
+<h2 id="see">Ver qué se ejecuta</h2>
+<ol>
+    <li>Abre <strong>Trabajos</strong>. Verás dos pestañas, <em>Trabajos</em> y <em>Ejecuciones recientes</em>. La pestaña se guarda en la dirección.</li>
+    <li>Arriba: la tasa de éxito, los fallos, la duración media y la del percentil 95, y las ejecuciones a lo largo del tiempo.</li>
+    <li>Filtra los trabajos por búsqueda, estado, grupo, periodo y etiquetas (una selección múltiple; cada etiqueta tiene su propio color). Los filtros se pliegan y muestran cuántos hay activos.</li>
+    <li>Cada trabajo muestra su programación y sus últimas ejecuciones como barras pequeñas. Pasa el cursor sobre una barra para ver el estado, la duración, el error y las últimas líneas de registro de la ejecución; haz clic para abrirla.</li>
+</ol>
+
+<h2 id="control">Controlar un trabajo</h2>
+<p>Cada trabajo tiene un grupo de botones: ejecutar, pausar o reanudar, detener. Cada fila de las tablas de ejecuciones y de historial tiene su propio grupo, con un menú «⋯» para las acciones menos habituales, como Registros, Detalles, Ejecutar de nuevo y Eliminar.</p>
+<ol>
+    <li>Elige <strong>Ejecutar</strong> en un trabajo. Verás aparecer una ejecución nueva, en curso.</li>
+    <li>Abre la ejecución para leer sus registros.</li>
+    <li>Elige <strong>Pausar</strong> para detener la programación sin perder el trabajo, y <strong>Reanudar</strong> para activarla de nuevo.</li>
+</ol>
+
+<h2 id="settings">La página de un trabajo</h2>
+<p>
+    Abre un trabajo para ver sus ajustes, sus estadísticas y su historial. Edita su programación o intervalo, los reintentos, el tiempo límite, la política de solapamiento, la concurrencia y las etiquetas en un diálogo.
+    La <strong>retención del historial</strong> conserva las ejecuciones de un trabajo hasta una antigüedad máxima y un número máximo de ejecuciones (por separado para las ejecuciones fallidas); la tarea de depuración del historial la aplica.
+    Las ejecuciones pueden eliminarse una a una, por resultado, o todas las terminadas; cada eliminación se confirma y muestra su progreso.
+</p>
+
+<h2 id="overview">En el Resumen</h2>
+<p>El plugin jobs añade una tarjeta con los trabajos activos y las ejecuciones de las últimas 24 horas, y enumera los trabajos con fallos en <em>Requiere atención</em>. Los trabajos también se pueden buscar desde la paleta de comandos (Ctrl+K).</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/jobs/runtime">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Trabajos definidos en tiempo de ejecución</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Resumen y estado</span>
+    </a>
+</div>

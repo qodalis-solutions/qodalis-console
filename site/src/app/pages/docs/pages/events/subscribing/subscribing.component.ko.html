@@ -1,0 +1,72 @@
+<!-- source: 5dde3d27bc57f7eb -->
+<h1>코드에서 구독하기</h1>
+<p>서버 안의 코드는 버스를 통해 이벤트에 반응합니다. 구독자에는 세 종류가 있으며, 서버를 여러 복사본으로 실행할 때는 이 차이가 중요합니다.</p>
+<h2 id="kinds">브로드캐스트, 그룹, 배치 그룹</h2>
+<table>
+    <thead>
+        <tr><th>종류</th><th>받는 것</th><th>쓰임새</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>브로드캐스트</strong></td><td><strong>이 복사본</strong>이 발행한, 조건에 맞는 모든 이벤트</td><td>뷰를 최신으로 유지, 로깅, 각 복사본이 스스로 해야 하는 모든 일</td></tr>
+        <tr><td><strong>그룹</strong></td><td>조건에 맞는 각 이벤트를 <strong>한</strong> 복사본에서 최소 한 번, 재시도와 함께</td><td>실제 작업: 이메일 보내기, 레코드 쓰기, 서비스 호출</td></tr>
+        <tr><td><strong>배치 그룹</strong></td><td>준비된 이벤트의 목록. 복사본마다 한 번에 한 번씩 호출되며, 목록 전체가 성공하거나 실패합니다</td><td>한꺼번에 처리하는 편이 더 저렴한 작업: flows 플러그인이 사용합니다</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Broadcast: '*', 'job:*' or an exact type
+eventBus.subscribe('job:failed', async (event) =&gt; alerts.send(`Job $&#123;event.data.jobId&#125; failed`));
+
+// Group: of all copies that subscribe with this name, one handles each event
+eventBus.subscribe('invoice:paid', async (event) =&gt; ledger.record(event.id, event.data), &#123;
+    group: 'billing.ledger',
+    maxAttempts: 5,
+&#125;);
+
+// Batch group: a list, 1 to 200 events (default 50)
+eventBus.subscribeBatch('order:*', async (events) =&gt; store.insertMany(events), &#123; group: 'billing.orders', maxBatch: 100 &#125;);</code></pre>
+</div>
+<p>그룹 이름은 <code ngNonBindable>&lt;plugin&gt;.&lt;purpose&gt;</code> 형식입니다. 프로세스마다 그룹당 핸들러는 하나입니다.</p>
+<h2 id="delivery">그룹 핸들러는 언제 성공하나요?</h2>
+<p>핸들러는 작업이 끝나면 <strong>반환</strong>하고, 실패하면 <strong>예외를 던집니다</strong>. 예외를 던지거나, 60초보다 오래 실행되거나, 실행 중이던 복사본이 죽으면 이벤트를 <strong>5초, 30초, 3분, 18분, 그리고 다시 18분</strong> 뒤에 재시도합니다. <code ngNonBindable>maxAttempts</code>(기본값 5)번째 시도 후에는 그룹의 <strong>데드 레터</strong>가 됩니다. 전달은 <em>최소 한 번</em> 방식이므로, 핸들러는 두 번 실행되어도 안전하게 만드세요. 이벤트의 <code ngNonBindable>id</code>를 키로 쓰면 됩니다(<code ngNonBindable>ledger.record(event.id, ...)</code>). flows 플러그인이 이렇게 합니다. 실행에 중복 제거 키가 붙어 있어서 반복되어도 아무것도 두 번 시작되지 않습니다. jobs 플러그인은 잡을 스케줄러에 넘긴 뒤 확인하므로, 그 사이에 충돌이 나면 잡이 두 번 시작될 수 있습니다. 그룹의 <code ngNonBindable>parallel</code> 옵션(1~100, 기본값 10)은 데이터베이스나 RabbitMQ 트랜스포트에서 한 복사본이 동시에 실행하는 전달의 수입니다.</p>
+<h2 id="dead">데드 레터</h2>
+<p>데드 레터에는 이벤트, 그룹, 시도 횟수, 마지막 오류가 남습니다. 목록을 본 뒤 재실행하거나 폐기하세요.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>events dead-letters --group billing.ledger
+events replay --group billing.ledger --all
+events discard --group billing.ledger --id &lt;event id&gt; --yes</code></pre>
+</div>
+<p>재실행은 시도 횟수를 0으로 되돌려 이벤트를 다시 넣습니다. 폐기는 이벤트를 삭제합니다. Console에서는 <strong>이벤트</strong>, <strong>큐</strong>에 있습니다. 재시작 후에도 각 트랜스포트가 무엇을 보관하는지는 <a routerLink="/docs/events/transports">트랜스포트</a>를 참고하세요.</p>
+<h2 id="publish">발행</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42' &#125;);
+
+// Name the user for a &#123; user: true &#125; audience, or continue a chain
+await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42' &#125;, &#123; userId: 'ann' &#125;);</code></pre>
+</div>
+<p><code ngNonBindable>publish</code>는 거부하지 않습니다. 트랜스포트가 이벤트를 거부하면 <code ngNonBindable>events</code> 서비스가 실패 중으로 보고되지만, 이벤트는 이 복사본의 브로드캐스트 구독자에게는 그대로 도달합니다. 서버가 시작을 마치기 전에 발행한 이벤트는 보관되었다가(최대 10,000개) 시작되면 순서대로 전송됩니다. 핸들러 안에서 발행한 이벤트는 저절로 체인을 이어 갑니다. 플러그인에서는 <code ngNonBindable>source</code>에 그 플러그인을 기록하는 버스를 받습니다. <a routerLink="/docs/events/declaring" fragment="ownership">이벤트 선언</a>을 참고하세요.</p>
+<h2 id="cache">캐시 변경에 반응하기</h2>
+<p><code ngNonBindable>cache.invalidateOn(pattern, tags)</code>는 이벤트가 도착하면 캐시 태그를 삭제하는 브로드캐스트 구독자입니다. <a routerLink="/docs/cache/api">캐시 API</a>를 참고하세요.</p>
+<h2 id="python">Python 예제</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventSubscribeOptions
+
+# Broadcast: "*", "job:*" or an exact type
+event_bus.subscribe("job:failed", lambda event: alerts.send(f"Job &#123;event.data['jobId']&#125; failed"))
+
+# Group: of all copies that subscribe with this name, one handles each event
+async def record(event):
+    await ledger.record(event.id, event.data)
+
+event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(group="billing.ledger", max_attempts=5))
+
+# Batch group: a list, 1 to 200 events (default 50)
+event_bus.subscribe_batch("order:*", store.insert_many, QdEventSubscribeOptions(group="billing.orders", max_batch=100))
+
+# Publishing; name the user for a &#123;"user": True&#125; audience
+await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, QdEventAudience(user_id="ann"))</code></pre>
+</div>
+<p class="note">.NET 예제는 해당 포트가 끝나면 추가할 예정입니다. 전달 규칙, 재시도 간격, 그룹 이름은 같습니다. 공유 테스트 파일 <code ngNonBindable>events-cache-vectors.json</code>이 이를 검사합니다.</p>

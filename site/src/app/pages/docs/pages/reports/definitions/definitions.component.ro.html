@@ -1,0 +1,266 @@
+<!-- source: bdcf2010be0cbc7b -->
+<h1>Definiții de raport</h1>
+<p>Un singur model, pentru cod și pentru Consolă. O definiție este JSON (un dict în Python, un <code ngNonBindable>ReportDefinition</code> în .NET cu aceleași nume de proprietăți în PascalCase). Serverul o validează la salvare, la import și la previzualizare: o eroare numește <code ngNonBindable>path</code>-ul câmpului de corectat (<code ngNonBindable>datasets[1].source.source: ...</code>).</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales",
+  "title": "Sales",
+  "description": "Revenue and orders",
+  "category": "Sales",
+  "icon": "💶",
+  "requiredPermission": "billing.view",
+  "parameters": [ ],
+  "datasets": [ ],
+  "blocks": [ ]
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Câmp</th><th>Sens</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>id</code></td><td><code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code>. Rapoartele din cod pot avea un spațiu de nume (<code ngNonBindable>ratebell.users</code>). Nu poate fi unul dintre numele rezervate <code ngNonBindable>categories</code>, <code ngNonBindable>preview</code>, <code ngNonBindable>compile</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>providers</code>, <code ngNonBindable>import</code>, <code ngNonBindable>files</code> (sunt căi ale API-ului).</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>category</code>, <code ngNonBindable>icon</code></td><td>Se arată în listă; <code ngNonBindable>category</code> grupează și filtrează.</td></tr>
+        <tr><td><code ngNonBindable>requiredPermission</code></td><td>O permisiune de care un utilizator are nevoie <strong>pe lângă</strong> <code ngNonBindable>reports:read</code> / <code ngNonBindable>reports:run</code>. Vezi <a routerLink="/docs/reports/permissions">permisiuni</a>.</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>code</code> sau <code ngNonBindable>ui</code>, stabilit de server. Un raport din cod nu poate fi editat sau șters în Consolă, doar duplicat într-un raport <code ngNonBindable>ui</code>.</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>Un contor pentru rapoartele din interfață: o salvare poartă versiunea pe care a citit-o, iar una depășită este refuzată cu 409 <code ngNonBindable>stale_version</code>. O definiție fără <code ngNonBindable>origin</code> și <code ngNonBindable>version</code> primește <code ngNonBindable>ui</code> și <code ngNonBindable>1</code>.</td></tr>
+    </tbody>
+</table>
+<h2 id="parameters">Parametri</h2>
+<p>Ce alege cine vede raportul. Fiecare parametru are un <code ngNonBindable>key</code> (<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>), un <code ngNonBindable>label</code>, o <code ngNonBindable>description</code> opțională, <code ngNonBindable>required</code> și <code ngNonBindable>default</code>.</p>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>type</code></th><th>Valoare</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>string</code></td><td>text</td><td><code ngNonBindable>min</code> / <code ngNonBindable>max</code> sunt <strong>lungimea</strong> minimă și maximă</td></tr>
+        <tr><td><code ngNonBindable>number</code>, <code ngNonBindable>integer</code></td><td>un număr</td><td>limitele <code ngNonBindable>min</code> / <code ngNonBindable>max</code></td></tr>
+        <tr><td><code ngNonBindable>boolean</code></td><td>adevărat sau fals</td><td></td></tr>
+        <tr><td><code ngNonBindable>date</code>, <code ngNonBindable>datetime</code></td><td>o dată sau un moment ISO</td><td>o valoare doar cu data înseamnă începutul acelei zile</td></tr>
+        <tr><td><code ngNonBindable>dateRange</code></td><td><code ngNonBindable>&#123; from, to &#125;</code></td><td>o presetare, un obiect sau text (mai jos)</td></tr>
+        <tr><td><code ngNonBindable>enum</code></td><td>una dintre <code ngNonBindable>options</code></td><td></td></tr>
+        <tr><td><code ngNonBindable>multiEnum</code></td><td>mai multe dintre <code ngNonBindable>options</code></td><td>un array JSON sau text separat prin virgule</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>options</code> pentru <code ngNonBindable>enum</code> și <code ngNonBindable>multiEnum</code> sunt fie o listă statică, fie o listă citită dintr-un set de date al aceluiași raport (rulat primul, fără parametri; valorile lui nu sunt verificate ca apartenență):</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "key": "status", "label": "Status", "type": "enum", "default": "paid",
+  "options": [&#123; "value": "paid", "label": "Paid" &#125;, &#123; "value": "pending", "label": "Pending" &#125;] &#125;
+
+&#123; "key": "country", "label": "Country", "type": "multiEnum",
+  "options": &#123; "dataset": "countries", "value": "code", "label": "name" &#125; &#125;</code></pre>
+</div>
+<p>Un parametru opțional fără valoare este <code ngNonBindable>null</code>. O valoare greșită primește răspunsul 400 <code ngNonBindable>invalid_parameter</code> cu <code ngNonBindable>parameter</code>.</p>
+<h3 id="date-ranges">Intervale de date</h3>
+<p>Un <code ngNonBindable>dateRange</code> se rezolvă în <strong>fusul orar al rulării</strong> la <code ngNonBindable>&#123; from, to &#125;</code> ca momente ISO, cu <code ngNonBindable>from</code> inclus și <code ngNonBindable>to</code> <strong>exclus</strong>. Numele unei presetări funcționează ca <code ngNonBindable>default</code> și ca valoare:</p>
+<p><code ngNonBindable>today</code>, <code ngNonBindable>yesterday</code>, <code ngNonBindable>last-7-days</code>, <code ngNonBindable>last-30-days</code>, <code ngNonBindable>last-90-days</code>, <code ngNonBindable>this-week</code>, <code ngNonBindable>last-week</code>, <code ngNonBindable>this-month</code>, <code ngNonBindable>last-month</code>, <code ngNonBindable>this-quarter</code>, <code ngNonBindable>this-year</code>, <code ngNonBindable>last-year</code></p>
+<p><code ngNonBindable>last-N-days</code> include ziua de azi (<code ngNonBindable>from</code> este începutul zilei de azi minus N-1 zile, <code ngNonBindable>to</code> începutul zilei de mâine). Săptămânile încep lunea; un trimestru începe în ianuarie, aprilie, iulie sau octombrie.</p>
+<p>Un interval se acceptă ca presetare, ca <code ngNonBindable>&#123; "from": "2026-01-01", "to": "2026-02-01" &#125;</code>, ca șir JSON sau ca text <strong><code ngNonBindable>from..to</code></strong>, pe care oamenii îl scriu în terminal și în linkurile de partajare:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run sales --param range=last-30-days
+reports run sales --param range=2026-01-01..2026-01-31
+reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
+</div>
+<p>În forma text, un <code ngNonBindable>to</code> doar cu data este <strong>ultima zi, inclusă</strong> (intervalul se termină la începutul zilei următoare), deci <code ngNonBindable>2026-01-01..2026-01-31</code> acoperă toată luna ianuarie. Un <code ngNonBindable>to</code> cu oră rămâne exclus. Un <code ngNonBindable>from</code> după <code ngNonBindable>to</code> dă <code ngNonBindable>invalid_parameter</code>.</p>
+<h3 id="using-a-parameter-in-a-dataset">Folosirea unui parametru într-un set de date</h3>
+<p>Un parametru <code ngNonBindable>status</code> se leagă de o interogare ca <code ngNonBindable>&#64;status</code>. Un interval de date <code ngNonBindable>range</code> se leagă ca <strong><code ngNonBindable>&#64;range_from</code> și <code ngNonBindable>&#64;range_to</code></strong>, pentru că un substituent nu poate conține un punct. În constructorul vizual și în mapări este <code ngNonBindable>range.from</code> și <code ngNonBindable>range.to</code>. Câmpul <code ngNonBindable>params</code> al unui set de date asociază numele proprii ale interogării cu parametrii raportului, când diferă:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "daily",
+  "source": &#123; "provider": "data-explorer", "source": "main",
+              "query": "SELECT ... WHERE created_at &gt;= &#64;start AND created_at &lt; &#64;end AND country IN (&#64;countries)" &#125;,
+  "params": &#123; "start": "range.from", "end": "range.to", "countries": "country" &#125; &#125;</code></pre>
+</div>
+<p>Un <code ngNonBindable>multiEnum</code> legat de <code ngNonBindable>IN (&#64;countries)</code> se extinde într-o listă. Se leagă doar numele pe care le folosește o interogare. Vezi <a routerLink="/docs/reports/data-providers">furnizori de date</a> pentru ce primește fiecare furnizor.</p>
+<h2 id="datasets">Seturi de date</h2>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "daily",
+  "source": &#123; "provider": "data-explorer", "source": "main", "query": "SELECT ..." &#125;,
+  "params": &#123; &#125;,
+  "columns": [ &#123; "key": "day", "type": "date", "label": "Day" &#125; ]
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>id</code> este <code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>. <code ngNonBindable>source</code> conține id-ul <strong>furnizorului</strong>, <strong>sursa</strong> din acel furnizor și cel mult una dintre:</p>
+<ul>
+    <li><code ngNonBindable>query</code>: o interogare în limbajul furnizorului (SQL pentru exploratorul de date);</li>
+    <li><code ngNonBindable>model</code>: <a href="#visual-builder-model" target="_blank" rel="noopener">modelul constructorului vizual</a>, compilat de furnizor;</li>
+    <li>niciuna, pentru sursele care nu au nevoie de ele (un handler din cod);</li>
+</ul>
+<p>plus <code ngNonBindable>options</code>, setări libere pe care le înțelege doar furnizorul. Rezultatul unui set de date este limitat la <code ngNonBindable>maxRows</code> (implicit 50.000) și marcat <code ngNonBindable>truncated</code> dincolo de această limită. Seturile de date rulează în paralel (cel mult 4 deodată), fiecare cu propria eroare: când unele eșuează, rularea este <code ngNonBindable>partial</code>, iar blocurile seturilor eșuate arată eroarea. Rezultatele și fiecare export urmează <strong>ordinea din definiție</strong>.</p>
+<h3 id="columns">Coloane</h3>
+<p>Coloanele sunt opționale: când lipsesc sau sunt declarate parțial, se deduc din tipurile de coloană ale sursei, altfel din primele 100 de valori nenule (number, integer, boolean, dată sau dată și oră ISO, altfel string). Declară-le ca să stabilești etichete, formate și tipuri.</p>
+<table>
+    <thead>
+        <tr><th>Câmp</th><th>Valori</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>key</code></td><td>numele coloanei în rezultat</td></tr>
+        <tr><td><code ngNonBindable>label</code></td><td>afișată în tabele, în antetul CSV și în grafice; implicit cheia</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td><code ngNonBindable>string</code>, <code ngNonBindable>number</code>, <code ngNonBindable>integer</code>, <code ngNonBindable>boolean</code>, <code ngNonBindable>date</code>, <code ngNonBindable>datetime</code>, <code ngNonBindable>duration</code></td></tr>
+        <tr><td><code ngNonBindable>format</code></td><td><code ngNonBindable>number</code>, <code ngNonBindable>currency</code>, <code ngNonBindable>percent</code>, <code ngNonBindable>date</code>, <code ngNonBindable>datetime</code>, <code ngNonBindable>duration</code>, <code ngNonBindable>badge</code>, <code ngNonBindable>link</code>, <code ngNonBindable>bytes</code></td></tr>
+        <tr><td><code ngNonBindable>decimals</code></td><td>zecimalele numerelor</td></tr>
+        <tr><td><code ngNonBindable>currency</code> / <code ngNonBindable>currencyColumn</code></td><td>un cod ISO sau o coloană care conține codul pe rând (un indicator îl folosește pe cel al primului rând)</td></tr>
+        <tr><td><code ngNonBindable>hidden</code></td><td>păstrată pentru grafice, neafișată în tabele</td></tr>
+    </tbody>
+</table>
+<p>Formate: valorile <code ngNonBindable>percent</code> sunt deja procente (25 înseamnă 25 %), <code ngNonBindable>duration</code> este în milisecunde, <code ngNonBindable>bytes</code> folosește 1024. Valorile pe fir sunt șiruri ISO pentru date, numere pentru zecimale (un bigint peste 2^53 este un șir) și <code ngNonBindable>null</code> pentru null.</p>
+<h3 id="visual-builder-model">Modelul constructorului vizual</h3>
+<p>Pentru oamenii care nu scriu SQL. <code ngNonBindable>source.model</code> descrie interogarea; furnizorul o compilează (exploratorul de date în SQL pentru o sursă cu dialect cunoscut: <code ngNonBindable>postgres</code>, <code ngNonBindable>mssql</code>, <code ngNonBindable>mysql</code>, <code ngNonBindable>sqlite</code>). Identificatorii trebuie să existe în schema sursei (altfel 400 <code ngNonBindable>unknown_column</code>) și sunt puși între ghilimele după dialect; valorile sunt întotdeauna parametri legați.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "revenue",
+  "source": &#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123;
+      "from": &#123; "table": "orders", "alias": "o" &#125;,
+      "joins": [
+        &#123; "table": "customers", "alias": "c", "type": "inner", "on": [&#123; "left": "o.customer_id", "right": "c.id" &#125;] &#125;
+      ],
+      "columns": [
+        &#123; "column": "o.created_at", "bucket": "week", "as": "week" &#125;,
+        &#123; "column": "c.country", "as": "country" &#125;,
+        &#123; "column": "o.amount", "aggregate": "sum", "as": "revenue" &#125;
+      ],
+      "where": [
+        &#123; "column": "o.created_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;,
+        &#123; "column": "o.status", "op": "=", "value": "paid" &#125;
+      ],
+      "orderBy": [&#123; "column": "week" &#125;],
+      "limit": 1000
+    &#125;
+  &#125;
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>columns[].aggregate</code>: <code ngNonBindable>count</code>, <code ngNonBindable>countDistinct</code>, <code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>min</code>, <code ngNonBindable>max</code>; <code ngNonBindable>"*"</code> doar cu <code ngNonBindable>count</code> (numită <code ngNonBindable>count</code>). <code ngNonBindable>bucket</code>: <code ngNonBindable>hour</code>, <code ngNonBindable>day</code>, <code ngNonBindable>week</code>, <code ngNonBindable>month</code>, <code ngNonBindable>quarter</code>, <code ngNonBindable>year</code> (UTC, săptămânile încep lunea). O coloană este grupată pe date <strong>sau</strong> agregată, nu ambele.</li>
+    <li><strong>Group by</strong> este implicit: fiecare coloană neagregată, când orice coloană este agregată.</li>
+    <li>Condițiile <code ngNonBindable>where</code> se combină cu AND. Operatori: <code ngNonBindable>=</code>, <code ngNonBindable>!=</code>, <code ngNonBindable>&lt;</code>, <code ngNonBindable>&lt;=</code>, <code ngNonBindable>&gt;</code>, <code ngNonBindable>&gt;=</code>, <code ngNonBindable>in</code>, <code ngNonBindable>notIn</code>, <code ngNonBindable>contains</code>, <code ngNonBindable>startsWith</code>, <code ngNonBindable>endsWith</code>, <code ngNonBindable>isNull</code>, <code ngNonBindable>isNotNull</code>, <code ngNonBindable>between</code> (valoare <code ngNonBindable>[low, high]</code>), <code ngNonBindable>inRange</code> (valoare <code ngNonBindable>&#123; "param": "range" &#125;</code> a unui interval de date: <code ngNonBindable>column &gt;= from AND column &lt; to</code>). O valoare este un literal sau <code ngNonBindable>&#123; "param": "name" &#125;</code> (<code ngNonBindable>range.from</code> pentru un capăt al intervalului).</li>
+    <li><code ngNonBindable>contains</code>, <code ngNonBindable>startsWith</code> și <code ngNonBindable>endsWith</code> sunt <code ngNonBindable>LIKE</code> fără distincție între majuscule și minuscule, cu <code ngNonBindable>%</code>, <code ngNonBindable>_</code> și <code ngNonBindable>\</code> scăpate prin escape.</li>
+    <li>În Consolă, <em>Arată interogarea</em> afișează în ce se compilează modelul, iar <em>Convertește în interogare</em> transformă setul de date într-unul de tip interogare (într-un singur sens).</li>
+</ul>
+<h2 id="blocks">Blocuri</h2>
+<p>Blocurile se afișează în ordine pe o grilă cu 12 coloane (<code ngNonBindable>width</code> de la 1 la 12, implicit 12; o singură coloană pe telefon). Fiecare bloc are un <code ngNonBindable>id</code> (<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_-]&#123;0,63&#125;$</code>), un <code ngNonBindable>title</code> opțional și un <code ngNonBindable>width</code> opțional.</p>
+<h3 id="stat">stat</h3>
+<p>Un singur număr dintr-un set de date: valoarea primului rând sau o agregare peste toate rândurile.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "revenue", "type": "stat", "dataset": "totals", "value": "revenue", "label": "Revenue",
+  "format": "currency", "compare": "previous-period", "width": 4,
+  "sparkline": &#123; "x": "day", "bucket": "day" &#125; &#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>aggregate</code>: <code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>count</code> (valorile nenule), <code ngNonBindable>min</code>, <code ngNonBindable>max</code>, <code ngNonBindable>first</code> (implicit), <code ngNonBindable>last</code>.</li>
+    <li><code ngNonBindable>format</code> are prioritate față de formatul coloanei; zecimalele și moneda vin de la coloană.</li>
+    <li><code ngNonBindable>compare: "previous-period"</code> cere <strong>exact un</strong> parametru <code ngNonBindable>dateRange</code>. Setul de date rulează a doua oară cu intervalul mutat înapoi cu propria lungime, iar indicatorul arată valoarea anterioară și schimbarea (o fracție; <code ngNonBindable>null</code> când valoarea anterioară este 0, iar <code ngNonBindable>previous</code> este <code ngNonBindable>null</code> când acea rulare a eșuat).</li>
+    <li><code ngNonBindable>sparkline</code> desenează valoarea pe fiecare bucket al lui <code ngNonBindable>x</code> (golurile sunt 0).</li>
+</ul>
+<h3 id="table">table</h3>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "top", "type": "table", "dataset": "top", "title": "Top customers",
+  "columns": ["customer", "orders", "revenue"], "sort": &#123; "column": "revenue", "desc": true &#125;,
+  "totals": ["orders", "revenue"], "pageSize": 10 &#125;</code></pre>
+</div>
+<p><code ngNonBindable>columns</code> alege și ordonează coloanele (implicit: toate în afară de cele ascunse), <code ngNonBindable>totals</code> adaugă un rând de totaluri, <code ngNonBindable>pageSize</code> paginează tabelul în Consolă. Exporturile și fișierul HTML conțin fiecare rând (până la <code ngNonBindable>maxRows</code>).</p>
+<h3 id="chart">chart</h3>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Revenue per week",
+  "chart": &#123; "kind": "bar", "x": "day", "bucket": "week",
+             "series": [&#123; "column": "revenue", "aggregate": "sum", "label": "Revenue" &#125;],
+             "yFormat": "currency" &#125; &#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Opțiune</th><th>Sens</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>kind</code></td><td><code ngNonBindable>line</code>, <code ngNonBindable>area</code>, <code ngNonBindable>bar</code>, <code ngNonBindable>donut</code>, <code ngNonBindable>scatter</code>, <code ngNonBindable>combo</code></td></tr>
+        <tr><td><code ngNonBindable>x</code></td><td>coloana de categorie, de dată sau de număr</td></tr>
+        <tr><td><code ngNonBindable>series[]</code></td><td><code ngNonBindable>column</code>, <code ngNonBindable>label</code>, <code ngNonBindable>aggregate</code> (<code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>count</code>, <code ngNonBindable>min</code>, <code ngNonBindable>max</code>), iar pentru <code ngNonBindable>combo</code> <code ngNonBindable>kind</code> (<code ngNonBindable>bar</code> sau <code ngNonBindable>line</code>) și <code ngNonBindable>axis</code> (<code ngNonBindable>left</code> sau <code ngNonBindable>right</code>)</td></tr>
+        <tr><td><code ngNonBindable>splitBy</code></td><td>o serie pentru fiecare valoare a acestei coloane: primele 8 după total, restul însumat ca <code ngNonBindable>Other</code></td></tr>
+        <tr><td><code ngNonBindable>bucket</code></td><td><code ngNonBindable>x</code> este o dată: grupează pe <code ngNonBindable>hour</code>, <code ngNonBindable>day</code>, <code ngNonBindable>week</code>, <code ngNonBindable>month</code>, <code ngNonBindable>quarter</code> sau <code ngNonBindable>year</code> în fusul orar al rulării. Bucket-urile goale din interval se completează: <code ngNonBindable>null</code> pentru linii, 0 pentru bare</td></tr>
+        <tr><td><code ngNonBindable>stacked</code>, <code ngNonBindable>horizontal</code>, <code ngNonBindable>percent</code></td><td>aspectul barelor și al ariilor; <code ngNonBindable>percent</code> arată ponderea în categorie (bar, area) sau în total (donut)</td></tr>
+        <tr><td><code ngNonBindable>yFormat</code>, <code ngNonBindable>y2Format</code></td><td>un format de coloană pentru axe</td></tr>
+        <tr><td><code ngNonBindable>limit</code></td><td>bar și donut: primele N categorii după prima serie, restul ca <code ngNonBindable>Other</code></td></tr>
+    </tbody>
+</table>
+<p>O serie este identificată prin coloana ei (<code ngNonBindable>column.aggregate</code> când o coloană apare de două ori, <code ngNonBindable>key:value</code> când se împarte). O categorie nulă apare ca <code ngNonBindable>(empty)</code>. Graficele sunt calculate de server, așa că Consola, exporturile, HTML-ul și PDF-ul desenează aceleași date.</p>
+<p>Un grafic combo, cu bare și o linie pe axa din dreapta:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "mix", "type": "chart", "dataset": "daily",
+  "chart": &#123; "kind": "combo", "x": "day", "bucket": "week",
+             "series": [
+               &#123; "column": "revenue", "aggregate": "sum", "kind": "bar", "axis": "left" &#125;,
+               &#123; "column": "orders", "aggregate": "sum", "kind": "line", "axis": "right" &#125; ],
+             "yFormat": "currency" &#125; &#125;</code></pre>
+</div>
+<h3 id="text">text</h3>
+<p>Markdown cu șablon. Date disponibile: <code ngNonBindable>params</code>, <code ngNonBindable>report</code>, <code ngNonBindable>run &#123; id, startedAt, date, timeZone, user, trigger &#125;</code> și <code ngNonBindable>datasets.&lt;id&gt; &#123; rowCount, truncated, error &#125;</code>.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "note", "type": "text",
+  "markdown": "**&#123;&#123; datasets.daily.rowCount &#125;&#125;** days with sales. Run on &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;) by &#123;&#123; run.user &#125;&#125;, started &#123;&#123; run.startedAt | date:'yyyy-MM-dd HH:mm' &#125;&#125;." &#125;</code></pre>
+</div>
+<p>Sintaxă: <code ngNonBindable>&#123;&#123; name &#125;&#125;</code>, <code ngNonBindable>&#123;&#123; a.b &#125;&#125;</code>, <code ngNonBindable>&#123;&#123;&#123; raw &#125;&#125;&#125;</code>, <code ngNonBindable>&#123;&#123;#if x&#125;&#125;...&#123;&#123;else&#125;&#125;...&#123;&#123;/if&#125;&#125;</code>, <code ngNonBindable>&#123;&#123;#each xs&#125;&#125;&#123;&#123; this.y &#125;&#125;&#123;&#123;/each&#125;&#125;</code> și filtrele <code ngNonBindable>number:2</code>, <code ngNonBindable>date:'yyyy-MM-dd'</code>, <code ngNonBindable>upper</code>, <code ngNonBindable>lower</code>. Este același motor de randare ca la pluginul de mesagerie: nu rulează niciun cod. Filtrul <code ngNonBindable>date</code> folosește <strong>fusul orar al rulării</strong>, așa că un interval care începe la miezul nopții local din Europe/Chisinau arată acea zi locală. O eroare de șablon se afișează ca <code ngNonBindable>[template error: ...]</code> și nu face rularea să eșueze.</p>
+<h2 id="a-complete-definition">O definiție completă</h2>
+<div class="code-block">
+    <span class="code-label">json Sales</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales",
+  "title": "Sales overview",
+  "category": "Sales",
+  "icon": "💶",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123; "id": "totals",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT SUM(amount) AS revenue, COUNT(*) AS orders, AVG(amount) AS average FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to" &#125;,
+      "columns": [
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;,
+        &#123; "key": "average", "type": "number", "format": "currency", "currency": "USD", "label": "Average order" &#125; ] &#125;,
+    &#123; "id": "daily",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, SUM(amount) AS revenue FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day" &#125;,
+      "columns": [ &#123; "key": "day", "type": "date" &#125;, &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125; ] &#125;,
+    &#123; "id": "byCountry",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT c.country AS country, SUM(o.amount) AS revenue FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status = 'paid' AND o.created_at &gt;= &#64;range_from AND o.created_at &lt; &#64;range_to GROUP BY c.country ORDER BY revenue DESC" &#125; &#125;
+  ],
+  "blocks": [
+    &#123; "id": "revenue", "type": "stat", "dataset": "totals", "value": "revenue", "label": "Revenue", "format": "currency", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "orders", "type": "stat", "dataset": "totals", "value": "orders", "label": "Paid orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "average", "type": "stat", "dataset": "totals", "value": "average", "label": "Average order", "format": "currency", "width": 4 &#125;,
+    &#123; "id": "weekly", "type": "chart", "dataset": "daily", "title": "Revenue per week", "width": 8,
+      "chart": &#123; "kind": "bar", "x": "day", "bucket": "week", "series": [&#123; "column": "revenue", "aggregate": "sum" &#125;], "yFormat": "currency" &#125; &#125;,
+    &#123; "id": "countries", "type": "chart", "dataset": "byCountry", "title": "By country", "width": 4,
+      "chart": &#123; "kind": "donut", "x": "country", "series": [&#123; "column": "revenue" &#125;] &#125; &#125;,
+    &#123; "id": "note", "type": "text", "markdown": "&#123;&#123; datasets.daily.rowCount &#125;&#125; days with sales. Run &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;)." &#125;
+  ]
+&#125;</code></pre>
+</div>
+<h2 id="runs">Rulări</h2>
+<p><code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/run</code> cu <code ngNonBindable>&#123; "params": &#123; ... &#125;, "timeZone": "Europe/Chisinau" &#125;</code> (zonă IANA, implicit <code ngNonBindable>UTC</code>) răspunde cu o <strong>rulare</strong>:</p>
+<table>
+    <thead>
+        <tr><th>Câmp</th><th>Sens</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>status</code></td><td><code ngNonBindable>completed</code>, <code ngNonBindable>failed</code> sau <code ngNonBindable>partial</code></td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>valorile rezolvate (o presetare a devenit <code ngNonBindable>&#123; from, to &#125;</code>)</td></tr>
+        <tr><td><code ngNonBindable>datasets</code></td><td>pentru fiecare set de date <code ngNonBindable>columns</code>, <code ngNonBindable>rows</code>, <code ngNonBindable>rowCount</code>, <code ngNonBindable>truncated</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>charts</code>, <code ngNonBindable>stats</code>, <code ngNonBindable>texts</code></td><td>datele calculate pentru fiecare id de bloc</td></tr>
+        <tr><td><code ngNonBindable>files</code></td><td>exporturile făcute din această rulare</td></tr>
+    </tbody>
+</table>
+<p>Fiecare rulare se stochează <strong>fără rânduri</strong>; rândurile și fișierele se păstrează doar pentru rulările exportate sau programate, ca un link de descărcare și istoricul rulărilor să le poată redeschide. Rulările stocate și fișierele lor se șterg după <code ngNonBindable>runRetentionDays</code> (implicit 30).</p>

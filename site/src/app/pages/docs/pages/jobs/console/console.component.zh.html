@@ -1,0 +1,53 @@
+<!-- source: b051fe5cdd0d3e21 -->
+<h1>Console 中的作业</h1>
+<p>
+    “作业”页面显示服务器按计划运行的作业、它们的运行记录和出错的地方，并让你启动、暂停和停止它们。它由 jobs 插件添加，需要
+    <code ngNonBindable>jobs:read</code>；更改作业需要更高的权限。本页面向管理员。要在服务器运行期间定义作业，请参见
+    <a routerLink="/docs/jobs/runtime">运行时定义的 Jobs</a>。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/jobs.webp" alt="“作业”页面：运行次数、成功率、失败的运行和耗时，以及每个作业的计划、最近运行和操作" loading="lazy" />
+    <figcaption>“作业”页面</figcaption>
+</figure>
+
+<h2 id="see">查看正在运行什么</h2>
+<ol>
+    <li>打开<strong>作业</strong>。你会看到两个标签页：<em>作业</em>和<em>最近运行</em>。当前标签页保存在地址中。</li>
+    <li>顶部显示：成功率、失败次数、平均耗时和 95 分位耗时，以及随时间变化的运行次数。</li>
+    <li>可按搜索、状态、分组、时间范围和标签（多选；每个标签有自己的颜色）筛选作业。筛选条件可以折叠，并显示已设置了几项。</li>
+    <li>每个作业显示它的计划，以及用小柱条表示的最近运行。把鼠标悬停在柱条上可查看该次运行的状态、耗时、错误和最后几行日志；点击它可打开该次运行。</li>
+</ol>
+
+<h2 id="control">控制作业</h2>
+<p>每个作业都有一组按钮：触发、暂停或恢复、停止。运行表和历史表的每一行也有自己的一组按钮，还有一个“⋯”菜单，包含日志、详情、重新运行和删除等不太常用的操作。</p>
+<ol>
+    <li>在某个作业上选择<strong>触发</strong>。你会看到一次新的运行出现，状态为运行中。</li>
+    <li>打开这次运行即可阅读它的日志。</li>
+    <li>选择<strong>暂停</strong>可停止计划而不丢失作业，选择<strong>恢复</strong>可再次启动它。</li>
+</ol>
+
+<h2 id="settings">作业页面</h2>
+<p>
+    打开某个作业可查看它的设置、统计信息和历史记录。在对话框中编辑它的计划或间隔、重试、超时、重叠策略、并发数和标签。
+    <strong>历史保留</strong>按最大保留时长和最大运行次数保留作业的运行记录（失败的运行单独计算）；由历史清理作业来执行。
+    运行记录可以逐条删除、按结果删除，或删除所有已结束的运行；每次删除都需要确认，并显示进度。
+</p>
+
+<h2 id="overview">在“概览”中</h2>
+<p>jobs 插件会添加一张显示活动作业和最近 24 小时运行次数的卡片，并在<em>需要关注</em>下列出失败的作业。作业也可以通过命令面板（Ctrl+K）搜索。</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/jobs/runtime">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">运行时定义的 Jobs</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">概览与健康</span>
+    </a>
+</div>

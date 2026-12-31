@@ -1,0 +1,50 @@
+<!-- source: 6006daf71975405a -->
+<h1>日志与审计</h1>
+<p>
+    有两个页面回答“发生了什么？”。<strong>日志</strong>是服务器自己的日志；<strong>审计</strong>记录谁做了什么。本页面向管理员。
+</p>
+
+<h2 id="logs">日志</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/logs.webp" alt="“日志”页面：按级别统计数量的图表、筛选条件和日志条目" loading="lazy" />
+    <figcaption>“日志”页面</figcaption>
+</figure>
+<ol>
+    <li>打开<strong>日志</strong>。你会看到按级别统计条目数的图表，下面是实时日志。</li>
+    <li>可按<strong>级别</strong>（点击某个级别即可显示或隐藏）、文本、<strong>服务</strong>和<strong>时间范围</strong>（实时、15 分钟、1 小时、24 小时、7 天或自定义范围）筛选。点击图表中的一列即可显示该时间段。</li>
+    <li>按<strong>暂停</strong>可在你阅读时暂缓显示新条目。此时按钮会显示新到的条目数；<strong>继续</strong>会显示它们。<strong>跳到最新</strong>带你回到末尾。</li>
+    <li>向上滚动并选择<strong>加载更早的日志</strong>以查看更早的条目。较长的异常信息会折叠：<em>再显示 N 行</em>可展开它们。</li>
+    <li><strong>复制</strong>某个条目，或将显示的条目<strong>导出</strong>为文本文件。</li>
+</ol>
+<p>
+    页面下方的一行说明告诉你日志保存在哪里：<em>内存中：此进程的最新条目</em>，或保存在重启后仍保留日志的存储中（logs-seq 插件把它保存在 Seq 中）。
+    当服务器运行多个副本时，条目会通过<em>来自副本</em>标明是哪一个写入的。日志消息和级别名称不翻译。
+</p>
+
+<h2 id="audit">审计</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/audit.webp" alt="“审计”页面：活动图表、最频繁的事件和用户，以及谁做了什么的日志" loading="lazy" />
+    <figcaption>“审计”页面</figcaption>
+</figure>
+<ol>
+    <li>打开<strong>审计</strong>（权限 <code ngNonBindable>audit:read</code>）。该页面随 audit 插件提供，而 audit 插件由 users 插件添加。你会看到谁对谁做了什么、活动图表，以及最频繁的事件和用户。</li>
+    <li>可按事件、操作者和用户筛选。有新条目记录时列表会实时更新；在后面的页码上，它会等你回到第一页再更新。</li>
+    <li>把筛选后的列表导出为 CSV。</li>
+</ol>
+<p>插件会为重要的操作写入自己的审计条目：登录、设置更改、发布、主题安装、令牌创建。</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">概览与健康</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/console">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">事件</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">登录与安全</span>
+    </a>
+</div>

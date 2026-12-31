@@ -1,0 +1,52 @@
+<!-- source: 0859367f073572b1 -->
+<h1>Berichte in der Console</h1>
+<p>Das Reports-Plugin bringt eine eigene Seite für die <a routerLink="/docs/console">Qodalis Console</a> mit: <strong>Berichte</strong>, in der Gruppe <em>Insights</em> des linken Menüs, sichtbar für alle, die <code ngNonBindable>reports:read</code> haben. Sie steht in den elf Sprachen der Console zur Verfügung. Die Seite gehört zum Plugin-Paket; ein Server ohne das Plugin (oder ohne den Console-Build im Paket) hat keine Seite „Berichte“.</p>
+<h2 id="the-list">Die Liste</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="Die Berichtsliste" loading="lazy" />
+    <figcaption>Suche, Kategoriefilter, Favoriten, Herkunftsabzeichen, „Neuer Bericht“ und „JSON importieren“</figcaption>
+</figure>
+<ul>
+    <li>Die <strong>Suche</strong> trifft auf ID, Titel und Beschreibung; der Filter <strong>Kategorie</strong> und der Stern für <strong>Favoriten</strong> grenzen die Liste ein; die Liste ist in Seiten unterteilt, und die Seite bleibt in der URL erhalten.</li>
+    <li>Ein im Code erstellter Bericht trägt das Abzeichen <strong>Aus Code</strong>. Er lässt sich weder bearbeiten noch löschen, nur in einen eigenen Bericht duplizieren.</li>
+    <li><strong>Neuer Bericht</strong> öffnet den Builder, <strong>JSON importieren</strong> nimmt eine Definitionsdatei (JSON) entgegen und fragt nach, bevor es einen Bericht mit derselben ID überschreibt. Das Terminal macht dasselbe: siehe <a routerLink="/docs/reports/terminal-and-mcp" fragment="import-export-duplicate">Terminal und MCP</a>.</li>
+</ul>
+<h2 id="the-viewer">Die Ansicht</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-viewer-with-charts.webp" alt="Ein Bericht mit Kennzahlen, Diagrammen und einer Tabelle" loading="lazy" />
+    <figcaption>Ein Bericht mit Kennzahlen (Vergleich und Sparkline), Diagrammen und einer Tabelle</figcaption>
+</figure>
+<p>Wenn du einen Bericht öffnest, siehst du:</p>
+<ul>
+    <li>das <strong>Parameterformular</strong>: ein Zeitraum mit Voreinstellungen (heute, letzte 7 Tage, dieser Monat, ...) und einem eigenen Zeitraum, Auswahllisten für <code ngNonBindable>enum</code>, Chips für <code ngNonBindable>multiEnum</code>, Zahlen- und Textfelder mit ihren Grenzen. <strong>Ausführen</strong> führt den Bericht mit der Zeitzone des Browsers aus;</li>
+    <li>die <strong>Blöcke</strong> auf dem Raster mit 12 Spalten (auf dem Smartphone eine Spalte). Ein fehlschlagender Block zeigt seinen eigenen Fehler, und der Rest des Berichts wird weiter gezeichnet; ein fehlschlagender Datensatz markiert den Lauf als <em>Teilweise</em>;</li>
+    <li>das Menü <strong>Exportieren</strong>: jedes Format, das der Server anbietet (CSV, JSON, HTML, SVG sowie XLSX, PDF, PNG, wenn die Plugins installiert sind). Wer eines wählt, lädt die Datei mit dem Dateinamen des Servers herunter. Auch jeder <strong>Diagramm</strong>-Block hat ein eigenes Exportmenü (SVG und, mit dem PDF-Plugin, PNG);</li>
+    <li><strong>Link kopieren</strong>: kopiert eine URL mit den Parametern, sodass ein Kollege dieselbe Ansicht öffnet (ein Zeitraum in der Textform <code ngNonBindable>from..to</code>);</li>
+    <li><strong>Duplizieren</strong> und <strong>Bearbeiten</strong> für Berichte, die in der Console erstellt wurden;</li>
+    <li>die Tabs <strong>Läufe</strong> (der Verlauf, jeweils mit Status, Dauer, Benutzer und Auslöser; ein Lauf, der exportiert oder geplant wurde, lässt sich mit seinen Zeilen wieder öffnen, und seine Dateien lassen sich erneut herunterladen) und <strong>Zeitpläne</strong>.</li>
+</ul>
+<h2 id="the-builder">Der Builder</h2>
+<p><em>Neuer Bericht</em> oder <em>Bearbeiten</em> öffnet den Builder. Er prüft schon beim Tippen, und <strong>Speichern ist deaktiviert, solange das Formular ungültig ist</strong> (ein Fehler nennt das Feld).</p>
+<ol>
+    <li><strong>Details</strong>: ID, Titel, Kategorie, Symbol, Beschreibung und die <strong>erforderliche Berechtigung</strong>, ausgewählt aus der Berechtigungsliste des Servers (nicht eingetippt).</li>
+    <li><strong>Parameter</strong>: füge einen Parameter hinzu, mit Typ, Standardwert, <code ngNonBindable>required</code>, Grenzen und Optionen (fest oder aus einem Datensatz).</li>
+    <li><strong>Datensätze</strong>: wähle den <strong>Anbieter</strong> und die <strong>Quelle</strong> (die Auswahl gruppiert Quellen nach Anbieter) und nutze dann den Modus, den die Quelle erlaubt: - <strong>Visuell</strong>, für SQL-Quellen mit bekanntem Dialekt: wähle eine Tabelle (aus dem Schema der Quelle), füge Joins hinzu (Tabelle, Typ, die passenden Spalten), wähle die Spalten mit einem Aggregat oder einer Datumsgruppe, füge Bedingungen hinzu (Spalte, Operator, ein Wert oder ein Berichtsparameter, oder <em>liegt im Zeitraum</em> für einen Zeitraum), Sortierung und Limit. <strong>Abfrage anzeigen</strong> kompiliert das Modell und zeigt die Abfrage; <strong>In Abfrage umwandeln</strong> macht daraus einen Abfrage-Datensatz, nur in diese Richtung; - <strong>SQL</strong>: der SQL-Editor der Console (derselbe wie im Data Explorer) mit Vervollständigung für <code ngNonBindable>&#64;parameter</code>; - bei einer <strong>code</strong>-Quelle keines von beiden: Ihre deklarierten Parameter lassen sich mit einem Klick zum Bericht hinzufügen.</li>
+    <li><strong>Blöcke</strong>: wähle den Typ und den Datensatz; das Diagrammformular wird aus den Spalten der Vorschau gespeist (Art, x, Reihen, Aufteilung, Gruppierung, gestapelt, Formate). Lege die <code ngNonBindable>width</code> fest und verschiebe Blöcke nach oben und unten.</li>
+    <li><strong>Vorschau</strong>: Jeder Datensatz hat eine Vorschau seiner ersten 200 Zeilen, und der ganze Bericht hat eine Live-Vorschau.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-visual-builder.webp" alt="Der visuelle Abfrage-Builder" loading="lazy" />
+    <figcaption>Der visuelle Builder: Tabelle, Joins, Spalten mit Aggregat und Gruppierung, Bedingungen, Sortierung und Limit</figcaption>
+</figure>
+<p>Der Builder exportiert die Definition außerdem als JSON und importiert eine; so werden Berichte zwischen Servern verschoben oder in einem Repository aufbewahrt (das Terminal hat dafür <code ngNonBindable>reports definition</code> und <code ngNonBindable>reports import</code>).</p>
+<p>Um einen Bericht zu speichern, braucht man <code ngNonBindable>reports:write</code> <strong>und</strong> das Recht, jede verwendete Quelle abzufragen (die eigene Prüfung des Data Explorers); ein Datensatz mit Handler (<code ngNonBindable>code</code>) braucht <code ngNonBindable>reports:admin</code>. Hat jemand in der Zwischenzeit eine neuere Version gespeichert, wird das Speichern abgelehnt (<code ngNonBindable>stale_version</code>): neu laden, zusammenführen, erneut speichern. Siehe <a routerLink="/docs/reports/permissions">Berechtigungen und Sicherheit</a>.</p>
+<h2 id="schedules">Zeitpläne</h2>
+<p>Der Tab <strong>Zeitpläne</strong> eines Berichts (sichtbar, wenn das jobs-Plugin vorhanden ist) listet seine Zeitpläne mit dem letzten Lauf und dessen Status auf und kann Zeitpläne hinzufügen, bearbeiten, aktivieren, deaktivieren, löschen und <strong>einen sofort ausführen</strong> („Jetzt ausführen“). Ein Zeitplan hat einen Namen, einen Cron-Ausdruck (mit Voreinstellungen für täglich, wöchentlich und monatlich), eine Zeitzone, die Parameterwerte (eine Voreinstellung wie <em>Letzte 7 Tage</em> wird aufgelöst, wenn der Zeitplan läuft), die Formate und die Zustellung: keine („Nur speichern“), der Hook deiner App oder ein Messaging-Kanal (E-Mail, SMS, Push, Chat) mit den Empfängern und der Option <em>Dateien an die Nachricht anhängen</em>. Siehe <a routerLink="/docs/reports/schedules">Zeitpläne und Zustellung</a>.</p>
+<h2 id="pin-to-the-overview">An die Übersicht anheften</h2>
+<p>Ein <strong>Kennzahl</strong>- oder <strong>Diagramm</strong>-Block hat eine Schaltfläche <em>An Übersicht anheften</em>, die ihn auf die Übersichtsseite der Console legt. Angeheftete Blöcke gehören der angemeldeten Person und werden <strong>im Browser</strong> gespeichert (Local Storage), folgen ihr also nicht in einen anderen Browser. Die Übersicht führt jeden angehefteten Bericht einmal aus, mit den Parametern, mit denen er angeheftet wurde, und die angehefteten Blöcke eines Berichts teilen sich diesen Lauf. Ein Link über den Blöcken öffnet den Bericht; ein Block, dessen Bericht oder Block gelöscht wurde, zeigt einen Hinweis mit <em>Lösen</em>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-overview-pin.webp" alt="Ein an die Übersicht angehefteter Berichtsblock" loading="lazy" />
+    <figcaption>Eine angeheftete Kennzahl und ein Diagramm auf der Übersicht, neben den Server-Karten</figcaption>
+</figure>
+<h2 id="settings">Einstellungen</h2>
+<p>Die Einstellungen des Plugins (Datenbank, Zeilenlimit, Timeout, Aufbewahrung, Dateiverzeichnis, Link-Secret) bearbeitest du auf der Seite <strong>Plugins</strong> der Console, auf der eigenen Seite des Plugins. Siehe <a routerLink="/docs/reports/overview" fragment="install">Überblick</a> und <a routerLink="/docs/reports/exports">Exporte und Downloads</a>.</p>

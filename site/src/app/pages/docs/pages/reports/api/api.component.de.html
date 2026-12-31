@@ -1,0 +1,193 @@
+<!-- source: 94b6a328fb035393 -->
+<h1>API-Referenz</h1>
+<p>Die Admin-API liegt auf jedem Server unter **<code ngNonBindable>/api/v1/qd/reports</code>**, mit denselben Routen, Bodys und Fehlern. Sie nutzt die Anmeldung des Servers (eine Sitzung oder ein API-Token <code ngNonBindable>qd_pat_...</code> für Skripte und CI) und die Berechtigungen unten. Bodys sind JSON (bis 4 MB). Listen sind seitenweise abrufbar mit <code ngNonBindable>page</code> (ab 1) und <code ngNonBindable>size</code> (Standard 25, höchstens 100) und antworten mit <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Methode</th><th>Pfad</th><th>Berechtigung</th><th>Antwort</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:read</code></td><td>eine Seite mit Berichtsübersichten</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/categories</code></td><td><code ngNonBindable>reports:read</code></td><td>die Kategorien</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>die Definition</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/definition</code></td><td><code ngNonBindable>reports:read</code></td><td>die Definition als JSON-Download</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:write</code></td><td>201, der gespeicherte Bericht</td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>der gespeicherte Bericht</td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>reports:write</code></td><td>201, ein neuer UI-Bericht</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>reports:write</code></td><td>201, der importierte Bericht</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/preview</code></td><td><code ngNonBindable>reports:write</code></td><td>ein Lauf, nicht gespeichert</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/compile</code></td><td><code ngNonBindable>reports:write</code></td><td>die kompilierte Abfrage</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/providers</code></td><td><code ngNonBindable>reports:write</code></td><td>die Anbieter</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>reports:write</code></td><td>die Quellen</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources/&#123;provider&#125;/&#123;source&#125;/schema</code></td><td><code ngNonBindable>reports:write</code></td><td>Tabellen und Spalten</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>reports:run</code></td><td>ein Lauf</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>eine Datei, oder 202, wenn ein Worker sie erzeugt</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>der Status eines eingereihten Exports oder Jetzt-ausführen-Laufs (siehe den Abschnitt zum Worker)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td>die Definitionsquellen und ihr Zustand</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>die Quelle, neu geladen</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs</code></td><td><code ngNonBindable>reports:read</code></td><td>eine Seite mit Läufen</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>ein gespeicherter Lauf</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>eine Datei</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/link</code></td><td><code ngNonBindable>reports:run</code></td><td>201, ein signierter Link</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>die Zeitpläne</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>201, der Zeitplan</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;</code></td><td><code ngNonBindable>reports:schedule</code></td><td>der Zeitplan, 204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code></td><td><code ngNonBindable>reports:schedule</code></td><td>der Lauf, oder 202, wenn ein Worker ihn ausführt</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/favorite</code></td><td><code ngNonBindable>reports:read</code></td><td>204</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/qd/reports/files/&#123;token&#125;</code></td><td>keine</td><td>eine gespeicherte Datei (signierter Link)</td></tr>
+    </tbody>
+</table>
+<p>Jede Route braucht außerdem die <code ngNonBindable>requiredPermission</code> des Berichts, wenn er eine hat. Jedes Audit-Ereignis steht auf der <a routerLink="/docs/reports/permissions" fragment="audit">Seite Berechtigungen und Sicherheit</a>.</p>
+<h2 id="listing">Auflisten</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports?q=sales&amp;category=Sales&amp;origin=ui&amp;favorite=true&amp;page=1&amp;size=25"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "items": [
+    &#123; "id": "sales", "title": "Sales overview", "category": "Sales", "icon": "💶", "origin": "ui", "version": 3,
+      "favorite": true, "parameters": 1, "datasets": 3, "blocks": 6, "updatedAt": "2026-12-19T08:12:44.000Z" &#125;
+  ],
+  "total": 1
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>q</code> durchsucht ID, Titel und Beschreibung; <code ngNonBindable>origin</code> ist <code ngNonBindable>code</code> oder <code ngNonBindable>ui</code>. Berichte, deren <code ngNonBindable>requiredPermission</code> der Aufrufer nicht hat, fehlen in der Liste.</p>
+<h2 id="create-update-delete">Anlegen, aktualisieren, löschen</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports -d '&#123;
+    "id": "plans", "title": "Plans",
+    "parameters": [],
+    "datasets": [&#123; "id": "plans", "source": &#123; "provider": "data-explorer", "source": "main",
+                   "query": "SELECT plan, COUNT(*) AS n FROM accounts GROUP BY plan" &#125; &#125;],
+    "blocks": [&#123; "id": "by", "type": "chart", "dataset": "plans",
+                 "chart": &#123; "kind": "donut", "x": "plan", "series": [&#123; "column": "n" &#125;] &#125; &#125;]
+  &#125;'</code></pre>
+</div>
+<p>Die Antwort (201) ist die Definition mit <code ngNonBindable>origin: "ui"</code>, <code ngNonBindable>version: 1</code>, <code ngNonBindable>createdAt</code>, <code ngNonBindable>updatedAt</code> und <code ngNonBindable>updatedBy</code>. Zum Aktualisieren sendest du <code ngNonBindable>PUT /&#123;id&#125;</code> mit der vollständigen Definition **und der <code ngNonBindable>version</code>, die du gelesen hast<strong>: Eine veraltete Version ergibt </strong>409 <code ngNonBindable>stale_version</code><strong>. Ein Code-Bericht lässt sich weder ändern noch löschen (</strong>409 <code ngNonBindable>code_report</code><strong>), und ein UI-Bericht kann die ID eines Code-Berichts nicht übernehmen (</strong>409 <code ngNonBindable>id_taken</code>**). <code ngNonBindable>POST /&#123;id&#125;/duplicate</code> nimmt <code ngNonBindable>&#123; "id"?: "...", "title"?: "..." &#125;</code> und kopiert einen Code- oder UI-Bericht in einen neuen UI-Bericht. <code ngNonBindable>POST /import</code> nimmt <code ngNonBindable>&#123; "definition": &#123;...&#125;, "overwrite": false &#125;</code> (ohne <code ngNonBindable>overwrite</code> wird eine bereits vergebene ID abgelehnt).</p>
+<p>Ein Definitionsfehler ist 400 mit dem Pfad des Felds:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "datasets[0].source.source: unknown data source \"mian\"", "code": "unknown_source", "path": "datasets[0].source.source" &#125;</code></pre>
+</div>
+<h2 id="run">Ausführen</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/run \
+  -d '&#123; "params": &#123; "range": "last-30-days" &#125;, "timeZone": "Europe/Chisinau" &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "&lt;run id&gt;", "reportId": "sales", "reportVersion": 3, "reportTitle": "Sales overview",
+  "params": &#123; "range": &#123; "from": "2026-11-20T22:00:00.000Z", "to": "2026-12-20T22:00:00.000Z" &#125; &#125;,
+  "timeZone": "Europe/Chisinau", "status": "completed",
+  "startedAt": "2026-12-19T09:00:03.120Z", "duration": 412, "user": "ana", "trigger": "api",
+  "datasets": &#123;
+    "totals": &#123; "columns": [&#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125;],
+                "rows": [[48210.5]], "rowCount": 1, "truncated": false &#125;,
+    "daily":  &#123; "columns": [ ... ], "rows": [ ... ], "rowCount": 30, "truncated": false &#125;
+  &#125;,
+  "charts": &#123; "weekly": &#123; "kind": "bar", "xType": "date", "categories": ["2026-11-16T00:00:00.000Z"], "series": [&#123; "key": "revenue", "label": "Revenue", "values": [11204.2] &#125;] &#125; &#125;,
+  "stats":  &#123; "revenue": &#123; "value": 48210.5, "previous": 43100, "change": 0.1186, "sparkline": [1200, 1500] &#125; &#125;,
+  "texts":  &#123; "note": "30 days with sales. Run 2026-12-19 (Europe/Chisinau)." &#125;,
+  "files":  []
+&#125;</code></pre>
+</div>
+<p>Ein Dataset, das fehlschlägt, hat <code ngNonBindable>error: &#123; "code": "...", "message": "..." &#125;</code>, und der Lauf ist <code ngNonBindable>partial</code> (oder <code ngNonBindable>failed</code>, wenn alle fehlschlagen). Der HTTP-Status des Aufrufs ist in beiden Fällen 200; ob der Lauf gelungen ist, zeigt <code ngNonBindable>status</code> im Body (nicht der HTTP-<code ngNonBindable>status</code>). Fehler in der Anfrage sind 400 <code ngNonBindable>invalid_parameter</code> (mit <code ngNonBindable>parameter</code>). Ein Lauf, der <code ngNonBindable>timeoutSeconds</code> überschreitet, hat den Status <code ngNonBindable>timeout</code>.</p>
+<p><code ngNonBindable>GET /&#123;id&#125;/runs</code> listet gespeicherte Läufe (ohne Datasets, Diagramme und Texte, mit <code ngNonBindable>stats</code>); <code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;</code> öffnet einen davon erneut. Wurden seine Zeilen nicht aufbewahrt, hat die Antwort <code ngNonBindable>rows: []</code> und <code ngNonBindable>rowsKept: false</code>.</p>
+<h2 id="export-and-links">Export und Links</h2>
+<p><code ngNonBindable>GET /&#123;id&#125;/export?format=csv&amp;params=&lt;json&gt;&amp;timeZone=&amp;dataset=&amp;block=&amp;separator=</code> antwortet mit der Datei; alle Optionen stehen unter <a routerLink="/docs/reports/exports">Exporte und Downloads</a>. <code ngNonBindable>POST /&#123;id&#125;/runs/&#123;runId&#125;/link</code> nimmt <code ngNonBindable>&#123; "format": "pdf", "expiresInHours": 24 &#125;</code> und antwortet mit 201:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "url": "https://server/api/qd/reports/files/eyJ...", "token": "eyJ...", "expiresAt": "2026-12-20T09:00:00.000Z", "name": "sales-2026-12-19-1100.pdf" &#125;</code></pre>
+</div>
+<h2 id="providers-sources-schema-and-compile">Anbieter, Quellen, Schema und Compile</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" https://server/api/v1/qd/reports/providers
+# [&#123; "id": "data-explorer", "title": "Data explorer" &#125;, &#123; "id": "code", "title": "Code" &#125;]
+
+curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources?provider=data-explorer"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+<pre ngNonBindable><code>[ &#123; "provider": "data-explorer", "id": "main", "title": "main", "language": "sql", "dialect": "postgres",
+    "capabilities": &#123; "query": true, "builder": true, "schema": true, "parameters": true &#125; &#125; ]</code></pre>
+</div>
+<p><code ngNonBindable>GET /sources/&#123;provider&#125;/&#123;source&#125;/schema</code> antwortet mit <code ngNonBindable>&#123; "tables": [&#123; "schema": "public", "name": "orders", "columns": [&#123; "name": "id", "type": "integer" &#125;] &#125;] &#125;</code> (400 <code ngNonBindable>schema_unsupported</code> bei einer Quelle ohne Schema). Es werden nur die Anbieter und Quellen aufgelistet, die der Aufrufer nutzen darf.</p>
+<p><code ngNonBindable>POST /compile</code> wandelt ein Builder-Modell in eine Abfrage um (das, was <em>Abfrage anzeigen</em> zeigt):</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/compile -d '&#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123; "from": &#123; "table": "orders" &#125;,
+               "columns": [&#123; "column": "created_at", "bucket": "day", "as": "day" &#125;, &#123; "column": "*", "aggregate": "count" &#125;],
+               "where": [&#123; "column": "status", "op": "=", "value": "paid" &#125;] &#125; &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "query": "SELECT date_trunc('day', \"created_at\") AS \"day\", COUNT(*) AS \"count\" FROM \"orders\" WHERE \"status\" = &#64;p0 GROUP BY date_trunc('day', \"created_at\")",
+  "language": "sql", "parameters": &#123; "p0": "paid" &#125; &#125;</code></pre>
+</div>
+<p>(Der genaue Text hängt vom Dialekt der Quelle ab.) <code ngNonBindable>POST /preview</code> nimmt <code ngNonBindable>&#123; "definition": &#123;...&#125;, "params": &#123;...&#125;, "timeZone": "UTC", "maxRows": 200 &#125;</code> (<code ngNonBindable>maxRows</code> bis 200) und antwortet mit einem Lauf, der nicht gespeichert wird: So zeigt der Builder seine Vorschau.</p>
+<h2 id="schedules">Zeitpläne</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/schedules -d '&#123;
+    "name": "Weekly sales", "cron": "0 8 * * 1", "timeZone": "Europe/Chisinau",
+    "params": &#123; "range": "last-7-days" &#125;, "formats": ["pdf"],
+    "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com"], "attach": true &#125; &#125;'</code></pre>
+</div>
+<p>Der Zeitplan kommt zurück mit <code ngNonBindable>id</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>lastRunAt</code>, <code ngNonBindable>lastRunId</code>, <code ngNonBindable>lastStatus</code>, <code ngNonBindable>createdAt</code>, <code ngNonBindable>updatedAt</code>. <code ngNonBindable>PUT</code> ersetzt die Felder, die du sendest; <code ngNonBindable>POST .../run-now</code> antwortet mit dem Lauf. Siehe <a routerLink="/docs/reports/schedules">Zeitpläne und Zustellung</a>.</p>
+<h2 id="capabilities">Capabilities</h2>
+<p><code ngNonBindable>GET /api/v1/qd/capabilities</code> hat einen Block <code ngNonBindable>reports</code>, mit dem die Console und Clients entscheiden, was sie anzeigen:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "reports": &#123; "formats": [&#123; "format": "csv", "title": "CSV", "contentType": "text/csv" &#125;], "schedules": true, "delivery": ["hook", "messaging"], "builder": true, "attachments": true, "queuedFormats": [] &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>schedules</code> ist false ohne das Plugin „jobs“, <code ngNonBindable>builder</code> ist true, wenn der Data Explorer eine Quelle hat, und <code ngNonBindable>attachments</code>, wenn das Plugin „messaging“ einen Anbieter hat, der Anhänge sendet. <code ngNonBindable>queuedFormats</code> listet die Formate, die diesem Prozess fehlen, die aber ein laufender Worker hat (leer ohne Worker).</p>
+<h2 id="api-and-worker">API und Worker</h2>
+<p>In einem getrennten Host übergibt die API Arbeit an einen Worker. <code ngNonBindable>GET</code> oder <code ngNonBindable>POST /&#123;id&#125;/export</code> in einem Format, das nur ein Worker hat, und <code ngNonBindable>POST /&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code> aus einem Prozess ohne Hintergrundarbeit antworten mit <strong>202</strong>; <code ngNonBindable>GET /runs/&#123;runId&#125;</code> antwortet dann mit <code ngNonBindable>&#123; runId, reportId, kind, status, format?, queuedAt, error?, file? &#125;</code> mit <code ngNonBindable>status</code> <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>done</code> oder <code ngNonBindable>failed</code> und mit <code ngNonBindable>file</code> (ein signierter Link), wenn der Lauf fertig ist. Fehler sind <code ngNonBindable>no_worker</code>, <code ngNonBindable>interrupted</code> und <code ngNonBindable>file_unavailable</code>. Siehe &lt;a routerLink="/docs/reports/exports" fragment="api-and-worker"&gt;Exporte und Downloads&lt;/a&gt; und &lt;a routerLink="/docs/reports/schedules" fragment="api-and-worker"&gt;Zeitpläne und Zustellung&lt;/a&gt;; im Terminal <code ngNonBindable>reports run-status &lt;runId&gt;</code>, per MCP <code ngNonBindable>reports_run_status</code>.</p>
+<p>Definitionsquellen haben eigene Routen (&lt;a routerLink="/docs/reports/definition-sources" fragment="api"&gt;Definitionsquellen&lt;/a&gt;): <code ngNonBindable>GET /definition-sources</code> und <code ngNonBindable>POST /definition-sources/&#123;id&#125;/reload</code>, mit den Fehlern <code ngNonBindable>source_error</code> (422) und <code ngNonBindable>not_reloadable</code> (409).</p>
+<h2 id="errors">Fehler</h2>
+<p>Ein Fehler antwortet mit <code ngNonBindable>&#123; "error": "&lt;message&gt;", "code": "&lt;code&gt;", ...extra &#125;</code> und dem Status unten.</p>
+<table>
+    <thead>
+        <tr><th>Code</th><th>Status</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>Bericht, Lauf, Zeitplan oder Datei existiert nicht (oder ein gespeicherter Lauf hat keine Zeilen zum Exportieren)</td></tr>
+        <tr><td><code ngNonBindable>invalid_definition</code></td><td>400</td><td>die Definition ist fehlerhaft; <code ngNonBindable>path</code> nennt das Feld</td></tr>
+        <tr><td><code ngNonBindable>invalid_parameter</code></td><td>400</td><td>ein Parameterwert ist falsch; <code ngNonBindable>parameter</code> nennt ihn</td></tr>
+        <tr><td><code ngNonBindable>unknown_column</code></td><td>400</td><td>ein Builder-Modell nennt eine Tabelle oder Spalte, die das Schema der Quelle nicht hat; <code ngNonBindable>column</code></td></tr>
+        <tr><td><code ngNonBindable>unknown_source</code></td><td>400</td><td>ein unbekannter Anbieter oder eine unbekannte Quelle (beim Ausführen schlägt nur dieses Dataset fehl)</td></tr>
+        <tr><td><code ngNonBindable>builder_unsupported</code></td><td>400</td><td>der Anbieter oder die Quelle kann kein visuelles Modell kompilieren</td></tr>
+        <tr><td><code ngNonBindable>query_unsupported</code></td><td>400</td><td>der Anbieter oder die Quelle nimmt keine freie Abfrage an</td></tr>
+        <tr><td><code ngNonBindable>schema_unsupported</code></td><td>400</td><td>die Quelle hat kein Schema</td></tr>
+        <tr><td><code ngNonBindable>parameters_unsupported</code></td><td>400</td><td>die Quelle kann keine Parameter binden</td></tr>
+        <tr><td><code ngNonBindable>missing_parameter</code></td><td>400</td><td>eine Abfrage nutzt ein <code ngNonBindable>&#64;name</code> ohne Wert</td></tr>
+        <tr><td><code ngNonBindable>read_only</code></td><td>400</td><td>die Abfrage schreibt; Berichte sind schreibgeschützt</td></tr>
+        <tr><td><code ngNonBindable>source_forbidden</code></td><td>403</td><td>kein Recht, diese Quelle zum Schreiben eines Berichts zu nutzen</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>403</td><td>eine Berechtigung fehlt, oder die <code ngNonBindable>requiredPermission</code> des Berichts</td></tr>
+        <tr><td><code ngNonBindable>stale_version</code></td><td>409</td><td>der Bericht hat sich geändert, seit du ihn gelesen hast</td></tr>
+        <tr><td><code ngNonBindable>code_report</code></td><td>409</td><td>ein Bericht aus Code lässt sich nicht bearbeiten oder löschen</td></tr>
+        <tr><td><code ngNonBindable>id_taken</code></td><td>409</td><td>die ID gehört zu einem anderen Bericht</td></tr>
+        <tr><td><code ngNonBindable>not_reloadable</code></td><td>409</td><td>die Definitionsquellen <code ngNonBindable>code</code> und <code ngNonBindable>plugins</code> lassen sich nicht neu laden</td></tr>
+        <tr><td><code ngNonBindable>source_error</code></td><td>422</td><td>eine Definitionsquelle ließ sich nicht laden; <code ngNonBindable>error</code> und <code ngNonBindable>source</code> nennen den Grund, die bisherigen Berichte bleiben</td></tr>
+        <tr><td><code ngNonBindable>jobs_unavailable</code></td><td>409</td><td>Zeitpläne brauchen das Plugin „jobs“</td></tr>
+        <tr><td><code ngNonBindable>link_expired</code></td><td>410</td><td>ein signierter Link ist abgelaufen</td></tr>
+        <tr><td><code ngNonBindable>rate_limited</code></td><td>429</td><td>das Ratenlimit des Data Explorers</td></tr>
+        <tr><td><code ngNonBindable>format_unavailable</code></td><td>400</td><td>das Exportformat ist nicht installiert, oder Chromium fehlt (die Meldung sagt, wie man es installiert)</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>504</td><td>der Lauf dauerte länger als <code ngNonBindable>timeoutSeconds</code></td></tr>
+        <tr><td><code ngNonBindable>dataset_failed</code></td><td>500</td><td>ein Dataset schlug ohne eigenen Code fehl</td></tr>
+        <tr><td><code ngNonBindable>run_failed</code>, <code ngNonBindable>delivery_failed</code></td><td>500, 502</td><td>ein geplanter oder Jetzt-ausführen-Lauf oder seine Zustellung ist fehlgeschlagen</td></tr>
+    </tbody>
+</table>
+<p>Die drei Server implementieren dieselben Routen, Codes und Bodys; die gemeinsamen Testvektoren (<code ngNonBindable>2026-12-19-reports-vectors.json</code>) legen Diagrammdaten, Parameter-Voreinstellungen, das SQL des Builders pro Dialekt und CSV-Bytes fest.</p>

@@ -1,0 +1,65 @@
+<!-- source: bcb912efef02d2e0 -->
+<h1>添加和使用连接</h1>
+<p>本页写给运行服务器的人。你在 Console 中添加一次连接，然后在需要它的插件的设置中选择它。</p>
+<h2 id="add">添加连接</h2>
+<ol>
+    <li>打开 Console 的<strong>系统</strong>页面，进入<strong>连接</strong>选项卡，点击<strong>新建连接</strong>。</li>
+    <li><strong>选择类型。</strong>类型以卡片形式显示，分为<em>数据库</em>、<em>文档与搜索</em>、<em>缓存与消息</em>和<em>其他</em>；搜索框可以筛选。当没有已安装的插件能测试某个类型时，卡片会注明（“无法测试：没有已安装的插件可打开此类型”）。</li>
+    <li><strong>填写详情。</strong>给它一个<strong>名称</strong>（之后不能更改）和说明。然后要么填写各个字段（主机、端口、数据库、用户名、密码），要么<strong>粘贴连接字符串</strong>并点击<em>填充字段</em>：它只在浏览器中读取，从不记录，并填入它能识别的字段。如果字符串列出多个主机，只使用第一个。如果无法读取，则改为将它作为连接字符串保留。<em>改用连接字符串</em>会把这些字段换成覆盖用的连接字符串。很少用到的字段在<strong>高级</strong>下面。</li>
+    <li><strong>测试。</strong><strong>测试</strong>按钮在保存之前就可以使用：它用该类型的驱动打开一个连接，并在原位显示结果：<em>连接正常</em>（附带服务器版本和耗时）、<em>主机有响应</em>（只连通了主机，没有登录，因为没有已安装的插件可打开此类型；在列表中同一个测试显示为“主机有响应，但未检查登录”），或<em>测试失败</em>并附带提示（该主机和端口没有服务在监听；找不到主机名；主机未在时限内响应；服务器拒绝了用户名或密码）。</li>
+    <li><strong>默认。</strong>同一类型的第一个连接始终是该类型的默认连接。对于之后的连接，勾选<strong>默认 &lt;kind&gt; 连接</strong>即可将其设为默认。</li>
+    <li>点击<strong>创建</strong>。在已输入内容时关闭对话框，会询问是否放弃这些内容。</li>
+</ol>
+<p>连接立即可用：不需要重启任何东西。</p>
+<p class="note">试用时请使用演示值，例如主机 <code ngNonBindable>db.example.com</code> 上的数据库 <code ngNonBindable>app</code>，用户为 <code ngNonBindable>app</code>。</p>
+<h2 id="default">默认连接</h2>
+<ul>
+    <li>每种类型<strong>有一个默认连接</strong>（<code ngNonBindable>sql</code> 一个、<code ngNonBindable>redis</code> 一个，依此类推），保存在连接存储中。</li>
+    <li>在第一个连接存在之前，该类型<strong>没有默认连接</strong>。不会隐式创建任何东西，也没有内置的数据库。</li>
+    <li>删除默认连接后，该类型<strong>最早的剩余</strong>连接成为默认连接；一个都不剩时，该类型再次没有默认连接。</li>
+    <li>宿主可以在代码中固定某个类型的默认连接。此时 Console 会显示<strong>默认已在代码中指定</strong>，而不是提供<em>设为默认</em>。</li>
+    <li>行菜单中，其他任何已保存的连接都有<strong>设为默认</strong>。</li>
+</ul>
+<h2 id="pick">在插件的设置中选择连接</h2>
+<p>需要数据库、缓存或消息代理的插件，有一个<strong>连接选择框</strong>的设置项（在 Console 中插件的设置里，或在从 Plugin store 安装时的安装对话框里）。它按以下顺序提供：</p>
+<ul>
+    <li><strong>默认（main）</strong>：该设置留空，插件使用其类型的默认连接，无论它是哪个。该类型还没有连接时，显示为<strong>默认：暂无</strong>。</li>
+    <li><strong>无</strong>，供不需要连接也能工作的插件使用。<em>无</em>的含义由插件自己规定，其措辞会说明，例如<em>无（缓存保留在内存中）</em>。</li>
+    <li><strong>每个类型匹配的连接</strong>，并显示其类型以及上次测试是通过还是失败。</li>
+    <li><strong>新建连接…</strong>，它打开同一个对话框，并在你创建后选中结果。</li>
+</ul>
+<p>只列出该设置所需类型的连接（Redis 设置只提供 Redis 连接），服务器会拒绝不存在的名称或其他类型的连接。</p>
+<h3 id="what-default-and-none-mean-default-none">“默认”和“无”的含义 &#123;#default-none&#125;</h3>
+<table>
+    <thead>
+        <tr><th>设置为</th><th>插件使用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>（空，显示为<strong>默认（名称）</strong>）</td><td><strong>当前</strong>该类型的默认连接。如果你之后把另一个连接设为默认，插件会跟随它。在全新服务器上安装的插件就是这样开始的。</td></tr>
+        <tr><td>连接名称</td><td>那个连接，无论默认连接是什么。</td></tr>
+        <tr><td><strong>无</strong></td><td>不使用连接。每个插件各自说明这意味着什么：它的数据保留在内存中，或在数据文件夹中它自己的文件里，或者插件报告它需要配置。</td></tr>
+    </tbody>
+</table>
+<p>如果希望插件在默认连接改变时保持不变，请按名称选择连接，而不要保留为“默认”。</p>
+<h2 id="manage">测试、编辑、删除</h2>
+<ul>
+    <li>在行中<strong>测试</strong>已保存的连接。上次的结果显示在表格中（<em>通过</em>、<em>失败</em>或<em>从未测试</em>）以及选择框中。测试限制为每人每分钟 10 次，每次 10 秒。</li>
+    <li><strong>编辑</strong>可以更改各个字段。不动的机密字段保留其值；输入新值可以替换，也可以清除。<strong>当你更改连接指向的位置</strong>（主机、端口、SSL 或 TLS、信任设置）时，已保存的密码<em>不会</em>被沿用：你必须重新输入，这样更改后的地址永远不会收到旧密码。表单会提示：“地址已更改，请重新输入此项。”</li>
+    <li>来自代码或插件的连接不能编辑，只能测试。</li>
+    <li>保存后，会有一条提示指出哪些插件只在启动时读取连接（“请重启服务器以使更改生效”）。</li>
+    <li><strong>删除</strong>会列出仍在使用该连接的内容（设置、数据资源管理器的数据源、插件），并要求你确认；<em>仍然删除</em>会移除它，这些内容将停止工作，直到你把它们指向另一个连接。如果某个设置留空、只是作为默认连接回退到这个连接，则不算使用。</li>
+</ul>
+<h2 id="secret">用已保存的密钥作为密码</h2>
+<p>对话框中的机密字段是一个密码输入框，带有<strong>使用已保存的密钥</strong>：不必输入密码，而是选择<a routerLink="/docs/secrets/overview">保管库</a>中已有的密钥。此时连接保存的是一个引用，轮换该密钥会立即更改连接的密码。你需要拥有<strong>使用</strong>该密钥的权限；如果没有，服务器会回答该密钥不存在或你无权使用，两种情况的回答相同。</p>
+<h2 id="permissions">谁可以做什么</h2>
+<table>
+    <thead>
+        <tr><th>权限</th><th>允许某人</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections:read</code></td><td>查看列表、类型和连接（绝不包括机密）</td></tr>
+        <tr><td><code ngNonBindable>connections:write</code></td><td>创建、修改、删除、设为默认和<strong>测试</strong>（测试会让服务器向此人所选的主机打开一个网络连接）</td></tr>
+        <tr><td><code ngNonBindable>config:read</code>、<code ngNonBindable>data:admin</code></td><td>读取供选择框使用的名称列表</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>admin</code> 组的成员拥有所有权限。创建、修改、删除、设为默认和测试都会记入审计，包含连接的名称和操作人，绝不包含任何值。</p>

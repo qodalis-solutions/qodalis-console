@@ -1,0 +1,56 @@
+<!-- source: 130cc9bc0436dc2f -->
+<h1>캐시 개요</h1>
+<p>서버에는 <strong>캐시가 하나</strong> 있습니다. 플러그인, 직접 작성한 코드, HTTP 계층이 이 캐시를 써서 느린 작업을 반복하지 않습니다. 다른 서비스 호출, 오래 걸리는 쿼리, 렌더링된 응답 같은 것들입니다. 캐시에는 작은 API, 항목 묶음을 삭제하는 태그, 여러 호출자가 같은 작업을 동시에 하지 않게 하는 보호 기능이 있으며, 서버의 여러 복사본이 공유할 수 있도록 메모리나 Redis에 둘 수 있습니다.</p>
+<h2 id="shape">캐시의 구조</h2>
+<ul>
+    <li>값은 <strong>JSON</strong>입니다. 쓸 때 직렬화하고 읽을 때마다 파싱하므로, 두 읽기 쪽이 객체를 공유하는 일은 없습니다.</li>
+    <li>키는 제어 문자 없이 1~512자입니다. <strong>네임스페이스</strong>는 첫 번째 <code ngNonBindable>:</code> 앞의 텍스트이며, 없으면 <code ngNonBindable>default</code>입니다.</li>
+    <li>모든 항목에는 유지 시간(TTL)이 있습니다. 기본값은 300초(<code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>)입니다.</li>
+    <li>1MB를 넘는 항목은 저장하지 않으며 <code ngNonBindable>rejected</code>로 셉니다.</li>
+    <li><code ngNonBindable>undefined</code>는 "없음"을 뜻합니다. <code ngNonBindable>null</code>은 하나의 값입니다.</li>
+    <li>스토어가 실패하면 캐시는 "없음"으로 응답하고 서비스 <code ngNonBindable>cache</code>가 실패 중이라고 보고합니다. 백엔드가 실패했다고 캐시가 예외를 던지는 일은 없습니다.</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const cache = context.cache;   // in a plugin: keys are "&lt;plugin id&gt;:..." underneath
+await cache.set('rates:EUR', rates, &#123; ttl: 600, tags: ['rates'] &#125;);
+const hit = await cache.get&lt;Rates&gt;('rates:EUR');
+const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600 &#125;);
+await cache.deleteByTag('rates');</code></pre>
+</div>
+<p>다음 페이지: <a routerLink="/docs/cache/api">API</a>, <a routerLink="/docs/cache/one-mechanism">모든 기능을 위한 하나의 메커니즘</a>(플러그인 작성자를 위한 규칙, 모든 복사본에 전달되는 것, 캐시 탭), <a routerLink="/docs/cache/stores">스토어</a>, <a routerLink="/docs/cache/http">HTTP 캐싱</a>, <a routerLink="/docs/cache/configuration">설정, API, 명령</a>.</p>
+<h2 id="safe">캐시해도 안전한 것과 안전하지 않은 것</h2>
+<p>요청할 수 있는 모든 사람에게 같고, 몇 초쯤 틀려도 큰 문제가 없는 것을 캐시하세요. 환율, 플러그인 스토어의 플러그인 목록, 데이터 소스의 스키마, 공개 페이지 같은 것입니다. 다음은 캐시하면 <strong>안 됩니다</strong>.</p>
+<ul>
+    <li><strong>누구인지.</strong> 세션, API 토큰, 호출자의 권한을 <strong>공유</strong> 스토어(Redis)에 두지 마세요. 여러 배포가 함께 쓰거나 누군가 쓸 수 있는 Redis로 호출자를 로그인시킬 수 있어서는 안 됩니다. users 플러그인은 이를 프로세스의 메모리에 있는 <code ngNonBindable>cache.local</code>(아래)에 보관합니다.</li>
+    <li><strong>요청하는 사람에 따라 달라지는 응답</strong>. 키에 요청한 사람이 들어 있지 않다면 캐시하지 마세요. <a routerLink="/docs/cache/http" fragment="response">응답 캐시</a>는 <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code>, <code ngNonBindable>X-Api-Key</code>가 있는 요청이나 로그인한 호출자의 요청을 거부합니다.</li>
+    <li><strong>지연되어서는 안 되는 모든 것</strong>: 잔액, 재고 수, 결제 결과.</li>
+    <li><strong>비밀 값.</strong> 공유 스토어는 다른 곳에 저장된 데이터입니다.</li>
+</ul>
+<h2 id="local"><code ngNonBindable>cache.local</code></h2>
+<p><code ngNonBindable>cache.local</code>은 모든 서버가 가진 두 번째 캐시입니다. 어떤 스토어를 마운트했든 <strong>항상 이 프로세스의 메모리</strong>이며, 5,000개 항목과 16MB로 제한됩니다. 스토어 <code ngNonBindable>local</code>로 나열되고(Console의 캐시 탭에서는 "로컬(이 프로세스)"이라고 부릅니다), 비공개 항목은 값을 절대 보여 주지 않습니다. 공유 스토어에 있으면 안 되는 것을 여기에 두세요. users 플러그인은 이것을 <strong>주체</strong>에 사용합니다. 세션이나 토큰이 누구이고 무엇을 할 수 있는지를 <code ngNonBindable>users:principal:&lt;token hash&gt;</code> 아래에 보관합니다. 여기에는 요청 핸들러가 늘 받아 온 것(공개 필드가 있는 사용자, 유효 권한, 세션 또는 토큰 행)이 들어가며, 비밀번호 해시, 토큰 해시, 비밀 값은 절대 들어가지 않습니다. <code ngNonBindable>principalCacheSeconds</code>(0~60, 기본값 10)로 보관 시간을 조절합니다. 접근을 끝내거나 바꾸는 변경(로그아웃되었거나 강제 종료된 세션, 삭제된 토큰, 바뀐 사용자·그룹·비밀번호·권한)은 그 변경을 한 복사본에서 캐시된 주체를 <strong>즉시</strong> 삭제합니다. 다른 복사본에는 <code ngNonBindable>user:*</code>, <code ngNonBindable>group:*</code>, <code ngNonBindable>session:*</code>, <code ngNonBindable>token:*</code> 이벤트로 전달됩니다. 복사본이 여럿이고 메모리 트랜스포트를 쓰면, 다른 복사본이 철회된 세션을 최대 <code ngNonBindable>principalCacheSeconds</code> 동안 계속 인정할 수 있습니다. 데이터베이스나 RabbitMQ 트랜스포트를 쓰거나 0으로 설정하세요. <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">보안과 배포</a>를 참고하세요.</p>
+<h2 id="used">서버가 캐시를 쓰는 곳</h2>
+<ul>
+    <li>admin 플러그인의 <strong>플러그인 스토어</strong> 목록과 상세(300초. <code ngNonBindable>?refresh=1</code>은 스토어에 다시 묻되, 목록이나 상세마다 최대 10초에 한 번)</li>
+    <li><strong>데이터 소스의 스키마</strong>(600초. 키에는 허용된 객체와 제외된 열의 해시가 들어 있으며, <code ngNonBindable>?refresh=1</code>은 소스마다 최대 10초에 한 번)</li>
+    <li><strong>날씨</strong> 응답(10분)</li>
+    <li>Console과 서버의 마지막 <strong>업데이트 확인</strong>(복사본 하나가 확인하고 나머지는 그 결과를 읽습니다), 그리고 <code ngNonBindable>GET /flows/stats</code>(10초)</li>
+    <li>캐시를 요청한 플로 단계의 결과(<a routerLink="/docs/flows/caching">플로와 캐시</a>), 비공개 네임스페이스에 보관</li>
+    <li>Console의 정적 파일과 플로 및 잡의 스키마 라우트(HTTP 캐싱), 공개 콘텐츠 API(응답 캐시)</li>
+</ul>
+
+<h2 id="next">다음</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/cache/api">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">캐시 API</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/one-mechanism">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">하나의 메커니즘, 여러 복사본</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/stores">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">스토어</span>
+    </a>
+</div>

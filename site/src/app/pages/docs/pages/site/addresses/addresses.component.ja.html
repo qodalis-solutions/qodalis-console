@@ -1,0 +1,90 @@
+<!-- source: e7d5ef416ecfd4cd -->
+<h1>アドレスとホスト</h1>
+<p>
+    サイトは、あるアドレスで応答します。このページでは、3 種類のアドレス、リクエストにどのサイトが応答するかをサーバーがどう決めるか、サインインのないサーバーでの対処を説明します。管理者向けのページです。アドレスの変更には
+    <code ngNonBindable>site:admin</code> が必要です。アドレスを設定する人が、サーバーがそこで何を配信するかを決めるからです。
+</p>
+
+<h2 id="choose">サイトの配信先を選ぶ</h2>
+<p>新しいサイトのダイアログ、または後からサイトの<strong>アドレス</strong>セクションで、Console は<em>サイトをどこで配信しますか?</em>と尋ねます。</p>
+<table>
+    <thead><tr><th>選択肢</th><th>意味</th></tr></thead>
+    <tbody>
+        <tr><td><strong>このサーバー上のパスの下</strong></td><td>サイトは、たとえば <code ngNonBindable>https://your-server/garden-studio</code> に置かれます。パスは、小文字、数字、ハイフンからなる 1〜3 個の部分で、各部分は 63 文字までです (<code ngNonBindable>/docs</code> や <code ngNonBindable>/docs/v2</code>)。<code ngNonBindable>api</code>、<code ngNonBindable>ws</code>、<code ngNonBindable>qd</code> で始まるパスは使えません。</td></tr>
+        <tr><td><strong>このサーバーのルート</strong></td><td>サイトは <code ngNonBindable>/</code> で応答します。Console と API は独自のパス (<code ngNonBindable>/qd</code>、<code ngNonBindable>/api</code>、<code ngNonBindable>/ws</code>) を保つので、そのまま使えます。</td></tr>
+        <tr><td><strong>独自ドメイン</strong></td><td>ドメイン名を 20 個まで挙げます (例: <code ngNonBindable>www.example.com</code>)。サイトはそれらの名前で応答し、パスを付けることもできます。</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-address.webp" alt="サイトのアドレスセクション: サイトをどこで配信するか、3 つの選択肢、ドメイン名、サイトのアドレス" loading="lazy" />
+    <figcaption>アドレスセクション</figcaption>
+</figure>
+<p>
+    Console は、入力中にアドレスを確認します。<em>配信可能</em>と表示されるか、別のサイトがすでに使っている、またはこのサーバーがそのホスト名をまだ受け付けていない、と表示されます。完全なアドレスつきで<em>サイトのアドレス:</em>も表示されます。
+</p>
+
+<h2 id="which-site-answers">どのサイトが応答するか</h2>
+<ul>
+    <li>2 つのサイトは、パスが同じで、どちらかにドメイン名がない場合か、同じドメイン名を共有している場合に衝突します。Console とサーバーは、2 つ目のサイトを拒否します。</li>
+    <li>リクエストに複数のサイトが一致するときは、そのリクエストのドメインを挙げているサイトが、挙げていないサイトより優先されます。次に、パスが最も長いものが優先されます。</li>
+    <li>どのサイトも一致しなければ、リクエストはサーバーの残りの部分に渡されます。</li>
+    <li>末尾のスラッシュは、スラッシュのないアドレスへリダイレクトされます。</li>
+</ul>
+
+<h2 id="public-address">公開アドレス</h2>
+<p>
+    <em>公開アドレス</em> (<code ngNonBindable>baseUrl</code>、たとえば <code ngNonBindable>https://example.com/blog</code>) は、絶対リンク、つまり正規リンクとサイトマップにだけ使われます。
+    Console が候補を提案します。サイトの最初の独自ドメインに、Console を開いたときのスキームとポートを付けたもの、ドメインがなければ、Console 自身のアドレスにパスを加えたものです。推測にすぎないときは、その旨が表示されます。
+    スキームとポートはサーバーへの到達方法によって変わるので、必ず確認してください。
+</p>
+
+<h2 id="allowed-hosts">サインインのないサーバー</h2>
+<p>
+    サインインの<strong>ない</strong>サーバーは、知らないホスト名のリクエストを、どのプラグインにも見せる前に拒否します。サイトのドメイン名を
+    <code ngNonBindable>allowedHosts</code> または <code ngNonBindable>QD_ALLOWED_HOSTS</code> に挙げておかないと、サイトは 403 を返します。サインインのあるサーバーには影響しません。
+</p>
+<p>
+    サイトを <code ngNonBindable>/</code> で配信しますか? <code ngNonBindable>/</code> で公開中のサイトは、<code ngNonBindable>/</code> を Console へ送る admin プラグインの <code ngNonBindable>redirectRoot</code> 設定より優先され、Console は <code ngNonBindable>/qd/admin</code> に残ります。<code ngNonBindable>redirectRoot</code> がオンの間は、アドレスの確認でそのことが表示されます。
+    <a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">サインインとセキュリティ</a>を参照してください。
+</p>
+
+<h2 id="isolate-host">サイトのアドレスから Console を切り離す</h2>
+<p>
+    サイトのページのスクリプトは、配信元のアドレスのオリジンで動作します。サイトと Console が 1 つのアドレスで応答していると、サイトのスクリプトが
+    管理者として操作できてしまいます。これを避けるには、サイトに専用のドメインを与え、<strong>このアドレスから Console を切り離す</strong>
+    (<code ngNonBindable>isolateHost</code>) をオンにします。すると、サイトの独自ドメインはサイトだけに応答し、Console、API、ソケットには応答しません。
+</p>
+<ol>
+    <li>サイトを開き、<em>アドレス</em>で<em>独自ドメイン</em>を選びます。サイトにドメインができるまで、このスイッチは無効です。</li>
+    <li>サーバーの<em>別の</em>アドレスで Console を開きます。サイトのドメイン経由で Console を使っている場合は、締め出されないよう、先にそうするよう Console が案内します。</li>
+    <li><em>このアドレスから Console を切り離す</em>をオンにして、保存します。</li>
+</ol>
+<p>ターミナルでは: <code ngNonBindable>site sites set &lt;site&gt; isolate-host=on</code>.</p>
+
+<h2 id="moving">公開中のサイトを移す</h2>
+<p>
+    新しいアドレスを保存すると、公開中のサイトはすぐに移ります。古いアドレスへのリンクやブックマークは使えなくなります。サーバーは、古いアドレスからリダイレクトしません。Console は確認を求め、
+    古いアドレスと新しいアドレスを表示します。レンダリングしないサーバーでは、Console がサイトを再ビルドするため、公開中のサイトを移すのに公開権限が必要です。
+</p>
+
+<h2 id="proxy">リバースプロキシの背後</h2>
+<p>
+    公開側の一部の制限 (フォームの送信、ボタンの押下) は、サーバーから見た訪問者のアドレスを数えます。プロキシの背後では、サーバーがそのプロキシを信頼していない限り、
+    それはプロキシのアドレスになります。信頼させる設定は、Node では <code ngNonBindable>trust proxy</code> (Express の設定、または <code ngNonBindable>createQdServer</code> のオプション)、Python では <code ngNonBindable>trust_proxy</code>、.NET では <code ngNonBindable>ForwardedHeadersOptions</code> です。信頼しないと、すべての訪問者が 1 つの制限を共有することになり、数人で使い切ってしまいます。
+</p>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">公開とバージョン</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">テーマ</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">サインインとセキュリティ</span>
+    </a>
+</div>

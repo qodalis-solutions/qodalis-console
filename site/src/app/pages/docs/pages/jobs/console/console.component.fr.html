@@ -1,0 +1,53 @@
+<!-- source: b051fe5cdd0d3e21 -->
+<h1>Tâches dans la Console</h1>
+<p>
+    La page Jobs montre les jobs que le serveur exécute selon un calendrier, leurs exécutions et ce qui a mal tourné, et vous laisse les démarrer, les suspendre et les arrêter. Elle est ajoutée par le plugin des jobs et demande
+    <code ngNonBindable>jobs:read</code> ; modifier un job demande des permissions plus fortes. Cette page s’adresse aux administrateurs. Pour définir des jobs pendant que le serveur tourne, voir
+    <a routerLink="/docs/jobs/runtime">Jobs définis à l’exécution</a>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/jobs.webp" alt="La page Jobs : exécutions, taux de réussite, exécutions en échec et durée, et chaque job avec sa planification, ses dernières exécutions et ses actions" loading="lazy" />
+    <figcaption>La page Jobs</figcaption>
+</figure>
+
+<h2 id="see">Voir ce qui s’exécute</h2>
+<ol>
+    <li>Ouvrez <strong>Jobs</strong>. Vous voyez deux onglets, <em>Jobs</em> et <em>Exécutions récentes</em>. L’onglet figure dans l’adresse.</li>
+    <li>En haut : le taux de réussite, les échecs, la durée moyenne et au 95e centile, et les exécutions dans le temps.</li>
+    <li>Filtrez les jobs par recherche, statut, groupe, période et étiquettes (une sélection multiple ; chaque étiquette a sa propre couleur). Les filtres se replient et indiquent combien sont actifs.</li>
+    <li>Chaque job montre sa planification et ses dernières exécutions sous forme de petites barres. Survolez une barre pour voir le statut, la durée, l’erreur et les dernières lignes de journal de l’exécution ; cliquez dessus pour ouvrir l’exécution.</li>
+</ol>
+
+<h2 id="control">Contrôler un job</h2>
+<p>Chaque job a un groupe de boutons : déclencher, suspendre ou reprendre, arrêter. Chaque ligne des tableaux d’exécutions et d’historique a son propre groupe, avec un menu « ⋯ » pour les actions moins courantes comme Journaux, Détails, Relancer et Supprimer.</p>
+<ol>
+    <li>Choisissez <strong>Déclencher</strong> sur un job. Une nouvelle exécution apparaît, en cours.</li>
+    <li>Ouvrez l’exécution pour lire ses journaux.</li>
+    <li>Choisissez <strong>Suspendre</strong> pour arrêter la planification sans perdre le job, et <strong>Reprendre</strong> pour la relancer.</li>
+</ol>
+
+<h2 id="settings">La page d’un job</h2>
+<p>
+    Ouvrez un job pour voir ses paramètres, ses statistiques et son historique. Modifiez sa planification ou son intervalle, ses nouvelles tentatives, son délai d’expiration, sa politique de chevauchement, sa concurrence et ses étiquettes dans une boîte de dialogue.
+    La <strong>conservation de l’historique</strong> garde les exécutions d’un job selon un âge maximal et un nombre maximal d’exécutions (séparément pour les exécutions en échec) ; le job d’élagage de l’historique l’applique.
+    Les exécutions peuvent être supprimées une à une, par résultat, ou toutes les exécutions terminées ; chaque suppression est confirmée et montre sa progression.
+</p>
+
+<h2 id="overview">Dans l’Aperçu</h2>
+<p>Le plugin des jobs ajoute une carte avec les jobs actifs et les exécutions des dernières 24 heures, et liste les jobs en échec sous <em>À surveiller</em>. Les jobs se cherchent aussi dans la palette de commandes (Ctrl+K).</p>
+
+<h2 id="next">Pour aller plus loin</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/jobs/runtime">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Jobs définis à l’exécution</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Vue d'ensemble et santé</span>
+    </a>
+</div>

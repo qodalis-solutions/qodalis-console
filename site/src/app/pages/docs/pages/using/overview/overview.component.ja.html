@@ -1,0 +1,45 @@
+<!-- source: 06ddb3c57eb66f34 -->
+<h1>概要とヘルス</h1>
+<p>
+    概要は、最初に表示されるページです。サーバーは正常か、自分が対応すべきことはあるか、という 1 つの問いに答えます。
+    このページは、Console を開くすべての人向けです。概要の各部分が何を表しているか、問題があるときにどこへ進めばよいかを説明します。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/screenshots/overview-dark.webp" alt="Console の概要: 稼働時間、コマンド、接続、アクティブなジョブのカード、リソースのグラフ、対応が必要なものの一覧" loading="lazy" />
+    <figcaption>概要</figcaption>
+</figure>
+
+<h2 id="what-you-see">表示される内容</h2>
+<ul>
+    <li><strong>カード</strong>には、稼働時間、登録されたプロセッサー (コマンド)、アクティブな接続、WS クライアントが表示されます。プラグインも独自のカードを追加します。jobs はアクティブなジョブと直近 24 時間の実行、databases は件数、Docker は実行中のコンテナを表示します。</li>
+    <li><strong>サーバー情報</strong>: オペレーティングシステム、プラットフォーム、シェル、サーバーと Console のバージョン、メモリ (マシン全体またはコンテナの上限に対する割合)、シェルセッションの数。</li>
+    <li><strong>サーバーリソース</strong>: CPU とメモリの推移。サーバーが 15 秒ごとに記録し、履歴を保持します。</li>
+    <li><strong>外部サービス</strong>: サーバーが自身のプロセスの外で利用しているもの (データベース、ブローカー、Docker)。それぞれ<em>稼働中</em>、<em>失敗中</em>、<em>報告なし</em>のいずれかで表示され、最後に成功した時刻と直近 24 時間の失敗も分かります。</li>
+    <li><strong>ライブイベント</strong>: サーバーの最新のイベントを、起きた順に表示します。</li>
+    <li><strong>対応が必要</strong>: 失敗しているジョブ、最近のエラー、プラグインが報告する内容 (未適用のデータベースマイグレーションや異常なコンテナなど)。何もないときは<em>問題なし</em>と表示されます。</li>
+</ul>
+
+<h2 id="when-something-is-wrong">問題があるとき</h2>
+<ol>
+    <li><strong>対応が必要</strong>を見ます。各項目は、対処するページへのリンクになっています。</li>
+    <li>外部サービスが失敗している場合は、<strong>システム</strong>の<strong>ヘルス</strong>タブを開きます。サーバーが依存しているすべてのものと、それぞれのエラーが一覧表示されます。詳しくは<a routerLink="/docs/system/health">ヘルス</a>をご覧ください。</li>
+    <li>サーバー自身のログにエラーがある場合は、<a routerLink="/docs/using/logs-and-audit">ログ</a>を開き、レベルで絞り込みます。</li>
+    <li>失敗しているジョブがある場合は、<a routerLink="/docs/jobs/console">ジョブ</a>を開きます。</li>
+</ol>
+<p>読み込みに失敗したカードやパネルは、その場にエラーと<strong>再試行</strong>を表示します。概要のそれ以外の部分は、そのまま動き続けます。</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">ヘルス</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">ログと監査</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/jobs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">ジョブ</span>
+    </a>
+</div>

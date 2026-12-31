@@ -1,0 +1,92 @@
+<!-- source: 94549da02a52137d -->
+<h1>Plugins y la tienda de plugins</h1>
+<p>
+    La página Plugins muestra de qué se compone el servidor y permite a un administrador añadir, actualizar y quitar plugins sin
+    editar código. Esta página es para administradores. Hay dos tipos de plugin: los <strong>plugins del servidor</strong> ejecutan código dentro del servidor
+    y aportan una API, comandos y normalmente una página; los <strong>plugins de la Console</strong> son solo páginas.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/plugins-installed.webp" alt="La página Plugins, pestaña Instalados: plugins del servidor con sus iconos y los módulos de comandos" loading="lazy" />
+    <figcaption>La página Plugins</figcaption>
+</figure>
+
+<h2 id="tabs">Las pestañas</h2>
+<table>
+    <thead><tr><th>Pestaña</th><th>Qué muestra</th></tr></thead>
+    <tbody>
+        <tr><td>Instalados</td><td>Los plugins del servidor instalados en el servidor, los módulos de comandos y los plugins de la Console y del servidor instalados desde la tienda de plugins, con su estado. Abre un plugin para ver sus comandos, sus páginas de la Console y sus ajustes, y para mostrar u ocultar su página en el menú de la izquierda.</td></tr>
+        <tr><td>Tienda</td><td>La tienda de plugins en <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>. Un conmutador elige entre <em>Plugins de la Console</em> y <em>Plugins del servidor</em>; puedes buscar, filtrar por instalados o no y, en los plugins del servidor, por plataforma.</td></tr>
+        <tr><td>Actualizaciones</td><td>La versión del servidor y los plugins instalados desde la tienda que tienen una versión más reciente, con <strong>Comprobar ahora</strong> y <strong>Actualizar todo</strong>. El servidor comprueba cada 6 horas. Los plugins añadidos en el código del servidor aparecen con el comando para actualizarlos allí.</td></tr>
+        <tr><td>Dependencias</td><td>Un grafo de lo que requiere cada plugin y de lo que lo requiere a él, coloreado por estado (OK, Falta, Incompatible, No cargado, Ciclo).</td></tr>
+    </tbody>
+</table>
+
+<h2 id="install">Instalar un plugin desde la tienda de plugins</h2>
+<p>Instalar un plugin del servidor requiere el permiso <code ngNonBindable>plugins:install</code>; instalar un plugin de la Console requiere <code ngNonBindable>console:install</code>. La instalación puede desactivarse en un servidor; entonces solo puedes explorar.</p>
+<ol>
+    <li>Abre <strong>Plugins</strong>, pestaña <strong>Tienda</strong>, y elige <em>Plugins del servidor</em> o <em>Plugins de la Console</em>.</li>
+    <li>Busca el plugin y elige <strong>Detalles</strong>. Verás su readme, sus versiones, sus archivos y, en un plugin del servidor, las plataformas para las que tiene paquete.</li>
+    <li>Elige <strong>Instalar</strong>. Se abre una confirmación. Nombra al editor y dice qué puede hacer el plugin:
+        un plugin de la Console <em>se ejecuta dentro de tu Console con tus permisos</em>; un plugin del servidor <em>ejecuta código dentro del proceso del servidor con todos sus derechos</em>. Desde la 3.4 también enumera lo que un plugin del servidor declara que hace (bloques para el creador de sitios, scripts para los visitantes, rutas anónimas, llamadas a otros servidores).</li>
+    <li>Si el plugin tiene ajustes, puedes cambiarlos en el mismo diálogo.</li>
+    <li>Confirma. La página de un plugin de la Console aparece en el menú de inmediato. Un plugin del servidor se ejecuta <strong>después de reiniciar el servidor</strong>: la Console lo indica y muestra <em>Se ejecuta tras un reinicio</em> hasta entonces.</li>
+</ol>
+<p>
+    Un plugin necesita otros plugins cuando su página lo indica. <strong>Instalar los que faltan</strong> los busca en la tienda.
+    Un plugin cuyo editor no está verificado se rechaza en un servidor que solo instala plugins de editores verificados.
+    Un plugin del servidor que no puede instalarse en tiempo de ejecución dice <em>Requiere configuración en el código</em> y enlaza a cómo añadirlo en el código del servidor.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-store-confirm.webp" alt="La confirmación de instalación de un plugin del servidor, con el editor, el texto de riesgo y lo que el plugin declara que puede hacer" loading="lazy" />
+    <figcaption>La confirmación de instalación</figcaption>
+</figure>
+
+<h2 id="setup-wizard">El asistente de configuración</h2>
+<p>Un plugin del servidor que necesita ajustes abre un asistente justo después de instalarse (desde la 3.2). Los pasos salen de los ajustes que declara el plugin.</p>
+<ol>
+    <li><strong>Conexiones</strong>: elige la conexión que usa cada ajuste, o deja la predeterminada de su tipo.</li>
+    <li><strong>Secretos</strong>: escribe un valor o elige un secreto guardado. Los valores van a la bóveda de secretos y no se vuelven a mostrar.</li>
+    <li><strong>Ajustes</strong>: el resto de los ajustes; los avanzados están tras <em>Mostrar avanzados</em>.</li>
+    <li><strong>Permisos</strong>: elige los grupos que reciben cada permiso que añade el plugin.</li>
+    <li><strong>Finalizar</strong>: enumera lo que se ha definido y lo que aún falta, y tiene <strong>Reiniciar servidor</strong>.</li>
+</ol>
+<p>
+    <strong>Omitir configuración</strong> (o el botón de cerrar, o Escape) lo deja para más tarde: la tarjeta del plugin muestra entonces
+    <em>Configuración sin terminar</em> y <strong>Continuar configuración</strong>. Un plugin que primero tiene que cargarse una vez dice
+    <em>Reinicie una vez antes de configurar</em>. Tus respuestas se conservan y se aplican cuando el plugin se carga tras el reinicio.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-setup-wizard.webp" alt="El asistente de configuración en su paso Conexiones, para un plugin que necesita una conexión de base de datos" loading="lazy" />
+    <figcaption>El asistente de configuración</figcaption>
+</figure>
+
+<h2 id="update-remove">Actualizar y quitar</h2>
+<ul>
+    <li><strong>Actualizar</strong>: en la tarjeta de un plugin, o <em>Actualizar todo</em> en la pestaña Actualizaciones. Un plugin de la Console se reemplaza de inmediato y conserva sus ajustes; un valor que ya no encaja vuelve a su valor por defecto. Un plugin del servidor se aplica tras un reinicio.</li>
+    <li><strong>Quitar</strong>: la página desaparece de la Console para todos los usuarios. Un plugin del servidor quitado sigue ejecutándose hasta que se reinicia el servidor.</li>
+    <li>Un plugin añadido en el código del servidor muestra <em>Añadido en el código</em>: actualízalo o quítalo allí.</li>
+</ul>
+<p>Los ajustes de un plugin del servidor se cambian en <strong>Sistema</strong>, pestaña <strong>Configuración</strong> (la pestaña Instalados enlaza a ella).</p>
+
+<h2 id="dependencies">Dependencias</h2>
+<p>
+    Un plugin puede requerir otros plugins o capacidades. Abre la pestaña Dependencias para ver el grafo. Antes de instalar, actualizar o quitar,
+    la confirmación enumera lo que arrastra o lo que rompe. Un plugin que requiere algo que falta aparece como <em>Necesita otros plugins</em>: se carga cuando los plugins que requiere están instalados y cargados, tras un reinicio.
+    Para autores de plugins: <a href="https://cli.qodalis.com/docs/publishing-plugins#dependencies" target="_blank" rel="noopener">dependencias de plugins</a>.
+</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Inicio de sesión y seguridad</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Escribir una página de la Console</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Actualizar y novedades</span>
+    </a>
+</div>

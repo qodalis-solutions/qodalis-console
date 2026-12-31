@@ -1,0 +1,61 @@
+<!-- source: 8b6f9f14013412ba -->
+<h1>Berechtigungen und Sicherheit</h1>
+<h2 id="the-five-permissions">Die fünf Berechtigungen</h2>
+<p>Das Plugin fügt dem Berechtigungskatalog des Servers fünf Berechtigungen hinzu (vergib sie an Gruppen im Plugin „users“ oder auf der Seite „Benutzer“ der Console). Ein Server ohne Anmeldung behandelt jeden Aufrufer als vertrauenswürdigen Code, der alles darf.</p>
+<table>
+    <thead>
+        <tr><th>Berechtigung</th><th>Erlaubt</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports:read</code></td><td>Die Seite „Berichte“ und die lesende API: auflisten, einen Bericht und seine Definition öffnen (<code ngNonBindable>/&#123;id&#125;</code>, <code ngNonBindable>/&#123;id&#125;/definition</code>), den Laufverlauf, Favoriten. Nichts ausführen</td></tr>
+        <tr><td><code ngNonBindable>reports:run</code></td><td>Einen Bericht ausführen, exportieren und einen signierten Download-Link erzeugen</td></tr>
+        <tr><td><code ngNonBindable>reports:write</code></td><td>In der Console erstellte Berichte anlegen, bearbeiten, duplizieren, importieren und löschen; für den Builder die Vorschau, das Kompilieren und die Listen der Anbieter, Quellen und Schemas</td></tr>
+        <tr><td><code ngNonBindable>reports:schedule</code></td><td>Zeitpläne anlegen, ändern, aktivieren, deaktivieren, löschen und ausführen</td></tr>
+        <tr><td><code ngNonBindable>reports:admin</code></td><td>Die Einstellungen des Plugins, jeden Lauf löschen und **Berichte auf Datenquellen vom Typ <code ngNonBindable>code</code> schreiben** (Handler)</td></tr>
+    </tbody>
+</table>
+<p>Zusätzlich kann ein Bericht eine **<code ngNonBindable>requiredPermission</code>** festlegen (zum Beispiel <code ngNonBindable>billing.view</code>): Die Person braucht diese Berechtigung auch, um genau diesen Bericht zu öffnen oder auszuführen. Wer sie nicht hat, sieht den Bericht nicht in der Liste. Der Builder bietet den Berechtigungskatalog des Servers als Liste an (gruppiert, mit Bezeichnung und Name); ein Name außerhalb des Katalogs wird nur über das Terminal-Flag <code ngNonBindable>--required-permission</code> angenommen.</p>
+<h2 id="who-can-see-what-running-is-not-querying">Wer was sehen darf: Ausführen ist nicht Abfragen</h2>
+<p>Ein Lauf liest seine Quellen mit <strong>dem eigenen Zugriff des Plugins</strong>, nicht mit dem der Person, die den Bericht ansieht. Wer <code ngNonBindable>reports:run</code> hat, sieht also, was der Bericht zeigt, ohne ein Recht zu haben, die Quelle dahinter abzufragen: Genau das ist der Sinn eines Berichts (eine Besitzerin teilt „Umsatz pro Monat“, ohne jemandem die Datenbank zu geben). Die Folge ist, dass das <strong>Schreiben</strong> von Berichten eingeschränkt ist:</p>
+<ul>
+    <li>Wer einen Bericht speichert, in der Vorschau ansieht, kompiliert, importiert oder dupliziert, der eine Quelle nutzt, braucht das <strong>Recht des Anbieters, diese Quelle zu nutzen</strong>. Bei <code ngNonBindable>data-explorer</code> ist das das eigene Recht des Data Explorers, die Quelle abzufragen (dieselbe Prüfung, die die API des Data Explorers für diese Person durchführt); sonst 403 <code ngNonBindable>source_forbidden</code>. Bei <code ngNonBindable>code</code> ist es <code ngNonBindable>reports:admin</code>.</li>
+    <li>Die Prüfung kommt <strong>vor</strong> allem anderen (vor <code ngNonBindable>id_taken</code>), sodass jemand ohne das Recht nicht herausfinden kann, welche IDs existieren.</li>
+    <li>Ein gespeicherter Bericht funktioniert für die Personen, die ihn ausführen, weiter, auch wenn seine Autorin oder sein Autor später den Zugriff verliert.</li>
+</ul>
+<p>Plane deine Rollen so, dass <code ngNonBindable>reports:write</code> an Personen geht, denen du die Daten jeder Quelle anvertraust, die sie abfragen können, und <code ngNonBindable>reports:run</code> / <code ngNonBindable>reports:read</code> an Personen, die nur ansehen.</p>
+<table>
+    <thead>
+        <tr><th>Rolle</th><th>Berechtigungen</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Betrachter</td><td><code ngNonBindable>reports:read</code>, <code ngNonBindable>reports:run</code></td></tr>
+        <tr><td>Analyst</td><td>Betrachter + <code ngNonBindable>reports:write</code> (und Abfragerechte auf den Quellen, die sie nutzen)</td></tr>
+        <tr><td>Besitzer</td><td>Analyst + <code ngNonBindable>reports:schedule</code></td></tr>
+        <tr><td>Admin</td><td>alles, einschließlich <code ngNonBindable>reports:admin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="links">Links</h2>
+<p>Ein <strong>signierter Link</strong> liefert eine gespeicherte Datei an jeden aus, der ihn hat, ohne Anmeldung (siehe <a routerLink="/docs/reports/exports" fragment="signed-links">Exporte und Downloads</a>). Er ist mit HMAC-SHA256 und der Einstellung <code ngNonBindable>linkSecret</code> signiert, wird in konstanter Zeit geprüft, trägt sein eigenes Ablaufdatum (standardmäßig 24 Stunden, höchstens <code ngNonBindable>runRetentionDays x 24</code>) und gilt nur für die Datei eines einzigen Laufs; man kann damit nichts ausführen oder auflisten. Um jeden Link zu widerrufen, ändere <code ngNonBindable>linkSecret</code>.</p>
+<h2 id="files-and-formulas">Dateien und Formeln</h2>
+<ul>
+    <li>Eine <strong>CSV</strong>-Zelle, deren Spalte nicht numerisch oder boolesch ist und deren Text mit <code ngNonBindable>=</code>, <code ngNonBindable>+</code>, <code ngNonBindable>-</code>, <code ngNonBindable>&#64;</code>, einem Tabulator oder einem Wagenrücklauf beginnt, wird mit einem vorangestellten <code ngNonBindable>'</code> geschrieben; eine <strong>XLSX</strong> schreibt solchen Text als Textzelle, nie als Formel. Ein Bericht mit von Benutzern geschriebenem Text lässt sich daher gefahrlos in einer Tabellenkalkulation öffnen.</li>
+    <li>Der <strong>HTML</strong>-Export ist eine einzelne Datei ohne externe URL, Markdown-Links erscheinen als <code ngNonBindable>text (url)</code> (keine Anker), und <strong>PDF und PNG</strong> entstehen bei deaktiviertem JavaScript und blockierten Netzwerkanfragen.</li>
+    <li>Definitionen sind für alle sichtbar, die Berichte lesen können: Lege keine Secrets in eine Abfrage oder in die <code ngNonBindable>options</code> eines Anbieters.</li>
+    <li>Eine Vorlage eines <strong>Textblocks</strong> führt keinen Code aus (nur Variablen, <code ngNonBindable>if</code>, <code ngNonBindable>each</code> und vier Filter).</li>
+    <li>Ein Modell des <strong>visuellen Builders</strong> macht aus freiem Text nie SQL: Bezeichner müssen im Schema der Quelle existieren und werden für den Dialekt in Anführungszeichen gesetzt, und jeder Wert ist ein gebundener Parameter. Ein <strong>Abfrage</strong>-Dataset wird schreibgeschützt ausgeführt (die Schreibschutzprüfung des Data Explorers plus die schreibgeschützte Transaktion der Quelle, wo der Treiber eine hat), mit nach Namen gebundenen Parametern.</li>
+</ul>
+<h2 id="audit">Audit</h2>
+<p>Jede Änderung und jeder Export wird ins Audit-Log geschrieben (wenn das Plugin „audit“ vorhanden ist): <code ngNonBindable>reports.report.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>import</code>, <code ngNonBindable>duplicate</code>; <code ngNonBindable>reports.export</code> (Format und Lauf-ID); <code ngNonBindable>reports.schedule.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>run</code>; und <code ngNonBindable>reports.link.create</code>. Abfragen, die ein Bericht über den Data Explorer stellt, werden mit dem Ursprung <code ngNonBindable>reports</code> auditiert.</p>
+<h2 id="limits-that-protect-the-server">Limits, die den Server schützen</h2>
+<table>
+    <thead>
+        <tr><th>Einstellung</th><th>Standard</th><th></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxRows</code></td><td>50,000</td><td>Zeilen pro Dataset; bei mehr wird das Dataset <code ngNonBindable>truncated</code></td></tr>
+        <tr><td><code ngNonBindable>timeoutSeconds</code></td><td>60</td><td>pro Lauf (alle Datasets teilen es); ein abgelaufener Lauf antwortet mit <code ngNonBindable>timeout</code></td></tr>
+        <tr><td><code ngNonBindable>runRetentionDays</code></td><td>30</td><td>gespeicherte Läufe und Dateien werden nach so vielen Tagen gelöscht</td></tr>
+        <tr><td>parallele Datasets</td><td>4</td><td>pro Lauf</td></tr>
+        <tr><td>parallele PDF-/PNG-Seiten</td><td><code ngNonBindable>maxConcurrent</code> (2)</td><td>die übrigen warten</td></tr>
+    </tbody>
+</table>

@@ -1,0 +1,52 @@
+<!-- source: 0859367f073572b1 -->
+<h1>Les rapports dans la Console</h1>
+<p>Le plugin Reports apporte sa propre page à <a routerLink="/docs/console">Qodalis Console</a> : <strong>Rapports</strong>, dans le groupe <em>Insights</em> du menu de gauche, visible par toute personne qui a <code ngNonBindable>reports:read</code>. Elle existe dans les onze langues de la Console. La page fait partie du paquet du plugin ; un serveur sans le plugin (ou sans la version de la Console incluse dans le paquet) n’a pas de page Rapports.</p>
+<h2 id="the-list">La liste</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="La liste des rapports" loading="lazy" />
+    <figcaption>Recherche, filtre par catégorie, favoris, badges d’origine, Nouveau rapport et Importer du JSON</figcaption>
+</figure>
+<ul>
+    <li>La <strong>recherche</strong> porte sur l’identifiant, le titre et la description ; le filtre par <strong>catégorie</strong> et l’étoile des <strong>favoris</strong> restreignent la liste ; la liste est paginée et la page figure dans l’adresse.</li>
+    <li>Un rapport créé dans le code porte le badge <strong>Depuis le code</strong>. On ne peut ni le modifier ni le supprimer, seulement le dupliquer en un rapport qui est le vôtre.</li>
+    <li><strong>Nouveau rapport</strong> ouvre le constructeur ; <strong>Importer du JSON</strong> prend un fichier de définition (JSON) et demande confirmation avant d’écraser un rapport de même identifiant. Le terminal fait de même : voir <a routerLink="/docs/reports/terminal-and-mcp" fragment="import-export-duplicate">terminal et MCP</a>.</li>
+</ul>
+<h2 id="the-viewer">La visionneuse</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-viewer-with-charts.webp" alt="Un rapport avec des stats, des graphiques et un tableau" loading="lazy" />
+    <figcaption>Un rapport avec des stats (comparaison et courbe miniature), des graphiques et un tableau</figcaption>
+</figure>
+<p>Ouvrez un rapport pour voir :</p>
+<ul>
+    <li>le <strong>formulaire des paramètres</strong> : une plage de dates avec des préréglages (aujourd’hui, 7 derniers jours, ce mois-ci, ...) et une plage personnalisée, des listes pour <code ngNonBindable>enum</code>, des puces pour <code ngNonBindable>multiEnum</code>, des champs numériques et texte avec leurs limites. <strong>Exécuter</strong> lance le rapport avec le fuseau horaire du navigateur ;</li>
+    <li>les <strong>blocs</strong> sur la grille de 12 colonnes (une seule colonne sur téléphone). Un bloc en échec affiche sa propre erreur et le reste du rapport s’affiche quand même ; un jeu de données en échec marque l’exécution comme <em>Partielle</em> ;</li>
+    <li>le <strong>menu d’export</strong> : chaque format que le serveur annonce (CSV, JSON, HTML, SVG, et XLSX, PDF, PNG quand les plugins sont installés). En choisir un télécharge le fichier sous le nom donné par le serveur. Chaque bloc <strong>graphique</strong> a aussi son propre menu d’export (SVG, et PNG avec le plugin PDF) ;</li>
+    <li><strong>Copier le lien</strong> : copie une adresse qui contient les paramètres, pour qu’un collègue ouvre la même vue (une plage de dates sous la forme texte <code ngNonBindable>from..to</code>) ;</li>
+    <li><strong>Dupliquer</strong>, et <strong>Modifier</strong> pour les rapports créés dans la Console ;</li>
+    <li>les onglets <strong>Exécutions</strong> (l’historique, avec pour chacune son statut, sa durée, l’utilisateur et le déclencheur ; une exécution exportée ou planifiée peut être rouverte avec ses lignes et ses fichiers peuvent être téléchargés à nouveau) et <strong>Planifications</strong>.</li>
+</ul>
+<h2 id="the-builder">Le constructeur</h2>
+<p><em>Nouveau rapport</em> ou <em>Modifier</em> ouvre le constructeur. Il valide pendant la saisie, et <strong>Enregistrer est désactivé tant que le formulaire est invalide</strong> (une erreur nomme le champ).</p>
+<ol>
+    <li><strong>Détails</strong> : identifiant, titre, catégorie, icône, description et la <strong>permission requise</strong>, choisie dans la liste des permissions du serveur (pas saisie).</li>
+    <li><strong>Paramètres</strong> : ajoutez un paramètre, son type, sa valeur par défaut, <code ngNonBindable>required</code>, ses limites et ses options (statiques, ou issues d’un jeu de données).</li>
+    <li><strong>Jeux de données</strong> : choisissez le <strong>fournisseur</strong> et la <strong>source</strong> (le sélecteur regroupe les sources par fournisseur), puis utilisez le mode que la source permet : - <strong>Visuel</strong>, pour les sources SQL de dialecte connu : choisissez une table (d’après le schéma de la source), ajoutez des jointures (table, type, colonnes correspondantes), choisissez les colonnes avec une agrégation ou un regroupement de dates, ajoutez des filtres (colonne, opérateur, une valeur ou un paramètre du rapport, ou <em>in range</em> pour une plage de dates), un tri et une limite. <strong>Afficher la requête</strong> compile le modèle et montre la requête ; <strong>Convertir en requête</strong> le transforme en jeu de données de type requête, sans retour possible ; - <strong>Requête</strong> : l’éditeur SQL de la Console (le même que celui de l’explorateur de données) avec complétion des <code ngNonBindable>&#64;parameter</code> ; - pour une source <strong>code</strong>, ni l’un ni l’autre : ses paramètres déclarés peuvent être ajoutés au rapport en un clic.</li>
+    <li><strong>Blocs</strong> : choisissez le type et le jeu de données ; le formulaire du graphique s’appuie sur les colonnes de l’aperçu (type, x, séries, découpage, regroupement, empilement, formats). Réglez la <code ngNonBindable>width</code> (largeur) et montez ou descendez les blocs.</li>
+    <li><strong>Aperçu</strong> : chaque jeu de données a un aperçu de ses 200 premières lignes, et le rapport entier a un aperçu en direct.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-visual-builder.webp" alt="Le constructeur de requêtes visuel" loading="lazy" />
+    <figcaption>Le constructeur visuel : table, jointures, colonnes avec agrégation et regroupement, filtres, tri et limite</figcaption>
+</figure>
+<p>Le constructeur exporte aussi la définition en JSON et en importe une : c’est ainsi qu’on déplace des rapports d’un serveur à l’autre ou qu’on les garde dans un dépôt (le terminal a <code ngNonBindable>reports definition</code> et <code ngNonBindable>reports import</code> pour cela).</p>
+<p>Enregistrer un rapport demande <code ngNonBindable>reports:write</code> <strong>et</strong> le droit d’interroger chaque source utilisée (la vérification propre à l’explorateur de données) ; un jeu de données à gestionnaire (<code ngNonBindable>code</code>) demande <code ngNonBindable>reports:admin</code>. Si quelqu’un a enregistré une version plus récente entre-temps, l’enregistrement est refusé (<code ngNonBindable>stale_version</code>) : rechargez, fusionnez, enregistrez à nouveau. Voir <a routerLink="/docs/reports/permissions">permissions</a>.</p>
+<h2 id="schedules">Planifications</h2>
+<p>L’onglet <strong>Planifications</strong> d’un rapport (affiché quand le plugin jobs est présent) liste ses planifications avec la dernière exécution et son statut, et permet d’en ajouter, de les modifier, de les activer, de les désactiver, de les supprimer et d’en <strong>exécuter une maintenant</strong>. Une planification a un nom, une expression cron (avec des préréglages quotidien, hebdomadaire et mensuel), un fuseau horaire, les valeurs des paramètres (un préréglage comme <em>7 derniers jours</em> est résolu à l’exécution de la planification), les formats et la livraison : aucune, le hook de votre application, ou un canal de messagerie (e-mail, SMS, notification push, chat) avec les destinataires et l’option <em>joindre les fichiers</em>. Voir <a routerLink="/docs/reports/schedules">planification et envoi</a>.</p>
+<h2 id="pin-to-the-overview">Épingler à l’Aperçu</h2>
+<p>Un bloc <strong>stat</strong> ou <strong>graphique</strong> a un bouton <em>Épingler à la vue d’ensemble</em> qui le place sur la page Aperçu de la Console. Les blocs épinglés appartiennent à la personne connectée et sont conservés <strong>dans le navigateur</strong> (stockage local) : ils ne suivent donc pas la personne dans un autre navigateur. L’Aperçu exécute une seule fois chaque rapport épinglé, avec les paramètres qu’il avait à l’épinglage, et les blocs épinglés d’un même rapport partagent cette exécution. Un lien au-dessus des blocs ouvre le rapport ; un bloc dont le rapport ou le bloc a été supprimé affiche un avis avec <em>Détacher</em>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-overview-pin.webp" alt="Un bloc de rapport épinglé à l’Aperçu" loading="lazy" />
+    <figcaption>Une stat et un graphique épinglés sur l’Aperçu, à côté des cartes du serveur</figcaption>
+</figure>
+<h2 id="settings">Réglages</h2>
+<p>Les réglages du plugin (base de données, limite de lignes, délai d’expiration, rétention, dossier des fichiers, secret des liens) se modifient sur la page <strong>Plugins</strong> de la Console, sur la page propre au plugin. Voir <a routerLink="/docs/reports/overview" fragment="install">vue d’ensemble</a> et <a routerLink="/docs/reports/exports">exports</a>.</p>

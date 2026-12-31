@@ -1,0 +1,51 @@
+<!-- source: 2fb0a052b0a83f93 -->
+<h1>Data-Explorer-Quellen</h1>
+<p>Eine <strong>Quelle</strong> des Data Explorers ist ein gespeicherter Datensatz, der auf eine <a routerLink="/docs/connections/overview">Verbindung</a> zeigt. Ein Provider-Plugin bedient beliebig viele Quellen, und Quellen werden hinzugefügt, geändert und entfernt, während der Server läuft.</p>
+<h2 id="what">Was sich geändert hat</h2>
+<p>Die Provider-Plugins (<code ngNonBindable>data-explorer-postgres</code>, <code ngNonBindable>-mysql</code>, <code ngNonBindable>-mssql</code>, <code ngNonBindable>-sql</code> für SQLite, <code ngNonBindable>-mongo</code>, <code ngNonBindable>-redis</code>, <code ngNonBindable>-elasticsearch</code>) haben keine eigenen Einstellungen mehr. Jedes registriert einen <strong>Quellentyp</strong> und einen Verbindungstester. Eine Quelle sagt, welche Verbindung sie liest und wie:</p>
+<table>
+    <thead>
+        <tr><th>Feld</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Buchstaben, Ziffern, <code ngNonBindable>.</code>, <code ngNonBindable>-</code>, <code ngNonBindable>_</code>; lässt sich später nicht ändern</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Freier Text</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>Der Quellentyp (<code ngNonBindable>postgres</code>, <code ngNonBindable>mongo</code> und so weiter); nur nötig, wenn mehrere zur Verbindung passen</td></tr>
+        <tr><td><code ngNonBindable>connection</code></td><td>Der Name der Verbindung, die sie liest. Nie leer. Mehrere Quellen können sich eine Verbindung teilen (eine schreibgeschützt mit Maskierung, eine für Administratoren)</td></tr>
+        <tr><td><code ngNonBindable>readOnly</code></td><td>Standardmäßig an: Der Server lehnt Abfragen ab, die Daten ändern</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code>, <code ngNonBindable>maxRows</code></td><td>Grenzen (standardmäßig 30000 ms und 1000 Zeilen)</td></tr>
+        <tr><td><code ngNonBindable>masking</code>, <code ngNonBindable>maskColumns</code>, <code ngNonBindable>dropColumns</code>, <code ngNonBindable>allowedObjects</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>exportPermissions</code>, <code ngNonBindable>audit</code></td><td>Optionen der Quelle für Zugriff, Maskierung und Audit (dieselben wie bei im Code deklarierten Quellen)</td></tr>
+    </tbody>
+</table>
+<h2 id="console">In der Console</h2>
+<p>Die Quellenauswahl der Seite <strong>Data Explorer</strong> endet mit <strong>Datenquelle hinzufügen …</strong> und <strong>Quellen verwalten …</strong> (beide brauchen <code ngNonBindable>data:admin</code>).</p>
+<ul>
+    <li><strong>Datenquelle hinzufügen</strong> ist der Verbindungsdialog mit einem letzten Schritt: Wähle die Verbindung aus oder erstelle sie, dann Name, Beschreibung, den Quellentyp (nur wenn mehrere passen), <em>Nur lesen</em>, <em>Höchstens Zeilen</em>, <em>Zeitlimit (ms)</em> und die Gruppe <em>Grenzen und Schutz</em> mit Audit und Maskierung. <strong>Testen</strong> zeigt „Die Datenquelle lässt sich öffnen.“ mit der Version des Servers oder „Der Host antwortet; die Anmeldung wurde nicht geprüft.“ bei einem Typ ohne Tester.</li>
+    <li><strong>Quellen verwalten</strong> listet die gespeicherten und die im Code deklarierten Quellen mit ihrem <strong>Zustand</strong> (<em>Bereit</em> oder <em>Fehler</em> mit einer Meldung) und bearbeitet oder löscht die gespeicherten. Im Code deklarierte Quellen zeigen <em>Aus dem Code</em> und lassen sich nicht ändern („Vom Code des Servers festgelegt: Ändern Sie sie dort.“).</li>
+    <li>Beim Löschen einer Quelle: Offene Tabs und gespeicherte Abfragen behalten ihren Text, lassen sich aber nicht ausführen, bis du eine andere Quelle wählst.</li>
+</ul>
+<p>Eine Quelle, die sich nicht öffnen lässt (die Verbindung ist weg, das Provider-Plugin fehlt, ein Secret ist nicht lesbar), bleibt mit dem Zustand <em>Fehler</em> und einer Meldung ohne Zugangsdaten in der Liste und wird für Abfragen nicht angeboten. Das Erstellen, Ändern oder Löschen einer Quelle gilt sofort, ohne Neustart.</p>
+<h2 id="terminal">Im Terminal und in der API</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>data sources types
+data sources list
+data sources add billing --connection main --max-rows 500
+data sources set billing --read-write
+data sources rm billing</code></pre>
+</div>
+<p>Die Routen liegen unter <code ngNonBindable>/api/qd/data-explorer</code> (<code ngNonBindable>data:query</code> für das Präfix, <code ngNonBindable>data:admin</code> zum Verwalten):</p>
+<table>
+    <thead>
+        <tr><th>Route</th><th>Hinweise</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /source-types</code></td><td>Die installierten Quellentypen und welche Verbindungstypen sie öffnen</td></tr>
+        <tr><td><code ngNonBindable>GET /admin/sources</code>, <code ngNonBindable>POST /admin/sources</code></td><td>Auflisten (seitenweise) und erstellen</td></tr>
+        <tr><td><code ngNonBindable>GET</code>, <code ngNonBindable>PUT</code>, <code ngNonBindable>DELETE /admin/sources/&#123;name&#125;</code></td><td><code ngNonBindable>PUT</code> braucht <code ngNonBindable>expectedVersion</code>; ein Update nennt nur, was es ändert; eine Quelle aus dem Code antwortet mit 409 <code ngNonBindable>read_only_origin</code></td></tr>
+        <tr><td><code ngNonBindable>POST /admin/sources/test</code></td><td><code ngNonBindable>&#123; connection, type? &#125;</code>, probiert eine Quelle vor dem Speichern aus</td></tr>
+        <tr><td><code ngNonBindable>GET /sources</code></td><td>Unverändert für Personen, die abfragen; jedes Element erhält <code ngNonBindable>type</code> und <code ngNonBindable>origin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="upgrade">Upgrade</h2>
+<p>Ein Provider, der eine Quelle aus seinen Einstellungen hatte, wird einmalig umgewandelt: Seine Verbindungszeichenfolge wird zu einer Verbindung, und seine Optionen werden zu einer gespeicherten Quelle mit demselben Namen. Siehe <a routerLink="/docs/connections/upgrade">Was beim Upgrade passiert</a>.</p>

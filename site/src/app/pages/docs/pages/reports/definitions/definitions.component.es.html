@@ -1,0 +1,266 @@
+<!-- source: bdcf2010be0cbc7b -->
+<h1>Definiciones de informes</h1>
+<p>Un solo modelo para el código y para la Console. Una definición es JSON (un dict en Python, un <code ngNonBindable>ReportDefinition</code> en .NET con los mismos nombres de propiedad en PascalCase). El servidor la valida al guardar, importar y previsualizar: un error nombra la <code ngNonBindable>path</code> del campo que hay que corregir (<code ngNonBindable>datasets[1].source.source: ...</code>).</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales",
+  "title": "Sales",
+  "description": "Revenue and orders",
+  "category": "Sales",
+  "icon": "💶",
+  "requiredPermission": "billing.view",
+  "parameters": [ ],
+  "datasets": [ ],
+  "blocks": [ ]
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>id</code></td><td><code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code>. Los informes de código pueden llevar un espacio de nombres (<code ngNonBindable>ratebell.users</code>). No puede ser ninguno de los nombres reservados <code ngNonBindable>categories</code>, <code ngNonBindable>preview</code>, <code ngNonBindable>compile</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>providers</code>, <code ngNonBindable>import</code>, <code ngNonBindable>files</code> (son rutas de la API).</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>category</code>, <code ngNonBindable>icon</code></td><td>Se muestran en la lista; <code ngNonBindable>category</code> agrupa y filtra.</td></tr>
+        <tr><td><code ngNonBindable>requiredPermission</code></td><td>Un permiso que una persona necesita <strong>además de</strong> <code ngNonBindable>reports:read</code> / <code ngNonBindable>reports:run</code>. Consulta <a routerLink="/docs/reports/permissions">permisos</a>.</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>code</code> o <code ngNonBindable>ui</code>, lo fija el servidor. Un informe de código no se puede editar ni eliminar en la Console, solo duplicar en un informe <code ngNonBindable>ui</code>.</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>Un contador para los informes de la interfaz: cada guardado lleva la versión que leyó, y una versión obsoleta se rechaza con 409 <code ngNonBindable>stale_version</code>. Una definición sin <code ngNonBindable>origin</code> ni <code ngNonBindable>version</code> recibe <code ngNonBindable>ui</code> y <code ngNonBindable>1</code>.</td></tr>
+    </tbody>
+</table>
+<h2 id="parameters">Parámetros</h2>
+<p>Lo que elige quien ve el informe. Cada parámetro tiene una <code ngNonBindable>key</code> (<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>), una <code ngNonBindable>label</code>, una <code ngNonBindable>description</code> opcional, <code ngNonBindable>required</code> y <code ngNonBindable>default</code>.</p>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>type</code></th><th>Valor</th><th>Notas</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>string</code></td><td>texto</td><td><code ngNonBindable>min</code> / <code ngNonBindable>max</code> son la <strong>longitud</strong> mínima y máxima</td></tr>
+        <tr><td><code ngNonBindable>number</code>, <code ngNonBindable>integer</code></td><td>un número</td><td>límites <code ngNonBindable>min</code> / <code ngNonBindable>max</code></td></tr>
+        <tr><td><code ngNonBindable>boolean</code></td><td>true o false</td><td></td></tr>
+        <tr><td><code ngNonBindable>date</code>, <code ngNonBindable>datetime</code></td><td>una fecha o un instante ISO</td><td>un valor con solo la fecha significa el inicio de ese día</td></tr>
+        <tr><td><code ngNonBindable>dateRange</code></td><td><code ngNonBindable>&#123; from, to &#125;</code></td><td>un ajuste predefinido, un objeto o texto (más abajo)</td></tr>
+        <tr><td><code ngNonBindable>enum</code></td><td>uno de <code ngNonBindable>options</code></td><td></td></tr>
+        <tr><td><code ngNonBindable>multiEnum</code></td><td>varios de <code ngNonBindable>options</code></td><td>una matriz JSON o texto separado por comas</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>options</code> de <code ngNonBindable>enum</code> y <code ngNonBindable>multiEnum</code> es una lista estática o una lista leída de un conjunto de datos del mismo informe (se ejecuta primero, sin parámetros; no se comprueba que los valores pertenezcan a la lista):</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "key": "status", "label": "Status", "type": "enum", "default": "paid",
+  "options": [&#123; "value": "paid", "label": "Paid" &#125;, &#123; "value": "pending", "label": "Pending" &#125;] &#125;
+
+&#123; "key": "country", "label": "Country", "type": "multiEnum",
+  "options": &#123; "dataset": "countries", "value": "code", "label": "name" &#125; &#125;</code></pre>
+</div>
+<p>Un parámetro opcional sin valor es <code ngNonBindable>null</code>. Un valor incorrecto responde 400 <code ngNonBindable>invalid_parameter</code> con el <code ngNonBindable>parameter</code>.</p>
+<h3 id="date-ranges">Intervalos de fechas</h3>
+<p>Un <code ngNonBindable>dateRange</code> se resuelve en la <strong>zona horaria de la ejecución</strong> a <code ngNonBindable>&#123; from, to &#125;</code> como instantes ISO, con <code ngNonBindable>from</code> incluido y <code ngNonBindable>to</code> <strong>excluido</strong>. El nombre de un ajuste predefinido sirve como <code ngNonBindable>default</code> y como valor:</p>
+<p><code ngNonBindable>today</code>, <code ngNonBindable>yesterday</code>, <code ngNonBindable>last-7-days</code>, <code ngNonBindable>last-30-days</code>, <code ngNonBindable>last-90-days</code>, <code ngNonBindable>this-week</code>, <code ngNonBindable>last-week</code>, <code ngNonBindable>this-month</code>, <code ngNonBindable>last-month</code>, <code ngNonBindable>this-quarter</code>, <code ngNonBindable>this-year</code>, <code ngNonBindable>last-year</code></p>
+<p><code ngNonBindable>last-N-days</code> incluye hoy (<code ngNonBindable>from</code> es el inicio de hoy menos N-1 días y <code ngNonBindable>to</code> el inicio de mañana). Las semanas empiezan el lunes; un trimestre empieza en enero, abril, julio u octubre.</p>
+<p>Un intervalo se acepta como ajuste predefinido, como <code ngNonBindable>&#123; "from": "2026-01-01", "to": "2026-02-01" &#125;</code>, como cadena JSON o como el texto <strong><code ngNonBindable>from..to</code></strong> que las personas escriben en el terminal y en los enlaces compartidos:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run sales --param range=last-30-days
+reports run sales --param range=2026-01-01..2026-01-31
+reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
+</div>
+<p>En la forma de texto, un <code ngNonBindable>to</code> con solo la fecha es el <strong>último día, incluido</strong> (el intervalo termina al inicio del día siguiente), así que <code ngNonBindable>2026-01-01..2026-01-31</code> cubre todo enero. Un <code ngNonBindable>to</code> con hora sigue siendo excluyente. Un <code ngNonBindable>from</code> posterior a <code ngNonBindable>to</code> da <code ngNonBindable>invalid_parameter</code>.</p>
+<h3 id="using-a-parameter-in-a-dataset">Usar un parámetro en un conjunto de datos</h3>
+<p>Un parámetro <code ngNonBindable>status</code> se enlaza a una consulta como <code ngNonBindable>&#64;status</code>. Un intervalo de fechas <code ngNonBindable>range</code> se enlaza como <strong><code ngNonBindable>&#64;range_from</code> y <code ngNonBindable>&#64;range_to</code></strong>, porque un marcador no puede contener un punto. En el constructor visual y en las asignaciones es <code ngNonBindable>range.from</code> y <code ngNonBindable>range.to</code>. El <code ngNonBindable>params</code> de un conjunto de datos asigna los nombres propios de una consulta a parámetros del informe cuando son distintos:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "daily",
+  "source": &#123; "provider": "data-explorer", "source": "main",
+              "query": "SELECT ... WHERE created_at &gt;= &#64;start AND created_at &lt; &#64;end AND country IN (&#64;countries)" &#125;,
+  "params": &#123; "start": "range.from", "end": "range.to", "countries": "country" &#125; &#125;</code></pre>
+</div>
+<p>Un <code ngNonBindable>multiEnum</code> enlazado a <code ngNonBindable>IN (&#64;countries)</code> se expande en una lista. Solo se enlazan los nombres que usa la consulta. Consulta <a routerLink="/docs/reports/data-providers">proveedores de datos</a> para saber qué recibe cada proveedor.</p>
+<h2 id="datasets">Conjuntos de datos</h2>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "daily",
+  "source": &#123; "provider": "data-explorer", "source": "main", "query": "SELECT ..." &#125;,
+  "params": &#123; &#125;,
+  "columns": [ &#123; "key": "day", "type": "date", "label": "Day" &#125; ]
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>id</code> es <code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>. <code ngNonBindable>source</code> contiene el id del <strong>proveedor</strong>, la <strong>fuente</strong> dentro de ese proveedor y, como máximo, uno de estos:</p>
+<ul>
+    <li><code ngNonBindable>query</code>: una consulta en el lenguaje del proveedor (SQL para el explorador de datos);</li>
+    <li><code ngNonBindable>model</code>: el <a href="#visual-builder-model" target="_blank" rel="noopener">modelo del constructor visual</a>, que compila el proveedor;</li>
+    <li>ninguno, para las fuentes que no necesitan ninguno (un manejador de código);</li>
+</ul>
+<p>más <code ngNonBindable>options</code>, ajustes libres que solo entiende el proveedor. El resultado de un conjunto de datos tiene un tope de <code ngNonBindable>maxRows</code> (50 000 por defecto) y se marca como <code ngNonBindable>truncated</code> si lo supera. Los conjuntos de datos se ejecutan en paralelo (como máximo 4 a la vez), cada uno con su propio error: cuando algunos fallan, la ejecución queda <code ngNonBindable>partial</code> y los bloques de los conjuntos fallidos muestran el error. Los resultados y todas las exportaciones siguen el <strong>orden de la definición</strong>.</p>
+<h3 id="columns">Columnas</h3>
+<p>Las columnas son opcionales: si faltan o están incompletas, se deducen de los tipos de columna de la fuente y, si no, de los primeros 100 valores no nulos (number, integer, boolean, fecha o fecha y hora ISO, y si no, string). Decláralas para fijar etiquetas, formatos y tipos.</p>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Valores</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>key</code></td><td>el nombre de la columna en el resultado</td></tr>
+        <tr><td><code ngNonBindable>label</code></td><td>se muestra en las tablas, en la cabecera del CSV y en los gráficos; por defecto, la clave</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td><code ngNonBindable>string</code>, <code ngNonBindable>number</code>, <code ngNonBindable>integer</code>, <code ngNonBindable>boolean</code>, <code ngNonBindable>date</code>, <code ngNonBindable>datetime</code>, <code ngNonBindable>duration</code></td></tr>
+        <tr><td><code ngNonBindable>format</code></td><td><code ngNonBindable>number</code>, <code ngNonBindable>currency</code>, <code ngNonBindable>percent</code>, <code ngNonBindable>date</code>, <code ngNonBindable>datetime</code>, <code ngNonBindable>duration</code>, <code ngNonBindable>badge</code>, <code ngNonBindable>link</code>, <code ngNonBindable>bytes</code></td></tr>
+        <tr><td><code ngNonBindable>decimals</code></td><td>decimales de los números</td></tr>
+        <tr><td><code ngNonBindable>currency</code> / <code ngNonBindable>currencyColumn</code></td><td>un código ISO, o una columna que guarda el código de cada fila (un stat usa el de la primera fila)</td></tr>
+        <tr><td><code ngNonBindable>hidden</code></td><td>se conserva para los gráficos, no se muestra en las tablas</td></tr>
+    </tbody>
+</table>
+<p>Formatos: los valores <code ngNonBindable>percent</code> ya son porcentajes (25 significa 25 %), <code ngNonBindable>duration</code> son milisegundos y <code ngNonBindable>bytes</code> usa 1024. En la red, las fechas son cadenas ISO, los decimales son números (un bigint superior a 2^53 es una cadena) y el nulo es <code ngNonBindable>null</code>.</p>
+<h3 id="visual-builder-model">Modelo del constructor visual</h3>
+<p>Para quienes no escriben SQL. <code ngNonBindable>source.model</code> describe la consulta y el proveedor la compila (el explorador de datos a SQL, para una fuente con un dialecto conocido: <code ngNonBindable>postgres</code>, <code ngNonBindable>mssql</code>, <code ngNonBindable>mysql</code>, <code ngNonBindable>sqlite</code>). Los identificadores deben existir en el esquema de la fuente (si no, 400 <code ngNonBindable>unknown_column</code>) y se entrecomillan según el dialecto; los valores son siempre parámetros enlazados.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "revenue",
+  "source": &#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123;
+      "from": &#123; "table": "orders", "alias": "o" &#125;,
+      "joins": [
+        &#123; "table": "customers", "alias": "c", "type": "inner", "on": [&#123; "left": "o.customer_id", "right": "c.id" &#125;] &#125;
+      ],
+      "columns": [
+        &#123; "column": "o.created_at", "bucket": "week", "as": "week" &#125;,
+        &#123; "column": "c.country", "as": "country" &#125;,
+        &#123; "column": "o.amount", "aggregate": "sum", "as": "revenue" &#125;
+      ],
+      "where": [
+        &#123; "column": "o.created_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;,
+        &#123; "column": "o.status", "op": "=", "value": "paid" &#125;
+      ],
+      "orderBy": [&#123; "column": "week" &#125;],
+      "limit": 1000
+    &#125;
+  &#125;
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>columns[].aggregate</code>: <code ngNonBindable>count</code>, <code ngNonBindable>countDistinct</code>, <code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>min</code>, <code ngNonBindable>max</code>; <code ngNonBindable>"*"</code> solo con <code ngNonBindable>count</code> (llamada <code ngNonBindable>count</code>). <code ngNonBindable>bucket</code>: <code ngNonBindable>hour</code>, <code ngNonBindable>day</code>, <code ngNonBindable>week</code>, <code ngNonBindable>month</code>, <code ngNonBindable>quarter</code>, <code ngNonBindable>year</code> (UTC, las semanas empiezan el lunes). Una columna se agrupa <strong>o</strong> se agrega, no las dos cosas.</li>
+    <li>El <strong>group by</strong> es implícito: todas las columnas no agregadas, cuando alguna columna es agregada.</li>
+    <li>Las condiciones de <code ngNonBindable>where</code> se combinan con AND. Operadores: <code ngNonBindable>=</code>, <code ngNonBindable>!=</code>, <code ngNonBindable>&lt;</code>, <code ngNonBindable>&lt;=</code>, <code ngNonBindable>&gt;</code>, <code ngNonBindable>&gt;=</code>, <code ngNonBindable>in</code>, <code ngNonBindable>notIn</code>, <code ngNonBindable>contains</code>, <code ngNonBindable>startsWith</code>, <code ngNonBindable>endsWith</code>, <code ngNonBindable>isNull</code>, <code ngNonBindable>isNotNull</code>, <code ngNonBindable>between</code> (valor <code ngNonBindable>[low, high]</code>), <code ngNonBindable>inRange</code> (valor <code ngNonBindable>&#123; "param": "range" &#125;</code> de un intervalo de fechas: <code ngNonBindable>column &gt;= from AND column &lt; to</code>). Un valor es un literal o <code ngNonBindable>&#123; "param": "name" &#125;</code> (<code ngNonBindable>range.from</code> para un extremo de un intervalo).</li>
+    <li><code ngNonBindable>contains</code>, <code ngNonBindable>startsWith</code> y <code ngNonBindable>endsWith</code> son un <code ngNonBindable>LIKE</code> sin distinguir mayúsculas, con <code ngNonBindable>%</code>, <code ngNonBindable>_</code> y <code ngNonBindable>\</code> escapados.</li>
+    <li>En la Console, <em>Mostrar consulta</em> muestra el SQL en el que se compila el modelo, y <em>Convertir en consulta</em> transforma el conjunto de datos en uno de consulta (sin vuelta atrás).</li>
+</ul>
+<h2 id="blocks">Bloques</h2>
+<p>Los bloques se muestran en orden en una cuadrícula de 12 columnas (<code ngNonBindable>width</code> de 1 a 12, 12 por defecto; una sola columna en el móvil). Cada bloque tiene un <code ngNonBindable>id</code> (<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_-]&#123;0,63&#125;$</code>) y, opcionalmente, un <code ngNonBindable>title</code> y un <code ngNonBindable>width</code>.</p>
+<h3 id="stat">stat</h3>
+<p>Un número de un conjunto de datos: el valor de la primera fila, o una agregación de todas las filas.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "revenue", "type": "stat", "dataset": "totals", "value": "revenue", "label": "Revenue",
+  "format": "currency", "compare": "previous-period", "width": 4,
+  "sparkline": &#123; "x": "day", "bucket": "day" &#125; &#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>aggregate</code>: <code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>count</code> (valores no nulos), <code ngNonBindable>min</code>, <code ngNonBindable>max</code>, <code ngNonBindable>first</code> (por defecto), <code ngNonBindable>last</code>.</li>
+    <li><code ngNonBindable>format</code> prevalece sobre el formato de la columna; los decimales y la moneda vienen de la columna.</li>
+    <li><code ngNonBindable>compare: "previous-period"</code> necesita <strong>exactamente un</strong> parámetro <code ngNonBindable>dateRange</code>. El conjunto de datos se ejecuta una segunda vez con el intervalo desplazado hacia atrás su propia duración, y el stat muestra el valor anterior y el cambio (una fracción; <code ngNonBindable>null</code> si el valor anterior es 0, y <code ngNonBindable>previous</code> es <code ngNonBindable>null</code> si esa ejecución falló).</li>
+    <li><code ngNonBindable>sparkline</code> dibuja el valor por cada bucket de <code ngNonBindable>x</code> (los huecos valen 0).</li>
+</ul>
+<h3 id="table">table</h3>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "top", "type": "table", "dataset": "top", "title": "Top customers",
+  "columns": ["customer", "orders", "revenue"], "sort": &#123; "column": "revenue", "desc": true &#125;,
+  "totals": ["orders", "revenue"], "pageSize": 10 &#125;</code></pre>
+</div>
+<p><code ngNonBindable>columns</code> selecciona y ordena las columnas (por defecto, todas menos las ocultas), <code ngNonBindable>totals</code> añade una fila de totales y <code ngNonBindable>pageSize</code> pagina la tabla en la Console. Las exportaciones y el archivo HTML contienen todas las filas (hasta <code ngNonBindable>maxRows</code>).</p>
+<h3 id="chart">chart</h3>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Revenue per week",
+  "chart": &#123; "kind": "bar", "x": "day", "bucket": "week",
+             "series": [&#123; "column": "revenue", "aggregate": "sum", "label": "Revenue" &#125;],
+             "yFormat": "currency" &#125; &#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Opción</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>kind</code></td><td><code ngNonBindable>line</code>, <code ngNonBindable>area</code>, <code ngNonBindable>bar</code>, <code ngNonBindable>donut</code>, <code ngNonBindable>scatter</code>, <code ngNonBindable>combo</code></td></tr>
+        <tr><td><code ngNonBindable>x</code></td><td>la columna de categoría, fecha o número</td></tr>
+        <tr><td><code ngNonBindable>series[]</code></td><td><code ngNonBindable>column</code>, <code ngNonBindable>label</code>, <code ngNonBindable>aggregate</code> (<code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>count</code>, <code ngNonBindable>min</code>, <code ngNonBindable>max</code>) y, para <code ngNonBindable>combo</code>, <code ngNonBindable>kind</code> (<code ngNonBindable>bar</code> o <code ngNonBindable>line</code>) y <code ngNonBindable>axis</code> (<code ngNonBindable>left</code> o <code ngNonBindable>right</code>)</td></tr>
+        <tr><td><code ngNonBindable>splitBy</code></td><td>una serie por cada valor de esta columna: las 8 primeras por total y el resto sumado como <code ngNonBindable>Other</code></td></tr>
+        <tr><td><code ngNonBindable>bucket</code></td><td><code ngNonBindable>x</code> es una fecha: agrupa por <code ngNonBindable>hour</code>, <code ngNonBindable>day</code>, <code ngNonBindable>week</code>, <code ngNonBindable>month</code>, <code ngNonBindable>quarter</code> o <code ngNonBindable>year</code> en la zona horaria de la ejecución. Los buckets vacíos dentro del intervalo se rellenan: <code ngNonBindable>null</code> en las líneas, 0 en las barras</td></tr>
+        <tr><td><code ngNonBindable>stacked</code>, <code ngNonBindable>horizontal</code>, <code ngNonBindable>percent</code></td><td>disposición de barras y áreas; <code ngNonBindable>percent</code> muestra la proporción de la categoría (barras, áreas) o del total (donut)</td></tr>
+        <tr><td><code ngNonBindable>yFormat</code>, <code ngNonBindable>y2Format</code></td><td>un formato de columna para los ejes</td></tr>
+        <tr><td><code ngNonBindable>limit</code></td><td>barras y donut: las N primeras categorías según la primera serie, y el resto como <code ngNonBindable>Other</code></td></tr>
+    </tbody>
+</table>
+<p>Una serie se identifica por su columna (<code ngNonBindable>column.aggregate</code> cuando una columna aparece dos veces, <code ngNonBindable>key:value</code> cuando se divide). Una categoría nula se muestra como <code ngNonBindable>(empty)</code>. El servidor calcula los gráficos, así que la Console, las exportaciones, el HTML y el PDF dibujan los mismos datos.</p>
+<p>Un gráfico combo, con barras y una línea en un eje derecho:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "mix", "type": "chart", "dataset": "daily",
+  "chart": &#123; "kind": "combo", "x": "day", "bucket": "week",
+             "series": [
+               &#123; "column": "revenue", "aggregate": "sum", "kind": "bar", "axis": "left" &#125;,
+               &#123; "column": "orders", "aggregate": "sum", "kind": "line", "axis": "right" &#125; ],
+             "yFormat": "currency" &#125; &#125;</code></pre>
+</div>
+<h3 id="text">text</h3>
+<p>Markdown con una plantilla. Datos disponibles: <code ngNonBindable>params</code>, <code ngNonBindable>report</code>, <code ngNonBindable>run &#123; id, startedAt, date, timeZone, user, trigger &#125;</code> y <code ngNonBindable>datasets.&lt;id&gt; &#123; rowCount, truncated, error &#125;</code>.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "note", "type": "text",
+  "markdown": "**&#123;&#123; datasets.daily.rowCount &#125;&#125;** days with sales. Run on &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;) by &#123;&#123; run.user &#125;&#125;, started &#123;&#123; run.startedAt | date:'yyyy-MM-dd HH:mm' &#125;&#125;." &#125;</code></pre>
+</div>
+<p>Sintaxis: <code ngNonBindable>&#123;&#123; name &#125;&#125;</code>, <code ngNonBindable>&#123;&#123; a.b &#125;&#125;</code>, <code ngNonBindable>&#123;&#123;&#123; raw &#125;&#125;&#125;</code>, <code ngNonBindable>&#123;&#123;#if x&#125;&#125;...&#123;&#123;else&#125;&#125;...&#123;&#123;/if&#125;&#125;</code>, <code ngNonBindable>&#123;&#123;#each xs&#125;&#125;&#123;&#123; this.y &#125;&#125;&#123;&#123;/each&#125;&#125;</code> y los filtros <code ngNonBindable>number:2</code>, <code ngNonBindable>date:'yyyy-MM-dd'</code>, <code ngNonBindable>upper</code>, <code ngNonBindable>lower</code>. Es el renderizador del plugin de mensajería: no se ejecuta código. El filtro <code ngNonBindable>date</code> usa la <strong>zona horaria de la ejecución</strong>, de modo que un intervalo que empieza a medianoche local en Europe/Chisinau muestra ese día local. Un error de plantilla se muestra como <code ngNonBindable>[template error: ...]</code> y no hace fallar la ejecución.</p>
+<h2 id="a-complete-definition">Una definición completa</h2>
+<div class="code-block">
+    <span class="code-label">json Sales</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales",
+  "title": "Sales overview",
+  "category": "Sales",
+  "icon": "💶",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123; "id": "totals",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT SUM(amount) AS revenue, COUNT(*) AS orders, AVG(amount) AS average FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to" &#125;,
+      "columns": [
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;,
+        &#123; "key": "average", "type": "number", "format": "currency", "currency": "USD", "label": "Average order" &#125; ] &#125;,
+    &#123; "id": "daily",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, SUM(amount) AS revenue FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day" &#125;,
+      "columns": [ &#123; "key": "day", "type": "date" &#125;, &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125; ] &#125;,
+    &#123; "id": "byCountry",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT c.country AS country, SUM(o.amount) AS revenue FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status = 'paid' AND o.created_at &gt;= &#64;range_from AND o.created_at &lt; &#64;range_to GROUP BY c.country ORDER BY revenue DESC" &#125; &#125;
+  ],
+  "blocks": [
+    &#123; "id": "revenue", "type": "stat", "dataset": "totals", "value": "revenue", "label": "Revenue", "format": "currency", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "orders", "type": "stat", "dataset": "totals", "value": "orders", "label": "Paid orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "average", "type": "stat", "dataset": "totals", "value": "average", "label": "Average order", "format": "currency", "width": 4 &#125;,
+    &#123; "id": "weekly", "type": "chart", "dataset": "daily", "title": "Revenue per week", "width": 8,
+      "chart": &#123; "kind": "bar", "x": "day", "bucket": "week", "series": [&#123; "column": "revenue", "aggregate": "sum" &#125;], "yFormat": "currency" &#125; &#125;,
+    &#123; "id": "countries", "type": "chart", "dataset": "byCountry", "title": "By country", "width": 4,
+      "chart": &#123; "kind": "donut", "x": "country", "series": [&#123; "column": "revenue" &#125;] &#125; &#125;,
+    &#123; "id": "note", "type": "text", "markdown": "&#123;&#123; datasets.daily.rowCount &#125;&#125; days with sales. Run &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;)." &#125;
+  ]
+&#125;</code></pre>
+</div>
+<h2 id="runs">Ejecuciones</h2>
+<p><code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/run</code> con <code ngNonBindable>&#123; "params": &#123; ... &#125;, "timeZone": "Europe/Chisinau" &#125;</code> (zona IANA, <code ngNonBindable>UTC</code> por defecto) responde con una <strong>ejecución</strong>:</p>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>status</code></td><td><code ngNonBindable>completed</code>, <code ngNonBindable>failed</code> o <code ngNonBindable>partial</code></td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>los valores resueltos (un ajuste predefinido pasó a ser <code ngNonBindable>&#123; from, to &#125;</code>)</td></tr>
+        <tr><td><code ngNonBindable>datasets</code></td><td>por cada conjunto de datos: <code ngNonBindable>columns</code>, <code ngNonBindable>rows</code>, <code ngNonBindable>rowCount</code>, <code ngNonBindable>truncated</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>charts</code>, <code ngNonBindable>stats</code>, <code ngNonBindable>texts</code></td><td>los datos calculados por cada id de bloque</td></tr>
+        <tr><td><code ngNonBindable>files</code></td><td>las exportaciones hechas a partir de esta ejecución</td></tr>
+    </tbody>
+</table>
+<p>Cada ejecución se guarda <strong>sin filas</strong>; las filas y los archivos solo se conservan en las ejecuciones que se exportaron o se programaron, de modo que un enlace de descarga y el historial de ejecuciones puedan reabrirlos. Las ejecuciones guardadas y sus archivos se eliminan después de <code ngNonBindable>runRetentionDays</code> (30 por defecto).</p>

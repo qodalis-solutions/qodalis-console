@@ -1,0 +1,76 @@
+<!-- source: a0e791e139123420 -->
+<h1>Сокеты</h1>
+<p>Сокет событий отправляет в браузер, Console или любой клиент WebSocket те события, которые человеку разрешено видеть. Он использует аудиторию каждого типа события (<a routerLink="/docs/events/declaring">объявление событий</a>) и права вошедшего пользователя, которые проверяются заново, пока сокет открыт.</p>
+<h2 id="paths">Пути</h2>
+<table>
+    <thead>
+        <tr><th>Путь</th><th>Протокол</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>/ws/v2/qd/events</code></td><td><strong>v2</strong>: кадры JSON. Вы подписываетесь на то, что нужно</td></tr>
+        <tr><td><code ngNonBindable>/ws/v1/qd/events</code>, <code ngNonBindable>/ws/qd/events</code></td><td><strong>v1</strong>, устарел и оставлен для пакетов веб-CLI: вы получаете каждое событие, которое вам разрешено видеть, в виде плоского сообщения</td></tr>
+    </tbody>
+</table>
+<p>Для всего нового используйте v2. Console работает по v2: её страницы вызывают <code ngNonBindable>subscribe(patterns, handler)</code>, а Console держит один сокет на все страницы, объединяет их подписки и подписывается заново после переподключения.</p>
+<h2 id="connect">Подключение</h2>
+<p>1. <strong>Тикет.</strong> Если на сервере есть вход (плагин users), сокету нужен одноразовый тикет. Запросите его через <code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code> (выполнив вход, как сессия) и откройте сокет с <code ngNonBindable>?ticket=&lt;ticket&gt;</code>. Тикет живёт 30 секунд и работает один раз. Без него ответ — <code ngNonBindable>401</code>. Это верно даже при <code ngNonBindable>protectServer: false</code>. 2. <strong>Origin.</strong> Если заголовок <code ngNonBindable>Origin</code> при апгрейде не совпадает с адресом самого сервера и его нет в <code ngNonBindable>allowedOrigins</code>, ответ — <code ngNonBindable>403</code>, с входом или без него. Страница на другом сайте не может открыть сокет от имени вашего вошедшего пользователя. 3. <strong>Хост.</strong> На сервере <strong>без</strong> входа имя, которое не является <code ngNonBindable>localhost</code>, IP-адресом или хостом из <code ngNonBindable>allowedHosts</code>, получает <code ngNonBindable>403 host_not_allowed</code>. См. <a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">безопасность и развёртывание</a>.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const ticket = (await fetch('/api/v1/qd/sessions/ws-ticket', &#123; method: 'POST', headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125; &#125;).then((r) =&gt; r.json())).ticket;
+const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123;ticket&#125;`);</code></pre>
+</div>
+<h2 id="v2">Протокол v2, кадр за кадром</h2>
+<p>Все кадры — объекты JSON с полем <code ngNonBindable>op</code>.</p>
+<table>
+    <thead>
+        <tr><th>От кого</th><th>Кадр</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>сервер</td><td><code ngNonBindable>&#123; op: 'hello', v: 2, instanceId, limits &#125;</code></td><td>Отправляется один раз при открытии сокета. В <code ngNonBindable>limits</code> лежат числа из таблицы ниже</td></tr>
+        <tr><td>клиент</td><td><code ngNonBindable>&#123; op: 'subscribe', id, patterns: ['job:*', 'flow:run-failed'] &#125;</code></td><td>Запрос событий. <code ngNonBindable>id</code> ваш, чтобы различать подписки</td></tr>
+        <tr><td>сервер</td><td><code ngNonBindable>&#123; op: 'subscribed', id &#125;</code></td><td>Подписка включена</td></tr>
+        <tr><td>клиент</td><td><code ngNonBindable>&#123; op: 'unsubscribe', id &#125;</code></td><td>Выключить подписку</td></tr>
+        <tr><td>сервер</td><td><code ngNonBindable>&#123; op: 'event', subs: [id, ...], event: &#123; id, type, time, source, correlationId?, causationId?, data &#125; &#125;</code></td><td>Событие. В <code ngNonBindable>subs</code> перечислены ваши подписки, к которым оно подошло, так что один кадр обслуживает их все</td></tr>
+        <tr><td>клиент / сервер</td><td><code ngNonBindable>&#123; op: 'ping' &#125;</code> / <code ngNonBindable>&#123; op: 'pong' &#125;</code></td><td>Поддержание соединения</td></tr>
+        <tr><td>сервер</td><td><code ngNonBindable>&#123; op: 'lagged', dropped &#125;</code></td><td>Сокет был слишком медленным, и <code ngNonBindable>dropped</code> событий пропущено</td></tr>
+        <tr><td>сервер</td><td><code ngNonBindable>&#123; op: 'error', code &#125;</code></td><td><code ngNonBindable>bad_frame</code>, <code ngNonBindable>bad_pattern</code> или <code ngNonBindable>too_many_subscriptions</code></td></tr>
+    </tbody>
+</table>
+<p>Пока сокет не подписался, он получает <strong>ничего</strong>. Шаблон — это точный тип (<code ngNonBindable>job:failed</code>), пространство имён (<code ngNonBindable>job:*</code>) или <code ngNonBindable>*</code>. Не больше 32 подписок по 16 шаблонов в каждой. Фильтрует сервер: вы получаете только те события, аудитория которых включает вас, и только поля, названные в схеме.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "op": "subscribe", "id": "s1", "patterns": ["job:*", "flow:run-failed"] &#125;
+&#123; "op": "subscribed", "id": "s1" &#125;
+&#123; "op": "event", "subs": ["s1"], "event": &#123; "id": "…", "type": "job:failed", "time": "2026-12-25T12:00:00Z", "source": "@qodalis/server-plugin-jobs", "data": &#123; "jobId": "nightly" &#125; &#125; &#125;</code></pre>
+</div>
+<h2 id="v1">Протокол v1</h2>
+<p>В v1 нет кадров для отправки. Сокет подписан на <code ngNonBindable>*</code> с момента открытия. Каждое сообщение плоское: данные события с добавленными <code ngNonBindable>type</code> и <code ngNonBindable>timestamp</code>. Действуют те же аудитории, схемы и лимиты. Управляющие сообщения <code ngNonBindable>connected</code>, <code ngNonBindable>disconnect</code> и <code ngNonBindable>session-kicked</code> остались прежними.</p>
+<h2 id="limits">Лимиты</h2>
+<p>Задаются параметром сервера <code ngNonBindable>sockets</code>:</p>
+<table>
+    <thead>
+        <tr><th>Лимит</th><th>По умолчанию</th><th>Что происходит при достижении</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>сокетов на пользователя</td><td>20</td><td><code ngNonBindable>429</code> при апгрейде</td></tr>
+        <tr><td>сокетов всего</td><td>1000</td><td><code ngNonBindable>429</code> при апгрейде</td></tr>
+        <tr><td>событий в очереди на сокет</td><td>1000 или 4 МБ</td><td>события отбрасываются и подсчитываются; v2 узнаёт об этом из <code ngNonBindable>lagged</code></td></tr>
+        <tr><td>сокет, у которого очередь остаётся полной</td><td>30 секунд</td><td>закрывается с кодом <code ngNonBindable>4409</code></td></tr>
+        <tr><td>входящий кадр</td><td>8 КБ</td><td>закрывается с кодом <code ngNonBindable>1009</code></td></tr>
+        <tr><td>входящие кадры</td><td>20 за 10 секунд</td><td>закрывается с кодом <code ngNonBindable>4408</code></td></tr>
+    </tbody>
+</table>
+<p>Отправка никогда не блокирует издателя и другие сокеты. Сокет, чья сессия закончилась, закрывается с кодом <code ngNonBindable>4401</code> и причиной <code ngNonBindable>session ended</code>.</p>
+<h2 id="console">Console и <code ngNonBindable>/ws/clients</code></h2>
+<p>Список подключённых сокетов (пользователь, адрес, протокол, подписки, отправлено, отброшено) возвращает <code ngNonBindable>GET /api/v1/qd/events/connections</code>, он же — вкладка <strong>Подключения</strong> на странице «События». Для него нужно <code ngNonBindable>events:admin</code>, как и для <code ngNonBindable>/ws/clients</code> плагина admin.</p>
+<h2 id="python">Пример на Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>import httpx, websockets
+
+ticket = httpx.post("https://server.example.com/api/v1/qd/sessions/ws-ticket", headers=&#123;"Authorization": f"Bearer &#123;token&#125;"&#125;).json()["ticket"]
+async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=&#123;ticket&#125;") as ws:
+    await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
+    print(await ws.recv())</code></pre>
+</div>
+<p class="note">Примеры для .NET появятся, когда будет готов этот порт. Пути, кадры и лимиты одинаковы на всех трёх серверах; их проверяет общий тестовый файл.</p>

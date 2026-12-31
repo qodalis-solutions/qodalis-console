@@ -1,0 +1,108 @@
+<!-- source: 50383f3094c6d8be -->
+<h1>Pianificazioni e consegna</h1>
+<p>Una <strong>pianificazione</strong> esegue un report con un cron, genera i suoi file e li consegna: al codice della tua app, alle persone tramite il plugin messaging, oppure da nessuna parte (l'esecuzione viene solo salvata e compare nella cronologia).</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "Weekly sales",
+  "cron": "0 8 * * 1",
+  "timeZone": "Europe/Chisinau",
+  "params": &#123; "range": "last-7-days" &#125;,
+  "formats": ["pdf", "xlsx"],
+  "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com", "user:42"], "attach": true &#125;,
+  "enabled": true
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>mostrato nella Console</td></tr>
+        <tr><td><code ngNonBindable>cron</code></td><td>cinque campi (minuto, ora, giorno del mese, mese, giorno della settimana)</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>un fuso IANA. Il cron viene valutato in quel fuso (anche attraverso i cambi di ora legale), e lo stesso fuso vale per i preset, le date nei file e i nomi dei file</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>i valori dei parametri. Un preset come <code ngNonBindable>last-7-days</code> viene <strong>risolto quando la pianificazione parte</strong>, quindi una pianificazione settimanale copre sempre gli ultimi sette giorni</td></tr>
+        <tr><td><code ngNonBindable>formats</code></td><td>i file da generare: <code ngNonBindable>csv</code>, <code ngNonBindable>json</code>, <code ngNonBindable>html</code>, <code ngNonBindable>svg</code>, <code ngNonBindable>xlsx</code>, <code ngNonBindable>pdf</code>, <code ngNonBindable>png</code> (quelli installati). Un <code ngNonBindable>csv</code> pianificato è lo zip di tutti i dataset</td></tr>
+        <tr><td><code ngNonBindable>delivery</code></td><td><code ngNonBindable>&#123; "kind": "messaging", ... &#125;</code>, <code ngNonBindable>&#123; "kind": "hook" &#125;</code> oppure <code ngNonBindable>null</code> (solo salvataggio)</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>una pianificazione disattivata è in pausa</td></tr>
+    </tbody>
+</table>
+<p>Crea le pianificazioni nella Console (la scheda <em>Pianificazioni</em> del report, vedi <a routerLink="/docs/reports/console" fragment="schedules">la Console</a>), dal terminale (<code ngNonBindable>reports schedules add &lt;id&gt;</code>), tramite l'API (<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules</code>) o MCP (<code ngNonBindable>reports_schedule_create</code>). Serve sempre <code ngNonBindable>reports:schedule</code>.</p>
+<h2 id="how-a-schedule-runs">Come gira una pianificazione</h2>
+<p>Ogni pianificazione attiva è un job del <strong>plugin jobs</strong>, chiamato <code ngNonBindable>reports:schedule:&lt;scheduleId&gt;</code> (gruppo <code ngNonBindable>reports</code>, tag <code ngNonBindable>reports</code> e <code ngNonBindable>report:&lt;reportId&gt;</code>; le esecuzioni sovrapposte vengono saltate). La pagina del plugin jobs nella Console le mostra come qualsiasi job. Cambiare il cron o il fuso aggiorna il job; attivare e disattivare lo mette in pausa e lo riprende. <strong>Senza il plugin jobs</strong>, le route delle pianificazioni rispondono 409 <code ngNonBindable>jobs_unavailable</code> e la Console nasconde la scheda Pianificazioni.</p>
+<p>Quando una pianificazione scatta, esegue il report con i parametri della pianificazione (preset risolti ora, nel suo fuso), <strong>conserva le righe</strong>, genera il file di ogni formato e poi consegna. Un'esecuzione fallita fa fallire il job (<code ngNonBindable>lastStatus: failed</code>); un'esecuzione <code ngNonBindable>partial</code> no. Una consegna fallita viene registrata come <code ngNonBindable>delivery_failed</code> e fa fallire il job. <strong>Esegui ora</strong> (la Console, <code ngNonBindable>POST .../schedules/&#123;sid&#125;/run-now</code>, <code ngNonBindable>reports schedules run &lt;sid&gt;</code>) esegue subito la stessa cosa, in linea: risponde con l'esecuzione, con <code ngNonBindable>500 run_failed</code> se l'esecuzione è fallita e con <code ngNonBindable>502 delivery_failed</code> se la consegna è fallita.</p>
+<h2 id="delivery-by-messaging">Consegna con il messaging</h2>
+<p>Il plugin messaging invia il template <strong><code ngNonBindable>reports.run.delivered</code></strong>. I template predefiniti per email e chat vengono registrati alla prima consegna; un template di un amministratore con quel nome ha la precedenza. L'oggetto predefinito è <code ngNonBindable>&#123;&#123; report.title &#125;&#125; — &#123;&#123; run.date &#125;&#125;</code>, e il corpo elenca le statistiche e una riga per ogni file.</p>
+<ul>
+    <li><code ngNonBindable>channel</code>: <code ngNonBindable>email</code>, <code ngNonBindable>sms</code>, <code ngNonBindable>push</code> o <code ngNonBindable>chat</code>.</li>
+    <li><code ngNonBindable>to</code>: indirizzi, oppure <code ngNonBindable>user:&lt;id&gt;</code> per un utente del plugin users. Ogni <code ngNonBindable>user:&lt;id&gt;</code> riceve un invio con l'id utente; gli indirizzi partono insieme in un solo invio.</li>
+    <li><code ngNonBindable>attach: true</code> allega i file quando il provider supporta gli allegati (SMTP e Resend sì; Telegram invia un documento per messaggio; un webhook riceve base64 nel suo JSON). Il testo allora non contiene link. Altrimenti (<code ngNonBindable>attach: false</code>, o un provider che non può) il messaggio contiene <strong>link firmati</strong>, che richiedono <code ngNonBindable>publicBaseUrl</code> (una consegna pianificata non ha una richiesta da cui ricavare l'host). Senza <code ngNonBindable>publicBaseUrl</code>, i file sono allegati se il provider può, altrimenti il messaggio non ha link e viene registrato un avviso una sola volta.</li>
+    <li>Gli allegati sono limitati da <code ngNonBindable>maxAttachmentBytes</code> del plugin messaging (predefinito 10 MB): per un PDF o un XLSX grande possono servire i link.</li>
+</ul>
+<h2 id="delivery-by-your-own-hook">Consegna con un tuo hook</h2>
+<p><code ngNonBindable>&#123; "kind": "hook" &#125;</code> chiama la consegna dell'host, per le app che inviano la posta da sole. Riceve l'esecuzione, i file (ognuno con <code ngNonBindable>format</code>, <code ngNonBindable>name</code>, <code ngNonBindable>size</code>, <code ngNonBindable>contentType</code>, <code ngNonBindable>bytes</code> e un <code ngNonBindable>url</code> firmato) e la pianificazione.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addPlugin(reportsEntry, &#123;
+    publicBaseUrl: 'https://example.com',
+    delivery: &#123;
+        async deliver(run, files, schedule) &#123;
+            await mailer.send(&#123;
+                to: ownerEmail,
+                subject: `$&#123;run.reportTitle&#125;: $&#123;schedule.name&#125;`,
+                text: `Status: $&#123;run.status&#125;\n` + files.map((f) =&gt; `$&#123;f.name&#125;: $&#123;f.url&#125;`).join('\n'),
+                attachments: files.map((f) =&gt; (&#123; filename: f.name, content: f.bytes, contentType: f.contentType &#125;)),
+            &#125;);
+        &#125;,
+    &#125;,
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class MailDelivery:
+    async def deliver(self, run, files, schedule):
+        await mailer.send(
+            to=owner_email,
+            subject=f"&#123;run['reportTitle']&#125;: &#123;schedule['name']&#125;",
+            attachments=[(f.name, f.bytes, f.content_type) for f in files],
+        )
+
+builder.use_delivery(MailDelivery())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>public sealed class MailDelivery(IMailer mailer) : IQdReportDelivery
+&#123;
+    public async Task DeliverAsync(ReportRun run, IReadOnlyList&lt;DeliveredFile&gt; files, ReportSchedule schedule, CancellationToken cancellationToken)
+    &#123;
+        foreach (var file in files)
+            await mailer.SendAsync(ownerEmail, $"&#123;run.ReportTitle&#125;: &#123;schedule.Name&#125;", file.Name, file.Bytes, cancellationToken);
+    &#125;
+&#125;
+
+cli.AddReports(r =&gt; r.UseDelivery&lt;MailDelivery&gt;());   // constructed through DI</code></pre>
+</div>
+<p>I nomi dei campi di esecuzione e file seguono le convenzioni di ogni linguaggio (<code ngNonBindable>run.reportTitle</code> in Node, <code ngNonBindable>run.ReportTitle</code> in .NET); l'hook Python riceve l'esecuzione come dict e i file come oggetti con <code ngNonBindable>name</code>, <code ngNonBindable>bytes</code>, <code ngNonBindable>url</code>, <code ngNonBindable>format</code>, <code ngNonBindable>size</code> e <code ngNonBindable>content_type</code>. Un hook che lancia un'eccezione segna la consegna come <code ngNonBindable>delivery_failed</code>.</p>
+<h2 id="split-api-and-worker">API e worker separati</h2>
+<p>Un server con un processo <strong>worker</strong> separato (l'API serve le richieste, il worker esegue i job) registra il plugin in entrambi con lo <strong>stesso database</strong>. Dai all'API l'opzione <code ngNonBindable>background: false</code> (<code ngNonBindable>background=False</code> in Python, <code ngNonBindable>Background = false</code> in .NET): quel processo non registra allora nessun job di pianificazione e non fa la pulizia della conservazione, così solo il worker, il cui plugin jobs ha uno scheduler, esegue le pianificazioni.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// api process
+builder.addPlugin(reportsEntry, &#123; database: 'main', background: false &#125;);
+// worker process
+builder.addPlugin(reportsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p>Quando qualcuno cambia una pianificazione tramite l'API, l'API pubblica <code ngNonBindable>reports.schedules.changed</code> sul bus di eventi del server; il worker ricarica le sue pianificazioni a quell'evento, e le ricarica anche ogni 5 minuti: una modifica arriva quindi al worker subito e, al più tardi, dopo cinque minuti.</p>
+<p>Entrambi i processi hanno bisogno dello stesso <code ngNonBindable>linkSecret</code> se il worker crea link che l'API serve (impostalo in modo esplicito), dello stesso <code ngNonBindable>filesDir</code> (un volume condiviso) se i file vengono scaricati tramite l'API, e di <code ngNonBindable>publicBaseUrl</code> nel worker.</p>
+<h2 id="api-and-worker">API e worker: esegui ora</h2>
+<p>Quando l'API ha <code ngNonBindable>background: false</code>, non può eseguire una pianificazione da sola e può non avere un formato (un PDF) che genera solo il worker. <strong>Esegui ora</strong> (<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code>, <code ngNonBindable>reports schedules run &lt;sid&gt;</code>) salva allora un'esecuzione in coda e risponde <strong>202</strong> <code ngNonBindable>&#123; queued: true, job: "reports:schedule:&lt;sid&gt;", runId &#125;</code> invece dell'esecuzione. Il worker prende l'esecuzione e fa partire il job della pianificazione, quindi cronologia e log stanno nel plugin jobs, e <code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code> mostra lo stato dell'esecuzione. Un host che esegue il lavoro in background e ha tutti i formati continua a eseguire in linea e risponde 200 con l'esecuzione.</p>
+<ul>
+    <li>Una pianificazione può usare un formato che ha solo il worker, come <code ngNonBindable>pdf</code>.</li>
+    <li>Un'esecuzione già in corso (la sovrapposizione del job è <code ngNonBindable>skip</code>) finisce come <code ngNonBindable>failed</code> con <code ngNonBindable>schedule_running</code>. Un'esecuzione che nessuno prende finisce come <code ngNonBindable>no_worker</code>, una il cui worker si è fermato come <code ngNonBindable>interrupted</code>.</li>
+    <li>Con il formato mancante e nessun worker attivo, l'esecuzione avviene nell'API e fallisce come prima con 400 <code ngNonBindable>format_unavailable</code>.</li>
+    <li>Il terminale stampa <code ngNonBindable>Queued: runs in the worker (run &lt;id&gt;)</code>; <code ngNonBindable>reports run-status &lt;runId&gt;</code> la segue, e così fa lo strumento MCP <code ngNonBindable>reports_run_status</code>.</li>
+    <li>L'API e il worker hanno bisogno dello stesso <code ngNonBindable>filesDir</code>: vedi <a routerLink="/docs/reports/exports" fragment="api-and-worker">esportazioni e worker</a> per la cartella condivisa e per gli errori.</li>
+</ul>
+<h2 id="time-zones-and-daylight-saving">Fusi orari e ora legale</h2>
+<p>Un cron viene valutato nel <code ngNonBindable>timeZone</code> della pianificazione. Una pianificazione a <code ngNonBindable>0 8 * * 1</code> gira alle 08:00 locali tutto l'anno. Un orario fisso dentro il salto primaverile (le 02:30 del giorno in cui l'orologio salta alle 03:00) gira alle 03:00 o alle 03:30 a seconda del server (Node 03:30, Python e .NET 03:00); un'ora che si ripete due volte nel giorno del ritorno all'ora solare gira una volta sola. Evita di pianificare tra le 02:00 e le 03:00 nei fusi che cambiano l'ora.</p>
+<p>I job creati fuori dal plugin reports possono usare lo stesso fuso: il plugin jobs accetta un <code ngNonBindable>timeZone</code> (IANA) per le pianificazioni cron sui tre server.</p>

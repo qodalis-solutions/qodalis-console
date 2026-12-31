@@ -1,0 +1,49 @@
+<!-- source: 9006661540fc02ca -->
+<h1>システムページ</h1>
+<p>
+    システムは、個々のプラグインではなく、サーバーそのものを見る場所です。最大 8 つのタブがある 1 つのページで、タブは、それを使える人にだけ表示されます。
+    このページは管理者向けです。各タブが何に答えるか、それぞれのガイドがどこにあるかを説明します。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/system-server.webp" alt="システムページのサーバータブ: サーバーの情報と、動作しているコピー" loading="lazy" />
+    <figcaption>システムページのサーバータブ</figcaption>
+</figure>
+
+<h2 id="how-it-works">タブの仕組み</h2>
+<ul>
+    <li>タブはアドレスの一部です: <code ngNonBindable>/system/&lt;tab&gt;</code> (例: <code ngNonBindable>/system/health</code>)。古いアドレス <code ngNonBindable>/config</code> は、設定タブに移ります。</li>
+    <li>使えないタブはバーに表示されず、そのアドレスを開くとサーバータブに移ります。</li>
+    <li>API トークンのタブは、管理者がメニューから隠せます。それでも、アドレスを開けば表示されます。</li>
+    <li>各タブは個別に失敗します。エラーはその場に再試行ボタンつきで表示され、ほかのタブは動き続けます。</li>
+</ul>
+
+<h2 id="tabs">知りたいことに合うタブ</h2>
+<table>
+    <thead><tr><th>知りたいこと</th><th>タブ</th></tr></thead>
+    <tbody>
+        <tr><td>このサーバーは何か、バージョンはいくつか、コピーはいくつ動いているか。</td><td><strong>サーバー</strong>。複数のコピーがある場合は、各コピー、そのプラグイン、動かしているもの、どこでも動いていないプラグインのような問題を一覧表示します。<a routerLink="/docs/events/copies">複数のコピー</a>を参照してください。</td></tr>
+        <tr><td>設定の値は何か、どう変更するか。</td><td><strong>設定</strong> (<code ngNonBindable>config:read</code>): サーバーとそのプラグインの設定を、プロバイダーごとにまとめて表示します。実行時に変更できる設定は、編集できます。</td></tr>
+        <tr><td>サーバーはどのデータベース、キャッシュ、ブローカーを使っているか。</td><td><strong>接続</strong>。<a routerLink="/docs/connections/overview">接続</a>を参照してください。</td></tr>
+        <tr><td>パスワードとキーはどこに保管されているか。</td><td><strong>シークレット</strong>。<a routerLink="/docs/secrets/overview">シークレット</a>を参照してください。</td></tr>
+        <tr><td>スクリプトや AI クライアントは、どうサインインするか。</td><td><strong>API トークン</strong>。トークンが持つのは、選んだ権限だけです。自分のトークンが一覧表示され、<code ngNonBindable>tokens:read</code> があれば全員分が表示されます。</td></tr>
+        <tr><td>サーバーが必要とするものは、すべて動いているか。</td><td><strong>ヘルス</strong>。<a routerLink="/docs/system/health">ヘルス</a>を参照してください。</td></tr>
+        <tr><td>サーバーは後のために何を保持しているか。</td><td><strong>キャッシュ</strong>: 名前空間とエントリを表示し、クリアもできます。<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">ひとつの仕組み</a>を参照してください。</td></tr>
+        <tr><td>何かが失敗したとき、訪問者には何が見えるか。</td><td><strong>エラーページ</strong>: 404、403、500、メンテナンス (503) のページを、デスクトップとスマートフォンのプレビューつきで設定し、<em>メンテナンスモード</em>のスイッチもあります。保存には、設定を書き込む権限が必要です。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">ヘルス</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">概要とヘルス</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Console のガイドツアー</span>
+    </a>
+</div>

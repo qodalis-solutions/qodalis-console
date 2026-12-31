@@ -1,0 +1,56 @@
+<!-- source: 130cc9bc0436dc2f -->
+<h1>Cache: Überblick</h1>
+<p>Der Server hat <strong>einen Cache</strong>. Plugins, dein eigener Code und die HTTP-Schicht nutzen ihn, um langsame Arbeit nicht zu wiederholen: den Aufruf eines anderen Dienstes, eine lange Abfrage, eine gerenderte Antwort. Er hat eine kleine API, Tags zum Löschen von Gruppen von Einträgen und einen Schutz davor, dass viele Aufrufer gleichzeitig dieselbe Arbeit erledigen. Er kann im Arbeitsspeicher oder in Redis liegen, sodass mehrere Kopien des Servers ihn teilen.</p>
+<h2 id="shape">Die Form des Caches</h2>
+<ul>
+    <li>Werte sind <strong>JSON</strong>. Sie werden beim Schreiben serialisiert und bei jedem Lesen geparst, sodass sich zwei Leser nie ein Objekt teilen.</li>
+    <li>Ein Schlüssel hat 1 bis 512 Zeichen ohne Steuerzeichen. Sein <strong>Namensraum</strong> ist der Text vor dem ersten <code ngNonBindable>:</code> (<code ngNonBindable>default</code>, wenn es keinen gibt).</li>
+    <li>Jeder Eintrag hat eine Lebensdauer. Der Standard sind 300 Sekunden (<code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>).</li>
+    <li>Ein Eintrag über 1 MB wird nicht gespeichert (und als <code ngNonBindable>rejected</code> gezählt).</li>
+    <li><code ngNonBindable>undefined</code> bedeutet „nicht vorhanden“. <code ngNonBindable>null</code> ist ein Wert.</li>
+    <li>Ein ausfallender Speicher lässt den Cache „nicht vorhanden“ antworten und meldet den Dienst <code ngNonBindable>cache</code> als fehlerhaft. Der Cache wirft nie eine Ausnahme, weil das Backend ausgefallen ist.</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const cache = context.cache;   // in a plugin: keys are "&lt;plugin id&gt;:..." underneath
+await cache.set('rates:EUR', rates, &#123; ttl: 600, tags: ['rates'] &#125;);
+const hit = await cache.get&lt;Rates&gt;('rates:EUR');
+const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600 &#125;);
+await cache.deleteByTag('rates');</code></pre>
+</div>
+<p>Die nächsten Seiten: <a routerLink="/docs/cache/api">die API</a>, <a routerLink="/docs/cache/one-mechanism">ein Mechanismus für jede Funktion</a> (die Regel für Plugin-Autoren, was jede Kopie erreicht, der Tab Cache), <a routerLink="/docs/cache/stores">Speicher</a>, <a routerLink="/docs/cache/http">HTTP-Caching</a>, <a routerLink="/docs/cache/configuration">Konfiguration, API und Befehle</a>.</p>
+<h2 id="safe">Was sich cachen lässt und was nicht</h2>
+<p>Cache, was für alle gleich ist, die fragen dürfen, und bei dem ein paar Sekunden Abweichung nicht schaden: Wechselkurse, eine Liste von Plugins aus dem Plugin-Store, das Schema einer Datenquelle, eine öffentliche Seite. Cache <strong>nicht</strong>:</p>
+<ul>
+    <li><strong>Wer jemand ist.</strong> Lege nie eine Sitzung, ein API-Token oder die Berechtigungen eines Aufrufers in einem <strong>gemeinsamen</strong> Speicher (Redis) ab. Ein Redis, das sich mehrere Deployments teilen oder in das jemand schreiben kann, darf keinen Aufrufer anmelden können. Das Users-Plugin hält das auf <code ngNonBindable>cache.local</code> (unten), im Arbeitsspeicher des Prozesses.</li>
+    <li><strong>Antworten, die davon abhängen, wer fragt</strong>, außer der Schlüssel sagt, wer fragt. Der <a routerLink="/docs/cache/http" fragment="response">Response-Cache</a> lehnt eine Anfrage mit <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> oder <code ngNonBindable>X-Api-Key</code> oder von einem angemeldeten Aufrufer ab.</li>
+    <li><strong>Alles, was sich keine Verzögerung leisten kann</strong>: ein Kontostand, ein Lagerbestand, das Ergebnis einer Zahlung.</li>
+    <li><strong>Secrets.</strong> Ein gemeinsamer Speicher sind ruhende Daten an einem anderen Ort.</li>
+</ul>
+<h2 id="local"><code ngNonBindable>cache.local</code></h2>
+<p><code ngNonBindable>cache.local</code> ist ein zweiter Cache, den jeder Server hat. Er ist <strong>immer der Arbeitsspeicher dieses Prozesses</strong>, egal welcher Speicher eingebunden ist, mit 5.000 Einträgen und 16 MB. Er wird als Speicher <code ngNonBindable>local</code> aufgeführt (der Tab Cache der Console nennt ihn „Lokal (dieser Prozess)“), und ein privater Eintrag zeigt seinen Wert nie. Lege dort ab, was nicht aus einem gemeinsamen Speicher kommen darf. Das Users-Plugin nutzt ihn für den <strong>Principal</strong>: wer eine Sitzung oder ein Token ist und was diese Person darf, unter <code ngNonBindable>users:principal:&lt;token hash&gt;</code>. Er enthält, was Request-Handler schon immer erhalten haben (den Benutzer mit seinen öffentlichen Feldern, die effektiven Berechtigungen, die Zeile der Sitzung oder des Tokens), nie einen Passwort-Hash, einen Token-Hash oder ein Secret. Die Einstellung <code ngNonBindable>principalCacheSeconds</code> (0 bis 60, Standard 10) steuert, wie lange. Eine Änderung, die einen Zugriff beendet oder verändert (eine abgemeldete oder beendete Sitzung, ein gelöschtes Token, ein geänderter Benutzer, eine geänderte Gruppe, ein geändertes Passwort oder eine geänderte Berechtigung), verwirft die gecachten Principals <strong>sofort auf der Kopie, die sie vorgenommen hat</strong>. Auf anderen Kopien kommt sie über die Events <code ngNonBindable>user:*</code>, <code ngNonBindable>group:*</code>, <code ngNonBindable>session:*</code> und <code ngNonBindable>token:*</code> an. Bei mehreren Kopien und dem Memory-Transport kann eine andere Kopie eine widerrufene Sitzung noch bis zu <code ngNonBindable>principalCacheSeconds</code> lang akzeptieren; nutze einen Datenbank- oder RabbitMQ-Transport oder setze den Wert auf 0. Siehe <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">Sicherheit und Deployment</a>.</p>
+<h2 id="used">Wo der Server ihn verwendet</h2>
+<ul>
+    <li>die Listen und Details des <strong>Plugin-Stores</strong> im Admin-Plugin (300 Sekunden; <code ngNonBindable>?refresh=1</code> fragt den Store erneut, höchstens alle 10 Sekunden pro Liste oder Detail)</li>
+    <li>das <strong>Schema einer Datenquelle</strong> (600 Sekunden; der Schlüssel enthält einen Hash der erlaubten Objekte und ausgeblendeten Spalten; <code ngNonBindable>?refresh=1</code> höchstens alle 10 Sekunden pro Quelle)</li>
+    <li>die <strong>Wetter</strong>-Antworten (10 Minuten)</li>
+    <li>die letzte <strong>Update-Prüfung</strong> von Console und Server (eine Kopie prüft, die anderen lesen das Ergebnis) und <code ngNonBindable>GET /flows/stats</code> (10 Sekunden)</li>
+    <li>die Ergebnisse von Flow-Schritten, die es verlangen (<a routerLink="/docs/flows/caching">Flows und der Cache</a>), in einem privaten Namensraum</li>
+    <li>die statischen Dateien der Console und die Schema-Routen von Flows und Jobs (HTTP-Caching) sowie die öffentliche Content-API (Response-Cache)</li>
+</ul>
+
+<h2 id="next">Weiter</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/cache/api">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Die Cache-API</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/one-mechanism">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Ein Mechanismus, viele Kopien</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/stores">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Speicher</span>
+    </a>
+</div>

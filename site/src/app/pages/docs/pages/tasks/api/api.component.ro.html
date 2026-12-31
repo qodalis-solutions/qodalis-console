@@ -1,0 +1,104 @@
+<!-- source: cc66de01c46c87ff -->
+<h1>Referință API</h1>
+<p>API-ul este la <code ngNonBindable>/api/v1/qd/tasks</code> pe fiecare server, cu aceleași rute, aceleași corpuri și aceleași erori. Folosește autentificarea serverului (o sesiune sau un token API <code ngNonBindable>qd_pat_...</code> pentru scripturi și CI) și permisiunile și rolurile de proiect descrise pe <a routerLink="/docs/tasks/permissions">pagina de permisiuni</a>. Corpurile sunt JSON. Un câmp al corpului pe care API-ul nu îl cunoaște este ignorat, deci un client poate trimite înapoi ce a citit.</p>
+<h2 id="conventions">Convenții</h2>
+<ul>
+    <li><strong>Listele</strong> răspund cu <code ngNonBindable>&#123; items, total &#125;</code> și primesc <code ngNonBindable>page</code> și <code ngNonBindable>size</code> (20 implicit, cel mult 100). Filtrele de mai jos sunt numite la fiecare rută; <code ngNonBindable>q</code> caută, iar <code ngNonBindable>sort</code> ordonează.</li>
+    <li><strong>O sarcină este adresată</strong> prin <code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code> (<code ngNonBindable>RB-42</code>, cu orice litere) sau prin id.</li>
+    <li><strong>Erorile</strong> folosesc forma de eroare a serverului, cu un cod: 400 <code ngNonBindable>invalid_field</code> (numește câmpul), 403 <code ngNonBindable>forbidden</code> (și 403 pentru un cont fără niciuna dintre cele două permisiuni), 404 <code ngNonBindable>not_found</code> (și pentru ce apelantul nu are voie să vadă), 409 <code ngNonBindable>conflict</code> (o versiune sau o stare s-a schimbat între timp; răspunsul conține sarcina curentă), 409 <code ngNonBindable>key_taken</code>, 409 <code ngNonBindable>project_archived</code> și 429 <code ngNonBindable>limit_reached</code> (un flux a creat prea multe sarcini).</li>
+    <li><strong>Versiuni.</strong> O scriere trimite <code ngNonBindable>version</code> pe care l-a citit ca <code ngNonBindable>expectedVersion</code>. O mutare pe tablă și o modificare în masă nu au nevoie de niciuna. Vezi <a routerLink="/docs/tasks/projects-and-tasks" fragment="versions">versiuni și conflicte</a>.</li>
+    <li><strong>Creările</strong> răspund cu 201 și elementul nou; <strong>ștergerile</strong> unui proiect sau ale unei sarcini răspund cu 204.</li>
+</ul>
+<h2 id="routes">Rute</h2>
+<p>Coloana <em>Necesită</em> este cel mai mic rol din proiect sau permisiunea.</p>
+<table>
+    <thead>
+        <tr><th>Metodă și cale</th><th>Necesită</th><th>Ce</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /projects</code></td><td><code ngNonBindable>tasks:use</code></td><td>Proiectele pe care apelantul le vede, fiecare cu <code ngNonBindable>role</code> și <code ngNonBindable>member</code>; <code ngNonBindable>?archived=true|false|all</code></td></tr>
+        <tr><td><code ngNonBindable>POST /projects</code></td><td><code ngNonBindable>tasks:use</code></td><td>Creează un proiect (apelantul devine administratorul lui). 409 <code ngNonBindable>key_taken</code> când cheia există. Doar <code ngNonBindable>tasks:admin</code> când <code ngNonBindable>allowProjectCreation</code> este <code ngNonBindable>admins</code></td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;</code></td><td>viewer</td><td>Un proiect, cu <code ngNonBindable>role</code> și <code ngNonBindable>member</code></td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;</code></td><td>admin</td><td>Îl modifică (<code ngNonBindable>expectedVersion</code>)</td></tr>
+        <tr><td><code ngNonBindable>DELETE /projects/&#123;key&#125;?confirm=&#123;key&#125;</code></td><td><code ngNonBindable>tasks:admin</code></td><td>Șterge proiectul împreună cu sarcinile lui; 204</td></tr>
+        <tr><td><code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>, <code ngNonBindable>/unarchive</code></td><td>admin</td><td>Un proiect arhivat refuză scrierile cu 409 <code ngNonBindable>project_archived</code></td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/members</code></td><td>viewer</td><td>Membrii: utilizatori, grupuri sau fluxuri, fiecare cu un rol</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/members</code></td><td>admin</td><td>Salvează toată lista de membri. O intrare este <code ngNonBindable>&#123; kind: 'user' | 'group' | 'flow', subjectId, role &#125;</code>; o intrare <code ngNonBindable>flow</code> cere ca fluxul să existe și ca apelantul să dețină <code ngNonBindable>flows:read</code> (un flux deja din listă rămâne când o salvează altcineva); fără pluginul flows este 400 <code ngNonBindable>invalid_field</code>. Răspunsul numește fluxul. Un proiect păstrează un administrator care este o persoană sau un grup</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/statuses</code></td><td>viewer</td><td>Workflow-ul, în ordine</td></tr>
+        <tr><td><code ngNonBindable>POST /projects/&#123;key&#125;/statuses</code></td><td>admin</td><td>Adaugă o stare (nume, categorie, culoare); 201</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/statuses/&#123;id&#125;</code></td><td>admin</td><td>Modifică o stare. Schimbarea categoriei ei setează sau șterge <code ngNonBindable>completedAt</code> al sarcinilor ei</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/statuses/order</code></td><td>admin</td><td>Setează ordinea</td></tr>
+        <tr><td><code ngNonBindable>DELETE /projects/&#123;key&#125;/statuses/&#123;id&#125;?moveTo=</code></td><td>admin</td><td>Șterge o stare, mutându-i sarcinile în <code ngNonBindable>moveTo</code>. O stare <code ngNonBindable>todo</code> și una <code ngNonBindable>done</code> rămân întotdeauna</td></tr>
+        <tr><td><code ngNonBindable>GET</code> și <code ngNonBindable>POST /projects/&#123;key&#125;/labels</code></td><td>viewer, admin</td><td>Listează, adaugă o etichetă (nume, culoare); 201</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> și <code ngNonBindable>DELETE /projects/&#123;key&#125;/labels/&#123;id&#125;</code></td><td>admin</td><td>Modifică, șterge o etichetă</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/board</code></td><td>viewer</td><td>Tabla: stările în ordine, fiecare cu primele 50 de sarcini după rang și cu totalul ei</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/board/&#123;statusId&#125;?page=</code></td><td>viewer</td><td>Mai multe sarcini dintr-o stare</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks</code></td><td>viewer</td><td>Lista din proiectele pe care apelantul le vede, vezi <a href="#list-filters">filtre</a></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks</code></td><td>member</td><td>Creează o sarcină; 201</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code></td><td>viewer</td><td>O sarcină. Nu citește mențiunile apelantului</td></tr>
+        <tr><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td><td>member</td><td>Modifică o sarcină (<code ngNonBindable>expectedVersion</code>). Primește și <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>, <code ngNonBindable>addLabels</code> și <code ngNonBindable>removeLabels</code> (persoane și etichete după id sau nume; un <code ngNonBindable>assignees</code> sau <code ngNonBindable>labels</code> complet în același corp câștigă)</td></tr>
+        <tr><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;?expectedVersion=</code></td><td>admin</td><td>Ștergere (logică); 204</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td><td>member</td><td><code ngNonBindable>&#123; statusId, before?, after? &#125;</code>: o stare și un loc pe tablă, într-o singură scriere. Nu cere versiune</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/bulk</code></td><td>member, pentru fiecare sarcină</td><td>Vezi <a href="#bulk">modificări în masă</a></td></tr>
+        <tr><td><code ngNonBindable>GET</code> și <code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td><td>viewer, member</td><td>Listează, adaugă un comentariu; 201</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> și <code ngNonBindable>DELETE /tasks/&#123;ref&#125;/comments/&#123;id&#125;</code></td><td>member</td><td>Modifică sau șterge un comentariu. Îl poate face autorul lui; un administrator de proiect îl poate șterge pe al oricui</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;ref&#125;/activity</code></td><td>viewer</td><td>Istoricul: un rând pentru fiecare schimbare de câmp (cine, când, câmp, din, în)</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> și <code ngNonBindable>DELETE /tasks/&#123;ref&#125;/watch</code></td><td>viewer</td><td>Începe, încetează să urmărești</td></tr>
+        <tr><td><code ngNonBindable>GET /my-work</code></td><td><code ngNonBindable>tasks:use</code></td><td>Inbox-ul apelantului (<code ngNonBindable>kind</code> este <code ngNonBindable>assigned</code>, <code ngNonBindable>due</code>, <code ngNonBindable>mentioned</code>, <code ngNonBindable>watching</code>, <code ngNonBindable>approval</code> cu pluginul Flows sau un fel adăugat de alt plugin). Vezi <a routerLink="/docs/tasks/my-work-and-notifications" fragment="my-work">Munca mea</a></td></tr>
+        <tr><td><code ngNonBindable>GET /my-work/count</code></td><td><code ngNonBindable>tasks:use</code></td><td><code ngNonBindable>&#123; total, totals, unavailable, timeZone, today &#125;</code> pentru insigna din meniu: <code ngNonBindable>timeZone</code> este fusul orar al sarcinilor, iar <code ngNonBindable>today</code> ziua lui calendaristică, ca un client să denumească zilele așa cum le numără serverul</td></tr>
+        <tr><td><code ngNonBindable>POST /my-work/mentions/read</code></td><td><code ngNonBindable>tasks:use</code></td><td>Marchează mențiunile ca citite: <code ngNonBindable>&#123; refs &#125;</code> sau <code ngNonBindable>&#123; all: true &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /people?project=</code></td><td>viewer</td><td>Cine poate fi atribuit și menționat în proiect, pentru selectoare (id, nume); <code ngNonBindable>q</code> filtrează după nume; paginat</td></tr>
+    </tbody>
+</table>
+<h2 id="list-filters">Filtrarea sarcinilor</h2>
+<p><code ngNonBindable>GET /tasks</code> primește aceste parametri de interogare. Se combină cu <em>și</em>.</p>
+<table>
+    <thead>
+        <tr><th>Parametru</th><th>Înțeles</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>project</code></td><td>O cheie de proiect</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td>Un <strong>nume sau un id</strong> de stare. Un nume se potrivește fără a ține seama de majuscule, spații, cratime și linii de subliniere (<code ngNonBindable>in-progress</code> găsește „In progress”), într-un proiect sau între proiecte; un id se potrivește exact. Vezi <a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">numele stărilor</a></td></tr>
+        <tr><td><code ngNonBindable>category</code></td><td><code ngNonBindable>todo</code>, <code ngNonBindable>active</code>, <code ngNonBindable>done</code> sau <code ngNonBindable>open</code> (fiecare stare care nu este <code ngNonBindable>done</code>)</td></tr>
+        <tr><td><code ngNonBindable>assignee</code></td><td>O persoană sau <code ngNonBindable>me</code></td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>O persoană</td></tr>
+        <tr><td><code ngNonBindable>label</code></td><td>O etichetă</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>, <code ngNonBindable>high</code> sau <code ngNonBindable>urgent</code></td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>Un <strong>cuvânt de termen</strong>: <code ngNonBindable>overdue</code> (ziua este înainte de azi, iar starea nu este <code ngNonBindable>done</code>), <code ngNonBindable>today</code> (ziua este azi), <code ngNonBindable>week</code> (de azi până la azi plus 6 zile) sau <code ngNonBindable>none</code> (fără termen). Zilele se numără în <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">fusul orar al sarcinilor</a></td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>O sarcină părinte: îi listează subsarcinile</td></tr>
+        <tr><td><code ngNonBindable>q</code></td><td>Text de căutare</td></tr>
+        <tr><td><code ngNonBindable>sort</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>Ordine și paginare</td></tr>
+    </tbody>
+</table>
+<p><em>Filtrul</em> de termen folosește cele patru cuvinte. <em>Valoarea</em> unui termen pe care îl scrii (<code ngNonBindable>dueAt</code> și <code ngNonBindable>startAt</code> în <code ngNonBindable>POST /tasks</code>, <code ngNonBindable>PUT /tasks/&#123;ref&#125;</code> și modificările în masă) acceptă o dată sau cuvintele <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code>, o zi a săptămânii și decalaje precum <code ngNonBindable>+3d</code>: vezi <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes">ce acceptă dueAt</a>.</p>
+<h2 id="bulk">Modificări în masă</h2>
+<p><code ngNonBindable>POST /tasks/bulk</code> modifică până la 200 de sarcini într-o singură cerere:</p>
+<div class="code-block">
+    <span class="code-label">json Body</span>
+    <pre ngNonBindable><code>&#123;
+  "refs": ["RB-41", "RB-42"],
+  "set": &#123; "priority": "high", "addAssignees": ["ann"], "dueAt": "friday" &#125;
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>set</code> acceptă <code ngNonBindable>statusId</code>, <code ngNonBindable>priority</code>, <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>, <code ngNonBindable>addLabels</code>, <code ngNonBindable>removeLabels</code> și <code ngNonBindable>dueAt</code> și trebuie să numească cel puțin unul. Fiecare sarcină este verificată și are propriul răspuns: răspunsul este <code ngNonBindable>&#123; results, succeeded, failed &#125;</code>, iar fiecare rezultat are <code ngNonBindable>ref</code>, <code ngNonBindable>ok</code> și sarcina sau eroarea. Fiecare element este citit, verificat și scris pe versiunea tocmai citită; la un conflict de versiune este citit din nou și aplicat încă o dată, iar un al doilea conflict dă acelui element <code ngNonBindable>conflict</code>. O stare ștearsă între timp dă <code ngNonBindable>invalid_field</code> pe <code ngNonBindable>statusId</code>. O eroare neașteptată dă acelui element <code ngNonBindable>&#123; ref, ok: false, error: "internal" &#125;</code> (fără mesaj; este consemnată în jurnal), iar celelalte elemente merg mai departe. Un cuvânt de termen este rezolvat o singură dată pentru cerere, deci fiecare sarcină primește aceeași zi. Fiecare persoană este anunțată o singură dată pentru toată cererea.</p>
+<h2 id="events">Evenimente</h2>
+<p>Pluginul își declară evenimentele în catalogul de evenimente al serverului (grupul <em>Tasks</em>) și le publică pe magistrala de evenimente cu audiența <code ngNonBindable>authenticated</code>, <strong>restrânsă pentru fiecare eveniment</strong> la conturile care pot vedea proiectul: membrii lui, grupurile lor, <code ngNonBindable>tasks:admin</code> și toți cei cu <code ngNonBindable>tasks:use</code> pentru un proiect care nu este privat. Un eveniment nu poartă niciodată valori, așa că o persoană care nu are voie să vadă un câmp nu află nimic despre el.</p>
+<table>
+    <thead>
+        <tr><th>Eveniment</th><th>Când</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task:created</code></td><td>O sarcină a fost creată</td></tr>
+        <tr><td><code ngNonBindable>task:updated</code></td><td>O sarcină a fost modificată. <code ngNonBindable>fields</code> are numele câmpurilor modificate</td></tr>
+        <tr><td><code ngNonBindable>task:moved</code></td><td>O sarcină și-a schimbat starea sau locul. Orice schimbare de stare este o mutare: are <code ngNonBindable>fromStatusId</code>, <code ngNonBindable>toStatusId</code>, <code ngNonBindable>fromCategory</code> și <code ngNonBindable>toCategory</code>. O stare ștearsă cu <code ngNonBindable>moveTo</code> publică unul pentru fiecare sarcină</td></tr>
+        <tr><td><code ngNonBindable>task:deleted</code></td><td>O sarcină a fost ștearsă</td></tr>
+        <tr><td><code ngNonBindable>task:commented</code></td><td>Un comentariu a fost adăugat, editat sau șters. Are și <code ngNonBindable>commentId</code> și <code ngNonBindable>commentAction</code> (<code ngNonBindable>added</code>, <code ngNonBindable>edited</code> sau <code ngNonBindable>deleted</code>): un id și un cuvânt, niciodată textul</td></tr>
+        <tr><td><code ngNonBindable>task:project-changed</code></td><td>Un proiect, membrii, workflow-ul sau etichetele lui s-au schimbat. Este și ce publică o schimbare a categoriei unei stări, în locul unui <code ngNonBindable>task:moved</code> pentru fiecare sarcină</td></tr>
+        <tr><td><code ngNonBindable>task:mentions-read</code></td><td>O persoană și-a citit mențiunile. Trimis doar acelei persoane (<code ngNonBindable>actor</code>, <code ngNonBindable>marked</code>)</td></tr>
+    </tbody>
+</table>
+<p>Datele celorlalte sunt <code ngNonBindable>projectId</code>, <code ngNonBindable>projectKey</code>, <code ngNonBindable>ref</code>, <code ngNonBindable>taskId</code>, <code ngNonBindable>actor</code>, <code ngNonBindable>version</code> și <code ngNonBindable>fields</code>. Tabla și lista Consolei le ascultă și citesc din nou ce s-a schimbat. Alte pluginuri se pot abona ca la orice eveniment: vezi <a routerLink="/docs/events/subscribing">abonarea</a>. O schimbare făcută de un pas al unui flux are <code ngNonBindable>actor: &#123; id, name, flowId, runId &#125;</code> și <code ngNonBindable>hops</code> cu unu mai mult decât al rulării, așa se oprește un lanț de fluxuri la adâncimea 5. Declanșatorul de fluxuri <code ngNonBindable>trigger.task</code> ascultă <code ngNonBindable>task:created</code>, <code ngNonBindable>task:moved</code> și <code ngNonBindable>task:commented</code>: vezi <a routerLink="/docs/tasks/flows-and-tasks">Flows și sarcini</a>.</p>
+<h2 id="flows-api">Ce ține de API-ul flows</h2>
+<p>Două lucruri care vin din sarcini primesc răspuns de la pluginul Flows, la <code ngNonBindable>/api/v1/qd/flows</code> (vezi <a routerLink="/docs/flows/api">referința lui API</a>): <strong><code ngNonBindable>lastTriggerError</code></strong> al unui flux (<code ngNonBindable>&#123; message, at, code? &#125;</code>, la <code ngNonBindable>GET /flows</code> și <code ngNonBindable>GET /flows/&#123;id&#125;</code>) și <strong><code ngNonBindable>dataHidden: true</code></strong> pe rulările unui flux care este membru al unui proiect privat. Catalogul de pași (<code ngNonBindable>GET /flows/steps</code>) listează pașii <code ngNonBindable>tasks.*</code> și <code ngNonBindable>trigger.task</code> când ambele pluginuri sunt prezente.</p>
+<h2 id="deleted-tasks">Sarcini șterse</h2>
+<p>O sarcină ștearsă este invizibilă pentru API imediat și este eliminată din depozit după <code ngNonBindable>deletedTaskDays</code> de jobul zilnic <code ngNonBindable>tasks.cleanup</code>.</p>

@@ -1,0 +1,112 @@
+<!-- source: 187edb05f0cf6314 -->
+<h1>查看发生了什么</h1>
+<p>当事件没有按你的预期工作时，首先要问三个问题：它发布了吗，谁收到了，处理成功了吗？服务器为每个问题都记录了数字，按事件类型和订阅者分别统计，并显示在“事件”页面的<strong>概览</strong>标签页、每个类型和订阅者各自的页面、API 以及终端中。所有这些都需要 <code ngNonBindable>events:admin</code>，只有类型页面中不显示数字的部分除外。</p>
+<h2 id="where">每个数字从哪里来</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="概览中每个数字的来源（窄屏上可横向滚动）">
+        <svg viewBox="0 0 740 360" role="img" aria-labelledby="ev-numbers-t ev-numbers-d" style="min-width: 640px">
+            <title id="ev-numbers-t">概览中每个数字的来源</title>
+            <desc id="ev-numbers-d">按类型统计的已发布和已投递，以及按订阅者统计的已投递、失败、已重试和进入死信，都由实际执行工作的副本在内存中计数。待处理、处理中和死信从传输层读取，在持久传输层上由各副本共享。已发送和已丢弃的套接字帧由套接字计数。作为本地事件发布的事件（例如日志行）不计入。采样器每 10 秒取一次总数，用于绘制图表。</desc>
+            <defs><marker id="ev-numbers-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="130" width="130" height="60" rx="6" class="dg-box dg-key"/>
+            <text x="65" y="148.5" text-anchor="middle"><tspan x="65" dy="0" class="dg-b">发布</tspan><tspan x="65" dy="16" class="dg-s">类型计数器：</tspan><tspan x="65" dy="16" class="dg-s">已发布</tspan></text>
+            <rect x="190" y="130" width="120" height="60" rx="6" class="dg-box "/>
+            <text x="250" y="164.5" text-anchor="middle"><tspan x="250" dy="0" class="dg-b">事件总线</tspan></text>
+            <path d="M130,160 L188,160" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <rect x="390" y="0" width="350" height="70" rx="6" class="dg-box dg-key"/>
+            <text x="565" y="23.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">广播和消费组处理器</tspan><tspan x="565" dy="16" class="dg-s">按订阅者：已投递、失败、已重试、</tspan><tspan x="565" dy="16" class="dg-s">进入死信 · 按类型：已投递</tspan></text>
+            <rect x="390" y="100" width="350" height="70" rx="6" class="dg-box "/>
+            <text x="565" y="123.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">传输层消费组</tspan><tspan x="565" dy="16" class="dg-s">待处理、处理中、死信、已计划</tspan><tspan x="565" dy="16" class="dg-s">从传输层读取，不是计数得来</tspan></text>
+            <rect x="390" y="200" width="350" height="56" rx="6" class="dg-box dg-key"/>
+            <text x="565" y="224.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">事件套接字</tspan><tspan x="565" dy="16" class="dg-s">已发送帧、已丢弃帧、连接数</tspan></text>
+            <path d="M310,150 C350,150 350,35 388,35" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <path d="M310,160 L388,135" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <path d="M310,172 C350,172 350,228 388,228" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <rect x="0" y="290" width="740" height="56" rx="6" class="dg-box dg-ghost"/>
+            <text x="370" y="314.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">采样器：每 10 秒把总数以及最活跃的 50 个类型和订阅者记成一个点</tspan><tspan x="370" dy="16" class="dg-s">最近一小时为 10 秒一个点，之后为 5 分钟一个点 · 保存在内存中，重启时丢失</tspan></text>
+            <text x="65" y="212" text-anchor="middle" class="dg-muted"><tspan x="65" dy="0" class="dg-s">本地事件（log:entry）</tspan><tspan x="65" dy="16" class="dg-s">不计入</tspan></text>
+            <text x="120" y="256" text-anchor="middle" class="dg-muted"><tspan x="120" dy="0" class="dg-s">不记录：订阅者</tspan><tspan x="120" dy="16" class="dg-s">收到了哪些事件</tspan></text>
+        </svg>
+    </div>
+    <figcaption>计数器保存在每个副本的内存中；队列大小保存在传输层中。服务器在响应时把各副本加在一起。作为本地事件发布的事件不是流量，不会被计数。</figcaption>
+</figure>
+<p>计数器保存在每个副本的内存中，统计的是该副本做过的事。队列的大小（<em>待处理</em>、<em>处理中</em>、<em>死信</em>）不是计数得来的：它们从传输层读取，所以在数据库或 RabbitMQ 传输层上，每个副本看到的数字都相同。服务器在响应时把各副本加在一起（<a routerLink="/docs/events/copies">运行多个副本</a>）。</p>
+<h2 id="overview">概览标签页</h2>
+<p>对拥有 <code ngNonBindable>events:admin</code> 的人，它是第一个标签页；其他人仍然是“实时”排在最前。</p>
+<ul>
+    <li>总数的<strong>磁贴</strong>：<em>已发布</em>、<em>已投递</em>和<em>失败</em>（每个都显示最近一分钟的每秒速率，以及启动以来的计数）、<em>积压</em>（待处理和处理中）、<em>死信</em>、<em>连接</em>（含已发送和已丢弃的套接字帧）以及<em>传输</em>（它的名称；当重启会丢失其队列时，会显示“非持久”）。服务器具备相应功能时，还会出现<em>副本</em>磁贴（带问题数量）和<em>已计划</em>磁贴。</li>
+    <li><strong>图表</strong>可选 10 分钟、1 小时或 24 小时（地址中的 <code ngNonBindable>range</code>），每 5、10 或 30 秒刷新一次，也可以不刷新（保存在浏览器中）。速率是计数除以图表的步长；缺失的区间按 0 绘制。页面只在上一次响应到达之后才再次请求，每次出错后等待更久（加倍，最长一分钟，直到收到响应），浏览器标签页被隐藏时则停止请求。</li>
+    <li><strong>最活跃的类型</strong>和<strong>订阅者</strong>。有失败、死信或积压的订阅者排在最前。服务器自己使用的类型（声明为内部受众，例如 <code ngNonBindable>server:heartbeat</code>）默认隐藏，直到你打开<strong>显示系统类型</strong>（地址中的 <code ngNonBindable>systypes=1</code>）；打开后它们会带上“系统”徽章。</li>
+    <li><strong>需要关注</strong>会列出：有死信的订阅者、最近一小时内出现过失败的订阅者、积压比上一次读数增加了的订阅者，以及积压已有 60 秒无人处理的订阅者。服务器没有“积压在增长”这个字段：Console 是用两次读数算出来的，所以刚打开页面时它只有一次读数。</li>
+</ul>
+<h2 id="pages">单个类型的页面，单个订阅者的页面</h2>
+<ul>
+    <li><strong><code ngNonBindable>/events/types/&lt;type&gt;</code></strong>：已发布、已投递、速率、最近发布时间；一张图表；绑定到它的订阅者；最近的事件；该类型的计划事件；以及<strong>发布测试事件</strong>（<code ngNonBindable>events:publish</code>；类型不可发布时会禁用并说明原因）。可以从目录的一行、地图、“实时”标签页和事件对话框打开它。没有 <code ngNonBindable>events:admin</code> 的人仍然能打开这个页面，只是没有数字和绑定，页面会说明这一点。</li>
+    <li><strong><code ngNonBindable>/events/subscribers/&lt;key&gt;</code></strong>：已投递、失败、已重试、进入死信、速率、最近一次投递、最近一次失败及其错误（最多 300 个字符，从不包含堆栈）；图表；它匹配的类型；最近的事件；对消费组来说，还有它的死信和它的<a routerLink="/docs/events/queues" fragment="console">操作</a>。列表中没有的键（例如 <code ngNonBindable>flows.triggers</code>，列表把它替换成每个流程一项）只显示数字。</li>
+</ul>
+<h2 id="meaning">这些数字的含义</h2>
+<table>
+    <thead>
+        <tr><th>数字</th><th>统计的是</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>published</strong>（按类型）</td><td>总线在本副本上接受的事件。<strong>本地事件不计入</strong>：作为 <code ngNonBindable>local</code> 发布的事件从不离开进程，也不算部署的流量。最常见的是 <code ngNonBindable>log:entry</code>，每条被捕获的日志行一个；它在数字中既不算发布，也不算投递。<code ngNonBindable>server:heartbeat</code> 和 <code ngNonBindable>log:remote</code> 是真正的事件，会被计数（作为内部类型）</td></tr>
+        <tr><td><strong>delivered</strong></td><td>按订阅者：列出的广播处理器中已返回的调用次数，加上成功的消费组投递。按类型：该类型的同样总和。流程或作业的<em>已启动</em>和<em>已恢复</em>算作已投递。向套接字的扇出不是订阅者；它的帧计入<em>已发送的套接字帧</em></td></tr>
+        <tr><td><strong>failed</strong></td><td>每次失败的尝试，包括重试：处理器抛出异常或超时。无法启动或恢复的流程或作业</td></tr>
+        <tr><td><strong>retried</strong>、<strong>dead-lettered</strong></td><td>已重新安排的尝试；已变成死信的投递</td></tr>
+        <tr><td><strong>pending</strong>、<strong>in flight</strong>、<strong>dead</strong></td><td>传输层此刻对某个消费组的看法（不是副本计数得来的；在持久传输层上由各副本共享）</td></tr>
+        <tr><td><strong>scheduled</strong></td><td>正在等待的延迟事件，包括总数中的和按类型的</td></tr>
+        <tr><td><strong>rate</strong></td><td>每秒：类型是已发布，订阅者是已投递，根据最近六个 10 秒的采样计算</td></tr>
+        <tr><td><strong>CPU</strong>（系统页面，副本）</td><td><strong>一个核心</strong>的百分比，所以可以超过 100（两个满载的核心读数为 200）。服务器还会报告它可以使用的核心数（<code ngNonBindable>GET /status</code> 中的 <code ngNonBindable>cpuCores</code>，心跳中的 <code ngNonBindable>status.cores</code>），Console 会显示“14.5 % of 8 cores”</td></tr>
+        <tr><td><strong>versions</strong></td><td><code ngNonBindable>GET /version</code>、<code ngNonBindable>capabilities.version</code> 以及 <code ngNonBindable>GET /api/qd/versions</code> 中的 <code ngNonBindable>serverVersion</code> 都是服务器包的版本。<code ngNonBindable>supportedVersions</code> 和 <code ngNonBindable>preferredVersion</code> 是 API 的版本。如果你给出了应用的版本，心跳会报告应用的版本</td></tr>
+        <tr><td><strong>since</strong></td><td>响应的副本是何时启动的。计数器在重启时从零开始</td></tr>
+    </tbody>
+</table>
+<h2 id="not-recorded">不记录什么</h2>
+<ul>
+    <li><strong>订阅者收到了哪些事件。</strong>订阅者页面会写明这不是投递日志。<code ngNonBindable>GET /events/history?subscriber=&lt;key&gt;</code> 返回 <code ngNonBindable>&#123; "items": [], "total": 0, "recorded": false &#125;</code>，因为随附的传输层在处理完一次投递之后都不会保留它。能保留的传输层可以提供这个功能。</li>
+    <li><strong>超过最近 24 小时的时间序列</strong>，以及跨重启的任何内容：数字和采样都在内存中。</li>
+    <li><strong>清闲类型的图表。</strong>每个 10 秒的采样中，只有最活跃的 50 个类型和订阅者会得到一个点（有活动或有积压的）。从未进入过其中的类型没有历史（404 <code ngNonBindable>no_history</code>）；它的页面会改为用它自己响应中的数据显示最近一小时。</li>
+    <li><strong>没有人声明过的类型</strong>：最多逐个统计 <strong>200 个不同的名称</strong>，三种服务器的做法相同，其余的合并计为 <code ngNonBindable>(other undeclared)</code>，所以凭空编造的类型名称不能把真实的挤出去。已声明的类型绝不会为了给未声明的类型腾位置而被丢掉。对各副本汇总的类型也是同一个名额。</li>
+</ul>
+<h2 id="api">路由与命令</h2>
+<p>都在 <code ngNonBindable>/api/v1/qd</code> 之下，都需要 <code ngNonBindable>events:admin</code>。数字关闭时，每个路由都返回 200 <code ngNonBindable>&#123; "enabled": false &#125;</code>。</p>
+<table>
+    <thead>
+        <tr><th>路由</th><th>响应</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /events/stats?types=&amp;subscribers=&amp;copy=&amp;internal=</code></td><td>总数、最活跃的类型和订阅者（各 1 到 100 个，默认 10），对各副本汇总（<code ngNonBindable>copy=&lt;instanceId&gt;</code> 读取某一个副本，见<a routerLink="/docs/events/copies" fragment="summed">副本</a>）。当类型声明为内部受众时，<code ngNonBindable>types</code> 中的这一行带有 <code ngNonBindable>internal: true</code>；<code ngNonBindable>internal=0</code>（或 <code ngNonBindable>false</code>）会把这些行从 <code ngNonBindable>types</code> 中去掉，后面的行顺次上移，而总数仍然包含它们；<code ngNonBindable>1</code>、<code ngNonBindable>true</code> 或不带值则保留它们；其他任何值都返回 400</td></tr>
+        <tr><td><code ngNonBindable>GET /events/stats/history?from=&amp;to=&amp;step=&amp;type=&amp;subscriber=</code></td><td>点 <code ngNonBindable>&#123; t, published, delivered, failed, pending, inFlight, dead &#125;</code>。<code ngNonBindable>from</code>、<code ngNonBindable>to</code> 为纪元秒，默认是最近一小时；<code ngNonBindable>step</code> 在最近一小时内为 10，否则为 300，或取 10 到 86400。前三个是截至 <code ngNonBindable>t</code> 的区间内的计数，其余是瞬时值</td></tr>
+        <tr><td><code ngNonBindable>GET /events/types/&lt;type&gt;/stats</code></td><td>一个类型（如果是内部类型，则带 <code ngNonBindable>internal</code>），附带最近一小时；404 <code ngNonBindable>unknown_type</code></td></tr>
+        <tr><td><code ngNonBindable>GET /events/subscribers/&lt;key&gt;/stats</code></td><td>一个订阅者；404 <code ngNonBindable>unknown_subscriber</code>，对于你无权读取的流程或作业也是如此（响应与不存在时完全一样）</td></tr>
+        <tr><td><code ngNonBindable>GET /events/history?subscriber=&lt;key&gt;</code></td><td>见上文</td></tr>
+    </tbody>
+</table>
+<p>每 10 秒得到一个点的 50 个最活跃类型，其历史列表的顺序是：先是已声明的非内部类型，然后是已声明的内部类型，最后是未声明的类型。无效的查询返回 400 <code ngNonBindable>&#123; "error", "field", "code": "invalid_request" &#125;</code>。在终端中：<code ngNonBindable>events stats [--type &lt;type&gt;] [--subscriber &lt;key&gt;] [--top &lt;n&gt;] [--json]</code>。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://server.example/api/v1/qd/events/stats?types=5&amp;subscribers=5"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "enabled": true, "instanceId": "230a82a6-…", "instances": 1, "copies": 1, "since": "2026-12-25T23:16:10.431Z",
+  "totals": &#123; "published": 5, "delivered": 4, "failed": 1, "pending": 0, "inFlight": 0, "dead": 1,
+             "socketsSent": 0, "socketsDropped": 0, "connections": 0,
+             "rates": &#123; "published": 0.5, "delivered": 0.4, "failed": 0.1 &#125; &#125;,
+  "types": [ &#123; "type": "order:created", "published": 3, "delivered": 3, "rate": 0.3 &#125; ],
+  "subscribers": [ &#123; "key": "shop.fails", "kind": "handler", "source": "shop", "group": "shop.fails",
+                    "delivered": 0, "failed": 1, "deadLettered": 1, "dead": 1, "lastError": "nope" &#125; ]
+&#125;</code></pre>
+</div>
+<h2 id="off">关闭这些数字</h2>
+<p>计数在每次发布和每次处理器调用时，只花费一次时钟读取、一次映射查找和若干整数自增。要停止它以及采样器，请设置选项 <code ngNonBindable>eventStats: false</code>（Node.js）、<code ngNonBindable>event_stats=False</code>（Python）或 <code ngNonBindable>EventStats = false</code>（.NET），或环境变量 <code ngNonBindable>QD_EVENT_STATS=0</code>。此后这些路由会返回 <code ngNonBindable>&#123; "enabled": false &#125;</code>。</p>
+<h2 id="debugging">当某件事没有发生</h2>
+<ol>
+    <li>打开该类型的页面。<strong>已发布为 0</strong>：你正在查看的任何副本上都没有东西发布过它；请检查发布者、<a routerLink="/docs/events/declaring">声明</a>和 <code ngNonBindable>events publish</code>。</li>
+    <li>已发布，但没有订阅者与它绑定：没有人的模式能匹配它。<a routerLink="/docs/events/subscribers">地图</a>会显示没有任何响应的类型。</li>
+    <li>某个已绑定的订阅者的<strong>失败</strong>大于 0：先看<em>最近错误</em>，再看它的消费组的死信。</li>
+    <li><strong>待处理</strong>在增长而<strong>处理中</strong>为 0：该消费组被暂停、被限速，或没有副本在消费它。参见<a routerLink="/docs/events/queues">消费组就是队列</a>和<a routerLink="/docs/events/copies">副本</a>。</li>
+</ol>

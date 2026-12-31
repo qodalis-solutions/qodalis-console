@@ -1,0 +1,172 @@
+<!-- source: 0bd5022fc5e6e495 -->
+<h1>Экспорт и загрузки</h1>
+<p>Каждый отчёт можно скачать в нескольких форматах из Console, из терминала и через API. Форматы, которые предлагает сервер, перечислены в ответе <code ngNonBindable>GET /api/v1/qd/capabilities</code> (<code ngNonBindable>reports.formats</code>), поэтому Console показывает только то, что установлено.</p>
+<table>
+    <thead>
+        <tr><th>Формат</th><th>Пакет</th><th>Содержимое</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>csv</code></td><td>reports</td><td>Один набор данных (<code ngNonBindable>dataset=</code>) или zip с отдельным CSV для каждого набора. UTF-8 с BOM, кавычки по RFC 4180, CRLF, разделитель <code ngNonBindable>,</code> (<code ngNonBindable>separator=semicolon</code> для <code ngNonBindable>;</code>). Заголовок: подпись столбца (или ключ); скрытые столбцы пропускаются</td></tr>
+        <tr><td><code ngNonBindable>json</code></td><td>reports</td><td>Запуск: параметры, наборы данных со строками, данные графиков, показатели, тексты</td></tr>
+        <tr><td><code ngNonBindable>html</code></td><td>reports</td><td>Одна самодостаточная страница: заголовок, параметры, время запуска, показатели, каждая строка таблиц (до <code ngNonBindable>maxRows</code>), графики в виде встроенного SVG, текст. Без внешних URL; стили для печати включены. Ссылки markdown в тексте выглядят как <code ngNonBindable>text (url)</code></td></tr>
+        <tr><td><code ngNonBindable>svg</code></td><td>reports</td><td>Один блок с графиком (<code ngNonBindable>block=</code>)</td></tr>
+        <tr><td><code ngNonBindable>xlsx</code></td><td>reports-xlsx</td><td>Лист <em>Summary</em> (параметры и показатели), затем по листу на каждый набор данных в порядке определения, с типизированными ячейками и числовыми форматами, закреплённой строкой заголовка, автофильтром и шириной столбцов</td></tr>
+        <tr><td><code ngNonBindable>pdf</code></td><td>reports-pdf</td><td>HTML-экспорт, распечатанный headless Chromium: размер и ориентация страницы, фоны, колонтитул с заголовком, нижний колонтитул со временем запуска и <code ngNonBindable>Page x of y</code></td></tr>
+        <tr><td><code ngNonBindable>png</code></td><td>reports-pdf</td><td>Один блок с графиком (<code ngNonBindable>block=</code>; необязателен, если в отчёте ровно один график), снимок в масштабе 2x (график 800 x 420 даёт изображение 1600 x 840)</td></tr>
+    </tbody>
+</table>
+<h2 id="downloading">Скачивание</h2>
+<div class="code-block">
+    <span class="code-label">bash curl</span>
+    <pre ngNonBindable><code># run the report and download in one call
+curl -H "Authorization: Bearer $TOKEN" -OJ \
+  "https://server/api/v1/qd/reports/sales/export?format=csv&amp;dataset=daily&amp;params=%7B%22range%22%3A%22last-30-days%22%7D&amp;timeZone=Europe/Chisinau"</code></pre>
+</div>
+<p><code ngNonBindable>GET /api/v1/qd/reports/&#123;id&#125;/export</code> принимает:</p>
+<table>
+    <thead>
+        <tr><th>Параметр запроса</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>format</code></td><td>идентификатор формата из таблицы выше</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>значения параметров в виде JSON, закодированного для URL (период дат может быть пресетом, <code ngNonBindable>&#123;from, to&#125;</code> или текстом <code ngNonBindable>from..to</code>)</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>часовой пояс IANA, по умолчанию <code ngNonBindable>UTC</code>; от него зависят пресеты, группировка по периодам, даты в файлах и имя файла</td></tr>
+        <tr><td><code ngNonBindable>dataset</code></td><td>csv: единственный набор данных для экспорта</td></tr>
+        <tr><td><code ngNonBindable>block</code></td><td>svg и png: блок с графиком</td></tr>
+        <tr><td><code ngNonBindable>separator</code></td><td>csv: <code ngNonBindable>comma</code> (по умолчанию) или <code ngNonBindable>semicolon</code></td></tr>
+        <tr><td><code ngNonBindable>pageSize</code>, <code ngNonBindable>landscape</code></td><td>pdf: переопределяют настройки для этой загрузки (<code ngNonBindable>A4</code>, <code ngNonBindable>Letter</code>, <code ngNonBindable>A3</code>, <code ngNonBindable>Legal</code>; <code ngNonBindable>true</code>)</td></tr>
+    </tbody>
+</table>
+<p>В ответе приходит файл с <code ngNonBindable>Content-Disposition: attachment; filename="..."</code> (и <code ngNonBindable>filename*</code> по RFC 5987). Запуск сохраняется вместе со строками и файлом (источник <code ngNonBindable>export</code>), поэтому он виден в истории запусков. Чтобы экспортировать уже имеющийся запуск, используйте <code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;/export?format=</code> (строки должны быть сохранены: запуск, который только просматривали, отвечает 404 <code ngNonBindable>not_found</code>; файл, созданный раньше, по-прежнему отдаётся).</p>
+<p><strong>Имена файлов</strong> имеют вид <code ngNonBindable>&lt;report-id&gt;-&lt;yyyy-MM-dd-HHmm&gt;.&lt;ext&gt;</code> в часовом поясе запуска, а для одной части отчёта (CSV одного набора данных, SVG или PNG одного графика) — <code ngNonBindable>&lt;report-id&gt;-&lt;dataset-or-block&gt;-&lt;yyyy-MM-dd-HHmm&gt;.&lt;ext&gt;</code>.</p>
+<p>В терминале команда <code ngNonBindable>reports export &lt;id&gt; --format csv --dataset daily --param range=last-7-days</code> выводит <strong>подписанную ссылку</strong> на файл (в выводе терминала нет блока с файлом, поэтому веб-терминал открывает ссылку). Меню экспорта в Console сохраняет файл сразу.</p>
+<h2 id="signed-links">Подписанные ссылки</h2>
+<p>Ссылка отдаёт сохранённый файл <strong>без входа</strong>; так работают письма и ссылки, которыми делятся:</p>
+<div class="code-block">
+    <pre ngNonBindable><code>POST /api/v1/qd/reports/&#123;id&#125;/runs/&#123;runId&#125;/link      &#123; "format": "pdf", "expiresInHours": 48 &#125;
+-&gt; &#123; "url": "https://server/api/qd/reports/files/&lt;token&gt;", "token": "&lt;token&gt;", "expiresAt": "2026-12-21T10:30:00.000Z", "name": "sales-2026-12-19-1030.pdf" &#125;</code></pre>
+</div>
+<ul>
+    <li>Токен имеет вид <code ngNonBindable>base64url("&lt;runId&gt;.&lt;format&gt;.&lt;expirySeconds&gt;").base64url(HMAC-SHA256)</code> и подписан ключом из настройки <code ngNonBindable>linkSecret</code>. Если <code ngNonBindable>linkSecret</code> пуст, ключ создаётся один раз и хранится в состоянии плагина, поэтому ссылки переживают перезапуски (задайте его явно, если ссылками пользуются несколько серверов).</li>
+    <li>По умолчанию <code ngNonBindable>expiresInHours</code> равно 24, максимум — <code ngNonBindable>runRetentionDays x 24</code>. Неверный токен даёт 404, просроченный — <strong>410</strong> <code ngNonBindable>link_expired</code>. Сравнение выполняется за постоянное время.</li>
+    <li>Запуск должен быть сохранён вместе со строками и файлами (то есть экспортирован или плановый). Файлы лежат в <code ngNonBindable>&lt;filesDir&gt;/&lt;runId&gt;/&lt;name&gt;</code> (по умолчанию <code ngNonBindable>filesDir</code> — <code ngNonBindable>&lt;dataDir&gt;/reports/files</code>) и удаляются вместе с запуском через <code ngNonBindable>runRetentionDays</code>.</li>
+    <li>Ссылки <strong>абсолютные</strong>: берётся опция <code ngNonBindable>publicBaseUrl</code>, если она задана, иначе — источник запроса, который их создал (определяется так же, как другие абсолютные URL сервера; заголовки <code ngNonBindable>X-Forwarded-*</code> учитываются только за доверенным прокси). У плановой доставки запроса нет, поэтому для ссылок в сообщениях ей нужен <code ngNonBindable>publicBaseUrl</code>.</li>
+</ul>
+<p>Относитесь к ссылке как к паролю: любой, у кого она есть, может скачать файл до истечения срока. Создавайте ссылки с коротким сроком и задайте <code ngNonBindable>linkSecret</code> явно, если когда-нибудь понадобится аннулировать все ссылки (для этого его меняют).</p>
+<h2 id="csv-and-spreadsheet-formula-protection">Защита CSV и электронных таблиц от формул</h2>
+<p>Отчёт может содержать текст, который написал кто-то другой (имя, комментарий). Ячейка, которую электронная таблица прочтёт как формулу, — способ атаковать человека, открывшего файл. Поэтому:</p>
+<ul>
+    <li><strong>CSV</strong>: ячейка, тип столбца которой не <code ngNonBindable>number</code>, <code ngNonBindable>integer</code> и не <code ngNonBindable>boolean</code>, а текст начинается с <code ngNonBindable>=</code>, <code ngNonBindable>+</code>, <code ngNonBindable>-</code>, <code ngNonBindable>&#64;</code>, табуляции или возврата каретки, записывается с ведущим <code ngNonBindable>'</code>. Числа и логические значения записываются как есть.</li>
+    <li><strong>XLSX</strong>: такой текст записывается как <strong>строковая ячейка</strong>, но не как формула. Из текста никогда не создаётся ячейка с формулой.</li>
+</ul>
+<h2 id="xlsx-details">Подробности об XLSX</h2>
+<p>Установите <code ngNonBindable>reports-xlsx</code> (Node: <a href="https://github.com/exceljs/exceljs" target="_blank" rel="noopener">exceljs</a>, Python: openpyxl, .NET: ClosedXML). Он добавляет формат <code ngNonBindable>xlsx</code>; настраивать ничего не нужно.</p>
+<ul>
+    <li>числа остаются числами, даты — датами, всё остальное — строками; целые числа больше 2^53, пришедшие как текст, остаются текстом;</li>
+    <li>ячейки <code ngNonBindable>percent</code> сохраняют значение из отчёта (25 для 25 %) с форматом <code ngNonBindable>#,##0.0"%"</code>; изменение показателя — это доля, которая отображается как <code ngNonBindable>0.0%</code>;</li>
+    <li>дата и время записываются как местное время часового пояса запуска; длительности — это доля суток с форматом <code ngNonBindable>[h]:mm:ss</code>.</li>
+</ul>
+<h2 id="pdf-and-png-chromium">PDF и PNG: Chromium</h2>
+<p><code ngNonBindable>reports-pdf</code> управляет headless-браузером <strong>Chromium</strong>; пакет его <strong>не</strong> скачивает. Установите браузер один раз на машине (или в образе), где работает сервер. Без браузера (или с неверным <code ngNonBindable>chromiumPath</code>) экспорт в PDF или PNG отвечает 400 <code ngNonBindable>format_unavailable</code> с сообщением о том, как его установить; остальная часть сервера не затрагивается.</p>
+<p>Настройки (на странице плагина в Console; считываются при каждом экспорте):</p>
+<table>
+    <thead>
+        <tr><th>Ключ</th><th>По умолчанию</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>chromiumPath</code></td><td><code ngNonBindable>""</code></td><td>Исполняемый файл Chromium или Chrome; если пусто, используется Chromium, которым управляет Playwright</td></tr>
+        <tr><td><code ngNonBindable>pageSize</code></td><td><code ngNonBindable>A4</code></td><td><code ngNonBindable>A4</code>, <code ngNonBindable>Letter</code>, <code ngNonBindable>A3</code> или <code ngNonBindable>Legal</code></td></tr>
+        <tr><td><code ngNonBindable>landscape</code></td><td><code ngNonBindable>false</code></td><td>Альбомная ориентация вместо книжной</td></tr>
+        <tr><td><code ngNonBindable>maxConcurrent</code></td><td><code ngNonBindable>2</code></td><td>Сколько страниц отрисовывается одновременно (от 1 до 8); остальные экспорты ждут свободного места</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code># Playwright's managed Chromium, in the cache of the user that runs the server
+npx playwright-core install chromium
+# Docker / a slim Linux image: also the system libraries Chromium needs
+npx playwright-core install --with-deps chromium
+# or the distribution's package, then set chromiumPath to /usr/bin/chromium
+apt-get install -y chromium</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports-pdf
+playwright install chromium             # add --with-deps in a slim Docker image</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code># Microsoft.Playwright ships a script that needs PowerShell (pwsh); it is copied next to your build output
+dotnet build
+pwsh bin/Debug/net10.0/playwright.ps1 install chromium
+pwsh bin/Release/net10.0/playwright.ps1 install --with-deps chromium   # Docker / slim Linux
+# without pwsh: npx playwright-core install chromium, or point chromiumPath at a Chromium you have</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">dockerfile Docker (Node server)</span>
+    <pre ngNonBindable><code>FROM node:22-slim
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev \
+ &amp;&amp; npx playwright-core install --with-deps chromium \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY . .
+CMD ["node", "server.js"]</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">dockerfile Docker (use the distribution's Chromium)</span>
+    <pre ngNonBindable><code>FROM node:22-slim
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends chromium fonts-liberation \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+# then set the plugin's chromiumPath setting to /usr/bin/chromium</code></pre>
+</div>
+<p>Как это работает: <strong>один браузер на процесс</strong> запускается при первом экспорте и затем используется повторно (если он упал, запускается заново), а при остановке сервера закрывается. Каждый экспорт открывает страницу в новом контексте с <strong>отключённым JavaScript и заблокированными сетевыми запросами</strong> (HTML отчёта самодостаточен), печатает её или делает снимок и закрывает. Одновременно открыто не больше <code ngNonBindable>maxConcurrent</code> страниц, поэтому на небольшом сервере (контейнер на 512 МБ) задайте <code ngNonBindable>maxConcurrent</code> равным 1. Шрифты: в урезанном образе нужен пакет со шрифтами (например, <code ngNonBindable>fonts-liberation</code>), иначе текст отображается запасными шрифтами.</p>
+<h2 id="adding-a-format">Добавление формата</h2>
+<p>Формат — это экспортёр: объект с полями <code ngNonBindable>format</code>, <code ngNonBindable>title</code>, <code ngNonBindable>contentType</code>, <code ngNonBindable>extension</code> и методом <code ngNonBindable>export(run, definition, options)</code>, который возвращает байты. Зарегистрируйте его через <code ngNonBindable>addExporter</code> (<code ngNonBindable>add_exporter</code>, <code ngNonBindable>AddExporter</code> или <code ngNonBindable>IReportExporter</code> в DI на .NET), и он появится в <code ngNonBindable>/capabilities</code>, в меню экспорта Console и в команде <code ngNonBindable>reports export</code>:</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addExporter(&#123;
+    format: 'txt',
+    title: 'Plain text',
+    contentType: 'text/plain; charset=utf-8',
+    extension: 'txt',
+    export: (run) =&gt; Buffer.from(Object.values(run.stats).map((s) =&gt; String(s.value)).join('\n')),
+&#125;);</code></pre>
+</div>
+<h2 id="api-and-worker">API и воркер</h2>
+<p>Хост может вынести Chromium (и фоновую работу) из процесса API. Для этого плагин запускается <strong>дважды</strong>: в API с <code ngNonBindable>background: false</code> и без <code ngNonBindable>reports-pdf</code>, а в воркере — с <code ngNonBindable>background: true</code> и <code ngNonBindable>reports-pdf</code>. Оба используют одну и ту же базу данных отчётов, один плагин jobs и <strong>одну папку с файлами</strong>. Процесс, который не может выполнить часть работы, передаёт её тому, кто может; без плагина jobs ничего не меняется.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// API process: no Chromium
+builder.addPlugin(reportsEntry, &#123; background: false, filesDir: '/shared/reports-files', publicBaseUrl: 'https://example.com' &#125;);
+
+// worker process: schedules, PDF and PNG
+builder.addPlugin(reportsEntry, &#123; background: true, filesDir: '/shared/reports-files' &#125;);
+builder.addPlugin(reportsPdfEntry);</code></pre>
+</div>
+<ul>
+    <li><strong>Общая папка с файлами обязательна.</strong> <code ngNonBindable>filesDir</code> должен быть одним общим томом: воркер записывает файл, а API отдаёт его по ссылке. Если файла воркера нет в <code ngNonBindable>filesDir</code> API, запуск завершается как <code ngNonBindable>failed</code> с <code ngNonBindable>file_unavailable</code>. Задайте в обоих один и тот же <code ngNonBindable>linkSecret</code>.</li>
+    <li><strong>Передача работы</strong> идёт через очередь в хранилище отчётов, а не через планировщик jobs: это запуск в статусе <code ngNonBindable>queued</code>, который несёт свой запрос. Каждый процесс с <code ngNonBindable>background: true</code> и плагином jobs проверяет очередь раз в 5 секунд и берёт запуски, которые способен выполнить (захват — одно атомарное обновление, поэтому два воркера никогда не выполняют один запуск).</li>
+    <li><strong>Какие форматы есть у воркера.</strong> Каждый воркер записывает сигнал активности (свои форматы и время) при запуске и раз в минуту; сигнал не старше 3 минут считается живым. <code ngNonBindable>GET /api/v1/qd/capabilities</code> показывает <code ngNonBindable>reports.formats</code> (этот процесс) и <strong><code ngNonBindable>reports.queuedFormats</code></strong> (форматы, которые есть только у живого воркера).</li>
+    <li><strong>Экспорты в очереди.</strong> <code ngNonBindable>GET</code> или <code ngNonBindable>POST /reports/&#123;id&#125;/export</code> (и <code ngNonBindable>GET /reports/&#123;id&#125;/runs/&#123;runId&#125;/export</code>) в формате, которого нет у этого процесса, но есть у живого воркера, отвечает <strong>202</strong> <code ngNonBindable>&#123; runId, reportId, status: "queued", format &#125;</code> вместо файла. Следите за ним через <code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code>. Если живого воркера с этим форматом нет, ответ остаётся 400 <code ngNonBindable>format_unavailable</code> ("... and no worker that can make it is running").</li>
+    <li><strong>События.</strong> Воркер публикует <code ngNonBindable>reports:export-ready</code> (<code ngNonBindable>runId</code>, <code ngNonBindable>reportId</code>, <code ngNonBindable>format</code>, <code ngNonBindable>user</code>, <code ngNonBindable>name</code>) или <code ngNonBindable>reports:export-failed</code> (<code ngNonBindable>error</code>) для пользователя, который запросил экспорт.</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>GET /api/v1/qd/reports/runs/r_01H...
+&#123; "runId": "r_01H...", "reportId": "sales", "kind": "export", "status": "done", "format": "pdf", "queuedAt": "2026-12-21T10:00:00.000Z",
+  "file": &#123; "format": "pdf", "name": "sales-2026-12-21-1000.pdf", "size": 48211, "url": "https://server/api/qd/reports/files/eyJ...", "expiresAt": "2026-12-22T10:00:00.000Z" &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>status</code> принимает значения <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>done</code> или <code ngNonBindable>failed</code>. Статус <code ngNonBindable>done</code> несёт <code ngNonBindable>file</code> с подписанной ссылкой, которая работает без входа; <code ngNonBindable>failed</code> несёт <code ngNonBindable>error: &#123; code, message &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Сбой</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_worker</code></td><td>запуск в очереди, который не взял ни один воркер за 10 минут</td></tr>
+        <tr><td><code ngNonBindable>interrupted</code></td><td>выполнявшийся запуск, у которого остановился воркер</td></tr>
+        <tr><td><code ngNonBindable>file_unavailable</code></td><td>воркер создал файл, но его нет в <code ngNonBindable>filesDir</code> API: папка не общая</td></tr>
+    </tbody>
+</table>
+<p><strong>Терминал и MCP.</strong> <code ngNonBindable>reports export &lt;id&gt; --format pdf</code> показывает индикатор ("Waiting for the worker...") и выводит ссылку, когда файл готов, — ждать он будет до <code ngNonBindable>timeoutSeconds</code> + 30 секунд; после этого команда выводит id запуска, а позже статус запуска можно посмотреть командой <code ngNonBindable>reports run-status &lt;runId&gt;</code>. Инструмент MCP <code ngNonBindable>reports_export</code> отвечает <code ngNonBindable>&#123; status: "queued", runId &#125;</code>, а следить за запуском можно инструментом <code ngNonBindable>reports_run_status</code> (<code ngNonBindable>reports:read</code>, аргумент <code ngNonBindable>runId</code>). В меню экспорта Console показывает «Готовим … (в воркере)» и скачивает файл, когда он готов.</p>
+<p>О запуске расписания «сейчас» на разделённом хосте рассказано на <a routerLink="/docs/reports/schedules" fragment="api-and-worker">странице «Расписания и доставка»</a>.</p>

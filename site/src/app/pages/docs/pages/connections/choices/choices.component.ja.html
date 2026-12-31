@@ -1,0 +1,47 @@
+<!-- source: 06db102871717f7b -->
+<h1>選択肢プロバイダー</h1>
+<p>値がサーバー上に存在するもの（接続、権限、タイムゾーン、プロジェクト）の名前になる設定は、<strong>選択肢プロバイダー</strong>から候補を受け取る<strong>セレクト</strong>になります。そのため、入力する代わりに、一覧から選べます。</p>
+<h2 id="admin">管理者に見えるもの</h2>
+<p>プラグインの設定では、選択肢のある項目は検索できるセレクトになり、複数の値を持つ設定はチップ表示の複数選択になります。一覧が縮退しうる場合（その背後にある権限が本人にないとき）は、項目が自由入力に切り替わります。一覧にない値を受け付ける項目（パターン、まだ存在しない名前）もあり、その場合、一覧は候補として示されるだけです。</p>
+<h2 id="shipped">サーバーが標準で持つプロバイダー</h2>
+<table>
+    <thead>
+        <tr><th>プロバイダー</th><th>提供するもの</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections</code></td><td>接続。パラメーターは <code ngNonBindable>kind</code>、<code ngNonBindable>types</code>、そして <em>なし</em> の項目を加える <code ngNonBindable>none=&lt;label&gt;</code></td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td>その人が使えるシークレット</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>呼び出し元が持つ権限</td></tr>
+        <tr><td><code ngNonBindable>mcp-tools</code></td><td>サーバーの MCP ツール</td></tr>
+        <tr><td><code ngNonBindable>cache-namespaces</code></td><td>キャッシュの名前空間</td></tr>
+        <tr><td><code ngNonBindable>time-zones</code></td><td>IANA タイムゾーン</td></tr>
+        <tr><td><code ngNonBindable>event-types</code></td><td>宣言されたイベントの種類</td></tr>
+        <tr><td><code ngNonBindable>data-sources</code></td><td>データエクスプローラーのソース</td></tr>
+    </tbody>
+</table>
+<p>プラグインは、独自のプロバイダーを追加します（グループ、ユーザー、Docker のホストとコンテナー、フロー、ジョブ、レポート、メッセージングのテンプレート、タスクのプロジェクトなど）。</p>
+<h2 id="route">ルート</h2>
+<p><code ngNonBindable>GET /api/v1/qd/choices/&#123;provider&#125;?q=&amp;&lt;params&gt;</code> は、サインイン済みの呼び出し元なら誰にでも <code ngNonBindable>&#123; items, total &#125;</code> を返します。<code ngNonBindable>GET /api/v1/qd/config/choices/&#123;provider&#125;</code>（<code ngNonBindable>config:read</code>）は、古い別名です。1 つの応答に含まれる選択肢は最大 <strong>50</strong> 件で、<code ngNonBindable>total</code> は一致した件数です。未知のプロバイダーは 404 <code ngNonBindable>unknown_choice_provider</code> になります。選択肢は <code ngNonBindable>&#123; value, label?, description?, group?, badge?, disabled? &#125;</code> の形です。</p>
+<h2 id="authors">プラグイン作成者向け</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>builder.addChoiceProvider(
+    'billing.plans',
+    async (&#123; q, params, caller &#125;) =&gt;
+        plans.filter((p) =&gt; !q || p.id.includes(q)).map((p) =&gt; (&#123; value: p.id, label: p.title &#125;)),
+    &#123; permission: 'billing:read' &#125;,
+);
+
+export const settings: QdConfigSettingDefinition[] = [
+    &#123; key: 'plan', label: 'Plan', type: 'string', choices: &#123; provider: 'billing.plans', params: &#123; group: 'team' &#125;, allowCustom: false &#125; &#125;,
+    &#123; key: 'hosts', label: 'Hosts', type: 'string[]', choices: &#123; provider: 'docker.hosts' &#125; &#125;,
+];</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>choices: &#123; provider, params?, allowCustom? &#125;</code> は、<code ngNonBindable>string</code>（値 1 つ）と <code ngNonBindable>string[]</code>（複数）で使えます。書き込み時には、<code ngNonBindable>allowCustom</code> が設定されていない限り、サーバーが各値をプロバイダーに照らして確認します。</li>
+    <li><code ngNonBindable>addChoiceProvider(id, provider, &#123; permission?, has?, replace? &#125;)</code>: id は小文字、数字、<code ngNonBindable>_</code>、<code ngNonBindable>-</code>、<code ngNonBindable>.</code> で構成します。同じ id を 2 回登録すると、<code ngNonBindable>replace</code> がない限り例外になります。呼び出し元が <code ngNonBindable>permission</code> を持っていなければ、応答は空の一覧になります。<code ngNonBindable>has(value, request)</code> は、そのプロバイダーがまさにその値を提供するかどうかを答えるもので、応答が <code ngNonBindable>q</code> で絞り込まれるプロバイダー向けです。</li>
+    <li>プロバイダーは呼び出し元（<code ngNonBindable>request.caller</code>）に合わせて答えます。呼び出し元が見たり付与したりできないものが、一覧に出ることはありません。</li>
+    <li>フローのステップ入力とジョブのパラメーターでも、同じキーワードが使えます。<code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> を使うと、プロバイダーのパラメーターを、フォーム内の別の入力から取れます。</li>
+</ul>
+<h3 id="other-hints-on-a-setting-hints">設定のその他のヒント &#123;#hints&#125;</h3>
+<p>設定の定義には、<code ngNonBindable>placeholder</code>、<code ngNonBindable>unit</code>、<code ngNonBindable>group</code>、<code ngNonBindable>advanced: true</code>（折りたたまれた<em>詳細設定</em>セクションの中）、<code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code>（非表示の設定は必須ではなく、保存済みの値を保持します）を付けられます。<code ngNonBindable>json</code> 設定では <code ngNonBindable>items: &#123; fields, keyField? &#125;</code>（行として編集されます）も付けられます。ヒントを知らない Console は、それを無視します。</p>

@@ -1,0 +1,34 @@
+<!-- source: 483806af9c97968e -->
+<h1>事件页面</h1>
+<p><a routerLink="/docs/console">Qodalis Console</a> 的<strong>事件</strong>页面显示服务器发出的通知。它需要 <code ngNonBindable>events:read</code>。标签页和筛选条件都保存在地址中，所以你可以直接发送链接。比协议 v2 更旧的服务器会显示旧版页面。</p>
+<h2 id="live">实时</h2>
+<p>选择要关注的内容：以标签形式输入的类型模式（<code ngNonBindable>job:*</code>），或者从目录中按插件分组挑选的类型。<strong>在你选择之前，不会关注任何内容。</strong>Console 会在浏览器中记住你上次的选择。过滤由服务器完成，所以页面永远不会收到你没要求的内容。每一行包含时间、类型、来源和摘要。打开它可以看到信封、数据、<strong>复制为 JSON</strong> 和<strong>相关事件</strong>：关联 ID 相同的事件，按起因画成事件链。当事件链是一次流程运行或作业运行时，会有一个指向它的链接。你可以暂停、清空，还能看到因浏览器太慢而丢弃的事件计数。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-live-picker.webp" alt="从目录中挑选要关注的类型" loading="lazy" />
+    <figcaption>实时：选择模式，或从目录中挑选类型</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-detail.webp" alt="事件的详情" loading="lazy" />
+    <figcaption>一个事件：信封、数据和相关事件</figcaption>
+</figure>
+<h2 id="history">历史</h2>
+<p><strong>本服务器副本</strong>最近的 1,000 个事件，可按类型模式、文本和关联 ID 筛选，并分页显示。详情与上面相同。它是给人看的视图，不是日志：它保存在内存中，并按你的受众裁剪。</p>
+<h2 id="catalog">目录</h2>
+<p>每个类型，按插件分组，可搜索：描述、用文字说明谁可以看到它（“已登录用户”“拥有 jobs:read 的人”“仅相关用户”“仅服务器”）、徽标（本地、可发布、不触发流程或作业、自定义）、字段、示例，以及<strong>谁会响应它</strong>（模式匹配的投递组，带它们所属的插件）。拥有 <code ngNonBindable>events:publish</code> 时，可发布的类型有<strong>发布测试事件</strong>：一个根据其字段生成的表单；结果会显示在“实时”中。拥有 <code ngNonBindable>events:admin</code> 时，有<strong>新建事件类型</strong>，并可编辑和删除自定义类型。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-catalog.webp" alt="事件类型目录" loading="lazy" />
+    <figcaption>目录：类型、用文字说明的受众，以及徽标</figcaption>
+</figure>
+<h2 id="delivery">队列</h2>
+<p>传输层（名称、是否持久、本副本的 id，以及已知时的副本数）和组的表格：组、模式、插件、待处理、处理中、死信和最近投递。点击有死信的组可以打开它们（<code ngNonBindable>events:admin</code>）：分页显示，带有类型、时间、尝试次数、错误和数据；对拥有 <code ngNonBindable>events:operate</code> 的人，还可以对所选项或整个组执行<strong>重放</strong>和<strong>丢弃</strong>，每一步都需要确认（系统组会要求你输入它的名称）。在非持久的传输层上，会有一条提示说明组和死信在重启时会丢失。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-dead-letters.webp" alt="某个组的死信" loading="lazy" />
+    <figcaption>某个组的死信，带有“重放”和“丢弃”</figcaption>
+</figure>
+<h2 id="connections">连接</h2>
+<p>谁已连接（<code ngNonBindable>events:admin</code>）：用户、连接时间、地址、协议、订阅、已发送和已丢弃，分页显示。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-connections.webp" alt="“连接”标签页" loading="lazy" />
+    <figcaption>连接：每个已打开的套接字</figcaption>
+</figure>
+<p>页面提供 Console 的十一种语言，列表都是分页的，每个标签页都有各自的错误边界。</p>

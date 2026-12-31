@@ -1,0 +1,78 @@
+<!-- source: a00d0d484c75985d -->
+<h1>Construtor de sites: visão geral</h1>
+<p>
+    O construtor de sites cria sites a partir da Console. Um site é uma árvore de páginas feitas de blocos, com um cabeçalho e um
+    rodapé compartilhados, menus, formulários, imagens e versões que você publica e reverte. O servidor publica o site pronto em um
+    endereço que você escolhe. Esta página é para administradores e editores que querem saber o que o construtor faz antes de
+    começar; a próxima página constrói um primeiro site passo a passo.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-overview.webp" alt="A página Site da Console: a visão geral de um site com seu estado e um botão Publicar" loading="lazy" />
+    <figcaption>A página Site: a visão geral de um site</figcaption>
+</figure>
+
+<h2 id="what-you-get">O que você recebe</h2>
+<ul>
+    <li><strong>Páginas de blocos.</strong> Você monta uma página com blocos prontos (um hero, recursos, um formulário, uma galeria) e edita o texto na própria página, com uma pré-visualização ao vivo. Veja <a routerLink="/docs/site/pages-and-blocks">Páginas e blocos</a>.</li>
+    <li><strong>Temas.</strong> Dez temas vêm com o plugin; outros vêm da Loja de plugins ou de um zip. Veja <a routerLink="/docs/site/themes">Temas</a>.</li>
+    <li><strong>Formulários.</strong> Um formulário em uma página coleta envios que você lê na Console. Veja <a routerLink="/docs/site/forms">Formulários e envios</a>.</li>
+    <li><strong>Menus, redirecionamentos e mídia.</strong> Os menus ligam as páginas, os redirecionamentos mantêm endereços antigos funcionando e as imagens são links para arquivos em Arquivos. Veja <a routerLink="/docs/site/menus-redirects-languages">Menus, redirecionamentos e idiomas</a>.</li>
+    <li><strong>Versões.</strong> Publicar monta o site inteiro em uma versão que entra no ar. Uma versão ruim é revertida colocando uma mais antiga de volta no ar. Veja <a routerLink="/docs/site/publishing">Publicação e versões</a>.</li>
+    <li><strong>Um endereço.</strong> Um site responde sob um caminho do servidor, na raiz dele ou em nomes de domínio próprios. Veja <a routerLink="/docs/site/addresses">Endereços e hosts</a>.</li>
+</ul>
+
+<h2 id="requirements">O que ele exige</h2>
+<ul>
+    <li>O plugin de servidor <code ngNonBindable>site</code>: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
+    <li>O plugin filesystem: as imagens e os documentos de um site são arquivos da página <a routerLink="/docs/using/files">Arquivos</a>, nunca cópias.</li>
+    <li>Para armazenamento permanente, uma conexão SQL: por padrão, a conexão SQL padrão do servidor (ou um banco de dados do plugin databases). Sem nenhuma, ou com a configuração <code ngNonBindable>database</code> definida como <code ngNonBindable>none</code>, os sites ficam na memória e se perdem em uma reinicialização.</li>
+    <li>Permissões. Cada ação tem a sua; veja a tabela abaixo.</li>
+</ul>
+
+<h2 id="who-renders">Quem monta as páginas</h2>
+<p>
+    O servidor Node monta as páginas por conta própria. Os servidores Python e .NET não: a Console (ou a linha de comando
+    <code ngNonBindable>site-engine</code>) as monta e envia o resultado. Você usa o mesmo botão Publicar nos três.
+    Veja <a routerLink="/docs/site/python-and-dotnet">Servidores Python e .NET</a>.
+</p>
+
+<h2 id="three-ways">Três formas de trabalhar</h2>
+<table>
+    <thead><tr><th>Onde</th><th>Para que usar</th></tr></thead>
+    <tbody>
+        <tr><td>A Console, página <strong>Site</strong></td><td>Tudo, com um editor visual.</td></tr>
+        <tr><td>O terminal, comando <code ngNonBindable>site</code></td><td>Scripts e alterações em massa. Tudo o que a Console faz, o comando faz, com as mesmas permissões. Veja <a routerLink="/docs/site/commands-and-mcp">Comandos e ferramentas MCP</a>.</td></tr>
+        <tr><td>Um cliente de IA via MCP</td><td>Ler sites e páginas, escrever páginas, aplicar um tema e publicar.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="permissions">Permissões</h2>
+<table>
+    <thead><tr><th>Permissão</th><th>Permite</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site:read</code></td><td>Ler tudo, exceto os envios de formulários, e abrir a página Site.</td></tr>
+        <tr><td><code ngNonBindable>site:edit</code></td><td>Páginas, menus, definições de formulários e uploads.</td></tr>
+        <tr><td><code ngNonBindable>site:publish</code></td><td>Publicar, despublicar, reverter, redirecionamentos.</td></tr>
+        <tr><td><code ngNonBindable>site:design</code></td><td>O nome, os textos, o logotipo, o tema, o cabeçalho e o rodapé de um site.</td></tr>
+        <tr><td><code ngNonBindable>site:forms</code></td><td>Ler, marcar, excluir e exportar envios.</td></tr>
+        <tr><td><code ngNonBindable>site:admin</code></td><td>Criar e excluir sites, definir endereços, excluir versões, exportar.</td></tr>
+        <tr><td><code ngNonBindable>site:themes</code></td><td>Instalar, substituir, baixar e remover temas.</td></tr>
+        <tr><td><code ngNonBindable>site:scripts</code></td><td>Adicionar a um site scripts como os de análise.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/first-site">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">O seu primeiro site</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Temas</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Endereços e hosts</span>
+    </a>
+</div>

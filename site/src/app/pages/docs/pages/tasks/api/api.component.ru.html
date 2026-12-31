@@ -1,0 +1,104 @@
+<!-- source: cc66de01c46c87ff -->
+<h1>Справочник API</h1>
+<p>API доступен по адресу <code ngNonBindable>/api/v1/qd/tasks</code> на каждом сервере: маршруты, тела запросов и ошибки везде одинаковы. Он использует вход на сервер (сессию или API-токен <code ngNonBindable>qd_pat_...</code> для скриптов и CI), а также права и роли в проекте, описанные на <a routerLink="/docs/tasks/permissions">странице о правах</a>. Тела запросов — JSON. Неизвестное API поле тела игнорируется, поэтому клиент может отправить обратно всё, что прочитал.</p>
+<h2 id="conventions">Соглашения</h2>
+<ul>
+    <li><strong>Списки</strong> отвечают <code ngNonBindable>&#123; items, total &#125;</code> и принимают <code ngNonBindable>page</code> и <code ngNonBindable>size</code> (по умолчанию 20, не больше 100). Фильтры названы ниже в каждом маршруте; <code ngNonBindable>q</code> ищет, а <code ngNonBindable>sort</code> задаёт порядок.</li>
+    <li><strong>Задача адресуется</strong> как <code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code> (<code ngNonBindable>RB-42</code>, регистр не важен) или по её id.</li>
+    <li><strong>Ошибки</strong> приходят в формате ошибок сервера с кодом: 400 <code ngNonBindable>invalid_field</code> (с именем поля), 403 <code ngNonBindable>forbidden</code> (а также 403 для учётной записи, у которой нет ни одного из двух прав), 404 <code ngNonBindable>not_found</code> (в том числе для того, что вызывающему не положено видеть), 409 <code ngNonBindable>conflict</code> (версия или статус изменились за это время; в ответе текущая задача), 409 <code ngNonBindable>key_taken</code>, 409 <code ngNonBindable>project_archived</code> и 429 <code ngNonBindable>limit_reached</code> (flow создал слишком много задач).</li>
+    <li><strong>Версии.</strong> Запись отправляет прочитанную <code ngNonBindable>version</code> как <code ngNonBindable>expectedVersion</code>. Перемещению по доске и массовому изменению версия не нужна. См. <a routerLink="/docs/tasks/projects-and-tasks" fragment="versions">версии и конфликты</a>.</li>
+    <li><strong>Создание</strong> отвечает 201 и новым объектом; <strong>удаление</strong> проекта или задачи отвечает 204.</li>
+</ul>
+<h2 id="routes">Маршруты</h2>
+<p>В столбце <em>Требуется</em> указана самая низкая роль в проекте или право.</p>
+<table>
+    <thead>
+        <tr><th>Метод и путь</th><th>Требуется</th><th>Что делает</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /projects</code></td><td><code ngNonBindable>tasks:use</code></td><td>Проекты, которые видит вызывающий, каждый с <code ngNonBindable>role</code> и <code ngNonBindable>member</code>; <code ngNonBindable>?archived=true|false|all</code></td></tr>
+        <tr><td><code ngNonBindable>POST /projects</code></td><td><code ngNonBindable>tasks:use</code></td><td>Создаёт проект (вызывающий становится его администратором). 409 <code ngNonBindable>key_taken</code>, если такой ключ уже есть. Только <code ngNonBindable>tasks:admin</code>, когда <code ngNonBindable>allowProjectCreation</code> равно <code ngNonBindable>admins</code></td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;</code></td><td>наблюдатель</td><td>Один проект с <code ngNonBindable>role</code> и <code ngNonBindable>member</code></td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;</code></td><td>администратор</td><td>Изменяет проект (<code ngNonBindable>expectedVersion</code>)</td></tr>
+        <tr><td><code ngNonBindable>DELETE /projects/&#123;key&#125;?confirm=&#123;key&#125;</code></td><td><code ngNonBindable>tasks:admin</code></td><td>Удаляет проект вместе с задачами; 204</td></tr>
+        <tr><td><code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>, <code ngNonBindable>/unarchive</code></td><td>администратор</td><td>Проект в архиве отклоняет запись с 409 <code ngNonBindable>project_archived</code></td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/members</code></td><td>наблюдатель</td><td>Участники: люди, группы или flow, каждый с ролью</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/members</code></td><td>администратор</td><td>Сохраняет весь список участников целиком. Запись выглядит так: <code ngNonBindable>&#123; kind: 'user' | 'group' | 'flow', subjectId, role &#125;</code>; для записи <code ngNonBindable>flow</code> нужно, чтобы flow существовал, а у вызывающего было право <code ngNonBindable>flows:read</code> (flow, уже стоящий в списке, остаётся, когда список сохраняет кто-то другой); без плагина Flows это 400 <code ngNonBindable>invalid_field</code>. В ответе указано имя flow. В проекте остаётся один администратор — человек или группа</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/statuses</code></td><td>наблюдатель</td><td>Рабочий процесс по порядку</td></tr>
+        <tr><td><code ngNonBindable>POST /projects/&#123;key&#125;/statuses</code></td><td>администратор</td><td>Добавляет статус (название, категория, цвет); 201</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/statuses/&#123;id&#125;</code></td><td>администратор</td><td>Изменяет статус. Смена категории задаёт или снимает <code ngNonBindable>completedAt</code> у его задач</td></tr>
+        <tr><td><code ngNonBindable>PUT /projects/&#123;key&#125;/statuses/order</code></td><td>администратор</td><td>Задаёт порядок</td></tr>
+        <tr><td><code ngNonBindable>DELETE /projects/&#123;key&#125;/statuses/&#123;id&#125;?moveTo=</code></td><td>администратор</td><td>Удаляет статус, перенося его задачи в <code ngNonBindable>moveTo</code>. Один статус <code ngNonBindable>todo</code> и один <code ngNonBindable>done</code> остаются всегда</td></tr>
+        <tr><td><code ngNonBindable>GET</code> и <code ngNonBindable>POST /projects/&#123;key&#125;/labels</code></td><td>наблюдатель, администратор</td><td>Список меток; добавление метки (название, цвет); 201</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> и <code ngNonBindable>DELETE /projects/&#123;key&#125;/labels/&#123;id&#125;</code></td><td>администратор</td><td>Изменение и удаление метки</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/board</code></td><td>наблюдатель</td><td>Доска: статусы по порядку, у каждого первые 50 задач по рангу и общее число задач</td></tr>
+        <tr><td><code ngNonBindable>GET /projects/&#123;key&#125;/board/&#123;statusId&#125;?page=</code></td><td>наблюдатель</td><td>Ещё задачи одного статуса</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks</code></td><td>наблюдатель</td><td>Список по всем проектам, которые видит вызывающий; см. <a href="#list-filters">фильтры</a></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks</code></td><td>участник</td><td>Создаёт задачу; 201</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code></td><td>наблюдатель</td><td>Одна задача. Упоминания вызывающего при этом не прочитываются</td></tr>
+        <tr><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td><td>участник</td><td>Изменяет задачу (<code ngNonBindable>expectedVersion</code>). Принимает также <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>, <code ngNonBindable>addLabels</code> и <code ngNonBindable>removeLabels</code> (людей и метки — по id или названию; полный <code ngNonBindable>assignees</code> или <code ngNonBindable>labels</code> в том же теле имеет приоритет)</td></tr>
+        <tr><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;?expectedVersion=</code></td><td>администратор</td><td>Удаляет (мягко); 204</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td><td>участник</td><td><code ngNonBindable>&#123; statusId, before?, after? &#125;</code>: статус и место на доске за одну запись. Версия не нужна</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/bulk</code></td><td>участник, для каждой задачи</td><td>См. <a href="#bulk">массовые изменения</a></td></tr>
+        <tr><td><code ngNonBindable>GET</code> и <code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td><td>наблюдатель, участник</td><td>Список комментариев; добавление комментария; 201</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> и <code ngNonBindable>DELETE /tasks/&#123;ref&#125;/comments/&#123;id&#125;</code></td><td>участник</td><td>Изменение и удаление комментария. Это может сделать его автор; администратор проекта может удалить любой комментарий</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;ref&#125;/activity</code></td><td>наблюдатель</td><td>История: по одной строке на каждое изменение поля (кто, когда, поле, было, стало)</td></tr>
+        <tr><td><code ngNonBindable>PUT</code> и <code ngNonBindable>DELETE /tasks/&#123;ref&#125;/watch</code></td><td>наблюдатель</td><td>Начать наблюдать, перестать наблюдать</td></tr>
+        <tr><td><code ngNonBindable>GET /my-work</code></td><td><code ngNonBindable>tasks:use</code></td><td>Входящие вызывающего (<code ngNonBindable>kind</code> — <code ngNonBindable>assigned</code>, <code ngNonBindable>due</code>, <code ngNonBindable>mentioned</code>, <code ngNonBindable>watching</code>, <code ngNonBindable>approval</code> с плагином Flows или вид, добавленный другим плагином). См. <a routerLink="/docs/tasks/my-work-and-notifications" fragment="my-work">«Моя работа»</a></td></tr>
+        <tr><td><code ngNonBindable>GET /my-work/count</code></td><td><code ngNonBindable>tasks:use</code></td><td><code ngNonBindable>&#123; total, totals, unavailable, timeZone, today &#125;</code> для значка в меню: <code ngNonBindable>timeZone</code> — часовой пояс задач, а <code ngNonBindable>today</code> — его календарный день, так что клиент подписывает дни так же, как их считает сервер</td></tr>
+        <tr><td><code ngNonBindable>POST /my-work/mentions/read</code></td><td><code ngNonBindable>tasks:use</code></td><td>Отмечает упоминания прочитанными: <code ngNonBindable>&#123; refs &#125;</code> или <code ngNonBindable>&#123; all: true &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /people?project=</code></td><td>наблюдатель</td><td>Кого можно назначить исполнителем и упомянуть в проекте, для выбора в интерфейсе (id, имя); <code ngNonBindable>q</code> фильтрует по имени; постранично</td></tr>
+    </tbody>
+</table>
+<h2 id="list-filters">Фильтрация задач</h2>
+<p><code ngNonBindable>GET /tasks</code> принимает эти параметры запроса. Они объединяются по <em>И</em>.</p>
+<table>
+    <thead>
+        <tr><th>Параметр</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>project</code></td><td>Ключ проекта</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td><strong>Название или id</strong> статуса. Название сопоставляется без учёта регистра, пробелов, дефисов и подчёркиваний (<code ngNonBindable>in-progress</code> находит «In progress»), в одном проекте или во всех; id сопоставляется точно. См. <a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">названия статусов</a></td></tr>
+        <tr><td><code ngNonBindable>category</code></td><td><code ngNonBindable>todo</code>, <code ngNonBindable>active</code>, <code ngNonBindable>done</code> или <code ngNonBindable>open</code> (любой статус, кроме <code ngNonBindable>done</code>)</td></tr>
+        <tr><td><code ngNonBindable>assignee</code></td><td>Человек или <code ngNonBindable>me</code></td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>Человек</td></tr>
+        <tr><td><code ngNonBindable>label</code></td><td>Метка</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>, <code ngNonBindable>high</code> или <code ngNonBindable>urgent</code></td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td><strong>Слово срока</strong>: <code ngNonBindable>overdue</code> (день раньше сегодняшнего, а статус не <code ngNonBindable>done</code>), <code ngNonBindable>today</code> (день — сегодня), <code ngNonBindable>week</code> (от сегодня до сегодня плюс 6 дней) или <code ngNonBindable>none</code> (срока нет). Дни считаются в <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">часовом поясе задач</a></td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>Родительская задача: перечисляет её подзадачи</td></tr>
+        <tr><td><code ngNonBindable>q</code></td><td>Текст поиска</td></tr>
+        <tr><td><code ngNonBindable>sort</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>Порядок и разбивка на страницы</td></tr>
+    </tbody>
+</table>
+<p><em>Фильтр</em> по сроку использует эти четыре слова. А <em>значение</em> срока, которое вы записываете (<code ngNonBindable>dueAt</code> и <code ngNonBindable>startAt</code> в <code ngNonBindable>POST /tasks</code>, <code ngNonBindable>PUT /tasks/&#123;ref&#125;</code> и в массовом изменении), принимает дату или слова <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code>, день недели и смещения вроде <code ngNonBindable>+3d</code>: см. <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes">что принимает dueAt</a>.</p>
+<h2 id="bulk">Массовые изменения</h2>
+<p><code ngNonBindable>POST /tasks/bulk</code> изменяет до 200 задач одним запросом:</p>
+<div class="code-block">
+    <span class="code-label">json Body</span>
+    <pre ngNonBindable><code>&#123;
+  "refs": ["RB-41", "RB-42"],
+  "set": &#123; "priority": "high", "addAssignees": ["ann"], "dueAt": "friday" &#125;
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>set</code> принимает <code ngNonBindable>statusId</code>, <code ngNonBindable>priority</code>, <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>, <code ngNonBindable>addLabels</code>, <code ngNonBindable>removeLabels</code> и <code ngNonBindable>dueAt</code> и должен содержать хотя бы одно из них. Каждая задача проверяется и получает ответ отдельно: ответ имеет вид <code ngNonBindable>&#123; results, succeeded, failed &#125;</code>, а в каждом результате есть <code ngNonBindable>ref</code>, <code ngNonBindable>ok</code> и задача либо ошибка. Каждая задача читается, проверяется и записывается по только что прочитанной версии; при конфликте версий она читается заново и изменение применяется ещё раз, а второй конфликт даёт для этой задачи <code ngNonBindable>conflict</code>. Статус, удалённый за это время, даёт <code ngNonBindable>invalid_field</code> по <code ngNonBindable>statusId</code>. Непредвиденная ошибка даёт для этой задачи <code ngNonBindable>&#123; ref, ok: false, error: "internal" &#125;</code> (без сообщения; оно попадает в журнал), а остальные задачи обрабатываются дальше. Слово срока разрешается один раз на весь запрос, поэтому все задачи получают один и тот же день. Каждый человек получает одно уведомление на весь запрос.</p>
+<h2 id="events">События</h2>
+<p>Плагин объявляет свои события в каталоге событий сервера (группа <em>Tasks</em>) и публикует их в шине событий с аудиторией <code ngNonBindable>authenticated</code>, <strong>суженной для каждого события</strong> до учётных записей, которые видят проект: его участников, их групп, <code ngNonBindable>tasks:admin</code> и всех с <code ngNonBindable>tasks:use</code>, если проект не приватный. Событие никогда не несёт значений, поэтому человек, которому поле недоступно, о нём не узнает.</p>
+<table>
+    <thead>
+        <tr><th>Событие</th><th>Когда</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task:created</code></td><td>Задача создана</td></tr>
+        <tr><td><code ngNonBindable>task:updated</code></td><td>Задача изменена. В <code ngNonBindable>fields</code> — названия изменённых полей</td></tr>
+        <tr><td><code ngNonBindable>task:moved</code></td><td>У задачи изменился статус или место. Любая смена статуса — это перемещение: в событии есть <code ngNonBindable>fromStatusId</code>, <code ngNonBindable>toStatusId</code>, <code ngNonBindable>fromCategory</code> и <code ngNonBindable>toCategory</code>. Статус, удалённый с <code ngNonBindable>moveTo</code>, публикует по одному такому событию на каждую задачу</td></tr>
+        <tr><td><code ngNonBindable>task:deleted</code></td><td>Задача удалена</td></tr>
+        <tr><td><code ngNonBindable>task:commented</code></td><td>Комментарий добавлен, изменён или удалён. В нём также есть <code ngNonBindable>commentId</code> и <code ngNonBindable>commentAction</code> (<code ngNonBindable>added</code>, <code ngNonBindable>edited</code> или <code ngNonBindable>deleted</code>): id и слово, но никогда не текст</td></tr>
+        <tr><td><code ngNonBindable>task:project-changed</code></td><td>Изменились проект, его участники, рабочий процесс или метки. Его же публикует смена категории статуса вместо отдельного <code ngNonBindable>task:moved</code> для каждой задачи</td></tr>
+        <tr><td><code ngNonBindable>task:mentions-read</code></td><td>Человек прочитал свои упоминания. Отправляется только этому человеку (<code ngNonBindable>actor</code>, <code ngNonBindable>marked</code>)</td></tr>
+    </tbody>
+</table>
+<p>Данные остальных событий — <code ngNonBindable>projectId</code>, <code ngNonBindable>projectKey</code>, <code ngNonBindable>ref</code>, <code ngNonBindable>taskId</code>, <code ngNonBindable>actor</code>, <code ngNonBindable>version</code> и <code ngNonBindable>fields</code>. Доска и список в Console слушают их и заново читают то, что изменилось. Другие плагины могут подписаться, как на любое событие: см. <a routerLink="/docs/events/subscribing">подписку</a>. У изменения, сделанного шагом flow, есть <code ngNonBindable>actor: &#123; id, name, flowId, runId &#125;</code>, а <code ngNonBindable>hops</code> на единицу больше, чем у запуска; так цепочка flow останавливается на глубине 5. Триггер flow <code ngNonBindable>trigger.task</code> слушает <code ngNonBindable>task:created</code>, <code ngNonBindable>task:moved</code> и <code ngNonBindable>task:commented</code>: см. <a routerLink="/docs/tasks/flows-and-tasks">Flows и задачи</a>.</p>
+<h2 id="flows-api">Что относится к API Flows</h2>
+<p>Две связанные с задачами вещи отдаёт плагин Flows по адресу <code ngNonBindable>/api/v1/qd/flows</code> (см. <a routerLink="/docs/flows/api">его справочник API</a>): <strong><code ngNonBindable>lastTriggerError</code></strong> у flow (<code ngNonBindable>&#123; message, at, code? &#125;</code>, в <code ngNonBindable>GET /flows</code> и <code ngNonBindable>GET /flows/&#123;id&#125;</code>) и <strong><code ngNonBindable>dataHidden: true</code></strong> в запусках flow, который состоит в приватном проекте. Каталог шагов (<code ngNonBindable>GET /flows/steps</code>) перечисляет шаги <code ngNonBindable>tasks.*</code> и <code ngNonBindable>trigger.task</code>, когда установлены оба плагина.</p>
+<h2 id="deleted-tasks">Удалённые задачи</h2>
+<p>Удалённая задача сразу становится невидимой для API, а ежедневное задание <code ngNonBindable>tasks.cleanup</code> убирает её из хранилища через <code ngNonBindable>deletedTaskDays</code>.</p>

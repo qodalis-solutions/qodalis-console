@@ -1,0 +1,76 @@
+<!-- source: 5f388f25e37ebddc -->
+<h1>Publicación y versiones</h1>
+<p>
+    Editar una página cambia un borrador. Publicar hace que los visitantes lo vean. Esta página explica qué hace una publicación, cómo
+    retirar una página, cómo volver a una versión anterior y para qué sirve el modo de mantenimiento. Es para quienes tienen
+    <code ngNonBindable>site:publish</code>.
+</p>
+
+<h2 id="publish">Publicar</h2>
+<ol>
+    <li>Abre el sitio y elige <strong>Publicar sitio…</strong>. Se abre un diálogo con las páginas que cambiaron.</li>
+    <li>Elige las páginas que quieres publicar. Las páginas que dejas fuera se quedan como se publicaron la última vez.</li>
+    <li>Añade una nota, por ejemplo «Precios nuevos», para encontrar la versión fácilmente más tarde.</li>
+    <li>Confirma. Verás <em>La versión N está publicada</em>.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-dialog.webp" alt="El diálogo Publicar sitio con la lista de páginas modificadas y un campo de nota" loading="lazy" />
+    <figcaption>El diálogo Publicar</figcaption>
+</figure>
+
+<p>
+    Una publicación siempre construye de nuevo <strong>todo el sitio</strong>, así que un cambio en un menú, un tema o un texto compartido se publica
+    con ella. Para reconstruir después de un cambio así, abre <strong>Publicar sitio…</strong> sin elegir ninguna página y marca <em>Reconstruir todo el sitio</em>. La casilla ya viene marcada cuando la Console indica <em>Las páginas publicadas están desactualizadas: hay que volver a construir el sitio</em>. Si la compilación tiene avisos (un enlace a una página que no existe, una imagen que falta), el diálogo los enumera y la versión los conserva.
+</p>
+<p>Para retirar una página del sitio, <strong>despublícala</strong>: así se crea una versión nueva sin la página.</p>
+
+<h2 id="versions">Versiones y reversión</h2>
+<p>Cada publicación es una versión, numerada desde 1. El servidor conserva las 20 más recientes (el ajuste <code ngNonBindable>keepVersions</code>); la publicada nunca se elimina.</p>
+<ol>
+    <li>Abre <strong>Versiones</strong> en el grupo Publicación. Verás las versiones, de la más reciente a la más antigua, con sus notas y los avisos de cada una.</li>
+    <li>Elige <strong>Activar</strong> en una versión anterior. Pasa a ser la publicada de inmediato.</li>
+</ol>
+<p>
+    Activar una versión cambia lo que ven los visitantes. No cambia las páginas del editor, así que tus últimos borradores siguen ahí.
+    Una versión que recupera un script solo puede activarla quien puede gestionar scripts.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-versions.webp" alt="La sección Versiones de un sitio: la versión publicada marcada, las versiones anteriores con sus notas y una acción Activar" loading="lazy" />
+    <figcaption>Versiones de un sitio</figcaption>
+</figure>
+
+<h2 id="export">Exportar</h2>
+<p>
+    Una versión se puede exportar como un zip: la página de inicio como <code ngNonBindable>index.html</code>, cada otra página en su propia carpeta, la página 404, los
+    recursos y las imágenes que usan las páginas. Puede hacerlo una persona administradora (<code ngNonBindable>site:admin</code>). En un terminal: <code ngNonBindable>site versions export &lt;version&gt;</code>.
+</p>
+
+<h2 id="maintenance">Modo de mantenimiento</h2>
+<p>
+    Mientras reconstruyes un sitio puedes mostrar a los visitantes una breve página de mantenimiento. Abre <em>General</em> en el grupo Ajustes, ve a <em>Modo de mantenimiento</em>, escribe un mensaje
+    y actívalo. Todas las direcciones del sitio responden 503 con el mensaje y una indicación para reintentar, y se rechazan los formularios y botones del sitio. El resto del
+    servidor sigue funcionando. Solo una persona administradora del sitio puede activarlo o desactivarlo. Desactívalo desde el mismo lugar.
+</p>
+
+<h2 id="what-visitors-get">Lo que reciben los visitantes</h2>
+<ul>
+    <li>Las páginas son HTML simple. Las páginas no ejecutan ningún script propio: el servidor envía una política que prohíbe los scripts y los estilos en línea, salvo los pequeños scripts del propio motor para los formularios y el aviso de consentimiento, los scripts de un tema de confianza, de un paquete de bloques y los scripts del propietario (de analítica, por ejemplo), que añades en <em>Ajustes</em>, <em>Scripts</em> con <code ngNonBindable>site:scripts</code>. El script de un tema sin confianza solo se ejecuta en un entorno aislado.</li>
+    <li>Las páginas se guardan en caché 60 segundos (el ajuste <code ngNonBindable>cacheSeconds</code>); los archivos de <code ngNonBindable>/assets/</code>, un año, y sus nombres cambian cuando cambia su contenido.</li>
+    <li>Una dirección que no existe responde con la página 404 del sitio. Un sitio en la raíz del servidor sin dominio deja que esas peticiones sigan al resto del servidor.</li>
+</ul>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Direcciones y hosts</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Servidores Python y .NET</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Comandos y herramientas MCP</span>
+    </a>
+</div>

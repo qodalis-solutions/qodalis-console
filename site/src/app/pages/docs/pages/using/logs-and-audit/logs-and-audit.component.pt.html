@@ -1,0 +1,50 @@
+<!-- source: 6006daf71975405a -->
+<h1>Logs e auditoria</h1>
+<p>
+    Duas páginas respondem a "o que aconteceu?". <strong>Logs</strong> é o log do próprio servidor; <strong>Auditoria</strong> é o registro de quem fez o quê. Esta página é para administradores.
+</p>
+
+<h2 id="logs">Logs</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/logs.webp" alt="A página Logs: um gráfico de volume por nível, filtros e as entradas do log" loading="lazy" />
+    <figcaption>A página Logs</figcaption>
+</figure>
+<ol>
+    <li>Abra <strong>Logs</strong>. Você vê um gráfico de entradas por nível e, abaixo dele, o log ao vivo.</li>
+    <li>Filtre por <strong>nível</strong> (clique em um nível para mostrá-lo ou ocultá-lo), por texto, por <strong>serviço</strong> e por <strong>intervalo de tempo</strong> (Ao vivo, 15 minutos, 1 hora, 24 horas, 7 dias ou um intervalo personalizado). Clique em uma coluna do gráfico para ver aquele momento.</li>
+    <li>Pressione <strong>Pausar</strong> para segurar as novas entradas enquanto você lê. O botão então diz quantas chegaram; <strong>Retomar</strong> as mostra. <strong>Ir para o mais recente</strong> leva você de volta ao fim.</li>
+    <li>Role para cima e escolha <strong>Carregar logs mais antigos</strong> para ver entradas anteriores. Exceções longas aparecem recolhidas: <em>Mostrar mais N linhas</em> as abre.</li>
+    <li><strong>Copie</strong> uma entrada ou <strong>exporte</strong> as entradas exibidas como um arquivo de texto.</li>
+</ol>
+<p>
+    Uma nota sob a página diz onde o log é guardado: <em>na memória: as últimas entradas deste processo</em>, ou em um armazenamento que o mantém entre reinícios (o plugin logs-seq o guarda no Seq).
+    Quando o servidor executa várias cópias, uma entrada diz <em>Da cópia</em> qual delas a escreveu. As mensagens de log e os nomes dos níveis não são traduzidos.
+</p>
+
+<h2 id="audit">Auditoria</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/audit.webp" alt="A página Auditoria: um gráfico de atividade, os eventos e usuários mais frequentes e o registro de quem fez o quê" loading="lazy" />
+    <figcaption>A página Auditoria</figcaption>
+</figure>
+<ol>
+    <li>Abra <strong>Auditoria</strong> (permissão <code ngNonBindable>audit:read</code>). A página vem com o plugin audit, que o plugin users adiciona. Você vê quem fez o quê com quem, um gráfico de atividade e os eventos e usuários mais frequentes.</li>
+    <li>Filtre por evento, autor e usuário. A lista é atualizada ao vivo conforme novas entradas são registradas; em uma página posterior, ela espera até você voltar à primeira.</li>
+    <li>Exporte a lista filtrada como CSV.</li>
+</ol>
+<p>Os plugins gravam suas próprias entradas de auditoria para o que importa: um login, uma mudança de configuração, uma publicação, a instalação de um tema, a criação de um token.</p>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Visão geral e saúde</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/console">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">Eventos</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Login e segurança</span>
+    </a>
+</div>

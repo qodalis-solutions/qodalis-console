@@ -1,0 +1,173 @@
+<!-- source: 4a34b1ef2f061fce -->
+<h1>Один механизм, много копий</h1>
+<p>За одним адресом могут работать несколько копий одного сервера, и тогда функция, которая хранит значение, «чтобы не спрашивать снова», должна вести себя одинаково на каждой копии. Поэтому у сервера есть <strong>один</strong> способ хранить такие значения — его <a routerLink="/docs/cache/overview">кеш</a> — и несколько ясных правил о том, что может оставаться в памяти одного процесса. Эта страница адресована авторам плагинов (правило и пример для каждого сервера) и администраторам (что показывает вкладка «Кэш» в Console и что доходит до каждой копии).</p>
+<p class="note">Всё здесь одинаково на серверах Node.js, Python и .NET: те же события, маршруты, имена и правила, которые проверяются общими тестовыми векторами. Отличается только код.</p>
+<h2 id="rule">Правило для автора плагина</h2>
+<p>Всё, что вы храните только затем, чтобы не вычислять или не запрашивать заново значение, которое <strong>можно записать как JSON</strong>, должно проходить через кеш: <code ngNonBindable>context.cache</code> (или <code ngNonBindable>context.cache.local</code>, если значение относится к этой машине) с <code ngNonBindable>getOrCreate</code>, TTL и тегами. Инвалидировать его нужно через <code ngNonBindable>invalidateOn(&lt;the change event&gt;)</code>, <strong>а не одним лишь локальным удалением</strong>. Локальное удаление видит одна копия; остальные хранят старое значение, пока оно не истечёт.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js
+const rates = await context.cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600, tags: ['rates'] &#125;);
+// when the rates change anywhere (an event every copy receives), drop the tag
+context.cache.invalidateOn('shop:rates-changed', () =&gt; ['rates']);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python
+rates = await context.cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, tags=["rates"]))
+context.cache.invalidate_on("shop:rates-changed", lambda event: ["rates"])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
+var rates = await cache.GetOrCreateAsync("rates", () =&gt; LoadRatesAsync(), new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);   // returns an IDisposable: dispose it when the plugin stops</code></pre>
+</div>
+<p>Фабрика, которая выбросила исключение, ничего не кеширует, одновременные вызовы запускают её один раз, а значение, прочитанное до инвалидации, после неё не сохраняется. Все параметры описаны в разделе <a routerLink="/docs/cache/api">«API кеша»</a>.</p>
+<h2 id="process">Что может оставаться в процессе</h2>
+<p>Кое-что через кеш проходить не должно. Это остаётся в памяти процесса:</p>
+<ul>
+    <li>живые дескрипторы и клиенты (соединение, сокет, планировщик);</li>
+    <li>секреты;</li>
+    <li>синхронные горячие пути, где ждать хранилище нельзя (скомпилированные графы flow, разобранные выражения);</li>
+    <li>состояние, которое ни из чего не выводится и поэтому не может быть вычислено заново (индексы триггеров, блокировки после неудачных входов, лимиты частоты);</li>
+    <li>долговечные запасные варианты (последняя хорошая копия файла);</li>
+    <li>всё, что находится внутри механизма событий (транспорты, шина, список подписчиков, номера событий). <strong>Код событий никогда не использует кеш</strong>, потому что кеш сообщает другим копиям через события: кеш, от которого зависят события, ждал бы сам себя.</li>
+</ul>
+<h3 id="register">Локальный кеш регистрируется, чтобы его было видно</h3>
+<p>Значение, которое остаётся в процессе и является кешем (его можно построить заново, и у него есть размер), <strong>регистрируется само</strong>, чтобы администратор видел его и не гадал, что сервер держит в памяти. Регистрация состоит из имени, заголовка, функции для чисел и, если очистка безопасна, функции, которая его опустошает.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: a plugin receives the cache when it is mounted (setCache)
+const unregister = cache.registerLocal(&#123;
+    name: 'shop.parsed-prices',            // &lt;plugin&gt;.&lt;what&gt;, one per name
+    title: 'Parsed price lists',           // what a person reads
+    stats: () =&gt; (&#123; entries: parsed.size, bytes: parsedBytes, hits, misses &#125;),   // bytes, hits, misses are optional
+    clear: () =&gt; parsed.clear(),           // optional: without it the Console offers no Clear
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python
+unregister = cache.register_local(QdLocalCacheRegistration(
+    "shop.parsed-prices", "Parsed price lists",
+    lambda: &#123;"entries": len(parsed), "hits": hits, "misses": misses&#125;,   # entries, and optionally bytes, hits, misses
+    parsed.clear,                                                       # optional; may be a coroutine function
+))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET
+var handle = cache.RegisterLocal(new QdLocalCacheRegistration
+&#123;
+    Name = "shop.parsed-prices",
+    Title = "Parsed price lists",
+    Stats = () =&gt; new QdLocalCacheNumbers(entries, bytes, hits, misses),
+    Clear = () =&gt; parsed.Clear(),       // optional
+&#125;);
+// dispose the handle to unregister; QdLocalCacheRegistrar does it for you when the server stops</code></pre>
+</div>
+<ul>
+    <li>Имя имеет вид <code ngNonBindable>&lt;plugin&gt;.&lt;what&gt;</code> и должно быть уникальным. Когда плагин останавливается, хост удаляет его регистрации.</li>
+    <li>Из процесса выходят только числа: ключи и значения — никогда.</li>
+    <li>Если <code ngNonBindable>stats</code> выбрасывает исключение, кеш попадает в список с нулями и <code ngNonBindable>unavailable: true</code>.</li>
+    <li>Собственные кеши сервера: <code ngNonBindable>flows.compiled-graphs</code>, <code ngNonBindable>flows.expressions</code>, <code ngNonBindable>events-database.groups</code> (только статистика: плагин передаёт функцию, код событий кеш не вызывает) и <code ngNonBindable>docker.folder-checks</code>.</li>
+</ul>
+<h2 id="private">Приватные пространства имён</h2>
+<p>Пространство имён можно объявить <strong>приватным</strong>, и тогда приватны и все пространства имён внутри него. API (<code ngNonBindable>GET /cache/entry</code>), команда <code ngNonBindable>cache get</code>, MCP и Console показывают ключ, размер, срок и теги его записей, но <strong>никогда не значение</strong>: в ответе стоит <code ngNonBindable>private: true</code>, а Console пишет «Это значение не показывается». Применяйте это для данных, которые должен читать только плагин, например сохранённых результатов шагов flow.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>context.cache.namespace('vault', &#123; private: true &#125;);            // Node.js</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>context.cache.namespace("vault", private=True)                  # Python</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>cache.Namespace("vault", new QdCacheNamespaceOptions &#123; Private = true &#125;);   // .NET</code></pre>
+</div>
+<p>Приватное пространство имён скрывает значение от тех, кто просматривает кеш, но не шифрует его: в хранилище Redis значение лежит как любой кешированный ответ, поэтому держите этот Redis там, куда доступ есть только у серверов. Субъекты плагина users и HTTP-ответы для отдельных токенов приватны так же.</p>
+<h2 id="copies">Как изменение доходит до каждой копии</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Как сохранённая настройка или очистка кеша на одной копии доходит до остальных (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 780 392" role="img" aria-labelledby="cm-copies-t cm-copies-d" style="min-width: 640px">
+            <title id="cm-copies-t">Как сохранённая настройка или очистка кеша на одной копии доходит до остальных копий</title>
+            <desc id="cm-copies-d">Копия A сохраняет настройку или очищает запись кеша. Она сохраняет раздел в общем хранилище настроек или удаляет записи и объявляет об изменении в транспорте событий, общем для всех копий: config:changed с именем раздела или cache:invalidated с пространством имён и ключами или тегами. Копии B и C получают событие, игнорируют его, если оно пришло от них самих, перечитывают раздел из хранилища или удаляют те же записи из своего хранилища. Каждые 5 минут каждая копия к тому же сравнивает версии своих разделов настроек с хранилищем и перезагружает отставшие, так что потерянное объявление исправляется. Неудавшаяся перезагрузка повторяется через 5 секунд, интервал удваивается до 5 минут.</desc>
+            <defs><marker id="cm-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Транспорт событий, общий для всех копий (база данных или RabbitMQ)</tspan></text>
+            <rect x="0" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="120" y="142" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Копия A</tspan><tspan x="120" dy="18" class="dg-s">администратор сохраняет настройку</tspan><tspan x="120" dy="16" class="dg-s">или очищает запись кеша</tspan></text>
+            <rect x="270" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="390" y="142" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Копия B</tspan><tspan x="390" dy="18" class="dg-s">перечитывает раздел</tspan><tspan x="390" dy="16" class="dg-s">или удаляет те же записи</tspan></text>
+            <rect x="540" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="660" y="142" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">Копия C</tspan><tspan x="660" dy="18" class="dg-s">перечитывает раздел</tspan><tspan x="660" dy="16" class="dg-s">или удаляет те же записи</tspan></text>
+            <path d="M120,110 L120,42" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <text x="128" y="80" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">1  config:changed или cache:invalidated</tspan></text>
+            <path d="M390,42 L390,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <path d="M660,42 L660,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <text x="398" y="92" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">2  остальные копии применяют его</tspan></text>
+            <rect x="0" y="260" width="780" height="52" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="282" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Хранилище настроек и хранилище кеша</tspan><tspan x="390" dy="17" class="dg-s">Раздел сначала сохраняется здесь, с версией. Хранилищу, общему для всех копий (Redis), объявление не нужно.</tspan></text>
+            <path d="M120,210 L120,258" class="dg-line dg-dash "/>
+            <text x="128" y="240" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">сохраняет, удаляет</tspan></text>
+            <path d="M390,258 L390,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
+            <path d="M660,258 L660,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
+            <text x="398" y="240" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">3  читают раздел</tspan></text>
+            <rect x="0" y="336" width="780" height="52" rx="6" class="dg-box dg-ghost"/>
+            <text x="390" y="358" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Выравнивание</tspan><tspan x="390" dy="17" class="dg-s">Каждые 5 минут копия сравнивает версии своих разделов с хранилищем и перезагружает отставшие.</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Сохранение или очистка на копии A объявляется один раз; копии B и C применяют его. Потерянное объявление исправляет пятиминутное сравнение.</figcaption>
+</figure>
+<h3 id="settings">Настройки</h3>
+<p>Сохранённая конфигурация сервера и настройки плагинов Console в плагине admin слушают внутреннее событие <code ngNonBindable>config:changed</code> (системная подписка с названием «Reloads changed settings»). Оно несёт <strong>имя раздела и id копии, которая его опубликовала, но не значения</strong>. Копия, получившая его от другой копии, перечитывает этот раздел из хранилища и применяет его так, как применила бы собственное сохранение; событие, опубликованное самой копией, игнорируется.</p>
+<ul>
+    <li><strong>Перезагрузка никогда не оставляет старое значение.</strong> Перезагрузки и сохранения одного раздела выполняются по одной, а перезагрузка читает хранилище, когда подходит её очередь. Она применяется, если прочитанная версия <em>отличается</em> от той, что у этой копии, а не только если она больше: хранилище, которое потеряло раздел и считает с 1 заново (Redis без сохранения на диск, восстановленный файл), не оставит остальные копии на старом значении.</li>
+    <li><strong>Неудавшаяся перезагрузка оставляет старое значение</strong>, пишет предупреждение в журнал и повторяется через 5 секунд, затем через вдвое больший интервал, вплоть до 5 минут, пока не получится. Пока раздел отстаёт, проверка состояния <code ngNonBindable>config:reload</code> («Settings reload») в статусе «неисправна», см. <a routerLink="/docs/system/health">«Состояние»</a>.</li>
+    <li><strong>Выравнивание.</strong> Каждые 5 минут каждая копия сравнивает версии всех своих разделов с хранилищем (один дешёвый запрос) и перезагружает те, что отличаются, так что потерянный <code ngNonBindable>config:changed</code> исправляется.</li>
+    <li><em>Файл</em> настроек принадлежит одному хосту. Копиям на нескольких машинах нужно общее хранилище (например, плагин <code ngNonBindable>config-redis</code>).</li>
+</ul>
+<h3 id="clears">Удаления и очистки кеша</h3>
+<p>В хранилище, общем для всех копий (Redis), удаление видят все. В хранилище в памяти у каждой копии свои записи, поэтому явный вызов <code ngNonBindable>delete</code>, <code ngNonBindable>deleteByTag</code>, <code ngNonBindable>deleteByPrefix</code> или очистка <strong>объявляется</strong>, если транспорт событий общий для копий (база данных или RabbitMQ): внутреннее событие <code ngNonBindable>cache:invalidated</code> несёт <code ngNonBindable>&#123; origin, namespace, keys | tags | prefixes | all &#125;</code>, и каждая другая копия применяет его к своему хранилищу.</p>
+<ul>
+    <li>В одном событии едет не больше 100 ключей; если их больше, событие превращается в <code ngNonBindable>all</code> для пространства имён.</li>
+    <li>Копия игнорирует собственные объявления, а применение чужого заново не объявляется.</li>
+    <li>Тип объявляет ядро сервера: внутренний, без записи в историю; он не может запустить ни flow, ни джоб через триггер.</li>
+    <li>В двухуровневом режиме (<code ngNonBindable>hybrid</code>) память перед Redis объявляется тем же событием, поэтому каждая копия сбрасывает свой уровень памяти. С транспортом событий в памяти копия только одна, и сообщать некому.</li>
+    <li><code ngNonBindable>invalidateOn</code> работает как раньше: каждая копия сбрасывает теги, когда приходит событие об изменении.</li>
+    <li>Поэтому <code ngNonBindable>?refresh=1</code> в Plugin store и обновление в обозревателе данных очищают все копии.</li>
+</ul>
+<p><strong>Потерянное объявление заметно.</strong> Если <code ngNonBindable>cache:invalidated</code> не удаётся опубликовать, кеш пишет предупреждение в журнал (не чаще раза в минуту) и считает это в <code ngNonBindable>announceFailures</code> в <code ngNonBindable>GET /cache/stats</code>; вкладка «Кэш» показывает это (см. ниже). Копии с одним и тем же <code ngNonBindable>QD_INSTANCE_ID</code> игнорируют объявления друг друга: это ошибка развёртывания, и ничто её не обнаруживает.</p>
+<h3 id="moved">Что сервер хранит таким образом</h3>
+<table>
+    <thead>
+        <tr><th>Что</th><th>Как</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Последняя проверка обновлений Console и сервера</td><td>пространство имён <code ngNonBindable>admin</code>, ключ <code ngNonBindable>updates</code>, срок — два интервала проверки. Проверяет одна копия (сначала берёт блокировку кеша <code ngNonBindable>admin:updates</code>), остальные читают результат. Неудавшаяся проверка не сохраняется</td></tr>
+        <tr><td>Список того, что требует внимания, проверка версии docker compose</td><td><code ngNonBindable>cache.local</code>: они относятся к этой машине</td></tr>
+        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>10 секунд на диапазон, тег <code ngNonBindable>flows:stats</code>, см. <a routerLink="/docs/flows/stats">«Как дела у flow»</a></td></tr>
+        <tr><td>Результаты кешируемых шагов flow</td><td>приватное пространство имён <code ngNonBindable>flows.steps</code>, см. <a routerLink="/docs/flows/caching">«Flow и кеш»</a></td></tr>
+        <tr><td>Собственные действия flow и поставщики сообщений</td><td>не кеш: события <code ngNonBindable>flows:actions-changed</code> и <code ngNonBindable>messaging:providers-changed</code> перезагружают их сразу на каждой копии; прежние опросы раз в 30 и 60 секунд остаются как страховка</td></tr>
+    </tbody>
+</table>
+<h2 id="cache-tab">Что видит администратор: «Система», «Кэш»</h2>
+<p>На странице <strong>Система</strong> в Console три вкладки: <strong>Сервер</strong>, <strong>Состояние</strong> и <strong>Кэш</strong>. У вкладки «Кэш» (<code ngNonBindable>/system/cache</code>, для <code ngNonBindable>cache:read</code>) подзаголовок «Что сервер хранит на потом: бэкенд, пространства имён и ключи».</p>
+<ul>
+    <li><strong>Хранилища.</strong> Переключатель между кешами, которые держит сервер: <strong>Основное</strong> (подключённое хранилище, его вид в скобках, например «Основное (memory)»), в двухуровневом режиме — память этой копии, и <strong>Локальное (этот процесс)</strong>. Страница называет <strong>Бэкенд</strong>, сообщает, общий он или «Только эта копия», и показывает лимиты («10 000 записей . 64 МБ»).</li>
+    <li><strong>Числа.</strong> Плитки <strong>Записи</strong>, <strong>Размер</strong> и <strong>Доля попаданий</strong>, затем таблица <strong>Пространства имён</strong> с записями, размером, попаданиями, промахами, долей попаданий, вытеснениями и кнопкой <strong>Очистить</strong>.</li>
+    <li><strong>Хранится в этом процессе.</strong> Группа с пояснением «Значения, которые функция держит в памяти этого сервера вне хранилища кэша. Цифры относятся к этой копии.» В ней перечислен каждый зарегистрированный кеш с названием, заголовком, плагином, записями, размером и долей попаданий, а также кнопка <strong>Очистить</strong>, если кеш дал способ себя очистить. В диалоге сказано, что очистка затрагивает <em>только эту копию</em>, а страница отвечает «Очищено на &lt;копия&gt;» с именем, под которым копия отправляет свои сигналы активности. Если числа кеша прочитать не удалось, показывается «Недоступно». Выбора копии для них нет: числа всегда относятся к той копии, которая отвечает.</li>
+    <li><strong>Ключи.</strong> Список с фильтром по пространству имён и поиском, постранично; строка открывает запись. Значком <strong>Приватная</strong> помечены записи, значение которых не показывается никогда; на их странице написано «Это значение не показывается», а ключ, размер, срок и теги видны.</li>
+    <li><strong>Сбои объявлений.</strong> Если <code ngNonBindable>announceFailures</code> не равно нулю, страница показывает уведомление вроде «Не удалось сообщить другим копиям об очистках кэша: 2»: другие копии могут по-прежнему хранить то, что здесь очищено. Очистите это и на них или посмотрите на проверку состояния транспорта событий.</li>
+    <li><strong>Кнопки.</strong> <strong>Обновить</strong>, <strong>Очистить по тегу</strong> и <strong>Очистить всё</strong>, каждая после подтверждения (<code ngNonBindable>cache:manage</code>). «Очистить всё» удаляет и сохранённые результаты кешируемых шагов flow, и ключ, который их именует (новый ключ создаётся при первом использовании; теряются только сохранённые результаты).</li>
+</ul>
+<h3 id="api">API и команды</h3>
+<ul>
+    <li><code ngNonBindable>GET /api/v1/qd/cache/stats</code> перечисляет кеши в <code ngNonBindable>stores</code>; у зарегистрированного есть <code ngNonBindable>kind: "registered"</code>, <code ngNonBindable>title</code>, <code ngNonBindable>plugin</code>, <code ngNonBindable>canClear</code>, а его <code ngNonBindable>id</code> — это его имя. Выбрать его через <code ngNonBindable>?store=</code> нельзя. <code ngNonBindable>announceFailures</code> есть в том же ответе.</li>
+    <li><code ngNonBindable>POST /api/v1/qd/cache/clear</code> с <code ngNonBindable>&#123; "registered": "&lt;name&gt;" &#125;</code> опустошает один из них и отвечает <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code> (<code ngNonBindable>cache:manage</code>; в аудите: <code ngNonBindable>cache.clear</code>, «registered &lt;name&gt; (this copy only)»).</li>
+    <li>Терминал: <code ngNonBindable>cache stats</code> выводит зарегистрированные кеши в группе «Хранится в этом процессе»; <code ngNonBindable>cache clear --registered &lt;name&gt; --yes</code> очищает один из них на этой копии.</li>
+</ul>
+<p>Подробнее о маршрутах и командах: <a routerLink="/docs/cache/configuration">«Настройка и API»</a>. Где вкладка «Кэш» находится среди вкладок «Системы»: <a routerLink="/docs/system/health">«Состояние»</a>.</p>

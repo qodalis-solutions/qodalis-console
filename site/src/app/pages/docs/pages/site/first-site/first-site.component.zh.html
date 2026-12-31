@@ -1,0 +1,80 @@
+<!-- source: 759575424a62889c -->
+<h1>你的第一个站点</h1>
+<p>
+    本页从零开始搭建一个小站点并把它发布上线。适合已经打开 Console、并且安装了 site 插件的人。你需要 <code ngNonBindable>site:admin</code>（创建站点）和
+    <code ngNonBindable>site:publish</code> 两项权限；属于 <code ngNonBindable>admin</code> 用户组的账户已经拥有它们。
+</p>
+
+<h2 id="create">1. 创建站点</h2>
+<ol>
+    <li>在侧边栏中打开<strong>站点</strong>。你会看到站点列表，或者“还没有站点”。</li>
+    <li>选择<strong>新建站点</strong>。会打开一个分步骤的对话框。</li>
+    <li><strong>名称</strong>：输入站点名称，例如 <em>Garden Studio</em>。</li>
+    <li>
+        <strong>地址</strong>：选择站点的访问位置。初次尝试，请选择<em>此服务器上的某个路径下</em>，
+        并保留对话框根据名称提出的路径（<code ngNonBindable>/garden-studio</code>）。对话框会显示
+        <em>您的站点地址将是：</em>以及完整地址。其他选项见<a routerLink="/docs/site/addresses">地址与主机</a>。
+    </li>
+    <li>
+        <strong>选择主题</strong>，如果主题带有现成的页面，再选择你想要的页面。如果你不选主题，或服务器上没有主题，
+        这一步就是<strong>起点</strong>，有四个起始模板：空白、落地页、企业和博客。
+    </li>
+    <li>查看<strong>摘要</strong>，然后创建。Console 会生成首页、其他页面、菜单、页眉和页脚，并打开站点。</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-new-site.webp" alt="“新建站点”对话框的“地址”步骤，显示站点将使用的地址" loading="lazy" />
+    <figcaption>“新建站点”对话框：地址步骤</figcaption>
+</figure>
+<p>你会看到：站点的<strong>概览</strong>，其中有它的页面，以及一个表示尚未发布任何内容的状态。</p>
+
+<h2 id="edit">2. 编辑首页</h2>
+<ol>
+    <li>在站点导航中打开<strong>页面</strong>，选择首页。你会看到页面的区块和预览。</li>
+    <li>点击页面上的一段文字并修改。你的修改只是草稿：访问者暂时看不到。</li>
+    <li>用区块选择器添加一个区块，例如 <em>cta</em>（行动号召），并填写它的字段。</li>
+    <li>保存。页面现在的状态是<em>已更改</em>：即在上次发布之后又保存过（如果从未发布过，则是<em>草稿</em>）。</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-page-editor.webp" alt="页面编辑器：区块大纲、页面预览和所选区块的设置" loading="lazy" />
+    <figcaption>页面编辑器</figcaption>
+</figure>
+<p>关于区块的更多内容：<a routerLink="/docs/site/pages-and-blocks">页面与区块</a>。</p>
+
+<h2 id="publish">3. 发布</h2>
+<ol>
+    <li>选择<strong>发布站点…</strong>。会打开一个对话框。</li>
+    <li>可以添加备注，然后确认。整个站点会被构建。</li>
+    <li>你会看到<em>版本 1 已上线</em>。如果构建有警告，对话框会列出它们。</li>
+</ol>
+<p>打开你在第 1 步对话框中看到的地址，就能看到你的站点。</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-done.webp" alt="发布成功后的发布对话框：版本 1 已上线" loading="lazy" />
+    <figcaption>发布第一个版本</figcaption>
+</figure>
+
+<h2 id="when-it-does-not-work">出问题时怎么办</h2>
+<ul>
+    <li><strong>地址显示 404。</strong>要么还没有发布任何内容，要么路径不对。请检查站点的<em>地址</em>部分。</li>
+    <li><strong>域名被拒绝。</strong>没有登录功能的服务器只接受它认识的主机名。请把该域名加入 <code ngNonBindable>allowedHosts</code> 或 <code ngNonBindable>QD_ALLOWED_HOSTS</code>。参见<a routerLink="/docs/site/addresses">地址与主机</a>。</li>
+    <li><strong>在 Python 或 .NET 服务器上发布失败。</strong>在这些服务器上由 Console 构建站点：参见 <a routerLink="/docs/site/python-and-dotnet">Python 和 .NET 服务器</a>。</li>
+</ul>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">页面与区块</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">主题</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">表单与提交</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">发布与版本</span>
+    </a>
+</div>

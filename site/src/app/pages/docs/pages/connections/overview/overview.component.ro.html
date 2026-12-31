@@ -1,0 +1,58 @@
+<!-- source: d0de24de8a435862 -->
+<h1>Conexiuni</h1>
+<p>O <strong>conexiune</strong> este un mod numit și tipizat prin care serverul ajunge la o bază de date sau la alt serviciu: o bază de date PostgreSQL, un cache Redis, un broker RabbitMQ. O configurezi o singură dată, o testezi, iar fiecare plugin care are nevoie de acel fel de serviciu o <strong>alege după nume</strong> dintr-o listă, în loc ca fiecare plugin să țină propriul șir de conexiune.</p>
+<p class="note">Această secțiune este scrisă pentru serverul Node.js. Serverele Python și .NET urmează aceleași rute, același JSON, aceleași comenzi și reguli; doar codul (membrii builderului, numele pachetelor) poartă numele fiecărei platforme.</p>
+<h2 id="why">De ce conexiuni</h2>
+<ul>
+    <li><strong>Un singur loc.</strong> Parolele stau într-o singură listă, în <a routerLink="/docs/secrets/overview">seiful de secrete</a>, nu într-o duzină de formulare ale pluginurilor.</li>
+    <li><strong>O listă de alegere, nu o presupunere.</strong> O setare de plugin care are nevoie de o bază de date este o listă a bazelor de date existente, cu rezultatul ultimului test lângă fiecare.</li>
+    <li><strong>Una implicită.</strong> Există o conexiune implicită pentru fiecare fel de conexiune. Un plugin instalat mai târziu, cu setarea de conexiune lăsată goală, o folosește.</li>
+    <li><strong>Mai multe de același fel.</strong> Mai multe surse ale exploratorului de date, mai multe baze de date pentru rapoarte, un utilizator doar cu citire lângă unul cu citire și scriere: fiecare este o conexiune cu numele ei.</li>
+    <li><strong>Nicio repornire ca să adaugi una.</strong> Adaugi, schimbi, testezi și ștergi conexiuni cât timp serverul rulează. Un plugin care își citește conexiunea doar la pornire o spune, iar Consola îți arată care au nevoie de repornire.</li>
+</ul>
+<h2 id="what">Ce este o conexiune</h2>
+<table>
+    <thead>
+        <tr><th></th><th></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>Nume</strong></td><td>Litere, cifre, <code ngNonBindable>_</code>, <code ngNonBindable>.</code> și <code ngNonBindable>-</code>, cel mult 64 de caractere, începând cu o literă sau o cifră. Unic între toate tipurile. <strong>Nu mai poate fi schimbat</strong> ulterior, pentru că setările și sursele de date se referă la el după nume. <code ngNonBindable>none</code> și <code ngNonBindable>default</code> nu sunt permise.</td></tr>
+        <tr><td><strong>Tip</strong></td><td>La ce se conectează: <code ngNonBindable>postgres</code>, <code ngNonBindable>mysql</code>, <code ngNonBindable>mssql</code>, <code ngNonBindable>sqlite</code>, <code ngNonBindable>mongodb</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>elasticsearch</code>, <code ngNonBindable>rabbitmq</code>. Un plugin poate adăuga alte tipuri.</td></tr>
+        <tr><td><strong>Fel</strong></td><td>Familia tipului: <code ngNonBindable>sql</code> (PostgreSQL, MySQL, SQL Server, SQLite), <code ngNonBindable>mongodb</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>elasticsearch</code>, <code ngNonBindable>rabbitmq</code>. Există o conexiune implicită pentru fiecare fel, iar o setare cere un fel („o conexiune SQL”).</td></tr>
+        <tr><td><strong>Câmpuri</strong></td><td>Formularul tipului: gazdă, port, bază de date, nume de utilizator, parolă, SSL și așa mai departe. Parolele și cheile API sunt <strong>câmpuri secrete</strong>: se stochează în seif ca secrete gestionate, cu numele <code ngNonBindable>connection:&lt;name&gt;:&lt;field&gt;</code>, și niciun răspuns al serverului nu le conține.</td></tr>
+        <tr><td><strong>Origine</strong></td><td><code ngNonBindable>stored</code> (făcută în Consolă, în terminal sau prin API), <code ngNonBindable>code</code> (declarată de codul serverului) sau <code ngNonBindable>plugin</code> (înregistrată de un plugin). Ultimele două apar în listă, pot fi testate și nu pot fi modificate sau șterse din Consolă.</td></tr>
+    </tbody>
+</table>
+<h2 id="types">Tipurile livrate</h2>
+<table>
+    <thead>
+        <tr><th>Tip</th><th>Fel</th><th>Câmpuri (un câmp secret este marcat cu *)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>postgres</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (5432), <code ngNonBindable>database</code>, <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>ssl</code> (<code ngNonBindable>off</code>, <code ngNonBindable>require</code>, <code ngNonBindable>verify-full</code>), <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>mysql</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (3306), <code ngNonBindable>database</code>, <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>ssl</code> (<code ngNonBindable>off</code>, <code ngNonBindable>require</code>), <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>mssql</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (1433), <code ngNonBindable>database</code>, <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>encrypt</code> (on), <code ngNonBindable>trustServerCertificate</code> (off), <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>sqlite</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>file</code> (un fișier relativ este ținut sub folderul <code ngNonBindable>connections</code> al folderului de date)</td></tr>
+        <tr><td><code ngNonBindable>mongodb</code></td><td><code ngNonBindable>mongodb</code></td><td><code ngNonBindable>connectionString</code>* (<code ngNonBindable>mongodb://</code> sau <code ngNonBindable>mongodb+srv://</code>), <code ngNonBindable>database</code></td></tr>
+        <tr><td><code ngNonBindable>redis</code></td><td><code ngNonBindable>redis</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (6379), <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>database</code> (0), <code ngNonBindable>tls</code>, <code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>elasticsearch</code></td><td><code ngNonBindable>elasticsearch</code></td><td><code ngNonBindable>node</code> (un URL), <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>apiKey</code>*</td></tr>
+        <tr><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (5672), <code ngNonBindable>vhost</code> (<code ngNonBindable>/</code>), <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>tls</code>, <code ngNonBindable>connectionString</code>*</td></tr>
+    </tbody>
+</table>
+<p>Unde un tip are un câmp <code ngNonBindable>connectionString</code>, acesta este o <strong>suprascriere</strong>: când este setat, celelalte câmpuri nu mai sunt obligatorii și sunt ignorate, iar șirul este dat driverului exact așa cum este scris. Servește pentru opțiunile pe care formularul nu le acoperă. Un URL lipit acolo cu <code ngNonBindable>user:password&#64;</code> în el este despărțit la salvare: numele de utilizator și parola trec în câmpurile lor, ca o credențială să nu fie niciodată ținută într-un câmp obișnuit.</p>
+<h2 id="where">Unde le administrezi</h2>
+<ul>
+    <li><strong>Consola:</strong> fila <strong>Conexiuni</strong> a paginii <strong>Sistem</strong> (cere <code ngNonBindable>connections:read</code> ca să vezi și <code ngNonBindable>connections:write</code> ca să schimbi). Vezi <a routerLink="/docs/connections/add-and-use">Adăugarea și folosirea unei conexiuni</a>.</li>
+    <li><strong>Terminalul:</strong> comanda de server <code ngNonBindable>connections</code> (<code ngNonBindable>list</code>, <code ngNonBindable>show</code>, <code ngNonBindable>add</code>, <code ngNonBindable>set</code>, <code ngNonBindable>rm</code>, <code ngNonBindable>test</code>, <code ngNonBindable>default</code>, <code ngNonBindable>types</code>). Vezi <a routerLink="/docs/connections/api">API și comenzi</a>.</li>
+    <li><strong>API-ul REST:</strong> <code ngNonBindable>/api/v1/qd/connections</code>, pentru scripturi și pentru Consola însăși.</li>
+    <li><strong>În cod:</strong> o gazdă declară conexiuni cu <code ngNonBindable>builder.addConnection</code>, vezi <a routerLink="/docs/connections/for-plugin-authors">Pentru autorii de pluginuri</a>.</li>
+</ul>
+<h2 id="next">Paginile următoare</h2>
+<ul>
+    <li><a routerLink="/docs/connections/add-and-use">Adăugarea și folosirea unei conexiuni</a>: dialogul, testul, Implicită și Niciuna, ștergerea.</li>
+    <li><a routerLink="/docs/connections/upgrade">Ce se întâmplă la actualizare</a>: un server care avea deja pluginuri cu propriile șiruri de conexiune.</li>
+    <li><a routerLink="/docs/connections/data-sources">Sursele exploratorului de date</a>: mai multe surse pe o conexiune, adăugate cât timp serverul rulează.</li>
+    <li><a routerLink="/docs/connections/for-plugin-authors">Pentru autorii de pluginuri</a>: setarea <code ngNonBindable>connection</code>, tipuri, testere, tipuri de surse.</li>
+    <li><a routerLink="/docs/connections/choices">Furnizori de opțiuni</a>: setări care aleg dintr-o listă.</li>
+    <li><a routerLink="/docs/connections/api">API și comenzi</a>.</li>
+</ul>

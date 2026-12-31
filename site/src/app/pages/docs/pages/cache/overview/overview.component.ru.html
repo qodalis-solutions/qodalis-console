@@ -1,0 +1,56 @@
+<!-- source: 130cc9bc0436dc2f -->
+<h1>Кеш: обзор</h1>
+<p>У сервера <strong>один кеш</strong>. Плагины, ваш собственный код и HTTP-слой пользуются им, чтобы не повторять медленную работу: вызов другого сервиса, долгий запрос, готовый ответ. У него небольшой API, теги для удаления групп записей, защита от того, что много вызовов одновременно делают одну и ту же работу, и он может жить в памяти или в Redis, чтобы им делились несколько копий сервера.</p>
+<h2 id="shape">Как устроен кеш</h2>
+<ul>
+    <li>Значения — это <strong>JSON</strong>. Они сериализуются при записи и разбираются при каждом чтении, поэтому два читателя никогда не делят один объект.</li>
+    <li>Ключ — от 1 до 512 символов без управляющих. Его <strong>пространство имён</strong> — текст до первого <code ngNonBindable>:</code> (<code ngNonBindable>default</code>, если двоеточия нет).</li>
+    <li>У каждой записи есть время жизни. По умолчанию это 300 секунд (<code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>).</li>
+    <li>Запись больше 1 МБ не сохраняется (и считается как <code ngNonBindable>rejected</code>).</li>
+    <li><code ngNonBindable>undefined</code> означает «нет». <code ngNonBindable>null</code> — это значение.</li>
+    <li>Если хранилище отказывает, кеш отвечает «нет» и сообщает, что сервис <code ngNonBindable>cache</code> неисправен. Кеш никогда не выбрасывает исключение из-за отказа бэкенда.</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const cache = context.cache;   // in a plugin: keys are "&lt;plugin id&gt;:..." underneath
+await cache.set('rates:EUR', rates, &#123; ttl: 600, tags: ['rates'] &#125;);
+const hit = await cache.get&lt;Rates&gt;('rates:EUR');
+const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600 &#125;);
+await cache.deleteByTag('rates');</code></pre>
+</div>
+<p>Дальше: <a routerLink="/docs/cache/api">API</a>, <a routerLink="/docs/cache/one-mechanism">один механизм для всех функций</a> (правило для авторов плагинов, что доходит до каждой копии, вкладка «Кэш»), <a routerLink="/docs/cache/stores">хранилища</a>, <a routerLink="/docs/cache/http">HTTP-кеширование</a>, <a routerLink="/docs/cache/configuration">настройка, API и команды</a>.</p>
+<h2 id="safe">Что можно кешировать, а что нет</h2>
+<p>Кешируйте то, что одинаково для всех, кто может спросить, и где ошибка на несколько секунд обходится дёшево: курсы валют, список плагинов из Plugin store, схема источника данных, публичная страница. <strong>Не</strong> кешируйте:</p>
+<ul>
+    <li><strong>Кто есть кто.</strong> Никогда не кладите сессию, API-токен или права вызывающего в <strong>общее</strong> хранилище (Redis). Redis, который делят несколько развёртываний или в который кто-то может писать, не должен уметь вводить вызывающего в систему. Плагин users держит это в <code ngNonBindable>cache.local</code> (см. ниже), в памяти процесса.</li>
+    <li><strong>Ответы, которые зависят от того, кто спрашивает</strong>, если ключ не указывает, кто спрашивает. <a routerLink="/docs/cache/http" fragment="response">Кеш ответов</a> отказывается обслуживать запрос с <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> или <code ngNonBindable>X-Api-Key</code> и запрос от вошедшего в систему пользователя.</li>
+    <li><strong>Всё, что нельзя терять из-за задержки</strong>: баланс, остаток на складе, результат платежа.</li>
+    <li><strong>Секреты.</strong> Общее хранилище — это данные, лежащие где-то ещё.</li>
+</ul>
+<h2 id="local"><code ngNonBindable>cache.local</code></h2>
+<p><code ngNonBindable>cache.local</code> — второй кеш, который есть у каждого сервера. Это <strong>всегда память этого процесса</strong>, какое бы хранилище ни было подключено, на 5000 записей и 16 МБ. Он значится как хранилище <code ngNonBindable>local</code> (на вкладке «Кэш» в Console оно называется «Локальное (этот процесс)»), и приватная запись никогда не показывает своё значение. Кладите сюда то, что не должно приходить из общего хранилища. Плагин users использует его для <strong>субъекта</strong>: кто стоит за сессией или токеном и что ему разрешено, под ключом <code ngNonBindable>users:principal:&lt;token hash&gt;</code>. Там лежит то, что обработчики запросов получали всегда (пользователь с публичными полями, действующие права, строка сессии или токена), но никогда не хеш пароля, не хеш токена и не секрет. Срок задаёт настройка <code ngNonBindable>principalCacheSeconds</code> (от 0 до 60, по умолчанию 10). Изменение, которое прекращает или меняет доступ (завершённая или принудительно закрытая сессия, удалённый токен, изменённые пользователь, группа, пароль или право), сбрасывает кешированных субъектов <strong>сразу на той копии, где оно произошло</strong>. На других копиях оно приходит через события <code ngNonBindable>user:*</code>, <code ngNonBindable>group:*</code>, <code ngNonBindable>session:*</code> и <code ngNonBindable>token:*</code>. Если копий несколько, а транспорт — в памяти, другая копия может ещё до <code ngNonBindable>principalCacheSeconds</code> секунд принимать отозванную сессию; используйте транспорт на базе данных или RabbitMQ либо поставьте 0. См. <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">«Безопасность и развёртывание»</a>.</p>
+<h2 id="used">Где сервер его использует</h2>
+<ul>
+    <li>списки и сведения <strong>Plugin store</strong> в плагине admin (300 секунд; <code ngNonBindable>?refresh=1</code> снова спрашивает магазин, но не чаще раза в 10 секунд для каждого списка или карточки)</li>
+    <li><strong>схема источника данных</strong> (600 секунд; в ключе есть хеш разрешённых объектов и исключённых столбцов; <code ngNonBindable>?refresh=1</code> не чаще раза в 10 секунд для каждого источника)</li>
+    <li>ответы сервиса <strong>погоды</strong> (10 минут)</li>
+    <li>последняя <strong>проверка обновлений</strong> Console и сервера (проверяет одна копия, остальные читают результат) и <code ngNonBindable>GET /flows/stats</code> (10 секунд)</li>
+    <li>результаты шагов flow, которые об этом просят (<a routerLink="/docs/flows/caching">«Flow и кеш»</a>), в приватном пространстве имён</li>
+    <li>статические файлы Console и маршруты схем flow и джобов (HTTP-кеширование), а также публичное API контента (кеш ответов)</li>
+</ul>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/cache/api">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">API кеша</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/one-mechanism">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Один механизм, много копий</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/stores">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Хранилища</span>
+    </a>
+</div>

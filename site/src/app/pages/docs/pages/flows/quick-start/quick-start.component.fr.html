@@ -1,0 +1,121 @@
+<!-- source: 0b6987a797fca8c9 -->
+<h1>Démarrage rapide</h1>
+<p>Cette page installe le plugin Flows, construit un premier flux dans la Qodalis Console, montre le même flux en YAML et l’exécute depuis la Console, le terminal et l’API. Comptez environ cinq minutes. Pour savoir ce qu’est un flux, lisez d’abord la <a routerLink="/docs/flows/overview">Vue d’ensemble</a>.</p>
+<h2 id="install">Installation</h2>
+<p>Depuis la boutique de plugins : ouvrez la page Plugins de la Console, onglet <em>Boutique</em>, et installez <code ngNonBindable>flows</code>. La page Flux apparaît dans le menu (groupe <em>Operations</em>). Dans le code, selon le serveur :</p>
+<table>
+    <thead>
+        <tr><th>Paquet</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Flows (obligatoire)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-flows</code></td><td><code ngNonBindable>qodalis-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows</code></td></tr>
+        <tr><td>Stockage en base de données</td><td>le réglage <code ngNonBindable>database</code> (une base du plugin databases)</td><td>le réglage <code ngNonBindable>database</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows.EfCore</code> (SQLite, PostgreSQL, SQL Server)</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-flows</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdFlowsBuilder &#125; from '&#64;qodalis/server-plugin-flows';
+
+const &#123; app, builder, mountPlugin &#125; = createQdServer(&#123; /* ... */ &#125;);
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory() // or .useDatabase(databasesPlugin, 'main')
+        .setExecutor(() =&gt; builder.pluginServices.get('commands.executor'))
+        .setNotifications(() =&gt; builder.notifications)
+        .build(),
+);
+// or as a plugin entry, the same package installed from the Plugin store:
+// builder.addPlugin(flowsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p class="docs-pending"><em>Python et .NET : en cours de portage depuis la référence Node ; les extraits sont écrits d’après la spécification et pas encore vérifiés.</em></p>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
+</div>
+<p class="docs-pending"><em>Python et .NET : en cours de portage depuis la référence Node ; les extraits sont écrits d’après la spécification et pas encore vérifiés.</em></p>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows
+dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in a database</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddFlows();   // in memory; add the EfCore package to keep flows and runs in a database
+&#125;);</code></pre>
+</div>
+<p>Deux choses à savoir sur le stockage et les plugins voisins :</p>
+<ul>
+    <li><strong>Mémoire ou base de données.</strong> Quand le réglage <code ngNonBindable>database</code> est vide (et avec <code ngNonBindable>useMemory()</code> dans le code), les flux et les exécutions vivent en mémoire et sont perdus au redémarrage ; la Console le signale. Donnez à <code ngNonBindable>database</code> le nom d’une base du plugin databases pour les conserver (tables <code ngNonBindable>QdFlow*</code>). Les attentes, les nouvelles tentatives et l’historique ne survivent à un redémarrage qu’avec une base de données.</li>
+    <li><strong>Autres plugins.</strong> Flows utilise ce qu’il trouve et fonctionne sans le reste. Le plugin <strong>jobs</strong> (ajoutez-le avant flows) exécute les déclencheurs horaires et la purge quotidienne des anciennes exécutions. Le plugin <strong>messaging</strong> ajoute l’étape <code ngNonBindable>messaging.send</code>.</li>
+</ul>
+<p>Votre compte a besoin de <code ngNonBindable>flows:read</code> pour voir la page, de <code ngNonBindable>flows:edit</code> pour construire, de <code ngNonBindable>flows:publish</code> pour publier et de <code ngNonBindable>flows:run</code> pour exécuter. Voir <a routerLink="/docs/flows/permissions">Autorisations</a>.</p>
+<h2 id="build-a-flow-in-the-console">Construire un flux dans la Console</h2>
+<p>Nous allons construire <code ngNonBindable>hello</code> : vous l’exécutez avec un nom, il compose un message d’accueil, envoie une notification et se termine avec ce message comme sortie.</p>
+<ol>
+    <li>Ouvrez <strong>Flux</strong> et appuyez sur <strong>Nouveau flux</strong>. Une boîte de dialogue demande un nom et un titre : saisissez <code ngNonBindable>hello</code> (minuscules, chiffres et <code ngNonBindable>-</code>, en commençant par une lettre) et <em>Say hello</em>.</li>
+    <li>L’éditeur s’ouvre sur la vue <strong>Visuel</strong> avec un déclencheur déjà placé sur le canevas. Le déclencheur est <em>manual</em> : dans ses réglages, ajoutez un paramètre, <code ngNonBindable>name</code>, de type string, avec la valeur par défaut <code ngNonBindable>world</code>. (Le YAML ci-dessous décrit la même entrée avec un <code ngNonBindable>input_schema</code> ; une liste de paramètres est la forme la plus simple, voir <a routerLink="/docs/flows/parameters">Paramètres</a>.)</li>
+    <li>Dans la palette <strong>Étapes</strong>, ajoutez une étape <em>Définir des variables</em> (<code ngNonBindable>control.set</code>) et donnez-lui la valeur <code ngNonBindable>text</code> = <code ngNonBindable>Hello, &#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;!</code>. Les champs qui acceptent des expressions proposent les données disponibles à cette étape.</li>
+    <li>Ajoutez une étape <em>Notifier</em> (<code ngNonBindable>action.notify</code>) avec le titre <em>Flows demo</em> et le message <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code>.</li>
+    <li>Ajoutez une étape <em>Fin</em> (<code ngNonBindable>control.end</code>) avec la sortie <code ngNonBindable>greeting</code> = <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code>.</li>
+    <li>Tirez un fil du port <code ngNonBindable>out</code> de chaque étape vers l’étape suivante : du déclencheur vers set, de set vers notify, de notify vers end.</li>
+    <li>Appuyez sur <strong>Valider</strong>. Le message <em>Aucun problème trouvé</em> s’affiche, ou bien la liste de ce qu’il faut corriger, avec les nœuds concernés marqués. Puis <strong>Enregistrer</strong>, et <strong>Publier</strong> (la note est facultative). La publication crée la version 1.</li>
+</ol>
+<p>Enregistrer est désactivé tant qu’un réglage est invalide ; Enregistrer conserve le brouillon, Publier crée une version qui peut s’exécuter. Une exécution manuelle demande une version publiée, mais le flux n’a pas besoin d’être <em>activé</em> : l’activation ne compte que pour les déclencheurs automatiques (événements, horaires, webhooks).</p>
+<h2 id="the-same-flow-in-yaml">Le même flux en YAML</h2>
+<p>Passez l’éditeur sur la vue <strong>Code</strong> et vous voyez le flux en YAML. C’est le même brouillon : revenir à Visuel applique le texte, et c’est refusé tant que le texte a des erreurs. Le flux, sous forme du fichier d’exemple de référence :</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>Lisez-le depuis le haut. <code ngNonBindable>name</code> et <code ngNonBindable>title</code> identifient le flux. Le <code ngNonBindable>trigger</code> est manuel et décrit son entrée. Chaque entrée de <code ngNonBindable>steps</code> a un <code ngNonBindable>id</code> et un <code ngNonBindable>type</code>. Il n’y a pas de câblage : une étape sans <code ngNonBindable>next</code> passe à l’étape située en dessous, et <code ngNonBindable>end</code> termine l’exécution. Plus de détails dans <a routerLink="/docs/flows/yaml">Flows en YAML</a>.</p>
+<p>Vous pouvez aussi partir du fichier : dans la Console, appuyez sur <strong>Importer</strong> et collez-le ; depuis l’API, vérifiez-le et importez-le (ci-dessous) ; ou gardez-le dans un dossier que le serveur lit (<a routerLink="/docs/flows/files-and-code">Flows depuis des fichiers et du code</a>).</p>
+<h2 id="run-it">Exécuter le flux</h2>
+<p><strong>Depuis la Console.</strong> Ouvrez le flux et appuyez sur <strong>Exécuter</strong>. La boîte de dialogue est construite à partir des paramètres du déclencheur : saisissez un nom et lancez. L’exécution apparaît dans l’onglet <em>Exécutions</em> du flux et se met à jour pendant son déroulement.</p>
+<p><strong>Depuis le terminal</strong> (dans la Qodalis CLI connectée au serveur). <code ngNonBindable>--wait</code> attend le statut final et se termine avec le code 1 si l’exécution ne s’est pas terminée normalement :</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows run hello --input '&#123;"name":"Ana"&#125;' --wait
+flows runs --flow hello
+flows runs show &lt;run-id&gt;</code></pre>
+</div>
+<p><strong>Depuis l’API.</strong> La base est <code ngNonBindable>/api/v1/qd/flows</code>. Sur un serveur protégé, ajoutez <code ngNonBindable>-H "Authorization: Bearer $TOKEN"</code> avec un jeton d’API qui détient les permissions nécessaires. Cet exemple crée le flux depuis le fichier YAML (aucun YAML n’est tapé dans la commande : <code ngNonBindable>jq</code> place le fichier dans le corps JSON), le publie et l’exécute :</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BASE=http://localhost:8047/api/v1/qd/flows
+
+# check the file first: nothing is written, problems come back with line and column
+jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/yaml/check \
+  -H 'content-type: application/json' -d &#64;-
+
+# import it (a new flow is a draft, disabled), then publish it
+jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/import \
+  -H 'content-type: application/json' -d &#64;-
+curl -s -X POST $BASE/hello/publish -H 'content-type: application/json' -d '&#123;&#125;'
+
+# run it: 202 &#123; "runId": "..." &#125;
+curl -s -X POST $BASE/hello/run -H 'content-type: application/json' \
+  -d '&#123;"input":&#123;"name":"Ana"&#125;&#125;'
+
+# read the run: status, output and state; then its steps
+curl -s $BASE/runs/&lt;runId&gt;
+curl -s $BASE/runs/&lt;runId&gt;/steps</code></pre>
+</div>
+<p>Les erreurs ont la forme <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code>. Les listes ont la forme <code ngNonBindable>&#123; items, total &#125;</code>. Voir <a routerLink="/docs/flows/api">Référence de l’API</a>.</p>
+<h2 id="what-to-look-at-in-the-run">Que regarder dans l’exécution</h2>
+<ul>
+    <li><strong>Statut.</strong> <code ngNonBindable>completed</code> pour ce flux. D’autres flux peuvent finir en <code ngNonBindable>failed</code> (une étape a échoué sans branche d’erreur), <code ngNonBindable>cancelled</code> ou <code ngNonBindable>timed_out</code>, ou rester en <code ngNonBindable>waiting</code>.</li>
+    <li><strong>Sortie.</strong> Le champ <code ngNonBindable>output</code> de l’exécution est ce que l’étape <code ngNonBindable>end</code> a écrit : <code ngNonBindable>&#123; "greeting": "Hello, Ana!" &#125;</code>.</li>
+    <li><strong>Étapes.</strong> Une ligne par passage dans une étape : son statut, l’entrée <em>résolue</em> (les réglages une fois les modèles remplis), sa sortie, le port par lequel elle est sortie, le nombre de tentatives et son erreur. Le déclencheur n’a pas de ligne ; ses données sont sur l’exécution. Dans la Console, le graphe de l’exécution colore les nœuds exécutés et montre le chemin suivi.</li>
+    <li><strong>La notification.</strong> L’étape <code ngNonBindable>notify</code> a envoyé <em>Flows demo: Hello, Ana!</em> aux personnes autorisées à la voir, dans les notifications de la Console.</li>
+    <li><strong>La version.</strong> L’exécution appartient à la version 1. Si vous modifiez puis publiez à nouveau, les nouvelles exécutions utilisent la version 2 et celles déjà en cours gardent la version 1.</li>
+</ul>
+<h2 id="where-to-go-next">Pour aller plus loin</h2>
+<ul>
+    <li><a routerLink="/docs/flows/definitions">Définitions de flows</a> : ce que sont un brouillon, une version, une permission et une limite.</li>
+    <li><a routerLink="/docs/flows/triggers">Déclencheurs</a> : démarrer un flux sur un événement ou selon un horaire.</li>
+    <li><a routerLink="/docs/flows/examples">Exemples</a> : des flux plus riches, avec des personnes, des boucles et la gestion des erreurs.</li>
+</ul>

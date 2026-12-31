@@ -1,0 +1,72 @@
+<!-- source: f2ab437c9092d5ef -->
+<h1>Menús, redirecciones e idiomas</h1>
+<p>
+    Esta página trata de lo que une las páginas de un sitio: los menús, las redirecciones, las imágenes, los textos compartidos y el
+    idioma del sitio. Es para quienes editan.
+</p>
+
+<h2 id="menus">Menús</h2>
+<ol>
+    <li>Abre <strong>Menús</strong> en el grupo Contenido y crea un menú con un nombre.</li>
+    <li>Añade elementos: una etiqueta y un enlace (una página, una dirección, un correo o un número de teléfono). Un elemento puede tener hijos, de un nivel. Un menú admite hasta 50 elementos.</li>
+    <li>Usa el menú: añade un bloque <em>menu</em> a una página, o elígelo como menú del encabezado o del pie de página del sitio en <em>General</em>.</li>
+</ol>
+<p>Un menú que usa una página o el encabezado no se puede eliminar.</p>
+
+<h2 id="redirects">Redirecciones</h2>
+<p>Una redirección envía una dirección antigua a una nueva.</p>
+<ul>
+    <li><strong>Automática.</strong> Cuando una publicación mueve una página a una ruta nueva, la ruta antigua recibe una redirección a la nueva. Una redirección cuya ruta vuelve a ser una página publicada se elimina.</li>
+    <li><strong>Manual.</strong> En <strong>Redirecciones</strong>, añade una ruta y adónde debe ir: otra ruta del sitio o una dirección absoluta <code ngNonBindable>http</code> o <code ngNonBindable>https</code>. Las redirecciones manuales nunca se sobrescriben.</li>
+</ul>
+<p>Los visitantes reciben una redirección permanente (301). Crear una redirección requiere <code ngNonBindable>site:publish</code>.</p>
+
+<h2 id="media">Imágenes y archivos</h2>
+<p>
+    Un sitio no guarda copias propias de las imágenes. <strong>Enlaza</strong> archivos de <a routerLink="/docs/using/files">Archivos</a>.
+</p>
+<ol>
+    <li>Abre <strong>Medios</strong> y sube una imagen, o enlaza un archivo que ya esté en Archivos. Antes de enlazar, la Console avisa de que el archivo pasa a ser público en la dirección de medios del sitio.</li>
+    <li>Da a cada imagen un texto alternativo. Las imágenes necesitan uno; una imagen decorativa se marca como tal.</li>
+    <li>Úsala en un bloque.</li>
+</ol>
+<p>
+    Se aceptan PNG, JPEG, GIF, WebP, AVIF y PDF, que se reconocen por sus primeros bytes, no por su nombre. Un SVG solo se acepta cuando supera una comprobación de seguridad.
+    Desenlazar nunca elimina el archivo. Si mueves o renombras un archivo en Archivos, el sitio lo sigue.
+    Un archivo que usa una página no se puede desenlazar: la Console enumera dónde se usa. La carpeta a la que van las subidas es el ajuste <em>carpeta de medios</em> del sitio.
+</p>
+
+<h2 id="texts">Textos compartidos</h2>
+<p>
+    Los <strong>Textos</strong> son frases con nombre que escribes una sola vez (un horario, un número de teléfono, una línea de un banner). En cualquier ajuste de texto de un bloque,
+    elige <em>Usar un texto del sitio</em>. Cambia el texto y todas las páginas que lo muestran se vuelven a construir en la siguiente publicación.
+</p>
+
+<h2 id="language">El idioma del sitio</h2>
+<p>
+    Cada sitio tiene un idioma, definido en <em>General</em> (o con <code ngNonBindable>site sites set &lt;site&gt; language=de</code> en un terminal). Los
+    textos de la propia Console son aparte: siguen el idioma de la persona; consulta
+    <a routerLink="/docs/using/appearance">Aspecto e idiomas</a>.
+</p>
+
+<h2 id="search">Buscadores</h2>
+<p>
+    En <em>Ajustes</em>, <em>Buscadores</em>, una persona administradora decide si el sitio es indexable. El sitio publica un
+    <code ngNonBindable>sitemap.xml</code> cuando tiene una dirección pública, y un <code ngNonBindable>robots.txt</code> que lo prohíbe todo cuando el sitio no es indexable.
+</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Formularios y envíos</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicación y versiones</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Direcciones y hosts</span>
+    </a>
+</div>

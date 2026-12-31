@@ -1,0 +1,93 @@
+<!-- source: e7d5ef416ecfd4cd -->
+<h1>Адреса и хосты</h1>
+<p>
+    Сайт отвечает по адресу. На этой странице описаны три вида адресов, то, как сервер решает, какой сайт ответит на запрос, и что
+    делать на сервере без входа. Она адресована администраторам: чтобы изменить адрес, нужно право
+    <code ngNonBindable>site:admin</code>, потому что тот, кто задаёт адрес, решает, что сервер отдаёт по нему.
+</p>
+
+<h2 id="choose">Выберите, где будет доступен сайт</h2>
+<p>В диалоге «Новый сайт», а позже в разделе сайта <strong>Адрес</strong> Console спрашивает: <em>Где должен быть доступен сайт?</em></p>
+<table>
+    <thead><tr><th>Вариант</th><th>Что он означает</th></tr></thead>
+    <tbody>
+        <tr><td><strong>По пути на этом сервере</strong></td><td>Сайт доступен, например, по адресу <code ngNonBindable>https://your-server/garden-studio</code>. Путь состоит из одной-трёх частей из строчных букв, цифр и дефисов, каждая не длиннее 63 символов (<code ngNonBindable>/docs</code> или <code ngNonBindable>/docs/v2</code>). Слова <code ngNonBindable>api</code>, <code ngNonBindable>ws</code> и <code ngNonBindable>qd</code> не могут быть началом пути.</td></tr>
+        <tr><td><strong>В корне этого сервера</strong></td><td>Сайт отвечает по адресу <code ngNonBindable>/</code>. У Console и API остаются свои пути (<code ngNonBindable>/qd</code>, <code ngNonBindable>/api</code> и <code ngNonBindable>/ws</code>), так что они по-прежнему работают.</td></tr>
+        <tr><td><strong>На собственном домене</strong></td><td>Вы перечисляете до 20 доменных имён, например <code ngNonBindable>www.example.com</code>. Сайт отвечает на эти имена, при желании с путём.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-address.webp" alt="Раздел «Адрес» сайта: где должен быть доступен сайт, три варианта, доменное имя и адрес, который получит сайт" loading="lazy" />
+    <figcaption>Раздел «Адрес»</figcaption>
+</figure>
+<p>
+    Console проверяет адрес прямо во время ввода. Она сообщает <em>Доступен</em>, или что его уже занимает другой сайт, или что сервер
+    пока не принимает это имя хоста. Ещё она показывает <em>Ваш сайт будет доступен по адресу:</em> и полный адрес.
+</p>
+
+<h2 id="which-site-answers">Какой сайт ответит</h2>
+<ul>
+    <li>Два сайта конфликтуют, если их пути совпадают и у одного из них нет доменных имён или у них есть общее имя. Console и сервер отклоняют второй сайт.</li>
+    <li>Если запросу подходит несколько сайтов, побеждает тот, у которого указан домен запроса, а не тот, у которого доменов нет; затем побеждает самый длинный путь.</li>
+    <li>Если не подходит ни один сайт, запрос идёт дальше, к остальной части сервера.</li>
+    <li>Адрес с косой чертой в конце перенаправляется на адрес без неё.</li>
+</ul>
+
+<h2 id="public-address">Публичный адрес</h2>
+<p>
+    <em>Публичный адрес</em> (<code ngNonBindable>baseUrl</code>, например <code ngNonBindable>https://example.com/blog</code>) используется только в абсолютных ссылках: канонических ссылках и в карте сайта.
+    Console предлагает его сама: первый собственный домен сайта со схемой и портом, с которыми вы открыли Console, а если домена нет, то адрес самой Console плюс путь.
+    Она сообщает, если адрес лишь предположение.
+    Проверьте его: схема и порт зависят от того, как открывается сервер.
+</p>
+
+<h2 id="allowed-hosts">Сервер без входа</h2>
+<p>
+    Сервер <strong>без</strong> входа отклоняет незнакомые ему имена хостов раньше, чем запрос увидит какой-либо плагин. Перечислите доменные имена своих сайтов в
+    <code ngNonBindable>allowedHosts</code> или <code ngNonBindable>QD_ALLOWED_HOSTS</code>, иначе сайт ответит 403. На сервер со входом это не влияет.
+</p>
+<p>
+    Хотите открыть сайт по адресу <code ngNonBindable>/</code>? Опубликованный сайт по адресу <code ngNonBindable>/</code> главнее настройки <code ngNonBindable>redirectRoot</code> плагина admin, которая отправляет <code ngNonBindable>/</code> в Console; сама Console остаётся по адресу <code ngNonBindable>/qd/admin</code>. Проверка адреса сообщает об этом, пока <code ngNonBindable>redirectRoot</code> включена.
+    См. <a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">«Вход и безопасность»</a>.
+</p>
+
+<h2 id="isolate-host">Не пускайте Console на адрес сайта</h2>
+<p>
+    Скрипты на страницах сайта работают в источнике (origin) того адреса, с которого отдаются. Когда сайт и Console отвечают по одному адресу, скрипт сайта мог бы действовать
+    как администратор. Чтобы этого избежать, дайте сайту собственный домен и включите <strong>«Не пускать Console на этот адрес»</strong>
+    (<code ngNonBindable>isolateHost</code>). Тогда собственные домены сайта отвечают только сайту: ни Console, ни API, ни сокетов.
+</p>
+<ol>
+    <li>Откройте сайт, затем <em>Адрес</em> и выберите <em>На собственном домене</em>. Пока у сайта нет домена, переключатель недоступен.</li>
+    <li>Откройте Console по <em>другому</em> адресу сервера. Если вы пользуетесь Console через домен сайта, Console скажет сделать это сначала, чтобы вы не заперли себя снаружи.</li>
+    <li>Включите <em>«Не пускать Console на этот адрес»</em> и сохраните.</li>
+</ol>
+<p>В терминале: <code ngNonBindable>site sites set &lt;site&gt; isolate-host=on</code>.</p>
+
+<h2 id="moving">Перенос опубликованного сайта</h2>
+<p>
+    Сохранение нового адреса сразу переносит опубликованный сайт. Ссылки и закладки на старый адрес перестают работать: сервер не перенаправляет с него. Console просит подтверждения и
+    показывает старый и новый адрес. На сервере, который не рендерит страницы, для переноса опубликованного сайта нужно право публикации, потому что Console собирает сайт заново.
+</p>
+
+<h2 id="proxy">За обратным прокси</h2>
+<p>
+    Некоторые публичные ограничения (отправка форм, нажатия кнопок) считают адрес посетителя так, как его видит сервер. За прокси это адрес прокси,
+    если только сервер не доверяет прокси: <code ngNonBindable>trust proxy</code> в Node (настройка Express или параметр <code ngNonBindable>createQdServer</code>), <code ngNonBindable>trust_proxy</code> в Python, <code ngNonBindable>ForwardedHeadersOptions</code> в .NET. Без этого у всех посетителей один общий лимит, и его быстро выбирают несколько человек.
+</p>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Публикация и версии</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Темы</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Вход и безопасность</span>
+    </a>
+</div>

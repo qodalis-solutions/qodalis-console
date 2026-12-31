@@ -1,0 +1,219 @@
+<!-- source: 19cbd559381128ab -->
+<h1>Cine se abonează la ce</h1>
+<p>Catalogul spune cine <em>publică</em> un tip. Pagina aceasta tratează cealaltă parte: cine <em>reacționează</em>. O cerere, o filă din Consolă și o comandă răspund la întrebare pentru întregul server.</p>
+<h2 id="map">Imaginea de ansamblu</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Publicatori, tipuri de evenimente și abonați (se derulează lateral pe un ecran îngust)">
+        <svg viewBox="0 0 780 462" role="img" aria-labelledby="ev-map-t ev-map-d" style="min-width: 640px">
+            <title id="ev-map-t">Publicatori, tipuri de evenimente și abonați</title>
+            <desc id="ev-map-d">Patru publicatori (nucleul, jobs, un plugin de facturare, pluginul de cache Redis) publică șase tipuri de evenimente. Abonații reacționează: un flux la user:created, un job la job:failed, un handler la invoice:*, trei abonați de sistem și un socket de evenimente la orice eveniment. Tipul invoice:refunded este atins doar de handlerul cu model.</desc>
+            <defs><marker id="ev-map-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <text x="70" y="12" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">Publicatori</tspan></text>
+            <text x="385" y="12" text-anchor="middle"><tspan x="385" dy="0" class="dg-b">Tipuri de evenimente</tspan></text>
+            <text x="690" y="12" text-anchor="middle"><tspan x="690" dy="0" class="dg-b">Abonați</tspan></text>
+            <rect x="300" y="40" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="61.5" text-anchor="middle"><tspan x="385" dy="0">user:created</tspan></text>
+            <rect x="300" y="98" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="119.5" text-anchor="middle"><tspan x="385" dy="0">job:failed</tspan></text>
+            <rect x="300" y="156" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="177.5" text-anchor="middle"><tspan x="385" dy="0">invoice:paid</tspan></text>
+            <rect x="300" y="214" width="170" height="34" rx="6" class="dg-box "/>
+            <text x="385" y="235.5" text-anchor="middle"><tspan x="385" dy="0">invoice:refunded</tspan></text>
+            <rect x="300" y="272" width="170" height="34" rx="6" class="dg-box dg-system"/>
+            <text x="385" y="293.5" text-anchor="middle"><tspan x="385" dy="0">cache:invalidated</tspan></text>
+            <rect x="300" y="330" width="170" height="34" rx="6" class="dg-box dg-system"/>
+            <text x="385" y="351.5" text-anchor="middle"><tspan x="385" dy="0">events:types-changed</tspan></text>
+            <rect x="300" y="392" width="170" height="34" rx="6" class="dg-box dg-ghost"/>
+            <text x="385" y="413.5" text-anchor="middle"><tspan x="385" dy="0" class="dg-s">orice eveniment (*)</tspan></text>
+            <rect x="0" y="52" width="140" height="70" rx="6" class="dg-box "/>
+            <text x="70" y="75.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">nucleul</tspan><tspan x="70" dy="16" class="dg-s">user:created,</tspan><tspan x="70" dy="16" class="dg-s">events:types-changed</tspan></text>
+            <rect x="0" y="130" width="140" height="40" rx="6" class="dg-box "/>
+            <text x="70" y="154.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">jobs</tspan></text>
+            <rect x="0" y="200" width="140" height="70" rx="6" class="dg-box "/>
+            <text x="70" y="223.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">plugin de facturare</tspan><tspan x="70" dy="16" class="dg-s">invoice:paid</tspan><tspan x="70" dy="16" class="dg-s">invoice:refunded</tspan></text>
+            <rect x="0" y="282" width="140" height="50" rx="6" class="dg-box "/>
+            <text x="70" y="311.5" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">cache-redis</tspan></text>
+            <path d="M140,80 C220,80 220,57 298,57" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,96 C220,96 230,347 298,347" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,150 C220,150 220,115 298,115" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,225 C220,225 220,173 298,173" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,245 C220,245 220,231 298,231" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M140,307 C220,307 220,289 298,289" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <rect x="560" y="30" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="48.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">flux</tspan><tspan x="670" dy="16" class="dg-b">welcome-new-user</tspan></text>
+            <rect x="560" y="84" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="102.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">sistem · user:*</tspan><tspan x="670" dy="16" class="dg-b">Uită autentificările păstrate</tspan></text>
+            <rect x="560" y="140" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="158.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">job</tspan><tspan x="670" dy="16" class="dg-b">Tell on failure</tspan></text>
+            <rect x="560" y="196" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="214.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">handler · invoice:*</tspan><tspan x="670" dy="16" class="dg-b">Numără facturile</tspan></text>
+            <rect x="560" y="262" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="280.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">sistem · cache:invalidated</tspan><tspan x="670" dy="16" class="dg-b">Renunță la intrările altei copii</tspan></text>
+            <rect x="560" y="322" width="220" height="44" rx="6" class="dg-box dg-system"/>
+            <text x="670" y="340.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">sistem · events:types-changed</tspan><tspan x="670" dy="16" class="dg-b">Reîncarcă tipurile proprii</tspan></text>
+            <rect x="560" y="386" width="220" height="44" rx="6" class="dg-box "/>
+            <text x="670" y="404.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">socket · *</tspan><tspan x="670" dy="16" class="dg-b">Consola, 3 conexiuni</tspan></text>
+            <path d="M470,57 C520,57 510,52 558,52" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,57 C520,57 510,106 558,106" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,115 C520,115 510,162 558,162" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,173 C520,173 510,218 558,218" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,231 C520,231 510,218 558,218" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,289 C520,289 510,284 558,284" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,347 C520,347 510,344 558,344" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <path d="M470,409 C520,409 510,408 558,408" class="dg-line  " marker-end="url(#ev-map-a)"/>
+            <text x="385" y="452" text-anchor="middle" class="dg-muted"><tspan x="385" dy="0" class="dg-s">invoice:refunded: reacționează doar handlerul cu model</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Ideea filei Hartă într-o singură imagine: publicatorii în stânga, tipurile la mijloc, abonații în dreapta. Conturul punctat marchează abonații de sistem.</figcaption>
+</figure>
+<p>Publicatorii sunt în stânga, tipurile de evenimente la mijloc, abonații în dreapta. O linie de la un tip la un abonat înseamnă că modelul abonatului se potrivește cu tipul. Un model ca <code ngNonBindable>invoice:*</code> se desenează o singură dată și se leagă de fiecare tip pe care îl acoperă. Un abonat la <code ngNonBindable>*</code> reacționează la orice, deci se leagă de un singur marcaj „orice eveniment”, nu de fiecare tip.</p>
+<h2 id="kinds">Cele cinci feluri de abonați</h2>
+<table>
+    <thead>
+        <tr><th>Fel</th><th>Ce este</th><th>De unde vine</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow</code></td><td>un flux activat și publicat, cu declanșator de eveniment</td><td>pluginul flows</td></tr>
+        <tr><td><code ngNonBindable>flow-wait</code></td><td>rulări ale unui flux care așteaptă un tip de eveniment (<code ngNonBindable>count</code> = rulări în așteptare; cel mult 200 de intrări)</td><td>pluginul flows</td></tr>
+        <tr><td><code ngNonBindable>job</code></td><td>un job activat, care pornește la un eveniment</td><td>pluginul jobs</td></tr>
+        <tr><td><code ngNonBindable>handler</code></td><td>cod din nucleu sau dintr-un plugin, cu grupul lui, dacă are unul</td><td>magistrala</td></tr>
+        <tr><td><code ngNonBindable>socket</code></td><td>socket-urile de evenimente ale <strong>acestei copii</strong>, o intrare pe model, <code ngNonBindable>count</code> = conexiuni; niciodată cine</td><td>socket-urile</td></tr>
+    </tbody>
+</table>
+<p>Abonații marcați ca <strong>sistem</strong> sunt reacțiile proprii ale serverului (cache-ul de autentificare, socket-urile, stocul de cache). Se arată implicit; ascunde-i cu filtrul <strong>Arată abonații și tipurile de sistem</strong>. Marcajul <code ngNonBindable>system</code> este respectat doar pentru nucleu și pentru <strong>pluginurile oficiale</strong>. Cine este oficial hotărăște o listă fixă de id-uri de pluginuri, păstrată în fiecare server (aceleași id-uri pe toate trei, pentru pluginurile pe care le are un server): nu este un prefix de nume, un scope sau un nume de assembly, deci un plugin cu nume asemănător unuia oficial nu este oficial. Alt plugin nu poate pretinde marcajul; titlul lui rămâne.</p>
+<h2 id="where">Unde vezi asta</h2>
+<ul>
+    <li><strong>Consolă, Evenimente, Hartă</strong> (cere <code ngNonBindable>events:admin</code>). Indică sau focalizează un nod ca să-i luminezi liniile și să estompezi restul; selectează-l ca să păstrezi asta. Filtrele sunt în adresă: căutare, publicator, fel, „Doar tipurile la care reacționează cineva” (activat implicit când sunt peste 40 de tipuri) și abonații de sistem. Tipurile la care nu reacționează nimeni și abonații al căror model nu se potrivește niciunui tip declarat sunt desenați estompat, fiindcă pe ei îi caută oamenii. Desenează cel mult 500 de tipuri și 500 de abonați și cere un filtru dincolo de ele. Sub 640 px lățime, imaginea face loc unei liste cu același conținut, iar „Arată ca listă” o dă la orice lățime.</li>
+    <li><strong>Consolă, Evenimente, Catalog.</strong> Partea <strong>Cine reacționează</strong> a unui tip îi listează abonații: felul, titlul ca legătură, sursa.</li>
+    <li><strong>API.</strong> <code ngNonBindable>GET /api/v1/qd/events/subscribers?type=&amp;kind=&amp;q=&amp;page=&amp;size=</code>, permisiunea <code ngNonBindable>events:admin</code>. <code ngNonBindable>size</code> este de la 1 la 500, implicit 20; o pagină sau o mărime greșită dă 400.</li>
+    <li><strong>Terminal.</strong> <code ngNonBindable>events subscribers [--type &lt;type&gt;] [--kind &lt;kind&gt;]</code>, aceeași permisiune.</li>
+</ul>
+<h2 id="answer">Răspunsul</h2>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "items": [
+    &#123; "kind": "flow", "pattern": "user:created", "id": "ee17f093-…", "title": "welcome-new-user",
+      "link": "/flows/ee17f093-…", "key": "flow~ee17f093-…", "source": "@qodalis/server-plugin-flows" &#125;,
+    &#123; "kind": "job", "pattern": "job:failed", "id": "def:on-fail", "title": "Tell on failure",
+      "link": "/jobs/def%3Aon-fail", "source": "@qodalis/server-plugin-jobs" &#125;,
+    &#123; "kind": "handler", "pattern": "order:*", "source": "core" &#125;
+  ],
+  "total": 3
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>type</code> păstrează abonații al căror model se potrivește cu acel tip de eveniment; <code ngNonBindable>kind</code> un singur fel; <code ngNonBindable>q</code> caută în model, titlu, id, sursă și grup. Ordinea: felul (flow, flow-wait, job, handler, socket), apoi modelul, apoi titlul.</li>
+    <li><code ngNonBindable>source</code> este numele pe care magistrala îl pune pe evenimente (<code ngNonBindable>core</code>, <code ngNonBindable>cache</code>, numele pachetului unui plugin). Îl pune serverul, niciodată pluginul. Consola scurtează numele unui plugin oficial.</li>
+    <li><code ngNonBindable>key</code> este un nume stabil, sigur în URL: numele grupului pentru un handler cu grup, altfel <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>; <code ngNonBindable>flow~&lt;id&gt;</code>, <code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>, <code ngNonBindable>job~&lt;id&gt;</code>, <code ngNonBindable>socket~&lt;pattern&gt;</code>. Handlerele care au aceeași cheie formează o singură intrare cu <code ngNonBindable>count</code>. Este cheia pe care o folosesc numerele (<a routerLink="/docs/events/monitoring">cum vezi ce se întâmplă</a>).</li>
+    <li>Un flux sau un job pe care apelantul nu are voie să-l citească (<code ngNonBindable>flows:read</code>, <code ngNonBindable>jobs:read</code>) apare în listă fără <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>link</code> și <code ngNonBindable>key</code>. Acestea se elimină <em>înainte</em> de filtrare și ordonare, ca nimeni să nu poată găsi sau sorta după ce nu poate vedea.</li>
+    <li><code ngNonBindable>incomplete: true</code> înseamnă că un plugin nu a răspuns în 2 secunde sau a aruncat o excepție, ori că a dat o intrare malformată (fără model, cu un model care nu este text, cu un fel necunoscut). Acele intrări sunt omise, iar defecțiunea este consemnată în jurnal; ruta nu eșuează niciodată din cauza uneia.</li>
+    <li><code ngNonBindable>link</code> este o cale din interiorul Consolei. Serverele codifică procentual id-urile pe care le pun într-o legătură (<code ngNonBindable>/jobs/def%3Aon-fail</code>), iar Consola urmează o legătură doar dacă este o astfel de cale: începe cu un singur <code ngNonBindable>/</code> (nu <code ngNonBindable>//</code> sau <code ngNonBindable>/\</code>), nu are o schemă precum <code ngNonBindable>https:</code> sau <code ngNonBindable>javascript:</code> și nici caractere de control. Orice altceva se arată ca text simplu.</li>
+    <li>Un flux sau un job pe care apelantul nu are voie să-l citească este ascuns și în numere: rutele de statistici și de istoric răspund pentru el exact ca pentru unul care nu există (404 <code ngNonBindable>unknown_subscriber</code>).</li>
+    <li>Fluxurile și joburile vin din stocul comun, deci fiecare copie răspunde la fel pentru ele. Handlerele sunt același cod pe fiecare copie. Intrările <code ngNonBindable>socket</code> sunt ale copiei care răspunde.</li>
+</ul>
+<h2 id="providers">Cum își descrie un plugin abonările</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="De unde își ia GET /events/subscribers intrările (se derulează lateral pe un ecran îngust)">
+        <svg viewBox="0 0 740 260" role="img" aria-labelledby="ev-sources-t ev-sources-d" style="min-width: 640px">
+            <title id="ev-sources-t">De unde își ia GET /events/subscribers intrările</title>
+            <desc id="ev-sources-d">Furnizorii de plugin (flows, jobs) răspund la fiecare cerere. Magistrala adaugă fiecare altă abonare, cu sursa, titlul și marcajul de sistem. Socket-urile de evenimente se adaugă pe model, cu numărul de conexiuni. Cele trei se îmbină, câmpurile ascunse se elimină pentru apelanții fără permisiunea de citire, iar lista se filtrează și se ordonează.</desc>
+            <defs><marker id="ev-sources-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="21.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Furnizori de plugin</tspan><tspan x="125" dy="16" class="dg-s">flows: flow, flow-wait · jobs: job</tspan><tspan x="125" dy="16" class="dg-s">limită de 2 s fiecare</tspan></text>
+            <rect x="0" y="84" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="105.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Magistrala</tspan><tspan x="125" dy="16" class="dg-s">orice altă abonare:</tspan><tspan x="125" dy="16" class="dg-s">handler, cu sursă și titlu</tspan></text>
+            <rect x="0" y="168" width="250" height="66" rx="6" class="dg-box "/>
+            <text x="125" y="189.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Socket-uri de evenimente</tspan><tspan x="125" dy="16" class="dg-s">o intrare pe model</tspan><tspan x="125" dy="16" class="dg-s">count = conexiuni</tspan></text>
+            <rect x="330" y="40" width="190" height="150" rx="6" class="dg-box dg-key"/>
+            <text x="425" y="77" text-anchor="middle"><tspan x="425" dy="0" class="dg-b">Îmbinare</tspan><tspan x="425" dy="17" class="dg-s">1. ascunde id, title, link,</tspan><tspan x="425" dy="17" class="dg-s">key fără permisiunea</tspan><tspan x="425" dy="17" class="dg-s">de citire</tspan><tspan x="425" dy="17" class="dg-s">2. filtrează type, kind, q</tspan><tspan x="425" dy="17" class="dg-s">3. ordonează, apoi paginează</tspan></text>
+            <path d="M250,33 C290,33 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <path d="M250,117 C290,117 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <path d="M250,201 C290,201 290,115 328,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+            <rect x="590" y="70" width="150" height="90" rx="6" class="dg-box "/>
+            <text x="665" y="103.5" text-anchor="middle"><tspan x="665" dy="0" class="dg-b">&#123; items, total,</tspan><tspan x="665" dy="16" class="dg-b">incomplete? &#125;</tspan><tspan x="665" dy="16" class="dg-s">size până la 500</tspan></text>
+            <path d="M520,115 L588,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
+        </svg>
+    </div>
+    <figcaption>Lista se construiește la fiecare cerere. Nimic nu se păstrează în cache mai mult decât cererea.</figcaption>
+</figure>
+<p>Există două căi și de obicei ai nevoie doar de prima.</p>
+<h3>1. Dă un nume abonării</h3>
+<p>Dă <code ngNonBindable>title</code> unei abonări. Tot ce face un plugin prin magistrală apare în listă cu sursa pluginului. Un titlu spune, în câteva cuvinte, ce face reacția.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>eventBus.subscribe('invoice:paid', async (e) =&gt; ledger.record(e.id, e.data), &#123;
+    group: 'billing.ledger',
+    title: 'Writes the invoice to the ledger',
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventSubscribeOptions
+
+event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(
+    group="billing.ledger",
+    title="Writes the invoice to the ledger",
+))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new QdEventSubscribeOptions
+&#123;
+    Group = "billing.ledger",
+    Title = "Writes the invoice to the ledger",
+&#125;);</code></pre>
+</div>
+<h3>2. Descrie un grup care prinde tot</h3>
+<p>Unele pluginuri țin un singur grup pe <code ngNonBindable>*</code> și hotărăsc pe dinăuntru ce flux sau job pornește un eveniment. Din perspectiva magistralei, arată ca un singur abonat, ceea ce nu spune nimic. Un asemenea plugin înregistrează un <strong>furnizor</strong>: o funcție pe care serverul o apelează la fiecare cerere și care returnează abonații reali. Un furnizor care numește un <code ngNonBindable>group</code> înlocuiește intrarea <code ngNonBindable>handler</code> a acelui grup. Furnizorul spune ce permisiune îi dă apelantului voie să vadă id-ul, titlul și legătura intrării (<code ngNonBindable>readPermission</code>); sursa o adaugă serverul. Pluginul flows face așa pentru declanșatoarele lui:</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// plugin.setEventSubscribers(registrar), or context.eventSubscribers in a loader plugin
+registrar.register('flows.triggers', async () =&gt;
+    (await store().listTriggerFlows())
+        .filter((row) =&gt; row.trigger.type === 'trigger.event' &amp;&amp; row.trigger.event)
+        .map((row) =&gt; (&#123;
+            kind: 'flow',
+            pattern: row.trigger.event,
+            id: row.id,
+            title: row.name,
+            link: `/flows/$&#123;row.id&#125;`,
+            readPermission: 'flows:read',
+        &#125;)),
+);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># registrar: set_event_subscribers(registrar) on the plugin result, or context.event_subscribers
+async def triggers():
+    return [
+        QdEventSubscriberDraft("flow", row["trigger"]["event"], id=row["id"], title=row["name"],
+                                link=f"/flows/&#123;row['id']&#125;", read_permission="flows:read")
+        for row in await store().list_trigger_flows()
+        if row["trigger"].get("type") == "trigger.event" and row["trigger"].get("event")
+    ]
+
+registrar.register("flows.triggers", triggers)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>var registrar = subscribers.ForSource(FlowsEvents.Source);   // subscribers: IQdEventSubscribers
+registrar.Register(FlowTriggers.Group, async ct =&gt;
+    [.. (await store.ListTriggerFlowsAsync(ct))
+        .Where(row =&gt; row.Trigger.Type == "trigger.event" &amp;&amp; !string.IsNullOrEmpty(row.Trigger.Event))
+        .Select(row =&gt; new QdEventSubscriberDraft(QdEventSubscriberKinds.Flow, row.Trigger.Event!, row.Id, row.Name,
+            $"/flows/&#123;row.Id&#125;", ReadPermission: "flows:read"))]);</code></pre>
+</div>
+<p class="note">Un furnizor este întrebat la fiecare cerere, iar răspunsul lui nu se păstrează în cache mai mult decât cererea. Unul care aruncă o excepție sau durează peste 2 secunde este omis, la fel și o intrare malformată; răspunsul spune <code ngNonBindable>incomplete</code>.</p>
+<p>Exemplele de furnizori sunt codul real al pluginului flows pe fiecare server. Furnizorii și <code ngNonBindable>title</code> există în serverele Node.js, Python și .NET și răspund la fel.</p>
+<h2 id="permissions">Permisiuni</h2>
+<table>
+    <thead>
+        <tr><th>Acțiune</th><th>Permisiune</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /events/subscribers</code>, <code ngNonBindable>events subscribers</code>, fila Hartă</td><td><code ngNonBindable>events:admin</code></td></tr>
+        <tr><td>Vezi în listă id-ul, titlul, legătura și cheia unui flux sau job</td><td><code ngNonBindable>flows:read</code> / <code ngNonBindable>jobs:read</code></td></tr>
+        <tr><td>„Cine reacționează” din Catalog fără rută (server mai vechi sau fără <code ngNonBindable>events:admin</code>)</td><td>revine la grupurile transportului</td></tr>
+    </tbody>
+</table>

@@ -1,0 +1,62 @@
+<!-- source: fe60a8d340d57294 -->
+<h1>Tareas en la Console</h1>
+<p>El plugin tasks incluye su propia página para <a routerLink="/docs/console">Qodalis Console</a>: <strong>Tareas</strong>, en el grupo <em>Operaciones</em> del menú izquierdo, visible para todas las personas que tienen <code ngNonBindable>tasks:use</code>. Una cuenta sin ese permiso ve un estado de «sin acceso». Lo que puedes hacer en la página depende de tu rol en el proyecto (<code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> o <code ngNonBindable>admin</code>; consulta <a routerLink="/docs/tasks/permissions">permisos</a>): un lector no tiene nada que modificar, y un miembro no puede eliminar ni cambiar los ajustes del proyecto. La página también funciona en un móvil.</p>
+<p><strong>La entrada del menú lleva un contador.</strong> Junto a <em>Tareas</em>, en la barra lateral y en el menú del móvil, un pequeño número indica lo que te espera: el total de Mi trabajo, con las aprobaciones y las menciones incluidas (<code ngNonBindable>99+</code> a partir de 99). Sigue los eventos <code ngNonBindable>task:*</code> y <code ngNonBindable>flow:task-*</code>, se vuelve a consultar cada 30 segundos y no se consulta para una persona sin <code ngNonBindable>tasks:use</code>. Es el gancho de la Console para la <a routerLink="/docs/extensions" fragment="a-count-next-to-the-menu-entry">insignia del menú</a>.</p>
+<p>La página tiene cuatro pestañas, <strong>Mi trabajo</strong>, <strong>Tablero</strong>, <strong>Lista</strong> y <strong>Proyectos</strong>, y un botón <strong>Nueva tarea</strong>. La pestaña, el proyecto, los filtros, el orden y la página se guardan en la URL, bajo <code ngNonBindable>/x/tasks</code>, de modo que un enlace abre la misma vista.</p>
+<h2 id="my-work">Mi trabajo</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-my-work.webp" alt="La pestaña Mi trabajo: Asignadas a mí, Vencen pronto y Siguiendo, cada una con sus tareas y las fechas límite escritas como hoy" loading="lazy" />
+    <figcaption>Mi trabajo, con el contador en la pestaña y en la entrada del menú</figcaption>
+</figure>
+<p>La primera pestaña agrupa por tipo los elementos de <code ngNonBindable>GET /my-work</code>, con sus contadores: <em>Aprobaciones</em> (primero, cuando el servidor tiene el plugin Flows: los pasos en espera de los flujos en los que puedes actuar, cada uno con el nombre del flujo, su plazo y un enlace a esa tarea en la página Flows), <em>Asignadas a mí</em>, <em>Menciones</em>, <em>Vencen pronto</em>, <em>Siguiendo</em> y los tipos de cualquier plugin que haya registrado un proveedor. <strong>Marcar como leído</strong> borra tus menciones. Un proveedor que no respondió se nombra en una nota discreta. El número de la pestaña es el contador de <code ngNonBindable>GET /my-work/count</code>. Las fechas límite se muestran como días: <em>hoy</em>, <em>ayer</em>, <em>en 3 días</em>. Consulta <a routerLink="/docs/tasks/my-work-and-notifications">Mi trabajo y notificaciones</a>.</p>
+<h2 id="board">Tablero</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-board.webp" alt="La pestaña Tablero: una columna por estado con su contador y tarjetas con una referencia, un título, una prioridad, un asignado y una fecha límite como hoy o en 3 días" loading="lazy" />
+    <figcaption>El tablero de un proyecto</figcaption>
+</figure>
+<p>Elige un proyecto (se guarda en la URL como <code ngNonBindable>/x/tasks/board?project=KEY</code>) para ver una columna por estado con su número de tareas.</p>
+<ul>
+    <li>Una <strong>tarjeta</strong> muestra la referencia, el título, la prioridad, los asignados, las etiquetas, la fecha límite en palabras relativas y el número de subtareas.</li>
+    <li><strong>Arrastra</strong> una tarjeta entre columnas y dentro de ellas con el puntero o con el dedo. Con el teclado, <em>Espacio</em> levanta una tarjeta, las flechas la mueven, <em>Espacio</em> la suelta y <em>Escape</em> cancela. O usa el menú de la tarjeta, <em>Mover a…</em>, y elige un estado y una posición.</li>
+    <li>Un movimiento se ve al instante y se deshace con un aviso cuando el servidor lo rechaza (409 o 404).</li>
+    <li><strong>Cargar más</strong> lee las siguientes tareas de una columna (cada columna empieza con 50), y un <strong>+</strong> en la parte superior de una columna añade una tarea a ella.</li>
+    <li>El tablero sigue los eventos <code ngNonBindable>task:*</code> y vuelve a leer la tarjeta que cambió. No se reemplaza nada mientras hay una tarjeta levantada.</li>
+</ul>
+<h2 id="list">Lista</h2>
+<p>La lista tiene todos los filtros de <code ngNonBindable>GET /tasks</code> (proyecto, estado, asignado, prioridad, vencimiento, etiqueta y una búsqueda de texto), columnas que puedes ordenar y un paginador. Selecciona filas y la <strong>barra de acciones en bloque</strong> muestra <em>Cambiar…</em>: un diálogo para establecer el estado y la prioridad, añadir o quitar asignados y etiquetas, y establecer o borrar la fecha límite de todas las tareas seleccionadas a la vez (lo que dejes como está no se toca). El resultado se muestra por cada tarea, así que una tarea que no se pudo cambiar dice por qué.</p>
+<h2 id="drawer">El panel de la tarea</h2>
+<p>Abre una tarea desde el tablero, la lista o Mi trabajo (tiene su propia URL, <code ngNonBindable>?task=KEY-12</code>, así que se puede enlazar; en un móvil es una hoja a pantalla completa). Contiene:</p>
+<ul>
+    <li>el <strong>título y la descripción</strong>, que se editan en el sitio: la descripción es Markdown con vista previa, y al escribir <code ngNonBindable>&#64;</code> se ofrecen las personas que pueden ver el proyecto (de <code ngNonBindable>GET /people</code>);</li>
+    <li>los campos de la derecha: estado, prioridad, asignados, etiquetas, fecha límite, informante, creada y actualizada;</li>
+    <li>las <strong>subtareas</strong>, con un cuadro para añadir una;</li>
+    <li>las pestañas <strong>Comentarios</strong> (añadir, editar, eliminar, con menciones) e <strong>Historial</strong>;</li>
+    <li><strong>Seguir</strong>, <strong>Eliminar</strong> (para un administrador del proyecto) y, en una tarea creada por un flujo, <em>Creada por un flujo</em>, un enlace a la ejecución.</li>
+</ul>
+<p>Al abrir el panel se marcan como leídas las menciones de esa tarea.</p>
+<h3 id="flow-actors">Flujos en el historial y los comentarios</h3>
+<p>Cuando el paso de un flujo cambia una tarea o escribe un comentario, el autor aparece como <strong>Flujo: &lt;nombre&gt;</strong> con un icono de flujo, en los comentarios y en el historial, y el nombre enlaza con el flujo. Un flujo que ya no existe aparece como <em>Flujo (eliminado)</em>.</p>
+<figure class="guide-shot">
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="El panel de una tarea con un comentario cuyo autor es Flujo: demo-comment-on-done" loading="lazy" />
+    <figcaption>Un comentario escrito por un flujo</figcaption>
+</figure>
+<h2 id="projects">Proyectos</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-projects.webp" alt="La pestaña Proyectos de la página Tareas: una tarjeta por proyecto con su clave, descripción, número de tareas abiertas, el rol de la persona y botones para el tablero, la lista y los ajustes" loading="lazy" />
+    <figcaption>La pestaña Proyectos: una tarjeta por proyecto, con Tablero, Lista y Ajustes</figcaption>
+</figure>
+<p>La pestaña Proyectos enumera los proyectos que ves, con <strong>Nuevo proyecto</strong> y un interruptor para mostrar los archivados. Cada tarjeta muestra la clave, el nombre, la descripción, cuántas tareas están abiertas y tu rol.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-project-settings.webp" alt="Los ajustes de un proyecto: General con nombre, descripción, la casilla Privado, Archivar y Eliminar proyecto" loading="lazy" />
+    <figcaption>Los ajustes de un proyecto, General: nombre, descripción, privado, archivar y eliminar</figcaption>
+</figure>
+<p><strong>Ajustes</strong> abre el proyecto (para un administrador del proyecto):</p>
+<ul>
+    <li><strong>General</strong>: nombre, descripción, <em>Privado</em>, <em>Archivar proyecto</em> (un proyecto archivado queda congelado hasta que se desarchive) y <em>Eliminar proyecto</em> (que pide la clave; requiere <code ngNonBindable>tasks:admin</code>).</li>
+    <li><strong>Miembros</strong>: personas, grupos y <strong>flujos</strong>, cada uno con un rol. <em>Añadir un miembro</em> tiene un tipo (<em>Persona</em>, <em>Grupo</em> o <em>Flujo</em>); la lista de flujos son los flujos que puedes leer (<code ngNonBindable>flows:read</code>). Un flujo se muestra con un icono de flujo y la etiqueta <em>Flujo</em>. Quitar uno pide confirmación antes, porque sus pasos que trabajan en el proyecto fallan hasta que se vuelva a añadir.</li>
+    <li><strong>Estados</strong>: añadir, renombrar, establecer la categoría (<em>Por hacer</em>, <em>En curso</em> o <em>Hecho</em>), arrastrar el asa o usar las flechas para reordenar, y eliminar con <em>Mover sus tareas a</em>.</li>
+    <li><strong>Etiquetas</strong>: añadir, renombrar y eliminar.</li>
+</ul>
+<p>Todos los formularios desactivan <strong>Guardar</strong> mientras no son válidos, y todas las listas tienen un paginador que se guarda en la URL.</p>
+<h2 id="where-it-comes-from">De dónde viene la página</h2>
+<p>La página es el módulo de la Console <code ngNonBindable>&#64;qodalis/console-module-tasks</code>, creado con el kit de la Console. El paquete tasks de cada servidor incluye su compilación y la registra (módulo <code ngNonBindable>tasks</code>, grupo <code ngNonBindable>operations</code>, orden 25, permiso <code ngNonBindable>tasks:use</code>); el servidor la sirve en <code ngNonBindable>/qd/modules/tasks</code>. Un servidor puede omitir la página o usar otra compilación: consulta <a routerLink="/docs/tasks/overview" fragment="the-console-page">la instalación</a>.</p>

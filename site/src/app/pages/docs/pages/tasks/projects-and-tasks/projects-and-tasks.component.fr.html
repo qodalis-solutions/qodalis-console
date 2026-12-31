@@ -1,0 +1,104 @@
+<!-- source: a94b16530bc7fcc9 -->
+<h1>Projets et tâches</h1>
+<p>Cette page décrit ce que le plugin conserve et les règles qu’il suit : les projets et leur workflow, les tâches et leurs champs, les versions et les conflits, l’ordre sur le tableau, et les échéances, qui sont des jours calendaires dans un seul fuseau horaire. Les routes qui lisent et écrivent tout cela sont sur <a routerLink="/docs/tasks/api">la page de l’API</a>.</p>
+<h2 id="projects">Projets</h2>
+<p>Un projet a une <strong>clé</strong>, un nom, une description, un indicateur <code ngNonBindable>private</code> (voir <a routerLink="/docs/tasks/permissions" fragment="private-projects">permissions</a>), des <strong>membres</strong> (personnes ou groupes, chacun avec le rôle <code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> ou <code ngNonBindable>admin</code>), des <strong>statuts</strong> et des <strong>étiquettes</strong>.</p>
+<ul>
+    <li>La clé compte de 2 à 10 lettres majuscules et chiffres, commence par une lettre et est unique sur le serveur. Les tâches sont désignées par elle.</li>
+    <li>Un projet est <strong>archivé</strong> (<code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>) plutôt que supprimé. Un projet archivé peut être lu, mais toute écriture est refusée avec 409 <code ngNonBindable>project_archived</code> jusqu’à son désarchivage. Supprimer un projet, avec ses tâches, ses commentaires et son historique, demande <code ngNonBindable>tasks:admin</code> et la clé saisie en confirmation (<code ngNonBindable>?confirm=&#123;key&#125;</code>).</li>
+    <li>Un projet et une tâche portent une <code ngNonBindable>version</code> (voir plus bas).</li>
+</ul>
+<h3 id="workflow">Le workflow : les statuts</h3>
+<p>Les statuts d’un projet forment une liste ordonnée. Chacun a un nom, une <strong>catégorie</strong> (<code ngNonBindable>todo</code>, <code ngNonBindable>active</code> ou <code ngNonBindable>done</code>), une position et une couleur. Un nouveau projet reçoit les statuts de l’option <code ngNonBindable>defaultStatuses</code> : <em>Backlog</em> (<code ngNonBindable>todo</code>), <em>To do</em> (<code ngNonBindable>todo</code>), <em>In progress</em> (<code ngNonBindable>active</code>), <em>Review</em> (<code ngNonBindable>active</code>), <em>Done</em> (<code ngNonBindable>done</code>) et <em>Cancelled</em> (<code ngNonBindable>done</code>).</p>
+<ul>
+    <li>Un projet garde au moins un statut <code ngNonBindable>todo</code> et un statut <code ngNonBindable>done</code>, et a au plus 20 statuts.</li>
+    <li>Supprimer un statut demande un autre statut vers lequel déplacer ses tâches (<code ngNonBindable>DELETE .../statuses/&#123;id&#125;?moveTo=</code>).</li>
+    <li>Le <strong><code ngNonBindable>completedAt</code></strong> d’une tâche est défini quand elle entre dans un statut <code ngNonBindable>done</code> et effacé quand elle en sort. Changer la catégorie d’un statut le définit ou l’efface pour les tâches de ce statut.</li>
+    <li>Dans un filtre ou une commande, un statut est un <strong>nom ou un identifiant</strong>, mis en correspondance comme décrit dans <a href="#status-names">noms de statut</a>.</li>
+</ul>
+<h2 id="tasks">Tâches</h2>
+<table>
+    <thead>
+        <tr><th>Champ</th><th>Ce qu’il contient</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ref</code></td><td><code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code>, par exemple <code ngNonBindable>RB-42</code>. Écrite avec n’importe quelle casse (<code ngNonBindable>rb-42</code>) dans une route, une commande ou un outil, ou bien l’identifiant de la tâche (un UUID). Le numéro vient du projet, dans la même transaction que l’insertion : les numéros ne sont donc jamais réutilisés et une insertion qui échoue n’en prend aucun</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>Jusqu’à 300 caractères</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Du markdown, jusqu’à 50 000 caractères. La Console l’affiche avec un moteur de rendu qui nettoie le contenu, jamais comme du HTML venu du serveur</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td>Un statut du projet</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>, <code ngNonBindable>high</code> ou <code ngNonBindable>urgent</code></td></tr>
+        <tr><td><code ngNonBindable>assignees</code></td><td>Jusqu’à 20 personnes</td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>Qui l’a créée</td></tr>
+        <tr><td><code ngNonBindable>labels</code></td><td>Jusqu’à 10 étiquettes du projet (un projet en a jusqu’à 50)</td></tr>
+        <tr><td><code ngNonBindable>dueAt</code>, <code ngNonBindable>startAt</code></td><td>Des dates, voir <a href="#due-dates">échéances</a></td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>Une tâche du même projet. Les sous-tâches ont <strong>un seul niveau</strong> : une tâche qui a un parent ne peut pas être parent</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>Le verrou optimiste, voir <a href="#versions">versions</a></td></tr>
+        <tr><td><code ngNonBindable>completedAt</code></td><td>Le moment où elle est entrée dans un statut <code ngNonBindable>done</code>, ou null</td></tr>
+    </tbody>
+</table>
+<p>Une tâche conserve aussi <code ngNonBindable>source</code> et <code ngNonBindable>sourceRef</code>, qui disent ce qui l’a créée quand ce n’est pas une personne. Une tâche créée par un flow a <code ngNonBindable>source: flows</code> ; une étape <code ngNonBindable>tasks.create</code> définit <code ngNonBindable>sourceRef</code> à <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code> et une commande ou un outil qu’une étape exécute y met l’identifiant de l’exécution (voir <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows et tâches</a>). Le <code ngNonBindable>source</code> du corps de la requête est ignoré. Ils s’affichent comme un lien vers l’exécution et ne décident jamais qui peut voir ou modifier la tâche.</p>
+<p><strong>Supprimer une tâche est une suppression douce.</strong> Elle est conservée <code ngNonBindable>deletedTaskDays</code> jours (30 par défaut), puis retirée par le job de nettoyage quotidien.</p>
+<h3 id="comments">Commentaires, mentions, historique et observateurs</h3>
+<ul>
+    <li>Les <strong>commentaires</strong> sont en markdown, jusqu’à 50 000 caractères. Un flow peut aussi en écrire : l’auteur s’affiche alors <em>Flow: &lt;name&gt;</em>. <code ngNonBindable>&#64;name</code> mentionne des personnes ; chaque mention est vérifiée quand elle est ajoutée (voir <a routerLink="/docs/tasks/permissions" fragment="people">permissions</a>) et apparaît dans Mon travail de cette personne jusqu’à ce qu’elle l’ait lue. L’auteur modifie et supprime son propre commentaire ; un administrateur du projet supprime ceux de tout le monde.</li>
+    <li>L’<strong>historique</strong> a une ligne par modification de champ : qui, quand, le champ, l’ancienne et la nouvelle valeur.</li>
+    <li>Les <strong>observateurs</strong> sont prévenus quand le statut change ou qu’un commentaire est ajouté. Le rapporteur et les assignés suivent automatiquement ; toute personne qui peut voir la tâche peut la suivre ou arrêter de la suivre.</li>
+</ul>
+<h2 id="versions">Versions et conflits</h2>
+<p>Chaque projet et chaque tâche a une <code ngNonBindable>version</code> entière qui augmente à chaque modification. Une écriture envoie la version qu’elle a lue comme <code ngNonBindable>expectedVersion</code> ; si quelqu’un a modifié la tâche entre-temps, elle reçoit <strong>409 <code ngNonBindable>conflict</code></strong> et la tâche actuelle, pour que le client puisse fusionner. Quelques écritures en sont dispensées volontairement :</p>
+<ul>
+    <li><strong>Un déplacement sur le tableau</strong> (<code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code>) n’a pas besoin de version. Si deux personnes déplacent la même carte, la dernière écriture l’emporte et les deux tableaux convergent grâce à l’événement.</li>
+    <li><strong>Une modification en masse</strong> applique chaque changement à la version actuelle de la tâche (un nouvel essai en cas de conflit de version, puis cet élément est <code ngNonBindable>conflict</code>), et répond pour chaque tâche séparément.</li>
+    <li>Les <strong>commandes</strong> <code ngNonBindable>todo</code> écrivent sur la version qu’elles ont lue, et relisent quand quelqu’un a écrit entre-temps. L’outil MCP <code ngNonBindable>tasks_update</code> accepte <code ngNonBindable>expectedVersion</code> pour échouer avec un conflit.</li>
+</ul>
+<p><strong>Tout changement de statut est un déplacement</strong>, d’où qu’il vienne : la route de déplacement, un <code ngNonBindable>PUT</code> avec un nouveau statut, une modification en masse, un statut supprimé avec <code ngNonBindable>moveTo</code>, ou une commande. Chacun augmente la <code ngNonBindable>version</code> de la tâche et publie <code ngNonBindable>task:moved</code>. Une écriture vers un statut supprimé entre-temps est refusée avec 409 <code ngNonBindable>conflict</code> : aucune tâche ne pointe donc jamais vers un statut qui n’existe pas.</p>
+<h2 id="board-order">Ordre sur le tableau</h2>
+<p>Les tâches sont ordonnées dans un statut par un <strong>rang</strong>, un indice fractionnaire conservé sous forme de texte, de sorte qu’un déplacement écrit une seule ligne. Un déplacement nomme les voisines (<code ngNonBindable>before</code> ou <code ngNonBindable>after</code>) ; le rang est calculé dans la transaction d’écriture, et si une voisine n’existe plus dans ce statut, la tâche va à la fin. Quand deux déplacements produisent le même rang, l’égalité est départagée par l’identifiant, et un rang qui devient trop long renumérote cette colonne une fois, dans une seule transaction. Les rangs se comparent comme du texte brut, unité de code par unité de code, sur chaque base de données.</p>
+<h2 id="due-dates">Échéances et fuseau horaire</h2>
+<p><strong>Une échéance est un jour calendaire, pas un instant.</strong> <code ngNonBindable>dueAt</code> n’a pas d’heure. Il est stocké et renvoyé sous la forme <code ngNonBindable>YYYY-MM-DDT00:00:00.000Z</code>, qui désigne le jour : tout le monde voit donc le même jour, quel que soit son fuseau horaire.</p>
+<h3 id="what-dueat-takes">Ce que dueAt accepte</h3>
+<p>Toutes les entrées acceptent les mêmes textes : les routes (<code ngNonBindable>POST /tasks</code>, <code ngNonBindable>PUT /tasks/&#123;ref&#125;</code>, la modification en masse), les outils MCP, les commandes <code ngNonBindable>todo</code> et le plugin du terminal. Le service interprète le texte et renvoie le jour obtenu.</p>
+<table>
+    <thead>
+        <tr><th>Texte</th><th>Signifie</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>2026-12-30</code></td><td>Ce jour-là</td></tr>
+        <tr><td><code ngNonBindable>2026-12-30T23:15-08:00</code></td><td>N’importe quelle date-heure ISO : <strong>seule la partie date est conservée, telle qu’elle est écrite</strong> (ici, le 30 décembre)</td></tr>
+        <tr><td><code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code></td><td>Comptés à partir d’aujourd’hui, dans le fuseau horaire des tâches</td></tr>
+        <tr><td><code ngNonBindable>fri</code>, <code ngNonBindable>friday</code></td><td>Le prochain après aujourd’hui (un vendredi, c’est dans 7 jours)</td></tr>
+        <tr><td><code ngNonBindable>+3d</code>, <code ngNonBindable>-2d</code>, <code ngNonBindable>+2w</code></td><td>Un décalage en jours ou en semaines (jusqu’à 4 chiffres)</td></tr>
+        <tr><td><code ngNonBindable>null</code></td><td>Efface la date</td></tr>
+    </tbody>
+</table>
+<p>La casse et les espaces autour sont ignorés. Tout autre texte donne 400 <code ngNonBindable>invalid_field</code> sur <code ngNonBindable>dueAt</code>. Les mots <code ngNonBindable>none</code>, <code ngNonBindable>clear</code> et <code ngNonBindable>-</code> ne sont que la façon dont la ligne de commande dit <code ngNonBindable>null</code> ; l’API les refuse. <code ngNonBindable>startAt</code> accepte les mêmes mots et jours, mais reste un instant : une date-heure ISO garde son heure, et un début postérieur au jour d’échéance est refusé.</p>
+<h3 id="time-zone">Le fuseau horaire des tâches</h3>
+<p>L’option <code ngNonBindable>timeZone</code> (un nom IANA, par défaut le fuseau du serveur) décide de ce qu’est « aujourd’hui ». Pour tout ce que le plugin évalue, aujourd’hui est le jour calendaire <strong>dans ce fuseau</strong> :</p>
+<ul>
+    <li>une tâche est <strong>en retard</strong> quand son jour est avant aujourd’hui et que son statut n’est pas dans la catégorie <code ngNonBindable>done</code>. Une tâche due aujourd’hui n’est pas en retard ;</li>
+    <li><code ngNonBindable>due=today</code> est le jour égal à aujourd’hui, <code ngNonBindable>due=week</code> va d’aujourd’hui à aujourd’hui plus 6 jours ;</li>
+    <li>le type <code ngNonBindable>due</code> de Mon travail est chaque tâche ouverte assignée dont l’échéance va jusqu’à aujourd’hui plus 3 jours, en retard comprises ;</li>
+    <li>les mots <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code> et les autres sont comptés à partir de lui, et le job des rappels s’exécute à 08:00 dans ce fuseau.</li>
+</ul>
+<p><code ngNonBindable>GET /my-work/count</code> répond <code ngNonBindable>timeZone</code> et <code ngNonBindable>today</code>, pour qu’un client puisse étiqueter les jours (« aujourd’hui », « en retard ») comme le serveur les compte.</p>
+<h2 id="status-names">Noms de statut</h2>
+<p>Un statut dans un filtre, une commande ou un outil est un nom ou un identifiant, mis en correspondance par une seule règle partout : la casse est ignorée, et les espaces, tirets et traits de soulignement sont le même séparateur (une suite d’entre eux compte pour un). <code ngNonBindable>in-progress</code>, <code ngNonBindable>IN_PROGRESS</code> et <code ngNonBindable>in  progress</code> désignent « In progress » ; <code ngNonBindable>inprogress</code> non. Cela fonctionne pour un projet et entre projets (le même nom dans plusieurs projets les trouve tous), en mémoire et dans chaque base de données. Un identifiant correspond exactement. <code ngNonBindable>GET /tasks?status=</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>todo ls --status</code> et <code ngNonBindable>todo move</code> s’accordent tous.</p>
+<h2 id="limits">Limites</h2>
+<table>
+    <thead>
+        <tr><th>Quoi</th><th>Limite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Titre</td><td>300 caractères</td></tr>
+        <tr><td>Description, commentaire</td><td>50 000 caractères (comptés en points de code Unicode)</td></tr>
+        <tr><td>Statuts par projet</td><td>20</td></tr>
+        <tr><td>Étiquettes par projet</td><td>50</td></tr>
+        <tr><td>Assignés par tâche</td><td>20</td></tr>
+        <tr><td>Étiquettes par tâche</td><td>10</td></tr>
+        <tr><td>Références par appel en masse</td><td>200</td></tr>
+        <tr><td>Une page de liste</td><td>20 par défaut, 100 au plus</td></tr>
+    </tbody>
+</table>
+<p>Une valeur au-delà d’une limite donne 400 <code ngNonBindable>invalid_field</code> avec le nom du champ. Les sous-tâches ont un seul niveau, dans le même projet.</p>
+<h2 id="cache">Cache</h2>
+<p>Les tableaux et les listes passent par le cache du serveur pendant 10 secondes, sous l’étiquette <code ngNonBindable>tasks:project:&lt;id&gt;</code> (les listes entre projets sous <code ngNonBindable>tasks:lists</code>), et la clé inclut le compte qui demande. Les écritures du plugin lui-même et les événements <code ngNonBindable>task:*</code> les invalident. L’annuaire des utilisateurs (noms, groupes, permissions) est lu par le cache pendant 30 secondes par copie du serveur et invalidé quand un utilisateur ou un groupe change : un lot de 200 tâches ne le lit donc qu’une fois. Voir <a routerLink="/docs/cache/overview">le cache</a>. L’espace de noms de cache .NET <code ngNonBindable>tasks</code> est privé : la page Cache en liste les clés et les tailles, jamais les listes en cache, qui contiennent des titres de projets privés.</p>

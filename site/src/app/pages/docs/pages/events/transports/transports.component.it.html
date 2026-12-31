@@ -1,0 +1,84 @@
+<!-- source: ac25b7aeb0404ca9 -->
+<h1>Trasporti</h1>
+<p>Il trasporto porta gli eventi tra le copie di un server e conserva ciò che un gruppo non ha ancora finito. Lo scegli una volta sola. Il codice che pubblica e sottoscrive non cambia.</p>
+<h2 id="which">Quale trasporto</h2>
+<table>
+    <thead>
+        <tr><th></th><th>Memoria</th><th>Database</th><th>RabbitMQ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Plugin</td><td>integrato</td><td><code ngNonBindable>events-database</code></td><td><code ngNonBindable>events-rabbitmq</code></td></tr>
+        <tr><td>Richiede</td><td>niente</td><td>il plugin databases (SQLite, PostgreSQL, MySQL o SQL Server)</td><td>un broker RabbitMQ, un segreto di firma</td></tr>
+        <tr><td>Le copie si vedono</td><td>no (un solo processo)</td><td>sì</td><td>sì</td></tr>
+        <tr><td>Un gruppo agisce una volta sola tra le copie</td><td>no</td><td>sì</td><td>sì</td></tr>
+        <tr><td>Tentativi e dead letter sopravvivono a un riavvio</td><td>no</td><td>sì</td><td>sì</td></tr>
+        <tr><td>Durevole</td><td>no</td><td>sì</td><td>sì (messaggi persistenti)</td></tr>
+    </tbody>
+</table>
+<p>Scegli la <strong>memoria</strong> per un solo server e per lo sviluppo. Scegli il <strong>database</strong> quando esegui più copie e hai già un database: non richiede nulla di nuovo. Scegli <strong>RabbitMQ</strong> quando hai già un broker, o quando la frequenza degli eventi non deve pesare sul tuo database. Lo imposti con il plugin, o con <code ngNonBindable>QD_EVENTS_TRANSPORT</code>. La Console mostra quello attivo in <strong>Eventi</strong>, <strong>Code</strong>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-delivery.webp" alt="La scheda Code della pagina Eventi" loading="lazy" />
+    <figcaption>La scheda Code: il trasporto, l'id di questa copia e i gruppi con consegne in attesa, in corso e dead letter</figcaption>
+</figure>
+<h2 id="memory">Memoria</h2>
+<p>Un solo processo. Un sottoscrittore broadcast riceve ogni evento del processo. Un gestore di gruppo gira nello stesso processo. Il trasporto termina un gestore sincrono prima che <code ngNonBindable>publish</code> si risolva; uno asincrono prosegue in background. I gruppi e le dead letter (al massimo 1.000 per gruppo) si perdono al riavvio del server. Usalo quando c'è una sola copia.</p>
+<h2 id="database">Il trasporto database</h2>
+<p>Eventi, gruppi e consegne sono righe nel database (il plugin <code ngNonBindable>events-database</code>). Una transazione inserisce l'evento e una consegna per ogni gruppo il cui pattern corrisponde, e per ogni altra copia attiva. Una copia interroga a intervalli i gruppi a cui è sottoscritta: prende fino a 200 consegne con un <strong>lease di 120 secondi</strong>, e una presa in carico conta come tentativo, quindi una copia che muore nel mezzo di un gestore finisce in dead letter dopo <code ngNonBindable>maxAttempts</code> invece di ripetersi all'infinito.</p>
+<ul>
+    <li><strong>Le copie</strong> mostrano di essere vive ogni 20 secondi. Una copia non vista per 2 minuti viene rimossa insieme alle sue consegne. Una copia rimossa mentre era bloccata se ne accorge al battito successivo e si registra di nuovo.</li>
+    <li><strong>Errore e nuovo tentativo</strong> usano i ritardi di <a routerLink="/docs/events/subscribing" fragment="delivery">iscriversi nel codice</a>. Una consegna morta viene conservata con il suo evento finché non viene rieseguita o scartata.</li>
+    <li><strong>Batch</strong>: ciò che arriva insieme è una sola transazione, al massimo 100 eventi. Se un batch fallisce, i suoi eventi vengono scritti uno a uno e solo quelli che falliscono vengono rifiutati.</li>
+</ul>
+<p>Richiede il plugin databases; le tabelle sono create dalle sue migrazioni.</p>
+<h2 id="rabbit">RabbitMQ</h2>
+<p>Un solo exchange di tipo topic, una coda per gruppo con una coda di nuovo tentativo e una coda dei morti, e per ogni copia una coda esclusiva per il broadcast. I messaggi sono <strong>CloudEvents</strong> (<code ngNonBindable>application/cloudevents+json</code>), persistenti e <strong>firmati</strong>: l'header <code ngNonBindable>x-qd-signature</code> è un HMAC-SHA256 con il tuo segreto (32 caratteri o più). Una copia agisce solo sui messaggi che sa verificare.</p>
+<ul>
+    <li>Un messaggio con una firma errata, o che non è un documento CloudEvents, va nella coda dei morti del gruppo (<code ngNonBindable>bad signature</code>, <code ngNonBindable>not a CloudEvents message</code>). Un messaggio <strong>broadcast</strong> con una firma errata viene scartato e contato.</li>
+    <li>Un messaggio broadcast firmato più vecchio di <strong>5 minuti</strong> viene scartato, così chi ne ha catturato uno non può riproporlo più tardi.</li>
+    <li><code ngNonBindable>publish</code> aspetta la conferma del broker (al massimo 10 secondi). La connessione si ristabilisce con un backoff da 1 a 30 secondi e dichiara di nuovo le sue code. Finché è interrotta, <code ngNonBindable>publish</code> viene rifiutato e il servizio <code ngNonBindable>events</code> risulta in errore.</li>
+    <li>Impostazioni: <code ngNonBindable>url</code> (anche <code ngNonBindable>QD_RABBITMQ_URL</code>), <code ngNonBindable>secret</code> (anche <code ngNonBindable>QD_EVENTS_SECRET</code>), l'exchange (predefinito <code ngNonBindable>qd.events.&lt;id&gt;</code>, l'id della distribuzione è <code ngNonBindable>default</code> se non è impostato) e un prefetch. Dai a <strong>ogni distribuzione il suo</strong> <code ngNonBindable>QD_DEPLOYMENT_ID</code> se più distribuzioni condividono un broker.</li>
+    <li>Fermare una copia attende fino a 10 secondi i gestori in esecuzione.</li>
+</ul>
+<h2 id="measured">Quanto costa</h2>
+<p>Una misura, non una promessa. Avvia <strong>25.000 esecuzioni di flusso</strong> da eventi (50 flussi, 500 eventi, 50 passi ciascuno) su un portatile da sviluppo con il server demo, con lo store dei flussi su SQLite e, per le righe del database, le tabelle del trasporto nel database indicato. La velocità è il numero di esecuzioni di flusso concluse al secondo, contando tutto ciò che sta tra l'evento e l'esecuzione conclusa.</p>
+<table>
+    <thead>
+        <tr><th>Trasporto</th><th>Tempo</th><th>Esecuzioni al secondo</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Memoria</td><td>da 21 a 22 secondi</td><td>circa 1.120–1.190</td></tr>
+        <tr><td>Database su SQLite</td><td>28 secondi</td><td>circa 890</td></tr>
+        <tr><td>Database su PostgreSQL 17</td><td>34 secondi</td><td>circa 740</td></tr>
+        <tr><td>RabbitMQ</td><td>27 secondi</td><td>circa 930</td></tr>
+    </tbody>
+</table>
+<p>In questa prova un trasporto durevole costa circa dal 10 al 25 percento rispetto alla memoria. L'arretrato di eventi in attesa è rimasto piccolo (un picco da 60 a 70 consegne) e non è mai cresciuto. I tuoi numeri dipendono dal tuo hardware, dal tuo database e dai tuoi passi: misura con i tuoi flussi. Lo script è <code ngNonBindable>scripts/flows-smoke.ts</code> nel server Node.</p>
+<h2 id="guarantees">Che cosa promette ogni trasporto</h2>
+<ul>
+    <li>Una pubblicazione viene salvata (database, RabbitMQ) o consegnata (memoria) <strong>prima</strong> di essere recapitata. Una pubblicazione non lancia mai errori; una rifiutata segna il servizio come in errore.</li>
+    <li>Un gruppo riceve ogni evento <strong>almeno una volta</strong>. Scrivi il codice pensando alle ripetizioni (<a routerLink="/docs/events/subscribing" fragment="delivery">iscriversi nel codice</a>).</li>
+    <li>Un gruppo <strong>non</strong> promette l'ordine tra gli eventi: più consegne girano in parallelo.</li>
+    <li>Il trasporto in memoria non promette nulla di tutto questo oltre un riavvio.</li>
+</ul>
+<h2 id="python">Python</h2>
+<p>Il server Python ha gli stessi tre trasporti, come i pacchetti <code ngNonBindable>qodalis-server-plugin-events-database</code> e <code ngNonBindable>qodalis-server-plugin-events-rabbitmq</code>. I messaggi sono gli stessi CloudEvents firmati, quindi un server Node e uno Python possono condividere un broker.</p>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>builder.add_plugin(databases_plugin_entry, &#123;"configure": lambda b: b.add_database("main", connection=connection)&#125;)
+builder.add_plugin(events_database_plugin_entry, &#123;"database": "main"&#125;)
+
+# or RabbitMQ (QD_RABBITMQ_URL and QD_EVENTS_SECRET are read when the settings are empty)
+builder.add_plugin(events_rabbitmq_plugin_entry, &#123;"url": "amqp://localhost", "secret": secret&#125;)
+
+# QD_EVENTS_TRANSPORT=memory|database|rabbitmq makes the server fail the start without the plugin</code></pre>
+</div>
+<h2 id="dotnet">.NET</h2>
+<p>Il server .NET ha gli stessi tre trasporti, con gli stessi messaggi firmati per RabbitMQ.</p>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// the database: SQLite, PostgreSQL, MySQL or SQL Server (the tables QdEvents, QdEventGroups, QdEventDeliveries)
+cli.AddEventsEfCore(o =&gt; o.UseNpgsql(connectionString));
+
+// or RabbitMQ (the secret is the same on every copy)
+cli.AddEventsRabbitMq(o =&gt; &#123; o.Url = "amqp://user:password@host:5672"; o.Secret = secret; &#125;);</code></pre>
+</div>

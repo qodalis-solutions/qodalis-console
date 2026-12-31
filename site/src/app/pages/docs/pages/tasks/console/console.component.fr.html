@@ -1,0 +1,62 @@
+<!-- source: fe60a8d340d57294 -->
+<h1>Les tâches dans la Console</h1>
+<p>Le plugin tasks apporte sa propre page à la <a routerLink="/docs/console">Qodalis Console</a> : <strong>Tâches</strong>, dans le groupe <em>Activité</em> du menu de gauche, affichée à toute personne qui a <code ngNonBindable>tasks:use</code>. Un compte qui ne l’a pas voit un état « pas d’accès ». Ce que vous pouvez faire sur la page dépend de votre rôle dans le projet (<code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> ou <code ngNonBindable>admin</code>, voir <a routerLink="/docs/tasks/permissions">permissions</a>) : un lecteur n’a rien à modifier, et un membre ne peut ni supprimer ni accéder aux paramètres du projet. La page fonctionne aussi sur téléphone.</p>
+<p><strong>L’entrée de menu a un compteur.</strong> À côté de <em>Tâches</em>, dans la barre latérale et dans le menu du téléphone, un petit nombre indique ce qui vous attend : le total de Mon travail, approbations et mentions comprises (<code ngNonBindable>99+</code> au-delà de 99). Il suit les événements <code ngNonBindable>task:*</code> et <code ngNonBindable>flow:task-*</code>, est redemandé toutes les 30 secondes, et n’est pas demandé à une personne sans <code ngNonBindable>tasks:use</code>. C’est le mécanisme de <a routerLink="/docs/extensions" fragment="a-count-next-to-the-menu-entry">badge de menu</a> de la Console.</p>
+<p>La page a quatre onglets, <strong>Mon travail</strong>, <strong>Tableau</strong>, <strong>Liste</strong> et <strong>Projets</strong>, et un bouton <strong>Nouvelle tâche</strong>. L’onglet, le projet, les filtres, le tri et la page sont tous conservés dans l’URL, sous <code ngNonBindable>/x/tasks</code> : un lien ouvre donc la même vue.</p>
+<h2 id="my-work">Mon travail</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-my-work.webp" alt="L’onglet Mon travail : Assignées à moi, Bientôt dues et Suivies, chacun avec ses tâches, les échéances écrites comme aujourd’hui" loading="lazy" />
+    <figcaption>Mon travail, avec le compteur sur l’onglet et sur l’entrée de menu</figcaption>
+</figure>
+<p>Le premier onglet regroupe les éléments de <code ngNonBindable>GET /my-work</code> par type, avec leurs nombres : <em>Approbations</em> (en premier, quand le plugin Flows est sur le serveur : les étapes en attente de flows sur lesquelles vous pouvez agir, chacune avec le nom du flow, son échéance et un lien vers cette tâche sur la page Flows), <em>Assignées à moi</em>, <em>Mentions</em>, <em>Bientôt dues</em>, <em>Suivies</em> et les types de tout plugin qui a enregistré un fournisseur. <strong>Marquer comme lu</strong> efface vos mentions. Un fournisseur qui n’a pas répondu est nommé dans une note discrète. Le nombre sur l’onglet est le compteur de <code ngNonBindable>GET /my-work/count</code>. Les échéances s’affichent en jours : <em>aujourd’hui</em>, <em>hier</em>, <em>dans 3 jours</em>. Voir <a routerLink="/docs/tasks/my-work-and-notifications">Mon travail et notifications</a>.</p>
+<h2 id="board">Tableau</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-board.webp" alt="L’onglet Tableau : une colonne par statut avec son nombre de tâches, et des cartes avec une référence, un titre, une priorité, un assigné et une échéance comme aujourd’hui ou dans 3 jours" loading="lazy" />
+    <figcaption>Le tableau d’un projet</figcaption>
+</figure>
+<p>Choisissez un projet (conservé dans l’URL sous la forme <code ngNonBindable>/x/tasks/board?project=KEY</code>) pour voir une colonne par statut avec son nombre de tâches.</p>
+<ul>
+    <li>Une <strong>carte</strong> affiche la référence, le titre, la priorité, les assignés, les étiquettes, l’échéance en mots relatifs et le nombre de sous-tâches.</li>
+    <li><strong>Faites glisser</strong> une carte entre les colonnes et dans une colonne, avec le pointeur ou au toucher. Au clavier, <em>Espace</em> soulève une carte, les flèches la déplacent, <em>Espace</em> la dépose et <em>Échap</em> annule. Ou utilisez le menu de la carte, <em>Déplacer vers…</em>, et choisissez un statut et une position.</li>
+    <li>Un déplacement s’affiche aussitôt et est annulé avec un avis quand le serveur le refuse (409 ou 404).</li>
+    <li><strong>Charger plus</strong> lit les tâches suivantes d’une colonne (une colonne en affiche 50 au départ), et un <strong>+</strong> en haut d’une colonne y ajoute une tâche.</li>
+    <li>Le tableau suit les événements <code ngNonBindable>task:*</code> et relit la carte qui a changé. Rien n’est remplacé tant qu’une carte est soulevée.</li>
+</ul>
+<h2 id="list">Liste</h2>
+<p>La liste a chaque filtre de <code ngNonBindable>GET /tasks</code> (projet, statut, assigné, priorité, échéance, étiquette et une recherche de texte), des colonnes que vous pouvez trier et un sélecteur de pages. Sélectionnez des lignes et la <strong>barre de modifications en masse</strong> affiche <em>Modifier…</em> : une boîte de dialogue pour définir le statut et la priorité, ajouter ou retirer des assignés et des étiquettes, et définir ou effacer l’échéance de chaque tâche sélectionnée en une fois (ce que vous laissez tel quel reste inchangé). La réponse est affichée pour chaque tâche : une tâche qui n’a pas pu être modifiée dit pourquoi.</p>
+<h2 id="drawer">Le volet de tâche</h2>
+<p>Ouvrez une tâche depuis le tableau, la liste ou Mon travail (elle a sa propre URL, <code ngNonBindable>?task=KEY-12</code>, et peut donc être partagée par un lien ; c’est une feuille plein écran sur téléphone). Il contient :</p>
+<ul>
+    <li>le <strong>titre et la description</strong>, modifiés sur place : la description est en markdown avec un aperçu, et saisir <code ngNonBindable>&#64;</code> propose les personnes qui peuvent voir le projet (d’après <code ngNonBindable>GET /people</code>) ;</li>
+    <li>les champs à droite : statut, priorité, assignés, étiquettes, échéance, rapporteur, création et mise à jour ;</li>
+    <li>les <strong>sous-tâches</strong>, avec une zone pour en ajouter une ;</li>
+    <li>les onglets <strong>Commentaires</strong> (ajouter, modifier, supprimer, avec des mentions) et <strong>Historique</strong> ;</li>
+    <li><strong>Suivre</strong>, <strong>Supprimer</strong> (pour un administrateur du projet), et, pour une tâche créée par un flow, <em>Créée par un flux</em>, un lien vers l’exécution.</li>
+</ul>
+<p>Ouvrir le volet marque comme lues les mentions de cette tâche.</p>
+<h3 id="flow-actors">Les flows dans l’historique et les commentaires</h3>
+<p>Quand l’étape d’un flow modifie une tâche ou écrit un commentaire, l’acteur s’affiche <strong>Flux : &lt;name&gt;</strong> avec une icône de flow, dans les commentaires et dans l’historique, et le nom renvoie vers le flow. Un flow qui n’existe plus s’affiche <em>Flux (supprimé)</em>.</p>
+<figure class="guide-shot">
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="Un volet de tâche avec un commentaire dont l’auteur est Flux : demo-comment-on-done" loading="lazy" />
+    <figcaption>Un commentaire écrit par un flow</figcaption>
+</figure>
+<h2 id="projects">Projets</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-projects.webp" alt="L’onglet Projets de la page Tâches : une carte par projet avec sa clé, sa description, le nombre de tâches ouvertes, le rôle de la personne et des boutons pour le tableau, la liste et les paramètres" loading="lazy" />
+    <figcaption>L’onglet Projets : une carte par projet, avec Tableau, Liste et Paramètres</figcaption>
+</figure>
+<p>L’onglet Projets liste les projets que vous voyez, avec <strong>Nouveau projet</strong> et un interrupteur pour afficher les projets archivés. Chaque carte affiche la clé, le nom, la description, le nombre de tâches ouvertes, et votre rôle.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-project-settings.webp" alt="Les paramètres d’un projet : Général avec le nom, la description, la case Privé, Archiver et Supprimer le projet" loading="lazy" />
+    <figcaption>Les paramètres d’un projet, Général : nom, description, privé, archivage et suppression</figcaption>
+</figure>
+<p><strong>Paramètres</strong> ouvre le projet (pour un administrateur du projet) :</p>
+<ul>
+    <li><strong>Général</strong> : nom, description, <em>Privé</em>, <em>Archiver le projet</em> (un projet archivé est figé jusqu’à son désarchivage) et <em>Supprimer le projet</em> (qui demande la clé ; il faut <code ngNonBindable>tasks:admin</code>).</li>
+    <li><strong>Membres</strong> : des personnes, des groupes et des <strong>flows</strong>, chacun avec un rôle. <em>Ajouter un membre</em> propose un type (<em>Personne</em>, <em>Groupe</em> ou <em>Flux</em>) ; la liste des flows est celle des flows que vous pouvez lire (<code ngNonBindable>flows:read</code>). Un flow s’affiche avec une icône de flow et l’étiquette <em>Flux</em>. En retirer un demande d’abord confirmation, car ses étapes qui travaillent dans le projet échouent tant qu’il n’est pas ajouté de nouveau.</li>
+    <li><strong>Statuts</strong> : ajouter, renommer, définir la catégorie (<em>À faire</em>, <em>En cours</em> ou <em>Terminé</em>), faire glisser la poignée ou utiliser les flèches pour réorganiser, et supprimer avec <em>Déplacer ses tâches vers</em>.</li>
+    <li><strong>Étiquettes</strong> : ajouter, renommer et supprimer.</li>
+</ul>
+<p>Chaque formulaire désactive <strong>Enregistrer</strong> tant qu’il est invalide, et chaque liste a un sélecteur de pages conservé dans l’URL.</p>
+<h2 id="where-it-comes-from">D’où vient la page</h2>
+<p>La page est le module de la Console <code ngNonBindable>&#64;qodalis/console-module-tasks</code>, créé avec le kit de la Console. Le paquet tasks de chaque serveur embarque son build et l’enregistre (module <code ngNonBindable>tasks</code>, groupe <code ngNonBindable>operations</code>, ordre 25, permission <code ngNonBindable>tasks:use</code>) ; le serveur la sert à l’adresse <code ngNonBindable>/qd/modules/tasks</code>. Un serveur peut omettre la page ou utiliser un autre build : voir <a routerLink="/docs/tasks/overview" fragment="the-console-page">installation</a>.</p>

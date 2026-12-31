@@ -1,0 +1,77 @@
+<!-- source: a00d0d484c75985d -->
+<h1>站点构建器：概览</h1>
+<p>
+    站点构建器让你在 Console 中制作网站。站点是一棵由区块组成的页面树，带有共享的页眉和页脚、菜单、表单、图片，以及可以发布和回滚的版本。
+    服务器会把完成的站点发布在你选择的地址上。本页面向想在动手之前先了解构建器功能的管理员和编辑；
+    下一页会一步一步搭建第一个站点。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-overview.webp" alt="Console 的“站点”页面：某个站点的概览，包括它的状态和“发布”按钮" loading="lazy" />
+    <figcaption>“站点”页面：一个站点的概览</figcaption>
+</figure>
+
+<h2 id="what-you-get">你能得到什么</h2>
+<ul>
+    <li><strong>由区块组成的页面。</strong>你用现成的区块（主视觉、特性、表单、图库）搭建页面，并直接在页面上编辑文字，同时有实时预览。参见<a routerLink="/docs/site/pages-and-blocks">页面与区块</a>。</li>
+    <li><strong>主题。</strong>插件自带十个主题；更多主题可以来自Plugin store或 zip 文件。参见<a routerLink="/docs/site/themes">主题</a>。</li>
+    <li><strong>表单。</strong>页面上的表单会收集提交内容，你可以在 Console 中阅读。参见<a routerLink="/docs/site/forms">表单与提交</a>。</li>
+    <li><strong>菜单、重定向和媒体。</strong>菜单把页面串联起来，重定向让旧地址继续可用，图片则是指向“文件”中文件的链接。参见<a routerLink="/docs/site/menus-redirects-languages">菜单、重定向与语言</a>。</li>
+    <li><strong>版本。</strong>发布会把整个站点构建成一个版本并上线。如果某个版本有问题，让较早的版本重新上线即可回滚。参见<a routerLink="/docs/site/publishing">发布与版本</a>。</li>
+    <li><strong>地址。</strong>站点可以在服务器的某个路径下、根路径上，或在自己的域名上提供访问。参见<a routerLink="/docs/site/addresses">地址与主机</a>。</li>
+</ul>
+
+<h2 id="requirements">需要什么</h2>
+<ul>
+    <li><code ngNonBindable>site</code> 服务器插件：<code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
+    <li>filesystem 插件：站点的图片和文档就是<a routerLink="/docs/using/files">文件</a>页面中的文件，而不是副本。</li>
+    <li>要永久保存，需要一个 SQL 连接：默认使用服务器的默认 SQL 连接（或 databases 插件中的某个数据库）。如果没有，或者设置 <code ngNonBindable>database</code> 为 <code ngNonBindable>none</code>，站点只保存在内存中，重启后会丢失。</li>
+    <li>权限。每项操作都有各自的权限；见下表。</li>
+</ul>
+
+<h2 id="who-renders">由谁构建页面</h2>
+<p>
+    Node 服务器自己构建页面。Python 和 .NET 服务器不会：由 Console（或
+    <code ngNonBindable>site-engine</code> 命令行）构建页面并上传结果。三种服务器上用的是同一个“发布”按钮。
+    参见 <a routerLink="/docs/site/python-and-dotnet">Python 和 .NET 服务器</a>。
+</p>
+
+<h2 id="three-ways">三种使用方式</h2>
+<table>
+    <thead><tr><th>位置</th><th>用途</th></tr></thead>
+    <tbody>
+        <tr><td>Console 的<strong>站点</strong>页面</td><td>一切操作，配有可视化编辑器。</td></tr>
+        <tr><td>终端中的 <code ngNonBindable>site</code> 命令</td><td>脚本和批量修改。Console 能做的一切，命令也能做，权限相同。参见<a routerLink="/docs/site/commands-and-mcp">命令与 MCP 工具</a>。</td></tr>
+        <tr><td>通过 MCP 连接的 AI 客户端</td><td>读取站点和页面、编写页面、应用主题和发布。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="permissions">权限</h2>
+<table>
+    <thead><tr><th>权限</th><th>允许</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site:read</code></td><td>读取除表单提交内容以外的一切，并打开“站点”页面。</td></tr>
+        <tr><td><code ngNonBindable>site:edit</code></td><td>页面、菜单、表单定义和上传。</td></tr>
+        <tr><td><code ngNonBindable>site:publish</code></td><td>发布、取消发布、回滚、重定向。</td></tr>
+        <tr><td><code ngNonBindable>site:design</code></td><td>站点的名称、文本、徽标、主题、页眉和页脚。</td></tr>
+        <tr><td><code ngNonBindable>site:forms</code></td><td>读取、标记、删除和导出提交内容。</td></tr>
+        <tr><td><code ngNonBindable>site:admin</code></td><td>创建和删除站点、设置地址、删除版本、导出。</td></tr>
+        <tr><td><code ngNonBindable>site:themes</code></td><td>安装、替换、下载和移除主题。</td></tr>
+        <tr><td><code ngNonBindable>site:scripts</code></td><td>为站点添加分析等脚本。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/first-site">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">你的第一个站点</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">主题</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">地址与主机</span>
+    </a>
+</div>

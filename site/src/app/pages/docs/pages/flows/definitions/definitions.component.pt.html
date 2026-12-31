@@ -1,0 +1,176 @@
+<!-- source: 085a0b1dbe1f5553 -->
+<h1>Definições de flows</h1>
+<p>Um só modelo para a Console, a API, o YAML e o código. Um <strong>flow</strong> é um registro (um nome, um título, uma descrição, se está ativado e de onde vem) que guarda uma <strong>definição de rascunho</strong>, que você edita, e <strong>versões publicadas</strong>, que são executadas. A <strong>definição</strong> é o grafo: o gatilho, as etapas, as ligações entre elas e as configurações do flow como um todo. O servidor a armazena como JSON em uma única forma canônica. O <a routerLink="/docs/flows/yaml">YAML</a> é o jeito de escrevê-la à mão; ele é lido para esta mesma forma e escrito a partir dela.</p>
+<p>Esta página explica as partes. Para os tipos de etapa e suas configurações, veja <a routerLink="/docs/flows/steps">etapas</a>; para os gatilhos, <a routerLink="/docs/flows/triggers">gatilhos</a>.</p>
+<h2 id="the-flow-record">O registro do flow</h2>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>A identidade, única. Letras minúsculas, dígitos e <code ngNonBindable>-</code>, começando com uma letra, no máximo 60 caracteres: <code ngNonBindable>^[a-z][a-z0-9-]&#123;0,59&#125;$</code>. Não pode ser <code ngNonBindable>steps</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>schema</code>, <code ngNonBindable>yaml</code>, <code ngNonBindable>import</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>actions</code>, <code ngNonBindable>tasks</code>, <code ngNonBindable>hooks</code> nem <code ngNonBindable>validate</code>, que são rotas da API. A API aceita o nome em qualquer lugar em que aceita um id.</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code></td><td>Mostrados nas listas. No máximo 200 e 2000 caracteres. Não têm versões: mudar só o título não deixa nada para publicar.</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>Se os gatilhos <em>automáticos</em> (evento, agendamento, webhook) iniciam execuções. Um flow precisa de uma versão publicada para poder ser ativado. Uma execução manual não precisa disso.</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>ui</code> para um flow criado na Console, pela API ou por importação; <code ngNonBindable>code</code> para um flow que pertence a um arquivo, uma pasta, um pacote ou ao código (somente leitura, veja <a routerLink="/docs/flows/files-and-code">arquivos e código</a>).</td></tr>
+        <tr><td><code ngNonBindable>draft</code>, <code ngNonBindable>draftRevision</code></td><td>A definição que você está editando e um contador que cresce a cada salvamento (veja rascunho, versões e publicação, abaixo).</td></tr>
+        <tr><td><code ngNonBindable>publishedVersion</code></td><td>O número da versão que é executada, ou nenhum.</td></tr>
+    </tbody>
+</table>
+<h2 id="the-shape">A forma de uma definição</h2>
+<p>A forma armazenada (schema 1). É o que a API envia e aceita em <code ngNonBindable>definition</code>, o que uma versão guarda e o que você entrega ao código que cria um flow a partir de um objeto:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "schema": 1,
+  "nodes": [
+    &#123; "id": "trigger", "type": "trigger.event", "name": "Order created",
+      "config": &#123; "event": "store:order.created", "filter": "data.total &gt; 100" &#125;,
+      "position": &#123; "x": 0, "y": 0 &#125; &#125;,
+    &#123; "id": "tell", "type": "action.command", "config": &#123; "command": "echo &#123;&#123; trigger.data.id &#125;&#125;" &#125;,
+      "policy": &#123; "retries": 2, "retryDelay": "30s", "retryStrategy": "exponential", "timeout": "1m", "onError": "fail" &#125; &#125;
+  ],
+  "edges": [ &#123; "id": "e1", "from": "trigger", "to": "tell", "port": "out" &#125; ],
+  "variables": &#123; "region": "eu" &#125;,
+  "permissions": ["commands:execute"],
+  "limits": &#123; "maxConcurrentRuns": 10, "overlap": "queue" &#125;
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Chave</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>schema</code></td><td>Sempre <code ngNonBindable>1</code>.</td></tr>
+        <tr><td><code ngNonBindable>nodes</code></td><td>O gatilho e as etapas. Cada nó tem um <code ngNonBindable>id</code>, um <code ngNonBindable>type</code> e um <code ngNonBindable>config</code> (sempre presente, <code ngNonBindable>&#123;&#125;</code> quando vazio) e, opcionalmente, um <code ngNonBindable>name</code> de exibição, uma <code ngNonBindable>position</code> para a tela, uma <code ngNonBindable>lane</code> e uma <code ngNonBindable>policy</code>.</td></tr>
+        <tr><td><code ngNonBindable>edges</code></td><td>As ligações (sempre presentes, <code ngNonBindable>[]</code> quando vazias): <code ngNonBindable>id</code>, <code ngNonBindable>from</code> (um id de nó), <code ngNonBindable>port</code> (uma saída desse nó), <code ngNonBindable>to</code> (um id de nó).</td></tr>
+        <tr><td><code ngNonBindable>variables</code></td><td>Um objeto: o valor inicial de <code ngNonBindable>vars</code> em cada execução.</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>As permissões com que o flow é executado.</td></tr>
+        <tr><td><code ngNonBindable>runners</code></td><td>Quem pode iniciar o flow à mão.</td></tr>
+        <tr><td><code ngNonBindable>limits</code></td><td>Quantas execuções podem se sobrepor e ficar na fila.</td></tr>
+    </tbody>
+</table>
+<p>O servidor escreve a <strong>forma canônica</strong> a cada salvamento: o nó do gatilho primeiro e os demais nós na ordem em que foram dados; as arestas ordenadas pela posição do nó <code ngNonBindable>from</code> e depois pela ordem de suas saídas, com os ids <code ngNonBindable>e1</code>, <code ngNonBindable>e2</code> e assim por diante; e sem valores padrão (um membro da política igual ao padrão, <code ngNonBindable>variables</code> vazio, <code ngNonBindable>permissions</code> vazio e limites iguais aos padrões são omitidos). Os valores dentro do <code ngNonBindable>config</code> de um nó são mantidos como você os escreveu. Salvar uma definição canônica não muda nada. A ordem das chaves de um objeto não faz parte do contrato.</p>
+<h2 id="steps">Etapas</h2>
+<p>Uma <strong>etapa</strong> é um nó que não é o gatilho. O <code ngNonBindable>type</code> dela diz o que ela faz (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>, <code ngNonBindable>human.task</code>, <code ngNonBindable>messaging.send</code>, ...) e o <code ngNonBindable>config</code> guarda as configurações desse tipo. As configurações que são texto podem conter <code ngNonBindable>&#123;&#123; expressões &#125;&#125;</code> que o servidor preenche quando a etapa é executada. A lista de tipos é um <strong>registro</strong> ao qual os plugins acrescentam: a Console monta a paleta e os formulários a partir do que o servidor responde (<code ngNonBindable>GET /steps</code>) naquele momento. Veja <a routerLink="/docs/flows/steps">etapas</a>.</p>
+<ul>
+    <li><strong>Id do nó.</strong> Único no flow, letras minúsculas, dígitos e <code ngNonBindable>_</code>, começando com uma letra, no máximo 40 caracteres: <code ngNonBindable>^[a-z][a-z0-9_]&#123;0,39&#125;$</code>. O id do gatilho é sempre <code ngNonBindable>trigger</code>, e nenhum outro nó pode usá-lo. Na Console, você pode mudar o id de um nó até o flow ser salvo pela primeira vez.</li>
+    <li><strong>Nome.</strong> Um nome de exibição opcional, de no máximo 80 caracteres.</li>
+    <li><strong>Raia.</strong> Um texto curto opcional (de 1 a 40 caracteres) que dá nome ao papel que executa a etapa, como <em>Finance</em>. A Console desenha os nós de uma raia em uma mesma faixa. Não tem efeito sobre a execução.</li>
+    <li><strong>Posição.</strong> <code ngNonBindable>&#123; x, y &#125;</code> opcional. Uma definição sem posições é organizada automaticamente no construtor.</li>
+    <li><strong>Exatamente um gatilho,</strong> um nó cujo tipo está no grupo <code ngNonBindable>trigger</code>.</li>
+</ul>
+<h2 id="ports-and-wiring">Saídas e ligações</h2>
+<p>Uma etapa termina por uma <strong>saída</strong>; uma <strong>aresta</strong> une uma saída ao nó seguinte.</p>
+<ul>
+    <li>As saídas são as do tipo: <code ngNonBindable>out</code> para a maioria das etapas, <code ngNonBindable>true</code> e <code ngNonBindable>false</code> para um <code ngNonBindable>if</code>, um <code ngNonBindable>case:&lt;key&gt;</code> por caso mais <code ngNonBindable>default</code> para um <code ngNonBindable>switch</code>, <code ngNonBindable>each</code> e <code ngNonBindable>done</code> para um <code ngNonBindable>loop</code>, uma por resultado para uma tarefa, e assim por diante. Toda etapa, exceto <code ngNonBindable>control.end</code> e <code ngNonBindable>control.fail</code>, também tem a saída <code ngNonBindable>error</code>.</li>
+    <li>No máximo <strong>uma aresta por saída</strong>. Nenhuma aresta pode entrar no gatilho. Uma aresta não pode nomear um nó ou uma saída que não existe.</li>
+    <li>Uma saída <strong>sem aresta encerra a execução ali</strong> (uma execução termina quando o último token dela não tem mais para onde ir).</li>
+    <li>A saída <code ngNonBindable>error</code> é para onde uma etapa com falha vai quando sua política diz <code ngNonBindable>branch</code>. Veja "Política" abaixo.</li>
+    <li>Um <strong>ciclo</strong> (um caminho que volta a uma etapa por onde já passou) só é permitido se passar por uma espera, uma tarefa, uma espera de evento ou um loop. Um loop é o único ciclo permitido sem espera. Caso contrário, a validação informa <code ngNonBindable>cycle_without_wait</code>, porque um flow assim ficaria girando em vão.</li>
+</ul>
+<p>No YAML, as ligações não são escritas como uma lista: decorrem de <code ngNonBindable>next</code>, <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>cases</code> e <code ngNonBindable>on_error</code> e da ordem das etapas. Veja <a routerLink="/docs/flows/yaml">as ligações em YAML</a>.</p>
+<h2 id="policy">Política: novas tentativas, tempo limite e erros</h2>
+<p>Toda etapa, exceto um gatilho, pode ter uma <code ngNonBindable>policy</code>. Um gatilho com política é um problema <code ngNonBindable>invalid_field</code>.</p>
+<table>
+    <thead>
+        <tr><th>Chave (YAML)</th><th>Valores</th><th>Padrão</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>retries</code> (<code ngNonBindable>retry.times</code>)</td><td>Um número inteiro, de 0 a 10</td><td>0</td></tr>
+        <tr><td><code ngNonBindable>retryDelay</code> (<code ngNonBindable>retry.delay</code>)</td><td>Uma duração, de <code ngNonBindable>1s</code> a <code ngNonBindable>1h</code></td><td><code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>retryStrategy</code> (<code ngNonBindable>retry.strategy</code>)</td><td><code ngNonBindable>fixed</code>, <code ngNonBindable>linear</code>, <code ngNonBindable>exponential</code></td><td><code ngNonBindable>fixed</code></td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>Uma duração, de <code ngNonBindable>1s</code> a <code ngNonBindable>1h</code>. Uma etapa que dura mais falha com <code ngNonBindable>step_timeout</code></td><td><code ngNonBindable>5m</code>; <code ngNonBindable>30s</code> para uma etapa HTTP</td></tr>
+        <tr><td><code ngNonBindable>onError</code> (<code ngNonBindable>on_error</code>)</td><td><code ngNonBindable>fail</code>, <code ngNonBindable>continue</code>, <code ngNonBindable>branch</code></td><td><code ngNonBindable>branch</code> quando uma aresta sai da saída <code ngNonBindable>error</code>; caso contrário, <code ngNonBindable>fail</code></td></tr>
+    </tbody>
+</table>
+<p>Uma <strong>duração</strong> é um número e uma unidade: <code ngNonBindable>ms</code>, <code ngNonBindable>s</code>, <code ngNonBindable>m</code>, <code ngNonBindable>h</code> ou <code ngNonBindable>d</code> (<code ngNonBindable>90s</code>, <code ngNonBindable>5m</code>, <code ngNonBindable>1.5h</code>).</p>
+<p>Quando uma etapa falha e ainda tem tentativas, a execução espera e a tenta de novo com a mesma <em>chave de idempotência</em> (assim, uma etapa que chama um serviço duas vezes pode evitar fazer o trabalho duas vezes). A espera é o atraso <em>d</em> para <code ngNonBindable>fixed</code>, <em>d</em> vezes o número da tentativa para <code ngNonBindable>linear</code> e <em>d</em> vezes 2 elevado a (tentativa menos 1) para <code ngNonBindable>exponential</code>, nunca mais do que uma hora. Uma etapa com configuração errada (<code ngNonBindable>config_error</code>), sem permissão (<code ngNonBindable>permission_denied</code>) ou cujo plugin sumiu (<code ngNonBindable>step_unavailable</code>) nunca é repetida. Quando as tentativas se esgotam, <code ngNonBindable>onError</code> decide: <code ngNonBindable>fail</code> encerra a execução como <code ngNonBindable>failed</code> com o erro da etapa, <code ngNonBindable>continue</code> segue por <code ngNonBindable>out</code> e <code ngNonBindable>branch</code> segue por <code ngNonBindable>error</code>. Em uma ramificação de erro, a expressão <code ngNonBindable>run.error</code> contém <code ngNonBindable>&#123; step, code, message &#125;</code> da falha.</p>
+<h2 id="variables">Variáveis</h2>
+<p><code ngNonBindable>variables</code> é um objeto JSON. Toda execução começa com uma cópia dele como <code ngNonBindable>vars</code>; as etapas o alteram (a etapa <code ngNonBindable>set</code>, o cursor de um loop) e as etapas seguintes o leem com <code ngNonBindable>&#123;&#123; vars.name &#125;&#125;</code>. Uma variável é local à execução. Veja <a routerLink="/docs/flows/expressions">expressões</a>.</p>
+<h2 id="permissions">As permissões que um flow lista</h2>
+<p>Um flow não é executado como a pessoa que o iniciou. Ele é executado com a sua própria identidade, <code ngNonBindable>flow:&lt;name&gt;</code>, que tem exatamente as permissões da lista <code ngNonBindable>permissions</code> da definição e nenhuma outra.</p>
+<ul>
+    <li>Cada <strong>tipo de etapa</strong> declara as permissões de que precisa (<code ngNonBindable>http:request</code> para uma chamada HTTP, <code ngNonBindable>messaging:send</code> para <code ngNonBindable>messaging.send</code>, <code ngNonBindable>jobs:manage</code> para <code ngNonBindable>jobs.trigger</code>, ...). O flow precisa listá-las: uma etapa cuja permissão não está coberta gera um problema <code ngNonBindable>missing_permission</code> que nomeia todas as permissões que faltam.</li>
+    <li>Uma etapa de <strong>comando</strong> também é verificada contra a lista: as permissões do próprio comando são necessárias além de <code ngNonBindable>commands:execute</code> (conhecidas na validação quando o texto do comando não tem <code ngNonBindable>&#123;&#123; &#125;&#125;</code>, e verificadas de novo quando ele é executado).</li>
+    <li>Todo nome precisa existir no catálogo de permissões do servidor; caso contrário, o problema é <code ngNonBindable>unknown_permission</code>.</li>
+    <li><strong>A publicação é protegida.</strong> Você só pode publicar (ou importar com <code ngNonBindable>enabled: true</code>) um flow cujas permissões listadas <em>você</em> tem; caso contrário, o 403 <code ngNonBindable>permission_escalation</code> nomeia as que lhe faltam. Você não pode dar a um flow mais poder do que tem. Um flow que vem de um arquivo ou do código é a configuração do próprio host e não é verificado.</li>
+</ul>
+<p>Veja <a routerLink="/docs/flows/permissions">permissões</a> para as permissões <code ngNonBindable>flows:*</code> das pessoas que usam flows.</p>
+<h2 id="runners">Executores</h2>
+<p><code ngNonBindable>runners</code> limita quem pode iniciar o flow <em>à mão</em>: um objeto com <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> e/ou uma <code ngNonBindable>permission</code>. Vazio significa qualquer pessoa com <code ngNonBindable>flows:run</code>, e <code ngNonBindable>flows:admin</code> sempre pode iniciá-lo. Os gatilhos (eventos, agendamentos, webhooks) não são verificados. Um job do tipo <code ngNonBindable>flow</code>, uma ação personalizada e uma etapa <code ngNonBindable>run_flow</code> são verificados <em>quando são salvos</em> (quem salva precisa poder iniciar o flow de destino), não quando são executados. A API responde <code ngNonBindable>canRun</code> para quem chama, para que uma tela possa ocultar o botão Executar.</p>
+<h2 id="limits">Limites</h2>
+<p><code ngNonBindable>limits</code> protege o servidor e o flow de uma enxurrada de inícios, por exemplo um evento que dispara cem vezes por segundo.</p>
+<table>
+    <thead>
+        <tr><th>Chave (YAML)</th><th>Valores</th><th>Padrão</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code> (<code ngNonBindable>max_concurrent_runs</code>)</td><td>1 a 100</td><td>10</td><td>Quantas execuções deste flow acontecem ao mesmo tempo.</td></tr>
+        <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code>, <code ngNonBindable>skip</code></td><td><code ngNonBindable>queue</code></td><td>O que um início faz quando <code ngNonBindable>maxConcurrentRuns</code> execuções já estão em andamento. <code ngNonBindable>queue</code>: a execução espera na fila (<code ngNonBindable>queued</code>) por uma vaga. <code ngNonBindable>skip</code>: o início é descartado; uma execução manual responde 409 <code ngNonBindable>flow_busy</code>.</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code> (<code ngNonBindable>max_queued</code>)</td><td>1 a 100000</td><td>1000</td><td>Um início enquanto esta quantidade de execuções do flow espera é descartado (uma execução manual responde <code ngNonBindable>flow_busy</code>).</td></tr>
+    </tbody>
+</table>
+<p>Os inícios descartados são contados por flow e mostrados como um único item de atenção na Console (por exemplo, "big-orders descartou 1.240 inícios na última hora"), e não como uma linha de log para cada um. A contagem é exata em um processo e aproximada entre várias instâncias do servidor.</p>
+<p>O servidor também tem configurações que limitam todos os flows: <code ngNonBindable>maxRunSeconds</code> (uma execução que ficou <em>ativa</em> por mais tempo que isso termina como <code ngNonBindable>timed_out</code>; esperar não gasta esse tempo), <code ngNonBindable>maxRunDays</code> (uma execução mais antiga que isso, esperas incluídas, termina como <code ngNonBindable>timed_out</code>), <code ngNonBindable>maxRunSteps</code> e <code ngNonBindable>runRetentionDays</code>. Veja <a routerLink="/docs/flows/runs">execuções</a>.</p>
+<h2 id="size-limits">Limites de tamanho</h2>
+<table>
+    <thead>
+        <tr><th>O quê</th><th>Limite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Nós em uma definição (o gatilho conta)</td><td>200</td></tr>
+        <tr><td>Arestas em uma definição</td><td>400</td></tr>
+        <tr><td>Uma definição em JSON</td><td>256 KB</td></tr>
+        <tr><td>Um texto YAML para verificar ou importar (o corpo de <code ngNonBindable>/yaml/check</code>, <code ngNonBindable>/yaml</code> e <code ngNonBindable>/import</code>)</td><td>256 KB</td></tr>
+        <tr><td>Título, descrição, nota de publicação</td><td>200, 2000 e 500 caracteres</td></tr>
+        <tr><td>Nome de exibição do nó, raia</td><td>80 e 40 caracteres</td></tr>
+    </tbody>
+</table>
+<p>Uma definição acima de um dos três primeiros limites recebe um único problema, <code ngNonBindable>too_large</code>, e nenhuma outra verificação é feita nela.</p>
+<h2 id="draft-and-publish">Rascunho, versões e publicação</h2>
+<ul>
+    <li><strong>Rascunho.</strong> A definição que você edita. Ao salvar, é enviado o <code ngNonBindable>expectedRevision</code> que você carregou; se alguém salvou nesse meio-tempo, o servidor responde 409 <code ngNonBindable>conflict</code> com a revisão atual, e a Console mantém a sua cópia local e oferece <em>Recarregar</em> ou <em>Substituir pelas minhas</em>. Um rascunho pode ser salvo com problemas de validação (eles voltam como <code ngNonBindable>issues</code>); ele só é recusado quando não é utilizável de modo algum (não é schema 1, não tem as listas de nós e arestas, passa de um limite de tamanho).</li>
+    <li><strong>Publicar.</strong> Valida o rascunho e depois o copia como a próxima <strong>versão</strong> numerada, com uma nota opcional. É recusado quando o rascunho tem um problema de <em>erro</em> (400 <code ngNonBindable>invalid_definition</code> com os problemas), quando ele é igual à versão publicada (400 <code ngNonBindable>nothing_to_publish</code>) ou quando falta uma permissão listada (403 <code ngNonBindable>permission_escalation</code>). Exige <code ngNonBindable>flows:publish</code>.</li>
+    <li><strong>As versões são fixas.</strong> Uma execução usa a versão com que começou. Publicar nunca altera uma execução em andamento. <em>Restaurar</em> copia uma versão antiga para o rascunho (uma nova revisão); você então a publica como uma nova versão.</li>
+    <li><strong>Executar o rascunho.</strong> Uma execução manual pode usar o rascunho (<code ngNonBindable>--draft</code>, <em>Executar rascunho</em>, <code ngNonBindable>"version": "draft"</code>) para testar uma alteração antes de publicar; exige <code ngNonBindable>flows:edit</code>. A execução guarda uma cópia do rascunho e é registrada como versão 0.</li>
+    <li><strong><code ngNonBindable>hasDraftChanges</code>.</strong> Verdadeiro quando o rascunho canônico difere da definição publicada (ou quando nada está publicado).</li>
+    <li><strong>Ativar e desativar.</strong> É separado da publicação: um flow publicado não é iniciado pelos seus gatilhos até ser ativado. Ativar um flow não publicado dá 400 <code ngNonBindable>not_published</code>.</li>
+</ul>
+<h2 id="validation">Validação</h2>
+<p>O servidor valida uma definição quando você clica em Validar, publica, importa ou envia YAML para verificação. <code ngNonBindable>POST /flows/&#123;id&#125;/validate</code>, <code ngNonBindable>flows validate &lt;name&gt;</code> e a ferramenta MCP <code ngNonBindable>flows_validate</code> respondem <code ngNonBindable>&#123; valid, issues &#125;</code>. Um <strong>problema</strong> (issue) tem esta forma:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "nodeId": "tell", "field": "policy.retries", "code": "invalid_field",
+  "message": "policy.retries must be a whole number from 0 to 10", "severity": "error" &#125;</code></pre>
+</div>
+<p><code ngNonBindable>nodeId</code> ou <code ngNonBindable>edgeId</code> dizem onde; <code ngNonBindable>field</code> nomeia a configuração com defeito (um caminho com pontos abaixo do nível superior, como <code ngNonBindable>values.text</code> ou <code ngNonBindable>headers.Accept</code>, ou <code ngNonBindable>policy.retries</code>, <code ngNonBindable>policy.retryDelay</code>, <code ngNonBindable>policy.retryStrategy</code>, <code ngNonBindable>policy.timeout</code>, <code ngNonBindable>policy.onError</code>); um problema sobre o próprio flow não tem nó e tem o campo <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code>, <code ngNonBindable>limits.maxConcurrentRuns</code>, <code ngNonBindable>limits.overlap</code> ou <code ngNonBindable>limits.maxQueued</code>. Uma definição é <strong>válida</strong> quando não tem nenhum problema de severidade <code ngNonBindable>error</code>; um <code ngNonBindable>warning</code> nunca bloqueia nada.</p>
+<table>
+    <thead>
+        <tr><th>Código</th><th>Severidade</th><th>Quando</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_trigger</code></td><td>error</td><td>Nenhum nó é um gatilho.</td></tr>
+        <tr><td><code ngNonBindable>many_triggers</code></td><td>error</td><td>Mais de um gatilho (informado em cada um dos excedentes).</td></tr>
+        <tr><td><code ngNonBindable>invalid_id</code></td><td>error</td><td>O id de um nó não segue o padrão; um gatilho cujo id não é <code ngNonBindable>trigger</code>; outro nó chamado <code ngNonBindable>trigger</code>.</td></tr>
+        <tr><td><code ngNonBindable>duplicate_id</code></td><td>error</td><td>O id de um nó ou de uma aresta é usado duas vezes (informado no segundo).</td></tr>
+        <tr><td><code ngNonBindable>unknown_type</code></td><td>error</td><td>O tipo da etapa não está no registro, ou o plugin dele não está instalado ou está desativado.</td></tr>
+        <tr><td><code ngNonBindable>unknown_node</code></td><td>error</td><td>Uma aresta sai de um nó, ou entra em um nó, que não existe.</td></tr>
+        <tr><td><code ngNonBindable>unknown_port</code></td><td>error</td><td>Uma aresta sai de uma saída que o nó não tem, uma segunda aresta sai de uma mesma saída, ou uma aresta entra no gatilho.</td></tr>
+        <tr><td><code ngNonBindable>missing_field</code></td><td>error</td><td>Uma configuração obrigatória está ausente, nula ou é um texto vazio. Um <code ngNonBindable>wait</code> sem <code ngNonBindable>duration</code> nem <code ngNonBindable>until</code> é <code ngNonBindable>missing_field</code> em <code ngNonBindable>duration</code>.</td></tr>
+        <tr><td><code ngNonBindable>invalid_field</code></td><td>error</td><td>Uma configuração ou um valor de política de tipo errado, fora da sua lista ou faixa, ou uma duração, um cron ou um fuso horário inválido; uma política em um gatilho; uma espera de mais de 30 dias; um nome com mais de 80 caracteres; <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code> ou <code ngNonBindable>limits</code> de tipo errado. Uma configuração que contém <code ngNonBindable>&#123;&#123; &#125;&#125;</code> não tem o formato verificado aqui, mas depois de preenchida, quando a etapa é executada.</td></tr>
+        <tr><td><code ngNonBindable>invalid_expression</code></td><td>error</td><td>Um campo de expressão, ou um <code ngNonBindable>&#123;&#123; &#125;&#125;</code> em qualquer texto, não pode ser lido. A mensagem informa a posição.</td></tr>
+        <tr><td><code ngNonBindable>no_error_branch</code></td><td>error</td><td><code ngNonBindable>onError</code> é <code ngNonBindable>branch</code>, mas nada sai da saída <code ngNonBindable>error</code>.</td></tr>
+        <tr><td><code ngNonBindable>cycle_without_wait</code></td><td>error</td><td>Um ciclo não passa por nenhuma espera, tarefa, espera de evento nem loop (informado uma vez por grupo, no primeiro nó dele).</td></tr>
+        <tr><td><code ngNonBindable>unknown_permission</code></td><td>error</td><td>Uma entrada de <code ngNonBindable>permissions</code> não está no catálogo de permissões (um problema por nome).</td></tr>
+        <tr><td><code ngNonBindable>missing_permission</code></td><td>error</td><td>Uma etapa precisa de uma permissão que o flow não lista. Um problema por nó, nomeando todas as permissões que faltam.</td></tr>
+        <tr><td><code ngNonBindable>too_large</code></td><td>error</td><td>Acima de um limite de tamanho; nada mais é verificado.</td></tr>
+        <tr><td><code ngNonBindable>unreachable</code></td><td>warning</td><td>Nenhum caminho a partir do gatilho chega ao nó.</td></tr>
+    </tbody>
+</table>
+<p>As etapas de alguns tipos acrescentam verificações próprias, informadas com os mesmos códigos: os responsáveis e o formulário de uma tarefa, um gatilho manual que tem <code ngNonBindable>params</code> e <code ngNonBindable>inputSchema</code> ao mesmo tempo, o <code ngNonBindable>as</code> de um loop, o prazo de uma espera ou de uma tarefa maior que <code ngNonBindable>maxRunDays</code>. Quando uma definição vem do YAML, cada erro é mostrado com linha e coluna. Veja <a routerLink="/docs/flows/yaml">erros no YAML</a>.</p>
+<h2 id="where-to-go-next">Para onde ir em seguida</h2>
+<ul>
+    <li><a routerLink="/docs/flows/yaml">Flows em YAML</a>: a mesma definição, escrita à mão.</li>
+    <li><a routerLink="/docs/flows/steps">Etapas</a> e <a routerLink="/docs/flows/triggers">gatilhos</a>: o que vai em <code ngNonBindable>config</code>.</li>
+    <li><a routerLink="/docs/flows/runs">Execuções</a>: o que acontece depois que um flow começa.</li>
+</ul>

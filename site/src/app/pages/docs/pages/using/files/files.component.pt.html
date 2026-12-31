@@ -1,0 +1,50 @@
+<!-- source: a0a0eda2567f13a7 -->
+<h1>Sistema de arquivos</h1>
+<p>
+    A página Sistema de arquivos (o título dela diz Arquivos) é o gerenciador de arquivos da Console para as pastas que o dono do servidor abriu. Ela também é o armazenamento de mídia compartilhado: plugins como o construtor de sites deixam você escolher uma imagem aqui
+    em vez de manter uploads próprios. Esta página é para quem gerencia arquivos no servidor. Abrir um arquivo ou uma pasta exige <code ngNonBindable>files:read</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/files.webp" alt="A página Sistema de arquivos: uma pasta com arquivos, seus tamanhos e as ações de download e exclusão" loading="lazy" />
+    <figcaption>A página Sistema de arquivos, com o título Arquivos</figcaption>
+</figure>
+
+<h2 id="open">Disponibilize pastas</h2>
+<p>
+    Arquivos é opcional. O dono do servidor lista as pastas que a API de arquivos pode alcançar (no Node, <code ngNonBindable>addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)</code>; veja
+    <a routerLink="/docs/console" fragment="add-files-data">o tour</a> para .NET e Python). Tudo que estiver fora delas é recusado, o que evita truques com caminhos.
+    Outros armazenamentos, como JSON, SQLite ou S3, vêm de plugins próprios.
+</p>
+
+<h2 id="use">Navegue, envie e baixe</h2>
+<ol>
+    <li>Abra <strong>Sistema de arquivos</strong> na barra lateral. Você vê as pastas que pode acessar.</li>
+    <li>Abra uma pasta. A pasta em que você está faz parte do endereço, então você pode compartilhar um link para ela.</li>
+    <li>Faça o <strong>upload</strong> escolhendo arquivos ou soltando-os na página. Você vê os bytes enviados e pode cancelar um upload.</li>
+    <li>Faça o <strong>download</strong> de um arquivo. Downloads grandes são gravados em disco em fluxo, onde o navegador permite.</li>
+    <li><strong>Exclua</strong> um arquivo ou uma pasta depois da confirmação. Se um plugin usa o arquivo em um link (a mídia de um site, por exemplo), Arquivos pergunta antes de excluí-lo.</li>
+</ol>
+
+<h2 id="preview-edit">Pré-visualize e edite</h2>
+<ul>
+    <li>Imagens e vídeos têm pré-visualização; um vídeo ou uma imagem grande é transmitido em fluxo em vez de carregado por inteiro. Um PDF abre em uma aba.</li>
+    <li>Um arquivo de texto abre em um editor. Salve com Ctrl+S (Cmd+S). Se alguém alterou o arquivo depois que você o abriu, o editor mostra as duas versões e deixa você escolher <em>Sobrescrever</em> ou <em>Recarregar</em>. O texto não salvo permanece quando a lista é atualizada, e a página pergunta antes de você sair.</li>
+</ul>
+
+<h2 id="picker">O seletor de arquivos em outras páginas</h2>
+<p>
+    As páginas de outros plugins usam o mesmo seletor de arquivos, com duas colunas e trilha de navegação. Um plugin que publica um arquivo, como o
+    <a routerLink="/docs/site/menus-redirects-languages" fragment="media">construtor de sites</a>, avisa antes que o arquivo se tornará público.
+</p>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Construtor de sites</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">A Console: um tour</span>
+    </a>
+</div>

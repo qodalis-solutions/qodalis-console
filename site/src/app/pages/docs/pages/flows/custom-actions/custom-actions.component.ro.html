@@ -1,0 +1,129 @@
+<!-- source: f86d2ee3621b62b2 -->
+<h1>Acțiuni proprii</h1>
+<p>O <strong>acțiune proprie</strong> este un pas pe care îl definești singur, fără cod. Îi dai un nume, setările pe care le cere (<strong>intrările</strong> ei) și un singur lucru de făcut: să ruleze o comandă, să apeleze un API HTTP sau să pornească alt flux. Odată salvată, apare în paleta editorului ca pasul <code ngNonBindable>custom.&lt;name&gt;</code>, iar în YAML ca <code ngNonBindable>type: custom.&lt;name&gt;</code>. Folosește una când mai multe fluxuri repetă același apel și vrei un singur loc în care să-l schimbi.</p>
+<h2 id="an-example">Un exemplu</h2>
+<p>Această acțiune deschide un tichet la un help desk. Cere un subiect și o prioritate, le trimite într-o singură cerere HTTP și răspunde cu id-ul tichetului.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "create_ticket",
+  "title": "Create a ticket",
+  "description": "Opens a ticket in the help desk.",
+  "icon": "🎫",
+  "group": "Help desk",
+  "inputs": [
+    &#123; "name": "subject", "title": "Subject", "type": "string", "required": true &#125;,
+    &#123; "name": "priority", "type": "select", "options": ["low", "normal", "high"], "default": "normal" &#125;
+  ],
+  "run": &#123;
+    "type": "http",
+    "method": "POST",
+    "url": "https://desk.example.com/api/tickets",
+    "headers": &#123; "Authorization": "Bearer &#123;&#123; secrets.desk &#125;&#125;" &#125;,
+    "body": &#123; "subject": "&#123;&#123; input.subject &#125;&#125;", "priority": "&#123;&#123; input.priority &#125;&#125;" &#125;
+  &#125;,
+  "output": "result.body.id"
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Câmp</th><th>Înțeles</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Litere mici, cifre și liniuțe de subliniere, începând cu o literă, cel mult 40. Unic. Nu se mai poate schimba după salvare. Tipul pasului este <code ngNonBindable>custom.&lt;name&gt;</code></td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>icon</code></td><td>Ce arată paleta. Pictograma este un text scurt (cel mult 16 caractere), de obicei un emoji</td></tr>
+        <tr><td><code ngNonBindable>group</code></td><td>Titlul din paletă. Implicit <code ngNonBindable>Custom</code>; nu poate fi <code ngNonBindable>trigger</code>, <code ngNonBindable>control</code> sau <code ngNonBindable>action</code></td></tr>
+        <tr><td><code ngNonBindable>inputs</code></td><td>Setările pasului (mai jos)</td></tr>
+        <tr><td><code ngNonBindable>run</code></td><td>Ce face (mai jos). Obligatoriu</td></tr>
+        <tr><td><code ngNonBindable>output</code></td><td>Ce întoarce pasul (mai jos). Opțional</td></tr>
+    </tbody>
+</table>
+<p>O creezi în Consolă (<a href="#the-actions-page">pagina Acțiuni</a>), în terminal (<code ngNonBindable>flows actions create --definition '&lt;yaml or json&gt;'</code>) sau prin API. Terminalul acceptă și YAML, unde cheile se scriu în snake_case (<code ngNonBindable>continue_on_error</code>, <code ngNonBindable>expect_status</code>).</p>
+<h2 id="inputs">Intrări</h2>
+<p>Intrările sunt o <a routerLink="/docs/flows/parameters">listă de parametri</a>, aceeași pe care o folosesc fluxurile și joburile: <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code> (<code ngNonBindable>string</code>, <code ngNonBindable>text</code>, <code ngNonBindable>number</code>, <code ngNonBindable>boolean</code>, <code ngNonBindable>select</code> cu <code ngNonBindable>options</code>, <code ngNonBindable>json</code>), <code ngNonBindable>required</code> și <code ngNonBindable>default</code>. Cel mult 30. Ele devin setările pasului: cine adaugă pasul într-un flux le completează, iar intrările <code ngNonBindable>string</code> și <code ngNonBindable>text</code> acceptă șabloane precum <code ngNonBindable>&#123;&#123; trigger.input.email &#125;&#125;</code>.</p>
+<p>Când acțiunea rulează, <code ngNonBindable>input.&lt;name&gt;</code> conține fiecare setare după ce șabloanele au fost evaluate. O setare goală ia valoarea implicită a intrării. O intrare obligatorie care lipsește face pasul să eșueze cu <code ngNonBindable>config_error</code>, care nu se reîncearcă niciodată.</p>
+<h2 id="what-it-does">Ce face: tipurile</h2>
+<p>O acțiune face exact unul dintre trei lucruri. Sunt aceleași trei tipuri pe care le are un job la rulare și trec prin același cod comun ca pașii <code ngNonBindable>action.command</code> și <code ngNonBindable>action.http</code>.</p>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>run.type</code></th><th>Câmpuri</th><th><code ngNonBindable>result</code> pentru ieșire</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td><code ngNonBindable>commands</code> (o listă de linii de comandă, cel puțin una), <code ngNonBindable>continueOnError</code></td><td><code ngNonBindable>&#123; exitCode, outputs, text &#125;</code>. O comandă care se încheie cu cod diferit de zero face pasul să eșueze cu <code ngNonBindable>command_failed</code></td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td><code ngNonBindable>method</code> (implicit <code ngNonBindable>GET</code>), <code ngNonBindable>url</code> (obligatoriu), <code ngNonBindable>headers</code>, <code ngNonBindable>body</code>, <code ngNonBindable>expectStatus</code> (o listă precum <code ngNonBindable>["2xx"]</code>)</td><td><code ngNonBindable>&#123; status, headers, body &#125;</code>. O stare în afara lui <code ngNonBindable>expectStatus</code> face pasul să eșueze cu <code ngNonBindable>http_status</code>. Se aplică setarea <code ngNonBindable>httpAllowedHosts</code> a pluginului</td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td><code ngNonBindable>flow</code> (numele unui flux), <code ngNonBindable>input</code> (un obiect), <code ngNonBindable>wait</code> (implicit true)</td><td><code ngNonBindable>&#123; runId, status, output &#125;</code>. Cu <code ngNonBindable>wait: false</code>, pasul răspunde imediat cu <code ngNonBindable>&#123; runId, status: "started" &#125;</code>. Un flux care nu se încheie cu succes face pasul să eșueze cu <code ngNonBindable>step_error</code></td></tr>
+    </tbody>
+</table>
+<p>Fiecare text din <code ngNonBindable>run</code> este un <strong>șablon</strong> peste patru nume: <code ngNonBindable>input</code> (setările), <code ngNonBindable>secrets</code> (<code ngNonBindable>secrets.desk</code> citește secretul stocat <code ngNonBindable>desk</code>), <code ngNonBindable>run</code> și <code ngNonBindable>flow</code> (rularea și fluxul care folosesc acțiunea). Valorile secrete sunt mascate în tot ce stochează rularea. Pasul are un singur port, <code ngNonBindable>out</code>; un eșec urmează <code ngNonBindable>on_error</code> al pasului, ca orice alt pas, și își păstrează codul și ieșirea, așa că o ramură de eroare poate citi răspunsul HTTP sau textul comenzii. Vezi <a routerLink="/docs/flows/runs" fragment="retries">reîncercări și ramuri de eroare</a>.</p>
+<h2 id="output">Ieșire</h2>
+<p>Fără <code ngNonBindable>output</code>, ieșirea pasului este întregul <code ngNonBindable>result</code>. Cu el, modelezi ieșirea pornind de la <code ngNonBindable>&#123; input, result &#125;</code> în unul din două feluri:</p>
+<ul>
+    <li><strong>O expresie</strong> (un șir): <code ngNonBindable>"result.body.id"</code> dă doar id-ul; <code ngNonBindable>"len(result.text)"</code> dă un număr. Vezi <a routerLink="/docs/flows/expressions">expresii</a>.</li>
+    <li><strong>Șabloane</strong> (un obiect sau o listă ale cărei texte sunt șabloane): <code ngNonBindable>&#123; "id": "&#123;&#123; result.body.id &#125;&#125;", "customer": "&#123;&#123; input.customer &#125;&#125;" &#125;</code>. Limbajul de expresii nu are literal de obiect, așa că folosește această formă ca să construiești un obiect.</li>
+</ul>
+<p>Un pas următor citește ieșirea ca <code ngNonBindable>steps.&lt;id&gt;.output</code>. În fluxul de integrare de mai jos, acțiunea <code ngNonBindable>create_account</code> răspunde cu <code ngNonBindable>&#123; account, team &#125;</code>, iar ultima notificare citește <code ngNonBindable>&#123;&#123; steps.account.output.account &#125;&#125;</code>.</p>
+<docs-flow-example file="employee-onboarding.flow.yaml" step="account"></docs-flow-example>
+<p>În YAML-ul unui flux, o acțiune proprie se scrie ca un pas de plugin: <code ngNonBindable>type: custom.create_account</code>, cu intrările sub <code ngNonBindable>with</code>. Într-un job la rulare, tipul jobului poate fi tot <code ngNonBindable>custom.&lt;name&gt;</code>.</p>
+<h2 id="permissions">Permisiuni</h2>
+<p>O acțiune <strong>nu are identitate proprie</strong>: rulează ca fluxul (sau jobul) care o folosește. Dar are o <strong>listă proprie de permisiuni</strong>, <code ngNonBindable>permissions</code> (implicit goală; <code ngNonBindable>permissions: [http:request]</code> în YAML). În interiorul acțiunii, o permisiune este deținută doar dacă o dețin <strong>și</strong> fluxul, <strong>și</strong> lista proprie a acțiunii. Deci o acțiune cu lista goală nu rulează nimic care cere o permisiune, iar o acțiune proprie nu face niciodată mai mult decât are voie fluxul și nici mai mult decât are voie cine a scris-o.</p>
+<ul>
+    <li><strong>Crearea sau actualizarea</strong> unei acțiuni cere toate permisiunile pe care le listează (altfel, <code ngNonBindable>403 permission_escalation</code>), deci editarea unei acțiuni nu poate face niciodată mai mult decât are voie editorul ei.</li>
+</ul>
+<ul>
+    <li>Un pas al unei acțiuni <code ngNonBindable>http</code> cere <code ngNonBindable>http:request</code> în <code ngNonBindable>permissions</code> ale fluxului; o acțiune <code ngNonBindable>flow</code> cere <code ngNonBindable>flows:run</code>. Publicarea unui flux căruia îi lipsește permisiunea eșuează cu problema <code ngNonBindable>missing_permission</code>, iar o rulare în desfășurare face pasul să eșueze cu <code ngNonBindable>permission_denied</code>.</li>
+    <li>O acțiune <code ngNonBindable>command</code> se verifică la rulare: permisiunile proprii ale fiecărei comenzi trebuie să fie în lista fluxului.</li>
+    <li>Pentru salvarea unei acțiuni e nevoie de <code ngNonBindable>flows:edit</code>. Pentru listare, de <code ngNonBindable>flows:read</code>.</li>
+    <li><strong>O acțiune <code ngNonBindable>flow</code> verifică cine o rulează în momentul salvării.</strong> Pornirea unui flux dintr-o acțiune nu se verifică la rulare, deci cine creează sau actualizează acțiunea trebuie să aibă voie să pornească fluxul țintă (vezi <a routerLink="/docs/flows/people" fragment="who-may-start-a-flow">cine poate porni un flux</a>). Dacă fluxul numește <code ngNonBindable>runners</code> și tu nu ești unul dintre ei, salvarea este refuzată cu 403 <code ngNonBindable>permission_escalation</code>, iar <code ngNonBindable>details.flow</code> îl numește. Un flux numit printr-un șablon nu se verifică.</li>
+    <li><strong>Testul</strong> rulează acțiunea o dată, ca apelantul, deci cere <code ngNonBindable>flows:run</code> și permisiunea tipului (<code ngNonBindable>http:request</code> pentru http, <code ngNonBindable>flows:run</code> pentru flow). Un test nu poate face ce nu are voie să facă apelantul.</li>
+</ul>
+<h2 id="the-actions-page">Pagina Acțiuni</h2>
+<p>În Consolă, pagina Fluxuri are un buton <strong>Acțiuni</strong>. Acesta listează acțiunile proprii cu grupul, tipul și ultima modificare, plus o căutare. <strong>Acțiune nouă</strong> deschide editorul, cu secțiunile <em>General</em>, <em>Parametri</em>, <em>Ce face</em>, <em>Rezultat</em> și <em>Test</em>. Panoul de test își construiește formularul din intrări și arată rezultatul sau eroarea și cât a durat. Dacă altcineva a schimbat acțiunea cât timp o editai, salvarea este refuzată, iar modificările tale rămân pe pagină. Paleta editorului are un grup pentru fiecare <code ngNonBindable>group</code> al acțiunilor.</p>
+<h2 id="changing-and-deleting">Modificare și ștergere</h2>
+<ul>
+    <li>Acțiunile <strong>nu sunt versionate odată cu fluxul</strong>. O rulare folosește acțiunea așa cum este în clipa în care rulează pasul, deci schimbarea unei acțiuni schimbă fiecare flux care o folosește.</li>
+    <li>Un flux poate folosi o acțiune înainte ca ea să fie salvată pe acest server. Tipul pasului este atunci <code ngNonBindable>unknown_type</code> până când acțiunea există.</li>
+    <li>Ștergerea unei acțiuni pe care o folosesc fluxuri (schițe și fiecare versiune publicată) este refuzată cu 409 <code ngNonBindable>in_use</code>, iar <code ngNonBindable>details.flows</code> le numește. Ștergerea oricum (<code ngNonBindable>force=true</code>) o elimină; publicarea unui astfel de flux eșuează apoi cu <code ngNonBindable>unknown_type</code>, iar o rulare face pasul să eșueze cu <code ngNonBindable>step_unavailable</code>.</li>
+    <li>O acțiune stocată care nu mai este validă este lăsată în afara paletei, cu un avertisment în jurnalul serverului.</li>
+    <li>Celelalte instanțe ale serverului văd o modificare în cel mult 30 de secunde.</li>
+</ul>
+<h2 id="the-api">API, terminal și MCP</h2>
+<p>Sub <code ngNonBindable>/api/v1/qd/flows/actions</code>. Corpurile conțin definiția ca <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Rută</th><th>Ce face</th><th>Cere</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /actions</code></td><td>listare. Interogare <code ngNonBindable>q</code>, paginare. Răspunsul este <code ngNonBindable>&#123; items, total &#125;</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>GET /actions/&#123;idOrName&#125;</code></td><td>o acțiune</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>POST /actions</code></td><td>creare. 201. 409 <code ngNonBindable>name_taken</code> când numele există</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>PUT /actions/&#123;id&#125;</code></td><td>înlocuire; trimite <code ngNonBindable>expectedRevision</code>. 409 <code ngNonBindable>conflict</code> cu <code ngNonBindable>revision</code> curentă când s-a mutat</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>DELETE /actions/&#123;id&#125;?force=true</code></td><td>ștergere (vezi mai sus)</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>POST /actions/&#123;id&#125;/test</code></td><td>corp <code ngNonBindable>&#123; "input": &#123;...&#125; &#125;</code>; răspunde cu <code ngNonBindable>&#123; status, output?, error?, durationMs &#125;</code>. Nu se stochează nimic</td><td><code ngNonBindable>flows:run</code> și permisiunea tipului</td></tr>
+        <tr><td><code ngNonBindable>POST /actions/validate</code></td><td>corp <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code>; răspunde cu <code ngNonBindable>issues</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+    </tbody>
+</table>
+<p>O definiție nevalidă răspunde 400 <code ngNonBindable>invalid_definition</code> cu <code ngNonBindable>issues</code> (fiecare are un <code ngNonBindable>field</code> precum <code ngNonBindable>inputs.0.name</code> sau <code ngNonBindable>run.url</code> și un mesaj).</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows actions list
+flows actions show create_ticket
+flows actions create --definition '&lt;yaml or json&gt;'
+flows actions update create_ticket --definition '&lt;yaml or json&gt;'
+flows actions test create_ticket --input '&#123;"subject":"Printer is on fire"&#125;'
+flows actions delete create_ticket --yes [--force]</code></pre>
+</div>
+<p>Fiecare acceptă <code ngNonBindable>--json</code>, în afară de <code ngNonBindable>delete</code> (care acceptă <code ngNonBindable>--yes</code> și <code ngNonBindable>--force</code>). MCP (când este activat) are <code ngNonBindable>flows_actions_list</code>, <code ngNonBindable>flows_action_get</code>, <code ngNonBindable>flows_action_save</code> (creează sau înlocuiește), <code ngNonBindable>flows_action_delete</code> și <code ngNonBindable>flows_action_test</code>. Modificările publică <code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code> și <code ngNonBindable>flow:action-deleted</code>, iar jurnalul de audit înregistrează <code ngNonBindable>flows.action.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code> și <code ngNonBindable>test</code>.</p>
+<h2 id="actions-in-code">Acțiuni în cod</h2>
+<p>O gazdă adaugă o acțiune din propriul cod cu <code ngNonBindable>addAction</code>. Apare în listă și se poate folosi ca una stocată, dar este <strong>doar pentru citire</strong> în Consolă (originea <code ngNonBindable>code</code>): actualizarea sau ștergerea ei răspunde 409 <code ngNonBindable>code_action</code>, iar o acțiune stocată nu poate lua numele ei. Duplic-o în Consolă ca să obții o copie editabilă.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>new QdFlowsBuilder().addAction(&#123;
+    name: 'greet',
+    title: 'Greet someone',
+    group: 'Demo',
+    inputs: [&#123; name: 'name', title: 'Name', type: 'string', required: true, default: 'world' &#125;],
+    run: &#123; type: 'command', commands: ['echo Hello, &#123;&#123; input.name &#125;&#125;'] &#125;,
+    output: &#123; greeting: '&#123;&#123; result.text &#125;&#125;' &#125;,
+&#125;);</code></pre>
+</div>
+<p>Pentru un pas care are nevoie de cod adevărat, vezi <a routerLink="/docs/flows/your-own-steps">pașii tăi proprii</a>.</p>

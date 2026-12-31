@@ -1,0 +1,45 @@
+<!-- source: 06ddb3c57eb66f34 -->
+<h1>Übersicht und Zustand</h1>
+<p>
+    Die Übersicht ist die erste Seite, die du siehst. Sie beantwortet eine Frage: Ist der Server gesund, und braucht etwas mich?
+    Die Seite richtet sich an alle, die die Console öffnen. Sie erklärt, was jeder Teil der Übersicht zeigt und wohin du gehst, wenn etwas nicht stimmt.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/screenshots/overview-dark.webp" alt="Die Übersicht der Console: Karten für Laufzeit, Befehle, Verbindungen und aktive Jobs, Ressourcendiagramme und die Liste „Erfordert Aufmerksamkeit“" loading="lazy" />
+    <figcaption>Die Übersicht</figcaption>
+</figure>
+
+<h2 id="what-you-see">Was du siehst</h2>
+<ul>
+    <li><strong>Karten</strong> für Laufzeit, registrierte Prozessoren (Befehle), aktive Verbindungen und WS-Clients. Plugins fügen eigene Karten hinzu: Jobs ergänzen aktive Jobs und ihre Läufe der letzten 24 Stunden, Datenbanken eine Anzahl und Docker seine laufenden Container.</li>
+    <li><strong>Serverinformationen</strong>: das Betriebssystem, die Plattform, die Shell, die Versionen des Servers und der Console, der Arbeitsspeicher (gemessen an der Maschine oder am Container-Limit) und die Zahl der Shell-Sitzungen.</li>
+    <li><strong>Serverressourcen</strong>: CPU und Arbeitsspeicher im Zeitverlauf. Der Server misst sie alle 15 Sekunden und führt einen Verlauf.</li>
+    <li><strong>Externe Dienste</strong>: was der Server außerhalb seines eigenen Prozesses erreicht (eine Datenbank, ein Broker, Docker), jeweils <em>Funktioniert</em>, <em>Fehlerhaft</em> oder <em>Noch keine Meldung</em>, mit dem Zeitpunkt des letzten Erfolgs und den Fehlern der letzten 24 Stunden.</li>
+    <li><strong>Live-Ereignisse</strong>: die neuesten Ereignisse des Servers, während sie eintreffen.</li>
+    <li><strong>Erfordert Aufmerksamkeit</strong>: fehlerhafte Jobs, aktuelle Fehler und was Plugins melden, etwa eine ausstehende Datenbankmigration oder ein fehlerhafter Container. Ist nichts da, steht dort <em>Alles in Ordnung</em>.</li>
+</ul>
+
+<h2 id="when-something-is-wrong">Wenn etwas nicht stimmt</h2>
+<ol>
+    <li>Sieh dir <strong>Erfordert Aufmerksamkeit</strong> an. Jeder Eintrag verlinkt auf die Seite, auf der du das Problem behebst.</li>
+    <li>Fällt ein externer Dienst aus, öffne <strong>System</strong>, Tab <strong>Zustand</strong>: Er listet alles auf, wovon der Server abhängt, mit dem Fehler jedes Teils. Siehe <a routerLink="/docs/system/health">Gesundheit</a>.</li>
+    <li>Bei einem Fehler im eigenen Protokoll des Servers öffne <a routerLink="/docs/using/logs-and-audit">Protokolle</a> und filtere nach Stufe.</li>
+    <li>Bei einem fehlerhaften Job öffne <a routerLink="/docs/jobs/console">Jobs</a>.</li>
+</ol>
+<p>Eine Karte oder ein Panel, die nicht laden, zeigen ihren Fehler an Ort und Stelle mit <strong>Erneut versuchen</strong>; der Rest der Übersicht arbeitet weiter.</p>
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Gesundheit</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Protokolle und Audit</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/jobs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Jobs</span>
+    </a>
+</div>

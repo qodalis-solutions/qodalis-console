@@ -1,0 +1,76 @@
+<!-- source: 5f388f25e37ebddc -->
+<h1>게시와 버전</h1>
+<p>
+    페이지를 편집하면 초안이 바뀌고, 게시해야 방문자에게 보입니다. 이 페이지에서는 게시가 하는 일, 페이지를 내리는 방법,
+    이전 버전으로 돌아가는 방법, 점검 모드의 용도를 설명합니다.
+    <code ngNonBindable>site:publish</code> 권한이 있는 사람을 위한 내용입니다.
+</p>
+
+<h2 id="publish">게시하기</h2>
+<ol>
+    <li>사이트를 열고 <strong>사이트 게시…</strong>를 선택합니다. 변경된 페이지가 나열된 대화 상자가 열립니다.</li>
+    <li>게시할 페이지를 고릅니다. 고르지 않은 페이지는 마지막으로 게시한 상태 그대로 남습니다.</li>
+    <li>나중에 버전을 쉽게 찾도록 "새 가격" 같은 메모를 적습니다.</li>
+    <li>확인합니다. <em>버전 N이(가) 게시되었습니다</em>가 표시됩니다.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-dialog.webp" alt="변경된 페이지 목록과 메모 입력란이 있는 사이트 게시 대화 상자" loading="lazy" />
+    <figcaption>게시 대화 상자</figcaption>
+</figure>
+
+<p>
+    게시할 때마다 <strong>사이트 전체</strong>를 다시 빌드하므로, 메뉴, 테마, 공유 텍스트의 변경도 함께 반영됩니다.
+    이런 변경 뒤에 다시 빌드하려면 페이지를 고르지 않은 채 <strong>사이트 게시…</strong>를 열고 <em>사이트 전체 다시 빌드</em>를 선택하세요. Console이 <em>게시된 페이지가 최신이 아닙니다. 사이트를 다시 빌드해야 합니다</em>라고 알려 주면 이 항목은 이미 선택되어 있습니다. 빌드에 경고(없는 페이지로 가는 링크, 누락된 사진)가 있으면 대화 상자에 경고가 나열되고 버전에도 그대로 남습니다.
+</p>
+<p>페이지를 사이트에서 내리려면 <strong>게시를 취소</strong>하세요. 그 페이지가 빠진 새 버전이 만들어집니다.</p>
+
+<h2 id="versions">버전과 롤백</h2>
+<p>게시할 때마다 1부터 번호가 붙은 버전이 하나씩 생깁니다. 서버는 최신 20개를 보관하며(설정 <code ngNonBindable>keepVersions</code>), 게시 중인 버전은 삭제되지 않습니다.</p>
+<ol>
+    <li>게시 그룹에서 <strong>버전</strong>을 엽니다. 버전이 최신순으로 메모와 경고와 함께 표시됩니다.</li>
+    <li>이전 버전에서 <strong>활성화</strong>를 선택합니다. 그 버전이 즉시 게시 중인 버전이 됩니다.</li>
+</ol>
+<p>
+    버전을 활성화하면 방문자에게 보이는 내용이 바뀝니다. 편집기에 있는 페이지는 바뀌지 않으므로 최신 초안은 그대로 남아 있습니다.
+    스크립트를 되살리는 버전은 스크립트를 관리할 권한이 있는 사람만 활성화할 수 있습니다.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-versions.webp" alt="사이트의 버전 섹션: 게시 중인 버전이 표시되고, 이전 버전에는 메모와 활성화 동작이 있음" loading="lazy" />
+    <figcaption>사이트의 버전</figcaption>
+</figure>
+
+<h2 id="export">내보내기</h2>
+<p>
+    버전을 zip으로 내보낼 수 있습니다. 홈 페이지는 <code ngNonBindable>index.html</code>로, 나머지 페이지는 각자의 폴더에 들어가고, 404 페이지,
+    에셋, 페이지가 사용하는 사진도 포함됩니다. 관리자(<code ngNonBindable>site:admin</code>)가 할 수 있습니다. 터미널에서는 <code ngNonBindable>site versions export &lt;version&gt;</code>을 입력합니다.
+</p>
+
+<h2 id="maintenance">점검 모드</h2>
+<p>
+    사이트를 다시 만드는 동안 방문자에게 짧은 점검 페이지를 보여 줄 수 있습니다. 설정 그룹의 <em>일반</em>을 열고 <em>점검 모드</em>에서 메시지를 입력한 뒤
+    켭니다. 사이트의 모든 주소가 메시지와 재시도 안내와 함께 503으로 응답하고, 사이트의 양식과 버튼은 거부됩니다. 서버의 나머지 부분은
+    계속 작동합니다. 점검 모드는 사이트 관리자만 켜고 끌 수 있으며, 같은 곳에서 끕니다.
+</p>
+
+<h2 id="what-visitors-get">방문자가 받는 것</h2>
+<ul>
+    <li>페이지는 순수 HTML입니다. 페이지는 자체 스크립트를 실행하지 않습니다. 서버가 스크립트와 인라인 스타일을 금지하는 정책을 보내며, 예외는 양식과 동의 배너를 위한 엔진 자체의 작은 스크립트, 신뢰하는 테마의 스크립트, 블록 팩의 스크립트, 그리고 소유자의 스크립트(예: 분석)입니다. 소유자의 스크립트는 <code ngNonBindable>site:scripts</code> 권한으로 <em>설정</em>의 <em>스크립트</em>에서 추가합니다. 신뢰하지 않는 테마의 스크립트는 샌드박스에서만 실행됩니다.</li>
+    <li>페이지는 60초 동안 캐시되고(설정 <code ngNonBindable>cacheSeconds</code>), <code ngNonBindable>/assets/</code> 아래 파일은 1년 동안 캐시됩니다. 내용이 바뀌면 파일 이름도 바뀝니다.</li>
+    <li>존재하지 않는 주소는 사이트의 404 페이지로 응답합니다. 도메인 없이 서버 루트에 있는 사이트는 그런 요청을 서버의 나머지 부분으로 넘깁니다.</li>
+</ul>
+
+<h2 id="next">다음 단계</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">주소와 호스트</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Python 및 .NET 서버</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">명령과 MCP 도구</span>
+    </a>
+</div>

@@ -1,0 +1,52 @@
+<!-- source: 0859367f073572b1 -->
+<h1>Console 中的报表</h1>
+<p>Reports 插件为 <a routerLink="/docs/console">Qodalis Console</a> 带来了自己的页面：<strong>报表</strong>，位于左侧菜单的 <em>Insights</em> 组中，拥有 <code ngNonBindable>reports:read</code> 的人都能看到。它支持 Console 的全部十一种语言。这个页面是插件包的一部分；没有该插件（或软件包中没有内置 Console 构建）的服务器就没有“报表”页面。</p>
+<h2 id="the-list">列表</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="报表列表" loading="lazy" />
+    <figcaption>搜索、分类筛选、收藏、来源徽标、“新建报表”和“导入 JSON”</figcaption>
+</figure>
+<ul>
+    <li><strong>搜索</strong>会匹配 id、标题和说明；<strong>分类</strong>筛选和<strong>收藏</strong>星标可以缩小列表范围；列表是分页的，页码保存在 URL 中。</li>
+    <li>用代码创建的报表带有<strong>来自代码</strong>徽标。它不能编辑或删除，只能复制成你自己的报表。</li>
+    <li><strong>新建报表</strong>会打开构建器，<strong>导入 JSON</strong>读取定义文件（JSON），遇到 id 相同的报表时会先询问是否覆盖。终端也能做同样的事：详见<a routerLink="/docs/reports/terminal-and-mcp" fragment="import-export-duplicate">终端与 MCP</a>。</li>
+</ul>
+<h2 id="the-viewer">查看器</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-viewer-with-charts.webp" alt="一份带指标、图表和表格的报表" loading="lazy" />
+    <figcaption>一份带指标（对比和迷你趋势图）、图表和表格的报表</figcaption>
+</figure>
+<p>打开一份报表，你会看到：</p>
+<ul>
+    <li><strong>参数表单</strong>：带预设（今天、最近 7 天、本月……）和自定义范围的日期范围，<code ngNonBindable>enum</code> 对应的下拉选择，<code ngNonBindable>multiEnum</code> 对应的标签，以及带限制的数字和文本字段。<strong>运行</strong>会按浏览器的时区运行报表；</li>
+    <li>12 列网格上的<strong>区块</strong>（手机上为一列）。出错的区块会显示它自己的错误，报表的其余部分仍会正常绘制；某个数据集失败会把这次运行标记为<em>部分完成</em>；</li>
+    <li><strong>导出菜单</strong>：服务器提供的每种格式（CSV、JSON、HTML、SVG，安装相应插件后还有 XLSX、PDF、PNG）。选择一种就会下载文件，文件名由服务器给出。每个<strong>图表</strong>区块还有自己的导出菜单（SVG，装了 PDF 插件后还有 PNG）；</li>
+    <li><strong>复制链接</strong>：复制一个带参数的 URL，同事打开后看到的就是同一个视图（日期范围用文本形式 <code ngNonBindable>from..to</code>）；</li>
+    <li><strong>复制</strong>，以及对在 Console 中创建的报表可用的<strong>编辑</strong>；</li>
+    <li>标签页<strong>运行记录</strong>（历史，每条都有状态、耗时、用户和触发方式；已导出或按计划执行的运行可以连同数据行一起重新打开，文件也可以再次下载）和<strong>计划</strong>。</li>
+</ul>
+<h2 id="the-builder">构建器</h2>
+<p><em>新建报表</em>或<em>编辑</em>会打开构建器。它在你输入时即时校验，表单无效时<strong>“保存”处于禁用状态</strong>（错误信息会指出出问题的字段）。</p>
+<ol>
+    <li><strong>详情</strong>：id、标题、分类、图标、说明和<strong>所需权限</strong>，权限从服务器的权限列表中选择（不是手动输入）。</li>
+    <li><strong>参数</strong>：添加参数，设置它的类型、默认值、<code ngNonBindable>required</code>、限制和选项（静态选项，或来自某个数据集）。</li>
+    <li><strong>数据集</strong>：选择<strong>提供程序</strong>和<strong>数据源</strong>（选择器按提供程序对数据源分组），然后使用该数据源允许的模式：- <strong>可视化</strong>，用于方言已知的 SQL 数据源：选择表（来自数据源的架构），添加连接（表、类型、对应的列），选择带聚合或日期分组的列，添加条件（列、运算符、值或报表参数，日期范围用<em>在日期范围内</em>），再设置排序和行数上限。<strong>显示查询</strong>会编译模型并展示查询；<strong>转换为查询</strong>会把它变成查询数据集，不可逆；- <strong>查询</strong>：Console 的 SQL 编辑器（与数据浏览器中的相同），支持 <code ngNonBindable>&#64;parameter</code> 补全；- <strong>代码</strong>数据源两者都没有：它声明的参数可以一键加入报表。</li>
+    <li><strong>区块</strong>：选择类型和数据集；图表表单由预览中的列提供选项（类型、x、系列、拆分、分组、堆叠、格式）。设置 <code ngNonBindable>width</code>，并上下移动区块。</li>
+    <li><strong>预览</strong>：每个数据集都有前 200 行的预览，整份报表还有实时预览。</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-visual-builder.webp" alt="可视化查询构建器" loading="lazy" />
+    <figcaption>可视化构建器：表、连接、带聚合和分组的列、条件、排序和行数上限</figcaption>
+</figure>
+<p>构建器还可以把定义导出为 JSON，也可以导入 JSON，报表就是这样在服务器之间迁移，或保存在代码仓库中的（终端用 <code ngNonBindable>reports definition</code> 和 <code ngNonBindable>reports import</code> 做同样的事）。</p>
+<p>保存报表需要 <code ngNonBindable>reports:write</code> <strong>以及</strong>查询它所用每个数据源的权限（数据浏览器自己的检查）；处理程序（<code ngNonBindable>code</code>）数据集需要 <code ngNonBindable>reports:admin</code>。如果期间有人保存了更新的版本，你的保存会被拒绝（<code ngNonBindable>stale_version</code>）：重新加载、合并，再保存一次。详见<a routerLink="/docs/reports/permissions">权限与安全</a>。</p>
+<h2 id="schedules">计划</h2>
+<p>报表的<strong>计划</strong>标签页（装有 jobs 插件时显示）会列出它的计划以及上次运行和状态，并可以添加、编辑、启用、停用、删除，以及<strong>立即运行</strong>。计划包含名称、cron 表达式（带每天、每周、每月的预设）、时区、参数值（<em>最近 7 天</em>之类的预设在计划运行时才解析）、格式和投递方式：不投递、你应用的 hook，或消息渠道（电子邮件、短信、推送、聊天），并设置收件人和<em>将文件作为附件发送</em>。详见<a routerLink="/docs/reports/schedules">计划与投递</a>。</p>
+<h2 id="pin-to-the-overview">固定到概览</h2>
+<p><strong>指标</strong>或<strong>图表</strong>区块上有一个<em>固定到概览</em>按钮，可以把它放到 Console 的“概览”页面上。固定项属于当前登录的人，并保存<strong>在浏览器中</strong>（本地存储），所以不会跟着这个人换到另一个浏览器。“概览”会对每份固定的报表只运行一次，使用固定时的参数，同一份报表中固定的区块共用这次运行。区块上方的链接会打开该报表；如果某个区块所属的报表或区块已被删除，会显示一条带<em>取消固定</em>的提示。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-overview-pin.webp" alt="固定在“概览”上的报表区块" loading="lazy" />
+    <figcaption>“概览”页上固定的指标和图表，旁边是服务器卡片</figcaption>
+</figure>
+<h2 id="settings">设置</h2>
+<p>插件的设置（数据库、行数上限、超时、保留期、文件目录、链接密钥）在 Console 的<strong>插件</strong>页面上、该插件自己的页面中编辑。详见<a routerLink="/docs/reports/overview" fragment="install">概览</a>和<a routerLink="/docs/reports/exports">导出与下载</a>。</p>

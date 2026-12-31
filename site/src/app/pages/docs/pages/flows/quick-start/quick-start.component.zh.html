@@ -1,0 +1,121 @@
+<!-- source: 0b6987a797fca8c9 -->
+<h1>快速开始</h1>
+<p>本页安装 Flows 插件，在 Qodalis Console 中构建第一个流程，展示同一个流程的 YAML 写法，并分别从 Console、终端和 API 运行它。大约需要五分钟。想先了解流程是什么，请先阅读<a routerLink="/docs/flows/overview">概览</a>。</p>
+<h2 id="install">安装</h2>
+<p>从插件商店安装：打开 Console 的“插件”页面，进入<em>商店</em>标签，安装 <code ngNonBindable>flows</code>。菜单中会出现“流程”页面（分组 <em>Operations</em>）。在代码中安装的方式因服务器而异：</p>
+<table>
+    <thead>
+        <tr><th>软件包</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Flows（必需）</td><td><code ngNonBindable>&#64;qodalis/server-plugin-flows</code></td><td><code ngNonBindable>qodalis-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows</code></td></tr>
+        <tr><td>数据库存储</td><td>设置项 <code ngNonBindable>database</code>（databases 插件中的一个数据库）</td><td>设置项 <code ngNonBindable>database</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows.EfCore</code>（SQLite、PostgreSQL、SQL Server）</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-flows</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdFlowsBuilder &#125; from '&#64;qodalis/server-plugin-flows';
+
+const &#123; app, builder, mountPlugin &#125; = createQdServer(&#123; /* ... */ &#125;);
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory() // or .useDatabase(databasesPlugin, 'main')
+        .setExecutor(() =&gt; builder.pluginServices.get('commands.executor'))
+        .setNotifications(() =&gt; builder.notifications)
+        .build(),
+);
+// or as a plugin entry, the same package installed from the Plugin store:
+// builder.addPlugin(flowsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p class="docs-pending"><em>Python 和 .NET：正在以 Node 参考实现为蓝本移植；这些代码片段依据规范编写，尚未验证。</em></p>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
+</div>
+<p class="docs-pending"><em>Python 和 .NET：正在以 Node 参考实现为蓝本移植；这些代码片段依据规范编写，尚未验证。</em></p>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows
+dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in a database</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddFlows();   // in memory; add the EfCore package to keep flows and runs in a database
+&#125;);</code></pre>
+</div>
+<p>关于存储和相邻插件，有两点需要了解：</p>
+<ul>
+    <li><strong>内存还是数据库。</strong>当设置项 <code ngNonBindable>database</code> 为空（代码中为 <code ngNonBindable>useMemory()</code>）时，流程和运行保存在内存中，重启后会丢失，Console 会提示这一点。把 <code ngNonBindable>database</code> 设为 databases 插件中某个数据库的名称即可保留它们（表 <code ngNonBindable>QdFlow*</code>）。只有使用数据库，等待、重试和历史记录才能在重启后保留。</li>
+    <li><strong>其他插件。</strong>Flows 会自动使用它找到的插件，缺少其余插件也能工作。<strong>jobs</strong> 插件（请在 flows 之前添加）负责运行计划触发器，以及每天清理旧的运行记录。<strong>messaging</strong> 插件会添加 <code ngNonBindable>messaging.send</code> 步骤。</li>
+</ul>
+<p>你的账户需要 <code ngNonBindable>flows:read</code> 才能看到该页面，<code ngNonBindable>flows:edit</code> 才能构建，<code ngNonBindable>flows:publish</code> 才能发布，<code ngNonBindable>flows:run</code> 才能运行。见<a routerLink="/docs/flows/permissions">权限</a>。</p>
+<h2 id="build-a-flow-in-the-console">在 Console 中构建流程</h2>
+<p>我们来构建 <code ngNonBindable>hello</code>：运行时传入一个名字，它生成一句问候，发送一条通知，并以这句问候作为输出结束。</p>
+<ol>
+    <li>打开<strong>流程</strong>，点击<strong>新建流程</strong>。对话框会要求填写名称和标题：名称用 <code ngNonBindable>hello</code>（小写字母、数字和 <code ngNonBindable>-</code>，以字母开头），标题用 <em>Say hello</em>。</li>
+    <li>构建器会在<strong>可视化</strong>视图中打开，画布上已有一个触发器。触发器是 <em>manual</em>：在它的设置中添加一个参数 <code ngNonBindable>name</code>，类型为字符串，默认值为 <code ngNonBindable>world</code>。（下面的 YAML 用 <code ngNonBindable>input_schema</code> 描述同样的输入；参数列表是更简单的写法，见<a routerLink="/docs/flows/parameters">参数</a>。）</li>
+    <li>在<strong>步骤</strong>面板中添加一个<em>设置变量</em>步骤（<code ngNonBindable>control.set</code>），并给它赋值 <code ngNonBindable>text</code> = <code ngNonBindable>Hello, &#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;!</code>。接受表达式的字段会列出该步骤可用的数据。</li>
+    <li>添加一个<em>通知</em>步骤（<code ngNonBindable>action.notify</code>），标题填 <em>Flows demo</em>，消息填 <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code>。</li>
+    <li>添加一个<em>结束</em>步骤（<code ngNonBindable>control.end</code>），输出为 <code ngNonBindable>greeting</code> = <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code>。</li>
+    <li>从每个步骤的 <code ngNonBindable>out</code> 端口拖线到下一个步骤：触发器到 set，set 到 notify，notify 到 end。</li>
+    <li>点击<strong>验证</strong>。它会显示<em>没有发现问题</em>，或者列出需要修复的问题并标出相应节点。然后点击<strong>保存</strong>，再点击<strong>发布</strong>（备注可选）。发布后得到版本 1。</li>
+</ol>
+<p>设置项无效时，保存按钮是禁用的；保存只保留草稿，发布才会生成可以运行的版本。手动运行需要已发布的版本，但流程不必处于<em>启用</em>状态：启用只对自动触发器（事件、计划、webhook）有意义。</p>
+<h2 id="the-same-flow-in-yaml">同一个流程的 YAML 写法</h2>
+<p>把构建器切换到<strong>代码</strong>视图，就能看到 YAML 形式的流程。它是同一份草稿：切回可视化视图时会应用文本，文本有错误时会被拒绝。下面是这个流程的标准示例文件：</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>从上往下读。<code ngNonBindable>name</code> 和 <code ngNonBindable>title</code> 标识这个流程。<code ngNonBindable>trigger</code> 是手动触发，并描述了它的输入。<code ngNonBindable>steps</code> 的每一项都有 <code ngNonBindable>id</code> 和 <code ngNonBindable>type</code>。这里没有连线：没有 <code ngNonBindable>next</code> 的步骤会走向它下面的步骤，<code ngNonBindable>end</code> 结束运行。更多内容见<a routerLink="/docs/flows/yaml">用 YAML 编写流程</a>。</p>
+<p>你也可以从文件开始：在 Console 中点击<strong>导入</strong>并粘贴，通过 API 检查并导入（见下文），或者把它放进服务器读取的文件夹（<a routerLink="/docs/flows/files-and-code">来自文件和代码的流程</a>）。</p>
+<h2 id="run-it">运行它</h2>
+<p><strong>从 Console。</strong>打开流程，点击<strong>运行</strong>。对话框根据触发器的参数生成：输入一个名字即可运行。运行会出现在流程的<em>运行</em>标签下，并在进行期间自动刷新。</p>
+<p><strong>从终端</strong>（在连接到服务器的 Qodalis CLI 中）。<code ngNonBindable>--wait</code> 会等待最终状态，除非运行已完成，否则以退出码 1 退出：</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows run hello --input '&#123;"name":"Ana"&#125;' --wait
+flows runs --flow hello
+flows runs show &lt;run-id&gt;</code></pre>
+</div>
+<p><strong>从 API。</strong>基础路径是 <code ngNonBindable>/api/v1/qd/flows</code>。在受保护的服务器上，请加上 <code ngNonBindable>-H "Authorization: Bearer $TOKEN"</code>，令牌需拥有所需的权限。下面的命令用 YAML 文件创建流程（命令中不手写 YAML：由 <code ngNonBindable>jq</code> 把文件包装进 JSON 请求体），然后发布并运行它：</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BASE=http://localhost:8047/api/v1/qd/flows
+
+# check the file first: nothing is written, problems come back with line and column
+jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/yaml/check \
+  -H 'content-type: application/json' -d &#64;-
+
+# import it (a new flow is a draft, disabled), then publish it
+jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/import \
+  -H 'content-type: application/json' -d &#64;-
+curl -s -X POST $BASE/hello/publish -H 'content-type: application/json' -d '&#123;&#125;'
+
+# run it: 202 &#123; "runId": "..." &#125;
+curl -s -X POST $BASE/hello/run -H 'content-type: application/json' \
+  -d '&#123;"input":&#123;"name":"Ana"&#125;&#125;'
+
+# read the run: status, output and state; then its steps
+curl -s $BASE/runs/&lt;runId&gt;
+curl -s $BASE/runs/&lt;runId&gt;/steps</code></pre>
+</div>
+<p>错误的格式是 <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code>。列表的格式是 <code ngNonBindable>&#123; items, total &#125;</code>。见 <a routerLink="/docs/flows/api">API 参考</a>。</p>
+<h2 id="what-to-look-at-in-the-run">在运行中看什么</h2>
+<ul>
+    <li><strong>状态。</strong>这个流程是 <code ngNonBindable>completed</code>。其他流程可能以 <code ngNonBindable>failed</code>（某个步骤失败且没有错误分支）、<code ngNonBindable>cancelled</code> 或 <code ngNonBindable>timed_out</code> 结束，也可能停在 <code ngNonBindable>waiting</code>。</li>
+    <li><strong>输出。</strong>运行的 <code ngNonBindable>output</code> 就是 <code ngNonBindable>end</code> 步骤写入的内容：<code ngNonBindable>&#123; "greeting": "Hello, Ana!" &#125;</code>。</li>
+    <li><strong>步骤。</strong>每次经过一个步骤就有一行：它的状态、<em>渲染后的</em>输入（模板填充完毕后的设置）、输出、离开时所用的端口、尝试了几次以及它的错误。触发器没有对应的行，它的数据在运行上。在 Console 中，运行的图会给已运行的节点着色，并显示所走的路径。</li>
+    <li><strong>通知。</strong><code ngNonBindable>notify</code> 步骤把 <em>Flows demo: Hello, Ana!</em> 发给了有权查看的人，显示在 Console 的通知中。</li>
+    <li><strong>版本。</strong>这次运行属于版本 1。如果你编辑后再次发布，新的运行会使用版本 2，已经在进行的运行仍使用版本 1。</li>
+</ul>
+<h2 id="where-to-go-next">接下来看什么</h2>
+<ul>
+    <li><a routerLink="/docs/flows/definitions">流程定义</a>：草稿、版本、权限和限制分别是什么。</li>
+    <li><a routerLink="/docs/flows/triggers">触发器</a>：让流程由事件或计划启动。</li>
+    <li><a routerLink="/docs/flows/examples">示例</a>：包含人员参与、循环和错误处理的较大流程。</li>
+</ul>

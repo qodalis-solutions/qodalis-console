@@ -1,0 +1,263 @@
+<!-- source: 688748651f9177fc -->
+<h1>Свои шаги</h1>
+<p>Встроенные шаги охватывают команды, вызовы HTTP, события, уведомления, ожидания и ветвления. Когда flow нужно что-то своё, например обратиться к внутренней системе или бросить кубик, вы добавляете <strong>тип шага</strong>: небольшую запись, которая говорит, как называется шаг, какие настройки он принимает и что делает, когда до него доходит запуск. После этого он появляется в палитре конструктора и в YAML, как любой другой шаг.</p>
+<h2 id="where-steps-come-from">Откуда берутся шаги</h2>
+<table>
+    <thead>
+        <tr><th>Источник</th><th>Имя типа</th><th>Для чего</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Встроенные</td><td><code ngNonBindable>trigger.*</code>, <code ngNonBindable>control.*</code>, <code ngNonBindable>action.*</code></td><td>то, что поставляется с плагином Flows</td></tr>
+        <tr><td>Плагин</td><td><code ngNonBindable>&lt;pluginId&gt;.&lt;name&gt;</code></td><td>шаги, которые вы поставляете из плагина без зависимости от пакета Flows. Так сделаны <code ngNonBindable>messaging.send</code> и <code ngNonBindable>jobs.trigger</code></td></tr>
+        <tr><td>Хост</td><td><code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code></td><td>собственный код вашего приложения: <code ngNonBindable>addStep</code> в конструкторе</td></tr>
+        <tr><td>Собственное действие</td><td><code ngNonBindable>custom.&lt;name&gt;</code></td><td>человек определяет его в Console без кода. См. <a routerLink="/docs/flows/custom-actions">собственные действия</a></td></tr>
+    </tbody>
+</table>
+<p>Сначала попробуйте <a routerLink="/docs/flows/custom-actions">собственное действие</a>: если шаг только запускает команду, вызывает HTTP API или запускает flow, код не нужен.</p>
+<h2 id="the-step-contract">Контракт шага</h2>
+<p>У типа шага есть такие члены. Типы <code ngNonBindable>FlowStepType</code>, <code ngNonBindable>FlowStepContext</code>, <code ngNonBindable>FlowStepResult</code> и <code ngNonBindable>FlowStepError</code> берутся из <code ngNonBindable>&#64;qodalis/server-abstractions</code>.</p>
+<table>
+    <thead>
+        <tr><th>Член</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>type</code></td><td>Идентификатор <code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code>. Имя начинается с буквы, затем идут буквы, цифры и подчёркивания, не больше 40 символов. Префиксы <code ngNonBindable>trigger</code>, <code ngNonBindable>control</code> и <code ngNonBindable>action</code> зарезервированы; <code ngNonBindable>custom</code> — префикс собственных действий, поэтому не используйте его и для своих шагов</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>icon</code>, <code ngNonBindable>description</code></td><td>Что показывает палитра. <code ngNonBindable>group</code> — это заголовок</td></tr>
+        <tr><td><code ngNonBindable>ports</code></td><td>Выходные порты: список или функция от настроек шага. У обычного шага <code ngNonBindable>['out']</code>. Каждый порт — это ветка, которую flow может подключить. См. <a routerLink="/docs/flows/steps">шаги</a></td></tr>
+        <tr><td><code ngNonBindable>configSchema</code></td><td>Настройки в виде небольшой JSON Schema: <code ngNonBindable>object</code> со свойствами <code ngNonBindable>properties</code> типа <code ngNonBindable>string</code>, <code ngNonBindable>number</code>, <code ngNonBindable>integer</code>, <code ngNonBindable>boolean</code>, массива строк или произвольного <code ngNonBindable>object</code>; а также <code ngNonBindable>required</code>, <code ngNonBindable>enum</code>, <code ngNonBindable>default</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>minimum</code>, <code ngNonBindable>maximum</code> и у строк <code ngNonBindable>format</code>, например <code ngNonBindable>multiline</code>, <code ngNonBindable>duration</code> или <code ngNonBindable>permission</code>. По ней Console строит форму настроек, а YAML и проверка тоже используют её</td></tr>
+        <tr><td><code ngNonBindable>outputSchema</code></td><td>Необязательно. Описывает результат для конструктора</td></tr>
+        <tr><td><code ngNonBindable>requiredPermissions</code></td><td>Разрешения, которые flow должен перечислить в своих <code ngNonBindable>permissions</code>, чтобы использовать шаг (ниже)</td></tr>
+        <tr><td><code ngNonBindable>available</code></td><td>Необязательная функция. Верните false, чтобы скрыть тип от новых flow</td></tr>
+        <tr><td><code ngNonBindable>inline</code></td><td><code ngNonBindable>true</code> помечает чистый шаг: без побочного эффекта, его безопасно выполнить ещё раз. Тогда движок выполняет его без собственной записи в базу данных</td></tr>
+        <tr><td><code ngNonBindable>execute(ctx)</code></td><td>Что делает шаг</td></tr>
+    </tbody>
+</table>
+<h2 id="what-execute-receives-and-returns">Что execute получает и возвращает</h2>
+<p>Контекст <code ngNonBindable>ctx</code> содержит:</p>
+<table>
+    <thead>
+        <tr><th>Член</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>config</code></td><td>Настройки шага с подставленными шаблонами, проверенные по <code ngNonBindable>configSchema</code>. Неподходящая настройка прерывает шаг ошибкой <code ngNonBindable>config_error</code> до запуска <code ngNonBindable>execute</code></td></tr>
+        <tr><td><code ngNonBindable>context</code></td><td>Что читают выражения: <code ngNonBindable>trigger</code>, <code ngNonBindable>steps</code>, <code ngNonBindable>vars</code>, <code ngNonBindable>run</code>, <code ngNonBindable>flow</code></td></tr>
+        <tr><td><code ngNonBindable>caller</code></td><td>Учётная запись запуска: <code ngNonBindable>flow:&lt;name&gt;</code> с разрешениями, которые перечислил flow. Используйте её, когда вызываете другую службу от имени flow</td></tr>
+        <tr><td><code ngNonBindable>idempotencyKey</code></td><td><code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>. Один и тот же при каждом повторе и после перезапуска</td></tr>
+        <tr><td><code ngNonBindable>signal</code></td><td><code ngNonBindable>AbortSignal</code> (ниже)</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code></td><td>Таймаут шага в миллисекундах, чтобы передать его вызову, который вы делаете</td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td><code ngNonBindable>secrets.&lt;NAME&gt;</code> для шага, который сам подставляет шаблоны. Чтение имени разрешает его</td></tr>
+        <tr><td><code ngNonBindable>logger</code>, <code ngNonBindable>now()</code>, <code ngNonBindable>flow</code>, <code ngNonBindable>runId</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>visit</code></td><td>вспомогательные средства и сведения об этом заходе в шаг</td></tr>
+    </tbody>
+</table>
+<p>Возвращает он один из трёх результатов:</p>
+<table>
+    <thead>
+        <tr><th>Результат</th><th>Действие</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123; port, output?, vars? &#125;</code></td><td>Шаг завершается. Запуск выходит через <code ngNonBindable>port</code>. <code ngNonBindable>output</code> — это то, что следующие шаги читают как <code ngNonBindable>steps.&lt;id&gt;.output</code>. <code ngNonBindable>vars</code> добавляются к <code ngNonBindable>vars</code> запуска</td></tr>
+        <tr><td><code ngNonBindable>&#123; wait: &#123; until?, signal?, note? &#125; &#125;</code></td><td>Запуск ждёт. С <code ngNonBindable>until</code> (время ISO) он возобновляется в этот момент, и шаг завершается через <code ngNonBindable>out</code>. С <code ngNonBindable>signal: true</code> он возобновляется, когда другая часть сервера подаст сигнал, а если раньше наступит <code ngNonBindable>until</code>, выходит через порт <code ngNonBindable>timeout</code>. <code ngNonBindable>note</code> показывается как результат строки ожидания. Ожидание не расходует <code ngNonBindable>maxRunSeconds</code>. См. <a routerLink="/docs/flows/runs" fragment="waiting">ожидание и возобновление</a></td></tr>
+        <tr><td><code ngNonBindable>&#123; end: 'completed' | 'failed', output?, error? &#125;</code></td><td>Завершает весь запуск</td></tr>
+    </tbody>
+</table>
+<p>Чтобы завершить шаг ошибкой, выбросьте <code ngNonBindable>new FlowStepError(code, message, output?)</code>. Любое другое исключение превращается в код <code ngNonBindable>step_error</code>. Необязательный <code ngNonBindable>output</code> остаётся доступным в ветке ошибки, как ответ HTTP у <code ngNonBindable>action.http</code>. Коды <code ngNonBindable>config_error</code>, <code ngNonBindable>permission_denied</code> и <code ngNonBindable>step_unavailable</code> никогда не повторяются; любой другой сбой подчиняется <code ngNonBindable>retry</code> и <code ngNonBindable>on_error</code> шага.</p>
+<h2 id="add-a-step-to-the-host">Добавление шага в хост</h2>
+<p>Хост добавляет шаг в коде через <code ngNonBindable>addStep</code> в конструкторе Flows. Подойдёт любой префикс, кроме зарезервированных. Демо-сервер использует <code ngNonBindable>demo.</code>.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; FlowStepError, type FlowStepType &#125; from '&#64;qodalis/server-abstractions';
+
+export const rollDice: FlowStepType = &#123;
+    type: 'demo.roll_dice',
+    title: 'Roll the dice',
+    group: 'Demo',
+    ports: ['out'],
+    inline: true,                       // pure: no side effect
+    configSchema: &#123;
+        type: 'object',
+        properties: &#123; sides: &#123; type: 'integer', title: 'Sides', minimum: 2, maximum: 100 &#125; &#125;,
+    &#125;,
+    outputSchema: &#123; type: 'object', properties: &#123; value: &#123; type: 'integer' &#125; &#125; &#125;,
+    async execute(ctx) &#123;
+        const sides = typeof ctx.config.sides === 'number' ? ctx.config.sides : 6;
+        if (sides < 2) throw new FlowStepError('config_error', 'a die has at least two sides');
+        return &#123; port: 'out', output: &#123; value: 1 + Math.floor(Math.random() * sides) &#125; &#125;;
+    &#125;,
+&#125;;
+
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory()
+        .addStep(rollDice)
+        .build(),
+);</code></pre>
+</div>
+<p>В flow это <code ngNonBindable>type: demo.roll_dice</code> с настройками в <code ngNonBindable>with</code>, а следующий шаг читает <code ngNonBindable>steps.&lt;id&gt;.output.value</code>.</p>
+<docs-flow-example file="roll-dice.flow.yaml"></docs-flow-example>
+<p class="docs-pending"><em>Python и .NET: переносятся с эталонной версии для Node; фрагменты написаны по спецификации и пока не проверены.</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class RollDice:
+    type = "demo.roll_dice"
+    title = "Roll the dice"
+    group = "Demo"
+    ports = ["out"]
+    inline = True
+    config_schema = &#123;"type": "object", "properties": &#123;"sides": &#123;"type": "integer"&#125;&#125;&#125;
+
+    async def execute(self, ctx):
+        sides = ctx.config.get("sides", 6)
+        return &#123;"port": "out", "output": &#123;"value": random.randint(1, sides)&#125;&#125;
+
+flows.add_step(RollDice())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a class that implements the step contract (type, title, ports, configSchema, execute)
+services.AddFlowStep&lt;RollDiceStep&gt;();   // constructed through DI</code></pre>
+</div>
+<h2 id="ship-steps-from-a-plugin">Поставка шагов из плагина</h2>
+<p>Плагин делится своими шагами как службой плагина <code ngNonBindable>flows.steps:&lt;pluginId&gt;</code>: это список или функция, которая его возвращает. Плагину нужен только пакет abstractions, а не пакет Flows. Flows собирает шаги при подключении и каждый раз, когда плагины меняются (<code ngNonBindable>server:plugins-changed</code>), поэтому шаг появляется, когда установлен его плагин.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// in a plugin entry
+context.services.set('flows.steps:acme', [shout]);
+
+// or when mounting a plugin yourself
+mountPlugin(&#123; /* ... */ flowSteps: &#123; plugin: 'acme', steps: [shout] &#125; &#125;);</code></pre>
+</div>
+<ul>
+    <li>Каждый тип должен начинаться с id плагина: плагин <code ngNonBindable>acme</code> может поставлять <code ngNonBindable>acme.shout</code>, но не <code ngNonBindable>other.shout</code>. Неверное имя — это ошибка при подключении, в которой назван плагин.</li>
+    <li>Если плагин потом удалён, его шаги остаются в каталоге с <code ngNonBindable>available: false</code> и причиной (<em>плагин acme не установлен</em>). Flow, которые их используют, по-прежнему читаются; публикация такого flow завершается ошибкой <code ngNonBindable>unknown_type</code>, а идущий запуск прерывает шаг ошибкой <code ngNonBindable>step_unavailable</code>.</li>
+    <li>Шаг, который не может работать без службы (нет уведомлений, нет плагина jobs), может вернуть из <code ngNonBindable>available</code> false и объяснить причину в <code ngNonBindable>unavailableReason</code>.</li>
+</ul>
+<p class="docs-pending"><em>Python и .NET: переносятся с эталонной версии для Node; фрагменты написаны по спецификации и пока не проверены.</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># a plugin shares its steps as the plugin service "flows.steps:acme"
+context.services.set("flows.steps:acme", [Shout()])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a plugin registers an IFlowStepProvider in DI
+services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
+</div>
+<h2 id="plugin-extension-points">Точки расширения для плагинов</h2>
+<p>Кроме обычных шагов, плагин может сделать так, чтобы шаг <strong>ждал события</strong>, добавить <strong>тип триггера</strong>, проверять настройки шага при проверке flow, добавлять <strong>защиты</strong> для данных запусков и публикации и давать командам и инструментам, которые запускает шаг, <strong>учётную запись flow</strong>. Плагин tasks использует всё это (<code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> и правила из раздела <a routerLink="/docs/tasks/flows-and-tasks">«Flows и задачи»</a>). Каждая точка универсальна: плагин Flows не называет ни одного плагина, а плагину нужен только пакет abstractions. Всё работает при любом порядке подключения, потому что flows смотрит ещё раз, когда подключается другой плагин. Подробности ниже даны для Node; таблица в конце называет имена для Python и .NET.</p>
+<h3 id="steps-that-wait-for-events">Шаг, который ждёт события</h3>
+<p>Шаг может поставить свой запуск на паузу в ожидании событий. Задайте <code ngNonBindable>parksOnEvents: true</code>, регистрируйте ожидания из <code ngNonBindable>execute</code> через <code ngNonBindable>ctx.events</code> и оценивайте каждое событие в <code ngNonBindable>resolveWait</code>.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const waitForStock: FlowStepType = &#123;
+    type: 'acme.wait_for_stock',
+    title: 'Wait for stock',
+    group: 'acme',
+    ports: ['out'],                         // timeout is the clock: the engine leaves by "timeout" when until passes
+    parksOnEvents: true,                    // "waiting for an event" on the run page; the run's end drops the waits
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    async execute(ctx) &#123;
+        if (!ctx.events) throw new FlowStepError('step_unavailable', 'this host has no event waits');
+        const until = new Date(ctx.now().getTime() + 3_600_000).toISOString();
+        // one wait per event type, for this visit; the earlier ones of the visit are replaced
+        await ctx.events.wait([&#123; event: 'acme:stock-changed', match: &#123; 'data.sku': ctx.config.sku &#125; &#125;], &#123; until, data: &#123; sku: ctx.config.sku &#125; &#125;);
+        return &#123; wait: &#123; signal: true, until &#125; &#125;;
+    &#125;,
+    // called for each event that reaches a row (after match and filter); a result resumes the run, undefined keeps waiting
+    async resolveWait(event, wait) &#123;
+        return Number(event.data.quantity) > 0 ? &#123; port: 'out', output: &#123; event &#125; &#125; : undefined;
+    &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>ctx.events.wait(specs, &#123; until, data &#125;)</code> регистрирует по одному ожиданию на каждую спецификацию, где указан <strong>точный тип события</strong> и необязательные <code ngNonBindable>match</code> (равенство по <code ngNonBindable>data.*</code>) и <code ngNonBindable>filter</code> (выражение), как в <code ngNonBindable>control.waitForEvent</code>. <code ngNonBindable>ctx.events.clear()</code> их сбрасывает. Ожидания — это строки в хранилище flows (<code ngNonBindable>QdFlowEventWaits</code>), поэтому они переживают перезапуск, а доставить событие может любая копия сервера.</li>
+    <li><code ngNonBindable>resolveWait(event, wait)</code> получает поставленное на паузу ожидание: <code ngNonBindable>runId</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>visit</code>, <code ngNonBindable>flow</code> (<code ngNonBindable>id</code>, <code ngNonBindable>name</code>), <code ngNonBindable>permissions</code> flow и сохранённые вами <code ngNonBindable>data</code>. Верните <code ngNonBindable>&#123; port, output &#125;</code> (любой порт шага), чтобы возобновить запуск, или ничего, чтобы продолжать ждать. Когда один результат возобновляет запуск, <strong>все строки этого захода</strong> удаляются. Если <code ngNonBindable>resolveWait</code> выбрасывает исключение, его строка остаётся, а доставка завершается сбоем, так что событие придёт снова.</li>
+    <li>Если <code ngNonBindable>until</code> наступает раньше результата, движок выходит из шага через порт <code ngNonBindable>timeout</code> и удаляет строки захода. Шаг, которому нужен этот порт, перечисляет его в <code ngNonBindable>ports</code>.</li>
+    <li>В YAML порты, кроме <code ngNonBindable>out</code>, записываются как <code ngNonBindable>on_&lt;port&gt;</code> (<code ngNonBindable>on_timeout</code>, <code ngNonBindable>on_deleted</code>).</li>
+    <li>Чтобы снаружи завершить поставленные на паузу ожидания flow (flow где-то потерял своё место), плагин flows предлагает <code ngNonBindable>failEventWaits(flowId, stepType, error, filter?)</code> в своей общей службе <code ngNonBindable>flows</code>: шаг каждого подходящего запуска завершается этой ошибкой, и действует <code ngNonBindable>on_error</code> flow. Метод завершает все такие ожидания, сколько бы их ни было, и отвечает, сколько их было.</li>
+</ul>
+<h3 id="trigger-types-from-plugins">Тип триггера</h3>
+<p>Тип триггера — это тип шага в группе <code ngNonBindable>trigger</code> с полем <code ngNonBindable>eventTrigger</code>. Его имя может быть <code ngNonBindable>trigger.&lt;name&gt;</code>: это единственное использование этого префикса плагином (четыре встроенных имени отклоняются).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const stockTrigger: FlowStepType = &#123;
+    type: 'trigger.stock',
+    title: 'Stock changed',
+    group: 'trigger',
+    ports: ['out'],
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    eventTrigger: &#123;
+        events: (config) =&gt; ['acme:stock-changed'],             // exact types or ns:*
+        maxHops: 5,                                              // default 8: an event this many links deep is dropped and audited
+        matches: (event, config, flow) =&gt; event.data.sku === config.sku,   // synchronous, pure, cheap
+        accept: async (event, config, flow) =&gt; (await mayRun(flow)) ? &#123; input: &#123; sku: event.data.sku &#125; &#125; : undefined,
+    &#125;,
+    async execute() &#123; return &#123; port: 'out' &#125;; &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li>Индекс опубликованных flow слушает типы, которые возвращает <code ngNonBindable>events(config)</code>. Конфигурация читается из опубликованной версии один раз на версию и содержит то, что написал flow: настройка триггера не является шаблоном.</li>
+    <li><strong>Порядок</strong> обработки события: <code ngNonBindable>matches</code> (дешёвый предварительный фильтр, до того как flow будет учтён или допущен, так что неинтересные события никогда не расходуют его места), затем проверка, что flow может видеть этот тип события, затем проверка глубины (<code ngNonBindable>maxHops</code>), затем допуск (перекрытие, очередь, скорость) и наконец <code ngNonBindable>accept</code>.</li>
+    <li><code ngNonBindable>accept(event, config, flow)</code> может читать хранилище. Он отвечает <code ngNonBindable>&#123; input &#125;</code>, что становится <code ngNonBindable>trigger.input</code> (в триггере запуска есть и само событие), или <code ngNonBindable>undefined</code>, если запуска не будет, или <code ngNonBindable>&#123; refused: &#123; code, message &#125; &#125;</code>, чтобы сказать, <em>почему</em> ничего не запущено. Объект flow имеет вид <code ngNonBindable>&#123; id, name, permissions &#125;</code>.</li>
+    <li><strong>Сбойный <code ngNonBindable>accept</code> никогда не вредит другим flow.</strong> Он ничего не запускает для этого flow, считается неудачным, записывается в журнал один раз на сообщение и сохраняется как <code ngNonBindable>lastTriggerError</code> этого flow; пачка событий обрабатывается дальше. Сбой самого хранилища (при чтении разрешений flow) по-прежнему приводит к сбою доставки, так что события приходят снова.</li>
+    <li>Flow с триггером плагина перечислены в <code ngNonBindable>GET /events/subscribers</code> наравне с другими триггерами событий.</li>
+    <li>В YAML настройки триггера записываются <strong>плоско под <code ngNonBindable>trigger:</code></strong>, как для встроенных видов.</li>
+</ul>
+<h3 id="check-config">checkConfig</h3>
+<p><code ngNonBindable>checkConfig(config)</code> у типа шага добавляет проблемы значений <em>в том виде, как они записаны</em>, когда flow проверяется. Он возвращает список <code ngNonBindable>&#123; field, message &#125;</code>, который сообщается как <code ngNonBindable>invalid_field</code> у узла. Настройки с шаблоном неизвестны до запуска, поэтому такие значения пропускайте (<code ngNonBindable>tasks.wait</code> так и делает).</p>
+<h3 id="guards">Защиты: данные запусков и публикация</h3>
+<p>На некоторые вопросы плагин flows ответить не может, например <em>кто вправе читать то, что хранят запуски этого flow</em>, когда flow работает в закрытом проекте. Плагин делится объектом (или функцией, которая его возвращает) как службой плагина <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>; flows спрашивает каждую такую службу. Каждый член необязателен.</p>
+<table>
+    <thead>
+        <tr><th>Член</th><th>Когда спрашивают</th><th>Действие</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>canSeeRunData(caller, flow)</code></td><td>когда отвечают про запуск, его шаги, <code ngNonBindable>explain</code>, статистику или список запусков</td><td><code ngNonBindable>false</code> скрывает данные: в ответе стоит <code ngNonBindable>dataHidden: true</code>, а входные данные, результаты, переменные, журналы и тексты ошибок опущены. Достаточно, чтобы одна защита сказала «нет»; защита, которая выбросила исключение, тоже скрывает; <code ngNonBindable>flows:admin</code> её не обходит</td></tr>
+        <tr><td><code ngNonBindable>restrictsRunData(flow)</code></td><td>когда публикуется событие <code ngNonBindable>flow:run-*</code></td><td><code ngNonBindable>true</code>, если данные могут быть скрыты от кого-то: тогда события этого flow несут <code ngNonBindable>[hidden]</code> вместо текста ошибки</td></tr>
+        <tr><td><code ngNonBindable>canPublish(caller, flow, definition?)</code></td><td>публикация, включение, запуск черновика, отладочный запуск, запуск с подстановками или переопределениями, запуск именованной версии, которая не является опубликованной, повтор с изменениями</td><td>если вернуть <code ngNonBindable>&#123; message &#125;</code>, будет отказ с 403 <code ngNonBindable>forbidden</code>; защита, выбросившая исключение, тоже отказывает. Запуск опубликованной версии без изменений ничего не спрашивает. <code ngNonBindable>definition.permissions</code> — это то, что flow получил бы</td></tr>
+        <tr><td><code ngNonBindable>validate(flow, definition)</code></td><td>когда flow проверяют или отвечают про него</td><td>предупреждения <code ngNonBindable>&#123; nodeId?, field?, code, message &#125;</code>; flow всё равно сохраняется</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Вызывающий без пользователя (система: job, код хоста) никогда не проверяется защитой.</li>
+    <li>Вызывающий для защиты — это <code ngNonBindable>&#123; userId?, userName?, permissions?, can(permission) &#125;</code>. Команда <code ngNonBindable>todo</code>, которую выполняет шаг, доходит до защиты как обычная учётная запись <code ngNonBindable>flow:&lt;name&gt;</code>: защиты оценивают человека, который запустил или опубликовал, а не собственные членства flow.</li>
+</ul>
+<h3 id="flow-identity">Учётная запись flow для команд и инструментов</h3>
+<p>Движок даёт вызывающему в каждом шаге поле <code ngNonBindable>flow</code>: <code ngNonBindable>&#123; id, name, runId, hops, correlationId &#125;</code>, где <code ngNonBindable>userId: 'flow:&lt;name&gt;'</code> и выданные flow разрешения. Плагин, который обслуживает шаг, команду или инструмент MCP, может прочитать его и действовать от имени flow: плагин tasks ищет flow среди участников проекта, пишет в историю <em>Flow: &lt;name&gt;</em> и публикует события, вызванные шагом, с <code ngNonBindable>hops</code> на единицу глубже, чем у вызвавшего; так обрываются циклы между flow.</p>
+<ul>
+    <li><strong>Учётную запись flow может создать только движок.</strong> В abstractions есть <code ngNonBindable>markFlowCaller(caller)</code> и <code ngNonBindable>isFlowCaller(caller)</code>; движок помечает объект, который строит, и метка принадлежит этому объекту. Плагин учитывает <code ngNonBindable>flow</code> только когда <code ngNonBindable>isFlowCaller</code> это подтверждает: объект из запроса, из адаптера аутентификации хоста или копия вызывающего — обычная учётная запись.</li>
+    <li><code ngNonBindable>ctx.idempotencyKey</code> шага (<code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>) — это ключ, по которому дедуплицируют повторное создание, см. <a href="#timeouts-retries-and-idempotency">таймауты, повторы и идемпотентность</a>. Вызов по HTTP с собственным токеном flow — это учётная запись этого токена, а не flow.</li>
+</ul>
+<h3 id="my-work-and-names">«Моя работа» и имена flow</h3>
+<p>Когда есть служба <code ngNonBindable>tasks</code>, при любом порядке подключения плагин flows регистрирует поставщика «Моя работа» (<code ngNonBindable>source: flows</code>, вид <code ngNonBindable>approval</code>, <code ngNonBindable>invalidateOn</code> — события, которые открывают, берут или закрывают задачу flow) через <code ngNonBindable>tasks.myWork.register</code>. В ответ плагин tasks читает общую службу <code ngNonBindable>flows</code>: <code ngNonBindable>flowNames(ids)</code> (имена существующих flow по id; отвечает только на существующие id) и <code ngNonBindable>ready()</code> (разрешается, когда хранилище flows открыто и перенесено, и отклоняется, если открыть его не удалось), а также <code ngNonBindable>failEventWaits</code> выше.</p>
+<h3 id="extension-names">Имена на каждом сервере</h3>
+<table>
+    <thead>
+        <tr><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>parksOnEvents</code>, <code ngNonBindable>ctx.events.wait</code>, <code ngNonBindable>resolveWait</code></td><td><code ngNonBindable>parks_on_events=True</code>, <code ngNonBindable>events.wait(specs, until=..., data=...)</code>, <code ngNonBindable>resolve_wait(event, parked)</code></td><td><code ngNonBindable>ParksOnEvents = true</code>, <code ngNonBindable>Events.WaitAsync(specs, until, data)</code>, <code ngNonBindable>ResolveWait(event, parked)</code></td></tr>
+        <tr><td><code ngNonBindable>eventTrigger: &#123; events, maxHops, matches, accept &#125;</code></td><td><code ngNonBindable>event_trigger=FlowEventTriggerSpec(events=..., max_hops=..., matches=..., accept=...)</code></td><td><code ngNonBindable>EventTrigger = new FlowEventTriggerSpec &#123; Events, MaxHops, Matches?, Accept &#125;</code>; <code ngNonBindable>Accept</code> отвечает <code ngNonBindable>FlowTriggerStart(input)</code> или <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>checkConfig</code></td><td><code ngNonBindable>check_config</code></td><td><code ngNonBindable>CheckConfig</code></td></tr>
+        <tr><td>служба <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>: <code ngNonBindable>canSeeRunData</code>, <code ngNonBindable>restrictsRunData</code>, <code ngNonBindable>canPublish</code>, <code ngNonBindable>validate</code></td><td>служба <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code> с <code ngNonBindable>FlowGuards</code>: <code ngNonBindable>can_see_run_data</code>, <code ngNonBindable>restricts_run_data</code>, <code ngNonBindable>can_publish</code>, <code ngNonBindable>validate</code></td><td><code ngNonBindable>IFlowGuards</code>, зарегистрированный в DI: <code ngNonBindable>CanSeeRunDataAsync</code>, <code ngNonBindable>RestrictsRunDataAsync</code>, <code ngNonBindable>CanPublishAsync</code>, <code ngNonBindable>ValidateAsync</code></td></tr>
+        <tr><td><code ngNonBindable>QdCaller.flow</code>, <code ngNonBindable>markFlowCaller</code>, <code ngNonBindable>isFlowCaller</code></td><td><code ngNonBindable>flow</code> вызывающего, <code ngNonBindable>mark_flow_caller</code>, <code ngNonBindable>is_flow_caller</code></td><td><code ngNonBindable>QdPrincipal.Flow</code></td></tr>
+        <tr><td><code ngNonBindable>flowNames</code>, <code ngNonBindable>ready</code>, <code ngNonBindable>failEventWaits</code></td><td><code ngNonBindable>flow_names</code></td><td><code ngNonBindable>IFlowsNames</code> (<code ngNonBindable>NamesAsync</code>, завершение ожиданий flow)</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">Разрешения</h2>
+<p>У запуска нет вошедшего человека. Он работает как <code ngNonBindable>flow:&lt;name&gt;</code> с разрешениями, которые flow перечислил в <code ngNonBindable>permissions</code>; чтобы опубликовать flow, эти разрешения должны были быть у самого человека. Шаг перечисляет то, что ему нужно, в <code ngNonBindable>requiredPermissions</code> (например, <code ngNonBindable>['acme:shout']</code>):</p>
+<ul>
+    <li>Когда flow <strong>публикуется</strong>, шаг, чьё разрешение flow не перечислил, считается замечанием <code ngNonBindable>missing_permission</code>.</li>
+    <li>Когда запуск доходит до шага, движок проверяет ещё раз, до подстановки настроек. Отсутствие разрешения прерывает шаг ошибкой <code ngNonBindable>permission_denied</code>, и шаг не повторяется.</li>
+    <li>Внутри <code ngNonBindable>execute</code> в <code ngNonBindable>ctx.caller</code> лежат те же разрешения. Если ваш шаг вызывает команду или другую службу, передайте вызывающего дальше, чтобы эта служба применила собственные проверки.</li>
+</ul>
+<h2 id="secrets">Секреты</h2>
+<p>Настройки могут читать именованные секреты через <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> (из параметра хоста <code ngNonBindable>secrets</code>, из переменных окружения <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code> или из плагина секретов). Шаг получает подставленное значение в <code ngNonBindable>ctx.config</code>. Каждое значение секрета из четырёх или более символов, которое прочитал запуск, заменяется на <code ngNonBindable>***</code> в строках шагов, ошибках, журналах, состоянии и результате, которые хранит запуск. Маскирование охватывает то, что хранит движок, а не то, что ваш код пишет в другое место, поэтому не записывайте секрет в журнал сами. Шаг, который сам подставляет шаблоны, читает <code ngNonBindable>ctx.secrets.&lt;NAME&gt;</code>, и это значение маскируется так же.</p>
+<h2 id="timeouts-retries-and-idempotency">Таймауты, повторы и идемпотентность</h2>
+<ul>
+    <li><strong>Таймаут.</strong> У каждого шага есть таймаут: по умолчанию 5 минут (30 секунд у <code ngNonBindable>action.http</code>), его можно задать от 1 секунды до 1 часа параметром шага <code ngNonBindable>timeout</code>. Если <code ngNonBindable>execute</code> не успевает завершиться, шаг завершается ошибкой <code ngNonBindable>step_timeout</code>, а <code ngNonBindable>ctx.signal</code> прерывается. Таймаут повторяется, как любой другой сбой.</li>
+    <li><strong>Повторы и возобновления.</strong> Шаг может выполниться больше одного раза: его повторяет настройка <code ngNonBindable>retry</code> flow, а шаг, который выполнился, но чей результат не сохранился (сервер остановился), выполняется снова. Шаги выполняются «как минимум один раз».</li>
+    <li><strong>Идемпотентность.</strong> Передавайте <code ngNonBindable>ctx.idempotencyKey</code> службе, которую вызываете, чтобы вторая попытка не делала работу дважды. Так делает <code ngNonBindable>messaging.send</code>. Шагу без побочного эффекта стоит указать <code ngNonBindable>inline: true</code>.</li>
+    <li><strong>Отмена.</strong> <code ngNonBindable>ctx.signal</code> прерывается, когда у шага истекает таймаут, когда сервер выключается, когда этот сервер потерял запуск и когда запуск отменён (исполнитель проверяет это каждые 2 секунды). Передавайте его в свои вызовы <code ngNonBindable>fetch</code>. После отмены строка шага и запуск получают статус <code ngNonBindable>cancelled</code> в течение нескольких секунд; шаг, который игнорирует свой сигнал, дают закончить, но его результат отбрасывается.</li>
+</ul>
+<h2 id="see-your-step">Посмотрите на него в каталоге</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/steps</code> (и <code ngNonBindable>flows steps</code> в терминале) перечисляет каждый тип шага с заголовком, группой, портами, <code ngNonBindable>configSchema</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>available</code> и плагином, который его предоставляет. Проверьте, что ваш шаг там есть, добавьте его в черновик в конструкторе и запустите; строки шагов запуска показывают подставленные настройки и результат.</p>

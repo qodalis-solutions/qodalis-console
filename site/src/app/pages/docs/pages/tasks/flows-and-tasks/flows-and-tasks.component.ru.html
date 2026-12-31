@@ -1,0 +1,222 @@
+<!-- source: 766a579d34bddf0f -->
+<h1>Flows и задачи</h1>
+<p>Когда на сервере есть и плагин <a routerLink="/docs/flows/overview">Flows</a>, и плагин Tasks, flow может <strong>работать с задачами проектов</strong>: пять шагов создают задачи, изменяют их, перемещают, комментируют и ждут их, а триггер запускает flow, когда задачу создали, переместили или прокомментировали. Кроме того, Flows показывает свои ожидающие шаги для людей в разделе <a href="#approvals">«Моя работа»</a>.</p>
+<p>Ни один плагин не зависит от другого. Каждый находит общий сервис другого при запуске сервера, в любом порядке подключения, и ничего не делает, если его нет: без Tasks в плагине Flows нет шагов <em>Tasks</em> и он ведёт себя как раньше, а без Flows в плагине задач нет шагов flow и вида <code ngNonBindable>approval</code>. Одни и те же шаги, триггер и правила есть на серверах Node, Python и .NET.</p>
+<table>
+    <thead>
+        <tr><th>Кто регистрирует</th><th>Что</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Tasks, вместе с Flows</td><td>шаги <code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.update</code>, <code ngNonBindable>tasks.move</code>, <code ngNonBindable>tasks.comment</code> и <code ngNonBindable>tasks.wait</code> (группа <em>Tasks</em> в списке шагов) и тип триггера <code ngNonBindable>trigger.task</code></td></tr>
+        <tr><td>Flows, вместе с Tasks</td><td>поставщик для раздела «Моя работа», <code ngNonBindable>source: flows</code>, вид <code ngNonBindable>approval</code></td></tr>
+    </tbody>
+</table>
+<p>Это не то же самое, что ожидающие шаги плагина Flows, <a routerLink="/docs/flows/people">люди и задачи</a>, которые просят человека принять решение. Те — <em>задачи flow</em>; задачи плагина Tasks — <em>задачи проектов</em>. Задачи flow показываются в разделе «Моя работа» как <strong>Согласования</strong>.</p>
+<h2 id="set-up">Как подружить flow с задачами</h2>
+<p>Flow действует не от имени того, кто его запустил. Он действует <strong>от своего имени</strong>, и ему нужно дать две вещи, по одной для каждого плагина:</p>
+<ol>
+    <li><strong>Право.</strong> Добавьте <code ngNonBindable>tasks:use</code> в <code ngNonBindable>permissions</code> flow. Тот, кто публикует flow, тоже должен им обладать (<a routerLink="/docs/flows/permissions">права</a>). Шаг без него завершается ошибкой <code ngNonBindable>forbidden</code> (<em>requires tasks:use</em>), а проверка сообщает <code ngNonBindable>missing_permission</code>.</li>
+    <li><strong>Членство.</strong> Добавьте flow в каждый проект, где он работает, как <strong>участника типа <code ngNonBindable>flow</code></strong> с ролью. В Console это <em>Проекты, проект, Участники, Добавить участника, Поток</em>; через API это <code ngNonBindable>PUT /projects/&#123;key&#125;/members</code> с записью <code ngNonBindable>&#123; "kind": "flow", "subjectId": "&lt;flow id&gt;", "role": "member" &#125;</code>. Это делает администратор проекта; для flow, которого ещё нет в списке, ему нужно <code ngNonBindable>flows:read</code> (выбор идёт через <code ngNonBindable>GET /api/v1/qd/flows?q=</code>, то есть среди flow, которые человек может читать). В проекте остаётся хотя бы один администратор — человек или группа.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-members-flow.webp" alt="Вкладка «Участники» проекта: в списке участников указан flow с ролью «Участник»" loading="lazy" />
+    <figcaption>Flow в списке участников проекта</figcaption>
+</figure>
+<h2 id="acts-as-itself">Flow действует от своего имени</h2>
+<p>Шаг — это вызывающий типа <code ngNonBindable>flow</code>: у него есть права, выданные flow, и проект он видит <strong>только если состоит в нём</strong>.</p>
+<table>
+    <thead>
+        <tr><th>Flow в проекте</th><th>Что ему можно</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>viewer</code> (наблюдатель)</td><td>читать задачи и ждать их; писать нельзя</td></tr>
+        <tr><td><code ngNonBindable>member</code> (участник)</td><td>создавать, изменять, перемещать и комментировать, как человек с этой ролью</td></tr>
+        <tr><td><code ngNonBindable>admin</code> (администратор)</td><td>то же, что администратору проекта (удалять задачи, менять проект)</td></tr>
+        <tr><td>нет в списке</td><td>ничего: для него проект — <strong>404</strong>, даже если он не приватный (flow не получает роль наблюдателя, которая есть у людей)</td></tr>
+        <tr><td>выдано <code ngNonBindable>tasks:admin</code></td><td>администратор везде, как для учётной записи. Опубликовать версию, которая выдаёт это право, может только человек, у которого есть <code ngNonBindable>tasks:admin</code></td></tr>
+    </tbody>
+</table>
+<ul>
+    <li><strong>Что видно.</strong> Автор задачи, созданной шагом, автор её комментариев и действующее лицо в истории выглядят как <strong>Поток: &lt;название&gt;</strong>. Flow, которого больше нет, выглядит как <em>Поток (удалён)</em>. У задачи, созданной шагом, стоит <code ngNonBindable>source: flows</code>, а панель задачи ведёт по ссылке на запуск, который её создал. События, которые вызывает шаг, несут <code ngNonBindable>actor: &#123; id, name, flowId, runId &#125;</code>.</li>
+    <li><strong>Люди в шаге.</strong> Каждый элемент <code ngNonBindable>assignees</code>, <code ngNonBindable>addAssignees</code> и <code ngNonBindable>removeAssignees</code> — это id учётной записи или имя пользователя (ведущий <code ngNonBindable>&#64;</code> отбрасывается, регистр не учитывается). Тот, кто не видит проект или не существует, даёт <code ngNonBindable>invalid_field</code>.</li>
+    <li><strong>Удалённый flow</strong> сразу убирается из всех проектов (событие <code ngNonBindable>flow:deleted</code>), а его отложенные ожидания завершаются. Членство flow, удалённых, пока плагин задач не слушал события, <strong>вычищается</strong>: один раз после запуска, как только плагин Flows сообщит, что готов, и ещё раз ежедневной очисткой. Членство удаляется, только если плагин Flows ответил и не назвал этот flow; если плагина нет, он не готов за 30 секунд или отвечает ошибкой, ничего не удаляется, и следующая очистка попробует снова.</li>
+    <li><strong>Личность flow может создать только движок flow.</strong> Запрос, собственный адаптер аутентификации хоста или копия вызывающего — это обычная учётная запись, но никогда не flow.</li>
+</ul>
+<h2 id="steps">Шаги</h2>
+<p>Все пять входят в группу <em>Tasks</em>, требуют <code ngNonBindable>tasks:use</code> среди прав flow и принимают шаблоны в любой текстовой настройке. Названия статусов, меток и людей сопоставляются так же, как в командах (<a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">названия статусов</a>); <code ngNonBindable>due</code> и <code ngNonBindable>start</code> принимают <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes">слова и дни, которые принимает <code ngNonBindable>dueAt</code></a>. В YAML настройки пишутся под <code ngNonBindable>with</code>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-tasks-palette.webp" alt="Конструктор flow со списком шагов, прокрученным до группы Tasks: Comment on a task, Create a task, Move a task, Update a task, Wait for a task" loading="lazy" />
+    <figcaption>Конструктор показывает шаги Tasks, когда на сервере есть оба плагина</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th>Шаг (название в конструкторе)</th><th>Настройки (* — обязательные)</th><th>Результат</th><th>Порты</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.create</code> (Create a task)</td><td><code ngNonBindable>project</code>*, <code ngNonBindable>title</code>*, <code ngNonBindable>description</code>, <code ngNonBindable>status</code> (название; если пусто — первый статус проекта с категорией <code ngNonBindable>todo</code>), <code ngNonBindable>priority</code> (от <code ngNonBindable>none</code> до <code ngNonBindable>urgent</code>), <code ngNonBindable>assignees</code>, <code ngNonBindable>labels</code> (названия), <code ngNonBindable>due</code>, <code ngNonBindable>start</code>, <code ngNonBindable>parent</code> (ключ задачи)</td><td>задача: <code ngNonBindable>ref</code>, <code ngNonBindable>id</code>, <code ngNonBindable>projectKey</code>, <code ngNonBindable>title</code>, <code ngNonBindable>status</code> (<code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>category</code>), <code ngNonBindable>priority</code>, <code ngNonBindable>assignees</code>, <code ngNonBindable>dueAt</code>, <code ngNonBindable>version</code>, <code ngNonBindable>source</code>, <code ngNonBindable>sourceRef</code>, ...</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.update</code> (Update a task)</td><td><code ngNonBindable>ref</code>*, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>priority</code>, <code ngNonBindable>due</code>, <code ngNonBindable>clearDue</code>, <code ngNonBindable>start</code>, <code ngNonBindable>clearStart</code>, <code ngNonBindable>assignees</code> (заменяет прежних), <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>, <code ngNonBindable>addLabels</code>, <code ngNonBindable>removeLabels</code></td><td>задача</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.move</code> (Move a task)</td><td><code ngNonBindable>ref</code>*, <code ngNonBindable>status</code>* (название). Задача уходит в конец колонки</td><td>задача</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code> (Comment on a task)</td><td><code ngNonBindable>ref</code>*, <code ngNonBindable>body</code>* (markdown, не больше 50 000 символов; <code ngNonBindable>&#64;name</code> упоминает людей, которые видят проект)</td><td>комментарий: <code ngNonBindable>id</code>, <code ngNonBindable>author</code>, <code ngNonBindable>body</code>, <code ngNonBindable>ref</code>, ...</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.wait</code> (Wait for a task)</td><td><code ngNonBindable>ref</code>*, <code ngNonBindable>status</code> или <code ngNonBindable>category</code> (не оба сразу; категория по умолчанию — <code ngNonBindable>done</code>), <code ngNonBindable>timeout</code></td><td>задача либо <code ngNonBindable>&#123; ref, id, deleted: true &#125;</code> через порт <code ngNonBindable>deleted</code></td><td><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>deleted</code> (и <code ngNonBindable>error</code>)</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-tasks-step-settings.webp" alt="Панель настроек шага Comment on a task: ключ задачи в виде шаблона и текст комментария" loading="lazy" />
+    <figcaption>Настройки шага Tasks. В конструкторе проект, статус, человек и метки выбираются из списков</figcaption>
+</figure>
+<h3 id="step-errors">Если шаг завершился ошибкой</h3>
+<p>При сбое шаг получает в ошибке код причины, поэтому действует собственная обработка flow: <code ngNonBindable>retry</code>, порт <code ngNonBindable>error</code> или <code ngNonBindable>on_error</code>. Шаг, который остановили (запуск отменён или истёк по времени), завершается ошибкой <code ngNonBindable>aborted</code> до записи.</p>
+<table>
+    <thead>
+        <tr><th>Код</th><th>Когда</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>not_found</code></td><td>Проекта или задачи нет, <strong>или flow их не видит</strong> (не состоит в проекте)</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>У flow нет <code ngNonBindable>tasks:use</code> или его роль слишком низкая (наблюдатель пытается писать). Также <code ngNonBindable>tasks.wait</code>, если flow больше не может читать задачу</td></tr>
+        <tr><td><code ngNonBindable>invalid_field</code></td><td>Неверная настройка, неизвестное название статуса или метки, неверный приоритет или слово срока, пустой <code ngNonBindable>body</code>, человек, который не видит проект</td></tr>
+        <tr><td><code ngNonBindable>invalid_request</code></td><td><code ngNonBindable>tasks.update</code>, в котором нечего менять</td></tr>
+        <tr><td><code ngNonBindable>project_archived</code></td><td>Проект в архиве</td></tr>
+        <tr><td><code ngNonBindable>conflict</code></td><td>Задача изменилась прямо под шагом и осталась изменённой и после одной повторной попытки</td></tr>
+        <tr><td><code ngNonBindable>limit_reached</code></td><td>Flow создал слишком много задач, см. <a href="#limits">лимиты</a> (429)</td></tr>
+        <tr><td><code ngNonBindable>config_error</code></td><td>Неверный <code ngNonBindable>timeout</code> или цель ожидания. Повторов нет</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>tasks.update</code> и <code ngNonBindable>tasks.move</code> пишут в <strong>текущую версию</strong> задачи и один раз повторяют попытку при конфликте версий; <code ngNonBindable>tasks.move</code> — это перемещение по доске, поэтому побеждает последнее.</p>
+<h3 id="wait">tasks.wait</h3>
+<p>Шаг <strong>не опрашивает</strong> задачу. Он ждёт событий задачи (<code ngNonBindable>task:moved</code>, <code ngNonBindable>task:updated</code>, <code ngNonBindable>task:deleted</code>) с помощью ожиданий событий плагина Flows — это строки в хранилище flow: они переживают перезапуск, и событие может доставить любая копия сервера. При каждом событии задача читается заново от имени flow.</p>
+<table>
+    <thead>
+        <tr><th>Порт</th><th>Когда</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>out</code></td><td>Задача достигла статуса (название, сопоставляется как в <code ngNonBindable>tasks.move</code>) или нужной категории. <strong>Сразу</strong>, если она уже там</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>Прошло время, заданное в <code ngNonBindable>timeout</code></td></tr>
+        <tr><td><code ngNonBindable>deleted</code></td><td>Задачу удалили. Только в этом случае: задача, которую flow больше не может читать, не считается <code ngNonBindable>deleted</code>, см. ниже</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li><strong>Тайм-аут:</strong> по умолчанию <strong>7 дней</strong>, самый длинный — <strong>30 дней</strong>. Записывается как <code ngNonBindable>250ms</code>, <code ngNonBindable>30s</code>, <code ngNonBindable>1.5h</code> или <code ngNonBindable>2d</code>. <code ngNonBindable>0s</code>, <code ngNonBindable>5 m</code>, <code ngNonBindable>5M</code>, текст, не являющийся длительностью, и всё больше 30 дней дают <code ngNonBindable>config_error</code>.</li>
+    <li>Событие <code ngNonBindable>task:moved</code> оценивается по тому, <em>куда переместилась задача</em>, поэтому задача, которая достигла статуса и была переведена дальше до того, как шаг посмотрел, не теряется. <code ngNonBindable>task:updated</code> оценивается по задаче в её нынешнем виде.</li>
+    <li><strong>Доступ потерян во время ожидания.</strong> Когда flow больше не видит задачу (его убрали из участников проекта, право <code ngNonBindable>tasks:use</code> отозвано, проект сделали приватным), шаг завершается ошибкой <code ngNonBindable>forbidden</code>. Удаление членства flow или самого flow таким же образом завершает все его отложенные ожидания, сколько бы их ни было.</li>
+</ul>
+<h2 id="trigger">Триггер trigger.task</h2>
+<p><code ngNonBindable>trigger.task</code> запускает flow, когда с задачей что-то происходит. В конструкторе он есть среди триггеров под названием <em>Task</em>. В YAML его настройки пишутся плоско под <code ngNonBindable>trigger:</code>.</p>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>on</code>*</td><td>Один или несколько вариантов из <code ngNonBindable>created</code>, <code ngNonBindable>moved</code>, <code ngNonBindable>commented</code>. Единственный текст читается как список</td></tr>
+        <tr><td><code ngNonBindable>project</code>*</td><td>Ключ проекта</td></tr>
+        <tr><td><code ngNonBindable>toStatus</code> или <code ngNonBindable>toCategory</code></td><td>Только вместе с <code ngNonBindable>moved</code> и не оба сразу: только перемещения в этот статус (название) или категорию. Если перечислено несколько видов, они относятся только к событиям перемещения</td></tr>
+    </tbody>
+</table>
+<p>Триггер <code ngNonBindable>commented</code> срабатывает на <strong>добавленный</strong> комментарий; изменённый или удалённый комментарий ничего не запускает. Настройка триггера читается как написана: шаблон в ней даёт <code ngNonBindable>invalid_field</code>.</p>
+<p>Входные данные запуска, они же <code ngNonBindable>trigger.input</code>:</p>
+<div class="code-block">
+    <span class="code-label">json trigger.input</span>
+    <pre ngNonBindable><code>&#123;
+  "event": "created",           // or "moved", "commented"
+  "task": &#123; "ref": "WEB-7", "title": "...", "status": &#123; "name": "To do", "category": "todo" &#125;, ... &#125;,
+  "comment": &#123; "id": "...", "author": ..., "body": "..." &#125;,   // only for "commented"
+  "actor": &#123; "id": "...", "name": "ann", "kind": "user" &#125;   // for a flow: "kind": "flow", "flowId", "runId"
+&#125;</code></pre>
+</div>
+<p>Задача приходит в том виде, <em>как её видит flow</em>: flow читает её со своим членством, а задача, которую он не может прочитать, ничего не запускает.</p>
+<h3 id="trigger-rules">Когда он срабатывает, по порядку</h3>
+<ol>
+    <li>Событие относится к одному из видов в <code ngNonBindable>on</code> и к названному проекту.</li>
+    <li>Для <code ngNonBindable>moved</code> совпадает статус или категория (статус определяется по id статуса, в который перешла задача).</li>
+    <li><strong>Без самозапуска.</strong> Изменение, сделанное шагом этого flow, никогда не запускает этот же flow. Изменение, сделанное <em>другим</em> flow, запускает.</li>
+    <li><strong>Глубина 5.</strong> Каждое событие несёт глубину (<code ngNonBindable>hops</code>); шаг публикует вызванные им события на уровень глубже, чем его запуск. Цепочка flow, запущенных событиями задач, продолжается при глубине от 0 до 4, а шестое звено отбрасывается: оно попадает в счётчик отброшенных плагина Flows и в аудит (<code ngNonBindable>flows.trigger.refused</code>, не чаще раза в минуту).</li>
+    <li>У flow есть <code ngNonBindable>tasks:use</code> (или <code ngNonBindable>tasks:admin</code>), он <strong>состоит</strong> в проекте (выданное flow <code ngNonBindable>tasks:admin</code> членства не заменяет) и может читать задачу.</li>
+</ol>
+<p>Дешёвые проверки (вид, проект, статус) идут первыми, прежде чем flow засчитывается или допускается своими лимитами (перекрытие, частота), поэтому события других проектов никогда не расходуют места flow. Flow с триггером задач перечислены в <code ngNonBindable>GET /api/v1/qd/events/subscribers</code>, как и другие триггеры событий.</p>
+<h3 id="last-trigger-error">Если триггер не смог запустить flow</h3>
+<p>Отклонённый триггер никогда не останавливает другие flow: событие идёт к ним дальше, а этот flow ничего не запускает. Flow запоминает отказ как свою <strong>последнюю ошибку триггера</strong>: <code ngNonBindable>lastTriggerError: &#123; message, at, code? &#125;</code> в <code ngNonBindable>GET /flows/&#123;id&#125;</code> и в каждой строке <code ngNonBindable>GET /flows</code>. Console помечает такой flow в списке знаком предупреждения и показывает панель на странице flow.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-trigger-warning-list.webp" alt="Список Flows, отфильтрованный по «warn»: два flow с триггером задач и знак предупреждения рядом с состоянием «Включён»" loading="lazy" />
+    <figcaption>Знак предупреждения в списке Flows</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/flows-trigger-error.webp" alt="Страница flow: панель сообщает, что триггер не смог запустить flow, потому что ему не выдано tasks:use, и перечисляет две обычные причины" loading="lazy" />
+    <figcaption>Страница flow называет причину</figcaption>
+</figure>
+<p>Обычно причин <strong>две</strong>, и у ошибок такие коды:</p>
+<table>
+    <thead>
+        <tr><th>Код</th><th>Сообщение</th><th>Что делать</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>the flow is not granted tasks:use</td><td>Выдайте flow <code ngNonBindable>tasks:use</code> в его правах и опубликуйте</td></tr>
+        <tr><td><code ngNonBindable>not_member</code></td><td>the flow is not a member of the project KEY</td><td>Добавьте flow в участники проекта</td></tr>
+    </tbody>
+</table>
+<p>Сначала проверяется право, а ключ берётся из собственных настроек flow и никогда не из события. Триггер любого плагина может записать и <code ngNonBindable>error</code> (его <code ngNonBindable>accept</code> выбросил исключение), и отказ по праву для события, которое он слушает (<em>the flow is not granted &lt;permission&gt;</em>). Ошибка записывается не чаще раза в минуту (изменившееся сообщение тоже ждёт), очищается, когда триггер запускает выполнение и когда публикуется версия, и <strong>хранится вместе с flow</strong>: переживает перезапуск, и её показывает любая копия сервера. Запись ошибки не редактирует flow (черновик, версии и ревизия не затрагиваются). Отказы из-за перекрытия, очереди, частоты и глубины, а также триггер, который просто не подошёл, ошибками не считаются.</p>
+<p>Проверка предупреждает до первого события: <code ngNonBindable>tasks_use_missing</code>, когда есть узел <code ngNonBindable>trigger.task</code> или <code ngNonBindable>tasks.*</code>, а <code ngNonBindable>tasks:use</code> не выдано, и <code ngNonBindable>not_a_member</code>, когда flow сохранён и не состоит в проекте, который назван в узле (буквальный проект или проект буквального ключа; шаблоны пропускаются). Они приходят в <code ngNonBindable>issues</code> из создания, сохранения черновика, восстановления, дублирования, <code ngNonBindable>GET /flows/&#123;id&#125;</code>, проверки, публикации (<code ngNonBindable>&#123; version, issues &#125;</code>), импорта и проверки YAML (<a routerLink="/docs/flows/api">API Flows</a>).</p>
+<h2 id="limits">Лимиты, повторы и дубликаты</h2>
+<ul>
+    <li><strong>Лимиты.</strong> Flow создаёт не больше <code ngNonBindable>flowTasksPerRun</code> задач за один запуск (по умолчанию <strong>100</strong>) и <code ngNonBindable>flowTasksPerHour</code> за час (по умолчанию <strong>1000</strong>); <code ngNonBindable>0</code> означает «без лимита». Обе величины — настройки плагина задач. Следующий <code ngNonBindable>tasks.create</code> завершается ошибкой <code ngNonBindable>limit_reached</code> (429). Счёт читается из хранилища, поэтому он точен для всех копий сервера, а удалённые с тех пор задачи тоже считаются. Шаг, который повторяется и находит собственную задачу, не отклоняется.</li>
+    <li><strong>Нет дубликата при повторе.</strong> Задача, созданная <code ngNonBindable>tasks.create</code>, получает <code ngNonBindable>sourceRef</code> <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code> — ключ идемпотентности шага. Создание ищет этот ключ внутри транзакции (после блокировки строки проекта) и отвечает уже созданной задачей, без события и без уведомления, поэтому повтор, возобновлённый запуск или две копии сервера, повторяющие один шаг, создают одну задачу. Комментарий, созданный шагом, несёт тот же ключ. <code ngNonBindable>tasks.update</code>, <code ngNonBindable>tasks.move</code> и <code ngNonBindable>tasks.wait</code> безопасно повторять по содержимому. Панель задачи читает id запуска как текст до первого <code ngNonBindable>:</code>.</li>
+    <li><strong>Дубликаты отсекаются только у собственного создания шага.</strong> Задача, созданная командой или инструментом, который запускает шаг, получает <code ngNonBindable>source: flows</code> и <code ngNonBindable>sourceRef: &lt;runId&gt;</code> и никогда не ищется: два <code ngNonBindable>todo add</code> за один запуск создадут две задачи.</li>
+    <li><strong>Команды и инструменты действуют от имени flow.</strong> Команда <code ngNonBindable>todo ...</code> или инструмент MCP, которые выполняет шаг запуска, используют flow как вызывающего: его членство, <em>Поток: &lt;название&gt;</em> и ещё один уровень глубины событий, как у шагов <code ngNonBindable>tasks.*</code>. Вызов, который flow делает по HTTP (<code ngNonBindable>action.http</code>) с собственным токеном, выполняется от <strong>учётной записи этого токена</strong> и не отслеживается как flow.</li>
+</ul>
+<h2 id="publishing">Кто может публиковать flow, состоящий в проектах</h2>
+<p>Flow потом, и без человека, делает то, что позволяет его членство. Поэтому человек не может изменить то, что он делает в проекте, где сам не мог бы сделать того же.</p>
+<ul>
+    <li><strong>Опубликовать</strong> версию такого flow, <strong>включить</strong> его или изменить выданные ему права может только тот, чья роль в <strong>каждом</strong> из его проектов не ниже роли flow в нём, или тот, у кого есть <code ngNonBindable>tasks:admin</code>. Иначе это 403 <code ngNonBindable>forbidden</code>: <em>the flow acts in projects where you do not have its role: A, Z and 1 they cannot see</em> (в сообщении названы проекты, которые человек видит, а остальные посчитаны). Отключение никогда не отклоняется.</li>
+    <li>Та же проверка действует для всего, что запускает не опубликованную в таком виде версию: запуска <strong>черновика</strong>, запуска <strong>отладки</strong>, запуска с подменами (mocks) или переопределениями, запуска пронумерованной версии, которая не опубликована, и повтора с изменениями. Запуск опубликованной версии без изменений (вручную, триггером, по расписанию, джобом, как подпоток) не требует больше, чем раньше.</li>
+    <li>Импорт YAML с <code ngNonBindable>enabled: true</code> публикует и включает, поэтому он тоже проверяется. Восстановление старой версии лишь записывает черновик, и проверка не нужна.</li>
+    <li>Определение, которое выдаёт flow право <code ngNonBindable>tasks:admin</code>, отклоняется для вызывающего, у которого его нет.</li>
+    <li>Эти проверки оценивают <em>человека</em>, который запускал или публиковал, и никогда собственное членство flow, в том числе для команды, которую запускает шаг.</li>
+</ul>
+<h2 id="hidden-data">Данные запусков flow в приватном проекте</h2>
+<p>Вход запуска (<code ngNonBindable>trigger.input</code> содержит название и описание задачи), входы и выходы его шагов, переменные, журналы и тексты ошибок могли бы выдать то, что хранит приватный проект. Поэтому, если flow состоит в <strong>приватном</strong> проекте, плагин Flows опускает их в любом ответе для вызывающего, который видит не <strong>каждый</strong> такой проект, и в ответе стоит <code ngNonBindable>dataHidden: true</code>.</p>
+<ul>
+    <li>Скрыто: <code ngNonBindable>input</code>, <code ngNonBindable>trigger</code>, <code ngNonBindable>output</code> и переменные запуска, вход, выход и трассировка каждого шага, сообщения об ошибках (они выглядят как <code ngNonBindable>[hidden]</code>) и то, чего ждёт ожидающий запуск. Остаётся: статус, время, id узлов, типы шагов и коды ошибок.</li>
+    <li>Это относится к маршрутам запусков, <code ngNonBindable>explain</code>, инструментам MCP и командам <code ngNonBindable>flows runs</code>, статистике (<code ngNonBindable>lastError</code> равно null), экспорту, запуску из старого запуска и событиям <code ngNonBindable>flow:run-*</code> (их сообщение об ошибке выглядит как <code ngNonBindable>[hidden]</code>).</li>
+    <li><strong>Кто это видит:</strong> человек, который видит каждый приватный проект, где состоит flow, и любой, у кого есть <code ngNonBindable>tasks:admin</code>. <strong><code ngNonBindable>flows:admin</code> это не обходит.</strong> Система (джоб, собственный код хоста) никогда не ограничивается.</li>
+</ul>
+<h2 id="approvals">Согласования в разделе «Моя работа»</h2>
+<p>Когда есть оба плагина, плагин Flows регистрирует поставщика для раздела «Моя работа». Каждая задача flow, с которой человек может что-то сделать, то есть та, где flow ждёт его решения, становится элементом вида <code ngNonBindable>approval</code> (показывается как <strong>Согласования</strong>, первыми в списке): <code ngNonBindable>id</code> — id задачи flow, <code ngNonBindable>title</code> — её название, <code ngNonBindable>subtitle</code> — название flow, <code ngNonBindable>url</code> — страница Flows для этой задачи, <code ngNonBindable>dueAt</code> — её срок, если он есть, <code ngNonBindable>state</code> — <code ngNonBindable>open</code> или <code ngNonBindable>claimed</code>, <code ngNonBindable>source: flows</code>. Видят её только люди с <code ngNonBindable>flows:tasks</code>, которые могут с ней работать, а задача, которую взял кто-то другой, пропадает из списка остальных. Число находится в <code ngNonBindable>totals.approval</code> и в <code ngNonBindable>total</code>, поэтому оно попадает на значок в меню; <code ngNonBindable>GET /my-work/count</code> сбрасывает кешированный ответ, когда задача flow открывается, берётся в работу или закрывается. Работа с ней (взять, завершить) идёт на странице и через маршруты Flows, без изменений. <code ngNonBindable>kind=approval</code> фильтрует список. См. <a routerLink="/docs/tasks/my-work-and-notifications" fragment="providers">поставщиков</a>.</p>
+<h2 id="example">Пример: последующая задача в другом проекте</h2>
+<p><strong>Когда в проекте WEB создана задача, создайте последующую задачу в проекте QA, прокомментируйте первую задачу, дождитесь, пока последующая будет готова, и затем переведите первую задачу в «Готово».</strong> Прежде чем flow заработает, ему нужно <code ngNonBindable>tasks:use</code> среди прав, и он должен <strong>состоять</strong> в WEB и в QA с ролью <code ngNonBindable>member</code>.</p>
+<h3 id="example-builder">В конструкторе</h3>
+<table>
+    <thead>
+        <tr><th>Узел</th><th>Тип</th><th>Настройки</th><th>Связи</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>trigger</code></td><td>Task (<code ngNonBindable>trigger.task</code>)</td><td>on: <em>created</em>, project: <code ngNonBindable>WEB</code></td><td><code ngNonBindable>out</code> к <code ngNonBindable>make</code></td></tr>
+        <tr><td><code ngNonBindable>make</code></td><td>Create a task</td><td>project <code ngNonBindable>QA</code>; title <code ngNonBindable>Follow up: &#123;&#123; trigger.input.task.title &#125;&#125;</code>; description <code ngNonBindable>From &#123;&#123; trigger.input.task.ref &#125;&#125;</code>; priority <code ngNonBindable>high</code>; due <code ngNonBindable>+3d</code></td><td><code ngNonBindable>out</code> к <code ngNonBindable>note</code></td></tr>
+        <tr><td><code ngNonBindable>note</code></td><td>Comment on a task</td><td>task <code ngNonBindable>&#123;&#123; trigger.input.task.ref &#125;&#125;</code>; comment <code ngNonBindable>Follow-up &#123;&#123; steps.make.output.ref &#125;&#125; created</code></td><td><code ngNonBindable>out</code> к <code ngNonBindable>hold</code></td></tr>
+        <tr><td><code ngNonBindable>hold</code></td><td>Wait for a task</td><td>task <code ngNonBindable>&#123;&#123; steps.make.output.ref &#125;&#125;</code>; category <code ngNonBindable>done</code>; timeout <code ngNonBindable>7d</code></td><td><code ngNonBindable>out</code> к <code ngNonBindable>close</code>; <code ngNonBindable>timeout</code> и <code ngNonBindable>deleted</code> к <code ngNonBindable>gave_up</code></td></tr>
+        <tr><td><code ngNonBindable>close</code></td><td>Move a task</td><td>task <code ngNonBindable>&#123;&#123; trigger.input.task.ref &#125;&#125;</code>; status <code ngNonBindable>Done</code></td><td><code ngNonBindable>out</code> к концу flow</td></tr>
+        <tr><td><code ngNonBindable>gave_up</code></td><td>Fail</td><td>message <code ngNonBindable>the follow-up did not finish</code></td><td></td></tr>
+    </tbody>
+</table>
+<p>Укажите в правах flow <code ngNonBindable>tasks:use</code> (раздел <em>От чьего имени работает поток</em>), сохраните и опубликуйте, затем добавьте flow в списки участников WEB и QA.</p>
+<h3 id="example-yaml">В виде YAML</h3>
+<p>Это тот же flow. Импортируйте его в Console, командой <code ngNonBindable>flows import</code> или через <code ngNonBindable>POST /flows/import</code>; <code ngNonBindable>POST /flows/yaml/check</code> читает его без ошибок и без замечаний на сервере с обоими плагинами.</p>
+<docs-flow-example file="task-follow-up.flow.yaml"></docs-flow-example>
+<ul>
+    <li>Шаг без <code ngNonBindable>next</code> переходит к следующему шагу в списке; <code ngNonBindable>hold</code> выходит через <code ngNonBindable>out</code> к <code ngNonBindable>close</code>, а остальные порты шага плагина пишутся как <code ngNonBindable>on_&lt;port&gt;</code> (<code ngNonBindable>on_timeout</code>, <code ngNonBindable>on_deleted</code>).</li>
+    <li><code ngNonBindable>enabled: true</code> при импорте публикует и включает flow, поэтому у того, кто импортирует, должны быть <code ngNonBindable>flows:publish</code> и все права, которые перечислены во flow. Flow, состоящий в проектах, подчиняется и <a href="#publishing">правилу публикации</a>. Не указывайте <code ngNonBindable>enabled</code>, чтобы импортировать отключённый черновик.</li>
+</ul>
+<h3 id="example-runs">Что происходит</h3>
+<ol>
+    <li>Человек создаёт <code ngNonBindable>WEB-7</code>. <code ngNonBindable>trigger.task</code> срабатывает: flow состоит в WEB.</li>
+    <li><code ngNonBindable>make</code> создаёт <code ngNonBindable>QA-3</code> с автором <em>Поток: follow-up</em>, <code ngNonBindable>source: flows</code> и <code ngNonBindable>sourceRef</code> <code ngNonBindable>&lt;runId&gt;:make:1</code>. <code ngNonBindable>note</code> комментирует <code ngNonBindable>WEB-7</code> как <em>Поток: follow-up</em>.</li>
+    <li>Запуск ждёт <code ngNonBindable>QA-3</code> с отложенным ожиданием события. Ничего не опрашивается.</li>
+    <li>Когда кто-то переводит <code ngNonBindable>QA-3</code> в статус категории <code ngNonBindable>done</code>, ожидание выходит через <code ngNonBindable>out</code>, и <code ngNonBindable>close</code> переводит <code ngNonBindable>WEB-7</code> в <em>Done</em>. В истории <code ngNonBindable>WEB-7</code> записано, что это сделал flow. Flow срабатывает один раз: его собственное перемещение не запускает его снова (без самозапуска).</li>
+    <li>Если через 7 дней этого не произошло или если <code ngNonBindable>QA-3</code> удалена, запуск заканчивается в <code ngNonBindable>gave_up</code>.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="Задача в панели с комментарием, автор которого — Поток: demo-comment-on-done, со значком flow" loading="lazy" />
+    <figcaption>Комментарий, который написал flow. Его название ведёт на flow</figcaption>
+</figure>
+<h2 id="more">См. также</h2>
+<ul>
+    <li><a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">Точки расширения</a>, которые использует плагин Tasks, — для авторов других плагинов.</li>
+    <li><a routerLink="/docs/flows/triggers">Триггеры</a> и <a routerLink="/docs/flows/steps">шаги</a> плагина Flows, <a routerLink="/docs/flows/permissions">права flow</a>.</li>
+</ul>

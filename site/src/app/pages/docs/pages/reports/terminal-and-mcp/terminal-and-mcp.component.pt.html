@@ -1,0 +1,188 @@
+<!-- source: 51ba0ad2323c5097 -->
+<h1>Terminal e MCP</h1>
+<p>Os relatórios são servidos por um <strong>comando de servidor</strong>, <code ngNonBindable>reports</code>, registrado pelo plugin. Ele funciona no terminal web de qualquer cliente (a página Terminal da Console, o CLI web, o app móvel) e não precisa de nenhum pacote do web-cli. Tudo o que o construtor da Console faz pode ser feito por comandos, e as mesmas ferramentas são oferecidas a clientes de IA por MCP.</p>
+<h2 id="reading">Leitura</h2>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>O que faz</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports list [--category &lt;c&gt;] [--q &lt;text&gt;] [--json]</code></td><td>os relatórios que você pode ver</td></tr>
+        <tr><td><code ngNonBindable>reports show &lt;id&gt; [--json]</code></td><td>parâmetros, conjuntos de dados e blocos</td></tr>
+        <tr><td><code ngNonBindable>reports run &lt;id&gt; [--param key=value]... [--tz &lt;zone&gt;] [--json]</code></td><td>executa o relatório: indicadores, tabelas e gráficos (saída v2; gráficos como a saída de gráficos do terminal, tabelas paginadas)</td></tr>
+        <tr><td><code ngNonBindable>reports export &lt;id&gt; --format &lt;f&gt; [--param ...] [--dataset &lt;id&gt;] [--block &lt;id&gt;]</code></td><td>responde com um link de download assinado para o arquivo; o terminal web o abre</td></tr>
+        <tr><td><code ngNonBindable>reports runs &lt;id&gt;</code></td><td>o histórico de execuções</td></tr>
+        <tr><td><code ngNonBindable>reports schedules &lt;id&gt;</code></td><td>os agendamentos e o último status deles</td></tr>
+        <tr><td><code ngNonBindable>reports schedules run &lt;schedule-id&gt;</code> ou <code ngNonBindable>reports schedule run &lt;report-id&gt; &lt;schedule-id&gt;</code></td><td>executa um agendamento agora</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>--param</code> pode ser repetido, e um intervalo de datas aceita uma predefinição ou o texto <code ngNonBindable>from..to</code>:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run sales --param range=last-30-days --tz Europe/Chisinau
+reports run sales --param range=2026-12-01..2026-12-15 --param country=MD,RO
+reports export sales --format xlsx --param range=last-7-days
+reports export sales --format csv --dataset daily</code></pre>
+</div>
+<p>A leitura exige <code ngNonBindable>reports:read</code> (<code ngNonBindable>reports:run</code> para <code ngNonBindable>run</code> e <code ngNonBindable>export</code>).</p>
+<h2 id="creating-a-report">Criar um relatório</h2>
+<p><code ngNonBindable>reports create</code> é um <strong>assistente</strong> no terminal web. Cada etapa é uma pergunta com uma flag de mesmo nome, então o mesmo comando executa sem uma pessoa (scripts, jobs, MCP): um valor obrigatório que não foi dado e não pode ser perguntado gera um único erro que cita a flag. As confirmações aceitam <code ngNonBindable>--yes</code>. Toda escolha a partir de uma lista conhecida é uma <strong>seleção</strong> alimentada pelo servidor (provedores, fontes, tabelas, colunas, agregações, agrupamentos, operadores, tipos de gráfico, formatos, fusos horários, canais, permissões), nunca texto livre.</p>
+<p>O assistente pergunta, em ordem:</p>
+<ol>
+    <li><strong>Detalhes</strong>: id, título, categoria (escolha uma existente ou uma nova), descrição e a permissão exigida (uma seleção do catálogo de permissões do servidor; um nome fora dele só pela opção <code ngNonBindable>--required-permission</code>).</li>
+    <li><strong>Parâmetros</strong>: adicione quantos quiser (<code ngNonBindable>key</code>, tipo, padrão; opções para <code ngNonBindable>enum</code> e <code ngNonBindable>multiEnum</code>).</li>
+    <li><strong>Conjuntos de dados</strong>: adicione um ou mais. Escolha o provedor, depois a fonte (agrupada por provedor) e então o que a fonte permite: - <strong>visual</strong>: escolha uma tabela do esquema, as colunas, por coluna uma agregação ou um agrupamento, condições como <code ngNonBindable>column op value</code> ou <code ngNonBindable>column op &#64;param</code>, ordem e limite; - <strong>consulta</strong>: uma linha, ou várias linhas terminadas por uma linha vazia (ou <code ngNonBindable>--query-file &lt;path&gt;</code> a partir do armazenamento de arquivos do servidor); - nada para uma fonte de código.</li>
+</ol>
+<p>   Depois de cada conjunto de dados, ele mostra as 10 primeiras linhas (<code ngNonBindable>--no-preview</code> pula isso).</p>
+<ol>
+    <li><strong>Blocos</strong>: sugeridos a partir dos conjuntos de dados (uma tabela para cada um, um gráfico de linhas ou de barras quando há uma coluna de data ou categoria e um número, um indicador para um valor único). Aceite, edite, substitua ou pule cada um.</li>
+    <li><strong>Resumo</strong> e uma confirmação; depois ele salva e imprime o id e <code ngNonBindable>reports run &lt;id&gt;</code>.</li>
+</ol>
+<h3 id="scripted-the-flags">Em script: as flags</h3>
+<p>As flags são agrupadas. <code ngNonBindable>--dataset &lt;id&gt;</code> inicia um conjunto de dados e as flags seguintes pertencem a ele (repita para mais de um; as flags antes do primeiro <code ngNonBindable>--dataset</code> formam um conjunto de dados); <code ngNonBindable>--block &lt;id&gt;</code> inicia um bloco do mesmo jeito. <strong>A ordem das flags importa.</strong></p>
+<table>
+    <thead>
+        <tr><th>Grupo</th><th>Flags</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Detalhes</td><td><code ngNonBindable>--id --title --category --description --icon --required-permission</code></td></tr>
+        <tr><td>Parâmetro</td><td><code ngNonBindable>--param-def key[*]:type[:default]</code> (repita; <code ngNonBindable>key*</code> é obrigatório), <code ngNonBindable>--param-options key=a,b=Label</code> para <code ngNonBindable>enum</code> e <code ngNonBindable>multiEnum</code></td></tr>
+        <tr><td>Conjunto de dados</td><td><code ngNonBindable>--provider --source</code>, depois <code ngNonBindable>--query</code> ou <code ngNonBindable>--query-file &lt;path&gt;</code>, ou o construtor visual: <code ngNonBindable>--table &lt;schema.table&gt; --column column[:aggregate|bucket][:name]</code> (repita) <code ngNonBindable>--where "column op value|&#64;param"</code> (repita) <code ngNonBindable>--order column[:desc] --limit N</code>; e <code ngNonBindable>--map queryParam=reportParam</code></td></tr>
+        <tr><td>Bloco</td><td><code ngNonBindable>--type stat|table|chart|text --on &lt;dataset&gt; --block-title &lt;t&gt; --width &lt;1-12&gt;</code></td></tr>
+        <tr><td>Indicador</td><td><code ngNonBindable>--value &lt;column&gt; --aggregate &lt;a&gt; --label &lt;l&gt; --format &lt;f&gt; --compare previous-period</code></td></tr>
+        <tr><td>Tabela</td><td><code ngNonBindable>--columns a,b --sort &lt;column&gt;</code></td></tr>
+        <tr><td>Gráfico</td><td><code ngNonBindable>--kind --x &lt;column&gt; --y column[:aggregate] (repeat) --split &lt;column&gt; --bucket &lt;b&gt; --format &lt;f&gt; --stacked --horizontal --percent</code></td></tr>
+        <tr><td>Texto</td><td><code ngNonBindable>--markdown "&lt;text&gt;"</code></td></tr>
+        <tr><td>Outras</td><td><code ngNonBindable>--no-preview</code>, <code ngNonBindable>--no-blocks</code> (não adiciona nenhum), <code ngNonBindable>--yes</code></td></tr>
+    </tbody>
+</table>
+<p>Sem nenhum <code ngNonBindable>--block</code>, os blocos sugeridos são adicionados como estão. Repita uma flag para vários valores.</p>
+<p>Vendas por dia a partir de um conjunto de dados visual, com um gráfico:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports create --id sales --title Sales --category Sales \
+  --param-def "range*:dateRange:last-30-days" \
+  --dataset daily --provider data-explorer --source main --table orders \
+    --column created_at:day:day --column total:sum:revenue \
+    --where "created_at inRange &#64;range" --where "status = paid" --order day \
+  --block trend --type chart --on daily --kind line --x day --y revenue --block-title "Revenue per day" \
+  --block list --type table --on daily \
+  --yes</code></pre>
+</div>
+<p>Dois conjuntos de dados, um em SQL e um visual:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports create --id orders --title Orders --param-def range:dateRange:last-30-days \
+  --dataset by-day --provider data-explorer --source main --table orders \
+    --column placed_at:day:day --column total:sum:total --where "placed_at inRange &#64;range" --order day \
+  --dataset raw --provider data-explorer --source main --query "SELECT * FROM orders WHERE placed_at &gt;= &#64;range_from AND placed_at &lt; &#64;range_to" \
+  --block trend --type chart --on by-day --kind line --x day --y total \
+  --block list --type table --on raw --yes</code></pre>
+</div>
+<p>Um problema na definição imprime <code ngNonBindable>Error: &lt;path&gt;: &lt;message&gt;</code> (saída 1); uma pergunta cancelada imprime <code ngNonBindable>Cancelled.</code>.</p>
+<h2 id="editing">Edição</h2>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>O que faz</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports edit &lt;id&gt;</code></td><td>Um menu (em um terminal que consegue responder perguntas): detalhes, parâmetros, conjuntos de dados, blocos, layout (largura, ordem); cada um abre as mesmas etapas de <code ngNonBindable>create</code> para essa parte; salva uma única vez. Sem um terminal, aponta para as formas em script abaixo</td></tr>
+        <tr><td><code ngNonBindable>reports set &lt;id&gt; --title --category --description --icon --required-permission</code></td><td>Detalhes</td></tr>
+        <tr><td><code ngNonBindable>reports params add &lt;id&gt; --param-def key:type[:default]</code></td><td>Adiciona um parâmetro (<code ngNonBindable>--param-options</code> para as opções de um enum)</td></tr>
+        <tr><td><code ngNonBindable>reports params rm &lt;id&gt; &lt;key&gt;</code></td><td>Remove um</td></tr>
+        <tr><td><code ngNonBindable>reports datasets add &lt;id&gt; --dataset &lt;id&gt; ...</code></td><td>Adiciona um conjunto de dados (as flags acima)</td></tr>
+        <tr><td><code ngNonBindable>reports datasets edit &lt;id&gt; &lt;dataset-id&gt; [flags]</code></td><td>Altera um conjunto de dados; o que você não menciona fica como está</td></tr>
+        <tr><td><code ngNonBindable>reports datasets rm &lt;id&gt; &lt;dataset-id&gt;</code></td><td>Remove um</td></tr>
+        <tr><td><code ngNonBindable>reports blocks add &lt;id&gt; --block &lt;id&gt; ...</code></td><td>Adiciona um bloco</td></tr>
+        <tr><td><code ngNonBindable>reports blocks edit &lt;id&gt; &lt;block-id&gt; [flags]</code></td><td>Altera um bloco</td></tr>
+        <tr><td><code ngNonBindable>reports blocks rm &lt;id&gt; &lt;block-id&gt;</code></td><td>Remove um</td></tr>
+        <tr><td><code ngNonBindable>reports blocks move &lt;id&gt; &lt;block-id&gt; --to &lt;position&gt; | --before &lt;block&gt; | --after &lt;block&gt;</code></td><td>Reordena</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports set sales --category Finance
+reports params add sales --param-def "country:multiEnum" --param-options "country=MD,RO,DE"
+reports blocks edit sales trend --kind area --block-title "Revenue"
+reports blocks move sales list --before trend
+reports datasets rm sales raw</code></pre>
+</div>
+<p>Um relatório de código também não pode ser editado pelo terminal (<code ngNonBindable>code_report</code>): use primeiro <code ngNonBindable>reports duplicate</code> nele.</p>
+<h2 id="import-export-duplicate">Importar, exportar, duplicar</h2>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>O que faz</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports definition &lt;id&gt;</code></td><td>imprime a definição como JSON, para copiar ou salvar</td></tr>
+        <tr><td><code ngNonBindable>reports import --json '&lt;definition&gt;'</code></td><td>importa uma definição</td></tr>
+        <tr><td><code ngNonBindable>reports import --url &lt;https url&gt;</code></td><td>busca uma (só https; sem localhost nem endereços privados; 15 segundos; no máximo 1 MB)</td></tr>
+        <tr><td><code ngNonBindable>reports import --file &lt;path&gt;</code></td><td>lê uma do armazenamento de arquivos do servidor (.NET; recusado sem um plugin de sistema de arquivos)</td></tr>
+        <tr><td><code ngNonBindable>reports duplicate &lt;id&gt; [--id &lt;new&gt;] [--title &lt;t&gt;]</code></td><td>uma cópia como relatório da UI (também para relatórios de código)</td></tr>
+        <tr><td><code ngNonBindable>reports rm &lt;id&gt; [--yes]</code></td><td>exclui um relatório da UI com suas execuções e agendamentos (pergunta antes)</td></tr>
+        <tr><td><code ngNonBindable>reports preview &lt;id&gt; [--param ...] [--tz ...]</code></td><td>executa a definição atual sem guardar a execução</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>reports import</code> aceita <code ngNonBindable>--overwrite</code> para substituir um relatório que já existe. <strong>Um relatório como arquivo no seu repositório</strong>: <code ngNonBindable>reports definition sales &gt; sales.json</code> em um terminal que consegue salvar, faça o commit dele e use <code ngNonBindable>reports import --url https://raw.githubusercontent.com/.../sales.json --overwrite</code> (ou o <em>Import</em> da Console) em outro servidor.</p>
+<h2 id="scheduling">Agendamento</h2>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports schedules add sales --name "Weekly sales" --cron "0 8 * * 1" --tz Europe/Chisinau \
+  --param range=last-7-days --formats pdf,xlsx --channel email --to ceo&#64;example.com --to user:42 --attach
+reports schedules sales
+reports schedules run &lt;schedule-id&gt;
+reports schedules disable &lt;schedule-id&gt;
+reports schedules rm &lt;schedule-id&gt; --yes</code></pre>
+</div>
+<p><code ngNonBindable>reports schedules add &lt;id&gt;</code>, como assistente, pergunta o cron (predefinições para diário, semanal, mensal), o fuso horário (uma seleção), os parâmetros, os formatos (seleção múltipla), o canal de entrega e os destinatários, e se os arquivos devem ser anexados. Flags: <code ngNonBindable>--name --cron --tz --param k=v --formats --channel email|sms|push|chat|none --to --attach --disabled</code>. Todos os comandos de agendamento exigem <code ngNonBindable>reports:schedule</code>; veja <a routerLink="/docs/reports/schedules">agendamentos</a>.</p>
+<h2 id="mcp">MCP</h2>
+<p>O plugin adiciona ferramentas ao endpoint MCP do servidor (<code ngNonBindable>/api/qd/mcp</code>, opcional: <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code> no Node, <code ngNonBindable>QdServerOptions(mcp=True)</code> no Python, <code ngNonBindable>cli.AddMcp()</code> no .NET), de modo que o Claude Code (pelo <code ngNonBindable>&#64;qodalis/mcp-cli</code>) ou qualquer cliente MCP pode ler, executar e <strong>construir</strong> relatórios com a mesma validação da Console. As permissões são as mesmas da API.</p>
+<table>
+    <thead>
+        <tr><th>Ferramenta</th><th>O que faz</th><th>Permissão</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports_list</code></td><td>relatórios: id, título, categoria, origem; filtro por categoria ou texto</td><td><code ngNonBindable>reports:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports_get</code></td><td>uma definição</td><td><code ngNonBindable>reports:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports_run</code></td><td>executa um relatório: status, indicadores, textos e as <strong>primeiras 50 linhas</strong> de cada conjunto de dados. <code ngNonBindable>params</code> é um objeto de valores</td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>reports_export</code></td><td>executa e exporta (qualquer formato instalado), responde com um link de download assinado</td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>reports_providers</code></td><td>os provedores de dados</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_sources</code></td><td>fontes com linguagem de consulta, dialeto e capacidades (<code ngNonBindable>provider</code> opcional)</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_schema</code></td><td>tabelas e colunas de uma fonte (<code ngNonBindable>provider</code>, <code ngNonBindable>source</code>)</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_create</code></td><td>cria um relatório a partir de uma <code ngNonBindable>definition</code> completa</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_update</code></td><td>substitui um relatório: <code ngNonBindable>id</code> e uma <code ngNonBindable>definition</code> com a <code ngNonBindable>version</code> atual dele</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_delete</code></td><td>exclui um relatório da UI</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_preview</code></td><td>executa uma <code ngNonBindable>definition</code> não salva (<code ngNonBindable>params</code>, <code ngNonBindable>timeZone</code>, <code ngNonBindable>maxRows</code>) para conferi-la</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_compile</code></td><td>compila um <code ngNonBindable>model</code> visual para um <code ngNonBindable>provider</code> e uma <code ngNonBindable>source</code> (mostra o SQL)</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_schedule_create</code>, <code ngNonBindable>_update</code>, <code ngNonBindable>_delete</code></td><td>agendamentos</td><td><code ngNonBindable>reports:schedule</code></td></tr>
+    </tbody>
+</table>
+<p>As ferramentas de escrita <strong>não são oferecidas no modo somente leitura</strong> (a opção de somente leitura do MCP do servidor). Uma chamada com falha é um resultado de erro com a mensagem, precedida pelo <code ngNonBindable>path</code> do campo no caso de um erro de definição, e com o conteúdo estruturado <code ngNonBindable>&#123; error, code, path? &#125;</code>, para que um modelo possa corrigir sua definição e tentar de novo.</p>
+<h3 id="an-ai-client-building-a-report">Um cliente de IA construindo um relatório</h3>
+<p>Você pede: "Faça um relatório de jobs com falha por job nos últimos 30 dias, com um gráfico." O cliente trabalha assim:</p>
+<div class="code-block">
+    <pre ngNonBindable><code>reports_providers                          -&gt; data-explorer, code
+reports_sources &#123; provider: "data-explorer" &#125;
+    -&gt; main (postgres; query, builder, schema, parameters)
+reports_schema &#123; provider: "data-explorer", source: "main" &#125;
+    -&gt; tables: job_runs(id, job, status, started_at, duration_ms), ...
+reports_compile &#123; provider: "data-explorer", source: "main", model: &#123;
+      from: &#123; table: "job_runs" &#125;,
+      columns: [ &#123; column: "job" &#125;, &#123; column: "*", aggregate: "count", as: "failed" &#125; ],
+      where: [ &#123; column: "status", op: "=", value: "failed" &#125;,
+               &#123; column: "started_at", op: "inRange", value: &#123; param: "range" &#125; &#125; ],
+      orderBy: [ &#123; column: "failed", desc: true &#125; ], limit: 20 &#125; &#125;
+    -&gt; SELECT "job", COUNT(*) AS "failed" FROM "job_runs" WHERE "status" = &#64;p0 AND ...
+reports_preview &#123; definition: &#123; ...the draft... &#125;, params: &#123; range: "last-30-days" &#125;, maxRows: 20 &#125;
+    -&gt; status completed, 7 rows
+reports_create &#123; definition: &#123; id: "failed-jobs", title: "Failed jobs", ... &#125; &#125;
+    -&gt; saved, version 1
+reports_run &#123; id: "failed-jobs", params: &#123; range: "last-7-days" &#125; &#125;
+    -&gt; stats, the first rows</code></pre>
+</div>
+<p>A definição que ele envia é a das <a routerLink="/docs/reports/recipes" fragment="failed-jobs-by-job">receitas</a>. Se <code ngNonBindable>reports_create</code> falhar com um erro de definição (por exemplo o código <code ngNonBindable>unknown_column</code> e o <code ngNonBindable>path</code> do campo com problema), o cliente lê o caminho, corrige conforme <code ngNonBindable>reports_schema</code> e chama de novo. Configurando a conexão:</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>claude mcp add qd -e QD_URL=https://server -e QD_TOKEN=&lt;token&gt; -- npx -y &#64;qodalis/mcp-cli</code></pre>
+</div>
+<p>Crie o token com <code ngNonBindable>token create &lt;name&gt;</code> no CLI web. Dê <code ngNonBindable>reports:write</code> (e direitos de consulta nas fontes) a um token que constrói relatórios; um token que só lê recebe <code ngNonBindable>reports:read</code> e <code ngNonBindable>reports:run</code>.</p>

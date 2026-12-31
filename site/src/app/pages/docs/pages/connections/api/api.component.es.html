@@ -1,0 +1,47 @@
+<!-- source: 4f15953f263f060f -->
+<h1>Conexiones: API y comandos</h1>
+<p>La Console, el comando <code ngNonBindable>connections</code> y los scripts comparten una misma API REST bajo <code ngNonBindable>/api/v1/qd/connections</code>.</p>
+<h2 id="routes">Rutas</h2>
+<table>
+    <thead>
+        <tr><th>Ruta</th><th>Permiso</th><th>Notas</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /types</code></td><td><code ngNonBindable>connections:read</code></td><td>Los tipos y sus campos; <code ngNonBindable>testable</code> indica que hay un probador instalado. Un campo tiene <code ngNonBindable>endpoint: true</code> cuando forma parte de la dirección; un formulario vuelve a pedir los campos secretos cuando cambia uno</td></tr>
+        <tr><td><code ngNonBindable>GET /</code></td><td><code ngNonBindable>connections:read</code></td><td><code ngNonBindable>&#123; items, total &#125;</code> paginado (<code ngNonBindable>page</code>, <code ngNonBindable>size</code>, <code ngNonBindable>q</code>, <code ngNonBindable>kind</code>, <code ngNonBindable>type</code>); cada elemento lleva <code ngNonBindable>usedBy: &#123; total, settings, sources &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /choices?kind=&amp;types=</code></td><td><code ngNonBindable>connections:read</code>, <code ngNonBindable>config:read</code> o <code ngNonBindable>data:admin</code></td><td>Nombres para los selectores: <code ngNonBindable>[&#123; name, type, kind, description?, isDefault, lastTest? &#125;]</code></td></tr>
+        <tr><td><code ngNonBindable>GET /&#123;name&#125;</code></td><td><code ngNonBindable>connections:read</code></td><td>El registro, <code ngNonBindable>usedBy</code> y <code ngNonBindable>defaultInCode</code></td></tr>
+        <tr><td><code ngNonBindable>POST /</code></td><td><code ngNonBindable>connections:write</code></td><td><code ngNonBindable>&#123; name, type, description?, settings, default? &#125;</code>, responde 201</td></tr>
+        <tr><td><code ngNonBindable>PUT /&#123;name&#125;</code></td><td><code ngNonBindable>connections:write</code></td><td><code ngNonBindable>&#123; description?, settings, expectedVersion? &#125;</code>; la respuesta enumera <code ngNonBindable>restartNeeded</code></td></tr>
+        <tr><td><code ngNonBindable>DELETE /&#123;name&#125;?force=true</code></td><td><code ngNonBindable>connections:write</code></td><td>409 <code ngNonBindable>in_use</code> con <code ngNonBindable>usedBy</code> salvo que se fuerce</td></tr>
+        <tr><td><code ngNonBindable>PUT /&#123;name&#125;/default</code></td><td><code ngNonBindable>connections:write</code></td><td>409 <code ngNonBindable>default_in_code</code> cuando el host la fijó</td></tr>
+        <tr><td><code ngNonBindable>POST /&#123;name&#125;/test</code>, <code ngNonBindable>POST /test</code></td><td><code ngNonBindable>connections:write</code></td><td>La segunda prueba un <code ngNonBindable>&#123; type, settings, name? &#125;</code> sin guardar</td></tr>
+    </tbody>
+</table>
+<p>Un campo secreto de <code ngNonBindable>settings</code> acepta texto (se guarda en la bóveda), <code ngNonBindable>&#123; "secretRef": "&lt;shared secret name&gt;" &#125;</code> (una referencia; quien llama necesita el derecho de usar ese secreto) o <code ngNonBindable>null</code> (borrarlo). Un campo que se omite no cambia. Las respuestas muestran un campo secreto como <code ngNonBindable>&#123; isSet, secretRef? &#125;</code>, nunca el valor.</p>
+<p>Los errores son <code ngNonBindable>&#123; error, code &#125;</code>: <code ngNonBindable>invalid</code> (400, con <code ngNonBindable>fields</code>), <code ngNonBindable>forbidden</code> (403, falta un permiso), <code ngNonBindable>not_found</code> (404), <code ngNonBindable>exists</code>, <code ngNonBindable>in_use</code>, <code ngNonBindable>read_only_origin</code>, <code ngNonBindable>default_in_code</code>, <code ngNonBindable>version_conflict</code> (409), <code ngNonBindable>rate_limited</code> (429) y <code ngNonBindable>not_ready</code> (503, antes de que arrancara el servicio). Un cuerpo con una clave que la ruta no admite da un 400, y también una clave repetida en el JSON (<code ngNonBindable>invalid</code>, <code ngNonBindable>fields.&lt;key&gt;: 'given twice'</code>, anidada como <code ngNonBindable>settings.host</code>; lo mismo en las rutas de secretos y en el <code ngNonBindable>/admin/sources</code> del explorador de datos). Un cuerpo se lee hasta 1 MB. Crear, cambiar, eliminar, la predeterminada y probar quedan en la auditoría.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -s -X POST http://localhost:8047/api/v1/qd/connections \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '&#123;"name":"main","type":"postgres","settings":&#123;"host":"db.example.com","database":"app","username":"app","password":"pw-demo-1"&#125;,"default":true&#125;'</code></pre>
+</div>
+<h2 id="command">El comando</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>connections types
+connections add main --type postgres --set host=db.example.com --set database=app --set username=app --ask password --default
+connections add cache --type redis --set host=cache.example.com --set tls=true --ask password
+connections test main
+connections list --kind sql
+connections show main
+connections set main --set host=db2.example.com --ask password
+connections default cache
+connections rm cache --force</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>add</code> acepta <code ngNonBindable>--type</code>, <code ngNonBindable>--description</code>, <code ngNonBindable>--set key=value</code> (repetible), <code ngNonBindable>--ask &lt;secretfield&gt;</code> (pide el valor sin mostrarlo al escribir) y <code ngNonBindable>--default</code>. <code ngNonBindable>set</code> acepta <code ngNonBindable>--set</code> y <code ngNonBindable>--ask</code>.</li>
+    <li><code ngNonBindable>--set key=</code> borra un campo. <code ngNonBindable>--set key=secret://name</code> hace del campo una referencia a un secreto compartido.</li>
+    <li>Un host, puerto o ajuste TLS cambiado vuelve a pedir los campos secretos, como en la Console.</li>
+    <li>Los permisos son los de las rutas: <code ngNonBindable>connections:read</code> para listar, mostrar y ver los tipos, <code ngNonBindable>connections:write</code> para el resto.</li>
+</ul>

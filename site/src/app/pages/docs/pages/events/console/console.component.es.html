@@ -1,0 +1,34 @@
+<!-- source: 483806af9c97968e -->
+<h1>La página Eventos</h1>
+<p>La página <strong>Eventos</strong> de <a routerLink="/docs/console">Qodalis Console</a> muestra lo que anuncia el servidor. Requiere <code ngNonBindable>events:read</code>. La pestaña y los filtros se guardan en la dirección, así que puedes enviar un enlace. Un servidor anterior al protocolo v2 recibe la página antigua.</p>
+<h2 id="live">En vivo</h2>
+<p>Elige qué observar: patrones de tipo como fichas (<code ngNonBindable>job:*</code>) o tipos elegidos del catálogo, agrupados por plugin. <strong>No se observa nada hasta que eliges.</strong> La Console recuerda tu última elección en el navegador. El servidor hace el filtrado, así que la página nunca recibe lo que no pediste. Una fila tiene la hora, el tipo, el origen y un resumen. Ábrela para ver el sobre, los datos, <strong>Copiar como JSON</strong> y <strong>Eventos relacionados</strong>: los eventos con el mismo id de correlación, dibujados como la cadena según su causa. Cuando la cadena es la ejecución de un flujo o de un trabajo, hay un enlace a ella. Puedes pausar, limpiar y ver un contador de los eventos descartados porque el navegador fue demasiado lento.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-live-picker.webp" alt="Elegir los tipos que observar desde el catálogo" loading="lazy" />
+    <figcaption>En vivo: elige patrones o tipos del catálogo</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-detail.webp" alt="El detalle de un evento" loading="lazy" />
+    <figcaption>Un evento: el sobre, los datos y los eventos relacionados</figcaption>
+</figure>
+<h2 id="history">Historial</h2>
+<p>Los últimos 1000 eventos <strong>de esta copia del servidor</strong>, con filtros por patrón de tipo, texto e id de correlación, paginados. El detalle es el mismo. Es una vista para personas, no un registro: se guarda en memoria y se recorta según tu audiencia.</p>
+<h2 id="catalog">Catálogo</h2>
+<p>Todos los tipos, agrupados por plugin y con búsqueda: la descripción, quién puede verlo en palabras («Usuarios con sesión iniciada», «Personas con jobs:read», «Solo el usuario afectado», «Solo el servidor»), insignias (local, publicable, no arranca flujos ni trabajos, propio), los campos, un ejemplo y <strong>quién reacciona</strong> (los grupos de entrega cuyo patrón coincide, con su plugin). Con <code ngNonBindable>events:publish</code>, un tipo publicable tiene <strong>Publicar un evento de prueba</strong>: un formulario construido a partir de sus campos; el resultado aparece en En vivo. Con <code ngNonBindable>events:admin</code> hay <strong>Nuevo tipo de evento</strong>, y editar y eliminar para los tipos propios.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-catalog.webp" alt="El catálogo de tipos de evento" loading="lazy" />
+    <figcaption>El catálogo: tipos, audiencia en palabras e insignias</figcaption>
+</figure>
+<h2 id="delivery">Colas</h2>
+<p>El transporte (su nombre, si es duradero, el id de esta copia y el número de copias cuando se conoce) y la tabla de grupos: grupo, patrón, plugin, pendientes, en curso, cartas muertas y última entrega. Un grupo con cartas muertas las abre (<code ngNonBindable>events:admin</code>): paginadas, con tipo, hora, intentos, error y datos y, para quien tiene <code ngNonBindable>events:operate</code>, <strong>Reintentar</strong> y <strong>Descartar</strong> para la selección o para todo el grupo, cada uno tras una confirmación (un grupo del sistema te pide que escribas su nombre). En un transporte que no es duradero, una nota avisa de que los grupos y las cartas muertas se pierden al reiniciar.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-dead-letters.webp" alt="Las cartas muertas de un grupo" loading="lazy" />
+    <figcaption>Cartas muertas de un grupo, con Reintentar y Descartar</figcaption>
+</figure>
+<h2 id="connections">Conexiones</h2>
+<p>Quién está conectado (<code ngNonBindable>events:admin</code>): usuario, desde cuándo, dirección, protocolo, suscripciones, enviados y descartados, paginado.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-connections.webp" alt="La pestaña Conexiones" loading="lazy" />
+    <figcaption>Conexiones: cada socket abierto</figcaption>
+</figure>
+<p>La página está en los once idiomas de la Console, sus listas están paginadas y cada pestaña tiene su propio límite de errores.</p>

@@ -1,0 +1,56 @@
+<!-- source: 130cc9bc0436dc2f -->
+<h1>Vue d’ensemble du cache</h1>
+<p>Le serveur a <strong>un seul cache</strong>. Les plugins, votre propre code et la couche HTTP s’en servent pour éviter de répéter un travail lent : un appel à un autre service, une longue requête, une réponse déjà construite. Il a une petite API, des étiquettes pour supprimer des groupes d’entrées, une protection contre de nombreux appelants qui font le même travail en même temps, et il peut vivre en mémoire ou dans Redis pour que plusieurs copies du serveur le partagent.</p>
+<h2 id="shape">La forme du cache</h2>
+<ul>
+    <li>Les valeurs sont du <strong>JSON</strong>. Elles sont sérialisées à l’écriture et analysées à chaque lecture : deux lecteurs ne partagent donc jamais un objet.</li>
+    <li>Une clé fait de 1 à 512 caractères, sans caractères de contrôle. Son <strong>espace de noms</strong> est le texte avant le premier <code ngNonBindable>:</code> (<code ngNonBindable>default</code> quand il n’y en a pas).</li>
+    <li>Chaque entrée a une durée de vie. Par défaut, 300 secondes (<code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>).</li>
+    <li>Une entrée de plus de 1 Mo n’est pas stockée (et elle est comptée dans <code ngNonBindable>rejected</code>).</li>
+    <li><code ngNonBindable>undefined</code> veut dire « absent ». <code ngNonBindable>null</code> est une valeur.</li>
+    <li>Quand le magasin échoue, le cache répond « absent » et signale que le service <code ngNonBindable>cache</code> est en échec. Le cache ne lève jamais d’exception parce que le backend a échoué.</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const cache = context.cache;   // in a plugin: keys are "&lt;plugin id&gt;:..." underneath
+await cache.set('rates:EUR', rates, &#123; ttl: 600, tags: ['rates'] &#125;);
+const hit = await cache.get&lt;Rates&gt;('rates:EUR');
+const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600 &#125;);
+await cache.deleteByTag('rates');</code></pre>
+</div>
+<p>Les pages suivantes : <a routerLink="/docs/cache/api">l’API</a>, <a routerLink="/docs/cache/one-mechanism">un seul mécanisme pour chaque fonctionnalité</a> (la règle pour les auteurs de plugins, ce qui atteint chaque copie, l’onglet Cache), <a routerLink="/docs/cache/stores">les magasins</a>, <a routerLink="/docs/cache/http">le cache HTTP</a>, <a routerLink="/docs/cache/configuration">configuration, API et commandes</a>.</p>
+<h2 id="safe">Ce qu’on peut mettre en cache, et ce qu’on ne peut pas</h2>
+<p>Mettez en cache ce qui est identique pour toute personne qui peut le demander, et dont une erreur de quelques secondes ne coûte rien : taux de change, liste de plugins de la boutique de plugins, schéma d’une source de données, page publique. Ne mettez <strong>pas</strong> en cache :</p>
+<ul>
+    <li><strong>Qui est quelqu’un.</strong> Ne placez jamais une session, un jeton d’API ou les permissions d’un appelant dans un magasin <strong>partagé</strong> (Redis). Un Redis que plusieurs déploiements partagent, ou dans lequel quelqu’un peut écrire, ne doit pas pouvoir connecter un appelant. Le plugin users garde cela dans <code ngNonBindable>cache.local</code> (ci-dessous), dans la mémoire du processus.</li>
+    <li><strong>Les réponses qui dépendent de qui demande</strong>, sauf si la clé dit qui demande. Le <a routerLink="/docs/cache/http" fragment="response">cache des réponses</a> refuse une requête avec <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> ou <code ngNonBindable>X-Api-Key</code>, ou venant d’un appelant connecté.</li>
+    <li><strong>Tout ce qu’un retard ne peut pas se permettre</strong> : un solde, un stock, le résultat d’un paiement.</li>
+    <li><strong>Les secrets.</strong> Un magasin partagé, ce sont des données au repos ailleurs.</li>
+</ul>
+<h2 id="local"><code ngNonBindable>cache.local</code></h2>
+<p><code ngNonBindable>cache.local</code> est un second cache que tout serveur possède. C’est <strong>toujours la mémoire de ce processus</strong>, quel que soit le magasin monté, avec 5 000 entrées et 16 Mo. Il est listé comme le magasin <code ngNonBindable>local</code> (l’onglet Cache de la Console l’appelle « Local (ce processus) »), et une entrée privée n’affiche jamais sa valeur. Mettez-y ce qui ne doit pas venir d’un magasin partagé. Le plugin users s’en sert pour l’<strong>identité</strong> : qui est une session ou un jeton et ce que cette personne peut faire, sous <code ngNonBindable>users:principal:&lt;token hash&gt;</code>. Il contient ce que les gestionnaires de requêtes ont toujours reçu (l’utilisateur avec ses champs publics, les permissions effectives, la ligne de la session ou du jeton), jamais un hash de mot de passe, un hash de jeton ou un secret. Le réglage <code ngNonBindable>principalCacheSeconds</code> (0 à 60, 10 par défaut) contrôle la durée. Un changement qui met fin à un accès ou le modifie (une session déconnectée ou expulsée, un jeton supprimé, un utilisateur, un groupe, un mot de passe ou une permission modifié) supprime les identités en cache <strong>aussitôt sur la copie qui l’a fait</strong>. Sur les autres copies, il arrive par les événements <code ngNonBindable>user:*</code>, <code ngNonBindable>group:*</code>, <code ngNonBindable>session:*</code> et <code ngNonBindable>token:*</code>. Avec plusieurs copies et le transport en mémoire, une autre copie peut continuer à honorer une session révoquée jusqu’à <code ngNonBindable>principalCacheSeconds</code> ; utilisez un transport par base de données ou RabbitMQ, ou mettez la valeur à 0. Voir <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">sécurité et déploiement</a>.</p>
+<h2 id="used">Où le serveur s’en sert</h2>
+<ul>
+    <li>les listes et détails de la <strong>boutique de plugins</strong> dans le plugin d’administration (300 secondes ; <code ngNonBindable>?refresh=1</code> interroge de nouveau la boutique, au plus une fois toutes les 10 secondes pour chaque liste ou détail)</li>
+    <li>le <strong>schéma d’une source de données</strong> (600 secondes ; la clé contient un hash des objets autorisés et des colonnes exclues ; <code ngNonBindable>?refresh=1</code> au plus une fois toutes les 10 secondes par source)</li>
+    <li>les réponses de la <strong>météo</strong> (10 minutes)</li>
+    <li>la dernière <strong>vérification des mises à jour</strong> de la Console et du serveur (une copie vérifie, les autres la lisent), et <code ngNonBindable>GET /flows/stats</code> (10 secondes)</li>
+    <li>les résultats des étapes de flows qui le demandent (<a routerLink="/docs/flows/caching">Les flows et le cache</a>), dans un espace de noms privé</li>
+    <li>les fichiers statiques de la Console et les routes de schéma des flows et des jobs (cache HTTP), et l’API de contenu publique (cache des réponses)</li>
+</ul>
+
+<h2 id="next">La suite</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/cache/api">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">L’API du cache</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/one-mechanism">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Un seul mécanisme, plusieurs copies</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/stores">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Magasins</span>
+    </a>
+</div>

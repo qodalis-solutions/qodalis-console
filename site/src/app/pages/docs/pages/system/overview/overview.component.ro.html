@@ -1,0 +1,49 @@
+<!-- source: 9006661540fc02ca -->
+<h1>Pagina Sistem</h1>
+<p>
+    Sistem este locul unde te uiți la serverul însuși, nu la un singur plugin. Este o pagină cu până la opt file, iar o filă se arată doar unei persoane care o poate folosi.
+    Pagina este pentru administratori: spune la ce întrebare răspunde fiecare filă și unde se află ghidul ei.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/system-server.webp" alt="Pagina Sistem, fila Server: ce este serverul și copiile care rulează" loading="lazy" />
+    <figcaption>Pagina Sistem, fila Server</figcaption>
+</figure>
+
+<h2 id="how-it-works">Cum funcționează filele</h2>
+<ul>
+    <li>Fila face parte din adresă: <code ngNonBindable>/system/&lt;tab&gt;</code>, de exemplu <code ngNonBindable>/system/health</code>. Vechea adresă <code ngNonBindable>/config</code> duce la fila Configurare.</li>
+    <li>O filă pe care nu ai voie s-o folosești nu apare în bară, iar adresa ei te trimite la fila Server.</li>
+    <li>Fila Token-uri API poate fi ascunsă din meniu de un administrator; adresa ei o deschide în continuare.</li>
+    <li>Fiecare filă eșuează independent: o eroare apare pe loc, cu un buton Reîncearcă, iar celelalte file continuă să funcționeze.</li>
+</ul>
+
+<h2 id="tabs">Ce filă pentru ce întrebare</h2>
+<table>
+    <thead><tr><th>Întrebare</th><th>Fila</th></tr></thead>
+    <tbody>
+        <tr><td>Ce este acest server, ce versiune are și câte copii rulează?</td><td><strong>Server</strong>. Cu mai multe copii, listează fiecare copie, pluginurile ei și ce rulează, plus probleme precum un plugin care nu rulează nicăieri. Vezi <a routerLink="/docs/events/copies">Mai multe copii</a>.</td></tr>
+        <tr><td>Cum este setată o setare și cum o schimb?</td><td><strong>Configurare</strong> (<code ngNonBindable>config:read</code>): setările serverului și ale pluginurilor lui, grupate pe furnizori. Setările care se pot schimba la rulare sunt editabile.</td></tr>
+        <tr><td>Ce baze de date, cache-uri și brokeri folosește serverul?</td><td><strong>Conexiuni</strong>. Vezi <a routerLink="/docs/connections/overview">Conexiuni</a>.</td></tr>
+        <tr><td>Unde se păstrează parolele și cheile?</td><td><strong>Secrete</strong>. Vezi <a routerLink="/docs/secrets/overview">Secrete</a>.</td></tr>
+        <tr><td>Cum se autentifică un script sau un client AI?</td><td><strong>Token-uri API</strong>. Un token conține doar permisiunile pe care le alegi. Ale tale sunt listate; ale tuturor, cu <code ngNonBindable>tokens:read</code>.</td></tr>
+        <tr><td>Funcționează tot ce îi trebuie serverului?</td><td><strong>Stare</strong>. Vezi <a routerLink="/docs/system/health">Sănătate</a>.</td></tr>
+        <tr><td>Ce păstrează serverul pentru mai târziu?</td><td><strong>Cache</strong>: spațiile lui de nume și intrările, cu posibilitatea de a le goli. Vezi <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">un singur mecanism de cache</a>.</td></tr>
+        <tr><td>Ce vede un vizitator când ceva eșuează?</td><td><strong>Pagini de eroare</strong>: paginile pentru 404, 403, 500 și mentenanță (503), cu previzualizare pentru desktop și telefon, și comutatorul <em>Mod mentenanță</em>. Salvarea cere permisiunea de a scrie setări.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Sănătate</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Prezentare și stare</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Consola: un tur ghidat</span>
+    </a>
+</div>

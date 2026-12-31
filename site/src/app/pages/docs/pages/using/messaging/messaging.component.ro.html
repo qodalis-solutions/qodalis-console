@@ -1,0 +1,58 @@
+<!-- source: bddc74a7e7ce09e2 -->
+<h1>Mesagerie</h1>
+<p>
+    Pagina Mesagerie arată ce a trimis serverul către oameni (e-mail, SMS, push și chat) și te lasă să gestionezi cum. Pagina este pentru administratori și pentru dezvoltatorii care trimit mesaje din pluginuri.
+    Citirea cere <code ngNonBindable>messaging:read</code>; trimiterea, gestionarea și starea furnizorilor au propriile permisiuni.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/messaging.webp" alt="Pagina Mesagerie, tabul Jurnal: mesajele trimise, cu canal, destinatar, stare și oră" loading="lazy" />
+    <figcaption>Pagina Mesagerie</figcaption>
+</figure>
+
+<h2 id="how-it-works">Cum funcționează trimiterea</h2>
+<p>
+    Un plugin sau aplicația gazdă trimite un mesaj pe un canal, cu un șablon sau cu un text. Mesajul intră într-o coadă, se reîncearcă dacă eșuează și este livrat de un furnizor. Dacă un furnizor eșuează, îl poate înlocui alt furnizor al aceluiași canal.
+    Furnizorii sunt pachete separate (SMTP, Resend, FCM, Telegram). Fiecare destinatar are o limită de rată, iar respingerile și reclamațiile alimentează o listă de suprimare, ca să nu scrii unei adrese care te respinge.
+</p>
+
+<h2 id="tabs">Taburile</h2>
+<table>
+    <thead><tr><th>Tab</th><th>La ce servește</th></tr></thead>
+    <tbody>
+        <tr><td>Jurnal</td><td>Jurnalul livrărilor: fiecare mesaj cu starea lui. Filtrează după stare, canal, destinatar, șablon și etichetă. Deschide unul pentru detalii.</td></tr>
+        <tr><td>Șabloane</td><td>Șabloanele pe tip, canal și limbă. Editează unul și vezi-l randat.</td></tr>
+        <tr><td>Furnizori</td><td>Furnizorii creați din tipurile de furnizori pe care le are serverul, cu starea lor. Secretele furnizorilor sunt păstrate criptat când pluginul are un <code ngNonBindable>secret</code> (setează-l și păstrează-l la reporniri).</td></tr>
+        <tr><td>Suprimări</td><td>Adresele către care serverul nu va scrie.</td></tr>
+        <tr><td>Inbox de captură</td><td>Mesajele păstrate aici când serverul rulează cu furnizorul de dezvoltare <code ngNonBindable>capture</code> (setarea <code ngNonBindable>devProvider</code>) în loc de un furnizor real.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="send-a-message">Trimite un mesaj din cod</h2>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>await messaging.service.send(&#123;
+    channel: 'email', to: ['ana@example.com'],
+    template: 'order.shipped', data: &#123; id: 42, name: 'Ana' &#125;,
+    idempotencyKey: 'order-42-shipped',
+&#125;);</code></pre>
+</div>
+<p>
+    Cheia de idempotență oprește trimiterea de două ori a aceluiași mesaj. Pentru builder, furnizori și linkurile de dezabonare din e-mailurile de marketing, vezi README-ul pluginului.
+    Dintr-un <a routerLink="/docs/flows/overview">flow</a>, pasul <code ngNonBindable>messaging.send</code> trimite un mesaj.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Pluginuri și Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Jurnale și audit</span>
+    </a>
+</div>

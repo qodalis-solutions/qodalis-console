@@ -1,0 +1,35 @@
+<!-- source: 8d931936a1af0a1a -->
+<h1>Outbox-ul</h1>
+<p>Uneori modifici date și anunți asta. Dacă modificarea este confirmată, dar anunțul se pierde (procesul s-a oprit între ele), celelalte părți nu află niciodată de ea. Dacă anunți întâi și modificarea eșuează apoi, ele află despre ceva ce nu s-a întâmplat. <strong>Outbox-ul</strong> le rezolvă pe amândouă: scrii evenimentul <strong>în aceeași tranzacție</strong> cu modificarea, iar serverul îl publică după aceea.</p>
+<h2 id="how">Cum funcționează</h2>
+<p>1. În tranzacția ta de bază de date, apelezi <code ngNonBindable>enqueue</code> pe outbox. Acesta inserează un rând în aceeași tranzacție. 2. Dacă tranzacția este anulată, rândul pleacă odată cu ea. Dacă este confirmată, rândul rămâne. 3. Un releu citește până la 100 de rânduri în fiecare secundă, în ordinea în care au fost scrise, de pe <strong>o singură copie la un moment dat</strong> pentru fiecare bază de date, și dă fiecare rând transportului de evenimente. Un rând se șterge abia după ce transportul l-a luat și rămâne cât timp transportul îl refuză. Dacă serverul se oprește între timp, releul își reia lucrul la următoarea pornire. Evenimentul ajunge <strong>cel puțin o dată</strong>.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// in a plugin: context.outbox(databaseName); in your own server code: databases.outbox(databaseName)
+const outbox = context.outbox('main');
+
+await connection.session(async (db) =&gt; &#123;
+    await db.exec('BEGIN');
+    await db.query('INSERT INTO orders ...', [/* ... */]);
+    await outbox.enqueue(db, 'order:placed', &#123; id &#125;, &#123; permission: 'orders:read' &#125;);   // you own the transaction
+    await db.exec('COMMIT');   // ROLLBACK on an error: the row goes with the change
+&#125;);</code></pre>
+</div>
+<p><code ngNonBindable>enqueue(session, type, data?, audience?, options?)</code>: <code ngNonBindable>options</code> sunt câmpurile plicului (<code ngNonBindable>source</code>, <code ngNonBindable>id</code>, <code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code>, <code ngNonBindable>hops</code>, <code ngNonBindable>local</code>).</p>
+<h2 id="source">De la cine vine evenimentul</h2>
+<p>Handle-ul pe care îl primește un plugin <strong>pune în rând id-ul acelui plugin</strong>. Un plugin nu poate numi altă sursă, orice ar pune în <code ngNonBindable>options</code>. Handle-ul propriu al gazdei poate numi o sursă. Releul publică fiecare rând cu sursa înscrisă și verifică <strong>proprietatea</strong> ca la orice publicare. Un rând cu sursa <code ngNonBindable>store</code> și un tip pe care <code ngNonBindable>store</code> l-a declarat pleacă mai departe. Un rând cu sursa <code ngNonBindable>store</code> și <code ngNonBindable>user:deleted</code> (declarat de pluginul users, nepublicabil) este <strong>refuzat</strong>: este consemnat în jurnal, scos ca să nu blocheze releul și numărat. Un plugin nu poate folosi outbox-ul ca să publice tipul altui plugin.</p>
+<h2 id="when">Când îl folosești</h2>
+<p>Folosește-l când pierderea anunțului ar fi o eroare: o plată a fost înregistrată și un flux trebuie să pornească, un utilizator a fost creat și trebuie să plece un mesaj de bun venit. Pentru evenimentele care sunt doar un semnal (un cache ar trebui reîmprospătat, un ecran ar trebui reîncărcat), un simplu <code ngNonBindable>publish</code> este de ajuns.</p>
+<h2 id="python">Exemplu în Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># in a plugin: context.outbox(database_name); in your own server code: databases.outbox(database_name)
+outbox = context.outbox("main")
+
+async with connection.session() as db:
+    await db.exec("BEGIN")
+    await db.query("INSERT INTO orders ...", [])
+    await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
+    await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
+</div>
+<p class="note">Exemplele pentru .NET vor fi adăugate când este gata portul. </p>

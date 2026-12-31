@@ -1,0 +1,109 @@
+<!-- source: d75a4b9399200ee4 -->
+<h1>Aggiornare e novità</h1>
+<p>
+    Ogni pacchetto Qodalis ha un solo numero di versione: la Console, il suo kit e i suoi moduli, i tre server con i loro
+    plugin e i pacchetti di Qodalis CLI si muovono insieme. Questa pagina è per chi gestisce un server e vuole sapere
+    che cosa fare quando la versione cambia e che cosa ha aggiunto ogni rilascio recente. L'elenco completo delle modifiche è il
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog su GitHub</a>.
+</p>
+
+<h2 id="before-you-upgrade">Prima di aggiornare</h2>
+<ol>
+    <li>Leggi nel changelog la sezione della versione a cui passi e, se c'è, il suo elenco «Changes that need action».</li>
+    <li>Per i server, leggi la stessa sezione del changelog di ogni server che esegui (Node, .NET, Python).</li>
+    <li>Ferma ogni copia di un server prima del primo avvio di una versione il cui changelog dice che aggiorna i dati salvati (la 3.1 lo faceva), così due copie non scrivono mai i dati salvati in due formati.</li>
+    <li>Aggiorna insieme i pacchetti del server e i plugin. Non aggiornare mai un pacchetto da solo.</li>
+</ol>
+
+<h2 id="from-3-0-to-3-1">Da 3.0 a 3.1</h2>
+<p>
+    La 3.1 ha rinominato in <code>qd</code> tutto ciò che diceva <code>qcli</code>. La Console richiede server della versione 3.1 o successiva.
+    Tre cose richiedono un tuo intervento:
+</p>
+<ol>
+    <li>
+        <strong>Usa il nuovo indirizzo.</strong> La Console si trova su <code>/qd/admin</code> (era <code>/qcli/admin</code>).
+        Aggiorna i segnalibri, i link e le regole di un reverse proxy. Il portale, i moduli e il documento OpenAPI si sono spostati
+        allo stesso modo: <code>/qd/portal</code>, <code>/qd/modules</code>, <code>/qd/api</code>.
+    </li>
+    <li>
+        <strong>Accedi di nuovo.</strong> La Console salva il token di sessione con un nuovo nome e non copia quello vecchio.
+        Il server termina anche le vecchie sessioni e i vecchi token API: i token che iniziano con <code>qcli_pat_</code> smettono di funzionare.
+        Creane di nuovi, che iniziano con <code>qd_pat_</code>.
+    </li>
+    <li>
+        <strong>Rinomina le variabili d'ambiente.</strong> Un server in cui è ancora impostata una variabile <code>QCLI_*</code>
+        si rifiuta di avviarsi. Usa <code>QD_*</code>.
+    </li>
+</ol>
+<p>
+    Il primo avvio di un server 3.1 aggiorna anche i dati salvati: le tabelle <code>Qcli*</code> diventano <code>Qd*</code>
+    e la cartella dei dati predefinita <code>qcli-data</code> diventa <code>qd-data</code>.
+</p>
+<p class="note">
+    Un plugin della Console che hai scritto va ricompilato con <code>&#64;qodalis/console-kit</code> 3.1. Il contratto di stile si è spostato
+    da <code>qcli</code> a <code>qd</code> (la classe <code>.qd-extension</code>, le variabili CSS <code>--qd-*</code>),
+    quindi un plugin compilato con il kit 3.0 non viene stilizzato da una Console 3.1 finché non lo ricompili. Vedi
+    <a routerLink="/docs/extensions">Scrivere una pagina della Console</a>.
+</p>
+<p>La Console porta con sé le tue preferenze da sola al primo caricamento: la lingua, il tema e le altre impostazioni che conserva nel browser.</p>
+
+<h2 id="the-old-dashboard-names">I vecchi nomi «dashboard»</h2>
+<p>
+    Prima della 1.0.0-beta.33 l'interfaccia di amministrazione si chiamava dashboard. È stata rinominata Qodalis Console e la 3.1 ha rimosso i
+    vecchi nomi senza alias. Se ne trovi qualcuno, sostituiscilo:
+</p>
+<table>
+    <thead>
+        <tr><th>Vecchio</th><th>Ora</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Pacchetti <code>&#64;qodalis/cli-server-dashboard*</code> e <code>&#64;qodalis/cli-dashboard-module-*</code></td><td><code>&#64;qodalis/console</code>, <code>&#64;qodalis/console-kit</code>, <code>&#64;qodalis/console-module-&lt;name&gt;</code></td></tr>
+        <tr><td><code>addDashboardExtension</code>, <code>admin dashboard ...</code></td><td><code>addConsoleExtension</code>, <code>admin console ...</code></td></tr>
+        <tr><td>Permesso <code>dashboard:install</code></td><td><code>console:install</code></td></tr>
+        <tr><td>Route <code>/api/v1/qd/dashboard/*</code></td><td><code>/api/v1/qd/console/*</code></td></tr>
+        <tr><td>Nomi del kit <code>useDashboard</code>, <code>fakeDashboard</code>, <code>DashboardExtension*</code>, <code>context.dashboardVersion</code></td><td><code>useConsole</code>, <code>fakeConsole</code>, <code>ConsoleExtension*</code>, <code>context.consoleVersion</code></td></tr>
+    </tbody>
+</table>
+<p>
+    Il Plugin store invia ancora <code>kind: "dashboard"</code> per un plugin della Console, e la Console lo legge come
+    <code>console</code>. Le forme di manifest <code>qodalis-dashboard-plugin</code> e <code>qodalis.dashboardApi</code> sono ancora accettate.
+</p>
+
+<h2 id="whats-new">Che cosa c'è di nuovo in ogni rilascio</h2>
+<h3 id="v3-4">3.4: il costruttore di siti</h3>
+<p>
+    Una nuova pagina <strong>Sito</strong> costruisce siti web: pagine di blocchi, temi, moduli, menu, versioni e indirizzi.
+    La pagina Plugin ora mostra che cosa può fare un plugin prima di installarlo, e la pagina File trasmette i file grandi in streaming.
+    Il menu a sinistra si riduce alle icone con Ctrl+B (Cmd+B su un Mac). Inizia dalla
+    <a routerLink="/docs/site/overview">panoramica del costruttore di siti</a>.
+</p>
+<h3 id="v3-3">3.3</h3>
+<p>Nessuna modifica nella Console. I server hanno ottenuto un plugin che conserva la cronologia dei log in Seq, che la pagina Log poi mostra.</p>
+<h3 id="v3-2">3.2: la procedura guidata di configurazione</h3>
+<p>
+    Un plugin del server dal Plugin store che richiede impostazioni apre una procedura guidata subito dopo l'installazione, e la sua scheda mostra
+    <strong>Continua configurazione</strong> finché non la termini. Vedi
+    <a routerLink="/docs/using/plugins" fragment="setup-wizard">Plugin e il Plugin store</a>.
+</p>
+<h3 id="v3-1">3.1</h3>
+<p>La rinomina in <code>qd</code>: vedi la sezione qui sopra.</p>
+<h3 id="v3-0">3.0</h3>
+<p>
+    Il primo rilascio stabile. Il Terminale gira su Qodalis CLI 3 con il preset completo di comandi. Connessioni, Segreti e Token API
+    sono diventati schede della pagina Sistema, con il vault, le cartelle con regole di accesso e i vault collegati. Vedi
+    <a routerLink="/docs/connections/overview">Connessioni</a> e <a routerLink="/docs/secrets/overview">Segreti</a>.
+    Un plugin del terminale compilato per CLI 2 viene rifiutato finché il suo autore non rilascia una versione per CLI 3.
+</p>
+
+<h2 id="next">Avanti</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/getting-started">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Per Iniziare</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Scrivere una pagina della Console</span>
+    </a>
+</div>

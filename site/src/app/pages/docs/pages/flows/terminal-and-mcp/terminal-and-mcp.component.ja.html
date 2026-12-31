@@ -1,0 +1,161 @@
+<!-- source: 3f859e087a4267b8 -->
+<h1>ターミナルと MCP</h1>
+<p>フローは、プラグインが登録する<strong>サーバーコマンド</strong> <code ngNonBindable>flows</code> で操作できます。どのクライアントの Web ターミナル（Console のターミナルページ、Web CLI、モバイルアプリ）でも動き、web-cli のパッケージは必要ありません。Console のビルダーでできることは、すべてコマンドからも行えます。同じ操作は MCP を通じて AI クライアントにも提供されます。</p>
+<p>2 つの <code ngNonBindable>delete</code> コマンドを除くすべてのサブコマンドは <code ngNonBindable>--json</code> を受け付け、<a routerLink="/docs/flows/api">API</a> が返すとおりの応答をそのまま出力します。一覧は <code ngNonBindable>--skip</code> と <code ngNonBindable>--take</code> を受け付けます（1 ページ最大 100 行）。各サブコマンドは必要な権限を宣言しています（表の最後の列）。サービスはさらに細かいルールを改めて確認するので、<code ngNonBindable>flows:run</code> だけを持つ人は、フローを実行できても編集はできません。権限については<a routerLink="/docs/flows/permissions">権限のページ</a>で説明しています。</p>
+<h2 id="flows-and-versions">フロー</h2>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>内容</th><th>権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows list [--q &lt;text&gt;] [--enabled true|false] [--skip n] [--take n] [--json]</code></td><td>フローの一覧: 名前、タイトル、状態、公開済みバージョン（後ろに <code ngNonBindable>*</code> が付いていれば、下書きに変更があります）、トリガー、最後の実行。<code ngNonBindable>flows</code> だけでも同じ結果になります</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows show &lt;name&gt; [--yaml] [--json]</code></td><td>状態、公開済みバージョン、トリガー、由来、下書きのリビジョン、各ステップとその行き先、下書きの問題。<code ngNonBindable>--yaml</code> を付けると、フローを YAML で出力します</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows validate &lt;name&gt; [--json]</code></td><td>下書きを検査して問題を一覧表示します。無効な場合の終了コードは 1 です</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows steps [--json]</code></td><td>ステップのカタログ: タイプ、グループ、タイトル、利用可否、各ステップに必要な権限</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows publish &lt;name&gt; [--note &lt;text&gt;]</code></td><td>下書きを新しいバージョンとして公開します</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows enable &lt;name&gt;</code>, <code ngNonBindable>flows disable &lt;name&gt;</code></td><td>フローの自動トリガーをオンまたはオフにします。有効にするには公開済みバージョンが必要です</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows duplicate &lt;name&gt; --as &lt;new-name&gt;</code></td><td>下書きを新しい名前でコピーします（コード由来のフローも可）</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows delete &lt;name&gt; --yes [--force]</code></td><td>フローと、そのバージョンおよび実行を削除します。<code ngNonBindable>--force</code> を付けると、アクティブな実行があっても削除します（実行はキャンセルされます）。<code ngNonBindable>--yes</code> がないと拒否されます</td><td><code ngNonBindable>flows:edit</code></td></tr>
+    </tbody>
+</table>
+<h2 id="running">実行と監視</h2>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>内容</th><th>権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows run &lt;name&gt; --debug [--pause first|each] [--break &lt;step&gt;] [--mock '&lt;step&gt;=&lt;port&gt;[:&lt;json&gt;]'] [--from-run &lt;id&gt;]</code>, <code ngNonBindable>flows run trace &lt;id&gt; [--step &lt;id&gt;]</code>, <code ngNonBindable>flows run debug &lt;id&gt; step|continue|stop</code></td><td>デバッグ実行: <a routerLink="/docs/flows/tracing-and-debugging">トレースとデバッグ</a>をご覧ください</td><td><code ngNonBindable>flows:edit</code> と <code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows run &lt;name&gt; [--input '&lt;json&gt;'] [--draft] [--wait]</code></td><td>実行を開始します。<code ngNonBindable>--input</code> は手動トリガーの入力、<code ngNonBindable>--draft</code> は公開済みバージョンではなく下書きを実行します（<code ngNonBindable>flows:edit</code> も必要）。<code ngNonBindable>--wait</code> は終了まで待ち、ステータスと出力またはエラーを表示して、実行が completed でなければ終了コード 1 で終わります</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows stats [--range 1h|24h|7d]</code></td><td><code ngNonBindable>GET /stats</code> の概要をテキストで表示します。フロー、いま起きていること、実行、所要時間、そのあと最も忙しいフローと失敗しているフローを表にします。<code ngNonBindable>--json</code> は応答そのものを出力します。<a routerLink="/docs/flows/stats">フローの状況</a>をご覧ください</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs [--flow &lt;name&gt;] [--status &lt;s&gt;] [--skip n] [--take n]</code></td><td>実行の一覧を新しい順に表示します。<code ngNonBindable>--status</code> には、<code ngNonBindable>queued</code>、<code ngNonBindable>running</code>、<code ngNonBindable>waiting</code>、<code ngNonBindable>completed</code>、<code ngNonBindable>failed</code>、<code ngNonBindable>cancelled</code>、<code ngNonBindable>timed_out</code> のうち 1 つ、またはカンマ区切りで複数を指定します。<code ngNonBindable>flows runs list</code> も同じです</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs show &lt;id&gt;</code></td><td>1 件の実行と、その最初の 100 ステップ</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs cancel &lt;id&gt;</code></td><td>終了していない実行をキャンセルします（実行中のステップには中止シグナルが送られます）</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs retry &lt;id&gt;</code></td><td>失敗またはタイムアウトした実行を、失敗したステップからやり直します</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows runs prune --older &lt;duration&gt; --yes</code></td><td><code ngNonBindable>30d</code>、<code ngNonBindable>12h</code>、<code ngNonBindable>90m</code> などの期間より古い完了済みの実行を削除します（最小 <code ngNonBindable>1m</code>）</td><td><code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows run hello --input '&#123;"name":"Ana"&#125;' --wait
+flows run refund-approval --input '&#123;"amount":120,"order":"A-17"&#125;'
+flows runs --flow refund-approval --status waiting
+flows runs show 3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10
+flows runs prune --older 30d --yes</code></pre>
+</div>
+<p>最初の例は <a routerLink="/docs/flows/examples" fragment="hello">hello</a> フローです。<code ngNonBindable>--wait</code> を付けると、ターミナルは <code ngNonBindable>Run &lt;id&gt;: completed</code> と、出力 <code ngNonBindable>&#123;"greeting":"Hello, Ana!"&#125;</code> を表示して終わります。</p>
+<h2 id="yaml">YAML: 検査、エクスポート、インポート</h2>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>内容</th><th>権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows check --definition '&lt;yaml&gt;' [--json]</code></td><td>テキストを読み込み、問題を <code ngNonBindable>line:column code message</code> の形式で一覧表示します。何も保存しません。問題があるときの終了コードは 1 です</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows export &lt;name&gt; [--json]</code></td><td>フローを YAML で出力します（<code ngNonBindable>--json</code> では <code ngNonBindable>&#123; yaml &#125;</code>）</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows import --definition '&lt;yaml or json&gt;' [--overwrite] [--json]</code></td><td>テキストにあるフローを下書きとしてインポートします。全部成功するか、まったくインポートされないかのどちらかです。<code ngNonBindable>--overwrite</code> は、Console にある同名のフローの下書きを置き換えます。<code ngNonBindable>enabled: true</code> のドキュメントは公開されて有効になり、そのためには <code ngNonBindable>flows:publish</code> と、フローが挙げているすべての権限も必要です</td><td><code ngNonBindable>flows:edit</code></td></tr>
+    </tbody>
+</table>
+<p>形式については <a routerLink="/docs/flows/yaml">YAMLで書くフロー</a>をご覧ください。ファイルやコード由来のフローが上書きされることはありません。</p>
+<h2 id="sources">定義のソース</h2>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>内容</th><th>権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows sources [--json]</code></td><td>定義のソース（コード、ファイル、ディレクトリ、パッケージ、プラグイン）を、種類、モード、フローの数、読み込み時刻、エラーとともに表示します</td><td><code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td><code ngNonBindable>flows sources reload &lt;id&gt;</code></td><td>1 つのソースをいま再読み込みします。障害があるときは以前のフローを保持し、終了コード 1 で終わります</td><td><code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<p>ソースについては<a routerLink="/docs/flows/files-and-code">ファイルとコードからのフロー</a>で説明しています。</p>
+<h2 id="tasks">人のためのタスク</h2>
+<p>タスクは、人を待つステップです（<a routerLink="/docs/flows/people">人とタスク</a>をご覧ください）。ここにあるものはすべて <code ngNonBindable>flows:tasks</code> が必要です。</p>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows tasks [--all] [--status &lt;s&gt;] [--skip n] [--take n]</code></td><td>自分の未完了のタスク（自分宛てのものと、自分が引き受けたもの）。<code ngNonBindable>--status</code> は <code ngNonBindable>open</code>、<code ngNonBindable>completed</code>、<code ngNonBindable>cancelled</code>、<code ngNonBindable>expired</code> のいずれかです（カンマ区切りで複数指定できます）。<code ngNonBindable>--all</code> はすべてのフローのすべてのタスクを表示し、<code ngNonBindable>flows:admin</code> が必要です</td></tr>
+        <tr><td><code ngNonBindable>flows tasks show &lt;id&gt;</code></td><td>タイトル、フローと実行、ステータス、操作できる人、結果の選択肢、引き受けた人、期限、説明、フォーム</td></tr>
+        <tr><td><code ngNonBindable>flows tasks claim &lt;id&gt;</code></td><td>タスクを引き受けます。自分が解放するまで、ほかの人は完了できません</td></tr>
+        <tr><td><code ngNonBindable>flows tasks release &lt;id&gt;</code></td><td>引き受けを手放します</td></tr>
+        <tr><td><code ngNonBindable>flows tasks complete &lt;id&gt; --outcome &lt;name&gt; [--values '&lt;json&gt;'] [--comment &lt;text&gt;]</code></td><td>結果の選択肢の 1 つを選んでタスクを完了します。実行はその結果に沿って続きます。値はタスクのフォームに照らして検査されます</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows tasks
+flows tasks show 8a1d3c70
+flows tasks claim 8a1d3c70
+flows tasks complete 8a1d3c70 --outcome approve --values '&#123;"note":"Checked with the customer"&#125;'
+flows tasks --all --status open,expired</code></pre>
+</div>
+<h2 id="actions">カスタムアクション</h2>
+<p>カスタムアクションは、コードなしで定義するステップです（<a routerLink="/docs/flows/custom-actions">カスタムアクション</a>をご覧ください）。定義は YAML または JSON のテキストです。</p>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>内容</th><th>権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows actions [list]</code></td><td>アクションの一覧: 名前、タイトル、グループ、由来、リビジョン（最初の 100 件）</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions show &lt;name&gt;</code></td><td>ステップタイプ、タイトル、グループ、由来、リビジョン、定義</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions create --definition '&lt;yaml or json&gt;'</code></td><td>アクションを作成します。定義に問題があるときは何も保存せず、問題を一覧表示します</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions update &lt;name&gt; --definition '&lt;yaml or json&gt;'</code></td><td>定義を置き換えます（名前は変更できません）</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions delete &lt;name&gt; --yes [--force]</code></td><td>アクションを削除します。<code ngNonBindable>--force</code> を付けると、フローが使っていても削除します</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions test &lt;name&gt; [--input '&lt;json&gt;']</code></td><td>アクションを自分の権限で 1 回実行します。何も保存しません。失敗したときの終了コードは 1 です</td><td><code ngNonBindable>flows:run</code> と、アクションの種類に必要な権限</td></tr>
+    </tbody>
+</table>
+<h2 id="mcp">MCP</h2>
+<p>プラグインは、サーバーの MCP エンドポイント（<code ngNonBindable>/api/qd/mcp</code>。オプトインで、Node では <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code>、Python では <code ngNonBindable>QdServerOptions(mcp=True)</code>、.NET では <code ngNonBindable>cli.AddMcp()</code>）にツールを追加します。これにより、Claude Code（<code ngNonBindable>&#64;qodalis/mcp-cli</code> 経由）やほかの MCP クライアントが、Console と同じ検証でフローの読み取り、作成、実行、監視を行えます。権限は、対応する API ルートのものと同じです。フローを削除するツールはありません。</p>
+<table>
+    <thead>
+        <tr><th>ツール</th><th>内容</th><th>権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows_list</code></td><td>フローの一覧: 名前、タイトル、有効かどうか、公開済みバージョン、トリガー、最後の実行。引数は <code ngNonBindable>q</code>、<code ngNonBindable>enabled</code>、<code ngNonBindable>page</code>、<code ngNonBindable>size</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_get</code></td><td>1 つのフローと、その下書きの定義、<code ngNonBindable>draftRevision</code>、下書きの問題</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_steps</code></td><td>ステップのカタログ。各タイプの設定スキーマ、ポート、グループ、利用可否、権限を含みます。フローを書く前に読んでください</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_schema</code></td><td>YAML で書くフローの JSON Schema。いま利用できるステップタイプから作られます</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_check_yaml</code></td><td>YAML（または JSON）を検査し、行、列、コード、メッセージを含む <code ngNonBindable>&#123; flows, errors &#125;</code> を返します。何も保存しません</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_export</code></td><td>フローを YAML テキストで返します</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_validate</code></td><td>フローの下書き、または渡した <code ngNonBindable>definition</code> を検査し、<code ngNonBindable>&#123; valid, issues &#125;</code> を返します</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_import</code></td><td>YAML テキストにあるフローを下書きとしてインポートします。全部成功するか、まったくインポートされないかのどちらかです。<code ngNonBindable>overwrite</code> は既存の下書きを置き換えます。<code ngNonBindable>enabled: true</code> のドキュメントは公開されて有効になります</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_save_draft</code></td><td><code ngNonBindable>definition</code> オブジェクトまたは <code ngNonBindable>yaml</code> から、フローを作成するか、既存フローの下書きを保存します。既存のフローには <code ngNonBindable>expectedRevision</code>（<code ngNonBindable>flows_get</code> で得た <code ngNonBindable>draftRevision</code>）を渡します</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_publish</code></td><td>下書きを公開します。公開する人は、フローが挙げているすべての権限を持っている必要があります</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows_set_enabled</code></td><td>公開済みのフローを有効または無効にします</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run</code></td><td>任意の <code ngNonBindable>input</code> を渡してフローを実行します（<code ngNonBindable>draft: true</code> で下書きを実行）。<code ngNonBindable>wait: true</code> のときは最大 60 秒待ち、実行と各ステップのステータスを返します。そうでなければ実行 ID を返します</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows_stats</code></td><td>概要: フロー、いま動いているもの、ステータス別の実行、所要時間、最も忙しいフローと失敗しているフロー。<code ngNonBindable>range</code> は <code ngNonBindable>1h</code>、<code ngNonBindable>24h</code>、<code ngNonBindable>7d</code> で、<code ngNonBindable>null</code> は既定値です</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_runs</code></td><td>実行の一覧を新しい順に返します。<code ngNonBindable>flow</code> または <code ngNonBindable>status</code> で絞り込めます</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_get</code></td><td>1 件の実行（ステータス、入力、出力、エラー、状態）と、その最初の 100 ステップ</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_explain</code></td><td>実行が失敗した理由、または止まっている場所: エラー、待っているもの、そこに至ったステップを短いテキストで返します</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_retry</code></td><td>失敗またはタイムアウトした実行を、失敗したステップからやり直します</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run_cancel</code></td><td>終了していない実行をキャンセルします</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows_sources</code></td><td>定義のソースと、その状態およびエラー</td><td><code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td><code ngNonBindable>flows_actions_list</code>, <code ngNonBindable>flows_action_get</code></td><td>カスタムアクションの一覧と、定義つきで 1 件</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_action_save</code></td><td>カスタムアクションを作成し、すでにあるときは置き換えます。<code ngNonBindable>definition</code> オブジェクトまたは <code ngNonBindable>yaml</code> テキストを渡します</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_action_delete</code></td><td>カスタムアクションを削除します。<code ngNonBindable>force</code> が true でない限り、409 <code ngNonBindable>in_use</code> になります</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_action_test</code></td><td>カスタムアクションを呼び出し元の権限で、<code ngNonBindable>input</code> を渡して 1 回実行します。保存はされません</td><td><code ngNonBindable>flows:run</code> と、アクション自体の権限</td></tr>
+        <tr><td><code ngNonBindable>flows_tasks</code></td><td>自分の未完了のタスク。<code ngNonBindable>status</code>、<code ngNonBindable>flow</code>、<code ngNonBindable>scope: "all"</code>（<code ngNonBindable>flows:admin</code> が必要）</td><td><code ngNonBindable>flows:tasks</code></td></tr>
+        <tr><td><code ngNonBindable>flows_task_get</code></td><td>1 件のタスク: 説明、フォーム、結果の選択肢、担当者、状態</td><td><code ngNonBindable>flows:tasks</code></td></tr>
+        <tr><td><code ngNonBindable>flows_task_complete</code></td><td>自分が操作できるタスクを、<code ngNonBindable>outcome</code> と、任意の <code ngNonBindable>values</code>、<code ngNonBindable>comment</code> で完了します</td><td><code ngNonBindable>flows:tasks</code></td></tr>
+    </tbody>
+</table>
+<p>サーバーの MCP エンドポイントが読み取り専用のときは、読み取りのツールだけが提供されます（読み取り専用と印が付いたもので、<code ngNonBindable>flows_list</code>、<code ngNonBindable>_get</code>、<code ngNonBindable>_steps</code>、<code ngNonBindable>_schema</code>、<code ngNonBindable>_check_yaml</code>、<code ngNonBindable>_export</code>、<code ngNonBindable>_validate</code>、<code ngNonBindable>_runs</code>、<code ngNonBindable>_run_get</code>、<code ngNonBindable>_sources</code>、<code ngNonBindable>_actions_list</code>、<code ngNonBindable>_action_get</code>、<code ngNonBindable>_tasks</code>、<code ngNonBindable>_task_get</code> のすべて）。呼び出しが失敗すると、API の本文 <code ngNonBindable>&#123; error, message, field?, ... &#125;</code> を含むエラー結果が返るので、モデルは定義を直してやり直せます。</p>
+<h3 id="an-ai-client-building-a-flow">AI クライアントがフローを作る</h3>
+<p>たとえば、「ジョブが失敗したら、ジョブへのリンクつきで知らせて」と頼みます。クライアントは次のように進めます。</p>
+<div class="code-block">
+    <span class="code-label">MCP calls</span>
+    <pre ngNonBindable><code>flows_steps                       -&gt; the catalog: trigger.event, control.if, action.notify, ...
+flows_schema                      -&gt; the JSON Schema of a flow written as YAML
+flows_check_yaml &#123; yaml: "..." &#125;  -&gt; errors: [ &#123; line: 9, column: 5, code: "unknown_port", ... &#125; ]   (it fixes it)
+flows_check_yaml &#123; yaml: "..." &#125;  -&gt; errors: []
+flows_save_draft &#123; name: "failed-job-alert", yaml: "..." &#125;
+flows_validate   &#123; name: "failed-job-alert" &#125;   -&gt; &#123; valid: true, issues: [] &#125;
+flows_publish    &#123; name: "failed-job-alert", note: "first version" &#125;
+flows_set_enabled &#123; name: "failed-job-alert", enabled: true &#125;</code></pre>
+</div>
+<p>クライアントが書くフローは、<a routerLink="/docs/flows/examples" fragment="failed-job-alert">例のページ</a>にあるものです。トリガーに頼る前にフローを試すには、<code ngNonBindable>wait: true</code> を付けて <code ngNonBindable>flows_run</code> を呼びます。応答に各ステップのステータスが並ぶので、クライアントはどのステップが失敗したかが分かり、<code ngNonBindable>flows_run_get</code> で詳細を読めます。</p>
+<p>クライアントは次のように接続します（トークンは Web CLI の <code ngNonBindable>token create &lt;name&gt;</code> で作成します）。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>claude mcp add qd -e QD_URL=https://server -e QD_TOKEN=&lt;token&gt; -- npx -y &#64;qodalis/mcp-cli</code></pre>
+</div>
+<p>フローを作るトークンには <code ngNonBindable>flows:read</code>、<code ngNonBindable>flows:edit</code>、<code ngNonBindable>flows:publish</code> を与えます。実行を開始させたいときだけ <code ngNonBindable>flows:run</code> も与えてください。監視だけを行うトークンには <code ngNonBindable>flows:read</code> があれば足ります。フローが <code ngNonBindable>permissions</code> に挙げているものは、すべて公開するトークンが持っていなければならないため、AI クライアントが自分より強力なフローを公開することはできません。</p>

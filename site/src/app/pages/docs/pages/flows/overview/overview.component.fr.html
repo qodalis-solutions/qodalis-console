@@ -1,0 +1,59 @@
+<!-- source: dc000ec1077b0ca2 -->
+<h1>Flux</h1>
+<p>Un <strong>flux</strong> est une petite automatisation que vous définissez une fois et que le serveur exécute pour vous : <em>quand ceci arrive, ou à telle heure, faire ces choses, selon cela</em>. Un flux a un <strong>déclencheur</strong> (ce qui le démarre) et une liste d’<strong>étapes</strong> (ce qu’il fait). Les étapes exécutent des commandes, appellent des API HTTP, publient des événements, envoient des notifications, attendent une heure ou un événement, demandent à des personnes de décider et se ramifient selon des conditions. Chaque fois qu’un flux démarre, le serveur enregistre une <strong>exécution</strong> : l’état de cette exécution précise et l’historique de chaque étape.</p>
+<p>Les flux viennent de la <strong>Qodalis Console</strong> (un administrateur les construit, sans déploiement), de <strong>fichiers YAML</strong> placés à côté de votre application, ou du <strong>code</strong> (une application hôte ou un autre plugin). Le plugin Flows est un plugin serveur, installé depuis la boutique de plugins comme tout autre. Le serveur Node est l’implémentation de référence ; les serveurs Python et .NET en sont portés.</p>
+<h2 id="the-picture">Vue d’ensemble : déclencheur, étapes, exécution</h2>
+<p>Un flux est un graphe. En clair :</p>
+<ul>
+    <li>Le <strong>déclencheur</strong> est l’entrée. C’est un démarrage <code ngNonBindable>manual</code> (une personne appuie sur Exécuter, ou une commande ou un appel d’API le fait), un <code ngNonBindable>event</code> (quelque chose s’est produit sur le serveur, par exemple <code ngNonBindable>job:failed</code> ou <code ngNonBindable>user:created</code>), un <code ngNonBindable>schedule</code> (une heure cron) ou un <code ngNonBindable>webhook</code> (un appel HTTP venu de l’extérieur).</li>
+    <li>Le déclencheur mène à la première <strong>étape</strong>. Une étape fait une seule chose et se termine par l’un de ses <strong>ports</strong>. La plupart des étapes ont un seul port, <code ngNonBindable>out</code>. Une condition en a deux (<code ngNonBindable>true</code> et <code ngNonBindable>false</code>), un switch en a un par cas, et toute étape peut aussi se terminer par <code ngNonBindable>error</code>.</li>
+    <li>Un <strong>fil</strong> (une arête) relie un port à l’étape suivante. Un port sans fil met fin à l’exécution à cet endroit.</li>
+</ul>
+<p>Quand le déclencheur se produit, le serveur crée une <strong>exécution</strong>. Une exécution passe d’étape en étape : <em>en file d’attente</em>, puis <em>en cours</em>, parfois <em>en attente</em> (d’un délai, d’un événement ou d’une personne), et enfin <em>terminée</em>, <em>échouée</em>, <em>annulée</em> ou <em>délai dépassé</em>. L’exécution garde les données du déclencheur, les variables et la sortie de chaque étape, de sorte que les étapes suivantes peuvent les utiliser avec des modèles <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (voir <a routerLink="/docs/flows/expressions">Expressions</a>). Les exécutions sont durables : les nouvelles tentatives, les attentes et l’historique survivent à un redémarrage du serveur (quand les flux sont conservés dans une base de données ; voir <a routerLink="/docs/flows/quick-start">Démarrage rapide</a>).</p>
+<p>Un flux est un <strong>brouillon</strong> que vous modifiez et des <strong>versions publiées</strong> qui s’exécutent. Publier fige le brouillon en une version numérotée ; une exécution en cours garde la version avec laquelle elle a démarré. Voir <a routerLink="/docs/flows/definitions">Définitions de flows</a>.</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>Voilà un flux complet : un déclencheur manuel, trois étapes (<code ngNonBindable>set</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>) et aucun câblage, car chaque étape passe à la suivante dans la liste.</p>
+<h2 id="flow-job-or-command">Un flux, un job ou une commande ?</h2>
+<p>Le serveur offre trois façons de faire exécuter quelque chose. Choisissez la plus simple qui fait le travail.</p>
+<table>
+    <thead>
+        <tr><th></th><th>Commande</th><th>Job</th><th>Flux</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Ce que c’est</td><td>Une ligne qu’une personne tape dans le terminal (ou qu’envoie un client d’API ou MCP)</td><td>Une action que le serveur exécute selon un horaire, à intervalle fixe, sur un événement ou à la main</td><td>Un graphe d’étapes avec un déclencheur, des branches, des attentes et des personnes</td></tr>
+        <tr><td>Démarre</td><td>Quand vous l’envoyez</td><td>Cron, intervalle, événement ou à la demande</td><td>À la main, sur événement, selon un horaire ou par webhook</td></tr>
+        <tr><td>Étapes</td><td>Une</td><td>Une (une commande, un appel HTTP ou le démarrage d’un flux)</td><td>Jusqu’à 200 nœuds (le déclencheur et les étapes), de tout type</td></tr>
+        <tr><td>Décide selon ce qui s’est passé</td><td>Non</td><td>Seulement un filtre sur l’événement qui le démarre</td><td>Oui : conditions, switches, branches d’erreur, boucles</td></tr>
+        <tr><td>Attend</td><td>Non</td><td>Non</td><td>Oui : une heure, un événement ou la décision d’une personne, pendant des jours</td></tr>
+        <tr><td>Historique</td><td>L’historique de défilement du terminal</td><td>Les exécutions du job avec leur journal</td><td>Chaque étape de chaque exécution, avec son entrée, sa sortie et son erreur</td></tr>
+        <tr><td>À utiliser quand</td><td>Vous le faites une fois, maintenant</td><td>Une chose doit se produire à une heure donnée (purger les anciennes données à 03:00, interroger un site chaque minute)</td><td>Plusieurs choses dépendent les unes des autres, ou une personne doit décider</td></tr>
+    </tbody>
+</table>
+<p>Les deux fonctionnent ensemble. Un job de type <code ngNonBindable>flow</code> planifie un flux que vous lanceriez à la main, et un flux peut exécuter un job avec l’étape <code ngNonBindable>jobs.trigger</code>. Un flux avec un déclencheur de type horaire fait la même chose sans job, et offre en plus des branches et un historique des étapes. Commencez par un job ; passez à un flux dès que vous voulez une deuxième étape.</p>
+<h2 id="what-you-get">Ce que vous obtenez</h2>
+<table>
+    <thead>
+        <tr><th>Où</th><th>Quoi</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>Une page Flux (groupe <em>Operations</em>) : un aperçu de l’état des flux, une liste avec recherche et badges d’origine, un éditeur visuel, une vue code, les versions, les exécutions avec le chemin suivi par chacune, les tâches pour les personnes, l’import et l’export, et les sources de définitions. Voir <a routerLink="/docs/flows/console">Flows dans la Console</a>.</td></tr>
+        <tr><td>Terminal</td><td>La commande <code ngNonBindable>flows</code> : list, show, check, import, export, publish, run, runs, tasks. Voir <a routerLink="/docs/flows/terminal-and-mcp">Terminal et MCP</a>.</td></tr>
+        <tr><td>MCP</td><td>Des outils qu’un client IA utilise pour lire, vérifier, importer, exécuter et corriger des flux (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code>, et d’autres).</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. Voir <a routerLink="/docs/flows/api">Référence de l’API</a>.</td></tr>
+        <tr><td>YAML</td><td>Le format pour écrire les flux à la main, les relire dans une pull request et les déplacer d’un serveur à l’autre. Voir <a routerLink="/docs/flows/yaml">Flows en YAML</a>.</td></tr>
+        <tr><td>Fichiers et code</td><td>Des flux lus depuis des fichiers <code ngNonBindable>*.flow.yaml</code>, un dossier, un paquet ou votre propre source, et des flux ajoutés dans le code. Voir <a routerLink="/docs/flows/files-and-code">Flows depuis des fichiers et du code</a>.</td></tr>
+        <tr><td>Événements</td><td>Les flux publient <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> et d’autres, afin que d’autres flux, des jobs et des pages de la Console puissent réagir. Un flux ne démarre jamais sur les événements d’exécution de son propre flux.</td></tr>
+    </tbody>
+</table>
+<h2 id="install">Installation</h2>
+<p>Flows est un plugin serveur. Un serveur qui ne l’a pas n’a ni page Flux, ni commande <code ngNonBindable>flows</code>, ni routes <code ngNonBindable>/flows</code>. Installez-le depuis la boutique de plugins (la page Plugins de la Console, onglet <em>Boutique</em>) ou dans le code. Les étapes pour Node, Python et .NET sont dans <a routerLink="/docs/flows/quick-start">Démarrage rapide</a>.</p>
+<h2 id="where-to-go-next">Pour aller plus loin</h2>
+<ul>
+    <li><a routerLink="/docs/flows/quick-start">Démarrage rapide</a> : installer, créer le premier flux, l’exécuter.</li>
+    <li><a routerLink="/docs/flows/definitions">Définitions de flows</a> : étapes, ports, variables, permissions, limites, versions et validation.</li>
+    <li><a routerLink="/docs/flows/yaml">Flows en YAML</a> : le format, ses règles et ses erreurs.</li>
+    <li><a routerLink="/docs/flows/files-and-code">Flows depuis des fichiers et du code</a> : gardez les flux à côté de votre application.</li>
+    <li><a routerLink="/docs/flows/caching">Les flows et le cache</a> : gardez le résultat d’une étape lente et supprimez-le quand il est périmé.</li>
+    <li><a routerLink="/docs/flows/stats">Où en sont les flows</a> : santé, charge et échecs en un coup d’œil.</li>
+    <li><a routerLink="/docs/flows/examples">Exemples</a> : des flux complets à copier.</li>
+</ul>

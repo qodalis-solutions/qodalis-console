@@ -1,0 +1,129 @@
+<!-- source: f86d2ee3621b62b2 -->
+<h1>Actions personnalisées</h1>
+<p>Une <strong>action personnalisée</strong> est une étape que vous définissez vous-même, sans code. Vous lui donnez un nom, les réglages qu’elle demande (ses <strong>paramètres d’entrée</strong>) et une seule chose à faire : exécuter une commande, appeler une API HTTP ou démarrer un autre flow. Une fois enregistrée, elle apparaît dans la palette du créateur sous la forme de l’étape <code ngNonBindable>custom.&lt;name&gt;</code> et, en YAML, sous la forme <code ngNonBindable>type: custom.&lt;name&gt;</code>. Utilisez-en une quand plusieurs flows répètent le même appel et que vous voulez un seul endroit où le modifier.</p>
+<h2 id="an-example">Un exemple</h2>
+<p>Cette action ouvre un ticket dans un centre d’assistance. Elle demande un sujet et une priorité, les envoie dans une requête HTTP et renvoie l’id du ticket.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "create_ticket",
+  "title": "Create a ticket",
+  "description": "Opens a ticket in the help desk.",
+  "icon": "🎫",
+  "group": "Help desk",
+  "inputs": [
+    &#123; "name": "subject", "title": "Subject", "type": "string", "required": true &#125;,
+    &#123; "name": "priority", "type": "select", "options": ["low", "normal", "high"], "default": "normal" &#125;
+  ],
+  "run": &#123;
+    "type": "http",
+    "method": "POST",
+    "url": "https://desk.example.com/api/tickets",
+    "headers": &#123; "Authorization": "Bearer &#123;&#123; secrets.desk &#125;&#125;" &#125;,
+    "body": &#123; "subject": "&#123;&#123; input.subject &#125;&#125;", "priority": "&#123;&#123; input.priority &#125;&#125;" &#125;
+  &#125;,
+  "output": "result.body.id"
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Champ</th><th>Signification</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Lettres minuscules, chiffres et tirets bas, en commençant par une lettre, 40 caractères au plus. Unique. Il ne peut plus changer une fois l’action enregistrée. Le type de l’étape est <code ngNonBindable>custom.&lt;name&gt;</code></td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>icon</code></td><td>Ce que montre la palette. L’icône est un texte court (16 caractères au plus), le plus souvent un emoji</td></tr>
+        <tr><td><code ngNonBindable>group</code></td><td>Le titre de section dans la palette. <code ngNonBindable>Custom</code> par défaut ; pas <code ngNonBindable>trigger</code>, <code ngNonBindable>control</code> ni <code ngNonBindable>action</code></td></tr>
+        <tr><td><code ngNonBindable>inputs</code></td><td>Les réglages de l’étape (plus bas)</td></tr>
+        <tr><td><code ngNonBindable>run</code></td><td>Ce qu’elle fait (plus bas). Obligatoire</td></tr>
+        <tr><td><code ngNonBindable>output</code></td><td>Ce que l’étape renvoie (plus bas). Facultatif</td></tr>
+    </tbody>
+</table>
+<p>Créez-la dans la Console (<a href="#the-actions-page">la page Actions</a>), dans le terminal (<code ngNonBindable>flows actions create --definition '&lt;yaml or json&gt;'</code>) ou par l’API. Le terminal accepte aussi du YAML, où les clés s’écrivent en snake_case (<code ngNonBindable>continue_on_error</code>, <code ngNonBindable>expect_status</code>).</p>
+<h2 id="inputs">Paramètres d’entrée</h2>
+<p>Les paramètres d’entrée forment une <a routerLink="/docs/flows/parameters">liste de paramètres</a>, la même que celle des flows et des jobs : <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code> (<code ngNonBindable>string</code>, <code ngNonBindable>text</code>, <code ngNonBindable>number</code>, <code ngNonBindable>boolean</code>, <code ngNonBindable>select</code> avec <code ngNonBindable>options</code>, <code ngNonBindable>json</code>), <code ngNonBindable>required</code> et <code ngNonBindable>default</code>. 30 au plus. Ils deviennent les réglages de l’étape : la personne qui ajoute l’étape à un flow les remplit, et les entrées <code ngNonBindable>string</code> et <code ngNonBindable>text</code> acceptent des modèles tels que <code ngNonBindable>&#123;&#123; trigger.input.email &#125;&#125;</code>.</p>
+<p>Quand l’action s’exécute, <code ngNonBindable>input.&lt;name&gt;</code> contient chaque réglage une fois les modèles évalués. Un réglage vide prend la valeur par défaut de l’entrée. Une entrée obligatoire manquante fait échouer l’étape avec <code ngNonBindable>config_error</code>, qui n’est jamais relancée.</p>
+<h2 id="what-it-does">Ce qu’elle fait : les types</h2>
+<p>Une action fait exactement l’une de trois choses. Ce sont les trois mêmes types qu’un job défini à l’exécution, et elles passent par le même code partagé que les étapes <code ngNonBindable>action.command</code> et <code ngNonBindable>action.http</code>.</p>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>run.type</code></th><th>Champs</th><th><code ngNonBindable>result</code> pour la sortie</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td><code ngNonBindable>commands</code> (une liste de lignes de commande, au moins une), <code ngNonBindable>continueOnError</code></td><td><code ngNonBindable>&#123; exitCode, outputs, text &#125;</code>. Une commande qui se termine avec un code non nul fait échouer l’étape avec <code ngNonBindable>command_failed</code></td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td><code ngNonBindable>method</code> (<code ngNonBindable>GET</code> par défaut), <code ngNonBindable>url</code> (obligatoire), <code ngNonBindable>headers</code>, <code ngNonBindable>body</code>, <code ngNonBindable>expectStatus</code> (une liste comme <code ngNonBindable>["2xx"]</code>)</td><td><code ngNonBindable>&#123; status, headers, body &#125;</code>. Un statut hors de <code ngNonBindable>expectStatus</code> fait échouer l’étape avec <code ngNonBindable>http_status</code>. Le réglage <code ngNonBindable>httpAllowedHosts</code> du plugin s’applique</td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td><code ngNonBindable>flow</code> (le nom d’un flow), <code ngNonBindable>input</code> (un objet), <code ngNonBindable>wait</code> (true par défaut)</td><td><code ngNonBindable>&#123; runId, status, output &#125;</code>. Avec <code ngNonBindable>wait: false</code>, l’étape répond aussitôt avec <code ngNonBindable>&#123; runId, status: "started" &#125;</code>. Un flow qui ne se termine pas correctement fait échouer l’étape avec <code ngNonBindable>step_error</code></td></tr>
+    </tbody>
+</table>
+<p>Chaque texte de <code ngNonBindable>run</code> est un <strong>modèle</strong> qui dispose de quatre noms : <code ngNonBindable>input</code> (les réglages), <code ngNonBindable>secrets</code> (<code ngNonBindable>secrets.desk</code> lit le secret enregistré <code ngNonBindable>desk</code>), <code ngNonBindable>run</code> et <code ngNonBindable>flow</code> (l’exécution et le flow qui utilisent l’action). Les valeurs secrètes sont masquées dans tout ce que l’exécution enregistre. L’étape a un seul port, <code ngNonBindable>out</code> ; un échec suit le <code ngNonBindable>on_error</code> de l’étape comme n’importe quelle autre étape et garde son code et sa sortie : une branche d’erreur peut donc lire la réponse HTTP ou le texte de la commande. Voir <a routerLink="/docs/flows/runs" fragment="retries">nouvelles tentatives et branches d’erreur</a>.</p>
+<h2 id="output">Sortie</h2>
+<p>Sans <code ngNonBindable>output</code>, la sortie de l’étape est tout le <code ngNonBindable>result</code>. Avec cette clé, vous façonnez la sortie à partir de <code ngNonBindable>&#123; input, result &#125;</code> de deux façons :</p>
+<ul>
+    <li><strong>Une expression</strong> (une chaîne) : <code ngNonBindable>"result.body.id"</code> donne l’id seul ; <code ngNonBindable>"len(result.text)"</code> donne un nombre. Voir <a routerLink="/docs/flows/expressions">expressions</a>.</li>
+    <li><strong>Des modèles</strong> (un objet ou une liste dont les textes sont des modèles) : <code ngNonBindable>&#123; "id": "&#123;&#123; result.body.id &#125;&#125;", "customer": "&#123;&#123; input.customer &#125;&#125;" &#125;</code>. Le langage d’expressions n’a pas de littéral d’objet : utilisez cette forme pour construire un objet.</li>
+</ul>
+<p>Une étape suivante lit la sortie sous la forme <code ngNonBindable>steps.&lt;id&gt;.output</code>. Dans le flow d’accueil ci-dessous, l’action <code ngNonBindable>create_account</code> renvoie <code ngNonBindable>&#123; account, team &#125;</code>, et la dernière notification lit <code ngNonBindable>&#123;&#123; steps.account.output.account &#125;&#125;</code>.</p>
+<docs-flow-example file="employee-onboarding.flow.yaml" step="account"></docs-flow-example>
+<p>Dans le YAML d’un flow, une action personnalisée s’écrit comme une étape de plugin : <code ngNonBindable>type: custom.create_account</code>, avec ses entrées sous <code ngNonBindable>with</code>. Dans un job défini à l’exécution, le type du job peut aussi être <code ngNonBindable>custom.&lt;name&gt;</code>.</p>
+<h2 id="permissions">Permissions</h2>
+<p>Une action n’a <strong>pas d’identité propre</strong> : elle s’exécute comme le flow (ou le job) qui l’utilise. En revanche, elle a <strong>sa propre liste de permissions</strong>, <code ngNonBindable>permissions</code> (vide par défaut ; <code ngNonBindable>permissions: [http:request]</code> en YAML). Dans l’action, une permission n’est détenue que si le flow <strong>et</strong> la liste propre de l’action la détiennent tous les deux. Une action dont la liste est vide n’exécute donc rien qui exige une permission, et une action personnalisée ne fait jamais plus que ce que le flow, ou la personne qui l’a écrite, a le droit de faire.</p>
+<ul>
+    <li><strong>Créer ou modifier</strong> une action exige chaque permission qu’elle liste (sinon <code ngNonBindable>403 permission_escalation</code>) : modifier une action ne permet donc jamais plus que ce que son éditeur a le droit de faire.</li>
+</ul>
+<ul>
+    <li>Une étape d’une action <code ngNonBindable>http</code> exige <code ngNonBindable>http:request</code> dans les <code ngNonBindable>permissions</code> du flow ; une action <code ngNonBindable>flow</code> exige <code ngNonBindable>flows:run</code>. Publier un flow qui en manque échoue avec le problème <code ngNonBindable>missing_permission</code>, et une exécution en cours fait échouer l’étape avec <code ngNonBindable>permission_denied</code>.</li>
+    <li>Une action <code ngNonBindable>command</code> est vérifiée à l’exécution : les permissions propres à chaque commande doivent figurer dans la liste du flow.</li>
+    <li>Enregistrer une action exige <code ngNonBindable>flows:edit</code>. La lister exige <code ngNonBindable>flows:read</code>.</li>
+    <li><strong>Une action <code ngNonBindable>flow</code> vérifie l’exécutant à l’enregistrement.</strong> Le démarrage d’un flow depuis une action n’est pas vérifié à l’exécution : la personne qui crée ou modifie l’action doit donc avoir le droit de démarrer le flow cible (voir <a routerLink="/docs/flows/people" fragment="who-may-start-a-flow">qui peut démarrer un flow</a>). Si le flow nomme des <code ngNonBindable>runners</code> et que vous n’en êtes pas un, l’enregistrement est refusé avec 403 <code ngNonBindable>permission_escalation</code> et <code ngNonBindable>details.flow</code> le nomme. Un flow désigné par un modèle n’est pas vérifié.</li>
+    <li><strong>Test</strong> exécute l’action une fois en tant qu’appelant : il exige donc <code ngNonBindable>flows:run</code> et la permission du type (<code ngNonBindable>http:request</code> pour http, <code ngNonBindable>flows:run</code> pour flow). Un test ne peut pas faire ce que l’appelant n’a pas le droit de faire.</li>
+</ul>
+<h2 id="the-actions-page">La page Actions</h2>
+<p>Dans la Console, la page Flows a un bouton <strong>Actions</strong>. Il liste les actions personnalisées avec leur groupe, leur type et leur dernière modification, et propose une recherche. <strong>Nouvelle action</strong> ouvre l’éditeur, avec les sections <em>Général</em>, <em>Paramètres</em>, <em>Ce qu’elle fait</em>, <em>Résultat</em> et <em>Test</em>. Le panneau de test construit son formulaire à partir des entrées et montre le résultat ou l’erreur, ainsi que la durée. Si quelqu’un d’autre a modifié l’action pendant que vous l’éditiez, l’enregistrement est refusé et vos modifications restent sur la page. La palette du créateur a une section pour chaque <code ngNonBindable>group</code> d’action.</p>
+<h2 id="changing-and-deleting">Modifier et supprimer</h2>
+<ul>
+    <li>Les actions ne sont <strong>pas versionnées avec le flow</strong>. Une exécution utilise l’action telle qu’elle est au moment où l’étape s’exécute : modifier une action modifie donc chaque flow qui l’utilise.</li>
+    <li>Un flow peut utiliser une action avant qu’elle soit enregistrée sur ce serveur. Le type de son étape est alors <code ngNonBindable>unknown_type</code> jusqu’à ce que l’action existe.</li>
+    <li>Supprimer une action utilisée par des flows (brouillons et toutes les versions publiées) est refusé avec 409 <code ngNonBindable>in_use</code>, et <code ngNonBindable>details.flows</code> les nomme. Supprimer malgré tout (<code ngNonBindable>force=true</code>) la retire ; publier un tel flow échoue alors avec <code ngNonBindable>unknown_type</code> et une exécution fait échouer l’étape avec <code ngNonBindable>step_unavailable</code>.</li>
+    <li>Une action enregistrée qui cesse d’être valide est omise de la palette, avec un avertissement dans le journal du serveur.</li>
+    <li>Les autres instances du serveur voient un changement en moins de 30 secondes.</li>
+</ul>
+<h2 id="the-api">API, terminal et MCP</h2>
+<p>Sous <code ngNonBindable>/api/v1/qd/flows/actions</code>. Les corps contiennent la définition sous la forme <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Route</th><th>Effet</th><th>Exige</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /actions</code></td><td>liste. Requête <code ngNonBindable>q</code>, pagination. La réponse est <code ngNonBindable>&#123; items, total &#125;</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>GET /actions/&#123;idOrName&#125;</code></td><td>une action</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>POST /actions</code></td><td>crée. 201. 409 <code ngNonBindable>name_taken</code> si le nom existe</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>PUT /actions/&#123;id&#125;</code></td><td>remplace ; envoyez <code ngNonBindable>expectedRevision</code>. 409 <code ngNonBindable>conflict</code> avec la <code ngNonBindable>revision</code> actuelle si elle a changé</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>DELETE /actions/&#123;id&#125;?force=true</code></td><td>supprime (voir plus haut)</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>POST /actions/&#123;id&#125;/test</code></td><td>corps <code ngNonBindable>&#123; "input": &#123;...&#125; &#125;</code> ; répond <code ngNonBindable>&#123; status, output?, error?, durationMs &#125;</code>. Rien n’est enregistré</td><td><code ngNonBindable>flows:run</code> et la permission du type</td></tr>
+        <tr><td><code ngNonBindable>POST /actions/validate</code></td><td>corps <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code> ; répond les <code ngNonBindable>issues</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+    </tbody>
+</table>
+<p>Une définition invalide donne 400 <code ngNonBindable>invalid_definition</code> avec les <code ngNonBindable>issues</code> (chacune a un <code ngNonBindable>field</code> tel que <code ngNonBindable>inputs.0.name</code> ou <code ngNonBindable>run.url</code>, et un message).</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows actions list
+flows actions show create_ticket
+flows actions create --definition '&lt;yaml or json&gt;'
+flows actions update create_ticket --definition '&lt;yaml or json&gt;'
+flows actions test create_ticket --input '&#123;"subject":"Printer is on fire"&#125;'
+flows actions delete create_ticket --yes [--force]</code></pre>
+</div>
+<p>Chacune accepte <code ngNonBindable>--json</code>, sauf <code ngNonBindable>delete</code> (qui accepte <code ngNonBindable>--yes</code> et <code ngNonBindable>--force</code>). MCP (quand il est activé) propose <code ngNonBindable>flows_actions_list</code>, <code ngNonBindable>flows_action_get</code>, <code ngNonBindable>flows_action_save</code> (crée ou remplace), <code ngNonBindable>flows_action_delete</code> et <code ngNonBindable>flows_action_test</code>. Les modifications publient <code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code> et <code ngNonBindable>flow:action-deleted</code>, et le journal d’audit enregistre <code ngNonBindable>flows.action.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code> et <code ngNonBindable>test</code>.</p>
+<h2 id="actions-in-code">Actions dans le code</h2>
+<p>Un hôte ajoute une action depuis son propre code avec <code ngNonBindable>addAction</code>. Elle est listée et utilisable comme une action enregistrée, mais elle est en <strong>lecture seule</strong> dans la Console (origine <code ngNonBindable>code</code>) : la modifier ou la supprimer donne 409 <code ngNonBindable>code_action</code>, et une action enregistrée ne peut pas prendre son nom. Dupliquez-la dans la Console pour obtenir une copie modifiable.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>new QdFlowsBuilder().addAction(&#123;
+    name: 'greet',
+    title: 'Greet someone',
+    group: 'Demo',
+    inputs: [&#123; name: 'name', title: 'Name', type: 'string', required: true, default: 'world' &#125;],
+    run: &#123; type: 'command', commands: ['echo Hello, &#123;&#123; input.name &#125;&#125;'] &#125;,
+    output: &#123; greeting: '&#123;&#123; result.text &#125;&#125;' &#125;,
+&#125;);</code></pre>
+</div>
+<p>Pour une étape qui demande du vrai code, voir <a routerLink="/docs/flows/your-own-steps">vos propres étapes</a>.</p>

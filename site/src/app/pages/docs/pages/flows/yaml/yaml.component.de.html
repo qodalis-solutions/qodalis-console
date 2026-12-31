@@ -1,0 +1,156 @@
+<!-- source: 5beeda48f1a30ca0 -->
+<h1>Flows als YAML</h1>
+<p>Der Server speichert einen Flow als JSON (siehe <a routerLink="/docs/flows/definitions">Flow-Definitionen</a>). <strong>YAML ist die Form, in der du Flows von Hand schreibst</strong>, in einem Pull Request liest, als Code zeigst und zwischen Servern verschiebst. Das Format gehört dem Server: Sein eigener Reader macht aus YAML eine Definition und sein eigener Writer macht aus einer Definition wieder YAML, sodass jeder Server dieselben Bytes schreibt. JSON ist YAML, daher lässt sich auch ein JSON-Text lesen.</p>
+<p>Hier ist ein ganzer Flow, so wie der Writer ihn erzeugen würde und der Reader ihn akzeptiert:</p>
+<docs-flow-example file="weather-check.flow.yaml"></docs-flow-example>
+<p>Er läuft jeden Morgen um 07:00 Uhr (Zeit von Chisinau), ruft eine Wetter-API auf, wiederholt den Aufruf zweimal, wenn er fehlschlägt, geht zu <code ngNonBindable>unavailable</code>, wenn er trotzdem fehlschlägt, und verzweigt sonst nach der Temperatur.</p>
+<h2 id="the-document">Das Dokument</h2>
+<p>Ein Dokument beschreibt einen Flow. Das sind seine Schlüssel, in der Reihenfolge, in der der Writer sie schreibt:</p>
+<table>
+    <thead>
+        <tr><th>Schlüssel</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Pflicht. Der Name des Flows (das Muster steht unter <a routerLink="/docs/flows/definitions">Flow-Definitionen</a>). Die einzige Ausnahme ist die Code-Ansicht der Console für einen Flow, der schon einen Namen hat: Dort behalten fehlende <code ngNonBindable>name</code> und <code ngNonBindable>title</code> die des Flows.</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>Standardmäßig der Name.</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Optionaler Text.</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>Optional <code ngNonBindable>true</code> oder <code ngNonBindable>false</code>. Wie es genutzt wird, hängt davon ab, wohin der Text geht (siehe unten).</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>Eine Liste von Berechtigungsnamen, mit denen der Flow läuft.</td></tr>
+        <tr><td><code ngNonBindable>runners</code></td><td>Wer den Flow von Hand starten darf: eine Map aus <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> und <code ngNonBindable>permission</code>.</td></tr>
+        <tr><td><code ngNonBindable>variables</code></td><td>Eine Map: die Start-<code ngNonBindable>vars</code>.</td></tr>
+        <tr><td><code ngNonBindable>limits</code></td><td>Eine Map aus <code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code> und <code ngNonBindable>max_queued</code>.</td></tr>
+        <tr><td><code ngNonBindable>trigger</code></td><td>Pflicht. Was den Flow startet.</td></tr>
+        <tr><td><code ngNonBindable>steps</code></td><td>Die Liste der Schritte.</td></tr>
+        <tr><td><code ngNonBindable>layout</code></td><td>Optionale Positionen für den visuellen Builder: eine Map von einer Knoten-ID auf <code ngNonBindable>[x, y]</code> (<code ngNonBindable>trigger</code> ist die ID des Auslösers).</td></tr>
+    </tbody>
+</table>
+<p>Ein Schlüssel, der nicht in dieser Liste steht, ist ein Fehler <code ngNonBindable>unknown_key</code>. Ein Text kann <strong>mehrere Flows</strong> enthalten, einen pro YAML-Dokument, getrennt durch eine Zeile mit <code ngNonBindable>---</code>. Der Writer trennt exportierte Flows genauso, und eine Datei kann mehrere enthalten (siehe <a routerLink="/docs/flows/files-and-code">Flows aus Dateien und Code</a>).</p>
+<p><strong>Der Auslöser</strong> hat einen <code ngNonBindable>type</code> (<code ngNonBindable>manual</code>, <code ngNonBindable>event</code>, <code ngNonBindable>schedule</code> oder <code ngNonBindable>webhook</code>), optional <code ngNonBindable>name</code> und <code ngNonBindable>lane</code>, dann die eigenen Einstellungen des Auslösers in snake_case und schließlich optional <code ngNonBindable>next</code>:</p>
+<docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
+<h2 id="steps">Schritte</h2>
+<p>Jeder Eintrag von <code ngNonBindable>steps</code> ist eine Map. Der Writer schreibt ihre Schlüssel in dieser Reihenfolge: <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>lane</code>, <code ngNonBindable>type</code>, die Einstellungen, die Verdrahtung, <code ngNonBindable>retry</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>on_error</code>. Der Reader verlangt nur <code ngNonBindable>id</code> und <code ngNonBindable>type</code> (die Einstellungen, die ein Typ braucht, prüft die Validierung).</p>
+<p><strong>Typen.</strong> Die eingebauten Typen haben kurze Namen. Die vollen Namen (<code ngNonBindable>control.if</code>) werden ebenfalls gelesen, aber der Writer schreibt die kurzen. Der Schritt eines Plugins behält seinen vollen Namen.</p>
+<table>
+    <thead>
+        <tr><th>YAML</th><th>Voller Name</th><th>YAML</th><th>Voller Name</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>set</code></td><td><code ngNonBindable>control.set</code></td><td><code ngNonBindable>task</code></td><td><code ngNonBindable>human.task</code></td></tr>
+        <tr><td><code ngNonBindable>if</code></td><td><code ngNonBindable>control.if</code></td><td><code ngNonBindable>log</code></td><td><code ngNonBindable>action.log</code></td></tr>
+        <tr><td><code ngNonBindable>switch</code></td><td><code ngNonBindable>control.switch</code></td><td><code ngNonBindable>check</code></td><td><code ngNonBindable>control.assert</code></td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td><code ngNonBindable>control.wait</code></td><td><code ngNonBindable>loop</code></td><td><code ngNonBindable>control.loop</code></td></tr>
+        <tr><td><code ngNonBindable>command</code></td><td><code ngNonBindable>action.command</code></td><td><code ngNonBindable>wait_for_event</code></td><td><code ngNonBindable>control.waitForEvent</code></td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td><code ngNonBindable>action.http</code></td><td><code ngNonBindable>run_flow</code></td><td><code ngNonBindable>control.subflow</code></td></tr>
+        <tr><td><code ngNonBindable>publish_event</code></td><td><code ngNonBindable>action.publishEvent</code></td><td><code ngNonBindable>end</code></td><td><code ngNonBindable>control.end</code></td></tr>
+        <tr><td><code ngNonBindable>notify</code></td><td><code ngNonBindable>action.notify</code></td><td><code ngNonBindable>fail</code></td><td><code ngNonBindable>control.fail</code></td></tr>
+    </tbody>
+</table>
+<p>Auslöser-Typen sind <code ngNonBindable>manual</code>, <code ngNonBindable>event</code>, <code ngNonBindable>schedule</code> und <code ngNonBindable>webhook</code> (<code ngNonBindable>trigger.manual</code> und so weiter).</p>
+<p><strong>Einstellungen.</strong> Bei einem eingebauten Typ stehen die Einstellungen im Schritt selbst, in snake_case: Die Einstellung <code ngNonBindable>expectStatus</code> heißt <code ngNonBindable>expect_status</code>, und <code ngNonBindable>timeZone</code> an einem Auslöser heißt <code ngNonBindable>time_zone</code>. Nur die oberste Ebene wird umbenannt; was darunter verschachtelt ist, bleibt wie geschrieben. Die camelCase-Schreibweise einer eingebauten Einstellung ist ein Fehler <code ngNonBindable>unknown_key</code>. Bei einem <strong>Plugin-Schritt</strong> stehen die Einstellungen unter <code ngNonBindable>with</code>, so geschrieben, wie das Plugin sie nennt (<code ngNonBindable>messaging.send</code>, <code ngNonBindable>jobs.trigger</code>, <code ngNonBindable>custom.&lt;name&gt;</code>). Ein Schlüssel, den der Schritttyp nicht hat, ist ein Fehler <code ngNonBindable>unknown_key</code>; bei einem Plugin-Schritt sagt die Meldung, dass seine Einstellungen unter <code ngNonBindable>with</code> stehen.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<p>Dieser Schritt führt einen Job als Plugin-Schritt aus (<code ngNonBindable>with</code>), versucht es insgesamt dreimal (<code ngNonBindable>retry</code>) und geht zu <code ngNonBindable>call_on_call</code>, wenn er trotzdem fehlschlägt (<code ngNonBindable>on_error</code>).</p>
+<p><strong>Wiederholung und Zeitlimit.</strong> <code ngNonBindable>retry</code> ist eine Map aus <code ngNonBindable>times</code>, <code ngNonBindable>delay</code> und <code ngNonBindable>strategy</code> (die <code ngNonBindable>retries</code>, <code ngNonBindable>retryDelay</code> und <code ngNonBindable>retryStrategy</code> der Richtlinie). <code ngNonBindable>timeout</code> ist die Zeit, die ein Versuch dauern darf. Beides wird unter <a routerLink="/docs/flows/definitions">Flow-Definitionen</a> erklärt. Zwei Schritte verwenden das Wort <code ngNonBindable>timeout</code> für etwas anderes, wie der nächste Abschnitt zeigt.</p>
+<h2 id="wiring">Verdrahtung</h2>
+<p>Du zeichnest die Verbindungen nicht; du nennst, wohin ein Schritt als Nächstes geht. Jedes Ziel ist die <code ngNonBindable>id</code> eines Schritts oder <code ngNonBindable>end</code>, was „den Lauf hier beenden“ bedeutet (keine Verbindung). Deshalb können <code ngNonBindable>end</code> und <code ngNonBindable>trigger</code> nicht die ID eines Schritts sein. Ein Ziel, das keinen Schritt nennt, ist ein Fehler <code ngNonBindable>unknown_node</code>.</p>
+<table>
+    <thead>
+        <tr><th>Schlüssel</th><th>An</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>(nichts)</td><td>jeder Schritt und der Auslöser</td><td>Geht zum <strong>nächsten Schritt in der Liste</strong>. Der letzte Schritt beendet den Flow. Der Auslöser geht zum ersten Schritt.</td></tr>
+        <tr><td><code ngNonBindable>next</code></td><td>jeder Schritt mit einem Ausgang und der Auslöser</td><td>Eine Schritt-ID oder <code ngNonBindable>end</code> statt des nächsten in der Liste.</td></tr>
+        <tr><td><code ngNonBindable>then</code>, <code ngNonBindable>else</code></td><td><code ngNonBindable>if</code></td><td>Wohin es geht, wenn die Bedingung wahr oder falsch ist. Ein fehlendes Ziel ist <code ngNonBindable>end</code>.</td></tr>
+        <tr><td><code ngNonBindable>cases</code>, <code ngNonBindable>default</code></td><td><code ngNonBindable>switch</code></td><td><code ngNonBindable>cases</code> ist eine Map von einem Wert auf eine Schritt-ID (sie liefert sowohl die Liste der Fälle in ihrer Reihenfolge als auch deren Verdrahtung); <code ngNonBindable>default</code> ist das Ziel, wenn kein Fall passt. Ein <code ngNonBindable>switch</code> ohne <code ngNonBindable>default</code> beendet den Lauf, wenn nichts passt.</td></tr>
+        <tr><td><code ngNonBindable>each</code>, <code ngNonBindable>done</code></td><td><code ngNonBindable>loop</code></td><td><code ngNonBindable>each</code> ist der erste Schritt des Schleifenkörpers (der mit <code ngNonBindable>next: &lt;loop id&gt;</code> zur Schleife zurückführt); <code ngNonBindable>done</code> ist das Ziel nach dem letzten Element (der nächste Schritt in der Liste, wenn es fehlt).</td></tr>
+        <tr><td><code ngNonBindable>next</code>, <code ngNonBindable>on_timeout</code></td><td><code ngNonBindable>wait_for_event</code></td><td><code ngNonBindable>next</code>, wenn das Ereignis eintrifft, <code ngNonBindable>on_timeout</code>, wenn die Zeit abläuft. Hier ist <code ngNonBindable>timeout</code> die Einstellung (wie lange gewartet wird), nicht die Richtlinie.</td></tr>
+        <tr><td>die Namen der Ergebnisse, <code ngNonBindable>timeout</code></td><td><code ngNonBindable>task</code></td><td>Ein Schlüssel pro Ergebnis (<code ngNonBindable>approve</code> und <code ngNonBindable>reject</code> standardmäßig) und <code ngNonBindable>timeout</code> für den Fall, dass niemand rechtzeitig antwortet. Oder die Ergebnisse tragen ihre eigene Verdrahtung (siehe unten).</td></tr>
+        <tr><td><code ngNonBindable>on_error</code></td><td>jeder Schritt außer <code ngNonBindable>end</code> und <code ngNonBindable>fail</code></td><td>Eine Schritt-ID (dorthin geht es, wenn der Schritt fehlschlägt; das entspricht <code ngNonBindable>onError: branch</code> und dem Port <code ngNonBindable>error</code>), oder <code ngNonBindable>continue</code> (weitermachen, als wäre es gelungen), oder <code ngNonBindable>fail</code> (den Lauf fehlschlagen lassen, der Standard).</td></tr>
+    </tbody>
+</table>
+<p>Schritte <code ngNonBindable>end</code> und <code ngNonBindable>fail</code> haben überhaupt keine Verdrahtung.</p>
+<p>Eine Verzweigung mit Wiederholung und Fehlerausgang sowie ein <code ngNonBindable>switch</code>:</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" step="how_cold"></docs-flow-example>
+<p>Eine Schleife schickt jedes Element in ihren Körper (<code ngNonBindable>each</code>), der Körper führt zur Schleife zurück, und <code ngNonBindable>done</code> sagt, wohin es nach dem letzten Element geht:</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="each_line"></docs-flow-example>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="add_line"></docs-flow-example>
+<p>Eine Aufgabe fragt Menschen und wartet. Die Namen ihrer Ergebnisse sind Schlüssel des Schritts, und <code ngNonBindable>timeout</code> ist das Ziel des Laufs, wenn niemand vor <code ngNonBindable>due</code> antwortet:</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<p>Die Ergebnisse lassen sich auch als Liste schreiben, die ihre eigene Verdrahtung trägt. Der Writer schreibt diese Form immer, wenn der Schritt eine Liste <code ngNonBindable>outcomes</code> hat, mit einem <code ngNonBindable>next</code> an jedem Ergebnis. Ein Ergebnis kann jeden Namen haben außer <code ngNonBindable>timeout</code> und <code ngNonBindable>error</code>:</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="review"></docs-flow-example>
+<p>Auf ein Ereignis warten, mit zwei Ausgängen:</p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<h2 id="reading">Regeln beim Lesen</h2>
+<ul>
+    <li><strong>YAML 1.2, Core-Schema.</strong> Der Server löst einfache Werte (ohne Anführungszeichen) selbst auf, damit sich alle drei Server einig sind. <code ngNonBindable>null</code>, <code ngNonBindable>~</code> oder leer ist null; <code ngNonBindable>true</code> und <code ngNonBindable>false</code> (auch <code ngNonBindable>True</code>, <code ngNonBindable>TRUE</code>, ...) sind Booleans; <code ngNonBindable>010</code> ist die Zahl 10, und <code ngNonBindable>0x1F</code> und <code ngNonBindable>0o17</code> sind Zahlen. Alles andere ist Text, auch <code ngNonBindable>yes</code>, <code ngNonBindable>no</code>, <code ngNonBindable>on</code>, <code ngNonBindable>off</code>, <code ngNonBindable>1_000</code>, <code ngNonBindable>12:30:45</code> und <code ngNonBindable>2026-12-24</code>. Skalare in Anführungszeichen und Blockskalare sind immer Text. <code ngNonBindable>.inf</code> und <code ngNonBindable>.nan</code> sind Fehler. Setze alles in Anführungszeichen, was Text bleiben muss, etwa einen Cron-Ausdruck: <code ngNonBindable>"0 7 * * *"</code>.</li>
+    <li><strong>Abgelehnt:</strong> Anker, Aliase, Tags und Merge-Schlüssel (<code ngNonBindable>yaml_unsupported</code>), ein Schlüssel, der zweimal in einer Map steht (<code ngNonBindable>yaml_duplicate_key</code>), und ein Text über 256 KB (<code ngNonBindable>too_large</code>). Eine führende Byte-Order-Mark wird ignoriert. Ein leerer Text oder ein leeres Dokument ergibt keinen Flow und keinen Fehler.</li>
+    <li><strong>Die gespeicherte Form</strong> wird ebenfalls gelesen: eine Map mit <code ngNonBindable>name</code>, <code ngNonBindable>title</code> und <code ngNonBindable>definition</code> (die JSON-Definition aus <a routerLink="/docs/flows/definitions">Flow-Definitionen</a>). Ihre Definition wird wie jede andere geprüft und in die kanonische Form gebracht.</li>
+    <li><strong>Ein Dokument mit einem Fehler ergibt keinen Flow.</strong> Zuerst wird seine Struktur gelesen; die Definition wird (mit allen Meldungen aus <a routerLink="/docs/flows/definitions">Flow-Definitionen</a>) nur validiert, wenn sich die Struktur sauber lesen lässt. Warnungen (etwa ein nicht erreichbarer Schritt) halten einen Flow nicht auf; sie kommen in seinen <code ngNonBindable>issues</code> zurück.</li>
+    <li><strong><code ngNonBindable>enabled</code>.</strong> Ein Flow, der einer Datei oder dem Code gehört (Modus <code ngNonBindable>code</code>), folgt <code ngNonBindable>enabled</code>: Ein neuer ist aktiviert, außer der Text sagt <code ngNonBindable>enabled: false</code> (siehe <a routerLink="/docs/flows/files-and-code">Flows aus Dateien und Code</a>). Der Import belässt einen neuen Flow als <em>Entwurf, deaktiviert</em>, außer der Text sagt <code ngNonBindable>enabled: true</code>: Das veröffentlicht und aktiviert ihn (und braucht <code ngNonBindable>flows:publish</code> und jede Berechtigung, die der Flow aufführt).</li>
+</ul>
+<h2 id="writing">Regeln beim Schreiben</h2>
+<p>Der Writer ist der des Servers, nicht der einer Bibliothek. Derselbe Flow ergibt immer denselben Text. Was der Writer geschrieben hat, ergibt beim Lesen dieselbe Definition zurück, und was gelesen wurde, ergibt beim Schreiben denselben Text zurück.</p>
+<ul>
+    <li>Zwei Leerzeichen pro Ebene, ein Zeilenumbruch am Ende, mehrere Flows getrennt durch <code ngNonBindable>---</code>. <strong>Kommentare und Leerzeilen bleiben nicht erhalten</strong>: Ein Flow, den du von Hand kommentierst, verliert die Kommentare, wenn er exportiert oder aus der Console gespeichert wird. (Kommentare in einer Datei, die der Server nur liest, bleiben in der Datei.)</li>
+    <li>Die Dokumentschlüssel und die Schrittschlüssel stehen in den oben genannten Reihenfolgen. Die Einstellungen eines Typs stehen in der Reihenfolge seines Schemas, danach alle weiteren in alphabetischer Reihenfolge.</li>
+    <li><strong>Die Verdrahtung wird nur geschrieben, wenn sie abweicht.</strong> <code ngNonBindable>next</code> entfällt, wenn der Schritt zum nächsten in der Liste geht, und wird als <code ngNonBindable>next: end</code> geschrieben, wenn ein Schritt, der nicht der letzte ist, keinen Ausgang hat. <code ngNonBindable>if</code> schreibt immer <code ngNonBindable>then</code> und <code ngNonBindable>else</code>; <code ngNonBindable>switch</code> schreibt immer jeden Fall und <code ngNonBindable>default</code>; eine Schleife schreibt immer <code ngNonBindable>each</code> (und <code ngNonBindable>done</code>, wenn es abweicht); beide schreiben <code ngNonBindable>end</code> dort, wo nichts verdrahtet ist.</li>
+    <li><strong>Was entfällt:</strong> leere <code ngNonBindable>description</code>, <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code>, <code ngNonBindable>limits</code> und <code ngNonBindable>runners</code>; das <code ngNonBindable>with</code> eines Plugin-Schritts, wenn es leer ist; <code ngNonBindable>retry</code>, wenn die Richtlinie keines ihrer drei Mitglieder hat; <code ngNonBindable>layout</code>, wenn kein Knoten eine Position hat.</li>
+    <li><strong>Was immer geschrieben wird:</strong> <code ngNonBindable>name</code> und <code ngNonBindable>title</code> (auch wenn sie gleich sind), <code ngNonBindable>trigger</code> und <code ngNonBindable>steps</code> (<code ngNonBindable>steps: []</code>, wenn es keine gibt). Ein Export gespeicherter Flows schreibt immer <code ngNonBindable>enabled</code>.</li>
+    <li>Eine Liste einfacher Werte steht in einer Zeile (<code ngNonBindable>[a, b]</code>); eine Liste, die Maps enthält, wird mit Elementen <code ngNonBindable>- </code> geschrieben. Ein Text steht ohne Anführungszeichen, wenn er sich als derselbe Text zurücklesen lässt, sonst in doppelten Anführungszeichen; ein Text mit Zeilenumbrüchen wird als Block <code ngNonBindable>|</code> geschrieben.</li>
+</ul>
+<h2 id="check-import-export">Prüfen, importieren und exportieren</h2>
+<p>Vier Routen und die Werkzeuge, die darauf aufbauen. Alle nehmen höchstens 256 KB; ein größerer Body ergibt 413 <code ngNonBindable>too_large</code>.</p>
+<table>
+    <thead>
+        <tr><th>Was</th><th>API (braucht)</th><th>Terminal</th><th>Console</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Einen Text <strong>prüfen</strong>. Schreibt nichts.</td><td><code ngNonBindable>POST /yaml/check</code> mit <code ngNonBindable>&#123; yaml &#125;</code> antwortet mit <code ngNonBindable>&#123; flows, errors &#125;</code> (<code ngNonBindable>flows:read</code>)</td><td><code ngNonBindable>flows check --definition '&lt;yaml&gt;'</code></td><td>Die Ansicht <em>Code</em> prüft 400 ms, nachdem du aufgehört hast zu tippen, und zeigt die Probleme; <em>Importieren</em> prüft beim Einfügen</td></tr>
+        <tr><td>Flows als YAML <strong>exportieren</strong>.</td><td><code ngNonBindable>POST /yaml</code> mit <code ngNonBindable>&#123; ids: [...] &#125;</code> (gespeicherte Flows, nach ID oder Name) oder <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code> antwortet mit <code ngNonBindable>&#123; yaml &#125;</code> (<code ngNonBindable>flows:read</code>)</td><td><code ngNonBindable>flows export &lt;name&gt;</code> (<code ngNonBindable>--json</code> für die Antwort der API), <code ngNonBindable>flows show &lt;name&gt; --yaml</code></td><td><em>Exportieren</em> in der Liste oder im Builder lädt <code ngNonBindable>&lt;name&gt;.flow.yaml</code> herunter</td></tr>
+        <tr><td>Flows <strong>importieren</strong>.</td><td><code ngNonBindable>POST /import</code> mit <code ngNonBindable>&#123; yaml, overwrite? &#125;</code> antwortet mit <code ngNonBindable>&#123; flows: [&#123; id, name, created &#125;] &#125;</code> (<code ngNonBindable>flows:edit</code>)</td><td><code ngNonBindable>flows import --definition '&lt;yaml|json&gt;' [--overwrite]</code></td><td><em>Importieren</em>: Text einfügen oder Datei wählen; es listet auf, was angelegt oder ersetzt würde; die Schaltfläche ist deaktiviert, solange es Fehler gibt</td></tr>
+        <tr><td>Das <strong>JSON-Schema</strong> eines Dokuments.</td><td><code ngNonBindable>GET /schema</code> (<code ngNonBindable>flows:read</code>; hat ein <code ngNonBindable>ETag</code>)</td><td></td><td>Der Code-Editor nutzt es zur Vervollständigung</td></tr>
+    </tbody>
+</table>
+<p>MCP hat <code ngNonBindable>flows_schema</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_import</code> und <code ngNonBindable>flows_export</code>, und <code ngNonBindable>flows_save_draft</code> akzeptiert <code ngNonBindable>yaml</code> statt einer Definition.</p>
+<p>Das Schema wird aus den Schritttypen gebaut, die <em>jetzt</em> verfügbar sind (ein Eintrag pro Schritttyp, mit Einstellungen, Titeln und Beschreibungen), und ändert sich, wenn Plugins installiert oder entfernt werden. Richte die YAML-Unterstützung deines Editors auf <code ngNonBindable>/api/v1/qd/flows/schema</code>, um beim Schreiben von Dateien Vervollständigung zu bekommen.</p>
+<p><strong>Der Import gilt ganz oder gar nicht.</strong></p>
+<ul>
+    <li>Jeder Fehler im Text: 400 <code ngNonBindable>invalid_yaml</code> mit der Liste der <code ngNonBindable>errors</code>; es wird nichts geschrieben.</li>
+    <li>Ein Name, den es schon gibt: 409 <code ngNonBindable>name_taken</code>, außer <code ngNonBindable>overwrite</code> ist true: Dann wird der <em>Entwurf</em> dieses Flows ersetzt (Versionen und Läufe bleiben). Derselbe Name zweimal im Text ist ebenfalls <code ngNonBindable>name_taken</code>.</li>
+    <li>Ein Flow, der aus einer Datei oder aus Code stammt, wird nie ersetzt: 409 <code ngNonBindable>code_flow</code>.</li>
+    <li>Ein Text, der keinen Flow enthält, ergibt 400 <code ngNonBindable>invalid_field</code> auf <code ngNonBindable>yaml</code>.</li>
+    <li>Neue Flows sind Entwürfe, deaktiviert. Ein Flow mit <code ngNonBindable>enabled: true</code> wird veröffentlicht (Notiz <em>Imported from YAML</em>) und aktiviert; das braucht <code ngNonBindable>flows:publish</code> und jede Berechtigung, die der Flow aufführt, sonst 403 <code ngNonBindable>permission_escalation</code> (geprüft, bevor etwas geschrieben wird).</li>
+</ul>
+<h2 id="errors">Fehler: Zeile, Spalte und Code</h2>
+<p>Ein Fehler ist <code ngNonBindable>&#123; line, column, code, field?, message &#125;</code>. <code ngNonBindable>line</code> und <code ngNonBindable>column</code> zählen von 1 und zeigen auf das erste Zeichen des fehlerhaften Schlüssels oder Werts. Zeilen werden vom Anfang des <em>ganzen</em> Textes an gezählt, in welchem Dokument der Fehler auch liegt; Kommentare und Leerzeilen zählen mit.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "flows": [],
+  "errors": [ &#123; "line": 14, "column": 11, "code": "unknown_node",
+               "message": "next names tell_sals, which is not a step" &#125; ] &#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Code</th><th>Bedeutung</th><th>Zeigt auf</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>yaml_syntax</code></td><td>Der Text ist kein gültiges YAML. Mehrere Fehler in einem Dokument ergeben einen Fehler, den ersten.</td><td>Die Stelle, an der der Parser aufgegeben hat (nur der Code ist verbindlich)</td></tr>
+        <tr><td><code ngNonBindable>yaml_unsupported</code></td><td>Ein Anker, ein Alias, ein Tag oder ein Merge-Schlüssel.</td><td>Das Token, jedes für sich</td></tr>
+        <tr><td><code ngNonBindable>yaml_duplicate_key</code></td><td>Ein Schlüssel, der zweimal in einer Map steht.</td><td>Der zweite Schlüssel</td></tr>
+        <tr><td><code ngNonBindable>too_large</code></td><td>Der Text ist größer als 256 KB.</td><td>Zeile 1, Spalte 1</td></tr>
+        <tr><td><code ngNonBindable>unknown_key</code></td><td>Ein Schlüssel, den der Flow, der Schritt oder der Typ nicht hat, auch die camelCase-Schreibweise einer eingebauten Einstellung.</td><td>Der Schlüssel</td></tr>
+        <tr><td><code ngNonBindable>invalid_type</code></td><td>Ein Wert der falschen Art: eine Liste, wo eine Map nötig ist, eine Zahl, wo Text nötig ist, <code ngNonBindable>.nan</code>.</td><td>Der Wert</td></tr>
+        <tr><td><code ngNonBindable>missing_field</code></td><td>Ein Pflichtschlüssel fehlt: <code ngNonBindable>name</code>, <code ngNonBindable>trigger</code>, <code ngNonBindable>trigger.type</code>, <code ngNonBindable>id</code> oder <code ngNonBindable>type</code> eines Schritts.</td><td>Der Anfang der Map, der er fehlt (ihr erster Schlüssel)</td></tr>
+        <tr><td><code ngNonBindable>invalid_id</code></td><td>Eine Schritt-ID, die das Muster verletzt oder <code ngNonBindable>end</code> oder <code ngNonBindable>trigger</code> ist.</td><td>Der Wert von <code ngNonBindable>id</code></td></tr>
+        <tr><td><code ngNonBindable>duplicate_id</code></td><td>Zwei Schritte mit derselben ID.</td><td>Der zweite Wert von <code ngNonBindable>id</code></td></tr>
+        <tr><td><code ngNonBindable>unknown_node</code></td><td>Ein Ziel von <code ngNonBindable>next</code>, <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>cases</code>, <code ngNonBindable>default</code>, <code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>on_timeout</code>, einem Ergebnis oder <code ngNonBindable>on_error</code>, das keinen Schritt nennt; ein Schlüssel in <code ngNonBindable>layout</code>, der keinen Knoten nennt.</td><td>Der Name im Ziel (bei <code ngNonBindable>layout</code> der Schlüssel)</td></tr>
+        <tr><td>jede Meldung aus <a routerLink="/docs/flows/definitions">Flow-Definitionen</a> mit Schweregrad Fehler</td><td><code ngNonBindable>invalid_field</code>, <code ngNonBindable>missing_permission</code>, <code ngNonBindable>unknown_type</code>, <code ngNonBindable>cycle_without_wait</code> und die übrigen.</td><td>Der Schlüssel, den sein <code ngNonBindable>field</code> nennt, wenn er geschrieben ist (ein Schlüssel unter <code ngNonBindable>with</code> zählt; ein verschachteltes Feld zeigt auf seinen Schlüssel der obersten Ebene; <code ngNonBindable>policy.retries</code> zeigt auf <code ngNonBindable>times</code> unter <code ngNonBindable>retry</code>, <code ngNonBindable>policy.onError</code> auf <code ngNonBindable>on_error</code>); <code ngNonBindable>unknown_type</code> auf den Schlüssel <code ngNonBindable>type</code> des Schritts; <code ngNonBindable>unknown_permission</code> auf <code ngNonBindable>permissions</code>; sonst auf den Schlüssel <code ngNonBindable>id</code> des Schritts. Eine Meldung auf Flow-Ebene, deren Schlüssel nicht geschrieben ist, zeigt auf Zeile 1, Spalte 1.</td></tr>
+    </tbody>
+</table>
+<p>Ein Flow-Name, der das Muster verletzt oder ein reserviertes Wort ist, ergibt <code ngNonBindable>invalid_field</code> auf dem Wert von <code ngNonBindable>name</code>. <code ngNonBindable>name</code>, <code ngNonBindable>title</code> und <code ngNonBindable>description</code> müssen Text sein und <code ngNonBindable>enabled</code> ein Boolean (<code ngNonBindable>invalid_type</code>). Ein Fehler ergibt eine Meldung.</p>
+<h2 id="where-to-go-next">Wie es weitergeht</h2>
+<ul>
+    <li><a routerLink="/docs/flows/files-and-code">Flows aus Dateien und Code</a>: Lege <code ngNonBindable>*.flow.yaml</code>-Dateien neben deine App und lass den Server ihnen folgen.</li>
+    <li><a routerLink="/docs/flows/examples">Beispiele</a>: jeder kanonische Flow, Schritt für Schritt.</li>
+    <li><a routerLink="/docs/flows/steps">Schritte</a>: die Einstellungen jedes Schritttyps.</li>
+</ul>

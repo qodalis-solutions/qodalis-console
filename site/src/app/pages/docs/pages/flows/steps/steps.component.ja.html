@@ -1,0 +1,639 @@
+<!-- source: 98c69bac47b5b197 -->
+<h1>ステップ</h1>
+<p>フローは、トリガーとステップでできています。各ステップには、<strong>種類</strong>（<code ngNonBindable>control.if</code>、<code ngNonBindable>action.http</code>。YAML では短い名前 <code ngNonBindable>if</code>、<code ngNonBindable>http</code> で書きます）、いくつかの<strong>設定</strong>、そして 1 つ以上の<strong>ポート</strong>（ステップが出られる出口）があります。このページでは、サーバーに標準で付属するステップと、プラグインが追加するステップをすべて一覧にします。サーバー自身の一覧は <code ngNonBindable>GET /api/v1/qd/flows/steps</code>（と Console のステップ選択）で、そのサーバーにインストールされているプラグインのステップも表示されます。</p>
+<h2 id="how-a-step-runs">ステップの実行のしくみ</h2>
+<ul>
+    <li><strong>設定はテンプレートです。</strong> ステップが実行される前に、設定内のすべてのテキストが <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> で展開されます（<a routerLink="/docs/flows/expressions">式</a>を参照）。ただし、設定そのものが式であるもの（<code ngNonBindable>condition</code>、<code ngNonBindable>items</code>、<code ngNonBindable>value</code>、イベントトリガーのフィルター）は、波括弧なしで書きます。展開後、設定はもう一度ステップのスキーマと照合され、失敗するとステップのエラー <code ngNonBindable>config_error</code> になります。</li>
+    <li><strong>ポート。</strong> ステップは 1 つのポートから出ます。トリガー、<code ngNonBindable>end</code>、<code ngNonBindable>fail</code> 以外のすべてのステップには、<code ngNonBindable>error</code> ポートもあります。ステップが失敗し、その <code ngNonBindable>on_error</code> がステップを指していれば、実行はこのポートからそこへ進み、<code ngNonBindable>run.error</code> に <code ngNonBindable>&#123; step, code, message &#125;</code> が入ります。<code ngNonBindable>on_error: continue</code> は何事もなかったかのように先へ進みます。デフォルトの <code ngNonBindable>on_error: fail</code> は実行を終わらせます。</li>
+    <li><strong>出力。</strong> ステップが生成したものは <code ngNonBindable>steps.&lt;id&gt;.output</code> に保持されます。失敗したステップは <code ngNonBindable>steps.&lt;id&gt;.error</code>（<code ngNonBindable>&#123; code, message &#125;</code>）を保持し、そのステップが持つ出力（想定外のステータスの HTTP 応答、非ゼロで終了したコマンド）は <code ngNonBindable>steps.&lt;id&gt;.output</code> に残ります。</li>
+    <li><strong>権限。</strong> 権限が必要なステップ（下の表の最後の列）は、フローの <code ngNonBindable>permissions</code> にそれが列挙されていないと拒否されます（フローの保存時に <code ngNonBindable>missing_permission</code>）。実行は、開始した人ではなく、フロー自身の ID で行われます。</li>
+    <li><strong>すべてのステップ</strong>が <code ngNonBindable>name</code> と <code ngNonBindable>lane</code>（ラベル）を取れます。トリガー以外のすべてのステップは <code ngNonBindable>retry</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>on_error</code> も取れます。<a routerLink="/docs/flows/definitions">フローの定義</a>と <a routerLink="/docs/flows/yaml">YAML</a> を参照してください。</li>
+    <li>インストールされなくなったプラグインのステップは、利用不可として一覧に残ります。実行がそこに到達すると、ステップは <code ngNonBindable>step_unavailable</code> で失敗します。</li>
+</ul>
+<p>これらに加えて、サーバーは<strong>カスタムアクション</strong>（<code ngNonBindable>custom.&lt;name&gt;</code>。Console で作成します。<a routerLink="/docs/flows/custom-actions">カスタムアクション</a>を参照）と、独自のコードやプラグインのステップ（<a routerLink="/docs/flows/your-own-steps">独自のステップ</a>を参照）を提供できます。</p>
+<h2 id="group-trigger">トリガー</h2>
+<p>フローの最初のノードです。トリガー自身には出力がなく、開始時の情報は <code ngNonBindable>trigger</code> として読み取ります。それぞれの動作は<a routerLink="/docs/flows/triggers">トリガー</a>を参照してください。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-event"><code ngNonBindable>trigger.event</code></a></td><td><code ngNonBindable>event</code></td><td>一致するイベントが発行され、フィルターが true のときに開始します。</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-manual"><code ngNonBindable>trigger.manual</code></a></td><td><code ngNonBindable>manual</code></td><td>誰かがフローを実行したときに開始します。Console、<code ngNonBindable>flows run</code>、API、MCP、ジョブから実行できます。</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-schedule"><code ngNonBindable>trigger.schedule</code></a></td><td><code ngNonBindable>schedule</code></td><td>時刻になると開始します（jobs プラグインが必要です）。</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></a></td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> が呼び出されると開始します（トークンが認証情報です。<code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> は、編集できる人にそれを表示します）。</td><td><code ngNonBindable>out</code></td><td></td></tr>
+    </tbody>
+</table>
+<h3 id="step-trigger-event"><code ngNonBindable>trigger.event</code></h3>
+<p>一致するイベントが発行され、フィルターが true のときに開始します。</p>
+<p>YAML: <code ngNonBindable>type: event</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>はい</td><td><code ngNonBindable>job:failed</code> のような正確な種類、または <code ngNonBindable>job:*</code> のような名前空間。</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>string (expression)</td><td></td><td></td><td>真偽を返す式で、波括弧なしで書きます。<code ngNonBindable>event</code>（種類をテキストにしたもの）、<code ngNonBindable>data</code>、<code ngNonBindable>id</code>、<code ngNonBindable>timestamp</code>、<code ngNonBindable>source</code> を読み取れます。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code></p>
+<p><strong>出力:</strong> なし。</p>
+<docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="step-trigger-manual"><code ngNonBindable>trigger.manual</code></h3>
+<p>誰かがフローを実行したときに開始します。Console、<code ngNonBindable>flows run</code>、API、MCP、ジョブから実行できます。</p>
+<p>YAML: <code ngNonBindable>type: manual</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>params</code></td><td>array</td><td></td><td></td><td>実行のパラメーターのリストです。<a routerLink="/docs/flows/parameters">パラメーター</a>を参照してください。値は <code ngNonBindable>trigger.input</code> として渡されます。<code ngNonBindable>inputSchema</code> とは併用できません。</td></tr>
+        <tr><td><code ngNonBindable>inputSchema</code></td><td>object</td><td></td><td></td><td>YAML では <code ngNonBindable>input_schema</code>。実行の入力が照合される、JSON Schema のサブセットです。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code></p>
+<p><strong>出力:</strong> なし。</p>
+<docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="step-trigger-schedule"><code ngNonBindable>trigger.schedule</code></h3>
+<p>時刻になると開始します（jobs プラグインが必要です）。</p>
+<p>YAML: <code ngNonBindable>type: schedule</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>cron</code></td><td>string (cron)</td><td></td><td>はい</td><td>5 つのフィールド: 分、時、日、月、曜日。</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>string (time-zone)</td><td></td><td></td><td>YAML では <code ngNonBindable>time_zone</code>。<code ngNonBindable>Europe/Chisinau</code> のような IANA 名で、省略すると UTC です。</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>object</td><td></td><td></td><td>すべての実行に渡す固定値です。実行には <code ngNonBindable>scheduledAt</code> も渡されます。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code></p>
+<p><strong>出力:</strong> なし。</p>
+<docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></h3>
+<p><code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> が呼び出されると開始します（トークンが認証情報です。<code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> は、編集できる人にそれを表示します）。JSON の本文は trigger.data、ヘッダーは trigger.headers になります。</p>
+<p>YAML: <code ngNonBindable>type: webhook</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>secret</code></td><td>string</td><td></td><td></td><td>設定すると、呼び出しに <code ngNonBindable>X-Signature: sha256=&lt;hmac of the body&gt;</code> を付ける必要があります。<code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> も指定できます。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code></p>
+<p><strong>出力:</strong> なし。</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>
+<h2 id="group-control">制御</h2>
+<p>判断、繰り返し、待機、終了を行うステップです。権限は不要です。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-assert"><code ngNonBindable>control.assert</code></a></td><td><code ngNonBindable>check</code></td><td>条件が true なら先へ進みます。そうでなければ、ステップを <code ngNonBindable>check_failed</code> で失敗させます（エラー分岐か実行が扱いを決めます）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-end"><code ngNonBindable>control.end</code></a></td><td><code ngNonBindable>end</code></td><td>この出力で実行を完了します。</td><td>なし</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-fail"><code ngNonBindable>control.fail</code></a></td><td><code ngNonBindable>fail</code></td><td><code ngNonBindable>&#123; code: "failed", message &#125;</code> で実行を失敗させます。</td><td>なし</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-if"><code ngNonBindable>control.if</code></a></td><td><code ngNonBindable>if</code></td><td>条件の真偽に応じて <code ngNonBindable>true</code> または <code ngNonBindable>false</code> に進みます。</td><td><code ngNonBindable>true</code>、<code ngNonBindable>false</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-loop"><code ngNonBindable>control.loop</code></a></td><td><code ngNonBindable>loop</code></td><td>リストを 1 件ずつ処理します。<code ngNonBindable>vars.&lt;as&gt;</code> と <code ngNonBindable>vars.&lt;as&gt;_index</code> を設定して <code ngNonBindable>each</code> から出て（本体の最後はこのステップに戻します）、最後に <code ngNonBindable>&#123; count &#125;</code> つきで <code ngNonBindable>done</code> から出ます。</td><td><code ngNonBindable>each</code>、<code ngNonBindable>done</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-set"><code ngNonBindable>control.set</code></a></td><td><code ngNonBindable>set</code></td><td>変数を設定します。展開された値が <code ngNonBindable>vars</code> にマージされます。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-subflow"><code ngNonBindable>control.subflow</code></a></td><td><code ngNonBindable>run_flow</code></td><td>この入力で別のフローを開始します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-switch"><code ngNonBindable>control.switch</code></a></td><td><code ngNonBindable>switch</code></td><td>値のテキストに等しいケースに進み、なければ <code ngNonBindable>default</code> に進みます。</td><td>ケースごとの <code ngNonBindable>case:&lt;text&gt;</code> と <code ngNonBindable>default</code>。さらに <code ngNonBindable>error</code>。</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait"><code ngNonBindable>control.wait</code></a></td><td><code ngNonBindable>wait</code></td><td>一定の期間、または指定した時刻まで（最大 30 日）待ちます。2 つのうちちょうど 1 つを指定します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait-for-event"><code ngNonBindable>control.waitForEvent</code></a></td><td><code ngNonBindable>wait_for_event</code></td><td>イベントが一致する（正確な種類 1 つ、<code ngNonBindable>match</code> の値、<code ngNonBindable>event</code> に対する式であるフィルター）まで、最長で <code ngNonBindable>timeout</code>（最大 30 日）待ちます。そのあと <code ngNonBindable>&#123; event &#125;</code> つきで <code ngNonBindable>out</code> から出るか、<code ngNonBindable>timeout</code> から出ます。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>error</code></td><td></td></tr>
+    </tbody>
+</table>
+<h3 id="step-control-assert"><code ngNonBindable>control.assert</code></h3>
+<p>条件が true なら先へ進みます。そうでなければ、ステップを <code ngNonBindable>check_failed</code> で失敗させます（エラー分岐か実行が扱いを決めます）。</p>
+<p>YAML: <code ngNonBindable>type: check</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>condition</code></td><td>string (expression)</td><td></td><td>はい</td><td>波括弧なしで書く式です。false だと、ステップは <code ngNonBindable>check_failed</code> で失敗します。</td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td></td><td><code ngNonBindable>check_failed</code> エラーのテキストです（デフォルトは "the check failed"）。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; result: boolean &#125;</code></p>
+<docs-flow-example file="nightly-report.flow.yaml" step="verify"></docs-flow-example>
+<h3 id="step-control-end"><code ngNonBindable>control.end</code></h3>
+<p>この出力で実行を完了します。</p>
+<p>YAML: <code ngNonBindable>type: end</code>。配線のキー: なし。実行はここで終わります。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>output</code></td><td>any</td><td></td><td></td><td>任意の JSON 値で、文字列はテンプレートです。実行の出力になります（呼び出し元の <code ngNonBindable>run_flow</code> ステップが受け取るものでもあります）。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> なし</p>
+<p><strong>出力:</strong> なし。実行が完了します。</p>
+<docs-flow-example file="hello.flow.yaml" step="done"></docs-flow-example>
+<h3 id="step-control-fail"><code ngNonBindable>control.fail</code></h3>
+<p><code ngNonBindable>&#123; code: "failed", message &#125;</code> で実行を失敗させます。</p>
+<p>YAML: <code ngNonBindable>type: fail</code>。配線のキー: なし。実行はここで終わります。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td>はい</td><td>実行はエラー <code ngNonBindable>&#123; code: "failed", message &#125;</code> とともに <code ngNonBindable>failed</code> で終わります。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> なし</p>
+<p><strong>出力:</strong> なし。実行が失敗します。</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="abandoned"></docs-flow-example>
+<h3 id="step-control-if"><code ngNonBindable>control.if</code></h3>
+<p>条件の真偽に応じて <code ngNonBindable>true</code> または <code ngNonBindable>false</code> に進みます。</p>
+<p>YAML: <code ngNonBindable>type: if</code>。配線のキー: <code ngNonBindable>then</code>、<code ngNonBindable>else</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>condition</code></td><td>string (expression)</td><td></td><td>はい</td><td>式です。真と評価されれば <code ngNonBindable>true</code> から、それ以外は <code ngNonBindable>false</code> から出ます。波括弧なしで書きます。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>true</code>、<code ngNonBindable>false</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; result: boolean &#125;</code></p>
+<docs-flow-example file="failed-job-alert.flow.yaml" step="has_reason"></docs-flow-example>
+<h3 id="step-control-loop"><code ngNonBindable>control.loop</code></h3>
+<p>リストを 1 件ずつ処理します。<code ngNonBindable>vars.&lt;as&gt;</code> と <code ngNonBindable>vars.&lt;as&gt;_index</code> を設定して <code ngNonBindable>each</code> から出て（本体の最後はこのステップに戻します）、最後に <code ngNonBindable>&#123; count &#125;</code> つきで <code ngNonBindable>done</code> から出ます。最大 1,000 件です。1 回ごとの処理は、実行のステップ数の上限に加算されます。</p>
+<p>YAML: <code ngNonBindable>type: loop</code>。配線のキー: <code ngNonBindable>each</code>、<code ngNonBindable>done</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>items</code></td><td>string (expression)</td><td></td><td>はい</td><td>最大 1,000 件のリストを返す式です。波括弧なしで書きます。</td></tr>
+        <tr><td><code ngNonBindable>as</code></td><td>string</td><td><code ngNonBindable>"item"</code></td><td></td><td>現在の項目を保持する変数の名前です。<code ngNonBindable>vars.&lt;as&gt;_index</code> には、0 から数えた位置が入ります。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>each</code>、<code ngNonBindable>done</code>、<code ngNonBindable>error</code></p>
+<p><code ngNonBindable>each</code> の<strong>出力</strong>: <code ngNonBindable>&#123; index: integer, count: integer &#125;</code>。<code ngNonBindable>done</code> の出力: <code ngNonBindable>&#123; count: integer &#125;</code></p>
+<docs-flow-example file="nightly-report.flow.yaml" step="each_name"></docs-flow-example>
+<h3 id="step-control-set"><code ngNonBindable>control.set</code></h3>
+<p>変数を設定します。展開された値が <code ngNonBindable>vars</code> にマージされます。</p>
+<p>YAML: <code ngNonBindable>type: set</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>values</code></td><td>object</td><td></td><td>はい</td><td>名前と値の組です。文字列はテンプレートです。展開された値が <code ngNonBindable>vars</code> にマージされます。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> 展開された値で、<code ngNonBindable>vars</code> にマージされたものと同じオブジェクトです。</p>
+<docs-flow-example file="hello.flow.yaml" step="greeting"></docs-flow-example>
+<h3 id="step-control-subflow"><code ngNonBindable>control.subflow</code></h3>
+<p>この入力で別のフローを開始します。<code ngNonBindable>wait</code>（デフォルト）が有効だと、ステップはその実行の出力を持って終わるか、<code ngNonBindable>subflow_failed</code> で失敗します。この実行を取り消すと、そちらも取り消されます。フローがフローを開始する深さの上限に数えられます。</p>
+<p>YAML: <code ngNonBindable>type: run_flow</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow</code></td><td>string (flow)</td><td></td><td>はい</td><td>開始するフローの名前です。このフローは、権限に <code ngNonBindable>flows:run</code> を列挙している必要があります。名前が直接書かれている場合（テンプレートでない場合）、このフローを保存した人は、もう一方のフローを開始できる必要があります。</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>object</td><td></td><td></td><td>子フローの入力です。文字列はテンプレートです。そのフローの手動入力と同じようにチェックされます。</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>true</code></td><td></td><td><code ngNonBindable>true</code> だと、ステップは子の完了を待ち、その出力を持って終わるか、<code ngNonBindable>subflow_failed</code> で失敗します。<code ngNonBindable>false</code> だと、<code ngNonBindable>&#123; runId &#125;</code> を持ってすぐに終わります。この実行を取り消すと、子も取り消されます。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>wait</code> の場合: もう一方の実行の出力。そうでない場合: <code ngNonBindable>&#123; runId &#125;</code>。</p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>flows:run</code>。</p>
+<docs-flow-example file="nightly-report.flow.yaml" step="greet"></docs-flow-example>
+<h3 id="step-control-switch"><code ngNonBindable>control.switch</code></h3>
+<p>値のテキストに等しいケースに進み、なければ <code ngNonBindable>default</code> に進みます。</p>
+<p>YAML: <code ngNonBindable>type: switch</code>。配線のキー: <code ngNonBindable>cases</code>（各ケースからステップへの対応表）、<code ngNonBindable>default</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>value</code></td><td>string (expression)</td><td></td><td>はい</td><td>式です。その値をテキストにしたものが、各ケースと比較されます。波括弧なしで書きます。</td></tr>
+        <tr><td><code ngNonBindable>cases</code></td><td>array</td><td></td><td>はい</td><td>照合するテキストです。YAML では、各テキストから、続くステップへの対応表になります。ステップには、ケースごとに 1 つのポート <code ngNonBindable>case:&lt;text&gt;</code> と、どれにも一致しない場合の <code ngNonBindable>default</code> があります。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> ケースごとの <code ngNonBindable>case:&lt;text&gt;</code> と <code ngNonBindable>default</code>。さらに <code ngNonBindable>error</code>。</p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; matched: string &#125;</code></p>
+<docs-flow-example file="weather-check.flow.yaml" step="how_cold"></docs-flow-example>
+<h3 id="step-control-wait"><code ngNonBindable>control.wait</code></h3>
+<p>一定の期間、または指定した時刻まで（最大 30 日）待ちます。2 つのうちちょうど 1 つを指定します。</p>
+<p>YAML: <code ngNonBindable>type: wait</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>duration</code></td><td>string (duration)</td><td></td><td></td><td>たとえば <code ngNonBindable>30s</code>、<code ngNonBindable>5m</code>、<code ngNonBindable>1.5h</code>、<code ngNonBindable>2d</code>。<code ngNonBindable>duration</code> と <code ngNonBindable>until</code> のうちちょうど 1 つを指定します。最大 30 日。</td></tr>
+        <tr><td><code ngNonBindable>until</code></td><td>string</td><td></td><td></td><td>ISO 8601 形式の時刻を返すテンプレートです。過去の時刻なら、すぐに先へ進みます。先 30 日までです。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; resumedAt: string &#125;</code></p>
+<docs-flow-example file="welcome-user.flow.yaml" step="settle"></docs-flow-example>
+<h3 id="step-control-wait-for-event"><code ngNonBindable>control.waitForEvent</code></h3>
+<p>イベントが一致する（種類または <code ngNonBindable>ns:*</code>、<code ngNonBindable>match</code> の値、<code ngNonBindable>event</code> に対する式であるフィルター）まで、最長で <code ngNonBindable>timeout</code>（最大 30 日）待ちます。そのあと <code ngNonBindable>&#123; event &#125;</code> つきで <code ngNonBindable>out</code> から出るか、<code ngNonBindable>timeout</code> から出ます。</p>
+<p>YAML: <code ngNonBindable>type: wait_for_event</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_timeout</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>はい</td><td>正確なイベントの種類 1 つです。<code ngNonBindable>ns:*</code> のようなパターンは拒否されます（<code ngNonBindable>invalid_field</code>）。種類は、フローが参照でき、かつトリガーにできるものでなければなりません（<a routerLink="/docs/flows/triggers" fragment="event-permissions">フローを開始できるイベント</a>を参照）。</td></tr>
+        <tr><td><code ngNonBindable>match</code></td><td>object</td><td></td><td></td><td>イベントのパスと、それが等しくなければならない値です。たとえば <code ngNonBindable>data.jobId</code>。値は待機の開始時に展開されるテンプレートで、等価かどうかで比較されます。</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>string (event-filter)</td><td></td><td></td><td>波括弧なしで書く式です。<code ngNonBindable>event</code> をオブジェクトとして（<code ngNonBindable>event.type</code>、<code ngNonBindable>event.id</code>、<code ngNonBindable>event.data</code>、<code ngNonBindable>event.timestamp</code>、<code ngNonBindable>event.source</code>）、また <code ngNonBindable>data</code> を読み取れます。</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>string (duration)</td><td></td><td>はい</td><td>待つ時間です。たとえば <code ngNonBindable>10m</code> や <code ngNonBindable>2d</code>。最大 30 日。この時間が過ぎると、実行は <code ngNonBindable>timeout</code> から出ます。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; event: object &#125;</code></p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<h2 id="group-action">アクション</h2>
+<p>フローの外側で何かを行うステップです。ステップに必要な権限は、フローの <code ngNonBindable>permissions</code> に列挙しておく必要があります。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a></td><td><code ngNonBindable>command</code></td><td>フローとしてターミナルコマンドを実行します。ゼロ以外の終了コードはエラー <code ngNonBindable>command_failed</code> になります。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>commands:execute</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a></td><td><code ngNonBindable>http</code></td><td>HTTP API を呼び出します（パブリックなホストのみ。<code ngNonBindable>httpAllowedHosts</code> でさらに絞れます）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-log"><code ngNonBindable>action.log</code></a></td><td><code ngNonBindable>log</code></td><td>サーバーのログ（ソースは flows）と、実行のステップ行に 1 行書き込みます。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-notify"><code ngNonBindable>action.notify</code></a></td><td><code ngNonBindable>notify</code></td><td>キー <code ngNonBindable>flows:&lt;flowId&gt;:&lt;nodeId&gt;</code> のシステム通知を作成します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-publish-event"><code ngNonBindable>action.publishEvent</code></a></td><td><code ngNonBindable>publish_event</code></td><td>サーバーのバスにイベントを発行します（ソースは <code ngNonBindable>flows</code>）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>events:publish</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-action-command"><code ngNonBindable>action.command</code></h3>
+<p>フローとしてターミナルコマンドを実行します。ゼロ以外の終了コードはエラー <code ngNonBindable>command_failed</code> になります。</p>
+<p>YAML: <code ngNonBindable>type: command</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td>string (command)</td><td></td><td>はい</td><td>ターミナルコマンドで、テンプレートとして展開されます。行は値が入る前に単語に分割され、各値はその単語の中にとどまります。1 つの値だけからなり、<code ngNonBindable>-</code> で始まる単語があると、ステップは失敗します（<code ngNonBindable>config_error</code>、"a value cannot be a flag"）。フローには、<code ngNonBindable>commands:execute</code> と、コマンド自身が必要とする権限を付与する必要があります。</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>YAML の <code ngNonBindable>cache:</code> に <code ngNonBindable>key</code>（実行ごとに評価されるテンプレート）と <code ngNonBindable>ttl_seconds</code>（1〜86,400）を指定します。成功した結果をサーバーのキャッシュに保持し、同じキーとリクエストの次の実行には、そこから応答します。出力には <code ngNonBindable>cached: true</code> が付きます。<a routerLink="/docs/flows/caching">フローとキャッシュ</a>を参照してください。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>exitCode</code>、<code ngNonBindable>outputs</code>、<code ngNonBindable>text</code>。ゼロ以外の終了コードはステップを <code ngNonBindable>command_failed</code> で失敗させ、この出力を <code ngNonBindable>steps.&lt;id&gt;.output</code> に残します。</p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>commands:execute</code>。</p>
+<docs-flow-example file="welcome-user.flow.yaml" step="greet"></docs-flow-example>
+<h3 id="step-action-http"><code ngNonBindable>action.http</code></h3>
+<p>HTTP API を呼び出します（パブリックなホストのみ。<code ngNonBindable>httpAllowedHosts</code> でさらに絞れます）。</p>
+<p>YAML: <code ngNonBindable>type: http</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>method</code></td><td>string: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS</td><td><code ngNonBindable>"GET"</code></td><td></td><td></td></tr>
+        <tr><td><code ngNonBindable>url</code></td><td>string</td><td></td><td>はい</td><td><code ngNonBindable>http</code> または <code ngNonBindable>https</code> のアドレスです。パブリックなホストのみで、プラグインの設定 <code ngNonBindable>httpAllowedHosts</code> でさらに絞れます。</td></tr>
+        <tr><td><code ngNonBindable>headers</code></td><td>object</td><td></td><td></td><td>ヘッダー名と値です。</td></tr>
+        <tr><td><code ngNonBindable>body</code></td><td>any</td><td></td><td></td><td>文字列はそのまま送られ、それ以外は JSON として送られます。</td></tr>
+        <tr><td><code ngNonBindable>expectStatus</code></td><td>array</td><td></td><td></td><td>YAML では <code ngNonBindable>expect_status</code>。<code ngNonBindable>200</code> や <code ngNonBindable>"2xx"</code> のようなステータスコードまたはクラスです。デフォルトは、あらゆる 2xx。それ以外のステータスだとステップは <code ngNonBindable>http_status</code> で失敗し、応答は <code ngNonBindable>steps.&lt;id&gt;.output</code> に残ります。</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>YAML の <code ngNonBindable>cache:</code> に <code ngNonBindable>key</code>（実行ごとに評価されるテンプレート）と <code ngNonBindable>ttl_seconds</code>（1〜86,400）を指定します。メソッド <code ngNonBindable>GET</code> でのみ使えます。ほかのメソッドでは、<code ngNonBindable>cache</code> が <code ngNonBindable>invalid_field</code> になります。成功した結果をサーバーのキャッシュに保持し、同じキーとリクエストの次の実行には、そこから応答します。出力には <code ngNonBindable>cached: true</code> が付きます。<a routerLink="/docs/flows/caching">フローとキャッシュ</a>を参照してください。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>status</code>、<code ngNonBindable>headers</code>、<code ngNonBindable>body</code>（応答が JSON なら解析されます。先頭の最大 256 KB までで、超えると <code ngNonBindable>truncated</code> が true になります）。</p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>http:request</code>。</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<h3 id="step-action-log"><code ngNonBindable>action.log</code></h3>
+<p>サーバーのログ（ソースは flows）と、実行のステップ行に 1 行書き込みます。</p>
+<p>YAML: <code ngNonBindable>type: log</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>level</code></td><td>string: debug, info, warning, error</td><td><code ngNonBindable>"info"</code></td><td></td><td>サーバーログのどのレベルに書くかです。</td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td>はい</td><td>テンプレートです。</td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>メッセージの後ろに書かれる値です。文字列はテンプレートです。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>level</code>、<code ngNonBindable>message</code>。指定した場合は <code ngNonBindable>data</code> も。</p>
+<docs-flow-example file="incident-response.flow.yaml" step="note_failure"></docs-flow-example>
+<h3 id="step-action-notify"><code ngNonBindable>action.notify</code></h3>
+<p>キー <code ngNonBindable>flows:&lt;flowId&gt;:&lt;nodeId&gt;</code> のシステム通知を作成します。</p>
+<p>YAML: <code ngNonBindable>type: notify</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>severity</code></td><td>string: info, warning, error</td><td><code ngNonBindable>"info"</code></td><td></td><td>Console に表示されるレベルです。</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>string</td><td></td><td>はい</td><td></td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td>はい</td><td>テンプレートです。複数行にできます。</td></tr>
+        <tr><td><code ngNonBindable>link</code></td><td>string</td><td></td><td></td><td><code ngNonBindable>/x/jobs/&lt;id&gt;</code> のような Console のパス、またはアドレスです。</td></tr>
+        <tr><td><code ngNonBindable>requiredPermission</code></td><td>string (permission)</td><td></td><td></td><td>YAML では <code ngNonBindable>required_permission</code>。この権限を持つ人だけが通知を見られます。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>key</code>: <code ngNonBindable>flows:&lt;flowId&gt;:&lt;stepId&gt;</code>。そのため、2 回目の実行では通知が追加されず、更新されます。</p>
+<docs-flow-example file="hello.flow.yaml" step="tell"></docs-flow-example>
+<h3 id="step-action-publish-event"><code ngNonBindable>action.publishEvent</code></h3>
+<p>サーバーのバスにイベントを発行します（ソースは <code ngNonBindable>flows</code>）。</p>
+<p>YAML: <code ngNonBindable>type: publish_event</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>はい</td><td><code ngNonBindable>namespace:name</code> の形の種類です。サーバーのイベントカタログに宣言されている種類では、その項目の権限が対象者になります。</td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>イベントのデータです。文字列はテンプレートです。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; id: string &#125;</code></p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>events:publish</code>。</p>
+<docs-flow-example file="welcome-user.flow.yaml" step="announce"></docs-flow-example>
+<h2 id="group-cache">キャッシュ</h2>
+<p>ほかのステップが保持したものを削除するステップです。<a routerLink="/docs/flows/caching">フローとキャッシュ</a>を参照してください。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></a></td><td><code ngNonBindable>invalidate_cache</code></td><td>名前空間のキャッシュエントリを、タグとキーで削除します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>flows:cache</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></h3>
+<p>名前空間のキャッシュエントリを、タグとキーで削除します。パレットでは<strong>キャッシュを無効化</strong>と表示されます。</p>
+<p>YAML: <code ngNonBindable>type: invalidate_cache</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>namespace</code></td><td>string</td><td></td><td>はい</td><td>そのまま書き、テンプレートにはできません。<code ngNonBindable>flows.steps</code>、またはプラグインの設定 <code ngNonBindable>cacheNamespaces</code>（デフォルトは空）にある名前空間です。それ以外の名前空間は、フローの保存時に <code ngNonBindable>invalid_field</code> になり、あとから設定を変更してそうなった場合は、実行時に <code ngNonBindable>namespace_not_allowed</code> になります。</td></tr>
+        <tr><td><code ngNonBindable>tags</code></td><td>array of strings</td><td></td><td><code ngNonBindable>tags</code> と <code ngNonBindable>keys</code> のどちらか一方</td><td>最大 50 件。これらのタグのいずれかを持つエントリがすべて削除されます。タグは、その名前空間のプラグインが書いたとおりに、名前空間を付けずに指定します。</td></tr>
+        <tr><td><code ngNonBindable>keys</code></td><td>array of strings</td><td></td><td><code ngNonBindable>tags</code> と <code ngNonBindable>keys</code> のどちらか一方</td><td>最大 50 件。これらのキーを持つエントリが、その名前空間のプラグインが書いたとおりに削除されます。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>namespace</code> と <code ngNonBindable>deleted</code>（削除されたエントリの数）。</p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>flows:cache</code>。フローを公開する人もこの権限を持っている必要があります。</p>
+<h2 id="group-people">人</h2>
+<p>人に尋ねて待つステップです。<a routerLink="/docs/flows/people">人とタスク</a>を参照してください。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-human-task"><code ngNonBindable>human.task</code></a></td><td><code ngNonBindable>task</code></td><td>人（ユーザー、グループ、権限）向けのタスクを作成し、そのうちの誰かが完了するまで待ちます。実行は、その人が選んだ結果のポートから出ます。</td><td>結果ごとに 1 つのポート（デフォルトは <code ngNonBindable>approve</code> と <code ngNonBindable>reject</code>）と、<code ngNonBindable>due</code> を設定した場合の <code ngNonBindable>timeout</code>。さらに <code ngNonBindable>error</code>。</td><td></td></tr>
+    </tbody>
+</table>
+<h3 id="step-human-task"><code ngNonBindable>human.task</code></h3>
+<p>人（ユーザー、グループ、権限）向けのタスクを作成し、そのうちの誰かが完了するまで待ちます。実行は、その人が選んだ結果のポートから出ます。</p>
+<p>YAML: <code ngNonBindable>type: task</code>。配線のキー: 結果ごとに 1 つのキー（<code ngNonBindable>approve</code>、<code ngNonBindable>reject</code>）、<code ngNonBindable>timeout</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>title</code></td><td>string</td><td></td><td>はい</td><td>テンプレートです。人に尋ねる内容です。</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>string</td><td></td><td></td><td>テンプレートです。</td></tr>
+        <tr><td><code ngNonBindable>actors</code></td><td>object</td><td></td><td>はい</td><td>必須です（フローの保存時にチェックされます）。<code ngNonBindable>users</code>、<code ngNonBindable>groups</code>、<code ngNonBindable>permission</code> を指定し、それぞれのテキストはテンプレートにできます。<a routerLink="/docs/flows/people">人とタスク</a>を参照してください。</td></tr>
+        <tr><td><code ngNonBindable>form</code></td><td>array</td><td></td><td></td><td>パラメーターのリストです。<a routerLink="/docs/flows/parameters">パラメーター</a>を参照してください。回答は、出力の <code ngNonBindable>values</code> として届きます。</td></tr>
+        <tr><td><code ngNonBindable>outcomes</code></td><td>array</td><td></td><td></td><td>ボタンです。<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>style</code> を指定します。各 name がステップのポートになります。デフォルトは <code ngNonBindable>approve</code> と <code ngNonBindable>reject</code> です。<code ngNonBindable>timeout</code> と <code ngNonBindable>error</code> は name に使えません。</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>string (duration)</td><td></td><td></td><td>この時間が過ぎるとタスクは期限切れになり、実行は <code ngNonBindable>timeout</code> ポートから出ます。最大 30 日。</td></tr>
+        <tr><td><code ngNonBindable>remind</code></td><td>string (duration)</td><td></td><td></td><td>この時間が過ぎたあと、担当者にリマインダーの通知を送ります。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> 結果ごとに 1 つのポート（デフォルトは <code ngNonBindable>approve</code> と <code ngNonBindable>reject</code>）と、<code ngNonBindable>due</code> を設定した場合の <code ngNonBindable>timeout</code>。さらに <code ngNonBindable>error</code>。</p>
+<p><strong>出力:</strong> <code ngNonBindable>outcome</code>、<code ngNonBindable>values</code>、<code ngNonBindable>comment</code>、<code ngNonBindable>completedBy</code>、<code ngNonBindable>completedAt</code>。</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<h2 id="group-databases">データベース（プラグイン <code ngNonBindable>databases</code>）</h2>
+<p>databases プラグインが追加します。そのプラグインがインストールされている場合にのみ一覧に表示されます。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-databases-query"><code ngNonBindable>databases.query</code></a></td><td><code ngNonBindable>databases.query</code></td><td>databases プラグインのデータベースで、SQL 文を 1 つ実行します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>databases:query</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-databases-query"><code ngNonBindable>databases.query</code></h3>
+<p>databases プラグインのデータベースで、SQL 文を 1 つ実行します。パラメーターは SQL の中で &#64;name と書き、<code ngNonBindable>parameters</code> から値が割り当てられます。<code ngNonBindable>write</code> をオンにしない限り読み取り専用です（SELECT のような文が 1 つだけで、データベースが対応していれば読み取り専用トランザクションの中で実行されます）。</p>
+<p>YAML: <code ngNonBindable>type: databases.query</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connection</code></td><td>string (database-connection)</td><td></td><td>はい</td><td>databases プラグインのデータベースの名前です。</td></tr>
+        <tr><td><code ngNonBindable>sql</code></td><td>string</td><td></td><td>はい</td><td>文を 1 つ、テキストとして書きます。<strong>テンプレートにはなりません</strong>（波括弧を含めると <code ngNonBindable>sql_template</code> になります）。<code ngNonBindable>&#64;name</code> がパラメーターを表します。<code ngNonBindable>write</code> がない場合は、書き込み系のキーワードを含まない、SELECT、WITH、SHOW、DESCRIBE、EXPLAIN、VALUES のいずれか 1 つの文でなければなりません。</td></tr>
+        <tr><td><code ngNonBindable>parameters</code></td><td>object</td><td></td><td></td><td>名前ごとの値で、<code ngNonBindable>&#64;name</code> に割り当てられます。値は割り当てられるだけで、テキストに埋め込まれることはありません。</td></tr>
+        <tr><td><code ngNonBindable>maxRows</code></td><td>integer</td><td><code ngNonBindable>100</code></td><td></td><td>YAML では <code ngNonBindable>max_rows</code>。保持する行数で、1〜1,000 です。それを超える行は切り捨てられ、<code ngNonBindable>truncated</code> が true になります。</td></tr>
+        <tr><td><code ngNonBindable>write</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>種類を問わず 1 つの文を許可します。<code ngNonBindable>databases:migrate</code> も必要です。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>rows</code>、<code ngNonBindable>rowCount</code>、<code ngNonBindable>truncated</code>。</p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>databases:query</code>。</p>
+<p>このステップを使う正規のサンプルフローはありません。設定は上の表のとおりです。</p>
+<h2 id="group-docker">Docker（プラグイン <code ngNonBindable>docker</code>）</h2>
+<p>Docker プラグインが追加します。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-docker-container"><code ngNonBindable>docker.container</code></a></td><td><code ngNonBindable>docker.container</code></td><td>コンテナーを起動、停止、または再起動します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-docker-container"><code ngNonBindable>docker.container</code></h3>
+<p>コンテナーを起動、停止、または再起動します。プラグインのルールが適用されます。保護された、ロックされた、または非表示のコンテナー、あるいは読み取り専用のプラグインに対しては、ステップが失敗します。</p>
+<p>YAML: <code ngNonBindable>type: docker.container</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>container</code></td><td>string (docker-container)</td><td></td><td>はい</td><td>コンテナーの名前または id です。</td></tr>
+        <tr><td><code ngNonBindable>action</code></td><td>string: start, stop, restart</td><td><code ngNonBindable>"restart"</code></td><td>はい</td><td>プラグインのルールが適用されます。保護された、ロックされた、または非表示のコンテナー、あるいは読み取り専用モードのプラグインに対しては、ステップが失敗します。</td></tr>
+        <tr><td><code ngNonBindable>host</code></td><td>string</td><td></td><td></td><td>Docker プラグインのホストです。省略するとローカルのホストになります。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; state: string &#125;</code></p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>docker:manage</code>。</p>
+<p>このステップを使う正規のサンプルフローはありません。設定は上の表のとおりです。</p>
+<h2 id="group-files">ファイル（プラグイン <code ngNonBindable>filesystem</code>）</h2>
+<p>filesystem プラグインが追加します。サーバーのファイルストレージを経由するので、そのフォルダーと読み取り専用のルールが適用されます。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-read"><code ngNonBindable>filesystem.read</code></a></td><td><code ngNonBindable>filesystem.read</code></td><td>サーバーのファイルストレージのファイルを読み取ります（最大 1 MB）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>files:read</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-write"><code ngNonBindable>filesystem.write</code></a></td><td><code ngNonBindable>filesystem.write</code></td><td>サーバーのファイルストレージにファイルを書き込みます。<code ngNonBindable>overwrite</code> がオンでない限り、既存のファイルはそのまま残ります。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>files:write</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-filesystem-read"><code ngNonBindable>filesystem.read</code></h3>
+<p>サーバーのファイルストレージのファイルを読み取ります（最大 1 MB）。ストレージ自身のパスのルールが適用されます。</p>
+<p>YAML: <code ngNonBindable>type: filesystem.read</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>path</code></td><td>string</td><td></td><td>はい</td><td>サーバーのファイルストレージ内のパスです。そのフォルダーと読み取り専用のルールが適用されます。読み取れるのは最大 1 MB です。</td></tr>
+        <tr><td><code ngNonBindable>encoding</code></td><td>string: utf8, base64</td><td><code ngNonBindable>"utf8"</code></td><td></td><td>バイナリファイルには <code ngNonBindable>base64</code> を指定します。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; content: string, size: integer &#125;</code></p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>files:read</code>。</p>
+<p>このステップを使う正規のサンプルフローはありません。設定は上の表のとおりです。</p>
+<h3 id="step-filesystem-write"><code ngNonBindable>filesystem.write</code></h3>
+<p>サーバーのファイルストレージにファイルを書き込みます。<code ngNonBindable>overwrite</code> がオンでない限り、既存のファイルはそのまま残ります。ストレージ自身のパスのルールが適用されます。</p>
+<p>YAML: <code ngNonBindable>type: filesystem.write</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>path</code></td><td>string</td><td></td><td>はい</td><td>サーバーのファイルストレージ内のパスです。</td></tr>
+        <tr><td><code ngNonBindable>content</code></td><td>string</td><td></td><td>はい</td><td>最大 10 MB。</td></tr>
+        <tr><td><code ngNonBindable>encoding</code></td><td>string: utf8, base64</td><td><code ngNonBindable>"utf8"</code></td><td></td><td>内容がテキストとして書かれたバイナリデータの場合は <code ngNonBindable>base64</code> を指定します。</td></tr>
+        <tr><td><code ngNonBindable>overwrite</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>true でない限り、ファイルがすでに存在するとステップは失敗します。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; size: integer &#125;</code></p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>files:write</code>。</p>
+<p>このステップを使う正規のサンプルフローはありません。設定は上の表のとおりです。</p>
+<h2 id="group-jobs">ジョブ（プラグイン <code ngNonBindable>jobs</code>）</h2>
+<p>jobs プラグインが追加します。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></a></td><td><code ngNonBindable>jobs.trigger</code></td><td>jobs プラグインのジョブを今すぐ開始します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></h3>
+<p>jobs プラグインのジョブを今すぐ開始します。"Wait for the run" を有効にすると、ジョブの実行が終わった時点でステップも終わり、ジョブが失敗するとステップも失敗します。</p>
+<p>YAML: <code ngNonBindable>type: jobs.trigger</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>job</code></td><td>string (job)</td><td></td><td>はい</td><td>ジョブの id または名前です。</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>object</td><td></td><td></td><td>ジョブのパラメーターの値です。テンプレートは展開されます。残りはデフォルト値で補われます。</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td><code ngNonBindable>true</code> だと、ジョブの実行が終わった時点でステップも終わり、ジョブが失敗するとステップも失敗します。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; runId &#125;</code>。<code ngNonBindable>wait</code> の場合は <code ngNonBindable>status</code> も入ります。ジョブが実行中のジョブの後ろに並んだだけで、<code ngNonBindable>wait</code> がオフの場合: <code ngNonBindable>&#123; runId: null, queued: true &#125;</code>。</p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>jobs:manage</code>。</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<h2 id="group-messaging">メッセージング（プラグイン <code ngNonBindable>messaging</code>）</h2>
+<p>messaging プラグインが追加します。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-messaging-send"><code ngNonBindable>messaging.send</code></a></td><td><code ngNonBindable>messaging.send</code></td><td>messaging プラグインを通じて、メール、SMS、プッシュ、チャットのメッセージを送ります（キューに入れられ、何が起きたかは配信ログで確認できます）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-messaging-send"><code ngNonBindable>messaging.send</code></h3>
+<p>messaging プラグインを通じて、メール、SMS、プッシュ、チャットのメッセージを送ります（キューに入れられ、何が起きたかは配信ログで確認できます）。</p>
+<p>YAML: <code ngNonBindable>type: messaging.send</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>channel</code></td><td>string: email, sms, push, chat</td><td></td><td>はい</td><td><code ngNonBindable>email</code>、<code ngNonBindable>sms</code>、<code ngNonBindable>push</code>、<code ngNonBindable>chat</code> のいずれかです。</td></tr>
+        <tr><td><code ngNonBindable>to</code></td><td>string</td><td></td><td>はい</td><td>アドレス、デバイストークン、チャット id です。複数の場合はカンマ区切りで指定します。</td></tr>
+        <tr><td><code ngNonBindable>subject</code></td><td>string</td><td></td><td></td><td></td></tr>
+        <tr><td><code ngNonBindable>body</code></td><td>string</td><td></td><td></td><td>メッセージの本文です。</td></tr>
+        <tr><td><code ngNonBindable>template</code></td><td>string</td><td></td><td></td><td>messaging プラグインのテンプレートキーで、<code ngNonBindable>data</code> と一緒に使います。</td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>テンプレートに渡す値です。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; messageId: string &#125;</code></p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>messaging:send</code>。</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="tell_customer"></docs-flow-example>
+<h2 id="group-reports">レポート（プラグイン <code ngNonBindable>reports</code>）</h2>
+<p>reports プラグインが追加します。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-reports-generate"><code ngNonBindable>reports.generate</code></a></td><td><code ngNonBindable>reports.generate</code></td><td>これらのパラメーターでレポートを実行します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>reports:run</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-reports-generate"><code ngNonBindable>reports.generate</code></h3>
+<p>これらのパラメーターでレポートを実行します。形式を指定すると、ステップはファイルも作成し、ダウンロードリンクを返します（24 時間有効）。ワーカーでしか作れない形式を指定すると、ステップは format_unavailable で失敗します（使える形式が示されます）。</p>
+<p>YAML: <code ngNonBindable>type: reports.generate</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>report</code></td><td>string (report)</td><td></td><td>はい</td><td>レポートの id です。</td></tr>
+        <tr><td><code ngNonBindable>parameters</code></td><td>object</td><td></td><td></td><td>レポートのパラメーターです。日付範囲は <code ngNonBindable>&#123; from, to &#125;</code> か、<code ngNonBindable>last-7-days</code> のようなプリセットで指定します。テンプレートは展開されます。</td></tr>
+        <tr><td><code ngNonBindable>format</code></td><td>string</td><td></td><td></td><td>空にすると、レポートを実行するだけです。<code ngNonBindable>csv</code> と <code ngNonBindable>xlsx</code> はステップの中で作成されます。ワーカーでしか作れない形式を指定すると、ステップは <code ngNonBindable>format_unavailable</code> で失敗します。</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>true</code></td><td></td><td>実行は常にステップの中で完了します。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>runId</code>、<code ngNonBindable>status</code>。形式を指定した場合は <code ngNonBindable>fileId</code> と <code ngNonBindable>url</code>（24 時間有効なダウンロードリンク）も入ります。</p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>reports:run</code>。</p>
+<p>このステップを使う正規のサンプルフローはありません。設定は上の表のとおりです。</p>
+<h2 id="group-tasks">タスク（プラグイン <code ngNonBindable>tasks</code>）</h2>
+<p>tasks プラグインが追加します。サーバーに両方のプラグインがある場合に使えます。これらのステップはフローとして動作するため、フローには <code ngNonBindable>tasks:use</code> と、作業する各プロジェクトのメンバーシップが必要です。設定、出力、ポート、エラーは<a routerLink="/docs/tasks/flows-and-tasks" fragment="steps">フローとタスク</a>にあります。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.create</code></td><td><code ngNonBindable>tasks.create</code></td><td>プロジェクトにタスクを作成します（ステップがリトライされても 1 回だけです）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.update</code></td><td><code ngNonBindable>tasks.update</code></td><td>タスクのフィールド、担当者、ラベルを変更します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.move</code></td><td><code ngNonBindable>tasks.move</code></td><td>タスクを、そのプロジェクトのステータスに移動します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code></td><td><code ngNonBindable>tasks.comment</code></td><td>タスクにコメントを追加します。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.wait</code></td><td><code ngNonBindable>tasks.wait</code></td><td>ポーリングせずに、タスクがあるステータスまたはカテゴリに達するまで待ちます。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>deleted</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+    </tbody>
+</table>
+<h2 id="group-users">ユーザー（プラグイン <code ngNonBindable>users</code>）</h2>
+<p>users プラグインが追加します。</p>
+<table>
+    <thead>
+        <tr><th>ステップ</th><th>YAML の <code ngNonBindable>type</code></th><th>動作</th><th>ポート</th><th>フローに必要な権限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-users-notify"><code ngNonBindable>users.notify</code></a></td><td><code ngNonBindable>users.notify</code></td><td>指定したユーザー、指定したグループのメンバー、ある権限を持つ人に通知を送ります（ステップの実行時に解決されます）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>users:read</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-users-notify"><code ngNonBindable>users.notify</code></h3>
+<p>指定したユーザー、指定したグループのメンバー、ある権限を持つ人に通知を送ります（ステップの実行時に解決されます）。Console で通知を見られるのは、その人たちだけです。</p>
+<p>YAML: <code ngNonBindable>type: users.notify</code>。配線のキー: <code ngNonBindable>next</code>、<code ngNonBindable>on_error</code>。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>型</th><th>デフォルト</th><th>必須</th><th>備考</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>actors</code></td><td>object</td><td></td><td>はい</td><td><code ngNonBindable>users</code>（id または名前）、<code ngNonBindable>groups</code>、<code ngNonBindable>permission</code>。権限は、それを持つグループを通じて解決されます。</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>string</td><td></td><td>はい</td><td></td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td></td><td></td></tr>
+        <tr><td><code ngNonBindable>link</code></td><td>string</td><td></td><td></td><td>Console のパス、または http(s) のアドレスです。</td></tr>
+    </tbody>
+</table>
+<p><strong>ポート:</strong> <code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
+<p><strong>出力:</strong> <code ngNonBindable>&#123; count: integer &#125;</code></p>
+<p><strong>フローに必要な権限:</strong> <code ngNonBindable>users:read</code>。</p>
+<p>このステップを使う正規のサンプルフローはありません。設定は上の表のとおりです。</p>

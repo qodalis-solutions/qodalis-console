@@ -1,0 +1,125 @@
+<!-- source: 4f0a784d2e8d7262 -->
+<h1>Urmărire și depanare</h1>
+<p>O rulare care nu se termină sau care face ce nu trebuie are nevoie de două răspunsuri: <strong>la ce așteaptă</strong> și <strong>ce a văzut și ce a hotărât fiecare pas</strong>. Primul răspuns îl dă orice rulare. Al doilea îl dă o <strong>rulare de depanare</strong>, care te lasă să te oprești înaintea unui pas, să mergi pas cu pas și să sari peste un pas cu un rezultat inventat.</p>
+<h2 id="waiting">La ce așteaptă o rulare</h2>
+<p>O rulare <code ngNonBindable>queued</code> sau <code ngNonBindable>waiting</code> spune de ce. Rularea are câmpul <code ngNonBindable>waitingFor</code>: tipul, pasul la care se află, de când așteaptă, până când (dacă are un capăt) și un detaliu scurt.</p>
+<table>
+    <thead>
+        <tr><th>Tip</th><th>Rularea așteaptă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>task</code></td><td>ca o persoană să încheie o sarcină (detaliul numește sarcina și cine o poate prelua)</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td>un eveniment de tipul pe care îl numește un pas <code ngNonBindable>wait_for_event</code></td></tr>
+        <tr><td><code ngNonBindable>timer</code></td><td>sfârșitul unui <code ngNonBindable>wait</code> sau o dată anume</td></tr>
+        <tr><td><code ngNonBindable>retry</code></td><td>următoarea încercare a unui pas eșuat (detaliul conține încercarea și eroarea)</td></tr>
+        <tr><td><code ngNonBindable>subflow</code></td><td>ca o rulare copil să se termine (detaliul conține fluxul și rularea copil)</td></tr>
+        <tr><td><code ngNonBindable>debugger</code></td><td>o persoană, într-o rulare de depanare aflată în pauză</td></tr>
+        <tr><td><code ngNonBindable>queue</code></td><td>un loc liber: fluxul are deja <code ngNonBindable>max_concurrent_runs</code> rulări active</td></tr>
+        <tr><td><code ngNonBindable>worker</code></td><td>un worker: rularea stă la coadă de peste 10 secunde fără alt motiv</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-waiting-texts.webp" alt="Coloana Așteaptă din lista de rulări" loading="lazy" />
+    <figcaption>Lista de rulări spune în cuvinte la ce așteaptă fiecare rulare</figcaption>
+</figure>
+<p>Lista de rulări se poate filtra după asta: <code ngNonBindable>waitingFor</code> primește unul sau mai multe tipuri, <code ngNonBindable>waitingOver</code> primește o durată (<code ngNonBindable>1h</code>) și arată doar rulările care așteaptă mai mult, iar <code ngNonBindable>sort=waiting</code> pune în față cea mai lungă așteptare. În Consolă sunt filtrele <strong>Așteaptă</strong> și <strong>Așteaptă mai mult de</strong> din <strong>Toate rulările</strong>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-runs-waiting-filter.webp" alt="Filtrul Așteaptă deschis în lista de rulări" loading="lazy" />
+    <figcaption>Filtrează rulările după ce așteaptă</figcaption>
+</figure>
+<p>Folosește-l ca să găsești rulările blocate: <code ngNonBindable>waitingOver=1h</code> împreună cu <code ngNonBindable>waitingFor=event</code> dă lista rulărilor care așteaptă un eveniment ce nu a venit niciodată.</p>
+<h2 id="debug-runs">Rulări de depanare și urma</h2>
+<p>O <strong>rulare de depanare</strong> este o rulare obișnuită care înregistrează o <strong>urmă</strong> pentru fiecare pas. O pornești cu <code ngNonBindable>debug: true</code> (API), <code ngNonBindable>--debug</code> (terminal) sau cu <strong>Depanare</strong> în editor (Consolă). Îți trebuie <code ngNonBindable>flows:edit</code> pe lângă <code ngNonBindable>flows:run</code>, pentru că urma arată datele rulării. O rulare obișnuită nu înregistrează nicio urmă. Urma unui pas conține:</p>
+<ul>
+    <li><strong>evaluations</strong>: fiecare șablon și fiecare expresie din setările pasului, cu valoarea obținută (cel mult 50 pe pas)</li>
+    <li><strong>vars</strong>: variabilele rulării, așa cum le-a lăsat pasul</li>
+    <li><strong>decision</strong>: ce a hotărât un <code ngNonBindable>if</code>, un <code ngNonBindable>switch</code>, un <code ngNonBindable>loop</code> sau o sarcină</li>
+    <li><strong>mocked</strong>: dacă pasul a fost omis cu un mock (mai jos)</li>
+    <li><strong>events</strong>: ce a făcut motorul: a pornit, reîncercare programată, pus în așteptare, reluat, expirat, oprit, simulat</li>
+</ul>
+<p>Valorile secrete sunt mascate, iar urma se taie la 64 KB.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-run-detail.webp" alt="Detaliul unei rulări de depanare, cu urma" loading="lazy" />
+    <figcaption>O rulare de depanare: pașii și, pentru fiecare, ce a văzut și ce a hotărât</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-step-trace.webp" alt="Intrarea și ieșirea unui pas" loading="lazy" />
+    <figcaption>Deschide un pas ca să-i vezi intrarea, ieșirea și urma</figcaption>
+</figure>
+<p>Fluxul folosit în această pagină este <code ngNonBindable>debug-me</code>, exemplul care vine cu demonstrația Node. Setează două variabile, se ramifică după sumă și apoi fie așteaptă, fie notifică.</p>
+<docs-flow-example file="debug-me.flow.yaml"></docs-flow-example>
+<h2 id="pause">Pauză, pas și puncte de oprire</h2>
+<p>O rulare de depanare se poate opri înaintea unui pas. Pornirea primește:</p>
+<ul>
+    <li><code ngNonBindable>pause</code>: <code ngNonBindable>first</code> oprește înaintea primului pas, <code ngNonBindable>each</code> înaintea fiecărui pas</li>
+    <li><code ngNonBindable>breakpoints</code>: o listă de id-uri de pași înaintea cărora se oprește</li>
+</ul>
+<p>O rulare în pauză este <code ngNonBindable>waiting</code>, cu <code ngNonBindable>waitingFor.kind</code> egal cu <code ngNonBindable>debugger</code>. <strong>Din pas nu s-a executat încă nimic</strong>, deci poți privi variabilele și urma de până acum. Apoi răspunzi cu una dintre trei acțiuni:</p>
+<table>
+    <thead>
+        <tr><th>Acțiune</th><th>Ce se întâmplă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>step</code></td><td>execută pasul, apoi se oprește înaintea celui următor</td></tr>
+        <tr><td><code ngNonBindable>continue</code></td><td>merge până la următorul punct de oprire, la următoarea așteptare sau până la sfârșit</td></tr>
+        <tr><td><code ngNonBindable>stop</code></td><td>anulează rularea</td></tr>
+    </tbody>
+</table>
+<p>Pauza este o așteptare ca oricare alta. Rezistă la repornirea serverului și funcționează când serverul rulează în mai multe copii. Se încheie singură după <strong>o oră</strong>: rularea este anulată cu eroarea <code ngNonBindable>debug_timeout</code>. Poți schimba <code ngNonBindable>breakpoints</code> și <code ngNonBindable>mocks</code> în același apel care răspunde la pauză.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-paused-first.webp" alt="O rulare de depanare în pauză înaintea primului pas" loading="lazy" />
+    <figcaption>În pauză înaintea primului pas: Pas, Continuă, Oprește și Repornește</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-breakpoint.webp" alt="O rulare de depanare în pauză la un punct de oprire" loading="lazy" />
+    <figcaption>Un punct de oprire pe pas pune rularea în pauză: pașii dinainte sunt făcuți, pasul însuși nu a rulat</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-panel.webp" alt="Panoul de depanare cu un pas selectat" loading="lazy" />
+    <figcaption>Panoul din dreapta arată variabilele rulării și pasul pe care îl alegi</figcaption>
+</figure>
+<h2 id="mocks">Mockuri</h2>
+<p>Un <strong>mock</strong> sare peste un pas. Pasul nu este executat. Se încheie pe portul pe care îl numești, cu ieșirea pe care o dai. Folosește-l ca să treci de un pas care trimite un e-mail, apelează un serviciu căzut sau ar aștepta o zi întreagă.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "quote": &#123; "port": "out", "output": &#123; "fee": 0 &#125; &#125; &#125;</code></pre>
+</div>
+<p>Un mock pentru un id de pas care nu există sau pentru un port pe care pasul nu îl are este un <code ngNonBindable>400 invalid_request</code>. Un declanșator, <code ngNonBindable>end</code> și <code ngNonBindable>fail</code> nu pot fi simulate cu mock. Un pas simulat apare marcat <code ngNonBindable>mocked</code> în urmă.</p>
+<h2 id="again">Rulează din nou cu aceeași intrare</h2>
+<p>Două moduri de a încerca din nou un flux cu datele unei rulări anterioare:</p>
+<ul>
+    <li><code ngNonBindable>fromRun</code> la pornire preia intrarea și datele declanșatorului altei rulări. Merge și pentru rulările obișnuite.</li>
+    <li><strong>Rulează din nou cu această intrare</strong>, pe o rulare din Consolă, face același lucru și întreabă dacă să ruleze schița în loc de versiunea publicată și dacă rularea să fie de depanare.</li>
+</ul>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-run-again.webp" alt="Dialogul Rulează din nou cu această intrare" loading="lazy" />
+    <figcaption>Rulează din nou cu această intrare: schița sau versiunea publicată, cu sau fără urmă</figcaption>
+</figure>
+<p>Rularea schiței cere toate permisiunile pe care le declară schița, ca la publicare.</p>
+<h2 id="console">În Consolă</h2>
+<p>Deschide editorul fluxului și apasă <strong>Depanare</strong>. Editorul arată rularea pe canava: pașii terminați sunt verzi, pasul care așteaptă are contur, pașii care nu au rulat sunt estompați. O bară deasupra canavalei spune ce face rularea și are <strong>Pas</strong>, <strong>Continuă</strong>, <strong>Oprește</strong>, <strong>Repornește</strong> și <strong>Închide depanarea</strong>. Fă clic pe un pas ca să-i vezi în dreapta intrarea, ieșirea și urma. Fă clic pe marcajul din colțul unui pas ca să pui sau să scoți un punct de oprire; apare ca un punct roșu. Cât timp o rulare de depanare a fluxului este deschisă, fluxul este doar pentru citire. Așa ceea ce depanezi rămâne identic cu ceea ce vezi.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/flows-debug-dialog.webp" alt="Editorul cu butonul Depanare" loading="lazy" />
+    <figcaption>Butonul Depanare se află în bara de instrumente a editorului</figcaption>
+</figure>
+<h2 id="terminal">Terminal și MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows run debug-me --debug --pause first --input '&#123;"amount": 1500&#125;'
+flows run debug &lt;run id&gt; step
+flows run trace &lt;run id&gt;                  # what every step saw and decided
+flows run trace &lt;run id&gt; --step big       # one step
+flows run debug &lt;run id&gt; continue
+flows run debug &lt;run id&gt; stop
+flows run debug-me --debug --break big --mock 'quote=out:&#123;"fee":0&#125;'
+flows run debug-me --from-run &lt;run id&gt;    # same input as an earlier run
+flows runs --waiting-for event --waiting-over 1h</code></pre>
+</div>
+<p>Fiecare comandă acceptă <code ngNonBindable>--json</code>. Instrumentul MCP <code ngNonBindable>flows_run_explain</code> răspunde la întrebarea „de ce a eșuat rularea asta sau unde este blocată”: citește rularea, pașii ei, ce așteaptă și eroarea, apoi întoarce o explicație scurtă pe care un asistent o poate folosi. <code ngNonBindable>flows_run_get</code> întoarce rularea cu primii 100 de pași.</p>
+<h2 id="permissions">Cine ce poate face</h2>
+<ul>
+    <li>Pentru a citi o rulare și ce așteaptă ea e nevoie de <code ngNonBindable>flows:read</code>.</li>
+    <li>Pentru a porni o rulare de depanare, a răspunde la o pauză și a citi o urmă e nevoie de <code ngNonBindable>flows:edit</code> și <code ngNonBindable>flows:run</code>.</li>
+    <li>Pentru a rula o schiță e nevoie de toate permisiunile pe care le declară schița (altfel, <code ngNonBindable>403 permission_escalation</code>).</li>
+</ul>
+<p>Vezi <a routerLink="/docs/flows/permissions">pagina de permisiuni</a> pentru tabelul complet și <a routerLink="/docs/flows/runs">Rulări</a> pentru stări.</p>

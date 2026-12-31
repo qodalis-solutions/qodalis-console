@@ -1,0 +1,139 @@
+<!-- source: 43cfe90e6958fed6 -->
+<h1>报表</h1>
+<p><strong>报表</strong>只需定义一次（数据来自哪里、有哪些参数、如何呈现），之后就可以在 Qodalis Console 中查看、以多种格式下载，并按计划发送。报表可以来自<strong>代码</strong>（宿主应用或其他插件），也可以来自 <strong>Console</strong>（管理员直接构建，无需部署）。Reports 插件只构建一次，在 Node、.NET 和 Python 服务器上的行为完全一致。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="Console 的“报表”页：带搜索、分类筛选、收藏和来源徽标的列表" loading="lazy" />
+    <figcaption>报表列表：来自代码的报表带有“来自代码”徽标</figcaption>
+</figure>
+<p>一份报表包含：</p>
+<ul>
+    <li><strong>参数</strong>：查看者可以选择的内容（日期范围、状态、数量上限）；</li>
+    <li><strong>数据集</strong>：命名的行表，每个都通过一个<strong>数据提供程序</strong>读取（数据浏览器的 SQL 数据源、代码处理程序，或你自己编写的提供程序）；</li>
+    <li><strong>区块</strong>：数据集在 12 列网格上的呈现方式：<strong>指标</strong>（带对比和迷你趋势图的数字）、<strong>表格</strong>、<strong>图表</strong>和<strong>文本</strong>。</li>
+</ul>
+<p>数字由服务器一次算出（按天或按周分组、聚合、前 N 项、百分比），因此 Console、终端、每种导出以及定时邮件显示的数字都完全一致。</p>
+<h2 id="what-you-get">你能得到什么</h2>
+<table>
+    <thead>
+        <tr><th>位置</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>一个“报表”页面（属于 <em>Insights</em> 组）：列表、查看器、可视化构建器和 SQL 构建器、计划，以及固定到“概览”的区块。详见 <a routerLink="/docs/reports/console">Console 中的报表</a>。</td></tr>
+        <tr><td>下载</td><td>内置 CSV、JSON、HTML 和 SVG；XLSX 需要 <code ngNonBindable>reports-xlsx</code>；PDF 和 PNG 需要 <code ngNonBindable>reports-pdf</code>。详见<a routerLink="/docs/reports/exports">导出与下载</a>。</td></tr>
+        <tr><td>计划</td><td>带时区的 cron，通过你自己的 hook 或消息插件投递，以附件或签名链接的形式发送。详见<a routerLink="/docs/reports/schedules">计划与投递</a>。</td></tr>
+        <tr><td>终端</td><td><code ngNonBindable>reports list</code>、<code ngNonBindable>run</code>、<code ngNonBindable>export</code>，以及用向导或命令行参数创作报表的 <code ngNonBindable>reports create</code>。详见<a routerLink="/docs/reports/terminal-and-mcp">终端与 MCP</a>。</td></tr>
+        <tr><td>MCP</td><td>AI 客户端用来读取、运行和构建报表的工具。</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/reports</code>。详见 <a routerLink="/docs/reports/api">API 参考</a>。</td></tr>
+    </tbody>
+</table>
+<h2 id="install">安装</h2>
+<p>Reports 是一个服务器插件，和其他插件一样从 Plugin store 安装。没有它的服务器就没有“报表”页面、没有 <code ngNonBindable>reports</code> 命令，也没有 <code ngNonBindable>/reports</code> 路由。</p>
+<table>
+    <thead>
+        <tr><th>软件包</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Reports（必需）</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports</code></td><td><code ngNonBindable>qodalis-server-plugin-reports</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports</code></td></tr>
+        <tr><td>Excel 导出</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-xlsx</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-xlsx</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Xlsx</code></td></tr>
+        <tr><td>PDF 和 PNG 导出</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-pdf</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-pdf</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Pdf</code></td></tr>
+        <tr><td>数据库存储</td><td><code ngNonBindable>database</code> 设置</td><td><code ngNonBindable>qodalis-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.EfCore</code></td></tr>
+    </tbody>
+</table>
+<p>在 Plugin store（Console 的“插件”页面，<em>Store</em> 标签）中选择 <code ngNonBindable>reports</code>；如果需要那些格式，再选择 <code ngNonBindable>reports-xlsx</code> 和 <code ngNonBindable>reports-pdf</code>。用代码安装：</p>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-reports &#64;qodalis/server-plugin-reports-xlsx &#64;qodalis/server-plugin-reports-pdf</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports qodalis-server-plugin-reports-xlsx qodalis-server-plugin-reports-pdf
+pip install "qodalis-server-plugin-reports[database]"   # keep reports in a database of the databases plugin</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Reports
+dotnet add package Qodalis.Server.Plugin.Reports.Xlsx
+dotnet add package Qodalis.Server.Plugin.Reports.Pdf
+dotnet add package Qodalis.Server.Plugin.Reports.EfCore   # reports kept in a database</code></pre>
+</div>
+<p>插件会从服务器中选用它能用的其他服务，没有这些服务也能工作：<strong>jobs</strong> 插件运行计划，<strong>messaging</strong> 插件负责投递，<strong>数据浏览器</strong>（始终存在，无论有无数据源）为 SQL 数据集提供数据，<strong>databases</strong> 插件可以存储报表。没有数据库时，在 Console 中创建的报表、运行记录和计划只保存在内存中，重启后会丢失。</p>
+<h2 id="your-first-report-in-five-minutes">五分钟做出第一份报表</h2>
+<p>这份报表从数据浏览器的一个 SQL 数据源（这里叫 <code ngNonBindable>main</code>）统计每天的订单数。它有一个参数（日期范围）和一个数据集，并包含一个指标和一个图表。</p>
+<div class="code-block">
+    <span class="code-label">json Definition</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "orders-per-day",
+  "title": "Orders per day",
+  "category": "Sales",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "daily",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"
+      &#125;,
+      "columns": [
+        &#123; "key": "day", "type": "date", "label": "Day" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "daily", "value": "orders", "aggregate": "sum", "label": "Orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Orders per day", "width": 8,
+      "chart": &#123; "kind": "line", "x": "day", "series": [&#123; "column": "orders", "label": "Orders" &#125;] &#125; &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>有三种方式把它放进服务器。</p>
+<p><strong>1. 在 Console 中。</strong>打开“报表”，点<em>新建报表</em>，或点<em>导入 JSON</em> 并粘贴上面的 JSON。选择数据源，编写或构建查询，添加区块，然后保存。</p>
+<p><strong>2. 在终端中。</strong>把 JSON 粘贴到 <code ngNonBindable>reports import</code> 中：</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports import --json '&#123;"id":"orders-per-day","title":"Orders per day","parameters":[&#123;"key":"range","label":"Period","type":"dateRange","default":"last-30-days"&#125;],"datasets":[&#123;"id":"daily","source":&#123;"provider":"data-explorer","source":"main","query":"SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"&#125;&#125;],"blocks":[&#123;"id":"trend","type":"chart","dataset":"daily","chart":&#123;"kind":"line","x":"day","series":[&#123;"column":"orders"&#125;]&#125;&#125;]&#125;'
+reports run orders-per-day --param range=last-7-days</code></pre>
+</div>
+<p><strong>3. 在代码中。</strong>这样它会随你的应用一起发布，并显示<em>来自代码</em>徽标：</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; QdReportsBuilder &#125; from '&#64;qodalis/server-plugin-reports';
+
+const ordersPerDay = &#123; /* the definition above */ &#125;;
+
+builder.addPlugin(reportsEntry, &#123; reports: [ordersPerDay] &#125;);
+// or, with the builder:
+mountPlugin(new QdReportsBuilder().useDatabase(databases, 'main').useJobs(jobsPlugin.scheduler).addReport(ordersPerDay).build());</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>from qodalis_server_reports import QdReportsBuilder
+
+orders_per_day = &#123;...&#125;   # the definition above, as a dict with the same camelCase keys
+
+plugin = QdReportsBuilder().use_database(databases, "main").add_report(orders_per_day).build()
+result.mount_plugin(jobs)      # first: schedules are jobs
+result.mount_plugin(plugin)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddReports(r =&gt; r.AddReport(ordersPerDay));   // a ReportDefinition
+&#125;);</code></pre>
+</div>
+<p>在 Console 中打开这份报表，选择一个时间段，点<strong>运行</strong>，然后打开导出菜单并下载 CSV。在终端中同样可以这样做：</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run orders-per-day --param range=2026-12-01..2026-12-15
+reports export orders-per-day --format csv</code></pre>
+</div>
+<h2 id="where-to-go-next">接下来读什么</h2>
+<ul>
+    <li><a routerLink="/docs/reports/definitions">定义</a>：每种参数类型、数据集、区块和图表选项。</li>
+    <li><a routerLink="/docs/reports/data-providers">数据提供程序</a>：内置的提供程序，以及如何编写你自己的。</li>
+    <li><a routerLink="/docs/reports/recipes">配方</a>：可以直接复制的完整报表。</li>
+</ul>

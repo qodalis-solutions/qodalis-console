@@ -1,0 +1,188 @@
+<!-- source: 51ba0ad2323c5097 -->
+<h1>终端与 MCP</h1>
+<p>报表由插件注册的<strong>服务器命令</strong> <code ngNonBindable>reports</code> 提供。它可以在任何客户端的网页终端中使用（Console 的终端页面、网页 CLI、移动应用），不需要任何 web-cli 软件包。Console 构建器能做的一切都可以通过命令完成，同样的工具也通过 MCP 提供给 AI 客户端。</p>
+<h2 id="reading">读取</h2>
+<table>
+    <thead>
+        <tr><th>命令</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports list [--category &lt;c&gt;] [--q &lt;text&gt;] [--json]</code></td><td>你有权查看的报表</td></tr>
+        <tr><td><code ngNonBindable>reports show &lt;id&gt; [--json]</code></td><td>参数、数据集和区块</td></tr>
+        <tr><td><code ngNonBindable>reports run &lt;id&gt; [--param key=value]... [--tz &lt;zone&gt;] [--json]</code></td><td>运行报表：统计数据、表格和图表（输出 v2；图表采用终端的图表输出，表格分页）</td></tr>
+        <tr><td><code ngNonBindable>reports export &lt;id&gt; --format &lt;f&gt; [--param ...] [--dataset &lt;id&gt;] [--block &lt;id&gt;]</code></td><td>返回指向文件的签名下载链接；网页终端会打开它</td></tr>
+        <tr><td><code ngNonBindable>reports runs &lt;id&gt;</code></td><td>运行历史</td></tr>
+        <tr><td><code ngNonBindable>reports schedules &lt;id&gt;</code></td><td>计划及其最近状态</td></tr>
+        <tr><td><code ngNonBindable>reports schedules run &lt;schedule-id&gt;</code> 或 <code ngNonBindable>reports schedule run &lt;report-id&gt; &lt;schedule-id&gt;</code></td><td>立即运行计划</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>--param</code> 可以重复，日期范围可以使用预设或文本 <code ngNonBindable>from..to</code>：</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run sales --param range=last-30-days --tz Europe/Chisinau
+reports run sales --param range=2026-12-01..2026-12-15 --param country=MD,RO
+reports export sales --format xlsx --param range=last-7-days
+reports export sales --format csv --dataset daily</code></pre>
+</div>
+<p>读取需要 <code ngNonBindable>reports:read</code>（<code ngNonBindable>run</code> 和 <code ngNonBindable>export</code> 需要 <code ngNonBindable>reports:run</code>）。</p>
+<h2 id="creating-a-report">创建报表</h2>
+<p><code ngNonBindable>reports create</code> 在网页终端中是一个<strong>向导</strong>。每一步都是一个提示，并有同名的参数，因此同一条命令也可以在没有人参与的情况下运行（脚本、作业、MCP）：必需的值既没有给出、又无法询问时，会得到一个指明该参数的错误。确认可以用 <code ngNonBindable>--yes</code>。来自已知列表的每个选择都是由服务器提供选项的<strong>选择项</strong>（提供程序、数据源、表、列、聚合、分桶、运算符、图表类型、格式、时区、渠道、权限），而不是自由文本。</p>
+<p>向导依次询问：</p>
+<ol>
+    <li><strong>详情</strong>：id、标题、分类（选择已有分类或新建）、描述，以及所需权限（从服务器的权限目录中选择；目录之外的名称只能通过 <code ngNonBindable>--required-permission</code> 设置）。</li>
+    <li><strong>参数</strong>：想加多少就加多少（<code ngNonBindable>key</code>、类型、默认值；<code ngNonBindable>enum</code> 和 <code ngNonBindable>multiEnum</code> 还有选项）。</li>
+    <li><strong>数据集</strong>：添加一个或多个。先选择提供程序，再选择数据源（按提供程序分组），然后是数据源允许的方式： - <strong>可视化</strong>：从结构中选择一张表、列，为每列选择聚合或分桶，条件写成 <code ngNonBindable>column op value</code> 或 <code ngNonBindable>column op &#64;param</code>，再设置排序和限制； - <strong>查询</strong>：一行，或以空行结束的多行（或使用来自服务器文件存储的 <code ngNonBindable>--query-file &lt;path&gt;</code>）； - 代码数据源则不需要这些。</li>
+</ol>
+<p>   每个数据集之后，它会显示前 10 行（<code ngNonBindable>--no-preview</code> 可跳过）。</p>
+<ol>
+    <li><strong>区块</strong>：根据数据集给出建议（每个数据集一个表格；有日期或分类列并有数字时给出折线图或柱状图；单个值则给出统计数据）。可以逐个接受、编辑、替换或跳过。</li>
+    <li><strong>摘要</strong>和确认，然后保存，并输出 id 和 <code ngNonBindable>reports run &lt;id&gt;</code>。</li>
+</ol>
+<h3 id="scripted-the-flags">脚本化：参数</h3>
+<p>参数是分组的。<code ngNonBindable>--dataset &lt;id&gt;</code> 开始一个数据集，其后的参数属于它（重复使用可添加更多；第一个 <code ngNonBindable>--dataset</code> 之前的参数构成一个数据集）；<code ngNonBindable>--block &lt;id&gt;</code> 以同样方式开始一个区块。<strong>参数的顺序很重要。</strong></p>
+<table>
+    <thead>
+        <tr><th>分组</th><th>参数</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>详情</td><td><code ngNonBindable>--id --title --category --description --icon --required-permission</code></td></tr>
+        <tr><td>参数</td><td><code ngNonBindable>--param-def key[*]:type[:default]</code>（可重复；<code ngNonBindable>key*</code> 表示必填），<code ngNonBindable>enum</code> 和 <code ngNonBindable>multiEnum</code> 使用 <code ngNonBindable>--param-options key=a,b=Label</code></td></tr>
+        <tr><td>数据集</td><td><code ngNonBindable>--provider --source</code>，然后是 <code ngNonBindable>--query</code> 或 <code ngNonBindable>--query-file &lt;path&gt;</code>，或使用可视化构建器：<code ngNonBindable>--table &lt;schema.table&gt; --column column[:aggregate|bucket][:name]</code>（可重复）<code ngNonBindable>--where "column op value|&#64;param"</code>（可重复）<code ngNonBindable>--order column[:desc] --limit N</code>；以及 <code ngNonBindable>--map queryParam=reportParam</code></td></tr>
+        <tr><td>区块</td><td><code ngNonBindable>--type stat|table|chart|text --on &lt;dataset&gt; --block-title &lt;t&gt; --width &lt;1-12&gt;</code></td></tr>
+        <tr><td>统计数据</td><td><code ngNonBindable>--value &lt;column&gt; --aggregate &lt;a&gt; --label &lt;l&gt; --format &lt;f&gt; --compare previous-period</code></td></tr>
+        <tr><td>表格</td><td><code ngNonBindable>--columns a,b --sort &lt;column&gt;</code></td></tr>
+        <tr><td>图表</td><td><code ngNonBindable>--kind --x &lt;column&gt; --y column[:aggregate] (repeat) --split &lt;column&gt; --bucket &lt;b&gt; --format &lt;f&gt; --stacked --horizontal --percent</code></td></tr>
+        <tr><td>文本</td><td><code ngNonBindable>--markdown "&lt;text&gt;"</code></td></tr>
+        <tr><td>其他</td><td><code ngNonBindable>--no-preview</code>、<code ngNonBindable>--no-blocks</code>（不添加任何区块）、<code ngNonBindable>--yes</code></td></tr>
+    </tbody>
+</table>
+<p>没有任何 <code ngNonBindable>--block</code> 时，会原样添加建议的区块。要给出多个值，请重复使用参数。</p>
+<p>用可视化数据集得到每日销售额，并配上图表：</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports create --id sales --title Sales --category Sales \
+  --param-def "range*:dateRange:last-30-days" \
+  --dataset daily --provider data-explorer --source main --table orders \
+    --column created_at:day:day --column total:sum:revenue \
+    --where "created_at inRange &#64;range" --where "status = paid" --order day \
+  --block trend --type chart --on daily --kind line --x day --y revenue --block-title "Revenue per day" \
+  --block list --type table --on daily \
+  --yes</code></pre>
+</div>
+<p>两个数据集，一个用 SQL，一个用可视化：</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports create --id orders --title Orders --param-def range:dateRange:last-30-days \
+  --dataset by-day --provider data-explorer --source main --table orders \
+    --column placed_at:day:day --column total:sum:total --where "placed_at inRange &#64;range" --order day \
+  --dataset raw --provider data-explorer --source main --query "SELECT * FROM orders WHERE placed_at &gt;= &#64;range_from AND placed_at &lt; &#64;range_to" \
+  --block trend --type chart --on by-day --kind line --x day --y total \
+  --block list --type table --on raw --yes</code></pre>
+</div>
+<p>定义有问题时会输出 <code ngNonBindable>Error: &lt;path&gt;: &lt;message&gt;</code>（退出码 1）；取消提示会输出 <code ngNonBindable>Cancelled.</code>。</p>
+<h2 id="editing">编辑</h2>
+<table>
+    <thead>
+        <tr><th>命令</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports edit &lt;id&gt;</code></td><td>一个菜单（在能回答提示的终端中）：详情、参数、数据集、区块、布局（宽度、顺序）；每一项都会打开与 <code ngNonBindable>create</code> 中该部分相同的步骤；只保存一次。没有这样的终端时，它会指向下面可用于脚本的形式</td></tr>
+        <tr><td><code ngNonBindable>reports set &lt;id&gt; --title --category --description --icon --required-permission</code></td><td>详情</td></tr>
+        <tr><td><code ngNonBindable>reports params add &lt;id&gt; --param-def key:type[:default]</code></td><td>添加参数（枚举选项用 <code ngNonBindable>--param-options</code>）</td></tr>
+        <tr><td><code ngNonBindable>reports params rm &lt;id&gt; &lt;key&gt;</code></td><td>删除一个</td></tr>
+        <tr><td><code ngNonBindable>reports datasets add &lt;id&gt; --dataset &lt;id&gt; ...</code></td><td>添加数据集（参数同上）</td></tr>
+        <tr><td><code ngNonBindable>reports datasets edit &lt;id&gt; &lt;dataset-id&gt; [flags]</code></td><td>修改数据集；没有提到的内容保持不变</td></tr>
+        <tr><td><code ngNonBindable>reports datasets rm &lt;id&gt; &lt;dataset-id&gt;</code></td><td>删除一个</td></tr>
+        <tr><td><code ngNonBindable>reports blocks add &lt;id&gt; --block &lt;id&gt; ...</code></td><td>添加区块</td></tr>
+        <tr><td><code ngNonBindable>reports blocks edit &lt;id&gt; &lt;block-id&gt; [flags]</code></td><td>修改区块</td></tr>
+        <tr><td><code ngNonBindable>reports blocks rm &lt;id&gt; &lt;block-id&gt;</code></td><td>删除一个</td></tr>
+        <tr><td><code ngNonBindable>reports blocks move &lt;id&gt; &lt;block-id&gt; --to &lt;position&gt; | --before &lt;block&gt; | --after &lt;block&gt;</code></td><td>调整顺序</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports set sales --category Finance
+reports params add sales --param-def "country:multiEnum" --param-options "country=MD,RO,DE"
+reports blocks edit sales trend --kind area --block-title "Revenue"
+reports blocks move sales list --before trend
+reports datasets rm sales raw</code></pre>
+</div>
+<p>代码报表同样不能在终端中编辑（<code ngNonBindable>code_report</code>）：请先用 <code ngNonBindable>reports duplicate</code> 复制它。</p>
+<h2 id="import-export-duplicate">导入、导出、复制</h2>
+<table>
+    <thead>
+        <tr><th>命令</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports definition &lt;id&gt;</code></td><td>以 JSON 输出定义，便于复制或保存</td></tr>
+        <tr><td><code ngNonBindable>reports import --json '&lt;definition&gt;'</code></td><td>导入一份定义</td></tr>
+        <tr><td><code ngNonBindable>reports import --url &lt;https url&gt;</code></td><td>获取一份定义（仅限 https；不能是 localhost 或私有地址；15 秒；最大 1 MB）</td></tr>
+        <tr><td><code ngNonBindable>reports import --file &lt;path&gt;</code></td><td>从服务器的文件存储中读取（.NET；没有 filesystem 插件时会被拒绝）</td></tr>
+        <tr><td><code ngNonBindable>reports duplicate &lt;id&gt; [--id &lt;new&gt;] [--title &lt;t&gt;]</code></td><td>复制为 UI 报表（代码报表也可以）</td></tr>
+        <tr><td><code ngNonBindable>reports rm &lt;id&gt; [--yes]</code></td><td>删除 UI 报表及其运行记录和计划（会先询问）</td></tr>
+        <tr><td><code ngNonBindable>reports preview &lt;id&gt; [--param ...] [--tz ...]</code></td><td>运行当前的定义，但不存储这次运行</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>reports import</code> 接受 <code ngNonBindable>--overwrite</code>，用来替换已存在的报表。<strong>把报表作为文件放进你的仓库</strong>：在能保存文件的终端中运行 <code ngNonBindable>reports definition sales &gt; sales.json</code> 并提交它，然后在另一台服务器上用 <code ngNonBindable>reports import --url https://raw.githubusercontent.com/.../sales.json --overwrite</code>（或 Console 的<em>导入</em>）导入。</p>
+<h2 id="scheduling">计划</h2>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports schedules add sales --name "Weekly sales" --cron "0 8 * * 1" --tz Europe/Chisinau \
+  --param range=last-7-days --formats pdf,xlsx --channel email --to ceo&#64;example.com --to user:42 --attach
+reports schedules sales
+reports schedules run &lt;schedule-id&gt;
+reports schedules disable &lt;schedule-id&gt;
+reports schedules rm &lt;schedule-id&gt; --yes</code></pre>
+</div>
+<p>作为向导的 <code ngNonBindable>reports schedules add &lt;id&gt;</code> 会询问 cron（有每日、每周、每月的预设）、时区（选择项）、参数、格式（多选）、投递渠道和收件人，以及是否附上文件。参数：<code ngNonBindable>--name --cron --tz --param k=v --formats --channel email|sms|push|chat|none --to --attach --disabled</code>。所有计划命令都需要 <code ngNonBindable>reports:schedule</code>；参见<a routerLink="/docs/reports/schedules">计划与投递</a>。</p>
+<h2 id="mcp">MCP</h2>
+<p>插件会向服务器的 MCP 端点添加工具（<code ngNonBindable>/api/qd/mcp</code>，需主动启用：Node 上用 <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code>，Python 上用 <code ngNonBindable>QdServerOptions(mcp=True)</code>，.NET 上用 <code ngNonBindable>cli.AddMcp()</code>），这样 Claude Code（通过 <code ngNonBindable>&#64;qodalis/mcp-cli</code>）或任何 MCP 客户端都可以读取、运行和<strong>构建</strong>报表，校验规则与 Console 相同。权限与 API 相同。</p>
+<table>
+    <thead>
+        <tr><th>工具</th><th>作用</th><th>权限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>reports_list</code></td><td>报表：id、标题、分类、来源；可按分类或文本筛选</td><td><code ngNonBindable>reports:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports_get</code></td><td>一份定义</td><td><code ngNonBindable>reports:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports_run</code></td><td>运行报表：状态、统计数据、文本，以及每个数据集的<strong>前 50 行</strong>。<code ngNonBindable>params</code> 是由值组成的对象</td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>reports_export</code></td><td>运行并导出（任何已安装的格式），返回签名下载链接</td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>reports_providers</code></td><td>数据提供程序</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_sources</code></td><td>数据源，含查询语言、方言和能力（可选的 <code ngNonBindable>provider</code>）</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_schema</code></td><td>数据源的表和列（<code ngNonBindable>provider</code>、<code ngNonBindable>source</code>）</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_create</code></td><td>根据完整的 <code ngNonBindable>definition</code> 创建报表</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_update</code></td><td>替换报表：<code ngNonBindable>id</code>，以及带有其当前 <code ngNonBindable>version</code> 的 <code ngNonBindable>definition</code></td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_delete</code></td><td>删除 UI 报表</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_preview</code></td><td>运行尚未保存的 <code ngNonBindable>definition</code>（<code ngNonBindable>params</code>、<code ngNonBindable>timeZone</code>、<code ngNonBindable>maxRows</code>）以便检查</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_compile</code></td><td>为某个 <code ngNonBindable>provider</code> 和 <code ngNonBindable>source</code> 编译可视化 <code ngNonBindable>model</code>（显示 SQL）</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_schedule_create</code>、<code ngNonBindable>_update</code>、<code ngNonBindable>_delete</code></td><td>计划</td><td><code ngNonBindable>reports:schedule</code></td></tr>
+    </tbody>
+</table>
+<p>写入类工具在<strong>只读模式下不提供</strong>（服务器的 MCP 只读选项）。调用失败时返回带有消息的错误结果，定义错误会在消息前加上字段的 <code ngNonBindable>path</code>，并附带结构化内容 <code ngNonBindable>&#123; error, code, path? &#125;</code>，这样模型可以修正它的定义并重试。</p>
+<h3 id="an-ai-client-building-a-report">AI 客户端构建报表</h3>
+<p>你说：“帮我做一份报表，按作业统计最近 30 天失败的作业，并配上图表。”客户端是这样工作的：</p>
+<div class="code-block">
+    <pre ngNonBindable><code>reports_providers                          -&gt; data-explorer, code
+reports_sources &#123; provider: "data-explorer" &#125;
+    -&gt; main (postgres; query, builder, schema, parameters)
+reports_schema &#123; provider: "data-explorer", source: "main" &#125;
+    -&gt; tables: job_runs(id, job, status, started_at, duration_ms), ...
+reports_compile &#123; provider: "data-explorer", source: "main", model: &#123;
+      from: &#123; table: "job_runs" &#125;,
+      columns: [ &#123; column: "job" &#125;, &#123; column: "*", aggregate: "count", as: "failed" &#125; ],
+      where: [ &#123; column: "status", op: "=", value: "failed" &#125;,
+               &#123; column: "started_at", op: "inRange", value: &#123; param: "range" &#125; &#125; ],
+      orderBy: [ &#123; column: "failed", desc: true &#125; ], limit: 20 &#125; &#125;
+    -&gt; SELECT "job", COUNT(*) AS "failed" FROM "job_runs" WHERE "status" = &#64;p0 AND ...
+reports_preview &#123; definition: &#123; ...the draft... &#125;, params: &#123; range: "last-30-days" &#125;, maxRows: 20 &#125;
+    -&gt; status completed, 7 rows
+reports_create &#123; definition: &#123; id: "failed-jobs", title: "Failed jobs", ... &#125; &#125;
+    -&gt; saved, version 1
+reports_run &#123; id: "failed-jobs", params: &#123; range: "last-7-days" &#125; &#125;
+    -&gt; stats, the first rows</code></pre>
+</div>
+<p>它发送的定义就是<a routerLink="/docs/reports/recipes" fragment="failed-jobs-by-job">配方</a>中的那份。如果 <code ngNonBindable>reports_create</code> 因定义错误而失败（例如代码 <code ngNonBindable>unknown_column</code> 以及出错字段的 <code ngNonBindable>path</code>），客户端会读取该路径，对照 <code ngNonBindable>reports_schema</code> 修正，然后再次调用。建立连接的方法：</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>claude mcp add qd -e QD_URL=https://server -e QD_TOKEN=&lt;token&gt; -- npx -y &#64;qodalis/mcp-cli</code></pre>
+</div>
+<p>在网页 CLI 中用 <code ngNonBindable>token create &lt;name&gt;</code> 创建令牌。要构建报表的令牌请授予 <code ngNonBindable>reports:write</code>（以及对数据源的查询权限）；只读取的令牌授予 <code ngNonBindable>reports:read</code> 和 <code ngNonBindable>reports:run</code>。</p>

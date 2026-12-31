@@ -1,0 +1,51 @@
+<!-- source: 4da50cbd8668c5be -->
+<h1>API-ul și comenzile evenimentelor</h1>
+<h2 id="routes">Rute</h2>
+<p>Toate rutele sunt sub <code ngNonBindable>/api/v1/qd/events</code>.</p>
+<table>
+    <thead>
+        <tr><th>Ruta</th><th>Permisiune</th><th>Răspuns</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /catalog?q&amp;source&amp;page&amp;size</code></td><td><code ngNonBindable>events:read</code></td><td>Declarațiile. Un tip al cărui public nu include apelantul vine fără <code ngNonBindable>schema</code> sau <code ngNonBindable>sample</code></td></tr>
+        <tr><td><code ngNonBindable>POST /publish</code> <code ngNonBindable>&#123; type, data?, delaySeconds?, notBefore? &#125;</code></td><td><code ngNonBindable>events:publish</code></td><td><code ngNonBindable>201 &#123; id, type &#125;</code>. <code ngNonBindable>403 reserved_event_type</code> pentru un tip al altui plugin; <code ngNonBindable>400 invalid_data</code>; <code ngNonBindable>400 invalid_event</code> peste o limită</td></tr>
+        <tr><td><code ngNonBindable>GET /types</code>, <code ngNonBindable>POST /types</code>, <code ngNonBindable>PUT /types/&#123;type&#125;</code>, <code ngNonBindable>DELETE /types/&#123;type&#125;</code></td><td><code ngNonBindable>events:read</code> pentru listare, <code ngNonBindable>events:admin</code> pentru modificare</td><td>Tipuri proprii <code ngNonBindable>app:...</code> (cel mult 200), păstrate în stocul de configurație</td></tr>
+        <tr><td><code ngNonBindable>GET /transport</code></td><td><code ngNonBindable>events:read</code></td><td><code ngNonBindable>&#123; name, durable, instanceId, groups &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /history?type&amp;q&amp;correlationId</code></td><td><code ngNonBindable>events:read</code></td><td>Ultimele 1.000 de evenimente pe care le-a văzut <strong>această copie</strong>, cele mai noi întâi, filtrate după publicul apelantului și după schemă. <code ngNonBindable>events:admin</code> le vede pe toate, cu toate datele</td></tr>
+        <tr><td><code ngNonBindable>GET /connections</code></td><td><code ngNonBindable>events:admin</code></td><td>Socket-uri deschise: protocol, utilizator, adresă, abonări, trimise, pierdute</td></tr>
+        <tr><td><code ngNonBindable>GET /dead-letters?group</code></td><td><code ngNonBindable>events:admin</code></td><td><code ngNonBindable>&#123; items, total &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>, <code ngNonBindable>POST /dead-letters/discard</code> <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; replayed &#125;</code>, <code ngNonBindable>&#123; discarded &#125;</code>; cel mult 500 de id-uri (400 <code ngNonBindable>too_many_ids</code>); <code ngNonBindable>confirm=&lt;group&gt;</code> pentru un grup de sistem; fără id-uri, reluarea sau eliminarea tuturor din grup, cu răspunsul <code ngNonBindable>more</code> și <code ngNonBindable>before</code>. Se înregistrează în jurnalul de audit. Vezi <a routerLink="/docs/events/queues" fragment="api">Grupurile sunt cozile</a></td></tr>
+        <tr><td><code ngNonBindable>GET /scheduled</code>, <code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td><code ngNonBindable>events:admin</code> pentru listare, <code ngNonBindable>events:operate</code> pentru anulare</td><td>Evenimentele amânate care așteaptă; vezi <a routerLink="/docs/events/queues" fragment="delay">livrarea amânată</a></td></tr>
+    </tbody>
+</table>
+<p>Un eveniment publicat prin <code ngNonBindable>POST /publish</code>, <code ngNonBindable>events publish</code> sau un pas <code ngNonBindable>publish_event</code> are sursa <code ngNonBindable>manual</code> și primește întotdeauna <strong>ora serverului</strong>: un <code ngNonBindable>data.timestamp</code> pe care îl trimiți nu schimbă ora evenimentului. Cine îl primește stabilește publicul declarației.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST https://server.example.com/api/v1/qd/events/publish \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '&#123;"type":"app:deploy-finished","data":&#123;"service":"api","ok":true&#125;&#125;'</code></pre>
+</div>
+<h2 id="commands">Comenzi de terminal</h2>
+<table>
+    <thead>
+        <tr><th>Comanda</th><th>Permisiune</th><th>Ce face</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events catalog [--q text] [--page n] [--size n] [--json]</code></td><td><code ngNonBindable>events:read</code></td><td>Listează tipurile declarate</td></tr>
+        <tr><td><code ngNonBindable>events publish &lt;type&gt; [--data '&lt;json&gt;']</code></td><td><code ngNonBindable>events:publish</code></td><td>Publică cu sursa <code ngNonBindable>manual</code> (pune JSON-ul între ghilimele simple)</td></tr>
+        <tr><td><code ngNonBindable>events list</code></td><td><code ngNonBindable>events:read</code></td><td>Istoricul acestei copii; <code ngNonBindable>--json</code> nu tipărește publicul</td></tr>
+        <tr><td><code ngNonBindable>events tail [pattern...]</code></td><td><code ngNonBindable>events:read</code></td><td>Urmărește evenimentele live. Folosește publicul apelantului <strong>de la pornire</strong></td></tr>
+        <tr><td><code ngNonBindable>events transport</code></td><td><code ngNonBindable>events:read</code></td><td>Transportul și grupurile lui</td></tr>
+        <tr><td><code ngNonBindable>events connections</code></td><td><code ngNonBindable>events:admin</code></td><td>Socket-urile deschise</td></tr>
+        <tr><td><code ngNonBindable>events types [add|update|remove]</code></td><td><code ngNonBindable>events:read</code> / <code ngNonBindable>events:admin</code></td><td>Tipuri proprii</td></tr>
+        <tr><td><code ngNonBindable>events dead-letters --group &lt;g&gt;</code></td><td><code ngNonBindable>events:admin</code></td><td>Dead letters ale unui grup</td></tr>
+        <tr><td><code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>Pune la loc dead letters (<code ngNonBindable>--all</code>: cel mult 500 la un apel)</td></tr>
+        <tr><td><code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>Șterge dead letters</td></tr>
+        <tr><td><code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>, <code ngNonBindable>events cancel &lt;id&gt;</code></td><td><code ngNonBindable>events:admin</code>, <code ngNonBindable>events:operate</code></td><td>Evenimentele amânate și anularea unuia</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">Permisiuni</h2>
+<p><code ngNonBindable>events:read</code> (catalogul, istoricul, transportul, tipurile proprii pe care ai voie să le vezi), <code ngNonBindable>events:publish</code> (publică un tip <code ngNonBindable>publishable</code>), <code ngNonBindable>events:admin</code> (tipuri proprii, conexiuni, dead letters, lista celor programate, tot istoricul), <code ngNonBindable>events:operate</code> (reia și elimină dead letters, pune pe pauză, golește, anulează un eveniment programat; o au doar administratorii). Pagina din Consolă cere <code ngNonBindable>events:read</code>.</p>
+<h2 id="mcp">MCP</h2>
+<p>Cu MCP activat, comenzile de mai sus sunt unelte prin furnizorul de comenzi, cu aceleași permisiuni.</p>
+<p class="note">Python și .NET: rutele, comenzile și permisiunile sunt aceleași. Un fișier comun de vectori de test verifică formatele de pe fir.</p>

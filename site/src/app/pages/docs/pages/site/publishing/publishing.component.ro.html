@@ -1,0 +1,76 @@
+<!-- source: 5f388f25e37ebddc -->
+<h1>Publicare și versiuni</h1>
+<p>
+    Editarea unei pagini modifică o ciornă. Publicarea o face vizibilă vizitatorilor. Pagina explică ce face o publicare, cum
+    retragi o pagină, cum revii la o versiune anterioară și la ce folosește modul de mentenanță. Este pentru cei care au
+    <code ngNonBindable>site:publish</code>.
+</p>
+
+<h2 id="publish">Publicare</h2>
+<ol>
+    <li>Deschide site-ul și alege <strong>Publică site-ul…</strong>. Se deschide un dialog cu paginile modificate.</li>
+    <li>Alege paginile de publicat. Paginile pe care le lași deoparte rămân așa cum au fost publicate ultima dată.</li>
+    <li>Adaugă o notă, de exemplu „Prețuri noi”, ca versiunea să fie ușor de găsit mai târziu.</li>
+    <li>Confirmă. Vezi <em>Versiunea N este publicată</em>.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-dialog.webp" alt="Dialogul Publică site-ul, cu lista paginilor modificate și un câmp pentru notă" loading="lazy" />
+    <figcaption>Dialogul de publicare</figcaption>
+</figure>
+
+<p>
+    O publicare construiește întotdeauna din nou <strong>tot site-ul</strong>, așa că o schimbare a unui meniu, a unei teme sau a unui text partajat devine activă
+    odată cu ea. Ca să reconstruiești după o astfel de schimbare, deschide <strong>Publică site-ul…</strong> fără nicio pagină aleasă și bifează <em>Reconstruiește întregul site</em>. Caseta este deja bifată când Consola spune <em>Paginile publicate nu sunt la zi: site-ul trebuie construit din nou</em>. Dacă la construire apar avertismente (un link către o pagină care nu există, o imagine lipsă), dialogul le enumeră, iar versiunea le păstrează.
+</p>
+<p>Ca să scoți o pagină din site, <strong>retrage-o</strong>: asta creează o versiune nouă fără pagina respectivă.</p>
+
+<h2 id="versions">Versiuni și revenire</h2>
+<p>Fiecare publicare este o versiune, numerotată de la 1. Serverul păstrează cele mai noi 20 (setarea <code ngNonBindable>keepVersions</code>); cea activă nu este niciodată ștearsă.</p>
+<ol>
+    <li>Deschide <strong>Versiuni</strong> în grupul Publicare. Vezi versiunile, începând cu cea mai nouă, cu notele și avertismentele fiecăreia.</li>
+    <li>Alege <strong>Activează</strong> la o versiune anterioară. Devine imediat cea activă.</li>
+</ol>
+<p>
+    Activarea unei versiuni schimbă ce văd vizitatorii. Nu schimbă paginile din editor, așa că ultimele tale ciorne rămân la locul lor.
+    O versiune care readuce un script poate fi activată doar de cineva care are voie să gestioneze scripturi.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-versions.webp" alt="Secțiunea Versiuni a unui site: versiunea activă marcată, versiunile mai vechi cu notele lor și o acțiune Activează" loading="lazy" />
+    <figcaption>Versiunile unui site</figcaption>
+</figure>
+
+<h2 id="export">Export</h2>
+<p>
+    O versiune poate fi exportată ca zip: pagina principală ca <code ngNonBindable>index.html</code>, fiecare altă pagină în propriul folder, pagina 404,
+    resursele și imaginile folosite de pagini. O poate face un administrator (<code ngNonBindable>site:admin</code>). În terminal: <code ngNonBindable>site versions export &lt;version&gt;</code>.
+</p>
+
+<h2 id="maintenance">Modul de mentenanță</h2>
+<p>
+    Cât timp reconstruiești un site, le poți arăta vizitatorilor o scurtă pagină de mentenanță. Deschide <em>General</em> în grupul Setări, mergi la <em>Mod de mentenanță</em>, scrie un mesaj
+    și activează-l. Fiecare adresă a site-ului răspunde 503 cu mesajul și o indicație de reîncercare, iar formularele și butoanele site-ului sunt refuzate. Restul
+    serverului continuă să funcționeze. Doar un administrator al site-ului îl poate activa sau dezactiva. Îl dezactivezi din același loc.
+</p>
+
+<h2 id="what-visitors-get">Ce primesc vizitatorii</h2>
+<ul>
+    <li>Paginile sunt HTML simplu. Paginile nu rulează niciun script propriu: serverul trimite o politică care interzice scripturile și stilurile inline, cu excepția micilor scripturi ale motorului pentru formulare și pentru bannerul de consimțământ, a scripturilor unei teme de încredere, ale unui pachet de blocuri și a scripturilor proprietarului (de exemplu analitice), pe care le adaugi la <em>Setări</em>, <em>Scripturi</em>, cu <code ngNonBindable>site:scripts</code>. Scriptul unei teme fără încredere rulează doar într-un sandbox.</li>
+    <li>Paginile sunt păstrate în cache 60 de secunde (setarea <code ngNonBindable>cacheSeconds</code>); fișierele de sub <code ngNonBindable>/assets/</code> un an, iar numele lor se schimbă când li se schimbă conținutul.</li>
+    <li>O adresă care nu există primește pagina 404 a site-ului. Un site aflat în rădăcina serverului, fără domeniu, lasă astfel de cereri să meargă mai departe către restul serverului.</li>
+</ul>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Adrese și gazde</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Servere Python și .NET</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Comenzi și instrumente MCP</span>
+    </a>
+</div>

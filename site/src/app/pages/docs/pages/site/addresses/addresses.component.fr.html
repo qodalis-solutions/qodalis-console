@@ -1,0 +1,92 @@
+<!-- source: e7d5ef416ecfd4cd -->
+<h1>Adresses et hôtes</h1>
+<p>
+    Un site répond à une adresse. Cette page explique les trois sortes d’adresses, comment le serveur décide quel site
+    répond à une requête, et que faire sur un serveur sans connexion. Elle s’adresse aux administrateurs : changer une adresse demande
+    <code ngNonBindable>site:admin</code>, car la personne qui la définit décide de ce que le serveur sert à cet endroit.
+</p>
+
+<h2 id="choose">Choisir où un site est servi</h2>
+<p>Dans la boîte de dialogue Nouveau site, ou plus tard dans la section <strong>Adresse</strong> du site, la Console demande <em>Où le site doit-il être servi ?</em></p>
+<table>
+    <thead><tr><th>Choix</th><th>Ce que cela signifie</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Sous un chemin sur ce serveur</strong></td><td>Le site se trouve par exemple à <code ngNonBindable>https://your-server/garden-studio</code>. Un chemin compte de une à trois parties de lettres minuscules, de chiffres et de traits d’union, de 63 caractères au plus chacune (<code ngNonBindable>/docs</code> ou <code ngNonBindable>/docs/v2</code>). Les mots <code ngNonBindable>api</code>, <code ngNonBindable>ws</code> et <code ngNonBindable>qd</code> ne peuvent pas commencer un chemin.</td></tr>
+        <tr><td><strong>À la racine de ce serveur</strong></td><td>Le site répond à <code ngNonBindable>/</code>. La Console et l’API gardent leurs propres chemins (<code ngNonBindable>/qd</code>, <code ngNonBindable>/api</code> et <code ngNonBindable>/ws</code>) et continuent donc de fonctionner.</td></tr>
+        <tr><td><strong>Sur son propre domaine</strong></td><td>Vous listez jusqu’à 20 noms de domaine, par exemple <code ngNonBindable>www.example.com</code>. Le site répond sur ces noms, avec un chemin facultatif.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-address.webp" alt="La section Adresse d’un site : où le site doit-il être servi, les trois choix, un nom de domaine et l’adresse que le site aura" loading="lazy" />
+    <figcaption>La section Adresse</figcaption>
+</figure>
+<p>
+    La Console vérifie l’adresse pendant que vous saisissez. Elle indique <em>Servi</em>, ou qu’un autre site l’utilise déjà, ou que ce serveur
+    n’accepte pas encore le nom d’hôte. Elle affiche aussi <em>Votre site sera à l’adresse :</em> suivi de l’adresse complète.
+</p>
+
+<h2 id="which-site-answers">Quel site répond</h2>
+<ul>
+    <li>Deux sites entrent en conflit quand leurs chemins sont égaux et que l’un n’a aucun nom de domaine ou qu’ils partagent un nom. La Console et le serveur refusent le second.</li>
+    <li>Quand plusieurs sites correspondent à une requête, un site qui liste le domaine de la requête l’emporte sur un site qui n’en liste aucun, puis le chemin le plus long l’emporte.</li>
+    <li>Si aucun site ne correspond, la requête continue vers le reste du serveur.</li>
+    <li>Une barre oblique finale est redirigée vers l’adresse sans elle.</li>
+</ul>
+
+<h2 id="public-address">L’adresse publique</h2>
+<p>
+    L’<em>adresse publique</em> (<code ngNonBindable>baseUrl</code>, par exemple <code ngNonBindable>https://example.com/blog</code>) ne sert que pour les liens absolus : les liens canoniques et le plan du site.
+    La Console en propose une : le premier domaine propre du site avec le schéma et le port avec lesquels vous avez ouvert la Console ou, sans domaine, l’adresse de la Console plus le chemin. Elle indique quand l’adresse n’est qu’une supposition.
+    Vérifiez-la, car le schéma et le port dépendent de la façon dont on atteint le serveur.
+</p>
+
+<h2 id="allowed-hosts">Un serveur sans connexion</h2>
+<p>
+    Un serveur <strong>sans</strong> connexion refuse les noms d’hôte qu’il ne connaît pas avant qu’un plugin voie la requête. Listez les noms de domaine de vos sites dans
+    <code ngNonBindable>allowedHosts</code> ou <code ngNonBindable>QD_ALLOWED_HOSTS</code>, sinon le site répond 403. Un serveur avec connexion n’est pas concerné.
+</p>
+<p>
+    Vous servez un site à <code ngNonBindable>/</code> ? Un site en ligne à <code ngNonBindable>/</code> l’emporte sur le paramètre <code ngNonBindable>redirectRoot</code> du plugin d’administration, qui envoie <code ngNonBindable>/</code> vers la Console, et la Console reste à <code ngNonBindable>/qd/admin</code>. La vérification de l’adresse vous le dit tant que <code ngNonBindable>redirectRoot</code> est activé.
+    Voir <a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">Connexion et sécurité</a>.
+</p>
+
+<h2 id="isolate-host">Garder la Console hors de l’adresse d’un site</h2>
+<p>
+    Les scripts des pages d’un site s’exécutent sur l’origine de l’adresse d’où ils sont servis. Quand un site et la Console répondent à une même adresse, un script du site pourrait agir
+    comme un administrateur. Pour l’éviter, donnez au site un domaine à lui et activez <strong>Garder la Console hors de cette adresse</strong>
+    (<code ngNonBindable>isolateHost</code>). Les domaines propres du site ne répondent alors qu’au site : ni Console, ni API, ni sockets.
+</p>
+<ol>
+    <li>Ouvrez le site, puis <em>Adresse</em>, et choisissez <em>Sur son propre domaine</em>. L’interrupteur reste désactivé tant que le site n’a pas de domaine.</li>
+    <li>Ouvrez la Console sur l’<em>autre</em> adresse du serveur. Si vous utilisez la Console par le domaine du site, la Console vous demande de le faire d’abord, pour que vous ne vous enfermiez pas dehors.</li>
+    <li>Activez <em>Garder la Console hors de cette adresse</em> et enregistrez.</li>
+</ol>
+<p>Dans un terminal : <code ngNonBindable>site sites set &lt;site&gt; isolate-host=on</code>.</p>
+
+<h2 id="moving">Déplacer un site en ligne</h2>
+<p>
+    Enregistrer une nouvelle adresse déplace aussitôt un site en ligne. Les liens et les favoris vers l’ancienne adresse cessent de fonctionner : le serveur ne redirige pas depuis elle. La Console vous demande de confirmer et
+    montre l’ancienne et la nouvelle adresse. Sur un serveur qui ne construit pas les pages, déplacer un site en ligne demande la permission de publier, car la Console construit de nouveau le site.
+</p>
+
+<h2 id="proxy">Derrière un proxy inverse</h2>
+<p>
+    Certaines limites publiques (envois de formulaires, clics sur des boutons) comptent l’adresse du visiteur telle que le serveur la voit. Derrière un proxy, c’est l’adresse du proxy,
+    sauf si le serveur fait confiance au proxy : <code ngNonBindable>trust proxy</code> sur Node (le paramètre d’Express, ou l’option de <code ngNonBindable>createQdServer</code>), <code ngNonBindable>trust_proxy</code> sur Python, <code ngNonBindable>ForwardedHeadersOptions</code> sur .NET. Sans cela, tous les visiteurs partagent une seule limite et quelques-uns l’épuisent.
+</p>
+
+<h2 id="next">Pour continuer</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publication et versions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Thèmes</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Connexion et sécurité</span>
+    </a>
+</div>

@@ -1,0 +1,82 @@
+<!-- source: 9795b8ec782b3cf9 -->
+<h1>데이터 탐색기</h1>
+<p>
+    데이터 탐색기는 Console 안의 데이터베이스 작업 공간입니다. 브라우저를 떠나지 않고 데이터베이스의 테이블을 둘러보고, 쿼리를 실행하고, 결과를 확인할 수 있습니다.
+    이 페이지는 데이터를 살펴봐야 하는 관리자와 개발자를 위한 안내입니다. <code ngNonBindable>data:query</code> 권한이 필요하며, 다른 사람과 공유하는 저장된 쿼리에는 <code ngNonBindable>data:manage</code>가 필요합니다.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/data-explorer-workbench.webp" alt="데이터 탐색기: 소스 선택, 왼쪽의 개체 트리, 편집기가 있는 쿼리 탭, 그 아래의 결과 그리드" loading="lazy" />
+    <figcaption>데이터 탐색기</figcaption>
+</figure>
+
+<h2 id="sources">소스</h2>
+<p>
+    소스는 서버가 읽을 수 있는 데이터베이스 또는 저장소 하나입니다. SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch, 또는 플러그인이 추가하는 무엇이든 해당합니다. 소스는 서버에서 설정합니다
+    (<a routerLink="/docs/connections/data-sources">데이터 탐색기 소스</a>). 소스 선택에는 각 소스의 언어와 읽기 전용 여부가 표시되고, 한 줄 요약에는 연결이 어떻게 동작하는지 나옵니다.
+    예: <em>Connects as app_ro · reads some · no writes</em>. 마스킹 규칙이 있는 소스에는 배지가 붙습니다(<em>마스킹: 엄격</em>, <em>마스킹: 결과만</em>, <em>마스킹 꺼짐</em>).
+</p>
+
+<h2 id="first-query">첫 쿼리 실행하기</h2>
+<ol>
+    <li><strong>데이터 탐색기</strong>를 열고 소스를 고릅니다. 개체 트리에 그 소스의 테이블이 나열됩니다(컬렉션, 키, 인덱스 등 소스가 부르는 이름으로 표시됩니다).</li>
+    <li>테이블의 "..." 메뉴를 열어 <strong>쿼리</strong>를 고르거나, <strong>Alt+N</strong>으로 새 탭을 열고 쿼리를 입력합니다. 편집기는 스키마를 바탕으로 구문을 강조하고 자동 완성합니다.</li>
+    <li><strong>Ctrl+Enter</strong>(Mac은 Cmd+Enter)를 누릅니다. 편집기 아래의 그리드에 결과가 표시됩니다.</li>
+</ol>
+<p>
+    선택한 부분, 전체 텍스트, 또는 커서가 있는 문(<strong>Ctrl+Shift+Enter</strong>)을 실행할 수 있습니다. <em>취소</em>는 실행을 멈춥니다. 소스가 멈출 수 없는 경우에는 버튼에 <em>대기 중단</em>이라고 표시됩니다.
+    <em>실행 계획</em>은 실행 계획을 보여 주고, <em>서식</em>은 문자열, 따옴표로 묶은 이름, 주석은 건드리지 않고 SQL을 정돈합니다.
+</p>
+
+<h2 id="parameters">매개변수</h2>
+<p>
+    쿼리에 <code ngNonBindable>@name</code>(또는 <code ngNonBindable>:name</code>)을 쓰면 매개변수 패널에 그 행이 생깁니다. 유형이 있는 <em>양식</em>으로 채우거나, <em>원본</em> JSON으로 입력하거나, 실제로 전송되는 그대로의 문을 <em>미리 보기</em>로 확인할 수 있습니다.
+    값이 비어 있으면 실행해도 서버를 호출하지 않으며, 어느 값이 비었는지 알려 줍니다.
+</p>
+
+<h2 id="results">결과</h2>
+<ul>
+    <li>결과 집합마다 하위 탭이 하나씩 있고, 메시지와 실행 계획도 있습니다. 차트(막대, 선, 도넛)는 한 번의 클릭으로 볼 수 있습니다.</li>
+    <li>그리드에서는 열을 필터링하고, 정렬하고, 너비를 조절할 수 있으며, 64비트 정수, 소수, 날짜, 바이트, JSON을 정확하게 보여 주고, 한 행을 위한 레코드 패널이 있습니다.</li>
+    <li>셀, 행, 페이지, 또는 불러온 모든 행을 TSV, CSV, JSON, INSERT 문으로 복사할 수 있습니다. CSV, JSON, NDJSON 내보내기는 서버에서 처리합니다. 행 제한이 표시되며, 서버가 쿼리를 다시 실행하므로 부수 효과가 있는 읽기는 두 번 실행됩니다.</li>
+    <li>거부(권한, 요청 제한, 읽기 전용, 마스킹된 열, 시간 초과)는 말로 풀어서 설명해 줍니다.</li>
+</ul>
+
+<h2 id="writes">쓰기는 먼저 확인합니다</h2>
+<p>
+    쓰기를 허용하는 소스에서는 문이 건드리는 대상과 변경될 행 수를 보여 주고, 실행하기 전에 확인을 요청합니다. 확인은 5분 동안, 그리고 정확히 그 텍스트에 대해서만 유효합니다. 텍스트를 바꾸면 확인이 취소됩니다.
+</p>
+
+<h2 id="saved-queries">저장된 쿼리와 기록</h2>
+<ul>
+    <li><strong>저장된 쿼리</strong>는 서버에 저장소가 있으면 서버에서 가져오고(비공개이거나 <code ngNonBindable>data:manage</code>로 공유), 없으면 이 브라우저에 남습니다. 저장, 열기, 이름 바꾸기, 편집, 삭제, 공유를 할 수 있습니다.</li>
+    <li><strong>기록</strong>에는 소스별로 최근 200번의 실행이 남으며, 열기, 삽입, 다시 실행, 복사, 제거를 할 수 있습니다.</li>
+    <li><strong>탭</strong>(최대 20개)은 새로 고침해도 유지됩니다. 더블클릭하거나 F2를 누르면 이름을 바꾸고, 마우스 가운데 버튼으로 닫습니다.</li>
+</ul>
+
+<h2 id="diagram-and-access">다이어그램과 접근 권한 탭</h2>
+<ul>
+    <li><strong>다이어그램</strong>(Alt+G)은 테이블을 키와 테이블 사이의 관계와 함께 그려 줍니다. 이동, 확대와 축소, 상자 끌기, 검색, 스키마별 필터링, SVG 또는 PNG로 내보내기를 할 수 있고, 같은 관계를 <em>목록</em>으로 바꿔 볼 수도 있습니다. 큰 데이터베이스에서는 "처음 200개 / 전체 N개"라고 표시됩니다.</li>
+    <li><strong>접근 권한</strong>(Alt+A)은 연결에 쓰이는 데이터베이스 계정이 무엇을 할 수 있는지 알려 줍니다. 읽기, 쓰기, DDL, 관리자 배지, 역할과 부여된 권한(<code ngNonBindable>data:manage</code>가 있으면 표시), 개체별 권한이 나옵니다.</li>
+</ul>
+
+<h2 id="shortcuts">단축키와 휴대폰</h2>
+<p>
+    <strong>?</strong>를 누르면 모든 단축키가 나열됩니다. 편집기에 포커스가 있는 동안에는 Alt 단축키가 꺼집니다. 일부 Mac 자판 배열에서는 Option 키로 문자를 입력하기 때문입니다. 휴대폰에서는 페이지가 개체, 쿼리, 결과의 세 탭으로 나뉩니다.
+</p>
+<p>링크로 소스, 탭, 텍스트, 개체를 열 수 있습니다(<code ngNonBindable>?source=</code>, <code ngNonBindable>tab</code>, <code ngNonBindable>query</code>, <code ngNonBindable>object</code>). 링크는 쿼리를 실행하지 않습니다.</p>
+
+<h2 id="next">다음</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/connections/data-sources">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">데이터 탐색기 소스</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/connections/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">연결</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">터미널과 명령</span>
+    </a>
+</div>

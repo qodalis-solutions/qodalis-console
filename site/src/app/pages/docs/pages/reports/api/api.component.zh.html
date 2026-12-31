@@ -1,0 +1,193 @@
+<!-- source: 3c4a0c7fce4fbb41 -->
+<h1>API 参考</h1>
+<p>管理 API 位于每台服务器的 <strong><code ngNonBindable>/api/v1/qd/reports</code></strong>，路由、请求体和错误都相同。它使用服务器的登录（会话，或供脚本和 CI 使用的 API 令牌 <code ngNonBindable>qd_pat_...</code>）以及下面列出的权限。请求体为 JSON（最大 4 MB）。列表使用 <code ngNonBindable>page</code>（从 1 开始）和 <code ngNonBindable>size</code>（默认 25，最大 100）分页，并返回 <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>。</p>
+<table>
+    <thead>
+        <tr><th>方法</th><th>路径</th><th>权限</th><th>响应</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:read</code></td><td>一页报表摘要</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/categories</code></td><td><code ngNonBindable>reports:read</code></td><td>分类</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>定义</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/definition</code></td><td><code ngNonBindable>reports:read</code></td><td>以 JSON 下载的定义</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:write</code></td><td>201，已保存的报表</td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>已保存的报表</td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>reports:write</code></td><td>201，一份新的 UI 报表</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>reports:write</code></td><td>201，导入的报表</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/preview</code></td><td><code ngNonBindable>reports:write</code></td><td>一次运行，不存储</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/compile</code></td><td><code ngNonBindable>reports:write</code></td><td>编译后的查询</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/providers</code></td><td><code ngNonBindable>reports:write</code></td><td>提供程序</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>reports:write</code></td><td>数据源</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources/&#123;provider&#125;/&#123;source&#125;/schema</code></td><td><code ngNonBindable>reports:write</code></td><td>表和列</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>reports:run</code></td><td>一次运行</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>一个文件；由 worker 生成时返回 202</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>排队的导出或立即运行的状态（见 worker 一节）</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td>定义来源及其状态</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>重新加载后的来源</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs</code></td><td><code ngNonBindable>reports:read</code></td><td>一页运行记录</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>一条已存储的运行</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>一个文件</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/link</code></td><td><code ngNonBindable>reports:run</code></td><td>201，一个签名链接</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>计划</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>201，该计划</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;</code></td><td><code ngNonBindable>reports:schedule</code></td><td>该计划，204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code></td><td><code ngNonBindable>reports:schedule</code></td><td>该次运行；由 worker 运行时返回 202</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/favorite</code></td><td><code ngNonBindable>reports:read</code></td><td>204</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/qd/reports/files/&#123;token&#125;</code></td><td>无</td><td>一个已存储的文件（签名链接）</td></tr>
+    </tbody>
+</table>
+<p>如果报表设置了 <code ngNonBindable>requiredPermission</code>，每个路由还需要该权限。每个审计事件都列在<a routerLink="/docs/reports/permissions" fragment="audit">权限页面</a>。</p>
+<h2 id="listing">列出</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports?q=sales&amp;category=Sales&amp;origin=ui&amp;favorite=true&amp;page=1&amp;size=25"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "items": [
+    &#123; "id": "sales", "title": "Sales overview", "category": "Sales", "icon": "💶", "origin": "ui", "version": 3,
+      "favorite": true, "parameters": 1, "datasets": 3, "blocks": 6, "updatedAt": "2026-12-19T08:12:44.000Z" &#125;
+  ],
+  "total": 1
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>q</code> 搜索 id、标题和描述；<code ngNonBindable>origin</code> 为 <code ngNonBindable>code</code> 或 <code ngNonBindable>ui</code>。调用方不具备其 <code ngNonBindable>requiredPermission</code> 的报表不会出现在结果中。</p>
+<h2 id="create-update-delete">创建、更新、删除</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports -d '&#123;
+    "id": "plans", "title": "Plans",
+    "parameters": [],
+    "datasets": [&#123; "id": "plans", "source": &#123; "provider": "data-explorer", "source": "main",
+                   "query": "SELECT plan, COUNT(*) AS n FROM accounts GROUP BY plan" &#125; &#125;],
+    "blocks": [&#123; "id": "by", "type": "chart", "dataset": "plans",
+                 "chart": &#123; "kind": "donut", "x": "plan", "series": [&#123; "column": "n" &#125;] &#125; &#125;]
+  &#125;'</code></pre>
+</div>
+<p>响应（201）是定义本身，带有 <code ngNonBindable>origin: "ui"</code>、<code ngNonBindable>version: 1</code>、<code ngNonBindable>createdAt</code>、<code ngNonBindable>updatedAt</code> 和 <code ngNonBindable>updatedBy</code>。要更新，请用完整的定义<strong>和你读取到的 <code ngNonBindable>version</code></strong> 调用 <code ngNonBindable>PUT /&#123;id&#125;</code>：版本过期会返回 <strong>409 <code ngNonBindable>stale_version</code></strong>。代码报表不能修改或删除（<strong>409 <code ngNonBindable>code_report</code></strong>），UI 报表也不能使用代码报表的 id（<strong>409 <code ngNonBindable>id_taken</code></strong>）。<code ngNonBindable>POST /&#123;id&#125;/duplicate</code> 接受 <code ngNonBindable>&#123; "id"?: "...", "title"?: "..." &#125;</code>，把代码报表或 UI 报表复制为新的 UI 报表。<code ngNonBindable>POST /import</code> 接受 <code ngNonBindable>&#123; "definition": &#123;...&#125;, "overwrite": false &#125;</code>（不带 <code ngNonBindable>overwrite</code> 时，已存在的 id 会被拒绝）。</p>
+<p>定义错误返回 400，并带有字段的路径：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "datasets[0].source.source: unknown data source \"mian\"", "code": "unknown_source", "path": "datasets[0].source.source" &#125;</code></pre>
+</div>
+<h2 id="run">运行</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/run \
+  -d '&#123; "params": &#123; "range": "last-30-days" &#125;, "timeZone": "Europe/Chisinau" &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "&lt;run id&gt;", "reportId": "sales", "reportVersion": 3, "reportTitle": "Sales overview",
+  "params": &#123; "range": &#123; "from": "2026-11-20T22:00:00.000Z", "to": "2026-12-20T22:00:00.000Z" &#125; &#125;,
+  "timeZone": "Europe/Chisinau", "status": "completed",
+  "startedAt": "2026-12-19T09:00:03.120Z", "duration": 412, "user": "ana", "trigger": "api",
+  "datasets": &#123;
+    "totals": &#123; "columns": [&#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125;],
+                "rows": [[48210.5]], "rowCount": 1, "truncated": false &#125;,
+    "daily":  &#123; "columns": [ ... ], "rows": [ ... ], "rowCount": 30, "truncated": false &#125;
+  &#125;,
+  "charts": &#123; "weekly": &#123; "kind": "bar", "xType": "date", "categories": ["2026-11-16T00:00:00.000Z"], "series": [&#123; "key": "revenue", "label": "Revenue", "values": [11204.2] &#125;] &#125; &#125;,
+  "stats":  &#123; "revenue": &#123; "value": 48210.5, "previous": 43100, "change": 0.1186, "sparkline": [1200, 1500] &#125; &#125;,
+  "texts":  &#123; "note": "30 days with sales. Run 2026-12-19 (Europe/Chisinau)." &#125;,
+  "files":  []
+&#125;</code></pre>
+</div>
+<p>失败的数据集带有 <code ngNonBindable>error: &#123; "code": "...", "message": "..." &#125;</code>，这次运行为 <code ngNonBindable>partial</code>（全部失败时为 <code ngNonBindable>failed</code>）。无论哪种情况，HTTP 调用的状态码都是 200：请查看响应体中的 <code ngNonBindable>status</code>。请求本身的错误返回 400 <code ngNonBindable>invalid_parameter</code>（带有 <code ngNonBindable>parameter</code>）。超过 <code ngNonBindable>timeoutSeconds</code> 的运行为 <code ngNonBindable>timeout</code>。</p>
+<p><code ngNonBindable>GET /&#123;id&#125;/runs</code> 列出已存储的运行（不含数据集、图表和文本，含 <code ngNonBindable>stats</code>）；<code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;</code> 重新打开其中一条。如果没有保留它的行数据，响应中会有 <code ngNonBindable>rows: []</code> 和 <code ngNonBindable>rowsKept: false</code>。</p>
+<h2 id="export-and-links">导出与链接</h2>
+<p><code ngNonBindable>GET /&#123;id&#125;/export?format=csv&amp;params=&lt;json&gt;&amp;timeZone=&amp;dataset=&amp;block=&amp;separator=</code> 返回文件；所有选项参见<a routerLink="/docs/reports/exports">导出</a>。<code ngNonBindable>POST /&#123;id&#125;/runs/&#123;runId&#125;/link</code> 接受 <code ngNonBindable>&#123; "format": "pdf", "expiresInHours": 24 &#125;</code>，并返回 201：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "url": "https://server/api/qd/reports/files/eyJ...", "token": "eyJ...", "expiresAt": "2026-12-20T09:00:00.000Z", "name": "sales-2026-12-19-1100.pdf" &#125;</code></pre>
+</div>
+<h2 id="providers-sources-schema-and-compile">提供程序、数据源、结构与编译</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" https://server/api/v1/qd/reports/providers
+# [&#123; "id": "data-explorer", "title": "Data explorer" &#125;, &#123; "id": "code", "title": "Code" &#125;]
+
+curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources?provider=data-explorer"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+<pre ngNonBindable><code>[ &#123; "provider": "data-explorer", "id": "main", "title": "main", "language": "sql", "dialect": "postgres",
+    "capabilities": &#123; "query": true, "builder": true, "schema": true, "parameters": true &#125; &#125; ]</code></pre>
+</div>
+<p><code ngNonBindable>GET /sources/&#123;provider&#125;/&#123;source&#125;/schema</code> 返回 <code ngNonBindable>&#123; "tables": [&#123; "schema": "public", "name": "orders", "columns": [&#123; "name": "id", "type": "integer" &#125;] &#125;] &#125;</code>（没有结构的数据源返回 400 <code ngNonBindable>schema_unsupported</code>）。只列出调用方有权使用的提供程序和数据源。</p>
+<p><code ngNonBindable>POST /compile</code> 把构建器模型转换为查询（即<em>显示查询</em>所显示的内容）：</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/compile -d '&#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123; "from": &#123; "table": "orders" &#125;,
+               "columns": [&#123; "column": "created_at", "bucket": "day", "as": "day" &#125;, &#123; "column": "*", "aggregate": "count" &#125;],
+               "where": [&#123; "column": "status", "op": "=", "value": "paid" &#125;] &#125; &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "query": "SELECT date_trunc('day', \"created_at\") AS \"day\", COUNT(*) AS \"count\" FROM \"orders\" WHERE \"status\" = &#64;p0 GROUP BY date_trunc('day', \"created_at\")",
+  "language": "sql", "parameters": &#123; "p0": "paid" &#125; &#125;</code></pre>
+</div>
+<p>（具体文本取决于数据源的方言。）<code ngNonBindable>POST /preview</code> 接受 <code ngNonBindable>&#123; "definition": &#123;...&#125;, "params": &#123;...&#125;, "timeZone": "UTC", "maxRows": 200 &#125;</code>（<code ngNonBindable>maxRows</code> 最大为 200），并返回一次不存储的运行：构建器就是这样预览的。</p>
+<h2 id="schedules">计划</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/schedules -d '&#123;
+    "name": "Weekly sales", "cron": "0 8 * * 1", "timeZone": "Europe/Chisinau",
+    "params": &#123; "range": "last-7-days" &#125;, "formats": ["pdf"],
+    "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com"], "attach": true &#125; &#125;'</code></pre>
+</div>
+<p>返回的计划带有 <code ngNonBindable>id</code>、<code ngNonBindable>enabled</code>、<code ngNonBindable>lastRunAt</code>、<code ngNonBindable>lastRunId</code>、<code ngNonBindable>lastStatus</code>、<code ngNonBindable>createdAt</code>、<code ngNonBindable>updatedAt</code>。<code ngNonBindable>PUT</code> 只替换你发送的字段；<code ngNonBindable>POST .../run-now</code> 返回该次运行。参见<a routerLink="/docs/reports/schedules">计划与投递</a>。</p>
+<h2 id="capabilities">能力</h2>
+<p><code ngNonBindable>GET /api/v1/qd/capabilities</code> 包含一个 <code ngNonBindable>reports</code> 块，Console 和客户端据此决定显示什么：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "reports": &#123; "formats": [&#123; "format": "csv", "title": "CSV", "contentType": "text/csv" &#125;], "schedules": true, "delivery": ["hook", "messaging"], "builder": true, "attachments": true, "queuedFormats": [] &#125; &#125;</code></pre>
+</div>
+<p>没有 jobs 插件时 <code ngNonBindable>schedules</code> 为 false；数据浏览器有数据源时 <code ngNonBindable>builder</code> 为 true；messaging 插件有能发送附件的提供程序时 <code ngNonBindable>attachments</code> 为 true。<code ngNonBindable>queuedFormats</code> 列出当前进程没有、但存活的 worker 有的格式（没有 worker 时为空）。</p>
+<h2 id="api-and-worker">API 与 worker</h2>
+<p>在拆分部署的宿主中，API 会把工作交给 worker。对只有 worker 才有的格式发起 <code ngNonBindable>GET</code> 或 <code ngNonBindable>POST /&#123;id&#125;/export</code>，以及从没有后台工作的进程调用 <code ngNonBindable>POST /&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code>，都会返回 <strong>202</strong>；之后 <code ngNonBindable>GET /runs/&#123;runId&#125;</code> 返回 <code ngNonBindable>&#123; runId, reportId, kind, status, format?, queuedAt, error?, file? &#125;</code>，其中 <code ngNonBindable>status</code> 为 <code ngNonBindable>queued</code>、<code ngNonBindable>running</code>、<code ngNonBindable>done</code> 或 <code ngNonBindable>failed</code>，完成时带有 <code ngNonBindable>file</code>（签名链接）。失败原因有 <code ngNonBindable>no_worker</code>、<code ngNonBindable>interrupted</code> 和 <code ngNonBindable>file_unavailable</code>。参见<a routerLink="/docs/reports/exports" fragment="api-and-worker">导出</a>和<a routerLink="/docs/reports/schedules" fragment="api-and-worker">计划</a>；终端命令为 <code ngNonBindable>reports run-status &lt;runId&gt;</code>，MCP 工具为 <code ngNonBindable>reports_run_status</code>。</p>
+<p>定义来源有自己的路由（<a routerLink="/docs/reports/definition-sources" fragment="api">定义来源</a>）：<code ngNonBindable>GET /definition-sources</code> 和 <code ngNonBindable>POST /definition-sources/&#123;id&#125;/reload</code>，错误为 <code ngNonBindable>source_error</code>（422）和 <code ngNonBindable>not_reloadable</code>（409）。</p>
+<h2 id="errors">错误</h2>
+<p>错误响应为 <code ngNonBindable>&#123; "error": "&lt;message&gt;", "code": "&lt;code&gt;", ...extra &#125;</code>，状态码如下。</p>
+<table>
+    <thead>
+        <tr><th>代码</th><th>状态</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>报表、运行、计划或文件不存在（或已存储的运行没有可导出的行数据）</td></tr>
+        <tr><td><code ngNonBindable>invalid_definition</code></td><td>400</td><td>定义有误；<code ngNonBindable>path</code> 指明字段</td></tr>
+        <tr><td><code ngNonBindable>invalid_parameter</code></td><td>400</td><td>参数值有误；<code ngNonBindable>parameter</code> 指明是哪个参数</td></tr>
+        <tr><td><code ngNonBindable>unknown_column</code></td><td>400</td><td>构建器模型引用了数据源结构中没有的表或列；<code ngNonBindable>column</code></td></tr>
+        <tr><td><code ngNonBindable>unknown_source</code></td><td>400</td><td>未知的提供程序或数据源（运行时只会使该数据集失败）</td></tr>
+        <tr><td><code ngNonBindable>builder_unsupported</code></td><td>400</td><td>该提供程序或数据源无法编译可视化模型</td></tr>
+        <tr><td><code ngNonBindable>query_unsupported</code></td><td>400</td><td>该提供程序或数据源不接受自由查询</td></tr>
+        <tr><td><code ngNonBindable>schema_unsupported</code></td><td>400</td><td>该数据源没有结构</td></tr>
+        <tr><td><code ngNonBindable>parameters_unsupported</code></td><td>400</td><td>该数据源无法绑定参数</td></tr>
+        <tr><td><code ngNonBindable>missing_parameter</code></td><td>400</td><td>查询使用了没有值的 <code ngNonBindable>&#64;name</code></td></tr>
+        <tr><td><code ngNonBindable>read_only</code></td><td>400</td><td>查询会写入数据；报表是只读的</td></tr>
+        <tr><td><code ngNonBindable>source_forbidden</code></td><td>403</td><td>无权在编写报表时使用该数据源</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>403</td><td>缺少某项权限，或缺少报表的 <code ngNonBindable>requiredPermission</code></td></tr>
+        <tr><td><code ngNonBindable>stale_version</code></td><td>409</td><td>报表在你读取之后已被更改</td></tr>
+        <tr><td><code ngNonBindable>code_report</code></td><td>409</td><td>来自代码的报表不能编辑或删除</td></tr>
+        <tr><td><code ngNonBindable>id_taken</code></td><td>409</td><td>该 id 属于另一份报表</td></tr>
+        <tr><td><code ngNonBindable>not_reloadable</code></td><td>409</td><td><code ngNonBindable>code</code> 和 <code ngNonBindable>plugins</code> 定义来源不能重新加载</td></tr>
+        <tr><td><code ngNonBindable>source_error</code></td><td>422</td><td>某个定义来源加载失败；<code ngNonBindable>error</code> 和 <code ngNonBindable>source</code> 说明原因，之前的报表保持不变</td></tr>
+        <tr><td><code ngNonBindable>jobs_unavailable</code></td><td>409</td><td>计划需要 jobs 插件</td></tr>
+        <tr><td><code ngNonBindable>link_expired</code></td><td>410</td><td>签名链接已过期</td></tr>
+        <tr><td><code ngNonBindable>rate_limited</code></td><td>429</td><td>数据浏览器的速率限制</td></tr>
+        <tr><td><code ngNonBindable>format_unavailable</code></td><td>400</td><td>导出格式未安装，或缺少 Chromium（消息中说明如何安装）</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>504</td><td>运行时间超过了 <code ngNonBindable>timeoutSeconds</code></td></tr>
+        <tr><td><code ngNonBindable>dataset_failed</code></td><td>500</td><td>数据集失败，且没有自己的代码</td></tr>
+        <tr><td><code ngNonBindable>run_failed</code>、<code ngNonBindable>delivery_failed</code></td><td>500、502</td><td>计划运行或立即运行的运行，或其投递失败</td></tr>
+    </tbody>
+</table>
+<p>三种服务器实现相同的路由、代码和响应体；共享的测试向量（<code ngNonBindable>2026-12-19-reports-vectors.json</code>）固定了图表数据、参数预设、各方言下构建器生成的 SQL，以及 CSV 字节。</p>

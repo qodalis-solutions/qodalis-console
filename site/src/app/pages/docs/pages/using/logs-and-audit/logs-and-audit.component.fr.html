@@ -1,0 +1,50 @@
+<!-- source: 6006daf71975405a -->
+<h1>Journaux et audit</h1>
+<p>
+    Deux pages répondent à « que s’est-il passé ? ». <strong>Journaux</strong> est le journal du serveur lui-même ; <strong>Audit</strong> est la trace de qui a fait quoi. Cette page s’adresse aux administrateurs.
+</p>
+
+<h2 id="logs">Journaux</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/logs.webp" alt="La page Journaux : un graphique de volume par niveau, des filtres et les entrées du journal" loading="lazy" />
+    <figcaption>La page Journaux</figcaption>
+</figure>
+<ol>
+    <li>Ouvrez <strong>Journaux</strong>. Vous voyez un graphique des entrées par niveau et, dessous, le journal en direct.</li>
+    <li>Filtrez par <strong>niveau</strong> (cliquez sur un niveau pour l’afficher ou le masquer), par texte, par <strong>service</strong> et par <strong>période</strong> (En direct, 15 dernières minutes, Dernière heure, 24 dernières heures, 7 derniers jours ou période personnalisée). Cliquez sur une colonne du graphique pour afficher cette plage.</li>
+    <li>Appuyez sur <strong>Pause</strong> pour retenir les nouvelles entrées pendant votre lecture. Le bouton indique alors combien sont arrivées ; <strong>Reprendre</strong> les affiche. <strong>Aller aux plus récentes</strong> vous ramène à la fin.</li>
+    <li>Remontez et choisissez <strong>Charger les journaux plus anciens</strong> pour voir des entrées antérieures. Les longues exceptions sont repliées : <em>Afficher N lignes de plus</em> les déplie.</li>
+    <li><strong>Copiez</strong> une entrée, ou <strong>exportez</strong> les entrées affichées dans un fichier texte.</li>
+</ol>
+<p>
+    Une note sous la page dit où le journal est conservé : <em>en mémoire : les dernières entrées de ce processus</em>, ou dans un magasin qui le garde d’un redémarrage à l’autre (le plugin logs-seq le conserve dans Seq).
+    Quand le serveur exécute plusieurs copies, une entrée indique <em>De la copie</em> qui l’a écrite. Les messages de journal et les noms de niveaux ne sont pas traduits.
+</p>
+
+<h2 id="audit">Audit</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/audit.webp" alt="La page Audit : un graphique d’activité, les événements et les utilisateurs les plus fréquents, et le journal de qui a fait quoi" loading="lazy" />
+    <figcaption>La page Audit</figcaption>
+</figure>
+<ol>
+    <li>Ouvrez <strong>Audit</strong> (permission <code ngNonBindable>audit:read</code>). La page vient avec le plugin d’audit, que le plugin des utilisateurs ajoute. Vous voyez qui a fait quoi à qui, un graphique d’activité, ainsi que les événements et les utilisateurs les plus fréquents.</li>
+    <li>Filtrez par événement, auteur et utilisateur. La liste se met à jour en direct à mesure que de nouvelles entrées sont enregistrées ; sur une page suivante, elle attend que vous reveniez à la première.</li>
+    <li>Exportez la liste filtrée en CSV.</li>
+</ol>
+<p>Les plugins écrivent leurs propres entrées d’audit pour ce qui compte : une connexion, un changement de paramètres, une publication, l’installation d’un thème, la création d’un jeton.</p>
+
+<h2 id="next">Pour aller plus loin</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Vue d'ensemble et santé</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/console">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">Événements</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Connexion et sécurité</span>
+    </a>
+</div>

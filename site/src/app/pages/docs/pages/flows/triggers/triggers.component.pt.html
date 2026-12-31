@@ -1,0 +1,189 @@
+<!-- source: ca4e36f2aef5ab51 -->
+<h1>Gatilhos</h1>
+<p>Um gatilho diz o que inicia uma execução de um flow. Todo flow tem exatamente um, o primeiro nó, e o id dele é sempre <code ngNonBindable>trigger</code>. Há quatro tipos: <strong>manual</strong>, <strong>evento</strong>, <strong>agendamento</strong> e <strong>webhook</strong>. Tudo o que o gatilho sabe sobre o início (quem executou, qual evento, qual horário, qual requisição) é lido nas etapas como <code ngNonBindable>trigger</code>; veja as <a routerLink="/docs/flows/expressions">expressões</a>.</p>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th><code ngNonBindable>type</code> no YAML</th><th>Configurações</th><th>Inicia uma execução quando</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Manual</td><td><code ngNonBindable>manual</code></td><td><code ngNonBindable>params</code> ou <code ngNonBindable>input_schema</code></td><td>alguém executa o flow: a Console, <code ngNonBindable>flows run</code>, a API, o MCP, um job do tipo <code ngNonBindable>flow</code> ou uma etapa <code ngNonBindable>run_flow</code> de outro flow</td></tr>
+        <tr><td>Evento</td><td><code ngNonBindable>event</code></td><td><code ngNonBindable>event</code>, <code ngNonBindable>filter</code></td><td>um evento desse tipo é publicado no servidor e o filtro é verdadeiro</td></tr>
+        <tr><td>Agendamento</td><td><code ngNonBindable>schedule</code></td><td><code ngNonBindable>cron</code>, <code ngNonBindable>time_zone</code>, <code ngNonBindable>input</code></td><td>chega a hora (precisa do plugin de jobs)</td></tr>
+        <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>algo chama o endereço próprio do flow</td></tr>
+    </tbody>
+</table>
+<p>Um plugin pode adicionar um tipo de gatilho. O plugin de tarefas adiciona <code ngNonBindable>trigger.task</code>: uma tarefa é criada, movida ou comentada. Veja <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flows e tarefas</a> e <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">os pontos de extensão</a> para adicionar o seu.</p>
+<p>Os nomes completos são <code ngNonBindable>trigger.manual</code>, <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.schedule</code> e <code ngNonBindable>trigger.webhook</code>; o leitor de YAML aceita as duas formas e o gravador escreve a curta.</p>
+<h2 id="when-a-trigger-acts">Quando um gatilho age</h2>
+<ul>
+    <li>Os gatilhos <strong>automáticos</strong> (evento, agendamento, webhook) só agem para um flow que está <strong>ativado</strong> e tem uma versão <strong>publicada</strong>. Um rascunho nunca publicado, ou um flow desativado, não inicia nada: um webhook responde 404 e um evento é ignorado.</li>
+    <li>Uma <strong>execução manual</strong> é sempre possível para um flow com versão publicada, qualquer que seja o tipo do gatilho e esteja ele ativado ou não. É assim que você testa um flow que espera um evento ou o relógio. Executar o rascunho (<code ngNonBindable>flows run &lt;name&gt; --draft</code>) também exige <code ngNonBindable>flows:edit</code>.</li>
+    <li>Uma execução usa a versão que estava publicada quando ela começou. Publicar de novo muda apenas as execuções seguintes.</li>
+    <li>Os <code ngNonBindable>limits</code> do flow (<code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code>; por padrão 10, <code ngNonBindable>queue</code>, 1000) valem para todos os tipos. Com <code ngNonBindable>overlap: skip</code>, um início enquanto há <code ngNonBindable>max_concurrent_runs</code> execuções não concluídas é recusado; com <code ngNonBindable>queue</code>, a execução espera por uma vaga. Um início recusado é <strong>descartado</strong> por um evento ou um agendamento (o flow mostra o aviso "requer atenção", "descartou N inícios na última hora"), respondido com 429 <code ngNonBindable>flow_busy</code> por um webhook e com 409 <code ngNonBindable>flow_busy</code> por uma execução manual.</li>
+</ul>
+<h2 id="manual">Manual</h2>
+<p>Executa quando uma pessoa ou um programa pede. A execução recebe uma <strong>entrada</strong>: o que o chamador envia, verificado e completado pelos parâmetros do gatilho.</p>
+<docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>params</code></td><td>A lista de valores que se pedem a uma execução; veja os <a routerLink="/docs/flows/parameters">parâmetros</a>. A Console monta o diálogo de execução a partir dela.</td></tr>
+        <tr><td><code ngNonBindable>input_schema</code> (<code ngNonBindable>inputSchema</code> em JSON)</td><td>Um JSON Schema (um pequeno subconjunto) contra o qual a entrada é verificada. Use-o quando quiser um esquema próprio em vez da lista. Um gatilho aceita <code ngNonBindable>params</code> ou <code ngNonBindable>input_schema</code>, nunca os dois (é um problema apontado ao salvar o flow).</td></tr>
+    </tbody>
+</table>
+<docs-flow-example file="hello.flow.yaml" part="trigger"></docs-flow-example>
+<p>Com <code ngNonBindable>params</code>, a entrada é verificada e completada pelas regras de parâmetros compartilhadas: os valores padrão são preenchidos e um valor que a lista não nomeia é recusado. Com <code ngNonBindable>input_schema</code>, a entrada é verificada contra o esquema. Uma entrada inválida responde 400 <code ngNonBindable>invalid_input</code> com o <code ngNonBindable>field</code>. Uma execução sem entrada tem a entrada <code ngNonBindable>&#123;&#125;</code>.</p>
+<p>Formas de iniciar uma execução manual:</p>
+<ul>
+    <li>Console: o botão <strong>Executar</strong> do flow (mostrado apenas quando você pode executá-lo: <code ngNonBindable>flows:run</code> e, se o flow os tem, os <code ngNonBindable>runners</code> dele).</li>
+    <li>Terminal: <code ngNonBindable>flows run &lt;name&gt; --input '&#123;"name":"Ana"&#125;' [--draft] [--wait]</code>.</li>
+    <li>API: <code ngNonBindable>POST /api/v1/qd/flows/&#123;id&#125;/run</code> com <code ngNonBindable>&#123; "input": &#123; ... &#125; &#125;</code> (opcionalmente <code ngNonBindable>version</code>, um número ou <code ngNonBindable>"draft"</code>); responde 202 <code ngNonBindable>&#123; "runId": ... &#125;</code>.</li>
+    <li>Um job do tipo <code ngNonBindable>flow</code> ou uma ação personalizada do tipo <code ngNonBindable>flow</code>, e a etapa <code ngNonBindable>run_flow</code>: eles iniciam o flow pela mesma verificação de entrada. Um flow iniciado por <code ngNonBindable>run_flow</code> vê <code ngNonBindable>trigger.kind</code> igual a <code ngNonBindable>flow</code>.</li>
+</ul>
+<h2 id="event">Evento</h2>
+<p>Executa quando um evento é publicado no barramento de eventos do servidor e o tipo dele coincide. Eventos são o que o servidor e seus plugins anunciam: <code ngNonBindable>job:failed</code>, <code ngNonBindable>job:completed</code>, <code ngNonBindable>user:created</code>, os eventos <code ngNonBindable>flow:*</code> deste plugin e qualquer evento que um flow publique com a etapa <code ngNonBindable>publish_event</code>. A Console e o terminal (<code ngNonBindable>events catalog</code>) listam os tipos que um servidor declara.</p>
+<docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>Obrigatório. Um tipo exato (<code ngNonBindable>job:failed</code>) ou um namespace inteiro (<code ngNonBindable>job:*</code>: todo tipo que começa com <code ngNonBindable>job:</code>). Não existe outro curinga.</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>Expressão opcional, verdadeira ou falsa. A execução só começa quando ela é verdadeira. Escrita sem chaves.</td></tr>
+    </tbody>
+</table>
+<h3 id="event-filter">O filtro</h3>
+<p>O filtro lê estes nomes. Atenção: aqui <code ngNonBindable>event</code> é o <strong>tipo como texto</strong>, não um objeto:</p>
+<table>
+    <thead>
+        <tr><th>Nome</th><th>Valor</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>o tipo do evento, por exemplo <code ngNonBindable>job:failed</code></td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>os dados do evento: um objeto com os campos de quem o publicou</td></tr>
+        <tr><td><code ngNonBindable>id</code></td><td>o id único do evento</td></tr>
+        <tr><td><code ngNonBindable>timestamp</code></td><td>quando foi publicado, em ISO 8601 UTC</td></tr>
+        <tr><td><code ngNonBindable>source</code></td><td>quem o publicou: um id de plugin, <code ngNonBindable>flows</code>, <code ngNonBindable>jobs</code> ou <code ngNonBindable>core</code></td></tr>
+    </tbody>
+</table>
+<p>Um evento cujo filtro é falso não inicia nada. Um filtro que não pode ser interpretado desliga o gatilho até ser corrigido e acrescenta um erro à lista "requer atenção" da Console; salvar o flow já o recusa.</p>
+<h3 id="event-input">O que as etapas veem</h3>
+<p>As etapas leem o evento como <code ngNonBindable>trigger</code>: <code ngNonBindable>trigger.kind</code> é <code ngNonBindable>event</code>, e <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.data</code>, <code ngNonBindable>trigger.id</code>, <code ngNonBindable>trigger.timestamp</code> e <code ngNonBindable>trigger.source</code> guardam o evento. Um gatilho de evento não tem <code ngNonBindable>trigger.input</code>: use <code ngNonBindable>trigger.data</code>.</p>
+<docs-flow-example file="welcome-user.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="how-events-reach-flows">Como os eventos chegam aos flows</h3>
+<ul>
+    <li>O plugin de flows se inscreve uma única vez em <strong>todos</strong> os eventos do barramento do servidor e mantém na memória um índice dos gatilhos de evento ativados e publicados, por tipo exato e por namespace. Um evento que não coincide com nada custa duas consultas.</li>
+    <li>O índice acompanha as mudanças na hora no servidor que as fez (publicar, ativar, desativar, atualizar, excluir) e consulta o armazenamento a cada 15 segundos em busca de mudanças feitas por outra instância; uma reconstrução completa roda a cada 5 minutos.</li>
+    <li>Uma coincidência nunca faz quem publica esperar. O início vai para uma fila (até 10.000 inícios em espera) e um gravador em segundo plano armazena as execuções em lotes. Um início que os limites do flow recusam, ou que encontra a fila cheia, é descartado e contado.</li>
+    <li>A execução recebe o <code ngNonBindable>correlationId</code> do evento (um novo quando o evento não tem) e os seus <code ngNonBindable>hops</code>. A chave de deduplicação é <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code>, de modo que um evento nunca inicia o mesmo flow duas vezes.</li>
+    <li>Um flow nunca inicia a partir dos seus próprios eventos <code ngNonBindable>flow:run-*</code>, então um gatilho em <code ngNonBindable>flow:run-failed</code> não entra em laço consigo mesmo.</li>
+</ul>
+<h3 id="loop-protection">Proteção contra laços: hops</h3>
+<p>Dois flows podem iniciar um ao outro: A publica um evento que inicia B, e B publica outro que inicia A. Todo evento carrega um número, <code ngNonBindable>hops</code>: quantos eventos de uma cadeia o causaram (0 para um primeiro evento). Uma execução iniciada por um evento mantém esse número, e a etapa <code ngNonBindable>publish_event</code> publica com os <code ngNonBindable>hops</code> da execução mais um, de modo que a cadeia vai contando. <strong>Um evento com `hops` igual ou maior que 8 não inicia nenhum flow.</strong> A recusa é gravada no log de auditoria como <code ngNonBindable>flows.trigger.refused</code> (no máximo uma vez por minuto por flow).</p>
+<p>A etapa <code ngNonBindable>run_flow</code> também conta: um flow pode iniciar flows até uma profundidade de 7 níveis; depois disso a etapa falha com <code ngNonBindable>too_deep</code>. O número da própria execução é <code ngNonBindable>run.hops</code> nas expressões.</p>
+<h3 id="event-permissions">Quais eventos podem iniciar um flow</h3>
+<p>Um flow só inicia a partir de um evento que ele tem permissão de <strong>ver</strong>, e só a partir de um evento feito para iniciar coisas.</p>
+<ul>
+    <li>Um tipo declarado com <code ngNonBindable>triggers: false</code>, e um tipo cujo público é um único usuário, <strong>não pode iniciar um flow</strong>. Salvar um flow assim é recusado com <code ngNonBindable>event_not_triggerable</code>, e uma execução que encontra um desses é ignorada.</li>
+    <li>Um tipo cujo público é uma <strong>permissão</strong> (por exemplo, <code ngNonBindable>job:failed</code> exige <code ngNonBindable>jobs:read</code>) só inicia um flow que tenha essa permissão na lista <strong>Com que identidade o fluxo é executado</strong>. Caso contrário, salvar é recusado com <code ngNonBindable>event_permission</code> e um início é ignorado.</li>
+    <li>A espera de uma etapa <code ngNonBindable>wait_for_event</code> segue as mesmas regras e nomeia <strong>um único tipo de evento</strong>, não um padrão.</li>
+</ul>
+<p>A declaração de cada tipo diz qual é o caso: veja <a routerLink="/docs/events/declaring" fragment="triggers">declarar eventos</a>.</p>
+<h2 id="schedule">Agendamento</h2>
+<p>Executa pelo relógio. O plugin registra um job por flow no agendador do plugin de jobs (id <code ngNonBindable>flows:&lt;flowId&gt;</code>, nome <code ngNonBindable>Flows: &lt;name&gt;</code>, grupo <code ngNonBindable>flows</code>, sem novas tentativas, ocorrências sobrepostas ignoradas) e o registra de novo quando o flow é publicado, ativado, desativado ou excluído. <strong>Sem o plugin de jobs, o gatilho de agendamento fica indisponível</strong>: a etapa aparece como não disponível e um flow que a usa mostra "seu gatilho de agendamento não está em execução" na lista "requer atenção".</p>
+<docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>cron</code></td><td>Obrigatório. Cinco campos: minuto (0-59), hora (0-23), dia do mês (1-31), mês (1-12), dia da semana (0-7). Cada campo é <code ngNonBindable>*</code>, um número, um intervalo (<code ngNonBindable>1-5</code>), uma lista (<code ngNonBindable>1,15</code>) ou um passo (<code ngNonBindable>*/10</code>, <code ngNonBindable>0-30/5</code>); só dígitos. Sem nomes de mês ou de dia, sem segundos, sem <code ngNonBindable>L</code>, <code ngNonBindable>W</code>, <code ngNonBindable>#</code> ou <code ngNonBindable>?</code>. Uma expressão inválida é recusada ao salvar o flow.</td></tr>
+        <tr><td><code ngNonBindable>time_zone</code> (<code ngNonBindable>timeZone</code> em JSON)</td><td>Um fuso horário IANA, como <code ngNonBindable>Europe/Chisinau</code>. UTC quando omitido. Um fuso desconhecido é recusado ao salvar o flow.</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>Um objeto de valores fixos passado a toda execução.</td></tr>
+    </tbody>
+</table>
+<p>O gatilho da execução é <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code>. <code ngNonBindable>scheduledAt</code> é o horário da ocorrência (ISO 8601, até o minuto). <code ngNonBindable>trigger.input</code> é o seu <code ngNonBindable>input</code> fixo com <code ngNonBindable>scheduledAt</code> acrescentado, de modo que <code ngNonBindable>trigger.input.scheduledAt</code> sempre existe. A chave de deduplicação é <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code>: quando duas instâncias do servidor disparam a mesma ocorrência, só uma execução é criada.</p>
+<h2 id="webhook">Webhook</h2>
+<p>Executa quando outro sistema chama o endereço do flow: um provedor de pagamentos, um formulário, um servidor de build, um script. O flow tem o seu próprio endereço; o <strong>token</strong> nele é a credencial.</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>secret</code></td><td>Opcional. Quando definido, toda chamada deve levar uma assinatura do seu corpo (abaixo). Escreva o segredo como <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> para usar um segredo que o servidor guarda, em vez de mantê-lo no flow.</td></tr>
+    </tbody>
+</table>
+<h3 id="webhook-address">O endereço e o token</h3>
+<p>Uma pessoa com <code ngNonBindable>flows:edit</code> lê o endereço de um flow que tem um gatilho de webhook. O token (64 caracteres hexadecimais) é criado na primeira vez em que é pedido:</p>
+<div class="code-block">
+    <span class="code-label">http</span>
+    <pre ngNonBindable><code>GET /api/v1/qd/flows/&#123;id&#125;/webhook
+
+&#123; "token": "9f2c...", "path": "/api/qd/flows/hooks/9f2c...", "url": "https://example.com/api/qd/flows/hooks/9f2c...", "signed": true &#125;</code></pre>
+</div>
+<p><code ngNonBindable>signed</code> diz se o gatilho tem um <code ngNonBindable>secret</code>. O endereço do hook é o <code ngNonBindable>path</code> no seu servidor. Ele fica em <code ngNonBindable>/api/qd</code>, não em <code ngNonBindable>/api/v1/qd</code>, e não exige login: o servidor não abre nenhum caminho público sob a API versionada. Para trocar um token que vazou, gire-o; o antigo para de funcionar na hora:</p>
+<div class="code-block">
+    <span class="code-label">http</span>
+    <pre ngNonBindable><code>POST /api/v1/qd/flows/&#123;id&#125;/webhook/rotate</code></pre>
+</div>
+<h3 id="webhook-call">Chamando</h3>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
+  -H 'content-type: application/json' \
+  -d '&#123;"id":"A-17","customer":"Dana","lines":[&#123;"sku":"mug","qty":2,"price":8&#125;]&#125;'
+
+# 202 &#123; "runId": "..." &#125;</code></pre>
+</div>
+<ul>
+    <li>O corpo JSON (no máximo 256 KB) vira <code ngNonBindable>trigger.data</code> e <code ngNonBindable>trigger.input</code>. Uma chamada sem corpo dá <code ngNonBindable>&#123;&#125;</code>.</li>
+    <li>Os cabeçalhos da requisição viram <code ngNonBindable>trigger.headers</code>, com os nomes em minúsculas e sem <code ngNonBindable>authorization</code> e <code ngNonBindable>cookie</code>.</li>
+    <li>A resposta é <code ngNonBindable>202 &#123; "runId": ... &#125;</code> assim que a execução entra na fila; o flow executa por conta própria.</li>
+</ul>
+<h3 id="webhook-signature">Verificando uma assinatura</h3>
+<p>Com um <code ngNonBindable>secret</code>, quem chama assina o <strong>corpo bruto</strong> com HMAC-SHA256 e envia o resultado hexadecimal como <code ngNonBindable>X-Signature: sha256=&lt;hex&gt;</code>. O servidor o compara em tempo constante. Uma assinatura ausente ou errada resulta em 401 <code ngNonBindable>bad_signature</code> e não inicia nada. A assinatura cobre os bytes exatamente como você os envia (espaçamento e ordem das chaves inclusos), qualquer que seja o tipo de conteúdo.</p>
+<p>O corpo é lido como JSON qualquer que seja o tipo de conteúdo: <code ngNonBindable>text/plain</code> com um texto JSON funciona. Um corpo vazio dá um <code ngNonBindable>trigger.data</code> vazio. Um corpo que não é JSON resulta em 400 <code ngNonBindable>invalid_json</code> e não inicia nada (a assinatura é verificada primeiro).</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BODY='&#123;"id":"A-17","customer":"Dana"&#125;'
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
+curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
+  -H 'content-type: application/json' \
+  -H "X-Signature: sha256=$SIG" \
+  -d "$BODY"</code></pre>
+</div>
+<p>Se o segredo está escrito como <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> e o servidor não tem nenhum segredo com esse nome, a chamada falha com 500 <code ngNonBindable>secret_missing</code>.</p>
+<h3 id="webhook-answers">Respostas</h3>
+<table>
+    <thead>
+        <tr><th>Status</th><th>Código</th><th>Quando</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>202</td><td></td><td>a execução entrou na fila: <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>401</td><td><code ngNonBindable>bad_signature</code></td><td>o gatilho tem um segredo e <code ngNonBindable>X-Signature</code> não confere com o corpo</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>o corpo não é JSON (e tem uma assinatura válida, quando o gatilho tem um segredo)</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>token desconhecido, um flow desativado ou sem versão publicada, ou um flow cujo gatilho não é um webhook</td></tr>
+        <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>o corpo passa de 256 KB</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>rate_limited</code></td><td>mais de 60 chamadas por minuto com o mesmo token</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>flow_busy</code></td><td>os limites do flow recusam mais uma execução (<code ngNonBindable>overlap: skip</code> com execuções não concluídas, ou <code ngNonBindable>max_queued</code> atingido)</td></tr>
+    </tbody>
+</table>
+<h2 id="trigger-input">Como a entrada de um gatilho chega a <code ngNonBindable>trigger.input</code></h2>
+<p>Qualquer que seja o tipo, as etapas leem o início como <code ngNonBindable>trigger</code>. O tipo decide quais nomes ele tem:</p>
+<table>
+    <thead>
+        <tr><th>Tipo</th><th><code ngNonBindable>trigger</code> contém</th><th><code ngNonBindable>trigger.input</code> é</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>manual</td><td><code ngNonBindable>kind: "manual"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code> (igual a <code ngNonBindable>input</code>), <code ngNonBindable>by: &#123; userId, userName &#125;</code></td><td>a entrada da execução, verificada contra <code ngNonBindable>params</code> ou <code ngNonBindable>input_schema</code>, com os valores padrão aplicados</td></tr>
+        <tr><td>evento</td><td><code ngNonBindable>kind: "event"</code>, <code ngNonBindable>event</code>, <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code>, <code ngNonBindable>source</code></td><td>não definido: leia <code ngNonBindable>trigger.data</code></td></tr>
+        <tr><td>agendamento</td><td><code ngNonBindable>kind: "schedule"</code>, <code ngNonBindable>scheduledAt</code>, <code ngNonBindable>input</code></td><td>o <code ngNonBindable>input</code> do gatilho mais <code ngNonBindable>scheduledAt</code></td></tr>
+        <tr><td>webhook</td><td><code ngNonBindable>kind: "webhook"</code>, <code ngNonBindable>data</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>input</code></td><td>o corpo JSON (igual a <code ngNonBindable>trigger.data</code>)</td></tr>
+        <tr><td>iniciado por <code ngNonBindable>run_flow</code></td><td><code ngNonBindable>kind: "flow"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code>, <code ngNonBindable>by</code>, <code ngNonBindable>parent</code>, <code ngNonBindable>wait</code></td><td>o <code ngNonBindable>input</code> da etapa, verificado como uma entrada manual</td></tr>
+    </tbody>
+</table>
+<p>Uma etapa os lê em um template como <code ngNonBindable>&#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;</code> ou <code ngNonBindable>&#123;&#123; trigger.data.jobId &#125;&#125;</code>. O mesmo valor é guardado com a execução, de modo que a página de uma execução mostra exatamente o que a iniciou.</p>

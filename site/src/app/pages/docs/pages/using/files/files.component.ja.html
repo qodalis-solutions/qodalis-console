@@ -1,0 +1,49 @@
+<!-- source: a0a0eda2567f13a7 -->
+<h1>ファイルシステム</h1>
+<p>
+    ファイルシステムページ (見出しは「ファイル」) は、サーバーの所有者が公開したフォルダを扱う Console のファイルマネージャーです。共有のメディアストアでもあり、サイトビルダーなどのプラグインは、独自のアップロードを持つ代わりに、ここから画像を選べます。
+    このページは、サーバー上のファイルを管理するすべての人向けです。ファイルやフォルダを開くには <code ngNonBindable>files:read</code> が必要です。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/files.webp" alt="ファイルシステムページ: ファイルを含むフォルダ、ファイルサイズ、ダウンロードと削除の操作" loading="lazy" />
+    <figcaption>ファイルシステムページ (見出しは「ファイル」)</figcaption>
+</figure>
+
+<h2 id="open">フォルダを利用可能にする</h2>
+<p>
+    ファイルはオプトイン方式です。サーバーの所有者が、ファイル API が触れてよいフォルダを列挙します (Node では <code ngNonBindable>addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)</code>。.NET と Python については
+    <a routerLink="/docs/console" fragment="add-files-data">ガイドツアー</a>をご覧ください)。それ以外の場所は拒否されるため、パスを操作した不正アクセスを防げます。
+    JSON、SQLite、S3 などの他のストレージは、それぞれのプラグインが提供します。
+</p>
+
+<h2 id="use">閲覧、アップロード、ダウンロード</h2>
+<ol>
+    <li>サイドバーの<strong>ファイルシステム</strong>を開きます。アクセスできるフォルダが表示されます。</li>
+    <li>フォルダを開きます。今いるフォルダはアドレスに含まれるので、そのリンクを共有できます。</li>
+    <li>ファイルを選ぶか、ドロップして<strong>アップロード</strong>します。送信したバイト数が表示され、アップロードはキャンセルできます。</li>
+    <li>ファイルを<strong>ダウンロード</strong>します。大きなファイルは、ブラウザが対応していればディスクに直接ストリーミングされます。</li>
+    <li>確認のあとで、ファイルやフォルダを<strong>削除</strong>します。プラグインがそのファイルをリンクしている場合 (たとえばサイトのメディア) は、削除の前に確認が表示されます。</li>
+</ol>
+
+<h2 id="preview-edit">プレビューと編集</h2>
+<ul>
+    <li>画像と動画はプレビューできます。動画や大きな画像は、まるごと読み込まずにストリーミングされます。PDF はタブで開きます。</li>
+    <li>テキストファイルはエディターで開きます。Ctrl+S (Cmd+S) で保存します。開いたあとに他の人がファイルを変更した場合、エディターは両方のバージョンを表示し、<em>上書き</em>か<em>再読み込み</em>を選べます。保存していないテキストは、一覧が更新されても残り、ページを離れるときには確認が表示されます。</li>
+</ul>
+
+<h2 id="picker">他のページのファイル選択</h2>
+<p>
+    他のプラグインのページも、同じファイル選択を使います。2 列表示で、パンくずリストがあります。<a routerLink="/docs/site/menus-redirects-languages" fragment="media">サイトビルダー</a>のようにファイルを公開するプラグインは、そのファイルが公開されることを先に知らせます。
+</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">サイトビルダー</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Console のガイドツアー</span>
+    </a>
+</div>

@@ -1,0 +1,266 @@
+<!-- source: bdcf2010be0cbc7b -->
+<h1>报表定义</h1>
+<p>代码和 Console 使用同一个模型。定义是一段 JSON（在 Python 中是 dict，在 .NET 中是 <code ngNonBindable>ReportDefinition</code>，属性名相同，使用 PascalCase）。服务器会在保存、导入和预览时校验它：错误信息会给出需要修正字段的 <code ngNonBindable>path</code>（例如 <code ngNonBindable>datasets[1].source.source: ...</code>）。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales",
+  "title": "Sales",
+  "description": "Revenue and orders",
+  "category": "Sales",
+  "icon": "💶",
+  "requiredPermission": "billing.view",
+  "parameters": [ ],
+  "datasets": [ ],
+  "blocks": [ ]
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>id</code></td><td><code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code>。来自代码的报表可以带命名空间（<code ngNonBindable>ratebell.users</code>）。不能使用保留名称 <code ngNonBindable>categories</code>、<code ngNonBindable>preview</code>、<code ngNonBindable>compile</code>、<code ngNonBindable>sources</code>、<code ngNonBindable>providers</code>、<code ngNonBindable>import</code>、<code ngNonBindable>files</code>（它们是 API 路径）。</td></tr>
+        <tr><td><code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>category</code>、<code ngNonBindable>icon</code></td><td>显示在列表中；<code ngNonBindable>category</code> 用于分组和筛选。</td></tr>
+        <tr><td><code ngNonBindable>requiredPermission</code></td><td>用户在 <code ngNonBindable>reports:read</code> / <code ngNonBindable>reports:run</code> <strong>之外</strong>还需要的权限。详见<a routerLink="/docs/reports/permissions">权限与安全</a>。</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>code</code> 或 <code ngNonBindable>ui</code>，由服务器设置。来自代码的报表不能在 Console 中编辑或删除，只能复制为 <code ngNonBindable>ui</code> 报表。</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>UI 报表的计数器：保存时会带上读取到的版本，过期的版本会被拒绝，返回 409 <code ngNonBindable>stale_version</code>。没有 <code ngNonBindable>origin</code> 和 <code ngNonBindable>version</code> 的定义会得到 <code ngNonBindable>ui</code> 和 <code ngNonBindable>1</code>。</td></tr>
+    </tbody>
+</table>
+<h2 id="parameters">参数</h2>
+<p>参数是查看者可以选择的内容。每个参数都有 <code ngNonBindable>key</code>（<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>）、<code ngNonBindable>label</code>、可选的 <code ngNonBindable>description</code>、<code ngNonBindable>required</code> 和 <code ngNonBindable>default</code>。</p>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>type</code></th><th>值</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>string</code></td><td>文本</td><td><code ngNonBindable>min</code> / <code ngNonBindable>max</code> 是最小和最大<strong>长度</strong></td></tr>
+        <tr><td><code ngNonBindable>number</code>、<code ngNonBindable>integer</code></td><td>数字</td><td><code ngNonBindable>min</code> / <code ngNonBindable>max</code> 为取值范围</td></tr>
+        <tr><td><code ngNonBindable>boolean</code></td><td>真或假</td><td></td></tr>
+        <tr><td><code ngNonBindable>date</code>、<code ngNonBindable>datetime</code></td><td>ISO 日期或时刻</td><td>只有日期的值表示当天的开始</td></tr>
+        <tr><td><code ngNonBindable>dateRange</code></td><td><code ngNonBindable>&#123; from, to &#125;</code></td><td>预设、对象或文本（见下）</td></tr>
+        <tr><td><code ngNonBindable>enum</code></td><td><code ngNonBindable>options</code> 中的一项</td><td></td></tr>
+        <tr><td><code ngNonBindable>multiEnum</code></td><td><code ngNonBindable>options</code> 中的多项</td><td>JSON 数组或以逗号分隔的文本</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>enum</code> 和 <code ngNonBindable>multiEnum</code> 的 <code ngNonBindable>options</code> 可以是静态列表，也可以是从同一报表的某个数据集读取的列表（该数据集先运行，不带参数；不会检查值是否属于该列表）：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "key": "status", "label": "Status", "type": "enum", "default": "paid",
+  "options": [&#123; "value": "paid", "label": "Paid" &#125;, &#123; "value": "pending", "label": "Pending" &#125;] &#125;
+
+&#123; "key": "country", "label": "Country", "type": "multiEnum",
+  "options": &#123; "dataset": "countries", "value": "code", "label": "name" &#125; &#125;</code></pre>
+</div>
+<p>没有值的可选参数为 <code ngNonBindable>null</code>。值不正确时返回 400 <code ngNonBindable>invalid_parameter</code>，并带上 <code ngNonBindable>parameter</code>。</p>
+<h3 id="date-ranges">日期范围</h3>
+<p><code ngNonBindable>dateRange</code> 会按<strong>运行的时区</strong>解析为 <code ngNonBindable>&#123; from, to &#125;</code>（ISO 时刻），<code ngNonBindable>from</code> 包含，<code ngNonBindable>to</code> <strong>不包含</strong>。预设名称既可以作为 <code ngNonBindable>default</code>，也可以作为值：</p>
+<p><code ngNonBindable>today</code>、<code ngNonBindable>yesterday</code>、<code ngNonBindable>last-7-days</code>、<code ngNonBindable>last-30-days</code>、<code ngNonBindable>last-90-days</code>、<code ngNonBindable>this-week</code>、<code ngNonBindable>last-week</code>、<code ngNonBindable>this-month</code>、<code ngNonBindable>last-month</code>、<code ngNonBindable>this-quarter</code>、<code ngNonBindable>this-year</code>、<code ngNonBindable>last-year</code></p>
+<p><code ngNonBindable>last-N-days</code> 包含今天（<code ngNonBindable>from</code> 是今天开始时刻减去 N-1 天，<code ngNonBindable>to</code> 是明天的开始）。每周从周一开始；季度从 1 月、4 月、7 月或 10 月开始。</p>
+<p>范围可以写成预设、<code ngNonBindable>&#123; "from": "2026-01-01", "to": "2026-02-01" &#125;</code>、JSON 字符串，或者人们在终端和分享链接中输入的文本 <strong><code ngNonBindable>from..to</code></strong>：</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run sales --param range=last-30-days
+reports run sales --param range=2026-01-01..2026-01-31
+reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
+</div>
+<p>在文本形式中，只有日期的 <code ngNonBindable>to</code> 是<strong>最后一天，包含在内</strong>（范围在下一天的开始处结束），所以 <code ngNonBindable>2026-01-01..2026-01-31</code> 涵盖整个一月。带时间的 <code ngNonBindable>to</code> 仍然不包含。<code ngNonBindable>from</code> 晚于 <code ngNonBindable>to</code> 会得到 <code ngNonBindable>invalid_parameter</code>。</p>
+<h3 id="using-a-parameter-in-a-dataset">在数据集中使用参数</h3>
+<p>参数 <code ngNonBindable>status</code> 在查询中绑定为 <code ngNonBindable>&#64;status</code>。日期范围 <code ngNonBindable>range</code> 绑定为 <strong><code ngNonBindable>&#64;range_from</code> 和 <code ngNonBindable>&#64;range_to</code></strong>，因为占位符中不能含有点。在可视化构建器和映射中则写作 <code ngNonBindable>range.from</code> 和 <code ngNonBindable>range.to</code>。当查询自己的名称与报表参数不同时，数据集的 <code ngNonBindable>params</code> 把它们对应起来：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "daily",
+  "source": &#123; "provider": "data-explorer", "source": "main",
+              "query": "SELECT ... WHERE created_at &gt;= &#64;start AND created_at &lt; &#64;end AND country IN (&#64;countries)" &#125;,
+  "params": &#123; "start": "range.from", "end": "range.to", "countries": "country" &#125; &#125;</code></pre>
+</div>
+<p>绑定到 <code ngNonBindable>IN (&#64;countries)</code> 的 <code ngNonBindable>multiEnum</code> 会展开为列表。只有查询用到的名称才会被绑定。每个提供程序会得到什么，详见<a routerLink="/docs/reports/data-providers">数据提供程序</a>。</p>
+<h2 id="datasets">数据集</h2>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "daily",
+  "source": &#123; "provider": "data-explorer", "source": "main", "query": "SELECT ..." &#125;,
+  "params": &#123; &#125;,
+  "columns": [ &#123; "key": "day", "type": "date", "label": "Day" &#125; ]
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>id</code> 为 <code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>。<code ngNonBindable>source</code> 包含<strong>提供程序</strong> id、该提供程序内的<strong>数据源</strong>，以及至多一个下列字段：</p>
+<ul>
+    <li><code ngNonBindable>query</code>：用提供程序语言写的查询（数据浏览器用 SQL）；</li>
+    <li><code ngNonBindable>model</code>：由提供程序编译的<a href="#visual-builder-model" target="_blank" rel="noopener">可视化构建器模型</a>；</li>
+    <li>两者都不写，适用于不需要它们的数据源（代码处理程序）；</li>
+</ul>
+<p>另外还有 <code ngNonBindable>options</code>，即只有提供程序能理解的自由设置。数据集结果上限为 <code ngNonBindable>maxRows</code>（默认 50,000），超出部分会被截掉并标记为 <code ngNonBindable>truncated</code>。数据集并行运行（同时最多 4 个），各自有自己的错误：有部分失败时，运行状态为 <code ngNonBindable>partial</code>，失败数据集对应的区块会显示错误。结果和每种导出都按<strong>定义中的顺序</strong>排列。</p>
+<h3 id="columns">列</h3>
+<p>列是可选的：缺失或不完整时，会根据数据源的列类型推断，否则根据前 100 个非空值推断（数字、整数、布尔值、ISO 日期或日期时间，否则为字符串）。需要设置标签、格式和类型时再声明它们。</p>
+<table>
+    <thead>
+        <tr><th>字段</th><th>取值</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>key</code></td><td>结果中的列名</td></tr>
+        <tr><td><code ngNonBindable>label</code></td><td>显示在表格、CSV 表头和图表中；默认为 key</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td><code ngNonBindable>string</code>、<code ngNonBindable>number</code>、<code ngNonBindable>integer</code>、<code ngNonBindable>boolean</code>、<code ngNonBindable>date</code>、<code ngNonBindable>datetime</code>、<code ngNonBindable>duration</code></td></tr>
+        <tr><td><code ngNonBindable>format</code></td><td><code ngNonBindable>number</code>、<code ngNonBindable>currency</code>、<code ngNonBindable>percent</code>、<code ngNonBindable>date</code>、<code ngNonBindable>datetime</code>、<code ngNonBindable>duration</code>、<code ngNonBindable>badge</code>、<code ngNonBindable>link</code>、<code ngNonBindable>bytes</code></td></tr>
+        <tr><td><code ngNonBindable>decimals</code></td><td>数字的小数位数</td></tr>
+        <tr><td><code ngNonBindable>currency</code> / <code ngNonBindable>currencyColumn</code></td><td>ISO 代码，或每行保存代码的列（指标取第一行的值）</td></tr>
+        <tr><td><code ngNonBindable>hidden</code></td><td>保留给图表使用，不在表格中显示</td></tr>
+    </tbody>
+</table>
+<p>格式说明：<code ngNonBindable>percent</code> 的值本身就是百分数（25 表示 25 %），<code ngNonBindable>duration</code> 以毫秒为单位，<code ngNonBindable>bytes</code> 按 1024 换算。传输中的值：日期是 ISO 字符串，小数是数字（超过 2^53 的 bigint 是字符串），空值是 <code ngNonBindable>null</code>。</p>
+<h3 id="visual-builder-model">可视化构建器模型</h3>
+<p>面向不写 SQL 的人。<code ngNonBindable>source.model</code> 描述查询，由提供程序编译（数据浏览器会把它编译成 SQL，适用于方言已知的数据源：<code ngNonBindable>postgres</code>、<code ngNonBindable>mssql</code>、<code ngNonBindable>mysql</code>、<code ngNonBindable>sqlite</code>）。标识符必须存在于数据源的架构中（否则返回 400 <code ngNonBindable>unknown_column</code>），并按方言加引号；值始终是绑定参数。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "revenue",
+  "source": &#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123;
+      "from": &#123; "table": "orders", "alias": "o" &#125;,
+      "joins": [
+        &#123; "table": "customers", "alias": "c", "type": "inner", "on": [&#123; "left": "o.customer_id", "right": "c.id" &#125;] &#125;
+      ],
+      "columns": [
+        &#123; "column": "o.created_at", "bucket": "week", "as": "week" &#125;,
+        &#123; "column": "c.country", "as": "country" &#125;,
+        &#123; "column": "o.amount", "aggregate": "sum", "as": "revenue" &#125;
+      ],
+      "where": [
+        &#123; "column": "o.created_at", "op": "inRange", "value": &#123; "param": "range" &#125; &#125;,
+        &#123; "column": "o.status", "op": "=", "value": "paid" &#125;
+      ],
+      "orderBy": [&#123; "column": "week" &#125;],
+      "limit": 1000
+    &#125;
+  &#125;
+&#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>columns[].aggregate</code>：<code ngNonBindable>count</code>、<code ngNonBindable>countDistinct</code>、<code ngNonBindable>sum</code>、<code ngNonBindable>avg</code>、<code ngNonBindable>min</code>、<code ngNonBindable>max</code>；<code ngNonBindable>"*"</code> 只能与 <code ngNonBindable>count</code> 一起使用（名为 <code ngNonBindable>count</code>）。<code ngNonBindable>bucket</code>：<code ngNonBindable>hour</code>、<code ngNonBindable>day</code>、<code ngNonBindable>week</code>、<code ngNonBindable>month</code>、<code ngNonBindable>quarter</code>、<code ngNonBindable>year</code>（UTC，每周从周一开始）。一列要么分组<strong>要么</strong>聚合，不能两者兼有。</li>
+    <li><strong>Group by</strong> 是自动推断的：只要有列被聚合，所有未聚合的列都会参与分组。</li>
+    <li><code ngNonBindable>where</code> 的条件以 AND 连接。运算符：<code ngNonBindable>=</code>、<code ngNonBindable>!=</code>、<code ngNonBindable>&lt;</code>、<code ngNonBindable>&lt;=</code>、<code ngNonBindable>&gt;</code>、<code ngNonBindable>&gt;=</code>、<code ngNonBindable>in</code>、<code ngNonBindable>notIn</code>、<code ngNonBindable>contains</code>、<code ngNonBindable>startsWith</code>、<code ngNonBindable>endsWith</code>、<code ngNonBindable>isNull</code>、<code ngNonBindable>isNotNull</code>、<code ngNonBindable>between</code>（值为 <code ngNonBindable>[low, high]</code>）、<code ngNonBindable>inRange</code>（值为日期范围的 <code ngNonBindable>&#123; "param": "range" &#125;</code>：<code ngNonBindable>column &gt;= from AND column &lt; to</code>）。值可以是字面量，也可以是 <code ngNonBindable>&#123; "param": "name" &#125;</code>（范围的一端写作 <code ngNonBindable>range.from</code>）。</li>
+    <li><code ngNonBindable>contains</code>、<code ngNonBindable>startsWith</code> 和 <code ngNonBindable>endsWith</code> 是不区分大小写的 <code ngNonBindable>LIKE</code>，其中 <code ngNonBindable>%</code>、<code ngNonBindable>_</code> 和 <code ngNonBindable>\</code> 会被转义。</li>
+    <li>在 Console 中，<em>显示查询</em>会列出模型编译出的结果，<em>转换为查询</em>会把数据集变成查询数据集（不可逆）。</li>
+</ul>
+<h2 id="blocks">区块</h2>
+<p>区块按顺序显示在 12 列网格上（<code ngNonBindable>width</code> 为 1 到 12，默认 12；手机上为一列）。每个区块都有 <code ngNonBindable>id</code>（<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_-]&#123;0,63&#125;$</code>），以及可选的 <code ngNonBindable>title</code> 和 <code ngNonBindable>width</code>。</p>
+<h3 id="stat">stat</h3>
+<p>取自数据集的一个数字：第一行的值，或所有行的聚合值。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "revenue", "type": "stat", "dataset": "totals", "value": "revenue", "label": "Revenue",
+  "format": "currency", "compare": "previous-period", "width": 4,
+  "sparkline": &#123; "x": "day", "bucket": "day" &#125; &#125;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>aggregate</code>：<code ngNonBindable>sum</code>、<code ngNonBindable>avg</code>、<code ngNonBindable>count</code>（非空值）、<code ngNonBindable>min</code>、<code ngNonBindable>max</code>、<code ngNonBindable>first</code>（默认）、<code ngNonBindable>last</code>。</li>
+    <li><code ngNonBindable>format</code> 优先于列的格式；小数位数和货币取自列。</li>
+    <li><code ngNonBindable>compare: "previous-period"</code> 要求<strong>恰好一个</strong> <code ngNonBindable>dateRange</code> 参数。数据集会再运行一次，范围按自身长度向前平移，指标会显示上一期的值和变化（一个小数；上一期的值为 0 时是 <code ngNonBindable>null</code>，那次运行失败时 <code ngNonBindable>previous</code> 是 <code ngNonBindable>null</code>）。</li>
+    <li><code ngNonBindable>sparkline</code> 按 <code ngNonBindable>x</code> 的每个分组绘制该值（空缺记为 0）。</li>
+</ul>
+<h3 id="table">table</h3>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "top", "type": "table", "dataset": "top", "title": "Top customers",
+  "columns": ["customer", "orders", "revenue"], "sort": &#123; "column": "revenue", "desc": true &#125;,
+  "totals": ["orders", "revenue"], "pageSize": 10 &#125;</code></pre>
+</div>
+<p><code ngNonBindable>columns</code> 选择并排列列（默认：除隐藏列外的所有列），<code ngNonBindable>totals</code> 添加合计行，<code ngNonBindable>pageSize</code> 让表格在 Console 中分页。导出和 HTML 文件包含每一行（最多 <code ngNonBindable>maxRows</code> 行）。</p>
+<h3 id="chart">chart</h3>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Revenue per week",
+  "chart": &#123; "kind": "bar", "x": "day", "bucket": "week",
+             "series": [&#123; "column": "revenue", "aggregate": "sum", "label": "Revenue" &#125;],
+             "yFormat": "currency" &#125; &#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>选项</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>kind</code></td><td><code ngNonBindable>line</code>、<code ngNonBindable>area</code>、<code ngNonBindable>bar</code>、<code ngNonBindable>donut</code>、<code ngNonBindable>scatter</code>、<code ngNonBindable>combo</code></td></tr>
+        <tr><td><code ngNonBindable>x</code></td><td>类别、日期或数字列</td></tr>
+        <tr><td><code ngNonBindable>series[]</code></td><td><code ngNonBindable>column</code>、<code ngNonBindable>label</code>、<code ngNonBindable>aggregate</code>（<code ngNonBindable>sum</code>、<code ngNonBindable>avg</code>、<code ngNonBindable>count</code>、<code ngNonBindable>min</code>、<code ngNonBindable>max</code>），对 <code ngNonBindable>combo</code> 还有 <code ngNonBindable>kind</code>（<code ngNonBindable>bar</code> 或 <code ngNonBindable>line</code>）和 <code ngNonBindable>axis</code>（<code ngNonBindable>left</code> 或 <code ngNonBindable>right</code>）</td></tr>
+        <tr><td><code ngNonBindable>splitBy</code></td><td>该列的每个值对应一个系列：按总量取前 8 个，其余汇总为 <code ngNonBindable>Other</code></td></tr>
+        <tr><td><code ngNonBindable>bucket</code></td><td><code ngNonBindable>x</code> 是日期：按运行时区以 <code ngNonBindable>hour</code>、<code ngNonBindable>day</code>、<code ngNonBindable>week</code>、<code ngNonBindable>month</code>、<code ngNonBindable>quarter</code> 或 <code ngNonBindable>year</code> 分组。范围内的空分组会被补上：折线为 <code ngNonBindable>null</code>，柱状为 0</td></tr>
+        <tr><td><code ngNonBindable>stacked</code>、<code ngNonBindable>horizontal</code>、<code ngNonBindable>percent</code></td><td>柱状图和面积图的布局；<code ngNonBindable>percent</code> 显示占类别（柱状、面积）或占总量（环形）的份额</td></tr>
+        <tr><td><code ngNonBindable>yFormat</code>、<code ngNonBindable>y2Format</code></td><td>坐标轴使用的列格式</td></tr>
+        <tr><td><code ngNonBindable>limit</code></td><td>柱状和环形：按第一个系列取前 N 个类别，其余归为 <code ngNonBindable>Other</code></td></tr>
+    </tbody>
+</table>
+<p>系列以它的列作为键（同一列出现两次时为 <code ngNonBindable>column.aggregate</code>，拆分时为 <code ngNonBindable>key:value</code>）。空类别显示为 <code ngNonBindable>(empty)</code>。图表由服务器计算，所以 Console、导出、HTML 和 PDF 画的是同一份数据。</p>
+<p>组合图：柱状加一条画在右轴上的折线：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "mix", "type": "chart", "dataset": "daily",
+  "chart": &#123; "kind": "combo", "x": "day", "bucket": "week",
+             "series": [
+               &#123; "column": "revenue", "aggregate": "sum", "kind": "bar", "axis": "left" &#125;,
+               &#123; "column": "orders", "aggregate": "sum", "kind": "line", "axis": "right" &#125; ],
+             "yFormat": "currency" &#125; &#125;</code></pre>
+</div>
+<h3 id="text">text</h3>
+<p>带模板的 Markdown。可用的数据：<code ngNonBindable>params</code>、<code ngNonBindable>report</code>、<code ngNonBindable>run &#123; id, startedAt, date, timeZone, user, trigger &#125;</code> 和 <code ngNonBindable>datasets.&lt;id&gt; &#123; rowCount, truncated, error &#125;</code>。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "note", "type": "text",
+  "markdown": "**&#123;&#123; datasets.daily.rowCount &#125;&#125;** days with sales. Run on &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;) by &#123;&#123; run.user &#125;&#125;, started &#123;&#123; run.startedAt | date:'yyyy-MM-dd HH:mm' &#125;&#125;." &#125;</code></pre>
+</div>
+<p>语法：<code ngNonBindable>&#123;&#123; name &#125;&#125;</code>、<code ngNonBindable>&#123;&#123; a.b &#125;&#125;</code>、<code ngNonBindable>&#123;&#123;&#123; raw &#125;&#125;&#125;</code>、<code ngNonBindable>&#123;&#123;#if x&#125;&#125;...&#123;&#123;else&#125;&#125;...&#123;&#123;/if&#125;&#125;</code>、<code ngNonBindable>&#123;&#123;#each xs&#125;&#125;&#123;&#123; this.y &#125;&#125;&#123;&#123;/each&#125;&#125;</code>，以及过滤器 <code ngNonBindable>number:2</code>、<code ngNonBindable>date:'yyyy-MM-dd'</code>、<code ngNonBindable>upper</code>、<code ngNonBindable>lower</code>。它用的是消息插件的渲染器，不会执行任何代码。<code ngNonBindable>date</code> 过滤器使用<strong>运行的时区</strong>，所以在 Europe/Chisinau 从本地午夜开始的范围显示的是当地的那一天。模板出错时会渲染为 <code ngNonBindable>[template error: ...]</code>，不会让运行失败。</p>
+<h2 id="a-complete-definition">完整的定义</h2>
+<div class="code-block">
+    <span class="code-label">json Sales</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "sales",
+  "title": "Sales overview",
+  "category": "Sales",
+  "icon": "💶",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123; "id": "totals",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT SUM(amount) AS revenue, COUNT(*) AS orders, AVG(amount) AS average FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to" &#125;,
+      "columns": [
+        &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD", "label": "Revenue" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;,
+        &#123; "key": "average", "type": "number", "format": "currency", "currency": "USD", "label": "Average order" &#125; ] &#125;,
+    &#123; "id": "daily",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, SUM(amount) AS revenue FROM orders WHERE status = 'paid' AND created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day" &#125;,
+      "columns": [ &#123; "key": "day", "type": "date" &#125;, &#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125; ] &#125;,
+    &#123; "id": "byCountry",
+      "source": &#123; "provider": "data-explorer", "source": "main",
+        "query": "SELECT c.country AS country, SUM(o.amount) AS revenue FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status = 'paid' AND o.created_at &gt;= &#64;range_from AND o.created_at &lt; &#64;range_to GROUP BY c.country ORDER BY revenue DESC" &#125; &#125;
+  ],
+  "blocks": [
+    &#123; "id": "revenue", "type": "stat", "dataset": "totals", "value": "revenue", "label": "Revenue", "format": "currency", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "orders", "type": "stat", "dataset": "totals", "value": "orders", "label": "Paid orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "average", "type": "stat", "dataset": "totals", "value": "average", "label": "Average order", "format": "currency", "width": 4 &#125;,
+    &#123; "id": "weekly", "type": "chart", "dataset": "daily", "title": "Revenue per week", "width": 8,
+      "chart": &#123; "kind": "bar", "x": "day", "bucket": "week", "series": [&#123; "column": "revenue", "aggregate": "sum" &#125;], "yFormat": "currency" &#125; &#125;,
+    &#123; "id": "countries", "type": "chart", "dataset": "byCountry", "title": "By country", "width": 4,
+      "chart": &#123; "kind": "donut", "x": "country", "series": [&#123; "column": "revenue" &#125;] &#125; &#125;,
+    &#123; "id": "note", "type": "text", "markdown": "&#123;&#123; datasets.daily.rowCount &#125;&#125; days with sales. Run &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;)." &#125;
+  ]
+&#125;</code></pre>
+</div>
+<h2 id="runs">运行</h2>
+<p><code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/run</code>，请求体为 <code ngNonBindable>&#123; "params": &#123; ... &#125;, "timeZone": "Europe/Chisinau" &#125;</code>（IANA 时区，默认 <code ngNonBindable>UTC</code>），返回一次<strong>运行</strong>：</p>
+<table>
+    <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>status</code></td><td><code ngNonBindable>completed</code>、<code ngNonBindable>failed</code> 或 <code ngNonBindable>partial</code></td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>解析后的值（预设已变成 <code ngNonBindable>&#123; from, to &#125;</code>）</td></tr>
+        <tr><td><code ngNonBindable>datasets</code></td><td>每个数据集的 <code ngNonBindable>columns</code>、<code ngNonBindable>rows</code>、<code ngNonBindable>rowCount</code>、<code ngNonBindable>truncated</code>、<code ngNonBindable>error</code></td></tr>
+        <tr><td><code ngNonBindable>charts</code>、<code ngNonBindable>stats</code>、<code ngNonBindable>texts</code></td><td>按区块 id 给出的计算结果</td></tr>
+        <tr><td><code ngNonBindable>files</code></td><td>由这次运行生成的导出文件</td></tr>
+    </tbody>
+</table>
+<p>每次运行都会<strong>不含数据行</strong>地保存；只有已导出或按计划执行的运行才会保留数据行和文件，这样下载链接和运行历史才能重新打开它们。保存的运行及其文件在 <code ngNonBindable>runRetentionDays</code>（默认 30）天后删除。</p>

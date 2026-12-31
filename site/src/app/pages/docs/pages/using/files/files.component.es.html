@@ -1,0 +1,50 @@
+<!-- source: a0a0eda2567f13a7 -->
+<h1>Sistema de archivos</h1>
+<p>
+    La página Sistema de archivos (su encabezado dice Archivos) es el administrador de archivos de la Console para las carpetas que quien administra el servidor ha abierto. También es el almacén de medios compartido: plugins como el creador de sitios te permiten elegir una imagen desde aquí
+    en lugar de guardar sus propias subidas. Esta página es para quien gestiona archivos en el servidor. Abrir un archivo o una carpeta requiere <code ngNonBindable>files:read</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/files.webp" alt="La página Sistema de archivos: una carpeta con archivos, sus tamaños y las acciones de descargar y eliminar" loading="lazy" />
+    <figcaption>La página Sistema de archivos, con el encabezado Archivos</figcaption>
+</figure>
+
+<h2 id="open">Habilitar carpetas</h2>
+<p>
+    Archivos es opcional. Quien administra el servidor enumera las carpetas a las que puede llegar la API de archivos (en Node <code ngNonBindable>addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)</code>; consulta
+    <a routerLink="/docs/console" fragment="add-files-data">el recorrido</a> para .NET y Python). Todo lo que quede fuera se rechaza, lo que evita trucos con las rutas.
+    Otros almacenamientos, como JSON, SQLite o S3, vienen de sus propios plugins.
+</p>
+
+<h2 id="use">Explorar, subir y descargar</h2>
+<ol>
+    <li>Abre <strong>Sistema de archivos</strong> en la barra lateral. Verás las carpetas a las que puedes acceder.</li>
+    <li>Abre una carpeta. La carpeta en la que estás forma parte de la dirección, así que puedes compartir un enlace a ella.</li>
+    <li><strong>Sube</strong> archivos eligiéndolos o soltándolos en la página. Verás los bytes enviados y puedes cancelar una subida.</li>
+    <li><strong>Descarga</strong> un archivo. Las descargas grandes se escriben en disco directamente donde el navegador lo permite.</li>
+    <li><strong>Elimina</strong> un archivo o una carpeta tras la confirmación. Si un plugin enlaza el archivo (por ejemplo, los medios de un sitio), Archivos pregunta antes de eliminarlo.</li>
+</ol>
+
+<h2 id="preview-edit">Vista previa y edición</h2>
+<ul>
+    <li>Las imágenes y los vídeos tienen vista previa; un vídeo o una imagen grande se reproduce por partes en lugar de cargarse entero. Un PDF se abre en una pestaña.</li>
+    <li>Un archivo de texto se abre en un editor. Guarda con Ctrl+S (Cmd+S). Si alguien cambió el archivo después de que lo abrieras, el editor muestra las dos versiones y te deja elegir entre <em>Overwrite</em> y <em>Reload</em>. El texto sin guardar se conserva cuando la lista se actualiza, y la página pregunta antes de que salgas.</li>
+</ul>
+
+<h2 id="picker">El selector de archivos en otras páginas</h2>
+<p>
+    Las páginas de otros plugins usan el mismo selector de archivos, con dos columnas y una ruta de navegación. Un plugin que publica un archivo, como el
+    <a routerLink="/docs/site/menus-redirects-languages" fragment="media">creador de sitios</a>, avisa antes de que el archivo pasa a ser público.
+</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Creador de sitios</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">La Console: un recorrido</span>
+    </a>
+</div>

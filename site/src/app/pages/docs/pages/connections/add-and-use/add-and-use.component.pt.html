@@ -1,0 +1,65 @@
+<!-- source: bcb912efef02d2e0 -->
+<h1>Adicionar e usar uma conexão</h1>
+<p>Esta página é para quem administra o servidor. Você adiciona uma conexão uma só vez na Console e depois a escolhe nas configurações dos plugins que precisam dela.</p>
+<h2 id="add">Adicionar uma conexão</h2>
+<ol>
+    <li>Abra a Console, a página <strong>Sistema</strong>, a aba <strong>Conexões</strong>, e clique em <strong>Nova conexão</strong>.</li>
+    <li><strong>Escolha o tipo.</strong> Os tipos são cartões agrupados como <em>Bancos de dados</em>, <em>Documentos e busca</em>, <em>Cache e mensageria</em> e <em>Outros</em>; uma caixa de busca os filtra. Um cartão avisa quando nenhum plugin instalado consegue testar o tipo ("Não pode ser testado: nenhum plugin instalado abre este tipo").</li>
+    <li><strong>Preencha os detalhes.</strong> Dê um <strong>nome</strong> (ele não pode ser alterado depois) e uma descrição. Depois, preencha os campos (host, porta, banco de dados, nome de usuário, senha) ou <strong>cole uma string de conexão</strong> e clique em <em>Preencher os campos</em>: ela é lida só no navegador, nunca é registrada em log, e preenche os campos que entende. Se a string listar vários hosts, só o primeiro é usado. Se ela não puder ser lida, é mantida como string de conexão. <em>Usar uma string de conexão</em> troca os campos por ela. Os campos raramente necessários ficam em <strong>Avançado</strong>.</li>
+    <li><strong>Teste.</strong> O botão <strong>Testar</strong> funciona antes de você salvar: ele abre uma conexão com o driver do tipo e mostra o resultado na própria janela: <em>A conexão funciona</em> (com a versão do servidor e o tempo que levou), <em>O host responde</em> (só o host foi alcançado, ninguém fez login, porque nenhum plugin instalado abre este tipo; na lista, o mesmo teste diz &ldquo;o host responde, mas o login não foi verificado&rdquo;) ou <em>O teste falhou</em>, com uma dica (nada escuta nesse host e porta; o nome do host não foi encontrado; o host não respondeu a tempo; o servidor recusou o usuário ou a senha).</li>
+    <li><strong>Padrão.</strong> A primeira conexão de um tipo é sempre a padrão desse tipo. Em uma conexão posterior, marque <strong>Conexão &lt;kind&gt; padrão</strong> para torná-la a padrão.</li>
+    <li>Clique em <strong>Criar</strong>. Fechar a janela com valores digitados pergunta se você quer descartá-los.</li>
+</ol>
+<p>A conexão fica disponível na hora: nada é reiniciado.</p>
+<p class="note">Use valores de demonstração enquanto experimenta, por exemplo um banco de dados <code ngNonBindable>app</code> em <code ngNonBindable>db.example.com</code> com o usuário <code ngNonBindable>app</code>.</p>
+<h2 id="default">A conexão padrão</h2>
+<ul>
+    <li>Há <strong>uma padrão por tipo</strong> (uma para <code ngNonBindable>sql</code>, uma para <code ngNonBindable>redis</code> e assim por diante), guardada no armazenamento de conexões.</li>
+    <li>Um tipo <strong>não tem padrão</strong> até existir a sua primeira conexão. Nada é criado de forma implícita e não há banco de dados embutido.</li>
+    <li>Excluir a padrão faz da <strong>mais antiga que restar</strong> daquele tipo a nova padrão; se não restar nenhuma, o tipo fica de novo sem padrão.</li>
+    <li>Um host pode fixar no código a padrão de um tipo. A Console então mostra <strong>Padrão definido no código</strong> em vez de oferecer <em>Tornar padrão</em>.</li>
+    <li>O menu da linha tem <strong>Tornar padrão</strong> para qualquer outra conexão guardada.</li>
+</ul>
+<h2 id="pick">Escolher uma conexão nas configurações de um plugin</h2>
+<p>Um plugin que precisa de um banco de dados, de um cache ou de um broker tem uma configuração que é uma <strong>seleção de conexões</strong> (nas configurações do plugin na Console, ou na janela de instalação da Loja de plugins). Ela oferece, nesta ordem:</p>
+<ul>
+    <li><strong>Padrão (main)</strong>: a configuração fica vazia e o plugin usa a conexão que for a padrão do seu tipo. Quando o tipo ainda não tem conexão, aparece <strong>Padrão: nenhuma ainda</strong>.</li>
+    <li><strong>Nenhuma</strong>, para um plugin que funciona sem uma. O que <em>Nenhuma</em> significa é regra do próprio plugin, e o texto dele diz isso, por exemplo <em>Nenhuma (o cache fica na memória)</em>.</li>
+    <li><strong>Toda conexão do tipo certo</strong>, com o seu tipo e se o último teste passou ou falhou.</li>
+    <li><strong>Nova conexão…</strong>, que abre a mesma janela e seleciona o resultado quando você a cria.</li>
+</ul>
+<p>Só aparecem as conexões do tipo de que a configuração precisa (uma configuração de Redis oferece conexões Redis), e o servidor recusa um nome que não existe ou que é de outro tipo.</p>
+<h3 id="what-default-and-none-mean-default-none">O que Padrão e Nenhuma significam &#123;#default-none&#125;</h3>
+<table>
+    <thead>
+        <tr><th>A configuração diz</th><th>O plugin usa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>(vazio, mostrado como <strong>Padrão (nome)</strong>)</td><td>A conexão padrão do seu tipo <strong>neste momento</strong>. Se mais tarde você tornar outra conexão a padrão, o plugin a acompanha. Um plugin instalado em um servidor novo começa assim.</td></tr>
+        <tr><td>O nome de uma conexão</td><td>Essa conexão, seja qual for a padrão.</td></tr>
+        <tr><td><strong>Nenhuma</strong></td><td>Nenhuma conexão. Cada plugin diz o que isso significa: seus dados ficam na memória, ou em um arquivo próprio na pasta de dados, ou o plugin avisa que precisa de configuração.</td></tr>
+    </tbody>
+</table>
+<p>Se você quer que um plugin não mude quando a padrão mudar, escolha a conexão pelo nome em vez de deixá-lo em Padrão.</p>
+<h2 id="manage">Testar, editar, excluir</h2>
+<ul>
+    <li><strong>Teste</strong> uma conexão salva pela sua linha. O último resultado aparece na tabela (<em>Passou</em>, <em>Falhou</em> ou <em>Nunca testada</em>) e nos seletores. Os testes são limitados a 10 por minuto por pessoa e a 10 segundos cada um.</li>
+    <li><strong>Editar</strong> altera os campos. Um campo secreto que você não mexer mantém o valor; digite um novo valor para substituí-lo, ou limpe-o. <strong>Quando você muda para onde a conexão aponta</strong> (o host, a porta, SSL ou TLS, as configurações de confiança), as senhas guardadas <em>não</em> são reaproveitadas: você precisa informá-las de novo, para que um endereço alterado nunca receba a senha antiga. O formulário avisa: "O endereço mudou, por isso insira isto novamente."</li>
+    <li>Uma conexão vinda do código ou de um plugin não pode ser editada, só testada.</li>
+    <li>Depois de salvar, um aviso cita os plugins que só leem a conexão quando iniciam ("reinicie o servidor para que usem a alteração").</li>
+    <li><strong>Excluir</strong> lista o que ainda usa a conexão (configurações, fontes do explorador de dados, plugins) e pede confirmação; <em>Excluir mesmo assim</em> a remove, e essas coisas deixam de funcionar até que você as aponte para outra conexão. Uma configuração que fica vazia e só recorre a esta conexão por ela ser a padrão não conta como uso.</li>
+</ul>
+<h2 id="secret">Usar um segredo salvo como senha</h2>
+<p>Um campo secreto na janela é um campo de senha com <strong>Usar um segredo salvo</strong>: em vez de digitar a senha, você escolhe um segredo que já existe no <a routerLink="/docs/secrets/overview">cofre</a>. A conexão passa a guardar uma referência, e girar o segredo muda a senha da conexão na hora. Você precisa ter o direito de <strong>usar</strong> esse segredo; se não tiver, o servidor responde que o segredo não existe ou que você não pode usá-lo, sem dizer qual dos dois.</p>
+<h2 id="permissions">Quem pode fazer o quê</h2>
+<table>
+    <thead>
+        <tr><th>Permissão</th><th>Permite à pessoa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections:read</code></td><td>Ver a lista, os tipos e as conexões (nunca um segredo)</td></tr>
+        <tr><td><code ngNonBindable>connections:write</code></td><td>Criar, alterar, excluir, tornar padrão e <strong>testar</strong> (um teste faz o servidor abrir uma conexão de rede com um host que a pessoa escolheu)</td></tr>
+        <tr><td><code ngNonBindable>config:read</code>, <code ngNonBindable>data:admin</code></td><td>Ler a lista de nomes para um seletor</td></tr>
+    </tbody>
+</table>
+<p>Os membros do grupo <code ngNonBindable>admin</code> têm todas as permissões. Criar, alterar, excluir, tornar padrão e testar são auditados, com o nome da conexão e a pessoa, nunca um valor.</p>

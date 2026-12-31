@@ -1,0 +1,108 @@
+<!-- source: 50383f3094c6d8be -->
+<h1>计划与投递</h1>
+<p><strong>计划</strong>按 cron 运行报表，生成文件并投递：投递给你的应用自己的代码，通过 messaging 插件发给用户，或者不投递（运行记录只是被存储，并显示在运行历史中）。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "Weekly sales",
+  "cron": "0 8 * * 1",
+  "timeZone": "Europe/Chisinau",
+  "params": &#123; "range": "last-7-days" &#125;,
+  "formats": ["pdf", "xlsx"],
+  "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com", "user:42"], "attach": true &#125;,
+  "enabled": true
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>在 Console 中显示</td></tr>
+        <tr><td><code ngNonBindable>cron</code></td><td>五个字段（分钟、小时、日、月、星期）</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>IANA 时区。cron 按该时区计算（包括夏令时切换），预设范围、文件中的日期和文件名也使用同一时区</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>参数值。<code ngNonBindable>last-7-days</code> 这样的预设会<strong>在计划运行时解析</strong>，因此每周计划始终覆盖最近七天</td></tr>
+        <tr><td><code ngNonBindable>formats</code></td><td>要生成的文件：<code ngNonBindable>csv</code>、<code ngNonBindable>json</code>、<code ngNonBindable>html</code>、<code ngNonBindable>svg</code>、<code ngNonBindable>xlsx</code>、<code ngNonBindable>pdf</code>、<code ngNonBindable>png</code>（取决于已安装的插件）。计划中的 <code ngNonBindable>csv</code> 是包含所有数据集的 zip</td></tr>
+        <tr><td><code ngNonBindable>delivery</code></td><td><code ngNonBindable>&#123; "kind": "messaging", ... &#125;</code>、<code ngNonBindable>&#123; "kind": "hook" &#125;</code> 或 <code ngNonBindable>null</code>（只存储）</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>已停用的计划处于暂停状态</td></tr>
+    </tbody>
+</table>
+<p>可以在 Console 中创建计划（报表的<em>计划</em>标签页，参见 <a routerLink="/docs/reports/console" fragment="schedules">Console</a>），也可以在终端中创建（<code ngNonBindable>reports schedules add &lt;id&gt;</code>），或通过 API（<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules</code>）或 MCP（<code ngNonBindable>reports_schedule_create</code>）。这些都需要 <code ngNonBindable>reports:schedule</code>。</p>
+<h2 id="how-a-schedule-runs">计划如何运行</h2>
+<p>每个已启用的计划都是 <strong>jobs 插件</strong>的一个作业，名为 <code ngNonBindable>reports:schedule:&lt;scheduleId&gt;</code>（分组 <code ngNonBindable>reports</code>，标签 <code ngNonBindable>reports</code> 和 <code ngNonBindable>report:&lt;reportId&gt;</code>，重叠的运行会被跳过）。Console 中 jobs 插件的页面会像显示其他作业一样显示它们。修改 cron 或时区会更新作业；启用和停用则分别恢复和暂停它。<strong>没有 jobs 插件</strong>时，计划相关的路由返回 409 <code ngNonBindable>jobs_unavailable</code>，Console 也会隐藏“计划”标签页。</p>
+<p>计划触发时：它用计划中的参数运行报表（预设在此刻按其时区解析），<strong>保留行数据</strong>，生成每种格式的文件，然后投递。运行失败会使作业失败（<code ngNonBindable>lastStatus: failed</code>）；<code ngNonBindable>partial</code> 的运行则不会。投递失败会记录为 <code ngNonBindable>delivery_failed</code>，并使作业失败。<strong>立即运行</strong>（Console、<code ngNonBindable>POST .../schedules/&#123;sid&#125;/run-now</code>、<code ngNonBindable>reports schedules run &lt;sid&gt;</code>）会立刻以内联方式执行同样的流程：它返回该次运行；运行失败时返回 <code ngNonBindable>500 run_failed</code>，投递失败时返回 <code ngNonBindable>502 delivery_failed</code>。</p>
+<h2 id="delivery-by-messaging">通过 messaging 投递</h2>
+<p>messaging 插件发送模板 <strong><code ngNonBindable>reports.run.delivered</code></strong>。电子邮件和聊天的默认模板会在第一次投递时注册；管理员自己创建的同名模板优先。默认主题是 <code ngNonBindable>&#123;&#123; report.title &#125;&#125; — &#123;&#123; run.date &#125;&#125;</code>，正文列出统计数据，并为每个文件列一行。</p>
+<ul>
+    <li><code ngNonBindable>channel</code>：<code ngNonBindable>email</code>、<code ngNonBindable>sms</code>、<code ngNonBindable>push</code> 或 <code ngNonBindable>chat</code>。</li>
+    <li><code ngNonBindable>to</code>：地址，或用 <code ngNonBindable>user:&lt;id&gt;</code> 指定 users 插件的某个用户。每个 <code ngNonBindable>user:&lt;id&gt;</code> 会带着用户 id 单独发送一次；所有地址合在一起发送一次。</li>
+    <li><code ngNonBindable>attach: true</code> 会在提供程序支持附件时附上文件（SMTP 和 Resend 支持；Telegram 每条消息发送一个文档；webhook 会在其 JSON 中收到 base64）。此时正文中没有链接。否则（<code ngNonBindable>attach: false</code>，或提供程序不支持附件），消息中包含<strong>签名链接</strong>，这需要 <code ngNonBindable>publicBaseUrl</code>（计划投递没有请求可供获取主机名）。没有 <code ngNonBindable>publicBaseUrl</code> 时，提供程序能附件就附上文件，否则消息中没有链接，并且只记录一次警告。</li>
+    <li>附件受 messaging 插件的 <code ngNonBindable>maxAttachmentBytes</code>（默认 10 MB）限制：较大的 PDF 或 XLSX 可能需要改用链接。</li>
+</ul>
+<h2 id="delivery-by-your-own-hook">通过你自己的钩子投递</h2>
+<p><code ngNonBindable>&#123; "kind": "hook" &#125;</code> 会调用宿主的投递代码，适用于自己发送邮件的应用。它会收到这次运行、文件（每个文件带有 <code ngNonBindable>format</code>、<code ngNonBindable>name</code>、<code ngNonBindable>size</code>、<code ngNonBindable>contentType</code>、<code ngNonBindable>bytes</code> 和签名的 <code ngNonBindable>url</code>）以及计划本身。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>builder.addPlugin(reportsEntry, &#123;
+    publicBaseUrl: 'https://example.com',
+    delivery: &#123;
+        async deliver(run, files, schedule) &#123;
+            await mailer.send(&#123;
+                to: ownerEmail,
+                subject: `$&#123;run.reportTitle&#125;: $&#123;schedule.name&#125;`,
+                text: `Status: $&#123;run.status&#125;\n` + files.map((f) =&gt; `$&#123;f.name&#125;: $&#123;f.url&#125;`).join('\n'),
+                attachments: files.map((f) =&gt; (&#123; filename: f.name, content: f.bytes, contentType: f.contentType &#125;)),
+            &#125;);
+        &#125;,
+    &#125;,
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class MailDelivery:
+    async def deliver(self, run, files, schedule):
+        await mailer.send(
+            to=owner_email,
+            subject=f"&#123;run['reportTitle']&#125;: &#123;schedule['name']&#125;",
+            attachments=[(f.name, f.bytes, f.content_type) for f in files],
+        )
+
+builder.use_delivery(MailDelivery())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>public sealed class MailDelivery(IMailer mailer) : IQdReportDelivery
+&#123;
+    public async Task DeliverAsync(ReportRun run, IReadOnlyList&lt;DeliveredFile&gt; files, ReportSchedule schedule, CancellationToken cancellationToken)
+    &#123;
+        foreach (var file in files)
+            await mailer.SendAsync(ownerEmail, $"&#123;run.ReportTitle&#125;: &#123;schedule.Name&#125;", file.Name, file.Bytes, cancellationToken);
+    &#125;
+&#125;
+
+cli.AddReports(r =&gt; r.UseDelivery&lt;MailDelivery&gt;());   // constructed through DI</code></pre>
+</div>
+<p>运行和文件上的字段名遵循各语言的惯例（Node 中是 <code ngNonBindable>run.reportTitle</code>，.NET 中是 <code ngNonBindable>run.ReportTitle</code>）；Python 钩子收到的运行是一个 dict，文件则是带有 <code ngNonBindable>name</code>、<code ngNonBindable>bytes</code>、<code ngNonBindable>url</code>、<code ngNonBindable>format</code>、<code ngNonBindable>size</code> 和 <code ngNonBindable>content_type</code> 的对象。钩子抛出异常会把这次投递标记为 <code ngNonBindable>delivery_failed</code>。</p>
+<h2 id="split-api-and-worker">拆分 API 与 worker</h2>
+<p>如果服务器有独立的 <strong>worker</strong> 进程（API 处理请求，worker 运行作业），请在两者中以<strong>同一个数据库</strong>注册该插件。给 API 设置选项 <code ngNonBindable>background: false</code>（Python 中是 <code ngNonBindable>background=False</code>，.NET 中是 <code ngNonBindable>Background = false</code>）：该进程便不会注册计划作业，也不做保留清理，这样只有 jobs 插件带有调度器的 worker 才会运行计划。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// api process
+builder.addPlugin(reportsEntry, &#123; database: 'main', background: false &#125;);
+// worker process
+builder.addPlugin(reportsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p>有人通过 API 修改计划时，API 会在服务器的事件总线上发布 <code ngNonBindable>reports.schedules.changed</code>；worker 收到后重新加载它的计划，并且每 5 分钟也会重新加载一次，因此改动很快就会传到 worker，最迟不超过五分钟。</p>
+<p>如果 worker 生成的链接由 API 提供服务，两个进程需要相同的 <code ngNonBindable>linkSecret</code>（请显式设置）；如果文件通过 API 下载，两者需要相同的 <code ngNonBindable>filesDir</code>（共享卷）；worker 中还需要设置 <code ngNonBindable>publicBaseUrl</code>。</p>
+<h2 id="api-and-worker">API 与 worker：立即运行</h2>
+<p>当 API 设置了 <code ngNonBindable>background: false</code> 时，它无法自己运行计划，也可能缺少只有 worker 才能生成的格式（如 PDF）。这时<strong>立即运行</strong>（<code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code>、<code ngNonBindable>reports schedules run &lt;sid&gt;</code>）会存储一条排队的运行记录，并返回 <strong>202</strong> <code ngNonBindable>&#123; queued: true, job: "reports:schedule:&lt;sid&gt;", runId &#125;</code>，而不是运行结果。worker 接手该运行并触发计划的作业，因此历史和日志在 jobs 插件中，<code ngNonBindable>GET /api/v1/qd/reports/runs/&#123;runId&#125;</code> 则显示该运行的状态。如果宿主自己运行后台任务，并且具备所有格式，仍会以内联方式运行并返回 200 和运行结果。</p>
+<ul>
+    <li>计划可以使用只有 worker 才有的格式，例如 <code ngNonBindable>pdf</code>。</li>
+    <li>已在运行的运行（作业的重叠策略为 <code ngNonBindable>skip</code>）会以 <code ngNonBindable>failed</code> 结束，原因为 <code ngNonBindable>schedule_running</code>。无人接手的运行以 <code ngNonBindable>no_worker</code> 结束，其 worker 已停止的运行则以 <code ngNonBindable>interrupted</code> 结束。</li>
+    <li>缺少所需格式且没有 worker 在运行时，运行会在 API 中进行，并像以前一样以 400 <code ngNonBindable>format_unavailable</code> 失败。</li>
+    <li>终端会输出 <code ngNonBindable>Queued: runs in the worker (run &lt;id&gt;)</code>；可以用 <code ngNonBindable>reports run-status &lt;runId&gt;</code> 跟踪，MCP 工具 <code ngNonBindable>reports_run_status</code> 同样可以。</li>
+    <li>API 和 worker 需要相同的 <code ngNonBindable>filesDir</code>：共享文件夹及其可能出现的故障，参见<a routerLink="/docs/reports/exports" fragment="api-and-worker">导出与 worker</a>。</li>
+</ul>
+<h2 id="time-zones-and-daylight-saving">时区与夏令时</h2>
+<p>cron 按计划的 <code ngNonBindable>timeZone</code> 计算。设为 <code ngNonBindable>0 8 * * 1</code> 的计划全年都在当地时间 08:00 运行。落在春季拨快时钟空档内的固定时间（时钟从 02:00 跳到 03:00 的那天的 02:30），会在 03:00 或 03:30 运行，取决于服务器（Node 是 03:30，Python 和 .NET 是 03:00）；秋季拨回时钟那天出现两次的小时只运行一次。在会调整时钟的时区中，请避免把计划安排在 02:00 到 03:00 之间。</p>
+<p>在 reports 插件之外创建的作业也可以使用同样的时区：在三种服务器上，jobs 插件的 cron 计划都接受 <code ngNonBindable>timeZone</code>（IANA）。</p>

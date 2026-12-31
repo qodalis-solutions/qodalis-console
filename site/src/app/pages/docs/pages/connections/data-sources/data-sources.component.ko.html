@@ -1,0 +1,51 @@
+<!-- source: 2fb0a052b0a83f93 -->
+<h1>데이터 탐색기 소스</h1>
+<p>데이터 탐색기의 <strong>소스</strong>는 <a routerLink="/docs/connections/overview">연결</a>을 가리키는 저장된 레코드입니다. 제공자 플러그인 하나가 소스를 몇 개든 제공할 수 있으며, 소스는 서버가 실행되는 동안 추가, 변경, 제거할 수 있습니다.</p>
+<h2 id="what">달라진 점</h2>
+<p>제공자 플러그인(<code ngNonBindable>data-explorer-postgres</code>, <code ngNonBindable>-mysql</code>, <code ngNonBindable>-mssql</code>, SQLite용 <code ngNonBindable>-sql</code>, <code ngNonBindable>-mongo</code>, <code ngNonBindable>-redis</code>, <code ngNonBindable>-elasticsearch</code>)에는 더 이상 자체 설정이 없습니다. 각 플러그인은 <strong>소스 유형</strong>과 연결 테스터를 등록합니다. 소스는 어떤 연결을 어떻게 읽을지를 정합니다.</p>
+<table>
+    <thead>
+        <tr><th>필드</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>문자, 숫자, <code ngNonBindable>.</code>, <code ngNonBindable>-</code>, <code ngNonBindable>_</code>. 나중에 바꿀 수 없습니다</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>자유 텍스트</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>소스 유형(<code ngNonBindable>postgres</code>, <code ngNonBindable>mongo</code> 등). 연결에 맞는 유형이 여러 개일 때만 필요합니다</td></tr>
+        <tr><td><code ngNonBindable>connection</code></td><td>읽을 연결의 이름. 비워 둘 수 없습니다. 소스 여러 개가 한 연결을 공유할 수 있습니다(마스킹이 적용된 읽기 전용 소스 하나, 관리자용 소스 하나)</td></tr>
+        <tr><td><code ngNonBindable>readOnly</code></td><td>기본적으로 켜져 있습니다. 서버가 데이터를 바꾸는 쿼리를 거부합니다</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code>, <code ngNonBindable>maxRows</code></td><td>제한(기본값 30000ms와 1000행)</td></tr>
+        <tr><td><code ngNonBindable>masking</code>, <code ngNonBindable>maskColumns</code>, <code ngNonBindable>dropColumns</code>, <code ngNonBindable>allowedObjects</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>exportPermissions</code>, <code ngNonBindable>audit</code></td><td>소스의 접근, 마스킹, 감사 옵션(코드에서 선언한 소스와 같습니다)</td></tr>
+    </tbody>
+</table>
+<h2 id="console">Console에서</h2>
+<p><strong>데이터 탐색기</strong> 페이지의 소스 선택기 맨 끝에는 <strong>데이터 소스 추가…</strong>와 <strong>소스 관리…</strong>가 있습니다(둘 다 <code ngNonBindable>data:admin</code> 권한이 필요합니다).</p>
+<ul>
+    <li><strong>데이터 소스 추가</strong>는 마지막 단계가 더해진 연결 대화상자입니다. 연결을 고르거나 만든 다음, 이름, 설명, 소스 유형(맞는 유형이 여럿일 때만), <em>읽기 전용</em>, <em>최대 행 수</em>, <em>제한 시간(ms)</em>, 감사와 마스킹이 있는 <em>제한 및 보호</em> 그룹을 입력합니다. <strong>테스트</strong>는 서버 버전과 함께 "데이터 소스를 열 수 있습니다."를 표시하며, 테스터가 없는 유형이면 "호스트가 응답하지만 로그인은 확인하지 않았습니다."를 표시합니다.</li>
+    <li><strong>소스 관리</strong>는 저장된 소스와 코드의 소스를 <strong>상태</strong>(<em>준비됨</em>, 또는 메시지가 있는 <em>오류</em>)와 함께 나열하고, 저장된 소스를 편집하거나 삭제합니다. 코드에서 선언한 소스에는 <em>코드에서</em>가 표시되며 바꿀 수 없습니다("서버 코드에서 정의되었습니다. 그곳에서 바꾸세요.").</li>
+    <li>소스를 삭제하면 열려 있는 탭과 저장된 쿼리는 텍스트를 유지하지만, 다른 소스를 고르기 전까지는 실행할 수 없습니다.</li>
+</ul>
+<p>열 수 없는 소스(연결이 없어졌거나, 제공자 플러그인이 없거나, 시크릿을 읽을 수 없는 경우)는 상태 <em>오류</em>와 자격 증명이 들어 있지 않은 메시지와 함께 목록에 남으며, 쿼리용으로는 제공되지 않습니다. 소스를 만들거나 바꾸거나 삭제하면 다시 시작하지 않아도 즉시 적용됩니다.</p>
+<h2 id="terminal">터미널과 API에서</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>data sources types
+data sources list
+data sources add billing --connection main --max-rows 500
+data sources set billing --read-write
+data sources rm billing</code></pre>
+</div>
+<p>라우트는 <code ngNonBindable>/api/qd/data-explorer</code> 아래에 있습니다(접두사에는 <code ngNonBindable>data:query</code>, 관리에는 <code ngNonBindable>data:admin</code>).</p>
+<table>
+    <thead>
+        <tr><th>라우트</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /source-types</code></td><td>설치된 소스 유형과 그 유형이 여는 연결 유형</td></tr>
+        <tr><td><code ngNonBindable>GET /admin/sources</code>, <code ngNonBindable>POST /admin/sources</code></td><td>목록(페이지로 나눔)과 만들기</td></tr>
+        <tr><td><code ngNonBindable>GET</code>, <code ngNonBindable>PUT</code>, <code ngNonBindable>DELETE /admin/sources/&#123;name&#125;</code></td><td><code ngNonBindable>PUT</code>에는 <code ngNonBindable>expectedVersion</code>이 필요합니다. 업데이트에는 바꾸는 것만 적습니다. 코드의 소스는 409 <code ngNonBindable>read_only_origin</code>으로 응답합니다</td></tr>
+        <tr><td><code ngNonBindable>POST /admin/sources/test</code></td><td><code ngNonBindable>&#123; connection, type? &#125;</code>, 저장하기 전에 소스를 시험합니다</td></tr>
+        <tr><td><code ngNonBindable>GET /sources</code></td><td>쿼리하는 사람에게는 바뀌지 않았습니다. 각 항목에 <code ngNonBindable>type</code>과 <code ngNonBindable>origin</code>이 추가됩니다</td></tr>
+    </tbody>
+</table>
+<h2 id="upgrade">업그레이드</h2>
+<p>설정으로 소스 하나를 가지고 있던 제공자는 한 번 변환됩니다. 그 연결 문자열은 연결이 되고, 옵션은 같은 이름의 저장된 소스가 됩니다. <a routerLink="/docs/connections/upgrade">업그레이드 시 동작</a>을 참고하세요.</p>

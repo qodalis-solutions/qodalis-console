@@ -1,0 +1,56 @@
+<!-- source: bf9fcb8272a2d087 -->
+<h1>Terminal și comenzi</h1>
+<p>
+    Orice funcție a serverului este și o comandă. Pagina Terminal este Qodalis CLI rulând în browserul tău, autentificat ca tine; pagina Comenzi este catalogul a ce poate face serverul.
+    Pagina este pentru administratorii și dezvoltatorii care preferă să scrie comenzi sau care au nevoie să automatizeze.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/terminal.webp" alt="Pagina Terminal, cu promptul CLI și ieșirea comenzii help" loading="lazy" />
+    <figcaption>Pagina Terminal</figcaption>
+</figure>
+
+<h2 id="terminal">Terminalul</h2>
+<ol>
+    <li>Deschide <strong>Terminal</strong>. Vezi bannerul de bun venit al CLI-ului și un prompt. Este autentificat ca tine, așa că o comandă este permisă doar când contul tău are permisiunea ei.</li>
+    <li>Scrie <code ngNonBindable>help</code> ca să vezi comenzile și <code ngNonBindable>help &lt;command&gt;</code> pentru una anume.</li>
+    <li>Încearcă o comandă a serverului, de exemplu <code ngNonBindable>site</code> sau <code ngNonBindable>config</code>, în funcție de pluginurile pe care le ai.</li>
+</ol>
+<p>
+    Terminalul pornește cu setul complet de comenzi CLI, așa că cele obișnuite (<code ngNonBindable>nano</code>, <code ngNonBindable>htop</code>, <code ngNonBindable>json</code>, <code ngNonBindable>cal</code>, <code ngNonBindable>ping</code>, <code ngNonBindable>ps</code> și altele) funcționează, plus
+    comenzile <code ngNonBindable>server</code> și <code ngNonBindable>ssh</code> și conexiunea la acest server. Comenzile se încarcă la prima folosire, așa că prima rulare a uneia poate dura un moment.
+    O comandă dintr-un pachet neinstalat îți spune cărui pachet îi aparține, de exemplu <code ngNonBindable>pkg add guid</code>.
+    Un shell interactiv pe server este disponibil doar când serverul activează unul.
+</p>
+<p>
+    Pluginurile adaugă comenzi. Exemple: <code ngNonBindable>token create &lt;name&gt;</code> creează un token API, <code ngNonBindable>site ...</code> gestionează site-uri, <code ngNonBindable>docker ...</code> gestionează containere.
+    Aceleași comenzi pot fi folosite de un client AI prin MCP.
+</p>
+
+<h2 id="commands">Pagina Comenzi</h2>
+<ol>
+    <li>Deschide <strong>Comenzi</strong>. Vezi fiecare comandă înregistrată, cu descrierea, modulul, numărul de parametri și permisiunile ei.</li>
+    <li>Caută după nume. Deschide o comandă ca să-i vezi parametrii (nume, tip, obligatoriu, valoare implicită, valori permise), subcomenzile, aliasurile, exemplele și documentația.</li>
+    <li>Sortează lista <em>După nume</em>, <em>Cele mai folosite</em> sau <em>Cele mai multe eșecuri</em>. Numerele sunt rulări de la pornirea serverului.</li>
+</ol>
+
+<h2 id="tokens">Folosește comenzile din exterior</h2>
+<p>
+    Scripturile, CI-ul și clienții MCP apelează aceleași comenzi prin API-ul serverului, cu un <strong>token API</strong> (Sistem, tabul <em>Token-uri API</em>, sau <code ngNonBindable>token create</code>). Un token are doar permisiunile pe care le alegi.
+    Serverul MCP local <code ngNonBindable>&#64;qodalis/mcp-cli</code> conectează un client AI cu <code ngNonBindable>QD_URL</code> și <code ngNonBindable>QD_TOKEN</code>.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Pluginuri și Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Comenzi și instrumente MCP</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/terminal-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Terminal și MCP</span>
+    </a>
+</div>

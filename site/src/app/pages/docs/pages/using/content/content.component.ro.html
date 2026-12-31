@@ -1,0 +1,50 @@
+<!-- source: 96e89d7d3c001002 -->
+<h1>Conținut</h1>
+<p>
+    Pagina Conținut gestionează articole și linkuri de știri, cu categorii, etichete, importatori de fluxuri și comentarii. Pagina este pentru editori și administratori.
+    Ca s-o vezi ai nevoie de <code ngNonBindable>content:read</code>; scrierea, publicarea, gestionarea surselor, moderarea comentariilor și setările au propriile permisiuni
+    (<code ngNonBindable>content:write</code>, <code ngNonBindable>content:publish</code>, <code ngNonBindable>content:sources</code>, <code ngNonBindable>comments:moderate</code>, <code ngNonBindable>content:admin</code>).
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/content.webp" alt="Pagina Conținut, tabul Articole: o listă de articole cu stare, limbă, categorie și etichete" loading="lazy" />
+    <figcaption>Pagina Conținut</figcaption>
+</figure>
+
+<h2 id="tabs">Taburile</h2>
+<table>
+    <thead><tr><th>Tab</th><th>La ce servește</th></tr></thead>
+    <tbody>
+        <tr><td>Articole</td><td>Scrie și gestionează articole. Filtrează după stare, tip, limbă, categorie, etichetă și sursă, caută și sortează. Filtrele se văd în adresă.</td></tr>
+        <tr><td>Surse</td><td>Fluxurile din care serverul importă articole (RSS 2.0 și Atom 1.0).</td></tr>
+        <tr><td>Comentarii</td><td>Moderează comentariile: în așteptarea aprobării, aprobate, spam sau șterse.</td></tr>
+        <tr><td>Setări</td><td>Setările pluginului.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="write">Scrie și publică un articol</h2>
+<ol>
+    <li>Deschide <strong>Conținut</strong>, tabul <strong>Articole</strong>, și creează un articol. Vezi un editor.</li>
+    <li>Scrie titlul și textul, alege o limbă, o categorie și etichete.</li>
+    <li>Alege starea: <em>Ciornă</em>, <em>Programat</em>, <em>Publicat</em>, <em>Ascuns</em> sau <em>Arhivat</em>.</li>
+    <li>Salvează. Un articol publicat este disponibil în API-ul public de citire (JSON, fluxuri RSS și Atom și un sitemap).</li>
+</ol>
+<p>
+    Acțiunile în masă din listă publică (<code ngNonBindable>content:publish</code>) sau șterg (<code ngNonBindable>content:admin</code>) mai multe articole deodată.
+    Articolele pot fi afișate și pe un site: blocurile de date ale constructorului de site-uri le folosesc drept colecție. Vezi <a routerLink="/docs/site/pages-and-blocks" fragment="data">Pagini și blocuri</a>.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Pagini și blocuri</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/messaging">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Mesagerie</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Pluginuri și Plugin store</span>
+    </a>
+</div>

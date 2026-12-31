@@ -1,0 +1,45 @@
+<!-- source: 06ddb3c57eb66f34 -->
+<h1>Prezentare și stare</h1>
+<p>
+    Prezentarea generală este prima pagină pe care o vezi. Răspunde la o singură întrebare: este serverul sănătos și are cineva nevoie de mine?
+    Pagina este pentru oricine deschide Consola. Explică ce arată fiecare parte a prezentării generale și încotro să mergi când ceva nu merge.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/screenshots/overview-dark.webp" alt="Prezentarea generală a Consolei: carduri pentru timpul de funcționare, comenzi, conexiuni și joburi active, grafice de resurse și lista Necesită atenție" loading="lazy" />
+    <figcaption>Prezentarea generală</figcaption>
+</figure>
+
+<h2 id="what-you-see">Ce vezi</h2>
+<ul>
+    <li><strong>Carduri</strong> pentru timpul de funcționare, procesoarele înregistrate (comenzile), conexiunile active și clienții WS. Pluginurile adaugă propriile carduri: joburile adaugă joburile active și rulările lor din ultimele 24 de ore, bazele de date adaugă un număr, iar Docker adaugă containerele lui în execuție.</li>
+    <li><strong>Informații despre server</strong>: sistemul de operare, platforma, shell-ul, versiunile serverului și ale Consolei, memoria (față de mașină sau față de limita containerului) și numărul de sesiuni shell.</li>
+    <li><strong>Resursele serverului</strong>: CPU și memoria în timp. Serverul le măsoară la fiecare 15 secunde și păstrează un istoric.</li>
+    <li><strong>Servicii externe</strong>: ce atinge serverul în afara propriului proces (o bază de date, un broker, Docker), fiecare cu starea <em>Funcționează</em>, <em>În eroare</em> sau <em>Încă niciun raport</em>, cu ora ultimei reușite și erorile din ultimele 24 de ore.</li>
+    <li><strong>Evenimente în timp real</strong>: ultimele evenimente ale serverului, pe măsură ce se petrec.</li>
+    <li><strong>Necesită atenție</strong>: joburile care eșuează, erorile recente și ce raportează pluginurile, de pildă o migrare de bază de date în așteptare sau un container nesănătos. Când nu e nimic, spune <em>Totul e în regulă</em>.</li>
+</ul>
+
+<h2 id="when-something-is-wrong">Când ceva nu merge</h2>
+<ol>
+    <li>Uită-te la <strong>Necesită atenție</strong>. Fiecare element trimite la pagina unde îl rezolvi.</li>
+    <li>Dacă un serviciu extern eșuează, deschide <strong>Sistem</strong>, tabul <strong>Stare</strong>: listează tot de ce depinde serverul, cu eroarea fiecăruia. Vezi <a routerLink="/docs/system/health">Sănătate</a>.</li>
+    <li>Pentru o eroare din jurnalul propriu al serverului, deschide <a routerLink="/docs/using/logs-and-audit">Jurnale</a> și filtrează după nivel.</li>
+    <li>Pentru un job care eșuează, deschide <a routerLink="/docs/jobs/console">Joburi</a>.</li>
+</ol>
+<p>Un card sau un panou care nu se încarcă își arată eroarea pe loc, cu <strong>Reîncearcă</strong>; restul prezentării generale continuă să funcționeze.</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Sănătate</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Jurnale și audit</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/jobs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9201;</span>
+        <span class="next-step-title">Joburi</span>
+    </a>
+</div>

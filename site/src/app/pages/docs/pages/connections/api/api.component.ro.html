@@ -1,0 +1,47 @@
+<!-- source: 4f15953f263f060f -->
+<h1>Conexiuni: API și comenzi</h1>
+<p>Consola, comanda <code ngNonBindable>connections</code> și scripturile folosesc același API REST, sub <code ngNonBindable>/api/v1/qd/connections</code>.</p>
+<h2 id="routes">Rute</h2>
+<table>
+    <thead>
+        <tr><th>Ruta</th><th>Permisiunea</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /types</code></td><td><code ngNonBindable>connections:read</code></td><td>Tipurile și câmpurile lor; <code ngNonBindable>testable</code> spune că există un tester instalat. Un câmp are <code ngNonBindable>endpoint: true</code> când face parte din adresă; un formular cere din nou câmpurile secrete când se schimbă unul dintre acestea</td></tr>
+        <tr><td><code ngNonBindable>GET /</code></td><td><code ngNonBindable>connections:read</code></td><td><code ngNonBindable>&#123; items, total &#125;</code> paginat (<code ngNonBindable>page</code>, <code ngNonBindable>size</code>, <code ngNonBindable>q</code>, <code ngNonBindable>kind</code>, <code ngNonBindable>type</code>); fiecare element poartă <code ngNonBindable>usedBy: &#123; total, settings, sources &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /choices?kind=&amp;types=</code></td><td><code ngNonBindable>connections:read</code>, <code ngNonBindable>config:read</code> sau <code ngNonBindable>data:admin</code></td><td>Nume pentru listele de alegere: <code ngNonBindable>[&#123; name, type, kind, description?, isDefault, lastTest? &#125;]</code></td></tr>
+        <tr><td><code ngNonBindable>GET /&#123;name&#125;</code></td><td><code ngNonBindable>connections:read</code></td><td>Înregistrarea, <code ngNonBindable>usedBy</code> și <code ngNonBindable>defaultInCode</code></td></tr>
+        <tr><td><code ngNonBindable>POST /</code></td><td><code ngNonBindable>connections:write</code></td><td><code ngNonBindable>&#123; name, type, description?, settings, default? &#125;</code>, răspunde 201</td></tr>
+        <tr><td><code ngNonBindable>PUT /&#123;name&#125;</code></td><td><code ngNonBindable>connections:write</code></td><td><code ngNonBindable>&#123; description?, settings, expectedVersion? &#125;</code>; răspunsul listează <code ngNonBindable>restartNeeded</code></td></tr>
+        <tr><td><code ngNonBindable>DELETE /&#123;name&#125;?force=true</code></td><td><code ngNonBindable>connections:write</code></td><td>409 <code ngNonBindable>in_use</code> cu <code ngNonBindable>usedBy</code>, în afară de cazul în care este forțată</td></tr>
+        <tr><td><code ngNonBindable>PUT /&#123;name&#125;/default</code></td><td><code ngNonBindable>connections:write</code></td><td>409 <code ngNonBindable>default_in_code</code> când gazda a fixat-o</td></tr>
+        <tr><td><code ngNonBindable>POST /&#123;name&#125;/test</code>, <code ngNonBindable>POST /test</code></td><td><code ngNonBindable>connections:write</code></td><td>A doua testează un <code ngNonBindable>&#123; type, settings, name? &#125;</code> nesalvat</td></tr>
+    </tbody>
+</table>
+<p>Un câmp secret din <code ngNonBindable>settings</code> primește text (stocat în seif), <code ngNonBindable>&#123; "secretRef": "&lt;shared secret name&gt;" &#125;</code> (o referință; apelantul are nevoie de dreptul de a folosi acel secret) sau <code ngNonBindable>null</code> (îl șterge). Un câmp omis rămâne neschimbat. Răspunsurile arată un câmp secret ca <code ngNonBindable>&#123; isSet, secretRef? &#125;</code>, niciodată valoarea.</p>
+<p>Erorile sunt <code ngNonBindable>&#123; error, code &#125;</code>: <code ngNonBindable>invalid</code> (400, cu <code ngNonBindable>fields</code>), <code ngNonBindable>forbidden</code> (403, o permisiune lipsă), <code ngNonBindable>not_found</code> (404), <code ngNonBindable>exists</code>, <code ngNonBindable>in_use</code>, <code ngNonBindable>read_only_origin</code>, <code ngNonBindable>default_in_code</code>, <code ngNonBindable>version_conflict</code> (409), <code ngNonBindable>rate_limited</code> (429) și <code ngNonBindable>not_ready</code> (503, înainte ca serviciul să pornească). Un corp cu o cheie pe care ruta nu o primește dă 400, la fel și o cheie dată de două ori în JSON (<code ngNonBindable>invalid</code>, <code ngNonBindable>fields.&lt;key&gt;: 'given twice'</code>, imbricat ca <code ngNonBindable>settings.host</code>; la fel pe rutele secretelor și pe <code ngNonBindable>/admin/sources</code> al exploratorului de date). Un corp se citește până la 1 MB. Crearea, schimbarea, ștergerea, setarea ca implicită și testul sunt înscrise în audit.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -s -X POST http://localhost:8047/api/v1/qd/connections \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '&#123;"name":"main","type":"postgres","settings":&#123;"host":"db.example.com","database":"app","username":"app","password":"pw-demo-1"&#125;,"default":true&#125;'</code></pre>
+</div>
+<h2 id="command">Comanda</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>connections types
+connections add main --type postgres --set host=db.example.com --set database=app --set username=app --ask password --default
+connections add cache --type redis --set host=cache.example.com --set tls=true --ask password
+connections test main
+connections list --kind sql
+connections show main
+connections set main --set host=db2.example.com --ask password
+connections default cache
+connections rm cache --force</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>add</code> primește <code ngNonBindable>--type</code>, <code ngNonBindable>--description</code>, <code ngNonBindable>--set key=value</code> (repetabil), <code ngNonBindable>--ask &lt;secretfield&gt;</code> (cere valoarea fără ecou) și <code ngNonBindable>--default</code>. <code ngNonBindable>set</code> primește <code ngNonBindable>--set</code> și <code ngNonBindable>--ask</code>.</li>
+    <li><code ngNonBindable>--set key=</code> șterge un câmp. <code ngNonBindable>--set key=secret://name</code> face din câmp o referință la un secret comun.</li>
+    <li>O gazdă, un port sau o setare TLS schimbate cer din nou câmpurile secrete, ca în Consolă.</li>
+    <li>Permisiunile sunt cele ale rutelor: <code ngNonBindable>connections:read</code> pentru list, show și types, <code ngNonBindable>connections:write</code> pentru restul.</li>
+</ul>

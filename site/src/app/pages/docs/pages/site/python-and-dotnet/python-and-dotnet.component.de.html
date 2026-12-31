@@ -1,0 +1,72 @@
+<!-- source: 8890ffba5ebf3278 -->
+<h1>Python- und .NET-Server</h1>
+<p>
+    Der Website-Baukasten funktioniert auf den Node-, Python- und .NET-Servern mit denselben Seiten, Themes, Formularen und Adressregeln. Der wichtigste
+    Unterschied ist, wer die Seiten baut. Diese Seite richtet sich an Administratoren eines Python- oder .NET-Servers und an alle, die
+    aus einem Skript veröffentlichen.
+</p>
+
+<h2 id="who-renders">Wer die Seiten baut</h2>
+<table>
+    <thead><tr><th>Server</th><th>Wer baut</th></tr></thead>
+    <tbody>
+        <tr><td>Node</td><td>Der Server baut die Website beim Veröffentlichen mit der Site-Engine.</td></tr>
+        <tr><td>Python, .NET</td><td>Die Console baut die Website in deinem Browser und lädt die Dateien hoch. Der Server speichert sie und prüft jede Datei. Die Befehlszeile <code ngNonBindable>site-engine</code> tut dasselbe aus einem Terminal.</td></tr>
+    </tbody>
+</table>
+<p>
+    In der Console machst du nichts anders: Der Veröffentlichen-Dialog sagt <em>Dieser Server kann nicht selbst bauen: Dein Browser baut die Website und lädt sie hoch</em>, und du klickst wie gewohnt auf Veröffentlichen.
+</p>
+
+<h2 id="publish-from-console">Aus der Console veröffentlichen</h2>
+<ol>
+    <li>Wähle <strong>Website veröffentlichen…</strong> und bestätige.</li>
+    <li>Die Console holt den Inhalt der Website vom Server zusammen mit einem Stempel (einer Prüfsumme dieses Inhalts), baut die Seiten und lädt die Dateien mit demselben Stempel hoch.</li>
+    <li>Du siehst <em>Version N ist live</em>. Hat zwischendurch jemand die Website geändert, lehnt der Server den Upload ab (409, ein veralteter Stempel), und du veröffentlichst erneut.</li>
+</ol>
+<p>Die Console meldet <em>Die Live-Seiten sind veraltet: Die Website muss neu gebaut werden</em>, wenn sich der Inhalt der Website nach dem Bau der live geschalteten Version geändert hat, zum Beispiel nach einem Theme-Wechsel.</p>
+
+<h2 id="publish-from-script">Aus einem Skript veröffentlichen</h2>
+<ol>
+    <li>Lege auf der Seite System im Tab <em>API-Token</em> ein API-Token mit den Berechtigungen <code ngNonBindable>site:read</code> und <code ngNonBindable>site:publish</code> an.</li>
+    <li>
+        Führe die Befehlszeile der Engine aus dem npm-Paket <code ngNonBindable>&#64;qodalis/site-engine</code> aus:
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>QD_TOKEN=qd_pat_... npx &#64;qodalis/site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
+</div>
+
+        Sie gibt <code ngNonBindable>Published version &lt;n&gt;</code> aus, oder den Fehler des Servers und den Exit-Code 1.
+    </li>
+</ol>
+<p>
+    Der Server muss <code ngNonBindable>https</code> verwenden (<code ngNonBindable>http</code> nur für <code ngNonBindable>localhost</code>). Das Token kann auch aus <code ngNonBindable>--token-file</code> kommen; <code ngNonBindable>--server</code> kann
+    aus <code ngNonBindable>QD_URL</code> kommen. <code ngNonBindable>--publish</code> und <code ngNonBindable>--unpublish</code> nehmen kommagetrennte Seiten-IDs.
+    <code ngNonBindable>site-engine build bundle.json --out ./site</code> schreibt die Dateien in einen Ordner, statt sie hochzuladen.
+</p>
+
+<h2 id="what-the-server-checks">Was der Server prüft</h2>
+<p>Ein hochgeladener Build wird abgelehnt (400 <code ngNonBindable>invalid_build</code>), es sei denn:</p>
+<ul>
+    <li>nur Dateien vom Typ <code ngNonBindable>text/html</code> werden befüllt und bekommen die Seitenrichtlinie;</li>
+    <li>die einzige XML-Datei ist <code ngNonBindable>/sitemap.xml</code>;</li>
+    <li>jede Datei mit Hash unter <code ngNonBindable>/assets/</code> hat einen Namen, der der Hash ihrer Bytes ist;</li>
+    <li>es gibt höchstens 2.500 Dateien und 20 MB, mit sicheren Pfaden;</li>
+    <li>jede Seite der Website hat ihre Datei.</li>
+</ul>
+<p>Diese Prüfungen verhindern, dass ein Upload ein eigenes Skript oder eine eigene Seite dort platziert, wo der Server ihr vertrauen würde.</p>
+
+<h2 id="terminal">Terminal und Vorschauen auf diesen Servern</h2>
+<p>Die Veröffentlichungsbefehle des Befehls <code ngNonBindable>site</code> enden mit dem Exit-Code 1 und sagen dir, dass du aus der Console oder mit <code ngNonBindable>site-engine publish</code> veröffentlichen sollst. Das MCP-Tool <code ngNonBindable>site_publish</code> antwortet mit einem Fehler. Auf diesen Servern zeichnet die Console auch die Theme-Vorschauen: <code ngNonBindable>site themes preview</code> und die Vorschau-Routen antworten <code ngNonBindable>render_on_client</code>, und die Flow-Schritte, die veröffentlichen, schlagen auf dieselbe Weise fehl.</p>
+
+<h2 id="next">Weiter</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Veröffentlichen und Versionen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Befehle und MCP-Tools</span>
+    </a>
+</div>

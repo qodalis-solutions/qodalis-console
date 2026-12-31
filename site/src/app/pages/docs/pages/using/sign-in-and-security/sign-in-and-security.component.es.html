@@ -1,0 +1,113 @@
+<!-- source: 2f51b7c42bdbd90a -->
+<h1>Inicio de sesión y seguridad</h1>
+<p>
+    Esta página es para quien administra y decide quién puede abrir la Console y cómo demuestra quién es. Cubre
+    el inicio de sesión, dar acceso a las personas, iniciar sesión con GitHub, mantener una cuenta fuera del servidor, incrustar la Console en
+    otra aplicación y lo que hace la Console para mantenerse segura.
+</p>
+
+<h2 id="modes">Cómo inician sesión las personas</h2>
+<table>
+    <thead><tr><th>Configuración del servidor</th><th>Cómo se inicia sesión</th></tr></thead>
+    <tbody>
+        <tr><td>Con el plugin users</td><td>Una cuenta del servidor que tenga <code ngNonBindable>admin:access</code>. Los miembros del grupo <code ngNonBindable>admin</code> lo tienen.</td></tr>
+        <tr><td>Sin el plugin users</td><td>La cuenta propia del plugin de administración, definida en el código o con <code ngNonBindable>QD_ADMIN_USERNAME</code> y <code ngNonBindable>QD_ADMIN_PASSWORD</code> (ambos son <code ngNonBindable>admin</code> por defecto: cámbialos). <code ngNonBindable>QD_ADMIN_JWT_SECRET</code> firma los tokens (aleatorio en cada arranque).</td></tr>
+        <tr><td>Plugin users con el inicio de sesión propio de tu aplicación</td><td>La Console no tiene formulario de contraseña. Envía a las personas a tu página de inicio de sesión (el <code ngNonBindable>signInUrl</code> del plugin de administración) y toma el token que le devuelves.</td></tr>
+    </tbody>
+</table>
+<p>El servidor registra una advertencia al arrancar mientras se usen las credenciales por defecto.</p>
+
+<h2 id="give-access">Dar acceso a las personas</h2>
+<ol>
+    <li>Abre <strong>Usuarios</strong> (permiso <code ngNonBindable>users:read</code> para ver, más para cambiar). Verás las cuentas con sus grupos y su último inicio de sesión.</li>
+    <li>Crea una cuenta y define una primera contraseña. Es temporal por defecto: la persona elige la suya en el primer inicio de sesión.</li>
+    <li>Pon la cuenta en grupos. Un grupo tiene permisos y una persona tiene los de todos sus grupos.</li>
+    <li>Para que un grupo pueda abrir la Console, dale <code ngNonBindable>admin:access</code>. Cada página requiere su propio permiso, enumerado en <a routerLink="/docs/console" fragment="plugin-pages">el recorrido</a>. Los comodines funcionan: <code ngNonBindable>jobs:*</code> son todos los permisos de trabajos y <code ngNonBindable>*</code> es todo.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/users.webp" alt="La página Usuarios: cuatro cuentas con sus grupos y su último inicio de sesión" loading="lazy" />
+    <figcaption>La página Usuarios</figcaption>
+</figure>
+<p>
+    La pestaña <strong>Sesiones</strong> muestra quién ha iniciado sesión, desde qué cliente y desde cuándo, y permite cerrar una sesión. Cuando es tu aplicación la que gestiona los usuarios, la página solo los muestra.
+</p>
+
+<h2 id="account">Tu propia cuenta</h2>
+<p>
+    El menú de la cuenta, al final de la barra lateral, abre <strong>Cuenta</strong>: tu perfil y tu correo, tu contraseña, los permisos que tienes y, cuando el servidor tiene proveedores de identidad, tus <strong>Sign-in methods</strong>.
+    Cuando es tu aplicación la que inicia la sesión de los usuarios, la contraseña se cambia allí.
+</p>
+
+<h2 id="identity">Iniciar sesión con GitHub</h2>
+<p>
+    Los plugins de identidad permiten a las personas iniciar sesión con un proveedor externo. El plugin principal no incluye ningún proveedor: cada proveedor es su propio plugin, y GitHub es el primero. Cuando el servidor tiene
+    uno, la página de inicio de sesión muestra <strong>Continue with GitHub</strong> junto al formulario de contraseña.
+</p>
+<ol>
+    <li>En GitHub, crea una aplicación OAuth. Define su dirección de callback como <code ngNonBindable>&lt;your server&gt;/api/v1/qd/identity/github/callback</code>.</li>
+    <li>Añade los plugins <code ngNonBindable>identity</code> e <code ngNonBindable>identity-github</code> junto al plugin users y dale al plugin de GitHub el client id y el secret de la aplicación. En Node: <code ngNonBindable>gitHubIdentityProvider(&#123; clientId, clientSecret &#125;)</code>, que se añade con <code ngNonBindable>addProvider(...)</code> en <code ngNonBindable>QdIdentityBuilder</code>; define la dirección pública del servidor con <code ngNonBindable>setPublicUrl</code>.</li>
+    <li>Decide si personas desconocidas pueden crear una cuenta: <code ngNonBindable>allowSignUp(&#123; groups &#125;)</code> deja que una persona nueva se registre y la pone en los grupos que indiques. Sin él, solo las cuentas existentes pueden usar el proveedor.</li>
+    <li>Abre la página de inicio de sesión. Verás el botón <em>Continue with GitHub</em>. Tras aprobar en GitHub, llegas a la Console.</li>
+</ol>
+<p>
+    Una persona puede vincular una cuenta de un proveedor a una cuenta existente en la página <strong>Cuenta</strong> (<em>Sign-in methods</em>) y desvincularla de nuevo.
+    Los administradores ven y quitan los vínculos de una persona en la página Usuarios. Las rutas del plugin están bajo <code ngNonBindable>/api/v1/qd/identity</code>.
+    La propia tienda de plugins inicia la sesión de los autores de esta manera.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/sign-in-github.webp" alt="La página de inicio de sesión de la Console con el formulario de contraseña y un botón Continue with GitHub" loading="lazy" />
+    <figcaption>Inicio de sesión con un proveedor</figcaption>
+</figure>
+
+<h2 id="server-access">Mantener una cuenta fuera del servidor</h2>
+<p>
+    El plugin users tiene una opción <code ngNonBindable>serverAccessPermission</code> (<code ngNonBindable>setServerAccessPermission('store:access')</code> en Node): un permiso que toda cuenta necesita para usar el servidor.
+    Existe para servidores donde cualquiera puede registrarse con un proveedor pero solo algunas cuentas pueden usar el servidor. Por defecto no hay ninguno.
+</p>
+<ul>
+    <li>Una cuenta sin él recibe <code ngNonBindable>403 server_access</code> en cada ruta y socket, salvo su propio cierre de sesión, su contraseña, sus tokens de API y sus vínculos de identidad, y <code ngNonBindable>GET /auth/me</code>, que le dice a la Console que la cuenta no tiene acceso.</li>
+    <li>En la Console, esa cuenta ve <em>Esta cuenta no puede usar la Consola de este servidor.</em> y un botón <strong>Cerrar sesión</strong>.</li>
+    <li>Los miembros del grupo <code ngNonBindable>admin</code> y quienes tienen <code ngNonBindable>*</code> siempre pasan.</li>
+</ul>
+
+<h2 id="embed">Incrustar la Console en otra aplicación</h2>
+<p>
+    Por defecto el plugin de administración prohíbe el enmarcado: envía <code ngNonBindable>Content-Security-Policy: frame-ancestors 'self'</code> y <code ngNonBindable>X-Frame-Options: SAMEORIGIN</code>.
+    Para mostrar la Console en un marco de tu aplicación, indica su origen con <code ngNonBindable>setAllowFraming</code> (Node; los plugins de administración de .NET y Python tienen la misma opción). Los orígenes que indiques se añaden a <code ngNonBindable>frame-ancestors</code>, y <code ngNonBindable>X-Frame-Options</code> deja de enviarse.
+</p>
+<p>
+    Tu aplicación inicia la sesión de la persona abriendo la Console con el token en el fragmento de la dirección: <code ngNonBindable>/qd/admin/#token=&lt;token&gt;</code>. Un fragmento nunca se envía a un servidor ni se escribe en un registro.
+    La Console toma el token en silencio cuando ella misma envió a la persona a iniciar sesión (un nonce aleatorio de un solo uso, válido 10 minutos), o en una carga completa de la página abierta desde su propio origen o desde el origen de tu página de inicio de sesión. En otro caso pregunta una vez: <em>¿Iniciar sesión desde un enlace?</em>
+    Abre la Console desde tu propio origen sin <code ngNonBindable>rel="noreferrer"</code> para que la Console pueda confiar en quien la abre.
+</p>
+
+<h2 id="redirect-root">Enviar la raíz del servidor a la Console</h2>
+<p>
+    El plugin de administración tiene un ajuste <code ngNonBindable>redirectRoot</code> (sección <code ngNonBindable>address</code> de los ajustes de <code ngNonBindable>console</code>; desactivado por defecto) que redirige <code ngNonBindable>/</code> a la Console.
+    Los builders son <code ngNonBindable>setRedirectRoot</code> (Node), <code ngNonBindable>set_redirect_root</code> (Python) y <code ngNonBindable>RedirectRoot</code> (.NET). Un sitio publicado en la raíz tiene prioridad sobre él, y la Console se queda en <code ngNonBindable>/qd/admin</code>: consulta <a routerLink="/docs/site/addresses">Direcciones y hosts</a>.
+</p>
+
+<h2 id="security">Qué la mantiene segura</h2>
+<ul>
+    <li><strong>Cerrar sesión termina la sesión.</strong> Revocar una sesión en otro lugar o desactivar al usuario cierra la sesión de la Console en su siguiente petición.</li>
+    <li><strong>Los WebSockets nunca llevan el token en la dirección</strong> en un servidor protegido: cada conexión recibe primero un ticket de un solo uso.</li>
+    <li><strong>Sin CORS.</strong> La Console se sirve desde el propio origen del servidor.</li>
+    <li><strong>Una política de contenido estricta.</strong> La página de la Console solo permite peticiones al propio origen del servidor, además de los hosts de paquetes de solo lectura que usa el <code ngNonBindable>pkg add</code> del terminal (la tienda de plugins, el registro de npm, unpkg y jsDelivr). Por eso el icono de la marca debe venir del propio servidor, de una dirección <code ngNonBindable>data:</code> o de jsDelivr.</li>
+    <li><strong>Instalar un plugin de la Console es una decisión de administrador completo.</strong> Su código se ejecuta en la página de la Console con tu sesión y puede llamar a todas las API a las que tú puedes. Instala plugins solo de editores en los que confíes. Requiere <code ngNonBindable>console:install</code>.</li>
+</ul>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins y la tienda de plugins</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Aspecto e idiomas</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Registros y auditoría</span>
+    </a>
+</div>

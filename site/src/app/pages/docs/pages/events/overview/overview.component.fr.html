@@ -1,0 +1,95 @@
+<!-- source: 936346286ee0e84c -->
+<h1>Vue d’ensemble des événements</h1>
+<p>Le serveur a un seul <strong>bus d’événements</strong>. Tout ce qui change quelque chose l’y annonce : un job s’est exécuté, un utilisateur a été créé, l’exécution d’un flux a échoué, un plugin a modifié ses paramètres. D’autres parties écoutent : le <strong>socket d’événements</strong> envoie les événements à la Console et à vos propres pages, un <strong>flux</strong> ou un <strong>job</strong> peut démarrer à partir d’un événement, et votre code peut réagir en quelques lignes. Cette section explique comment fonctionnent les événements, qui reçoit quel événement, comment écouter et publier dans le code, ce qui tourne en dessous (le transport) et comment tout voir dans la Console.</p>
+<h2 id="pieces">Les éléments</h2>
+<table>
+    <thead>
+        <tr><th>Élément</th><th>Ce que c’est</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Événement</td><td>Un type (<code ngNonBindable>job:failed</code>), des données et une enveloppe : <code ngNonBindable>id</code>, <code ngNonBindable>time</code>, <code ngNonBindable>source</code> et les champs de chaîne ci-dessous</td></tr>
+        <tr><td>Déclaration</td><td>Le plugin indique : ce type existe, voici qui peut le voir et quels champs quittent le serveur</td></tr>
+        <tr><td>Bus</td><td>Reçoit chaque événement, le vérifie et le remet aux abonnés et au transport</td></tr>
+        <tr><td>Abonnés</td><td>Le code qui écoute : un abonné <strong>broadcast</strong> voit chaque événement de cette copie ; un abonné de <strong>groupe</strong> reçoit chaque événement une seule fois, toutes copies confondues</td></tr>
+        <tr><td>Transport</td><td>Ce qui transporte les événements entre les copies du serveur : la mémoire, une base de données ou RabbitMQ</td></tr>
+        <tr><td>Sockets</td><td>Des connexions WebSocket qui envoient les événements qu’une personne a le droit de voir</td></tr>
+        <tr><td>Catalogue</td><td>La liste de tous les types déclarés, avec leur audience et leurs champs</td></tr>
+    </tbody>
+</table>
+<h2 id="envelope">L’enveloppe</h2>
+<p>Chaque événement a :</p>
+<ul>
+    <li><code ngNonBindable>id</code> : un UUID</li>
+    <li><code ngNonBindable>type</code> : par exemple <code ngNonBindable>invoice:paid</code>, 200 caractères au plus</li>
+    <li><code ngNonBindable>time</code> : le moment où il s’est produit, selon l’horloge du serveur</li>
+    <li><code ngNonBindable>source</code> : qui l’a publié : <code ngNonBindable>core</code> pour le serveur lui-même, le nom du paquet pour un plugin, <code ngNonBindable>manual</code> pour une personne qui a utilisé <code ngNonBindable>events publish</code></li>
+    <li><code ngNonBindable>data</code> : un objet JSON, 256 Ko au plus</li>
+    <li><code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code> et <code ngNonBindable>hops</code> : la chaîne (ci-dessous)</li>
+</ul>
+<h2 id="chains">Les chaînes et la limite de sauts</h2>
+<p>Quand un gestionnaire publie un événement pendant qu’il en traite un autre, le nouvel événement prend le premier pour cause : le même <code ngNonBindable>correlationId</code>, un <code ngNonBindable>causationId</code> égal à l’id du premier événement et un <code ngNonBindable>hops</code> augmenté de un. La Console s’en sert pour dessiner ce qui a mené à quoi. Une chaîne de plus de <strong>16 événements</strong> est abandonnée, et signalée une fois par type et par minute dans les journaux. Cela empêche deux flux ou deux jobs qui se déclenchent l’un l’autre de tourner indéfiniment. Un job qui démarre sur <code ngNonBindable>job:completed</code> d’un autre job, lequel démarre sur celui-ci, s’arrête au bout de 16 tours.</p>
+<h2 id="quick">Un premier événement</h2>
+<p>Le serveur Node, en quelques lignes. On déclare d’abord le type, puis on réagit, puis on publie.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import &#123; createQdServer, eventFields &#125; from '@qodalis/server-node';
+
+const &#123; eventBus, builder &#125; = createQdServer(&#123; /* ... */ &#125;);
+
+// 1. Declare the type: who may see it, and which fields of its data leave the server
+builder.pluginServices.get('events.catalog').add('billing', [
+    &#123;
+        type: 'invoice:paid',
+        description: 'An invoice was paid',
+        group: 'Billing',
+        audience: &#123; permission: 'billing:read' &#125;,
+        schema: eventFields('invoiceId', 'actor'),
+    &#125;,
+]);
+
+// 2. React: a broadcast subscriber of this copy
+eventBus.subscribe('invoice:paid', async (event) =&gt; &#123;
+    console.log('paid', event.data.invoiceId);
+&#125;);
+
+// 3. Publish
+await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42', actor: 'alice' &#125;);</code></pre>
+</div>
+<h2 id="python">La même chose en Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server import create_qd_server
+from qodalis_server_server_abstractions import QdEventDeclaration, event_fields
+
+result = create_qd_server()
+
+# 1. Declare the type: who may see it, and which fields of its data leave the server
+result.builder.plugin_services.get("events.catalog").add("billing", [
+    QdEventDeclaration(
+        type="invoice:paid",
+        description="An invoice was paid",
+        group="Billing",
+        audience=&#123;"permission": "billing:read"&#125;,
+        schema=event_fields("invoiceId", "actor"),
+    ),
+])
+
+# 2. React: a broadcast subscriber of this copy
+result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.data["invoiceId"]))
+
+# 3. Publish
+await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
+</div>
+<p class="note">Exemples .NET : à venir quand ce portage sera terminé. Les serveurs Python et Node publient et déclarent les mêmes événements et ont la même API ; seul le code que vous écrivez pour le bus diffère.</p>
+<h2 id="next">Pour aller plus loin</h2>
+<ul>
+    <li><a routerLink="/docs/events/how-it-works">Comment fonctionnent les événements, en image</a> : le chemin d’un événement, les groupes, les abonnés système</li>
+    <li><a routerLink="/docs/events/declaring">Déclarer des événements</a> : audiences, champs, propriété, types personnalisés</li>
+    <li><a routerLink="/docs/events/sockets">Sockets</a> : le protocole v2 trame par trame, v1, tickets, origine, limites</li>
+    <li><a routerLink="/docs/events/subscribing">S’abonner dans le code</a> : broadcast, groupes, groupes par lots, nouvelles tentatives, dead letters</li>
+    <li><a routerLink="/docs/events/transports">Transports</a> : mémoire, base de données, RabbitMQ et ce que chacun garantit</li>
+    <li><a routerLink="/docs/events/subscribers">Qui s'abonne à quoi</a>, <a routerLink="/docs/events/monitoring">voir ce qui se passe</a>, <a routerLink="/docs/events/queues">les groupes sont les files</a>, <a routerLink="/docs/events/copies">plusieurs copies</a></li>
+    <li><a routerLink="/docs/events/outbox">L’outbox</a> : écrire un événement dans la même transaction que le changement</li>
+    <li><a routerLink="/docs/events/api-and-commands">API et commandes</a> et <a routerLink="/docs/events/console">la page Événements</a></li>
+    <li><a href="https://cli.qodalis.com/docs/security-and-deployment">Sécurité et déploiement</a> : plusieurs copies, hôtes, tickets</li>
+</ul>

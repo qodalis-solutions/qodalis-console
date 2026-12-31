@@ -1,0 +1,51 @@
+<!-- source: 2fb0a052b0a83f93 -->
+<h1>Orígenes del explorador de datos</h1>
+<p>Un <strong>origen</strong> del explorador de datos es un registro guardado que apunta a una <a routerLink="/docs/connections/overview">conexión</a>. Un solo plugin proveedor sirve cualquier número de orígenes, y los orígenes se añaden, cambian y quitan mientras el servidor está en marcha.</p>
+<h2 id="what">Qué cambió</h2>
+<p>Los plugins proveedores (<code ngNonBindable>data-explorer-postgres</code>, <code ngNonBindable>-mysql</code>, <code ngNonBindable>-mssql</code>, <code ngNonBindable>-sql</code> para SQLite, <code ngNonBindable>-mongo</code>, <code ngNonBindable>-redis</code>, <code ngNonBindable>-elasticsearch</code>) ya no tienen ajustes propios. Cada uno registra un <strong>tipo de origen</strong> y un probador de conexión. Un origen indica qué conexión lee y cómo:</p>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Letras, dígitos, <code ngNonBindable>.</code>, <code ngNonBindable>-</code>, <code ngNonBindable>_</code>; no se puede cambiar después</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Texto libre</td></tr>
+        <tr><td><code ngNonBindable>type</code></td><td>El tipo de origen (<code ngNonBindable>postgres</code>, <code ngNonBindable>mongo</code>, etc.); solo hace falta cuando encajan varios con la conexión</td></tr>
+        <tr><td><code ngNonBindable>connection</code></td><td>El nombre de la conexión que lee. Nunca vacío. Varios orígenes pueden compartir una conexión (uno de solo lectura con enmascaramiento, otro para administradores)</td></tr>
+        <tr><td><code ngNonBindable>readOnly</code></td><td>Activado por defecto: el servidor rechaza las consultas que cambian datos</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code>, <code ngNonBindable>maxRows</code></td><td>Límites (por defecto 30000 ms y 1000 filas)</td></tr>
+        <tr><td><code ngNonBindable>masking</code>, <code ngNonBindable>maskColumns</code>, <code ngNonBindable>dropColumns</code>, <code ngNonBindable>allowedObjects</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>exportPermissions</code>, <code ngNonBindable>audit</code></td><td>Opciones de acceso, enmascaramiento y auditoría del origen (las mismas que para los orígenes declarados en código)</td></tr>
+    </tbody>
+</table>
+<h2 id="console">En la Console</h2>
+<p>El selector de orígenes de la página <strong>Explorador de datos</strong> termina con <strong>Añadir origen de datos…</strong> y <strong>Gestionar orígenes…</strong> (ambos requieren <code ngNonBindable>data:admin</code>).</p>
+<ul>
+    <li><strong>Añadir origen de datos</strong> es el diálogo de conexión con un último paso: elige o crea la conexión y luego el nombre, la descripción, el tipo de origen (solo cuando encajan varios), <em>Solo lectura</em>, <em>Máximo de filas</em>, <em>Tiempo límite (ms)</em> y el grupo <em>Límites y protección</em> con la auditoría y el enmascaramiento. <strong>Probar</strong> muestra «El origen de datos se abre.» con la versión del servidor, o «El host responde; no se comprobó el inicio de sesión.» para un tipo sin probador.</li>
+    <li><strong>Gestionar orígenes</strong> enumera los orígenes guardados y los de código con su <strong>estado</strong> (<em>Listo</em>, o <em>Error</em> con un mensaje), y edita o elimina los guardados. Los orígenes declarados en código muestran <em>Del código</em> y no se pueden cambiar («Lo define el código del servidor: cámbialo allí»).</li>
+    <li>Al eliminar un origen: las pestañas abiertas y las consultas guardadas conservan su texto, pero no se pueden ejecutar hasta que elijas otro origen.</li>
+</ul>
+<p>Un origen que no se puede abrir (la conexión ya no existe, falta el plugin proveedor, un secreto no se puede leer) sigue en la lista con el estado <em>Error</em> y un mensaje que no contiene ninguna credencial, y no se ofrece para consultas. Crear, cambiar o eliminar un origen se aplica al instante, sin reiniciar.</p>
+<h2 id="terminal">En el terminal y la API</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>data sources types
+data sources list
+data sources add billing --connection main --max-rows 500
+data sources set billing --read-write
+data sources rm billing</code></pre>
+</div>
+<p>Las rutas están bajo <code ngNonBindable>/api/qd/data-explorer</code> (<code ngNonBindable>data:query</code> para el prefijo, <code ngNonBindable>data:admin</code> para la gestión):</p>
+<table>
+    <thead>
+        <tr><th>Ruta</th><th>Notas</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /source-types</code></td><td>Los tipos de origen instalados y qué tipos de conexión abren</td></tr>
+        <tr><td><code ngNonBindable>GET /admin/sources</code>, <code ngNonBindable>POST /admin/sources</code></td><td>Listar (paginado) y crear</td></tr>
+        <tr><td><code ngNonBindable>GET</code>, <code ngNonBindable>PUT</code>, <code ngNonBindable>DELETE /admin/sources/&#123;name&#125;</code></td><td><code ngNonBindable>PUT</code> necesita <code ngNonBindable>expectedVersion</code>; una actualización nombra solo lo que cambia; un origen de código responde 409 <code ngNonBindable>read_only_origin</code></td></tr>
+        <tr><td><code ngNonBindable>POST /admin/sources/test</code></td><td><code ngNonBindable>&#123; connection, type? &#125;</code>, prueba un origen antes de guardarlo</td></tr>
+        <tr><td><code ngNonBindable>GET /sources</code></td><td>Sin cambios para quienes consultan; cada elemento añade <code ngNonBindable>type</code> y <code ngNonBindable>origin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="upgrade">Actualización</h2>
+<p>Un proveedor que tenía un origen a partir de sus ajustes se convierte una sola vez: su cadena de conexión pasa a ser una conexión y sus opciones pasan a ser un origen guardado con el mismo nombre. Consulta <a routerLink="/docs/connections/upgrade">Qué ocurre al actualizar</a>.</p>

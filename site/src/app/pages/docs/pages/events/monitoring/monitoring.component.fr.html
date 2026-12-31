@@ -1,0 +1,112 @@
+<!-- source: 187edb05f0cf6314 -->
+<h1>Voir ce qui se passe</h1>
+<p>Quand un événement ne fait pas ce que vous attendez, trois questions viennent d’abord : a-t-il été publié, qui l’a reçu, et cela a-t-il fonctionné ? Le serveur tient des chiffres pour chacune, par type d’événement et par abonné, et les montre sous l’onglet <strong>Aperçu</strong> de la page Événements, sur une page pour chaque type et chaque abonné, dans l’API et dans le terminal. Tout cela demande <code ngNonBindable>events:admin</code>, sauf la partie d’une page de type qui n’affiche pas de chiffres.</p>
+<h2 id="where">D’où vient chaque chiffre</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="D’où vient chaque chiffre de l’Aperçu (défile latéralement sur un écran étroit)">
+        <svg viewBox="0 0 740 360" role="img" aria-labelledby="ev-numbers-t ev-numbers-d" style="min-width: 640px">
+            <title id="ev-numbers-t">D’où vient chaque chiffre de l’Aperçu</title>
+            <desc id="ev-numbers-d">Les publiés et les livrés par type, et les livrés, échoués, réessayés et mis en dead letter par abonné, sont comptés en mémoire par la copie qui a fait le travail. Les en attente, en cours et morts sont lus dans le transport et partagés entre les copies sur un transport durable. Les envois et les pertes des sockets sont comptés par les sockets. Les événements publiés comme locaux (comme les lignes de journal) ne sont pas comptés. Un échantillonneur relève les totaux toutes les 10 secondes pour les graphiques.</desc>
+            <defs><marker id="ev-numbers-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="130" width="130" height="60" rx="6" class="dg-box dg-key"/>
+            <text x="65" y="148.5" text-anchor="middle"><tspan x="65" dy="0" class="dg-b">publish</tspan><tspan x="65" dy="16" class="dg-s">compteur du type :</tspan><tspan x="65" dy="16" class="dg-s">publiés</tspan></text>
+            <rect x="190" y="130" width="120" height="60" rx="6" class="dg-box "/>
+            <text x="250" y="164.5" text-anchor="middle"><tspan x="250" dy="0" class="dg-b">Bus d’événements</tspan></text>
+            <path d="M130,160 L188,160" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <rect x="390" y="0" width="350" height="70" rx="6" class="dg-box dg-key"/>
+            <text x="565" y="23.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Diffusion et handlers de groupe</tspan><tspan x="565" dy="16" class="dg-s">par abonné : livrés, échoués, réessayés,</tspan><tspan x="565" dy="16" class="dg-s">mis en dead letter · par type : livrés</tspan></text>
+            <rect x="390" y="100" width="350" height="70" rx="6" class="dg-box "/>
+            <text x="565" y="123.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Groupes du transport</tspan><tspan x="565" dy="16" class="dg-s">en attente, en cours, morts, planifiés</tspan><tspan x="565" dy="16" class="dg-s">lus dans le transport, pas comptés</tspan></text>
+            <rect x="390" y="200" width="350" height="56" rx="6" class="dg-box dg-key"/>
+            <text x="565" y="224.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Sockets d’événements</tspan><tspan x="565" dy="16" class="dg-s">trames envoyées, perdues, connexions</tspan></text>
+            <path d="M310,150 C350,150 350,35 388,35" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <path d="M310,160 L388,135" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <path d="M310,172 C350,172 350,228 388,228" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
+            <rect x="0" y="290" width="740" height="56" rx="6" class="dg-box dg-ghost"/>
+            <text x="370" y="314.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Échantillonneur : toutes les 10 secondes, les totaux et les 50 types et abonnés les plus actifs forment un point</tspan><tspan x="370" dy="16" class="dg-s">points de 10 secondes pour la dernière heure, puis de 5 minutes · en mémoire, perdus au redémarrage</tspan></text>
+            <text x="65" y="212" text-anchor="middle" class="dg-muted"><tspan x="65" dy="0" class="dg-s">les événements locaux (log:entry)</tspan><tspan x="65" dy="16" class="dg-s">ne sont pas comptés</tspan></text>
+            <text x="120" y="256" text-anchor="middle" class="dg-muted"><tspan x="120" dy="0" class="dg-s">Non enregistré : les événements</tspan><tspan x="120" dy="16" class="dg-s">qu’un abonné a reçus</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Les compteurs vivent dans la mémoire de chaque copie ; la taille des files vit dans le transport. Le serveur additionne les copies quand il répond. Un événement publié comme local n’est pas du trafic et n’est pas compté.</figcaption>
+</figure>
+<p>Les compteurs vivent dans la mémoire de chaque copie et comptent ce que cette copie a fait. La taille des files (<em>en attente</em>, <em>en cours</em>, <em>mortes</em>) n’est pas comptée : elle est lue dans le transport, donc sur un transport base de données ou RabbitMQ, chaque copie voit le même chiffre. Quand le serveur répond, il additionne les copies (<a routerLink="/docs/events/copies">faire tourner plusieurs copies</a>).</p>
+<h2 id="overview">L’onglet Aperçu</h2>
+<p>C’est le premier onglet pour une personne qui a <code ngNonBindable>events:admin</code> ; les autres gardent En direct en premier.</p>
+<ul>
+    <li><strong>Des tuiles</strong> pour les totaux : <em>Publiés</em>, <em>Livrés</em> et <em>En échec</em> (chacune avec son débit par seconde sur la dernière minute et un compte depuis le démarrage), <em>File d’attente</em> (en attente et en cours), <em>Lettres mortes</em>, <em>Connexions</em> (avec les sockets envoyés et perdus) et <em>Transport</em> (son nom, et « Non durable » quand un redémarrage lui fait perdre ses files). Une tuile <em>Copies</em> (avec le nombre de problèmes) et une tuile <em>Planifiés</em> apparaissent quand le serveur les a.</li>
+    <li><strong>Des graphiques</strong> sur 10 minutes, 1 heure ou 24 heures (<code ngNonBindable>range</code> dans l’adresse), actualisés toutes les 5, 10 ou 30 secondes ou pas du tout (mémorisé dans le navigateur). Un débit est un compte divisé par le pas du graphique ; un intervalle manquant est tracé à 0. La page ne redemande qu’une fois la réponse précédente arrivée, attend plus longtemps après chaque erreur (deux fois plus, jusqu’à une minute, jusqu’à ce qu’une réponse arrive) et cesse de demander tant que son onglet de navigateur est masqué.</li>
+    <li><strong>Types les plus actifs</strong> et <strong>abonnés</strong>. Les abonnés qui ont des échecs, des dead letters ou un retard viennent en premier. Les types que le serveur utilise pour lui-même (déclarés avec une audience interne, comme <code ngNonBindable>server:heartbeat</code>) sont masqués jusqu’à ce que vous activiez <strong>Afficher les types système</strong> (<code ngNonBindable>systypes=1</code> dans l’adresse) ; ils portent alors un badge Système.</li>
+    <li><strong>À surveiller</strong> liste un abonné qui a des dead letters, un échec dans la dernière heure, un retard qui a grandi depuis la lecture précédente, ou un retard que rien n’a servi pendant 60 secondes. Le serveur n’a pas de champ « le retard grandit » : la Console le déduit de deux lectures, donc juste après l’ouverture de la page, elle n’en a qu’une.</li>
+</ul>
+<h2 id="pages">Une page pour un type, une page pour un abonné</h2>
+<ul>
+    <li><strong><code ngNonBindable>/events/types/&lt;type&gt;</code></strong> : publiés, livrés, débit, dernière publication ; un graphique ; les abonnés qui y sont liés ; les événements récents ; les événements planifiés du type ; et <strong>Publier un événement de test</strong> (<code ngNonBindable>events:publish</code> ; désactivé, avec la raison, quand le type n’est pas publiable). Elle s’ouvre depuis une ligne du Catalogue, la Carte, l’onglet En direct et la boîte de dialogue d’un événement. Une personne sans <code ngNonBindable>events:admin</code> obtient quand même la page, sans chiffres ni liaisons, et elle le dit.</li>
+    <li><strong><code ngNonBindable>/events/subscribers/&lt;key&gt;</code></strong> : livrés, échoués, réessayés, mis en dead letter, débit, dernière livraison, dernier échec et son erreur (300 caractères au plus, jamais une pile d’appels) ; des graphiques ; les types qu’il reconnaît ; les événements récents ; pour un groupe, ses dead letters et ses <a routerLink="/docs/events/queues" fragment="console">actions</a>. Une clé que la liste n’a pas (par exemple <code ngNonBindable>flows.triggers</code>, que la liste remplace par une entrée par flux) n’affiche que des chiffres.</li>
+</ul>
+<h2 id="meaning">Ce que veulent dire les chiffres</h2>
+<table>
+    <thead>
+        <tr><th>Chiffre</th><th>Compte</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>published</strong> (par type)</td><td>les événements que le bus a acceptés, sur cette copie. <strong>Les événements locaux ne sont pas comptés</strong> : un événement publié comme <code ngNonBindable>local</code> ne quitte jamais le processus et n’est pas du trafic du déploiement. Le plus connu est <code ngNonBindable>log:entry</code>, un par ligne de journal capturée ; il n’est ni publié ni livré dans les chiffres. <code ngNonBindable>server:heartbeat</code> et <code ngNonBindable>log:remote</code> sont de vrais événements et sont comptés (comme types internes)</td></tr>
+        <tr><td><strong>delivered</strong></td><td>par abonné : les appels d’un handler de diffusion listé qui ont retourné, et les livraisons de groupe réussies. Par type : la même somme pour ce type. Un flux ou un job compte <em>lancé</em> et <em>repris</em> comme livré. La diffusion vers les sockets n’est pas un abonné ; ses trames sont dans <em>sockets sent</em></td></tr>
+        <tr><td><strong>failed</strong></td><td>chaque tentative échouée, reprises comprises : un handler qui a levé une erreur ou dépassé le délai. Un flux ou un job qui n’a pas pu démarrer ou reprendre</td></tr>
+        <tr><td><strong>retried</strong>, <strong>dead-lettered</strong></td><td>les tentatives qui ont été replanifiées ; les livraisons devenues dead letter</td></tr>
+        <tr><td><strong>pending</strong>, <strong>in flight</strong>, <strong>dead</strong></td><td>la vue du transport sur un groupe, à l’instant (non compté par la copie ; partagé entre les copies sur un transport durable)</td></tr>
+        <tr><td><strong>scheduled</strong></td><td>les événements différés en attente, dans les totaux et par type</td></tr>
+        <tr><td><strong>rate</strong></td><td>par seconde : publiés pour un type, livrés pour un abonné, d’après les six derniers échantillons de 10 secondes</td></tr>
+        <tr><td><strong>CPU</strong> (page Système, copies)</td><td>un pourcentage d’<strong>un cœur</strong>, qui peut donc dépasser 100 (deux cœurs occupés affichent 200). Le serveur indique aussi les cœurs qu’il peut utiliser (<code ngNonBindable>cpuCores</code> dans <code ngNonBindable>GET /status</code>, <code ngNonBindable>status.cores</code> dans un battement), et la Console affiche « 14,5 % de 8 cœurs »</td></tr>
+        <tr><td><strong>versions</strong></td><td><code ngNonBindable>GET /version</code>, <code ngNonBindable>capabilities.version</code> et <code ngNonBindable>serverVersion</code> de <code ngNonBindable>GET /api/qd/versions</code> sont la version du paquet du serveur. <code ngNonBindable>supportedVersions</code> et <code ngNonBindable>preferredVersion</code> sont des versions de l’API. Un battement signale la version de votre application si vous en donnez une</td></tr>
+        <tr><td><strong>since</strong></td><td>le démarrage de la copie qui répond. Les compteurs repartent de zéro à un redémarrage</td></tr>
+    </tbody>
+</table>
+<h2 id="not-recorded">Ce qui n’est pas enregistré</h2>
+<ul>
+    <li><strong>Quels événements un abonné a reçus.</strong> La page de l’abonné dit « not a delivery log ». <code ngNonBindable>GET /events/history?subscriber=&lt;key&gt;</code> répond <code ngNonBindable>&#123; "items": [], "total": 0, "recorded": false &#125;</code>, parce qu’aucun des transports fournis ne garde une livraison après son traitement. Un transport qui le fait peut l’offrir.</li>
+    <li><strong>Une série temporelle au-delà des dernières 24 heures</strong>, et tout ce qui traverse un redémarrage : les chiffres et les échantillons sont en mémoire.</li>
+    <li><strong>Un graphique pour un type peu actif.</strong> À chaque échantillon de 10 secondes, seuls les 50 types et abonnés les plus actifs reçoivent un point (ceux qui ont de l’activité ou un retard). Un type qui n’en a jamais fait partie n’a pas d’historique (404 <code ngNonBindable>no_history</code>) ; sa page montre alors la dernière heure d’après sa propre réponse.</li>
+    <li><strong>Les types que personne n’a déclarés</strong> : <strong>200 noms distincts</strong> au plus sont comptés un par un, de la même façon sur les trois serveurs, et le reste est compté ensemble sous <code ngNonBindable>(other undeclared)</code>, si bien que des noms de types inventés ne peuvent pas évincer les vrais. Un type déclaré n’est jamais écarté pour faire place à un type non déclaré. Le même budget vaut pour les types cumulés sur les copies.</li>
+</ul>
+<h2 id="api">Routes et commandes</h2>
+<p>Toutes sous <code ngNonBindable>/api/v1/qd</code>, toutes en <code ngNonBindable>events:admin</code>. Chacune répond 200 <code ngNonBindable>&#123; "enabled": false &#125;</code> quand les chiffres sont désactivés.</p>
+<table>
+    <thead>
+        <tr><th>Route</th><th>Réponse</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /events/stats?types=&amp;subscribers=&amp;copy=&amp;internal=</code></td><td>les totaux, les types et abonnés les plus actifs (de 1 à 100 chacun, 10 par défaut), cumulés sur les copies (<code ngNonBindable>copy=&lt;instanceId&gt;</code> en lit une seule, voir <a routerLink="/docs/events/copies" fragment="summed">plusieurs copies</a>). Une ligne de <code ngNonBindable>types</code> porte <code ngNonBindable>internal: true</code> quand le type est déclaré avec une audience interne ; <code ngNonBindable>internal=0</code> (ou <code ngNonBindable>false</code>) retire ces lignes de <code ngNonBindable>types</code> et les suivantes remontent, tandis que les totaux les comptent toujours ; <code ngNonBindable>1</code>, <code ngNonBindable>true</code> ou rien les garde ; toute autre valeur est un 400</td></tr>
+        <tr><td><code ngNonBindable>GET /events/stats/history?from=&amp;to=&amp;step=&amp;type=&amp;subscriber=</code></td><td>des points <code ngNonBindable>&#123; t, published, delivered, failed, pending, inFlight, dead &#125;</code>. <code ngNonBindable>from</code> et <code ngNonBindable>to</code> en secondes epoch, par défaut la dernière heure ; <code ngNonBindable>step</code> vaut 10 dans la dernière heure, sinon 300, ou de 10 à 86400. Les trois premiers sont des comptes sur l’intervalle qui se termine à <code ngNonBindable>t</code>, les autres sont des jauges</td></tr>
+        <tr><td><code ngNonBindable>GET /events/types/&lt;type&gt;/stats</code></td><td>un type (avec <code ngNonBindable>internal</code> quand c’est le cas), avec la dernière heure ; 404 <code ngNonBindable>unknown_type</code></td></tr>
+        <tr><td><code ngNonBindable>GET /events/subscribers/&lt;key&gt;/stats</code></td><td>un abonné ; 404 <code ngNonBindable>unknown_subscriber</code>, aussi pour un flux ou un job que vous ne pouvez pas lire (la réponse est exactement celle d’un abonné qui n’existe pas)</td></tr>
+        <tr><td><code ngNonBindable>GET /events/history?subscriber=&lt;key&gt;</code></td><td>voir plus haut</td></tr>
+    </tbody>
+</table>
+<p>L’historique des 50 types les plus actifs, qui reçoit un point toutes les 10 secondes, liste d’abord les types déclarés non internes, puis les types déclarés internes, puis les types non déclarés. Une requête incorrecte est un 400 <code ngNonBindable>&#123; "error", "field", "code": "invalid_request" &#125;</code>. Dans le terminal : <code ngNonBindable>events stats [--type &lt;type&gt;] [--subscriber &lt;key&gt;] [--top &lt;n&gt;] [--json]</code>.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://server.example/api/v1/qd/events/stats?types=5&amp;subscribers=5"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "enabled": true, "instanceId": "230a82a6-…", "instances": 1, "copies": 1, "since": "2026-12-25T23:16:10.431Z",
+  "totals": &#123; "published": 5, "delivered": 4, "failed": 1, "pending": 0, "inFlight": 0, "dead": 1,
+             "socketsSent": 0, "socketsDropped": 0, "connections": 0,
+             "rates": &#123; "published": 0.5, "delivered": 0.4, "failed": 0.1 &#125; &#125;,
+  "types": [ &#123; "type": "order:created", "published": 3, "delivered": 3, "rate": 0.3 &#125; ],
+  "subscribers": [ &#123; "key": "shop.fails", "kind": "handler", "source": "shop", "group": "shop.fails",
+                    "delivered": 0, "failed": 1, "deadLettered": 1, "dead": 1, "lastError": "nope" &#125; ]
+&#125;</code></pre>
+</div>
+<h2 id="off">Désactiver les chiffres</h2>
+<p>Compter coûte une lecture d’horloge, une recherche dans une table et des incréments d’entiers par publication et par appel de handler. Pour l’arrêter, ainsi que l’échantillonneur, réglez l’option <code ngNonBindable>eventStats: false</code> (Node.js), <code ngNonBindable>event_stats=False</code> (Python) ou <code ngNonBindable>EventStats = false</code> (.NET), ou la variable d’environnement <code ngNonBindable>QD_EVENT_STATS=0</code>. Les routes répondent alors <code ngNonBindable>&#123; "enabled": false &#125;</code>.</p>
+<h2 id="debugging">Quand quelque chose ne se produit pas</h2>
+<ol>
+    <li>Ouvrez la page du type. <strong>Publiés 0</strong> : rien ne l’a publié sur aucune des copies que vous regardez ; vérifiez l’éditeur, la <a routerLink="/docs/events/declaring">déclaration</a> et <code ngNonBindable>events publish</code>.</li>
+    <li>Publié, mais aucun abonné n’est lié : le motif de personne ne correspond. <a routerLink="/docs/events/subscribers">La Carte</a> montre les types sans réaction.</li>
+    <li>Un abonné lié avec <strong>failed</strong> au-dessus de 0 : lisez <em>last error</em>, puis les dead letters de son groupe.</li>
+    <li><strong>pending</strong> grandit et <strong>in flight</strong> vaut 0 : le groupe est en pause, limité en débit, ou aucune copie ne le consomme. Voir <a routerLink="/docs/events/queues">Les groupes sont les files</a> et <a routerLink="/docs/events/copies">plusieurs copies</a>.</li>
+</ol>

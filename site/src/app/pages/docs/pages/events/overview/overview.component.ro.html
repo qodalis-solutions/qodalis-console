@@ -1,0 +1,95 @@
+<!-- source: 936346286ee0e84c -->
+<h1>Evenimente: prezentare generală</h1>
+<p>Serverul are o singură <strong>magistrală de evenimente</strong>. Tot ce schimbă ceva o anunță acolo: un job a rulat, a fost creat un utilizator, o rulare de flux a eșuat, un plugin și-a schimbat setările. Alte părți ascultă: <strong>socketul de evenimente</strong> trimite evenimentele către Consolă și către paginile tale, un <strong>flux</strong> sau un <strong>job</strong> poate porni dintr-un eveniment, iar codul tău poate reacționa în câteva rânduri. Această secțiune explică cum funcționează evenimentele, cine primește ce eveniment, cum asculți și publici în cod, ce rulează dedesubt (transportul) și cum vezi totul în Consolă.</p>
+<h2 id="pieces">Piesele</h2>
+<table>
+    <thead>
+        <tr><th>Piesa</th><th>Ce este</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Eveniment</td><td>Un tip (<code ngNonBindable>job:failed</code>), niște date și un plic: <code ngNonBindable>id</code>, <code ngNonBindable>time</code>, <code ngNonBindable>source</code> și câmpurile lanțului, de mai jos</td></tr>
+        <tr><td>Declarație</td><td>Pluginul spune: acest tip există, iată cine îl poate vedea și ce câmpuri părăsesc serverul</td></tr>
+        <tr><td>Magistrala</td><td>Primește fiecare eveniment, îl verifică și îl dă abonaților și transportului</td></tr>
+        <tr><td>Abonați</td><td>Cod care ascultă: un abonat <strong>broadcast</strong> vede fiecare eveniment al acestei copii; un abonat de <strong>grup</strong> primește fiecare eveniment o singură dată, din toate copiile</td></tr>
+        <tr><td>Transport</td><td>Ce duce evenimentele între copiile serverului: memoria, o bază de date sau RabbitMQ</td></tr>
+        <tr><td>Socket-uri</td><td>Conexiuni WebSocket care trimit evenimentele pe care o persoană are voie să le vadă</td></tr>
+        <tr><td>Catalog</td><td>Lista tuturor tipurilor declarate, cu publicul și câmpurile lor</td></tr>
+    </tbody>
+</table>
+<h2 id="envelope">Plicul</h2>
+<p>Fiecare eveniment are:</p>
+<ul>
+    <li><code ngNonBindable>id</code>: un UUID</li>
+    <li><code ngNonBindable>type</code>: de exemplu <code ngNonBindable>invoice:paid</code>, cel mult 200 de caractere</li>
+    <li><code ngNonBindable>time</code>: când s-a întâmplat, după ceasul serverului</li>
+    <li><code ngNonBindable>source</code>: cine l-a publicat: <code ngNonBindable>core</code> pentru server însuși, numele pachetului pentru un plugin, <code ngNonBindable>manual</code> pentru o persoană care a folosit <code ngNonBindable>events publish</code></li>
+    <li><code ngNonBindable>data</code>: un obiect JSON, de cel mult 256 KB</li>
+    <li><code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code> și <code ngNonBindable>hops</code>: lanțul (mai jos)</li>
+</ul>
+<h2 id="chains">Lanțuri și limita de salturi</h2>
+<p>Când un handler publică un eveniment în timp ce îl tratează pe altul, evenimentul nou îl ia pe primul drept cauză: același <code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code> egal cu id-ul primului eveniment și <code ngNonBindable>hops</code> mai mare cu unu. Consola le folosește ca să deseneze ce a dus la ce. Un lanț de peste <strong>16 evenimente</strong> este abandonat și consemnat în jurnal o singură dată pe tip și pe minut. Așa nu pot rula la nesfârșit două fluxuri sau două joburi care se pornesc unul pe altul. Un job care pornește la <code ngNonBindable>job:completed</code> al altui job, iar acela la al acestuia, se oprește după 16 ture.</p>
+<h2 id="quick">Un prim eveniment</h2>
+<p>Serverul Node, în câteva rânduri. Mai întâi declari tipul, apoi reacționezi, apoi publici.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>import &#123; createQdServer, eventFields &#125; from '@qodalis/server-node';
+
+const &#123; eventBus, builder &#125; = createQdServer(&#123; /* ... */ &#125;);
+
+// 1. Declare the type: who may see it, and which fields of its data leave the server
+builder.pluginServices.get('events.catalog').add('billing', [
+    &#123;
+        type: 'invoice:paid',
+        description: 'An invoice was paid',
+        group: 'Billing',
+        audience: &#123; permission: 'billing:read' &#125;,
+        schema: eventFields('invoiceId', 'actor'),
+    &#125;,
+]);
+
+// 2. React: a broadcast subscriber of this copy
+eventBus.subscribe('invoice:paid', async (event) =&gt; &#123;
+    console.log('paid', event.data.invoiceId);
+&#125;);
+
+// 3. Publish
+await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42', actor: 'alice' &#125;);</code></pre>
+</div>
+<h2 id="python">Același lucru în Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server import create_qd_server
+from qodalis_server_server_abstractions import QdEventDeclaration, event_fields
+
+result = create_qd_server()
+
+# 1. Declare the type: who may see it, and which fields of its data leave the server
+result.builder.plugin_services.get("events.catalog").add("billing", [
+    QdEventDeclaration(
+        type="invoice:paid",
+        description="An invoice was paid",
+        group="Billing",
+        audience=&#123;"permission": "billing:read"&#125;,
+        schema=event_fields("invoiceId", "actor"),
+    ),
+])
+
+# 2. React: a broadcast subscriber of this copy
+result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.data["invoiceId"]))
+
+# 3. Publish
+await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
+</div>
+<p class="note">Exemplele pentru .NET vor fi adăugate când este gata portul. Serverele Python și Node publică și declară aceleași evenimente și au același API; diferă doar codul pe care îl scrii pentru magistrală.</p>
+<h2 id="next">Ce citești mai departe</h2>
+<ul>
+    <li><a routerLink="/docs/events/how-it-works">Cum funcționează evenimentele, în imagini</a>: drumul unui eveniment, grupurile, abonații de sistem</li>
+    <li><a routerLink="/docs/events/declaring">Declararea evenimentelor</a>: public, câmpuri, proprietate, tipuri proprii</li>
+    <li><a routerLink="/docs/events/sockets">Socket-uri</a>: protocolul v2 cadru cu cadru, v1, tichete, origine, limite</li>
+    <li><a routerLink="/docs/events/subscribing">Abonarea în cod</a>: broadcast, grupuri, grupuri în lot, reîncercări, dead letters</li>
+    <li><a routerLink="/docs/events/transports">Transporturi</a>: memorie, bază de date, RabbitMQ și ce garantează fiecare</li>
+    <li><a routerLink="/docs/events/subscribers">Cine se abonează la ce</a>, <a routerLink="/docs/events/monitoring">cum vezi ce se întâmplă</a>, <a routerLink="/docs/events/queues">grupurile sunt cozile</a>, <a routerLink="/docs/events/copies">mai multe copii</a></li>
+    <li><a routerLink="/docs/events/outbox">Outbox-ul</a>: scrie un eveniment în aceeași tranzacție cu modificarea</li>
+    <li><a routerLink="/docs/events/api-and-commands">API și comenzi</a> și <a routerLink="/docs/events/console">pagina Evenimente</a></li>
+    <li><a href="https://cli.qodalis.com/docs/security-and-deployment">Securitate și implementare</a>: mai multe copii, gazde, tichete</li>
+</ul>

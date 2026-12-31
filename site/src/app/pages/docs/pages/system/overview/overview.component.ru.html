@@ -1,0 +1,49 @@
+<!-- source: 9006661540fc02ca -->
+<h1>Страница «Система»</h1>
+<p>
+    «Система» — это место, где вы смотрите на сам сервер, а не на отдельный плагин. Это одна страница, на которой до восьми вкладок; вкладка показывается только тому, кто может ею пользоваться.
+    Страница для администраторов: она говорит, на какой вопрос отвечает каждая вкладка и где находится её собственное руководство.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/system-server.webp" alt="Страница «Система», вкладка «Сервер»: что это за сервер и запущенные копии" loading="lazy" />
+    <figcaption>Страница «Система», вкладка «Сервер»</figcaption>
+</figure>
+
+<h2 id="how-it-works">Как работают вкладки</h2>
+<ul>
+    <li>Вкладка входит в адрес: <code ngNonBindable>/system/&lt;tab&gt;</code>, например <code ngNonBindable>/system/health</code>. Старый адрес <code ngNonBindable>/config</code> ведёт на вкладку «Настройки».</li>
+    <li>Вкладки, которой вам нельзя пользоваться, нет в панели, а её адрес отправляет вас на вкладку «Сервер».</li>
+    <li>Администратор может скрыть вкладку «API-токены» в меню; по её адресу она всё равно открывается.</li>
+    <li>Каждая вкладка отказывает независимо: ошибка показывается на месте, с кнопкой «Повторить», а остальные вкладки продолжают работать.</li>
+</ul>
+
+<h2 id="tabs">Какая вкладка для какого вопроса</h2>
+<table>
+    <thead><tr><th>Вопрос</th><th>Вкладка</th></tr></thead>
+    <tbody>
+        <tr><td>Что это за сервер, какой версии и сколько копий запущено?</td><td><strong>Сервер</strong>. Если копий несколько, она перечисляет каждую копию, её плагины и то, что она выполняет, а также проблемы, например плагин, который не запущен нигде. См. <a routerLink="/docs/events/copies">«Несколько копий»</a>.</td></tr>
+        <tr><td>Чему равна настройка и как её изменить?</td><td><strong>Настройки</strong> (<code ngNonBindable>config:read</code>): настройки сервера и его плагинов, сгруппированные по поставщикам. Настройки, которые могут меняться во время работы, можно редактировать.</td></tr>
+        <tr><td>Какие базы данных, кэши и брокеры использует сервер?</td><td><strong>Подключения</strong>. См. <a routerLink="/docs/connections/overview">«Подключения»</a>.</td></tr>
+        <tr><td>Где хранятся пароли и ключи?</td><td><strong>Секреты</strong>. См. <a routerLink="/docs/secrets/overview">«Секреты»</a>.</td></tr>
+        <tr><td>Как входит скрипт или ИИ-клиент?</td><td><strong>API-токены</strong>. Токен содержит только те права, которые вы выбрали. Видны ваши токены; чьи угодно — с правом <code ngNonBindable>tokens:read</code>.</td></tr>
+        <tr><td>Работает ли всё, что нужно серверу?</td><td><strong>Состояние</strong>. См. <a routerLink="/docs/system/health">«Состояние»</a>.</td></tr>
+        <tr><td>Что сервер хранит про запас?</td><td><strong>Кэш</strong>: его пространства имён и записи, с возможностью их очистить. См. <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">один механизм кэширования</a>.</td></tr>
+        <tr><td>Что видит посетитель, когда что-то ломается?</td><td><strong>Страницы ошибок</strong>: страницы для 404, 403, 500 и обслуживания (503) с предпросмотром для компьютера и телефона и переключателем <em>Режим обслуживания</em>. Для сохранения нужно право записи настроек.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Состояние</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">Обзор и состояние</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Console: обзор</span>
+    </a>
+</div>

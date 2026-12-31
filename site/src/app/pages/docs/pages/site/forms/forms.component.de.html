@@ -1,0 +1,64 @@
+<!-- source: 9f84fc404a5d014d -->
+<h1>Formulare und Einsendungen</h1>
+<p>
+    Mit einem Formular auf einer Seite können Besucher dir schreiben. Diese Seite richtet sich an Redakteure, die Formulare hinzufügen, und an alle, die lesen,
+    was Besucher senden. Einsendungen sind personenbezogene Daten: Nur Inhaber von <code ngNonBindable>site:forms</code> können sie lesen.
+</p>
+
+<h2 id="add-form">Ein Formular hinzufügen</h2>
+<ol>
+    <li>Öffne die Website und wähle <strong>Formulare</strong> in der Gruppe Inhalt. Du siehst die Formulare der Website.</li>
+    <li>Lege ein Formular an: Gib ihm einen Namen und 1 bis 30 typisierte Felder (zum Beispiel einen Namen, eine E-Mail-Adresse und eine Nachricht).</li>
+    <li>Lege fest, was Besucher sehen: die Beschriftung der Schaltfläche zum Absenden, eine Erfolgsmeldung, eine Fehlermeldung und, falls nötig, eine Einwilligungszeile.</li>
+    <li>Öffne eine Seite, füge den Block <em>form</em> hinzu und wähle dein Formular.</li>
+    <li>Veröffentliche die Website. Besucher sehen jetzt das Formular.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-forms.webp" alt="Der Abschnitt Formulare einer Website: die Liste der Formulare mit der Anzahl der Einsendungen" loading="lazy" />
+    <figcaption>Formulare einer Website</figcaption>
+</figure>
+
+<h2 id="what-happens">Was passiert, wenn ein Besucher es absendet</h2>
+<ul>
+    <li>Der Server prüft jedes Feld, verwirft Felder, die das Formular nicht deklariert, und speichert die Einsendung. Besucher melden sich nicht an.</li>
+    <li>Der Besucher kehrt mit einer Meldung „gesendet“ zur Seite zurück, oder mit einer Fehlermeldung, die dieselbe Seite anzeigt.</li>
+    <li>Das Formular hat ein verstecktes Feld, das Menschen nie ausfüllen. Eine Einsendung, die es ausfüllt, wird als <em>Spam</em> gespeichert und als Erfolg beantwortet.</li>
+    <li>Mehr als 10 Einsendungen pro Stunde von einer Adresse an ein Formular werden abgelehnt (die Einstellung <code ngNonBindable>submissionsPerHour</code>). Der Server behält einen gesalzenen Hash der Adresse, nicht die Adresse.</li>
+    <li>Eine Einsendung ist höchstens 64 KB groß.</li>
+    <li>Inhaber von <code ngNonBindable>site:forms</code> bekommen eine Benachrichtigung, wenn beim Formular <em>Benachrichtigen</em> an ist.</li>
+</ul>
+
+<h2 id="read">Die Einsendungen lesen</h2>
+<ol>
+    <li>Öffne ein Formular und seine <strong>Einsendungen</strong>. Du siehst sie, die neueste zuerst, mit einem Status.</li>
+    <li>Öffne eine, um sie zu lesen. Markiere sie: <em>Neu</em>, <em>Gelesen</em>, <em>Genehmigt</em>, <em>Abgelehnt</em>, <em>Erledigt</em> oder <em>Spam</em>.</li>
+    <li>Exportiere die Liste als CSV. Zellen, die mit einem Zeichen beginnen, das eine Tabellenkalkulation als Formel ausführen würde, werden entschärft.</li>
+    <li>Lösche die, die du nicht mehr brauchst. Ein Formular kann sie auch nach einer Anzahl von Tagen löschen (<em>Aufbewahrungstage</em>).</li>
+</ol>
+
+<h2 id="after-submit">Etwas tun, wenn ein Formular gesendet wird</h2>
+<p>
+    Die Console zeigt in Sätzen, was nach einer Einsendung passiert. Sie kann dir eine E-Mail schicken, dich benachrichtigen, eine Aufgabe anlegen,
+    eine Adresse aufrufen oder einen Flow ausführen, aus fertigen Rezepten. Dafür braucht es das Flows-Plugin. Das Ereignis
+    <code ngNonBindable>site:form-submitted</code> kann auch einen eigenen <a routerLink="/docs/flows/triggers">Flow</a> starten.
+    Auch eine <em>Schaltfläche</em> kann einen Flow starten: Der Abschnitt Flows listet auf, was die Website tut, jeweils mit einem Schalter.
+</p>
+
+<h2 id="delete">Ein Formular löschen</h2>
+<p>Ein Formular, das eine Seite verwendet, lässt sich nicht löschen: Die Console listet die Seiten auf, die es verwenden.</p>
+
+<h2 id="next">Weiter</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Veröffentlichen und Versionen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Befehle und MCP-Tools</span>
+    </a>
+</div>

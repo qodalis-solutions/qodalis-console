@@ -1,0 +1,418 @@
+<!-- source: 042cc0fcc228de31 -->
+<h1>数据提供程序</h1>
+<p>Reports 插件本身不认识任何数据源。每个数据集都通过一个<strong>数据提供程序</strong>读取数据，提供程序由 <code ngNonBindable>source: &#123; provider, source, query?, model?, options? &#125;</code> 中的 <code ngNonBindable>provider</code> id 找到。插件维护一个提供程序注册表，并通过同一个接口调用它们。内置了两个；任何插件或宿主都可以再添加。</p>
+<table>
+    <thead>
+        <tr><th>提供程序</th><th>读取</th><th>查询</th><th>可视化构建器</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>data-explorer</code></td><td>服务器数据浏览器的每个数据源：SQL（PostgreSQL、SQL Server、MySQL、SQLite）、Mongo、Elasticsearch、Redis 等</td><td>支持，使用该数据源自己的语言</td><td>方言已知的 SQL 数据源</td></tr>
+        <tr><td><code ngNonBindable>code</code></td><td>你在代码中注册的处理函数</td><td>不支持</td><td>不支持</td></tr>
+        <tr><td>你自己的</td><td>任何内容：REST API、Prometheus、电子表格、某条命令的输出</td><td>取决于你是否支持</td><td>取决于你能否编译模型</td></tr>
+    </tbody>
+</table>
+<p>报表只保存提供程序 id 和数据源名称，所以之后被移除的提供程序只会让它的数据集失败（<code ngNonBindable>unknown_source</code>），不会让整份报表失败。</p>
+<h2 id="the-data-explorer-provider"><code ngNonBindable>data-explorer</code> 提供程序</h2>
+<p>通过服务器的 <code ngNonBindable>data-explorer</code> 服务读取，使用插件自己的访问权限（审计日志中的来源为 <code ngNonBindable>reports</code>），只读。即使没有任何数据源，每台服务器上也都有这个服务，此时 <code ngNonBindable>sources</code> 列表为空。</p>
+<p><strong>查询。</strong>带 <code ngNonBindable>&#64;name</code> 参数的 SQL（或该数据源的语言）。只绑定查询用到的名称；字符串和注释中的名称以及 <code ngNonBindable>&#64;&#64;x</code>（SQL Server 变量）都会被忽略。日期范围 <code ngNonBindable>range</code> 绑定为 <code ngNonBindable>&#64;range_from</code> 和 <code ngNonBindable>&#64;range_to</code>；数组值（<code ngNonBindable>multiEnum</code>）会在 <code ngNonBindable>IN (&#64;x)</code> 中展开。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+<pre ngNonBindable><code>&#123; "id": "failed", "source": &#123; "provider": "data-explorer", "source": "main",
+    "query": "SELECT job, COUNT(*) AS runs FROM job_runs WHERE status = 'failed' AND started_at &gt;= &#64;range_from AND started_at &lt; &#64;range_to GROUP BY job ORDER BY runs DESC" &#125; &#125;</code></pre>
+</div>
+<p>无法绑定参数的数据源会拒绝带参数的数据集（<code ngNonBindable>parameters_unsupported</code>）。查询会按只读检查（数据浏览器的检查，加上驱动支持时数据源的只读事务），并受 <code ngNonBindable>timeoutSeconds</code> 和 <code ngNonBindable>maxRows</code> 限制。</p>
+<p><strong>构建器。</strong><a routerLink="/docs/reports/definitions" fragment="visual-builder-model">模型</a>会按数据源的方言（<code ngNonBindable>postgres</code>、<code ngNonBindable>mssql</code>、<code ngNonBindable>mysql</code>、<code ngNonBindable>sqlite</code>）编译成 SQL：同一个模型在三种服务器上得到同样的 SQL。没有方言的数据源会返回 <code ngNonBindable>builder_unsupported</code>。Console 中的<em>显示查询</em>（以及 <code ngNonBindable>POST /reports/compile</code>）会返回编译后的查询及其参数。</p>
+<p>Console 的数据浏览器页面有一个<strong>参数面板</strong>（名称和值的行），用于同样的 <code ngNonBindable>&#64;name</code> 绑定，这样你可以先试运行查询，再把它用到报表里。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-data-explorer-parameters.webp" alt="数据浏览器的参数面板：一条带 &#64;from 和 &#64;to 的查询及其取值" loading="lazy" />
+    <figcaption>先在数据浏览器中试运行带参数的查询</figcaption>
+</figure>
+<p><strong>谁可以使用数据源。</strong>在某个数据源上编写报表，需要数据浏览器对它的查询权限（否则返回 <code ngNonBindable>source_forbidden</code>）；运行已保存的报表则不需要（详见<a routerLink="/docs/reports/permissions">权限与安全</a>）。</p>
+<h2 id="the-code-provider"><code ngNonBindable>code</code> 提供程序</h2>
+<p>在代码中注册的处理程序。此时报表写作 <code ngNonBindable>source: &#123; provider: "code", source: "&lt;id&gt;" &#125;</code>，不带查询。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+<pre ngNonBindable><code>const builder = new QdReportsBuilder()
+    .addDataSource(
+        'app.signups',
+        async (params, ctx) =&gt; &#123;
+            // params: every report parameter, plus range_from / range_to for a dateRange,
+            // and the resolved &#123; from, to &#125; under the parameter's own key
+            const rows = await db.signupsBetween(params.range_from as string, params.range_to as string, ctx.maxRows);
+            return &#123; columns: ['day', 'signups'], rows: rows.map((r) =&gt; [r.day, r.n]) &#125;; // or objects
+        &#125;,
+        &#123;
+            title: 'Sign-ups',
+            description: 'Accounts created per day',
+            params: [&#123; key: 'range', label: 'Period', type: 'dateRange', default: 'last-30-days' &#125;],
+        &#125;,
+    );</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>async def signups(params, ctx):
+    # params: every report parameter, plus range_from / range_to; ctx: user, signal, max_rows, time_zone, services
+    rows = await db.signups_between(params["range_from"], params["range_to"], ctx.max_rows)
+    return &#123;"columns": ["day", "signups"], "rows": [[r.day, r.n] for r in rows]&#125;   # or a list of dicts
+
+builder.add_data_source(
+    "app.signups", signups,
+    &#123;"title": "Sign-ups", "description": "Accounts created per day",
+     "params": [&#123;"key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days"&#125;]&#125;,
+)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+<pre ngNonBindable><code>cli.AddReports(r =&gt; r.AddDataSource(
+    "app.signups",
+    async (p, ctx) =&gt;
+    &#123;
+        // p: every report parameter, plus range_from / range_to; ctx: User, Signal, MaxRows, TimeZone, Services
+        var rows = await db.SignupsBetweenAsync((string)p["range_from"]!, (string)p["range_to"]!, ctx.MaxRows);
+        return ExecutedDataset.Of(["day", "signups"], rows.Select(x =&gt; new object?[] &#123; x.Day, x.N &#125;).ToArray());
+    &#125;,
+    new ReportSourceInfo
+    &#123;
+        Title = "Sign-ups",
+        Description = "Accounts created per day",
+        Capabilities = new ReportSourceCapabilities
+        &#123;
+            Params = [new ReportParameter &#123; Key = "range", Label = "Period", Type = "dateRange" &#125;],
+        &#125;,
+    &#125;));</code></pre>
+</div>
+<ul>
+    <li>处理程序返回的行可以是数组（配合 <code ngNonBindable>columns</code>），也可以是对象（列取自第一个对象的键）。当推断不够用时，请声明更详细的列（<code ngNonBindable>&#123; key, type, label, format &#125;</code>）。</li>
+    <li>声明的 <code ngNonBindable>params</code> 会在 Console 构建器中提供给用户（一键“将这些参数添加到报表”）。它们是对处理程序的说明，并不限制它实际收到什么。</li>
+    <li><code ngNonBindable>ctx</code> 包含已登录的用户、一个中止信号（运行超时或被取消时停止工作）、<code ngNonBindable>maxRows</code>、这次运行的 <code ngNonBindable>timeZone</code>，以及服务器的各项服务。</li>
+    <li>在 <code ngNonBindable>code</code> 数据源上编写报表需要 <code ngNonBindable>reports:admin</code>，因为处理程序是拥有服务器权限的任意代码。<strong>运行</strong>由它生成的报表只需要 <code ngNonBindable>reports:run</code>。</li>
+</ul>
+<h2 id="writing-your-own-provider">编写你自己的提供程序</h2>
+<p>提供程序是一个对象（在 Python 和 .NET 中是一个类），包含：</p>
+<table>
+    <thead>
+        <tr><th>成员</th><th>必需</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>id</code></td><td>是</td><td><code ngNonBindable>^[a-z0-9][a-z0-9._-]&#123;0,63&#125;$</code>（<code ngNonBindable>rest</code>、<code ngNonBindable>prometheus</code> 等）</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>是</td><td>显示在 Console 的数据源选择器中</td></tr>
+        <tr><td><code ngNonBindable>sources(caller?)</code></td><td>是</td><td>该调用者在<strong>编写</strong>报表时可以使用的数据源（没有调用者时：全部）。每个数据源有 <code ngNonBindable>id</code>、<code ngNonBindable>title</code>、可选的 <code ngNonBindable>description</code>、<code ngNonBindable>language</code>（编辑器的语言：<code ngNonBindable>sql</code>、<code ngNonBindable>json</code>、<code ngNonBindable>promql</code>、<code ngNonBindable>text</code>）、<code ngNonBindable>dialect</code> 和 <code ngNonBindable>capabilities</code></td></tr>
+        <tr><td><code ngNonBindable>canUse(caller, source)</code></td><td>是</td><td>该调用者能否在这个数据源上编写报表（否则返回 <code ngNonBindable>source_forbidden</code>）</td></tr>
+        <tr><td><code ngNonBindable>execute(request)</code></td><td>是</td><td>读取数据</td></tr>
+        <tr><td><code ngNonBindable>schema(source, caller?)</code></td><td>否</td><td>带类型的表和列，供构建器和列选择器使用</td></tr>
+        <tr><td><code ngNonBindable>compile(source, model, params, &#123; lenient &#125;)</code></td><td>否</td><td>把构建器模型转换成你的查询语言；没有它时模型会被拒绝（<code ngNonBindable>builder_unsupported</code>）</td></tr>
+        <tr><td><code ngNonBindable>validate(dataset, caller?)</code></td><td>否</td><td>保存报表时检查数据集的 <code ngNonBindable>query</code> 和 <code ngNonBindable>options</code>；出错时抛出 <code ngNonBindable>ReportError</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>capabilities</code> 告诉 Console 该提供什么：<code ngNonBindable>query</code>（“查询”标签页，带 <code ngNonBindable>language</code> 语言的编辑器）、<code ngNonBindable>builder</code>（“可视化”标签页）、<code ngNonBindable>schema</code>、<code ngNonBindable>parameters</code>（数据源可以接收报表参数）和 <code ngNonBindable>params</code>（数据源声明的参数，如代码处理程序）。既没有查询也没有构建器的数据源只显示它声明的参数。没有 <code ngNonBindable>capabilities.query</code> 的提供程序会拒绝查询（<code ngNonBindable>query_unsupported</code>）。</p>
+<p><code ngNonBindable>execute</code> 收到的内容：</p>
+<table>
+    <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>source</code>、<code ngNonBindable>query</code>、<code ngNonBindable>model</code>、<code ngNonBindable>options</code></td><td>数据集的 <code ngNonBindable>source</code></td></tr>
+        <tr><td><code ngNonBindable>parameters</code></td><td>每个报表参数（日期范围为 <code ngNonBindable>&lt;key&gt;_from</code> 和 <code ngNonBindable>&lt;key&gt;_to</code>），加上数据集的 <code ngNonBindable>params</code> 映射</td></tr>
+        <tr><td><code ngNonBindable>resolved</code></td><td>解析后的参数（日期范围为 <code ngNonBindable>&#123; from, to &#125;</code>），供更喜欢这种形式的提供程序使用</td></tr>
+        <tr><td><code ngNonBindable>maxRows</code>、<code ngNonBindable>timeoutMs</code>、<code ngNonBindable>signal</code></td><td>行数上限、这次运行剩余的时间、一个中止信号</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code>、<code ngNonBindable>user</code>、<code ngNonBindable>caller</code></td><td>这次运行的 IANA 时区、运行它的人，以及调用者（按计划运行时没有）</td></tr>
+        <tr><td><code ngNonBindable>services</code>、<code ngNonBindable>origin</code></td><td>服务器的各项服务；<code ngNonBindable>origin</code> 始终为 <code ngNonBindable>reports</code></td></tr>
+    </tbody>
+</table>
+<p>它返回 <code ngNonBindable>&#123; columns?, rows, truncated? &#125;</code>：行为数组或对象，列为键或 <code ngNonBindable>&#123; key, type, label, format &#125;</code>。最多返回 <code ngNonBindable>maxRows</code> 行，提前停止时设置 <code ngNonBindable>truncated</code>。</p>
+<h3 id="complete-example-a-rest-json-provider">完整示例：REST/JSON 提供程序</h3>
+<p>一个名为 <code ngNonBindable>rest</code> 的提供程序，从 HTTP 端点读取 JSON。宿主配置各个<strong>数据源</strong>（名称、URL、响应中行所在的位置、字段，以及哪些报表参数成为查询字符串的值）。数据集可以用 <code ngNonBindable>options.rows</code> 覆盖行所在的位置。提供程序声明自己的参数，为列选择器提供架构，并在保存报表时校验 <code ngNonBindable>options</code>。在它上面编写报表需要 <code ngNonBindable>reports:admin</code>。</p>
+<p>注册之后，使用它的数据集如下：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "id": "signups",
+  "source": &#123; "provider": "rest", "source": "signups", "options": &#123; "rows": "data.items" &#125; &#125; &#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123;
+    ReportError,
+    type IReportDataProvider,
+    type ReportDataRequest,
+    type ReportDataResult,
+    type ReportParameter,
+    type ReportSourceInfo,
+    type ReportsCaller,
+    type SourceSchema,
+&#125; from '&#64;qodalis/server-plugin-reports';
+
+interface RestSource &#123;
+    title: string;
+    url: string;
+    /** Dot path to the array of rows in the response ("data.items"); empty: the response is the array. */
+    rows?: string;
+    fields: &#123; name: string; type: 'string' | 'number' | 'integer' | 'boolean' | 'date' | 'datetime' &#125;[];
+    /** Query-string name -&gt; report parameter name as bound ("range_from" for a dateRange "range"). */
+    query?: Record&lt;string, string&gt;;
+    params?: ReportParameter[];
+    headers?: Record&lt;string, string&gt;;
+&#125;
+
+export class RestJsonProvider implements IReportDataProvider &#123;
+    readonly id = 'rest';
+    readonly title = 'REST / JSON';
+
+    constructor(private readonly sources_: Record&lt;string, RestSource&gt;) &#123;&#125;
+
+    sources(caller?: ReportsCaller): ReportSourceInfo[] &#123;
+        if (caller &amp;&amp; !caller.can('reports:admin')) return [];
+        return Object.entries(this.sources_).map(([id, s]) =&gt; (&#123;
+            id,
+            title: s.title,
+            description: s.url,
+            language: 'text',
+            capabilities: &#123; query: false, builder: false, schema: true, parameters: true, params: s.params &#125;,
+        &#125;));
+    &#125;
+
+    canUse(caller: ReportsCaller): boolean &#123;
+        return caller.can('reports:admin');
+    &#125;
+
+    async schema(source: string): Promise&lt;SourceSchema&gt; &#123;
+        const s = this.require(source);
+        return &#123; tables: [&#123; name: source, columns: s.fields.map((f) =&gt; (&#123; name: f.name, type: f.type &#125;)) &#125;] &#125;;
+    &#125;
+
+    validate(dataset: &#123; id: string; source: &#123; source: string; options?: Record&lt;string, unknown&gt; &#125; &#125;): void &#123;
+        this.require(dataset.source.source);
+        const rows = dataset.source.options?.rows;
+        if (rows !== undefined &amp;&amp; typeof rows !== 'string') &#123;
+            throw ReportError.of('invalid_definition', 'options.rows must be a dot path such as "data.items"', &#123; path: `datasets.$&#123;dataset.id&#125;.source.options.rows` &#125;);
+        &#125;
+    &#125;
+
+    async execute(request: ReportDataRequest): Promise&lt;ReportDataResult&gt; &#123;
+        const s = this.require(request.source);
+        const url = new URL(s.url);
+        for (const [name, from] of Object.entries(s.query ?? &#123;&#125;)) &#123;
+            const value = request.parameters[from];
+            if (value !== undefined &amp;&amp; value !== null) url.searchParams.set(name, String(value));
+        &#125;
+        const response = await fetch(url, &#123;
+            headers: &#123; accept: 'application/json', ...s.headers &#125;,
+            signal: AbortSignal.any([request.signal, AbortSignal.timeout(request.timeoutMs)]),
+        &#125;);
+        if (!response.ok) throw ReportError.of('dataset_failed', `$&#123;s.title&#125;: HTTP $&#123;response.status&#125;`);
+        let node: unknown = await response.json();
+        const path = (request.options?.rows as string | undefined) ?? s.rows ?? '';
+        for (const key of path.split('.').filter(Boolean)) node = (node as Record&lt;string, unknown&gt; | undefined)?.[key];
+        if (!Array.isArray(node)) throw ReportError.of('dataset_failed', `$&#123;s.title&#125;: no array at "$&#123;path&#125;"`);
+
+        const truncated = node.length &gt; request.maxRows;
+        const rows = node.slice(0, request.maxRows).map((item) =&gt; s.fields.map((f) =&gt; (item as Record&lt;string, unknown&gt;)[f.name] ?? null));
+        return &#123; columns: s.fields.map((f) =&gt; (&#123; key: f.name, type: f.type &#125;)), rows, truncated &#125;;
+    &#125;
+
+    private require(source: string): RestSource &#123;
+        const s = this.sources_[source];
+        if (!s) throw ReportError.of('unknown_source', `unknown rest source "$&#123;source&#125;"`);
+        return s;
+    &#125;
+&#125;
+
+// Register it: with the builder, ...
+builder.addDataProvider(
+    new RestJsonProvider(&#123;
+        signups: &#123;
+            title: 'Sign-ups API',
+            url: 'https://api.example.com/v1/signups',
+            rows: 'data.items',
+            fields: [&#123; name: 'day', type: 'date' &#125;, &#123; name: 'signups', type: 'integer' &#125;],
+            query: &#123; from: 'range_from', to: 'range_to' &#125;,
+            params: [&#123; key: 'range', label: 'Period', type: 'dateRange', default: 'last-30-days' &#125;],
+        &#125;,
+    &#125;),
+);
+// ... or on the shared service from another plugin: context.services.get&lt;IQdReports&gt;('reports')?.addDataProvider(provider)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>import httpx
+
+from qodalis_server_reports import IReportDataProvider, ReportError
+
+
+class RestJsonProvider(IReportDataProvider):
+    id = "rest"
+    title = "REST / JSON"
+
+    def __init__(self, sources):
+        # name -&gt; &#123;"title", "url", "rows", "fields": [&#123;"name", "type"&#125;], "query": &#123;qs name: parameter name&#125;, "params", "headers"&#125;
+        self._sources = sources
+
+    def sources(self, caller=None):
+        if caller is not None and not caller.can("reports:admin"):
+            return []
+        return [
+            &#123;
+                "id": sid,
+                "title": s["title"],
+                "description": s["url"],
+                "language": "text",
+                "capabilities": &#123;"query": False, "builder": False, "schema": True, "parameters": True, "params": s.get("params")&#125;,
+            &#125;
+            for sid, s in self._sources.items()
+        ]
+
+    def can_use(self, caller, source):
+        return caller.can("reports:admin")
+
+    def schema(self, source, caller=None):
+        s = self._require(source)
+        return &#123;"tables": [&#123;"name": source, "columns": [&#123;"name": f["name"], "type": f["type"]&#125; for f in s["fields"]]&#125;]&#125;
+
+    def validate(self, dataset, caller=None):
+        self._require(dataset["source"]["source"])
+        rows = (dataset["source"].get("options") or &#123;&#125;).get("rows")
+        if rows is not None and not isinstance(rows, str):
+            raise ReportError.of("invalid_definition", 'options.rows must be a dot path such as "data.items"',
+                                 &#123;"path": f'datasets.&#123;dataset["id"]&#125;.source.options.rows'&#125;)
+
+    async def execute(self, request):
+        s = self._require(request.source)
+        query = &#123;name: request.parameters[frm] for name, frm in (s.get("query") or &#123;&#125;).items()
+                 if request.parameters.get(frm) is not None&#125;
+        async with httpx.AsyncClient(timeout=request.timeout_ms / 1000) as client:
+            response = await client.get(s["url"], params=query, headers=&#123;"accept": "application/json", **s.get("headers", &#123;&#125;)&#125;)
+        if response.status_code &gt;= 400:
+            raise ReportError.of("dataset_failed", f'&#123;s["title"]&#125;: HTTP &#123;response.status_code&#125;')
+        node = response.json()
+        path = (request.options or &#123;&#125;).get("rows") or s.get("rows") or ""
+        for key in [k for k in path.split(".") if k]:
+            node = node.get(key) if isinstance(node, dict) else None
+        if not isinstance(node, list):
+            raise ReportError.of("dataset_failed", f'&#123;s["title"]&#125;: no array at "&#123;path&#125;"')
+        truncated = len(node) &gt; request.max_rows
+        rows = [[item.get(f["name"]) for f in s["fields"]] for item in node[: request.max_rows]]
+        return &#123;"columns": [&#123;"key": f["name"], "type": f["type"]&#125; for f in s["fields"]], "rows": rows, "truncated": truncated&#125;
+
+    def _require(self, source):
+        s = self._sources.get(source)
+        if s is None:
+            raise ReportError.of("unknown_source", f'unknown rest source "&#123;source&#125;"')
+        return s
+
+
+builder.add_data_provider(RestJsonProvider(&#123;
+    "signups": &#123;
+        "title": "Sign-ups API", "url": "https://api.example.com/v1/signups", "rows": "data.items",
+        "fields": [&#123;"name": "day", "type": "date"&#125;, &#123;"name": "signups", "type": "integer"&#125;],
+        "query": &#123;"from": "range_from", "to": "range_to"&#125;,
+        "params": [&#123;"key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days"&#125;],
+    &#125;,
+&#125;))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Qodalis.Server.Plugin.Reports;
+
+public sealed record RestSource(
+    string Title, string Url, string Rows, (string Name, string Type)[] Fields,
+    Dictionary&lt;string, string&gt; Query, List&lt;ReportParameter&gt;? Params = null);
+
+public sealed class RestJsonProvider(IHttpClientFactory http, IReadOnlyDictionary&lt;string, RestSource&gt; sources) : IReportDataProvider
+&#123;
+    public string Id =&gt; "rest";
+    public string Title =&gt; "REST / JSON";
+
+    public Task&lt;IReadOnlyList&lt;ReportSourceInfo&gt;&gt; SourcesAsync(ReportsCaller? caller, CancellationToken cancellationToken)
+    &#123;
+        IReadOnlyList&lt;ReportSourceInfo&gt; list = caller is not null &amp;&amp; !caller.Can("reports:admin")
+            ? []
+            : sources.Select(x =&gt; new ReportSourceInfo
+            &#123;
+                Id = x.Key,
+                Title = x.Value.Title,
+                Description = x.Value.Url,
+                Language = "text",
+                Capabilities = new ReportSourceCapabilities &#123; Schema = true, Parameters = true, Params = x.Value.Params &#125;,
+            &#125;).ToList();
+        return Task.FromResult(list);
+    &#125;
+
+    public bool CanUse(ReportsCaller caller, string source) =&gt; caller.Can("reports:admin");
+
+    public Task&lt;SourceSchema?&gt; SchemaAsync(string source, ReportsCaller? caller, CancellationToken cancellationToken)
+    &#123;
+        var s = Require(source);
+        var table = new SourceTable &#123; Name = source, Columns = s.Fields.Select(f =&gt; new SourceColumn &#123; Name = f.Name, Type = f.Type &#125;).ToList() &#125;;
+        return Task.FromResult&lt;SourceSchema?&gt;(new SourceSchema &#123; Tables = [table] &#125;);
+    &#125;
+
+    public void Validate(ReportDataset dataset, ReportsCaller? caller)
+    &#123;
+        Require(dataset.Source.Source);
+        if (dataset.Source.Options?["rows"] is &#123; &#125; rows &amp;&amp; rows.GetValueKind() != JsonValueKind.String)
+            throw ReportException.Of("invalid_definition", "options.rows must be a dot path such as \"data.items\"", ("path", $"datasets.&#123;dataset.Id&#125;.source.options.rows"));
+    &#125;
+
+    public async Task&lt;ExecutedDataset&gt; ExecuteAsync(ReportDataRequest request)
+    &#123;
+        var s = Require(request.Source);
+        var query = string.Join("&amp;", s.Query
+            .Where(q =&gt; request.Parameters.GetValueOrDefault(q.Value) is not null)
+            .Select(q =&gt; $"&#123;Uri.EscapeDataString(q.Key)&#125;=&#123;Uri.EscapeDataString(Convert.ToString(request.Parameters[q.Value], System.Globalization.CultureInfo.InvariantCulture)!)&#125;"));
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(request.Signal);
+        cts.CancelAfter(request.TimeoutMs);
+        var root = await http.CreateClient("reports-rest").GetFromJsonAsync&lt;JsonNode&gt;($"&#123;s.Url&#125;?&#123;query&#125;", cts.Token);
+
+        var path = request.Options?["rows"]?.GetValue&lt;string&gt;() ?? s.Rows;
+        var node = root;
+        foreach (var key in path.Split('.', StringSplitOptions.RemoveEmptyEntries)) node = node?[key];
+        if (node is not JsonArray items) throw ReportException.Of("dataset_failed", $"&#123;s.Title&#125;: no array at \"&#123;path&#125;\"");
+
+        return new ExecutedDataset
+        &#123;
+            Columns = s.Fields.Select(f =&gt; new ReportColumn &#123; Key = f.Name, Type = f.Type &#125;).ToList(),
+            Rows = items.Take(request.MaxRows).Select(i =&gt; s.Fields.Select(f =&gt; Plain(i?[f.Name])).ToArray()).ToList(),
+            Truncated = items.Count &gt; request.MaxRows,
+        &#125;;
+    &#125;
+
+    private RestSource Require(string source) =&gt;
+        sources.TryGetValue(source, out var s) ? s : throw ReportException.Of("unknown_source", $"unknown rest source \"&#123;source&#125;\"");
+
+    private static object? Plain(JsonNode? n) =&gt; n is JsonValue v
+        ? v.GetValue&lt;JsonElement&gt;() switch
+        &#123;
+            &#123; ValueKind: JsonValueKind.Number &#125; e =&gt; e.TryGetInt64(out var l) ? l : e.GetDouble(),
+            &#123; ValueKind: JsonValueKind.True &#125; =&gt; true,
+            &#123; ValueKind: JsonValueKind.False &#125; =&gt; false,
+            &#123; ValueKind: JsonValueKind.Null &#125; =&gt; null,
+            var e =&gt; e.GetString(),
+        &#125;
+        : null;
+&#125;
+
+// Register it: the provider needs the IHttpClientFactory, so register it in DI (the plugin finds every IReportDataProvider of the services)
+builder.Services.AddHttpClient("reports-rest", c =&gt; c.BaseAddress = new Uri("https://api.example.com"));
+var sources = new Dictionary&lt;string, RestSource&gt;
+&#123;
+    ["signups"] = new("Sign-ups API", "/v1/signups", "data.items",
+        [("day", "date"), ("signups", "integer")],
+        new() &#123; ["from"] = "range_from", ["to"] = "range_to" &#125;,
+        [new ReportParameter &#123; Key = "range", Label = "Period", Type = "dateRange" &#125;]),
+&#125;;
+cli.Services.AddSingleton&lt;IReportDataProvider&gt;(sp =&gt; new RestJsonProvider(sp.GetRequiredService&lt;IHttpClientFactory&gt;(), sources));
+// or, with a provider that needs no services: cli.AddReports(r =&gt; r.AddDataProvider(new MyProvider()));</code></pre>
+</div>
+<p>对示例的说明：</p>
+<ul>
+    <li><strong>错误。</strong>抛出带错误码的 <code ngNonBindable>ReportError</code>（.NET 中为 <code ngNonBindable>ReportException</code>）；<code ngNonBindable>execute</code> 中的失败只会让该数据集失败（运行状态为 <code ngNonBindable>partial</code>），错误信息显示在它的区块中。你自己的错误码会原样显示；没有错误码时为 <code ngNonBindable>dataset_failed</code>。</li>
+    <li><strong>时间与取消。</strong><code ngNonBindable>timeoutMs</code> 是这次运行剩余的时间（所有数据集共用 <code ngNonBindable>timeoutSeconds</code>）；请响应 <code ngNonBindable>signal</code>，这样超时的运行会终止请求。</li>
+    <li><strong>密钥。</strong>把令牌放在提供程序自己的配置（或环境变量）里，绝不要放进报表定义或 <code ngNonBindable>options</code>：所有能读取报表的人都能看到定义。</li>
+    <li><strong>架构</strong>能让 Console 的列选择器对没有查询也没有构建器的数据源正常工作。</li>
+    <li><strong>注册。</strong>用构建器的 <code ngNonBindable>addDataProvider</code>（<code ngNonBindable>add_data_provider</code>、<code ngNonBindable>AddDataProvider</code>）；在晚于 reports 加载的其他插件中，用共享的 <code ngNonBindable>reports</code> 服务；对于在 reports <strong>之前</strong>加载的插件，则在服务器上共享 <code ngNonBindable>reports.providers:&lt;id&gt;</code>（提供程序本身，或一个接收该服务并返回提供程序的函数）。同一个提供程序 id 注册两次时，后者替换前者，并会记录日志。</li>
+</ul>
+<h3 id="a-provider-with-a-query-language-or-a-builder">带查询语言或构建器的提供程序</h3>
+<p>设置 <code ngNonBindable>capabilities.query</code> 和 <code ngNonBindable>language</code>（<code ngNonBindable>sql</code>、<code ngNonBindable>json</code>、<code ngNonBindable>mongo</code>、<code ngNonBindable>promql</code>、<code ngNonBindable>text</code>）：Console 就会显示带该语言编辑器的“查询”标签页，并把文本作为 <code ngNonBindable>request.query</code> 发送。实现 <code ngNonBindable>compile(source, model, params, &#123; lenient &#125;)</code> 并设置 <code ngNonBindable>capabilities.builder</code>，就能接受可视化<a routerLink="/docs/reports/definitions" fragment="visual-builder-model">模型</a>：返回 <code ngNonBindable>&#123; query, language, parameters &#125;</code>（<code ngNonBindable>lenient</code> 表示缺失的参数绑定为 null，供<em>显示查询</em>使用；正式运行会拒绝这种情况）。<code ngNonBindable>compile</code> 可以是异步的。SQL 提供程序可以复用数据浏览器提供程序使用的编译器；其他提供程序则可以把模型转换成它自己的筛选或聚合。</p>
+<p>如果提供程序的查询中也接受 <code ngNonBindable>&#64;name</code> 参数，它应该只绑定查询用到的名称，并把缺失的名称当作错误处理。</p>

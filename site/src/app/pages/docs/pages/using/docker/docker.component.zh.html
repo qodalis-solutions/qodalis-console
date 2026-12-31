@@ -1,0 +1,47 @@
+<!-- source: b30428a2da31de3a -->
+<h1>Docker</h1>
+<p>
+    Docker 页面让你在 Console 中管理一个或多个 Docker 主机的容器、镜像、堆栈、卷和网络。本页面向在服务器旁运行 Docker 的管理员。
+    Docker 套接字在其主机上等同于 root 权限，所以该插件需要主动启用，并由服务器所有者指定它可以使用哪个引擎。读取需要 <code ngNonBindable>docker:read</code>。启动、停止和拉取需要 <code ngNonBindable>docker:manage</code>，exec 需要 <code ngNonBindable>docker:exec</code>，删除、清理和下线堆栈需要 <code ngNonBindable>docker:admin</code>。
+</p>
+
+<h2 id="enable">启用它</h2>
+<ol>
+    <li>添加插件 <code ngNonBindable>&#64;qodalis/server-plugin-docker</code>（Python 为 <code ngNonBindable>qodalis-server-plugin-docker</code>，.NET 为 <code ngNonBindable>Qodalis.Server.Plugin.Docker</code>）。</li>
+    <li>为它指定一个 <code ngNonBindable>endpoint</code>，例如 <code ngNonBindable>unix:///var/run/docker.sock</code>，或带 TLS 文件的 <code ngNonBindable>tcp://host:2376</code>。没有 endpoint 时，插件处于<em>需要配置</em>状态，不会注册任何内容。</li>
+    <li>重启服务器。你会在侧边栏中看到 <strong>Docker</strong>。</li>
+</ol>
+<p>
+    安全设置：<code ngNonBindable>readOnly</code> 拒绝一切更改；<code ngNonBindable>hide</code> 列出任何人都看不到的容器；<code ngNonBindable>protect</code> 列出可以读取但不能更改的容器；<code ngNonBindable>hosts</code> 添加更多 Docker 主机。
+    设置的更改无需重启即可生效，主机和 TLS 文件除外，它们只对新连接生效。
+</p>
+
+<h2 id="tabs">标签页</h2>
+<table>
+    <thead><tr><th>标签页</th><th>你可以做什么</th></tr></thead>
+    <tbody>
+        <tr><td>概览</td><td>运行中和全部的容器、CPU 和内存趋势、不健康和反复重启的容器。</td></tr>
+        <tr><td>容器</td><td>列出、启动、停止、重启、删除、读取日志、打开交互式 exec 会话，并通过表单创建容器。</td></tr>
+        <tr><td>堆栈</td><td>Compose 堆栈：创建、编辑 compose 文件、部署和下线。只会从 <code ngNonBindable>composeRoots</code> 中的文件夹读取 compose 文件。</td></tr>
+        <tr><td>镜像、卷、网络</td><td>列出、查看详情、拉取、清理和删除。</td></tr>
+        <tr><td>镜像仓库</td><td>你已登录的镜像仓库，使主机可以拉取私有镜像（仅管理员；密码永远不会显示）。</td></tr>
+        <tr><td>系统</td><td>引擎的信息和磁盘使用情况。</td></tr>
+    </tbody>
+</table>
+<p>有多台主机时，在页面顶部选择主机。主机和容器都在地址中，所以你可以分享链接。</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">概览与健康</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/system/health">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">健康状况</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">插件与 Plugin store</span>
+    </a>
+</div>

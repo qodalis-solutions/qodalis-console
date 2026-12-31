@@ -1,0 +1,56 @@
+<!-- source: bf9fcb8272a2d087 -->
+<h1>Terminal et commandes</h1>
+<p>
+    Chaque fonction du serveur est aussi une commande. La page Terminal est Qodalis CLI exécuté dans votre navigateur, connecté comme vous ; la page Commandes est le catalogue de ce que le serveur sait faire.
+    Cette page s’adresse aux administrateurs et aux développeurs qui préfèrent taper, ou qui ont besoin de scripter.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/terminal.webp" alt="La page Terminal avec l’invite de la CLI et la sortie de la commande help" loading="lazy" />
+    <figcaption>La page Terminal</figcaption>
+</figure>
+
+<h2 id="terminal">Le Terminal</h2>
+<ol>
+    <li>Ouvrez <strong>Terminal</strong>. Vous voyez la bannière d’accueil de la CLI et une invite. Il est connecté comme vous : une commande n’est donc autorisée que si votre compte détient sa permission.</li>
+    <li>Tapez <code ngNonBindable>help</code> pour lister les commandes, et <code ngNonBindable>help &lt;command&gt;</code> pour l’une d’elles.</li>
+    <li>Essayez une commande du serveur, par exemple <code ngNonBindable>site</code> ou <code ngNonBindable>config</code>, selon les plugins que vous avez.</li>
+</ol>
+<p>
+    Le terminal démarre avec l’ensemble complet des commandes de la CLI : les commandes usuelles (<code ngNonBindable>nano</code>, <code ngNonBindable>htop</code>, <code ngNonBindable>json</code>, <code ngNonBindable>cal</code>, <code ngNonBindable>ping</code>, <code ngNonBindable>ps</code> et d’autres) fonctionnent, ainsi que les
+    commandes <code ngNonBindable>server</code> et <code ngNonBindable>ssh</code> et la connexion à ce serveur. Les commandes se chargent à la première utilisation : la première exécution de l’une d’elles peut donc prendre un moment.
+    Une commande d’un paquet non installé vous dit à quel paquet elle appartient, par exemple <code ngNonBindable>pkg add guid</code>.
+    Un shell interactif sur le serveur n’est disponible que si le serveur en active un.
+</p>
+<p>
+    Les plugins ajoutent des commandes. Exemples : <code ngNonBindable>token create &lt;name&gt;</code> crée un jeton d’API, <code ngNonBindable>site ...</code> gère les sites, <code ngNonBindable>docker ...</code> gère les conteneurs.
+    Un client d’IA peut utiliser les mêmes commandes via MCP.
+</p>
+
+<h2 id="commands">La page Commandes</h2>
+<ol>
+    <li>Ouvrez <strong>Commandes</strong>. Vous voyez chaque commande enregistrée avec sa description, son module, son nombre de paramètres et ses permissions.</li>
+    <li>Cherchez par nom. Ouvrez une commande pour voir ses paramètres (nom, type, obligatoire, valeur par défaut, valeurs autorisées), ses sous-commandes, ses alias, ses exemples et sa documentation.</li>
+    <li>Triez la liste <em>Par nom</em>, <em>Les plus utilisées</em> ou <em>Le plus d’échecs</em>. Les compteurs sont des exécutions depuis le démarrage du serveur.</li>
+</ol>
+
+<h2 id="tokens">Utiliser les commandes depuis l’extérieur</h2>
+<p>
+    Les scripts, la CI et les clients MCP appellent les mêmes commandes via l’API du serveur avec un <strong>jeton d’API</strong> (Système, onglet <em>Jetons d’API</em>, ou <code ngNonBindable>token create</code>). Un jeton ne détient que les permissions que vous choisissez.
+    Le serveur MCP local <code ngNonBindable>&#64;qodalis/mcp-cli</code> connecte un client d’IA avec <code ngNonBindable>QD_URL</code> et <code ngNonBindable>QD_TOKEN</code>.
+</p>
+
+<h2 id="next">Pour aller plus loin</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins et le Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Commandes du site et outils MCP</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/terminal-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Les flows dans le terminal</span>
+    </a>
+</div>

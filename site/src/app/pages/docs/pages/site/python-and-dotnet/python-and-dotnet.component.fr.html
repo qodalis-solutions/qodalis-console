@@ -1,0 +1,72 @@
+<!-- source: 8890ffba5ebf3278 -->
+<h1>Serveurs Python et .NET</h1>
+<p>
+    Le créateur de sites fonctionne sur les serveurs Node, Python et .NET avec les mêmes pages, thèmes, formulaires et règles d’adresses. La principale
+    différence est de savoir qui construit les pages. Cette page s’adresse aux administrateurs d’un serveur Python ou .NET, et à toute personne qui publie
+    depuis un script.
+</p>
+
+<h2 id="who-renders">Qui construit les pages</h2>
+<table>
+    <thead><tr><th>Serveur</th><th>Qui construit</th></tr></thead>
+    <tbody>
+        <tr><td>Node</td><td>Le serveur construit le site avec le moteur de site quand vous publiez.</td></tr>
+        <tr><td>Python, .NET</td><td>La Console construit le site dans votre navigateur et envoie les fichiers. Le serveur les enregistre et vérifie chaque fichier. La ligne de commande <code ngNonBindable>site-engine</code> fait la même chose depuis un terminal.</td></tr>
+    </tbody>
+</table>
+<p>
+    Dans la Console, vous ne faites rien de différent : la boîte de dialogue de publication indique <em>Ce serveur ne peut pas construire le site : votre navigateur le construit et l’envoie</em>, et vous appuyez sur Publier comme d’habitude.
+</p>
+
+<h2 id="publish-from-console">Publier depuis la Console</h2>
+<ol>
+    <li>Choisissez <strong>Publier le site…</strong> et confirmez.</li>
+    <li>La Console récupère le contenu du site auprès du serveur avec un cachet (une somme de contrôle de ce contenu), construit les pages et envoie les fichiers avec le même cachet.</li>
+    <li>Vous voyez <em>La version N est en ligne</em>. Si quelqu’un a modifié le site entre-temps, le serveur refuse l’envoi (409, cachet périmé) et vous publiez de nouveau.</li>
+</ol>
+<p>La Console indique <em>Les pages en ligne ne sont pas à jour : le site doit être reconstruit</em> quand le contenu du site a changé après la construction de la version en ligne, par exemple après un changement de thème.</p>
+
+<h2 id="publish-from-script">Publier depuis un script</h2>
+<ol>
+    <li>Créez un jeton d’API avec les permissions <code ngNonBindable>site:read</code> et <code ngNonBindable>site:publish</code> sur la page Système, onglet <em>Jetons d’API</em>.</li>
+    <li>
+        Lancez la ligne de commande du moteur, depuis le paquet npm <code ngNonBindable>&#64;qodalis/site-engine</code> :
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>QD_TOKEN=qd_pat_... npx &#64;qodalis/site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
+</div>
+
+        Elle affiche <code ngNonBindable>Published version &lt;n&gt;</code>, ou l’erreur du serveur avec le code de sortie 1.
+    </li>
+</ol>
+<p>
+    Le serveur doit être en <code ngNonBindable>https</code> (<code ngNonBindable>http</code> seulement pour <code ngNonBindable>localhost</code>). Le jeton peut aussi venir de <code ngNonBindable>--token-file</code> ; <code ngNonBindable>--server</code> peut venir
+    de <code ngNonBindable>QD_URL</code>. <code ngNonBindable>--publish</code> et <code ngNonBindable>--unpublish</code> prennent des ids de pages séparés par des virgules.
+    <code ngNonBindable>site-engine build bundle.json --out ./site</code> écrit les fichiers dans un dossier au lieu de les envoyer.
+</p>
+
+<h2 id="what-the-server-checks">Ce que le serveur vérifie</h2>
+<p>Une construction envoyée est refusée (400 <code ngNonBindable>invalid_build</code>) sauf si :</p>
+<ul>
+    <li>seuls les fichiers de type <code ngNonBindable>text/html</code> sont remplis et reçoivent la politique de page ;</li>
+    <li>le seul fichier XML est <code ngNonBindable>/sitemap.xml</code> ;</li>
+    <li>chaque fichier haché sous <code ngNonBindable>/assets/</code> a un nom qui est le hachage de ses octets ;</li>
+    <li>il y a 2 500 fichiers et 20 Mo au plus, avec des chemins sûrs ;</li>
+    <li>chaque page du site a son fichier.</li>
+</ul>
+<p>Ces vérifications empêchent un envoi de placer son propre script ou sa propre page là où le serveur lui ferait confiance.</p>
+
+<h2 id="terminal">Terminal et aperçus sur ces serveurs</h2>
+<p>Les commandes de publication de la commande <code ngNonBindable>site</code> se terminent avec le code de sortie 1 et vous disent de publier depuis la Console ou avec <code ngNonBindable>site-engine publish</code>. L’outil MCP <code ngNonBindable>site_publish</code> répond par une erreur. La Console dessine aussi les aperçus de thèmes sur ces serveurs : <code ngNonBindable>site themes preview</code> et les routes d’aperçu répondent <code ngNonBindable>render_on_client</code>, et les étapes de flux qui publient échouent de la même manière.</p>
+
+<h2 id="next">Pour continuer</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publication et versions</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Commandes et outils MCP</span>
+    </a>
+</div>

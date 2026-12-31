@@ -1,0 +1,76 @@
+<!-- source: a0e791e139123420 -->
+<h1>套接字</h1>
+<p>事件套接字会把某人有权查看的事件发送给浏览器、Console 或任何 WebSocket 客户端。它使用每个事件类型的受众（<a routerLink="/docs/events/declaring">声明事件</a>）以及已登录用户的权限，并且在套接字保持打开期间会重新检查。</p>
+<h2 id="paths">路径</h2>
+<table>
+    <thead>
+        <tr><th>路径</th><th>协议</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>/ws/v2/qd/events</code></td><td><strong>v2</strong>：JSON 帧。由你订阅想要的内容</td></tr>
+        <tr><td><code ngNonBindable>/ws/v1/qd/events</code>、<code ngNonBindable>/ws/qd/events</code></td><td><strong>v1</strong>，已弃用，为 Web CLI 的软件包保留：你会以扁平消息的形式收到你有权查看的每个事件</td></tr>
+    </tbody>
+</table>
+<p>新的开发请使用 v2。Console 使用的就是 v2：它的各个页面调用 <code ngNonBindable>subscribe(patterns, handler)</code>，Console 为所有页面只保持一个套接字，把它们的订阅合并在一起，并在重新连接后再次订阅。</p>
+<h2 id="connect">连接</h2>
+<p>1. <strong>票据。</strong>服务器启用登录（users 插件）时，套接字需要一次性票据。用 <code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code> 申请（以会话身份登录），然后用 <code ngNonBindable>?ticket=&lt;ticket&gt;</code> 打开套接字。票据有效期 30 秒，只能使用一次。没有票据时返回 <code ngNonBindable>401</code>。即使设置了 <code ngNonBindable>protectServer: false</code> 也是如此。2. <strong>来源。</strong>升级请求的 <code ngNonBindable>Origin</code> 如果既不是服务器自己的，也不在 <code ngNonBindable>allowedOrigins</code> 中，无论是否启用登录，都会返回 <code ngNonBindable>403</code>。其他网站上的页面无法为你已登录的用户打开套接字。3. <strong>主机。</strong>在<strong>未</strong>启用登录的服务器上，名称若不是 <code ngNonBindable>localhost</code>、IP 地址或 <code ngNonBindable>allowedHosts</code> 中的主机，会返回 <code ngNonBindable>403 host_not_allowed</code>。见<a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">安全与部署</a>。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const ticket = (await fetch('/api/v1/qd/sessions/ws-ticket', &#123; method: 'POST', headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125; &#125;).then((r) =&gt; r.json())).ticket;
+const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123;ticket&#125;`);</code></pre>
+</div>
+<h2 id="v2">v2 协议，逐帧讲解</h2>
+<p>所有帧都是带有 <code ngNonBindable>op</code> 的 JSON 对象。</p>
+<table>
+    <thead>
+        <tr><th>发送方</th><th>帧</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>服务器</td><td><code ngNonBindable>&#123; op: 'hello', v: 2, instanceId, limits &#125;</code></td><td>套接字打开时发送一次。<code ngNonBindable>limits</code> 包含下面的数字</td></tr>
+        <tr><td>客户端</td><td><code ngNonBindable>&#123; op: 'subscribe', id, patterns: ['job:*', 'flow:run-failed'] &#125;</code></td><td>请求事件。<code ngNonBindable>id</code> 由你自己定，用来区分各个订阅</td></tr>
+        <tr><td>服务器</td><td><code ngNonBindable>&#123; op: 'subscribed', id &#125;</code></td><td>订阅已生效</td></tr>
+        <tr><td>客户端</td><td><code ngNonBindable>&#123; op: 'unsubscribe', id &#125;</code></td><td>关闭该订阅</td></tr>
+        <tr><td>服务器</td><td><code ngNonBindable>&#123; op: 'event', subs: [id, ...], event: &#123; id, type, time, source, correlationId?, causationId?, data &#125; &#125;</code></td><td>一个事件。<code ngNonBindable>subs</code> 列出它匹配的你的订阅，所以一个帧就能满足所有订阅</td></tr>
+        <tr><td>客户端 / 服务器</td><td><code ngNonBindable>&#123; op: 'ping' &#125;</code> / <code ngNonBindable>&#123; op: 'pong' &#125;</code></td><td>保持连接</td></tr>
+        <tr><td>服务器</td><td><code ngNonBindable>&#123; op: 'lagged', dropped &#125;</code></td><td>套接字太慢，跳过了 <code ngNonBindable>dropped</code> 个事件</td></tr>
+        <tr><td>服务器</td><td><code ngNonBindable>&#123; op: 'error', code &#125;</code></td><td><code ngNonBindable>bad_frame</code>、<code ngNonBindable>bad_pattern</code> 或 <code ngNonBindable>too_many_subscriptions</code></td></tr>
+    </tbody>
+</table>
+<p>套接字在订阅之前<strong>什么也收不到</strong>。模式可以是确切的类型（<code ngNonBindable>job:failed</code>）、命名空间（<code ngNonBindable>job:*</code>）或 <code ngNonBindable>*</code>。最多 32 个订阅，每个订阅最多 16 个模式。由服务器负责过滤：你只会收到受众包含你的事件，而且只有 schema 中的字段。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "op": "subscribe", "id": "s1", "patterns": ["job:*", "flow:run-failed"] &#125;
+&#123; "op": "subscribed", "id": "s1" &#125;
+&#123; "op": "event", "subs": ["s1"], "event": &#123; "id": "…", "type": "job:failed", "time": "2026-12-25T12:00:00Z", "source": "@qodalis/server-plugin-jobs", "data": &#123; "jobId": "nightly" &#125; &#125; &#125;</code></pre>
+</div>
+<h2 id="v1">v1 协议</h2>
+<p>v1 没有需要发送的帧。套接字一打开就订阅了 <code ngNonBindable>*</code>。每条消息都是扁平的：事件的数据，加上 <code ngNonBindable>type</code> 和 <code ngNonBindable>timestamp</code>。同样的受众、schema 和限制都适用。控制消息 <code ngNonBindable>connected</code>、<code ngNonBindable>disconnect</code> 和 <code ngNonBindable>session-kicked</code> 与以前一样。</p>
+<h2 id="limits">限制</h2>
+<p>通过服务器选项 <code ngNonBindable>sockets</code> 设置：</p>
+<table>
+    <thead>
+        <tr><th>限制</th><th>默认值</th><th>达到限制时</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>每个用户的套接字数</td><td>20</td><td>升级时返回 <code ngNonBindable>429</code></td></tr>
+        <tr><td>套接字总数</td><td>1,000</td><td>升级时返回 <code ngNonBindable>429</code></td></tr>
+        <tr><td>每个套接字的排队事件</td><td>1,000 个或 4 MB</td><td>丢弃事件并计数；v2 会收到 <code ngNonBindable>lagged</code> 通知</td></tr>
+        <tr><td>队列一直满着的套接字</td><td>30 秒</td><td>以代码 <code ngNonBindable>4409</code> 关闭</td></tr>
+        <tr><td>入站的单个帧</td><td>8 KB</td><td>以代码 <code ngNonBindable>1009</code> 关闭</td></tr>
+        <tr><td>入站帧数</td><td>每 10 秒 20 个</td><td>以代码 <code ngNonBindable>4408</code> 关闭</td></tr>
+    </tbody>
+</table>
+<p>发送绝不会阻塞发布者或其他套接字。会话已结束的套接字会以代码 <code ngNonBindable>4401</code> 关闭，原因为 <code ngNonBindable>session ended</code>。</p>
+<h2 id="console">Console 与 <code ngNonBindable>/ws/clients</code></h2>
+<p>已连接套接字的列表（用户、地址、协议、订阅、已发送、已丢弃）可通过 <code ngNonBindable>GET /api/v1/qd/events/connections</code> 获取，也可在事件页面的<strong>连接</strong>标签页中查看。它需要 <code ngNonBindable>events:admin</code>，admin 插件的 <code ngNonBindable>/ws/clients</code> 也是如此。</p>
+<h2 id="python">Python 示例</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>import httpx, websockets
+
+ticket = httpx.post("https://server.example.com/api/v1/qd/sessions/ws-ticket", headers=&#123;"Authorization": f"Bearer &#123;token&#125;"&#125;).json()["ticket"]
+async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=&#123;ticket&#125;") as ws:
+    await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
+    print(await ws.recv())</code></pre>
+</div>
+<p class="note">.NET 示例：该移植完成后补充。三种服务器上的路径、帧和限制都相同；有一个共享的测试文件负责检查。</p>

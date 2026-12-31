@@ -1,0 +1,91 @@
+<!-- source: 94549da02a52137d -->
+<h1>プラグインと Plugin store</h1>
+<p>
+    プラグインページでは、サーバーが何でできているかを確認でき、管理者はコードを編集せずにプラグインを追加、更新、削除できます。
+    このページは管理者向けです。プラグインには 2 種類あります。<strong>サーバープラグイン</strong>はサーバーの中でコードを実行し、API、コマンド、たいていはページを提供します。<strong>Console プラグイン</strong>はページだけです。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/plugins-installed.webp" alt="プラグインページの「インストール済み」タブ: アイコン付きのサーバープラグインとコマンドモジュール" loading="lazy" />
+    <figcaption>プラグインページ</figcaption>
+</figure>
+
+<h2 id="tabs">タブ</h2>
+<table>
+    <thead><tr><th>タブ</th><th>表示される内容</th></tr></thead>
+    <tbody>
+        <tr><td>インストール済み</td><td>サーバーにインストールされたサーバープラグイン、コマンドモジュール、Plugin store からインストールした Console プラグインとサーバープラグインと、その状態。プラグインを開くと、コマンド、Console のページ、設定が見られ、左のメニューにそのページを表示するか隠すかを切り替えられます。</td></tr>
+        <tr><td>ストア</td><td><a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a> の Plugin store です。スイッチで <em>Console プラグイン</em>と<em>サーバープラグイン</em>を切り替えます。検索、インストール済みかどうかでの絞り込み、サーバープラグインではプラットフォームでの絞り込みもできます。</td></tr>
+        <tr><td>更新</td><td>サーバーのバージョンと、ストアからインストールしたプラグインのうち新しいバージョンがあるもの。<strong>今すぐ確認</strong>と<strong>すべて更新</strong>があります。サーバーは 6 時間ごとに確認します。サーバーのコードで追加したプラグインは、そこで更新するためのコマンドとともに一覧に表示されます。</td></tr>
+        <tr><td>依存関係</td><td>各プラグインが何を必要とし、何から必要とされているかのグラフ。状態 (OK、不足、非互換、未読み込み、循環) ごとに色分けされます。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="install">Plugin store からプラグインをインストールする</h2>
+<p>サーバープラグインのインストールには権限 <code ngNonBindable>plugins:install</code> が、Console プラグインのインストールには <code ngNonBindable>console:install</code> が必要です。サーバーによってはインストールを無効にでき、その場合は閲覧だけになります。</p>
+<ol>
+    <li><strong>プラグイン</strong>の<strong>ストア</strong>タブを開き、<em>サーバープラグイン</em>または <em>Console プラグイン</em>を選びます。</li>
+    <li>プラグインを検索して<strong>詳細</strong>を選びます。readme、バージョン、ファイル、サーバープラグインの場合は対応しているプラットフォームのパッケージが表示されます。</li>
+    <li><strong>インストール</strong>を選びます。確認ダイアログが開き、発行元の名前と、プラグインにできることが示されます。
+        Console プラグインは<em>あなたの権限で Console の中で動作します</em>。サーバープラグインは<em>サーバープロセスの中で、そのすべての権限でコードを実行します</em>。3.4 からは、サーバープラグインが実行すると宣言していること (サイトビルダーのブロック、訪問者向けのスクリプト、匿名のルート、他のサーバーへの呼び出し) も一覧に表示されます。</li>
+    <li>プラグインに設定がある場合は、同じダイアログで変更できます。</li>
+    <li>確認します。Console プラグインのページは、すぐにメニューに表示されます。サーバープラグインは<strong>サーバーの再起動後</strong>に動き始めます。それまで Console は<em>再起動後に実行</em>と表示します。</li>
+</ol>
+<p>
+    プラグインのページに他のプラグインが必要と書かれている場合があります。<strong>不足分をインストール</strong>は、それらをストアから探します。
+    検証済みの発行元のプラグインだけをインストールするサーバーでは、発行元が検証されていないプラグインは拒否されます。
+    実行時にインストールできないサーバープラグインには<em>コードでの設定が必要</em>と表示され、サーバーのコードに追加する方法へのリンクが付きます。
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-store-confirm.webp" alt="サーバープラグインのインストール確認: 発行元、リスクの説明、プラグインが実行できると宣言していること" loading="lazy" />
+    <figcaption>インストールの確認</figcaption>
+</figure>
+
+<h2 id="setup-wizard">セットアップウィザード</h2>
+<p>設定が必要なサーバープラグインは、インストールの直後にウィザードを開きます (3.2 以降)。ステップは、プラグインが宣言する設定から決まります。</p>
+<ol>
+    <li><strong>接続</strong>: 各設定が使う接続を選びます。その種類の既定のままでも構いません。</li>
+    <li><strong>シークレット</strong>: 値を入力するか、保存済みのシークレットを選びます。値はシークレットのボールトに保存され、二度と表示されません。</li>
+    <li><strong>設定</strong>: その他の設定です。詳細な設定は<em>詳細設定を表示</em>の中にあります。</li>
+    <li><strong>権限</strong>: プラグインが追加する各権限を付与するグループを選びます。</li>
+    <li><strong>完了</strong>: 設定した内容とまだ足りないものが一覧で表示され、<strong>サーバーを再起動</strong>ボタンがあります。</li>
+</ol>
+<p>
+    <strong>セットアップをスキップ</strong> (または閉じるボタン、Escape) で、あとに回せます。そのプラグインのカードには
+    <em>セットアップ未完了</em>と<strong>セットアップを続ける</strong>が表示されます。先に一度読み込む必要があるプラグインには
+    <em>設定の前に一度再起動してください</em>と表示されます。入力した内容は保持され、再起動後にプラグインが読み込まれたときに適用されます。
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-setup-wizard.webp" alt="データベース接続が必要なプラグインのセットアップウィザード、接続のステップ" loading="lazy" />
+    <figcaption>セットアップウィザード</figcaption>
+</figure>
+
+<h2 id="update-remove">更新と削除</h2>
+<ul>
+    <li><strong>更新</strong>: プラグインのカードで行うか、更新タブの<em>すべて更新</em>を使います。Console プラグインはすぐに置き換えられ、設定は保持されます。合わなくなった値は既定値に戻ります。サーバープラグインは再起動後に適用されます。</li>
+    <li><strong>削除</strong>: そのページはすべてのユーザーの Console から消えます。削除したサーバープラグインは、サーバーを再起動するまで動き続けます。</li>
+    <li>サーバーのコードで追加したプラグインには<em>コードで追加済み</em>と表示されます。更新や削除はコードで行います。</li>
+</ul>
+<p>サーバープラグインの設定の変更は、<strong>システム</strong>の<strong>設定</strong>タブで行います (インストール済みタブからリンクされています)。</p>
+
+<h2 id="dependencies">依存関係</h2>
+<p>
+    プラグインは、他のプラグインや機能を必要とすることがあります。依存関係タブを開くとグラフが見られます。インストール、更新、削除の前には、
+    確認ダイアログに、それによって一緒に入るものや壊れるものが一覧で表示されます。足りないものを必要とするプラグインは<em>他のプラグインが必要</em>という状態になります。必要なプラグインがインストールされ、読み込まれると、再起動後に読み込まれます。
+    プラグインの作者の方は、<a href="https://cli.qodalis.com/docs/publishing-plugins#dependencies" target="_blank" rel="noopener">プラグインの依存関係</a>をご覧ください。
+</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">サインインとセキュリティ</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Console のページを作る</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">アップグレードと新機能</span>
+    </a>
+</div>

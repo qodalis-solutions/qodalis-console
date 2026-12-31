@@ -1,0 +1,52 @@
+<!-- source: 0859367f073572b1 -->
+<h1>Report nella Console</h1>
+<p>Il plugin Report porta con sé una pagina propria per la <a routerLink="/docs/console">Qodalis Console</a>: <strong>Report</strong>, nel gruppo <em>Insights</em> del menu a sinistra, visibile a chiunque abbia <code ngNonBindable>reports:read</code>. È disponibile nelle undici lingue della Console. La pagina fa parte del pacchetto del plugin; un server senza il plugin (o senza la build della Console dentro il pacchetto) non ha la pagina Report.</p>
+<h2 id="the-list">L'elenco</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="L'elenco dei report" loading="lazy" />
+    <figcaption>Ricerca, filtro per categoria, preferiti, badge di origine, Nuovo report e Importa JSON</figcaption>
+</figure>
+<ul>
+    <li>La <strong>ricerca</strong> cerca nell'id, nel titolo e nella descrizione; il filtro per <strong>categoria</strong> e la stella dei <strong>preferiti</strong> restringono l'elenco; l'elenco è paginato e la pagina resta nell'URL.</li>
+    <li>Un report creato nel codice ha il badge <strong>Dal codice</strong>. Non si può modificare né eliminare, solo duplicare in un report tuo.</li>
+    <li><strong>Nuovo report</strong> apre il builder, <strong>Importa JSON</strong> prende un file di definizione (JSON) e chiede conferma prima di sovrascrivere un report con lo stesso id. Il terminale fa lo stesso: vedi <a routerLink="/docs/reports/terminal-and-mcp" fragment="import-export-duplicate">terminale e MCP</a>.</li>
+</ul>
+<h2 id="the-viewer">Il visualizzatore</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-viewer-with-charts.webp" alt="Un report con indicatori, grafici e una tabella" loading="lazy" />
+    <figcaption>Un report con indicatori (confronto e sparkline), grafici e una tabella</figcaption>
+</figure>
+<p>Apri un report per vedere:</p>
+<ul>
+    <li>il <strong>modulo dei parametri</strong>: un intervallo di date con preset (oggi, ultimi 7 giorni, questo mese, ...) e un intervallo personalizzato, selezioni per <code ngNonBindable>enum</code>, chip per <code ngNonBindable>multiEnum</code>, campi numerici e di testo con i loro limiti. <strong>Esegui</strong> esegue il report con il fuso orario del browser;</li>
+    <li>i <strong>blocchi</strong> sulla griglia a 12 colonne (una colonna sul telefono). Un blocco che fallisce mostra il proprio errore e il resto del report viene comunque disegnato; un dataset che fallisce segna l'esecuzione come <em>parziale</em>;</li>
+    <li>il <strong>menu di esportazione</strong>: ogni formato che il server annuncia (CSV, JSON, HTML, SVG, e XLSX, PDF, PNG quando i plugin sono installati). Sceglierne uno scarica il file con il nome che dà il server. Anche ogni blocco <strong>grafico</strong> ha il proprio menu di esportazione (SVG, e PNG con il plugin PDF);</li>
+    <li><strong>Copia link</strong>: copia un URL con i parametri dentro, così un collega apre la stessa vista (un intervallo di date nella forma testuale <code ngNonBindable>from..to</code>);</li>
+    <li><strong>Duplica</strong> e <strong>Modifica</strong> per i report creati nella Console;</li>
+    <li>le schede <strong>Esecuzioni</strong> (la cronologia, ognuna con stato, durata, utente e origine; un'esecuzione esportata o pianificata si può riaprire con le sue righe e i suoi file si possono scaricare di nuovo) e <strong>Pianificazioni</strong>.</li>
+</ul>
+<h2 id="the-builder">Il builder</h2>
+<p><em>Nuovo report</em> o <em>Modifica</em> apre il builder. Convalida mentre scrivi, e <strong>Salva resta disabilitato finché il modulo non è valido</strong> (un errore indica il campo).</p>
+<ol>
+    <li><strong>Dettagli</strong>: id, titolo, categoria, icona, descrizione e il <strong>permesso richiesto</strong>, scelto dall'elenco dei permessi del server (non digitato).</li>
+    <li><strong>Parametri</strong>: aggiungi un parametro, il suo tipo, il valore predefinito, <code ngNonBindable>required</code>, i limiti e le opzioni (fisse, o prese da un dataset).</li>
+    <li><strong>Dataset</strong>: scegli il <strong>provider</strong> e l'<strong>origine</strong> (il selettore raggruppa le origini per provider), poi usa la modalità che l'origine consente: - <strong>Visuale</strong>, per le origini SQL con un dialetto noto: scegli una tabella (dallo schema dell'origine), aggiungi join (tabella, tipo, colonne corrispondenti), scegli le colonne con un'aggregazione o un bucket di date, aggiungi condizioni (colonna, operatore, un valore o un parametro del report, oppure <em>è nell'intervallo di date</em> per un intervallo di date), ordine e limite. <strong>Mostra query</strong> compila il modello e mostra la query; <strong>Converti in query</strong> lo trasforma in un dataset di query, a senso unico; - <strong>Query</strong>: l'editor SQL della Console (lo stesso dell'esploratore dati) con il completamento di <code ngNonBindable>&#64;parameter</code>; - per un'origine <strong>code</strong> nessuna delle due: i suoi parametri dichiarati si possono aggiungere al report con un clic.</li>
+    <li><strong>Blocchi</strong>: scegli il tipo e il dataset; il modulo del grafico si basa sulle colonne dell'anteprima (tipo, x, serie, suddivisione, bucket, impilate, formati). Imposta la <code ngNonBindable>width</code> e sposta i blocchi su e giù.</li>
+    <li><strong>Anteprima</strong>: ogni dataset ha un'anteprima delle sue prime 200 righe, e l'intero report ha un'anteprima in tempo reale.</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-visual-builder.webp" alt="Il builder visuale delle query" loading="lazy" />
+    <figcaption>Il builder visuale: tabella, join, colonne con aggregazione e bucket, condizioni, ordine e limite</figcaption>
+</figure>
+<p>Il builder esporta anche la definizione come JSON e ne importa una, ed è così che i report si spostano tra server o si tengono in un repository (il terminale ha <code ngNonBindable>reports definition</code> e <code ngNonBindable>reports import</code> per lo stesso scopo).</p>
+<p>Salvare un report richiede <code ngNonBindable>reports:write</code> <strong>e</strong> il diritto di interrogare ogni origine che usa (il controllo proprio dell'esploratore dati); un dataset con gestore (<code ngNonBindable>code</code>) richiede <code ngNonBindable>reports:admin</code>. Se nel frattempo qualcuno ha salvato una versione più recente, il salvataggio viene rifiutato (<code ngNonBindable>stale_version</code>): ricarica, unisci, salva di nuovo. Vedi <a routerLink="/docs/reports/permissions">permessi</a>.</p>
+<h2 id="schedules">Pianificazioni</h2>
+<p>La scheda <strong>Pianificazioni</strong> di un report (visibile quando il plugin jobs è presente) ne elenca le pianificazioni con l'ultima esecuzione e il suo stato, e permette di aggiungere, modificare, attivare, disattivare, eliminare ed <strong>eseguirne una subito</strong>. Una pianificazione ha un nome, un'espressione cron (con preset per giornaliera, settimanale e mensile), un fuso orario, i valori dei parametri (un preset come <em>ultimi 7 giorni</em> viene risolto quando la pianificazione viene eseguita), i formati e la consegna: nessuna, l'hook della tua app o un canale di messaggistica (email, SMS, push, chat) con i destinatari e <em>allega i file</em>. Vedi <a routerLink="/docs/reports/schedules">pianificazioni e consegna</a>.</p>
+<h2 id="pin-to-the-overview">Fissare nella Panoramica</h2>
+<p>Un blocco <strong>indicatore</strong> o <strong>grafico</strong> ha un pulsante <em>Fissa nella Panoramica</em> che lo mette nella pagina Panoramica della Console. Gli elementi fissati appartengono alla persona autenticata e si conservano <strong>nel browser</strong> (local storage), quindi non seguono la persona su un altro browser. La Panoramica esegue una volta ogni report fissato, con i parametri con cui è stato fissato, e i blocchi fissati dello stesso report condividono quell'esecuzione. Un link sopra i blocchi apre il report; un blocco il cui report o blocco è stato eliminato mostra un avviso con <em>Rimuovi</em>.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-overview-pin.webp" alt="Un blocco di un report fissato nella Panoramica" loading="lazy" />
+    <figcaption>Un indicatore e un grafico fissati nella Panoramica, accanto alle schede del server</figcaption>
+</figure>
+<h2 id="settings">Impostazioni</h2>
+<p>Le impostazioni del plugin (database, limite di righe, timeout, conservazione, cartella dei file, segreto dei link) si modificano nella pagina <strong>Plugin</strong> della Console, nella pagina del plugin stesso. Vedi <a routerLink="/docs/reports/overview" fragment="install">panoramica</a> ed <a routerLink="/docs/reports/exports">esportazioni</a>.</p>

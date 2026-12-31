@@ -1,0 +1,72 @@
+<!-- source: 6d1cc5e7197f6426 -->
+<h1>Comenzi și instrumente MCP</h1>
+<p>
+    Tot ce face Consola cu un site face și comanda <code ngNonBindable>site</code>, cu aceleași permisiuni și aceleași verificări. Pagina este pentru cei care
+    lucrează în terminal, scriu scripturi sau conectează un client AI. Enumeră grupurile de comenzi; <code ngNonBindable>help site &lt;group&gt;</code> afișează comenzile unui grup, fiecare cu parametrii și un exemplu.
+</p>
+
+<h2 id="start">Pornire</h2>
+<ol>
+    <li>Deschide pagina <a routerLink="/docs/using/terminal-and-commands">Terminal</a> și scrie <code ngNonBindable>site</code>. Vezi grupurile.</li>
+    <li>Scrie <code ngNonBindable>site sites list</code>. Vezi site-urile tale și totalul.</li>
+    <li>Scrie <code ngNonBindable>help site pages</code>. Vezi comenzile pentru pagini.</li>
+</ol>
+
+<h2 id="conventions">Cum funcționează numele și valorile</h2>
+<ul>
+    <li>Un site se indică prin id, nume sau adresă. O pagină este <code ngNonBindable>&lt;site&gt;:&lt;path&gt;</code> sau id-ul ei. O versiune este <code ngNonBindable>&lt;site&gt;:&lt;number&gt;</code>. Un nume care se potrivește cu mai multe elemente este o eroare care enumeră candidații.</li>
+    <li>Valorile simple sunt cuvinte <code ngNonBindable>key=value</code>: <code ngNonBindable>site sites set shop name="Shop" language=de</code>.</li>
+    <li>Valorile structurate (documentul unei pagini, elementele unui meniu, câmpurile unui formular) se dau ca <code ngNonBindable>--json '&lt;text&gt;'</code> sau <code ngNonBindable>--file &lt;path in Files&gt;</code>. <code ngNonBindable>show --json</code> afișează exact ce acceptă <code ngNonBindable>set --json</code>.</li>
+    <li>Listele sunt paginate: <code ngNonBindable>--page</code> și <code ngNonBindable>--size</code> (de la 1 la 100, implicit 20). <code ngNonBindable>--json</code> afișează JSON-ul rutei API corespunzătoare.</li>
+    <li>O comandă care șterge sau înlocuiește conținut activ cere <code ngNonBindable>--yes</code>. Fără el, afișează ce ar face și se încheie cu codul de ieșire 1.</li>
+    <li><code ngNonBindable>--revision &lt;n&gt;</code> face ca o modificare să eșueze dacă elementul s-a schimbat între timp.</li>
+</ul>
+
+<h2 id="groups">Grupurile</h2>
+<table>
+    <thead><tr><th>Comandă</th><th>Ce face</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site info</code>, <code ngNonBindable>site stats</code></td><td>Motorul și modul de randare; totalurile.</td></tr>
+        <tr><td><code ngNonBindable>site sites ...</code></td><td>Listează, afișează, creează, setează (nume, adresă, antet, subsol, <code ngNonBindable>isolate-host</code> ...), elimină, verifică o adresă.</td></tr>
+        <tr><td><code ngNonBindable>site pages ...</code></td><td>Listează, afișează, creează, setează, mută, copiază, elimină, publică, retrage, revizii, restaurare și documentul unei pagini.</td></tr>
+        <tr><td><code ngNonBindable>site parts ...</code>, <code ngNonBindable>site menus ...</code></td><td>Anteturi, subsoluri, secțiuni partajate și meniuri.</td></tr>
+        <tr><td><code ngNonBindable>site media ...</code></td><td>Leagă de site fișiere din Fișiere. Un terminal nu poate încărca: pune fișierul în Fișiere, apoi leagă-l.</td></tr>
+        <tr><td><code ngNonBindable>site forms ...</code></td><td>Formulare, trimiterile lor și un export CSV.</td></tr>
+        <tr><td><code ngNonBindable>site texts ...</code>, <code ngNonBindable>site blocks list</code></td><td>Textele partajate ale site-ului și pachetele de blocuri înregistrate de pluginuri.</td></tr>
+        <tr><td><code ngNonBindable>site data ...</code></td><td>Colecțiile pe care le poate afișa un site, rânduri exemplu, seturi de date.</td></tr>
+        <tr><td><code ngNonBindable>site theme ...</code>, <code ngNonBindable>site themes ...</code></td><td>Tema unui site, temele instalate, Plugin store, încredere, aplicare, adăugare, previzualizare, export.</td></tr>
+        <tr><td><code ngNonBindable>site publish</code>, <code ngNonBindable>site versions ...</code>, <code ngNonBindable>site redirects ...</code>, <code ngNonBindable>site export</code></td><td>Publicare, lista versiunilor, revenire la o versiune, redirecționări, export.</td></tr>
+        <tr><td><code ngNonBindable>site maintenance &lt;site&gt; [on|off]</code></td><td>Afișează sau setează modul de mentenanță.</td></tr>
+        <tr><td><code ngNonBindable>site actions ...</code>, <code ngNonBindable>site automations ...</code>, <code ngNonBindable>site flows list</code></td><td>Butoane care pornesc un flux și ce face un site de la sine.</td></tr>
+        <tr><td><code ngNonBindable>site scripts ...</code></td><td>Listează, presetări, adaugă, setează, activează, dezactivează, elimină.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="mcp">Instrumente MCP</h2>
+<p>
+    Un client AI conectat la endpointul MCP al serverului (vezi <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI</a> și
+    <code ngNonBindable>&#64;qodalis/mcp-cli</code>) poate folosi aceste instrumente. Ele urmează permisiunile tokenului cu care se autentifică.
+</p>
+<table>
+    <thead><tr><th>Fel</th><th>Instrumente</th></tr></thead>
+    <tbody>
+        <tr><td>Citire</td><td><code ngNonBindable>site_sites_list</code>, <code ngNonBindable>site_pages_list</code>, <code ngNonBindable>site_page_get</code>, <code ngNonBindable>site_parts_list</code>, <code ngNonBindable>site_part_get</code>, <code ngNonBindable>site_blocks_catalog</code>, <code ngNonBindable>site_block_packs_list</code>, <code ngNonBindable>site_actions_list</code>, <code ngNonBindable>site_automations_list</code>, <code ngNonBindable>site_scripts_list</code>, <code ngNonBindable>site_script_presets_list</code>, <code ngNonBindable>site_themes_list</code>, <code ngNonBindable>site_data_collections</code>, <code ngNonBindable>site_datasets_list</code>; <code ngNonBindable>site_form_submissions_list</code> cere <code ngNonBindable>site:forms</code>, iar <code ngNonBindable>site_themes_store_list</code> cere <code ngNonBindable>site:themes</code></td></tr>
+        <tr><td>Scriere (nu pe un server doar pentru citire)</td><td><code ngNonBindable>site_theme_apply</code>, <code ngNonBindable>site_page_create</code>, <code ngNonBindable>site_page_update</code>, <code ngNonBindable>site_publish</code> (o eroare acolo unde serverul nu randează), <code ngNonBindable>site_script_set</code> (cere <code ngNonBindable>site:scripts</code>), <code ngNonBindable>site_maintenance_set</code> (cere <code ngNonBindable>site:admin</code>)</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Constructor de site-uri: prezentare generală</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Servere Python și .NET</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Terminal și comenzi</span>
+    </a>
+</div>

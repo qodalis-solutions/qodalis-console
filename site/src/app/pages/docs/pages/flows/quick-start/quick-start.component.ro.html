@@ -1,0 +1,121 @@
+<!-- source: 0b6987a797fca8c9 -->
+<h1>Pornire rapidă</h1>
+<p>Pagina aceasta instalează pluginul Flows, construiește un prim flux în Qodalis Console, arată același flux ca YAML și îl rulează din Consolă, din terminal și din API. Durează cam cinci minute. Ca să afli ce este un flux, citește mai întâi <a routerLink="/docs/flows/overview">prezentarea generală</a>.</p>
+<h2 id="install">Instalare</h2>
+<p>Din Magazinul de pluginuri: deschide pagina Plugins a Consolei, fila <em>Store</em>, și instalează <code ngNonBindable>flows</code>. Pagina Flows apare în meniu (grupul <em>Operations</em>). În cod, pentru fiecare server:</p>
+<table>
+    <thead>
+        <tr><th>Pachet</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Flows (obligatoriu)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-flows</code></td><td><code ngNonBindable>qodalis-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows</code></td></tr>
+        <tr><td>Stocare în baza de date</td><td>setarea <code ngNonBindable>database</code> (o bază de date a pluginului databases)</td><td>setarea <code ngNonBindable>database</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows.EfCore</code> (SQLite, PostgreSQL, SQL Server)</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-flows</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdFlowsBuilder &#125; from '&#64;qodalis/server-plugin-flows';
+
+const &#123; app, builder, mountPlugin &#125; = createQdServer(&#123; /* ... */ &#125;);
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory() // or .useDatabase(databasesPlugin, 'main')
+        .setExecutor(() =&gt; builder.pluginServices.get('commands.executor'))
+        .setNotifications(() =&gt; builder.notifications)
+        .build(),
+);
+// or as a plugin entry, the same package installed from the Plugin store:
+// builder.addPlugin(flowsEntry, &#123; database: 'main' &#125;);</code></pre>
+</div>
+<p class="docs-pending"><em>Python și .NET: sunt portate după implementarea de referință Node; fragmentele sunt scrise după specificație și încă nu au fost verificate.</em></p>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
+</div>
+<p class="docs-pending"><em>Python și .NET: sunt portate după implementarea de referință Node; fragmentele sunt scrise după specificație și încă nu au fost verificate.</em></p>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows
+dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in a database</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddFlows();   // in memory; add the EfCore package to keep flows and runs in a database
+&#125;);</code></pre>
+</div>
+<p>Două lucruri de știut despre stocare și despre celelalte pluginuri:</p>
+<ul>
+    <li><strong>Memorie sau bază de date.</strong> Cu setarea <code ngNonBindable>database</code> goală (și <code ngNonBindable>useMemory()</code> în cod), fluxurile și rulările trăiesc în memorie și se pierd la o repornire; Consola spune asta. Setează <code ngNonBindable>database</code> pe numele unei baze de date a pluginului databases ca să le păstrezi (tabelele <code ngNonBindable>QdFlow*</code>). Așteptările, reîncercările și istoricul supraviețuiesc unei reporniri doar cu o bază de date.</li>
+    <li><strong>Alte pluginuri.</strong> Flows folosește ce găsește și funcționează și fără restul. Pluginul <strong>jobs</strong> (adaugă-l înaintea lui flows) rulează declanșatoarele de tip program și curățarea zilnică a rulărilor vechi. Pluginul <strong>messaging</strong> adaugă pasul <code ngNonBindable>messaging.send</code>.</li>
+</ul>
+<p>Contul tău are nevoie de <code ngNonBindable>flows:read</code> ca să vadă pagina, de <code ngNonBindable>flows:edit</code> ca să construiască, de <code ngNonBindable>flows:publish</code> ca să publice și de <code ngNonBindable>flows:run</code> ca să ruleze. Vezi <a routerLink="/docs/flows/permissions">Permisiuni</a>.</p>
+<h2 id="build-a-flow-in-the-console">Construiește un flux în Consolă</h2>
+<p>Vom construi <code ngNonBindable>hello</code>: îl rulezi cu un nume, el alcătuiește o urare, trimite o notificare și se încheie având urarea drept ieșire.</p>
+<ol>
+    <li>Deschide <strong>Flows</strong> și apasă <strong>Flux nou</strong>. O fereastră cere un nume și un titlu: folosește <code ngNonBindable>hello</code> (litere mici, cifre și <code ngNonBindable>-</code>, începând cu o literă) și <em>Say hello</em>.</li>
+    <li>Constructorul se deschide în vederea <strong>Vizual</strong>, cu un declanșator deja pe pânză. Declanșatorul este <em>manual</em>: în setările lui adaugă un parametru, <code ngNonBindable>name</code>, de tip string, cu valoarea implicită <code ngNonBindable>world</code>. (YAML-ul de mai jos descrie aceeași intrare cu un <code ngNonBindable>input_schema</code>; o listă de parametri este forma mai simplă, vezi <a routerLink="/docs/flows/parameters">Parametri</a>.)</li>
+    <li>Din paleta <strong>Pași</strong> adaugă un pas <em>Setează variabile</em> (<code ngNonBindable>control.set</code>) și dă-i valoarea <code ngNonBindable>text</code> = <code ngNonBindable>Hello, &#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;!</code>. Câmpurile care primesc expresii îți arată datele disponibile la pasul respectiv.</li>
+    <li>Adaugă un pas <em>Notifică</em> (<code ngNonBindable>action.notify</code>) cu titlul <em>Flows demo</em> și mesajul <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code>.</li>
+    <li>Adaugă un pas <em>Sfârșit</em> (<code ngNonBindable>control.end</code>) cu ieșirea <code ngNonBindable>greeting</code> = <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code>.</li>
+    <li>Trage din portul <code ngNonBindable>out</code> al fiecărui pas spre pasul următor: de la declanșator la set, de la set la notify, de la notify la end.</li>
+    <li>Apasă <strong>Validează</strong>. Îți spune <em>Nu s-au găsit probleme</em> sau listează ce trebuie reparat și marchează nodurile. Apoi <strong>Salvează</strong> și <strong>Publică</strong> (o notă este opțională). Publicarea creează versiunea 1.</li>
+</ol>
+<p>Salvarea este dezactivată cât timp o setare este nevalidă; Salvează păstrează ciorna, Publică creează o versiune care poate rula. O rulare manuală are nevoie de o versiune publicată, dar fluxul nu trebuie să fie <em>activat</em>: activarea contează doar pentru declanșatoarele automate (evenimente, programe, webhook-uri).</p>
+<h2 id="the-same-flow-in-yaml">Același flux în YAML</h2>
+<p>Treci constructorul pe vederea <strong>Cod</strong> și vezi fluxul ca YAML. Este aceeași ciornă: la întoarcerea în vederea Vizual se aplică textul, iar întoarcerea este refuzată cât timp textul are erori. Fluxul, ca fișier-exemplu canonic:</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>Citește-l de sus în jos. <code ngNonBindable>name</code> și <code ngNonBindable>title</code> identifică fluxul. <code ngNonBindable>trigger</code> este manual și își descrie intrarea. Fiecare element din <code ngNonBindable>steps</code> are un <code ngNonBindable>id</code> și un <code ngNonBindable>type</code>. Nu există legături scrise: un pas fără <code ngNonBindable>next</code> merge la pasul de sub el, iar <code ngNonBindable>end</code> încheie rularea. Mai multe în <a routerLink="/docs/flows/yaml">Flow-uri în YAML</a>.</p>
+<p>Poți porni și de la fișier: în Consolă apasă <strong>Importă</strong> și lipește-l, verifică-l și importă-l din API (mai jos) sau ține-l într-un folder pe care îl citește serverul (<a routerLink="/docs/flows/files-and-code">Flow-uri din fișiere și cod</a>).</p>
+<h2 id="run-it">Rulează-l</h2>
+<p><strong>Din Consolă.</strong> Deschide fluxul și apasă <strong>Rulează</strong>. Fereastra este construită din parametrii declanșatorului: scrie un nume și rulează. Rularea apare în fila <em>Rulări</em> a fluxului și se reîmprospătează cât timp merge.</p>
+<p><strong>Din terminal</strong> (în Qodalis CLI conectat la server). <code ngNonBindable>--wait</code> așteaptă starea finală și iese cu codul 1 dacă rularea nu s-a terminat cu succes:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>flows run hello --input '&#123;"name":"Ana"&#125;' --wait
+flows runs --flow hello
+flows runs show &lt;run-id&gt;</code></pre>
+</div>
+<p><strong>Din API.</strong> Baza este <code ngNonBindable>/api/v1/qd/flows</code>. Pe un server protejat adaugă <code ngNonBindable>-H "Authorization: Bearer $TOKEN"</code>, cu un token API care are permisiunile de care ai nevoie. Comenzile de mai jos creează fluxul din fișierul YAML (în comandă nu se scrie niciun YAML: <code ngNonBindable>jq</code> pune fișierul în corpul JSON), îl publică și îl rulează:</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BASE=http://localhost:8047/api/v1/qd/flows
+
+# check the file first: nothing is written, problems come back with line and column
+jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/yaml/check \
+  -H 'content-type: application/json' -d &#64;-
+
+# import it (a new flow is a draft, disabled), then publish it
+jq -Rs '&#123;yaml: .&#125;' hello.flow.yaml | curl -s -X POST $BASE/import \
+  -H 'content-type: application/json' -d &#64;-
+curl -s -X POST $BASE/hello/publish -H 'content-type: application/json' -d '&#123;&#125;'
+
+# run it: 202 &#123; "runId": "..." &#125;
+curl -s -X POST $BASE/hello/run -H 'content-type: application/json' \
+  -d '&#123;"input":&#123;"name":"Ana"&#125;&#125;'
+
+# read the run: status, output and state; then its steps
+curl -s $BASE/runs/&lt;runId&gt;
+curl -s $BASE/runs/&lt;runId&gt;/steps</code></pre>
+</div>
+<p>Erorile au forma <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code>. Listele au forma <code ngNonBindable>&#123; items, total &#125;</code>. Vezi <a routerLink="/docs/flows/api">Referință API</a>.</p>
+<h2 id="what-to-look-at-in-the-run">La ce te uiți în rulare</h2>
+<ul>
+    <li><strong>Starea.</strong> <code ngNonBindable>completed</code> pentru acest flux. Alte fluxuri se pot încheia cu <code ngNonBindable>failed</code> (un pas a eșuat fără ramură de eroare), <code ngNonBindable>cancelled</code> sau <code ngNonBindable>timed_out</code> ori pot sta în <code ngNonBindable>waiting</code>.</li>
+    <li><strong>Ieșirea.</strong> <code ngNonBindable>output</code> al rulării este ce a scris pasul <code ngNonBindable>end</code>: <code ngNonBindable>&#123; "greeting": "Hello, Ana!" &#125;</code>.</li>
+    <li><strong>Pașii.</strong> Câte un rând pentru fiecare trecere printr-un pas: starea lui, intrarea <em>randată</em> (setările după ce șabloanele au fost completate), ieșirea, portul pe care a ieșit, câte încercări a durat și eroarea lui. Declanșatorul nu are rând; datele lui sunt pe rulare. În Consolă, graful rulării colorează nodurile care au rulat și arată drumul parcurs.</li>
+    <li><strong>Notificarea.</strong> Pasul <code ngNonBindable>notify</code> a trimis <em>Flows demo: Hello, Ana!</em> oamenilor care au voie să o vadă, în notificările Consolei.</li>
+    <li><strong>Versiunea.</strong> Rularea aparține versiunii 1. Dacă editezi și publici din nou, rulările noi folosesc versiunea 2, iar cele deja pornite o păstrează pe versiunea 1.</li>
+</ul>
+<h2 id="where-to-go-next">Mai departe</h2>
+<ul>
+    <li><a routerLink="/docs/flows/definitions">Definiții de flow</a>: ce sunt o ciornă, o versiune, o permisiune și o limită.</li>
+    <li><a routerLink="/docs/flows/triggers">Declanșatoare</a>: pornește un flux la un eveniment sau după un program.</li>
+    <li><a routerLink="/docs/flows/examples">Exemple</a>: fluxuri mai mari, cu oameni, bucle și tratarea erorilor.</li>
+</ul>

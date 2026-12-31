@@ -1,0 +1,47 @@
+<!-- source: 06db102871717f7b -->
+<h1>Auswahlanbieter</h1>
+<p>Eine Einstellung, deren Wert etwas benennt, das auf dem Server existiert (eine Verbindung, eine Berechtigung, eine Zeitzone, ein Projekt), ist eine <strong>Auswahl</strong>, die ein <strong>Auswahlanbieter</strong> speist, sodass eine Person aus einer Liste wählt, statt zu tippen.</p>
+<h2 id="admin">Was ein Administrator sieht</h2>
+<p>In den Einstellungen eines Plugins ist ein Feld mit Auswahlmöglichkeiten eine durchsuchbare Auswahl; eine Einstellung mit mehreren Werten ist eine Mehrfachauswahl mit Chips. Wo die Liste zurückfallen kann (die Person hat die Berechtigung dafür nicht), wird das Feld zu freiem Text. Manche Felder akzeptieren einen Wert, der nicht in der Liste steht (Muster, Namen, die es noch nicht gibt), und bieten die Liste nur als Vorschläge an.</p>
+<h2 id="shipped">Anbieter, die der Server mitbringt</h2>
+<table>
+    <thead>
+        <tr><th>Anbieter</th><th>Bietet an</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections</code></td><td>Die Verbindungen; Parameter <code ngNonBindable>kind</code>, <code ngNonBindable>types</code> und <code ngNonBindable>none=&lt;label&gt;</code>, um einen Eintrag <em>Keine</em> hinzuzufügen</td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td>Die Secrets, die die Person verwenden darf</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>Berechtigungen, die der Aufrufer besitzt</td></tr>
+        <tr><td><code ngNonBindable>mcp-tools</code></td><td>Die MCP-Tools des Servers</td></tr>
+        <tr><td><code ngNonBindable>cache-namespaces</code></td><td>Die Namensräume des Caches</td></tr>
+        <tr><td><code ngNonBindable>time-zones</code></td><td>IANA-Zeitzonen</td></tr>
+        <tr><td><code ngNonBindable>event-types</code></td><td>Die deklarierten Event-Typen</td></tr>
+        <tr><td><code ngNonBindable>data-sources</code></td><td>Die Quellen des Data Explorers</td></tr>
+    </tbody>
+</table>
+<p>Plugins fügen eigene hinzu (Gruppen, Benutzer, Docker-Hosts und -Container, Flows, Jobs, Berichte, Messaging-Vorlagen, Aufgabenprojekte und mehr).</p>
+<h2 id="route">Die Route</h2>
+<p><code ngNonBindable>GET /api/v1/qd/choices/&#123;provider&#125;?q=&amp;&lt;params&gt;</code> antwortet für jeden angemeldeten Aufrufer mit <code ngNonBindable>&#123; items, total &#125;</code>; <code ngNonBindable>GET /api/v1/qd/config/choices/&#123;provider&#125;</code> (<code ngNonBindable>config:read</code>) ist der ältere Alias. Eine Antwort enthält höchstens <strong>50</strong> Optionen, und <code ngNonBindable>total</code> ist die Zahl der Treffer. Ein unbekannter Anbieter ergibt 404 <code ngNonBindable>unknown_choice_provider</code>. Eine Auswahl ist <code ngNonBindable>&#123; value, label?, description?, group?, badge?, disabled? &#125;</code>.</p>
+<h2 id="authors">Für Plugin-Autoren</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>builder.addChoiceProvider(
+    'billing.plans',
+    async (&#123; q, params, caller &#125;) =&gt;
+        plans.filter((p) =&gt; !q || p.id.includes(q)).map((p) =&gt; (&#123; value: p.id, label: p.title &#125;)),
+    &#123; permission: 'billing:read' &#125;,
+);
+
+export const settings: QdConfigSettingDefinition[] = [
+    &#123; key: 'plan', label: 'Plan', type: 'string', choices: &#123; provider: 'billing.plans', params: &#123; group: 'team' &#125;, allowCustom: false &#125; &#125;,
+    &#123; key: 'hosts', label: 'Hosts', type: 'string[]', choices: &#123; provider: 'docker.hosts' &#125; &#125;,
+];</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>choices: &#123; provider, params?, allowCustom? &#125;</code> funktioniert bei <code ngNonBindable>string</code> (ein Wert) und <code ngNonBindable>string[]</code> (mehrere). Beim Schreiben prüft der Server jeden Wert gegen den Anbieter, außer <code ngNonBindable>allowCustom</code> ist gesetzt.</li>
+    <li><code ngNonBindable>addChoiceProvider(id, provider, &#123; permission?, has?, replace? &#125;)</code>: Eine ID besteht aus Kleinbuchstaben, Ziffern, <code ngNonBindable>_</code>, <code ngNonBindable>-</code> und <code ngNonBindable>.</code>; eine zweite Registrierung einer ID wirft eine Ausnahme, außer <code ngNonBindable>replace</code> ist gesetzt. Ohne die <code ngNonBindable>permission</code> des Aufrufers ist die Antwort eine leere Liste. <code ngNonBindable>has(value, request)</code> sagt, ob der Anbieter genau diesen Wert anbietet, für Anbieter, deren Antwort durch <code ngNonBindable>q</code> eingegrenzt wird.</li>
+    <li>Ein Anbieter antwortet für den Aufrufer (<code ngNonBindable>request.caller</code>): Eine Liste zeigt nie, was der Aufrufer nicht sehen oder vergeben darf.</li>
+    <li>Schritt-Eingaben von Flows und Job-Parameter nehmen dasselbe Schlüsselwort, mit <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code>, um einen Anbieter-Parameter aus einer anderen Eingabe des Formulars zu übernehmen.</li>
+</ul>
+<h3 id="other-hints-on-a-setting-hints">Weitere Hinweise an einer Einstellung &#123;#hints&#125;</h3>
+<p>Eine Einstellungsdefinition kann außerdem <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (unter einem eingeklappten Abschnitt <em>Erweitert</em>), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (eine ausgeblendete Einstellung ist nicht erforderlich und behält ihren gespeicherten Wert) und, bei einer <code ngNonBindable>json</code>-Einstellung, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (als Zeilen bearbeitet) tragen. Eine Console, die einen Hinweis nicht kennt, ignoriert ihn.</p>

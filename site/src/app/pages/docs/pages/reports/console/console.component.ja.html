@@ -1,0 +1,52 @@
+<!-- source: 0859367f073572b1 -->
+<h1>Console のレポート</h1>
+<p>Reports プラグインは、<a routerLink="/docs/console">Qodalis Console</a> 用の専用ページを提供します。左メニューの <em>Insights</em> グループにある<strong>レポート</strong>で、<code ngNonBindable>reports:read</code> を持つ全員に表示されます。Console の 11 言語に対応しています。このページはプラグインのパッケージに含まれているため、プラグインがないサーバー（またはパッケージに Console のビルドが入っていないサーバー）には、レポートページはありません。</p>
+<h2 id="the-list">一覧</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="レポートの一覧" loading="lazy" />
+    <figcaption>検索、カテゴリフィルター、お気に入り、作成元バッジ、新規レポートとインポート</figcaption>
+</figure>
+<ul>
+    <li><strong>検索</strong>は、id、タイトル、説明に一致します。<strong>カテゴリ</strong>フィルターと<strong>お気に入り</strong>の星で一覧を絞り込めます。一覧はページ分けされ、ページ番号は URL に保持されます。</li>
+    <li>コードで作られたレポートには、<strong>コード由来</strong>のバッジが付きます。編集も削除もできず、自分用のレポートとして複製することだけができます。</li>
+    <li><strong>新規レポート</strong>はビルダーを開きます。<strong>JSON をインポート</strong>は定義ファイル（JSON）を読み込み、同じ id のレポートを上書きする前に確認します。ターミナルでも同じことができます。<a routerLink="/docs/reports/terminal-and-mcp" fragment="import-export-duplicate">ターミナルと MCP</a>をご覧ください。</li>
+</ul>
+<h2 id="the-viewer">ビューアー</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-viewer-with-charts.webp" alt="指標、グラフ、表を持つレポート" loading="lazy" />
+    <figcaption>指標（比較とスパークライン）、グラフ、表を持つレポート</figcaption>
+</figure>
+<p>レポートを開くと、次のものが表示されます。</p>
+<ul>
+    <li><strong>パラメーターのフォーム</strong>: プリセット（今日、過去 7 日間、今月など）とカスタム期間を持つ日付範囲、<code ngNonBindable>enum</code> 用のセレクト、<code ngNonBindable>multiEnum</code> 用のチップ、制限つきの数値とテキストのフィールド。<strong>実行</strong>は、ブラウザーのタイムゾーンでレポートを実行します。</li>
+    <li>12 列のグリッドに並ぶ<strong>ブロック</strong>（スマートフォンでは 1 列）。失敗したブロックにはそのブロック自身のエラーが表示され、レポートの残りは通常どおり描画されます。失敗したデータセットがあると、実行は<em>一部成功</em>になります。</li>
+    <li><strong>エクスポートメニュー</strong>: サーバーが対応を示すすべての形式（CSV、JSON、HTML、SVG、プラグインがインストールされていれば XLSX、PDF、PNG）。選ぶと、サーバーが付けたファイル名でダウンロードされます。<strong>グラフ</strong>ブロックにもそれぞれ専用のエクスポートメニューがあります（SVG、PDF プラグインがあれば PNG も）。</li>
+    <li><strong>リンクをコピー</strong>: パラメーターを含む URL をコピーするので、同僚が同じ表示を開けます（日付範囲は <code ngNonBindable>from..to</code> のテキスト形式）。</li>
+    <li><strong>複製</strong>。Console で作ったレポートでは<strong>編集</strong>も使えます。</li>
+    <li><strong>実行履歴</strong>タブ（履歴。それぞれ状態、所要時間、ユーザー、実行契機を表示します。エクスポートまたはスケジュール実行された実行は、行データ付きで開き直せ、ファイルもダウンロードし直せます）と<strong>スケジュール</strong>タブ。</li>
+</ul>
+<h2 id="the-builder">ビルダー</h2>
+<p><em>新規レポート</em>または<em>編集</em>でビルダーが開きます。入力しながら検証され、<strong>フォームが無効な間は保存できません</strong>（エラーにはフィールド名が示されます）。</p>
+<ol>
+    <li><strong>詳細</strong>: id、タイトル、カテゴリ、アイコン、説明、そして<strong>必要な権限</strong>（入力ではなく、サーバーの権限リストから選びます）。</li>
+    <li><strong>パラメーター</strong>: パラメーターを追加し、その種類、既定値、<code ngNonBindable>required</code>、制限、選択肢（固定、またはデータセットから）を設定します。</li>
+    <li><strong>データセット</strong>: <strong>プロバイダー</strong>と<strong>ソース</strong>を選び（選択ではソースがプロバイダーごとにまとめられます）、ソースが対応するモードを使います。 - <strong>ビジュアル</strong>: 方言が分かる SQL ソース向け。テーブルを選び（ソースのスキーマから）、結合を追加し（テーブル、種類、一致する列）、集計または日付のバケットを付けて列を選び、条件を追加し（列、演算子、値またはレポートのパラメーター、日付範囲なら<em>期間内</em>）、並び順と上限を設定します。<strong>クエリを表示</strong>はモデルをコンパイルしてクエリを表示し、<strong>クエリに変換</strong>はそれをクエリのデータセットに変えます（元には戻せません）。 - <strong>クエリ</strong>: Console の SQL エディター（データエクスプローラーと同じもの）で、<code ngNonBindable>&#64;parameter</code> の補完が使えます。 - <strong>code</strong> ソースにはどちらもありません。宣言されたパラメーターを、ワンクリックでレポートに追加できます。</li>
+    <li><strong>ブロック</strong>: 種類とデータセットを選びます。グラフのフォームには、プレビューの列が反映されます（種類、x、系列、分割、バケット、積み上げ、形式）。<code ngNonBindable>width</code> を設定し、ブロックを上下に移動します。</li>
+    <li><strong>プレビュー</strong>: どのデータセットにも先頭 200 行のプレビューがあり、レポート全体にもライブプレビューがあります。</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-visual-builder.webp" alt="ビジュアルクエリビルダー" loading="lazy" />
+    <figcaption>ビジュアルビルダー: テーブル、結合、集計とバケットを持つ列、条件、並び順、上限</figcaption>
+</figure>
+<p>ビルダーは、定義を JSON としてエクスポートすることも、JSON をインポートすることもできます。レポートをサーバー間で移したり、リポジトリで管理したりするときに使います（ターミナルにも、同じことをする <code ngNonBindable>reports definition</code> と <code ngNonBindable>reports import</code> があります）。</p>
+<p>レポートの保存には、<code ngNonBindable>reports:write</code> <strong>と</strong>、使う各ソースにクエリする権限（データエクスプローラー自身のチェック）が必要です。ハンドラー（<code ngNonBindable>code</code>）のデータセットには <code ngNonBindable>reports:admin</code> が必要です。その間にほかの誰かがより新しいバージョンを保存していた場合、保存は拒否されます（<code ngNonBindable>stale_version</code>）。再読み込みして内容をマージし、もう一度保存してください。<a routerLink="/docs/reports/permissions">権限とセキュリティ</a>をご覧ください。</p>
+<h2 id="schedules">スケジュール</h2>
+<p>レポートの<strong>スケジュール</strong>タブ（jobs プラグインがあるときに表示）には、そのレポートのスケジュールが、前回の実行とその状態とともに一覧され、スケジュールの追加、編集、有効化、無効化、削除と、<strong>今すぐ実行</strong>ができます。スケジュールには、名前、cron 式（毎日、毎週、毎月のプリセットあり）、タイムゾーン、パラメーターの値（<em>過去 7 日間</em>のようなプリセットは、スケジュールの実行時に解決されます）、形式、そして配信があります。配信は、なし、アプリの hook、またはメッセージングのチャンネル（メール、SMS、プッシュ、チャット）で、宛先と<em>ファイルをメッセージに添付</em>を指定します。<a routerLink="/docs/reports/schedules">スケジュールと配信</a>をご覧ください。</p>
+<h2 id="pin-to-the-overview">概要に固定</h2>
+<p><strong>stat</strong> または<strong>グラフ</strong>のブロックには<em>概要に固定</em>ボタンがあり、Console の概要ページにそのブロックを置きます。固定はサインインしている人のものとして<strong>ブラウザー内</strong>（ローカルストレージ）に保存されるため、別のブラウザーには引き継がれません。概要ページは、固定された各レポートを、固定したときのパラメーターで一度だけ実行し、同じレポートの固定ブロックはその実行を共有します。ブロックの上のリンクからレポートを開けます。レポートまたはブロックが削除されたブロックには、<em>固定解除</em>付きの通知が表示されます。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-overview-pin.webp" alt="概要に固定されたレポートのブロック" loading="lazy" />
+    <figcaption>概要に固定した stat とグラフ。サーバーのカードの隣に表示されます</figcaption>
+</figure>
+<h2 id="settings">設定</h2>
+<p>プラグインの設定（データベース、行数の上限、タイムアウト、保持期間、ファイルのディレクトリ、リンクのシークレット）は、Console の<strong>プラグイン</strong>ページにある、そのプラグイン自身のページで編集します。<a routerLink="/docs/reports/overview" fragment="install">概要</a>と<a routerLink="/docs/reports/exports">エクスポートとダウンロード</a>をご覧ください。</p>

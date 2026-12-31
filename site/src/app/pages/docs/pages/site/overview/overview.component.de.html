@@ -1,0 +1,78 @@
+<!-- source: a00d0d484c75985d -->
+<h1>Website-Baukasten: Übersicht</h1>
+<p>
+    Mit dem Website-Baukasten baust du Websites in der Console. Eine Website ist ein Baum aus Seiten, die aus Blöcken bestehen, mit
+    gemeinsamer Kopf- und Fußzeile, Menüs, Formularen, Bildern und Versionen, die du veröffentlichst und zurückrollst. Der Server
+    veröffentlicht die fertige Website unter einer Adresse deiner Wahl. Diese Seite richtet sich an Administratoren und Redakteure, die wissen
+    wollen, was der Baukasten kann, bevor sie anfangen; die nächste Seite baut Schritt für Schritt eine erste Website.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-overview.webp" alt="Die Seite Site der Console: die Übersicht einer Website mit ihrem Zustand und einer Schaltfläche Veröffentlichen" loading="lazy" />
+    <figcaption>Die Seite Site: die Übersicht einer Website</figcaption>
+</figure>
+
+<h2 id="what-you-get">Was du bekommst</h2>
+<ul>
+    <li><strong>Seiten aus Blöcken.</strong> Du baust eine Seite aus fertigen Blöcken (ein Hero, Features, ein Formular, eine Galerie) und bearbeitest den Text direkt auf der Seite, mit Live-Vorschau. Siehe <a routerLink="/docs/site/pages-and-blocks">Seiten und Blöcke</a>.</li>
+    <li><strong>Themes.</strong> Zehn Themes gehören zum Plugin; weitere kommen aus dem Plugin-Store oder aus einer ZIP-Datei. Siehe <a routerLink="/docs/site/themes">Themes</a>.</li>
+    <li><strong>Formulare.</strong> Ein Formular auf einer Seite sammelt Einsendungen, die du in der Console liest. Siehe <a routerLink="/docs/site/forms">Formulare und Einsendungen</a>.</li>
+    <li><strong>Menüs, Weiterleitungen und Medien.</strong> Menüs verknüpfen die Seiten, Weiterleitungen halten alte Adressen am Laufen, und Bilder sind Links auf Dateien der Seite „Dateien“. Siehe <a routerLink="/docs/site/menus-redirects-languages">Menüs, Weiterleitungen und Sprachen</a>.</li>
+    <li><strong>Versionen.</strong> Beim Veröffentlichen wird die ganze Website zu einer Version gebaut, die live geht. Eine fehlerhafte Version rollst du zurück, indem du eine ältere wieder live schaltest. Siehe <a routerLink="/docs/site/publishing">Veröffentlichen und Versionen</a>.</li>
+    <li><strong>Eine Adresse.</strong> Eine Website antwortet unter einem Pfad des Servers, an seiner Wurzel oder unter eigenen Domainnamen. Siehe <a routerLink="/docs/site/addresses">Adressen und Hosts</a>.</li>
+</ul>
+
+<h2 id="requirements">Was er braucht</h2>
+<ul>
+    <li>Das Server-Plugin <code ngNonBindable>site</code>: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
+    <li>Das Dateisystem-Plugin: Bilder und Dokumente einer Website sind Dateien der Seite <a routerLink="/docs/using/files">Dateien</a>, nie Kopien.</li>
+    <li>Für dauerhafte Speicherung eine SQL-Verbindung: standardmäßig die Standard-SQL-Verbindung des Servers (oder eine Datenbank des Plugins „databases“). Ohne eine solche, oder wenn die Einstellung <code ngNonBindable>database</code> auf <code ngNonBindable>none</code> steht, liegen die Websites im Speicher und gehen bei einem Neustart verloren.</li>
+    <li>Berechtigungen. Jede Aktion hat ihre eigene; siehe die Tabelle unten.</li>
+</ul>
+
+<h2 id="who-renders">Wer die Seiten baut</h2>
+<p>
+    Der Node-Server baut die Seiten selbst. Die Python- und .NET-Server tun das nicht: Die Console (oder die
+    Befehlszeile <code ngNonBindable>site-engine</code>) baut sie und lädt das Ergebnis hoch. Du nutzt auf allen dreien dieselbe Schaltfläche Veröffentlichen.
+    Siehe <a routerLink="/docs/site/python-and-dotnet">Python- und .NET-Server</a>.
+</p>
+
+<h2 id="three-ways">Drei Arten zu arbeiten</h2>
+<table>
+    <thead><tr><th>Wo</th><th>Wofür</th></tr></thead>
+    <tbody>
+        <tr><td>Die Console, Seite <strong>Site</strong></td><td>Alles, mit einem visuellen Editor.</td></tr>
+        <tr><td>Das Terminal, Befehl <code ngNonBindable>site</code></td><td>Skripte und Massenänderungen. Alles, was die Console tut, tut auch der Befehl, mit denselben Berechtigungen. Siehe <a routerLink="/docs/site/commands-and-mcp">Befehle und MCP-Tools</a>.</td></tr>
+        <tr><td>Ein KI-Client über MCP</td><td>Websites und Seiten lesen, Seiten schreiben, ein Theme anwenden und veröffentlichen.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="permissions">Berechtigungen</h2>
+<table>
+    <thead><tr><th>Berechtigung</th><th>Erlaubt</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site:read</code></td><td>Alles lesen außer Formular-Einsendungen und die Seite Site öffnen.</td></tr>
+        <tr><td><code ngNonBindable>site:edit</code></td><td>Seiten, Menüs, Formulardefinitionen und Uploads.</td></tr>
+        <tr><td><code ngNonBindable>site:publish</code></td><td>Veröffentlichen, Veröffentlichung zurücknehmen, zurückrollen, Weiterleitungen.</td></tr>
+        <tr><td><code ngNonBindable>site:design</code></td><td>Name, Texte, Logo, Theme, Kopf- und Fußzeile einer Website.</td></tr>
+        <tr><td><code ngNonBindable>site:forms</code></td><td>Einsendungen lesen, markieren, löschen und exportieren.</td></tr>
+        <tr><td><code ngNonBindable>site:admin</code></td><td>Websites anlegen und löschen, Adressen festlegen, Versionen löschen, exportieren.</td></tr>
+        <tr><td><code ngNonBindable>site:themes</code></td><td>Themes installieren, ersetzen, herunterladen und entfernen.</td></tr>
+        <tr><td><code ngNonBindable>site:scripts</code></td><td>Einer Website Skripte wie Analytics hinzufügen.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">Weiter</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/first-site">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Deine erste Website</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Themes</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/addresses">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">Adressen und Hosts</span>
+    </a>
+</div>

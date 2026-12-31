@@ -1,0 +1,35 @@
+<!-- source: e8b056a2a74a3998 -->
+<h1>通知</h1>
+<p>
+    通知は、自分で探しに行かなくてもサーバーが知らせてくれる仕組みです。このページは、Console にサインインするすべての人向けです。
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/notifications.webp" alt="通知ページ: 未読の更新通知とプラグインの問題" loading="lazy" />
+    <figcaption>通知ページ</figcaption>
+</figure>
+
+<h2 id="where">通知が表示される場所</h2>
+<p>
+    ベルのアイコンに未読の数が表示されます。開くと最新の通知が見られ、<em>すべての通知を表示</em>を選ぶとページが開きます。更新、再起動、プラグインの問題がここに表示されます。
+    プラグインも独自の通知を追加します。たとえば、<em>notify</em> を設定したフォームに新しい送信があると、<code ngNonBindable>site:forms</code> を持つ人に通知が届きます。
+</p>
+
+<h2 id="use">使い方</h2>
+<ol>
+    <li><strong>通知</strong>を開きます。未読に印が付いた一覧が表示されます。</li>
+    <li><em>すべて</em>または<em>未読</em>、および重要度 (情報、警告、エラー) で絞り込みます。</li>
+    <li>通知を<strong>開く</strong>と、その内容のページに移動し、既読にもなります。<strong>既読にする</strong>は今のページにとどまり、<strong>すべて既読にする</strong>は件数をクリアします。</li>
+    <li><strong>閉じる</strong>は、自分の画面からだけ通知を隠します。<strong>全員から削除</strong>は、使える場合に確認が表示され、すべてのユーザーから通知を隠します。削除した通知は、その条件が再び発生すると戻ってきます。</li>
+</ol>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">概要とヘルス</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">ログと監査</span>
+    </a>
+</div>

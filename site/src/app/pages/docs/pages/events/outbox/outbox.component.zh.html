@@ -1,0 +1,35 @@
+<!-- source: 8d931936a1af0a1a -->
+<h1>发件箱</h1>
+<p>有时你修改了数据，并要把这件事通知出去。如果修改已提交而通知丢了（进程在两者之间崩溃），其他部分就永远不会知道。如果先通知、修改随后失败，它们得知的就是一件没有发生的事。<strong>发件箱</strong>同时解决了这两个问题：你把事件和修改写在<strong>同一个事务</strong>里，之后由服务器发布它。</p>
+<h2 id="how">工作原理</h2>
+<p>1. 在你的数据库事务中，对发件箱调用 <code ngNonBindable>enqueue</code>。它会在同一个事务中插入一行。2. 如果事务回滚，这一行也随之消失。如果事务提交，这一行就保留下来。3. 中继每秒按写入顺序读取最多 100 行，每个数据库每次只由<strong>一个副本</strong>负责，并把每一行交给事件传输层。只有在传输层接收之后，这一行才会被删除；传输层拒绝时，它会一直保留。如果服务器在中途停止，中继会在下次启动时继续。事件<strong>至少</strong>会送达<strong>一次</strong>。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// in a plugin: context.outbox(databaseName); in your own server code: databases.outbox(databaseName)
+const outbox = context.outbox('main');
+
+await connection.session(async (db) =&gt; &#123;
+    await db.exec('BEGIN');
+    await db.query('INSERT INTO orders ...', [/* ... */]);
+    await outbox.enqueue(db, 'order:placed', &#123; id &#125;, &#123; permission: 'orders:read' &#125;);   // you own the transaction
+    await db.exec('COMMIT');   // ROLLBACK on an error: the row goes with the change
+&#125;);</code></pre>
+</div>
+<p><code ngNonBindable>enqueue(session, type, data?, audience?, options?)</code>：<code ngNonBindable>options</code> 是信封字段（<code ngNonBindable>source</code>、<code ngNonBindable>id</code>、<code ngNonBindable>correlationId</code>、<code ngNonBindable>causationId</code>、<code ngNonBindable>hops</code>、<code ngNonBindable>local</code>）。</p>
+<h2 id="source">事件来自谁</h2>
+<p>插件拿到的句柄会在行中<strong>写入该插件的 id</strong>。无论在 <code ngNonBindable>options</code> 里写什么，插件都无法指定其他来源。宿主自己的句柄可以指定来源。中继用写入的来源发布每一行，并像任何发布一样检查<strong>归属</strong>。来源为 <code ngNonBindable>store</code>、类型是 <code ngNonBindable>store</code> 声明过的行，会被发出。来源为 <code ngNonBindable>store</code>、类型为 <code ngNonBindable>user:deleted</code>（由 users 插件声明，不可发布）的行会被<strong>拒绝</strong>：它会被记入日志、移除（以免阻塞中继）并计数。插件无法用发件箱去发布另一个插件的类型。</p>
+<h2 id="when">何时使用</h2>
+<p>当丢失通知就是一个缺陷时使用它：付款已记录，必须启动一个流程；用户已创建，必须发出欢迎消息。对于只是提示的事件（缓存该刷新了、界面该重新加载了），直接用 <code ngNonBindable>publish</code> 就够了。</p>
+<h2 id="python">Python 示例</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># in a plugin: context.outbox(database_name); in your own server code: databases.outbox(database_name)
+outbox = context.outbox("main")
+
+async with connection.session() as db:
+    await db.exec("BEGIN")
+    await db.query("INSERT INTO orders ...", [])
+    await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
+    await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
+</div>
+<p class="note">.NET 示例：该移植完成后补充。</p>

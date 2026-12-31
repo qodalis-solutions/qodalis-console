@@ -1,0 +1,58 @@
+<!-- source: d0de24de8a435862 -->
+<h1>接続</h1>
+<p><strong>接続</strong>とは、サーバーがデータベースや別のサービス（PostgreSQL データベース、Redis キャッシュ、RabbitMQ ブローカーなど）に届くための、名前と種類を持つ手段です。一度設定してテストしておけば、その種類のサービスを必要とするプラグインは、それぞれが独自の接続文字列を持つ代わりに、一覧から<strong>名前で選ぶ</strong>だけで済みます。</p>
+<p class="note">この節は Node.js サーバーに沿って書かれています。Python と .NET のサーバーも、ルート、JSON、コマンド、規則は同じで、コード（ビルダーのメンバー、パッケージ名）だけが各プラットフォームの名前になります。</p>
+<h2 id="why">なぜ接続なのか</h2>
+<ul>
+    <li><strong>一か所にまとまる。</strong>パスワードは、十数個のプラグインのフォームではなく、<a routerLink="/docs/secrets/overview">シークレットのボールト</a>の 1 つの一覧にあります。</li>
+    <li><strong>推測ではなく選択。</strong>データベースを必要とするプラグインの設定は、存在するデータベースから選ぶセレクトになり、それぞれの横に前回のテスト結果が表示されます。</li>
+    <li><strong>既定がある。</strong>接続の種類ごとに既定が 1 つあります。あとからインストールしたプラグインで、接続の設定を空のままにしておくと、それが使われます。</li>
+    <li><strong>同じものを複数持てる。</strong>複数のデータエクスプローラーのソース、複数のレポート用データベース、読み書き可能なユーザーと並ぶ読み取り専用のユーザー。それぞれが、独自の名前を持つ接続です。</li>
+    <li><strong>追加に再起動は不要。</strong>接続の追加、変更、テスト、削除は、サーバーの稼働中に行えます。接続を起動時にしか読まないプラグインはその旨を示し、再起動が必要なものを Console が教えてくれます。</li>
+</ul>
+<h2 id="what">接続とは何か</h2>
+<table>
+    <thead>
+        <tr><th></th><th></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>名前</strong></td><td>英数字、<code ngNonBindable>_</code>、<code ngNonBindable>.</code>、<code ngNonBindable>-</code> を使い、最大 64 文字で、英字か数字で始めます。すべての種類を通じて一意です。設定やデータソースが名前で参照するため、後から<strong>変更できません</strong>。<code ngNonBindable>none</code> と <code ngNonBindable>default</code> は使えません。</td></tr>
+        <tr><td><strong>種類</strong></td><td>接続先: <code ngNonBindable>postgres</code>、<code ngNonBindable>mysql</code>、<code ngNonBindable>mssql</code>、<code ngNonBindable>sqlite</code>、<code ngNonBindable>mongodb</code>、<code ngNonBindable>redis</code>、<code ngNonBindable>elasticsearch</code>、<code ngNonBindable>rabbitmq</code>。プラグインで種類を増やせます。</td></tr>
+        <tr><td><strong>系統（kind）</strong></td><td>種類のまとまり: <code ngNonBindable>sql</code>（PostgreSQL、MySQL、SQL Server、SQLite）、<code ngNonBindable>mongodb</code>、<code ngNonBindable>redis</code>、<code ngNonBindable>elasticsearch</code>、<code ngNonBindable>rabbitmq</code>。既定は系統ごとに 1 つで、設定は系統を指定して求めます（「SQL 接続」のように）。</td></tr>
+        <tr><td><strong>項目</strong></td><td>種類ごとのフォーム: ホスト、ポート、データベース、ユーザー名、パスワード、SSL など。パスワードや API キーは<strong>シークレット項目</strong>で、<code ngNonBindable>connection:&lt;name&gt;:&lt;field&gt;</code> という名前の管理されたシークレットとしてボールトに保存され、サーバーのどの応答にも含まれません。</td></tr>
+        <tr><td><strong>由来（origin）</strong></td><td><code ngNonBindable>stored</code>（Console、ターミナル、API で作成）、<code ngNonBindable>code</code>（サーバーのコードで宣言）、<code ngNonBindable>plugin</code>（プラグインが登録）。後ろの 2 つは一覧に載り、テストはできますが、Console から編集や削除はできません。</td></tr>
+    </tbody>
+</table>
+<h2 id="types">標準で用意されている種類</h2>
+<table>
+    <thead>
+        <tr><th>種類</th><th>系統</th><th>項目（シークレット項目には * が付きます）</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>postgres</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>、<code ngNonBindable>port</code> (5432)、<code ngNonBindable>database</code>、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>ssl</code>（<code ngNonBindable>off</code>、<code ngNonBindable>require</code>、<code ngNonBindable>verify-full</code>）、<code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>mysql</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>、<code ngNonBindable>port</code> (3306)、<code ngNonBindable>database</code>、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>ssl</code>（<code ngNonBindable>off</code>、<code ngNonBindable>require</code>）、<code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>mssql</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>、<code ngNonBindable>port</code> (1433)、<code ngNonBindable>database</code>、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>encrypt</code>（オン）、<code ngNonBindable>trustServerCertificate</code>（オフ）、<code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>sqlite</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>file</code>（相対パスのファイルは、データフォルダーの <code ngNonBindable>connections</code> フォルダーの下に置かれます）</td></tr>
+        <tr><td><code ngNonBindable>mongodb</code></td><td><code ngNonBindable>mongodb</code></td><td><code ngNonBindable>connectionString</code>*（<code ngNonBindable>mongodb://</code> または <code ngNonBindable>mongodb+srv://</code>）、<code ngNonBindable>database</code></td></tr>
+        <tr><td><code ngNonBindable>redis</code></td><td><code ngNonBindable>redis</code></td><td><code ngNonBindable>host</code>、<code ngNonBindable>port</code> (6379)、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>database</code> (0)、<code ngNonBindable>tls</code>、<code ngNonBindable>connectionString</code>*</td></tr>
+        <tr><td><code ngNonBindable>elasticsearch</code></td><td><code ngNonBindable>elasticsearch</code></td><td><code ngNonBindable>node</code>（URL）、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>apiKey</code>*</td></tr>
+        <tr><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>host</code>、<code ngNonBindable>port</code> (5672)、<code ngNonBindable>vhost</code>（<code ngNonBindable>/</code>）、<code ngNonBindable>username</code>、<code ngNonBindable>password</code>*、<code ngNonBindable>tls</code>、<code ngNonBindable>connectionString</code>*</td></tr>
+    </tbody>
+</table>
+<p>種類に <code ngNonBindable>connectionString</code> 項目がある場合、それは<strong>上書き</strong>です。設定すると、他の項目は必須でなくなって無視され、文字列はそのままドライバーに渡されます。フォームにないオプションを指定するためのものです。<code ngNonBindable>user:password&#64;</code> を含む URL をここに貼り付けると、保存時に分解されます。ユーザー名とパスワードはそれぞれの項目に移されるため、認証情報が通常の項目に残ることはありません。</p>
+<h2 id="where">どこで管理するか</h2>
+<ul>
+    <li><strong>Console:</strong> <strong>システム</strong>ページの<strong>接続</strong>タブです（見るには <code ngNonBindable>connections:read</code>、変更するには <code ngNonBindable>connections:write</code> が必要です）。<a routerLink="/docs/connections/add-and-use">接続の追加と使用</a>を参照してください。</li>
+    <li><strong>ターミナル:</strong> サーバーのコマンド <code ngNonBindable>connections</code>（<code ngNonBindable>list</code>、<code ngNonBindable>show</code>、<code ngNonBindable>add</code>、<code ngNonBindable>set</code>、<code ngNonBindable>rm</code>、<code ngNonBindable>test</code>、<code ngNonBindable>default</code>、<code ngNonBindable>types</code>）。<a routerLink="/docs/connections/api">API とコマンド</a>を参照してください。</li>
+    <li><strong>REST API:</strong> <code ngNonBindable>/api/v1/qd/connections</code>。スクリプトと、Console 自身が使います。</li>
+    <li><strong>コード:</strong> ホストは <code ngNonBindable>builder.addConnection</code> で接続を宣言します。<a routerLink="/docs/connections/for-plugin-authors">プラグイン作成者向け</a>を参照してください。</li>
+</ul>
+<h2 id="next">次のページ</h2>
+<ul>
+    <li><a routerLink="/docs/connections/add-and-use">接続の追加と使用</a>: ダイアログ、テスト、既定となし、削除。</li>
+    <li><a routerLink="/docs/connections/upgrade">アップグレード時の動作</a>: 独自の接続文字列を持つプラグインがすでにあるサーバーの場合。</li>
+    <li><a routerLink="/docs/connections/data-sources">データエクスプローラーのソース</a>: 1 つの接続に複数のソース。サーバーの稼働中に追加できます。</li>
+    <li><a routerLink="/docs/connections/for-plugin-authors">プラグイン作成者向け</a>: <code ngNonBindable>connection</code> 設定、種類、テスター、ソースの種類。</li>
+    <li><a routerLink="/docs/connections/choices">選択肢プロバイダー</a>: 一覧から選ぶ設定。</li>
+    <li><a routerLink="/docs/connections/api">API とコマンド</a>。</li>
+</ul>

@@ -1,0 +1,65 @@
+<!-- source: bcb912efef02d2e0 -->
+<h1>Eine Verbindung hinzufügen und verwenden</h1>
+<p>Diese Seite richtet sich an die Person, die den Server betreibt. Du fügst eine Verbindung einmal in der Console hinzu und wählst sie dann in den Einstellungen der Plugins aus, die sie brauchen.</p>
+<h2 id="add">Eine Verbindung hinzufügen</h2>
+<ol>
+    <li>Öffne die Console, die Seite <strong>System</strong>, den Tab <strong>Verbindungen</strong>, und klicke auf <strong>Neue Verbindung</strong>.</li>
+    <li><strong>Wähle den Typ.</strong> Die Typen sind Karten, gruppiert als <em>Datenbanken</em>, <em>Dokumente &amp; Suche</em>, <em>Cache &amp; Messaging</em> und <em>Andere</em>; ein Suchfeld filtert sie. Eine Karte sagt, wenn kein installiertes Plugin den Typ testen kann („Kann nicht getestet werden: Kein installiertes Plugin öffnet diesen Typ“).</li>
+    <li><strong>Fülle die Details aus.</strong> Gib einen <strong>Namen</strong> an (er lässt sich später nicht ändern) und eine Beschreibung. Dann füllst du entweder die Felder aus (Host, Port, Datenbank, Benutzername, Passwort) oder <strong>fügst eine Verbindungszeichenfolge ein</strong> und klickst auf <em>Felder ausfüllen</em>: Sie wird nur im Browser gelesen, nie protokolliert, und füllt die Felder aus, die sie versteht. Nennt die Zeichenfolge mehrere Hosts, wird nur der erste verwendet. Lässt sie sich nicht lesen, wird sie stattdessen als Verbindungszeichenfolge beibehalten. <em>Stattdessen Verbindungszeichenfolge verwenden</em> ersetzt die Felder durch die Überschreibung. Die selten benötigten Felder stehen unter <strong>Erweitert</strong>.</li>
+    <li><strong>Teste sie.</strong> Die Schaltfläche <strong>Testen</strong> funktioniert schon vor dem Speichern: Sie öffnet mit dem Treiber des Typs eine Verbindung und zeigt das Ergebnis direkt an: <em>Die Verbindung funktioniert</em> (mit der Version des Servers und der benötigten Zeit), <em>Der Host antwortet</em> (nur der Host wurde erreicht, es wurde nichts angemeldet, weil kein installiertes Plugin diesen Typ öffnet; in der Liste sagt derselbe Test „Der Host antwortet, die Anmeldung wurde aber nicht geprüft“) oder <em>Der Test ist fehlgeschlagen</em> mit einem Hinweis (an diesem Host und Port lauscht nichts; der Hostname wurde nicht gefunden; der Host hat nicht rechtzeitig geantwortet; der Server hat Benutzername oder Passwort abgelehnt).</li>
+    <li><strong>Standard.</strong> Die erste Verbindung einer Art ist immer der Standard dieser Art. Bei einer späteren hakst du <strong>Standard-&lt;kind&gt;-Verbindung</strong> an, damit sie zum Standard wird.</li>
+    <li>Klicke auf <strong>Erstellen</strong>. Wenn du das Fenster mit eingegebenen Werten schließt, wirst du gefragt, ob sie verworfen werden sollen.</li>
+</ol>
+<p>Die Verbindung steht sofort zur Verfügung: Nichts muss neu gestartet werden.</p>
+<p class="note">Verwende zum Ausprobieren Demo-Werte, zum Beispiel eine Datenbank <code ngNonBindable>app</code> auf <code ngNonBindable>db.example.com</code> mit dem Benutzer <code ngNonBindable>app</code>.</p>
+<h2 id="default">Der Standard</h2>
+<ul>
+    <li>Es gibt <strong>einen Standard pro Art</strong> (einen für <code ngNonBindable>sql</code>, einen für <code ngNonBindable>redis</code> und so weiter), gespeichert im Verbindungsspeicher.</li>
+    <li>Eine Art hat <strong>keinen Standard</strong>, bis ihre erste Verbindung existiert. Nichts wird stillschweigend angelegt, und es gibt keine eingebaute Datenbank.</li>
+    <li>Wenn du den Standard löschst, wird die <strong>älteste verbleibende</strong> Verbindung dieser Art zum Standard; bleibt keine übrig, hat die Art wieder keinen Standard.</li>
+    <li>Ein Host kann den Standard einer Art im Code festlegen. Die Console zeigt dann <strong>Standard im Code festgelegt</strong>, statt <em>Als Standard festlegen</em> anzubieten.</li>
+    <li>Das Zeilenmenü hat <strong>Als Standard festlegen</strong> für jede andere gespeicherte Verbindung.</li>
+</ul>
+<h2 id="pick">Eine Verbindung in den Einstellungen eines Plugins auswählen</h2>
+<p>Ein Plugin, das eine Datenbank, einen Cache oder einen Broker braucht, hat eine Einstellung, die eine <strong>Auswahl von Verbindungen</strong> ist (in den Einstellungen des Plugins in der Console oder im Installationsdialog aus dem Plugin-Store). Sie bietet in dieser Reihenfolge an:</p>
+<ul>
+    <li><strong>Standard (main)</strong>: Die Einstellung bleibt leer, und das Plugin verwendet, was der Standard seiner Art ist. Hat die Art noch keine Verbindung, steht dort <strong>Standard: noch keiner</strong>.</li>
+    <li><strong>Keine</strong>, für ein Plugin, das ohne eine arbeitet. Was <em>Keine</em> bedeutet, ist die eigene Regel des Plugins, und sein Wortlaut sagt es, zum Beispiel <em>Keine (der Cache bleibt im Arbeitsspeicher)</em>.</li>
+    <li><strong>Jede Verbindung der richtigen Art</strong>, mit ihrem Typ und der Angabe, ob ihr letzter Test bestanden wurde oder fehlgeschlagen ist.</li>
+    <li><strong>Neue Verbindung…</strong>, das denselben Dialog öffnet und das Ergebnis auswählt, wenn du sie erstellst.</li>
+</ul>
+<p>Es werden nur Verbindungen der Art aufgeführt, die die Einstellung braucht (eine Redis-Einstellung bietet Redis-Verbindungen an), und der Server lehnt einen Namen ab, der nicht existiert oder von einer anderen Art ist.</p>
+<h3 id="what-default-and-none-mean-default-none">Was Standard und Keine bedeuten &#123;#default-none&#125;</h3>
+<table>
+    <thead>
+        <tr><th>Die Einstellung sagt</th><th>Das Plugin verwendet</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>(leer, angezeigt als <strong>Standard (name)</strong>)</td><td>Die Standardverbindung seiner Art <strong>jetzt</strong>. Machst du später eine andere Verbindung zum Standard, folgt das Plugin ihr. Ein Plugin, das auf einem frischen Server installiert wird, startet so.</td></tr>
+        <tr><td>Ein Verbindungsname</td><td>Diese Verbindung, egal was der Standard ist.</td></tr>
+        <tr><td><strong>Keine</strong></td><td>Keine Verbindung. Jedes Plugin sagt, was das bedeutet: Seine Daten bleiben im Arbeitsspeicher oder in einer eigenen Datei im Datenordner, oder das Plugin meldet, dass es Konfiguration braucht.</td></tr>
+    </tbody>
+</table>
+<p>Soll ein Plugin bei einer Änderung des Standards bei seiner Verbindung bleiben, wähle die Verbindung mit ihrem Namen aus, statt es auf Standard zu lassen.</p>
+<h2 id="manage">Testen, bearbeiten, löschen</h2>
+<ul>
+    <li><strong>Teste</strong> eine gespeicherte Verbindung über ihre Zeile. Das letzte Ergebnis steht in der Tabelle (<em>Bestanden</em>, <em>Fehlgeschlagen</em> oder <em>Nie getestet</em>) und in den Auswahlfeldern. Tests sind auf 10 pro Minute und Person und auf je 10 Sekunden begrenzt.</li>
+    <li><strong>Bearbeiten</strong> ändert die Felder. Ein Secret-Feld, das du nicht anfasst, behält seinen Wert; gib einen neuen Wert ein, um ihn zu ersetzen, oder leere es. <strong>Änderst du, worauf die Verbindung zeigt</strong> (den Host, den Port, SSL oder TLS, Vertrauenseinstellungen), werden die gespeicherten Passwörter <em>nicht</em> wiederverwendet: Du musst sie erneut eingeben, damit eine geänderte Adresse nie das alte Passwort erhält. Das Formular sagt es: „Die Adresse hat sich geändert, geben Sie dies bitte erneut ein.“</li>
+    <li>Eine Verbindung aus dem Code oder von einem Plugin lässt sich nicht bearbeiten, nur testen.</li>
+    <li>Nach dem Speichern nennt ein Hinweis die Plugins, die ihre Verbindung nur beim Start lesen („Starten Sie den Server neu, damit sie die Änderung verwenden“).</li>
+    <li><strong>Löschen</strong> führt auf, was die Verbindung noch verwendet (Einstellungen, Datenquellen des Data Explorers, Plugins), und bittet um Bestätigung; <em>Trotzdem löschen</em> entfernt sie, und diese Dinge funktionieren nicht mehr, bis du sie auf eine andere Verbindung umstellst. Eine Einstellung, die leer bleibt und nur als Standard auf diese Verbindung zurückfällt, zählt nicht als Verwendung.</li>
+</ul>
+<h2 id="secret">Ein gespeichertes Secret als Passwort verwenden</h2>
+<p>Ein Secret-Feld im Dialog ist ein Passwortfeld mit <strong>Gespeichertes Geheimnis verwenden</strong>: Statt das Passwort einzutippen, wählst du ein Secret, das schon im <a routerLink="/docs/secrets/overview">Tresor</a> existiert. Die Verbindung behält dann einen Verweis, und das Rotieren des Secrets ändert das Passwort der Verbindung sofort. Du brauchst das Recht, dieses Secret zu <strong>verwenden</strong>; fehlt es dir, antwortet der Server, dass das Secret nicht existiert oder du es nicht verwenden darfst, was auch immer zutrifft.</p>
+<h2 id="permissions">Wer was darf</h2>
+<table>
+    <thead>
+        <tr><th>Berechtigung</th><th>Erlaubt einer Person</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections:read</code></td><td>Die Liste, die Typen und die Verbindungen sehen (nie ein Secret)</td></tr>
+        <tr><td><code ngNonBindable>connections:write</code></td><td>Erstellen, ändern, löschen, zum Standard machen und <strong>testen</strong> (ein Test lässt den Server eine Netzwerkverbindung zu einem Host öffnen, den die Person gewählt hat)</td></tr>
+        <tr><td><code ngNonBindable>config:read</code>, <code ngNonBindable>data:admin</code></td><td>Die Liste der Namen für ein Auswahlfeld lesen</td></tr>
+    </tbody>
+</table>
+<p>Mitglieder der Gruppe <code ngNonBindable>admin</code> haben jede Berechtigung. Erstellen, Ändern, Löschen, Standard und Testen werden im Audit protokolliert, mit dem Namen der Verbindung und der Person, nie mit einem Wert.</p>

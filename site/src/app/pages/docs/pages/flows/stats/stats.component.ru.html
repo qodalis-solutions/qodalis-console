@@ -1,0 +1,109 @@
+<!-- source: 69f64bca523dee08 -->
+<h1>Как дела у потоков</h1>
+<p>Одно место отвечает на вопросы «здоровы ли мои потоки, что работает сейчас, что падает, что тормозит». Это <strong>Обзор потоков</strong> в Console; за ним стоят один маршрут для чтения, <code ngNonBindable>GET /api/v1/qd/flows/stats</code>, команда терминала и инструмент MCP, поэтому человек, скрипт и ИИ-клиент читают одни и те же числа. Такой же обзор есть на странице «События» с тех пор, как у неё появились вкладки; этот — для потоков.</p>
+<p class="note">Обзор работает одинаково на серверах Node.js, Python и .NET: тот же маршрут, ответ, периоды и правила, что проверяется общими тестовыми векторами. Для него нужно разрешение <code ngNonBindable>flows:read</code>, а тот, у кого оно есть, и так видит все запуски.</p>
+<h2 id="questions">На что он отвечает</h2>
+<table>
+    <thead>
+        <tr><th>Вопрос</th><th>Где ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Сколько потоков в работе?</td><td><code ngNonBindable>flows</code>: <code ngNonBindable>total</code> и <code ngNonBindable>enabled</code></td></tr>
+        <tr><td>Что выполняется или ждёт прямо сейчас и с каких пор?</td><td><code ngNonBindable>now</code>: <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>queued</code> и <code ngNonBindable>waitingSince</code></td></tr>
+        <tr><td>Чем закончились запуски за последний час, день или неделю?</td><td><code ngNonBindable>runs</code> и плотный график в <code ngNonBindable>buckets</code></td></tr>
+        <tr><td>Медленно ли они идут?</td><td><code ngNonBindable>durationMs</code>: среднее, 95-й процентиль и самый долгий</td></tr>
+        <tr><td>Какие потоки работают больше всех, а какие падают?</td><td><code ngNonBindable>topFlows</code> и <code ngNonBindable>failing</code></td></tr>
+    </tbody>
+</table>
+<h2 id="console">Страница в Console</h2>
+<p>В списке потоков кнопка <strong>Обзор</strong> (первая в ряду кнопок) открывает <code ngNonBindable>/x/flows/overview</code> со страницей <strong>Обзор потоков</strong>; ссылка <strong>Потоки</strong> ведёт назад к списку. Страница предназначена для тех, у кого есть <code ngNonBindable>flows:read</code>.</p>
+<ul>
+    <li><strong>Период.</strong> Переключатель <strong>1 час</strong>, <strong>24 часа</strong> (по умолчанию) и <strong>7 дней</strong>; он хранится в адресе как <code ngNonBindable>range</code>, так что ссылка открывает тот же вид. <strong>Обновлено</strong> показывает время, когда страница получила последний ответ.</li>
+    <li><strong>Плитки.</strong>
+        <ul>
+            <li><strong>Включённые потоки</strong> («из 23» — это всего); плитка открывает список с фильтром.</li>
+            <li><strong>Выполняются сейчас</strong> и <strong>Ожидают сейчас</strong>, вторая с подписью «самый старый с ...»; они открывают запуски, отфильтрованные по статусу.</li>
+            <li><strong>Запуски</strong> за период и сколько из них ещё активно.</li>
+            <li><strong>Неудачные</strong>: доля завершённых запусков, которые упали или у которых истекло время («0 из 18 завершённых запусков»); плитка открывает запуски с этим статусом за этот период.</li>
+            <li><strong>Длительность (средняя)</strong> с 95-м процентилем.</li>
+            <li><strong>Открытые задачи</strong>, только при <code ngNonBindable>flows:tasks</code>.</li>
+        </ul>
+    </li>
+    <li><strong>Запуски по времени.</strong> График начатых, завершённых и неудачных запусков по интервалам и вид <strong>Таблица</strong> с теми же числами.</li>
+    <li><strong>Самые активные потоки</strong>: поток, запуски, неудачные, средняя длительность и последний запуск; строка открывает поток.</li>
+    <li><strong>Потоки с ошибками</strong>: поток, ошибки, последняя ошибка и её код; строка открывает неудачные запуски этого потока за период.</li>
+    <li><strong>Ожидают дольше всех</strong>: пять запусков, которые ждут дольше всех (паузы, события или человека), у каждого указано, чего он ждёт; строка открывает запуск.</li>
+</ul>
+<p>Пустая область объясняет, что в ней появится («В этом периоде ни один поток не падал. Здесь появятся потоки с неудачными запусками или превышением времени.»). Страница переведена на одиннадцать языков Console.</p>
+<h3 id="reload">Как данные остаются свежими</h3>
+<p>Страница запрашивает данные снова через 30 секунд после последнего ответа и раньше, когда приходит событие <code ngNonBindable>flow:*</code>, но никогда не чаще, чем раз в 10 секунд. Два запроса одновременно она не отправляет, после ошибки ждёт дольше, а в скрытой вкладке приостанавливается. Поскольку сервер хранит каждый ответ 10 секунд (см. <a href="#cost">стоимость</a>), множество открытых страниц обходится в одно вычисление.</p>
+<h2 id="api">Маршрут</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/stats?range=1h|24h|7d</code>, разрешение <code ngNonBindable>flows:read</code>. Отсутствующий или пустой <code ngNonBindable>range</code> означает <code ngNonBindable>24h</code>. Любое другое значение, а также повторённый <code ngNonBindable>range</code> — 400 <code ngNonBindable>invalid_field</code> с полем <code ngNonBindable>range</code>; разрешение проверяется раньше периода.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "range": "24h",
+  "from": "2026-12-25T10:00:00.000Z",
+  "to":   "2026-12-26T10:00:00.000Z",
+  "bucketSeconds": 3600,
+  "flows": &#123; "total": 12, "enabled": 9 &#125;,
+  "now":   &#123; "running": 2, "waiting": 5, "queued": 0, "waitingSince": "2026-12-26T08:12:00.000Z" &#125;,
+  "runs":  &#123; "total": 340, "completed": 301, "failed": 21, "timedOut": 3, "cancelled": 8, "active": 7 &#125;,
+  "durationMs": &#123; "avg": 840, "p95": 4100, "max": 61000, "sample": 333 &#125;,
+  "buckets": [ &#123; "at": "2026-12-25T10:00:00.000Z", "started": 14, "completed": 12, "failed": 1 &#125; ],
+  "topFlows": [ &#123; "flowId": "f1", "flowName": "failed-job-alert", "runs": 120, "failed": 4, "avgMs": 610, "lastRunAt": "2026-12-26T09:58:00.000Z" &#125; ],
+  "failing":  [ &#123; "flowId": "f2", "flowName": "nightly-report", "failed": 9, "lastFailedAt": "2026-12-26T03:00:02.000Z", "lastError": "step_failed" &#125; ]
+&#125;</code></pre>
+</div>
+<h3 id="answer">Ответ по полям</h3>
+<table>
+    <thead>
+        <tr><th>Поле</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>range</code>, <code ngNonBindable>from</code>, <code ngNonBindable>to</code></td><td>Запрошенный период и окно, которое он охватывает: <code ngNonBindable>to</code> — текущий момент, округлённый <strong>вверх</strong> до границы следующего интервала (UTC; если сейчас ровно граница, то до следующей за ней), <code ngNonBindable>from</code> — это <code ngNonBindable>to</code> минус период</td></tr>
+        <tr><td><code ngNonBindable>bucketSeconds</code></td><td>Ширина одного интервала графика</td></tr>
+        <tr><td><code ngNonBindable>flows</code></td><td>Число потоков (<code ngNonBindable>total</code>) и включённых (<code ngNonBindable>enabled</code>)</td></tr>
+        <tr><td><code ngNonBindable>now</code></td><td>Запуски в каждом активном статусе <strong>в этот момент</strong>, независимо от периода: <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>queued</code>. <code ngNonBindable>waitingSince</code> — самое раннее время, с которого ждёт какой-либо запуск, а <code ngNonBindable>null</code>, если никто не ждёт</td></tr>
+        <tr><td><code ngNonBindable>runs</code></td><td>Запуски, <strong>созданные</strong> в <code ngNonBindable>[from, to)</code>, по их текущему статусу: <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>timedOut</code>, <code ngNonBindable>cancelled</code> и <code ngNonBindable>active</code> (queued, running или waiting). <code ngNonBindable>total</code> — сумма этих пяти. Отладочные запуски считаются как любые другие</td></tr>
+        <tr><td><code ngNonBindable>durationMs</code></td><td><code ngNonBindable>avg</code>, <code ngNonBindable>p95</code> и <code ngNonBindable>max</code>, а также <code ngNonBindable>sample</code> — из скольких запусков они получены; все три равны <code ngNonBindable>null</code>, если выборка пуста. См. <a href="#duration">по чему считается длительность</a></td></tr>
+        <tr><td><code ngNonBindable>buckets</code></td><td>Плотный список (интервал без запусков содержит нули), сначала самые старые. Запуск учитывается в интервале своего времени создания: <code ngNonBindable>started</code> — каждый запуск, <code ngNonBindable>completed</code> — те, что сейчас завершены, <code ngNonBindable>failed</code> — те, что сейчас упали или у которых истекло время</td></tr>
+        <tr><td><code ngNonBindable>topFlows</code></td><td>Не больше 10, сначала с наибольшим числом запусков, затем по имени, затем по идентификатору: <code ngNonBindable>runs</code>, <code ngNonBindable>failed</code> (упавшие и с истёкшим временем), <code ngNonBindable>avgMs</code> (<code ngNonBindable>null</code>, если у потока нет запусков в выборке длительности), <code ngNonBindable>lastRunAt</code></td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td>Не больше 10 потоков с упавшим запуском или запуском, у которого истекло время, в этом периоде; сначала с наибольшим числом сбоев, затем с самым недавним: <code ngNonBindable>failed</code>, <code ngNonBindable>lastFailedAt</code> и <code ngNonBindable>lastError</code> — код ошибки самого недавнего сбоя (<code ngNonBindable>null</code>, если кода нет)</td></tr>
+    </tbody>
+</table>
+<p>Поток появляется в каждом списке один раз, под именем, сохранённым в его последнем запуске за период: удалённый поток сохраняет прежнее имя, а переименованный показывается под новым.</p>
+<h3 id="buckets">Периоды и интервалы</h3>
+<table>
+    <thead>
+        <tr><th>Период</th><th>Интервал</th><th>Интервалов</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1h</code></td><td>60 секунд</td><td>60</td></tr>
+        <tr><td><code ngNonBindable>24h</code></td><td>3600 секунд</td><td>24</td></tr>
+        <tr><td><code ngNonBindable>7d</code></td><td>3600 секунд</td><td>168</td></tr>
+    </tbody>
+</table>
+<p>Запуск относится к интервалу по времени создания в UTC, поэтому один и тот же запуск попадает в один и тот же интервал на любой копии и в любой базе данных.</p>
+<h3 id="duration">По чему считается «длительность»</h3>
+<p>Длительность — это время от <code ngNonBindable>startedAt</code> до <code ngNonBindable>completedAt</code> запуска, по <strong>завершённым запускам, созданным в этом периоде</strong>, у которых есть оба времени, не больше 5000 последних завершённых (<code ngNonBindable>sample</code> говорит, сколько использовано). Это вся жизнь запуска, так что если запуск ждал человека, событие или паузу, это ожидание тоже входит: поток, который просит одобрения, длится столько, сколько шло одобрение. <code ngNonBindable>avg</code> округляется до целого (половина — вверх), <code ngNonBindable>p95</code> — элемент <code ngNonBindable>ceil(0.95 * n) - 1</code> списка по возрастанию (метод ближайшего ранга), а отрицательная длительность считается за 0. <code ngNonBindable>avgMs</code> по каждому потоку берётся из той же выборки.</p>
+<h3 id="reserved">Зарезервированное имя <code ngNonBindable>stats</code></h3>
+<p>Маршрут находится рядом с собственными маршрутами потоков, поэтому <code ngNonBindable>stats</code> — <strong>зарезервированное имя потока</strong>, как <code ngNonBindable>runs</code>, <code ngNonBindable>tasks</code> и <code ngNonBindable>actions</code>: поток нельзя создать с таким именем или переименовать в него (400 <code ngNonBindable>invalid_field</code> для <code ngNonBindable>name</code>). Поток, у которого такое имя уже есть, доступен по идентификатору. Аналогично <code ngNonBindable>GET /flows/runs?flow=</code> со значением, которому не соответствует ни один поток, читается как идентификатор потока (запуски удалённого потока или ни одного); это не 404.</p>
+<h2 id="cost">Стоимость и кеш на 10 секунд</h2>
+<p>Ответ вычисляется по сохранённым запускам в момент запроса, поэтому он одинаков на любой копии и после перезапуска, и никакой сборщик не работает. Считает база данных: запуски группируются по потоку и статусу и по интервалу и статусу; строки читает только выборка длительности, а период использует индекс времени создания. Те же запросы выполняются на SQLite, PostgreSQL, MySQL и SQL Server.</p>
+<p>Сервер также хранит ответ для каждого периода в своём кеше <strong>10 секунд</strong> (ключ <code ngNonBindable>flows:stats:&lt;range&gt;</code>, тег <code ngNonBindable>flows:stats</code>; ничто его не сбрасывает, граница — эти 10 секунд). Поэтому все, кто смотрит, и все копии на общем хранилище делят одно вычисление, а <code ngNonBindable>to</code> и интервалы — те, что у сохранённого ответа. Запись видна на <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">вкладке кеша</a> в пространстве имён <code ngNonBindable>flows</code>. Плагин flows без кеша сервера вычисляет ответ при каждом вызове.</p>
+<h2 id="terminal">Терминал и MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows stats                 # the last 24 hours
+flows stats --range 7d
+flows stats --range 1h --json</code></pre>
+</div>
+<p><code ngNonBindable>flows stats [--range 1h|24h|7d]</code> требует <code ngNonBindable>flows:read</code> и печатает ответ текстом: потоки, что происходит сейчас, запуски, длительности, а затем самые загруженные и самые «падающие» потоки в виде таблиц. <code ngNonBindable>--json</code> печатает сам ответ. Инструмент MCP <code ngNonBindable>flows_stats</code> (параметр <code ngNonBindable>range</code>; <code ngNonBindable>null</code> — период по умолчанию) указан среди остальных инструментов чтения плагина и помечен как только для чтения, так что ИИ-клиент может спросить «что-нибудь падает?» без побочных эффектов. См. <a routerLink="/docs/flows/terminal-and-mcp">терминал и MCP</a> и <a routerLink="/docs/flows/api">справочник API</a>.</p>
+<h2 id="read">Как это читать</h2>
+<ul>
+    <li>Растущее число <strong>Ожидают сейчас</strong> с давним «самый старый с» обычно означает задачу, которую никто не берёт, или событие, которое не приходит: откройте <strong>Ожидают дольше всех</strong>.</li>
+    <li>Высокая доля <strong>Неудачные</strong> называет свои потоки в списке <strong>Потоки с ошибками</strong>; строка открывает их неудачные запуски, а страница запуска объясняет сбой (см. <a routerLink="/docs/flows/tracing-and-debugging">трассировку и отладку</a>).</li>
+    <li>Активные запуски относятся к окну создания за период; <strong>Выполняются сейчас</strong> и <strong>Ожидают сейчас</strong> — нет, поэтому ожидание, начавшееся на прошлой неделе, всё равно там видно.</li>
+    <li>Страница «Обзор» сервера перечисляет те же сбои пунктами в списке <em>Требует внимания</em> (см. <a routerLink="/docs/flows/console" fragment="overview">Console</a>).</li>
+</ul>

@@ -1,0 +1,109 @@
+<!-- source: d75a4b9399200ee4 -->
+<h1>Actualizare și noutăți</h1>
+<p>
+    Toate pachetele Qodalis au un singur număr de versiune: Consola, kitul și modulele ei, cele trei servere cu
+    pluginurile lor și pachetele Qodalis CLI se mișcă împreună. Pagina este pentru cel care administrează un server și vrea să știe
+    ce are de făcut când se schimbă versiunea și ce a adus fiecare versiune recentă. Lista completă a schimbărilor este
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog-ul de pe GitHub</a>.
+</p>
+
+<h2 id="before-you-upgrade">Înainte de actualizare</h2>
+<ol>
+    <li>Citește în changelog secțiunea versiunii la care treci și lista ei „Changes that need action”, dacă are una.</li>
+    <li>Pentru servere, citește aceeași secțiune din changelog-ul fiecărui server pe care îl rulezi (Node, .NET, Python).</li>
+    <li>Oprește fiecare copie a unui server înainte de prima pornire a unei versiuni al cărei changelog spune că actualizează datele stocate (3.1 a făcut-o), ca două copii să nu scrie niciodată datele stocate în două formate.</li>
+    <li>Actualizează împreună pachetele serverului și pluginurile. Nu actualiza niciodată un singur pachet.</li>
+</ol>
+
+<h2 id="from-3-0-to-3-1">De la 3.0 la 3.1</h2>
+<p>
+    3.1 a redenumit în <code>qd</code> tot ce se numea <code>qcli</code>. Consola are nevoie de servere de versiunea 3.1 sau mai noi.
+    Trei lucruri cer acțiunea ta:
+</p>
+<ol>
+    <li>
+        <strong>Folosește adresa nouă.</strong> Consola se află la <code>/qd/admin</code> (era <code>/qcli/admin</code>).
+        Actualizează favoritele, linkurile și regulile unui reverse proxy. Portalul, modulele și documentul OpenAPI s-au mutat
+        la fel: <code>/qd/portal</code>, <code>/qd/modules</code>, <code>/qd/api</code>.
+    </li>
+    <li>
+        <strong>Autentifică-te din nou.</strong> Consola își păstrează tokenul de sesiune sub un nume nou și nu îl copiază pe cel vechi.
+        Serverul încheie și sesiunile vechi și token-urile API: token-urile care încep cu <code>qcli_pat_</code> nu mai funcționează.
+        Creează altele noi, care încep cu <code>qd_pat_</code>.
+    </li>
+    <li>
+        <strong>Redenumește variabilele de mediu.</strong> Un server care mai are setată o variabilă <code>QCLI_*</code>
+        refuză să pornească. Folosește <code>QD_*</code>.
+    </li>
+</ol>
+<p>
+    Prima pornire a unui server 3.1 actualizează și datele stocate: tabelele <code>Qcli*</code> devin <code>Qd*</code>,
+    iar folderul de date implicit <code>qcli-data</code> devine <code>qd-data</code>.
+</p>
+<p class="note">
+    Un plugin al Consolei scris de tine trebuie reconstruit cu <code>&#64;qodalis/console-kit</code> 3.1. Contractul de stilizare s-a mutat
+    de la <code>qcli</code> la <code>qd</code> (clasa <code>.qd-extension</code>, variabilele CSS <code>--qd-*</code>),
+    așa că un plugin construit cu kitul 3.0 nu este stilizat de o Consolă 3.1 până nu îl reconstruiești. Vezi
+    <a routerLink="/docs/extensions">Scrierea unei pagini a Consolei</a>.
+</p>
+<p>Consola îți preia singură preferințele la prima încărcare: limba, tema și celelalte setări pe care le păstrează în browser.</p>
+
+<h2 id="the-old-dashboard-names">Vechile nume „dashboard”</h2>
+<p>
+    Înainte de 1.0.0-beta.33, interfața de administrare se numea dashboard. A fost redenumită Qodalis Console, iar 3.1 a eliminat
+    vechile nume fără niciun alias. Dacă găsești vreunul dintre ele, înlocuiește-l:
+</p>
+<table>
+    <thead>
+        <tr><th>Vechi</th><th>Acum</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Pachetele <code>&#64;qodalis/cli-server-dashboard*</code> and <code>&#64;qodalis/cli-dashboard-module-*</code></td><td><code>&#64;qodalis/console</code>, <code>&#64;qodalis/console-kit</code>, <code>&#64;qodalis/console-module-&lt;name&gt;</code></td></tr>
+        <tr><td><code>addDashboardExtension</code>, <code>admin dashboard ...</code></td><td><code>addConsoleExtension</code>, <code>admin console ...</code></td></tr>
+        <tr><td>Permisiunea <code>dashboard:install</code></td><td><code>console:install</code></td></tr>
+        <tr><td>Rutele <code>/api/v1/qd/dashboard/*</code></td><td><code>/api/v1/qd/console/*</code></td></tr>
+        <tr><td>Numele din kit <code>useDashboard</code>, <code>fakeDashboard</code>, <code>DashboardExtension*</code>, <code>context.dashboardVersion</code></td><td><code>useConsole</code>, <code>fakeConsole</code>, <code>ConsoleExtension*</code>, <code>context.consoleVersion</code></td></tr>
+    </tbody>
+</table>
+<p>
+    Plugin store trimite în continuare <code>kind: "dashboard"</code> pentru un plugin al Consolei, iar Consola îl citește ca
+    <code>console</code>. Formele de manifest <code>qodalis-dashboard-plugin</code> și <code>qodalis.dashboardApi</code> sunt în continuare acceptate.
+</p>
+
+<h2 id="whats-new">Ce aduce fiecare versiune</h2>
+<h3 id="v3-4">3.4: constructorul de site-uri</h3>
+<p>
+    O pagină nouă, <strong>Site</strong>, construiește site-uri web: pagini din blocuri, teme, formulare, meniuri, versiuni și adrese.
+    Pagina Pluginuri arată acum ce poate face un plugin înainte să îl instalezi, iar pagina Fișiere transmite fișierele mari în flux.
+    Meniul din stânga se restrânge la pictograme cu Ctrl+B (Cmd+B pe Mac). Începe cu
+    <a routerLink="/docs/site/overview">prezentarea generală a constructorului de site-uri</a>.
+</p>
+<h3 id="v3-3">3.3</h3>
+<p>Nicio schimbare în Consolă. Serverele au primit un plugin care păstrează istoricul jurnalelor în Seq, pe care pagina Jurnale îl afișează apoi.</p>
+<h3 id="v3-2">3.2: asistentul de configurare</h3>
+<p>
+    Un plugin de server din Plugin store care are nevoie de setări deschide un asistent imediat după instalare, iar cardul lui arată
+    <strong>Continue setup</strong> până când termini. Vezi
+    <a routerLink="/docs/using/plugins" fragment="setup-wizard">Pluginuri și Plugin store</a>.
+</p>
+<h3 id="v3-1">3.1</h3>
+<p>Redenumirea în <code>qd</code>: vezi secțiunea de mai sus.</p>
+<h3 id="v3-0">3.0</h3>
+<p>
+    Prima versiune stabilă. Terminalul rulează pe Qodalis CLI 3, cu presetul complet de comenzi. Conexiunile, Secretele și token-urile API
+    au devenit file ale paginii Sistem, cu seiful, foldere cu reguli de acces și seifuri conectate. Vezi
+    <a routerLink="/docs/connections/overview">Conexiuni</a> și <a routerLink="/docs/secrets/overview">Secrete</a>.
+    Un plugin de terminal construit pentru CLI 2 este refuzat până când autorul lui lansează o versiune pentru CLI 3.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/getting-started">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Primii Pași</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Scrierea unei pagini a Consolei</span>
+    </a>
+</div>

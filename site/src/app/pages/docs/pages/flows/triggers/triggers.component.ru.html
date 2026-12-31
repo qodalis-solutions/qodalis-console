@@ -1,0 +1,189 @@
+<!-- source: ca4e36f2aef5ab51 -->
+<h1>Триггеры</h1>
+<p>Триггер определяет, что запускает flow. У каждого flow он ровно один, это первый узел, и его id всегда <code ngNonBindable>trigger</code>. Бывает четыре вида: <strong>manual</strong> (ручной), <strong>event</strong> (по событию), <strong>schedule</strong> (по расписанию) и <strong>webhook</strong>. Всё, что триггер знает о запуске (кто его начал, какое событие, какое время, какой запрос), шаги читают как <code ngNonBindable>trigger</code>, см. <a routerLink="/docs/flows/expressions">выражения</a>.</p>
+<table>
+    <thead>
+        <tr><th>Вид</th><th><code ngNonBindable>type</code> в YAML</th><th>Настройки</th><th>Запуск начинается, когда</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Ручной</td><td><code ngNonBindable>manual</code></td><td><code ngNonBindable>params</code> или <code ngNonBindable>input_schema</code></td><td>кто-то запускает flow: Console, <code ngNonBindable>flows run</code>, API, MCP, задание вида <code ngNonBindable>flow</code> или шаг <code ngNonBindable>run_flow</code> другого flow</td></tr>
+        <tr><td>Событие</td><td><code ngNonBindable>event</code></td><td><code ngNonBindable>event</code>, <code ngNonBindable>filter</code></td><td>на сервере опубликовано событие такого типа и фильтр истинен</td></tr>
+        <tr><td>Расписание</td><td><code ngNonBindable>schedule</code></td><td><code ngNonBindable>cron</code>, <code ngNonBindable>time_zone</code>, <code ngNonBindable>input</code></td><td>наступает назначенное время (нужен плагин jobs)</td></tr>
+        <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>кто-то обращается по собственному адресу flow</td></tr>
+    </tbody>
+</table>
+<p>Плагин может добавить свой вид триггера. Плагин tasks добавляет <code ngNonBindable>trigger.task</code>: задачу создали, переместили или прокомментировали. См. <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flows и задачи</a>, а чтобы добавить свой, <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">точки расширения</a>.</p>
+<p>Полные имена: <code ngNonBindable>trigger.manual</code>, <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.schedule</code> и <code ngNonBindable>trigger.webhook</code>. Чтение YAML принимает обе формы, а при записи используется короткая.</p>
+<h2 id="when-a-trigger-acts">Когда триггер срабатывает</h2>
+<ul>
+    <li><strong>Автоматические</strong> триггеры (событие, расписание, webhook) срабатывают только для flow, который <strong>включён</strong> и имеет <strong>опубликованную</strong> версию. Черновик, который не публиковали, и выключенный flow ничего не запускают: webhook отвечает 404, событие игнорируется.</li>
+    <li><strong>Ручной запуск</strong> возможен всегда, если у flow есть опубликованная версия, независимо от вида триггера и от того, включён ли flow. Так вы проверяете flow, который ждёт событие или время. Для запуска черновика (<code ngNonBindable>flows run &lt;name&gt; --draft</code>) нужно ещё право <code ngNonBindable>flows:edit</code>.</li>
+    <li>Запуск использует версию, которая была опубликована в момент его начала. Новая публикация влияет только на следующие запуски.</li>
+    <li>Ограничения flow <code ngNonBindable>limits</code> (<code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code>; по умолчанию 10, <code ngNonBindable>queue</code>, 1000) действуют для любого вида. При <code ngNonBindable>overlap: skip</code> старт отклоняется, пока не завершены <code ngNonBindable>max_concurrent_runs</code> запусков; при <code ngNonBindable>queue</code> запуск ждёт свободного места. Отклонённый старт по событию или расписанию <strong>отбрасывается</strong> (у flow появляется предупреждение «Требует внимания»: «dropped N starts in the last hour»), webhook отвечает 429 <code ngNonBindable>flow_busy</code>, ручной запуск отвечает 409 <code ngNonBindable>flow_busy</code>.</li>
+</ul>
+<h2 id="manual">Ручной</h2>
+<p>Срабатывает, когда его просит человек или программа. Запуск получает <strong>input</strong>: то, что прислал вызывающий, проверенное и дополненное параметрами триггера.</p>
+<docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>params</code></td><td>Список значений, которые запрашиваются при запуске, см. <a routerLink="/docs/flows/parameters">параметры</a>. По нему Console строит диалог запуска.</td></tr>
+        <tr><td><code ngNonBindable>input_schema</code> (<code ngNonBindable>inputSchema</code> в JSON)</td><td>JSON Schema (небольшое подмножество), по которой проверяется input. Используйте её, если нужна собственная схема вместо списка. В триггере задают <code ngNonBindable>params</code> или <code ngNonBindable>input_schema</code>, но не оба сразу (при сохранении flow появится замечание).</td></tr>
+    </tbody>
+</table>
+<docs-flow-example file="hello.flow.yaml" part="trigger"></docs-flow-example>
+<p>С <code ngNonBindable>params</code> input проверяется и дополняется по общим правилам параметров: подставляются значения по умолчанию, значение, которого нет в списке, отклоняется. С <code ngNonBindable>input_schema</code> input проверяется по схеме. Неверный input даёт ответ 400 <code ngNonBindable>invalid_input</code> с полем <code ngNonBindable>field</code>. У запуска без input он равен <code ngNonBindable>&#123;&#125;</code>.</p>
+<p>Как начать ручной запуск:</p>
+<ul>
+    <li>Console: кнопка <strong>Запустить</strong> у flow (она видна, только если вам можно запускать: есть право <code ngNonBindable>flows:run</code> и, если у flow заданы <code ngNonBindable>runners</code>, вы в их числе).</li>
+    <li>Терминал: <code ngNonBindable>flows run &lt;name&gt; --input '&#123;"name":"Ana"&#125;' [--draft] [--wait]</code>.</li>
+    <li>API: <code ngNonBindable>POST /api/v1/qd/flows/&#123;id&#125;/run</code> с телом <code ngNonBindable>&#123; "input": &#123; ... &#125; &#125;</code> (дополнительно можно передать <code ngNonBindable>version</code>: число или <code ngNonBindable>"draft"</code>); ответ 202 <code ngNonBindable>&#123; "runId": ... &#125;</code>.</li>
+    <li>Задание вида <code ngNonBindable>flow</code>, собственное действие вида <code ngNonBindable>flow</code> и шаг <code ngNonBindable>run_flow</code>: они запускают flow с той же проверкой input. Во flow, запущенном шагом <code ngNonBindable>run_flow</code>, <code ngNonBindable>trigger.kind</code> равно <code ngNonBindable>flow</code>.</li>
+</ul>
+<h2 id="event">Событие</h2>
+<p>Срабатывает, когда на шине событий сервера опубликовано событие подходящего типа. События — это то, что объявляют сервер и его плагины: <code ngNonBindable>job:failed</code>, <code ngNonBindable>job:completed</code>, <code ngNonBindable>user:created</code>, события <code ngNonBindable>flow:*</code> этого плагина и любое событие, которое flow публикует шагом <code ngNonBindable>publish_event</code>. Типы, которые объявляет сервер, перечисляют Console и терминал (<code ngNonBindable>events catalog</code>).</p>
+<docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>Обязательна. Точный тип (<code ngNonBindable>job:failed</code>) или целое пространство имён (<code ngNonBindable>job:*</code>: любой тип, который начинается с <code ngNonBindable>job:</code>). Других подстановочных знаков нет.</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>Необязательное выражение, истинное или ложное. Запуск начинается, только если оно истинно. Пишется без скобок.</td></tr>
+    </tbody>
+</table>
+<h3 id="event-filter">Фильтр</h3>
+<p>Фильтр читает следующие имена. Обратите внимание: здесь <code ngNonBindable>event</code> — это <strong>тип в виде текста</strong>, а не объект:</p>
+<table>
+    <thead>
+        <tr><th>Имя</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>тип события, например <code ngNonBindable>job:failed</code></td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>данные события: объект с полями, которые задал издатель</td></tr>
+        <tr><td><code ngNonBindable>id</code></td><td>уникальный id события</td></tr>
+        <tr><td><code ngNonBindable>timestamp</code></td><td>время публикации, ISO 8601, UTC</td></tr>
+        <tr><td><code ngNonBindable>source</code></td><td>кто опубликовал: id плагина, <code ngNonBindable>flows</code>, <code ngNonBindable>jobs</code> или <code ngNonBindable>core</code></td></tr>
+    </tbody>
+</table>
+<p>Событие, для которого фильтр ложен, ничего не запускает. Фильтр, который не удаётся разобрать, отключает триггер до исправления и добавляет ошибку в список «Требует внимания» в Console; при сохранении flow такой фильтр отклоняется сразу.</p>
+<h3 id="event-input">Что видят шаги</h3>
+<p>Шаги читают событие как <code ngNonBindable>trigger</code>: <code ngNonBindable>trigger.kind</code> равно <code ngNonBindable>event</code>, а <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.data</code>, <code ngNonBindable>trigger.id</code>, <code ngNonBindable>trigger.timestamp</code> и <code ngNonBindable>trigger.source</code> содержат данные события. У триггера по событию нет <code ngNonBindable>trigger.input</code>: используйте <code ngNonBindable>trigger.data</code>.</p>
+<docs-flow-example file="welcome-user.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="how-events-reach-flows">Как события доходят до flow</h3>
+<ul>
+    <li>Плагин flows один раз подписывается на <strong>все</strong> события шины сервера и держит в памяти индекс включённых опубликованных триггеров по событию: по точному типу и по пространству имён. Событие, которому ничего не соответствует, стоит два поиска.</li>
+    <li>Индекс сразу учитывает изменения на том сервере, где они сделаны (публикация, включение, выключение, обновление, удаление), раз в 15 секунд сверяется с хранилищем, чтобы увидеть изменения другого экземпляра, а полная перестройка выполняется каждые 5 минут.</li>
+    <li>Совпадение никогда не заставляет издателя ждать. Старт попадает в очередь (до 10 000 ожидающих стартов), а фоновый писатель сохраняет запуски пачками. Старт, который отклонили ограничения flow или который застал очередь заполненной, отбрасывается и учитывается.</li>
+    <li>Запуск получает <code ngNonBindable>correlationId</code> события (новый, если у события его нет) и его <code ngNonBindable>hops</code>. Его ключ дедупликации — <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code>, поэтому одно событие никогда не запускает один и тот же flow дважды.</li>
+    <li>Flow никогда не запускается от собственных событий <code ngNonBindable>flow:run-*</code>, поэтому триггер на <code ngNonBindable>flow:run-failed</code> не зацикливается на себе.</li>
+</ul>
+<h3 id="loop-protection">Защита от циклов: hops</h3>
+<p>Два flow могут запускать друг друга: A публикует событие, которое запускает B, а B публикует событие, которое запускает A. У каждого события есть число <code ngNonBindable>hops</code>: сколько событий в цепочке привело к нему (у первого события 0). Запуск, начатый событием, сохраняет это число, а шаг <code ngNonBindable>publish_event</code> публикует событие с <code ngNonBindable>hops</code> запуска плюс один, так что цепочка считает шаги. <strong>Событие с `hops` 8 или больше не запускает ни одного flow.</strong> Отказ записывается в журнал аудита как <code ngNonBindable>flows.trigger.refused</code> (не чаще раза в минуту для каждого flow).</p>
+<p>Шаг <code ngNonBindable>run_flow</code> тоже считается: flow может запускать другие flow на глубину до 7 уровней, затем шаг завершается ошибкой <code ngNonBindable>too_deep</code>. Собственное число запуска в выражениях — <code ngNonBindable>run.hops</code>.</p>
+<h3 id="event-permissions">Какие события могут запускать flow</h3>
+<p>Flow запускается только от события, которое ему разрешено <strong>видеть</strong>, и только от такого, которое предназначено для запуска.</p>
+<ul>
+    <li>Тип, объявленный с <code ngNonBindable>triggers: false</code>, и тип, аудитория которого — один пользователь, <strong>не могут запускать flow</strong>. Сохранение такого flow отклоняется с <code ngNonBindable>event_not_triggerable</code>, а запуск, встретивший такое событие, пропускается.</li>
+    <li>Тип, аудитория которого — <strong>право</strong> (например, для <code ngNonBindable>job:failed</code> нужно <code ngNonBindable>jobs:read</code>), запускает только flow, у которого это право есть в списке «От чьего имени работает поток». Иначе сохранение отклоняется с <code ngNonBindable>event_permission</code>, а старт пропускается.</li>
+    <li>Ожидание шага <code ngNonBindable>wait_for_event</code> подчиняется тем же правилам и называет <strong>один тип события</strong>, а не шаблон.</li>
+</ul>
+<p>Какой это тип, сказано в его объявлении: см. <a routerLink="/docs/events/declaring" fragment="triggers">объявление событий</a>.</p>
+<h2 id="schedule">Расписание</h2>
+<p>Срабатывает по часам. Плагин регистрирует по одному заданию на каждый flow в планировщике плагина jobs (id <code ngNonBindable>flows:&lt;flowId&gt;</code>, имя <code ngNonBindable>Flows: &lt;name&gt;</code>, группа <code ngNonBindable>flows</code>, без повторов, перекрывающиеся запуски пропускаются) и регистрирует его заново, когда flow публикуют, включают, выключают или удаляют. <strong>Без плагина jobs триггер по расписанию недоступен</strong>: шаг в списке помечен как недоступный, а у flow, который его использует, в списке «Требует внимания» появляется сообщение «its schedule trigger is not running».</p>
+<docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>cron</code></td><td>Обязательна. Пять полей: минута (0-59), час (0-23), день месяца (1-31), месяц (1-12), день недели (0-7). Каждое поле — <code ngNonBindable>*</code>, число, диапазон (<code ngNonBindable>1-5</code>), список (<code ngNonBindable>1,15</code>) или шаг (<code ngNonBindable>*/10</code>, <code ngNonBindable>0-30/5</code>); только цифры. Названий месяцев и дней нет, секунд нет, нет <code ngNonBindable>L</code>, <code ngNonBindable>W</code>, <code ngNonBindable>#</code> и <code ngNonBindable>?</code>. Неверное выражение отклоняется при сохранении flow.</td></tr>
+        <tr><td><code ngNonBindable>time_zone</code> (<code ngNonBindable>timeZone</code> в JSON)</td><td>Часовой пояс IANA, например <code ngNonBindable>Europe/Chisinau</code>. Если не указан, используется UTC. Неизвестный пояс отклоняется при сохранении flow.</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>Объект с фиксированными значениями, которые передаются в каждый запуск.</td></tr>
+    </tbody>
+</table>
+<p>Триггер запуска выглядит так: <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code>. <code ngNonBindable>scheduledAt</code> — время срабатывания (ISO 8601, с точностью до минуты). <code ngNonBindable>trigger.input</code> — ваш фиксированный <code ngNonBindable>input</code> с добавленным <code ngNonBindable>scheduledAt</code>, так что <code ngNonBindable>trigger.input.scheduledAt</code> есть всегда. Ключ дедупликации — <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code>: если два экземпляра сервера запускают одно и то же срабатывание, создаётся один запуск.</p>
+<h2 id="webhook">Webhook</h2>
+<p>Срабатывает, когда другая система обращается по адресу flow: платёжный провайдер, форма, сервер сборки, скрипт. У flow свой адрес; <strong>токен</strong> в нём служит учётными данными.</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>secret</code></td><td>Необязательна. Если задана, каждый вызов должен нести подпись своего тела (см. ниже). Запишите секрет как <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>, чтобы использовать секрет, который хранит сервер, а не держать его в flow.</td></tr>
+    </tbody>
+</table>
+<h3 id="webhook-address">Адрес и токен</h3>
+<p>Человек с правом <code ngNonBindable>flows:edit</code> может прочитать адрес flow, у которого есть триггер webhook. Токен (64 шестнадцатеричных символа) создаётся при первом запросе:</p>
+<div class="code-block">
+    <span class="code-label">http</span>
+    <pre ngNonBindable><code>GET /api/v1/qd/flows/&#123;id&#125;/webhook
+
+&#123; "token": "9f2c...", "path": "/api/qd/flows/hooks/9f2c...", "url": "https://example.com/api/qd/flows/hooks/9f2c...", "signed": true &#125;</code></pre>
+</div>
+<p><code ngNonBindable>signed</code> показывает, есть ли у триггера <code ngNonBindable>secret</code>. Адрес хука — это <code ngNonBindable>path</code> на вашем сервере. Он находится в <code ngNonBindable>/api/qd</code>, а не в <code ngNonBindable>/api/v1/qd</code>, и входа не требует: сервер не открывает публичных путей в версионном API. Чтобы заменить токен, который утёк, смените его; старый сразу перестаёт работать:</p>
+<div class="code-block">
+    <span class="code-label">http</span>
+    <pre ngNonBindable><code>POST /api/v1/qd/flows/&#123;id&#125;/webhook/rotate</code></pre>
+</div>
+<h3 id="webhook-call">Вызов</h3>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
+  -H 'content-type: application/json' \
+  -d '&#123;"id":"A-17","customer":"Dana","lines":[&#123;"sku":"mug","qty":2,"price":8&#125;]&#125;'
+
+# 202 &#123; "runId": "..." &#125;</code></pre>
+</div>
+<ul>
+    <li>JSON-тело (не больше 256 КБ) становится <code ngNonBindable>trigger.data</code> и <code ngNonBindable>trigger.input</code>. Вызов без тела даёт <code ngNonBindable>&#123;&#125;</code>.</li>
+    <li>Заголовки запроса становятся <code ngNonBindable>trigger.headers</code>: имена в нижнем регистре, без <code ngNonBindable>authorization</code> и <code ngNonBindable>cookie</code>.</li>
+    <li>Ответ <code ngNonBindable>202 &#123; "runId": ... &#125;</code> приходит, как только запуск поставлен в очередь; дальше flow работает сам.</li>
+</ul>
+<h3 id="webhook-signature">Проверка подписи</h3>
+<p>Если задан <code ngNonBindable>secret</code>, вызывающий подписывает <strong>исходное тело</strong> алгоритмом HMAC-SHA256 и отправляет результат в шестнадцатеричном виде как <code ngNonBindable>X-Signature: sha256=&lt;hex&gt;</code>. Сервер сравнивает подписи за постоянное время. Отсутствующая или неверная подпись даёт 401 <code ngNonBindable>bad_signature</code> и ничего не запускает. Подпись охватывает байты ровно в том виде, в каком вы их отправляете (с пробелами и порядком ключей), независимо от типа содержимого.</p>
+<p>Тело читается как JSON независимо от типа содержимого: <code ngNonBindable>text/plain</code> с текстом JSON подойдёт. Пустое тело даёт пустой <code ngNonBindable>trigger.data</code>. Тело, которое не является JSON, даёт 400 <code ngNonBindable>invalid_json</code> и ничего не запускает (подпись проверяется первой).</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BODY='&#123;"id":"A-17","customer":"Dana"&#125;'
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
+curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
+  -H 'content-type: application/json' \
+  -H "X-Signature: sha256=$SIG" \
+  -d "$BODY"</code></pre>
+</div>
+<p>Если секрет записан как <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>, а на сервере нет секрета с таким именем, вызов завершается ошибкой 500 <code ngNonBindable>secret_missing</code>.</p>
+<h3 id="webhook-answers">Ответы</h3>
+<table>
+    <thead>
+        <tr><th>Статус</th><th>Код</th><th>Когда</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>202</td><td></td><td>запуск поставлен в очередь: <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>401</td><td><code ngNonBindable>bad_signature</code></td><td>у триггера есть секрет, а <code ngNonBindable>X-Signature</code> не совпадает с телом</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>тело не является JSON (и подпись верна, если у триггера есть секрет)</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>неизвестный токен, flow выключен или без опубликованной версии, либо триггер flow — не webhook</td></tr>
+        <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>тело больше 256 КБ</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>rate_limited</code></td><td>больше 60 вызовов в минуту с одним токеном</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>flow_busy</code></td><td>ограничения flow не допускают ещё один запуск (<code ngNonBindable>overlap: skip</code> при незавершённых запусках или достигнут <code ngNonBindable>max_queued</code>)</td></tr>
+    </tbody>
+</table>
+<h2 id="trigger-input">Как input триггера попадает в <code ngNonBindable>trigger.input</code></h2>
+<p>Каким бы ни был вид, шаги читают запуск как <code ngNonBindable>trigger</code>. Набор имён зависит от вида:</p>
+<table>
+    <thead>
+        <tr><th>Вид</th><th>В <code ngNonBindable>trigger</code> есть</th><th><code ngNonBindable>trigger.input</code> — это</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>manual</td><td><code ngNonBindable>kind: "manual"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code> (то же, что <code ngNonBindable>input</code>), <code ngNonBindable>by: &#123; userId, userName &#125;</code></td><td>input запуска, проверенный по <code ngNonBindable>params</code> или <code ngNonBindable>input_schema</code>, с применёнными значениями по умолчанию</td></tr>
+        <tr><td>event</td><td><code ngNonBindable>kind: "event"</code>, <code ngNonBindable>event</code>, <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code>, <code ngNonBindable>source</code></td><td>не задан: читайте <code ngNonBindable>trigger.data</code></td></tr>
+        <tr><td>schedule</td><td><code ngNonBindable>kind: "schedule"</code>, <code ngNonBindable>scheduledAt</code>, <code ngNonBindable>input</code></td><td><code ngNonBindable>input</code> триггера плюс <code ngNonBindable>scheduledAt</code></td></tr>
+        <tr><td>webhook</td><td><code ngNonBindable>kind: "webhook"</code>, <code ngNonBindable>data</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>input</code></td><td>JSON-тело (то же, что <code ngNonBindable>trigger.data</code>)</td></tr>
+        <tr><td>запущен шагом <code ngNonBindable>run_flow</code></td><td><code ngNonBindable>kind: "flow"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code>, <code ngNonBindable>by</code>, <code ngNonBindable>parent</code>, <code ngNonBindable>wait</code></td><td><code ngNonBindable>input</code> шага, проверенный как ручной input</td></tr>
+    </tbody>
+</table>
+<p>Шаг читает их в шаблоне вроде <code ngNonBindable>&#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;</code> или <code ngNonBindable>&#123;&#123; trigger.data.jobId &#125;&#125;</code>. То же значение хранится вместе с запуском, поэтому страница запуска показывает ровно то, что его начало.</p>

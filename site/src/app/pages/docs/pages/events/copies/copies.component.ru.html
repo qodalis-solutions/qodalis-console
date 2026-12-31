@@ -1,0 +1,182 @@
+<!-- source: 2dd865da23a1e66a -->
+<h1>Несколько копий</h1>
+<p>Один и тот же сервер можно запустить в нескольких копиях за одним адресом. Тогда каждой копии нужно знать, что делают остальные, а вам нужно знать, когда копии чего-то не хватает. Каждая копия сообщает об этом сама: раз в 15 секунд она отправляет <strong>сигнал (heartbeat)</strong>.</p>
+<p class="note">Сигналы, список копий, суммарные числа, проблемы и пробы работают одинаково на серверах Node.js, Python и .NET: те же события, маршруты, поля и правила. Роли пока только запланированы: копия, которая обслуживает только веб, и копия, которая выполняет только фоновую работу (<code ngNonBindable>web</code> и <code ngNonBindable>worker</code>). Сегодня у каждой копии роль <code ngNonBindable>all</code>.</p>
+<h2 id="picture">Общая картина</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Несколько копий, сигналы, общие хранилища и сообщаемые проблемы (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 780 492" role="img" aria-labelledby="ev-copies-t ev-copies-d" style="min-width: 640px">
+            <title id="ev-copies-t">Несколько копий, сигналы, общие хранилища и сообщаемые проблемы</title>
+            <desc id="ev-copies-d">Три копии сервера каждые 15 секунд публикуют сигнал в общем транспорте. Каждая копия хранит последний сигнал каждой копии 2 минуты. Копии используют общую базу данных или брокер (пауза группы в RabbitMQ хранится в брокере), общее хранилище конфигурации и общий кэш. Тому, кто может писать в брокер или в базу данных, доверяют как копии: границей безопасности служат их учётные данные. По сигналам копия сообщает: no_consumer, когда у группы есть очередь и ни одна копия её не обрабатывает, jobs_not_run, flows_not_run и outbox_not_run, когда подключённый плагин нигде не работает, versions, когда версии различаются, и plugin_sets, когда различаются списки плагинов.</desc>
+            <defs><marker id="ev-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Общий транспорт, ему доверяют как копии: события, server:heartbeat каждые 15 с, log:remote (предупреждения и ошибки)</tspan></text>
+            <rect x="0" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="120" y="127.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Копия A</tspan><tspan x="120" dy="16" class="dg-s">версия 3.4.0</tspan><tspan x="120" dy="16" class="dg-s">плагины: a, b, c</tspan><tspan x="120" dy="16" class="dg-s">запускает: jobs, flows</tspan><tspan x="120" dy="16" class="dg-s">состояние: cpu, cores, memory</tspan></text>
+            <path d="M120,90 L120,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <rect x="270" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="390" y="127.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Копия B</tspan><tspan x="390" dy="16" class="dg-s">версия 3.4.0</tspan><tspan x="390" dy="16" class="dg-s">плагины: a, b, c</tspan><tspan x="390" dy="16" class="dg-s">запускает: jobs, группы x, y</tspan><tspan x="390" dy="16" class="dg-s">состояние: cpu, cores, memory</tspan></text>
+            <path d="M390,90 L390,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <rect x="540" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="660" y="127.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">Копия C</tspan><tspan x="660" dy="16" class="dg-s">версия 3.3.0</tspan><tspan x="660" dy="16" class="dg-s">плагины: a, b</tspan><tspan x="660" dy="16" class="dg-s">запускает: ничего лишнего</tspan><tspan x="660" dy="16" class="dg-s">состояние: cpu, cores, memory</tspan></text>
+            <path d="M660,90 L660,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <text x="130" y="78" text-anchor="middle" class="dg-label"><tspan x="130" dy="0" class="dg-s">сигнал</tspan></text>
+            <rect x="0" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="120" y="281.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">База данных или брокер</tspan><tspan x="120" dy="16" class="dg-s">очереди, повторы, недоставленные, паузы</tspan></text>
+            <path d="M120,220 L120,258" class="dg-line dg-dash "/>
+            <rect x="270" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="281.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Хранилище конфигурации</tspan><tspan x="390" dy="16" class="dg-s">настройки плагинов</tspan></text>
+            <path d="M390,220 L390,258" class="dg-line dg-dash "/>
+            <rect x="540" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="660" y="281.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">Кэш (Redis)</tspan><tspan x="660" dy="16" class="dg-s">общие записи</tspan></text>
+            <path d="M660,220 L660,258" class="dg-line dg-dash "/>
+            <text x="390" y="330" text-anchor="middle" class="dg-muted"><tspan x="390" dy="0" class="dg-s">Всем копиям нужны одни и те же хранилища. С транспортом в памяти ничего не общее, и копия только одна.</tspan><tspan x="390" dy="17" class="dg-s">Брокер и база данных — граница доверия: кто может писать в них, тот может говорить от имени копии.</tspan></text>
+            <rect x="0" y="370" width="780" height="112" rx="6" class="dg-box dg-ghost"/>
+            <text x="14" y="392" text-anchor="start"><tspan x="14" dy="0" class="dg-b">Проблемы, о которых сообщают сигналы</tspan></text>
+            <text x="14" y="418" text-anchor="start"><tspan x="14" dy="0" class="dg-b">no_consumer:&lt;group&gt;</tspan></text>
+            <text x="330" y="418" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">у группы есть очередь, и ни одна копия её не обрабатывает (ошибка)</tspan></text>
+            <text x="14" y="440" text-anchor="start"><tspan x="14" dy="0" class="dg-b">jobs_not_run · flows_not_run · outbox_not_run</tspan></text>
+            <text x="330" y="440" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">плагин подключён на какой-то копии, и ни одна его не запускает</tspan></text>
+            <text x="14" y="462" text-anchor="start"><tspan x="14" dy="0" class="dg-b">versions · plugin_sets</tspan></text>
+            <text x="330" y="462" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">копии работают на разных версиях или с разными плагинами</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Копии видят друг друга только через общий транспорт, которому доверяют как копии. О проблеме сообщается после того, как она продержалась 60 секунд.</figcaption>
+</figure>
+<h2 id="setup">Настройка</h2>
+<p>Ничего включать не нужно: копия на общем транспорте (база данных или RabbitMQ) отправляет сигналы сама. Вы задаёте лишь то, что копии делят между собой, и имя каждой копии. Переменные окружения одинаковы на всех трёх серверах; параметры — те же настройки в коде.</p>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>Node.js</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Идентификатор этой копии (по умолчанию UUID)</td><td><code ngNonBindable>QD_INSTANCE_ID</code>, параметр <code ngNonBindable>instanceId</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>, параметр <code ngNonBindable>instance_id</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>, параметр <code ngNonBindable>InstanceId</code></td></tr>
+        <tr><td>Развёртывание (по умолчанию <code ngNonBindable>default</code>)</td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>deploymentId</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>deployment_id</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>DeploymentId</code></td></tr>
+        <tr><td>Транспорт событий</td><td>плагин <code ngNonBindable>events-database</code> или <code ngNonBindable>events-rabbitmq</code>, либо <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td>те же плагины или <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td><code ngNonBindable>cli.AddEventsEfCore(...)</code> или <code ngNonBindable>cli.AddEventsRabbitMq(...)</code></td></tr>
+        <tr><td>Версия, которую сообщает сигнал</td><td colspan="3">версия вашего приложения, если вы её задали, иначе версия пакета сервера</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code># every copy of the same deployment
+QD_DEPLOYMENT_ID=production
+QD_EVENTS_TRANSPORT=rabbitmq
+QD_RABBITMQ_URL=amqp://user:password@broker:5672
+QD_EVENTS_SECRET=at-least-32-characters-the-same-on-every-copy
+# only when you want to name the copy yourself
+QD_INSTANCE_ID=web-2</code></pre>
+</div>
+<p>Плагин, который запускает фоновую работу, сообщает сигналу, выполняет ли эту работу данная копия и когда она готова принимать трафик. Три сервера делают это по-своему:</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: on the object the plugin mounts
+return &#123;
+    // ...router, services...
+    copyRuns: &#123; jobs: () =&gt; scheduler.isRunning &#125;,   // true, false (mounted, not running) or null (not here)
+    ready: startup,                                       // a Promise: /status/ready waits for it
+&#125;;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python: a property on the object the plugin mounts
+@property
+def copy_runs(self):
+    return &#123;"jobs": lambda: self.scheduler.is_running&#125;   # True, False or None
+# /status/ready is 200 once the lifespan finished: the bus, the cache and every plugin's start hook</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET: register the interfaces from Qodalis.Server.Abstractions.Events
+sealed class JobsCopyRuns(QdJobScheduler scheduler) : IQdCopyRuns
+&#123;
+    public bool? Jobs =&gt; scheduler.IsRunning;      // Flows and Outbox default to null (not here)
+&#125;
+services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
+// IQdReadyProbe has a Task Ready: /status/ready stays 503 until it completes (and while one faulted)</code></pre>
+</div>
+<h2 id="heartbeat">Сигнал</h2>
+<p>На общем транспорте (база данных или RabbitMQ) каждая копия при запуске и затем каждые 15 секунд публикует внутреннее широковещательное событие <code ngNonBindable>server:heartbeat</code>. На транспорте в памяти копия одна, и ничего не отправляется. Событие объявлено внутренним, не запускает потоков и не хранится в истории: до сокетов оно не доходит. Копия хранит последний сигнал каждой копии <strong>2 минуты</strong>; копия, молчащая так долго, исчезает из списка.</p>
+<table>
+    <thead>
+        <tr><th>Поле</th><th>Что сообщает</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>instanceId</code>, <code ngNonBindable>host</code>, <code ngNonBindable>version</code>, <code ngNonBindable>startedAt</code>, <code ngNonBindable>role</code></td><td>какая это копия, где она работает, какой версии (версии вашего приложения, если вы её задали, иначе версии пакета) и с какого времени</td></tr>
+        <tr><td><code ngNonBindable>plugins</code></td><td>подключённые плагины в виде <code ngNonBindable>id@version</code></td></tr>
+        <tr><td><code ngNonBindable>runs</code></td><td><code ngNonBindable>jobs</code>, <code ngNonBindable>flows</code>, <code ngNonBindable>outbox</code>: <code ngNonBindable>true</code> (эта копия это запускает), <code ngNonBindable>false</code> (плагин подключён, но не запущен), <code ngNonBindable>null</code> (здесь не подключён); а также группы, которые обрабатывает эта копия</td></tr>
+        <tr><td><code ngNonBindable>health</code>, <code ngNonBindable>status</code></td><td>записи о состоянии, в которых есть сбои; <code ngNonBindable>status</code> — это <code ngNonBindable>&#123; cpu, cores, memory &#125;</code>: <code ngNonBindable>cpu</code> — процент <strong>одного ядра</strong> за последний интервал (процесс, использующий два ядра, показывает 200, так что значение может превышать 100), <code ngNonBindable>cores</code> — доступные ему ядра, <code ngNonBindable>memory</code> — используемые мегабайты</td></tr>
+        <tr><td><code ngNonBindable>events</code></td><td>итоги: опубликовано, доставлено и с ошибкой; по каждой группе: доставлено, с ошибкой, повторено, в недоставленных; опубликовано по 50 самым активным типам</td></tr>
+    </tbody>
+</table>
+<p>Сигнал приходит с другой машины, поэтому его считают данными: сигналы больше 64 КБ или повреждённые отбрасываются и подсчитываются (<code ngNonBindable>droppedHeartbeats</code>), текст очищается и обрезается, списки ограничены, а помнят не больше 200 копий (когда место занято, заменяется копия, молчащая дольше всех). Возраст копии измеряется по часам получателя, поэтому расхождение часов не важно. Сигнал, в котором указан идентификатор самой этой копии, отбрасывается. Нагрузка процессора измеряется один раз за сигнал и сохраняется: запрос списка ничего не измеряет.</p>
+<h3 id="trust">Насколько копия доверяет остальным</h3>
+<p class="note"><strong>Транспорту событий доверяют как копии.</strong> Тот, кто может публиковать в вашем брокере или писать в вашу базу данных, и так может отправить любое событие всем копиям, поэтому сигнал или пересланная строка журнала <em>не</em> проверяются сильнее. <strong>Границей безопасности служат учётные данные брокера и базы данных:</strong> храните их в секрете, выдавайте только своим копиям и не используйте один брокер или одну базу данных для развёртываний, которым вы доверяете неодинаково (отдельный идентификатор развёртывания разводит имена, но не закрывает доступ людям).</p>
+<p>От сбойной или враждебной копии-соседа копия всё же защищена: её нельзя исчерпать или обрушить:</p>
+<ul>
+    <li>память ограничена: помнят 200 копий (самая давняя заменяется), состояние каждого отправителя пересланных журналов забывается после 2 минут без строк, а любые списки ограничены;</li>
+    <li>каждое число от соседа ограничивается значением 2<sup>53</sup> &minus; 1 (9 007 199 254 740 991), как и суммы;</li>
+    <li>из текста от соседа до сохранения и показа удаляются управляющие, двунаправленные и нулевой ширины символы;</li>
+    <li>суммарный список типов строится за один проход, а имена, которые никто не объявлял, делят бюджет в 200 (остальные считаются вместе как <code ngNonBindable>(other undeclared)</code>), поэтому сосед не может вытеснить настоящие типы или раздуть ответ;</li>
+    <li><code ngNonBindable>server:heartbeat</code> и <code ngNonBindable>log:remote</code> объявляет ядро сервера, так что опубликовать их через API нельзя.</li>
+</ul>
+<p>Что сосед с учётными данными брокера говорит правду, копия не гарантирует: он может сообщить ложную версию или скрыть проблему. Поэтому границей служат учётные данные.</p>
+<h2 id="list">Список копий</h2>
+<ul>
+    <li><strong>API.</strong> <code ngNonBindable>GET /api/v1/qd/status/copies</code> (<code ngNonBindable>admin:access</code>) отвечает <code ngNonBindable>&#123; instanceId, transport, heartbeatSeconds, keptSeconds, droppedHeartbeats, items, problems &#125;</code>. У каждого элемента есть <code ngNonBindable>self</code>, <code ngNonBindable>role</code>, <code ngNonBindable>version</code>, <code ngNonBindable>startedAt</code>, <code ngNonBindable>host</code>, <code ngNonBindable>heartbeatAge</code>, <code ngNonBindable>plugins</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>health</code>, <code ngNonBindable>status</code>.</li>
+    <li><strong>Console, «Система», «Сервер».</strong> Раздел <strong>Копии сервера</strong>: эта копия отмечена, роль, версия, хост, идентификатор, время запуска, последний сигнал, что запускает, обрабатываемые группы, процессор, память, записи со сбоями. Процессор показан как «x % от N ядер». Копия, которая молчит, получает метку «нет сигнала», пока не исчезнет из списка. Копию называют по хосту; две копии на одном хосте показаны как <code ngNonBindable>host · id</code>.</li>
+    <li><strong>Вкладка «Состояние».</strong> Записи других копий со сбоями, с пометкой «в &lt;копия&gt;». Вкладка и её записи описаны на странице <a routerLink="/docs/system/health">Состояние</a>.</li>
+</ul>
+<h2 id="summed">Числа суммируются</h2>
+<p><code ngNonBindable>GET /events/stats</code> прибавляет к числам этой копии числа остальных: итоги, доставленные, неудачные, повторённые и недоставленные по каждой группе, а также число опубликованных по самым активным типам. В ответе указано, сколько копий (<code ngNonBindable>copies</code>) учтено. <code ngNonBindable>?copy=&lt;instanceId&gt;</code> читает собственные числа одной копии из её сигнала (404 <code ngNonBindable>unknown_copy</code>; ваш собственный идентификатор даёт локальные числа). На странице «Обзор» есть переключатель «Числа — сумма по N копиям»; если выбранная копия исчезла, он возвращается ко всем копиям и показывает примечание. Две детали: <code ngNonBindable>since</code> в суммарном ответе — это время запуска отвечающей копии, а графики берутся с сервера, а не по копиям. У команды <code ngNonBindable>events stats</code> нет параметра <code ngNonBindable>--copy</code>. Поле <code ngNonBindable>consumers</code> в ответе <code ngNonBindable>GET /events/groups</code> — это число копий, в сигналах которых указана эта группа.</p>
+<h2 id="problems">Проблемы, о которых сообщает сервер</h2>
+<p>О проблеме сообщается, только если она держится <strong>60 секунд</strong> без перерыва, никогда в первые 60 секунд после запуска этой копии и не тогда, когда служба событий даёт сбой или транспорт не отвечает (пропуск сигналов тогда не означает, что копии нет). Каждая проблема становится записью о состоянии <code ngNonBindable>copies:&lt;key&gt;</code> и пунктом в блоке «Требует внимания» с путём <code ngNonBindable>/events</code>.</p>
+<table>
+    <thead>
+        <tr><th>Вид</th><th>Серьёзность</th><th>Что значит</th><th>Что делать</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_consumer:&lt;group&gt;</code></td><td>ошибка</td><td>у группы есть очередь, и ни одна копия её не обрабатывает</td><td>запустите копию, где подключён плагин, которому принадлежит группа, или почините копию, переставшую обрабатывать; проверьте, что группа не на паузе</td></tr>
+        <tr><td><code ngNonBindable>jobs_not_run</code></td><td>предупреждение</td><td>плагин заданий подключён на какой-то копии, и ни одна копия не запускает планировщик</td><td>посмотрите <strong>runs</strong> копий; запустите планировщик на одной из них</td></tr>
+        <tr><td><code ngNonBindable>flows_not_run</code></td><td>предупреждение</td><td>плагин потоков подключён, и ни одна копия не запускает его воркер</td><td>то же</td></tr>
+        <tr><td><code ngNonBindable>outbox_not_run</code></td><td>предупреждение</td><td>outbox плагина баз данных подключён, и ни одна копия не запускает передачу</td><td>то же</td></tr>
+        <tr><td><code ngNonBindable>versions</code></td><td>предупреждение</td><td>копии работают на разных версиях</td><td>завершите обновление; во время него это нормально</td></tr>
+        <tr><td><code ngNonBindable>plugin_sets</code></td><td>предупреждение</td><td>на копиях подключены разные плагины</td><td>подключите на всех копиях одни и те же плагины с одними настройками</td></tr>
+    </tbody>
+</table>
+<p>«Ни одна копия не запускает X» означает, что X подключён где-то; копия с ролью <code ngNonBindable>all</code> считается исполнителем. Как плагин сообщает, что он запускает, показано в разделе <a href="#setup">Настройка</a>.</p>
+<h2 id="probes">Для оркестратора</h2>
+<table>
+    <thead>
+        <tr><th>Маршрут</th><th>Ответ</th><th>Для чего</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET</code> или <code ngNonBindable>HEAD /api/v1/qd/status/live</code></td><td>200 <code ngNonBindable>&#123; "status": "ok" &#125;</code>, пока процесс обслуживает запросы (у <code ngNonBindable>HEAD</code> тела нет)</td><td>проба живости</td></tr>
+        <tr><td><code ngNonBindable>GET</code> или <code ngNonBindable>HEAD /api/v1/qd/status/ready</code></td><td>200, когда сервер закончил запуск: хранилища, транспорт событий, кэш и стартовые обработчики плагинов. До этого, и пока запуск плагина не удался, — 503 без тела</td><td>проба готовности</td></tr>
+    </tbody>
+</table>
+<p>Они отвечают на вопрос, закончил ли сервер запуск, а не работает ли сейчас каждая зависимость: это делает список <a routerLink="/docs/system/health">Состояние</a>, для которого нужно <code ngNonBindable>admin:access</code>. Обе пробы <strong>публичные</strong> на каждом сервере и в любой комплектации (без плагинов, только вход, только плагин admin или оба): учётные данные не нужны, они проходят проверку имени хоста на сервере без входа и ничего не раскрывают. <code ngNonBindable>/status/copies</code> и <code ngNonBindable>/status</code> не публичные: им нужно <code ngNonBindable>admin:access</code>. В Node.js <em>готовность</em> ждёт ещё и обещание <code ngNonBindable>ready</code> каждого подключённого плагина, в .NET — каждый <code ngNonBindable>IQdReadyProbe</code> и конец запуска приложения, в Python — конец lifespan (у плагина своего обещания нет).</p>
+<div class="code-block">
+    <span class="code-label">yaml</span>
+    <pre ngNonBindable><code>livenessProbe:
+  httpGet: &#123; path: /api/v1/qd/status/live, port: 8047 &#125;   # 8046 for .NET, 8048 for Python
+readinessProbe:
+  httpGet: &#123; path: /api/v1/qd/status/ready, port: 8047 &#125;</code></pre>
+</div>
+<h2 id="logs">Журналы других копий</h2>
+<p>Предупреждения и ошибки копии (уровень WARN и выше) пересылаются как внутреннее широковещательное событие <code ngNonBindable>log:remote</code>, не больше 20 в секунду на копию (получатель тоже следит за этим), и попадают в буфер журнала принимающей копии вместе с хостом и идентификатором копии. На странице «Журналы» у таких строк стоит метка «host · id». Пересланная строка больше не пересылается, а на транспорте в памяти ничего не отправляется.</p>
+<h2 id="shared">Что должно быть общим</h2>
+<table>
+    <thead>
+        <tr><th>Что</th><th>Зачем</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>Устойчивый транспорт событий</strong> (база данных или RabbitMQ)</td><td>копии видят события и сигналы друг друга; группа действует один раз на все копии; пауза группы общая и переживает перезапуск</td></tr>
+        <tr><td><strong>База данных</strong> ваших плагинов</td><td>в ней потоки, задания и пользователи хранят своё состояние; там же очереди и запланированные события транспорта на базе данных</td></tr>
+        <tr><td><strong>Хранилище конфигурации</strong>, которое читают все копии</td><td>настройки плагинов (файл настроек свой у каждого хоста, поэтому копиям на нескольких машинах нужно общее хранилище, например плагин config-redis). Пауза группы сюда не относится: в RabbitMQ она хранится в брокере, на транспорте на базе данных — в базе данных</td></tr>
+        <tr><td><strong>Кэш</strong> в режиме <code ngNonBindable>redis</code> или <code ngNonBindable>hybrid</code></td><td>копии делят записи и сбрасывают их вместе (<a routerLink="/docs/cache/stores">хранилища</a>)</td></tr>
+        <tr><td><strong><code ngNonBindable>QD_DEPLOYMENT_ID</code></strong>, свой для каждого развёртывания</td><td>развёртывания, которые делят брокер или Redis, не должны смешивать события и ключи</td></tr>
+    </tbody>
+</table>
+<p>См. также <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">Безопасность и развёртывание</a>.</p>
+<h2 id="sockets">WebSocket и закреплённые сессии</h2>
+<p>Билет WebSocket (<code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code>, одноразовый, 30 секунд) хранится в памяти копии, которая его выдала. За балансировщиком нагрузки направляйте человека на ту же копию и для билета, и для сокета: используйте <strong>закреплённые сессии (sticky sessions)</strong>, иначе сокет на другой копии будет отклонён. Запросы интерактивной команды тоже живут в одном процессе. Сокет перечисляет только то, что отправляет его собственная копия: записи «socket» на карте относятся к отвечающей копии.</p>

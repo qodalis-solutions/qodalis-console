@@ -1,0 +1,76 @@
+<!-- source: a0e791e139123420 -->
+<h1>Sockets</h1>
+<p>El socket de eventos envía a un navegador, a la Console o a cualquier cliente WebSocket los eventos que una persona puede ver. Usa la audiencia de cada tipo de evento (<a routerLink="/docs/events/declaring">declarar eventos</a>) y los permisos del usuario con sesión iniciada, que se comprueban de nuevo mientras el socket sigue abierto.</p>
+<h2 id="paths">Rutas</h2>
+<table>
+    <thead>
+        <tr><th>Ruta</th><th>Protocolo</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>/ws/v2/qd/events</code></td><td><strong>v2</strong>: tramas JSON. Te suscribes a lo que quieres</td></tr>
+        <tr><td><code ngNonBindable>/ws/v1/qd/events</code>, <code ngNonBindable>/ws/qd/events</code></td><td><strong>v1</strong>, obsoleto, se mantiene para los paquetes de la CLI web: recibes todos los eventos que puedes ver, como un mensaje plano</td></tr>
+    </tbody>
+</table>
+<p>Usa v2 para todo lo nuevo. La Console habla v2: sus páginas llaman a <code ngNonBindable>subscribe(patterns, handler)</code>, y la Console mantiene un solo socket para todas, une sus suscripciones y se vuelve a suscribir tras una reconexión.</p>
+<h2 id="connect">Conectarse</h2>
+<p>1. <strong>Un ticket.</strong> Cuando el servidor tiene inicio de sesión (el plugin users), un socket necesita un ticket de un solo uso. Pídelo con <code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code> (con sesión iniciada, como sesión) y abre el socket con <code ngNonBindable>?ticket=&lt;ticket&gt;</code>. Un ticket vive 30 segundos y sirve una sola vez. Sin él la respuesta es <code ngNonBindable>401</code>. Esto vale incluso con <code ngNonBindable>protectServer: false</code>. 2. <strong>Un origen.</strong> Una actualización cuyo <code ngNonBindable>Origin</code> no es el del propio servidor ni está en <code ngNonBindable>allowedOrigins</code> recibe <code ngNonBindable>403</code>, con o sin inicio de sesión. Una página de otro sitio no puede abrir un socket para tu usuario con sesión iniciada. 3. <strong>Un host.</strong> En un servidor <strong>sin</strong> inicio de sesión, un nombre que no sea <code ngNonBindable>localhost</code>, una dirección IP o un host de <code ngNonBindable>allowedHosts</code> recibe <code ngNonBindable>403 host_not_allowed</code>. Consulta <a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">seguridad y despliegue</a>.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const ticket = (await fetch('/api/v1/qd/sessions/ws-ticket', &#123; method: 'POST', headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125; &#125;).then((r) =&gt; r.json())).ticket;
+const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123;ticket&#125;`);</code></pre>
+</div>
+<h2 id="v2">Protocolo v2, trama a trama</h2>
+<p>Todas las tramas son objetos JSON con un <code ngNonBindable>op</code>.</p>
+<table>
+    <thead>
+        <tr><th>De</th><th>Trama</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>servidor</td><td><code ngNonBindable>&#123; op: 'hello', v: 2, instanceId, limits &#125;</code></td><td>Se envía una vez al abrirse el socket. <code ngNonBindable>limits</code> contiene las cifras de más abajo</td></tr>
+        <tr><td>cliente</td><td><code ngNonBindable>&#123; op: 'subscribe', id, patterns: ['job:*', 'flow:run-failed'] &#125;</code></td><td>Pide eventos. <code ngNonBindable>id</code> es tuyo, para distinguir las suscripciones</td></tr>
+        <tr><td>servidor</td><td><code ngNonBindable>&#123; op: 'subscribed', id &#125;</code></td><td>La suscripción está activa</td></tr>
+        <tr><td>cliente</td><td><code ngNonBindable>&#123; op: 'unsubscribe', id &#125;</code></td><td>La desactiva</td></tr>
+        <tr><td>servidor</td><td><code ngNonBindable>&#123; op: 'event', subs: [id, ...], event: &#123; id, type, time, source, correlationId?, causationId?, data &#125; &#125;</code></td><td>Un evento. <code ngNonBindable>subs</code> lista las suscripciones tuyas con las que coincidió, así que una trama sirve para todas</td></tr>
+        <tr><td>cliente / servidor</td><td><code ngNonBindable>&#123; op: 'ping' &#125;</code> / <code ngNonBindable>&#123; op: 'pong' &#125;</code></td><td>Mantener la conexión viva</td></tr>
+        <tr><td>servidor</td><td><code ngNonBindable>&#123; op: 'lagged', dropped &#125;</code></td><td>El socket fue demasiado lento y se omitieron <code ngNonBindable>dropped</code> eventos</td></tr>
+        <tr><td>servidor</td><td><code ngNonBindable>&#123; op: 'error', code &#125;</code></td><td><code ngNonBindable>bad_frame</code>, <code ngNonBindable>bad_pattern</code> o <code ngNonBindable>too_many_subscriptions</code></td></tr>
+    </tbody>
+</table>
+<p>Un socket no recibe <strong>nada</strong> hasta que se suscribe. Un patrón es un tipo exacto (<code ngNonBindable>job:failed</code>), un espacio de nombres (<code ngNonBindable>job:*</code>) o <code ngNonBindable>*</code>. Como máximo 32 suscripciones de 16 patrones cada una. El servidor filtra: solo recibes los eventos cuya audiencia te incluye, y solo los campos del esquema.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "op": "subscribe", "id": "s1", "patterns": ["job:*", "flow:run-failed"] &#125;
+&#123; "op": "subscribed", "id": "s1" &#125;
+&#123; "op": "event", "subs": ["s1"], "event": &#123; "id": "…", "type": "job:failed", "time": "2026-12-25T12:00:00Z", "source": "@qodalis/server-plugin-jobs", "data": &#123; "jobId": "nightly" &#125; &#125; &#125;</code></pre>
+</div>
+<h2 id="v1">Protocolo v1</h2>
+<p>v1 no tiene tramas que enviar. El socket queda suscrito a <code ngNonBindable>*</code> en el momento de abrirse. Cada mensaje es plano: los datos del evento con <code ngNonBindable>type</code> y <code ngNonBindable>timestamp</code> añadidos. Valen las mismas audiencias, esquemas y límites. Los mensajes de control <code ngNonBindable>connected</code>, <code ngNonBindable>disconnect</code> y <code ngNonBindable>session-kicked</code> son los de siempre.</p>
+<h2 id="limits">Límites</h2>
+<p>Se fijan con la opción del servidor <code ngNonBindable>sockets</code>:</p>
+<table>
+    <thead>
+        <tr><th>Límite</th><th>Valor por defecto</th><th>Cuando se alcanza</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>sockets por usuario</td><td>20</td><td><code ngNonBindable>429</code> en la actualización</td></tr>
+        <tr><td>sockets en total</td><td>1000</td><td><code ngNonBindable>429</code> en la actualización</td></tr>
+        <tr><td>eventos en cola por socket</td><td>1000 o 4 MB</td><td>los eventos se descartan y se cuentan; v2 lo avisa con <code ngNonBindable>lagged</code></td></tr>
+        <tr><td>un socket cuya cola sigue llena</td><td>30 segundos</td><td>se cierra con el código <code ngNonBindable>4409</code></td></tr>
+        <tr><td>una trama entrante</td><td>8 KB</td><td>se cierra con el código <code ngNonBindable>1009</code></td></tr>
+        <tr><td>tramas entrantes</td><td>20 cada 10 segundos</td><td>se cierra con el código <code ngNonBindable>4408</code></td></tr>
+    </tbody>
+</table>
+<p>Los envíos nunca bloquean al publicador ni a otros sockets. Un socket cuya sesión terminó se cierra con <code ngNonBindable>4401</code> y el motivo <code ngNonBindable>session ended</code>.</p>
+<h2 id="console">La Console y <code ngNonBindable>/ws/clients</code></h2>
+<p>La lista de sockets conectados (usuario, dirección, protocolo, suscripciones, enviados, descartados) es <code ngNonBindable>GET /api/v1/qd/events/connections</code> y la pestaña <strong>Conexiones</strong> de la página Eventos. Requiere <code ngNonBindable>events:admin</code>, igual que el <code ngNonBindable>/ws/clients</code> del plugin de administración.</p>
+<h2 id="python">Ejemplo en Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>import httpx, websockets
+
+ticket = httpx.post("https://server.example.com/api/v1/qd/sessions/ws-ticket", headers=&#123;"Authorization": f"Bearer &#123;token&#125;"&#125;).json()["ticket"]
+async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=&#123;ticket&#125;") as ws:
+    await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
+    print(await ws.recv())</code></pre>
+</div>
+<p class="note">Ejemplos de .NET: se añadirán cuando esté hecho ese port. Las rutas, las tramas y los límites son los mismos en los tres servidores; un archivo de pruebas compartido los comprueba.</p>

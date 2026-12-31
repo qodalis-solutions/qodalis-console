@@ -1,0 +1,134 @@
+<!-- source: f74d1cc553e616cd -->
+<h1>Flows a partir de arquivos e código</h1>
+<p>Um flow não precisa ser criado na Console. Ele pode ficar em um <strong>arquivo</strong>, em uma <strong>pasta</strong>, em um <strong>pacote</strong> ou no seu <strong>código</strong>, junto do app que precisa dele: revisado em um pull request, versionado com o app e igual em todos os servidores. O lugar de onde os flows vêm é uma <strong>fonte de definições</strong>. Uma fonte entrega ao plugin um conjunto de flows; o plugin mantém os flows do servidor iguais a esse conjunto.</p>
+<p>Um flow que pertence a uma fonte tem <code ngNonBindable>origin: code</code>. A fonte é a dona dele, então a Console o mostra <strong>somente para leitura</strong>: editar, publicar, excluir ou importar por cima responde 409 <code ngNonBindable>code_flow</code>. <em>Duplicar</em> cria uma cópia editável com um novo nome. Executar, ativar e desativar funcionam (veja abaixo).</p>
+<p>O formato de um arquivo é o YAML de <a routerLink="/docs/flows/yaml">Flows em YAML</a>, então um flow criado na Console pode ser exportado e colocado em uma fonte.</p>
+<h2 id="sources">As fontes</h2>
+<table>
+    <thead>
+        <tr><th>Fonte</th><th>Id (padrão)</th><th>Onde estão os flows</th><th>Recarga</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>código</td><td><code ngNonBindable>code</code></td><td>Flows adicionados no código com <code ngNonBindable>addFlow</code></td><td>Não pode ser recarregada (faz parte do programa)</td></tr>
+        <tr><td>arquivos</td><td><code ngNonBindable>files</code></td><td>Caminhos ou globs (<code ngNonBindable>*</code>, <code ngNonBindable>**</code>, <code ngNonBindable>?</code>)</td><td>Monitoramento de arquivos, 500 ms após a última alteração</td></tr>
+        <tr><td>pasta</td><td><code ngNonBindable>directory</code></td><td>Todo arquivo de flow de uma pasta e, com <code ngNonBindable>recursive</code>, o das subpastas dela</td><td>Monitoramento de arquivos</td></tr>
+        <tr><td>pacote</td><td><code ngNonBindable>embedded.&lt;package&gt;</code></td><td>A pasta <code ngNonBindable>flows</code> de um pacote instalado, ou de um diretório</td><td>Só no carregamento</td></tr>
+        <tr><td>configurações</td><td><code ngNonBindable>settings.files</code>, <code ngNonBindable>settings.directory</code></td><td>As configurações do plugin <code ngNonBindable>definitionFiles</code> e <code ngNonBindable>definitionDirectory</code></td><td>Monitoramento de arquivos; refeita quando uma configuração muda</td></tr>
+        <tr><td>a sua</td><td>o id que você der</td><td>Qualquer coisa: um banco de dados, uma URL, um repositório</td><td>O seu próprio sinal <code ngNonBindable>watch</code></td></tr>
+    </tbody>
+</table>
+<p>Os ids <code ngNonBindable>code</code> e <code ngNonBindable>ui</code> são reservados. A fonte <code ngNonBindable>code</code> está sempre na lista, em primeiro lugar.</p>
+<h2 id="what-a-file-holds">O que um arquivo contém</h2>
+<ul>
+    <li><strong>Os nomes de arquivo</strong> são <code ngNonBindable>*.flow.yaml</code>, <code ngNonBindable>*.flow.yml</code> e <code ngNonBindable>*.flow.json</code> (maiúsculas ou minúsculas). Os outros arquivos são ignorados. O texto é UTF-8; uma marca de ordem de bytes não tem problema.</li>
+    <li><strong>Um flow ou vários.</strong> Um arquivo contém um flow, ou vários flows separados por uma linha com <code ngNonBindable>---</code> (JSON: um flow por arquivo). Um arquivo que não pode ser lido, ou um flow com erro, faz a fonte inteira falhar no carregamento (veja "Quando algo dá errado").</li>
+    <li><strong>O nome</strong> de cada flow é a chave <code ngNonBindable>name</code> dele. Não precisa coincidir com o nome do arquivo.</li>
+    <li><strong>Caminhos.</strong> Nas configurações do plugin, os caminhos relativos são relativos ao <strong>diretório de dados do servidor</strong>. Nas fontes que você adiciona no código, são relativos a <code ngNonBindable>baseDir</code>, que é o diretório de trabalho quando você não o define (Node e Python) ou a raiz de conteúdo (.NET). Um caminho sem curinga precisa existir, ou o carregamento falha (<em>file not found</em>); um padrão que não coincide com nada não tem problema. Um <code ngNonBindable>**</code> lê as subpastas; uma pasta não é lida recursivamente, a menos que você peça.</li>
+</ul>
+<h2 id="modes">Modo: code ou seed</h2>
+<p>O <strong>modo</strong> de uma fonte diz a quem pertencem os flows dela depois.</p>
+<table>
+    <thead>
+        <tr><th></th><th><code ngNonBindable>code</code> (default)</th><th><code ngNonBindable>seed</code></th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Ideia</td><td>O arquivo é a verdade.</td><td>O arquivo é um ponto de partida.</td></tr>
+        <tr><td>Um flow novo</td><td>Criado, <strong>publicado e ativado</strong> (ativado, a menos que o documento diga <code ngNonBindable>enabled: false</code>).</td><td>Importado uma vez como um flow normal e editável da Console: um <strong>rascunho</strong>, publicado e ativado só se o documento disser <code ngNonBindable>enabled: true</code>.</td></tr>
+        <tr><td>Edições posteriores do arquivo</td><td>Um flow alterado (título, descrição, definição ou <code ngNonBindable>enabled</code>) é publicado como uma <strong>nova versão</strong> com a nota <code ngNonBindable>from &lt;file&gt;</code>. Um flow sem alterações não faz nada. Uma execução em andamento mantém a versão com que começou.</td><td>Ignoradas.</td></tr>
+        <tr><td>Um flow que o arquivo não tem mais</td><td>Desativado e marcado como <strong>ausente</strong>. As versões e as execuções dele ficam, e ele volta quando o arquivo voltar.</td><td>Nada: agora o flow é seu. Um flow semeado que você excluiu <em>não</em> é criado de novo (os nomes são lembrados).</td></tr>
+        <tr><td>Na Console</td><td>Somente leitura, com um selo de origem.</td><td>Um flow normal.</td></tr>
+        <tr><td>Use para</td><td>Flows que fazem parte do app e devem ser iguais em todos os servidores.</td><td>Flows iniciais que cada servidor pode mudar depois.</td></tr>
+    </tbody>
+</table>
+<p>Os nomes semeados a partir de uma fonte são lembrados por fonte em <code ngNonBindable>seeded.json</code>, no diretório de estado do plugin, quando os flows ficam em um banco de dados, e durante a vida do processo com o armazenamento em memória.</p>
+<p><strong>A chave <code ngNonBindable>enabled</code> no modo <code ngNonBindable>code</code>.</strong> Um documento <em>com</em> a chave <code ngNonBindable>enabled</code> decide o estado: a Console não pode ativar nem desativar esse flow (409 <code ngNonBindable>code_flow</code>). Um documento <em>sem</em> ela deixa o estado para a Console: ele é ativado quando criado pela primeira vez e uma pessoa pode desativá-lo depois; e um flow que volta depois de o arquivo ter ficado ausente é ativado.</p>
+<p>O modo das fontes de configurações é a configuração <code ngNonBindable>definitionMode</code>. Os arquivos que você adiciona no código recebem <code ngNonBindable>mode</code> nas opções.</p>
+<h2 id="when-something-changes">Quando um arquivo muda, some ou entra em conflito</h2>
+<ul>
+    <li><strong>Alteração.</strong> Arquivos e pastas são monitorados; uma alteração é detectada 500 ms depois da última gravação, então salvar um arquivo várias vezes seguidas carrega uma vez só. O hash que decide "mudou" cobre a definição, o título, a descrição e <code ngNonBindable>enabled</code>; mudar um comentário ou a ordem das chaves não conta como mudança.</li>
+    <li><strong>Remoção.</strong> Um flow que desaparece de uma fonte <code ngNonBindable>code</code> é desativado e marcado como ausente (a Console lista o estado dele como <em>Ausente</em>). Uma fonte que deixou de estar configurada faz o mesmo com os flows dela na próxima inicialização.</li>
+    <li><strong>Conflito.</strong> O nome de um flow deve ser único. Duas fontes de código que definem o mesmo nome, ou uma fonte de código e um flow criado na Console com o mesmo nome, são um erro de fonte descrito em palavras (<em>the name "x" is also defined by source one (one/a.flow.yaml)</em>, <em>... by code</em>, <em>... is also used by a flow of the Console</em>). No modo <code ngNonBindable>seed</code>, um nome que já existe é simplesmente ignorado.</li>
+</ul>
+<h2 id="errors">Quando algo dá errado</h2>
+<p><strong>Um arquivo ruim nunca para o plugin.</strong> Um arquivo que não pode ser lido, não passa na validação ou repete um nome é culpa desse arquivo. Os outros arquivos da fonte são carregados, o arquivo com defeito <strong>mantém o que definiu no último carregamento bom</strong>, e o worker e os gatilhos iniciam. Isso vale na inicialização, em uma recarga e quando um arquivo muda.</p>
+<ul>
+    <li><strong>A falha é relatada</strong> em vários lugares: o <code ngNonBindable>error</code> da fonte (com a contagem dos outros itens com defeito) e os <code ngNonBindable>faults</code> dela em <code ngNonBindable>GET /flows/sources</code>, um item de atenção (tipo <code ngNonBindable>flows.source</code>) na Visão geral da Console, uma notificação com a chave <code ngNonBindable>flows:source:&lt;id&gt;</code> para quem tem <code ngNonBindable>flows:admin</code> (resolvida pelo próximo carregamento bom) e o evento <code ngNonBindable>flow:source-error</code>. A mensagem cita o arquivo e a posição: <code ngNonBindable>Flows: source &lt;id&gt;: &lt;file&gt;: line &lt;n&gt;, column &lt;m&gt;: &lt;message&gt;</code>, com o erro de <a routerLink="/docs/flows/yaml">Flows em YAML</a>.</li>
+    <li><strong><code ngNonBindable>failOnError</code></strong> vale para uma fonte que não pode ser carregada <em>de jeito nenhum</em>: um arquivo nomeado que não existe, ou um diretório que não pode ser lido. Na inicialização, uma fonte assim para o servidor (o <code ngNonBindable>ready</code> do plugin é rejeitado), a menos que tenha <code ngNonBindable>failOnError: false</code>. As fontes criadas a partir das configurações do plugin sempre o têm, então um caminho errado nunca impede a inicialização de uma instalação da loja.</li>
+    <li><strong>Um nome usado duas vezes</strong> (duas fontes de código, ou uma fonte de código e um flow da Console) é uma falha do arquivo que veio em segundo lugar. A primeira fonte adicionada vence.</li>
+</ul>
+<p>Para recarregar agora e ver o resultado:</p>
+<table>
+    <thead>
+        <tr><th>Onde</th><th>Como (<code ngNonBindable>flows:admin</code>)</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>O botão <em>Fontes</em> na página Flows lista cada fonte com o tipo, o modo, o número de flows, o último carregamento e o status, e um botão <em>Recarregar</em>.</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>GET /flows/sources</code> responde linhas de <code ngNonBindable>&#123; id, title, kind, mode, flows, lastLoadedAt, error, reloadable &#125;</code>. <code ngNonBindable>POST /flows/sources/&#123;id&#125;/reload</code> responde a linha; 404 para uma fonte desconhecida, 409 <code ngNonBindable>not_reloadable</code> para <code ngNonBindable>code</code>, 422 <code ngNonBindable>source_error</code> (com o <code ngNonBindable>source</code>) quando o carregamento falha, caso em que os flows anteriores ficam.</td></tr>
+        <tr><td>Terminal</td><td><code ngNonBindable>flows sources</code> and <code ngNonBindable>flows sources reload &lt;id&gt;</code></td></tr>
+        <tr><td>MCP</td><td><code ngNonBindable>flows_sources</code></td></tr>
+    </tbody>
+</table>
+<h2 id="flows-from-code">Flows a partir do código</h2>
+<p>Um app hospedeiro adiciona flows, arquivos e fontes no builder. Um flow é um texto YAML ou um objeto com o mesmo formato do documento (<code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>trigger</code>, <code ngNonBindable>steps</code>, ...):</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; QdFlowsBuilder &#125; from '&#64;qodalis/server-plugin-flows';
+
+const helloFromCode = &#123;
+    name: 'hello-from-code',
+    title: 'Hello from code',
+    description: 'A flow the host adds in code.',
+    trigger: &#123; type: 'manual' &#125;,
+    steps: [&#123; id: 'say', type: 'notify', title: 'Hello from code', message: 'This flow lives in the host.' &#125;],
+&#125;;
+
+new QdFlowsBuilder()
+    .addFlow(helloFromCode)                                  // or the YAML text of a flow; source "code"
+    .addFlowFiles(['flows/*.flow.yaml'], &#123; baseDir, mode: 'code' &#125;)
+    .addFlowDirectory('flows', &#123; recursive: true &#125;)
+    .addPackageFlows('&#64;acme/flows-pack')                     // the package's flows/ folder (or a directory)
+    .addDefinitionSource(&#123;
+        id: 'mine',
+        title: 'Mine',
+        mode: 'code',
+        load: async () =&gt; [&#123; text: yamlText, detail: 'where it came from' &#125;],
+        watch: (onChange) =&gt; unsubscribe,                    // optional
+    &#125;);</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>addFlow</code> (fonte <code ngNonBindable>code</code>): o flow é lido quando o plugin inicia. Um erro nele faz a inicialização falhar.</li>
+    <li><code ngNonBindable>addFlowFiles(patterns, options)</code>, <code ngNonBindable>addFlowDirectory(dir, options)</code> and <code ngNonBindable>addPackageFlows(packageOrDir, options)</code> aceitam <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>mode</code> (<code ngNonBindable>code</code> ou <code ngNonBindable>seed</code>), <code ngNonBindable>failOnError</code> e <code ngNonBindable>baseDir</code>; a fonte de pasta também aceita <code ngNonBindable>recursive</code>, e a fonte de pacote, <code ngNonBindable>folder</code> (padrão <code ngNonBindable>flows</code>). Um pacote é procurado a partir do diretório de trabalho; um caminho de diretório usa a subpasta <code ngNonBindable>flows</code> dele quando existe.</li>
+    <li><code ngNonBindable>addDefinitionSource(source)</code>: <code ngNonBindable>load()</code> devolve itens de <code ngNonBindable>&#123; text, detail &#125;</code> (texto YAML ou JSON) ou <code ngNonBindable>&#123; definition, detail &#125;</code> (um objeto); <code ngNonBindable>detail</code> diz de onde o item veio e aparece na Console e nas mensagens de erro. <code ngNonBindable>watch(onChange)</code> devolve uma função que para o monitoramento.</li>
+    <li><strong>Outro plugin</strong> compartilha uma fonte como o serviço de plugin <code ngNonBindable>flows.definitionSources:&lt;plugin id&gt;</code> (uma fonte, uma lista, ou uma função que devolve uma das duas). O plugin de flows a pega quando inicia e de novo quando os plugins mudam, e a descarta, marcando os flows dela como ausentes, quando o plugin some.</li>
+    <li><strong>Como entrada de plugin</strong> (o pacote instalado pela Loja de plugins), as mesmas coisas são opções: <code ngNonBindable>builder.addPlugin(flowsEntry, &#123; flows: [helloFromCode], definitionSources: [mySource] &#125;)</code>.</li>
+    <li>Espere o <code ngNonBindable>ready</code> do resultado se o seu host precisa saber que todas as fontes foram carregadas (e que nenhuma com <code ngNonBindable>failOnError</code> falhou).</li>
+</ul>
+<p>O mesmo flow pode ser um arquivo: este é o exemplo completo que os servidores de demonstração leem de uma pasta.</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p class="docs-pending"><em>Python e .NET: em portabilidade a partir da referência Node; os trechos foram escritos a partir da especificação e ainda não foram verificados.</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>builder.add_flow(hello_from_code)                  # a dict or YAML text
+builder.add_package_flows("acme_flows", "flows")  # the package's flows folder</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>cli.AddFlows(f =&gt; f.AddFlow(helloFromCode));   // a flow document or YAML text
+// resources ending .flow.yaml, .flow.yml, .flow.json
+cli.AddFlows(f =&gt; f.AddEmbeddedFlows(typeof(Program).Assembly));</code></pre>
+</div>
+<p>Nos três servidores, as configurações do plugin <code ngNonBindable>definitionFiles</code>, <code ngNonBindable>definitionDirectory</code> e <code ngNonBindable>definitionMode</code> fazem o mesmo sem nenhum código, e a página Plugins da Console as edita.</p>
+<h2 id="in-the-console">Na Console</h2>
+<ul>
+    <li>A lista tem uma coluna <strong>Origem</strong>. Um flow de uma fonte mostra um selo <em>De &lt;título da fonte&gt;</em> (por exemplo, <em>Do código</em> para <code ngNonBindable>addFlow</code>, <em>From definition files</em> para a configuração); passe o mouse para ver o arquivo. Um flow criado na Console mostra <em>Console</em>.</li>
+    <li>A coluna de estado mostra <em>Ausente</em> para um flow que a fonte dele não tem mais. A lista da API aceita <code ngNonBindable>origin=ui</code>, <code ngNonBindable>origin=code</code> ou um id de fonte para filtrar por onde os flows vêm.</li>
+    <li>Um flow de uma fonte abre somente para leitura na visão visual e na de código, com <em>De &lt;título da fonte&gt;: &lt;arquivo&gt;</em> e um botão <em>Duplicar</em>.</li>
+    <li>O painel <em>Fontes</em> e os itens de atenção da Visão geral mostram os erros de carregamento (veja acima).</li>
+    <li>Importar YAML por cima de um flow de uma fonte é recusado (<em>Vem de uma fonte: não pode ser substituído</em>).</li>
+</ul>
+<h2 id="where-to-go-next">Para onde ir em seguida</h2>
+<ul>
+    <li><a routerLink="/docs/flows/yaml">Flows em YAML</a>: o formato do arquivo e seus erros.</li>
+    <li><a routerLink="/docs/flows/definitions">Definições de flows</a>: versões, permissões e limites.</li>
+    <li><a routerLink="/docs/flows/your-own-steps">Suas próprias etapas</a> e <a routerLink="/docs/flows/custom-actions">ações personalizadas</a>: adicione o que os flows dos seus arquivos podem chamar.</li>
+</ul>

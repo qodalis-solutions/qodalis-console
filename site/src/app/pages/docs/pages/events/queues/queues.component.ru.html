@@ -1,0 +1,362 @@
+<!-- source: 2495d7a2d2878361 -->
+<h1>Группы — это очереди</h1>
+<p>В Qodalis нет отдельного продукта для очередей. <strong>Группа потребителей</strong> событий на устойчивом транспорте уже и есть очередь: она хранит всё, что ждёт, передаёт каждый элемент одному обработчику, повторяет попытки, сохраняет то, что не удалось, и её можно замедлить, поставить на паузу и очистить. Потоки, джобы, ссылки для входа и ваши собственные обработчики используют группы, поэтому один набор инструментов подходит для всех.</p>
+<h2 id="choose">Что для чего использовать</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Выбор между джобом, потоком и обработчиком группы (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 760 370" role="img" aria-labelledby="ev-choose-t ev-choose-d" style="min-width: 640px">
+            <title id="ev-choose-t">Выбор между джобом, потоком и обработчиком группы</title>
+            <desc id="ev-choose-d">Начните с того, что должно произойти при событии. Если вы пишете код в серверном плагине и он должен выполниться один раз на все копии, с повторными попытками, используйте обработчик группы; если каждая копия должна сделать это для себя, используйте широковещательного подписчика. Если код плагина вы не пишете: несколько шагов, ожидания или ветвления — это поток; одна команда или задача — это джоб.</desc>
+            <defs><marker id="ev-choose-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="215" y="0" width="330" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="380" y="24.5" text-anchor="middle"><tspan x="380" dy="0" class="dg-b">При событии что-то должно произойти</tspan></text>
+            <rect x="215" y="70" width="330" height="40" rx="6" class="dg-box "/>
+            <text x="380" y="94.5" text-anchor="middle"><tspan x="380" dy="0">Вы пишете код в серверном плагине?</tspan></text>
+            <path d="M380,40 L380,68" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <rect x="20" y="160" width="270" height="44" rx="6" class="dg-box "/>
+            <text x="155" y="186.5" text-anchor="middle"><tspan x="155" dy="0">Несколько шагов, ожидание или ветвление?</tspan></text>
+            <rect x="470" y="160" width="270" height="44" rx="6" class="dg-box "/>
+            <text x="605" y="186.5" text-anchor="middle"><tspan x="605" dy="0">Нужно выполнить один раз на все копии?</tspan></text>
+            <path d="M215,90 C150,90 160,120 160,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="130" y="112" text-anchor="middle" class="dg-label"><tspan x="130" dy="0" class="dg-s">нет</tspan></text>
+            <path d="M545,90 C610,90 600,120 600,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="630" y="112" text-anchor="middle" class="dg-label"><tspan x="630" dy="0" class="dg-s">да</tspan></text>
+            <rect x="0" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="75" y="298.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Поток</tspan><tspan x="75" dy="16" class="dg-s">шаги, ожидания, повторы</tspan><tspan x="75" dy="16" class="dg-s">и отладка каждого запуска</tspan></text>
+            <rect x="180" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="255" y="298.5" text-anchor="middle"><tspan x="255" dy="0" class="dg-b">Джоб</tspan><tspan x="255" dy="16" class="dg-s">одна команда или задача,</tspan><tspan x="255" dy="16" class="dg-s">история запусков, стоп</tspan></text>
+            <path d="M90,204 C90,235 75,240 75,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="40" y="236" text-anchor="middle" class="dg-label"><tspan x="40" dy="0" class="dg-s">да</tspan></text>
+            <path d="M230,204 C230,235 255,240 255,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="268" y="236" text-anchor="middle" class="dg-label"><tspan x="268" dy="0" class="dg-s">нет</tspan></text>
+            <rect x="430" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="510" y="298.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">Обработчик группы</tspan><tspan x="510" dy="16" class="dg-s">один раз, минимум раз,</tspan><tspan x="510" dy="16" class="dg-s">повторы, мёртвые сообщения</tspan></text>
+            <rect x="600" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
+            <text x="680" y="298.5" text-anchor="middle"><tspan x="680" dy="0" class="dg-b">Широковещательный подписчик</tspan><tspan x="680" dy="16" class="dg-s">каждая копия, для</tspan><tspan x="680" dy="16" class="dg-s">своего состояния</tspan></text>
+            <path d="M560,204 C560,235 510,240 510,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="520" y="236" text-anchor="middle" class="dg-label"><tspan x="520" dy="0" class="dg-s">да</tspan></text>
+            <path d="M650,204 C650,235 680,240 680,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
+            <text x="690" y="236" text-anchor="middle" class="dg-label"><tspan x="690" dy="0" class="dg-s">нет</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Любой выбор начинается с одной и той же шины. Джоб и поток настраиваются в Console; обработчик — это код в серверном плагине.</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th>Я хочу…</th><th>Использовать</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>выполнять задачу по расписанию или запускать одну команду при событии и хранить историю запусков, которые можно остановить</td><td><strong>джоб</strong> с триггером по событию</td></tr>
+        <tr><td>выполнить несколько шагов, дождаться человека или другого события, ветвиться и отлаживать каждый запуск</td><td><strong>поток</strong>, который запускается событием</td></tr>
+        <tr><td>написать код, который делает что-то один раз на событие, с повторными попытками и мёртвыми сообщениями</td><td><strong>обработчик группы</strong> в серверном плагине (<a routerLink="/docs/events/subscribing">подписка в коде</a>)</td></tr>
+        <tr><td>поддерживать актуальным собственный кэш или представление каждой копии</td><td><strong>широковещательный подписчик</strong></td></tr>
+        <tr><td>отправить работу позже</td><td><a href="#delay">отложенное событие</a></td></tr>
+        <tr><td>замедлить потребителя, чтобы защитить то, что он вызывает</td><td><a href="#rate">ограничение скорости</a> для группы</td></tr>
+        <tr><td>остановить потребителя на время</td><td><a href="#pause">пауза</a></td></tr>
+    </tbody>
+</table>
+<h2 id="life">Жизнь доставки</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Жизнь доставки в группе (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 760 330" role="img" aria-labelledby="ev-states-t ev-states-d" style="min-width: 640px">
+            <title id="ev-states-t">Жизнь доставки в группе</title>
+            <desc id="ev-states-d">Доставка начинается в состоянии «ожидает». Копия берёт её, и она «в работе». Если обработчик вернулся, она выполнена. Если он выбросил ошибку, не уложился в 60 секунд или копия погибла, попытка неудачна: доставка ждёт 5 секунд, 30 секунд, 3 минуты, 18 минут, затем снова 18 минут и возвращается в «ожидает». Неудачная попытка с номером maxAttempts (по умолчанию 5) делает её мёртвым сообщением. Мёртвое сообщение повторяют: оно возвращается в «ожидает» без попыток, или отбрасывают.</desc>
+            <defs><marker id="ev-states-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="20" width="150" height="56" rx="6" class="dg-box dg-key"/>
+            <text x="75" y="44.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Ожидает</tspan><tspan x="75" dy="16" class="dg-s">ждёт копию</tspan></text>
+            <rect x="270" y="20" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="345" y="44.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">В работе</tspan><tspan x="345" dy="16" class="dg-s">работает обработчик</tspan></text>
+            <rect x="610" y="20" width="150" height="56" rx="6" class="dg-box dg-ok"/>
+            <text x="685" y="44.5" text-anchor="middle"><tspan x="685" dy="0" class="dg-b">Выполнена</tspan><tspan x="685" dy="16" class="dg-s">строка удалена</tspan></text>
+            <path d="M150,48 L268,48" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="209" y="40" text-anchor="middle" class="dg-label"><tspan x="209" dy="0" class="dg-s">копия берёт</tspan></text>
+            <path d="M420,48 L608,48" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="514" y="40" text-anchor="middle" class="dg-label"><tspan x="514" dy="0" class="dg-s">обработчик вернулся</tspan></text>
+            <rect x="270" y="150" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="345" y="174.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">Ожидание повтора</tspan><tspan x="345" dy="16" class="dg-s">попытка неудачна</tspan></text>
+            <path d="M345,76 L345,148" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="352" y="118" text-anchor="start" class="dg-label"><tspan x="352" dy="0" class="dg-s">ошибка, 60 с или</tspan><tspan x="352" dy="16" class="dg-s">гибель копии</tspan></text>
+            <path d="M270,178 C100,178 75,140 75,78" class="dg-line  " marker-end="url(#ev-states-a)"/>
+            <text x="160" y="198" text-anchor="middle" class="dg-label"><tspan x="160" dy="0" class="dg-s">задержка прошла</tspan></text>
+            <rect x="270" y="260" width="150" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="345" y="284.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">Мёртвое сообщение</tspan><tspan x="345" dy="16" class="dg-s">хранится с ошибкой</tspan></text>
+            <path d="M345,206 L345,258" class="dg-line  dg-bad" marker-end="url(#ev-states-a)"/>
+            <text x="352" y="238" text-anchor="start" class="dg-label"><tspan x="352" dy="0" class="dg-s">попытка maxAttempts неудачна</tspan></text>
+            <path d="M270,288 C20,288 20,150 20,78" class="dg-line dg-dash " marker-end="url(#ev-states-a)"/>
+            <text x="150" y="304" text-anchor="middle" class="dg-label"><tspan x="150" dy="0" class="dg-s">повтор: снова «ожидает», попытки сброшены</tspan></text>
+            <rect x="610" y="260" width="150" height="56" rx="6" class="dg-box dg-ghost"/>
+            <text x="685" y="284.5" text-anchor="middle"><tspan x="685" dy="0" class="dg-b">Удалена</tspan><tspan x="685" dy="16" class="dg-s">отбрасывание</tspan></text>
+            <path d="M420,288 L608,288" class="dg-line dg-dash " marker-end="url(#ev-states-a)"/>
+            <rect x="470" y="150" width="290" height="76" rx="6" class="dg-box dg-ghost"/>
+            <text x="615" y="176.5" text-anchor="middle"><tspan x="615" dy="0" class="dg-b">Задержка после n-й неудачной попытки</tspan><tspan x="615" dy="16" class="dg-s">5 с · 30 с · 3 мин · 18 мин · 18 мин</tspan><tspan x="615" dy="16" class="dg-s">maxAttempts: по умолчанию 5, от 1 до 10</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Состояния доставки. Пауза останавливает переход из «ожидает» в «в работе»; остальных стрелок она не касается.</figcaption>
+</figure>
+<ul>
+    <li><strong>Обработчик возвращается</strong>, когда работа выполнена, и <strong>выбрасывает ошибку</strong>, когда она не удалась. Обработчик, который работает дольше 60 секунд или копия которого погибла, тоже считается неудачным.</li>
+    <li>После n-й неудачной попытки доставка ждёт <strong>5 секунд, 30 секунд, 3 минуты, 18 минут</strong>, а после каждой следующей — по 18 минут, и возвращается в «ожидает».</li>
+    <li>Неудачная попытка с номером <code ngNonBindable>maxAttempts</code> (по умолчанию 5, от 1 до 10) делает доставку <strong>мёртвым сообщением</strong>: сохраняются событие, группа, попытки и последняя ошибка.</li>
+    <li><strong>Повтор</strong> возвращает мёртвое сообщение без попыток. <strong>Отбрасывание</strong> удаляет его.</li>
+    <li>Доставка идёт <em>минимум один раз</em>. Сделайте обработчик безопасным для двойного запуска: используйте <code ngNonBindable>id</code> события как ключ.</li>
+</ul>
+<h2 id="delay">Отложенная доставка</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Отложенная доставка (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 760 270" role="img" aria-labelledby="ev-delay-t ev-delay-d" style="min-width: 640px">
+            <title id="ev-delay-t">Отложенная доставка</title>
+            <desc id="ev-delay-d">Публикация с notBefore или delaySeconds попадает не в транспорт, а в хранилище запланированных событий. Раз в 5 секунд проверка позволяет одной копии на 60 секунд занять наступившие строки страницами по 20. Строка выпускается как обычное событие с тем же id, временем выпуска в качестве времени, временем запроса в requestedAt и аудиторией, которая у его типа в этот момент, и затем удаляется. До этого момента администратор может посмотреть запланированные события и отменить любое из них.</desc>
+            <defs><marker id="ev-delay-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="40" width="160" height="80" rx="6" class="dg-box dg-key"/>
+            <text x="80" y="60.5" text-anchor="middle"><tspan x="80" dy="0" class="dg-b">Запрос</tspan><tspan x="80" dy="16" class="dg-s">notBefore или</tspan><tspan x="80" dy="16" class="dg-s">delaySeconds</tspan><tspan x="80" dy="16" class="dg-s">до 7 дней вперёд</tspan></text>
+            <rect x="230" y="20" width="200" height="120" rx="6" class="dg-box "/>
+            <text x="330" y="52.5" text-anchor="middle"><tspan x="330" dy="0" class="dg-b">Хранилище запланированных</tspan><tspan x="330" dy="16" class="dg-s">id, type, data (16 КБ)</tspan><tspan x="330" dy="16" class="dg-s">notBefore, requestedAt</tspan><tspan x="330" dy="16" class="dg-s">память: 10 000 строк, 16 МБ</tspan><tspan x="330" dy="16" class="dg-s">база, RabbitMQ: 100 000 строк</tspan></text>
+            <path d="M160,80 L228,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
+            <rect x="500" y="40" width="130" height="80" rx="6" class="dg-box "/>
+            <text x="565" y="60.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Проверка</tspan><tspan x="565" dy="16" class="dg-s">раз в 5 с</tspan><tspan x="565" dy="16" class="dg-s">одна копия берёт</tspan><tspan x="565" dy="16" class="dg-s">строки (60 с)</tspan></text>
+            <path d="M430,80 L498,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
+            <text x="464" y="70" text-anchor="middle" class="dg-label"><tspan x="464" dy="0" class="dg-s">срок</tspan></text>
+            <rect x="660" y="40" width="100" height="80" rx="6" class="dg-box "/>
+            <text x="710" y="76.5" text-anchor="middle"><tspan x="710" dy="0" class="dg-b">Шина событий</tspan><tspan x="710" dy="16" class="dg-s">как обычно</tspan></text>
+            <path d="M630,80 L658,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
+            <text x="500" y="172" text-anchor="start" class="dg-muted"><tspan x="500" dy="0" class="dg-s">Выпущенное событие: тот же id,</tspan><tspan x="500" dy="16" class="dg-s">timestamp = время выпуска,</tspan><tspan x="500" dy="16" class="dg-s">requestedAt = время запроса,</tspan><tspan x="500" dy="16" class="dg-s">аудитория = сегодняшняя у типа</tspan></text>
+            <rect x="0" y="190" width="430" height="64" rx="6" class="dg-box dg-ghost"/>
+            <text x="215" y="218.5" text-anchor="middle"><tspan x="215" dy="0" class="dg-s">До тех пор: GET /events/scheduled показывает его (events:admin),</tspan><tspan x="215" dy="16" class="dg-s">DELETE /events/scheduled/&lt;id&gt; отменяет (events:operate)</tspan></text>
+            <path d="M330,140 L330,188" class="dg-line dg-dash "/>
+        </svg>
+    </div>
+    <figcaption>Отложенного события нет в транспорте, пока не наступит его срок. Выпущенное, оно становится обычным событием с тем же id и аудиторией, которая у его типа к этому моменту.</figcaption>
+</figure>
+<p>Опубликуйте событие со временем, и оно будет ждать в <strong>хранилище запланированных событий</strong>. В транспорте его нет, поэтому раньше срока ничего не доставляется и не рассылается.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code># in 30 seconds
+events publish invoice:reminder --data '&#123;"invoiceId":"inv-42"&#125;' --delay 30
+
+# over HTTP: delaySeconds, or notBefore (an ISO time with a zone), not both
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123;"type":"invoice:reminder","data":&#123;"invoiceId":"inv-42"&#125;,"notBefore":"2026-12-27T09:00:00+02:00"&#125;' \
+  https://server.example/api/v1/qd/events/publish</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>await eventBus.publish('invoice:reminder', &#123; invoiceId: 'inv-42' &#125;, undefined, &#123;
+    notBefore: new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString(),
+&#125;);</code></pre>
+</div>
+<p>Шаг потока <code ngNonBindable>publish_event</code> принимает <code ngNonBindable>delaySeconds</code> (в его выводе появляется <code ngNonBindable>notBefore</code>), как и outbox. HTTP-маршрут отвечает 201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code>.</p>
+<h3>Правила и ограничения</h3>
+<ul>
+    <li><code ngNonBindable>notBefore</code> должно быть настоящим календарным временем с часовым поясом, не более чем на <strong>7 дней</strong> вперёд. Время, которое не позже текущего, публикуется сразу. Без часового пояса или с чем-то вроде <code ngNonBindable>2026-02-30</code> ответ — 400 <code ngNonBindable>invalid_event</code>. <code ngNonBindable>delaySeconds</code> может быть дробным; 0 означает «сразу».</li>
+    <li>Данные — не более <strong>16 КБ</strong> в байтах UTF-8 (400 <code ngNonBindable>invalid_event</code>). Один вошедший человек или токен может держать не более <strong>500</strong> запланированных событий (429 <code ngNonBindable>too_many_scheduled</code>); код, который планирует сам (плагин, шаг потока), ограничен только собственным пределом хранилища. Хранилище в памяти, кроме того, держит не более 16 МБ данных. Каждый предел проверяет сама вставка, а не предварительный подсчёт, поэтому две копии не могут обойти его вместе (в PostgreSQL предел может быть превышен на число копий, вставляющих в тот же момент; предел — это страховочная граница, а не точная квота).</li>
+    <li>При выпуске <strong>id остаётся прежним</strong>. Его <code ngNonBindable>timestamp</code> — время выпуска, а <code ngNonBindable>requestedAt</code> — время, когда событие запросили (в CloudEvents — <code ngNonBindable>qdrequestedat</code>). Аудитория — та, которая была бы у немедленной публикации этого типа <em>в момент выпуска</em>, даже если тип изменили или удалили уже после того, как вы запланировали событие (тип, которого больше нет, выпускается как необъявленный: только для кода на сервере).</li>
+    <li><strong>С outbox</strong> задержка, которую транспорт удержать не может (данные больше 16 КБ или RabbitMQ без <code ngNonBindable>scheduleDatabase</code>), отклоняется уже при постановке события в очередь, а не позже; строка, которую транспорт окончательно отвергает, удаляется, а строки за ней идут дальше; переполненное хранилище (429) откладывает только эту строку на какое-то время, а строки за ней идут дальше.</li>
+    <li>Проверка запускается раз в 5 секунд. Одна копия берёт наступившие строки на 60 секунд страницами по 20, и строка удаляется, как только событие приняло транспорт. Публикация, которая не удалась, остаётся и повторяется при следующей проверке. Хранилище на базе данных определяет, что «срок наступил», по часам базы данных, поэтому копии с разными часами приходят к одному результату.</li>
+</ul>
+<table>
+    <thead>
+        <tr><th>Транспорт</th><th>Где ждут отложенные события</th><th>Предел</th><th>Переживает перезапуск</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Память</td><td>в процессе</td><td>10 000 событий и 16 МБ данных</td><td><strong>нет</strong></td></tr>
+        <tr><td>База данных</td><td>таблица <code ngNonBindable>QdScheduledEvents</code> базы данных событий</td><td>100 000 событий</td><td>да</td></tr>
+        <tr><td>RabbitMQ</td><td>таблица в базе данных плагина баз данных, настройка <code ngNonBindable>scheduleDatabase</code> (та же таблица, что у транспорта на базе данных)</td><td>100 000 событий (сверх этого 429 <code ngNonBindable>too_many_scheduled</code>)</td><td>да; без настройки отложенная публикация даёт 409 <code ngNonBindable>delay_needs_database</code></td></tr>
+    </tbody>
+</table>
+<p class="note"><strong>Предупреждение:</strong> на транспорте в памяти отложенные события пропадают при перезапуске сервера.</p>
+<p>Что ждёт, можно посмотреть так: <code ngNonBindable>GET /events/scheduled?type=&amp;page=&amp;size=</code> и <code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>. <strong>Оба требуют <code ngNonBindable>events:admin</code></strong> (одного <code ngNonBindable>events:read</code> мало: 403): администратор видит каждое запланированное событие с его данными и <code ngNonBindable>requestedBy</code>, поэтому ничего не фильтруется по аудитории; список идёт от ближайших сроков и разбит на страницы. Отменить событие можно через <code ngNonBindable>DELETE /events/scheduled/&lt;id&gt;</code> или <code ngNonBindable>events cancel &lt;id&gt;</code> (<code ngNonBindable>events:operate</code>): ответ 204 или 404 <code ngNonBindable>unknown_scheduled</code>, если событие уже выпущено или вы его не видите. В Console на странице «Обзор» есть плитка <strong>Запланировано</strong>, а в разделе «Очереди» — список <strong>Запланированные события</strong> с кнопкой «Отменить событие» (только с <code ngNonBindable>events:admin</code>; для отмены нужно <code ngNonBindable>events:operate</code>), а в диалоге публикации — вариант «Доставить позже».</p>
+<h2 id="rate">Ограничение скорости и параллельность</h2>
+<p>Две настройки подписки ограничивают, насколько быстро работает группа. Обе действуют <strong>на каждую копию</strong>.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>eventBus.subscribe('invoice:paid', async (e) =&gt; ledger.record(e.id, e.data), &#123;
+    group: 'billing.ledger',
+    parallel: 4,          // at most 4 deliveries at the same time on this copy (1 to 100, default 10)
+    ratePerSecond: 5,     // starts at most 5 deliveries a second on this copy (0.1 to 1,000)
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>options = QdEventSubscribeOptions(group="billing.ledger", parallel=4, rate_per_second=5)
+event_bus.subscribe("invoice:paid", record, options)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>bus.Subscribe("invoice:paid", Record, new QdEventSubscribeOptions
+&#123; Group = "billing.ledger", Parallel = 4, RatePerSecond = 5 &#125;);</code></pre>
+</div>
+<p class="note"><strong>На каждую копию:</strong> три копии с <code ngNonBindable>ratePerSecond: 5</code> начинают до 15 доставок в секунду. Если нужен общий предел, разделите его на число копий.</p>
+<ul>
+    <li>Скорость ограничивается по схеме «ведро токенов». Значение вне диапазона от 0,1 до 1000 вызывает ошибку при подписке. Группа с пакетной обработкой тратит один токен на событие и берёт до <code ngNonBindable>min(maxBatch, tokens)</code>.</li>
+    <li>На транспорте на базе данных копия занимает только столько доставок, сколько может начать сейчас, поэтому при низкой скорости аренда не истекает у работы, которая ещё не началась. RabbitMQ ограничивает prefetch значением <code ngNonBindable>ceil(rate)</code>.</li>
+    <li>Предел задаётся в коде. Вкладка «Очереди» показывает его в столбце «Лимиты»; настройки, которая меняла бы его во время работы, нет.</li>
+</ul>
+<h2 id="pause">Пауза и возобновление</h2>
+<p>Группа на паузе <strong>не начинает новых доставок</strong>. То, что уже выполняется, завершается. Доставки, которые копия заняла, но ещё не начала, возвращаются без учёта попытки. События продолжают поступать и ждут. Группа на паузе или с ограничением скорости никогда не превращает ожидающее событие в мёртвое сообщение: ожидание — не попытка.</p>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Где хранится пауза группы на каждом транспорте (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 780 250" role="img" aria-labelledby="ev-pausewhere-t ev-pausewhere-d" style="min-width: 640px">
+            <title id="ev-pausewhere-t">Где хранится пауза группы на каждом транспорте</title>
+            <desc id="ev-pausewhere-d">На транспорте в памяти пауза лежит в памяти единственного процесса и пропадает при перезапуске. На транспорте на базе данных это столбец группы в базе данных событий; каждая копия читает его при опросе, и он переживает перезапуск. В RabbitMQ это устойчивая очередь-метка с именем из обменника, слова paused и группы, в брокере; каждая копия на любом хосте читает одну и ту же очередь, и она переживает перезапуск. Хранилище конфигурации и файл настроек не участвуют.</desc>
+            <rect x="0" y="0" width="240" height="150" rx="6" class="dg-box dg-warn"/>
+            <text x="120" y="28" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Память</tspan><tspan x="120" dy="20" class="dg-s">память процесса</tspan><tspan x="120" dy="18" class="dg-s">только эта копия</tspan><tspan x="120" dy="18" class="dg-s">пропадает при перезапуске</tspan><tspan x="120" dy="18" class="dg-s">durable: false</tspan></text>
+            <rect x="270" y="0" width="240" height="150" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="28" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">База данных</tspan><tspan x="390" dy="20" class="dg-s">столбец группы</tspan><tspan x="390" dy="18" class="dg-s">каждая копия читает при опросе</tspan><tspan x="390" dy="18" class="dg-s">обычно за 1 с, всегда за 5 с</tspan><tspan x="390" dy="18" class="dg-s">переживает перезапуск</tspan></text>
+            <rect x="540" y="0" width="240" height="150" rx="6" class="dg-box dg-ok"/>
+            <text x="660" y="28" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">RabbitMQ</tspan><tspan x="660" dy="20" class="dg-s">очередь-метка в брокере</tspan><tspan x="660" dy="18" class="dg-s">есть: пауза, удалена: работает</tspan><tspan x="660" dy="18" class="dg-s">читает каждая копия на любом хосте</tspan><tspan x="660" dy="18" class="dg-s">переживает перезапуск, durable: true</tspan></text>
+            <text x="14" y="176" text-anchor="start" class="dg-muted"><tspan x="14" dy="0" class="dg-s">Очередь-метка: qd.events.&lt;deployment&gt;.paused.&lt;group&gt;. Читается при запуске, при добавлении группы,</tspan><tspan x="14" dy="17" class="dg-s">по объявлению events:group-changed и каждые 60 с. Копия, которая не может её прочитать, ничего не обрабатывает.</tspan><tspan x="14" dy="17" class="dg-s">Хранилище конфигурации и файл настроек не участвуют, поэтому две паузы не могут затереть друг друга.</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Где хранится пауза. Только транспорт в памяти забывает её при перезапуске.</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th>Транспорт</th><th>Где хранится пауза</th><th>Переживает перезапуск</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Память</td><td>только эта копия</td><td><strong>нет</strong> (<code ngNonBindable>durable: false</code>)</td></tr>
+        <tr><td>База данных</td><td>столбец группы; каждая копия видит её по умолчанию за секунду, всегда за 5, и читает перед первой доставкой после запуска</td><td>да</td></tr>
+        <tr><td>RabbitMQ</td><td>устойчивая очередь-метка <code ngNonBindable>qd.events.&lt;deployment&gt;.paused.&lt;group&gt;</code> в брокере: она существует, пока группа на паузе, и удаляется при возобновлении. Каждая копия на любом хосте читает её при запуске, при добавлении группы, по событию <code ngNonBindable>events:group-changed</code> и каждые 60 секунд</td><td>да, всегда (<code ngNonBindable>durable: true</code>)</td></tr>
+    </tbody>
+</table>
+<p class="note"><strong>Предупреждение:</strong> пауза на транспорте в памяти забывается при перезапуске; ответ на паузу сообщает об этом в поле <code ngNonBindable>durable</code>, а Console показывает «не сохраняется при перезапуске». В RabbitMQ вне брокера ничего не хранится: ни хранилища конфигурации, ни файла настроек, поэтому пауза одинакова для каждой копии на каждом хосте, и ради неё не нужно делать общими никакие настройки. Две паузы разных групп не могут затереть друг друга. Копия, которая не может прочитать состояние группы (брокер недоступен), ничего не обрабатывает для этой группы, пока не сможет. <code ngNonBindable>durable: false</code> бывает только у транспорта в памяти.</p>
+<p>Имя группы <strong>не может начинаться с <code ngNonBindable>paused.</code></strong>: в RabbitMQ её очередью оказалась бы очередь-метка другой группы. Все три сервера отказываются подписывать группу с таким именем.</p>
+<h3>Когда транспорт в памяти переполнен</h3>
+<p>Группа на паузе или с ограничением скорости на транспорте в памяти держит ожидающие события в памяти, не более 100 000. Когда место кончилось, <strong>публикация не завершается ошибкой</strong>: новые события пропускает только эта группа, все остальные группы и все широковещательные подписчики их получают, а издатель ошибки не видит (ошибка заставила бы outbox повторить попытку и доставить событие остальным дважды). Сервер раз в минуту пишет в журнал предупреждение об этой группе и показывает его в числах группы. Возобновите группу или используйте для работы, которую нельзя пропускать, транспорт на базе данных или RabbitMQ.</p>
+<h3>Что делает пауза с системными группами</h3>
+<p>Каждая официальная группа одним предложением объявляет, что пауза этой группы значит для остального сервера (<code ngNonBindable>pauseEffect</code>). Console показывает это до подтверждения, например «No flow is started by an event while this is paused».</p>
+<table>
+    <thead>
+        <tr><th>Группа</th><th>Что она несёт</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows.triggers</code></td><td>события, которые запускают потоки</td></tr>
+        <tr><td><code ngNonBindable>flows.waits</code></td><td>события, которые возобновляют запуски, ожидающие события</td></tr>
+        <tr><td><code ngNonBindable>jobs.events</code></td><td>события, которые запускают джобы</td></tr>
+        <tr><td><code ngNonBindable>identity.links</code></td><td>отвязка учётных записей для входа удалённого пользователя (очистка отклоняется: <code ngNonBindable>purge: false</code>)</td></tr>
+    </tbody>
+</table>
+<p>Предложение для каждой группы берётся из её собственного объявления: читайте его через <code ngNonBindable>GET /events/groups</code>, а не доверяйте этому списку. <code ngNonBindable>jobs.run-requests</code> есть в списке системных групп, но группы с таким именем пока нет.</p>
+<h2 id="purge">Очистка, повтор всех, отбрасывание всех</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Что затрагивают пауза, очистка, повтор всех и отбрасывание всех (на узком экране прокручивается вбок)">
+        <svg viewBox="0 0 780 330" role="img" aria-labelledby="ev-ops-t ev-ops-d" style="min-width: 640px">
+            <title id="ev-ops-t">Что затрагивают пауза, очистка, повтор всех и отбрасывание всех</title>
+            <desc id="ev-ops-d">Таблица: строка на каждое действие и столбец на каждую часть группы. Пауза не даёт ожидающим доставкам начаться и не трогает остальное. Очистка удаляет ожидающие доставки; доставки в ожидании повтора удаляются в памяти и в RabbitMQ, но не на транспорте на базе данных. Повтор всех возвращает мёртвые сообщения в «ожидает». Отбрасывание всех удаляет мёртвые сообщения. Ни одно действие не трогает сами события и другие группы.</desc>
+            <defs><marker id="ev-ops-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <text x="175" y="22" text-anchor="middle"><tspan x="175" dy="0" class="dg-b">Ожидают</tspan></text>
+            <text x="309" y="22" text-anchor="middle"><tspan x="309" dy="0" class="dg-b">Ждут повтора</tspan></text>
+            <text x="443" y="22" text-anchor="middle"><tspan x="443" dy="0" class="dg-b">В работе</tspan></text>
+            <text x="577" y="22" text-anchor="middle"><tspan x="577" dy="0" class="dg-b">Мёртвые</tspan></text>
+            <text x="711" y="22" text-anchor="middle"><tspan x="711" dy="0" class="dg-b">Другие группы</tspan></text>
+            <text x="0" y="71" text-anchor="start"><tspan x="0" dy="0" class="dg-b">Пауза</tspan></text>
+            <rect x="110" y="40" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="173" y="66.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">не начинаются</tspan></text>
+            <rect x="244" y="40" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="307" y="66.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">не начинаются</tspan></text>
+            <rect x="378" y="40" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="66.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">завершаются</tspan></text>
+            <rect x="512" y="40" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="575" y="66.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">хранятся</tspan></text>
+            <rect x="646" y="40" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="66.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">работают</tspan></text>
+            <text x="0" y="125" text-anchor="start"><tspan x="0" dy="0" class="dg-b">Очистка</tspan></text>
+            <rect x="110" y="94" width="126" height="44" rx="6" class="dg-box dg-warn"/>
+            <text x="173" y="120.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">удаляются</tspan></text>
+            <rect x="244" y="94" width="126" height="44" rx="6" class="dg-box dg-warn"/>
+            <text x="307" y="120.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">удаляются *</tspan></text>
+            <rect x="378" y="94" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="120.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">завершаются</tspan></text>
+            <rect x="512" y="94" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="575" y="120.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">хранятся</tspan></text>
+            <rect x="646" y="94" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="120.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">работают</tspan></text>
+            <text x="0" y="179" text-anchor="start"><tspan x="0" dy="0" class="dg-b">Повтор всех</tspan></text>
+            <rect x="110" y="148" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="173" y="174.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">получают их</tspan></text>
+            <rect x="244" y="148" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="307" y="174.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">хранятся</tspan></text>
+            <rect x="378" y="148" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="174.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">хранятся</tspan></text>
+            <rect x="512" y="148" width="126" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="575" y="174.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">снова ожидают</tspan></text>
+            <rect x="646" y="148" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="174.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">работают</tspan></text>
+            <text x="0" y="233" text-anchor="start"><tspan x="0" dy="0" class="dg-b">Отбросить все</tspan></text>
+            <rect x="110" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="173" y="228.5" text-anchor="middle"><tspan x="173" dy="0" class="dg-s">хранятся</tspan></text>
+            <rect x="244" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="307" y="228.5" text-anchor="middle"><tspan x="307" dy="0" class="dg-s">хранятся</tspan></text>
+            <rect x="378" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="441" y="228.5" text-anchor="middle"><tspan x="441" dy="0" class="dg-s">хранятся</tspan></text>
+            <rect x="512" y="202" width="126" height="44" rx="6" class="dg-box dg-warn"/>
+            <text x="575" y="228.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">удаляются</tspan></text>
+            <rect x="646" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
+            <text x="709" y="228.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">работают</tspan></text>
+            <text x="0" y="288" text-anchor="start" class="dg-muted"><tspan x="0" dy="0" class="dg-s">* удаляются на транспортах в памяти и RabbitMQ; транспорт на базе данных сохраняет то, что ждёт повтора.</tspan><tspan x="0" dy="16" class="dg-s">Пауза в памяти пропадает при перезапуске; очистку и отбрасывание нельзя отменить.</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Выделенные ячейки — то, что действие меняет. Ни одно действие не меняет само событие и другие группы, которые его получают.</figcaption>
+</figure>
+<ul>
+    <li><strong>Очистка</strong> удаляет ожидающие доставки группы. Она не трогает доставку в работе, мёртвое сообщение, само событие и другие группы, которые его всё ещё получают. Транспорт в памяти удаляет также доставки, ждущие повтора, и удержанные события группы, которую никто не обрабатывает; RabbitMQ опустошает очередь группы и её четыре очереди повторов; транспорт на базе данных оставляет строки с действующей арендой, в том числе доставки, ждущие повтора. Группа, объявленная с <code ngNonBindable>purge: false</code>, отказывает (409 <code ngNonBindable>not_purgeable</code>).</li>
+    <li><strong>Повтор всех</strong> и <strong>Отбрасывание всех</strong> (а также прежний маршрут и команда без id, см. ниже) работают с мёртвыми сообщениями, <strong>не более 500 за вызов</strong>. Ответ — <code ngNonBindable>&#123; group, count, more, before &#125;</code>. Пока <code ngNonBindable>more</code> равно true, вызывайте снова и отправляйте <code ngNonBindable>before</code> из ответа обратно (в запросе или в теле JSON; в команде — <code ngNonBindable>--before</code>): обрабатываются только мёртвые сообщения, которые стали такими до начала прогона, так что обработчик, который падает сразу, не сможет вечно продлевать прогон. Console делает это за вас, с кнопкой «Остановить».</li>
+</ul>
+<p class="note"><strong>Предупреждение:</strong> очистку и отбрасывание нельзя отменить. Очистка удаляет события, которые группа ещё не обработала; другие группы и история не меняются, но если удалённую работу нельзя пересчитать, она потеряна.</p>
+<h2 id="api">Маршруты, команды и разрешения</h2>
+<p>Все маршруты находятся под <code ngNonBindable>/api/v1/qd/events</code>. Для чтения нужно <code ngNonBindable>events:admin</code>; <strong>для действий нужно <code ngNonBindable>events:operate</code></strong>, которое есть только у администраторов (с одним <code ngNonBindable>events:admin</code> — 403). Сервер без входа отказывает анонимному вызывающему (если не включён <code ngNonBindable>allowAnonymousAdmin</code>).</p>
+<table>
+    <thead>
+        <tr><th>Маршрут</th><th>Разрешение</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /groups?q&amp;page&amp;size</code></td><td><code ngNonBindable>events:admin</code></td><td>по каждой группе: <code ngNonBindable>group, pattern, source, title?, system?, purge, pauseEffect?, state, durable, parallel, ratePerSecond?, maxAttempts, pending, inFlight, dead, consumers</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/pause</code>, <code ngNonBindable>/resume</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, state, previous, durable, pauseEffect? &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/purge</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, purged &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/dead-letters/replay-all</code>, <code ngNonBindable>/discard-all</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, count, more, before &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /scheduled</code></td><td><code ngNonBindable>events:admin</code></td><td>см. выше</td></tr>
+        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>, <code ngNonBindable>/discard</code></td><td><code ngNonBindable>events:operate</code></td><td>с <code ngNonBindable>ids</code>: <code ngNonBindable>&#123; replayed &#125;</code> или <code ngNonBindable>&#123; discarded &#125;</code>; без них: <code ngNonBindable>&#123; replayed|discarded, more, before &#125;</code> (см. ниже)</td></tr>
+        <tr><td><code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td><code ngNonBindable>events:operate</code></td><td>204</td></tr>
+        <tr><td><code ngNonBindable>POST /publish</code> с <code ngNonBindable>notBefore</code> или <code ngNonBindable>delaySeconds</code></td><td><code ngNonBindable>events:publish</code></td><td>201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>Команды: <code ngNonBindable>events groups</code>, <code ngNonBindable>events group pause|resume|purge|replay-all|discard-all &lt;group&gt; [--confirm &lt;group&gt;]</code>, <code ngNonBindable>events scheduled</code> (<code ngNonBindable>events:admin</code>), <code ngNonBindable>events cancel &lt;id&gt;</code>, <code ngNonBindable>events publish &lt;type&gt; --delay &lt;seconds&gt;</code>, а также прежние <code ngNonBindable>events replay</code> и <code ngNonBindable>events discard</code>.</p>
+<h3>Прежние маршруты и команды для мёртвых сообщений</h3>
+<p><code ngNonBindable>POST /events/dead-letters/replay</code> и <code ngNonBindable>/discard</code> (тело <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code>) и команды <code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code> и <code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes</code> подчиняются тем же правилам, что и действия над группой:</p>
+<ul>
+    <li>им нужно <code ngNonBindable>events:operate</code> (одного <code ngNonBindable>events:admin</code> больше недостаточно), а сервер без входа отказывает анонимному вызывающему;</li>
+    <li>сообщению системной группы нужно <code ngNonBindable>confirm=&lt;group&gt;</code> (409 <code ngNonBindable>confirm_required</code>);</li>
+    <li>не более <strong>500 id</strong> за вызов: больше — 400 <code ngNonBindable>too_many_ids</code> (молча ничего не обрезается);</li>
+    <li>каждая попытка попадает в аудит (<code ngNonBindable>events.replay</code>, <code ngNonBindable>events.discard</code>), в том числе отклонённая или неудавшаяся;</li>
+    <li>без id это повтор всех / отбрасывание всех мёртвых сообщений группы, ответ — <code ngNonBindable>&#123; replayed|discarded, more, before &#125;</code>, и вызов повторяют с <code ngNonBindable>before</code>, как для действий над группой.</li>
+</ul>
+<p><code ngNonBindable>consumers</code> — это число копий, в чьих сигналах указана группа (на сервере, который отправляет сигналы, см. <a routerLink="/docs/events/copies">копии</a>), а без них — 1, если эту группу обрабатывает данная копия, иначе 0. Собственная широковещательная группа копии (<code ngNonBindable>instance.*</code>) никогда не показывается в списке, и любое действие над ней даёт 404 <code ngNonBindable>unknown_group</code>.</p>
+<h3>Системным группам нужно подтверждение</h3>
+<p>Для системной группы при паузе, возобновлении, очистке, повторе всех и отбрасывании всех нужно <code ngNonBindable>confirm=&lt;group name&gt;</code> (в запросе или в теле JSON). Это подтверждение, а не контроль доступа. В Console вы вводите имя группы.</p>
+<h3>Все коды ошибок</h3>
+<table>
+    <thead>
+        <tr><th>Статус</th><th><code ngNonBindable>code</code></th><th>Когда</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>403</td><td>(forbidden)</td><td><code ngNonBindable>events:admin</code> без <code ngNonBindable>events:operate</code> для действия; <code ngNonBindable>events:read</code> без <code ngNonBindable>events:admin</code> для списка запланированных; <code ngNonBindable>reserved_event_type</code> и другие при публикации</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>unknown_group</code></td><td>такой группы нет или это группа <code ngNonBindable>instance.*</code></td></tr>
+        <tr><td>404</td><td><code ngNonBindable>unknown_scheduled</code></td><td>событие уже выпущено или вам не видно</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_purgeable</code></td><td>группа объявлена с <code ngNonBindable>purge: false</code></td></tr>
+        <tr><td>409</td><td><code ngNonBindable>confirm_required</code></td><td>системная группа без <code ngNonBindable>confirm</code></td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_supported_by_transport</code></td><td>транспорт этого не умеет</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>delay_needs_database</code></td><td>RabbitMQ без <code ngNonBindable>scheduleDatabase</code></td></tr>
+        <tr><td>400</td><td><code ngNonBindable>too_many_ids</code></td><td>больше 500 id в вызове для мёртвых сообщений по id</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_event</code></td><td>неверное <code ngNonBindable>notBefore</code> или <code ngNonBindable>delaySeconds</code> (или оба сразу), данные больше 16 КБ, тип с управляющими символами или неверный тип</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>too_many_scheduled</code></td><td>этот человек или токен уже держит 500 запланированных событий</td></tr>
+        <tr><td>500</td><td><code ngNonBindable>action_failed</code></td><td>действие выбросило ошибку; оно попадает в аудит</td></tr>
+    </tbody>
+</table>
+<p>Каждая попытка попадает в аудит: <code ngNonBindable>events.group.pause|resume|purge|replay-all|discard-all</code> (а для прежних маршрутов — <code ngNonBindable>events.replay</code> / <code ngNonBindable>events.discard</code>) с группой, старым и новым состоянием или числом, а при отказе или сбое — <code ngNonBindable>refused &lt;code&gt;</code> или <code ngNonBindable>failed &lt;message&gt;</code>. Отмена запланированного события записывается как <code ngNonBindable>events.scheduled.cancel</code>; публикация — как <code ngNonBindable>events.publish</code>, с <code ngNonBindable>notBefore=</code>, если она отложена. Текст, который передаёт вызывающий, теряет управляющие и двунаправленные символы и обрезается до записи в аудит.</p>
+<h2 id="console">Вкладка «Очереди»</h2>
+<ul>
+    <li><strong>События, Очереди</strong> (бывшая вкладка «Доставка»; её прежний адрес по-прежнему работает). Одна строка на группу: имя (ссылка), заголовок или шаблон, метка <strong>Системная</strong>, <strong>Работает</strong> или <strong>На паузе</strong>, ожидают, в работе, мёртвые (с предупреждающей меткой), скорость, лимиты и потребители. Поиск и страницы указаны в адресе.</li>
+    <li><strong>Страница группы</strong> — это страница подписчика плюс <strong>Действия</strong>: «Поставить на паузу» или «Возобновить», «Очистить», «Повторить все», «Отбросить все». Группа на паузе показывает баннер с её <code ngNonBindable>pauseEffect</code>. Кнопка недоступна, с указанием причины, если действие невозможно (нет мёртвых сообщений, <code ngNonBindable>purge: false</code>, нечего ждать). Без <code ngNonBindable>events:operate</code> кнопок нет, а предложение объясняет, у кого есть право.</li>
+    <li>«Повторить» и «Отбросить» (для выбранных мёртвых сообщений и для всех) показываются только с <code ngNonBindable>events:operate</code>; без него список доступен только для чтения. Для системной группы Console просит ввести её имя (<code ngNonBindable>confirm</code>). Для списка запланированных нужно <code ngNonBindable>events:admin</code>: без него Console не отправляет запрос и сообщает об этом.</li>
+    <li>На более старом сервере без <code ngNonBindable>/groups</code> вкладка возвращается к прежнему содержимому.</li>
+</ul>

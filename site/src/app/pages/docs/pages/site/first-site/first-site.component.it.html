@@ -1,0 +1,81 @@
+<!-- source: 759575424a62889c -->
+<h1>Il tuo primo sito</h1>
+<p>
+    Questa pagina costruisce da zero un piccolo sito e lo mette online. È pensata per chi ha la Console aperta e il
+    plugin site installato. Ti servono i permessi <code ngNonBindable>site:admin</code> (per creare un sito) e
+    <code ngNonBindable>site:publish</code>; un account del gruppo <code ngNonBindable>admin</code> li ha.
+</p>
+
+<h2 id="create">1. Creare il sito</h2>
+<ol>
+    <li>Apri <strong>Sito</strong> nella barra laterale. Vedi l'elenco dei siti, oppure «Ancora nessun sito».</li>
+    <li>Scegli <strong>Nuovo sito</strong>. Si apre una finestra a passi.</li>
+    <li><strong>Nome</strong>: scrivi il nome del sito, per esempio <em>Garden Studio</em>.</li>
+    <li>
+        <strong>Indirizzo</strong>: scegli dove servire il sito. Per una prima prova scegli <em>Sotto un percorso di questo server</em>
+        e tieni il percorso che la finestra propone, ricavato dal nome (<code ngNonBindable>/garden-studio</code>). La finestra mostra
+        <em>Il tuo sito sarà all’indirizzo:</em> con l'indirizzo completo. Per le altre scelte vedi <a routerLink="/docs/site/addresses">Indirizzi e host</a>.
+    </li>
+    <li>
+        <strong>Scegli un tema</strong> e, se il tema ha pagine già pronte, scegli quelle che vuoi. Se non scegli nessun tema, o il server non ne ha,
+        questo passo è <strong>Parti da</strong>, con quattro punti di partenza: Vuoto, Landing page, Azienda e Blog.
+    </li>
+    <li><strong>Riepilogo</strong>, poi crea. La Console scrive la home page, le pagine, il menu, l'intestazione e il piè di pagina, e apre il sito.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-new-site.webp" alt="La finestra Nuovo sito al passo Indirizzo, con l'indirizzo che avrà il sito" loading="lazy" />
+    <figcaption>La finestra Nuovo sito: il passo dell'indirizzo</figcaption>
+</figure>
+<p>Che cosa vedi: la <strong>Panoramica</strong> del sito, con le sue pagine e uno stato che dice che non è ancora stato pubblicato nulla.</p>
+
+<h2 id="edit">2. Modificare la home page</h2>
+<ol>
+    <li>Apri <strong>Pagine</strong> nella navigazione del sito e scegli la home page. Vedi la pagina con i suoi blocchi e un'anteprima.</li>
+    <li>Fai clic su un testo della pagina e cambialo. La modifica è una bozza: i visitatori non la vedono ancora.</li>
+    <li>Aggiungi un blocco con il selettore dei blocchi, per esempio un <em>cta</em> (invito all'azione), e compila i suoi campi.</li>
+    <li>Salva. La pagina risulta ora <em>modificata</em>: salvata dopo l'ultima pubblicazione (oppure <em>bozza</em> se non è mai stata pubblicata).</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-page-editor.webp" alt="L'editor di pagina: la struttura dei blocchi, l'anteprima della pagina e le impostazioni del blocco selezionato" loading="lazy" />
+    <figcaption>L'editor di pagina</figcaption>
+</figure>
+<p>Altro sui blocchi: <a routerLink="/docs/site/pages-and-blocks">Pagine e blocchi</a>.</p>
+
+<h2 id="publish">3. Pubblicare</h2>
+<ol>
+    <li>Scegli <strong>Pubblica sito…</strong>. Si apre una finestra.</li>
+    <li>Aggiungi una nota, se vuoi, e conferma. Viene costruito l'intero sito.</li>
+    <li>Vedi <em>La versione 1 è online</em>. Se la costruzione ha dato avvisi, la finestra li elenca.</li>
+</ol>
+<p>Apri l'indirizzo che hai visto nella finestra del passo 1. Vedi il tuo sito.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-done.webp" alt="La finestra di pubblicazione dopo una pubblicazione riuscita: la versione 1 è online" loading="lazy" />
+    <figcaption>La pubblicazione della prima versione</figcaption>
+</figure>
+
+<h2 id="when-it-does-not-work">Quando qualcosa non funziona</h2>
+<ul>
+    <li><strong>L'indirizzo risponde 404.</strong> Non è ancora stato pubblicato nulla, oppure il percorso è sbagliato. Controlla la sezione <em>Indirizzo</em> del sito.</li>
+    <li><strong>Un nome di dominio viene rifiutato.</strong> Un server senza accesso con credenziali accetta solo i nomi host che conosce. Aggiungi il nome a <code ngNonBindable>allowedHosts</code> o a <code ngNonBindable>QD_ALLOWED_HOSTS</code>. Vedi <a routerLink="/docs/site/addresses">Indirizzi e host</a>.</li>
+    <li><strong>La pubblicazione fallisce su un server Python o .NET.</strong> Lì il sito lo costruisce la Console: vedi <a routerLink="/docs/site/python-and-dotnet">Server Python e .NET</a>.</li>
+</ul>
+
+<h2 id="next">Avanti</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Pagine e blocchi</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Temi</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Moduli e invii</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Pubblicazione e versioni</span>
+    </a>
+</div>

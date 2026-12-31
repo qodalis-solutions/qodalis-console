@@ -1,0 +1,189 @@
+<!-- source: ca4e36f2aef5ab51 -->
+<h1>트리거</h1>
+<p>트리거는 무엇이 플로우 실행을 시작하는지 정합니다. 모든 플로우에는 트리거가 정확히 하나 있으며, 첫 번째 노드이고 id는 항상 <code ngNonBindable>trigger</code>입니다. 종류는 <strong>수동</strong>, <strong>이벤트</strong>, <strong>스케줄</strong>, <strong>웹훅</strong> 네 가지입니다. 트리거가 아는 시작 정보(누가 실행했는지, 어떤 이벤트인지, 어느 시각인지, 어떤 요청인지)는 단계에서 <code ngNonBindable>trigger</code>로 읽습니다. <a routerLink="/docs/flows/expressions">표현식</a>을 참고하세요.</p>
+<table>
+    <thead>
+        <tr><th>종류</th><th>YAML <code ngNonBindable>type</code></th><th>설정</th><th>실행이 시작되는 때</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>수동</td><td><code ngNonBindable>manual</code></td><td><code ngNonBindable>params</code> 또는 <code ngNonBindable>input_schema</code></td><td>누군가 플로우를 실행할 때: Console, <code ngNonBindable>flows run</code>, API, MCP, <code ngNonBindable>flow</code> 종류의 잡, 또는 다른 플로우의 <code ngNonBindable>run_flow</code> 단계</td></tr>
+        <tr><td>이벤트</td><td><code ngNonBindable>event</code></td><td><code ngNonBindable>event</code>, <code ngNonBindable>filter</code></td><td>해당 유형의 이벤트가 서버에서 발행되고 필터가 참일 때</td></tr>
+        <tr><td>스케줄</td><td><code ngNonBindable>schedule</code></td><td><code ngNonBindable>cron</code>, <code ngNonBindable>time_zone</code>, <code ngNonBindable>input</code></td><td>정해진 시각이 되었을 때(jobs 플러그인 필요)</td></tr>
+        <tr><td>웹훅</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>누군가 플로우 고유의 주소를 호출할 때</td></tr>
+    </tbody>
+</table>
+<p>플러그인이 트리거 종류를 추가할 수 있습니다. tasks 플러그인은 <code ngNonBindable>trigger.task</code>를 추가합니다. 작업이 만들어지거나, 이동하거나, 댓글이 달릴 때 시작됩니다. <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flows와 작업</a>과, 직접 추가하는 방법인 <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">확장 지점</a>을 참고하세요.</p>
+<p>전체 이름은 <code ngNonBindable>trigger.manual</code>, <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.schedule</code>, <code ngNonBindable>trigger.webhook</code>입니다. YAML 리더는 두 형태를 모두 받고, 라이터는 짧은 형태로 씁니다.</p>
+<h2 id="when-a-trigger-acts">트리거가 동작하는 때</h2>
+<ul>
+    <li><strong>자동</strong> 트리거(이벤트, 스케줄, 웹훅)는 <strong>활성화</strong>되어 있고 <strong>게시된</strong> 버전이 있는 플로우에서만 동작합니다. 한 번도 게시하지 않은 초안이나 비활성화된 플로우는 아무것도 시작하지 않습니다. 웹훅은 404로 답하고 이벤트는 무시됩니다.</li>
+    <li>게시된 버전이 있는 플로우는 트리거 종류나 활성화 여부와 관계없이 언제든 <strong>수동 실행</strong>할 수 있습니다. 이벤트나 시각을 기다리는 플로우를 이렇게 테스트합니다. 초안을 실행(<code ngNonBindable>flows run &lt;name&gt; --draft</code>)하려면 <code ngNonBindable>flows:edit</code>도 필요합니다.</li>
+    <li>실행은 시작된 시점에 게시되어 있던 버전을 사용합니다. 다시 게시해도 이후의 실행만 달라집니다.</li>
+    <li>플로우의 <code ngNonBindable>limits</code>(<code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code>. 기본값은 10, <code ngNonBindable>queue</code>, 1000)는 모든 종류에 적용됩니다. <code ngNonBindable>overlap: skip</code>이면 <code ngNonBindable>max_concurrent_runs</code>개의 실행이 끝나지 않은 상태에서의 시작은 거부되고, <code ngNonBindable>queue</code>이면 실행이 자리가 날 때까지 기다립니다. 거부된 시작은 이벤트나 스케줄에서는 <strong>버려지고</strong>(플로우에 "확인 필요" 경고가 표시됩니다: "최근 1시간 동안 N건의 시작이 버려짐"), 웹훅에서는 429 <code ngNonBindable>flow_busy</code>, 수동 실행에서는 409 <code ngNonBindable>flow_busy</code>로 응답합니다.</li>
+</ul>
+<h2 id="manual">수동</h2>
+<p>사람이나 프로그램이 요청할 때 실행됩니다. 실행은 <strong>입력</strong>을 받습니다. 호출자가 보낸 값을 트리거의 매개변수로 검사하고 보완한 것입니다.</p>
+<docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>설정</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>params</code></td><td>실행할 때 요청하는 값의 목록입니다. <a routerLink="/docs/flows/parameters">매개변수</a>를 참고하세요. Console은 이 목록으로 실행 대화상자를 만듭니다.</td></tr>
+        <tr><td><code ngNonBindable>input_schema</code> (JSON에서는 <code ngNonBindable>inputSchema</code>)</td><td>입력을 검사하는 JSON Schema(작은 부분집합)입니다. 목록 대신 직접 만든 스키마를 쓰고 싶을 때 사용합니다. 트리거에는 <code ngNonBindable>params</code> 또는 <code ngNonBindable>input_schema</code> 중 하나만 쓸 수 있고, 둘 다 쓰면 플로우를 저장할 때 문제로 표시됩니다.</td></tr>
+    </tbody>
+</table>
+<docs-flow-example file="hello.flow.yaml" part="trigger"></docs-flow-example>
+<p><code ngNonBindable>params</code>를 쓰면 입력은 공통 매개변수 규칙으로 검사하고 보완합니다. 기본값이 채워지고, 목록에 없는 값은 거부됩니다. <code ngNonBindable>input_schema</code>를 쓰면 입력을 스키마로 검사합니다. 잘못된 입력은 <code ngNonBindable>field</code>와 함께 400 <code ngNonBindable>invalid_input</code>으로 응답합니다. 입력 없이 실행하면 입력은 <code ngNonBindable>&#123;&#125;</code>입니다.</p>
+<p>수동 실행을 시작하는 방법:</p>
+<ul>
+    <li>Console: 플로우의 <strong>실행</strong> 버튼(실행할 수 있을 때만 표시됩니다. <code ngNonBindable>flows:run</code> 권한이 있어야 하고, 플로우에 <code ngNonBindable>runners</code>가 있으면 그것도 충족해야 합니다).</li>
+    <li>터미널: <code ngNonBindable>flows run &lt;name&gt; --input '&#123;"name":"Ana"&#125;' [--draft] [--wait]</code>.</li>
+    <li>API: <code ngNonBindable>POST /api/v1/qd/flows/&#123;id&#125;/run</code>에 <code ngNonBindable>&#123; "input": &#123; ... &#125; &#125;</code>을 보냅니다(선택적으로 <code ngNonBindable>version</code>, 숫자 또는 <code ngNonBindable>"draft"</code>). 202 <code ngNonBindable>&#123; "runId": ... &#125;</code>로 응답합니다.</li>
+    <li><code ngNonBindable>flow</code> 종류의 잡이나 <code ngNonBindable>flow</code> 종류의 사용자 지정 액션, 그리고 <code ngNonBindable>run_flow</code> 단계: 같은 입력 검사를 거쳐 플로우를 시작합니다. <code ngNonBindable>run_flow</code>로 시작된 플로우에서는 <code ngNonBindable>trigger.kind</code>가 <code ngNonBindable>flow</code>입니다.</li>
+</ul>
+<h2 id="event">이벤트</h2>
+<p>서버의 이벤트 버스에 이벤트가 발행되고 그 유형이 일치하면 실행됩니다. 이벤트는 서버와 플러그인이 알리는 것들입니다. <code ngNonBindable>job:failed</code>, <code ngNonBindable>job:completed</code>, <code ngNonBindable>user:created</code>, 이 플러그인의 <code ngNonBindable>flow:*</code> 이벤트, 그리고 플로우가 <code ngNonBindable>publish_event</code> 단계로 발행하는 모든 이벤트가 있습니다. Console과 터미널(<code ngNonBindable>events catalog</code>)에서 서버가 선언한 유형을 볼 수 있습니다.</p>
+<docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>설정</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>필수. 정확한 유형(<code ngNonBindable>job:failed</code>) 또는 네임스페이스 전체(<code ngNonBindable>job:*</code>: <code ngNonBindable>job:</code>로 시작하는 모든 유형)입니다. 다른 와일드카드는 없습니다.</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>선택. 참 또는 거짓이 되는 표현식입니다. 참으로 평가될 때만 실행이 시작됩니다. 중괄호 없이 씁니다.</td></tr>
+    </tbody>
+</table>
+<h3 id="event-filter">필터</h3>
+<p>필터는 다음 이름을 읽습니다. 여기서 <code ngNonBindable>event</code>는 객체가 아니라 <strong>텍스트인 유형</strong>입니다.</p>
+<table>
+    <thead>
+        <tr><th>이름</th><th>값</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>이벤트 유형. 예: <code ngNonBindable>job:failed</code></td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>이벤트의 데이터: 발행자가 넣은 필드를 가진 객체</td></tr>
+        <tr><td><code ngNonBindable>id</code></td><td>이벤트의 고유 id</td></tr>
+        <tr><td><code ngNonBindable>timestamp</code></td><td>발행된 시각, ISO 8601 UTC</td></tr>
+        <tr><td><code ngNonBindable>source</code></td><td>발행한 주체: 플러그인 id, <code ngNonBindable>flows</code>, <code ngNonBindable>jobs</code> 또는 <code ngNonBindable>core</code></td></tr>
+    </tbody>
+</table>
+<p>필터가 거짓인 이벤트는 아무것도 시작하지 않습니다. 구문을 해석할 수 없는 필터는 고칠 때까지 트리거를 끄고, Console의 "확인 필요" 목록에 오류를 추가합니다. 플로우를 저장할 때 이미 거부됩니다.</p>
+<h3 id="event-input">단계가 보는 것</h3>
+<p>단계는 이벤트를 <code ngNonBindable>trigger</code>로 읽습니다. <code ngNonBindable>trigger.kind</code>는 <code ngNonBindable>event</code>이고, <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.data</code>, <code ngNonBindable>trigger.id</code>, <code ngNonBindable>trigger.timestamp</code>, <code ngNonBindable>trigger.source</code>에 이벤트 내용이 들어 있습니다. 이벤트 트리거에는 <code ngNonBindable>trigger.input</code>이 없습니다. <code ngNonBindable>trigger.data</code>를 사용하세요.</p>
+<docs-flow-example file="welcome-user.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="how-events-reach-flows">이벤트가 플로우에 전달되는 방식</h3>
+<ul>
+    <li>flows 플러그인은 서버 버스의 <strong>모든</strong> 이벤트를 한 번만 구독하고, 활성화되어 게시된 이벤트 트리거의 메모리 내 인덱스를 정확한 유형별, 네임스페이스별로 유지합니다. 아무것에도 일치하지 않는 이벤트는 조회 두 번이면 끝납니다.</li>
+    <li>인덱스는 변경을 일으킨 서버(게시, 활성화, 비활성화, 수정, 삭제)에서는 즉시 갱신되고, 다른 인스턴스가 만든 변경은 15초마다 저장소를 확인해 반영합니다. 전체 재구성은 5분마다 실행됩니다.</li>
+    <li>일치하더라도 발행자는 기다리지 않습니다. 시작 요청은 큐(대기 중인 시작 최대 10,000건)에 들어가고, 백그라운드 라이터가 실행을 일괄로 저장합니다. 플로우의 제한이 거부했거나 큐가 가득 차 있던 시작은 버려지고 집계됩니다.</li>
+    <li>실행은 이벤트의 <code ngNonBindable>correlationId</code>(이벤트에 없으면 새로 만듭니다)와 <code ngNonBindable>hops</code>를 받습니다. 중복 방지 키는 <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code>이므로, 이벤트 하나가 같은 플로우를 두 번 시작하는 일은 없습니다.</li>
+    <li>플로우는 자신의 <code ngNonBindable>flow:run-*</code> 이벤트로는 시작되지 않으므로, <code ngNonBindable>flow:run-failed</code>를 트리거로 쓴 플로우가 자기 자신을 반복해서 시작하지 않습니다.</li>
+</ul>
+<h3 id="loop-protection">루프 방지: hops</h3>
+<p>두 플로우가 서로를 시작할 수 있습니다. A가 B를 시작하는 이벤트를 발행하고, B가 다시 A를 시작하는 이벤트를 발행하는 경우입니다. 모든 이벤트에는 <code ngNonBindable>hops</code>라는 숫자가 있습니다. 그 이벤트를 일으킨 이벤트 체인의 길이입니다(처음 이벤트는 0). 이벤트로 시작된 실행은 이 숫자를 유지하고, <code ngNonBindable>publish_event</code> 단계는 실행의 <code ngNonBindable>hops</code>에 1을 더해 발행하므로 체인을 따라 숫자가 늘어납니다. <strong>`hops`가 8 이상인 이벤트는 어떤 플로우도 시작하지 않습니다.</strong> 거부는 감사 로그에 <code ngNonBindable>flows.trigger.refused</code>로 기록됩니다(플로우마다 1분에 최대 한 번).</p>
+<p><code ngNonBindable>run_flow</code> 단계도 깊이를 셉니다. 플로우는 최대 7단계 깊이까지 다른 플로우를 시작할 수 있고, 그 이상이면 단계가 <code ngNonBindable>too_deep</code>으로 실패합니다. 실행 자체의 숫자는 표현식에서 <code ngNonBindable>run.hops</code>입니다.</p>
+<h3 id="event-permissions">플로우를 시작할 수 있는 이벤트</h3>
+<p>플로우는 자신이 <strong>볼 수 있는</strong> 이벤트, 그리고 무언가를 시작하도록 만들어진 이벤트로만 시작됩니다.</p>
+<ul>
+    <li><code ngNonBindable>triggers: false</code>로 선언된 유형과 대상이 한 명의 사용자인 유형은 <strong>플로우를 시작할 수 없습니다</strong>. 그런 플로우를 저장하면 <code ngNonBindable>event_not_triggerable</code>로 거부되고, 그런 이벤트를 만난 실행은 건너뜁니다.</li>
+    <li>대상이 <strong>권한</strong>인 유형(예: <code ngNonBindable>job:failed</code>는 <code ngNonBindable>jobs:read</code> 필요)은 그 권한을 <strong>플로우가 실행되는 신원</strong> 목록에 가진 플로우만 시작합니다. 그렇지 않으면 저장이 <code ngNonBindable>event_permission</code>으로 거부되고, 시작은 건너뜁니다.</li>
+    <li><code ngNonBindable>wait_for_event</code> 단계의 대기도 같은 규칙을 따르며, 패턴이 아니라 <strong>이벤트 유형 하나</strong>를 지정합니다.</li>
+</ul>
+<p>각 유형의 선언에 어느 쪽인지 나와 있습니다. <a routerLink="/docs/events/declaring" fragment="triggers">이벤트 선언하기</a>를 참고하세요.</p>
+<h2 id="schedule">스케줄</h2>
+<p>시각에 맞춰 실행됩니다. 플러그인은 플로우마다 jobs 플러그인의 스케줄러에 잡 하나를 등록하고(id <code ngNonBindable>flows:&lt;flowId&gt;</code>, 이름 <code ngNonBindable>Flows: &lt;name&gt;</code>, 그룹 <code ngNonBindable>flows</code>, 재시도 없음, 겹치는 회차는 건너뜀), 플로우가 게시, 활성화, 비활성화, 삭제될 때 다시 등록합니다. <strong>jobs 플러그인이 없으면 스케줄 트리거를 쓸 수 없습니다</strong>. 해당 단계는 사용할 수 없음으로 표시되고, 이를 쓰는 플로우는 "확인 필요" 목록에 "스케줄 트리거가 동작하지 않음"으로 나타납니다.</p>
+<docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>설정</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>cron</code></td><td>필수. 다섯 개 필드: 분(0-59), 시(0-23), 일(1-31), 월(1-12), 요일(0-7). 각 필드는 <code ngNonBindable>*</code>, 숫자, 범위(<code ngNonBindable>1-5</code>), 목록(<code ngNonBindable>1,15</code>), 간격(<code ngNonBindable>*/10</code>, <code ngNonBindable>0-30/5</code>) 중 하나이며, 숫자만 씁니다. 월이나 요일 이름, 초, <code ngNonBindable>L</code>, <code ngNonBindable>W</code>, <code ngNonBindable>#</code>, <code ngNonBindable>?</code>는 쓸 수 없습니다. 잘못된 표현식은 플로우를 저장할 때 거부됩니다.</td></tr>
+        <tr><td><code ngNonBindable>time_zone</code> (JSON에서는 <code ngNonBindable>timeZone</code>)</td><td><code ngNonBindable>Europe/Chisinau</code> 같은 IANA 시간대입니다. 생략하면 UTC입니다. 알 수 없는 시간대는 플로우를 저장할 때 거부됩니다.</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>모든 실행에 전달되는 고정 값의 객체입니다.</td></tr>
+    </tbody>
+</table>
+<p>실행의 트리거는 <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code>입니다. <code ngNonBindable>scheduledAt</code>은 해당 회차의 시각입니다(ISO 8601, 분 단위). <code ngNonBindable>trigger.input</code>은 직접 지정한 고정 <code ngNonBindable>input</code>에 <code ngNonBindable>scheduledAt</code>을 더한 것이므로, <code ngNonBindable>trigger.input.scheduledAt</code>은 항상 있습니다. 중복 방지 키는 <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code>입니다. 서버 인스턴스 두 개가 같은 회차를 동시에 실행해도 실행은 하나만 만들어집니다.</p>
+<h2 id="webhook">웹훅</h2>
+<p>다른 시스템이 플로우의 주소를 호출하면 실행됩니다. 결제 서비스, 양식, 빌드 서버, 스크립트 등이 호출할 수 있습니다. 플로우는 자신만의 주소를 가지며, 주소에 들어 있는 <strong>토큰</strong>이 자격 증명입니다.</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>
+<table>
+    <thead>
+        <tr><th>설정</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>secret</code></td><td>선택. 지정하면 모든 호출에 본문의 서명(아래 참고)이 있어야 합니다. 시크릿을 플로우에 직접 적지 않고 서버가 가진 시크릿을 쓰려면 <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>로 씁니다.</td></tr>
+    </tbody>
+</table>
+<h3 id="webhook-address">주소와 토큰</h3>
+<p><code ngNonBindable>flows:edit</code> 권한이 있는 사람은 웹훅 트리거가 있는 플로우의 주소를 읽을 수 있습니다. 토큰(16진수 64자)은 처음 요청할 때 만들어집니다.</p>
+<div class="code-block">
+    <span class="code-label">http</span>
+    <pre ngNonBindable><code>GET /api/v1/qd/flows/&#123;id&#125;/webhook
+
+&#123; "token": "9f2c...", "path": "/api/qd/flows/hooks/9f2c...", "url": "https://example.com/api/qd/flows/hooks/9f2c...", "signed": true &#125;</code></pre>
+</div>
+<p><code ngNonBindable>signed</code>는 트리거에 <code ngNonBindable>secret</code>이 있는지를 알려 줍니다. 훅의 주소는 서버의 <code ngNonBindable>path</code>입니다. 주소는 <code ngNonBindable>/api/v1/qd</code>가 아니라 <code ngNonBindable>/api/qd</code> 아래에 있고 로그인이 필요 없습니다. 서버는 버전이 붙은 API 아래에는 공개 경로를 만들지 않습니다. 유출된 토큰을 바꾸려면 교체하세요. 이전 토큰은 즉시 동작하지 않게 됩니다.</p>
+<div class="code-block">
+    <span class="code-label">http</span>
+    <pre ngNonBindable><code>POST /api/v1/qd/flows/&#123;id&#125;/webhook/rotate</code></pre>
+</div>
+<h3 id="webhook-call">호출하기</h3>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
+  -H 'content-type: application/json' \
+  -d '&#123;"id":"A-17","customer":"Dana","lines":[&#123;"sku":"mug","qty":2,"price":8&#125;]&#125;'
+
+# 202 &#123; "runId": "..." &#125;</code></pre>
+</div>
+<ul>
+    <li>JSON 본문(최대 256 KB)은 <code ngNonBindable>trigger.data</code>와 <code ngNonBindable>trigger.input</code>이 됩니다. 본문 없이 호출하면 <code ngNonBindable>&#123;&#125;</code>가 됩니다.</li>
+    <li>요청 헤더는 <code ngNonBindable>trigger.headers</code>가 됩니다. 이름은 소문자이고 <code ngNonBindable>authorization</code>과 <code ngNonBindable>cookie</code>는 빠집니다.</li>
+    <li>실행이 큐에 들어가는 즉시 <code ngNonBindable>202 &#123; "runId": ... &#125;</code>로 응답하며, 플로우는 따로 실행됩니다.</li>
+</ul>
+<h3 id="webhook-signature">서명 확인</h3>
+<p><code ngNonBindable>secret</code>이 있으면 호출자는 <strong>원본 본문</strong>을 HMAC-SHA256으로 서명하고, 그 결과를 16진수로 <code ngNonBindable>X-Signature: sha256=&lt;hex&gt;</code>에 담아 보냅니다. 서버는 이를 상수 시간으로 비교합니다. 서명이 없거나 틀리면 401 <code ngNonBindable>bad_signature</code>이며 아무것도 시작하지 않습니다. 서명은 콘텐츠 유형과 관계없이, 공백과 키 순서를 포함해 보낸 바이트 그대로를 대상으로 합니다.</p>
+<p>본문은 콘텐츠 유형과 관계없이 JSON으로 읽습니다. JSON 텍스트를 담은 <code ngNonBindable>text/plain</code>도 동작합니다. 본문이 비어 있으면 <code ngNonBindable>trigger.data</code>도 비어 있습니다. JSON이 아닌 본문은 400 <code ngNonBindable>invalid_json</code>이며 아무것도 시작하지 않습니다(서명을 먼저 확인합니다).</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BODY='&#123;"id":"A-17","customer":"Dana"&#125;'
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
+curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
+  -H 'content-type: application/json' \
+  -H "X-Signature: sha256=$SIG" \
+  -d "$BODY"</code></pre>
+</div>
+<p>시크릿을 <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>로 썼는데 서버에 그 이름의 시크릿이 없으면 호출은 500 <code ngNonBindable>secret_missing</code>으로 실패합니다.</p>
+<h3 id="webhook-answers">응답</h3>
+<table>
+    <thead>
+        <tr><th>상태</th><th>코드</th><th>발생 조건</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>202</td><td></td><td>실행이 큐에 들어감: <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>401</td><td><code ngNonBindable>bad_signature</code></td><td>트리거에 시크릿이 있는데 <code ngNonBindable>X-Signature</code>가 본문과 일치하지 않음</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>본문이 JSON이 아님(트리거에 시크릿이 있다면 서명은 유효함)</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>알 수 없는 토큰, 비활성화되었거나 게시된 버전이 없는 플로우, 또는 트리거가 웹훅이 아닌 플로우</td></tr>
+        <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>본문이 256 KB를 넘음</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>rate_limited</code></td><td>같은 토큰으로 1분에 60회를 넘게 호출함</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>flow_busy</code></td><td>플로우의 제한이 추가 실행을 거부함(<code ngNonBindable>overlap: skip</code>이고 끝나지 않은 실행이 있거나, <code ngNonBindable>max_queued</code>에 도달함)</td></tr>
+    </tbody>
+</table>
+<h2 id="trigger-input">트리거의 입력이 <code ngNonBindable>trigger.input</code>에 전달되는 방식</h2>
+<p>종류와 관계없이 단계는 시작 정보를 <code ngNonBindable>trigger</code>로 읽습니다. 어떤 이름이 있는지는 종류에 따라 다릅니다.</p>
+<table>
+    <thead>
+        <tr><th>종류</th><th><code ngNonBindable>trigger</code>의 내용</th><th><code ngNonBindable>trigger.input</code>은</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>수동</td><td><code ngNonBindable>kind: "manual"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code>(<code ngNonBindable>input</code>과 같음), <code ngNonBindable>by: &#123; userId, userName &#125;</code></td><td>실행의 입력으로, <code ngNonBindable>params</code> 또는 <code ngNonBindable>input_schema</code>로 검사하고 기본값을 적용한 것</td></tr>
+        <tr><td>이벤트</td><td><code ngNonBindable>kind: "event"</code>, <code ngNonBindable>event</code>, <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code>, <code ngNonBindable>source</code></td><td>설정되지 않음: <code ngNonBindable>trigger.data</code>를 읽으세요</td></tr>
+        <tr><td>스케줄</td><td><code ngNonBindable>kind: "schedule"</code>, <code ngNonBindable>scheduledAt</code>, <code ngNonBindable>input</code></td><td>트리거의 <code ngNonBindable>input</code>에 <code ngNonBindable>scheduledAt</code>을 더한 것</td></tr>
+        <tr><td>웹훅</td><td><code ngNonBindable>kind: "webhook"</code>, <code ngNonBindable>data</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>input</code></td><td>JSON 본문(<code ngNonBindable>trigger.data</code>와 같음)</td></tr>
+        <tr><td><code ngNonBindable>run_flow</code>로 시작됨</td><td><code ngNonBindable>kind: "flow"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code>, <code ngNonBindable>by</code>, <code ngNonBindable>parent</code>, <code ngNonBindable>wait</code></td><td>단계의 <code ngNonBindable>input</code>을 수동 입력처럼 검사한 것</td></tr>
+    </tbody>
+</table>
+<p>단계는 <code ngNonBindable>&#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;</code>이나 <code ngNonBindable>&#123;&#123; trigger.data.jobId &#125;&#125;</code> 같은 템플릿으로 이 값을 읽습니다. 같은 값이 실행과 함께 저장되므로, 실행 페이지에서 무엇이 실행을 시작했는지 그대로 볼 수 있습니다.</p>

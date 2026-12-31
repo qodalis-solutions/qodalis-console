@@ -1,0 +1,74 @@
+<!-- source: 2657f5cd053aaca5 -->
+<h1>Events deklarieren</h1>
+<p>Ein Plugin <strong>deklariert</strong> jeden Event-Typ, den es veröffentlicht. Allein die Deklaration entscheidet, wer das Event erhält und welche Felder den Server verlassen. Ein Typ, den niemand deklariert hat, ist <strong>intern</strong>: Code im Server hört ihn, kein Socket tut es.</p>
+<h2 id="audience">Wer ein Event erhält</h2>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>audience</code> in der Deklaration</th><th>Zugestellt an</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>'internal'</code> (oder keine Deklaration)</td><td>nur Code im Server</td></tr>
+        <tr><td><code ngNonBindable>'authenticated'</code></td><td>jeden angemeldeten Socket (jeden Socket auf einem Server ohne Anmeldung)</td></tr>
+        <tr><td><code ngNonBindable>&#123; permission: 'jobs:read' &#125;</code></td><td>Sockets, deren Benutzer diese Berechtigung hat</td></tr>
+        <tr><td><code ngNonBindable>&#123; user: true &#125;</code></td><td>den Benutzer, den das Veröffentlichen mit <code ngNonBindable>&#123; userId &#125;</code> nennt</td></tr>
+        <tr><td><code ngNonBindable>&#123; permission, user: true &#125;</code></td><td>diesen Benutzer <strong>oder</strong> jeden mit der Berechtigung</td></tr>
+    </tbody>
+</table>
+<p>Der Publisher kann das nur <strong>einengen</strong>: Das Argument <code ngNonBindable>audience</code> von <code ngNonBindable>publish</code> nennt den Benutzer (<code ngNonBindable>&#123; userId &#125;</code>), es fügt nie Empfänger hinzu. <code ngNonBindable>&#123; userId: '' &#125;</code> und <code ngNonBindable>userIds: []</code> bedeuten niemanden. Was ein Socket empfangen darf, wird <strong>jetzt</strong> gegen die Berechtigungen des Benutzers geprüft. Ändert sich ein Benutzer, eine Gruppe oder ein Token, und außerdem alle 30 Sekunden, löst der Server sie neu auf; wer eine Berechtigung verliert, erhält die Events also sofort nicht mehr.</p>
+<h2 id="fields">Welche Felder den Server verlassen</h2>
+<p><code ngNonBindable>schema</code> ist ein JSON-Schema von <code ngNonBindable>data</code>. <strong>Nur die Eigenschaften der obersten Ebene, die es nennt, verlassen den Server.</strong> Alles andere in <code ngNonBindable>data</code> bleibt drinnen. Ein Ergebnis über 16 KB wird als <code ngNonBindable>&#123; "truncated": true &#125;</code> gesendet. Eine Deklaration ohne <code ngNonBindable>schema</code> bekommt die Felder ihres <code ngNonBindable>sample</code>. <code ngNonBindable>eventFields('a', 'b')</code> ist eine kurze Schreibweise für ein Schema mit zwei Feldern.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>&#123;
+    type: 'invoice:paid',
+    description: 'An invoice was paid',
+    group: 'Billing',
+    audience: &#123; permission: 'billing:read' &#125;,
+    schema: eventFields('invoiceId', 'actor'),
+    sample: &#123; invoiceId: 'inv-42', actor: 'alice' &#125;,
+&#125;</code></pre>
+</div>
+<p>Ein Event wird auch beim Veröffentlichen geprüft: <code ngNonBindable>type</code> bis 200 Zeichen, <code ngNonBindable>id</code> 64, <code ngNonBindable>source</code> 100, <code ngNonBindable>data</code> 256 KB als JSON. Ein größeres wird abgelehnt und protokolliert. Die HTTP-Route und der Befehl <code ngNonBindable>events publish</code> antworten mit <code ngNonBindable>400 invalid_event</code>.</p>
+<h2 id="flags">Die übrigen Einstellungen</h2>
+<table>
+    <thead>
+        <tr><th>Einstellung</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>local: true</code></td><td>Das Event verlässt diesen Prozess nie: keine Gruppe, keine andere Kopie</td></tr>
+        <tr><td><code ngNonBindable>triggers: false</code></td><td>Ein Flow oder ein Job startet nie dadurch. Auch ein Typ, dessen Publikum ein einzelner Benutzer ist, löst nie etwas aus</td></tr>
+        <tr><td><code ngNonBindable>publishable: true</code></td><td>Eine Person oder ein Flow darf es mit <code ngNonBindable>events publish</code> oder einem Schritt <code ngNonBindable>publish_event</code> veröffentlichen</td></tr>
+        <tr><td><code ngNonBindable>description</code>, <code ngNonBindable>group</code></td><td>Text für den Katalog und die Console</td></tr>
+    </tbody>
+</table>
+<p>Alte Deklarationen mit <code ngNonBindable>permission: 'x'</code> funktionieren weiter als <code ngNonBindable>audience: &#123; permission: 'x' &#125;</code>, und eine mit keinem von beiden ist <code ngNonBindable>internal</code>. Jedes Plugin erhält eine Warnung wegen veralteter Nutzung.</p>
+<h2 id="ownership">Zuständigkeit</h2>
+<p>Den Wert <code ngNonBindable>source</code> schreibt der Bus selbst. Die Sicht eines Plugins auf den Bus verwendet <strong>immer</strong> die id dieses Plugins und kann keine andere nennen. Ein deklarierter Typ <strong>gehört</strong> dem Plugin, das ihn deklariert hat. Veröffentlicht eine andere Quelle ihn, lehnt der Bus ihn ab, außer die Deklaration sagt <code ngNonBindable>publishable: true</code>. Zwei Plugins können nicht denselben Typ deklarieren: Das zweite Einbinden schlägt fehl und nennt beide. Deshalb kann ein Plugin <code ngNonBindable>user:deleted</code> nicht vortäuschen. Dieselbe Regel gilt für die <a routerLink="/docs/events/outbox">Outbox</a>: Eine Zeile trägt das Plugin, das sie geschrieben hat, und das Relay lehnt einen Typ ab, den dieses Plugin nicht besitzt.</p>
+<h2 id="triggers">Events, die Flows und Jobs starten</h2>
+<p>Ein Flow oder Job, der durch ein Event startet, unterliegt dem Publikum des Events:</p>
+<ul>
+    <li>Ein Typ mit <code ngNonBindable>triggers: false</code> und ein Typ für einen einzelnen Benutzer können nichts starten. Das Speichern eines solchen Flows wird abgelehnt (<code ngNonBindable>event_not_triggerable</code>), und ein Job oder ein Lauf, der auf einen solchen Typ trifft, wird übersprungen.</li>
+    <li>Ein Typ, dessen Publikum eine Berechtigung ist (<code ngNonBindable>job:failed</code> braucht <code ngNonBindable>jobs:read</code>), startet nur Flows und Jobs, die diese Berechtigung haben (<code ngNonBindable>event_permission</code>). Gib dem Abschnitt <strong>Als wer der Ablauf läuft</strong> des Flows die Berechtigung.</li>
+</ul>
+<p>Die Flow-Seite steht unter <a routerLink="/docs/flows/triggers" fragment="event">Auslöser</a>.</p>
+<h2 id="custom">Eigene Typen</h2>
+<p>Eine Administratorin oder ein Administrator (<code ngNonBindable>events:admin</code>) kann zur Laufzeit ohne Code eigene Typen deklarieren. Sie heißen <code ngNonBindable>app:...</code>, höchstens 200 Zeichen lang, und liegen im Konfigurationsspeicher, sodass jede Kopie des Servers sie sieht (eine Kopie lädt sie jede Minute neu und sofort, wenn sich einer ändert). Ein eigener Typ hat eine Feldliste und ein Publikum. Er ist <code ngNonBindable>publishable</code>, also kann eine Person oder ein Flow ihn veröffentlichen. So gelangen die eigenen Events eines Flows in die Console. In der Console: <strong>Ereignisse</strong>, <strong>Katalog</strong>, <strong>Neuer Ereignistyp</strong>. Im Terminal: <code ngNonBindable>events types add</code>. In der API: <code ngNonBindable>POST /api/v1/qd/events/types</code>.</p>
+<h2 id="catalog">Der Katalog</h2>
+<p>Der Katalog listet jeden deklarierten Typ: den Typ, die Beschreibung, die Gruppe, das Plugin, von dem er stammt, das Publikum und, wenn der Aufrufer es sehen darf, das Schema und ein Beispiel. Ein Aufrufer, der nicht zum Publikum eines Typs gehört, bekommt den Typ ohne <code ngNonBindable>schema</code> und <code ngNonBindable>sample</code>. Im Code ist er der Plugin-Dienst <code ngNonBindable>events.catalog</code>: <code ngNonBindable>add(source, entries)</code>, <code ngNonBindable>all()</code>, <code ngNonBindable>find(type)</code>. Der Kern und die Plugins jobs, users, audit, admin, messaging, reports, flows, docker und databases deklarieren ihre Typen. Das Plugin flows deklariert <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code> und <code ngNonBindable>flow:source-error</code>.</p>
+<h2 id="python">Python-Beispiel</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventDeclaration, event_fields
+
+QdEventDeclaration(
+    type="invoice:paid",
+    description="An invoice was paid",
+    group="Billing",
+    audience=&#123;"permission": "billing:read"&#125;,
+    schema=event_fields("invoiceId", "actor"),
+    sample=&#123;"invoiceId": "inv-42", "actor": "alice"&#125;,
+    # local=True, triggers=False, publishable=True, history=False: the other settings
+)</code></pre>
+</div>
+<p>Die Liste <code ngNonBindable>events</code> im Ergebnis eines Plugins enthält die Deklarationen; der Host fügt seine eigenen mit <code ngNonBindable>plugin_services.get("events.catalog").add(source, entries)</code> hinzu.</p>
+<p class="note">.NET-Beispiele: folgen, wenn diese Portierung fertig ist. Die Deklaration hat auf allen drei Servern dieselben Felder.</p>

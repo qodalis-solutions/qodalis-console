@@ -1,0 +1,47 @@
+<!-- source: 06db102871717f7b -->
+<h1>Fournisseurs de choix</h1>
+<p>Un réglage dont la valeur désigne quelque chose qui existe sur le serveur (une connexion, une permission, un fuseau horaire, un projet) est une <strong>liste de choix</strong> alimentée par un <strong>fournisseur de choix</strong> : la personne choisit dans une liste au lieu de saisir.</p>
+<h2 id="admin">Ce que voit un administrateur</h2>
+<p>Dans les réglages d’un plugin, un champ avec des choix est une liste déroulante avec recherche ; un réglage qui contient plusieurs valeurs est une sélection multiple avec des pastilles. Quand la liste peut se dégrader (la personne n’a pas la permission qui la fonde), le champ revient à un texte libre. Certains champs acceptent une valeur absente de la liste (motifs, noms qui n’existent pas encore) et ne proposent la liste que comme suggestions.</p>
+<h2 id="shipped">Les fournisseurs fournis par le serveur</h2>
+<table>
+    <thead>
+        <tr><th>Fournisseur</th><th>Propose</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections</code></td><td>Les connexions ; paramètres <code ngNonBindable>kind</code>, <code ngNonBindable>types</code>, et <code ngNonBindable>none=&lt;label&gt;</code> pour ajouter une entrée <em>Aucune</em></td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td>Les secrets que la personne peut utiliser</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>Les permissions que détient l’appelant</td></tr>
+        <tr><td><code ngNonBindable>mcp-tools</code></td><td>Les outils MCP du serveur</td></tr>
+        <tr><td><code ngNonBindable>cache-namespaces</code></td><td>Les espaces de noms du cache</td></tr>
+        <tr><td><code ngNonBindable>time-zones</code></td><td>Les fuseaux horaires IANA</td></tr>
+        <tr><td><code ngNonBindable>event-types</code></td><td>Les types d’événements déclarés</td></tr>
+        <tr><td><code ngNonBindable>data-sources</code></td><td>Les sources de l’explorateur de données</td></tr>
+    </tbody>
+</table>
+<p>Les plugins ajoutent les leurs (groupes, utilisateurs, hôtes et conteneurs Docker, flows, jobs, rapports, modèles de messagerie, projets de tâches et d’autres).</p>
+<h2 id="route">La route</h2>
+<p><code ngNonBindable>GET /api/v1/qd/choices/&#123;provider&#125;?q=&amp;&lt;params&gt;</code> répond <code ngNonBindable>&#123; items, total &#125;</code> à tout appelant connecté ; <code ngNonBindable>GET /api/v1/qd/config/choices/&#123;provider&#125;</code> (<code ngNonBindable>config:read</code>) est l’ancien alias. Une réponse contient au plus <strong>50</strong> options, et <code ngNonBindable>total</code> indique combien correspondent. Un fournisseur inconnu donne 404 <code ngNonBindable>unknown_choice_provider</code>. Un choix est <code ngNonBindable>&#123; value, label?, description?, group?, badge?, disabled? &#125;</code>.</p>
+<h2 id="authors">Pour les auteurs de plugins</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>builder.addChoiceProvider(
+    'billing.plans',
+    async (&#123; q, params, caller &#125;) =&gt;
+        plans.filter((p) =&gt; !q || p.id.includes(q)).map((p) =&gt; (&#123; value: p.id, label: p.title &#125;)),
+    &#123; permission: 'billing:read' &#125;,
+);
+
+export const settings: QdConfigSettingDefinition[] = [
+    &#123; key: 'plan', label: 'Plan', type: 'string', choices: &#123; provider: 'billing.plans', params: &#123; group: 'team' &#125;, allowCustom: false &#125; &#125;,
+    &#123; key: 'hosts', label: 'Hosts', type: 'string[]', choices: &#123; provider: 'docker.hosts' &#125; &#125;,
+];</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>choices: &#123; provider, params?, allowCustom? &#125;</code> fonctionne sur <code ngNonBindable>string</code> (une valeur) et <code ngNonBindable>string[]</code> (plusieurs). À l’écriture, le serveur vérifie chaque valeur auprès du fournisseur, sauf si <code ngNonBindable>allowCustom</code> est défini.</li>
+    <li><code ngNonBindable>addChoiceProvider(id, provider, &#123; permission?, has?, replace? &#125;)</code> : un id est fait de lettres minuscules, de chiffres, de <code ngNonBindable>_</code>, <code ngNonBindable>-</code> et <code ngNonBindable>.</code> ; un second enregistrement d’un id lève une exception, sauf avec <code ngNonBindable>replace</code>. Sans la <code ngNonBindable>permission</code> de l’appelant, la réponse est une liste vide. <code ngNonBindable>has(value, request)</code> indique si le fournisseur propose exactement cette valeur, pour les fournisseurs dont la réponse est tronquée par <code ngNonBindable>q</code>.</li>
+    <li>Un fournisseur répond pour l’appelant (<code ngNonBindable>request.caller</code>) : une liste ne montre jamais ce que l’appelant n’a pas le droit de voir ou d’accorder.</li>
+    <li>Les entrées des étapes de flows et les paramètres de jobs acceptent le même mot-clé, avec <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> pour prendre un paramètre du fournisseur dans une autre entrée du formulaire.</li>
+</ul>
+<h3 id="other-hints-on-a-setting-hints">Autres indications sur un réglage &#123;#hints&#125;</h3>
+<p>La définition d’un réglage peut aussi porter <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (sous une section <em>Avancé</em> repliée), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (un réglage masqué n’est pas obligatoire et garde sa valeur enregistrée) et, sur un réglage <code ngNonBindable>json</code>, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (modifié sous forme de lignes). Une Console qui ne connaît pas une indication l’ignore.</p>

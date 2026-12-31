@@ -1,0 +1,639 @@
+<!-- source: 98c69bac47b5b197 -->
+<h1>Etapas</h1>
+<p>Um flow é um gatilho mais etapas. Cada etapa tem um <strong>tipo</strong> (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>), que o YAML escreve como um nome curto (<code ngNonBindable>if</code>, <code ngNonBindable>http</code>), algumas <strong>configurações</strong> e uma ou mais <strong>saídas</strong>: as portas por onde a etapa pode terminar. Esta página lista todas as etapas que um servidor traz e todas as que os plugins acrescentam. A lista do próprio servidor é <code ngNonBindable>GET /api/v1/qd/flows/steps</code> (e o seletor de etapas da Console); ela também mostra as etapas dos plugins instalados naquele servidor.</p>
+<h2 id="how-a-step-runs">Como uma etapa é executada</h2>
+<ul>
+    <li><strong>As configurações são modelos.</strong> Antes de uma etapa ser executada, cada texto de suas configurações é renderizado com <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (veja <a routerLink="/docs/flows/expressions">expressões</a>), exceto uma configuração que já é uma expressão (<code ngNonBindable>condition</code>, <code ngNonBindable>items</code>, <code ngNonBindable>value</code> e o filtro de um gatilho de evento): essas são escritas sem chaves. Depois da renderização, as configurações são verificadas de novo contra o esquema da etapa; uma falha é o erro de etapa <code ngNonBindable>config_error</code>.</li>
+    <li><strong>Saídas.</strong> Uma etapa termina por uma saída. Toda etapa, exceto gatilhos, <code ngNonBindable>end</code> e <code ngNonBindable>fail</code>, também tem a saída <code ngNonBindable>error</code>: quando a etapa falha e o seu <code ngNonBindable>on_error</code> nomeia uma etapa, a execução vai para lá por essa saída, e <code ngNonBindable>run.error</code> contém <code ngNonBindable>&#123; step, code, message &#125;</code>. <code ngNonBindable>on_error: continue</code> segue adiante como se nada tivesse acontecido; <code ngNonBindable>on_error: fail</code>, o padrão, encerra a execução.</li>
+    <li><strong>Resultado.</strong> O que uma etapa produz fica em <code ngNonBindable>steps.&lt;id&gt;.output</code>. Uma etapa com falha guarda <code ngNonBindable>steps.&lt;id&gt;.error</code> (<code ngNonBindable>&#123; code, message &#125;</code>), e um resultado que ela carrega (uma resposta HTTP com status inesperado, um comando que terminou com código diferente de zero) continua em <code ngNonBindable>steps.&lt;id&gt;.output</code>.</li>
+    <li><strong>Permissões.</strong> Uma etapa que precisa de uma permissão (a última coluna abaixo) é recusada quando as <code ngNonBindable>permissions</code> do flow não a listam (<code ngNonBindable>missing_permission</code> quando o flow é salvo). A execução usa a identidade do flow, não a da pessoa que a iniciou.</li>
+    <li><strong>Toda etapa</strong> também aceita <code ngNonBindable>name</code> e <code ngNonBindable>lane</code> (um rótulo), e toda etapa, exceto um gatilho, aceita <code ngNonBindable>retry</code>, <code ngNonBindable>timeout</code> e <code ngNonBindable>on_error</code>; veja <a routerLink="/docs/flows/definitions">definições</a> e <a routerLink="/docs/flows/yaml">YAML</a>.</li>
+    <li>Uma etapa que pertence a um plugin que já não está instalado continua na lista como indisponível, e uma execução que chega a ela faz a etapa falhar com <code ngNonBindable>step_unavailable</code>.</li>
+</ul>
+<p>Além dessas, um servidor pode oferecer <strong>ações personalizadas</strong> (<code ngNonBindable>custom.&lt;name&gt;</code>, criadas na Console, veja <a routerLink="/docs/flows/custom-actions">ações personalizadas</a>) e etapas do seu próprio código ou de plugins (veja <a routerLink="/docs/flows/your-own-steps">suas próprias etapas</a>).</p>
+<h2 id="group-trigger">Gatilhos</h2>
+<p>O primeiro nó de um flow. Um gatilho não tem resultado próprio: o início é lido como <code ngNonBindable>trigger</code>. Veja <a routerLink="/docs/flows/triggers">gatilhos</a> para saber o que cada um faz.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-event"><code ngNonBindable>trigger.event</code></a></td><td><code ngNonBindable>event</code></td><td>Começa quando um evento correspondente é publicado e o filtro é verdadeiro.</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-manual"><code ngNonBindable>trigger.manual</code></a></td><td><code ngNonBindable>manual</code></td><td>Começa quando alguém executa o flow: a Console, <code ngNonBindable>flows run</code>, a API, o MCP ou um job.</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-schedule"><code ngNonBindable>trigger.schedule</code></a></td><td><code ngNonBindable>schedule</code></td><td>Começa quando chega a hora (precisa do plugin jobs).</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></a></td><td><code ngNonBindable>webhook</code></td><td>Começa quando <code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> é chamado (o token é a credencial; <code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> o mostra a quem pode editar).</td><td><code ngNonBindable>out</code></td><td></td></tr>
+    </tbody>
+</table>
+<h3 id="step-trigger-event"><code ngNonBindable>trigger.event</code></h3>
+<p>Começa quando um evento correspondente é publicado e o filtro é verdadeiro.</p>
+<p>YAML: <code ngNonBindable>type: event</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>sim</td><td>Um tipo exato, como <code ngNonBindable>job:failed</code>, ou um namespace, como <code ngNonBindable>job:*</code>.</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>string (expression)</td><td></td><td></td><td>Verdadeiro ou falso, escrito sem chaves. Lê <code ngNonBindable>event</code> (o tipo como texto), <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code> e <code ngNonBindable>source</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code></p>
+<p><strong>Resultado:</strong> nenhum.</p>
+<docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="step-trigger-manual"><code ngNonBindable>trigger.manual</code></h3>
+<p>Começa quando alguém executa o flow: a Console, <code ngNonBindable>flows run</code>, a API, o MCP ou um job.</p>
+<p>YAML: <code ngNonBindable>type: manual</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>params</code></td><td>array</td><td></td><td></td><td>A lista de parâmetros de uma execução, veja <a routerLink="/docs/flows/parameters">parâmetros</a>. Os valores chegam como <code ngNonBindable>trigger.input</code>. Não pode ser usada junto com <code ngNonBindable>inputSchema</code>.</td></tr>
+        <tr><td><code ngNonBindable>inputSchema</code></td><td>object</td><td></td><td></td><td>No YAML, <code ngNonBindable>input_schema</code>. Um subconjunto do JSON Schema contra o qual a entrada da execução é verificada.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code></p>
+<p><strong>Resultado:</strong> nenhum.</p>
+<docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="step-trigger-schedule"><code ngNonBindable>trigger.schedule</code></h3>
+<p>Começa quando chega a hora (precisa do plugin jobs).</p>
+<p>YAML: <code ngNonBindable>type: schedule</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>cron</code></td><td>string (cron)</td><td></td><td>sim</td><td>Cinco campos: minuto, hora, dia do mês, mês, dia da semana.</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>string (time-zone)</td><td></td><td></td><td>No YAML, <code ngNonBindable>time_zone</code>. Um nome IANA, como <code ngNonBindable>Europe/Chisinau</code>; UTC quando omitido.</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>object</td><td></td><td></td><td>Valores fixos para cada execução; a execução também recebe <code ngNonBindable>scheduledAt</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code></p>
+<p><strong>Resultado:</strong> nenhum.</p>
+<docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></h3>
+<p>Começa quando <code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> é chamado (o token é a credencial; <code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> o mostra a quem pode editar). O corpo JSON é trigger.data e os cabeçalhos são trigger.headers.</p>
+<p>YAML: <code ngNonBindable>type: webhook</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>secret</code></td><td>string</td><td></td><td></td><td>Quando definida, as chamadas precisam levar <code ngNonBindable>X-Signature: sha256=&lt;hmac of the body&gt;</code>. Pode ser <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code></p>
+<p><strong>Resultado:</strong> nenhum.</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>
+<h2 id="group-control">Controle</h2>
+<p>Etapas que decidem, repetem, esperam e encerram. Não precisam de nenhuma permissão.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-assert"><code ngNonBindable>control.assert</code></a></td><td><code ngNonBindable>check</code></td><td>Continua quando a condição é verdadeira; caso contrário, faz a etapa falhar com <code ngNonBindable>check_failed</code> (a ramificação de erro ou a execução decide).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-end"><code ngNonBindable>control.end</code></a></td><td><code ngNonBindable>end</code></td><td>Conclui a execução com esta saída.</td><td>nenhuma</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-fail"><code ngNonBindable>control.fail</code></a></td><td><code ngNonBindable>fail</code></td><td>Faz a execução falhar com <code ngNonBindable>&#123; code: "failed", message &#125;</code>.</td><td>nenhuma</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-if"><code ngNonBindable>control.if</code></a></td><td><code ngNonBindable>if</code></td><td>Segue <code ngNonBindable>true</code> ou <code ngNonBindable>false</code> conforme a condição seja verdadeira ou não.</td><td><code ngNonBindable>true</code>, <code ngNonBindable>false</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-loop"><code ngNonBindable>control.loop</code></a></td><td><code ngNonBindable>loop</code></td><td>Percorre uma lista, um item de cada vez: sai por <code ngNonBindable>each</code> com <code ngNonBindable>vars.&lt;as&gt;</code> e <code ngNonBindable>vars.&lt;as&gt;_index</code> definidos (leve o corpo de volta a esta etapa) e, por fim, por <code ngNonBindable>done</code> com <code ngNonBindable>&#123; count &#125;</code>.</td><td><code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-set"><code ngNonBindable>control.set</code></a></td><td><code ngNonBindable>set</code></td><td>Define variáveis: os valores renderizados são mesclados em <code ngNonBindable>vars</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-subflow"><code ngNonBindable>control.subflow</code></a></td><td><code ngNonBindable>run_flow</code></td><td>Inicia outro flow com esta entrada.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-switch"><code ngNonBindable>control.switch</code></a></td><td><code ngNonBindable>switch</code></td><td>Segue o caso igual ao texto do valor; senão, <code ngNonBindable>default</code>.</td><td><code ngNonBindable>case:&lt;text&gt;</code> para cada caso e <code ngNonBindable>default</code>. Mais <code ngNonBindable>error</code>.</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait"><code ngNonBindable>control.wait</code></a></td><td><code ngNonBindable>wait</code></td><td>Espera uma duração ou até uma hora (no máximo 30 dias); exatamente uma das duas.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait-for-event"><code ngNonBindable>control.waitForEvent</code></a></td><td><code ngNonBindable>wait_for_event</code></td><td>Espera até que um evento corresponda (um tipo exato, os valores de <code ngNonBindable>match</code> e o filtro, uma expressão sobre <code ngNonBindable>event</code>), por no máximo <code ngNonBindable>timeout</code> (no máximo 30 dias); depois sai por <code ngNonBindable>out</code> com <code ngNonBindable>&#123; event &#125;</code> ou por <code ngNonBindable>timeout</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>error</code></td><td></td></tr>
+    </tbody>
+</table>
+<h3 id="step-control-assert"><code ngNonBindable>control.assert</code></h3>
+<p>Continua quando a condição é verdadeira; caso contrário, faz a etapa falhar com <code ngNonBindable>check_failed</code> (a ramificação de erro ou a execução decide).</p>
+<p>YAML: <code ngNonBindable>type: check</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>condition</code></td><td>string (expression)</td><td></td><td>sim</td><td>Uma expressão, escrita sem chaves. Falso faz a etapa falhar com <code ngNonBindable>check_failed</code>.</td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td></td><td>O texto do erro <code ngNonBindable>check_failed</code> (padrão: "the check failed").</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; result: boolean &#125;</code></p>
+<docs-flow-example file="nightly-report.flow.yaml" step="verify"></docs-flow-example>
+<h3 id="step-control-end"><code ngNonBindable>control.end</code></h3>
+<p>Conclui a execução com esta saída.</p>
+<p>YAML: <code ngNonBindable>type: end</code>. Chaves de ligação: nenhuma: a execução termina.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>output</code></td><td>any</td><td></td><td></td><td>Qualquer valor JSON; os textos são modelos. Torna-se a saída da execução (e o que uma etapa <code ngNonBindable>run_flow</code> chamadora recebe).</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> nenhuma</p>
+<p><strong>Resultado:</strong> nenhum. A execução é concluída.</p>
+<docs-flow-example file="hello.flow.yaml" step="done"></docs-flow-example>
+<h3 id="step-control-fail"><code ngNonBindable>control.fail</code></h3>
+<p>Faz a execução falhar com <code ngNonBindable>&#123; code: "failed", message &#125;</code>.</p>
+<p>YAML: <code ngNonBindable>type: fail</code>. Chaves de ligação: nenhuma: a execução termina.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td>sim</td><td>A execução termina como <code ngNonBindable>failed</code> com o erro <code ngNonBindable>&#123; code: "failed", message &#125;</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> nenhuma</p>
+<p><strong>Resultado:</strong> nenhum. A execução falha.</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="abandoned"></docs-flow-example>
+<h3 id="step-control-if"><code ngNonBindable>control.if</code></h3>
+<p>Segue <code ngNonBindable>true</code> ou <code ngNonBindable>false</code> conforme a condição seja verdadeira ou não.</p>
+<p>YAML: <code ngNonBindable>type: if</code>. Chaves de ligação: <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>condition</code></td><td>string (expression)</td><td></td><td>sim</td><td>Uma expressão. Um valor verdadeiro sai por <code ngNonBindable>true</code>; qualquer outro, por <code ngNonBindable>false</code>. Escrita sem chaves.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>true</code>, <code ngNonBindable>false</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; result: boolean &#125;</code></p>
+<docs-flow-example file="failed-job-alert.flow.yaml" step="has_reason"></docs-flow-example>
+<h3 id="step-control-loop"><code ngNonBindable>control.loop</code></h3>
+<p>Percorre uma lista, um item de cada vez: sai por <code ngNonBindable>each</code> com <code ngNonBindable>vars.&lt;as&gt;</code> e <code ngNonBindable>vars.&lt;as&gt;_index</code> definidos (leve o corpo de volta a esta etapa) e, por fim, por <code ngNonBindable>done</code> com <code ngNonBindable>&#123; count &#125;</code>. No máximo 1.000 itens; cada passagem conta para o limite de etapas da execução.</p>
+<p>YAML: <code ngNonBindable>type: loop</code>. Chaves de ligação: <code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>items</code></td><td>string (expression)</td><td></td><td>sim</td><td>Uma expressão que dá uma lista de no máximo 1.000 itens. Escrita sem chaves.</td></tr>
+        <tr><td><code ngNonBindable>as</code></td><td>string</td><td><code ngNonBindable>"item"</code></td><td></td><td>O nome da variável que guarda o item atual. <code ngNonBindable>vars.&lt;as&gt;_index</code> guarda a posição dele, a partir de 0.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado</strong> de <code ngNonBindable>each</code>: <code ngNonBindable>&#123; index: integer, count: integer &#125;</code>; de <code ngNonBindable>done</code>: <code ngNonBindable>&#123; count: integer &#125;</code></p>
+<docs-flow-example file="nightly-report.flow.yaml" step="each_name"></docs-flow-example>
+<h3 id="step-control-set"><code ngNonBindable>control.set</code></h3>
+<p>Define variáveis: os valores renderizados são mesclados em <code ngNonBindable>vars</code>.</p>
+<p>YAML: <code ngNonBindable>type: set</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>values</code></td><td>object</td><td></td><td>sim</td><td>Nome para valor; os textos são modelos. Os valores renderizados são mesclados em <code ngNonBindable>vars</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> os valores renderizados, o mesmo objeto que foi mesclado em <code ngNonBindable>vars</code>.</p>
+<docs-flow-example file="hello.flow.yaml" step="greeting"></docs-flow-example>
+<h3 id="step-control-subflow"><code ngNonBindable>control.subflow</code></h3>
+<p>Inicia outro flow com esta entrada. Com <code ngNonBindable>wait</code> (o padrão), a etapa termina com a saída dessa execução ou falha com <code ngNonBindable>subflow_failed</code>; cancelar esta execução cancela aquela. Conta para o limite de profundidade de flows que iniciam flows.</p>
+<p>YAML: <code ngNonBindable>type: run_flow</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow</code></td><td>string (flow)</td><td></td><td>sim</td><td>O nome do flow a iniciar. Este flow precisa listar <code ngNonBindable>flows:run</code> nas suas permissões. Quando o nome está escrito por extenso (não é um modelo), quem salvou este flow precisa poder iniciar o outro flow.</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>object</td><td></td><td></td><td>A entrada do flow filho. Os textos são modelos. Verificada como uma entrada manual daquele flow.</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>true</code></td><td></td><td>Com <code ngNonBindable>true</code>, a etapa espera o flow filho e termina com a saída dele ou falha com <code ngNonBindable>subflow_failed</code>. Com <code ngNonBindable>false</code>, termina na hora com <code ngNonBindable>&#123; runId &#125;</code>. Cancelar esta execução cancela a do filho.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> com <code ngNonBindable>wait</code>: a saída da outra execução. Sem ele: <code ngNonBindable>&#123; runId &#125;</code>.</p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>flows:run</code>.</p>
+<docs-flow-example file="nightly-report.flow.yaml" step="greet"></docs-flow-example>
+<h3 id="step-control-switch"><code ngNonBindable>control.switch</code></h3>
+<p>Segue o caso igual ao texto do valor; senão, <code ngNonBindable>default</code>.</p>
+<p>YAML: <code ngNonBindable>type: switch</code>. Chaves de ligação: <code ngNonBindable>cases</code> (um mapa de cada caso para uma etapa), <code ngNonBindable>default</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>value</code></td><td>string (expression)</td><td></td><td>sim</td><td>Uma expressão. O valor dela, convertido em texto, é comparado com cada caso. Escrita sem chaves.</td></tr>
+        <tr><td><code ngNonBindable>cases</code></td><td>array</td><td></td><td>sim</td><td>Os textos a comparar. No YAML, um mapa de cada texto para a etapa que o segue. A etapa tem uma saída <code ngNonBindable>case:&lt;text&gt;</code> por caso e <code ngNonBindable>default</code> para quando nada corresponde.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>case:&lt;text&gt;</code> para cada caso e <code ngNonBindable>default</code>. Mais <code ngNonBindable>error</code>.</p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; matched: string &#125;</code></p>
+<docs-flow-example file="weather-check.flow.yaml" step="how_cold"></docs-flow-example>
+<h3 id="step-control-wait"><code ngNonBindable>control.wait</code></h3>
+<p>Espera uma duração ou até uma hora (no máximo 30 dias); exatamente uma das duas.</p>
+<p>YAML: <code ngNonBindable>type: wait</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>duration</code></td><td>string (duration)</td><td></td><td></td><td>Por exemplo <code ngNonBindable>30s</code>, <code ngNonBindable>5m</code>, <code ngNonBindable>1.5h</code>, <code ngNonBindable>2d</code>. Exatamente uma entre <code ngNonBindable>duration</code> e <code ngNonBindable>until</code>. No máximo 30 dias.</td></tr>
+        <tr><td><code ngNonBindable>until</code></td><td>string</td><td></td><td></td><td>Um modelo que dá uma hora ISO 8601. Uma hora no passado continua na hora. No máximo 30 dias à frente.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; resumedAt: string &#125;</code></p>
+<docs-flow-example file="welcome-user.flow.yaml" step="settle"></docs-flow-example>
+<h3 id="step-control-wait-for-event"><code ngNonBindable>control.waitForEvent</code></h3>
+<p>Espera até que um evento corresponda (um tipo ou <code ngNonBindable>ns:*</code>, os valores de <code ngNonBindable>match</code> e o filtro, uma expressão sobre <code ngNonBindable>event</code>), por no máximo <code ngNonBindable>timeout</code> (no máximo 30 dias); depois sai por <code ngNonBindable>out</code> com <code ngNonBindable>&#123; event &#125;</code> ou por <code ngNonBindable>timeout</code>.</p>
+<p>YAML: <code ngNonBindable>type: wait_for_event</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_timeout</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>sim</td><td>Um tipo de evento exato. Um padrão como <code ngNonBindable>ns:*</code> é recusado (<code ngNonBindable>invalid_field</code>). O tipo precisa ser um que um flow possa ver e que possa iniciar flows (veja <a routerLink="/docs/flows/triggers" fragment="event-permissions">quais eventos podem iniciar um flow</a>).</td></tr>
+        <tr><td><code ngNonBindable>match</code></td><td>object</td><td></td><td></td><td>Caminhos do evento e os valores a que devem ser iguais, como <code ngNonBindable>data.jobId</code>. Os valores são modelos renderizados quando a espera começa e comparados por igualdade.</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>string (event-filter)</td><td></td><td></td><td>Uma expressão escrita sem chaves. Lê <code ngNonBindable>event</code> como um objeto (<code ngNonBindable>event.type</code>, <code ngNonBindable>event.id</code>, <code ngNonBindable>event.data</code>, <code ngNonBindable>event.timestamp</code>, <code ngNonBindable>event.source</code>) e <code ngNonBindable>data</code>.</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>string (duration)</td><td></td><td>sim</td><td>Quanto tempo esperar, por exemplo <code ngNonBindable>10m</code> ou <code ngNonBindable>2d</code>; no máximo 30 dias. Quando o prazo passa, a execução sai por <code ngNonBindable>timeout</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; event: object &#125;</code></p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<h2 id="group-action">Ações</h2>
+<p>Etapas que fazem algo fora do flow. As <code ngNonBindable>permissions</code> do flow precisam listar o que uma etapa exige.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a></td><td><code ngNonBindable>command</code></td><td>Executa um comando de terminal como o flow; uma saída diferente de zero é o erro <code ngNonBindable>command_failed</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>commands:execute</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a></td><td><code ngNonBindable>http</code></td><td>Chama uma API HTTP (só hosts públicos; <code ngNonBindable>httpAllowedHosts</code> os restringe).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-log"><code ngNonBindable>action.log</code></a></td><td><code ngNonBindable>log</code></td><td>Escreve uma linha no log do servidor (origem flows) e na linha da etapa na execução.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-notify"><code ngNonBindable>action.notify</code></a></td><td><code ngNonBindable>notify</code></td><td>Cria uma notificação do sistema com a chave <code ngNonBindable>flows:&lt;flowId&gt;:&lt;nodeId&gt;</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-publish-event"><code ngNonBindable>action.publishEvent</code></a></td><td><code ngNonBindable>publish_event</code></td><td>Publica um evento no barramento do servidor (origem <code ngNonBindable>flows</code>).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>events:publish</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-action-command"><code ngNonBindable>action.command</code></h3>
+<p>Executa um comando de terminal como o flow; uma saída diferente de zero é o erro <code ngNonBindable>command_failed</code>.</p>
+<p>YAML: <code ngNonBindable>type: command</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td>string (command)</td><td></td><td>sim</td><td>Um comando de terminal, renderizado como modelo. A linha é dividida em palavras antes de os valores entrarem, e cada valor fica dentro da sua palavra: uma palavra que é um só valor e começa com <code ngNonBindable>-</code> faz a etapa falhar (<code ngNonBindable>config_error</code>, "a value cannot be a flag"). O flow precisa conceder <code ngNonBindable>commands:execute</code> e o que o próprio comando exigir.</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>No YAML, <code ngNonBindable>cache:</code> com <code ngNonBindable>key</code> (um modelo, avaliado a cada execução) e <code ngNonBindable>ttl_seconds</code> (de 1 a 86.400). Guarda um resultado bem-sucedido no cache do servidor e responde com ele à próxima execução com a mesma chave e a mesma requisição, com <code ngNonBindable>cached: true</code> no resultado. Veja <a routerLink="/docs/flows/caching">Os flows e o cache</a>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>exitCode</code>, <code ngNonBindable>outputs</code>, <code ngNonBindable>text</code>. Uma saída diferente de zero faz a etapa falhar com <code ngNonBindable>command_failed</code> e mantém este resultado em <code ngNonBindable>steps.&lt;id&gt;.output</code>.</p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>commands:execute</code>.</p>
+<docs-flow-example file="welcome-user.flow.yaml" step="greet"></docs-flow-example>
+<h3 id="step-action-http"><code ngNonBindable>action.http</code></h3>
+<p>Chama uma API HTTP (só hosts públicos; <code ngNonBindable>httpAllowedHosts</code> os restringe).</p>
+<p>YAML: <code ngNonBindable>type: http</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>method</code></td><td>string: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS</td><td><code ngNonBindable>"GET"</code></td><td></td><td></td></tr>
+        <tr><td><code ngNonBindable>url</code></td><td>string</td><td></td><td>sim</td><td>Um endereço <code ngNonBindable>http</code> ou <code ngNonBindable>https</code>. Só hosts públicos; a configuração do plugin <code ngNonBindable>httpAllowedHosts</code> os restringe.</td></tr>
+        <tr><td><code ngNonBindable>headers</code></td><td>object</td><td></td><td></td><td>Nomes e valores de cabeçalhos.</td></tr>
+        <tr><td><code ngNonBindable>body</code></td><td>any</td><td></td><td></td><td>Um texto é enviado como está; qualquer outra coisa, como JSON.</td></tr>
+        <tr><td><code ngNonBindable>expectStatus</code></td><td>array</td><td></td><td></td><td>No YAML, <code ngNonBindable>expect_status</code>. Códigos de status ou classes, como <code ngNonBindable>200</code> ou <code ngNonBindable>"2xx"</code>. Padrão: qualquer 2xx. Outro status faz a etapa falhar com <code ngNonBindable>http_status</code>, e a resposta continua em <code ngNonBindable>steps.&lt;id&gt;.output</code>.</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>No YAML, <code ngNonBindable>cache:</code> com <code ngNonBindable>key</code> (um modelo, avaliado a cada execução) e <code ngNonBindable>ttl_seconds</code> (de 1 a 86.400). Só para o método <code ngNonBindable>GET</code>: outro método é <code ngNonBindable>invalid_field</code> em <code ngNonBindable>cache</code>. Guarda um resultado bem-sucedido no cache do servidor e responde com ele à próxima execução com a mesma chave e a mesma requisição, com <code ngNonBindable>cached: true</code> no resultado. Veja <a routerLink="/docs/flows/caching">Os flows e o cache</a>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>status</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>body</code> (já interpretado quando a resposta é JSON; no máximo os primeiros 256 KB, e então <code ngNonBindable>truncated</code> é true).</p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>http:request</code>.</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<h3 id="step-action-log"><code ngNonBindable>action.log</code></h3>
+<p>Escreve uma linha no log do servidor (origem flows) e na linha da etapa na execução.</p>
+<p>YAML: <code ngNonBindable>type: log</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>level</code></td><td>string: debug, info, warning, error</td><td><code ngNonBindable>"info"</code></td><td></td><td>Onde a linha vai no log do servidor.</td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td>sim</td><td>Um modelo.</td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>Valores escritos depois da mensagem; os textos são modelos.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>level</code>, <code ngNonBindable>message</code> e, quando informado, <code ngNonBindable>data</code>.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="note_failure"></docs-flow-example>
+<h3 id="step-action-notify"><code ngNonBindable>action.notify</code></h3>
+<p>Cria uma notificação do sistema com a chave <code ngNonBindable>flows:&lt;flowId&gt;:&lt;nodeId&gt;</code>.</p>
+<p>YAML: <code ngNonBindable>type: notify</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>severity</code></td><td>string: info, warning, error</td><td><code ngNonBindable>"info"</code></td><td></td><td>O nível mostrado na Console.</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>string</td><td></td><td>sim</td><td></td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td>sim</td><td>Um modelo, pode ter várias linhas.</td></tr>
+        <tr><td><code ngNonBindable>link</code></td><td>string</td><td></td><td></td><td>Um caminho da Console, como <code ngNonBindable>/x/jobs/&lt;id&gt;</code>, ou um endereço.</td></tr>
+        <tr><td><code ngNonBindable>requiredPermission</code></td><td>string (permission)</td><td></td><td></td><td>No YAML, <code ngNonBindable>required_permission</code>. Só as pessoas que têm esta permissão veem a notificação.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>key</code>: <code ngNonBindable>flows:&lt;flowId&gt;:&lt;stepId&gt;</code>, de modo que uma segunda execução atualiza a notificação em vez de acrescentar outra.</p>
+<docs-flow-example file="hello.flow.yaml" step="tell"></docs-flow-example>
+<h3 id="step-action-publish-event"><code ngNonBindable>action.publishEvent</code></h3>
+<p>Publica um evento no barramento do servidor (origem <code ngNonBindable>flows</code>).</p>
+<p>YAML: <code ngNonBindable>type: publish_event</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>sim</td><td>Um tipo da forma <code ngNonBindable>namespace:name</code>. Um tipo que o catálogo de eventos do servidor declara usa como público a permissão da sua entrada.</td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>Os dados do evento. Os textos são modelos.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; id: string &#125;</code></p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>events:publish</code>.</p>
+<docs-flow-example file="welcome-user.flow.yaml" step="announce"></docs-flow-example>
+<h2 id="group-cache">Cache</h2>
+<p>Uma etapa que apaga o que outras etapas guardaram. Veja <a routerLink="/docs/flows/caching">Os flows e o cache</a>.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></a></td><td><code ngNonBindable>invalidate_cache</code></td><td>Apaga entradas de cache de um namespace por tag e por chave.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:cache</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></h3>
+<p>Apaga entradas de cache de um namespace por tag e por chave. Aparece como <strong>Invalidate the cache</strong> na paleta.</p>
+<p>YAML: <code ngNonBindable>type: invalidate_cache</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>namespace</code></td><td>string</td><td></td><td>sim</td><td>Escrito por extenso, nunca um modelo. <code ngNonBindable>flows.steps</code> ou um namespace da configuração do plugin <code ngNonBindable>cacheNamespaces</code> (vazia por padrão). Outro namespace é <code ngNonBindable>invalid_field</code> quando o flow é salvo, e <code ngNonBindable>namespace_not_allowed</code> se uma mudança na configuração o tornar assim mais tarde.</td></tr>
+        <tr><td><code ngNonBindable>tags</code></td><td>array of strings</td><td></td><td>uma entre <code ngNonBindable>tags</code> e <code ngNonBindable>keys</code></td><td>No máximo 50. Toda entrada com uma destas tags é apagada. As tags como o plugin do namespace as escreveu, sem o namespace.</td></tr>
+        <tr><td><code ngNonBindable>keys</code></td><td>array of strings</td><td></td><td>uma entre <code ngNonBindable>tags</code> e <code ngNonBindable>keys</code></td><td>No máximo 50. As entradas com estas chaves são apagadas, como o plugin do namespace as escreveu.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>namespace</code> e <code ngNonBindable>deleted</code> (quantas entradas foram apagadas).</p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>flows:cache</code>, e quem publica o flow precisa tê-la.</p>
+<h2 id="group-people">Pessoas</h2>
+<p>Uma etapa que pergunta a uma pessoa e espera. Veja <a routerLink="/docs/flows/people">pessoas</a>.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-human-task"><code ngNonBindable>human.task</code></a></td><td><code ngNonBindable>task</code></td><td>Cria uma tarefa para pessoas (usuários, grupos ou uma permissão) e espera até que uma delas a conclua; a execução sai pela saída do resultado que a pessoa escolher.</td><td>Uma saída por resultado (<code ngNonBindable>approve</code> e <code ngNonBindable>reject</code> por padrão) e <code ngNonBindable>timeout</code> quando <code ngNonBindable>due</code> está definido. Mais <code ngNonBindable>error</code>.</td><td></td></tr>
+    </tbody>
+</table>
+<h3 id="step-human-task"><code ngNonBindable>human.task</code></h3>
+<p>Cria uma tarefa para pessoas (usuários, grupos ou uma permissão) e espera até que uma delas a conclua; a execução sai pela saída do resultado que a pessoa escolher.</p>
+<p>YAML: <code ngNonBindable>type: task</code>. Chaves de ligação: uma chave por resultado (<code ngNonBindable>approve</code>, <code ngNonBindable>reject</code>), <code ngNonBindable>timeout</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>title</code></td><td>string</td><td></td><td>sim</td><td>Um modelo. O que se pergunta à pessoa.</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>string</td><td></td><td></td><td>Um modelo.</td></tr>
+        <tr><td><code ngNonBindable>actors</code></td><td>object</td><td></td><td>sim</td><td>Obrigatória (verificada quando o flow é salvo). <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> e <code ngNonBindable>permission</code>; cada texto pode ser um modelo. Veja <a routerLink="/docs/flows/people">pessoas</a>.</td></tr>
+        <tr><td><code ngNonBindable>form</code></td><td>array</td><td></td><td></td><td>Uma lista de parâmetros, veja <a routerLink="/docs/flows/parameters">parâmetros</a>. As respostas chegam no resultado como <code ngNonBindable>values</code>.</td></tr>
+        <tr><td><code ngNonBindable>outcomes</code></td><td>array</td><td></td><td></td><td>Os botões: <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>style</code>. Cada nome é uma saída da etapa. Padrão: <code ngNonBindable>approve</code> e <code ngNonBindable>reject</code>. <code ngNonBindable>timeout</code> e <code ngNonBindable>error</code> não são aceitos como nomes.</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>string (duration)</td><td></td><td></td><td>Passado esse prazo, a tarefa expira e a execução sai pela saída <code ngNonBindable>timeout</code>. No máximo 30 dias.</td></tr>
+        <tr><td><code ngNonBindable>remind</code></td><td>string (duration)</td><td></td><td></td><td>Uma notificação de lembrete para os responsáveis depois desse tempo.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> uma saída por resultado (<code ngNonBindable>approve</code> e <code ngNonBindable>reject</code> por padrão) e <code ngNonBindable>timeout</code> quando <code ngNonBindable>due</code> está definido. Mais <code ngNonBindable>error</code>.</p>
+<p><strong>Resultado:</strong> <code ngNonBindable>outcome</code>, <code ngNonBindable>values</code>, <code ngNonBindable>comment</code>, <code ngNonBindable>completedBy</code>, <code ngNonBindable>completedAt</code>.</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<h2 id="group-databases">Bancos de dados (plugin <code ngNonBindable>databases</code>)</h2>
+<p>Acrescentadas pelo plugin databases. Só aparecem na lista quando esse plugin está instalado.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-databases-query"><code ngNonBindable>databases.query</code></a></td><td><code ngNonBindable>databases.query</code></td><td>Executa uma instrução SQL em um banco de dados do plugin databases.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>databases:query</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-databases-query"><code ngNonBindable>databases.query</code></h3>
+<p>Executa uma instrução SQL em um banco de dados do plugin databases. Os parâmetros são escritos como &#64;name no SQL e vinculados a partir de <code ngNonBindable>parameters</code>. Somente leitura (uma única instrução do tipo SELECT, em uma transação somente leitura quando o banco tem uma), a menos que <code ngNonBindable>write</code> esteja ativado.</p>
+<p>YAML: <code ngNonBindable>type: databases.query</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connection</code></td><td>string (database-connection)</td><td></td><td>sim</td><td>O nome de um banco de dados do plugin databases.</td></tr>
+        <tr><td><code ngNonBindable>sql</code></td><td>string</td><td></td><td>sim</td><td>Uma instrução, escrita como texto: <strong>nunca é um modelo</strong> (chaves nela dão <code ngNonBindable>sql_template</code>). <code ngNonBindable>&#64;name</code> marca um parâmetro. Sem <code ngNonBindable>write</code>, precisa ser uma única instrução SELECT, WITH, SHOW, DESCRIBE, EXPLAIN ou VALUES, sem nenhuma palavra-chave de escrita.</td></tr>
+        <tr><td><code ngNonBindable>parameters</code></td><td>object</td><td></td><td></td><td>Valores por nome, vinculados a <code ngNonBindable>&#64;name</code>. São vinculados, nunca colados no texto.</td></tr>
+        <tr><td><code ngNonBindable>maxRows</code></td><td>integer</td><td><code ngNonBindable>100</code></td><td></td><td>No YAML, <code ngNonBindable>max_rows</code>. Linhas mantidas, de 1 a 1.000. As linhas a mais são cortadas e <code ngNonBindable>truncated</code> é true.</td></tr>
+        <tr><td><code ngNonBindable>write</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>Permite uma instrução de qualquer tipo. Também exige <code ngNonBindable>databases:migrate</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>rows</code>, <code ngNonBindable>rowCount</code>, <code ngNonBindable>truncated</code>.</p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>databases:query</code>.</p>
+<p>Nenhum flow de exemplo canônico usa esta etapa. As configurações dela estão na tabela acima.</p>
+<h2 id="group-docker">Docker (plugin <code ngNonBindable>docker</code>)</h2>
+<p>Acrescentadas pelo plugin Docker.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-docker-container"><code ngNonBindable>docker.container</code></a></td><td><code ngNonBindable>docker.container</code></td><td>Inicia, para ou reinicia um contêiner.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-docker-container"><code ngNonBindable>docker.container</code></h3>
+<p>Inicia, para ou reinicia um contêiner. As regras do plugin se aplicam: um contêiner protegido, bloqueado ou oculto, ou um plugin somente leitura, fazem a etapa falhar.</p>
+<p>YAML: <code ngNonBindable>type: docker.container</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>container</code></td><td>string (docker-container)</td><td></td><td>sim</td><td>O nome ou o id de um contêiner.</td></tr>
+        <tr><td><code ngNonBindable>action</code></td><td>string: start, stop, restart</td><td><code ngNonBindable>"restart"</code></td><td>sim</td><td>As regras do plugin se aplicam: um contêiner protegido, bloqueado ou oculto, ou um plugin em modo somente leitura, faz a etapa falhar.</td></tr>
+        <tr><td><code ngNonBindable>host</code></td><td>string</td><td></td><td></td><td>Um host do plugin Docker; o local quando omitido.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; state: string &#125;</code></p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>docker:manage</code>.</p>
+<p>Nenhum flow de exemplo canônico usa esta etapa. As configurações dela estão na tabela acima.</p>
+<h2 id="group-files">Arquivos (plugin <code ngNonBindable>filesystem</code>)</h2>
+<p>Acrescentadas pelo plugin filesystem. Passam pelo armazenamento de arquivos do servidor, por isso as pastas e a regra de somente leitura dele se aplicam.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-read"><code ngNonBindable>filesystem.read</code></a></td><td><code ngNonBindable>filesystem.read</code></td><td>Lê um arquivo do armazenamento de arquivos do servidor (no máximo 1 MB).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>files:read</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-write"><code ngNonBindable>filesystem.write</code></a></td><td><code ngNonBindable>filesystem.write</code></td><td>Escreve um arquivo no armazenamento de arquivos do servidor; um arquivo existente é mantido, a menos que <code ngNonBindable>overwrite</code> esteja ativado.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>files:write</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-filesystem-read"><code ngNonBindable>filesystem.read</code></h3>
+<p>Lê um arquivo do armazenamento de arquivos do servidor (no máximo 1 MB). As regras de caminho do próprio armazenamento se aplicam.</p>
+<p>YAML: <code ngNonBindable>type: filesystem.read</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>path</code></td><td>string</td><td></td><td>sim</td><td>Um caminho no armazenamento de arquivos do servidor; as pastas e a regra de somente leitura dele se aplicam. Podem ser lidos no máximo 1 MB.</td></tr>
+        <tr><td><code ngNonBindable>encoding</code></td><td>string: utf8, base64</td><td><code ngNonBindable>"utf8"</code></td><td></td><td><code ngNonBindable>base64</code> para um arquivo binário.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; content: string, size: integer &#125;</code></p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>files:read</code>.</p>
+<p>Nenhum flow de exemplo canônico usa esta etapa. As configurações dela estão na tabela acima.</p>
+<h3 id="step-filesystem-write"><code ngNonBindable>filesystem.write</code></h3>
+<p>Escreve um arquivo no armazenamento de arquivos do servidor; um arquivo existente é mantido, a menos que <code ngNonBindable>overwrite</code> esteja ativado. As regras de caminho do próprio armazenamento se aplicam.</p>
+<p>YAML: <code ngNonBindable>type: filesystem.write</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>path</code></td><td>string</td><td></td><td>sim</td><td>Um caminho no armazenamento de arquivos do servidor.</td></tr>
+        <tr><td><code ngNonBindable>content</code></td><td>string</td><td></td><td>sim</td><td>No máximo 10 MB.</td></tr>
+        <tr><td><code ngNonBindable>encoding</code></td><td>string: utf8, base64</td><td><code ngNonBindable>"utf8"</code></td><td></td><td><code ngNonBindable>base64</code> quando o conteúdo são dados binários escritos como texto.</td></tr>
+        <tr><td><code ngNonBindable>overwrite</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>Um arquivo existente faz a etapa falhar, a menos que seja true.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; size: integer &#125;</code></p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>files:write</code>.</p>
+<p>Nenhum flow de exemplo canônico usa esta etapa. As configurações dela estão na tabela acima.</p>
+<h2 id="group-jobs">Jobs (plugin <code ngNonBindable>jobs</code>)</h2>
+<p>Acrescentada pelo plugin jobs.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></a></td><td><code ngNonBindable>jobs.trigger</code></td><td>Inicia agora um job do plugin jobs.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></h3>
+<p>Inicia agora um job do plugin jobs. Com "Wait for the run", a etapa termina quando a execução do job termina e falha quando o job falha.</p>
+<p>YAML: <code ngNonBindable>type: jobs.trigger</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>job</code></td><td>string (job)</td><td></td><td>sim</td><td>O id ou o nome de um job.</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>object</td><td></td><td></td><td>Os valores dos parâmetros do job; os modelos são renderizados. Os padrões preenchem o resto.</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>Com <code ngNonBindable>true</code>, a etapa termina quando a execução do job termina e falha quando ela falha.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; runId &#125;</code>; com <code ngNonBindable>wait</code>, também <code ngNonBindable>status</code>. Quando o job só ficou na fila atrás de um em execução e <code ngNonBindable>wait</code> está desativado: <code ngNonBindable>&#123; runId: null, queued: true &#125;</code>.</p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>jobs:manage</code>.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<h2 id="group-messaging">Mensagens (plugin <code ngNonBindable>messaging</code>)</h2>
+<p>Acrescentada pelo plugin messaging.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-messaging-send"><code ngNonBindable>messaging.send</code></a></td><td><code ngNonBindable>messaging.send</code></td><td>Envia uma mensagem de e-mail, SMS, push ou chat pelo plugin messaging (entra na fila; o log de entregas mostra o que aconteceu).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-messaging-send"><code ngNonBindable>messaging.send</code></h3>
+<p>Envia uma mensagem de e-mail, SMS, push ou chat pelo plugin messaging (entra na fila; o log de entregas mostra o que aconteceu).</p>
+<p>YAML: <code ngNonBindable>type: messaging.send</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>channel</code></td><td>string: email, sms, push, chat</td><td></td><td>sim</td><td><code ngNonBindable>email</code>, <code ngNonBindable>sms</code>, <code ngNonBindable>push</code> ou <code ngNonBindable>chat</code>.</td></tr>
+        <tr><td><code ngNonBindable>to</code></td><td>string</td><td></td><td>sim</td><td>Um endereço, token de dispositivo ou id de chat; uma lista separada por vírgulas para vários.</td></tr>
+        <tr><td><code ngNonBindable>subject</code></td><td>string</td><td></td><td></td><td></td></tr>
+        <tr><td><code ngNonBindable>body</code></td><td>string</td><td></td><td></td><td>O texto da mensagem</td></tr>
+        <tr><td><code ngNonBindable>template</code></td><td>string</td><td></td><td></td><td>Uma chave de modelo do plugin messaging, usada com <code ngNonBindable>data</code>.</td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>Os valores do modelo.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; messageId: string &#125;</code></p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>messaging:send</code>.</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="tell_customer"></docs-flow-example>
+<h2 id="group-reports">Relatórios (plugin <code ngNonBindable>reports</code>)</h2>
+<p>Acrescentada pelo plugin reports.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-reports-generate"><code ngNonBindable>reports.generate</code></a></td><td><code ngNonBindable>reports.generate</code></td><td>Executa um relatório com estes parâmetros.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>reports:run</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-reports-generate"><code ngNonBindable>reports.generate</code></h3>
+<p>Executa um relatório com estes parâmetros. Com um formato, a etapa também gera o arquivo e responde com um link de download (válido por 24 horas); um formato que só um worker consegue gerar faz a etapa falhar com format_unavailable (que nomeia os formatos que funcionam).</p>
+<p>YAML: <code ngNonBindable>type: reports.generate</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>report</code></td><td>string (report)</td><td></td><td>sim</td><td>O id do relatório.</td></tr>
+        <tr><td><code ngNonBindable>parameters</code></td><td>object</td><td></td><td></td><td>Os parâmetros do relatório. Um intervalo de datas é <code ngNonBindable>&#123; from, to &#125;</code> ou um preset como <code ngNonBindable>last-7-days</code>; os modelos são renderizados.</td></tr>
+        <tr><td><code ngNonBindable>format</code></td><td>string</td><td></td><td></td><td>Deixe vazio para só executar o relatório. <code ngNonBindable>csv</code> e <code ngNonBindable>xlsx</code> são gerados na própria etapa; um formato que só um worker consegue gerar faz a etapa falhar com <code ngNonBindable>format_unavailable</code>.</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>true</code></td><td></td><td>A execução sempre termina dentro da etapa.</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>runId</code>, <code ngNonBindable>status</code> e, com um formato, <code ngNonBindable>fileId</code> e <code ngNonBindable>url</code> (um link de download válido por 24 horas).</p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>reports:run</code>.</p>
+<p>Nenhum flow de exemplo canônico usa esta etapa. As configurações dela estão na tabela acima.</p>
+<h2 id="group-tasks">Tarefas (plugin <code ngNonBindable>tasks</code>)</h2>
+<p>Acrescentadas pelo plugin tasks, quando os dois plugins estão no servidor. Elas agem como o flow, que precisa de <code ngNonBindable>tasks:use</code> e de ser membro de cada projeto em que trabalha. As configurações, os resultados, as saídas e os erros delas estão em <a routerLink="/docs/tasks/flows-and-tasks" fragment="steps">Flows e tarefas</a>.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.create</code></td><td><code ngNonBindable>tasks.create</code></td><td>Cria uma tarefa em um projeto (uma só vez, mesmo que a etapa seja repetida).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.update</code></td><td><code ngNonBindable>tasks.update</code></td><td>Altera os campos, as pessoas ou os rótulos de uma tarefa.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.move</code></td><td><code ngNonBindable>tasks.move</code></td><td>Move uma tarefa para um status do seu projeto.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code></td><td><code ngNonBindable>tasks.comment</code></td><td>Adiciona um comentário a uma tarefa.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.wait</code></td><td><code ngNonBindable>tasks.wait</code></td><td>Espera, sem consultas repetidas, até que uma tarefa chegue a um status ou a uma categoria.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>deleted</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+    </tbody>
+</table>
+<h2 id="group-users">Usuários (plugin <code ngNonBindable>users</code>)</h2>
+<p>Acrescentada pelo plugin users.</p>
+<table>
+    <thead>
+        <tr><th>Etapa</th><th><code ngNonBindable>type</code> no YAML</th><th>O que faz</th><th>Saídas</th><th>O flow precisa conceder</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-users-notify"><code ngNonBindable>users.notify</code></a></td><td><code ngNonBindable>users.notify</code></td><td>Envia uma notificação aos usuários indicados, aos membros dos grupos indicados e a quem tem uma permissão (resolvidos quando a etapa é executada).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>users:read</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-users-notify"><code ngNonBindable>users.notify</code></h3>
+<p>Envia uma notificação aos usuários indicados, aos membros dos grupos indicados e a quem tem uma permissão (resolvidos quando a etapa é executada). Só essas pessoas a veem na Console.</p>
+<p>YAML: <code ngNonBindable>type: users.notify</code>. Chaves de ligação: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Tipo</th><th>Padrão</th><th>Obrigatória</th><th>Observações</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>actors</code></td><td>object</td><td></td><td>sim</td><td><code ngNonBindable>users</code> (ids ou nomes), <code ngNonBindable>groups</code> e <code ngNonBindable>permission</code>. Uma permissão é resolvida pelos grupos que a têm.</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>string</td><td></td><td>sim</td><td></td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td></td><td></td></tr>
+        <tr><td><code ngNonBindable>link</code></td><td>string</td><td></td><td></td><td>Um caminho da Console ou um endereço http(s).</td></tr>
+    </tbody>
+</table>
+<p><strong>Saídas:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Resultado:</strong> <code ngNonBindable>&#123; count: integer &#125;</code></p>
+<p><strong>O flow precisa conceder:</strong> <code ngNonBindable>users:read</code>.</p>
+<p>Nenhum flow de exemplo canônico usa esta etapa. As configurações dela estão na tabela acima.</p>

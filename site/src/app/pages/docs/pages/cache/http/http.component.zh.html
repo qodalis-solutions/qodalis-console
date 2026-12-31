@@ -1,0 +1,79 @@
+<!-- source: 5e25349df44b6c0a -->
+<h1>HTTP 缓存与响应缓存</h1>
+<p>有两样东西可以加快 HTTP 响应。<strong>辅助函数</strong>让路由通过 ETag 和 <code ngNonBindable>Cache-Control</code> 表明“内容没有变化”。<strong>响应缓存</strong>则在服务器上存储公开 GET 路由的完整响应。</p>
+<h2 id="helpers">HTTP 辅助函数</h2>
+<p>位于 <code ngNonBindable>@qodalis/server-abstractions</code> 中：</p>
+<table>
+    <thead>
+        <tr><th>辅助函数</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>qdEtag(body)</code></td><td>强 ETag：取响应体 SHA-256 的前 16 个字节，用 base64url 编码，并加引号</td></tr>
+        <tr><td><code ngNonBindable>qdWeakEtag(version)</code></td><td><code ngNonBindable>W/"&lt;version&gt;"</code></td></tr>
+        <tr><td><code ngNonBindable>QdCacheControl</code></td><td>现成的头：<code ngNonBindable>publicShort</code>（<code ngNonBindable>public, max-age=60, stale-while-revalidate=300</code>）、<code ngNonBindable>revalidate</code>（<code ngNonBindable>private, max-age=0, must-revalidate</code>）、<code ngNonBindable>noStore</code>（<code ngNonBindable>private, no-store</code>）、<code ngNonBindable>immutable</code>（<code ngNonBindable>public, max-age=31536000, immutable</code>）</td></tr>
+        <tr><td><code ngNonBindable>qdNotModified(headers, &#123; etag?, lastModified? &#125;)</code></td><td><code ngNonBindable>If-None-Match</code> 匹配时返回 true（弱比较，可以是列表或 <code ngNonBindable>*</code>）。只有在没有 <code ngNonBindable>If-None-Match</code> 时才会读取 <code ngNonBindable>If-Modified-Since</code></td></tr>
+        <tr><td><code ngNonBindable>qdSendCached(req, res, &#123; etag?, lastModified?, cacheControl, vary? &#125;, send)</code></td><td>设置这些头；内容没有变化时（GET 和 HEAD）返回不带响应体的 <code ngNonBindable>304</code>，否则调用 <code ngNonBindable>send</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>qdSendCached(req, res, &#123; etag: qdEtag(body), cacheControl: QdCacheControl.revalidate &#125;, () =&gt; res.json(data));</code></pre>
+</div>
+<p>Console 的静态文件、flows 和 jobs 的架构（schema）路由，以及公开的内容 API 都使用它们。<code ngNonBindable>/qd/admin/assets/</code> 下的文件（名称带哈希），以及带 <code ngNonBindable>?v=</code> 哈希请求的 Console 模块，都是 <code ngNonBindable>immutable</code>；<code ngNonBindable>index.html</code> 不会在不重新验证的情况下被缓存。</p>
+<h2 id="response">响应缓存</h2>
+<p><code ngNonBindable>qdResponseCache(&#123; cache, ttl, tags &#125;)</code> 存储 <strong>GET</strong> 或 HEAD 路由的完整响应，并在其过期或某个标签被删除之前一直重复提供。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>router.get('/articles', qdResponseCache(&#123; cache, ttl: 60, tags: ['content:articles'] &#125;), handler);</code></pre>
+</div>
+<p>命中时，它返回存储的状态、类型、响应体、<code ngNonBindable>ETag</code>、<code ngNonBindable>Cache-Control</code>、<code ngNonBindable>Vary</code>、<code ngNonBindable>Age</code> 和 <code ngNonBindable>X-Cache: HIT</code>；对匹配的条件请求返回 <code ngNonBindable>304</code>。未命中时返回 <code ngNonBindable>X-Cache: MISS</code>。键的格式是 <code ngNonBindable>http:GET:&lt;path&gt;?&lt;query sorted by name then value&gt;|&lt;values of the vary headers&gt;</code>。<code ngNonBindable>Accept-Language</code> 会改变键；<code ngNonBindable>Accept-Encoding</code> 从不改变（响应体以未压缩形式存储）。</p>
+<h2 id="never">它从不缓存什么</h2>
+<p>这条规则保证一个人的响应不会落到另一个人手里。</p>
+<ul>
+    <li>带有 <code ngNonBindable>Authorization</code>、<code ngNonBindable>Cookie</code> 或 <code ngNonBindable>X-Api-Key</code> 的请求，或来自已登录调用方的请求，<strong>既不存入缓存，也不从缓存提供</strong>。它直接穿过，也没有 <code ngNonBindable>X-Cache</code> 头。</li>
+    <li>GET 和 HEAD 以外的方法。</li>
+    <li>状态不是 <code ngNonBindable>200</code> 的响应、设置 cookie 的响应、<code ngNonBindable>private</code>、<code ngNonBindable>no-store</code> 或 <code ngNonBindable>no-cache</code> 的响应，以及超过条目限制（1 MB）的响应。</li>
+</ul>
+<h2 id="public">公开 API 路由</h2>
+<p>公开 API 的调用方带有宿主令牌，所以按上面的规则，这里永远无法缓存。公开 API 插件有自己的选项，它放在守卫检查完令牌并计入请求<strong>之后</strong>：</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// the guard's own option: the entry belongs to the token
+cli.app.get('/v1/rates', publicApi.guard('rates:read', &#123; cache: &#123; ttl: 60 &#125; &#125;), handler);
+// or, after every guard of the route
+cli.app.get('/v1/rates', publicApi.guard('rates:read'), publicApi.cached(&#123; ttl: 60, tags: ['rates'] &#125;), handler);</code></pre>
+</div>
+<ul>
+    <li>默认情况下，条目属于<strong>该令牌</strong>（令牌 id 是键的一部分），所以一个调用方永远收不到另一个调用方的响应。</li>
+    <li><code ngNonBindable>shared: true</code> 让该路由的所有令牌共用一个条目。这等于你声明：响应与请求者是谁无关。</li>
+    <li>带有 <code ngNonBindable>Cookie</code> 的请求从不缓存，没有令牌 id 的请求也从不缓存。</li>
+    <li>在缓存之后才运行的守卫，无法阻止它存储。</li>
+</ul>
+<h2 id="invalidate">失效</h2>
+<p>给条目打上标签，数据变化时删除该标签：<code ngNonBindable>cache.deleteByTag('content:articles')</code>，或者用 <code ngNonBindable>invalidateOn</code> 让事件来完成。content 插件给它的公开端点打上 <code ngNonBindable>content:articles</code> 和 <code ngNonBindable>content:article:&lt;slug&gt;</code> 标签，并在内容每次变化时丢弃它们。</p>
+<h2 id="python">Python 示例</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_abstractions import QdCacheControl, QdResponseCacheMiddleware, qd_etag, qd_send_cached
+
+@app.get("/rates")
+async def rates(request: Request, response: Response):
+    body = load_rates()
+    if await qd_send_cached(request, response, etag=qd_etag(json.dumps(body)), cache_control=QdCacheControl.REVALIDATE, send=lambda: None):
+        return Response(status_code=304, headers=dict(response.headers))   # nothing changed: no body
+    return body
+
+# The response cache is an ASGI middleware: it stores the GET answers its match function accepts
+app.add_middleware(QdResponseCacheMiddleware, cache=cache, ttl=60, tags=["content:articles"], match=lambda r: r["path"].startswith("/articles"))</code></pre>
+</div>
+<p>规则相同：它从不存储带有 <code ngNonBindable>Authorization</code>、<code ngNonBindable>Cookie</code> 或 <code ngNonBindable>X-Api-Key</code> 的请求，并返回 <code ngNonBindable>X-Cache: HIT</code> 或 <code ngNonBindable>MISS</code>。Python 的公开 API 插件目前在其守卫上还没有缓存选项。</p>
+<h2 id="dotnet">.NET</h2>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// ETag and 304: QdHttpCache.Etag, WeakEtag, NotModified; Cache-Control values in QdCacheControl
+// The response cache keeps the GET and HEAD answers of a route, never one with a credential
+[HttpGet("/articles")]
+[QdResponseCache(Ttl = 60, Tags = ["content:articles"])]
+public IActionResult Articles() =&gt; Ok(LoadArticles());</code></pre>
+</div>
+<p>规则相同：<code ngNonBindable>[QdResponseCache]</code> 从不存储或提供带有 <code ngNonBindable>Authorization</code>、<code ngNonBindable>Cookie</code> 或 <code ngNonBindable>X-Api-Key</code> 的请求，或来自已登录调用方的请求；只保留不带 cookie 的 200 响应；并返回 <code ngNonBindable>X-Cache: HIT</code> 或 <code ngNonBindable>MISS</code> 以及 <code ngNonBindable>Age</code>。公开 API 的 action 通过 <code ngNonBindable>[RequirePublicApi("rates:read", CacheSeconds = 60, CacheTags = ["rates"])]</code> 启用缓存（除非设置 <code ngNonBindable>CacheShared</code>，否则每个令牌一个条目）。缓存的键和上面的规则，由三个服务器共用的测试向量来检查。</p>

@@ -1,0 +1,81 @@
+<!-- source: 759575424a62889c -->
+<h1>Votre premier site</h1>
+<p>
+    Cette page construit un petit site à partir de rien et le met en ligne. Elle s’adresse à une personne qui a la Console
+    ouverte et le plugin site installé. Il vous faut les permissions <code ngNonBindable>site:admin</code> (pour créer un site) et
+    <code ngNonBindable>site:publish</code> ; un compte du groupe <code ngNonBindable>admin</code> les a.
+</p>
+
+<h2 id="create">1. Créer le site</h2>
+<ol>
+    <li>Ouvrez <strong>Site</strong> dans la barre latérale. Vous voyez la liste des sites, ou « Aucun site pour l’instant ».</li>
+    <li>Choisissez <strong>Nouveau site</strong>. Une boîte de dialogue à étapes s’ouvre.</li>
+    <li><strong>Nom</strong> : saisissez le nom du site, par exemple <em>Garden Studio</em>.</li>
+    <li>
+        <strong>Adresse</strong> : choisissez où le site est servi. Pour un premier essai, choisissez <em>Sous un chemin sur ce serveur</em>
+        et gardez le chemin que propose la boîte de dialogue, tiré du nom (<code ngNonBindable>/garden-studio</code>). La boîte affiche
+        <em>Votre site sera à l’adresse :</em> suivi de l’adresse complète. Voir <a routerLink="/docs/site/addresses">Adresses et hôtes</a> pour les autres choix.
+    </li>
+    <li>
+        <strong>Choisissez un thème</strong> et, si le thème propose des pages prêtes, choisissez celles que vous voulez. Si vous ne choisissez aucun thème, ou si le serveur n’en a aucun,
+        cette étape devient <strong>Point de départ</strong>, avec quatre modèles : Vide, Page d’atterrissage, Entreprise et Blog.
+    </li>
+    <li><strong>Récapitulatif</strong>, puis créez. La Console écrit la page d’accueil, les pages, le menu, l’en-tête et le pied de page, et ouvre le site.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-new-site.webp" alt="La boîte de dialogue Nouveau site à l’étape Adresse, avec l’adresse que le site aura" loading="lazy" />
+    <figcaption>La boîte Nouveau site : son étape Adresse</figcaption>
+</figure>
+<p>Ce que vous voyez : la <strong>Vue d’ensemble</strong> du site, avec ses pages et un état qui indique que rien n’est encore publié.</p>
+
+<h2 id="edit">2. Modifier la page d’accueil</h2>
+<ol>
+    <li>Ouvrez <strong>Pages</strong> dans la navigation du site et choisissez la page d’accueil. Vous voyez la page avec ses blocs et un aperçu.</li>
+    <li>Cliquez sur un texte de la page et modifiez-le. Votre modification est un brouillon : les visiteurs ne la voient pas encore.</li>
+    <li>Ajoutez un bloc avec le sélecteur de blocs, par exemple un <em>cta</em> (appel à l’action), et remplissez ses champs.</li>
+    <li>Enregistrez. La page est maintenant <em>modifiée</em> : enregistrée après sa dernière publication (ou <em>brouillon</em> si elle n’a jamais été publiée).</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-page-editor.webp" alt="L’éditeur de pages : le plan des blocs, l’aperçu de la page et les paramètres du bloc sélectionné" loading="lazy" />
+    <figcaption>L’éditeur de pages</figcaption>
+</figure>
+<p>Plus sur les blocs : <a routerLink="/docs/site/pages-and-blocks">Pages et blocs</a>.</p>
+
+<h2 id="publish">3. Publier</h2>
+<ol>
+    <li>Choisissez <strong>Publier le site…</strong>. Une boîte de dialogue s’ouvre.</li>
+    <li>Ajoutez une note si vous le souhaitez et confirmez. Tout le site est construit.</li>
+    <li>Vous voyez <em>La version 1 est en ligne</em>. Si la construction a produit des avertissements, la boîte de dialogue les liste.</li>
+</ol>
+<p>Ouvrez l’adresse que vous avez vue dans la boîte de dialogue de l’étape 1. Vous voyez votre site.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-done.webp" alt="La boîte de dialogue de publication après une publication réussie : la version 1 est en ligne" loading="lazy" />
+    <figcaption>La publication de la première version</figcaption>
+</figure>
+
+<h2 id="when-it-does-not-work">Quand quelque chose ne marche pas</h2>
+<ul>
+    <li><strong>L’adresse répond 404.</strong> Rien n’est encore publié, ou le chemin est faux. Vérifiez la section <em>Adresse</em> du site.</li>
+    <li><strong>Un nom de domaine est refusé.</strong> Un serveur sans connexion n’accepte que les noms d’hôte qu’il connaît. Ajoutez le nom à <code ngNonBindable>allowedHosts</code> ou à <code ngNonBindable>QD_ALLOWED_HOSTS</code>. Voir <a routerLink="/docs/site/addresses">Adresses et hôtes</a>.</li>
+    <li><strong>La publication échoue sur un serveur Python ou .NET.</strong> C’est la Console qui y construit le site : voir <a routerLink="/docs/site/python-and-dotnet">Serveurs Python et .NET</a>.</li>
+</ul>
+
+<h2 id="next">Pour continuer</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Pages et blocs</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Thèmes</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Formulaires et envois</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publication et versions</span>
+    </a>
+</div>

@@ -1,0 +1,44 @@
+<!-- source: 7a52155bcf734c02 -->
+<h1>Qué ocurre al actualizar</h1>
+<p>Un servidor que ya ejecuta plugins con una cadena de conexión propia no pierde nada al pasar a las conexiones. <strong>Cada plugin sigue usando el almacenamiento que usaba antes</strong>, y no se mueve ni se crea a tus espaldas nada que un plugin empiece a usar por su cuenta.</p>
+<h2 id="short">La versión corta</h2>
+<ol>
+    <li>Haz primero una copia de seguridad de la carpeta de datos. Un servidor anterior a esta versión no puede leer los ajustes que pasaron a la bóveda. Los archivos que debes copiar son <code ngNonBindable>connections.json</code> (<code ngNonBindable>QD_CONNECTIONS_FILE</code> lo cambia de sitio), <code ngNonBindable>data-explorer/sources.json</code>, <code ngNonBindable>secrets.json</code>, <code ngNonBindable>secrets.key</code>, <code ngNonBindable>secret-mounts.json</code> y <code ngNonBindable>secrets-usage.json</code>; un almacén de ajustes compartido contiene él mismo los mismos registros.</li>
+    <li>Actualiza el servidor y arráncalo. Cada plugin que tenía una cadena de conexión se convierte <strong>una sola vez</strong>, cuando se carga: su cadena de conexión pasa a ser una conexión, su contraseña pasa a la bóveda y el ajuste del plugin nombra ahora esa conexión.</li>
+    <li>Abre <strong>Sistema &gt; Conexiones</strong>: las conexiones que creó la actualización están ahí, con el nombre del plugin (o del origen, en el caso de un proveedor del explorador de datos).</li>
+    <li>No hace falta hacer nada. Cambia un ajuste a otra conexión cuando quieras.</li>
+</ol>
+<h2 id="converted">Qué se convierte</h2>
+<table>
+    <thead>
+        <tr><th>Antes</th><th>Después</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>La cadena de conexión del plugin <code ngNonBindable>databases</code></td><td>Una conexión con el nombre de su ajuste <code ngNonBindable>name</code> (por defecto <code ngNonBindable>main</code>) del tipo del dialecto</td></tr>
+        <tr><td>Los ajustes de un proveedor del explorador de datos (un origen)</td><td>Una conexión y un <strong>origen guardado</strong> con el mismo nombre, con su descripción, solo lectura, tiempo límite y límite de filas</td></tr>
+        <tr><td>La URL de <code ngNonBindable>cache-redis</code> y <code ngNonBindable>events-rabbitmq</code>, la cadena de conexión de <code ngNonBindable>users-postgres</code></td><td>Una conexión con el nombre del plugin, y el ajuste <code ngNonBindable>connection</code> del plugin la nombra</td></tr>
+        <tr><td>Las cadenas de conexión de los plugins <code ngNonBindable>*-efcore</code> de .NET y de los plugins de controladores</td><td>Una conexión cada una; las cadenas idénticas de un mismo tipo comparten una conexión</td></tr>
+        <tr><td>Un ajuste que ya contenía el nombre de una base de datos</td><td>Se deja como está</td></tr>
+    </tbody>
+</table>
+<p>Los valores secretos (contraseñas, cadenas de conexión) pasan a la bóveda como secretos gestionados de las nuevas conexiones, y el ajuste antiguo se borra. Los demás ajustes secretos en texto plano esperan hasta que pulses <strong>Moverlos a la bóveda</strong> en la pestaña Secretos (o ejecutes <code ngNonBindable>secrets migrate</code>).</p>
+<h2 id="nothing-moves">Por qué no se mueve nada</h2>
+<p>Un ajuste <code ngNonBindable>connection</code> vacío significa «la predeterminada de su clase». En un servidor actualizado, eso haría que un plugin que guardaba sus datos en memoria pasara de repente a usar una base de datos en cuanto existiera una conexión. Por eso la actualización escribe un <strong>valor explícito</strong> en cada ajuste de conexión de cada plugin que ya existía:</p>
+<ul>
+    <li>el nombre de la conexión en que se convirtió su valor antiguo; o</li>
+    <li>el nombre que ya contenía, tal cual; o</li>
+    <li>nada, cuando el host da el valor en código (la opción de código sigue prevaleciendo); o</li>
+    <li><strong>Ninguna</strong>, que significa <em>lo que el plugin hacía antes</em>: sus datos siguen en memoria o en su propio archivo, o sigue necesitando configuración. <code ngNonBindable>events-database</code> conserva su antigua predeterminada, escrita como el nombre explícito <code ngNonBindable>main</code>.</li>
+</ul>
+<p>Las conexiones que crea la actualización se crean <strong>sin convertirse en la predeterminada</strong>. Cuando se han actualizado todos los plugins de ese arranque, cada clase que tiene conexiones guardadas y ninguna predeterminada recibe como predeterminada la primera que se creó. Para entonces todos los plugins existentes tienen un valor explícito, de modo que esa predeterminada solo sirve a los plugins que instales <strong>más adelante</strong> y a los servidores nuevos, donde un ajuste vacío significa la predeterminada.</p>
+<p>En el selector de un plugin, <strong>Predeterminada (nombre)</strong> sigue a la conexión que sea la predeterminada de la clase (cambia la predeterminada y el plugin la sigue), y <strong>Ninguna</strong> significa ninguna conexión, de modo que el plugin sigue haciendo lo que hacía antes. Un plugin instalado después de la actualización empieza en <strong>Predeterminada</strong>.</p>
+<p>Una base de datos declarada en código sigue resolviéndose a sí misma aunque más adelante crees una conexión guardada con el mismo nombre (crear una con ese nombre se rechaza).</p>
+<h2 id="know">Conviene saber</h2>
+<ul>
+    <li><strong>Una vez por plugin.</strong> La conversión se registra por plugin y no se vuelve a ejecutar para él. Un plugin instalado después de la actualización no tiene nada que convertir y solo se registra.</li>
+    <li><strong>Una versión antigua de un plugin</strong> que no conoce las conexiones conserva sus propios ajustes, y lo que registra (un origen del explorador de datos, una base de datos) aparece como procedente de un plugin, de solo lectura. La conversión ocurre cuando lo actualizas a una versión que declara los nuevos ajustes.</li>
+    <li><strong>Un fallo deja los ajustes antiguos en su sitio.</strong> Si falla la conversión de un plugin, se siguen usando sus ajustes antiguos, no se registra y el siguiente arranque lo intenta de nuevo. El servidor arranca igualmente.</li>
+    <li><strong>Los datos no se mueven.</strong> Solo se escriben ajustes y conexiones. Si un plugin usaba un archivo JSON o la memoria, lo sigue haciendo hasta que le elijas una conexión.</li>
+    <li><strong>Las opciones en código</strong> con las claves antiguas (<code ngNonBindable>connectionString</code> y <code ngNonBindable>dialect</code> para una base de datos, <code ngNonBindable>url</code> para <code ngNonBindable>cache-redis</code>) siguen funcionando en esta versión: el plugin las convierte en una conexión declarada en código y registra una advertencia de obsolescencia una sola vez.</li>
+    <li>Si los plugins de un arranque son anteriores a las conexiones se decide <strong>una vez para todo el servidor</strong>: un servidor nuevo empieza su era en su primer arranque (todos los plugins son nuevos), y un servidor que ya existía mantiene cada plugin en lo que usaba hasta que se haya actualizado.</li>
+</ul>

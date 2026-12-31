@@ -1,0 +1,139 @@
+<!-- source: 43cfe90e6958fed6 -->
+<h1>レポート</h1>
+<p><strong>レポート</strong>は、データの取得元、パラメーター、表示方法を一度定義すれば、Qodalis Console で表示し、複数の形式でダウンロードし、スケジュールで送信できます。レポートは<strong>コード</strong>（ホストアプリや別のプラグイン）から、または <strong>Console</strong> から（管理者が作成。デプロイ不要）用意できます。Reports プラグインは一度ビルドすれば、Node、.NET、Python のどのサーバーでも同じように動きます。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/reports-list.webp" alt="Console のレポートページ: 検索、カテゴリフィルター、お気に入り、作成元バッジのある一覧" loading="lazy" />
+    <figcaption>レポート一覧: コード由来のレポートには「コード由来」バッジが付きます</figcaption>
+</figure>
+<p>レポートは次の要素でできています。</p>
+<ul>
+    <li><strong>パラメーター</strong>: 表示する人が選ぶ値（期間、状態、件数の上限など）。</li>
+    <li><strong>データセット</strong>: 名前付きの行のテーブル。それぞれ<strong>データプロバイダー</strong>（データエクスプローラーの SQL ソース、コードのハンドラー、自作のプロバイダー）を通して読み込みます。</li>
+    <li><strong>ブロック</strong>: データセットを 12 列のグリッドに表示する方法。<strong>stat</strong>（比較とスパークライン付きの数値）、<strong>table</strong>、<strong>chart</strong>、<strong>text</strong> があります。</li>
+</ul>
+<p>数値の計算はサーバーが一度だけ行います（日別・週別の集計、集約、上位 N、パーセンテージ）。そのため、Console、ターミナル、すべてのエクスポート、スケジュール送信のメールで同じ数字が表示されます。</p>
+<h2 id="what-you-get">使えるもの</h2>
+<table>
+    <thead>
+        <tr><th>場所</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>レポートページ（グループ <em>Insights</em>）: 一覧、ビューアー、ビジュアルビルダーと SQL ビルダー、スケジュール、概要への固定。<a routerLink="/docs/reports/console">Console のレポート</a>をご覧ください。</td></tr>
+        <tr><td>ダウンロード</td><td>CSV、JSON、HTML、SVG は標準で対応。XLSX は <code ngNonBindable>reports-xlsx</code>、PDF と PNG は <code ngNonBindable>reports-pdf</code> で対応します。<a routerLink="/docs/reports/exports">エクスポート</a>をご覧ください。</td></tr>
+        <tr><td>スケジュール</td><td>タイムゾーン付きの cron。独自の hook またはメッセージングプラグインで、添付ファイルまたは署名付きリンクとして配信します。<a routerLink="/docs/reports/schedules">スケジュール</a>をご覧ください。</td></tr>
+        <tr><td>ターミナル</td><td><code ngNonBindable>reports list</code>、<code ngNonBindable>run</code>、<code ngNonBindable>export</code>、そしてウィザードまたはフラグでレポートを作成する <code ngNonBindable>reports create</code>。<a routerLink="/docs/reports/terminal-and-mcp">ターミナルと MCP</a>をご覧ください。</td></tr>
+        <tr><td>MCP</td><td>AI クライアントがレポートの読み取り、実行、作成に使うツール。</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/reports</code>。<a routerLink="/docs/reports/api">API リファレンス</a>をご覧ください。</td></tr>
+    </tbody>
+</table>
+<h2 id="install">インストール</h2>
+<p>Reports はサーバープラグインで、ほかのプラグインと同じくプラグインストアからインストールします。Reports がないサーバーには、レポートページも <code ngNonBindable>reports</code> コマンドも <code ngNonBindable>/reports</code> ルートもありません。</p>
+<table>
+    <thead>
+        <tr><th>パッケージ</th><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Reports（必須）</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports</code></td><td><code ngNonBindable>qodalis-server-plugin-reports</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports</code></td></tr>
+        <tr><td>Excel エクスポート</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-xlsx</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-xlsx</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Xlsx</code></td></tr>
+        <tr><td>PDF と PNG のエクスポート</td><td><code ngNonBindable>&#64;qodalis/server-plugin-reports-pdf</code></td><td><code ngNonBindable>qodalis-server-plugin-reports-pdf</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.Pdf</code></td></tr>
+        <tr><td>データベースへの保存</td><td><code ngNonBindable>database</code> 設定</td><td><code ngNonBindable>qodalis-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.EfCore</code></td></tr>
+    </tbody>
+</table>
+<p>プラグインストア（Console のプラグインページ、<em>Store</em> タブ）で <code ngNonBindable>reports</code> を選び、その形式が必要なら <code ngNonBindable>reports-xlsx</code> と <code ngNonBindable>reports-pdf</code> も選びます。コードからは次のとおりです。</p>
+<div class="code-block">
+    <span class="code-label">bash Node</span>
+    <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-reports &#64;qodalis/server-plugin-reports-xlsx &#64;qodalis/server-plugin-reports-pdf</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash Python</span>
+    <pre ngNonBindable><code>pip install qodalis-server-plugin-reports qodalis-server-plugin-reports-xlsx qodalis-server-plugin-reports-pdf
+pip install "qodalis-server-plugin-reports[database]"   # keep reports in a database of the databases plugin</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">bash .NET</span>
+    <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Reports
+dotnet add package Qodalis.Server.Plugin.Reports.Xlsx
+dotnet add package Qodalis.Server.Plugin.Reports.Pdf
+dotnet add package Qodalis.Server.Plugin.Reports.EfCore   # reports kept in a database</code></pre>
+</div>
+<p>プラグインは、サーバーにある利用可能なサービスを自動で選び、なくても動作します。<strong>jobs</strong> プラグインがスケジュールを実行し、<strong>messaging</strong> プラグインが配信し、<strong>データエクスプローラー</strong>（ソースの有無にかかわらず常に存在）が SQL データセットのデータになり、<strong>databases</strong> プラグインがレポートを保存できます。データベースがない場合、Console で作ったレポート、実行履歴、スケジュールはメモリ上にあり、再起動すると失われます。</p>
+<h2 id="your-first-report-in-five-minutes">5 分で最初のレポートを作る</h2>
+<p>このレポートは、データエクスプローラーの SQL ソース（ここでは <code ngNonBindable>main</code> という名前）から、1 日あたりの注文数を数えます。パラメーターは期間の 1 つ、データセットも 1 つで、stat とグラフを表示します。</p>
+<div class="code-block">
+    <span class="code-label">json Definition</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "orders-per-day",
+  "title": "Orders per day",
+  "category": "Sales",
+  "parameters": [
+    &#123; "key": "range", "label": "Period", "type": "dateRange", "default": "last-30-days" &#125;
+  ],
+  "datasets": [
+    &#123;
+      "id": "daily",
+      "source": &#123;
+        "provider": "data-explorer",
+        "source": "main",
+        "query": "SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"
+      &#125;,
+      "columns": [
+        &#123; "key": "day", "type": "date", "label": "Day" &#125;,
+        &#123; "key": "orders", "type": "integer", "label": "Orders" &#125;
+      ]
+    &#125;
+  ],
+  "blocks": [
+    &#123; "id": "total", "type": "stat", "dataset": "daily", "value": "orders", "aggregate": "sum", "label": "Orders", "compare": "previous-period", "width": 4 &#125;,
+    &#123; "id": "trend", "type": "chart", "dataset": "daily", "title": "Orders per day", "width": 8,
+      "chart": &#123; "kind": "line", "x": "day", "series": [&#123; "column": "orders", "label": "Orders" &#125;] &#125; &#125;
+  ]
+&#125;</code></pre>
+</div>
+<p>サーバーに取り込む方法は 3 つあります。</p>
+<p><strong>1. Console で。</strong>レポートページで<em>新規レポート</em>を選ぶか、<em>JSON をインポート</em>で JSON を貼り付けます。ソースを選び、クエリを書くか組み立て、ブロックを追加して、保存します。</p>
+<p><strong>2. ターミナルで。</strong> JSON を <code ngNonBindable>reports import</code> に貼り付けます。</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports import --json '&#123;"id":"orders-per-day","title":"Orders per day","parameters":[&#123;"key":"range","label":"Period","type":"dateRange","default":"last-30-days"&#125;],"datasets":[&#123;"id":"daily","source":&#123;"provider":"data-explorer","source":"main","query":"SELECT CAST(created_at AS date) AS day, COUNT(*) AS orders FROM orders WHERE created_at &gt;= &#64;range_from AND created_at &lt; &#64;range_to GROUP BY CAST(created_at AS date) ORDER BY day"&#125;&#125;],"blocks":[&#123;"id":"trend","type":"chart","dataset":"daily","chart":&#123;"kind":"line","x":"day","series":[&#123;"column":"orders"&#125;]&#125;&#125;]&#125;'
+reports run orders-per-day --param range=last-7-days</code></pre>
+</div>
+<p><strong>3. コードから。</strong>アプリと一緒に配布でき、<em>コード由来</em>のバッジが付きます。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; QdReportsBuilder &#125; from '&#64;qodalis/server-plugin-reports';
+
+const ordersPerDay = &#123; /* the definition above */ &#125;;
+
+builder.addPlugin(reportsEntry, &#123; reports: [ordersPerDay] &#125;);
+// or, with the builder:
+mountPlugin(new QdReportsBuilder().useDatabase(databases, 'main').useJobs(jobsPlugin.scheduler).addReport(ordersPerDay).build());</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>from qodalis_server_reports import QdReportsBuilder
+
+orders_per_day = &#123;...&#125;   # the definition above, as a dict with the same camelCase keys
+
+plugin = QdReportsBuilder().use_database(databases, "main").add_report(orders_per_day).build()
+result.mount_plugin(jobs)      # first: schedules are jobs
+result.mount_plugin(plugin)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddReports(r =&gt; r.AddReport(ordersPerDay));   // a ReportDefinition
+&#125;);</code></pre>
+</div>
+<p>Console でレポートを開き、期間を選んで<strong>実行</strong>し、エクスポートメニューから CSV をダウンロードします。同じレポートをターミナルで扱うには次のようにします。</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>reports run orders-per-day --param range=2026-12-01..2026-12-15
+reports export orders-per-day --format csv</code></pre>
+</div>
+<h2 id="where-to-go-next">次に読むページ</h2>
+<ul>
+    <li><a routerLink="/docs/reports/definitions">定義</a>: すべてのパラメーターの種類、データセット、ブロック、グラフのオプション。</li>
+    <li><a routerLink="/docs/reports/data-providers">データプロバイダー</a>: 組み込みのプロバイダーと、自作の方法。</li>
+    <li><a routerLink="/docs/reports/recipes">レシピ</a>: そのまま使える完成したレポート。</li>
+</ul>

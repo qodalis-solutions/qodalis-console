@@ -1,0 +1,48 @@
+<!-- source: 4583c649f932ad17 -->
+<h1>キャッシュストア</h1>
+<p>キャッシュクラスは、どこでも共通の仕事を担当します。JSON、名前空間、シングルフライト、stale-while-revalidate、カウンターです。<strong>ストア</strong>はエントリを保持します。どれを使うかは自分で選びます。</p>
+<table>
+    <thead>
+        <tr><th>ストア</th><th>コピー間で共有</th><th>必要なもの</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>memory</strong>（既定）</td><td>いいえ</td><td>なし</td><td>1 つのコピー、開発</td></tr>
+        <tr><td><strong>redis</strong></td><td>はい</td><td>Redis、プラグイン <code ngNonBindable>cache-redis</code></td><td>1 つのキャッシュを見る必要がある複数のコピー</td></tr>
+        <tr><td><strong>hybrid</strong>（2 段階）</td><td>はい</td><td>Redis、プラグイン <code ngNonBindable>cache-redis</code></td><td>複数のコピーで、メモリからの高速な読み取りも欲しいとき</td></tr>
+    </tbody>
+</table>
+<p>選ぶには、<code ngNonBindable>QD_CACHE_BACKEND</code>、プラグインの設定 <code ngNonBindable>mode</code>、またはコードから <code ngNonBindable>builder.setCacheStore(store)</code> を使います。未設定の場合は、マウントされているストアプラグインが優先され、なければ memory になります。<code ngNonBindable>memory</code> を指定すると、ストアプラグインは無視されます。<code ngNonBindable>redis</code> や <code ngNonBindable>hybrid</code> を指定して <code ngNonBindable>cache-redis</code> プラグインがマウントされていないと、起動に失敗します。マウントできるストアプラグインは 1 つだけで、2 つ目をマウントすると失敗します。</p>
+<h2 id="memory">メモリ</h2>
+<p>サイズに上限があり、最後に使われたのが最も古いエントリから順に外れます。上限は <code ngNonBindable>maxEntries</code>（既定 10,000、<code ngNonBindable>QD_CACHE_MAX_ENTRIES</code>）と <code ngNonBindable>maxBytes</code>（既定は値で 64 MB、<code ngNonBindable>QD_CACHE_MAX_BYTES</code>）です。期限切れのエントリは、読み取られたときと、30 秒ごとの掃除で取り除かれます。タグのインデックスも保持します。</p>
+<h2 id="redis">Redis</h2>
+<p>プラグイン <code ngNonBindable>@qodalis/server-plugin-cache-redis</code> です。各エントリは、キー <code ngNonBindable>&lt;keyPrefix&gt;&lt;key&gt;</code>（既定のプレフィックスは <code ngNonBindable>qd:cache:&lt;id&gt;:</code>、デプロイ ID は未設定なら <code ngNonBindable>default</code>）に、有効期限つきの JSON として保存されます。タグは、そのキーを集めたソート済みセット <code ngNonBindable>&lt;keyPrefix&gt;~tag:&lt;tag&gt;</code> で、スコアはエントリが終わる時刻です。書き込みと削除は Lua スクリプトとして実行され、エントリとセットが常に整合するようにします。<code ngNonBindable>deleteByTag</code> は 500 件ずつメンバーを削除します。プレフィックスでの削除と一覧には <code ngNonBindable>SCAN</code> を使います。シングルフライトのロックは <code ngNonBindable>SET NX PX</code> で、比較して削除するスクリプトで解放されるため、遅れて解放しても他の保持者のロックを外すことはありません。</p>
+<ul>
+    <li><code ngNonBindable>~</code> で始まるキーは、どの操作でも拒否されます。プラグイン自身のキーと衝突するためです。</li>
+    <li><strong>Redis Cluster には対応していません。</strong>スクリプトが、引数に挙げたもの以外のキーにも触れるためです。Redis を 1 台にするか、プライマリとレプリカの構成にしてください。</li>
+    <li>設定: <code ngNonBindable>url</code>（シークレット。既定は <code ngNonBindable>QD_CACHE_REDIS_URL</code>）、<code ngNonBindable>keyPrefix</code>、<code ngNonBindable>mode</code>（<code ngNonBindable>redis</code> か <code ngNonBindable>hybrid</code>、既定は <code ngNonBindable>hybrid</code>）。</li>
+</ul>
+<h2 id="hybrid">2 段階</h2>
+<p>手前に小さなメモリストア（最大 2,000 エントリ、各エントリは最長 30 秒）があり、後ろに Redis があります。読み取りはメモリ、次に Redis の順に試し、メモリを埋めます。書き込みと削除はすべて Redis に行われ、そのあとこのコピーのメモリからキーを削除し、イベント <code ngNonBindable>cache:invalidated</code>（<code ngNonBindable>keys</code>、<code ngNonBindable>tags</code>、<code ngNonBindable>prefixes</code>）を発行します。他のすべてのコピーは、それらを自分のメモリから削除します。<strong>複数のコピーでは、共有のイベントトランスポートを使ってください</strong>（<a routerLink="/docs/events/transports">トランスポート</a>）。メモリのトランスポートでは、他のコピーはイベントを受け取れず、そのメモリが最長 30 秒間、古いままになることがあります。Redis が削除を拒否した場合、そのキー、タグ、プレフィックスは保留のまま残り、削除が成功するまで、それらの読み取りはミスになります。</p>
+<h2 id="deployment">デプロイ ID</h2>
+<p>1 つの Redis にステージングと本番を置くと、互いのキーが見えてしまいます。<code ngNonBindable>QD_DEPLOYMENT_ID</code>（英数字、<code ngNonBindable>-</code>、<code ngNonBindable>_</code>、最大 32 文字）を、デプロイごとに別の値に設定してください。この値は、既定のキーのプレフィックスと、RabbitMQ の exchange 名の一部になります。<a href="https://cli.qodalis.com/docs/security-and-deployment#copies">セキュリティとデプロイ</a>を参照してください。</p>
+<h2 id="write-your-own">独自のストアを作る</h2>
+<p>ストアはプラグインです。Node.js 向けに、そして <code ngNonBindable>--platform</code> を付ければ Python と .NET 向けにも、ひな形を作れます。</p>
+<div class="code-block">
+    <span class="code-label">shell</span>
+    <pre ngNonBindable><code>qd init my-cache --kind server --template cache-store --scope acme --platform node,python,dotnet</code></pre>
+</div>
+<p>生成されたプロジェクトは、そのままビルドでき、テストにも通ります。ストアが実際の契約に沿って、エントリをメモリに保持しているからです。バックエンドとやり取りする箇所には、すべて <code ngNonBindable>BACKEND:</code> という印が付いています。そこを置き換えてから、もう一度テストを実行してください。テストは契約に対して書かれています。ストアに求められることは次のとおりです。</p>
+<ul>
+    <li>エントリの<strong>読み取りと書き込み</strong>（<code ngNonBindable>get</code>、<code ngNonBindable>set</code>）。エントリは <code ngNonBindable>staleUntil</code> まで生きます。<code ngNonBindable>expiresAt</code> からその時刻までのあいだは <code ngNonBindable>getOrCreate</code> だけが答えてよいので、ストアはそれを保持します。</li>
+    <li>キーによる<strong>削除</strong>（存在したかどうかを返します）、タグによる削除、プレフィックスによる削除（削除した件数を返します。空のプレフィックスは、そのストアのすべてを削除します）。<code ngNonBindable>quiet</code> は、その削除が、すべてのコピーがすでに受け取ったイベントへの応答であることを表します。自分の削除を通知するストアは、この場合は通知してはいけません。</li>
+    <li>キャッシュページのための<strong>キーの一覧</strong>: ソート済みで、プレフィックスとテキストで絞り込み、1 から数える 1 ページ分と、総数を返します（<code ngNonBindable>lists</code>）。そして<strong>統計</strong>として、エントリ数、バイト数、名前空間（最初の <code ngNonBindable>:</code> より前のテキスト）ごとの同じ値を返します。</li>
+    <li><strong>自分が何であるかを伝える:</strong> <code ngNonBindable>name</code>（<code ngNonBindable>memory</code>、<code ngNonBindable>redis</code>、<code ngNonBindable>hybrid</code>、<code ngNonBindable>distributed</code> 以外は、そのまま表示されます）と、ヘルスの一覧のための任意の <code ngNonBindable>describe</code>。接続文字列は決して入れないでください。</li>
+    <li><strong>ping に応答する。</strong>サーバーは <code ngNonBindable>start</code> のあとに <code ngNonBindable>ping</code> を 1 回呼びます。ヘルスのエントリ <code ngNonBindable>cache</code> が <code ngNonBindable>ok</code> になるのは応答があったときだけで、応答がなければ <code ngNonBindable>failing</code> です。<code ngNonBindable>start</code> が戻った時点でまだ準備ができていないストア（遅延接続）は、準備ができるまで <code ngNonBindable>ping</code> から例外を投げなければなりません。</li>
+    <li><strong>共有かどうかを伝える。</strong><code ngNonBindable>shared</code> が <code ngNonBindable>true</code> になるのは、サーバーのすべてのコピーが同じバックエンドを見ているときだけです。共有ストアには <code ngNonBindable>cache:invalidated</code> の通知は不要で、<code ngNonBindable>lock</code>（コピーをまたぐ <code ngNonBindable>getOrCreate</code> のシングルフライト）を実装するべきです。共有でないストアは、イベントトランスポートが共有されていれば、明示的な削除が他のコピーに通知されます。</li>
+</ul>
+<p>プラグインは、結果の <code ngNonBindable>cacheStore</code>（Python では <code ngNonBindable>cache_store</code>、.NET では <code ngNonBindable>services.AddQdCacheStore(...)</code>）か、コードで組み立てたサーバーなら <code ngNonBindable>builder.setCacheStore(store)</code> でストアを渡します。ストアは 1 サーバーに 1 つで、2 つ目のプラグインはマウントに失敗し、両方の名前が示されます。<code ngNonBindable>QD_CACHE_BACKEND=memory</code> にすると、サーバーはそれを無視します。生成されたエントリは、設定 <code ngNonBindable>connectionString</code>（シークレット。既定はプラグイン名から付けた環境変数）と <code ngNonBindable>keyPrefix</code>（既定は <code ngNonBindable>qd:cache:&lt;deployment id&gt;:</code>。1 つのバックエンドを共有するデプロイ同士が、互いのエントリを見ることはありません）を読みます。生成された README には、コードでマウントする方法と、プラグインストアからインストールする方法が書かれています。</p>
+<h2 id="local"><code ngNonBindable>cache.local</code></h2>
+<p>どのストアがマウントされていても、<code ngNonBindable>cache.local</code> は常にこのプロセスのメモリです。<a routerLink="/docs/cache/overview" fragment="local">キャッシュしてよいもの</a>を参照してください。</p>
+<h2 id="health">ヘルス</h2>
+<p>サービス <code ngNonBindable>cache</code> は、最初から<a routerLink="/docs/system/health">ヘルス</a>タブに一覧されます。Redis または hybrid のストアは、起動時の ping に応答があって初めて <code ngNonBindable>ok</code> になります。到達できないストアがあると、サービス <code ngNonBindable>cache</code> が失敗していると報告されます。そのとき、キャッシュは空のように振る舞います。<code ngNonBindable>get</code> はミスになり、<code ngNonBindable>set</code> は何もせず、<code ngNonBindable>getOrCreate</code> はファクトリを実行します。バックエンドが原因で例外を投げることはありません。</p>
+<p class="note">Python と .NET でも、ストアは同じ契約に従います。.NET では <code ngNonBindable>IDistributedCache</code> をラップすることもできます（<code ngNonBindable>AddQdCacheOverDistributedCache</code>）が、その場合はキーを一覧できません。</p>

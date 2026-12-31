@@ -1,0 +1,80 @@
+<!-- source: ddc32e0440ed180c -->
+<h1>Терминал и MCP</h1>
+<p>У Tasks есть три входа, кроме Console: <strong>серверная команда</strong> <code ngNonBindable>todo</code>, <code ngNonBindable>todo</code> <strong>веб-плагин в серверном режиме</strong> и <strong>инструменты MCP</strong> для ИИ-клиентов. Все они проходят через тот же сервис, что и маршруты, поэтому права и роли в проекте одни и те же.</p>
+<h2 id="server-commands">Серверная команда <code ngNonBindable>todo</code></h2>
+<p>Плагин регистрирует на сервере дерево команд <code ngNonBindable>todo</code>, поэтому <code ngNonBindable>server exec</code>, скрипты и агенты используют те же глаголы, что и маршруты. Учётной записи без <code ngNonBindable>tasks:use</code> и <code ngNonBindable>tasks:admin</code> отказывают с <code ngNonBindable>requires tasks:use</code>, а проект, который она не видит, — это <code ngNonBindable>not found</code>. Каждая команда принимает <code ngNonBindable>--json</code> (ответ соответствующего маршрута); без него вывод — таблица или пары «ключ — значение» (<a href="https://cli.qodalis.com/docs/server-plugin-commands">вывод v2</a>).</p>
+<table>
+    <thead>
+        <tr><th>Команда</th><th>Что делает</th><th>Маршрут</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>todo ls</code></td><td>Ваши открытые задачи, самые близкие по сроку первыми. <code ngNonBindable>--project KEY</code> (<code ngNonBindable>-p</code>), <code ngNonBindable>--all</code> (все задачи проектов, которые вы видите, а не только ваши и открытые), <code ngNonBindable>--status NAME</code>, <code ngNonBindable>--label NAME</code> (<code ngNonBindable>-l</code>), <code ngNonBindable>--assignee &#64;user</code> (<code ngNonBindable>-a</code>; <code ngNonBindable>me</code>), <code ngNonBindable>--priority</code>, <code ngNonBindable>--pending</code> (не выполнены), <code ngNonBindable>--completed</code>, <code ngNonBindable>--overdue</code>, текст или ключ задачи, <code ngNonBindable>--sort</code>, <code ngNonBindable>--page</code>, <code ngNonBindable>--size</code></td><td><code ngNonBindable>GET /tasks</code></td></tr>
+        <tr><td><code ngNonBindable>todo add "title"</code></td><td><code ngNonBindable>-p KEY</code> (по умолчанию ваш единственный активный проект, в который вы можете писать, с ролью member или admin), <code ngNonBindable>-a &#64;user</code> (повторять или через запятую), <code ngNonBindable>-l label</code>, <code ngNonBindable>--due DATE</code>, <code ngNonBindable>--start DATE</code>, <code ngNonBindable>--priority</code>, <code ngNonBindable>--status</code>, <code ngNonBindable>--description</code>, <code ngNonBindable>--parent</code></td><td><code ngNonBindable>POST /tasks</code></td></tr>
+        <tr><td><code ngNonBindable>todo edit &lt;ref&gt; ["title"]</code></td><td><code ngNonBindable>--due DATE|none</code>, <code ngNonBindable>--start DATE|none</code>, <code ngNonBindable>--priority</code>, <code ngNonBindable>--status</code>, <code ngNonBindable>--description</code>, <code ngNonBindable>-l +x -y</code> и <code ngNonBindable>-a +&#64;u -&#64;u</code> (<code ngNonBindable>+</code> добавляет, <code ngNonBindable>-</code> убирает, без знака — добавляет)</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo done &lt;ref&gt;</code></td><td>Переводит в первый статус проекта с категорией <code ngNonBindable>done</code></td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo toggle &lt;ref&gt;</code></td><td>Выполненную переводит в первый статус <code ngNonBindable>todo</code>, любую другую — в первый статус <code ngNonBindable>done</code></td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo rm &lt;ref&gt; --yes</code></td><td>Удаляет задачу (роль в проекте — администратор)</td><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo show &lt;ref&gt;</code></td><td>Задача, её описание и первые 20 комментариев. Ваши упоминания при этом не прочитываются</td><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code>, <code ngNonBindable>.../comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo move &lt;ref&gt; &lt;status&gt;</code></td><td>Статус проекта по названию (<code ngNonBindable>in-progress</code>, <code ngNonBindable>"In progress"</code>) или id</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo assign &lt;ref&gt; &#64;user ...</code></td><td>Добавляет людей; <code ngNonBindable>--only</code> делает их единственными исполнителями</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo comment &lt;ref&gt; "text"</code></td><td>Комментарий; <code ngNonBindable>&#64;name</code> упоминает человека</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo board [KEY]</code></td><td>Таблица на каждый статус (первые 50 задач). Без ключа — ваш единственный проект</td><td><code ngNonBindable>GET /projects/&#123;key&#125;/board</code></td></tr>
+        <tr><td><code ngNonBindable>todo projects</code></td><td>Ключ, название, ваша роль, открытые и все задачи</td><td><code ngNonBindable>GET /projects</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>todo ls --project DEMO --overdue
+todo add "Fix the login" -p DEMO -a &#64;ann -l bug --due fri --priority high
+todo move DEMO-12 "in progress"
+todo board DEMO
+todo comment DEMO-12 "Looks good &#64;ann"</code></pre>
+</div>
+<h3 id="the-rules">Правила команд</h3>
+<ul>
+    <li><strong>Ключи задач</strong> пишутся в любом регистре (<code ngNonBindable>rb-42</code>) или указываются как id.</li>
+    <li><strong>Даты</strong> — это дата или время в формате ISO (<code ngNonBindable>2026-12-30</code>, <code ngNonBindable>2026-12-30T08:15Z</code>), <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code>, день недели (<code ngNonBindable>fri</code>, <code ngNonBindable>friday</code>: ближайший после сегодняшнего), <code ngNonBindable>+3d</code>, <code ngNonBindable>-1d</code> или <code ngNonBindable>+2w</code>; <code ngNonBindable>none</code> очищает дату в <code ngNonBindable>edit</code>. Слова отсчитываются от сегодняшнего дня в <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">часовом поясе задач</a>, а текст в формате ISO сохраняет свою часть с датой.</li>
+    <li><strong>Неизвестный команде параметр — это ошибка</strong> (<code ngNonBindable>unknown option --asignee</code>, код выхода 1), он никогда не игнорируется.</li>
+    <li><strong>Статус</strong> называется по id или по названию, без учёта регистра, пробелов, дефисов и подчёркиваний, одинаково в каждой команде и каждом инструменте.</li>
+    <li><code ngNonBindable>add</code>, <code ngNonBindable>edit</code> и <code ngNonBindable>assign</code> читают необработанную командную строку, поэтому повторяющийся флаг, значения со знаком и название, начинающееся с дефиса, сохраняются. Вызывающий, который передаёт только структурированные аргументы, тоже понимается.</li>
+    <li>Команды пишут по прочитанной версии и читают заново, если кто-то записал за это время. Любая смена статуса — это перемещение: оно повышает версию и публикует <code ngNonBindable>task:moved</code>, как и маршруты.</li>
+</ul>
+<p>В веб-терминале голое имя <code ngNonBindable>todo</code> принадлежит собственному плагину todo терминала (локальная команда главнее серверной), поэтому серверные команды запускайте как <code ngNonBindable>&lt;server-name&gt;:todo ...</code> или <code ngNonBindable>server exec ... todo ...</code>, либо переключите плагин в серверный режим, как описано ниже.</p>
+<h2 id="server-mode">Плагин todo в серверном режиме</h2>
+<p>Веб-плагин <a href="https://cli.qodalis.com/docs/plugins/todo"><code ngNonBindable>&#64;qodalis/cli-todo</code></a> хранит локальный список в браузере. Он может работать и с плагином задач подключённого сервера, с теми же командами: для этого нужен подключённый сервер с плагином Tasks и учётная запись с <code ngNonBindable>tasks:use</code>. Переключение всегда остаётся за вами:</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>todo use              # prints the mode
+todo use server       # checks the server first, then switches
+todo use local</code></pre>
+</div>
+<ul>
+    <li>В серверном режиме <code ngNonBindable>ls</code>, <code ngNonBindable>add</code>, <code ngNonBindable>edit</code>, <code ngNonBindable>done</code>, <code ngNonBindable>toggle</code> и <code ngNonBindable>rm</code> обращаются к API задач с вашей текущей сессией, и добавляются <code ngNonBindable>show</code>, <code ngNonBindable>move</code>, <code ngNonBindable>assign</code>, <code ngNonBindable>comment</code>, <code ngNonBindable>board</code> и <code ngNonBindable>projects</code>. Сроки отправляются как набраны; сервер разбирает слова и отвечает днём.</li>
+    <li>Запрос, который не достиг сервера, завершается ошибкой, где названо <code ngNonBindable>todo use local</code>. К локальному списку он никогда не откатывается.</li>
+    <li><code ngNonBindable>todo push</code> копирует локальный список в проект (<code ngNonBindable>--project KEY</code>, по умолчанию ваш приватный проект <em>Personal</em>, который создаётся, если его нет). Проект он использует как ваш, только если тот приватный и в нём ваша учётная запись указана администратором среди участников, а второй push ничего не копирует дважды.</li>
+</ul>
+<p>Подробности — на странице плагина: <a href="https://cli.qodalis.com/docs/plugins/todo">Todo</a>.</p>
+<h2 id="mcp">Инструменты MCP</h2>
+<p>Когда на сервере включена конечная точка MCP (<code ngNonBindable>mcp: true</code> в Node, <code ngNonBindable>mcp=True</code> в Python, <code ngNonBindable>cli.AddMcp()</code> в .NET), плагин добавляет восемь инструментов. Они используют те же права и роли в проекте, что и маршруты: инструмент никогда не видит проект, которого не видит вызывающий, а отказ — это результат-ошибка с телом маршрута (<code ngNonBindable>&#123; error: "forbidden", ... &#125;</code>). API-токен с ограниченными правами (<code ngNonBindable>qd_pat_…</code>), у которого нет <code ngNonBindable>tasks:use</code>, отклоняется каждым инструментом, хотя у его владельца это право есть.</p>
+<table>
+    <thead>
+        <tr><th>Инструмент</th><th>Что делает</th><th>Пишет</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks_my_work</code></td><td>Раздел «Моя работа» вызывающего</td><td>нет</td></tr>
+        <tr><td><code ngNonBindable>tasks_list</code></td><td>Список задач с фильтрами <code ngNonBindable>GET /tasks</code></td><td>нет</td></tr>
+        <tr><td><code ngNonBindable>tasks_get</code></td><td>Одна задача. Упоминания вызывающего при этом не прочитываются</td><td>нет</td></tr>
+        <tr><td><code ngNonBindable>tasks_projects</code></td><td>Проекты, каждый со своими статусами и метками — именно эти названия принимает запись</td><td>нет</td></tr>
+        <tr><td><code ngNonBindable>tasks_create</code></td><td>Создаёт задачу</td><td>да</td></tr>
+        <tr><td><code ngNonBindable>tasks_update</code></td><td>Изменяет задачу. Принимает <code ngNonBindable>expectedVersion</code>, чтобы завершиться конфликтом, если за это время задачу изменил кто-то другой; <code ngNonBindable>dueAt: null</code> очищает дату</td><td>да</td></tr>
+        <tr><td><code ngNonBindable>tasks_move</code></td><td>Перемещает задачу в статус; <code ngNonBindable>before</code> и <code ngNonBindable>after</code> задают место в колонке</td><td>да</td></tr>
+        <tr><td><code ngNonBindable>tasks_comment</code></td><td>Добавляет комментарий</td><td>да</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Четыре читающих инструмента помечены <code ngNonBindable>readOnlyHint: true</code>; четыре пишущих — нет, поэтому <strong>переключатель «только чтение»</strong> сервера скрывает и отклоняет их (<code ngNonBindable>mcp: &#123; readOnly: true &#125;</code> или <code ngNonBindable>QD_READ_ONLY</code> в Node, <code ngNonBindable>QdMcpOptions(read_only=True)</code> или <code ngNonBindable>QD_READ_ONLY</code> в Python, параметр MCP «только чтение» в .NET).</li>
+    <li>Люди, метки и статус записываются <strong>по названию</strong>. Дата — это <code ngNonBindable>YYYY-MM-DD</code>, дата со временем в формате ISO (учитывается её часть с датой), <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, день недели или <code ngNonBindable>+3d</code>, считая в часовом поясе задач. Схемы содержат лимиты (название 300, описание и комментарий 50 000, 20 исполнителей, 10 меток, размер страницы от 1 до 100).</li>
+    <li>Команды <code ngNonBindable>todo</code> рядом с ними как инструменты MCP <strong>не</strong> предлагаются, поэтому удаления через MCP нет.</li>
+</ul>
+<p><strong>Внутри flow.</strong> Команда <code ngNonBindable>todo ...</code> или инструмент MCP, которые выполняет шаг запуска, действуют от имени flow: с его членством в проектах, <em>Поток: &lt;название&gt;</em> в истории и ещё одним уровнем глубины событий. См. <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows и задачи</a>.</p>
+<p>Локальный <a href="https://cli.qodalis.com/docs/ai-plugin-development">сервер MCP для разработки плагинов</a> тоже проксирует инструменты MCP сервера, включая эти, если ему дать адрес сервера и токен.</p>

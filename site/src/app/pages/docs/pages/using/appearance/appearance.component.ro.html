@@ -1,0 +1,108 @@
+<!-- source: c47a833f6a3483af -->
+<h1>Aspect și limbi</h1>
+<p>
+    Consola poate arăta ca propriul tău produs: culorile, numele și pictograma se stabilesc pe server, iar interfața vorbește unsprezece limbi.
+    Pagina este pentru administratorii care configurează asta și pentru oricine vrea să schimbe limba.
+</p>
+
+<h2 id="theme">Luminos, întunecat și culori</h2>
+<p>
+    Fiecare culoare din Consolă este un token, așa că o poți potrivi cu designul tău. Schema este o opțiune a pluginului admin; aceeași formă merge pe toate cele trei servere.
+</p>
+<ol>
+    <li>
+        Stabilește schema în pluginul admin. Dă doar tokenurile pe care vrei să le schimbi:
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>new QdAdminBuilder().setTheme(&#123;
+    mode: 'system',   // 'dark' (default), 'light' or 'system' (follows the browser)
+    light: &#123; primary: '#2a6bba', background: '#f1f6fa' &#125;,
+    dark:  &#123; primary: '#4f9be0', background: '#0d1823' &#125;,
+&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre ngNonBindable><code>qd.AddAdmin(o =>
+&#123;
+    o.Theme.Mode = AdminThemeMode.System;
+    o.Theme.Light = new AdminThemeColors &#123; Primary = "#2a6bba", Background = "#f1f6fa" &#125;;
+    o.Theme.Dark = new AdminThemeColors &#123; Primary = "#4f9be0", Background = "#0d1823" &#125;;
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre ngNonBindable><code>QdAdminBuilder().set_theme(&#123;
+    "mode": "system",
+    "light": &#123;"primary": "#2a6bba", "background": "#f1f6fa"&#125;,
+    "dark": &#123;"primary": "#4f9be0", "background": "#0d1823"&#125;,
+&#125;)</code></pre>
+</div>
+    </li>
+    <li>Repornește serverul și reîncarcă Consola. Îți vezi culorile și pe pagina de autentificare: serverul publică schema la <code ngNonBindable>/qd/admin/theme.json</code>, care nu cere autentificare.</li>
+</ol>
+<p>
+    O valoare trebuie să fie o culoare CSS simplă: hex, <code ngNonBindable>rgb()</code>, <code ngNonBindable>hsl()</code> și celelalte funcții de culoare, sau o culoare cu nume. Serverul refuză orice altceva la pornire
+    (<code ngNonBindable>var()</code>, <code ngNonBindable>url()</code>, <code ngNonBindable>;</code>), așa că o temă nu poate injecta CSS. Un token omis își păstrează valoarea implicită.
+</p>
+<table>
+    <thead><tr><th>Token</th><th>La ce servește</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>primary</code>, <code ngNonBindable>primaryHover</code>, <code ngNonBindable>onPrimary</code></td><td>Butoanele principale, navigarea activă, comutatoarele, inelele de focus și textul de pe ele</td></tr>
+        <tr><td><code ngNonBindable>accent</code></td><td>Linkurile, numele comenzilor și elementele active</td></tr>
+        <tr><td><code ngNonBindable>background</code>, <code ngNonBindable>backgroundAccent</code>, <code ngNonBindable>sidebar</code></td><td>Pagina, începutul gradientului ei și bara laterală</td></tr>
+        <tr><td><code ngNonBindable>surface</code>, <code ngNonBindable>popover</code>, <code ngNonBindable>overlay</code></td><td>Cardurile și tabelele, dialogurile și meniurile, fundalul din spatele dialogurilor</td></tr>
+        <tr><td><code ngNonBindable>control</code>, <code ngNonBindable>controlHover</code>, <code ngNonBindable>field</code>, <code ngNonBindable>fieldBorder</code>, <code ngNonBindable>border</code></td><td>Câmpurile de intrare, butoanele secundare, câmpurile și chenarele</td></tr>
+        <tr><td><code ngNonBindable>heading</code>, <code ngNonBindable>text</code>, <code ngNonBindable>muted</code>, <code ngNonBindable>subtle</code></td><td>Titlurile, textul de bază, textul secundar, indiciile</td></tr>
+        <tr><td><code ngNonBindable>success</code>, <code ngNonBindable>warning</code>, <code ngNonBindable>error</code>, <code ngNonBindable>info</code></td><td>Culorile de stare</td></tr>
+    </tbody>
+</table>
+<p>Python acceptă și nume de tokenuri în snake_case (<code ngNonBindable>primary_hover</code>). Terminalul încorporat urmează schema luminoasă sau întunecată a Consolei: pe cea luminoasă preia culorile Consolei. Temele proprii ale CLI-ului rămân disponibile cu comanda <code ngNonBindable>theme</code>.</p>
+
+<h2 id="branding">Propriul nume și pictograma</h2>
+<p>
+    Implicit, Consola este „Qodalis Console”, cu sigla Qodalis Solutions. O aplicație care o livrează sub propriul nume setează brandingul: acesta schimbă numele și pictograma din fila browserului, din bara laterală și de pe pagina de autentificare.
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>new QdAdminBuilder().setBranding(&#123; name: 'RateBell', iconUrl: '/favicon.svg', qdName: 'RateBell CLI' &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre ngNonBindable><code>qd.AddAdmin(o => &#123; o.Branding.Name = "RateBell"; o.Branding.IconUrl = "/favicon.svg"; o.Branding.QdName = "RateBell CLI"; &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre ngNonBindable><code>QdAdminBuilder().set_branding(&#123;"name": "RateBell", "icon_url": "/favicon.svg", "qd_name": "RateBell CLI"&#125;)</code></pre>
+</div>
+<p>
+    Pictograma este o adresă absolută <code ngNonBindable>http(s)</code>, o cale relativă la rădăcină sau o adresă base64 <code ngNonBindable>data:image</code>. Din cauza politicii de conținut a Consolei, trebuie să fie servită chiar de server, să fie o adresă
+    <code ngNonBindable>data:</code> sau să vină de la jsDelivr; orice altceva revine la sigla Qodalis Solutions. <code ngNonBindable>qdName</code> (în Python <code ngNonBindable>qd_name</code>, în .NET <code ngNonBindable>QdName</code>) este numele pe care terminalul îl arată în bannerul de bun venit.
+    Linia de copyright, linkul către documentație și <code ngNonBindable>version</code> ale terminalului rămân cele ale Qodalis CLI.
+</p>
+
+<h2 id="languages">Limbi</h2>
+<p>Consola vorbește engleza (English), Español, Français, Deutsch, Português, Italiano, 日本語, 한국어, 中文, Русский și Română.</p>
+<ol>
+    <li>Consola pornește în limba browserului tău, iar în engleză când nu o are.</li>
+    <li>Ca s-o schimbi, folosește selectorul de limbă din partea de jos a barei laterale (în sertarul de navigare pe telefon). Alegerea este ținută minte în acest browser.</li>
+    <li>Datele, numerele și timpii relativi urmează limba, iar terminalul încorporat trece și el în ea, prin pachetele de limbă ale CLI-ului.</li>
+</ol>
+<p>
+    Traducerile textelor Consolei nu au fost toate revizuite de vorbitori nativi. Paginile pluginurilor vin cu textele lor; o limbă pe care un plugin nu o are revine la engleză.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Autentificare și securitate</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Scrierea unei pagini a Consolei</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Consola: un tur ghidat</span>
+    </a>
+</div>

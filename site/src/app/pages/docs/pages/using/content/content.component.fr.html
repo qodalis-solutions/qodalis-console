@@ -1,0 +1,50 @@
+<!-- source: 96e89d7d3c001002 -->
+<h1>Contenu</h1>
+<p>
+    La page Contenu gère les articles et les liens d’actualité, avec des catégories, des tags, des importateurs de flux et des commentaires. Cette page s’adresse aux rédacteurs et aux administrateurs.
+    Il faut <code ngNonBindable>content:read</code> pour la consulter ; écrire, publier, gérer les sources, modérer les commentaires et les paramètres ont chacun leur permission
+    (<code ngNonBindable>content:write</code>, <code ngNonBindable>content:publish</code>, <code ngNonBindable>content:sources</code>, <code ngNonBindable>comments:moderate</code>, <code ngNonBindable>content:admin</code>).
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/content.webp" alt="La page Contenu sur l’onglet Articles : une liste d’articles avec statut, langue, catégorie et tags" loading="lazy" />
+    <figcaption>La page Contenu</figcaption>
+</figure>
+
+<h2 id="tabs">Les onglets</h2>
+<table>
+    <thead><tr><th>Onglet</th><th>À quoi il sert</th></tr></thead>
+    <tbody>
+        <tr><td>Articles</td><td>Écrire et gérer les articles. Filtrez par statut, type, langue, catégorie, tag et source, cherchez et triez. Les filtres figurent dans l’adresse.</td></tr>
+        <tr><td>Sources</td><td>Les flux dont le serveur importe des articles (RSS 2.0 et Atom 1.0).</td></tr>
+        <tr><td>Commentaires</td><td>Modérer les commentaires : en attente d’approbation, approuvés, spam ou supprimés.</td></tr>
+        <tr><td>Paramètres</td><td>Les paramètres du plugin.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="write">Écrire et publier un article</h2>
+<ol>
+    <li>Ouvrez <strong>Contenu</strong>, onglet <strong>Articles</strong>, et créez un article. Un éditeur s’affiche.</li>
+    <li>Écrivez le titre et le corps, puis choisissez une langue, une catégorie et des tags.</li>
+    <li>Choisissez son statut : <em>Brouillon</em>, <em>Planifié</em>, <em>Publié</em>, <em>Masqué</em> ou <em>Archivé</em>.</li>
+    <li>Enregistrez. Un article publié est disponible dans l’API publique de lecture (JSON, flux RSS et Atom, et un plan du site).</li>
+</ol>
+<p>
+    Les actions groupées de la liste publient (<code ngNonBindable>content:publish</code>) ou suppriment (<code ngNonBindable>content:admin</code>) plusieurs articles à la fois.
+    Les articles peuvent aussi apparaître sur un site web : les blocs de données du créateur de sites les utilisent comme collection. Voir <a routerLink="/docs/site/pages-and-blocks" fragment="data">Pages et blocs</a>.
+</p>
+
+<h2 id="next">Pour aller plus loin</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Pages et blocs</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/messaging">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Messagerie</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins et le Plugin store</span>
+    </a>
+</div>

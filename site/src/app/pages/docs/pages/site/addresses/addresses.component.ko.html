@@ -1,0 +1,92 @@
+<!-- source: e7d5ef416ecfd4cd -->
+<h1>주소와 호스트</h1>
+<p>
+    사이트는 하나의 주소에서 응답합니다. 이 페이지는 주소의 세 가지 종류, 서버가 요청에 응답할 사이트를 정하는 방법,
+    로그인이 없는 서버에서 해야 할 일을 설명합니다. 관리자를 위한 내용입니다. 주소를 설정하는 사람이 그 주소에서
+    서버가 무엇을 제공할지 정하므로, 주소를 바꾸려면 <code ngNonBindable>site:admin</code>이 필요합니다.
+</p>
+
+<h2 id="choose">사이트를 제공할 위치 고르기</h2>
+<p>새 사이트 대화 상자에서, 또는 나중에 사이트의 <strong>주소</strong> 섹션에서 Console이 <em>사이트를 어디에서 제공할까요?</em>라고 묻습니다.</p>
+<table>
+    <thead><tr><th>선택</th><th>의미</th></tr></thead>
+    <tbody>
+        <tr><td><strong>이 서버의 경로 아래</strong></td><td>사이트가 예를 들어 <code ngNonBindable>https://your-server/garden-studio</code>에 있습니다. 경로는 소문자, 숫자, 하이픈으로 된 1~3개 부분으로 이루어지며 각 부분은 최대 63자입니다(<code ngNonBindable>/docs</code> 또는 <code ngNonBindable>/docs/v2</code>). <code ngNonBindable>api</code>, <code ngNonBindable>ws</code>, <code ngNonBindable>qd</code>는 경로의 첫 부분으로 쓸 수 없습니다.</td></tr>
+        <tr><td><strong>이 서버의 루트</strong></td><td>사이트가 <code ngNonBindable>/</code>에서 응답합니다. Console과 API는 자체 경로(<code ngNonBindable>/qd</code>, <code ngNonBindable>/api</code>, <code ngNonBindable>/ws</code>)를 유지하므로 계속 작동합니다.</td></tr>
+        <tr><td><strong>자체 도메인</strong></td><td>도메인 이름을 최대 20개까지 나열합니다(예: <code ngNonBindable>www.example.com</code>). 사이트는 그 이름들에서 응답하며, 경로를 덧붙일 수도 있습니다.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-address.webp" alt="사이트의 주소 섹션: 사이트를 어디에서 제공할지, 세 가지 선택, 도메인 이름, 사이트가 갖게 될 주소" loading="lazy" />
+    <figcaption>주소 섹션</figcaption>
+</figure>
+<p>
+    Console은 입력하는 동안 주소를 확인합니다. <em>제공 가능</em>이라고 알려 주거나, 다른 사이트가 이미 쓰고 있다고,
+    또는 이 서버가 아직 그 호스트 이름을 허용하지 않는다고 알려 줍니다. 전체 주소와 함께 <em>사이트 주소:</em>도 표시합니다.
+</p>
+
+<h2 id="which-site-answers">어느 사이트가 응답하나요</h2>
+<ul>
+    <li>두 사이트의 경로가 같고, 둘 중 하나에 도메인 이름이 없거나 같은 이름을 공유하면 충돌합니다. Console과 서버는 나중 사이트를 거부합니다.</li>
+    <li>여러 사이트가 요청과 맞으면, 요청의 도메인을 나열한 사이트가 도메인이 없는 사이트보다 우선하고, 그다음에는 경로가 가장 긴 사이트가 이깁니다.</li>
+    <li>맞는 사이트가 없으면 요청은 서버의 나머지 부분으로 넘어갑니다.</li>
+    <li>끝에 슬래시가 붙은 주소는 슬래시가 없는 주소로 리디렉션됩니다.</li>
+</ul>
+
+<h2 id="public-address">공개 주소</h2>
+<p>
+    <em>공개 주소</em>(<code ngNonBindable>baseUrl</code>, 예: <code ngNonBindable>https://example.com/blog</code>)는 표준 링크와 사이트맵 같은 절대 링크에만 쓰입니다.
+    Console이 하나를 제안합니다. 사이트의 첫 번째 자체 도메인에 Console을 연 방식의 스킴과 포트를 붙인 주소이며, 도메인이 없으면 Console 자체의 주소에 경로를 더한 주소입니다. 추정한 주소일 때는 그렇다고 알려 줍니다.
+    스킴과 포트는 서버에 접속하는 방식에 따라 달라지므로 꼭 확인하세요.
+</p>
+
+<h2 id="allowed-hosts">로그인이 없는 서버</h2>
+<p>
+    로그인이 <strong>없는</strong> 서버는 플러그인이 요청을 보기 전에 알지 못하는 호스트 이름을 거부합니다. 사이트의 도메인 이름을
+    <code ngNonBindable>allowedHosts</code> 또는 <code ngNonBindable>QD_ALLOWED_HOSTS</code>에 나열하세요. 그렇지 않으면 사이트가 403으로 응답합니다. 로그인이 있는 서버에는 해당되지 않습니다.
+</p>
+<p>
+    사이트를 <code ngNonBindable>/</code>에서 제공하나요? <code ngNonBindable>/</code>에서 게시 중인 사이트는 <code ngNonBindable>/</code>를 Console로 보내는 admin 플러그인의 <code ngNonBindable>redirectRoot</code> 설정보다 우선하며, Console은 <code ngNonBindable>/qd/admin</code>에 그대로 남습니다. <code ngNonBindable>redirectRoot</code>가 켜져 있으면 주소 확인에서 알려 줍니다.
+    <a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">로그인과 보안</a>을 참고하세요.
+</p>
+
+<h2 id="isolate-host">사이트 주소에서 Console 분리하기</h2>
+<p>
+    사이트 페이지의 스크립트는 그 페이지를 제공하는 주소의 오리진에서 실행됩니다. 사이트와 Console이 한 주소에서 응답하면, 사이트의 스크립트가
+    관리자처럼 동작할 수 있습니다. 이를 막으려면 사이트에 전용 도메인을 지정하고 <strong>이 주소에서 Console 분리하기</strong>
+    (<code ngNonBindable>isolateHost</code>)를 켜세요. 그러면 사이트의 자체 도메인은 사이트만 응답하고, Console, API, 소켓은 응답하지 않습니다.
+</p>
+<ol>
+    <li>사이트를 열고 <em>주소</em>에서 <em>자체 도메인</em>을 고릅니다. 사이트에 도메인이 생기기 전에는 스위치가 비활성 상태입니다.</li>
+    <li>서버의 <em>다른</em> 주소에서 Console을 엽니다. 사이트의 도메인으로 Console을 사용 중이면, 스스로 접속할 수 없게 되는 일이 없도록 Console이 먼저 그렇게 하라고 안내합니다.</li>
+    <li><em>이 주소에서 Console 분리하기</em>를 켜고 저장합니다.</li>
+</ol>
+<p>터미널에서는 <code ngNonBindable>site sites set &lt;site&gt; isolate-host=on</code>을 입력합니다.</p>
+
+<h2 id="moving">게시 중인 사이트 옮기기</h2>
+<p>
+    새 주소를 저장하면 게시 중인 사이트가 즉시 옮겨집니다. 이전 주소로 연결되는 링크와 북마크는 더 이상 작동하지 않으며, 서버는 이전 주소에서 리디렉션하지 않습니다. Console은 확인을 요청하고
+    이전 주소와 새 주소를 보여 줍니다. 서버가 직접 렌더링하지 않는 경우에는 Console이 사이트를 다시 빌드하므로, 게시 중인 사이트를 옮기려면 게시 권한이 필요합니다.
+</p>
+
+<h2 id="proxy">리버스 프록시 뒤에서</h2>
+<p>
+    일부 공개 제한(양식 전송, 버튼 클릭)은 서버가 보는 방문자의 주소를 기준으로 횟수를 셉니다. 프록시 뒤에서는 서버가 프록시를 신뢰하도록 설정하지 않으면
+    그 주소가 프록시의 주소가 됩니다. Node에서는 <code ngNonBindable>trust proxy</code>(Express 설정 또는 <code ngNonBindable>createQdServer</code>의 옵션), Python에서는 <code ngNonBindable>trust_proxy</code>, .NET에서는 <code ngNonBindable>ForwardedHeadersOptions</code>를 사용합니다. 설정하지 않으면 모든 방문자가 하나의 제한을 공유하게 되어 몇 명만으로도 한도가 소진됩니다.
+</p>
+
+<h2 id="next">다음 단계</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">게시와 버전</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">테마</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">로그인과 보안</span>
+    </a>
+</div>

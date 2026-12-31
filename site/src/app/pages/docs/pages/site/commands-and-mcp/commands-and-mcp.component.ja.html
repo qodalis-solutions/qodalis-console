@@ -1,0 +1,71 @@
+<!-- source: 6d1cc5e7197f6426 -->
+<h1>コマンドと MCP ツール</h1>
+<p>
+    Console がサイトに対して行うことは、<code ngNonBindable>site</code> コマンドでもすべて行えます。権限も確認も同じです。このページは、ターミナルで作業する人、スクリプトを書く人、AI クライアントを接続する人向けです。コマンドのグループを一覧にしています。<code ngNonBindable>help site &lt;group&gt;</code> を実行すると、グループのコマンドが、パラメーターと例つきで表示されます。
+</p>
+
+<h2 id="start">はじめに</h2>
+<ol>
+    <li><a routerLink="/docs/using/terminal-and-commands">ターミナル</a>のページを開き、<code ngNonBindable>site</code> と入力します。グループが表示されます。</li>
+    <li><code ngNonBindable>site sites list</code> と入力します。サイトと合計数が表示されます。</li>
+    <li><code ngNonBindable>help site pages</code> と入力します。ページ用のコマンドが表示されます。</li>
+</ol>
+
+<h2 id="conventions">名前と値の扱い</h2>
+<ul>
+    <li>サイトは、ID、名前、アドレスのいずれかで指定します。ページは <code ngNonBindable>&lt;site&gt;:&lt;path&gt;</code> または ID、バージョンは <code ngNonBindable>&lt;site&gt;:&lt;number&gt;</code> で指定します。複数に当てはまる名前はエラーになり、候補が一覧表示されます。</li>
+    <li>単純な値は <code ngNonBindable>key=value</code> の形で渡します: <code ngNonBindable>site sites set shop name="Shop" language=de</code>.</li>
+    <li>構造のある値 (ページのドキュメント、メニュー項目、フォームのフィールド) は、<code ngNonBindable>--json '&lt;text&gt;'</code> または <code ngNonBindable>--file &lt;path in Files&gt;</code> で渡します。<code ngNonBindable>show --json</code> は、<code ngNonBindable>set --json</code> が受け付ける形をそのまま出力します。</li>
+    <li>一覧はページ分割されます: <code ngNonBindable>--page</code> と <code ngNonBindable>--size</code> (1〜100、既定は 20)。<code ngNonBindable>--json</code> は、対応する API ルートの JSON を出力します。</li>
+    <li>公開中のコンテンツを削除または置き換えるコマンドには、<code ngNonBindable>--yes</code> が必要です。付けないと、実行する内容を表示して、終了コード 1 で終わります。</li>
+    <li><code ngNonBindable>--revision &lt;n&gt;</code> を付けると、その間に項目が変更されていた場合、変更は失敗します。</li>
+</ul>
+
+<h2 id="groups">グループ</h2>
+<table>
+    <thead><tr><th>コマンド</th><th>内容</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>site info</code>, <code ngNonBindable>site stats</code></td><td>エンジンとレンダリングモード、件数。</td></tr>
+        <tr><td><code ngNonBindable>site sites ...</code></td><td>一覧、表示、作成、設定 (名前、アドレス、ヘッダー、フッター、<code ngNonBindable>isolate-host</code> など)、削除、アドレスの確認。</td></tr>
+        <tr><td><code ngNonBindable>site pages ...</code></td><td>一覧、表示、作成、設定、移動、コピー、削除、公開、非公開、リビジョン、復元、およびページのドキュメント。</td></tr>
+        <tr><td><code ngNonBindable>site parts ...</code>, <code ngNonBindable>site menus ...</code></td><td>ヘッダー、フッター、共有セクション、メニュー。</td></tr>
+        <tr><td><code ngNonBindable>site media ...</code></td><td>ファイルページのファイルをサイトにリンクします。ターミナルからはアップロードできません。ファイルをファイルページに置いてから、リンクします。</td></tr>
+        <tr><td><code ngNonBindable>site forms ...</code></td><td>フォーム、その送信内容、CSV エクスポート。</td></tr>
+        <tr><td><code ngNonBindable>site texts ...</code>, <code ngNonBindable>site blocks list</code></td><td>サイトの共有テキストと、プラグインが登録したブロックパック。</td></tr>
+        <tr><td><code ngNonBindable>site data ...</code></td><td>サイトが表示できるコレクション、サンプル行、データセット。</td></tr>
+        <tr><td><code ngNonBindable>site theme ...</code>, <code ngNonBindable>site themes ...</code></td><td>サイトのテーマ、インストール済みのテーマ、Plugin store、信頼、適用、追加、プレビュー、エクスポート。</td></tr>
+        <tr><td><code ngNonBindable>site publish</code>, <code ngNonBindable>site versions ...</code>, <code ngNonBindable>site redirects ...</code>, <code ngNonBindable>site export</code></td><td>公開、バージョンの一覧、ロールバック、リダイレクト、エクスポート。</td></tr>
+        <tr><td><code ngNonBindable>site maintenance &lt;site&gt; [on|off]</code></td><td>メンテナンスモードの表示と設定。</td></tr>
+        <tr><td><code ngNonBindable>site actions ...</code>, <code ngNonBindable>site automations ...</code>, <code ngNonBindable>site flows list</code></td><td>フローを開始するボタンと、サイトが自動で行うこと。</td></tr>
+        <tr><td><code ngNonBindable>site scripts ...</code></td><td>一覧、プリセット、追加、設定、有効化、無効化、削除。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="mcp">MCP ツール</h2>
+<p>
+    サーバーの MCP エンドポイントに接続した AI クライアント (<a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI</a> と
+    <code ngNonBindable>&#64;qodalis/mcp-cli</code> を参照) は、これらのツールを使えます。ツールには、サインインに使うトークンの権限が適用されます。
+</p>
+<table>
+    <thead><tr><th>種類</th><th>ツール</th></tr></thead>
+    <tbody>
+        <tr><td>読み取り</td><td><code ngNonBindable>site_sites_list</code>, <code ngNonBindable>site_pages_list</code>, <code ngNonBindable>site_page_get</code>, <code ngNonBindable>site_parts_list</code>, <code ngNonBindable>site_part_get</code>, <code ngNonBindable>site_blocks_catalog</code>, <code ngNonBindable>site_block_packs_list</code>, <code ngNonBindable>site_actions_list</code>, <code ngNonBindable>site_automations_list</code>, <code ngNonBindable>site_scripts_list</code>, <code ngNonBindable>site_script_presets_list</code>, <code ngNonBindable>site_themes_list</code>, <code ngNonBindable>site_data_collections</code>, <code ngNonBindable>site_datasets_list</code>。<code ngNonBindable>site_form_submissions_list</code> には <code ngNonBindable>site:forms</code> が、<code ngNonBindable>site_themes_store_list</code> には <code ngNonBindable>site:themes</code> が必要です</td></tr>
+        <tr><td>書き込み (読み取り専用のサーバーでは使えません)</td><td><code ngNonBindable>site_theme_apply</code>, <code ngNonBindable>site_page_create</code>, <code ngNonBindable>site_page_update</code>, <code ngNonBindable>site_publish</code> (サーバーがレンダリングしない場合はエラー), <code ngNonBindable>site_script_set</code> (<code ngNonBindable>site:scripts</code> が必要), <code ngNonBindable>site_maintenance_set</code> (<code ngNonBindable>site:admin</code> が必要)</td></tr>
+    </tbody>
+</table>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">サイトビルダー: 概要</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/python-and-dotnet">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Python と .NET のサーバー</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">ターミナルとコマンド</span>
+    </a>
+</div>

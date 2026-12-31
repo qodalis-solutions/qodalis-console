@@ -1,0 +1,62 @@
+<!-- source: fe60a8d340d57294 -->
+<h1>Console のタスク</h1>
+<p>tasks プラグインは、<a routerLink="/docs/console">Qodalis Console</a> 用の専用ページ <strong>タスク</strong>を提供します。左メニューの <em>Operations</em> グループに表示され、<code ngNonBindable>tasks:use</code> を持つ全員が使えます。持っていないアカウントには「アクセス権がありません」と表示されます。ページでできることは、プロジェクトでのロール（<code ngNonBindable>viewer</code>、<code ngNonBindable>member</code>、<code ngNonBindable>admin</code>。<a routerLink="/docs/tasks/permissions">権限</a>を参照）に従います。閲覧者は何も変更できず、メンバーは削除とプロジェクト設定を使えません。ページはスマートフォンでも使えます。</p>
+<p><strong>メニューの項目には件数が付きます。</strong>サイドバーとスマートフォンのメニューの<em>タスク</em>の横に、あなたを待っているものの合計が小さな数字で表示されます。承認とメンションを含む「自分の作業」の合計で、99 を超えると <code ngNonBindable>99+</code> になります。数字は <code ngNonBindable>task:*</code> と <code ngNonBindable>flow:task-*</code> のイベントに追従し、30 秒ごとに取得し直されます。<code ngNonBindable>tasks:use</code> を持たない人には取得されません。これは Console の<a routerLink="/docs/extensions" fragment="a-count-next-to-the-menu-entry">メニューバッジ</a>のフックです。</p>
+<p>ページには <strong>自分の作業</strong>、<strong>ボード</strong>、<strong>リスト</strong>、<strong>プロジェクト</strong>の 4 つのタブと、<strong>新しいタスク</strong>ボタンがあります。タブ、プロジェクト、フィルター、並び順、ページはすべて <code ngNonBindable>/x/tasks</code> 以下の URL に保持されるので、リンクを開けば同じ表示になります。</p>
+<h2 id="my-work">自分の作業</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-my-work.webp" alt="「自分の作業」タブ: 「自分に割り当て」「期限が近い」「ウォッチ中」にそれぞれタスクが並び、期限は「今日」のように表示されている" loading="lazy" />
+    <figcaption>自分の作業。タブとメニューの項目に件数が表示される</figcaption>
+</figure>
+<p>最初のタブは、<code ngNonBindable>GET /my-work</code> の項目を種類ごとに件数つきでまとめます。<em>承認</em>（サーバーに Flows プラグインがある場合は先頭。あなたが操作できるフローの待機中のステップで、フロー名、期限、Flows ページのそのタスクへのリンクが付きます）、<em>自分に割り当て</em>、<em>メンション</em>、<em>期限が近い</em>、<em>ウォッチ中</em>、そしてプロバイダーを登録したプラグインの種類です。<strong>既読にする</strong>を押すと、メンションがクリアされます。応答のなかったプロバイダーは、目立たない注記で名前が示されます。タブの数字は <code ngNonBindable>GET /my-work/count</code> の件数です。期限は日数で表示されます（<em>今日</em>、<em>昨日</em>、<em>3 日後</em>）。詳しくは<a routerLink="/docs/tasks/my-work-and-notifications">マイワークと通知</a>を参照してください。</p>
+<h2 id="board">ボード</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-board.webp" alt="「ボード」タブ: ステータスごとの列に件数が付き、カードにはキー、タイトル、優先度、担当者、「今日」や「3 日後」などの期限が表示されている" loading="lazy" />
+    <figcaption>プロジェクトのボード</figcaption>
+</figure>
+<p>プロジェクトを選ぶと（URL には <code ngNonBindable>/x/tasks/board?project=KEY</code> として保持されます）、ステータスごとの列とタスク数が表示されます。</p>
+<ul>
+    <li><strong>カード</strong>には、キー、タイトル、優先度、担当者、ラベル、相対表現の期限、サブタスクの数が表示されます。</li>
+    <li>カードは、ポインターやタッチで列の間や列の中に<strong>ドラッグ</strong>できます。キーボードでは、<em>Space</em> で持ち上げ、矢印キーで動かし、<em>Space</em> でドロップ、<em>Escape</em> でキャンセルします。カードのメニューの<em>移動先…</em>から、ステータスと位置を選ぶこともできます。</li>
+    <li>移動はすぐに反映され、サーバーが拒否した場合（409 または 404）は通知とともに元に戻ります。</li>
+    <li><strong>さらに読み込む</strong>で列の次のタスクを読み込みます（列は最初 50 件）。列の上部の <strong>+</strong> で、その列にタスクを追加します。</li>
+    <li>ボードは <code ngNonBindable>task:*</code> イベントに追従し、変更のあったカードを読み込み直します。カードを持ち上げている間は、何も置き換わりません。</li>
+</ul>
+<h2 id="list">リスト</h2>
+<p>リストには <code ngNonBindable>GET /tasks</code> のすべてのフィルター（プロジェクト、ステータス、担当者、優先度、期限、ラベル、テキスト検索）、並べ替えられる列、ページャーがあります。行を選ぶと<strong>一括バー</strong>に<em>変更…</em>が表示されます。ダイアログで、選択したすべてのタスクのステータスと優先度の設定、担当者とラベルの追加と削除、期限の設定とクリアを一度に行えます（触れなかった項目はそのままです）。結果はタスクごとに表示されるので、変更できなかったタスクには理由が示されます。</p>
+<h2 id="drawer">タスクドロワー</h2>
+<p>ボード、リスト、自分の作業からタスクを開きます（専用の URL <code ngNonBindable>?task=KEY-12</code> があるのでリンクできます。スマートフォンでは全画面のシートです）。ドロワーには次のものがあります。</p>
+<ul>
+    <li><strong>タイトルと説明</strong>はその場で編集できます。説明は Markdown でプレビューがあり、<code ngNonBindable>&#64;</code> を入力するとプロジェクトを見られる人が候補に出ます（<code ngNonBindable>GET /people</code> から取得）。</li>
+    <li>右側のフィールド: ステータス、優先度、担当者、ラベル、期限、報告者、作成日時、更新日時。</li>
+    <li><strong>サブタスク</strong>と、追加用の入力欄。</li>
+    <li><strong>コメント</strong>（追加、編集、削除、メンション付き）と<strong>履歴</strong>のタブ。</li>
+    <li><strong>ウォッチ</strong>、<strong>削除</strong>（プロジェクトの管理者向け）、そしてフローが作ったタスクには、実行へのリンク<em>フローによって作成</em>。</li>
+</ul>
+<p>ドロワーを開くと、そのタスクのメンションが既読になります。</p>
+<h3 id="flow-actors">履歴とコメントに表示されるフロー</h3>
+<p>フローのステップがタスクを変更したりコメントを書き込んだりすると、コメントと履歴の操作者は、フローのアイコン付きで <strong>フロー: &lt;名前&gt;</strong> と表示され、名前はそのフローへのリンクになります。すでに削除されたフローは<em>フロー（削除済み）</em>と表示されます。</p>
+<figure class="guide-shot">
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="作成者が「フロー: demo-comment-on-done」であるコメントのあるタスクドロワー" loading="lazy" />
+    <figcaption>フローが書いたコメント</figcaption>
+</figure>
+<h2 id="projects">プロジェクト</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-projects.webp" alt="タスクページの「プロジェクト」タブ: プロジェクトごとのカードに、キー、説明、未完了のタスク数、自分のロール、ボード・リスト・設定のボタンが表示されている" loading="lazy" />
+    <figcaption>「プロジェクト」タブ: プロジェクトごとのカードに、ボード、リスト、設定</figcaption>
+</figure>
+<p>「プロジェクト」タブには、見られるプロジェクトの一覧が表示され、<strong>新しいプロジェクト</strong>と、アーカイブ済みを表示するスイッチがあります。各カードには、キー、名前、説明、未完了のタスク数、あなたのロールが表示されます。</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-project-settings.webp" alt="プロジェクトの設定: 「一般」に名前、説明、「非公開」チェックボックス、「プロジェクトをアーカイブ」、「プロジェクトを削除」がある" loading="lazy" />
+    <figcaption>プロジェクトの設定、一般: 名前、説明、非公開、アーカイブ、削除</figcaption>
+</figure>
+<p><strong>設定</strong>でプロジェクトを開きます（プロジェクトの管理者向け）。</p>
+<ul>
+    <li><strong>一般</strong>: 名前、説明、<em>非公開</em>、<em>プロジェクトをアーカイブ</em>（アーカイブしたプロジェクトは、解除するまで固定されます）、<em>プロジェクトを削除</em>（キーの入力が求められます。<code ngNonBindable>tasks:admin</code> が必要です）。</li>
+    <li><strong>メンバー</strong>: 人、グループ、<strong>フロー</strong>。それぞれにロールがあります。<em>メンバーを追加</em>には種類（<em>ユーザー</em>、<em>グループ</em>、<em>フロー</em>）があり、フローの一覧は読み取れるフロー（<code ngNonBindable>flows:read</code>）です。フローにはフローのアイコンと<em>フロー</em>のラベルが付きます。削除する前には確認が入ります。このプロジェクトで動くそのフローのステップが、再び追加されるまで失敗するためです。</li>
+    <li><strong>ステータス</strong>: 追加、名前の変更、カテゴリの設定（<em>未着手</em>、<em>進行中</em>、<em>完了</em>）、ハンドルのドラッグまたは矢印での並べ替え、そして<em>タスクの移動先</em>を選んでの削除。</li>
+    <li><strong>ラベル</strong>: 追加、名前の変更、削除。</li>
+</ul>
+<p>どのフォームも、入力が正しくない間は<strong>保存</strong>が無効になり、どの一覧にも URL に保持されるページャーがあります。</p>
+<h2 id="where-it-comes-from">ページの出どころ</h2>
+<p>このページは、Console キットで作られた Console モジュール <code ngNonBindable>&#64;qodalis/console-module-tasks</code> です。各サーバーの tasks パッケージがそのビルドを同梱して登録します（モジュール <code ngNonBindable>tasks</code>、グループ <code ngNonBindable>operations</code>、順序 25、権限 <code ngNonBindable>tasks:use</code>）。サーバーはこれを <code ngNonBindable>/qd/modules/tasks</code> で配信します。サーバーごとに、ページを外したり別のビルドを使ったりできます。<a routerLink="/docs/tasks/overview" fragment="the-console-page">インストール</a>を参照してください。</p>

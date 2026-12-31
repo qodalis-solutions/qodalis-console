@@ -1,0 +1,263 @@
+<!-- source: 688748651f9177fc -->
+<h1>Pașii tăi proprii</h1>
+<p>Pașii încorporați acoperă comenzi, apeluri HTTP, evenimente, notificări, așteptări și ramificări. Când un flux are nevoie de ceva propriu, de pildă să apeleze un sistem intern sau să arunce un zar, adaugi un <strong>tip de pas</strong>: o mică înregistrare care spune cum se numește pasul, ce setări primește și ce face când o rulare ajunge la el. Apoi apare în paleta editorului și în YAML ca orice alt pas.</p>
+<h2 id="where-steps-come-from">De unde vin pașii</h2>
+<table>
+    <thead>
+        <tr><th>Sursă</th><th>Numele tipului</th><th>Pentru</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Încorporat</td><td><code ngNonBindable>trigger.*</code>, <code ngNonBindable>control.*</code>, <code ngNonBindable>action.*</code></td><td>ce livrează pluginul Flows</td></tr>
+        <tr><td>Un plugin</td><td><code ngNonBindable>&lt;pluginId&gt;.&lt;name&gt;</code></td><td>pași pe care îi livrezi dintr-un plugin, fără dependență de pachetul Flows. <code ngNonBindable>messaging.send</code> și <code ngNonBindable>jobs.trigger</code> sunt făcuți așa</td></tr>
+        <tr><td>Gazda</td><td><code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code></td><td>codul propriu al aplicației tale: <code ngNonBindable>addStep</code> pe builder</td></tr>
+        <tr><td>O acțiune proprie</td><td><code ngNonBindable>custom.&lt;name&gt;</code></td><td>o definește cineva în Consolă, fără cod. Vezi <a routerLink="/docs/flows/custom-actions">acțiuni proprii</a></td></tr>
+    </tbody>
+</table>
+<p>Încearcă mai întâi o <a routerLink="/docs/flows/custom-actions">acțiune proprie</a>: dacă pasul doar rulează o comandă, apelează un API HTTP sau pornește un flux, nu are nevoie de cod.</p>
+<h2 id="the-step-contract">Contractul pasului</h2>
+<p>Un tip de pas are aceste membri. Tipurile <code ngNonBindable>FlowStepType</code>, <code ngNonBindable>FlowStepContext</code>, <code ngNonBindable>FlowStepResult</code> și <code ngNonBindable>FlowStepError</code> vin din <code ngNonBindable>&#64;qodalis/server-abstractions</code>.</p>
+<table>
+    <thead>
+        <tr><th>Membru</th><th>Înțeles</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>type</code></td><td>Id-ul, <code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code>. Numele începe cu o literă, apoi litere, cifre și liniuțe de subliniere, cel mult 40. Prefixele <code ngNonBindable>trigger</code>, <code ngNonBindable>control</code> și <code ngNonBindable>action</code> sunt rezervate; <code ngNonBindable>custom</code> este prefixul acțiunilor proprii, așa că nu-l folosi nici pentru pașii tăi</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>icon</code>, <code ngNonBindable>description</code></td><td>Ce arată paleta. <code ngNonBindable>group</code> este titlul secțiunii</td></tr>
+        <tr><td><code ngNonBindable>ports</code></td><td>Porturile de ieșire, o listă sau o funcție de setările pasului. Un pas obișnuit are <code ngNonBindable>['out']</code>. Fiecare port este o ramură pe care o poate lega fluxul. Vezi <a routerLink="/docs/flows/steps">pași</a></td></tr>
+        <tr><td><code ngNonBindable>configSchema</code></td><td>Setările, o schemă JSON mică: un <code ngNonBindable>object</code> cu <code ngNonBindable>properties</code> de tip <code ngNonBindable>string</code>, <code ngNonBindable>number</code>, <code ngNonBindable>integer</code>, <code ngNonBindable>boolean</code>, un tablou de șiruri sau un <code ngNonBindable>object</code> liber; plus <code ngNonBindable>required</code>, <code ngNonBindable>enum</code>, <code ngNonBindable>default</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>minimum</code>, <code ngNonBindable>maximum</code> și, la șiruri, un <code ngNonBindable>format</code> precum <code ngNonBindable>multiline</code>, <code ngNonBindable>duration</code> sau <code ngNonBindable>permission</code>. Consola construiește din ea formularul de setări, iar YAML-ul și validarea o folosesc</td></tr>
+        <tr><td><code ngNonBindable>outputSchema</code></td><td>Opțional. Descrie ieșirea, pentru editor</td></tr>
+        <tr><td><code ngNonBindable>requiredPermissions</code></td><td>Permisiunile pe care un flux trebuie să le listeze în <code ngNonBindable>permissions</code> ca să folosească pasul (mai jos)</td></tr>
+        <tr><td><code ngNonBindable>available</code></td><td>Funcție opțională. Întoarce false ca să ascunzi tipul de fluxurile noi</td></tr>
+        <tr><td><code ngNonBindable>inline</code></td><td><code ngNonBindable>true</code> marchează un pas pur: fără efect secundar, sigur de rulat din nou. Motorul îl rulează atunci fără o scriere proprie în baza de date</td></tr>
+        <tr><td><code ngNonBindable>execute(ctx)</code></td><td>Ce face pasul</td></tr>
+    </tbody>
+</table>
+<h2 id="what-execute-receives-and-returns">Ce primește și ce întoarce execute</h2>
+<p>Contextul <code ngNonBindable>ctx</code> conține:</p>
+<table>
+    <thead>
+        <tr><th>Membru</th><th>Înțeles</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>config</code></td><td>Setările pasului, cu șabloanele evaluate și verificate față de <code ngNonBindable>configSchema</code>. O setare care nu se potrivește face pasul să eșueze cu <code ngNonBindable>config_error</code> înainte să ruleze <code ngNonBindable>execute</code></td></tr>
+        <tr><td><code ngNonBindable>context</code></td><td>Ce citesc expresiile: <code ngNonBindable>trigger</code>, <code ngNonBindable>steps</code>, <code ngNonBindable>vars</code>, <code ngNonBindable>run</code>, <code ngNonBindable>flow</code></td></tr>
+        <tr><td><code ngNonBindable>caller</code></td><td>Identitatea rulării: <code ngNonBindable>flow:&lt;name&gt;</code>, cu permisiunile pe care le listează fluxul. Folosește-l când apelezi un alt serviciu în numele fluxului</td></tr>
+        <tr><td><code ngNonBindable>idempotencyKey</code></td><td><code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>. Aceeași la fiecare reîncercare și după o repornire</td></tr>
+        <tr><td><code ngNonBindable>signal</code></td><td>Un <code ngNonBindable>AbortSignal</code> (mai jos)</td></tr>
+        <tr><td><code ngNonBindable>timeoutMs</code></td><td>Timpul limită al pasului în milisecunde, de transmis unui apel pe care îl faci</td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td><code ngNonBindable>secrets.&lt;NAME&gt;</code> pentru un pas care evaluează șabloane proprii. Citirea unui nume îl rezolvă</td></tr>
+        <tr><td><code ngNonBindable>logger</code>, <code ngNonBindable>now()</code>, <code ngNonBindable>flow</code>, <code ngNonBindable>runId</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>visit</code></td><td>ajutoare și identitatea acestei treceri</td></tr>
+    </tbody>
+</table>
+<p>Întoarce unul dintre trei rezultate:</p>
+<table>
+    <thead>
+        <tr><th>Rezultat</th><th>Efect</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123; port, output?, vars? &#125;</code></td><td>Pasul se încheie. Rularea iese pe <code ngNonBindable>port</code>. <code ngNonBindable>output</code> este ce citesc pașii următori ca <code ngNonBindable>steps.&lt;id&gt;.output</code>. <code ngNonBindable>vars</code> se îmbină în <code ngNonBindable>vars</code> ale rulării</td></tr>
+        <tr><td><code ngNonBindable>&#123; wait: &#123; until?, signal?, note? &#125; &#125;</code></td><td>Rularea așteaptă. Cu <code ngNonBindable>until</code> (o oră ISO) se reia atunci, iar pasul se încheie pe <code ngNonBindable>out</code>. Cu <code ngNonBindable>signal: true</code> se reia când o altă parte a serverului îi dă semnal, iar dacă <code ngNonBindable>until</code> trece primul, iese pe portul <code ngNonBindable>timeout</code>. <code ngNonBindable>note</code> se afișează ca ieșire a rândului aflat în așteptare. Așteptarea nu consumă din <code ngNonBindable>maxRunSeconds</code>. Vezi <a routerLink="/docs/flows/runs" fragment="waiting">așteptare și reluare</a></td></tr>
+        <tr><td><code ngNonBindable>&#123; end: 'completed' | 'failed', output?, error? &#125;</code></td><td>Încheie întreaga rulare</td></tr>
+    </tbody>
+</table>
+<p>Ca să eșuezi, aruncă <code ngNonBindable>new FlowStepError(code, message, output?)</code>. Orice altă excepție devine codul <code ngNonBindable>step_error</code>. <code ngNonBindable>output</code>, dacă îl dai, rămâne lizibil pe ramura de eroare, așa cum este răspunsul HTTP la <code ngNonBindable>action.http</code>. Codurile <code ngNonBindable>config_error</code>, <code ngNonBindable>permission_denied</code> și <code ngNonBindable>step_unavailable</code> nu se reîncearcă niciodată; orice alt eșec urmează <code ngNonBindable>retry</code> și <code ngNonBindable>on_error</code> ale pasului.</p>
+<h2 id="add-a-step-to-the-host">Adaugă un pas gazdei tale</h2>
+<p>Gazda adaugă un pas în cod cu <code ngNonBindable>addStep</code> pe builderul Flows. Folosește orice prefix în afară de cele rezervate. Serverul demo folosește <code ngNonBindable>demo.</code>.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>import &#123; FlowStepError, type FlowStepType &#125; from '&#64;qodalis/server-abstractions';
+
+export const rollDice: FlowStepType = &#123;
+    type: 'demo.roll_dice',
+    title: 'Roll the dice',
+    group: 'Demo',
+    ports: ['out'],
+    inline: true,                       // pure: no side effect
+    configSchema: &#123;
+        type: 'object',
+        properties: &#123; sides: &#123; type: 'integer', title: 'Sides', minimum: 2, maximum: 100 &#125; &#125;,
+    &#125;,
+    outputSchema: &#123; type: 'object', properties: &#123; value: &#123; type: 'integer' &#125; &#125; &#125;,
+    async execute(ctx) &#123;
+        const sides = typeof ctx.config.sides === 'number' ? ctx.config.sides : 6;
+        if (sides < 2) throw new FlowStepError('config_error', 'a die has at least two sides');
+        return &#123; port: 'out', output: &#123; value: 1 + Math.floor(Math.random() * sides) &#125; &#125;;
+    &#125;,
+&#125;;
+
+mountPlugin(
+    new QdFlowsBuilder()
+        .useMemory()
+        .addStep(rollDice)
+        .build(),
+);</code></pre>
+</div>
+<p>Într-un flux se scrie <code ngNonBindable>type: demo.roll_dice</code>, cu setările sub <code ngNonBindable>with</code>, iar pasul următor citește <code ngNonBindable>steps.&lt;id&gt;.output.value</code>.</p>
+<docs-flow-example file="roll-dice.flow.yaml"></docs-flow-example>
+<p class="docs-pending"><em>Python și .NET: sunt în curs de portare de la referința Node; fragmentele sunt scrise după specificație și nu au fost încă verificate.</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code>class RollDice:
+    type = "demo.roll_dice"
+    title = "Roll the dice"
+    group = "Demo"
+    ports = ["out"]
+    inline = True
+    config_schema = &#123;"type": "object", "properties": &#123;"sides": &#123;"type": "integer"&#125;&#125;&#125;
+
+    async def execute(self, ctx):
+        sides = ctx.config.get("sides", 6)
+        return &#123;"port": "out", "output": &#123;"value": random.randint(1, sides)&#125;&#125;
+
+flows.add_step(RollDice())</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a class that implements the step contract (type, title, ports, configSchema, execute)
+services.AddFlowStep&lt;RollDiceStep&gt;();   // constructed through DI</code></pre>
+</div>
+<h2 id="ship-steps-from-a-plugin">Livrează pași dintr-un plugin</h2>
+<p>Un plugin își împarte pașii ca serviciul de plugin <code ngNonBindable>flows.steps:&lt;pluginId&gt;</code>, o listă sau o funcție care întoarce una. Pluginul are nevoie doar de pachetul de abstracții, nu de pachetul Flows. Flows îi colectează la montare și din nou ori de câte ori se schimbă pluginurile (<code ngNonBindable>server:plugins-changed</code>), așa că un pas apare când pluginul lui este instalat.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// in a plugin entry
+context.services.set('flows.steps:acme', [shout]);
+
+// or when mounting a plugin yourself
+mountPlugin(&#123; /* ... */ flowSteps: &#123; plugin: 'acme', steps: [shout] &#125; &#125;);</code></pre>
+</div>
+<ul>
+    <li>Fiecare tip trebuie să înceapă cu id-ul pluginului: un plugin <code ngNonBindable>acme</code> poate împărți <code ngNonBindable>acme.shout</code>, dar nu <code ngNonBindable>other.shout</code>. Un nume greșit este o eroare la montare, care numește pluginul.</li>
+    <li>Când pluginul este scos mai târziu, pașii lui rămân în catalog cu <code ngNonBindable>available: false</code> și cu motivul (<em>pluginul acme nu este instalat</em>). Fluxurile care îi folosesc se citesc în continuare; publicarea unuia eșuează cu <code ngNonBindable>unknown_type</code>; o rulare în desfășurare face pasul să eșueze cu <code ngNonBindable>step_unavailable</code>.</li>
+    <li>Un pas care nu poate funcționa fără un serviciu (fără notificări, fără pluginul de joburi) poate întoarce false din <code ngNonBindable>available</code> și poate spune de ce în <code ngNonBindable>unavailableReason</code>.</li>
+</ul>
+<p class="docs-pending"><em>Python și .NET: sunt în curs de portare de la referința Node; fragmentele sunt scrise după specificație și nu au fost încă verificate.</em></p>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># a plugin shares its steps as the plugin service "flows.steps:acme"
+context.services.set("flows.steps:acme", [Shout()])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// a plugin registers an IFlowStepProvider in DI
+services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
+</div>
+<h2 id="plugin-extension-points">Puncte de extensie pentru pluginuri</h2>
+<p>În afară de pașii simpli, un plugin poate face un pas să <strong>aștepte evenimente</strong>, poate adăuga un <strong>tip de declanșator</strong>, poate verifica setările unui pas când un flux este validat, poate adăuga <strong>gărzi</strong> pentru datele și publicarea rulărilor și poate da comenzilor și instrumentelor pe care le rulează un pas <strong>identitatea fluxului</strong>. Pluginul de sarcini le folosește pe toate (<code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> și regulile de pe <a routerLink="/docs/tasks/flows-and-tasks">Flows și sarcini</a>). Fiecare este generică: pluginul Flows nu numește niciun plugin, iar pluginul are nevoie doar de pachetul de abstracții. Funcționează în ambele ordini de montare, pentru că Flows se uită din nou când se montează alt plugin. Detaliile de mai jos sunt pentru Node; tabelul de la sfârșit dă numele din Python și .NET.</p>
+<h3 id="steps-that-wait-for-events">Un pas care așteaptă evenimente</h3>
+<p>Un pas își poate pune rularea în așteptare după evenimente. Setează <code ngNonBindable>parksOnEvents: true</code>, înregistrează așteptările din <code ngNonBindable>execute</code> cu <code ngNonBindable>ctx.events</code> și judecă fiecare eveniment în <code ngNonBindable>resolveWait</code>.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const waitForStock: FlowStepType = &#123;
+    type: 'acme.wait_for_stock',
+    title: 'Wait for stock',
+    group: 'acme',
+    ports: ['out'],                         // timeout is the clock: the engine leaves by "timeout" when until passes
+    parksOnEvents: true,                    // "waiting for an event" on the run page; the run's end drops the waits
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    async execute(ctx) &#123;
+        if (!ctx.events) throw new FlowStepError('step_unavailable', 'this host has no event waits');
+        const until = new Date(ctx.now().getTime() + 3_600_000).toISOString();
+        // one wait per event type, for this visit; the earlier ones of the visit are replaced
+        await ctx.events.wait([&#123; event: 'acme:stock-changed', match: &#123; 'data.sku': ctx.config.sku &#125; &#125;], &#123; until, data: &#123; sku: ctx.config.sku &#125; &#125;);
+        return &#123; wait: &#123; signal: true, until &#125; &#125;;
+    &#125;,
+    // called for each event that reaches a row (after match and filter); a result resumes the run, undefined keeps waiting
+    async resolveWait(event, wait) &#123;
+        return Number(event.data.quantity) > 0 ? &#123; port: 'out', output: &#123; event &#125; &#125; : undefined;
+    &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>ctx.events.wait(specs, &#123; until, data &#125;)</code> înregistrează câte o așteptare pentru fiecare specificație, fiecare fiind un <strong>tip exact de eveniment</strong> cu un <code ngNonBindable>match</code> opțional (egalitate pe <code ngNonBindable>data.*</code>) și un <code ngNonBindable>filter</code> (o expresie), ca la <code ngNonBindable>control.waitForEvent</code>. <code ngNonBindable>ctx.events.clear()</code> le elimină. Așteptările sunt rânduri în stocul fluxurilor (<code ngNonBindable>QdFlowEventWaits</code>), deci rezistă unei reporniri și orice copie a serverului le poate livra.</li>
+    <li><code ngNonBindable>resolveWait(event, wait)</code> primește așteptarea aflată în pauză: <code ngNonBindable>runId</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>visit</code>, <code ngNonBindable>flow</code> (<code ngNonBindable>id</code>, <code ngNonBindable>name</code>), <code ngNonBindable>permissions</code> ale fluxului și <code ngNonBindable>data</code> pe care le-ai salvat. Întoarce <code ngNonBindable>&#123; port, output &#125;</code> (orice port al pasului) ca să reiei sau nimic ca să continui să aștepți. Când un rezultat reia rularea, <strong>toate rândurile acelei treceri</strong> se șterg. Un <code ngNonBindable>resolveWait</code> care aruncă își păstrează rândul și face livrarea să eșueze, așa că evenimentul vine din nou.</li>
+    <li>Dacă <code ngNonBindable>until</code> trece înainte de un rezultat, motorul iese din pas pe portul <code ngNonBindable>timeout</code> și elimină rândurile trecerii. Un pas care vrea acel port îl listează în <code ngNonBindable>ports</code>.</li>
+    <li>În YAML, porturile altele decât <code ngNonBindable>out</code> se scriu <code ngNonBindable>on_&lt;port&gt;</code> (<code ngNonBindable>on_timeout</code>, <code ngNonBindable>on_deleted</code>).</li>
+    <li>Ca să închei din exterior așteptările aflate în pauză ale unui flux (fluxul și-a pierdut locul undeva), pluginul Flows oferă <code ngNonBindable>failEventWaits(flowId, stepType, error, filter?)</code> pe serviciul lui partajat <code ngNonBindable>flows</code>: pasul fiecărei rulări potrivite eșuează cu eroarea, iar <code ngNonBindable>on_error</code> al fluxului se aplică. Le încheie pe toate, oricâte ar fi, și răspunde cu numărul lor.</li>
+</ul>
+<h3 id="trigger-types-from-plugins">Un tip de declanșator</h3>
+<p>Un tip de declanșator este un tip de pas din grupul <code ngNonBindable>trigger</code> cu un <code ngNonBindable>eventTrigger</code>. Numele lui poate fi <code ngNonBindable>trigger.&lt;name&gt;</code>, singura folosire a acelui prefix de către un plugin (cele patru nume încorporate sunt refuzate).</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>export const stockTrigger: FlowStepType = &#123;
+    type: 'trigger.stock',
+    title: 'Stock changed',
+    group: 'trigger',
+    ports: ['out'],
+    configSchema: &#123; type: 'object', properties: &#123; sku: &#123; type: 'string' &#125; &#125;, required: ['sku'] &#125;,
+    eventTrigger: &#123;
+        events: (config) =&gt; ['acme:stock-changed'],             // exact types or ns:*
+        maxHops: 5,                                              // default 8: an event this many links deep is dropped and audited
+        matches: (event, config, flow) =&gt; event.data.sku === config.sku,   // synchronous, pure, cheap
+        accept: async (event, config, flow) =&gt; (await mayRun(flow)) ? &#123; input: &#123; sku: event.data.sku &#125; &#125; : undefined,
+    &#125;,
+    async execute() &#123; return &#123; port: 'out' &#125;; &#125;,
+&#125;;</code></pre>
+</div>
+<ul>
+    <li>Indexul fluxurilor publicate ascultă tipurile pe care le întoarce <code ngNonBindable>events(config)</code>. Configurația se citește din versiunea publicată, o singură dată pe versiune, și este ce a scris fluxul: o setare de declanșator nu este un șablon.</li>
+    <li><strong>Ordinea</strong> pentru un eveniment: <code ngNonBindable>matches</code> (prefiltrul ieftin, înainte ca fluxul să fie numărat sau admis, așa că evenimentele fără interes nu-i consumă niciodată locurile), apoi verificarea că fluxul are voie să vadă acest tip de eveniment, apoi verificarea adâncimii (<code ngNonBindable>maxHops</code>), apoi admiterea (suprapunere, coadă, rată), apoi <code ngNonBindable>accept</code>.</li>
+    <li><code ngNonBindable>accept(event, config, flow)</code> poate citi un stoc. Răspunde cu <code ngNonBindable>&#123; input &#125;</code>, care devine <code ngNonBindable>trigger.input</code> (declanșatorul rulării conține și evenimentul), cu <code ngNonBindable>undefined</code> pentru nicio rulare sau cu <code ngNonBindable>&#123; refused: &#123; code, message &#125; &#125;</code> ca să spună <em>de ce</em> nu a pornit nimic. Obiectul flux este <code ngNonBindable>&#123; id, name, permissions &#125;</code>.</li>
+    <li><strong>Un <code ngNonBindable>accept</code> care eșuează nu strică niciodată celelalte fluxuri.</strong> Nu pornește nimic pentru acel flux, este numărat ca eșuat, înregistrat o dată pe mesaj și păstrat ca <code ngNonBindable>lastTriggerError</code> al fluxului; lotul de evenimente continuă. Un eșec al stocului însuși (citirea permisiunilor fluxului) face totuși livrarea să eșueze, așa că evenimentele vin din nou.</li>
+    <li>Fluxurile cu un declanșator de plugin apar în <code ngNonBindable>GET /events/subscribers</code>, ca celelalte declanșatoare de evenimente.</li>
+    <li>În YAML, setările declanșatorului se scriu <strong>plat sub <code ngNonBindable>trigger:</code></strong>, ca la tipurile încorporate.</li>
+</ul>
+<h3 id="check-config">checkConfig</h3>
+<p><code ngNonBindable>checkConfig(config)</code> pe un tip de pas adaugă probleme ale valorilor <em>așa cum au fost scrise</em> când un flux este validat. Întoarce o listă de <code ngNonBindable>&#123; field, message &#125;</code>, raportată ca <code ngNonBindable>invalid_field</code> pe nod. Setările care conțin un șablon nu se cunosc până la rulare, așa că sari peste acele valori (<code ngNonBindable>tasks.wait</code> o face).</p>
+<h3 id="guards">Gărzi: datele rulărilor și publicarea</h3>
+<p>Există întrebări la care pluginul Flows nu poate răspunde, de exemplu <em>cine are voie să citească ce conțin rulările acestui flux</em> când fluxul lucrează într-un proiect privat. Un plugin împarte un obiect (sau o funcție care îl întoarce) ca serviciul de plugin <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>; Flows le întreabă pe toate. Fiecare membru este opțional.</p>
+<table>
+    <thead>
+        <tr><th>Membru</th><th>Se întreabă când</th><th>Efect</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>canSeeRunData(caller, flow)</code></td><td>se răspunde la o rulare, la pașii ei, la <code ngNonBindable>explain</code>, la statistici sau la o listă de rulări</td><td><code ngNonBindable>false</code> ascunde datele: răspunsul spune <code ngNonBindable>dataHidden: true</code> și omite intrările, ieșirile, variabilele, jurnalele și textele de eroare. Este de ajuns ca o gardă să spună nu; o gardă care aruncă ascunde și ea; <code ngNonBindable>flows:admin</code> nu o ocolește</td></tr>
+        <tr><td><code ngNonBindable>restrictsRunData(flow)</code></td><td>se publică un eveniment <code ngNonBindable>flow:run-*</code></td><td><code ngNonBindable>true</code> când datele pot fi ascunse cuiva: evenimentele acelui flux poartă atunci <code ngNonBindable>[hidden]</code> ca text de eroare</td></tr>
+        <tr><td><code ngNonBindable>canPublish(caller, flow, definition?)</code></td><td>publicare, activare, o rulare a schiței, o rulare de depanare, o rulare cu mockuri sau suprascrieri, o rulare a unei versiuni numite care nu este cea publicată, o reluare cu modificări</td><td>întoarcerea unui <code ngNonBindable>&#123; message &#125;</code> refuză cu 403 <code ngNonBindable>forbidden</code>; o gardă care aruncă refuză. Pornirea nemodificată a versiunii publicate nu întreabă nimic. <code ngNonBindable>definition.permissions</code> este ce ar acorda fluxul</td></tr>
+        <tr><td><code ngNonBindable>validate(flow, definition)</code></td><td>un flux este validat sau i se răspunde</td><td>avertismente <code ngNonBindable>&#123; nodeId?, field?, code, message &#125;</code>; fluxul se salvează totuși</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Un apelant fără utilizator (sistemul: un job, cod al gazdei) nu este niciodată păzit.</li>
+    <li>Apelantul gărzii este <code ngNonBindable>&#123; userId?, userName?, permissions?, can(permission) &#125;</code>. O comandă <code ngNonBindable>todo</code> pe care o rulează un pas ajunge la o gardă ca un cont obișnuit numit <code ngNonBindable>flow:&lt;name&gt;</code>: gărzile judecă persoana care a pornit sau a publicat, niciodată apartenențele proprii ale fluxului.</li>
+</ul>
+<h3 id="flow-identity">Identitatea fluxului pentru comenzi și instrumente</h3>
+<p>Motorul dă apelantului fiecărui pas un câmp <code ngNonBindable>flow</code>: <code ngNonBindable>&#123; id, name, runId, hops, correlationId &#125;</code>, cu <code ngNonBindable>userId: 'flow:&lt;name&gt;'</code> și permisiunile acordate fluxului. Un plugin care servește un pas, o comandă sau un instrument MCP îl poate citi ca să acționeze ca fluxul: pluginul de sarcini caută fluxul printre membrii unui proiect, scrie <em>Flow: &lt;name&gt;</em> în istoric și publică evenimentele pe care le provoacă un pas cu <code ngNonBindable>hops</code> mai mare cu unu, așa se întrerup buclele de fluxuri.</p>
+<ul>
+    <li><strong>Doar motorul poate crea o identitate de flux.</strong> Abstracțiile au <code ngNonBindable>markFlowCaller(caller)</code> și <code ngNonBindable>isFlowCaller(caller)</code>; motorul marchează obiectul pe care îl construiește, iar marca aparține acelui obiect. Un plugin ține seama de <code ngNonBindable>flow</code> doar când <code ngNonBindable>isFlowCaller</code> o spune: un obiect care vine dintr-o cerere, dintr-un adaptor de autentificare al gazdei sau o copie a unui apelant este un cont obișnuit.</li>
+    <li><code ngNonBindable>ctx.idempotencyKey</code> al unui pas (<code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>) este cheia după care deduplici o creare reîncercată, vezi <a href="#timeouts-retries-and-idempotency">timp limită, reîncercări și idempotență</a>. Un apel pe care un flux îl face prin HTTP cu un token propriu este contul acelui token, nu fluxul.</li>
+</ul>
+<h3 id="my-work-and-names">Munca mea și numele fluxurilor</h3>
+<p>Când există un serviciu <code ngNonBindable>tasks</code>, în oricare ordine, pluginul Flows înregistrează un furnizor Munca mea (<code ngNonBindable>source: flows</code>, tipul <code ngNonBindable>approval</code>, <code ngNonBindable>invalidateOn</code> evenimentele care deschid, preiau sau închid o sarcină de flux) cu <code ngNonBindable>tasks.myWork.register</code>. La rândul său, pluginul de sarcini citește serviciul partajat <code ngNonBindable>flows</code>: <code ngNonBindable>flowNames(ids)</code> (numele fluxurilor care există, după id; răspunde doar pentru id-urile care există) și <code ngNonBindable>ready()</code> (se rezolvă când stocul fluxurilor este deschis și migrat, se respinge când nu s-a putut deschide), plus <code ngNonBindable>failEventWaits</code> de mai sus.</p>
+<h3 id="extension-names">Numele pe fiecare server</h3>
+<table>
+    <thead>
+        <tr><th>Node</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>parksOnEvents</code>, <code ngNonBindable>ctx.events.wait</code>, <code ngNonBindable>resolveWait</code></td><td><code ngNonBindable>parks_on_events=True</code>, <code ngNonBindable>events.wait(specs, until=..., data=...)</code>, <code ngNonBindable>resolve_wait(event, parked)</code></td><td><code ngNonBindable>ParksOnEvents = true</code>, <code ngNonBindable>Events.WaitAsync(specs, until, data)</code>, <code ngNonBindable>ResolveWait(event, parked)</code></td></tr>
+        <tr><td><code ngNonBindable>eventTrigger: &#123; events, maxHops, matches, accept &#125;</code></td><td><code ngNonBindable>event_trigger=FlowEventTriggerSpec(events=..., max_hops=..., matches=..., accept=...)</code></td><td><code ngNonBindable>EventTrigger = new FlowEventTriggerSpec &#123; Events, MaxHops, Matches?, Accept &#125;</code>; <code ngNonBindable>Accept</code> răspunde cu <code ngNonBindable>FlowTriggerStart(input)</code> sau <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>checkConfig</code></td><td><code ngNonBindable>check_config</code></td><td><code ngNonBindable>CheckConfig</code></td></tr>
+        <tr><td>serviciul <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>: <code ngNonBindable>canSeeRunData</code>, <code ngNonBindable>restrictsRunData</code>, <code ngNonBindable>canPublish</code>, <code ngNonBindable>validate</code></td><td>serviciul <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code> cu <code ngNonBindable>FlowGuards</code>: <code ngNonBindable>can_see_run_data</code>, <code ngNonBindable>restricts_run_data</code>, <code ngNonBindable>can_publish</code>, <code ngNonBindable>validate</code></td><td><code ngNonBindable>IFlowGuards</code> înregistrat în DI: <code ngNonBindable>CanSeeRunDataAsync</code>, <code ngNonBindable>RestrictsRunDataAsync</code>, <code ngNonBindable>CanPublishAsync</code>, <code ngNonBindable>ValidateAsync</code></td></tr>
+        <tr><td><code ngNonBindable>QdCaller.flow</code>, <code ngNonBindable>markFlowCaller</code>, <code ngNonBindable>isFlowCaller</code></td><td><code ngNonBindable>flow</code> al apelantului, <code ngNonBindable>mark_flow_caller</code>, <code ngNonBindable>is_flow_caller</code></td><td><code ngNonBindable>QdPrincipal.Flow</code></td></tr>
+        <tr><td><code ngNonBindable>flowNames</code>, <code ngNonBindable>ready</code>, <code ngNonBindable>failEventWaits</code></td><td><code ngNonBindable>flow_names</code></td><td><code ngNonBindable>IFlowsNames</code> (<code ngNonBindable>NamesAsync</code>, încheierea așteptărilor unui flux)</td></tr>
+    </tbody>
+</table>
+<h2 id="permissions">Permisiuni</h2>
+<p>O rulare nu are o persoană autentificată. Rulează ca <code ngNonBindable>flow:&lt;name&gt;</code>, cu permisiunile pe care le listează fluxul în <code ngNonBindable>permissions</code>, pe care o persoană a trebuit să le dețină ea însăși ca să-l publice. Un pas listează ce îi trebuie în <code ngNonBindable>requiredPermissions</code> (de exemplu <code ngNonBindable>['acme:shout']</code>):</p>
+<ul>
+    <li>Când un flux este <strong>publicat</strong>, un pas a cărui permisiune nu este listată de flux este o problemă, <code ngNonBindable>missing_permission</code>.</li>
+    <li>Când o rulare ajunge la pas, motorul verifică din nou, înainte să evalueze setările. O permisiune lipsă face pasul să eșueze cu <code ngNonBindable>permission_denied</code> și nu se reîncearcă.</li>
+    <li>În <code ngNonBindable>execute</code>, <code ngNonBindable>ctx.caller</code> poartă aceleași permisiuni. Dacă pasul tău apelează o comandă sau alt serviciu, transmite mai departe apelantul, ca acel serviciu să-și aplice propriile verificări.</li>
+</ul>
+<h2 id="secrets">Secrete</h2>
+<p>Setările pot citi secrete cu nume prin <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> (din opțiunea <code ngNonBindable>secrets</code> a gazdei, din variabilele de mediu <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code> sau dintr-un plugin de secrete). Un pas primește valoarea evaluată în <code ngNonBindable>ctx.config</code>. Orice valoare secretă de patru caractere sau mai mult pe care a citit-o o rulare este înlocuită cu <code ngNonBindable>***</code> în rândurile pașilor, erorile, jurnalele, starea și ieșirea pe care le stochează rularea. Mascarea acoperă ce stochează motorul, nu ce scrie codul tău în altă parte, așa că nu înregistra tu însuți un secret în jurnal. Un pas care evaluează șabloane proprii citește <code ngNonBindable>ctx.secrets.&lt;NAME&gt;</code>, mascat la fel.</p>
+<h2 id="timeouts-retries-and-idempotency">Timp limită, reîncercări și idempotență</h2>
+<ul>
+    <li><strong>Timp limită.</strong> Fiecare pas are un timp limită: 5 minute implicit (30 de secunde pentru <code ngNonBindable>action.http</code>), reglabil de la 1 secundă la 1 oră cu <code ngNonBindable>timeout</code> al pasului. Dacă <code ngNonBindable>execute</code> nu se termină la timp, pasul eșuează cu <code ngNonBindable>step_timeout</code>, iar <code ngNonBindable>ctx.signal</code> se întrerupe. Un timp limită depășit se reîncearcă la fel ca orice alt eșec.</li>
+    <li><strong>Reîncercări și reluări.</strong> Un pas poate rula de mai multe ori: este reîncercat de setarea <code ngNonBindable>retry</code> a fluxului, iar un pas care a rulat, dar al cărui rezultat nu a fost salvat (serverul s-a oprit), rulează din nou. Pașii sunt „cel puțin o dată”.</li>
+    <li><strong>Idempotență.</strong> Transmite <code ngNonBindable>ctx.idempotencyKey</code> serviciului pe care îl apelezi, ca a doua încercare să nu facă munca de două ori. <code ngNonBindable>messaging.send</code> face asta. Un pas fără efect secundar ar trebui să spună <code ngNonBindable>inline: true</code>.</li>
+    <li><strong>Anulare.</strong> <code ngNonBindable>ctx.signal</code> se întrerupe când pasul depășește timpul limită, când serverul se oprește, când acest server a pierdut rularea și când rularea este anulată (workerul verifică la fiecare 2 secunde). Transmite-l apelurilor tale <code ngNonBindable>fetch</code>. După o anulare, rândul pasului și rularea se încheie <code ngNonBindable>cancelled</code> în câteva secunde; un pas care ignoră semnalul este lăsat să se termine, dar rezultatul lui se aruncă.</li>
+</ul>
+<h2 id="see-your-step">Vezi-l în catalog</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/steps</code> (și <code ngNonBindable>flows steps</code> în terminal) listează fiecare tip de pas cu titlul, grupul, porturile, <code ngNonBindable>configSchema</code>, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>available</code> și pluginul care îl furnizează. Verifică dacă al tău este acolo, adaugă-l la o schiță în editor și rulează-l; rândurile de pași ale rulării arată setările evaluate și ieșirea.</p>

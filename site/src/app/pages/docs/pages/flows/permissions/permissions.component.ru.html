@@ -1,0 +1,142 @@
+<!-- source: 010759e8f1e9b7bb -->
+<h1>Разрешения</h1>
+<h2 id="the-permissions">Семь разрешений Flows</h2>
+<p>Плагин добавляет в каталог разрешений сервера семь разрешений в группе <strong>Flows</strong> (выдавайте их группам в плагине users или на странице пользователей Console). Сервер без входа считает любого, кто к нему обращается, доверенным кодом, которому можно всё.</p>
+<table>
+    <thead>
+        <tr><th>Разрешение</th><th>Что позволяет</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows:read</code></td><td>Страницу «Потоки» и API для чтения: список и просмотр потоков, их версий, запусков и шагов, каталог шагов, схему YAML, проверку и экспорт YAML, собственные действия (чтение) и события группы. Это ворота API потоков (у маршрутов задач свои ворота, <code ngNonBindable>flows:tasks</code>). Также проверку черновика и получение событий <code ngNonBindable>flow:*</code></td></tr>
+        <tr><td><code ngNonBindable>flows:edit</code></td><td>Создавать, править черновик, дублировать, восстанавливать, удалять и импортировать потоки; создавать, менять и удалять собственные действия; видеть и менять токен webhook; запускать <strong>черновик</strong> потока</td></tr>
+        <tr><td><code ngNonBindable>flows:publish</code></td><td>Публиковать версию потока, а также включать и выключать поток</td></tr>
+        <tr><td><code ngNonBindable>flows:run</code></td><td>Запускать поток вручную, отменять и повторять запуски, проверять собственное действие. Это же разрешение нужно потоку, чтобы запустить другой поток (<code ngNonBindable>run_flow</code>)</td></tr>
+        <tr><td><code ngNonBindable>flows:cache</code></td><td>Поток может удалять записи кеша шагом <code ngNonBindable>cache.invalidate</code>. Поток указывает его в своих <code ngNonBindable>permissions</code>, и тот, кто его публикует, должен им обладать. Больше ему ничто не нужно: параметр шага <code ngNonBindable>cache</code> только читает и записывает результаты этого шага</td></tr>
+        <tr><td><code ngNonBindable>flows:tasks</code></td><td>Видеть задачи для людей и работать с ними: брать, отпускать и выполнять те, с которыми вы можете действовать. Получать события <code ngNonBindable>flow:task-*</code></td></tr>
+        <tr><td><code ngNonBindable>flows:admin</code></td><td>Всё, что нужно администратору: источники определений (список и перезагрузка), очистка запусков, просмотр всех задач всех потоков (<code ngNonBindable>scope=all</code>), переназначение и отмена задач и, вместе с <code ngNonBindable>flows:run</code>, запуск потока независимо от его runners</td></tr>
+    </tbody>
+</table>
+<p>Ворота API требуют только <code ngNonBindable>flows:read</code> (маршруты задач — <code ngNonBindable>flows:tasks</code>); затем сервис проверяет более точное разрешение каждого действия. Поэтому токен с <code ngNonBindable>flows:run</code> и <code ngNonBindable>flows:read</code> может запускать потоки, но не может их править. Встроенная группа <code ngNonBindable>admin</code> имеет все разрешения.</p>
+<table>
+    <thead>
+        <tr><th>Роль</th><th>Разрешения</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Наблюдатель</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td>Оператор</td><td>наблюдатель + <code ngNonBindable>flows:run</code></td></tr>
+        <tr><td>Автор</td><td>оператор + <code ngNonBindable>flows:edit</code> (и <code ngNonBindable>flows:publish</code>, если ему можно вводить поток в работу)</td></tr>
+        <tr><td>Утверждающий</td><td><code ngNonBindable>flows:tasks</code> (и <code ngNonBindable>flows:read</code>, чтобы открывать страницу «Потоки» в Console)</td></tr>
+        <tr><td>Администратор</td><td>всё, включая <code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="what-a-flow-does">Что может делать поток: его собственные разрешения</h2>
+<p>Поток работает не с разрешениями того, кто его запустил. Каждый поток перечисляет нужные ему разрешения в своих <code ngNonBindable>permissions</code> и работает <strong>ровно с этим списком</strong>, и ни с чем больше. Это <strong>идентичность запуска</strong>: пользователь <code ngNonBindable>flow:&lt;name&gt;</code> (например, <code ngNonBindable>flow:welcome-user</code>) с разрешениями из определения. У запуска, начатого человеком, событием, расписанием или webhook, идентичность всегда одна и та же.</p>
+<ul>
+    <li>Шаг при выполнении сверяет свои требования с этим списком. Шаг команды проверяет ещё и разрешения запускаемой команды. Шаг, которому не хватает разрешения, падает с <code ngNonBindable>permission_denied</code>, а в сообщении названо, чего нет.</li>
+    <li>Редактор показывает проблему раньше: проверка сообщает <code ngNonBindable>missing_permission</code> для шага, чьи потребности список не покрывает (в сообщении названы шаг и разрешения), и <code ngNonBindable>unknown_permission</code> для имени, которого нет в каталоге разрешений.</li>
+</ul>
+<h3 id="which-steps-need-which">Какому шагу какое разрешение нужно</h3>
+<table>
+    <thead>
+        <tr><th>Шаг</th><th>Что нужно в <code ngNonBindable>permissions</code> потока</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>action.command</code> (<code ngNonBindable>command</code>)</td><td><code ngNonBindable>commands:execute</code> и всё, что нужно самой команде (проверяется при выполнении)</td></tr>
+        <tr><td><code ngNonBindable>action.http</code> (<code ngNonBindable>http</code>)</td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>action.publishEvent</code> (<code ngNonBindable>publish_event</code>)</td><td><code ngNonBindable>events:publish</code></td></tr>
+        <tr><td><code ngNonBindable>cache.invalidate</code> (<code ngNonBindable>invalidate_cache</code>)</td><td><code ngNonBindable>flows:cache</code></td></tr>
+        <tr><td><code ngNonBindable>control.subflow</code> (<code ngNonBindable>run_flow</code>)</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>databases.query</code></td><td><code ngNonBindable>databases:query</code>; с <code ngNonBindable>write: true</code> ещё и <code ngNonBindable>databases:migrate</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.read</code></td><td><code ngNonBindable>files:read</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.write</code></td><td><code ngNonBindable>files:write</code></td></tr>
+        <tr><td><code ngNonBindable>docker.container</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
+        <tr><td><code ngNonBindable>users.notify</code></td><td><code ngNonBindable>users:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports.generate</code></td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>messaging.send</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
+        <tr><td><code ngNonBindable>jobs.trigger</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, тип <code ngNonBindable>http</code></td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, тип <code ngNonBindable>flow</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, тип <code ngNonBindable>command</code></td><td><code ngNonBindable>commands:execute</code> и собственные разрешения команды: оба проверяются при выполнении шага (публикация не требует, чтобы поток их перечислял)</td></tr>
+        <tr><td><code ngNonBindable>set</code>, <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>wait</code>, <code ngNonBindable>wait_for_event</code>, <code ngNonBindable>loop</code>, <code ngNonBindable>check</code>, <code ngNonBindable>log</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>, <code ngNonBindable>fail</code>, <code ngNonBindable>task</code></td><td>ничего</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>flows steps</code> (или палитра шагов в Console) показывает разрешения каждого шага вашего сервера, включая те, что добавляют плагины. Типы шагов других плагинов, например <code ngNonBindable>databases.query</code>, перечислены только тогда, когда этот плагин установлен; см. <a routerLink="/docs/flows/steps">шаги</a>.</p>
+<h3 id="the-example">Пример</h3>
+<p>Поток <a routerLink="/docs/flows/examples" fragment="welcome-user">welcome-user</a> запускает команду и публикует событие, поэтому в нём перечислены <code ngNonBindable>commands:execute</code> и <code ngNonBindable>events:publish</code>. Поток <a routerLink="/docs/flows/examples" fragment="weather-check">weather-check</a> вызывает HTTP API и перечисляет <code ngNonBindable>http:request</code>. Поток <a routerLink="/docs/flows/examples" fragment="order-fulfilment">order-fulfilment</a> запускает джоб и отправляет письмо: <code ngNonBindable>jobs:manage</code> и <code ngNonBindable>messaging:send</code>.</p>
+<h2 id="who-may-publish">Нельзя одолжить разрешение, которого у тебя нет</h2>
+<p>Поток — это способ делать что-то позже и без человека. Поэтому человек не может внести в поток разрешение, которого нет у него самого.</p>
+<ul>
+    <li><strong>Публикация</strong> проверяет, что у публикующего есть каждое разрешение из <code ngNonBindable>permissions</code> потока; если нет, ответ — 403 <code ngNonBindable>permission_escalation</code>, и в нём перечислены недостающие (<code ngNonBindable>permissions</code>). Console пишет «У вас нет всех разрешений, которые выдаёт этот поток» и называет их.</li>
+    <li><strong>Импорт</strong> документа с <code ngNonBindable>enabled: true</code> (он публикует и включает поток) делает ту же проверку до того, как что-либо записано, и тоже требует <code ngNonBindable>flows:publish</code>.</li>
+    <li>Проверка происходит при <strong>публикации</strong>, а не при сохранении: в черновике могут быть разрешения, которых у вас нет, но в работу он не пойдёт. Порядок проверок при публикации: разрешение <code ngNonBindable>flows:publish</code>, затем <code ngNonBindable>code_flow</code>, <code ngNonBindable>invalid_definition</code>, <code ngNonBindable>nothing_to_publish</code>, затем <code ngNonBindable>permission_escalation</code>.</li>
+    <li>Потоки из <strong>файлов и кода</strong> — это собственная конфигурация хоста, им доверяют: их не проверяют.</li>
+    <li>Проверка собственного действия (<code ngNonBindable>POST /actions/&#123;id&#125;/test</code>) выполняет его <strong>от вашего имени</strong>, поэтому нужны <code ngNonBindable>flows:run</code> и разрешение для типа действия: проверка не может сделать то, чего нельзя вам.</li>
+</ul>
+<h2 id="who-may-start">Кто может запустить поток вручную: runners</h2>
+<p>В определении потока можно назвать <strong>runners</strong> (пользователей, группы или разрешение). Без runners запустить поток может любой, у кого есть <code ngNonBindable>flows:run</code>; с runners — только подходящий человек, а тот, у кого есть и <code ngNonBindable>flows:run</code>, и <code ngNonBindable>flows:admin</code>, может всегда. Неподходящий человек получает 403 <code ngNonBindable>not_runner</code>. Список потоков и сам поток отвечают <code ngNonBindable>canRun</code> для того, кто спрашивает, так что Console может скрыть кнопку «Запустить».</p>
+<p>Runners — для людей. Автоматические триггеры (расписание, событие, webhook) по ним никогда не проверяются. <strong>Джоб типа <code ngNonBindable>flow</code>, собственное действие типа <code ngNonBindable>flow</code> и шаг <code ngNonBindable>run_flow</code><strong> при выполнении тоже не проверяются, поэтому проверка переносится на момент </strong>сохранения</strong>: тот, кто сохраняет джоб или действие либо публикует поток, должен иметь право запускать целевой поток (имя, написанное явно, а не шаблон). Если права нет, ответ — 403 <code ngNonBindable>permission_escalation</code> с <code ngNonBindable>details.flow</code>, который называет поток («вы не можете запускать поток X, поэтому не можете сохранить то, что его запускает»). Так ограничение runners нельзя обойти через джоб.</p>
+<p>Плагин может добавить к ним свою защиту (см. <a routerLink="/docs/flows/your-own-steps" fragment="guards">защиты</a>). Так делает плагин tasks: поток, входящий в проекты, могут публиковать, включать или запускать как черновик только те, у кого есть его роль в этих проектах, а запуски потока в закрытом проекте скрывают свои данные от тех, кто проекта не видит, включая <code ngNonBindable>flows:admin</code>. См. <a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">Flows и задачи</a>.</p>
+<h2 id="jobs-permissions">Разрешения для джобов, заданных во время работы</h2>
+<p>Потоки и джобы, заданные во время работы, — две возможности одного сервера: поток может запустить джоб, а джоб — поток. Разрешения для джобов такие:</p>
+<table>
+    <thead>
+        <tr><th>Разрешение</th><th>Что позволяет</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs:read</code></td><td>Видеть джобы, их запуски и определения; проверять и экспортировать определения</td></tr>
+        <tr><td><code ngNonBindable>jobs:edit</code></td><td><strong>Создавать, менять, удалять, восстанавливать и импортировать</strong> джобы, заданные во время работы (API определений, <code ngNonBindable>jobs definitions create|update|delete|restore|import</code> и инструменты MCP <code ngNonBindable>jobs_definitions_save</code> и <code ngNonBindable>jobs_definitions_delete</code>)</td></tr>
+        <tr><td><code ngNonBindable>jobs:manage</code></td><td>Запускать, приостанавливать, возобновлять, останавливать, отменять и планировать джобы, а также <strong>проверять</strong> определение джоба. Шагу <code ngNonBindable>jobs.trigger</code> потока оно нужно</td></tr>
+    </tbody>
+</table>
+<p>Джоб работает как <code ngNonBindable>job:&lt;name&gt;</code> ровно с теми <code ngNonBindable>permissions</code>, которые перечислил, так же как поток, и редактор не может выдать джобу разрешение, которого нет у него самого (403 <code ngNonBindable>permission_escalation</code>). См. <a routerLink="/docs/jobs/runtime">определения джобов</a>.</p>
+<p><strong>Существующие установки.</strong> Раньше для сохранения джоба, заданного во время работы, хватало <code ngNonBindable>jobs:manage</code>; теперь нужно <strong><code ngNonBindable>jobs:edit</code></strong> — новое разрешение. Встроенная группа <code ngNonBindable>admin</code> имеет <code ngNonBindable>*</code>, так что у администраторов оно есть без каких-либо действий. <strong>Любой другой группе или API-токену, которые сохраняли джобы с <code ngNonBindable>jobs:manage</code>, нужно выдать <code ngNonBindable>jobs:edit</code></strong>, иначе их сохранения будут отклоняться с 403. <code ngNonBindable>jobs:manage</code> по-прежнему позволяет запускать, приостанавливать, возобновлять, останавливать, отменять и планировать джобы и проверять определение. Чтение, схема, проверка и экспорт YAML остаются на <code ngNonBindable>jobs:read</code>.</p>
+<p><code ngNonBindable>databases:query</code> — разрешение плагина databases на выполнение запросов; потоку, у которого шаг <code ngNonBindable>databases.query</code> читает базу данных, оно нужно в его <code ngNonBindable>permissions</code>, а шагу с <code ngNonBindable>write: true</code> нужно ещё и <code ngNonBindable>databases:migrate</code>.</p>
+<h2 id="secrets">Секреты</h2>
+<p>Шаг читает секрет по имени через <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>, пока подставляются его настройки. Секреты берутся по очереди из параметра хоста <code ngNonBindable>secrets</code> (карта или функция), переменной окружения <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code> и сервиса плагина <code ngNonBindable>flows.secrets</code>, если его даёт другой плагин. Отсутствующий секрет пуст.</p>
+<ul>
+    <li>Каждое значение секрета из 4 знаков и больше, которое прочитали во время запуска, заменяется на <code ngNonBindable>***</code> в строках шагов, ошибке запуска, журналах, состоянии запуска и его результате.</li>
+    <li>Секреты никогда не входят в <code ngNonBindable>steps</code>, <code ngNonBindable>vars</code> или определение, поэтому экспорт и версии потока их не раскрывают. Храните секреты в настройке, которая их держит, и никогда не в тексте потока.</li>
+    <li>Триггер webhook с <code ngNonBindable>secret</code> (это может быть <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>) требует вызова с подписью <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code>; при неверной подписи ответ — 401.</li>
+</ul>
+<h2 id="webhooks">Webhook публичный</h2>
+<p><code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> не требует входа: токен из 64 шестнадцатеричных знаков <strong>и есть учётные данные</strong>. Он находится вне <code ngNonBindable>/api/v1/qd</code>, потому что сервер не открывает там публичного префикса. Любой, кто видит токен (его показывают только тем, у кого есть <code ngNonBindable>flows:edit</code>), может запустить поток, поэтому обращайтесь с ним как с паролем: добавьте в триггер <code ngNonBindable>secret</code>, отправляйте его только по HTTPS и меняйте, если он утёк (<code ngNonBindable>POST /flows/&#123;id&#125;/webhook/rotate</code>, старый при этом перестаёт действовать). Тело — не больше 256 КБ, заголовки <code ngNonBindable>authorization</code> и <code ngNonBindable>cookie</code> в поток не передаются, а один токен может вызываться не чаще 60 раз в минуту (сверх этого — 429). Неизвестный токен, а также выключенный или неопубликованный поток — 404.</p>
+<h2 id="other-limits">Другие меры защиты</h2>
+<ul>
+    <li><strong>HTTP-шаг</strong>: только публичные хосты; непубличный адрес отклоняется (<code ngNonBindable>http_blocked</code>). Настройка <code ngNonBindable>httpAllowedHosts</code> дополнительно сужает список разрешённых хостов (записи могут начинаться с <code ngNonBindable>*.</code>); пустое значение означает любой публичный хост.</li>
+    <li><strong>Шаг базы данных</strong>: чтение — это один оператор SELECT, WITH, SHOW, DESCRIBE, EXPLAIN или VALUES без ключевых слов записи, выполняемый в транзакции только для чтения, если база её поддерживает. В SQL Server единственная защита — проверка ключевых слов, поэтому дайте этому подключению логин только для чтения. Значения привязываются как параметры и никогда не подставляются в SQL.</li>
+    <li><strong>Шаг файлов</strong>: работает через файловое хранилище сервера, так что действуют его разрешённые папки и правило «только чтение».</li>
+    <li><strong>Состояние запуска</strong>: данные запуска ограничены (см. <a routerLink="/docs/flows/performance">производительность и лимиты</a>), поэтому поток не может заполнить базу данных.</li>
+    <li><strong>Определения видны</strong> всем, у кого есть <code ngNonBindable>flows:read</code>: не пишите секреты в определении.</li>
+    <li><strong>Задачи</strong>: уведомление о задаче видят только люди, названные в её <code ngNonBindable>actors</code>; а тот, кто не исполнитель и не администратор, получает 404 при попытке её открыть.</li>
+</ul>
+<h2 id="review-rules">Правила, не дающие потоку делать больше, чем может его автор</h2>
+<ul>
+    <li><strong>Черновики.</strong> Для запуска черновика нужны все разрешения, которые он объявляет (<code ngNonBindable>403 permission_escalation</code>), как и для публикации. Для отладочного запуска нужно ещё и <code ngNonBindable>flows:edit</code> (см. <a routerLink="/docs/flows/tracing-and-debugging">трассировку и отладку</a>).</li>
+    <li><strong>Runners</strong> берутся из последней опубликованной версии, какая бы версия ни запускалась. Повтор их проверяет (<code ngNonBindable>403 not_runner</code>). Поток, названный шаблоном (шаг <code ngNonBindable>run_flow</code> либо действие или джоб типа flow), при сохранении проверить нельзя, поэтому во время выполнения он запускает только поток, у которого runners не названы (иначе <code ngNonBindable>permission_denied</code>).</li>
+    <li><strong>Собственные действия</strong> имеют собственный список <code ngNonBindable>permissions</code>: см. <a routerLink="/docs/flows/custom-actions" fragment="permissions">собственные действия</a>.</li>
+    <li><strong>Секреты</strong> читаются только как <strong>голая ссылка</strong>, одна внутри своих скобок: <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>. Функция, оператор или индекс вокруг неё — это <code ngNonBindable>secret_expression</code>. Читать секрет могут только шаги, которые отправляют значение наружу: <code ngNonBindable>http</code>, <code ngNonBindable>command</code>, <code ngNonBindable>messaging.send</code>, <code ngNonBindable>databases.query</code>, <code ngNonBindable>run</code> собственного действия, а также типы HTTP и команды у джобов, заданных во время работы. Везде в другом месте — <code ngNonBindable>secret_not_allowed</code>. <code ngNonBindable>secret</code> webhook — это в точности <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> (<code ngNonBindable>secret_literal</code> для набранного текста).</li>
+    <li><strong>Слова команды.</strong> Командная строка делится на слова <em>до</em> подстановки значений, и каждое значение остаётся внутри своего слова. Слово, состоящее из одного значения и превращающееся в текст, который начинается с <code ngNonBindable>-</code> (и не является числом), роняет шаг с <code ngNonBindable>config_error</code>: «значение не может быть флагом». Так входные данные не могут добавить параметры к вашей команде.</li>
+    <li><strong>SQL никогда не шаблон.</strong> <code ngNonBindable>sql</code> в <code ngNonBindable>databases.query</code> — это текст как есть (<code ngNonBindable>sql_template</code>, если в нём есть скобки); значения передаются в <code ngNonBindable>parameters</code> и привязываются. Проверка «только чтение» разбирает кавычки каждой базы данных и отклоняет то, что не может прочитать наверняка.</li>
+    <li><strong>События.</strong> <code ngNonBindable>events publish</code> и шаг <code ngNonBindable>publish_event</code> не могут публиковать тип, который объявил другой плагин, если в объявлении нет <code ngNonBindable>publishable: true</code> (<code ngNonBindable>reserved_event_type</code>). Запустить поток может только то событие, которое ему разрешено видеть: см. <a routerLink="/docs/flows/triggers" fragment="event-permissions">триггеры</a>.</li>
+</ul>
+<h2 id="audit">Аудит</h2>
+<p>Когда есть плагин audit, каждое изменение и каждое ручное действие записывается в журнал аудита. Пользователь — это человек (или <code ngNonBindable>system</code>).</p>
+<table>
+    <thead>
+        <tr><th>Событие</th><th>Когда</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows.create</code>, <code ngNonBindable>flows.update</code>, <code ngNonBindable>flows.delete</code></td><td>поток создан или продублирован, черновик сохранён, поток удалён (<code ngNonBindable>force</code> записывается)</td></tr>
+        <tr><td><code ngNonBindable>flows.import</code>, <code ngNonBindable>flows.restore</code></td><td>YAML импортирован, версия восстановлена в черновик</td></tr>
+        <tr><td><code ngNonBindable>flows.publish</code>, <code ngNonBindable>flows.enable</code>, <code ngNonBindable>flows.disable</code></td><td>версия опубликована, поток включён или выключен</td></tr>
+        <tr><td><code ngNonBindable>flows.run</code></td><td>запуск начат вручную (Console, API, терминал или MCP) либо другим потоком, джобом или собственным действием; запуски от триггеров по одному не фиксируются</td></tr>
+        <tr><td><code ngNonBindable>flows.run.cancel</code>, <code ngNonBindable>flows.run.retry</code></td><td>запуск отменён или повторён</td></tr>
+        <tr><td><code ngNonBindable>flows.runs.prune</code></td><td>завершённые запуски очищены вручную</td></tr>
+        <tr><td><code ngNonBindable>flows.trigger.refused</code></td><td>триггер события отклонил событие, потому что оно пришло по слишком длинной цепочке событий (поток публикует событие, которое запускает поток, публикующий ...); не больше одной записи на поток в минуту</td></tr>
+        <tr><td><code ngNonBindable>flows.source.reload</code></td><td>источник определений перезагружен вручную</td></tr>
+        <tr><td><code ngNonBindable>flows.action.create</code>, <code ngNonBindable>.update</code>, <code ngNonBindable>.delete</code>, <code ngNonBindable>.test</code></td><td>собственные действия</td></tr>
+        <tr><td><code ngNonBindable>flows.task.claim</code>, <code ngNonBindable>.release</code>, <code ngNonBindable>.complete</code>, <code ngNonBindable>.reassign</code>, <code ngNonBindable>.cancel</code></td><td>задачи</td></tr>
+    </tbody>
+</table>
+<p>Изменения самого джоба фиксируются как <code ngNonBindable>jobs.definition.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>restore</code>, <code ngNonBindable>import</code> и <code ngNonBindable>test</code>.</p>
+<p>Плагин также публикует события на шине сервера (источник <code ngNonBindable>flows</code>): <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> (запуск, у которого истекло время, отправляется тоже как неудачный), <code ngNonBindable>flow:run-cancelled</code>, события задач <code ngNonBindable>flow:task-created</code>, <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-expired</code>, <code ngNonBindable>flow:task-cancelled</code>, события действий <code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code>, <code ngNonBindable>flow:action-deleted</code> и <code ngNonBindable>flow:source-error</code>. Люди видят те, на которые у них есть разрешение: <code ngNonBindable>flows:read</code> — для потоков, запусков и действий, <code ngNonBindable>flows:tasks</code> — для задач, <code ngNonBindable>flows:admin</code> — для ошибок источников.</p>

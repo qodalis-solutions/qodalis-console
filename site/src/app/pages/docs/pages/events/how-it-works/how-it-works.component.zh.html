@@ -1,0 +1,159 @@
+<!-- source: 1d1dceb25dd32efc -->
+<h1>事件如何工作（图解）</h1>
+<p>事件是系统功能。流程、作业、缓存、登录缓存和 Console 的套接字都建立在事件之上。本页展示事件去向何处、谁会收到它，以及各部分保留什么。本节的其他页面各讲其中一个部分。</p>
+<p>我们有意<strong>不提供单独的队列产品</strong>。持久传输层上的<em>消费组</em>就是队列：见<a routerLink="/docs/events/queues">消费组就是队列</a>。</p>
+<h2 id="path">事件的路径</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="事件从发布到各个接收方的路径（窄屏上可横向滚动）">
+        <svg viewBox="0 0 740 440" role="img" aria-labelledby="ev-path-t ev-path-d" style="min-width: 640px">
+            <title id="ev-path-t">事件从发布到各个接收方的路径</title>
+            <desc id="ev-path-d">发布者把事件发送到总线。总线检查后，把它交给本副本的广播订阅者、事件套接字和历史记录，以及传输层。传输层把它交给每个消费组的一个处理器，并交给其他副本，其他副本的总线做同样的事。</desc>
+            <defs><marker id="ev-path-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="150" width="150" height="150" rx="6" class="dg-box "/>
+            <text x="75" y="178.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">发布者</tspan><tspan x="75" dy="17" class="dg-s">服务器核心</tspan><tspan x="75" dy="17" class="dg-s">插件</tspan><tspan x="75" dy="17" class="dg-s">流程步骤、作业</tspan><tspan x="75" dy="17" class="dg-s">events publish</tspan><tspan x="75" dy="17" class="dg-s">POST /events/publish</tspan><tspan x="75" dy="17" class="dg-s">发件箱中继</tspan></text>
+            <rect x="205" y="175" width="130" height="100" rx="6" class="dg-box dg-key"/>
+            <text x="270" y="205.5" text-anchor="middle"><tspan x="270" dy="0" class="dg-b">事件总线</tspan><tspan x="270" dy="16" class="dg-s">检查类型、大小、</tspan><tspan x="270" dy="16" class="dg-s">谁可以发布、</tspan><tspan x="270" dy="16" class="dg-s">16 跳上限</tspan></text>
+            <path d="M150,225 L203,225" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <rect x="440" y="0" width="300" height="56" rx="6" class="dg-box "/>
+            <text x="590" y="24.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">广播订阅者</tspan><tspan x="590" dy="16" class="dg-s">每个事件，仅限本副本</tspan></text>
+            <rect x="440" y="70" width="300" height="56" rx="6" class="dg-box "/>
+            <text x="590" y="94.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">事件套接字</tspan><tspan x="590" dy="16" class="dg-s">Console 和你的页面，检查受众</tspan></text>
+            <rect x="440" y="140" width="300" height="56" rx="6" class="dg-box "/>
+            <text x="590" y="164.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">历史记录</tspan><tspan x="590" dy="16" class="dg-s">本副本见到的最近 1,000 个事件</tspan></text>
+            <rect x="440" y="230" width="300" height="60" rx="6" class="dg-box dg-key"/>
+            <text x="590" y="256.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">传输层</tspan><tspan x="590" dy="16" class="dg-s">内存 · 数据库 · RabbitMQ</tspan></text>
+            <path d="M335,225 C390,225 390,28 438,28" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M335,225 C390,225 390,98 438,98" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M335,225 C390,225 390,168 438,168" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M335,235 C390,235 390,260 438,260" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <rect x="440" y="330" width="140" height="64" rx="6" class="dg-box "/>
+            <text x="510" y="350.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">消费组</tspan><tspan x="510" dy="16" class="dg-s">每组在一个副本上</tspan><tspan x="510" dy="16" class="dg-s">有一个处理器</tspan></text>
+            <rect x="600" y="330" width="140" height="64" rx="6" class="dg-box "/>
+            <text x="670" y="350.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-b">其他副本</tspan><tspan x="670" dy="16" class="dg-s">各自运行</tspan><tspan x="670" dy="16" class="dg-s">同样的右半部分</tspan></text>
+            <path d="M510,290 L510,328" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <path d="M670,290 L670,328" class="dg-line  " marker-end="url(#ev-path-a)"/>
+            <rect x="440" y="408" width="300" height="30" rx="6" class="dg-box dg-system"/>
+            <text x="590" y="427.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-s">还有标记为系统的订阅者</tspan></text>
+            <path d="M510,394 L510,408" class="dg-line dg-dash "/>
+            <path d="M670,394 L670,408" class="dg-line dg-dash "/>
+            <text x="30" y="345" text-anchor="start" class="dg-muted"><tspan x="30" dy="0" class="dg-s">延迟事件先在</tspan><tspan x="30" dy="16" class="dg-s">计划存储中等待</tspan></text>
+            <path d="M60,305 L60,330" class="dg-line dg-dash "/>
+            <text x="270" y="330" text-anchor="middle" class="dg-muted"><tspan x="270" dy="0" class="dg-s">内存传输层上</tspan><tspan x="270" dy="16" class="dg-s">没有其他副本</tspan></text>
+        </svg>
+    </div>
+    <figcaption>事件的路径。传输层左侧的一切都发生在发布事件的副本上；其他副本运行同样的右半部分。</figcaption>
+</figure>
+<ol>
+    <li><strong>发布。</strong>服务器、插件、流程步骤、作业、<code ngNonBindable>events publish</code>、<code ngNonBindable>POST /api/v1/qd/events/publish</code> 或发件箱中继把一个事件交给总线。发布时可以指定一个未来的时间：事件会先在计划存储中等待，之后再放出，使用的是它的类型<em>届时</em>的受众（<a routerLink="/docs/events/queues" fragment="delay">延迟事件</a>）。以<em>本地</em>方式发布的事件（比如日志行）只留在本进程内，不计入流量。</li>
+    <li><strong>总线检查。</strong><code ngNonBindable>type</code> 最多 200 个字符，<code ngNonBindable>data</code> 最大 256 KB，发布者有权发布该类型，且事件链不超过 16 个事件。<code ngNonBindable>publish</code> 不会抛出异常：被拒绝的事件会写入日志，服务 <code ngNonBindable>events</code> 会被报告为失败（路由、命令和 <code ngNonBindable>publish_event</code> 步骤使用带检查的发布，会把拒绝告知调用方）。</li>
+    <li><strong>本副本立即响应。</strong>广播订阅者运行，套接字把事件发送给权限允许的人，历史记录保存该事件。历史记录在内存中保存本副本见到的最近 1,000 个事件。</li>
+    <li><strong>传输层把它送到其余各处。</strong>它把事件交给每个消费组的一个处理器，并交给其他副本。它们的总线会为自己的订阅者和套接字再做一遍第 3 步和第 4 步。</li>
+</ol>
+<h2 id="kinds">广播订阅者与消费组</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="三个副本上的广播订阅者和消费组（窄屏上可横向滚动）">
+        <svg viewBox="0 0 740 260" role="img" aria-labelledby="ev-groups-t ev-groups-d" style="min-width: 640px">
+            <title id="ev-groups-t">三个副本上的广播订阅者和消费组</title>
+            <desc id="ev-groups-d">一个事件会到达每个副本的广播处理器。同一个事件只会到达其中一个副本上的组处理器 billing.ledger；另外两个副本不运行它。</desc>
+            <defs><marker id="ev-groups-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="740" height="44" rx="6" class="dg-box dg-key"/>
+            <text x="370" y="26.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">各副本共用的传输层（数据库或 RabbitMQ）：事件 invoice:paid</tspan></text>
+            <rect x="4" y="96" width="228" height="124" rx="8" class="dg-ghost"/>
+            <text x="118" y="116" text-anchor="middle"><tspan x="118" dy="0" class="dg-b">副本 A</tspan></text>
+            <rect x="14" y="130" width="100" height="78" rx="6" class="dg-box "/>
+            <text x="64" y="157.5" text-anchor="middle"><tspan x="64" dy="0" class="dg-b">广播</tspan><tspan x="64" dy="16" class="dg-b">处理器</tspan><tspan x="64" dy="16" class="dg-s">在此运行</tspan></text>
+            <rect x="122" y="130" width="100" height="78" rx="6" class="dg-box dg-ghost"/>
+            <text x="172" y="157.5" text-anchor="middle"><tspan x="172" dy="0" class="dg-b">组</tspan><tspan x="172" dy="16" class="dg-s">billing.ledger</tspan><tspan x="172" dy="16" class="dg-s">这次不处理</tspan></text>
+            <path d="M64,44 L64,128" class="dg-line  " marker-end="url(#ev-groups-a)"/>
+            <rect x="256" y="96" width="228" height="124" rx="8" class="dg-ghost"/>
+            <text x="370" y="116" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">副本 B</tspan></text>
+            <rect x="266" y="130" width="100" height="78" rx="6" class="dg-box "/>
+            <text x="316" y="157.5" text-anchor="middle"><tspan x="316" dy="0" class="dg-b">广播</tspan><tspan x="316" dy="16" class="dg-b">处理器</tspan><tspan x="316" dy="16" class="dg-s">在此运行</tspan></text>
+            <rect x="374" y="130" width="100" height="78" rx="6" class="dg-box dg-ok"/>
+            <text x="424" y="157.5" text-anchor="middle"><tspan x="424" dy="0" class="dg-b">组</tspan><tspan x="424" dy="16" class="dg-s">billing.ledger</tspan><tspan x="424" dy="16" class="dg-s">由它接收</tspan></text>
+            <path d="M316,44 L316,128" class="dg-line  " marker-end="url(#ev-groups-a)"/>
+            <path d="M424,44 L424,128" class="dg-line  dg-accent" marker-end="url(#ev-groups-a)"/>
+            <rect x="508" y="96" width="228" height="124" rx="8" class="dg-ghost"/>
+            <text x="622" y="116" text-anchor="middle"><tspan x="622" dy="0" class="dg-b">副本 C</tspan></text>
+            <rect x="518" y="130" width="100" height="78" rx="6" class="dg-box "/>
+            <text x="568" y="157.5" text-anchor="middle"><tspan x="568" dy="0" class="dg-b">广播</tspan><tspan x="568" dy="16" class="dg-b">处理器</tspan><tspan x="568" dy="16" class="dg-s">在此运行</tspan></text>
+            <rect x="626" y="130" width="100" height="78" rx="6" class="dg-box dg-ghost"/>
+            <text x="676" y="157.5" text-anchor="middle"><tspan x="676" dy="0" class="dg-b">组</tspan><tspan x="676" dy="16" class="dg-s">billing.ledger</tspan><tspan x="676" dy="16" class="dg-s">这次不处理</tspan></text>
+            <path d="M568,44 L568,128" class="dg-line  " marker-end="url(#ev-groups-a)"/>
+            <text x="370" y="240" text-anchor="middle" class="dg-muted"><tspan x="370" dy="0" class="dg-s">左侧箭头：广播处理器在每个副本上运行。右侧箭头：每次组投递由一个副本接收。</tspan></text>
+        </svg>
+    </div>
+    <figcaption>同一个事件，两种订阅者。广播处理器在每个副本上运行；组处理器只运行一次，由接收它的那个副本运行。</figcaption>
+</figure>
+<table>
+    <thead>
+        <tr><th></th><th>广播订阅者</th><th>消费组</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>谁收到事件</td><td>每个副本</td><td>一个副本上的一个处理器</td></tr>
+        <tr><td>失败时</td><td>写入日志，从不重试，也不会阻塞发布者</td><td>先重试，再进入死信（<a routerLink="/docs/events/queues" fragment="life">一次投递的生命周期</a>）</td></tr>
+        <tr><td>积压</td><td>无</td><td>可以看到待处理、处理中和死信的数量，并可暂停、清空</td></tr>
+        <tr><td>适用于</td><td>让本副本自己的视图或缓存保持最新</td><td>只需做一次的实际工作：发送、写入、调用</td></tr>
+    </tbody>
+</table>
+<h2 id="transports">谁在副本之间传递事件</h2>
+<table>
+    <thead>
+        <tr><th>传输层</th><th>副本能互相看到</th><th>重启后保留</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>内存（默认）</td><td>否，只有一个进程</td><td>什么都不保留：事件、重试、死信、暂停和延迟事件都会丢失</td></tr>
+        <tr><td>数据库</td><td>是</td><td>重试、死信、暂停和延迟事件</td></tr>
+        <tr><td>RabbitMQ</td><td>是</td><td>重试、死信和暂停（暂停是代理中的一个标记队列）；延迟事件需要数据库（设置 <code ngNonBindable>scheduleDatabase</code>）</td></tr>
+    </tbody>
+</table>
+<p class="note"><strong>警告：</strong>使用内存传输层时，重启会丢失每个组的积压、死信和延迟事件，暂停状态也会被忘记。在内存传输层上，已暂停或被限速的组一旦积满（100,000 个等待中的事件），发布不会失败：只有该组会错过新事件，服务器每分钟记录一次警告。对于无法重新计算的内容，请使用数据库或 RabbitMQ 传输层。<a routerLink="/docs/events/transports">传输层</a>一页有详细说明以及各自的代价。</p>
+<h2 id="outbox">发件箱</h2>
+<p>在数据库变更中途发布的事件，如果变更被回滚，或服务器在发送之前停止，就可能丢失。<a routerLink="/docs/events/outbox">发件箱</a>把事件和变更写在同一个事务里；之后由中继按顺序发布这些行，每次只由一个副本负责。</p>
+<h2 id="system">系统订阅者：为什么服务器依赖事件</h2>
+<p>服务器也订阅它自己的事件。这些<strong>系统订阅者</strong>是带标记的普通订阅者，“地图”和列表都会显示它们（<a routerLink="/docs/events/subscribers">谁订阅了什么</a>）。只有核心和一份固定的官方插件名单可以带这个标记：你自己的插件无法给自己加上。</p>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="服务器内部哪些部分依赖事件（窄屏上可横向滚动）">
+        <svg viewBox="0 0 740 250" role="img" aria-labelledby="ev-system-t ev-system-d" style="min-width: 640px">
+            <title id="ev-system-t">服务器内部哪些部分依赖事件</title>
+            <desc id="ev-system-d">像 user:updated 这样的事件会到达系统订阅者：主体缓存忘掉已缓存的登录，事件套接字重新检查各连接属于谁，Redis 缓存存储丢弃另一个副本已使其失效的条目。如果事件停止，这些部分会保留过期数据。</desc>
+            <defs><marker id="ev-system-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="70" width="170" height="90" rx="6" class="dg-box dg-key"/>
+            <text x="85" y="95.5" text-anchor="middle"><tspan x="85" dy="0" class="dg-b">事件</tspan><tspan x="85" dy="16" class="dg-s">user:*, group:*,</tspan><tspan x="85" dy="16" class="dg-s">token:*, session:*,</tspan><tspan x="85" dy="16" class="dg-s">cache:invalidated</tspan></text>
+            <rect x="280" y="10" width="220" height="56" rx="6" class="dg-box dg-system"/>
+            <text x="390" y="34.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">主体缓存</tspan><tspan x="390" dy="16" class="dg-s">忘掉已缓存的登录</tspan></text>
+            <path d="M170,115 C225,115 225,38 278,38" class="dg-line  " marker-end="url(#ev-system-a)"/>
+            <rect x="560" y="10" width="180" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="650" y="34.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">事件停止时</tspan><tspan x="650" dy="16" class="dg-s">会保留过期的登录</tspan></text>
+            <path d="M500,38 L558,38" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
+            <rect x="280" y="88" width="220" height="56" rx="6" class="dg-box dg-system"/>
+            <text x="390" y="112.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">事件套接字</tspan><tspan x="390" dy="16" class="dg-s">重新检查连接属于谁</tspan></text>
+            <path d="M170,115 C225,115 225,116 278,116" class="dg-line  " marker-end="url(#ev-system-a)"/>
+            <rect x="560" y="88" width="180" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="650" y="112.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">事件停止时套接字</tspan><tspan x="650" dy="16" class="dg-s">会继续收到事件</tspan></text>
+            <path d="M500,116 L558,116" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
+            <rect x="280" y="166" width="220" height="56" rx="6" class="dg-box dg-system"/>
+            <text x="390" y="190.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Redis 缓存存储</tspan><tspan x="390" dy="16" class="dg-s">丢弃他人已使其失效的条目</tspan></text>
+            <path d="M170,115 C225,115 225,194 278,194" class="dg-line  " marker-end="url(#ev-system-a)"/>
+            <rect x="560" y="166" width="180" height="56" rx="6" class="dg-box dg-warn"/>
+            <text x="650" y="190.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">事件停止时</tspan><tspan x="650" dy="16" class="dg-s">缓存条目会过期</tspan></text>
+            <path d="M500,194 L558,194" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
+        </svg>
+    </div>
+    <figcaption>系统订阅者是服务器自己对事件的响应。每一个在“地图”上都带有“系统”标记。</figcaption>
+</figure>
+<ul>
+    <li><strong>登录缓存。</strong>users 插件会把一个会话或令牌属于谁记住 <code ngNonBindable>principalCacheSeconds</code> 秒（0 到 60，默认 10）。用户、组、令牌或会话发生变化时，它会忘掉对应条目。有多个副本且使用<em>内存</em>传输层时，其他副本在这段时间内仍会认可已退出的会话、已删除的令牌或已被移除的权限。</li>
+    <li><strong>套接字。</strong>收到同样这些事件时，套接字会重新检查每个连接属于谁。</li>
+    <li><strong>Redis 缓存存储。</strong>混合存储会发出 <code ngNonBindable>cache:invalidated</code>，让其他副本丢弃各自内存中的条目。</li>
+    <li><strong>其他：</strong>自定义事件类型（<code ngNonBindable>events:types-changed</code>）、重启通知、报表计划，以及 identity 插件对 <code ngNonBindable>user:deleted</code> 的处理。</li>
+</ul>
+<p>只有把每个事件统一分发给套接字的那一路，以及 <code ngNonBindable>events tail</code> 的短时订阅，没有列出。</p>
+<h2 id="next">接下来读什么</h2>
+<ul>
+    <li><a routerLink="/docs/events/subscribers">谁订阅了什么</a>：地图、列表，以及插件如何描述自己的订阅</li>
+    <li><a routerLink="/docs/events/monitoring">查看发生了什么</a>：按类型和按订阅者统计的数字</li>
+    <li><a routerLink="/docs/events/queues">消费组就是队列</a>：延迟、限速、暂停、清空</li>
+    <li><a routerLink="/docs/events/copies">多个副本</a></li>
+    <li><a routerLink="/docs/events/overview">概览</a>：代码中的第一个事件</li>
+</ul>

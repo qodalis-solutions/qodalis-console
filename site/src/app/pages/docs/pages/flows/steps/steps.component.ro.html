@@ -1,0 +1,639 @@
+<!-- source: 98c69bac47b5b197 -->
+<h1>Pași</h1>
+<p>Un flux este un declanșator și o serie de pași. Fiecare pas are un <strong>tip</strong> (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>), pe care YAML îl scrie ca nume scurt (<code ngNonBindable>if</code>, <code ngNonBindable>http</code>), câteva <strong>setări</strong> și unul sau mai multe <strong>porturi</strong>: ieșirile pe care le poate lua un pas. Pagina aceasta listează fiecare pas cu care vine un server și fiecare pas adăugat de pluginuri. Lista proprie a serverului este <code ngNonBindable>GET /api/v1/qd/flows/steps</code> (și selectorul de pași al Consolei); arată și pașii pluginurilor instalate pe acel server.</p>
+<h2 id="how-a-step-runs">Cum rulează un pas</h2>
+<ul>
+    <li><strong>Setările sunt șabloane.</strong> Înainte ca un pas să ruleze, fiecare text din setările lui este randat cu <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (vezi <a routerLink="/docs/flows/expressions">Expresii</a>), în afară de o setare care este ea însăși o expresie (<code ngNonBindable>condition</code>, <code ngNonBindable>items</code>, <code ngNonBindable>value</code> și filtrul unui declanșator de eveniment): acestea se scriu fără acolade. După randare, setările sunt verificate din nou față de schema pasului; un eșec este eroarea de pas <code ngNonBindable>config_error</code>.</li>
+    <li><strong>Porturi.</strong> Un pas iese pe un singur port. Orice pas, în afară de declanșatoare, <code ngNonBindable>end</code> și <code ngNonBindable>fail</code> are și portul <code ngNonBindable>error</code>: când pasul eșuează și <code ngNonBindable>on_error</code> numește un pas, rularea merge acolo pe acest port, iar <code ngNonBindable>run.error</code> holds <code ngNonBindable>&#123; step, code, message &#125;</code>. <code ngNonBindable>on_error: continue</code> merge mai departe ca și cum nu s-ar fi întâmplat nimic; <code ngNonBindable>on_error: fail</code>, cel implicit, încheie rularea.</li>
+    <li><strong>Ieșirea.</strong> Ce produce un pas se păstrează ca <code ngNonBindable>steps.&lt;id&gt;.output</code>. Un pas eșuat păstrează <code ngNonBindable>steps.&lt;id&gt;.error</code> (<code ngNonBindable>&#123; code, message &#125;</code>) și ieșirea pe care o poartă (un răspuns HTTP cu o stare neașteptată, o comandă care a ieșit cu cod diferit de zero) rămâne în <code ngNonBindable>steps.&lt;id&gt;.output</code>.</li>
+    <li><strong>Permisiuni.</strong> Un pas care are nevoie de o permisiune (ultima coloană de mai jos) este refuzat când <code ngNonBindable>permissions</code> ale fluxului nu o listează (<code ngNonBindable>missing_permission</code> la salvarea fluxului). Rularea folosește identitatea fluxului, nu pe a persoanei care a pornit-o.</li>
+    <li><strong>Orice pas</strong> primește și <code ngNonBindable>name</code> și <code ngNonBindable>lane</code> (o etichetă), iar orice pas în afară de un declanșator primește <code ngNonBindable>retry</code>, <code ngNonBindable>timeout</code> și <code ngNonBindable>on_error</code>; vezi <a routerLink="/docs/flows/definitions">Definiții de flow</a> și <a routerLink="/docs/flows/yaml">Flow-uri în YAML</a>.</li>
+    <li>Un pas care aparține unui plugin ce nu mai este instalat rămâne în listă ca indisponibil, iar o rulare care ajunge la el îl face să eșueze cu <code ngNonBindable>step_unavailable</code>.</li>
+</ul>
+<p>În afară de acestea, un server poate oferi <strong>acțiuni proprii</strong> (<code ngNonBindable>custom.&lt;name&gt;</code>, făcute în Consolă, vezi <a routerLink="/docs/flows/custom-actions">Acțiuni proprii</a>) și pași din propriul tău cod sau din pluginuri (vezi <a routerLink="/docs/flows/your-own-steps">Pașii tăi proprii</a>).</p>
+<h2 id="group-trigger">Declanșatoare</h2>
+<p>Primul nod al unui flux. Un declanșator nu are ieșire proprie: datele de pornire se citesc ca <code ngNonBindable>trigger</code>. Vezi <a routerLink="/docs/flows/triggers">Declanșatoare</a> pentru ce face fiecare.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-event"><code ngNonBindable>trigger.event</code></a></td><td><code ngNonBindable>event</code></td><td>Pornește când se publică un eveniment potrivit și filtrul este adevărat.</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-manual"><code ngNonBindable>trigger.manual</code></a></td><td><code ngNonBindable>manual</code></td><td>Pornește când cineva rulează fluxul: Consola, <code ngNonBindable>flows run</code>, API-ul, MCP sau un job.</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-schedule"><code ngNonBindable>trigger.schedule</code></a></td><td><code ngNonBindable>schedule</code></td><td>Pornește când sosește ora (cere pluginul jobs).</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></a></td><td><code ngNonBindable>webhook</code></td><td>Pornește când se apelează <code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> (tokenul este credențialul; <code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> îl arată celor care pot edita).</td><td><code ngNonBindable>out</code></td><td></td></tr>
+    </tbody>
+</table>
+<h3 id="step-trigger-event"><code ngNonBindable>trigger.event</code></h3>
+<p>Pornește când se publică un eveniment potrivit și filtrul este adevărat.</p>
+<p>YAML: <code ngNonBindable>type: event</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>da</td><td>Un tip exact, precum <code ngNonBindable>job:failed</code>, sau un spațiu de nume, precum <code ngNonBindable>job:*</code>.</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>string (expression)</td><td></td><td></td><td>Adevărat sau fals, scris fără acolade. Citește <code ngNonBindable>event</code> (tipul ca text), <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code> și <code ngNonBindable>source</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code></p>
+<p><strong>Ieșire:</strong> niciuna.</p>
+<docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="step-trigger-manual"><code ngNonBindable>trigger.manual</code></h3>
+<p>Pornește când cineva rulează fluxul: Consola, <code ngNonBindable>flows run</code>, API-ul, MCP sau un job.</p>
+<p>YAML: <code ngNonBindable>type: manual</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>params</code></td><td>array</td><td></td><td></td><td>Lista de parametri a unei rulări, vezi <a routerLink="/docs/flows/parameters">Parametri</a>. Valorile sosesc ca <code ngNonBindable>trigger.input</code>. Nu împreună cu <code ngNonBindable>inputSchema</code>.</td></tr>
+        <tr><td><code ngNonBindable>inputSchema</code></td><td>object</td><td></td><td></td><td>În YAML <code ngNonBindable>input_schema</code>. Un subset JSON Schema față de care se verifică intrarea rulării.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code></p>
+<p><strong>Ieșire:</strong> niciuna.</p>
+<docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="step-trigger-schedule"><code ngNonBindable>trigger.schedule</code></h3>
+<p>Pornește când sosește ora (cere pluginul jobs).</p>
+<p>YAML: <code ngNonBindable>type: schedule</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>cron</code></td><td>string (cron)</td><td></td><td>da</td><td>Cinci câmpuri: minut, oră, ziua lunii, luna, ziua săptămânii.</td></tr>
+        <tr><td><code ngNonBindable>timeZone</code></td><td>string (time-zone)</td><td></td><td></td><td>În YAML <code ngNonBindable>time_zone</code>. Un nume IANA, precum <code ngNonBindable>Europe/Chisinau</code>; UTC când lipsește.</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>object</td><td></td><td></td><td>Valori fixe pentru fiecare rulare; rularea primește și <code ngNonBindable>scheduledAt</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code></p>
+<p><strong>Ieșire:</strong> niciuna.</p>
+<docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
+<h3 id="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></h3>
+<p>Pornește când se apelează <code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> (tokenul este credențialul; <code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> îl arată celor care pot edita). Corpul JSON este trigger.data, antetele sunt trigger.headers.</p>
+<p>YAML: <code ngNonBindable>type: webhook</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>secret</code></td><td>string</td><td></td><td></td><td>Când este setat, apelurile trebuie să poarte <code ngNonBindable>X-Signature: sha256=&lt;hmac of the body&gt;</code>. Poate fi <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code></p>
+<p><strong>Ieșire:</strong> niciuna.</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>
+<h2 id="group-control">Control</h2>
+<p>Pași care decid, repetă, așteaptă și încheie. Nu cer nicio permisiune.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-assert"><code ngNonBindable>control.assert</code></a></td><td><code ngNonBindable>check</code></td><td>Continuă când condiția este adevărată; altfel face pasul să eșueze cu <code ngNonBindable>check_failed</code> (hotărăște ramura de eroare sau rularea).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-end"><code ngNonBindable>control.end</code></a></td><td><code ngNonBindable>end</code></td><td>Încheie rularea cu această ieșire.</td><td>niciunul</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-fail"><code ngNonBindable>control.fail</code></a></td><td><code ngNonBindable>fail</code></td><td>Face rularea să eșueze cu <code ngNonBindable>&#123; code: "failed", message &#125;</code>.</td><td>niciunul</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-if"><code ngNonBindable>control.if</code></a></td><td><code ngNonBindable>if</code></td><td>Merge pe <code ngNonBindable>true</code> sau <code ngNonBindable>false</code>, după valoarea de adevăr a condiției.</td><td><code ngNonBindable>true</code>, <code ngNonBindable>false</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-loop"><code ngNonBindable>control.loop</code></a></td><td><code ngNonBindable>loop</code></td><td>Parcurge o listă, câte un element: iese pe <code ngNonBindable>each</code> cu <code ngNonBindable>vars.&lt;as&gt;</code> și <code ngNonBindable>vars.&lt;as&gt;_index</code> setate (duce corpul înapoi la acest pas), apoi pe <code ngNonBindable>done</code> cu <code ngNonBindable>&#123; count &#125;</code>.</td><td><code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-set"><code ngNonBindable>control.set</code></a></td><td><code ngNonBindable>set</code></td><td>Setează variabile: valorile randate sunt îmbinate în <code ngNonBindable>vars</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-subflow"><code ngNonBindable>control.subflow</code></a></td><td><code ngNonBindable>run_flow</code></td><td>Pornește un alt flux cu această intrare.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-switch"><code ngNonBindable>control.switch</code></a></td><td><code ngNonBindable>switch</code></td><td>Merge pe cazul egal cu textul valorii, altfel pe <code ngNonBindable>default</code>.</td><td><code ngNonBindable>case:&lt;text&gt;</code> pentru fiecare caz și <code ngNonBindable>default</code>. Plus <code ngNonBindable>error</code>.</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait"><code ngNonBindable>control.wait</code></a></td><td><code ngNonBindable>wait</code></td><td>Așteaptă o durată sau până la o oră (cel mult 30 de zile); exact una dintre cele două.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait-for-event"><code ngNonBindable>control.waitForEvent</code></a></td><td><code ngNonBindable>wait_for_event</code></td><td>Așteaptă până când se potrivește un eveniment (un tip exact, valorile <code ngNonBindable>match</code> și filtrul, o expresie peste <code ngNonBindable>event</code>), cel mult <code ngNonBindable>timeout</code> (cel mult 30 de zile); apoi iese pe <code ngNonBindable>out</code> cu <code ngNonBindable>&#123; event &#125;</code> sau pe <code ngNonBindable>timeout</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>error</code></td><td></td></tr>
+    </tbody>
+</table>
+<h3 id="step-control-assert"><code ngNonBindable>control.assert</code></h3>
+<p>Continuă când condiția este adevărată; altfel face pasul să eșueze cu <code ngNonBindable>check_failed</code> (hotărăște ramura de eroare sau rularea).</p>
+<p>YAML: <code ngNonBindable>type: check</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>condition</code></td><td>string (expression)</td><td></td><td>da</td><td>O expresie, scrisă fără acolade. Fals face pasul să eșueze cu <code ngNonBindable>check_failed</code>.</td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td></td><td>Textul erorii <code ngNonBindable>check_failed</code> (implicit „the check failed”).</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; result: boolean &#125;</code></p>
+<docs-flow-example file="nightly-report.flow.yaml" step="verify"></docs-flow-example>
+<h3 id="step-control-end"><code ngNonBindable>control.end</code></h3>
+<p>Încheie rularea cu această ieșire.</p>
+<p>YAML: <code ngNonBindable>type: end</code>. Chei de legare: niciuna: rularea se încheie.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>output</code></td><td>any</td><td></td><td></td><td>Orice valoare JSON; șirurile sunt șabloane. Devine ieșirea rulării (și ce primește un pas <code ngNonBindable>run_flow</code> apelant).</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> niciunul</p>
+<p><strong>Ieșire:</strong> Niciuna. Rularea se încheie cu succes.</p>
+<docs-flow-example file="hello.flow.yaml" step="done"></docs-flow-example>
+<h3 id="step-control-fail"><code ngNonBindable>control.fail</code></h3>
+<p>Face rularea să eșueze cu <code ngNonBindable>&#123; code: "failed", message &#125;</code>.</p>
+<p>YAML: <code ngNonBindable>type: fail</code>. Chei de legare: niciuna: rularea se încheie.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td>da</td><td>Rularea se încheie <code ngNonBindable>failed</code>, cu eroarea <code ngNonBindable>&#123; code: "failed", message &#125;</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> niciunul</p>
+<p><strong>Ieșire:</strong> Niciuna. Rularea eșuează.</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="abandoned"></docs-flow-example>
+<h3 id="step-control-if"><code ngNonBindable>control.if</code></h3>
+<p>Merge pe <code ngNonBindable>true</code> sau <code ngNonBindable>false</code>, după valoarea de adevăr a condiției.</p>
+<p>YAML: <code ngNonBindable>type: if</code>. Chei de legare: <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>condition</code></td><td>string (expression)</td><td></td><td>da</td><td>O expresie. O valoare adevărată iese pe <code ngNonBindable>true</code>, orice altceva pe <code ngNonBindable>false</code>. Scrisă fără acolade.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>true</code>, <code ngNonBindable>false</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; result: boolean &#125;</code></p>
+<docs-flow-example file="failed-job-alert.flow.yaml" step="has_reason"></docs-flow-example>
+<h3 id="step-control-loop"><code ngNonBindable>control.loop</code></h3>
+<p>Parcurge o listă, câte un element: iese pe <code ngNonBindable>each</code> cu <code ngNonBindable>vars.&lt;as&gt;</code> și <code ngNonBindable>vars.&lt;as&gt;_index</code> setate (duce corpul înapoi la acest pas), apoi pe <code ngNonBindable>done</code> cu <code ngNonBindable>&#123; count &#125;</code>. Cel mult 1.000 de elemente; fiecare trecere se numără în limita de pași a rulării.</p>
+<p>YAML: <code ngNonBindable>type: loop</code>. Chei de legare: <code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>items</code></td><td>string (expression)</td><td></td><td>da</td><td>O expresie care dă o listă de cel mult 1.000 de elemente. Scrisă fără acolade.</td></tr>
+        <tr><td><code ngNonBindable>as</code></td><td>string</td><td><code ngNonBindable>"item"</code></td><td></td><td>Numele variabilei care ține elementul curent. <code ngNonBindable>vars.&lt;as&gt;_index</code> ține poziția lui, de la 0.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșirea</strong> lui <code ngNonBindable>each</code>: <code ngNonBindable>&#123; index: integer, count: integer &#125;</code>; a lui <code ngNonBindable>done</code>: <code ngNonBindable>&#123; count: integer &#125;</code></p>
+<docs-flow-example file="nightly-report.flow.yaml" step="each_name"></docs-flow-example>
+<h3 id="step-control-set"><code ngNonBindable>control.set</code></h3>
+<p>Setează variabile: valorile randate sunt îmbinate în <code ngNonBindable>vars</code>.</p>
+<p>YAML: <code ngNonBindable>type: set</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>values</code></td><td>object</td><td></td><td>da</td><td>Nume și valoare; șirurile sunt șabloane. Valorile randate sunt îmbinate în <code ngNonBindable>vars</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> Valorile randate, același obiect care a fost îmbinat în <code ngNonBindable>vars</code>.</p>
+<docs-flow-example file="hello.flow.yaml" step="greeting"></docs-flow-example>
+<h3 id="step-control-subflow"><code ngNonBindable>control.subflow</code></h3>
+<p>Pornește un alt flux cu această intrare. Cu <code ngNonBindable>wait</code> (implicit) pasul se încheie cu ieșirea acelei rulări sau eșuează cu <code ngNonBindable>subflow_failed</code>; anularea acestei rulări o anulează și pe aceea. Se numără în limita de adâncime a fluxurilor care pornesc fluxuri.</p>
+<p>YAML: <code ngNonBindable>type: run_flow</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow</code></td><td>string (flow)</td><td></td><td>da</td><td>Numele fluxului de pornit. Acest flux trebuie să listeze <code ngNonBindable>flows:run</code> în permisiunile lui. Când numele este scris direct (nu ca șablon), persoana care a salvat acest flux trebuie să aibă voie să pornească celălalt flux.</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>object</td><td></td><td></td><td>Intrarea fluxului copil. Șirurile sunt șabloane. Se verifică la fel ca o intrare manuală a acelui flux.</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>true</code></td><td></td><td>Cu <code ngNonBindable>true</code> pasul așteaptă copilul și se încheie cu ieșirea lui sau eșuează cu <code ngNonBindable>subflow_failed</code>. Cu <code ngNonBindable>false</code> se încheie imediat cu <code ngNonBindable>&#123; runId &#125;</code>. Anularea acestei rulări anulează copilul.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> Cu <code ngNonBindable>wait</code>: ieșirea celeilalte rulări. Fără: <code ngNonBindable>&#123; runId &#125;</code>.</p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>flows:run</code>.</p>
+<docs-flow-example file="nightly-report.flow.yaml" step="greet"></docs-flow-example>
+<h3 id="step-control-switch"><code ngNonBindable>control.switch</code></h3>
+<p>Merge pe cazul egal cu textul valorii, altfel pe <code ngNonBindable>default</code>.</p>
+<p>YAML: <code ngNonBindable>type: switch</code>. Chei de legare: <code ngNonBindable>cases</code> (o hartă de la fiecare caz la un pas), <code ngNonBindable>default</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>value</code></td><td>string (expression)</td><td></td><td>da</td><td>O expresie. Valoarea ei, transformată în text, se compară cu fiecare caz. Scrisă fără acolade.</td></tr>
+        <tr><td><code ngNonBindable>cases</code></td><td>array</td><td></td><td>da</td><td>Textele de potrivit. În YAML, o hartă de la fiecare text la pasul care urmează. Pasul are câte un port <code ngNonBindable>case:&lt;text&gt;</code> pentru fiecare caz și <code ngNonBindable>default</code> pentru nicio potrivire.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>case:&lt;text&gt;</code> pentru fiecare caz și <code ngNonBindable>default</code>. Plus <code ngNonBindable>error</code>.</p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; matched: string &#125;</code></p>
+<docs-flow-example file="weather-check.flow.yaml" step="how_cold"></docs-flow-example>
+<h3 id="step-control-wait"><code ngNonBindable>control.wait</code></h3>
+<p>Așteaptă o durată sau până la o oră (cel mult 30 de zile); exact una dintre cele două.</p>
+<p>YAML: <code ngNonBindable>type: wait</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>duration</code></td><td>string (duration)</td><td></td><td></td><td>De exemplu <code ngNonBindable>30s</code>, <code ngNonBindable>5m</code>, <code ngNonBindable>1.5h</code>, <code ngNonBindable>2d</code>. Exact una dintre <code ngNonBindable>duration</code> și <code ngNonBindable>until</code>. Cel mult 30 de zile.</td></tr>
+        <tr><td><code ngNonBindable>until</code></td><td>string</td><td></td><td></td><td>Un șablon care dă o oră ISO 8601. O oră din trecut continuă imediat. Cel mult 30 de zile înainte.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; resumedAt: string &#125;</code></p>
+<docs-flow-example file="welcome-user.flow.yaml" step="settle"></docs-flow-example>
+<h3 id="step-control-wait-for-event"><code ngNonBindable>control.waitForEvent</code></h3>
+<p>Așteaptă până când se potrivește un eveniment (un tip sau <code ngNonBindable>ns:*</code>, valorile <code ngNonBindable>match</code> și filtrul, o expresie peste <code ngNonBindable>event</code>), cel mult <code ngNonBindable>timeout</code> (cel mult 30 de zile); apoi iese pe <code ngNonBindable>out</code> cu <code ngNonBindable>&#123; event &#125;</code> sau pe <code ngNonBindable>timeout</code>.</p>
+<p>YAML: <code ngNonBindable>type: wait_for_event</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_timeout</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>da</td><td>Un singur tip exact de eveniment. Un tipar precum <code ngNonBindable>ns:*</code> este refuzat (<code ngNonBindable>invalid_field</code>). Tipul trebuie să fie unul pe care un flux îl poate vedea și care poate declanșa (vezi <a routerLink="/docs/flows/triggers" fragment="event-permissions">ce evenimente pot porni un flux</a>).</td></tr>
+        <tr><td><code ngNonBindable>match</code></td><td>object</td><td></td><td></td><td>Căi din eveniment și valorile cu care trebuie să fie egale, precum <code ngNonBindable>data.jobId</code>. Valorile sunt șabloane randate când începe așteptarea și se compară prin egalitate.</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>string (event-filter)</td><td></td><td></td><td>O expresie scrisă fără acolade. Citește <code ngNonBindable>event</code> ca obiect (<code ngNonBindable>event.type</code>, <code ngNonBindable>event.id</code>, <code ngNonBindable>event.data</code>, <code ngNonBindable>event.timestamp</code>, <code ngNonBindable>event.source</code>) și <code ngNonBindable>data</code>.</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>string (duration)</td><td></td><td>da</td><td>Cât să aștepte, de exemplu <code ngNonBindable>10m</code> sau <code ngNonBindable>2d</code>; cel mult 30 de zile. Când trece, rularea iese pe <code ngNonBindable>timeout</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; event: object &#125;</code></p>
+<docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
+<h2 id="group-action">Acțiuni</h2>
+<p>Pași care fac ceva în afara fluxului. <code ngNonBindable>permissions</code> ale fluxului trebuie să listeze ce are nevoie un pas.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a></td><td><code ngNonBindable>command</code></td><td>Rulează o comandă de terminal ca fluxul; o ieșire cu cod diferit de zero este eroarea <code ngNonBindable>command_failed</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>commands:execute</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a></td><td><code ngNonBindable>http</code></td><td>Apelează un API HTTP (doar gazde publice; <code ngNonBindable>httpAllowedHosts</code> le restrânge).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-log"><code ngNonBindable>action.log</code></a></td><td><code ngNonBindable>log</code></td><td>Scrie o linie în jurnalul serverului (sursa flows) și în rândul pasului din rulare.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-notify"><code ngNonBindable>action.notify</code></a></td><td><code ngNonBindable>notify</code></td><td>Creează o notificare de sistem cu cheia <code ngNonBindable>flows:&lt;flowId&gt;:&lt;nodeId&gt;</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-publish-event"><code ngNonBindable>action.publishEvent</code></a></td><td><code ngNonBindable>publish_event</code></td><td>Publică un eveniment pe magistrala serverului (sursa <code ngNonBindable>flows</code>).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>events:publish</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-action-command"><code ngNonBindable>action.command</code></h3>
+<p>Rulează o comandă de terminal ca fluxul; o ieșire cu cod diferit de zero este eroarea <code ngNonBindable>command_failed</code>.</p>
+<p>YAML: <code ngNonBindable>type: command</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td>string (command)</td><td></td><td>da</td><td>O comandă de terminal, randată ca șablon. Linia este împărțită în cuvinte înainte să intre valorile, iar fiecare valoare rămâne în interiorul cuvântului ei: un cuvânt care este o singură valoare și începe cu <code ngNonBindable>-</code> face pasul să eșueze (<code ngNonBindable>config_error</code>, „a value cannot be a flag”). Fluxul trebuie să aibă <code ngNonBindable>commands:execute</code> și tot ce are nevoie comanda însăși.</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>În YAML <code ngNonBindable>cache:</code> cu <code ngNonBindable>key</code> (un șablon, evaluat la fiecare rulare) și <code ngNonBindable>ttl_seconds</code> (de la 1 la 86.400). Păstrează un rezultat reușit în cache-ul serverului și răspunde din el la următoarea rulare cu aceeași cheie și aceeași cerere, cu <code ngNonBindable>cached: true</code> în ieșire. Vezi <a routerLink="/docs/flows/caching">Flow-urile și cache-ul</a>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>exitCode</code>, <code ngNonBindable>outputs</code>, <code ngNonBindable>text</code>. O ieșire cu cod diferit de zero face pasul să eșueze cu <code ngNonBindable>command_failed</code> și păstrează această ieșire în <code ngNonBindable>steps.&lt;id&gt;.output</code>.</p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>commands:execute</code>.</p>
+<docs-flow-example file="welcome-user.flow.yaml" step="greet"></docs-flow-example>
+<h3 id="step-action-http"><code ngNonBindable>action.http</code></h3>
+<p>Apelează un API HTTP (doar gazde publice; <code ngNonBindable>httpAllowedHosts</code> le restrânge).</p>
+<p>YAML: <code ngNonBindable>type: http</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>method</code></td><td>string: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS</td><td><code ngNonBindable>"GET"</code></td><td></td><td></td></tr>
+        <tr><td><code ngNonBindable>url</code></td><td>string</td><td></td><td>da</td><td>O adresă <code ngNonBindable>http</code> sau <code ngNonBindable>https</code>. Doar gazde publice; setarea de plugin <code ngNonBindable>httpAllowedHosts</code> le restrânge.</td></tr>
+        <tr><td><code ngNonBindable>headers</code></td><td>object</td><td></td><td></td><td>Nume și valori de antet.</td></tr>
+        <tr><td><code ngNonBindable>body</code></td><td>any</td><td></td><td></td><td>Un șir se trimite ca atare, orice altceva ca JSON.</td></tr>
+        <tr><td><code ngNonBindable>expectStatus</code></td><td>array</td><td></td><td></td><td>În YAML <code ngNonBindable>expect_status</code>. Coduri de stare sau clase, precum <code ngNonBindable>200</code> sau <code ngNonBindable>"2xx"</code>. Implicit: orice 2xx. O altă stare face pasul să eșueze cu <code ngNonBindable>http_status</code>, iar răspunsul rămâne în <code ngNonBindable>steps.&lt;id&gt;.output</code>.</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>În YAML <code ngNonBindable>cache:</code> cu <code ngNonBindable>key</code> (un șablon, evaluat la fiecare rulare) și <code ngNonBindable>ttl_seconds</code> (de la 1 la 86.400). Doar pentru metoda <code ngNonBindable>GET</code>: altă metodă este <code ngNonBindable>invalid_field</code> pe <code ngNonBindable>cache</code>. Păstrează un rezultat reușit în cache-ul serverului și răspunde din el la următoarea rulare cu aceeași cheie și aceeași cerere, cu <code ngNonBindable>cached: true</code> în ieșire. Vezi <a routerLink="/docs/flows/caching">Flow-urile și cache-ul</a>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>status</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>body</code> (interpretat când răspunsul este JSON; primii 256 KB cel mult, apoi <code ngNonBindable>truncated</code> este true).</p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>http:request</code>.</p>
+<docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
+<h3 id="step-action-log"><code ngNonBindable>action.log</code></h3>
+<p>Scrie o linie în jurnalul serverului (sursa flows) și în rândul pasului din rulare.</p>
+<p>YAML: <code ngNonBindable>type: log</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>level</code></td><td>string: debug, info, warning, error</td><td><code ngNonBindable>"info"</code></td><td></td><td>Unde ajunge linia în jurnalul serverului.</td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td>da</td><td>Un șablon.</td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>Valori scrise după mesaj; șirurile sunt șabloane.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>level</code>, <code ngNonBindable>message</code> și, când este dat, <code ngNonBindable>data</code>.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="note_failure"></docs-flow-example>
+<h3 id="step-action-notify"><code ngNonBindable>action.notify</code></h3>
+<p>Creează o notificare de sistem cu cheia <code ngNonBindable>flows:&lt;flowId&gt;:&lt;nodeId&gt;</code>.</p>
+<p>YAML: <code ngNonBindable>type: notify</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>severity</code></td><td>string: info, warning, error</td><td><code ngNonBindable>"info"</code></td><td></td><td>Nivelul arătat în Consolă.</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>string</td><td></td><td>da</td><td></td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td>da</td><td>Un șablon, poate avea mai multe linii.</td></tr>
+        <tr><td><code ngNonBindable>link</code></td><td>string</td><td></td><td></td><td>O cale a Consolei, precum <code ngNonBindable>/x/jobs/&lt;id&gt;</code>, sau o adresă.</td></tr>
+        <tr><td><code ngNonBindable>requiredPermission</code></td><td>string (permission)</td><td></td><td></td><td>În YAML <code ngNonBindable>required_permission</code>. Doar oamenii care au această permisiune văd notificarea.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>key</code>: <code ngNonBindable>flows:&lt;flowId&gt;:&lt;stepId&gt;</code>, așa că o a doua rulare actualizează notificarea în loc să adauge una.</p>
+<docs-flow-example file="hello.flow.yaml" step="tell"></docs-flow-example>
+<h3 id="step-action-publish-event"><code ngNonBindable>action.publishEvent</code></h3>
+<p>Publică un eveniment pe magistrala serverului (sursa <code ngNonBindable>flows</code>).</p>
+<p>YAML: <code ngNonBindable>type: publish_event</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>da</td><td>Un tip de forma <code ngNonBindable>namespace:name</code>. Un tip pe care îl declară catalogul de evenimente al serverului primește ca public permisiunea intrării lui.</td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>Datele evenimentului. Șirurile sunt șabloane.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; id: string &#125;</code></p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>events:publish</code>.</p>
+<docs-flow-example file="welcome-user.flow.yaml" step="announce"></docs-flow-example>
+<h2 id="group-cache">Cache</h2>
+<p>Un pas care șterge ce au păstrat alți pași. Vezi <a routerLink="/docs/flows/caching">Flow-urile și cache-ul</a>.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></a></td><td><code ngNonBindable>invalidate_cache</code></td><td>Șterge intrări de cache ale unui spațiu de nume, după etichetă și după cheie.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:cache</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></h3>
+<p>Șterge intrări de cache ale unui spațiu de nume, după etichetă și după cheie. În paletă apare ca <strong>Invalidează cache-ul</strong>.</p>
+<p>YAML: <code ngNonBindable>type: invalidate_cache</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>namespace</code></td><td>string</td><td></td><td>da</td><td>Scris direct, niciodată șablon. <code ngNonBindable>flows.steps</code>, sau un spațiu de nume din setarea de plugin <code ngNonBindable>cacheNamespaces</code> (goală implicit). Alt spațiu de nume este <code ngNonBindable>invalid_field</code> la salvarea fluxului și <code ngNonBindable>namespace_not_allowed</code> dacă o schimbare ulterioară a setării îl face așa.</td></tr>
+        <tr><td><code ngNonBindable>tags</code></td><td>array of strings</td><td></td><td>una dintre <code ngNonBindable>tags</code> și <code ngNonBindable>keys</code></td><td>Cel mult 50. Se șterge fiecare intrare cu una dintre aceste etichete. Etichetele, așa cum le-a scris pluginul spațiului de nume, fără spațiul de nume.</td></tr>
+        <tr><td><code ngNonBindable>keys</code></td><td>array of strings</td><td></td><td>una dintre <code ngNonBindable>tags</code> și <code ngNonBindable>keys</code></td><td>Cel mult 50. Se șterg intrările cu aceste chei, așa cum le-a scris pluginul spațiului de nume.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>namespace</code> și <code ngNonBindable>deleted</code> (câte intrări au fost șterse).</p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>flows:cache</code>, iar cine publică fluxul trebuie să o dețină.</p>
+<h2 id="group-people">Oameni</h2>
+<p>Un pas care întreabă o persoană și așteaptă. Vezi <a routerLink="/docs/flows/people">Oameni și sarcini</a>.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-human-task"><code ngNonBindable>human.task</code></a></td><td><code ngNonBindable>task</code></td><td>Creează o sarcină pentru oameni (utilizatori, grupuri sau o permisiune) și așteaptă până când unul dintre ei o încheie; rularea iese pe portul rezultatului ales de el.</td><td>Câte un port pentru fiecare rezultat (implicit <code ngNonBindable>approve</code> și <code ngNonBindable>reject</code>) și <code ngNonBindable>timeout</code> când <code ngNonBindable>due</code> este setat. Plus <code ngNonBindable>error</code>.</td><td></td></tr>
+    </tbody>
+</table>
+<h3 id="step-human-task"><code ngNonBindable>human.task</code></h3>
+<p>Creează o sarcină pentru oameni (utilizatori, grupuri sau o permisiune) și așteaptă până când unul dintre ei o încheie; rularea iese pe portul rezultatului ales de el.</p>
+<p>YAML: <code ngNonBindable>type: task</code>. Chei de legare: câte o cheie pentru fiecare rezultat (<code ngNonBindable>approve</code>, <code ngNonBindable>reject</code>), <code ngNonBindable>timeout</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>title</code></td><td>string</td><td></td><td>da</td><td>Un șablon. Ce este întrebată persoana.</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>string</td><td></td><td></td><td>Un șablon.</td></tr>
+        <tr><td><code ngNonBindable>actors</code></td><td>object</td><td></td><td>da</td><td>Obligatoriu (se verifică la salvarea fluxului). <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> și <code ngNonBindable>permission</code>; fiecare text poate fi un șablon. Vezi <a routerLink="/docs/flows/people">Oameni și sarcini</a>.</td></tr>
+        <tr><td><code ngNonBindable>form</code></td><td>array</td><td></td><td></td><td>O listă de parametri, vezi <a routerLink="/docs/flows/parameters">Parametri</a>. Răspunsurile sosesc în ieșire ca <code ngNonBindable>values</code>.</td></tr>
+        <tr><td><code ngNonBindable>outcomes</code></td><td>array</td><td></td><td></td><td>Butoanele: <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>style</code>. Fiecare nume este un port al pasului. Implicit <code ngNonBindable>approve</code> și <code ngNonBindable>reject</code>. <code ngNonBindable>timeout</code> și <code ngNonBindable>error</code> nu sunt permise ca nume.</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>string (duration)</td><td></td><td></td><td>După acest interval sarcina expiră, iar rularea iese pe portul <code ngNonBindable>timeout</code>. Cel mult 30 de zile.</td></tr>
+        <tr><td><code ngNonBindable>remind</code></td><td>string (duration)</td><td></td><td></td><td>O notificare-memento către actori după acest interval.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> câte un port pentru fiecare rezultat (implicit <code ngNonBindable>approve</code> și <code ngNonBindable>reject</code>) și <code ngNonBindable>timeout</code> când <code ngNonBindable>due</code> este setat. Plus <code ngNonBindable>error</code>.</p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>outcome</code>, <code ngNonBindable>values</code>, <code ngNonBindable>comment</code>, <code ngNonBindable>completedBy</code>, <code ngNonBindable>completedAt</code>.</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<h2 id="group-databases">Baze de date (pluginul <code ngNonBindable>databases</code>)</h2>
+<p>Adăugați de pluginul databases. Apar în listă doar când pluginul este instalat.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-databases-query"><code ngNonBindable>databases.query</code></a></td><td><code ngNonBindable>databases.query</code></td><td>Rulează o instrucțiune SQL pe o bază de date a pluginului databases.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>databases:query</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-databases-query"><code ngNonBindable>databases.query</code></h3>
+<p>Rulează o instrucțiune SQL pe o bază de date a pluginului databases. Parametrii se scriu &#64;name în SQL și se leagă din <code ngNonBindable>parameters</code>. Doar pentru citire (o singură instrucțiune de tip SELECT, într-o tranzacție de numai citire, acolo unde baza de date are una), dacă nu este activat <code ngNonBindable>write</code>.</p>
+<p>YAML: <code ngNonBindable>type: databases.query</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connection</code></td><td>string (database-connection)</td><td></td><td>da</td><td>Numele unei baze de date a pluginului databases.</td></tr>
+        <tr><td><code ngNonBindable>sql</code></td><td>string</td><td></td><td>da</td><td>O instrucțiune, scrisă ca text: <strong>nu este niciodată șablon</strong> (acoladele din ea dau <code ngNonBindable>sql_template</code>). <code ngNonBindable>&#64;name</code> marchează un parametru. Fără <code ngNonBindable>write</code> trebuie să fie o singură instrucțiune SELECT, WITH, SHOW, DESCRIBE, EXPLAIN sau VALUES, fără niciun cuvânt cheie de scriere.</td></tr>
+        <tr><td><code ngNonBindable>parameters</code></td><td>object</td><td></td><td></td><td>Valori după nume, legate de <code ngNonBindable>&#64;name</code>. Sunt legate, niciodată lipite în text.</td></tr>
+        <tr><td><code ngNonBindable>maxRows</code></td><td>integer</td><td><code ngNonBindable>100</code></td><td></td><td>În YAML <code ngNonBindable>max_rows</code>. Rândurile păstrate, de la 1 la 1.000. Rândurile în plus sunt tăiate, iar <code ngNonBindable>truncated</code> este true.</td></tr>
+        <tr><td><code ngNonBindable>write</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>Permite o instrucțiune de orice fel. Cere și <code ngNonBindable>databases:migrate</code>.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>rows</code>, <code ngNonBindable>rowCount</code>, <code ngNonBindable>truncated</code>.</p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>databases:query</code>.</p>
+<p>Niciun flux-exemplu canonic nu folosește acest pas. Setările lui sunt în tabelul de mai sus.</p>
+<h2 id="group-docker">Docker (pluginul <code ngNonBindable>docker</code>)</h2>
+<p>Adăugat de pluginul Docker.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-docker-container"><code ngNonBindable>docker.container</code></a></td><td><code ngNonBindable>docker.container</code></td><td>Pornește, oprește sau repornește un container.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-docker-container"><code ngNonBindable>docker.container</code></h3>
+<p>Pornește, oprește sau repornește un container. Se aplică regulile pluginului: un container protejat, blocat sau ascuns ori un plugin doar pentru citire fac pasul să eșueze.</p>
+<p>YAML: <code ngNonBindable>type: docker.container</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>container</code></td><td>string (docker-container)</td><td></td><td>da</td><td>Numele sau id-ul unui container.</td></tr>
+        <tr><td><code ngNonBindable>action</code></td><td>string: start, stop, restart</td><td><code ngNonBindable>"restart"</code></td><td>da</td><td>Se aplică regulile pluginului: un container protejat, blocat sau ascuns ori un plugin în modul doar pentru citire face pasul să eșueze.</td></tr>
+        <tr><td><code ngNonBindable>host</code></td><td>string</td><td></td><td></td><td>O gazdă a pluginului Docker; cea locală, când lipsește.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; state: string &#125;</code></p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>docker:manage</code>.</p>
+<p>Niciun flux-exemplu canonic nu folosește acest pas. Setările lui sunt în tabelul de mai sus.</p>
+<h2 id="group-files">Fișiere (pluginul <code ngNonBindable>filesystem</code>)</h2>
+<p>Adăugați de pluginul filesystem. Trec prin stocarea de fișiere a serverului, așa că i se aplică folderele și regula de numai citire.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-read"><code ngNonBindable>filesystem.read</code></a></td><td><code ngNonBindable>filesystem.read</code></td><td>Citește un fișier din stocarea de fișiere a serverului (cel mult 1 MB).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>files:read</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-write"><code ngNonBindable>filesystem.write</code></a></td><td><code ngNonBindable>filesystem.write</code></td><td>Scrie un fișier în stocarea de fișiere a serverului; un fișier existent este păstrat, dacă nu este activat <code ngNonBindable>overwrite</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>files:write</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-filesystem-read"><code ngNonBindable>filesystem.read</code></h3>
+<p>Citește un fișier din stocarea de fișiere a serverului (cel mult 1 MB). Se aplică regulile de cale ale stocării.</p>
+<p>YAML: <code ngNonBindable>type: filesystem.read</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>path</code></td><td>string</td><td></td><td>da</td><td>O cale în stocarea de fișiere a serverului; i se aplică folderele și regula de numai citire. Se pot citi cel mult 1 MB.</td></tr>
+        <tr><td><code ngNonBindable>encoding</code></td><td>string: utf8, base64</td><td><code ngNonBindable>"utf8"</code></td><td></td><td><code ngNonBindable>base64</code> pentru un fișier binar.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; content: string, size: integer &#125;</code></p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>files:read</code>.</p>
+<p>Niciun flux-exemplu canonic nu folosește acest pas. Setările lui sunt în tabelul de mai sus.</p>
+<h3 id="step-filesystem-write"><code ngNonBindable>filesystem.write</code></h3>
+<p>Scrie un fișier în stocarea de fișiere a serverului; un fișier existent este păstrat, dacă nu este activat <code ngNonBindable>overwrite</code>. Se aplică regulile de cale ale stocării.</p>
+<p>YAML: <code ngNonBindable>type: filesystem.write</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>path</code></td><td>string</td><td></td><td>da</td><td>O cale în stocarea de fișiere a serverului.</td></tr>
+        <tr><td><code ngNonBindable>content</code></td><td>string</td><td></td><td>da</td><td>Cel mult 10 MB.</td></tr>
+        <tr><td><code ngNonBindable>encoding</code></td><td>string: utf8, base64</td><td><code ngNonBindable>"utf8"</code></td><td></td><td><code ngNonBindable>base64</code> când conținutul este date binare scrise ca text.</td></tr>
+        <tr><td><code ngNonBindable>overwrite</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>Un fișier existent face pasul să eșueze, dacă aceasta nu este true.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; size: integer &#125;</code></p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>files:write</code>.</p>
+<p>Niciun flux-exemplu canonic nu folosește acest pas. Setările lui sunt în tabelul de mai sus.</p>
+<h2 id="group-jobs">Joburi (pluginul <code ngNonBindable>jobs</code>)</h2>
+<p>Adăugat de pluginul jobs.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></a></td><td><code ngNonBindable>jobs.trigger</code></td><td>Pornește acum un job al pluginului jobs.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></h3>
+<p>Pornește acum un job al pluginului jobs. Cu „Wait for the run” pasul se încheie când se încheie rularea jobului și eșuează când eșuează jobul.</p>
+<p>YAML: <code ngNonBindable>type: jobs.trigger</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>job</code></td><td>string (job)</td><td></td><td>da</td><td>Id-ul sau numele unui job.</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>object</td><td></td><td></td><td>Valorile parametrilor jobului; șabloanele sunt randate. Valorile implicite completează restul.</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>Cu <code ngNonBindable>true</code> pasul se încheie când rularea jobului s-a terminat și eșuează când aceasta eșuează.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; runId &#125;</code>; cu <code ngNonBindable>wait</code> și <code ngNonBindable>status</code>. Când jobul a fost doar pus în coadă în spatele unuia în execuție și <code ngNonBindable>wait</code> este oprit: <code ngNonBindable>&#123; runId: null, queued: true &#125;</code>.</p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>jobs:manage</code>.</p>
+<docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
+<h2 id="group-messaging">Mesagerie (pluginul <code ngNonBindable>messaging</code>)</h2>
+<p>Adăugat de pluginul messaging.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-messaging-send"><code ngNonBindable>messaging.send</code></a></td><td><code ngNonBindable>messaging.send</code></td><td>Trimite un e-mail, un SMS, o notificare push sau un mesaj de chat prin pluginul messaging (pus în coadă; jurnalul de livrare arată ce s-a întâmplat).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-messaging-send"><code ngNonBindable>messaging.send</code></h3>
+<p>Trimite un e-mail, un SMS, o notificare push sau un mesaj de chat prin pluginul messaging (pus în coadă; jurnalul de livrare arată ce s-a întâmplat).</p>
+<p>YAML: <code ngNonBindable>type: messaging.send</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>channel</code></td><td>string: email, sms, push, chat</td><td></td><td>da</td><td><code ngNonBindable>email</code>, <code ngNonBindable>sms</code>, <code ngNonBindable>push</code> or <code ngNonBindable>chat</code>.</td></tr>
+        <tr><td><code ngNonBindable>to</code></td><td>string</td><td></td><td>da</td><td>O adresă, un token de dispozitiv sau un id de chat; o listă separată prin virgule pentru mai mulți destinatari.</td></tr>
+        <tr><td><code ngNonBindable>subject</code></td><td>string</td><td></td><td></td><td></td></tr>
+        <tr><td><code ngNonBindable>body</code></td><td>string</td><td></td><td></td><td>Textul mesajului</td></tr>
+        <tr><td><code ngNonBindable>template</code></td><td>string</td><td></td><td></td><td>Cheia unui șablon al pluginului messaging, folosită împreună cu <code ngNonBindable>data</code>.</td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>Valorile șablonului.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; messageId: string &#125;</code></p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>messaging:send</code>.</p>
+<docs-flow-example file="order-fulfilment.flow.yaml" step="tell_customer"></docs-flow-example>
+<h2 id="group-reports">Rapoarte (pluginul <code ngNonBindable>reports</code>)</h2>
+<p>Adăugat de pluginul reports.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-reports-generate"><code ngNonBindable>reports.generate</code></a></td><td><code ngNonBindable>reports.generate</code></td><td>Rulează un raport cu acești parametri.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>reports:run</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-reports-generate"><code ngNonBindable>reports.generate</code></h3>
+<p>Rulează un raport cu acești parametri. Cu un format, pasul face și fișierul și răspunde cu un link de descărcare (valabil 24 de ore); un format pe care îl poate face doar un worker face pasul să eșueze cu format_unavailable (care numește formatele ce funcționează).</p>
+<p>YAML: <code ngNonBindable>type: reports.generate</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>report</code></td><td>string (report)</td><td></td><td>da</td><td>Id-ul raportului.</td></tr>
+        <tr><td><code ngNonBindable>parameters</code></td><td>object</td><td></td><td></td><td>Parametrii raportului. Un interval de date este <code ngNonBindable>&#123; from, to &#125;</code> sau o presetare, precum <code ngNonBindable>last-7-days</code>; șabloanele sunt randate.</td></tr>
+        <tr><td><code ngNonBindable>format</code></td><td>string</td><td></td><td></td><td>Lasă gol ca să rulezi doar raportul. <code ngNonBindable>csv</code> și <code ngNonBindable>xlsx</code> se fac în pas; un format pe care îl poate face doar un worker face pasul să eșueze cu <code ngNonBindable>format_unavailable</code>.</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>true</code></td><td></td><td>Rularea se termină întotdeauna în interiorul pasului.</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>runId</code>, <code ngNonBindable>status</code> și, cu un format, <code ngNonBindable>fileId</code> și <code ngNonBindable>url</code> (un link de descărcare valabil 24 de ore).</p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>reports:run</code>.</p>
+<p>Niciun flux-exemplu canonic nu folosește acest pas. Setările lui sunt în tabelul de mai sus.</p>
+<h2 id="group-tasks">Sarcini (pluginul <code ngNonBindable>tasks</code>)</h2>
+<p>Adăugați de pluginul tasks, când ambele pluginuri sunt pe server. Acționează ca fluxul, care are nevoie de <code ngNonBindable>tasks:use</code> și de apartenența la fiecare proiect în care lucrează. Setările, ieșirile, porturile și erorile lor sunt pe pagina <a routerLink="/docs/tasks/flows-and-tasks" fragment="steps">Flows și sarcini</a>.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.create</code></td><td><code ngNonBindable>tasks.create</code></td><td>Creează o sarcină într-un proiect (o singură dată, chiar și când pasul este reîncercat).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.update</code></td><td><code ngNonBindable>tasks.update</code></td><td>Schimbă câmpurile, oamenii sau etichetele unei sarcini.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.move</code></td><td><code ngNonBindable>tasks.move</code></td><td>Mută o sarcină într-o stare a proiectului ei.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code></td><td><code ngNonBindable>tasks.comment</code></td><td>Adaugă un comentariu la o sarcină.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.wait</code></td><td><code ngNonBindable>tasks.wait</code></td><td>Așteaptă, fără interogări repetate, până când o sarcină ajunge la o stare sau la o categorie.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>deleted</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+    </tbody>
+</table>
+<h2 id="group-users">Utilizatori (pluginul <code ngNonBindable>users</code>)</h2>
+<p>Adăugat de pluginul users.</p>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>YAML <code ngNonBindable>type</code></th><th>Ce face</th><th>Porturi</th><th>Fluxul trebuie să aibă</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-users-notify"><code ngNonBindable>users.notify</code></a></td><td><code ngNonBindable>users.notify</code></td><td>Trimite o notificare utilizatorilor numiți, membrilor grupurilor numite și celor care dețin o permisiune (se stabilesc când rulează pasul).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>users:read</code></td></tr>
+    </tbody>
+</table>
+<h3 id="step-users-notify"><code ngNonBindable>users.notify</code></h3>
+<p>Trimite o notificare utilizatorilor numiți, membrilor grupurilor numite și celor care dețin o permisiune (se stabilesc când rulează pasul). Doar ei o văd în Consolă.</p>
+<p>YAML: <code ngNonBindable>type: users.notify</code>. Chei de legare: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Tip</th><th>Implicit</th><th>Obligatoriu</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>actors</code></td><td>object</td><td></td><td>da</td><td><code ngNonBindable>users</code> (id-uri sau nume), <code ngNonBindable>groups</code> și <code ngNonBindable>permission</code>. O permisiune se rezolvă prin grupurile care o dețin.</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>string</td><td></td><td>da</td><td></td></tr>
+        <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td></td><td></td></tr>
+        <tr><td><code ngNonBindable>link</code></td><td>string</td><td></td><td></td><td>O cale a Consolei sau o adresă http(s).</td></tr>
+    </tbody>
+</table>
+<p><strong>Porturi:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>Ieșire:</strong> <code ngNonBindable>&#123; count: integer &#125;</code></p>
+<p><strong>Fluxul trebuie să aibă:</strong> <code ngNonBindable>users:read</code>.</p>
+<p>Niciun flux-exemplu canonic nu folosește acest pas. Setările lui sunt în tabelul de mai sus.</p>

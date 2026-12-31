@@ -1,0 +1,209 @@
+<!-- source: 45c7e66bed062494 -->
+<h1>API 레퍼런스</h1>
+<p>관리 API는 모든 서버의 <strong><code ngNonBindable>/api/v1/qd/flows</code></strong>에 있으며 경로, 본문, 오류가 모두 같습니다. 서버의 로그인(세션, 또는 스크립트와 CI용 API 토큰 <code ngNonBindable>qd_pat_...</code>)과 아래의 권한을 사용합니다. 본문은 JSON입니다(최대 2 MB. YAML 경로는 최대 256 KB). 목록은 <code ngNonBindable>page</code>(1부터 시작)와 <code ngNonBindable>size</code>(기본값 20, 최대 100)로 페이지를 나누며 <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>으로 응답합니다. 잘못된 값은 <code ngNonBindable>field</code>가 포함된 400 <code ngNonBindable>invalid_field</code>입니다. 오류는 <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code>에 코드별 세부 정보가 더해진 형태입니다(<a routerLink="/docs/flows/api" fragment="errors">오류 코드</a> 참고).</p>
+<p>API 관문은 <code ngNonBindable>flows:read</code>를 요구하며(작업 경로는 <code ngNonBindable>flows:tasks</code>), 각 경로는 표에 적힌 권한도 필요합니다(<a routerLink="/docs/flows/permissions">권한</a> 참고). 플로우를 지정하는 경로는 플로우의 <strong>id 또는 이름</strong>을 받습니다.</p>
+<h2 id="flows">플로우와 버전</h2>
+<table>
+    <thead>
+        <tr><th>메서드</th><th>경로</th><th>권한</th><th>쿼리</th><th>응답</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>q</code>(이름, 제목), <code ngNonBindable>enabled</code>, <code ngNonBindable>origin</code>(<code ngNonBindable>ui</code>, <code ngNonBindable>code</code>, 또는 소스 id), <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>플로우 행의 한 페이지(아래 참고)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>201, 플로우. 본문은 <code ngNonBindable>&#123; name, title?, description?, definition? &#125;</code>이며, 정의가 없으면 수동 트리거만 있는 플로우가 됩니다. 409 <code ngNonBindable>name_taken</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>플로우 행에 초안 <code ngNonBindable>definition</code>, <code ngNonBindable>draftRevision</code>, 초안의 <code ngNonBindable>issues</code>를 더한 것. 수동 트리거가 입력을 요구하면 <code ngNonBindable>inputSchema</code>도 포함합니다</td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>플로우. 본문은 <code ngNonBindable>&#123; title?, description?, definition?, expectedRevision &#125;</code>. 409 <code ngNonBindable>conflict</code>(현재 <code ngNonBindable>draftRevision</code>으로 응답), 409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td><code ngNonBindable>force=true</code></td><td>204. <code ngNonBindable>force</code>가 없으면 409 <code ngNonBindable>has_active_runs</code>(<code ngNonBindable>runs</code> 포함)이고, <code ngNonBindable>force</code>는 활성 실행을 취소합니다. 409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>201, 같은 초안을 가진 새 플로우. 본문은 <code ngNonBindable>&#123; name, title? &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/validate</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td><code ngNonBindable>&#123; valid, issues &#125;</code>. 본문은 <code ngNonBindable>&#123; definition? &#125;</code>이며(없으면 초안) 아무것도 저장하지 않습니다</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/publish</code></td><td><code ngNonBindable>flows:publish</code></td><td></td><td><code ngNonBindable>&#123; version &#125;</code>. 본문은 <code ngNonBindable>&#123; note? &#125;</code>(최대 500자)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/enable</code>, <code ngNonBindable>/&#123;id&#125;/disable</code></td><td><code ngNonBindable>flows:publish</code></td><td></td><td>플로우 행. 게시되지 않은 플로우를 활성화하면 400 <code ngNonBindable>not_published</code>이고, 파일이 <code ngNonBindable>enabled</code>를 정하는 플로우는 409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>버전의 한 페이지(최신순): <code ngNonBindable>version</code>, <code ngNonBindable>note</code>, <code ngNonBindable>publishedAt</code>, <code ngNonBindable>publishedBy</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td><code ngNonBindable>definition</code>을 포함한 버전. 없는 번호는 404 <code ngNonBindable>not_found</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;/restore</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>그 버전이 초안에 복사된 플로우(새 리비전)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td>202 <code ngNonBindable>&#123; runId &#125;</code>. 본문은 <code ngNonBindable>&#123; input?, version? &#125;</code>(<a href="#runs-api">실행</a> 참고)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/webhook</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>플로우의 웹훅 트리거에 대한 <code ngNonBindable>&#123; token, path, url, signed &#125;</code>. 플로우에 웹훅 트리거가 없으면 400 <code ngNonBindable>invalid_field</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/webhook/rotate</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>위와 같지만 새 토큰으로 응답하며, 이전 토큰은 더 이상 동작하지 않습니다</td></tr>
+    </tbody>
+</table>
+<p><strong>플로우 행</strong>에는 <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>publishedVersion</code>(게시된 것이 없으면 null), <code ngNonBindable>hasDraftChanges</code>, <code ngNonBindable>trigger</code>(<code ngNonBindable>type</code>과, 트리거에 있으면 <code ngNonBindable>event</code>, <code ngNonBindable>filter</code>, <code ngNonBindable>cron</code>, <code ngNonBindable>timeZone</code>: 게시된 버전의 값이고, 없으면 초안의 값), <code ngNonBindable>limits</code>(<code ngNonBindable>maxConcurrentRuns</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>maxQueued</code>), <code ngNonBindable>runners</code>, <code ngNonBindable>origin</code>(<code ngNonBindable>ui</code> 또는 <code ngNonBindable>code</code>), <code ngNonBindable>originSource</code>, <code ngNonBindable>originTitle</code>, <code ngNonBindable>originDetail</code>, <code ngNonBindable>missing</code>, <code ngNonBindable>lastRun</code>(<code ngNonBindable>id</code>, <code ngNonBindable>status</code>, <code ngNonBindable>startedAt</code>), 호출한 사람에 대한 <code ngNonBindable>canRun</code>, 그리고 <code ngNonBindable>createdAt</code>, <code ngNonBindable>createdBy</code>, <code ngNonBindable>updatedAt</code>, <code ngNonBindable>updatedBy</code> 필드가 있습니다. 목록은 문서를 읽지 않으므로 큰 서버에서도 가볍습니다.</p>
+<p>멤버 두 개는 플러그인에서 옵니다. <strong><code ngNonBindable>lastTriggerError</code></strong>(<code ngNonBindable>&#123; message, at, code? &#125;</code>이며 <code ngNonBindable>code</code>는 <code ngNonBindable>forbidden</code>, <code ngNonBindable>not_member</code>, <code ngNonBindable>error</code> 중 하나)는 <code ngNonBindable>trigger.task</code> 같은 플러그인 트리거가 플로우를 시작하지 못했을 때 플로우 행과 <code ngNonBindable>GET /&#123;id&#125;</code>에 나타납니다. 플로우와 함께 저장되므로(다시 시작해도 유지되고 모든 복사본이 보여 줍니다) 플로우마다 최대 분당 한 번만 기록되며, 게시하거나 트리거가 실행을 시작하면 지워집니다. 이를 기록하는 것은 플로우의 편집이 아닙니다. <strong><code ngNonBindable>dataHidden: true</code></strong>는 플러그인 가드가 실행의 데이터를 호출한 사람에게서 숨길 때 실행, 실행 행, 단계 페이지에 나타납니다(입력, 출력, 변수, 로그, 오류 텍스트가 빠집니다). 가드는 <code ngNonBindable>publish</code>, <code ngNonBindable>enable</code>, 초안 실행, 디버그 실행, 이름 있는 버전의 실행도 403 <code ngNonBindable>forbidden</code>으로 거부할 수 있습니다. <a routerLink="/docs/flows/your-own-steps" fragment="guards">가드</a>와 <a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">플로우와 작업</a>을 참고하세요. 플러그인 트리거가 있는 플로우는 <code ngNonBindable>GET /events/subscribers</code>에 나열됩니다.</p>
+<p><strong>가드의 경고</strong>(tasks 플러그인의 <code ngNonBindable>tasks_use_missing</code>과 <code ngNonBindable>not_a_member</code>, 심각도 <code ngNonBindable>warning</code>)는 issues를 담는 모든 응답의 <code ngNonBindable>issues</code>로 돌아옵니다. 만들기, 초안 저장, 복원, 복제, <code ngNonBindable>GET /&#123;id&#125;</code>, validate, publish(<code ngNonBindable>&#123; version, issues &#125;</code>), import(<code ngNonBindable>flows</code>의 각 플로우에 <code ngNonBindable>issues</code>가 있음), <code ngNonBindable>POST /yaml/check</code>(각 플로우의 <code ngNonBindable>issues</code>는 리더의 경고와 가드의 경고를 중복 없이 합한 것입니다. 같은 이름의 플로우가 이미 저장되어 있으면 가드가 그 멤버십을 판단하고, 아니면 부족한 권한만 판단합니다)가 그렇습니다. 경고 때문에 플로우가 유효하지 않게 되는 일은 없습니다.</p>
+<h3 id="creating-and-saving">만들기, 저장, 게시</h3>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BASE=https://server/api/v1/qd/flows
+curl -X POST $BASE -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "name": "hello", "title": "Say hello" &#125;'
+
+# save the draft: send the draftRevision you read
+curl -X PUT $BASE/hello -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "title": "Say hello", "expectedRevision": 1, "definition": &#123; "schema": 1, "nodes": [ ... ], "edges": [ ... ] &#125; &#125;'
+
+curl -X POST $BASE/hello/publish -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '&#123; "note": "first version" &#125;'</code></pre>
+</div>
+<p><code ngNonBindable>draftRevision</code>은 1에서 시작해 저장할 때마다 커집니다. 초안은 문제가 있어도 저장할 수 있으며(문제는 <code ngNonBindable>issues</code>로 돌아옵니다), 전혀 쓸 수 없는 정의(스키마 1이 아님, 노드와 엣지 목록이 없음, 노드 200개·엣지 400개·256 KB 초과)만 <code ngNonBindable>definition</code>에 대한 400 <code ngNonBindable>invalid_field</code>가 됩니다. 제목은 최대 200자, 설명은 최대 2000자입니다. 보통은 YAML로 쓰는 것이 더 쉽습니다. <a routerLink="/docs/flows/yaml">YAML</a>을 참고하세요.</p>
+<p>게시할 때의 정의 오류는 문제 목록과 함께 400 <code ngNonBindable>invalid_definition</code>입니다.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "invalid_definition", "message": "the definition has errors",
+  "issues": [ &#123; "severity": "error", "code": "missing_permission", "nodeId": "greet", "field": "permissions",
+                "message": "the flow must grant commands:execute for greet" &#125; ] &#125;</code></pre>
+</div>
+<h2 id="runs-api">실행하기와 실행</h2>
+<table>
+    <thead>
+        <tr><th>메서드</th><th>경로</th><th>권한</th><th>쿼리</th><th>응답</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/stats</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>range</code>(<code ngNonBindable>1h</code>, 기본값 <code ngNonBindable>24h</code>, <code ngNonBindable>7d</code>)</td><td>현황: 플로우, 지금 실행 중인 것, 상태별 실행, 소요 시간, 구간별 차트, 가장 바쁜 플로우와 실패하는 플로우. 다른 범위나 반복된 범위는 400 <code ngNonBindable>invalid_field</code>(필드 <code ngNonBindable>range</code>). 서버 캐시에 10초 동안 보관합니다. <a routerLink="/docs/flows/stats">플로우 현황</a>을 참고하세요</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>flow</code>(id 또는 이름), <code ngNonBindable>status</code>(하나 또는 쉼표로 구분한 목록), <code ngNonBindable>from</code>, <code ngNonBindable>to</code>(<code ngNonBindable>createdAt</code> 기준 ISO 시각), <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>실행의 한 페이지(최신순, 상태·입력·출력 제외)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;id&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td><code ngNonBindable>input</code>, <code ngNonBindable>output</code>, <code ngNonBindable>state</code>, <code ngNonBindable>error</code>, 그리고 실행이 따르는 <code ngNonBindable>definition</code>을 포함한 실행</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;id&#125;/steps</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>단계 행의 한 페이지(<code ngNonBindable>seq</code> 순)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/runs/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td><code ngNonBindable>&#123; runId, cancelRequested: true &#125;</code>. 끝난 실행은 400 <code ngNonBindable>not_cancellable</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/runs/&#123;id&#125;/retry</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td><code ngNonBindable>&#123; runId &#125;</code>. 실행이 <code ngNonBindable>failed</code>나 <code ngNonBindable>timed_out</code>이 아니면 400 <code ngNonBindable>not_retryable</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>POST /&#123;id&#125;/run</code>은 <code ngNonBindable>&#123; "input"?: &#123;...&#125;, "version"?: 3 | "draft" &#125;</code>를 받습니다. <code ngNonBindable>version</code>이 없으면 게시된 버전을 실행합니다. <code ngNonBindable>"draft"</code>는 초안의 복사본을 실행하며 <code ngNonBindable>flows:edit</code>도 필요합니다. 입력은 수동 트리거의 <code ngNonBindable>params</code>에 맞는지 검사합니다(기본값을 채우고, 목록에 없는 이름은 거부합니다). 문제가 있으면 <code ngNonBindable>field</code>가 포함된 400 <code ngNonBindable>invalid_input</code>입니다. 그 밖의 응답: 400 <code ngNonBindable>not_published</code>, 403 <code ngNonBindable>not_runner</code>, 409 <code ngNonBindable>flow_busy</code>(플로우의 <code ngNonBindable>overlap: skip</code> 또는 <code ngNonBindable>maxQueued</code> 한도).</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST $BASE/hello/run -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "input": &#123; "name": "Ana" &#125; &#125;'
+# &#123; "runId": "3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10" &#125;
+
+curl -H "Authorization: Bearer $TOKEN" $BASE/runs/3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10", "flowName": "hello", "flowVersion": 1, "status": "completed",
+  "error": null, "correlationId": "...", "hops": 0, "startedBy": &#123; "userId": "u1", "userName": "ana" &#125;,
+  "createdAt": "2026-12-25T09:00:00.000Z", "startedAt": "2026-12-25T09:00:00.120Z", "completedAt": "2026-12-25T09:00:00.310Z",
+  "input": &#123; "name": "Ana" &#125;, "output": &#123; "greeting": "Hello, Ana!" &#125;, "state": &#123; ... &#125;, "definition": &#123; ... &#125;
+&#125;</code></pre>
+</div>
+<p>실행의 <code ngNonBindable>status</code>는 <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>timed_out</code> 중 하나이며, 초안을 실행한 경우 <code ngNonBindable>flowVersion</code>은 0입니다. <strong>단계 행</strong>에는 <code ngNonBindable>seq</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>type</code>, <code ngNonBindable>status</code>(<code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>skipped</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>timed_out</code>), <code ngNonBindable>visit</code>, <code ngNonBindable>attempt</code>, <code ngNonBindable>port</code>, <code ngNonBindable>input</code>, <code ngNonBindable>output</code>, <code ngNonBindable>error</code>(<code ngNonBindable>code</code>, <code ngNonBindable>message</code>), <code ngNonBindable>startedAt</code>, <code ngNonBindable>completedAt</code>이 있습니다. <a routerLink="/docs/flows/runs">실행</a>을 참고하세요.</p>
+<h2 id="catalog-and-yaml">단계 카탈로그, 스키마, YAML</h2>
+<table>
+    <thead>
+        <tr><th>메서드</th><th>경로</th><th>권한</th><th>응답</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/steps</code></td><td><code ngNonBindable>flows:read</code></td><td>단계 카탈로그(모든 단계 유형과 <code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>icon</code>, <code ngNonBindable>description</code>, <code ngNonBindable>ports</code>, <code ngNonBindable>configSchema</code>, <code ngNonBindable>outputSchema</code>, ports, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>available</code>, <code ngNonBindable>unavailableReason</code>, <code ngNonBindable>plugin</code>). <code ngNonBindable>ETag</code>와 함께 보내며, <code ngNonBindable>If-None-Match</code>에는 304로 응답합니다</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/schema</code></td><td><code ngNonBindable>flows:read</code></td><td>YAML로 쓰는 플로우의 JSON Schema. 지금 사용할 수 있는 단계 유형으로 만들며 <code ngNonBindable>ETag</code>가 있습니다</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml/check</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flows, errors &#125;</code>. 본문은 <code ngNonBindable>&#123; yaml &#125;</code>이며 아무것도 쓰지 않습니다. 모든 오류에 <code ngNonBindable>line</code>, <code ngNonBindable>column</code>, <code ngNonBindable>code</code>, <code ngNonBindable>message</code>가 있습니다</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; yaml &#125;</code>. 저장된 플로우는 본문 <code ngNonBindable>&#123; ids: [...] &#125;</code>, 정의는 <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>flows:edit</code></td><td>200 <code ngNonBindable>&#123; flows: [ &#123; id, name, created &#125; ] &#125;</code>. 본문은 <code ngNonBindable>&#123; yaml, overwrite? &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>가져오기는 <strong>모두 가져오거나 하나도 가져오지 않습니다</strong>. 리더 오류가 하나라도 있으면 <code ngNonBindable>errors</code>와 함께 400 <code ngNonBindable>invalid_yaml</code>이 되고 아무것도 기록되지 않습니다. 이미 있는 이름은 409 <code ngNonBindable>name_taken</code>이며, <code ngNonBindable>overwrite</code>를 쓰면 그 초안을 교체합니다. 파일이나 코드에서 온 플로우는 덮어쓰지 않습니다(409 <code ngNonBindable>code_flow</code>). <code ngNonBindable>enabled: true</code>인 문서는 게시되고 활성화되는데, 이때는 <code ngNonBindable>flows:publish</code>와 플로우가 나열한 모든 권한도 필요합니다(403 <code ngNonBindable>permission_escalation</code>이며 아무것도 기록하기 전에 검사합니다). 256 KB를 넘는 본문은 413 <code ngNonBindable>too_large</code>입니다.</p>
+<h2 id="tasks-api">사람을 위한 작업</h2>
+<p>모든 작업 경로에는 <code ngNonBindable>flows:tasks</code>가 필요합니다. 사람은 자신을 지목한 작업(사용자 id나 이름, 속한 그룹, 가진 권한으로 지목) 또는 자신이 맡은 작업을 볼 수 있고, <code ngNonBindable>flows:admin</code>은 모든 작업을 봅니다.</p>
+<table>
+    <thead>
+        <tr><th>메서드</th><th>경로</th><th>권한</th><th>쿼리</th><th>응답</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks</code></td><td><code ngNonBindable>flows:tasks</code></td><td><code ngNonBindable>status</code>(기본값 <code ngNonBindable>open</code>. <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>expired</code>, 쉼표로 구분한 목록), <code ngNonBindable>flow</code>(플로우 이름), <code ngNonBindable>run</code>(실행 id), <code ngNonBindable>scope=all</code>(<code ngNonBindable>flows:admin</code> 필요), <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>작업 레코드의 한 페이지</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks/count</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td><code ngNonBindable>&#123; open, claimedByMe &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks/&#123;id&#125;</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>작업 하나. 처리할 수 없고 관리자도 아닌 사람에게는 404</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/claim</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>내가 맡은 작업. 다른 사람이 맡고 있으면 409 <code ngNonBindable>conflict</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/release</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>맡은 것을 놓은 작업</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/complete</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>완료된 작업. 본문은 <code ngNonBindable>&#123; outcome, values?, comment? &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/reassign</code></td><td><code ngNonBindable>flows:tasks</code> + <code ngNonBindable>flows:admin</code></td><td></td><td>작업. 본문은 <code ngNonBindable>&#123; actors: &#123; users?, groups?, permission? &#125; &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:tasks</code> + <code ngNonBindable>flows:admin</code></td><td></td><td>취소된 작업. 기다리던 단계는 <code ngNonBindable>task_cancelled</code>로 실패합니다</td></tr>
+    </tbody>
+</table>
+<p><strong>작업 레코드</strong>에는 <code ngNonBindable>id</code>, <code ngNonBindable>runId</code>, <code ngNonBindable>flowId</code>, <code ngNonBindable>flowName</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>form</code>(매개변수), <code ngNonBindable>outcomes</code>(<code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>style</code>), <code ngNonBindable>actors</code>, <code ngNonBindable>status</code>, <code ngNonBindable>claimedBy</code>, <code ngNonBindable>claimedAt</code>, <code ngNonBindable>completedBy</code>, <code ngNonBindable>completedAt</code>, <code ngNonBindable>outcome</code>, <code ngNonBindable>values</code>, <code ngNonBindable>comment</code>, <code ngNonBindable>dueAt</code>, <code ngNonBindable>remindAt</code>, <code ngNonBindable>createdAt</code>이 있습니다. 이미 닫힌 작업은 409 <code ngNonBindable>task_closed</code>(<code ngNonBindable>status</code> 포함), 처리할 수 없는 사람은 403 <code ngNonBindable>not_actor</code>, 잘못된 결과나 폼 값은 400 <code ngNonBindable>invalid_input</code>입니다.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "$BASE/tasks?status=open,expired&amp;flow=refund-approval&amp;page=1&amp;size=20"
+curl -X POST $BASE/tasks/8a1d3c70/complete -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "outcome": "approve", "values": &#123; "note": "Checked" &#125; &#125;'</code></pre>
+</div>
+<h2 id="actions-api">사용자 지정 액션</h2>
+<table>
+    <thead>
+        <tr><th>메서드</th><th>경로</th><th>권한</th><th>응답</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/actions</code></td><td><code ngNonBindable>flows:read</code></td><td>액션의 한 페이지(<code ngNonBindable>q</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code>): <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>origin</code>(<code ngNonBindable>ui</code> 또는 <code ngNonBindable>code</code>), <code ngNonBindable>revision</code>, <code ngNonBindable>type</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/actions/&#123;idOrName&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>definition</code>을 포함한 액션</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions/validate</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; issues &#125;</code>. 본문은 <code ngNonBindable>&#123; definition &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions</code></td><td><code ngNonBindable>flows:edit</code></td><td>201, 액션. 본문은 <code ngNonBindable>&#123; definition &#125;</code>. 409 <code ngNonBindable>name_taken</code></td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/actions/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td>액션. 본문은 <code ngNonBindable>&#123; definition, expectedRevision &#125;</code>. 409 <code ngNonBindable>conflict</code>(현재 <code ngNonBindable>revision</code>으로 응답), 409 <code ngNonBindable>code_action</code></td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/actions/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td>204. <code ngNonBindable>?force=true</code>가 없으면 409 <code ngNonBindable>in_use</code>(<code ngNonBindable>flows</code> 포함). 409 <code ngNonBindable>code_action</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions/&#123;id&#125;/test</code></td><td><code ngNonBindable>flows:run</code></td><td><code ngNonBindable>&#123; status, output?, error?, durationMs &#125;</code>. 본문은 <code ngNonBindable>&#123; input &#125;</code>이며 액션 종류의 권한도 필요합니다</td></tr>
+    </tbody>
+</table>
+<p><a routerLink="/docs/flows/custom-actions">사용자 지정 액션</a>을 참고하세요.</p>
+<h2 id="sources-api">정의 소스</h2>
+<table>
+    <thead>
+        <tr><th>메서드</th><th>경로</th><th>권한</th><th>응답</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>flows:admin</code></td><td><code ngNonBindable>[ &#123; id, title, kind, mode, flows, lastLoadedAt, error? &#125; ]</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>flows:admin</code></td><td>다시 불러온 소스. 불러오기가 실패하면 422 <code ngNonBindable>source_error</code>(이전 플로우는 유지), 코드에서 추가한 플로우는 409 <code ngNonBindable>not_reloadable</code></td></tr>
+    </tbody>
+</table>
+<h2 id="webhook-api">웹훅</h2>
+<table>
+    <thead>
+        <tr><th>메서드</th><th>경로</th><th>권한</th><th>응답</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>POST</td><td><code ngNonBindable>/api/qd/flows/hooks/&#123;token&#125;</code></td><td>없음: 토큰이 자격 증명입니다</td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>이 경로는 <code ngNonBindable>/api/v1/qd</code> 밖에 있습니다. JSON 본문(최대 256 KB)은 <code ngNonBindable>trigger.data</code>와 <code ngNonBindable>trigger.input</code>이 되고, 헤더(소문자이며 <code ngNonBindable>authorization</code>과 <code ngNonBindable>cookie</code>는 제외)는 <code ngNonBindable>trigger.headers</code>가 됩니다. 트리거에 <code ngNonBindable>secret</code>이 있으면 <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code>를 보내세요(없으면 401 <code ngNonBindable>bad_signature</code>). 그 밖의 응답: 알 수 없는 토큰이거나 비활성화되었거나 게시되지 않은 플로우는 404 <code ngNonBindable>not_found</code>, 413 <code ngNonBindable>too_large</code>, 토큰당 분당 60회를 넘으면 429 <code ngNonBindable>rate_limited</code>, 플로우의 한도 때문에 실행을 거부하면 429 <code ngNonBindable>flow_busy</code>. <a routerLink="/docs/flows/triggers">트리거</a>를 참고하세요.</p>
+<h2 id="events">이벤트</h2>
+<p>플러그인은 이 이벤트를 서버의 이벤트 버스에 발행합니다(소스 <code ngNonBindable>flows</code>). 클라이언트는 두 번째 열의 권한이 있어야 이벤트를 볼 수 있습니다.</p>
+<table>
+    <thead>
+        <tr><th>유형</th><th>대상</th><th>데이터</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:published</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name, version &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name, runId, status, error? &#125;</code>. 시간 초과된 실행은 <code ngNonBindable>status: "timed_out"</code>인 <code ngNonBindable>flow:run-failed</code>로 보냅니다</td></tr>
+        <tr><td><code ngNonBindable>flow:task-created</code>, <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-expired</code>, <code ngNonBindable>flow:task-cancelled</code></td><td><code ngNonBindable>flows:tasks</code></td><td><code ngNonBindable>&#123; taskId, runId, flowName, ... &#125;</code>(created에는 <code ngNonBindable>title</code>, claimed에는 <code ngNonBindable>claimedBy</code>, completed에는 <code ngNonBindable>outcome</code>과 <code ngNonBindable>completedBy</code>)</td></tr>
+        <tr><td><code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code>, <code ngNonBindable>flow:action-deleted</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; name, type, revision? &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:source-error</code></td><td><code ngNonBindable>flows:admin</code></td><td><code ngNonBindable>&#123; source, detail, message &#125;</code></td></tr>
+    </tbody>
+</table>
+<h2 id="errors">오류 코드</h2>
+<table>
+    <thead>
+        <tr><th>상태</th><th><code ngNonBindable>error</code></th><th>의미와 추가 멤버</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>400</td><td><code ngNonBindable>invalid_field</code></td><td>값이 잘못되었습니다. <code ngNonBindable>field</code>가 그 값을 알려 줍니다(잘못된 <code ngNonBindable>page</code>나 <code ngNonBindable>size</code>, 없는 상태, 예약되었거나 형식이 잘못된 이름도 해당합니다. <code ngNonBindable>stats</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>tasks</code>, <code ngNonBindable>actions</code>는 예약어입니다)</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>본문이 올바른 JSON이 아닙니다</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_definition</code></td><td>정의에 오류가 있습니다. <code ngNonBindable>issues</code>에 나열됩니다(각 <code ngNonBindable>severity</code>, <code ngNonBindable>code</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>field</code>, <code ngNonBindable>message</code>)</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_yaml</code></td><td>YAML에 문제가 있어 아무것도 가져오지 않았습니다. <code ngNonBindable>errors</code>에 <code ngNonBindable>line</code>, <code ngNonBindable>column</code>, <code ngNonBindable>code</code>, <code ngNonBindable>message</code>가 나열됩니다</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_input</code></td><td>실행의 입력이나 작업의 값이 매개변수에 맞지 않습니다. <code ngNonBindable>field</code>가 그 값을 알려 줍니다</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>nothing_to_publish</code></td><td>초안이 게시된 정의와 같습니다</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_published</code></td><td>플로우에 게시된 버전이 없습니다(실행하거나 활성화할 때)</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_cancellable</code></td><td>실행이 이미 끝났습니다</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_retryable</code></td><td>실패했거나 시간 초과된 실행만 다시 시도할 수 있습니다</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>forbidden</code></td><td>호출한 사람에게 권한이 없습니다. <code ngNonBindable>permission</code>이 그 권한을 알려 줍니다</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>permission_escalation</code></td><td>플로우가 게시하는 사람에게 없는 권한을 나열했거나(<code ngNonBindable>permissions</code>), 저장하는 사람이 잡, 액션, <code ngNonBindable>run_flow</code> 단계가 시작하는 플로우를 시작할 수 없습니다(<code ngNonBindable>flow</code>)</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>not_runner</code></td><td>플로우가 runners를 지정했고 호출한 사람이 그에 속하지 않습니다</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>not_actor</code></td><td>작업이 호출한 사람의 것이 아닙니다</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>그런 플로우, 버전, 실행, 작업, 액션, 소스가 없습니다</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>name_taken</code></td><td>플로우나 액션 이름이 이미 사용 중입니다</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>conflict</code></td><td>읽은 뒤 초안이 바뀌었거나(<code ngNonBindable>draftRevision</code>), 액션이 바뀌었거나(<code ngNonBindable>revision</code>), 작업을 다른 사람이 맡고 있습니다(<code ngNonBindable>claimedBy</code>)</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>code_flow</code>, <code ngNonBindable>code_action</code></td><td>파일이나 코드에서 온 것이어서 여기서는 바꿀 수 없습니다</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>has_active_runs</code></td><td>플로우에 끝나지 않은 실행이 있습니다(<code ngNonBindable>runs</code>). <code ngNonBindable>force</code>를 쓰세요</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>in_use</code></td><td>플로우가 액션을 사용 중입니다(<code ngNonBindable>flows</code>). <code ngNonBindable>force</code>를 쓰세요</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>flow_busy</code></td><td>플로우의 <code ngNonBindable>overlap: skip</code> 또는 <code ngNonBindable>maxQueued</code> 한도가 실행을 거부합니다</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>task_closed</code></td><td>작업이 더 이상 열려 있지 않습니다(<code ngNonBindable>status</code>)</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_reloadable</code></td><td>소스를 다시 불러올 수 없습니다</td></tr>
+        <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>본문이 한도를 넘었습니다</td></tr>
+        <tr><td>422</td><td><code ngNonBindable>source_error</code></td><td>정의 소스를 불러오지 못했습니다(<code ngNonBindable>source</code>)</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>rate_limited</code>, <code ngNonBindable>flow_busy</code></td><td>분당 60회라는 웹훅 한도, 또는 플로우의 한도(웹훅에만 해당)</td></tr>
+        <tr><td>503</td><td><code ngNonBindable>unavailable</code></td><td>단계 레지스트리를 사용할 수 없습니다(MCP 도구 <code ngNonBindable>flows_schema</code>)</td></tr>
+    </tbody>
+</table>
+<p><strong>단계</strong>가 실패할 때 쓰는 코드(<code ngNonBindable>command_failed</code>, <code ngNonBindable>http_status</code>, <code ngNonBindable>http_blocked</code>, <code ngNonBindable>http_error</code>, <code ngNonBindable>step_timeout</code>, <code ngNonBindable>step_unavailable</code>, <code ngNonBindable>config_error</code>, <code ngNonBindable>permission_denied</code>, <code ngNonBindable>step_error</code>, <code ngNonBindable>check_failed</code>, <code ngNonBindable>subflow_failed</code>, <code ngNonBindable>too_deep</code>, <code ngNonBindable>task_cancelled</code>)와 <strong>실행</strong>을 끝내는 코드(<code ngNonBindable>step_limit</code>, <code ngNonBindable>run_timeout</code>, <code ngNonBindable>state_too_large</code>, <code ngNonBindable>definition_missing</code>, <code ngNonBindable>failed</code>)는 HTTP 응답이 아니라 실행과 단계의 <code ngNonBindable>error</code>에 들어 있습니다. <a routerLink="/docs/flows/runs">실행</a>을 참고하세요.</p>

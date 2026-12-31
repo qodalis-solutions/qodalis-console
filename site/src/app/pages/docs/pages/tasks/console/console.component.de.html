@@ -1,0 +1,62 @@
+<!-- source: fe60a8d340d57294 -->
+<h1>Aufgaben in der Console</h1>
+<p>Das Plugin tasks bringt eine eigene Seite für die <a routerLink="/docs/console">Qodalis Console</a> mit: <strong>Aufgaben</strong>, in der Gruppe <em>Operations</em> des linken Menüs, sichtbar für alle mit <code ngNonBindable>tasks:use</code>. Ein Konto ohne diese Berechtigung sieht einen Zustand „kein Zugriff“. Was du auf der Seite tun darfst, richtet sich nach deiner Rolle im Projekt (<code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> oder <code ngNonBindable>admin</code>, siehe <a routerLink="/docs/tasks/permissions">Berechtigungen</a>): Ein Betrachter kann nichts ändern, und ein Mitglied kann weder löschen noch die Projekteinstellungen öffnen. Die Seite funktioniert auch auf dem Smartphone.</p>
+<p><strong>Der Menüeintrag hat eine Zahl.</strong> Neben <em>Aufgaben</em> in der Seitenleiste und im Smartphone-Menü zeigt eine kleine Zahl, was auf dich wartet: die Summe von Meine Arbeit, Genehmigungen und Erwähnungen eingeschlossen (<code ngNonBindable>99+</code> ab 100). Sie folgt den Events <code ngNonBindable>task:*</code> und <code ngNonBindable>flow:task-*</code>, wird alle 30 Sekunden neu abgefragt und bei einer Person ohne <code ngNonBindable>tasks:use</code> gar nicht abgefragt. Es ist der Hook für das <a routerLink="/docs/extensions" fragment="a-count-next-to-the-menu-entry">Menü-Badge</a> der Console.</p>
+<p>Die Seite hat vier Tabs, <strong>Meine Arbeit</strong>, <strong>Board</strong>, <strong>Liste</strong> und <strong>Projekte</strong>, und eine Schaltfläche <strong>Neue Aufgabe</strong>. Der Tab, das Projekt, die Filter, die Sortierung und die Seite stehen alle in der URL, unter <code ngNonBindable>/x/tasks</code>, sodass ein Link dieselbe Ansicht öffnet.</p>
+<h2 id="my-work">Meine Arbeit</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-my-work.webp" alt="Der Tab Meine Arbeit: Mir zugewiesen, Bald fällig und Beobachtet, jeweils mit ihren Aufgaben, die Fälligkeitsdaten als „heute“ gelesen" loading="lazy" />
+    <figcaption>Meine Arbeit, mit der Zahl am Tab und am Menüeintrag</figcaption>
+</figure>
+<p>Der erste Tab gruppiert die Einträge von <code ngNonBindable>GET /my-work</code> nach Art, mit ihren Anzahlen: <em>Genehmigungen</em> (zuerst, wenn der Server das Plugin Flows hat: die wartenden Schritte von Flows, auf die du reagieren darfst, jeweils mit dem Namen des Flows, seiner Frist und einem Link zu dieser Aufgabe auf der Seite Flows), <em>Mir zugewiesen</em>, <em>Erwähnungen</em>, <em>Bald fällig</em>, <em>Beobachtet</em> und die Arten jedes Plugins, das einen Provider registriert hat. <strong>Als gelesen markieren</strong> räumt deine Erwähnungen ab. Ein Provider, der nicht geantwortet hat, wird in einem dezenten Hinweis genannt. Die Zahl am Tab ist der Wert von <code ngNonBindable>GET /my-work/count</code>. Fälligkeitsdaten erscheinen als Tage: <em>heute</em>, <em>gestern</em>, <em>in 3 Tagen</em>. Siehe <a routerLink="/docs/tasks/my-work-and-notifications">Meine Arbeit und Benachrichtigungen</a>.</p>
+<h2 id="board">Board</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-board.webp" alt="Der Tab Board: eine Spalte pro Status mit ihrer Anzahl und Karten mit Kennung, Titel, Priorität, Zuständigem und Fälligkeitsdatum wie heute oder in 3 Tagen" loading="lazy" />
+    <figcaption>Das Board eines Projekts</figcaption>
+</figure>
+<p>Wähle ein Projekt (in der URL als <code ngNonBindable>/x/tasks/board?project=KEY</code> gespeichert), um eine Spalte pro Status mit ihrer Aufgabenzahl zu sehen.</p>
+<ul>
+    <li>Eine <strong>Karte</strong> zeigt die Kennung, den Titel, die Priorität, die Zuständigen, die Labels, das Fälligkeitsdatum in relativen Worten und die Zahl der Unteraufgaben.</li>
+    <li><strong>Ziehe</strong> eine Karte zwischen und innerhalb von Spalten mit dem Mauszeiger oder per Touch. Mit der Tastatur hebt die <em>Leertaste</em> eine Karte an, die Pfeiltasten bewegen sie, die <em>Leertaste</em> legt sie ab und <em>Escape</em> bricht ab. Oder nutze das Menü der Karte, <em>Verschieben nach…</em>, und wähle einen Status und eine Position.</li>
+    <li>Eine Verschiebung erscheint sofort und wird mit einem Hinweis rückgängig gemacht, wenn der Server sie ablehnt (409 oder 404).</li>
+    <li><strong>Mehr laden</strong> liest die nächsten Aufgaben einer Spalte (eine Spalte beginnt mit 50), und ein <strong>+</strong> oben in einer Spalte fügt ihr eine Aufgabe hinzu.</li>
+    <li>Das Board folgt den Events <code ngNonBindable>task:*</code> und liest die Karte, die sich geändert hat, neu. Solange eine Karte angehoben ist, wird nichts ersetzt.</li>
+</ul>
+<h2 id="list">Liste</h2>
+<p>Die Liste hat jeden Filter von <code ngNonBindable>GET /tasks</code> (Projekt, Status, Zuständiger, Priorität, Fälligkeit, Label und eine Textsuche), sortierbare Spalten und eine Seitenwahl. Wähle Zeilen aus, und die <strong>Sammelleiste</strong> zeigt <em>Ändern…</em>: einen Dialog, um Status und Priorität zu setzen, Zuständige und Labels hinzuzufügen oder zu entfernen und das Fälligkeitsdatum jeder ausgewählten Aufgabe auf einmal zu setzen oder zu löschen (was du unverändert lässt, bleibt). Die Antwort wird für jede Aufgabe angezeigt, daher nennt eine Aufgabe, die nicht geändert werden konnte, den Grund.</p>
+<h2 id="drawer">Die Aufgabenleiste</h2>
+<p>Öffne eine Aufgabe vom Board, aus der Liste oder aus Meine Arbeit (mit eigener URL, <code ngNonBindable>?task=KEY-12</code>, damit sie verlinkt werden kann; auf dem Smartphone als Vollbildseite). Sie hat:</p>
+<ul>
+    <li>den <strong>Titel und die Beschreibung</strong>, direkt bearbeitbar: Die Beschreibung ist Markdown mit Vorschau, und die Eingabe von <code ngNonBindable>&#64;</code> bietet die Personen an, die das Projekt sehen können (aus <code ngNonBindable>GET /people</code>);</li>
+    <li>die Felder rechts: Status, Priorität, Zuständige, Labels, Fälligkeitsdatum, Melder, Erstellt und Aktualisiert;</li>
+    <li>die <strong>Unteraufgaben</strong>, mit einem Feld, um eine hinzuzufügen;</li>
+    <li>die Tabs <strong>Kommentare</strong> (hinzufügen, bearbeiten, löschen, mit Erwähnungen) und <strong>Verlauf</strong>;</li>
+    <li><strong>Beobachten</strong>, <strong>Löschen</strong> (für einen Projektadministrator) und, bei einer Aufgabe, die ein Flow erstellt hat, <em>Von einem Flow erstellt</em>, ein Link zum Lauf.</li>
+</ul>
+<p>Das Öffnen der Leiste markiert die Erwähnungen dieser Aufgabe als gelesen.</p>
+<h3 id="flow-actors">Flows im Verlauf und in den Kommentaren</h3>
+<p>Wenn der Schritt eines Flows eine Aufgabe ändert oder einen Kommentar schreibt, steht als Akteur <strong>Flow: &lt;name&gt;</strong> mit einem Flow-Symbol, in den Kommentaren und im Verlauf, und der Name verlinkt auf den Flow. Ein Flow, den es nicht mehr gibt, heißt <em>Flow (gelöscht)</em>.</p>
+<figure class="guide-shot">
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="Eine Aufgabenleiste mit einem Kommentar, dessen Autor Flow: demo-comment-on-done ist" loading="lazy" />
+    <figcaption>Ein Kommentar, den ein Flow geschrieben hat</figcaption>
+</figure>
+<h2 id="projects">Projekte</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-projects.webp" alt="Der Tab Projekte der Seite Aufgaben: eine Karte pro Projekt mit Schlüssel, Beschreibung, Zahl der offenen Aufgaben, der Rolle der Person und Schaltflächen für Board, Liste und Einstellungen" loading="lazy" />
+    <figcaption>Der Tab Projekte: eine Karte pro Projekt, mit Board, Liste und Einstellungen</figcaption>
+</figure>
+<p>Der Tab Projekte listet die Projekte auf, die du siehst, mit <strong>Neues Projekt</strong> und einem Schalter, der archivierte anzeigt. Jede Karte zeigt den Schlüssel, den Namen, die Beschreibung, wie viele Aufgaben offen sind, und deine Rolle.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/tasks-project-settings.webp" alt="Die Einstellungen eines Projekts: Allgemein mit Name, Beschreibung, dem Kontrollkästchen Privat, Archivieren und Projekt löschen" loading="lazy" />
+    <figcaption>Die Einstellungen eines Projekts, Allgemein: Name, Beschreibung, privat, archivieren und löschen</figcaption>
+</figure>
+<p><strong>Einstellungen</strong> öffnet das Projekt (für einen Projektadministrator):</p>
+<ul>
+    <li><strong>Allgemein</strong>: Name, Beschreibung, <em>Privat</em>, <em>Projekt archivieren</em> (ein archiviertes Projekt ist eingefroren, bis es wiederhergestellt wird) und <em>Projekt löschen</em> (fragt nach dem Schlüssel; es braucht <code ngNonBindable>tasks:admin</code>).</li>
+    <li><strong>Mitglieder</strong>: Personen, Gruppen und <strong>Flows</strong>, jeweils mit einer Rolle. <em>Mitglied hinzufügen</em> hat eine Art (<em>Person</em>, <em>Gruppe</em> oder <em>Flow</em>); die Flow-Liste enthält die Flows, die du lesen darfst (<code ngNonBindable>flows:read</code>). Ein Flow wird mit einem Flow-Symbol und der Bezeichnung <em>Flow</em> angezeigt. Beim Entfernen wird vorher nachgefragt, denn seine Schritte, die im Projekt arbeiten, schlagen fehl, bis er wieder hinzugefügt wird.</li>
+    <li><strong>Status</strong>: hinzufügen, umbenennen, die Kategorie setzen (<em>Zu erledigen</em>, <em>In Arbeit</em> oder <em>Erledigt</em>), über den Griff ziehen oder mit den Pfeilen umsortieren und löschen mit <em>Seine Aufgaben verschieben nach</em>.</li>
+    <li><strong>Labels</strong>: hinzufügen, umbenennen und löschen.</li>
+</ul>
+<p>Jedes Formular deaktiviert <strong>Speichern</strong>, solange es ungültig ist, und jede Liste hat eine Seitenwahl, die in der URL gespeichert wird.</p>
+<h2 id="where-it-comes-from">Woher die Seite kommt</h2>
+<p>Die Seite ist das Console-Modul <code ngNonBindable>&#64;qodalis/console-module-tasks</code>, gebaut mit dem Console-Kit. Das Tasks-Paket jedes Servers bettet seinen Build ein und registriert ihn (Modul <code ngNonBindable>tasks</code>, Gruppe <code ngNonBindable>operations</code>, Reihenfolge 25, Berechtigung <code ngNonBindable>tasks:use</code>); der Server liefert ihn unter <code ngNonBindable>/qd/modules/tasks</code> aus. Ein Server kann die Seite weglassen oder einen anderen Build nutzen: siehe <a routerLink="/docs/tasks/overview" fragment="the-console-page">Installieren</a>.</p>

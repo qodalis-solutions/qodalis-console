@@ -1,0 +1,409 @@
+<!-- source: 4017c04d18e0d8ad -->
+<h1>Ausdrücke</h1>
+<p>Flows nutzen eine kleine Sprache für Bedingungen, Werte und Text. Sie ist auf den Servern für Node, Python und .NET dieselbe und wird durch gemeinsame Testfälle festgelegt, sodass sich ein Flow überall gleich verhält. Sie ist von Hand geschrieben: Es gibt kein <code ngNonBindable>eval</code> und keine Bibliothek dahinter, ein Flow kann darüber also keinen Code ausführen.</p>
+<p>Jedes Beispiel auf dieser Seite ist einer dieser Testfälle: Der Ausdruck, der Kontext, den er liest, und das Ergebnis sind so zitiert, wie sie in der gemeinsamen Datei stehen.</p>
+<p>Zwei Regeln prägen alles:</p>
+<ul>
+    <li><strong>Das Auswerten schlägt nie fehl.</strong> Ein Name, den es nicht gibt, ist <code ngNonBindable>null</code>, ein Member von <code ngNonBindable>null</code> ist <code ngNonBindable>null</code>, <code ngNonBindable>1 / 0</code> ist <code ngNonBindable>null</code>. Nur das <strong>Parsen</strong> kann fehlschlagen (ein Tippfehler, eine unbekannte Funktion). Ein fehlerhafter Ausdruck fällt beim Speichern des Flows auf, nicht mitten in einem Lauf.</li>
+    <li><strong>Keine Umwandlungen.</strong> <code ngNonBindable>1 == "1"</code> ist falsch und <code ngNonBindable>1 + true</code> ist <code ngNonBindable>null</code>. Ein Wert wird nur bei <code ngNonBindable>+</code> mit einem Text und in den <code ngNonBindable>&#123;&#123; &#125;&#125;</code>-Vorlagen von selbst zu Text.</li>
+</ul>
+<h2 id="where">Wo sie verwendet werden</h2>
+<table>
+    <thead>
+        <tr><th>Wo</th><th>Was du schreibst</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Jeder Text in den Einstellungen eines Schritts</td><td>eine <strong>Vorlage</strong> mit Platzhaltern <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (siehe unten)</td></tr>
+        <tr><td><code ngNonBindable>condition</code> von <code ngNonBindable>if</code> und <code ngNonBindable>check</code>, <code ngNonBindable>value</code> von <code ngNonBindable>switch</code>, <code ngNonBindable>items</code> von <code ngNonBindable>loop</code></td><td>ein <strong>Ausdruck</strong>, ohne geschweifte Klammern</td></tr>
+        <tr><td><code ngNonBindable>filter</code> eines Ereignis-Auslösers und von <code ngNonBindable>wait_for_event</code></td><td>ein <strong>Ausdruck</strong>, ohne geschweifte Klammern</td></tr>
+        <tr><td><code ngNonBindable>run</code> und <code ngNonBindable>output</code> einer eigenen Aktion</td><td>Vorlagen (<code ngNonBindable>output</code> darf auch ein einzelner Ausdruck sein)</td></tr>
+        <tr><td><code ngNonBindable>run</code> eines Laufzeit-Jobs</td><td>Vorlagen, die <code ngNonBindable>params</code> lesen, siehe <a routerLink="/docs/flows/parameters">Parameter</a></td></tr>
+    </tbody>
+</table>
+<docs-flow-example file="hello.flow.yaml" step="greeting"></docs-flow-example>
+<docs-flow-example file="weather-check.flow.yaml" step="how_cold"></docs-flow-example>
+<h2 id="context">Was ein Ausdruck lesen kann: die Wurzeln</h2>
+<p>Ein Name, der kein Funktionsaufruf ist, liest einen Schlüssel des <strong>Kontexts</strong>. Der Kontext hängt davon ab, wo der Ausdruck steht:</p>
+<table>
+    <thead>
+        <tr><th>Wurzel</th><th>Enthält</th><th>Verfügbar</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>trigger</code></td><td>was den Lauf gestartet hat: <code ngNonBindable>kind</code>, bei einem manuellen Lauf <code ngNonBindable>input</code>, <code ngNonBindable>data</code>, <code ngNonBindable>by</code>; bei einem Ereignis <code ngNonBindable>event</code>, <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code>, <code ngNonBindable>source</code>; bei einem Zeitplan <code ngNonBindable>scheduledAt</code>, <code ngNonBindable>input</code>; bei einem Webhook <code ngNonBindable>data</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>input</code>. Siehe <a routerLink="/docs/flows/triggers" fragment="trigger-input">Auslöser</a>.</td><td>Schritte eines Flows</td></tr>
+        <tr><td><code ngNonBindable>steps</code></td><td><code ngNonBindable>steps.&lt;id&gt;.output</code> jedes Schritts, der gelaufen ist, und <code ngNonBindable>steps.&lt;id&gt;.error</code> (<code ngNonBindable>&#123; code, message &#125;</code>) eines Schritts, der fehlgeschlagen ist. Ein Fehler, der eine Ausgabe mitbringt (eine HTTP-Antwort mit unerwartetem Status, ein Befehl, der mit einem Wert ungleich null endete), hinterlässt sie auch in <code ngNonBindable>steps.&lt;id&gt;.output</code>.</td><td>Schritte eines Flows</td></tr>
+        <tr><td><code ngNonBindable>vars</code></td><td>die Variablen des Flows, was <code ngNonBindable>set</code> geschrieben hat, und die Schleifenvariablen (<code ngNonBindable>vars.&lt;as&gt;</code>, <code ngNonBindable>vars.&lt;as&gt;_index</code>)</td><td>Schritte eines Flows</td></tr>
+        <tr><td><code ngNonBindable>run</code></td><td><code ngNonBindable>id</code>, <code ngNonBindable>correlationId</code>, <code ngNonBindable>hops</code>, <code ngNonBindable>startedAt</code> und <code ngNonBindable>error</code> (<code ngNonBindable>&#123; step, code, message &#125;</code>) nach einem Fehler, der in einen Fehlerzweig geführt hat</td><td>Schritte eines Flows</td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td><code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>version</code></td><td>Schritte eines Flows</td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td>die Secrets des Servers, <code ngNonBindable>secrets.NAME</code>. Verfügbar in den Einstellungen eines Schritts und in seinen Ausdrucksfeldern (auch in einer <code ngNonBindable>condition</code>). Nicht verfügbar im Filter eines Ereignis-Auslösers oder eines Wartens auf ein Ereignis und auch nicht im <code ngNonBindable>output</code> einer eigenen Aktion. Der Wert eines Secrets wird in allem, was der Lauf speichert (Schrittzeilen, Fehler, Logs), maskiert; ein Wert mit weniger als 4 Zeichen wird nicht maskiert.</td><td>Einstellungen und Ausdrucksfelder eines Schritts</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td>der <strong>Typ</strong> des Ereignisses als Text, daneben <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code>, <code ngNonBindable>source</code></td><td>der <code ngNonBindable>filter</code> eines Ereignis-Auslösers</td></tr>
+        <tr><td><code ngNonBindable>event</code>, <code ngNonBindable>data</code></td><td><code ngNonBindable>event</code> ist ein Objekt (<code ngNonBindable>event.type</code>, <code ngNonBindable>event.id</code>, <code ngNonBindable>event.data</code>, <code ngNonBindable>event.timestamp</code>, <code ngNonBindable>event.source</code>); <code ngNonBindable>data</code> ist <code ngNonBindable>event.data</code>; <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code> und <code ngNonBindable>source</code> sind ebenfalls da</td><td>der <code ngNonBindable>filter</code> von <code ngNonBindable>wait_for_event</code></td></tr>
+        <tr><td><code ngNonBindable>input</code>, <code ngNonBindable>secrets</code>, <code ngNonBindable>run</code>, <code ngNonBindable>flow</code></td><td>die Eingaben der Aktion und der Lauf</td><td><code ngNonBindable>run</code> einer eigenen Aktion</td></tr>
+        <tr><td><code ngNonBindable>input</code>, <code ngNonBindable>result</code></td><td>die Eingaben der Aktion und das, was ihr <code ngNonBindable>run</code> erzeugt hat</td><td><code ngNonBindable>output</code> einer eigenen Aktion</td></tr>
+        <tr><td><code ngNonBindable>params</code>, <code ngNonBindable>job</code>, <code ngNonBindable>run</code>, <code ngNonBindable>event</code>, <code ngNonBindable>secrets</code></td><td>die Parameterwerte des Jobs, <code ngNonBindable>&#123; id, name &#125;</code>, <code ngNonBindable>&#123; id &#125;</code>; <code ngNonBindable>event</code> nur bei einem Job, der bei einem Ereignis startet; <code ngNonBindable>secrets</code> nur, wenn das Plugin flows installiert ist</td><td><code ngNonBindable>run</code> eines Laufzeit-Jobs</td></tr>
+    </tbody>
+</table>
+<p>Eine Vorlage, die den Auslöser eines Laufs liest:</p>
+<table>
+    <thead>
+        <tr><th>Vorlage</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>&#123;&#123; trigger.data.id &#125;&#125;</code></td><td><code ngNonBindable>&#123;"trigger":&#123;"data":&#123;"id":17&#125;&#125;&#125;</code></td><td><code ngNonBindable>17</code></td></tr>
+    </tbody>
+</table>
+<p>Die meisten Beispiele unten lesen einen von zwei gemeinsamen Kontexten. Wo die Spalte Kontext <strong>context A</strong> oder <strong>context B</strong> nennt, ist dies das Objekt:</p>
+<div class="code-block">
+    <span class="code-label">json context A</span>
+    <pre ngNonBindable><code>&#123;
+  "a": &#123;
+    "b": [
+      10,
+      20,
+      30
+    ],
+    "c": null
+  &#125;,
+  "n": 5,
+  "t": true,
+  "s": "str",
+  "nul": null,
+  "arr": [
+    [
+      1,
+      2
+    ],
+    [
+      3
+    ]
+  ],
+  "o": &#123;
+    "my key": 1,
+    "k": 2
+  &#125;,
+  "list": [
+    &#123;
+      "id": 1
+    &#125;,
+    &#123;
+      "id": 2
+    &#125;
+  ],
+  "keyName": "k",
+  "trueish": 7,
+  "nullable": 8,
+  "len": 9
+&#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json context B</span>
+    <pre ngNonBindable><code>&#123;
+  "x": &#123;
+    "a": 1
+  &#125;,
+  "arr": [
+    1,
+    2
+  ],
+  "o": &#123;
+    "a": 1
+  &#125;,
+  "list": [
+    10,
+    20
+  ]
+&#125;</code></pre>
+</div>
+<h2 id="syntax">Syntax</h2>
+<h3 id="literals">Werte und Literale</h3>
+<p>Werte sind null, boolean, Zahl (ein double), Text, Liste und Objekt. Literale: Zahlen (<code ngNonBindable>42</code>, <code ngNonBindable>3.14</code>, <code ngNonBindable>1e3</code>), Text in einfachen oder doppelten Anführungszeichen mit den Escapes <code ngNonBindable>\\ \' \" \n \r \t \uXXXX</code>, <code ngNonBindable>true</code>, <code ngNonBindable>false</code>, <code ngNonBindable>null</code> und Listen <code ngNonBindable>[1, "a"]</code>. Leerzeichen, Tabs und Zeilenumbrüche zwischen Token werden ignoriert. Objektliterale gibt es nicht.</p>
+<table>
+    <thead>
+        <tr><th>Ausdruck</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>42</code></td><td></td><td><code ngNonBindable>42</code></td></tr>
+        <tr><td><code ngNonBindable>3.14</code></td><td></td><td><code ngNonBindable>3.14</code></td></tr>
+        <tr><td><code ngNonBindable>1e3</code></td><td></td><td><code ngNonBindable>1000</code></td></tr>
+        <tr><td><code ngNonBindable>'single'</code></td><td></td><td><code ngNonBindable>"single"</code></td></tr>
+        <tr><td><code ngNonBindable>'it\'s'</code></td><td></td><td><code ngNonBindable>"it's"</code></td></tr>
+        <tr><td><code ngNonBindable>"\u00e9"</code></td><td></td><td><code ngNonBindable>"é"</code></td></tr>
+        <tr><td><code ngNonBindable>[1, "a", null, true]</code></td><td></td><td><code ngNonBindable>[1,"a",null,true]</code></td></tr>
+        <tr><td><code ngNonBindable>[1+1, 2*3, "a"+"b"]</code></td><td></td><td><code ngNonBindable>[2,6,"ab"]</code></td></tr>
+        <tr><td><code ngNonBindable>  7  </code></td><td></td><td><code ngNonBindable>7</code></td></tr>
+    </tbody>
+</table>
+<h3 id="members">Member lesen</h3>
+<p><code ngNonBindable>a.b</code> und <code ngNonBindable>a["b"]</code> lesen einen Schlüssel eines Objekts. <code ngNonBindable>a[0]</code> liest ein Element einer Liste, von 0 an gezählt. Das Ergebnis ist <code ngNonBindable>null</code>, wenn etwas fehlt oder den falschen Typ hat: Ein Text hat keine Member, eine Liste hat kein <code ngNonBindable>length</code> (nutze <code ngNonBindable>len</code>), ein negativer oder außerhalb des Bereichs liegender Index ist <code ngNonBindable>null</code>. Es gibt nur die eigenen Schlüssel der Daten: <code ngNonBindable>x.constructor</code> und <code ngNonBindable>x.toString</code> sind <code ngNonBindable>null</code>, es sei denn, die Daten haben einen solchen Schlüssel.</p>
+<table>
+    <thead>
+        <tr><th>Ausdruck</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>missing</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.zzz</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.c.x</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.b</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>[10,20,30]</code></td></tr>
+        <tr><td><code ngNonBindable>a.b[1]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>20</code></td></tr>
+        <tr><td><code ngNonBindable>a.b[3]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.b[-1]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>list[1].id</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>o["my key"]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>o[keyName]</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>s.length</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>arr.length</code></td><td><code ngNonBindable>context B</code></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>a.constructor</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>null</code></td></tr>
+    </tbody>
+</table>
+<h3 id="truthiness">Wahrheitswerte</h3>
+<p>Ein Wert ist <strong>falsch</strong>, wenn er <code ngNonBindable>false</code>, <code ngNonBindable>null</code>, <code ngNonBindable>0</code>, <code ngNonBindable>NaN</code> oder der leere Text ist. Alles andere ist wahr, auch <code ngNonBindable>"0"</code>, <code ngNonBindable>"false"</code>, die leere Liste und das leere Objekt. <code ngNonBindable>bool(x)</code> liefert den Wahrheitswert und <code ngNonBindable>!x</code> das Gegenteil.</p>
+<table>
+    <thead>
+        <tr><th>Ausdruck</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>bool(null)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>bool(0)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>bool("")</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>bool("0")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>bool("false")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>bool([])</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>!""</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>!!5</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+    </tbody>
+</table>
+<h3 id="logic">Logik: <code ngNonBindable>||</code>, <code ngNonBindable>&amp;&amp;</code>, <code ngNonBindable>?:</code></h3>
+<p><code ngNonBindable>a || b</code> ist <code ngNonBindable>a</code>, wenn <code ngNonBindable>a</code> wahr ist, sonst <code ngNonBindable>b</code>. <code ngNonBindable>a &amp;&amp; b</code> ist <code ngNonBindable>a</code>, wenn <code ngNonBindable>a</code> falsch ist, sonst <code ngNonBindable>b</code>. Sie liefern den Operanden selbst, nicht <code ngNonBindable>true</code> oder <code ngNonBindable>false</code>, und überspringen die rechte Seite, wenn möglich. <code ngNonBindable>c ? a : b</code> wählt nach dem Wahrheitswert von <code ngNonBindable>c</code>; ternäre Ausdrücke verschachteln sich nach rechts.</p>
+<table>
+    <thead>
+        <tr><th>Ausdruck</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>0 || "x"</code></td><td></td><td><code ngNonBindable>"x"</code></td></tr>
+        <tr><td><code ngNonBindable>null || 0 || "z"</code></td><td></td><td><code ngNonBindable>"z"</code></td></tr>
+        <tr><td><code ngNonBindable>[] || 1</code></td><td></td><td><code ngNonBindable>[]</code></td></tr>
+        <tr><td><code ngNonBindable>1 &amp;&amp; 2</code></td><td></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>0 &amp;&amp; 2</code></td><td></td><td><code ngNonBindable>0</code></td></tr>
+        <tr><td><code ngNonBindable>1 &amp;&amp; 0 || 3</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>1 || (1/0)</code></td><td></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>0 ? "y" : "n"</code></td><td></td><td><code ngNonBindable>"n"</code></td></tr>
+        <tr><td><code ngNonBindable>a ? 1 : b ? 2 : 3</code></td><td><code ngNonBindable>&#123;"a":false,"b":true&#125;</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>a ? 1 : b ? 2 : 3</code></td><td><code ngNonBindable>&#123;"a":false,"b":false&#125;</code></td><td><code ngNonBindable>3</code></td></tr>
+    </tbody>
+</table>
+<h3 id="compare">Gleichheit und Vergleich</h3>
+<p><code ngNonBindable>==</code> und <code ngNonBindable>!=</code> wandeln nie um: Verschiedene Typen sind verschieden, Zahlen werden nach Wert verglichen, Listen und Objekte tief (ein Objekt ignoriert die Reihenfolge der Schlüssel). <code ngNonBindable>&lt;</code>, <code ngNonBindable>&lt;=</code>, <code ngNonBindable>&gt;</code>, <code ngNonBindable>&gt;=</code> vergleichen zwei Zahlen nach Wert oder zwei Texte nach ihren UTF-16-Codeeinheiten; jedes andere Paar ist falsch. Vergleiche verketten sich nach links: <code ngNonBindable>1 &lt; 2 &lt; 3</code> is <code ngNonBindable>(1 &lt; 2) &lt; 3</code>, also <code ngNonBindable>true &lt; 3</code>, und das ist falsch.</p>
+<table>
+    <thead>
+        <tr><th>Ausdruck</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1 == "1"</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>null == false</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>missing == null</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>[1,2] == [1,2]</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>[1,2] == [2,1]</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>x == y</code></td><td><code ngNonBindable>&#123;"x":&#123;"a":1,"b":[1,&#123;"c":2&#125;]&#125;,"y":&#123;"b":[1,&#123;"c":2&#125;],"a":1&#125;&#125;</code></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>1 &lt; 2</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"a" &lt; "b"</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"B" &lt; "a"</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"10" &lt; "9"</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>"a" &lt; 1</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>true &gt; false</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>1 &lt; 2 &lt; 3</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+    </tbody>
+</table>
+<h3 id="arithmetic">Arithmetik und <code ngNonBindable>+</code></h3>
+<p><code ngNonBindable>-</code>, <code ngNonBindable>*</code>, <code ngNonBindable>/</code>, <code ngNonBindable>%</code> arbeiten mit zwei Zahlen und liefern für alles andere <code ngNonBindable>null</code>. <code ngNonBindable>/</code> und <code ngNonBindable>%</code> durch null liefern <code ngNonBindable>null</code>, ebenso ein Ergebnis, das nicht endlich ist. <code ngNonBindable>%</code> behält das Vorzeichen der linken Zahl. Das unäre <code ngNonBindable>-</code> arbeitet mit einer Zahl. <code ngNonBindable>+</code> addiert zwei Zahlen; ist <strong>eine der Seiten ein Text</strong>, werden beide zu Text und verbunden; jedes andere Paar liefert <code ngNonBindable>null</code>. Rangfolge, von hoch nach niedrig: unär <code ngNonBindable>!</code> <code ngNonBindable>-</code>; <code ngNonBindable>*</code> <code ngNonBindable>/</code> <code ngNonBindable>%</code>; <code ngNonBindable>+</code> <code ngNonBindable>-</code>; <code ngNonBindable>&lt;</code> <code ngNonBindable>&lt;=</code> <code ngNonBindable>&gt;</code> <code ngNonBindable>&gt;=</code>; <code ngNonBindable>==</code> <code ngNonBindable>!=</code>; <code ngNonBindable>&amp;&amp;</code>; <code ngNonBindable>||</code>; <code ngNonBindable>?:</code>.</p>
+<table>
+    <thead>
+        <tr><th>Ausdruck</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1 + 2</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>2 + 3 * 4</code></td><td></td><td><code ngNonBindable>14</code></td></tr>
+        <tr><td><code ngNonBindable>(2 + 3) * 4</code></td><td></td><td><code ngNonBindable>20</code></td></tr>
+        <tr><td><code ngNonBindable>-7 % 3</code></td><td></td><td><code ngNonBindable>-1</code></td></tr>
+        <tr><td><code ngNonBindable>1 / 0</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>0.1 + 0.2</code></td><td></td><td><code ngNonBindable>0.30000000000000004</code></td></tr>
+        <tr><td><code ngNonBindable>"a" - 1</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>-"a"</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>1 + "a"</code></td><td></td><td><code ngNonBindable>"1a"</code></td></tr>
+        <tr><td><code ngNonBindable>"a" + null</code></td><td></td><td><code ngNonBindable>"a"</code></td></tr>
+        <tr><td><code ngNonBindable>1 + 2 + "x"</code></td><td></td><td><code ngNonBindable>"3x"</code></td></tr>
+        <tr><td><code ngNonBindable>"x" + 1 + 2</code></td><td></td><td><code ngNonBindable>"x12"</code></td></tr>
+        <tr><td><code ngNonBindable>1 + true</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>[1] + [2]</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+    </tbody>
+</table>
+<h3 id="to-text">Wie ein Wert zu Text wird</h3>
+<p>Genutzt von <code ngNonBindable>+</code> mit einem Text, von <code ngNonBindable>string(x)</code> und von einem Platzhalter <code ngNonBindable>&#123;&#123; &#125;&#125;</code> in längerem Text. <code ngNonBindable>null</code> ist der leere Text, Booleans sind <code ngNonBindable>true</code> und <code ngNonBindable>false</code>, Zahlen werden so geschrieben, wie JavaScript sie schreibt (<code ngNonBindable>1</code>, <code ngNonBindable>0.1</code>, <code ngNonBindable>1e+21</code>, und <code ngNonBindable>-0</code> ist <code ngNonBindable>0</code>), Listen und Objekte sind kompaktes JSON: keine Leerzeichen, Schlüssel in gespeicherter Reihenfolge, nur <code ngNonBindable>"</code>, <code ngNonBindable>\</code> und Steuerzeichen werden escaped.</p>
+<table>
+    <thead>
+        <tr><th>Ausdruck</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>string(null)</code></td><td></td><td><code ngNonBindable>""</code></td></tr>
+        <tr><td><code ngNonBindable>string(0.1+0.2)</code></td><td></td><td><code ngNonBindable>"0.30000000000000004"</code></td></tr>
+        <tr><td><code ngNonBindable>string(1e21)</code></td><td></td><td><code ngNonBindable>"1e+21"</code></td></tr>
+        <tr><td><code ngNonBindable>string(-0)</code></td><td></td><td><code ngNonBindable>"0"</code></td></tr>
+        <tr><td><code ngNonBindable>string([1,"a"])</code></td><td></td><td><code ngNonBindable>"[1,\"a\"]"</code></td></tr>
+        <tr><td><code ngNonBindable>"" + o</code></td><td><code ngNonBindable>&#123;"o":&#123;"b":1,"a":2&#125;&#125;</code></td><td><code ngNonBindable>"&#123;\"b\":1,\"a\":2&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>"" + [1.5, 0.1 + 0.2]</code></td><td></td><td><code ngNonBindable>"[1.5,0.30000000000000004]"</code></td></tr>
+    </tbody>
+</table>
+<h2 id="functions">Funktionen</h2>
+<p>Funktionsnamen unterscheiden Groß- und Kleinschreibung. Eine falsche Zahl von Argumenten oder eine unbekannte Funktion ist ein Parse-Fehler, der auf den Namen der Funktion zeigt.</p>
+<table>
+    <thead>
+        <tr><th>Funktion</th><th>Antwort</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>len(x)</code></td><td>Text: seine Anzahl an Unicode-Codepoints; Liste: ihre Elemente; Objekt: seine Schlüssel; alles andere <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>contains(a, b)</code></td><td>Text <code ngNonBindable>a</code>: <code ngNonBindable>b</code> ist ein Teilstring; Liste: ein Element ist gleich <code ngNonBindable>b</code>; Objekt: es hat den Schlüssel <code ngNonBindable>b</code>; alles andere falsch</td></tr>
+        <tr><td><code ngNonBindable>startsWith(s, p)</code></td><td>zwei Texte: der Test; sonst falsch</td></tr>
+        <tr><td><code ngNonBindable>endsWith(s, p)</code></td><td>zwei Texte: der Test; sonst falsch</td></tr>
+        <tr><td><code ngNonBindable>lower(s)</code></td><td>ein Text in Kleinbuchstaben; sonst <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>upper(s)</code></td><td>ein Text in Großbuchstaben; sonst <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>trim(s)</code></td><td>ein Text ohne die Leerzeichen, Tabs und Zeilenumbrüche an beiden Enden; sonst <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>number(x)</code></td><td>eine Zahl: sie selbst; ein Text, der wie eine Zahl aussieht (<code ngNonBindable>-1.5</code>, <code ngNonBindable>1e3</code>, Leerzeichen drumherum erlaubt): sein Wert; <code ngNonBindable>true</code> ist 1, <code ngNonBindable>false</code> ist 0; sonst <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>string(x)</code></td><td>der Text eines beliebigen Werts, wie oben</td></tr>
+        <tr><td><code ngNonBindable>bool(x)</code></td><td>der Wahrheitswert</td></tr>
+        <tr><td><code ngNonBindable>coalesce(a, b, ...)</code></td><td>das erste Argument, das nicht <code ngNonBindable>null</code> ist; mindestens ein Argument</td></tr>
+        <tr><td><code ngNonBindable>exists(x)</code></td><td>wahr, wenn <code ngNonBindable>x</code> nicht <code ngNonBindable>null</code> ist (<code ngNonBindable>0</code>, <code ngNonBindable>""</code> und <code ngNonBindable>false</code> existieren)</td></tr>
+        <tr><td><code ngNonBindable>now()</code></td><td>die Uhr der Engine als <code ngNonBindable>YYYY-MM-DDTHH:mm:ss.sssZ</code>; bei jedem Aufruf neu von der Uhr gelesen, sodass sich zwei Aufrufe in einem Ausdruck unterscheiden können</td></tr>
+        <tr><td><code ngNonBindable>json(x)</code></td><td>der kompakte JSON-Text von <code ngNonBindable>x</code> (<code ngNonBindable>null</code> ergibt den Text <code ngNonBindable>"null"</code>)</td></tr>
+        <tr><td><code ngNonBindable>parseJson(s)</code></td><td>der Wert eines JSON-Texts; <code ngNonBindable>null</code>, wenn es kein Text ist oder sich nicht parsen lässt</td></tr>
+    </tbody>
+</table>
+<p>Die Vektoren setzen die Uhr auf <code ngNonBindable>2026-12-24T10:00:00.000Z</code>.</p>
+<table>
+    <thead>
+        <tr><th>Ausdruck</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>len("abc")</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>len("😀a")</code></td><td></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>len(o)</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":1,"b":2&#125;&#125;</code></td><td><code ngNonBindable>2</code></td></tr>
+        <tr><td><code ngNonBindable>len(5)</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>contains("hello","ell")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>contains([1,"2"], 2)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>contains(o,"x")</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":"x"&#125;&#125;</code></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>startsWith("hello","he")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>endsWith("hello","llo")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>lower("ABC")</code></td><td></td><td><code ngNonBindable>"abc"</code></td></tr>
+        <tr><td><code ngNonBindable>upper("abc")</code></td><td></td><td><code ngNonBindable>"ABC"</code></td></tr>
+        <tr><td><code ngNonBindable>trim("  a b  ")</code></td><td></td><td><code ngNonBindable>"a b"</code></td></tr>
+        <tr><td><code ngNonBindable>number(" 42 ")</code></td><td></td><td><code ngNonBindable>42</code></td></tr>
+        <tr><td><code ngNonBindable>number("abc")</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>number(true)</code></td><td></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>string([1,"a"])</code></td><td></td><td><code ngNonBindable>"[1,\"a\"]"</code></td></tr>
+        <tr><td><code ngNonBindable>bool("0")</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce(null, null, 3)</code></td><td></td><td><code ngNonBindable>3</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce(null, 0)</code></td><td></td><td><code ngNonBindable>0</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce(missing, a.zzz, "d")</code></td><td><code ngNonBindable>context A</code></td><td><code ngNonBindable>"d"</code></td></tr>
+        <tr><td><code ngNonBindable>exists(0)</code></td><td></td><td><code ngNonBindable>true</code></td></tr>
+        <tr><td><code ngNonBindable>exists(missing)</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>now()</code></td><td></td><td><code ngNonBindable>"2026-12-24T10:00:00.000Z"</code></td></tr>
+        <tr><td><code ngNonBindable>json(o)</code></td><td><code ngNonBindable>&#123;"o":&#123;"b":1,"a":&#123;"z":null&#125;&#125;&#125;</code></td><td><code ngNonBindable>"&#123;\"b\":1,\"a\":&#123;\"z\":null&#125;&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>parseJson('&#123;"a":[1,2]&#125;')</code></td><td></td><td><code ngNonBindable>&#123;"a":[1,2]&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>parseJson("[1,2")</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>parseJson(json(x)) == x</code></td><td><code ngNonBindable>&#123;"x":&#123;"a":[1,&#123;"b":null&#125;],"c":"t"&#125;&#125;</code></td><td><code ngNonBindable>true</code></td></tr>
+    </tbody>
+</table>
+<h2 id="templates">Vorlagen</h2>
+<p>Ein Text mit Platzhaltern <code ngNonBindable>&#123;&#123; expression &#125;&#125;</code> ist eine Vorlage. Jeder Platzhalter wird durch seinen in Text umgewandelten Wert ersetzt. <strong>Ein Text, der genau aus einem Platzhalter besteht, liefert den Wert selbst und behält seinen Typ</strong>: <code ngNonBindable>&#123;&#123; n &#125;&#125;</code> mit <code ngNonBindable>n</code> = 5 ist die Zahl 5, aber <code ngNonBindable> &#123;&#123; n &#125;&#125;</code> (ein Leerzeichen davor) ist der Text <code ngNonBindable>" 5"</code>.</p>
+<ul>
+    <li><code ngNonBindable>\&#123;&#123;</code> schreibt ein wörtliches <code ngNonBindable>&#123;&#123;</code>.</li>
+    <li>Ein Platzhalter endet beim ersten <code ngNonBindable>&#125;&#125;</code>, das nicht in einem Text in Anführungszeichen steht, sodass <code ngNonBindable>&#123;&#123; '&#125;&#125;' &#125;&#125;</code> erlaubt ist. Ein <code ngNonBindable>&#125;&#125;</code> außerhalb eines Platzhalters ist gewöhnlicher Text.</li>
+    <li>Leerzeichen, Tabs und Zeilenumbrüche innerhalb der Klammern werden ignoriert.</li>
+    <li>Schlüssel eines Objekts sind nie Vorlagen; nur die Werte sind es.</li>
+</ul>
+<table>
+    <thead>
+        <tr><th>Vorlage</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>Hi &#123;&#123; name &#125;&#125;!</code></td><td><code ngNonBindable>&#123;"name":"Bob"&#125;</code></td><td><code ngNonBindable>"Hi Bob!"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123;a&#125;&#125;-&#123;&#123;b&#125;&#125;-&#123;&#123; c &#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":1,"b":2,"c":"x"&#125;</code></td><td><code ngNonBindable>"1-2-x"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123;a&#125;&#125;&#123;&#123;b&#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":1,"b":2&#125;</code></td><td><code ngNonBindable>"12"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; n &#125;&#125;</code></td><td><code ngNonBindable>&#123;"n":5&#125;</code></td><td><code ngNonBindable>5</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; o &#125;&#125;</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":[1]&#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":[1]&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; missing &#125;&#125;</code></td><td></td><td><code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; a ? "yes" : "no" &#125;&#125;</code></td><td><code ngNonBindable>&#123;"a":1&#125;</code></td><td><code ngNonBindable>"yes"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; trigger.data.id &#125;&#125;</code></td><td><code ngNonBindable>&#123;"trigger":&#123;"data":&#123;"id":17&#125;&#125;&#125;</code></td><td><code ngNonBindable>17</code></td></tr>
+        <tr><td><code ngNonBindable> &#123;&#123; n &#125;&#125;</code></td><td><code ngNonBindable>&#123;"n":5&#125;</code></td><td><code ngNonBindable>" 5"</code></td></tr>
+        <tr><td><code ngNonBindable>a&#123;&#123; missing &#125;&#125;b</code></td><td></td><td><code ngNonBindable>"ab"</code></td></tr>
+        <tr><td><code ngNonBindable>o=&#123;&#123; o &#125;&#125;</code></td><td><code ngNonBindable>&#123;"o":&#123;"a":1&#125;&#125;</code></td><td><code ngNonBindable>"o=&#123;\"a\":1&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; upper(name) &#125;&#125;-&#123;&#123; len(name) &#125;&#125;</code></td><td><code ngNonBindable>&#123;"name":"Bob"&#125;</code></td><td><code ngNonBindable>"BOB-3"</code></td></tr>
+        <tr><td><code ngNonBindable>\&#123;&#123; not &#125;&#125;</code></td><td></td><td><code ngNonBindable>"&#123;&#123; not &#125;&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; "&#125;&#125;" &#125;&#125;</code></td><td></td><td><code ngNonBindable>"&#125;&#125;"</code></td></tr>
+        <tr><td><code ngNonBindable>a &#125;&#125; b</code></td><td></td><td><code ngNonBindable>"a &#125;&#125; b"</code></td></tr>
+    </tbody>
+</table>
+<h2 id="errors">Fehler</h2>
+<p>Ein fehlerhafter Ausdruck oder eine fehlerhafte Vorlage hat einen von zwei Codes, mit einer <code ngNonBindable>position</code>: dem 1-basierten Index des ersten Zeichens des fehlerhaften Tokens (die Länge plus eins am Ende des Texts). Positionen zählen UTF-16-Codeeinheiten, und in einer Vorlage zählen sie in der ganzen Vorlage.</p>
+<table>
+    <thead>
+        <tr><th>Code</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>expression_syntax</code></td><td>ungültig: eine fehlende oder überzählige Klammer, ein unbekanntes Zeichen, eine Zahl, die nicht endlich ist (<code ngNonBindable>1e999</code>), ein unbekanntes Escape, eine unbekannte Funktion oder eine falsche Zahl von Argumenten (die Position ist der Name der Funktion), ein nicht abgeschlossener Text (die Position ist sein öffnendes Anführungszeichen), ein nicht geschlossenes <code ngNonBindable>&#123;&#123;</code></td></tr>
+        <tr><td><code ngNonBindable>expression_limit</code></td><td>zu lang oder zu tief verschachtelt (siehe unten). Die Position ist 1 oder in einer Vorlage das <code ngNonBindable>&#123;&#123;</code> des Platzhalters</td></tr>
+    </tbody>
+</table>
+<p>Beim Speichern, Importieren oder Veröffentlichen eines Flows wird jede Vorlage und jeder Ausdruck geprüft. Ein Problem ist die Meldung <code ngNonBindable>invalid_expression</code> am Pfad der Einstellung, deren Text die Position nennt. Ein Flow mit einer solchen Meldung lässt sich nicht veröffentlichen.</p>
+<table>
+    <thead>
+        <tr><th>Ausdruck</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable></code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>1 +</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>(1 + 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 7</code></td></tr>
+        <tr><td><code ngNonBindable>(1 + 2))</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 8</code></td></tr>
+        <tr><td><code ngNonBindable>1 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 3</code></td></tr>
+        <tr><td><code ngNonBindable>[1,]</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>1 ? 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 6</code></td></tr>
+        <tr><td><code ngNonBindable>1 # 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 3</code></td></tr>
+        <tr><td><code ngNonBindable>1 = 2</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 3</code></td></tr>
+        <tr><td><code ngNonBindable>foo(1)</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>LEN("a")</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>now(1)</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>coalesce()</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>"abc</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>"\q"</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>3x</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 2</code></td></tr>
+        <tr><td><code ngNonBindable>-1e999</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 2</code></td></tr>
+    </tbody>
+</table>
+<table>
+    <thead>
+        <tr><th>Vorlage</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>Hello &#123;&#123; name</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 7</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; &#125;&#125;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>a &#123;&#123; 1 + &#125;&#125; b</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 10</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; nope(1) &#125;&#125;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 4</code></td></tr>
+        <tr><td><code ngNonBindable>&#123;&#123; n &#125;&#125; &#123;&#123; ) &#125;&#125;</code></td><td></td><td><code ngNonBindable>error expression_syntax, position 12</code></td></tr>
+    </tbody>
+</table>
+<h2 id="limits">Grenzen</h2>
+<ul>
+    <li>Ein Ausdruck hat höchstens <strong>2.000 Zeichen</strong>. Ein längerer ist <code ngNonBindable>expression_limit</code> an Position 1 (die Länge wird zuerst geprüft). Eine Summe aus 1.000 Termen ist in Ordnung.</li>
+    <li>Die Verschachtelung geht höchstens <strong>32 Ebenen</strong> tief. Die Tiefe wächst um eins für jedes offene <code ngNonBindable>(</code> oder <code ngNonBindable>[</code> (Gruppierung, Aufruf, Listenliteral, Index), für jeden Präfixoperator in einer Kette (<code ngNonBindable>!!x</code> sind zwei) und für jeden ternären Ausdruck innerhalb eines Zweigs eines anderen. 32 Ebenen werden akzeptiert, 33 nicht.</li>
+</ul>
+<table>
+    <thead>
+        <tr><th>Ausdruck</th><th>Kontext</th><th>Ergebnis</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))</code></td><td></td><td><code ngNonBindable>1</code></td></tr>
+        <tr><td><code ngNonBindable>(((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))</code></td><td></td><td><code ngNonBindable>error expression_limit, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!0</code></td><td></td><td><code ngNonBindable>false</code></td></tr>
+        <tr><td><code ngNonBindable>!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!0</code></td><td></td><td><code ngNonBindable>error expression_limit, position 1</code></td></tr>
+        <tr><td><code ngNonBindable>[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]</code></td><td></td><td><code ngNonBindable>[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]</code></td></tr>
+    </tbody>
+</table>
+<p>Die Fälle für die Längengrenze (2.000 Zeichen akzeptiert, 2.001 abgelehnt) stehen ebenfalls in der gemeinsamen Datei; sie sind zu lang, um sie hier abzudrucken.</p>

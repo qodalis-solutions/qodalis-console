@@ -1,0 +1,47 @@
+<!-- source: 06db102871717f7b -->
+<h1>选项提供程序</h1>
+<p>设置项的值如果指向服务器上已存在的东西（连接、权限、时区、项目），它就是一个由<strong>选项提供程序</strong>提供内容的<strong>选择框</strong>，这样人们从列表中挑选，而不必手动输入。</p>
+<h2 id="admin">管理员看到什么</h2>
+<p>在插件的设置中，带选项的字段是一个可搜索的选择框；保存多个值的设置项是带标签芯片的多选框。当列表可能降级时（此人缺少列表背后的权限），该字段会回退为自由文本。有些字段接受不在列表中的值（模式、尚不存在的名称），只把列表作为建议提供。</p>
+<h2 id="shipped">服务器自带的提供程序</h2>
+<table>
+    <thead>
+        <tr><th>提供程序</th><th>提供</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connections</code></td><td>各个连接；参数有 <code ngNonBindable>kind</code>、<code ngNonBindable>types</code>，以及用来添加<em>无</em>条目的 <code ngNonBindable>none=&lt;label&gt;</code></td></tr>
+        <tr><td><code ngNonBindable>secrets</code></td><td>此人可以使用的密钥</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>调用方拥有的权限</td></tr>
+        <tr><td><code ngNonBindable>mcp-tools</code></td><td>服务器的 MCP 工具</td></tr>
+        <tr><td><code ngNonBindable>cache-namespaces</code></td><td>缓存的命名空间</td></tr>
+        <tr><td><code ngNonBindable>time-zones</code></td><td>IANA 时区</td></tr>
+        <tr><td><code ngNonBindable>event-types</code></td><td>已声明的事件类型</td></tr>
+        <tr><td><code ngNonBindable>data-sources</code></td><td>数据资源管理器的数据源</td></tr>
+    </tbody>
+</table>
+<p>插件会添加自己的提供程序（用户组、用户、Docker 主机和容器、流程、作业、报表、消息模板、任务项目等）。</p>
+<h2 id="route">路由</h2>
+<p><code ngNonBindable>GET /api/v1/qd/choices/&#123;provider&#125;?q=&amp;&lt;params&gt;</code> 对任何已登录的调用方返回 <code ngNonBindable>&#123; items, total &#125;</code>；<code ngNonBindable>GET /api/v1/qd/config/choices/&#123;provider&#125;</code>（<code ngNonBindable>config:read</code>）是较早的别名。一次响应最多包含 <strong>50</strong> 个选项，<code ngNonBindable>total</code> 是匹配的总数。未知的提供程序返回 404 <code ngNonBindable>unknown_choice_provider</code>。一个选项的形式是 <code ngNonBindable>&#123; value, label?, description?, group?, badge?, disabled? &#125;</code>。</p>
+<h2 id="authors">面向插件作者</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>builder.addChoiceProvider(
+    'billing.plans',
+    async (&#123; q, params, caller &#125;) =&gt;
+        plans.filter((p) =&gt; !q || p.id.includes(q)).map((p) =&gt; (&#123; value: p.id, label: p.title &#125;)),
+    &#123; permission: 'billing:read' &#125;,
+);
+
+export const settings: QdConfigSettingDefinition[] = [
+    &#123; key: 'plan', label: 'Plan', type: 'string', choices: &#123; provider: 'billing.plans', params: &#123; group: 'team' &#125;, allowCustom: false &#125; &#125;,
+    &#123; key: 'hosts', label: 'Hosts', type: 'string[]', choices: &#123; provider: 'docker.hosts' &#125; &#125;,
+];</code></pre>
+</div>
+<ul>
+    <li><code ngNonBindable>choices: &#123; provider, params?, allowCustom? &#125;</code> 适用于 <code ngNonBindable>string</code>（一个值）和 <code ngNonBindable>string[]</code>（多个值）。写入时，除非设置了 <code ngNonBindable>allowCustom</code>，服务器会用提供程序检查每个值。</li>
+    <li><code ngNonBindable>addChoiceProvider(id, provider, &#123; permission?, has?, replace? &#125;)</code>：id 由小写字母、数字、<code ngNonBindable>_</code>、<code ngNonBindable>-</code> 和 <code ngNonBindable>.</code> 组成；除非设置 <code ngNonBindable>replace</code>，否则对同一个 id 第二次注册会抛出异常。调用方没有 <code ngNonBindable>permission</code> 时，响应是空列表。<code ngNonBindable>has(value, request)</code> 说明提供程序是否恰好提供该值，用于其响应被 <code ngNonBindable>q</code> 截断的提供程序。</li>
+    <li>提供程序按调用方来响应（<code ngNonBindable>request.caller</code>）：列表绝不会显示调用方无权查看或授予的内容。</li>
+    <li>流程的步骤输入和作业参数使用同一个关键字，并可用 <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> 从表单的另一个输入取得提供程序的参数。</li>
+</ul>
+<h3 id="other-hints-on-a-setting-hints">设置项的其他提示 &#123;#hints&#125;</h3>
+<p>设置项的定义还可以带有 <code ngNonBindable>placeholder</code>、<code ngNonBindable>unit</code>、<code ngNonBindable>group</code>、<code ngNonBindable>advanced: true</code>（放在折叠的<em>高级</em>部分下）、<code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code>（隐藏的设置项不是必填的，并保留其已保存的值），以及在 <code ngNonBindable>json</code> 设置项上的 <code ngNonBindable>items: &#123; fields, keyField? &#125;</code>（按行编辑）。不认识某个提示的 Console 会忽略它。</p>

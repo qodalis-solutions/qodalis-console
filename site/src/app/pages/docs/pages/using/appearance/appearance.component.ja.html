@@ -1,0 +1,108 @@
+<!-- source: c47a833f6a3483af -->
+<h1>外観と言語</h1>
+<p>
+    Console は自社製品のような見た目にできます。色、名前、アイコンはサーバー側で設定し、11 言語に対応しています。
+    このページは、その設定を行う管理者と、表示言語を変えたい方のためのものです。
+</p>
+
+<h2 id="theme">ライト、ダーク、色</h2>
+<p>
+    Console のすべての色はトークンになっているので、デザインに合わせて変えられます。配色は admin プラグインのオプションで、3 つのサーバーで同じ形式が使えます。
+</p>
+<ol>
+    <li>
+        admin プラグインで配色を設定します。変えたいトークンだけを指定してください。
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>new QdAdminBuilder().setTheme(&#123;
+    mode: 'system',   // 'dark' (default), 'light' or 'system' (follows the browser)
+    light: &#123; primary: '#2a6bba', background: '#f1f6fa' &#125;,
+    dark:  &#123; primary: '#4f9be0', background: '#0d1823' &#125;,
+&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre ngNonBindable><code>qd.AddAdmin(o =>
+&#123;
+    o.Theme.Mode = AdminThemeMode.System;
+    o.Theme.Light = new AdminThemeColors &#123; Primary = "#2a6bba", Background = "#f1f6fa" &#125;;
+    o.Theme.Dark = new AdminThemeColors &#123; Primary = "#4f9be0", Background = "#0d1823" &#125;;
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre ngNonBindable><code>QdAdminBuilder().set_theme(&#123;
+    "mode": "system",
+    "light": &#123;"primary": "#2a6bba", "background": "#f1f6fa"&#125;,
+    "dark": &#123;"primary": "#4f9be0", "background": "#0d1823"&#125;,
+&#125;)</code></pre>
+</div>
+    </li>
+    <li>サーバーを再起動して Console を再読み込みします。サインインページにも設定した色が反映されます。サーバーは配色を <code ngNonBindable>/qd/admin/theme.json</code> で公開しており、このアドレスにはサインインが不要です。</li>
+</ol>
+<p>
+    値は単純な CSS の色でなければなりません。16 進数、<code ngNonBindable>rgb()</code>、<code ngNonBindable>hsl()</code> などの色関数、または色名が使えます。それ以外のもの
+    (<code ngNonBindable>var()</code>、<code ngNonBindable>url()</code>、<code ngNonBindable>;</code>) は起動時にサーバーが拒否するため、テーマから CSS を注入することはできません。指定しなかったトークンは既定値のままです。
+</p>
+<table>
+    <thead><tr><th>トークン</th><th>用途</th></tr></thead>
+    <tbody>
+        <tr><td><code ngNonBindable>primary</code>, <code ngNonBindable>primaryHover</code>, <code ngNonBindable>onPrimary</code></td><td>プライマリボタン、選択中のナビゲーション、トグル、フォーカスリング、およびそれらの上の文字</td></tr>
+        <tr><td><code ngNonBindable>accent</code></td><td>リンク、コマンド名、選択中の項目</td></tr>
+        <tr><td><code ngNonBindable>background</code>, <code ngNonBindable>backgroundAccent</code>, <code ngNonBindable>sidebar</code></td><td>ページ、そのグラデーションの開始色、サイドバー</td></tr>
+        <tr><td><code ngNonBindable>surface</code>, <code ngNonBindable>popover</code>, <code ngNonBindable>overlay</code></td><td>カードとテーブル、ダイアログとメニュー、ダイアログの背後の暗幕</td></tr>
+        <tr><td><code ngNonBindable>control</code>, <code ngNonBindable>controlHover</code>, <code ngNonBindable>field</code>, <code ngNonBindable>fieldBorder</code>, <code ngNonBindable>border</code></td><td>入力欄、セカンダリボタン、フィールド、枠線</td></tr>
+        <tr><td><code ngNonBindable>heading</code>, <code ngNonBindable>text</code>, <code ngNonBindable>muted</code>, <code ngNonBindable>subtle</code></td><td>見出し、本文、補足の文字、ヒント</td></tr>
+        <tr><td><code ngNonBindable>success</code>, <code ngNonBindable>warning</code>, <code ngNonBindable>error</code>, <code ngNonBindable>info</code></td><td>状態を示す色</td></tr>
+    </tbody>
+</table>
+<p>Python ではスネークケースのトークン名 (<code ngNonBindable>primary_hover</code>) も使えます。組み込みターミナルは Console のライト/ダークの配色に従い、ライトのときは Console の色を使います。CLI 独自のテーマは、引き続き <code ngNonBindable>theme</code> コマンドで選べます。</p>
+
+<h2 id="branding">独自の名前とアイコン</h2>
+<p>
+    既定では、Console は「Qodalis Console」という名前で、Qodalis Solutions のロゴが付いています。自社の名前で Console を提供するアプリケーションは、ブランディングを設定します。ブラウザのタブ、サイドバー、サインインページの名前とアイコンが変わります。
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>new QdAdminBuilder().setBranding(&#123; name: 'RateBell', iconUrl: '/favicon.svg', qdName: 'RateBell CLI' &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre ngNonBindable><code>qd.AddAdmin(o => &#123; o.Branding.Name = "RateBell"; o.Branding.IconUrl = "/favicon.svg"; o.Branding.QdName = "RateBell CLI"; &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre ngNonBindable><code>QdAdminBuilder().set_branding(&#123;"name": "RateBell", "icon_url": "/favicon.svg", "qd_name": "RateBell CLI"&#125;)</code></pre>
+</div>
+<p>
+    アイコンには、絶対 <code ngNonBindable>http(s)</code> アドレス、ルート相対パス、または base64 の <code ngNonBindable>data:image</code> アドレスを指定できます。Console のコンテンツポリシーにより、サーバー自身が配信するもの、
+    <code ngNonBindable>data:</code> アドレス、jsDelivr のいずれかでなければなりません。それ以外は Qodalis Solutions のロゴに戻ります。<code ngNonBindable>qdName</code> (Python は <code ngNonBindable>qd_name</code>、.NET は <code ngNonBindable>QdName</code>) は、ターミナルのウェルカムバナーに表示される名前です。
+    ターミナルの著作権表示、ドキュメントへのリンク、<code ngNonBindable>version</code> は Qodalis CLI のままです。
+</p>
+
+<h2 id="languages">言語</h2>
+<p>Console は English、Español、Français、Deutsch、Português、Italiano、日本語、한국어、中文、Русский、Română で表示できます。</p>
+<ol>
+    <li>Console はブラウザの言語で起動します。その言語に対応していない場合は英語になります。</li>
+    <li>変更するには、サイドバーの下部にある言語の選択を使います (スマートフォンではナビゲーションドロワー内)。選んだ言語はこのブラウザに保存されます。</li>
+    <li>日付、数値、相対時間は言語に合わせて表示されます。組み込みターミナルも、CLI の言語パックによって切り替わります。</li>
+</ol>
+<p>
+    Console の文言の翻訳は、すべてがネイティブスピーカーによって確認されているわけではありません。プラグインのページは独自の文言を持っており、プラグインが対応していない言語では英語で表示されます。
+</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">サインインとセキュリティ</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Console のページを作る</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Console のガイドツアー</span>
+    </a>
+</div>

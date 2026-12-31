@@ -1,0 +1,81 @@
+<!-- source: 759575424a62889c -->
+<h1>Primul tău site</h1>
+<p>
+    Pagina construiește de la zero un site mic și îl pune online. Este pentru cineva care are Consola deschisă și
+    pluginul site instalat. Ai nevoie de permisiunile <code ngNonBindable>site:admin</code> (pentru a crea un site) și
+    <code ngNonBindable>site:publish</code>; un cont din grupul <code ngNonBindable>admin</code> le are.
+</p>
+
+<h2 id="create">1. Creează site-ul</h2>
+<ol>
+    <li>Deschide <strong>Site</strong> în bara laterală. Vezi lista site-urilor sau „Niciun site încă”.</li>
+    <li>Alege <strong>Site nou</strong>. Se deschide un dialog cu pași.</li>
+    <li><strong>Nume</strong>: scrie numele site-ului, de exemplu <em>Garden Studio</em>.</li>
+    <li>
+        <strong>Adresă</strong>: alege unde este servit site-ul. Pentru o primă încercare alege <em>Sub o cale pe acest server</em>
+        și păstrează calea propusă de dialog, formată din nume (<code ngNonBindable>/garden-studio</code>). Dialogul arată
+        <em>Site-ul tău va fi la adresa:</em>, cu adresa completă. Pentru celelalte alegeri vezi <a routerLink="/docs/site/addresses">Adrese și gazde</a>.
+    </li>
+    <li>
+        <strong>Alege o temă</strong> și, dacă tema are pagini gata făcute, alege-le pe cele dorite. Dacă nu alegi nicio temă sau serverul nu are niciuna,
+        acest pas este <strong>Punct de plecare</strong>, cu patru șabloane: Gol, Pagină de prezentare, Firmă și Blog.
+    </li>
+    <li><strong>Rezumat</strong>, apoi creează. Consola scrie pagina principală, paginile, meniul, antetul și subsolul și deschide site-ul.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-new-site.webp" alt="Dialogul Site nou la pasul Adresă, cu adresa pe care o va avea site-ul" loading="lazy" />
+    <figcaption>Dialogul Site nou: pasul Adresă</figcaption>
+</figure>
+<p>Ce vezi: <strong>Prezentarea generală</strong> a site-ului, cu paginile lui și o stare care spune că nimic nu este încă publicat.</p>
+
+<h2 id="edit">2. Editează pagina principală</h2>
+<ol>
+    <li>Deschide <strong>Pagini</strong> în navigarea site-ului și alege pagina principală. Vezi pagina cu blocurile ei și o previzualizare.</li>
+    <li>Fă clic pe un text din pagină și schimbă-l. Modificarea ta este o ciornă: vizitatorii nu o văd încă.</li>
+    <li>Adaugă un bloc cu selectorul de blocuri, de exemplu un <em>cta</em> (îndemn la acțiune), și completează-i câmpurile.</li>
+    <li>Salvează. Pagina este acum <em>Modificat</em>: salvată după ultima publicare (sau <em>Ciornă</em>, dacă nu a fost niciodată publicată).</li>
+</ol>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-page-editor.webp" alt="Editorul de pagini: structura blocurilor, previzualizarea paginii și setările blocului selectat" loading="lazy" />
+    <figcaption>Editorul de pagini</figcaption>
+</figure>
+<p>Mai multe despre blocuri: <a routerLink="/docs/site/pages-and-blocks">Pagini și blocuri</a>.</p>
+
+<h2 id="publish">3. Publică</h2>
+<ol>
+    <li>Alege <strong>Publică site-ul…</strong>. Se deschide un dialog.</li>
+    <li>Adaugă o notă, dacă vrei, și confirmă. Se construiește tot site-ul.</li>
+    <li>Vezi <em>Versiunea 1 este publicată</em>. Dacă la construire au apărut avertismente, dialogul le enumeră.</li>
+</ol>
+<p>Deschide adresa pe care ai văzut-o în dialogul de la pasul 1. Îți vezi site-ul.</p>
+<figure class="guide-shot">
+    <img src="assets/console/site-publish-done.webp" alt="Dialogul de publicare după o publicare reușită: Versiunea 1 este publicată" loading="lazy" />
+    <figcaption>Publicarea primei versiuni</figcaption>
+</figure>
+
+<h2 id="when-it-does-not-work">Când ceva nu funcționează</h2>
+<ul>
+    <li><strong>Adresa răspunde 404.</strong> Încă nu s-a publicat nimic sau calea este greșită. Verifică secțiunea <em>Adresă</em> a site-ului.</li>
+    <li><strong>Un nume de domeniu este refuzat.</strong> Un server fără autentificare acceptă doar numele de gazdă pe care le cunoaște. Adaugă numele în <code ngNonBindable>allowedHosts</code> sau <code ngNonBindable>QD_ALLOWED_HOSTS</code>. Vezi <a routerLink="/docs/site/addresses">Adrese și gazde</a>.</li>
+    <li><strong>Publicarea eșuează pe un server Python sau .NET.</strong> Acolo Consola este cea care construiește site-ul: vezi <a routerLink="/docs/site/python-and-dotnet">Servere Python și .NET</a>.</li>
+</ul>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/pages-and-blocks">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Pagini și blocuri</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Teme</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/forms">
+        <span class="next-step-icon" aria-hidden="true">&#9993;</span>
+        <span class="next-step-title">Formulare și trimiteri</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicare și versiuni</span>
+    </a>
+</div>

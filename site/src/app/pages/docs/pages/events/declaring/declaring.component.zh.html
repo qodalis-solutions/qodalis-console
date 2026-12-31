@@ -1,0 +1,74 @@
+<!-- source: 2657f5cd053aaca5 -->
+<h1>声明事件</h1>
+<p>插件要为它发布的每个事件类型做一次<strong>声明</strong>。谁能收到事件、哪些字段会离开服务器，完全由声明决定。没有人声明的类型是<strong>内部</strong>类型：服务器内部的代码能收到它，套接字收不到。</p>
+<h2 id="audience">谁会收到事件</h2>
+<table>
+    <thead>
+        <tr><th>声明中的 <code ngNonBindable>audience</code></th><th>投递给</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>'internal'</code>（或没有声明）</td><td>仅服务器内部的代码</td></tr>
+        <tr><td><code ngNonBindable>'authenticated'</code></td><td>每个已登录的套接字（未启用登录的服务器上则是每个套接字）</td></tr>
+        <tr><td><code ngNonBindable>&#123; permission: 'jobs:read' &#125;</code></td><td>用户拥有该权限的套接字</td></tr>
+        <tr><td><code ngNonBindable>&#123; user: true &#125;</code></td><td>发布时通过 <code ngNonBindable>&#123; userId &#125;</code> 指明的那位用户</td></tr>
+        <tr><td><code ngNonBindable>&#123; permission, user: true &#125;</code></td><td>该用户，<strong>或</strong>任何拥有该权限的人</td></tr>
+    </tbody>
+</table>
+<p>发布者只能<strong>缩小</strong>这个范围：<code ngNonBindable>publish</code> 的 <code ngNonBindable>audience</code> 参数用来指明用户（<code ngNonBindable>&#123; userId &#125;</code>），而不会增加接收者。<code ngNonBindable>&#123; userId: '' &#125;</code> 和 <code ngNonBindable>userIds: []</code> 表示没有人。套接字能收到什么，是按用户<strong>当前</strong>的权限检查的。用户、组或令牌发生变化时，以及每隔 30 秒，服务器都会重新解析它们，所以移除一项权限后，相应事件会立刻停止发送。</p>
+<h2 id="fields">哪些字段会离开服务器</h2>
+<p><code ngNonBindable>schema</code> 是 <code ngNonBindable>data</code> 的 JSON Schema。<strong>只有它列出的顶层属性会离开服务器。</strong><code ngNonBindable>data</code> 中的其余内容都留在内部。结果超过 16 KB 时，会以 <code ngNonBindable>&#123; "truncated": true &#125;</code> 发送。没有 <code ngNonBindable>schema</code> 的声明，会采用它的 <code ngNonBindable>sample</code> 中的字段。<code ngNonBindable>eventFields('a', 'b')</code> 是编写含两个字段的 schema 的简便写法。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>&#123;
+    type: 'invoice:paid',
+    description: 'An invoice was paid',
+    group: 'Billing',
+    audience: &#123; permission: 'billing:read' &#125;,
+    schema: eventFields('invoiceId', 'actor'),
+    sample: &#123; invoiceId: 'inv-42', actor: 'alice' &#125;,
+&#125;</code></pre>
+</div>
+<p>事件在发布时也会被检查：<code ngNonBindable>type</code> 最多 200 个字符，<code ngNonBindable>id</code> 最多 64 个，<code ngNonBindable>source</code> 最多 100 个，<code ngNonBindable>data</code> 以 JSON 计最大 256 KB。超出的事件会被拒绝并写入日志。HTTP 路由和 <code ngNonBindable>events publish</code> 命令会返回 <code ngNonBindable>400 invalid_event</code>。</p>
+<h2 id="flags">其他设置</h2>
+<table>
+    <thead>
+        <tr><th>设置</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>local: true</code></td><td>事件绝不离开本进程：没有组，也没有其他副本</td></tr>
+        <tr><td><code ngNonBindable>triggers: false</code></td><td>流程或作业永远不会由它启动。受众为单个用户的类型同样不会触发</td></tr>
+        <tr><td><code ngNonBindable>publishable: true</code></td><td>人或流程可以用 <code ngNonBindable>events publish</code> 或 <code ngNonBindable>publish_event</code> 步骤发布它</td></tr>
+        <tr><td><code ngNonBindable>description</code>、<code ngNonBindable>group</code></td><td>供目录和 Console 显示的文字</td></tr>
+    </tbody>
+</table>
+<p>带有 <code ngNonBindable>permission: 'x'</code> 的旧声明仍然有效，等同于 <code ngNonBindable>audience: &#123; permission: 'x' &#125;</code>；两者都没有的声明视为 <code ngNonBindable>internal</code>。每个插件会收到一次弃用警告。</p>
+<h2 id="ownership">归属</h2>
+<p>总线自己写入 <code ngNonBindable>source</code>。插件所见的总线<strong>始终</strong>使用该插件的 id，无法冒用其他 id。已声明的类型<strong>属于</strong>声明它的插件。其他来源发布它时，总线会拒绝，除非声明中写了 <code ngNonBindable>publishable: true</code>。两个插件不能声明同一个类型：第二个挂载会失败，并指出两者的名称。这就是插件无法伪造 <code ngNonBindable>user:deleted</code> 的原因。<a routerLink="/docs/events/outbox">发件箱</a>遵循同样的规则：每一行都带有写入它的插件，中继会拒绝该插件不拥有的类型。</p>
+<h2 id="triggers">启动流程和作业的事件</h2>
+<p>由事件启动的流程或作业，要受该事件受众的约束：</p>
+<ul>
+    <li>带有 <code ngNonBindable>triggers: false</code> 的类型，以及面向单个用户的类型，不能启动任何东西。保存这样的流程会被拒绝（<code ngNonBindable>event_not_triggerable</code>），遇到这类事件的作业或运行会被跳过。</li>
+    <li>受众为某项权限的类型（<code ngNonBindable>job:failed</code> 需要 <code ngNonBindable>jobs:read</code>），只会启动拥有该权限的流程和作业（<code ngNonBindable>event_permission</code>）。请把该权限授予流程的<strong>流程以谁的身份运行</strong>。</li>
+</ul>
+<p>流程方面的内容见<a routerLink="/docs/flows/triggers" fragment="event">触发器</a>。</p>
+<h2 id="custom">自定义类型</h2>
+<p>管理员（<code ngNonBindable>events:admin</code>）可以在运行时、无需代码地声明自己的类型。它们以 <code ngNonBindable>app:...</code> 命名，最长 200 个字符，保存在配置存储中，因此服务器的每个副本都能看到（副本每分钟重新加载一次，有变化时立即重新加载）。自定义类型有一份字段列表和一个受众。它是 <code ngNonBindable>publishable</code> 的，所以人或流程都可以发布它。流程自己的事件就是这样到达 Console 的。在 Console 中：<strong>事件</strong>、<strong>目录</strong>、<strong>新建事件类型</strong>。在终端中：<code ngNonBindable>events types add</code>。在 API 中：<code ngNonBindable>POST /api/v1/qd/events/types</code>。</p>
+<h2 id="catalog">目录</h2>
+<p>目录列出每个已声明的类型：类型、描述、分组、来源插件、受众，以及（调用者有权查看时）schema 和示例。不在某个类型受众范围内的调用者，拿到的是不含 <code ngNonBindable>schema</code> 和 <code ngNonBindable>sample</code> 的类型。在代码中，它就是插件服务 <code ngNonBindable>events.catalog</code>：<code ngNonBindable>add(source, entries)</code>、<code ngNonBindable>all()</code>、<code ngNonBindable>find(type)</code>。核心以及 jobs、users、audit、admin、messaging、reports、flows、docker 和 databases 插件都声明了各自的类型。flows 插件声明了 <code ngNonBindable>flow:created</code>、<code ngNonBindable>flow:updated</code>、<code ngNonBindable>flow:deleted</code>、<code ngNonBindable>flow:published</code>、<code ngNonBindable>flow:enabled</code>、<code ngNonBindable>flow:disabled</code>、<code ngNonBindable>flow:run-started</code>、<code ngNonBindable>flow:run-waiting</code>、<code ngNonBindable>flow:run-completed</code>、<code ngNonBindable>flow:run-failed</code>、<code ngNonBindable>flow:run-cancelled</code> 和 <code ngNonBindable>flow:source-error</code>。</p>
+<h2 id="python">Python 示例</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions import QdEventDeclaration, event_fields
+
+QdEventDeclaration(
+    type="invoice:paid",
+    description="An invoice was paid",
+    group="Billing",
+    audience=&#123;"permission": "billing:read"&#125;,
+    schema=event_fields("invoiceId", "actor"),
+    sample=&#123;"invoiceId": "inv-42", "actor": "alice"&#125;,
+    # local=True, triggers=False, publishable=True, history=False: the other settings
+)</code></pre>
+</div>
+<p>插件结果中的 <code ngNonBindable>events</code> 列表保存各项声明；宿主用 <code ngNonBindable>plugin_services.get("events.catalog").add(source, entries)</code> 添加自己的声明。</p>
+<p class="note">.NET 示例：该移植完成后补充。三种服务器上的声明字段相同。</p>

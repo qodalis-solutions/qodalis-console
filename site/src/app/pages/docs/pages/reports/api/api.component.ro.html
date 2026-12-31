@@ -1,0 +1,193 @@
+<!-- source: 3c4a0c7fce4fbb41 -->
+<h1>Referință API</h1>
+<p>API-ul de administrare se află la <strong><code ngNonBindable>/api/v1/qd/reports</code></strong> pe fiecare server, cu aceleași rute, corpuri și erori. Folosește autentificarea serverului (o sesiune sau un token API <code ngNonBindable>qd_pat_...</code> pentru scripturi și CI) și permisiunile de mai jos. Corpurile sunt JSON (până la 4 MB). Listele sunt paginate cu <code ngNonBindable>page</code> (de la 1) și <code ngNonBindable>size</code> (implicit 25, maximum 100) și răspund cu <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Metodă</th><th>Cale</th><th>Permisiune</th><th>Răspunde</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:read</code></td><td>o pagină de rezumate de rapoarte</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/categories</code></td><td><code ngNonBindable>reports:read</code></td><td>categoriile</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>definiția</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/definition</code></td><td><code ngNonBindable>reports:read</code></td><td>definiția ca descărcare JSON</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>reports:write</code></td><td>201, raportul salvat</td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>raportul salvat</td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>reports:write</code></td><td>204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>reports:write</code></td><td>201, un raport nou din Consolă</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>reports:write</code></td><td>201, raportul importat</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/preview</code></td><td><code ngNonBindable>reports:write</code></td><td>o rulare, nestocată</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/compile</code></td><td><code ngNonBindable>reports:write</code></td><td>interogarea compilată</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/providers</code></td><td><code ngNonBindable>reports:write</code></td><td>furnizorii</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>reports:write</code></td><td>sursele</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/sources/&#123;provider&#125;/&#123;source&#125;/schema</code></td><td><code ngNonBindable>reports:write</code></td><td>tabele și coloane</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>reports:run</code></td><td>o rulare</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>un fișier sau 202 când îl face un worker</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>starea unui export în coadă sau a unui „rulează acum” (vezi secțiunea despre worker)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/definition-sources</code></td><td><code ngNonBindable>reports:admin</code></td><td>sursele de definiții și starea lor</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/definition-sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>reports:admin</code></td><td>sursa, reîncărcată</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs</code></td><td><code ngNonBindable>reports:read</code></td><td>o pagină de rulări</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;</code></td><td><code ngNonBindable>reports:read</code></td><td>o rulare stocată</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/export</code></td><td><code ngNonBindable>reports:run</code></td><td>un fișier</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/runs/&#123;runId&#125;/link</code></td><td><code ngNonBindable>reports:run</code></td><td>201, un link semnat</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>programările</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules</code></td><td><code ngNonBindable>reports:schedule</code></td><td>201, programarea</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;</code></td><td><code ngNonBindable>reports:schedule</code></td><td>programarea, 204</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code></td><td><code ngNonBindable>reports:schedule</code></td><td>rularea sau 202 când o rulează un worker</td></tr>
+        <tr><td>PUT, DELETE</td><td><code ngNonBindable>/&#123;id&#125;/favorite</code></td><td><code ngNonBindable>reports:read</code></td><td>204</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/api/qd/reports/files/&#123;token&#125;</code></td><td>niciuna</td><td>un fișier stocat (link semnat)</td></tr>
+    </tbody>
+</table>
+<p>Fiecare rută cere și <code ngNonBindable>requiredPermission</code> al raportului, când acesta are una. Fiecare eveniment de audit este listat în <a routerLink="/docs/reports/permissions" fragment="audit">pagina de permisiuni</a>.</p>
+<h2 id="listing">Listarea</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports?q=sales&amp;category=Sales&amp;origin=ui&amp;favorite=true&amp;page=1&amp;size=25"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "items": [
+    &#123; "id": "sales", "title": "Sales overview", "category": "Sales", "icon": "💶", "origin": "ui", "version": 3,
+      "favorite": true, "parameters": 1, "datasets": 3, "blocks": 6, "updatedAt": "2026-12-19T08:12:44.000Z" &#125;
+  ],
+  "total": 1
+&#125;</code></pre>
+</div>
+<p><code ngNonBindable>q</code> caută în id, titlu și descriere; <code ngNonBindable>origin</code> este <code ngNonBindable>code</code> sau <code ngNonBindable>ui</code>. Rapoartele al căror <code ngNonBindable>requiredPermission</code> îi lipsește apelantului nu apar.</p>
+<h2 id="create-update-delete">Creare, actualizare, ștergere</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports -d '&#123;
+    "id": "plans", "title": "Plans",
+    "parameters": [],
+    "datasets": [&#123; "id": "plans", "source": &#123; "provider": "data-explorer", "source": "main",
+                   "query": "SELECT plan, COUNT(*) AS n FROM accounts GROUP BY plan" &#125; &#125;],
+    "blocks": [&#123; "id": "by", "type": "chart", "dataset": "plans",
+                 "chart": &#123; "kind": "donut", "x": "plan", "series": [&#123; "column": "n" &#125;] &#125; &#125;]
+  &#125;'</code></pre>
+</div>
+<p>Răspunsul (201) este definiția, cu <code ngNonBindable>origin: "ui"</code>, <code ngNonBindable>version: 1</code>, <code ngNonBindable>createdAt</code>, <code ngNonBindable>updatedAt</code> și <code ngNonBindable>updatedBy</code>. Pentru actualizare, trimite <code ngNonBindable>PUT /&#123;id&#125;</code> cu definiția completă <strong>și cu <code ngNonBindable>version</code>-ul pe care l-ai citit</strong>: o versiune depășită dă <strong>409 <code ngNonBindable>stale_version</code></strong>. Un raport din cod nu poate fi modificat sau șters (<strong>409 <code ngNonBindable>code_report</code></strong>), iar un raport din Consolă nu poate lua id-ul unui raport din cod (<strong>409 <code ngNonBindable>id_taken</code></strong>). <code ngNonBindable>POST /&#123;id&#125;/duplicate</code> primește <code ngNonBindable>&#123; "id"?: "...", "title"?: "..." &#125;</code> și copiază un raport din cod sau din Consolă într-un raport nou din Consolă. <code ngNonBindable>POST /import</code> primește <code ngNonBindable>&#123; "definition": &#123;...&#125;, "overwrite": false &#125;</code> (fără <code ngNonBindable>overwrite</code>, un id care există este refuzat).</p>
+<p>O eroare de definiție este 400, cu calea câmpului:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "datasets[0].source.source: unknown data source \"mian\"", "code": "unknown_source", "path": "datasets[0].source.source" &#125;</code></pre>
+</div>
+<h2 id="run">Rulare</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/run \
+  -d '&#123; "params": &#123; "range": "last-30-days" &#125;, "timeZone": "Europe/Chisinau" &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "&lt;run id&gt;", "reportId": "sales", "reportVersion": 3, "reportTitle": "Sales overview",
+  "params": &#123; "range": &#123; "from": "2026-11-20T22:00:00.000Z", "to": "2026-12-20T22:00:00.000Z" &#125; &#125;,
+  "timeZone": "Europe/Chisinau", "status": "completed",
+  "startedAt": "2026-12-19T09:00:03.120Z", "duration": 412, "user": "ana", "trigger": "api",
+  "datasets": &#123;
+    "totals": &#123; "columns": [&#123; "key": "revenue", "type": "number", "format": "currency", "currency": "USD" &#125;],
+                "rows": [[48210.5]], "rowCount": 1, "truncated": false &#125;,
+    "daily":  &#123; "columns": [ ... ], "rows": [ ... ], "rowCount": 30, "truncated": false &#125;
+  &#125;,
+  "charts": &#123; "weekly": &#123; "kind": "bar", "xType": "date", "categories": ["2026-11-16T00:00:00.000Z"], "series": [&#123; "key": "revenue", "label": "Revenue", "values": [11204.2] &#125;] &#125; &#125;,
+  "stats":  &#123; "revenue": &#123; "value": 48210.5, "previous": 43100, "change": 0.1186, "sparkline": [1200, 1500] &#125; &#125;,
+  "texts":  &#123; "note": "30 days with sales. Run 2026-12-19 (Europe/Chisinau)." &#125;,
+  "files":  []
+&#125;</code></pre>
+</div>
+<p>Un set de date care eșuează are <code ngNonBindable>error: &#123; "code": "...", "message": "..." &#125;</code>, iar rularea este <code ngNonBindable>partial</code> (sau <code ngNonBindable>failed</code>, când eșuează toate). Starea HTTP a apelului este 200 în ambele cazuri: uită-te la <code ngNonBindable>status</code> din corp. Erorile din cerere sunt 400 <code ngNonBindable>invalid_parameter</code> (cu <code ngNonBindable>parameter</code>). O rulare care depășește <code ngNonBindable>timeoutSeconds</code> este <code ngNonBindable>timeout</code>.</p>
+<p><code ngNonBindable>GET /&#123;id&#125;/runs</code> listează rulările stocate (fără seturi de date, grafice și texte, cu <code ngNonBindable>stats</code>); <code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;</code> redeschide una. Când rândurile ei nu au fost păstrate, răspunsul are <code ngNonBindable>rows: []</code> și <code ngNonBindable>rowsKept: false</code>.</p>
+<h2 id="export-and-links">Export și linkuri</h2>
+<p><code ngNonBindable>GET /&#123;id&#125;/export?format=csv&amp;params=&lt;json&gt;&amp;timeZone=&amp;dataset=&amp;block=&amp;separator=</code> răspunde cu fișierul; vezi <a routerLink="/docs/reports/exports">exporturile</a> pentru toate opțiunile. <code ngNonBindable>POST /&#123;id&#125;/runs/&#123;runId&#125;/link</code> primește <code ngNonBindable>&#123; "format": "pdf", "expiresInHours": 24 &#125;</code> și răspunde 201:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "url": "https://server/api/qd/reports/files/eyJ...", "token": "eyJ...", "expiresAt": "2026-12-20T09:00:00.000Z", "name": "sales-2026-12-19-1100.pdf" &#125;</code></pre>
+</div>
+<h2 id="providers-sources-schema-and-compile">Furnizori, surse, schemă și compilare</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" https://server/api/v1/qd/reports/providers
+# [&#123; "id": "data-explorer", "title": "Data explorer" &#125;, &#123; "id": "code", "title": "Code" &#125;]
+
+curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources?provider=data-explorer"</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+<pre ngNonBindable><code>[ &#123; "provider": "data-explorer", "id": "main", "title": "main", "language": "sql", "dialect": "postgres",
+    "capabilities": &#123; "query": true, "builder": true, "schema": true, "parameters": true &#125; &#125; ]</code></pre>
+</div>
+<p><code ngNonBindable>GET /sources/&#123;provider&#125;/&#123;source&#125;/schema</code> răspunde <code ngNonBindable>&#123; "tables": [&#123; "schema": "public", "name": "orders", "columns": [&#123; "name": "id", "type": "integer" &#125;] &#125;] &#125;</code> (400 <code ngNonBindable>schema_unsupported</code> pentru o sursă fără schemă). Sunt listați doar furnizorii și sursele pe care apelantul are voie să le folosească.</p>
+<p><code ngNonBindable>POST /compile</code> transformă un model al constructorului într-o interogare (ce arată <em>Arată interogarea</em>):</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/compile -d '&#123;
+    "provider": "data-explorer", "source": "main",
+    "model": &#123; "from": &#123; "table": "orders" &#125;,
+               "columns": [&#123; "column": "created_at", "bucket": "day", "as": "day" &#125;, &#123; "column": "*", "aggregate": "count" &#125;],
+               "where": [&#123; "column": "status", "op": "=", "value": "paid" &#125;] &#125; &#125;'</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "query": "SELECT date_trunc('day', \"created_at\") AS \"day\", COUNT(*) AS \"count\" FROM \"orders\" WHERE \"status\" = &#64;p0 GROUP BY date_trunc('day', \"created_at\")",
+  "language": "sql", "parameters": &#123; "p0": "paid" &#125; &#125;</code></pre>
+</div>
+<p>(Textul exact depinde de dialectul sursei.) <code ngNonBindable>POST /preview</code> primește <code ngNonBindable>&#123; "definition": &#123;...&#125;, "params": &#123;...&#125;, "timeZone": "UTC", "maxRows": 200 &#125;</code> (<code ngNonBindable>maxRows</code> până la 200) și răspunde cu o rulare nestocată: așa previzualizează constructorul.</p>
+<h2 id="schedules">Programări</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  https://server/api/v1/qd/reports/sales/schedules -d '&#123;
+    "name": "Weekly sales", "cron": "0 8 * * 1", "timeZone": "Europe/Chisinau",
+    "params": &#123; "range": "last-7-days" &#125;, "formats": ["pdf"],
+    "delivery": &#123; "kind": "messaging", "channel": "email", "to": ["ceo&#64;example.com"], "attach": true &#125; &#125;'</code></pre>
+</div>
+<p>Programarea revine cu <code ngNonBindable>id</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>lastRunAt</code>, <code ngNonBindable>lastRunId</code>, <code ngNonBindable>lastStatus</code>, <code ngNonBindable>createdAt</code>, <code ngNonBindable>updatedAt</code>. <code ngNonBindable>PUT</code> înlocuiește câmpurile pe care le trimiți; <code ngNonBindable>POST .../run-now</code> răspunde cu rularea. Vezi <a routerLink="/docs/reports/schedules">programările</a>.</p>
+<h2 id="capabilities">Capabilități</h2>
+<p><code ngNonBindable>GET /api/v1/qd/capabilities</code> are un bloc <code ngNonBindable>reports</code> pe care Consola și clienții îl folosesc ca să hotărască ce să arate:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "reports": &#123; "formats": [&#123; "format": "csv", "title": "CSV", "contentType": "text/csv" &#125;], "schedules": true, "delivery": ["hook", "messaging"], "builder": true, "attachments": true, "queuedFormats": [] &#125; &#125;</code></pre>
+</div>
+<p><code ngNonBindable>schedules</code> este false fără pluginul jobs, <code ngNonBindable>builder</code> este true când exploratorul de date are o sursă, iar <code ngNonBindable>attachments</code> când pluginul de mesagerie are un furnizor care trimite atașamente. <code ngNonBindable>queuedFormats</code> listează formatele pe care acest proces nu le are, dar un worker viu le are (gol fără worker).</p>
+<h2 id="api-and-worker">API și worker</h2>
+<p>Pe o gazdă împărțită, API-ul predă munca unui worker. <code ngNonBindable>GET</code> sau <code ngNonBindable>POST /&#123;id&#125;/export</code> într-un format pe care îl are doar un worker, și <code ngNonBindable>POST /&#123;id&#125;/schedules/&#123;sid&#125;/run-now</code> dintr-un proces fără lucru de fundal, răspund <strong>202</strong>; <code ngNonBindable>GET /runs/&#123;runId&#125;</code> răspunde apoi cu <code ngNonBindable>&#123; runId, reportId, kind, status, format?, queuedAt, error?, file? &#125;</code>, cu <code ngNonBindable>status</code> <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>done</code> sau <code ngNonBindable>failed</code>, și cu <code ngNonBindable>file</code> (un link semnat) când s-a terminat. Eșecurile sunt <code ngNonBindable>no_worker</code>, <code ngNonBindable>interrupted</code> și <code ngNonBindable>file_unavailable</code>. Vezi <a routerLink="/docs/reports/exports" fragment="api-and-worker">exporturile</a> și <a routerLink="/docs/reports/schedules" fragment="api-and-worker">programările</a>; în terminal <code ngNonBindable>reports run-status &lt;runId&gt;</code>, în MCP <code ngNonBindable>reports_run_status</code>.</p>
+<p>Sursele de definiții au rute proprii (<a routerLink="/docs/reports/definition-sources" fragment="api">surse de definiții</a>): <code ngNonBindable>GET /definition-sources</code> și <code ngNonBindable>POST /definition-sources/&#123;id&#125;/reload</code>, cu erorile <code ngNonBindable>source_error</code> (422) și <code ngNonBindable>not_reloadable</code> (409).</p>
+<h2 id="errors">Erori</h2>
+<p>O eroare răspunde <code ngNonBindable>&#123; "error": "&lt;message&gt;", "code": "&lt;code&gt;", ...extra &#125;</code> cu starea de mai jos.</p>
+<table>
+    <thead>
+        <tr><th>Cod</th><th>Stare</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>raportul, rularea, programarea sau fișierul nu există (sau o rulare stocată nu are rânduri de exportat)</td></tr>
+        <tr><td><code ngNonBindable>invalid_definition</code></td><td>400</td><td>definiția este greșită; <code ngNonBindable>path</code> numește câmpul</td></tr>
+        <tr><td><code ngNonBindable>invalid_parameter</code></td><td>400</td><td>valoarea unui parametru este greșită; <code ngNonBindable>parameter</code> îl numește</td></tr>
+        <tr><td><code ngNonBindable>unknown_column</code></td><td>400</td><td>un model al constructorului numește un tabel sau o coloană pe care schema sursei nu le are; <code ngNonBindable>column</code></td></tr>
+        <tr><td><code ngNonBindable>unknown_source</code></td><td>400</td><td>un furnizor sau o sursă necunoscută (la rulare eșuează doar acel set de date)</td></tr>
+        <tr><td><code ngNonBindable>builder_unsupported</code></td><td>400</td><td>furnizorul sau sursa nu poate compila un model vizual</td></tr>
+        <tr><td><code ngNonBindable>query_unsupported</code></td><td>400</td><td>furnizorul sau sursa nu acceptă interogări libere</td></tr>
+        <tr><td><code ngNonBindable>schema_unsupported</code></td><td>400</td><td>sursa nu are schemă</td></tr>
+        <tr><td><code ngNonBindable>parameters_unsupported</code></td><td>400</td><td>sursa nu poate lega parametri</td></tr>
+        <tr><td><code ngNonBindable>missing_parameter</code></td><td>400</td><td>o interogare folosește un <code ngNonBindable>&#64;name</code> care nu are valoare</td></tr>
+        <tr><td><code ngNonBindable>read_only</code></td><td>400</td><td>interogarea scrie; rapoartele sunt doar pentru citire</td></tr>
+        <tr><td><code ngNonBindable>source_forbidden</code></td><td>403</td><td>nu ai dreptul de a folosi această sursă pentru a scrie un raport</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>403</td><td>lipsește o permisiune sau <code ngNonBindable>requiredPermission</code> al raportului</td></tr>
+        <tr><td><code ngNonBindable>stale_version</code></td><td>409</td><td>raportul s-a schimbat de când l-ai citit</td></tr>
+        <tr><td><code ngNonBindable>code_report</code></td><td>409</td><td>un raport din cod nu poate fi editat sau șters</td></tr>
+        <tr><td><code ngNonBindable>id_taken</code></td><td>409</td><td>id-ul aparține altui raport</td></tr>
+        <tr><td><code ngNonBindable>not_reloadable</code></td><td>409</td><td>sursele de definiții <code ngNonBindable>code</code> și <code ngNonBindable>plugins</code> nu pot fi reîncărcate</td></tr>
+        <tr><td><code ngNonBindable>source_error</code></td><td>422</td><td>o sursă de definiții nu s-a putut încărca; <code ngNonBindable>error</code> și <code ngNonBindable>source</code> spun de ce, rapoartele de dinainte rămân</td></tr>
+        <tr><td><code ngNonBindable>jobs_unavailable</code></td><td>409</td><td>programările au nevoie de pluginul jobs</td></tr>
+        <tr><td><code ngNonBindable>link_expired</code></td><td>410</td><td>un link semnat a expirat</td></tr>
+        <tr><td><code ngNonBindable>rate_limited</code></td><td>429</td><td>limita de frecvență a exploratorului de date</td></tr>
+        <tr><td><code ngNonBindable>format_unavailable</code></td><td>400</td><td>formatul de export nu este instalat sau lipsește Chromium (mesajul spune cum se instalează)</td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>504</td><td>rularea a durat mai mult decât <code ngNonBindable>timeoutSeconds</code></td></tr>
+        <tr><td><code ngNonBindable>dataset_failed</code></td><td>500</td><td>un set de date a eșuat fără un cod propriu</td></tr>
+        <tr><td><code ngNonBindable>run_failed</code>, <code ngNonBindable>delivery_failed</code></td><td>500, 502</td><td>o rulare programată sau „rulează acum”, ori livrarea ei, a eșuat</td></tr>
+    </tbody>
+</table>
+<p>Cele trei servere implementează aceleași rute, coduri și corpuri; vectorii de test comuni (<code ngNonBindable>2026-12-19-reports-vectors.json</code>) fixează datele graficelor, presetările de parametri, SQL-ul constructorului pentru fiecare dialect și octeții CSV.</p>

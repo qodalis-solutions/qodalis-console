@@ -1,0 +1,63 @@
+<!-- source: 9f84fc404a5d014d -->
+<h1>フォームと送信内容</h1>
+<p>
+    ページにフォームを置くと、訪問者があなたにメッセージを送れます。このページは、フォームを追加する編集者と、訪問者が送った内容を読む人向けです。送信内容は個人データなので、読めるのは <code ngNonBindable>site:forms</code> を持つ人だけです。
+</p>
+
+<h2 id="add-form">フォームを追加する</h2>
+<ol>
+    <li>サイトを開き、コンテンツのグループにある<strong>フォーム</strong>を選びます。サイトのフォームが表示されます。</li>
+    <li>フォームを作成します。名前をつけ、型のあるフィールドを 1〜30 個設定します (例: 名前、メールアドレス、メッセージ)。</li>
+    <li>訪問者に表示する内容を設定します。送信ボタンのラベル、成功メッセージ、エラーメッセージ、必要なら同意の一文です。</li>
+    <li>ページを開き、<em>form</em> ブロックを追加して、作成したフォームを選びます。</li>
+    <li>サイトを公開します。訪問者にフォームが表示されます。</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/site-forms.webp" alt="サイトのフォームセクション: フォームの一覧と送信件数" loading="lazy" />
+    <figcaption>サイトのフォーム</figcaption>
+</figure>
+
+<h2 id="what-happens">訪問者が送信したとき</h2>
+<ul>
+    <li>サーバーはすべてのフィールドを検証し、フォームに宣言されていないフィールドを捨てて、送信内容を保存します。訪問者のサインインは不要です。</li>
+    <li>訪問者は、「送信しました」というメッセージつきで、またはエラーメッセージがそのページに表示された状態で、ページに戻ります。</li>
+    <li>フォームには、人が入力することのない隠しフィールドがあります。そこが入力された送信は、<em>スパム</em>として保存され、成功として応答されます。</li>
+    <li>1 つのアドレスから 1 つのフォームへの送信が 1 時間に 10 件を超えると、拒否されます (設定 <code ngNonBindable>submissionsPerHour</code>)。サーバーが保持するのは、アドレスそのものではなく、ソルトつきのハッシュです。</li>
+    <li>1 件の送信は 64 KB までです。</li>
+    <li>フォームの<em>通知</em>がオンのとき、<code ngNonBindable>site:forms</code> を持つ人に通知が届きます。</li>
+</ul>
+
+<h2 id="read">送信内容を読む</h2>
+<ol>
+    <li>フォームを開き、その<strong>送信内容</strong>を開きます。新しい順に、状態つきで表示されます。</li>
+    <li>1 件を開いて読みます。状態を付けます: <em>新着</em>、<em>既読</em>、<em>承認済み</em>、<em>却下</em>、<em>完了</em>、<em>スパム</em>。</li>
+    <li>一覧を CSV でエクスポートします。表計算ソフトが数式として実行してしまう文字で始まるセルは、安全な形に変換されます。</li>
+    <li>不要になったものを削除します。フォームに設定した日数 (<em>保持日数</em>) が過ぎたら自動で削除することもできます。</li>
+</ol>
+
+<h2 id="after-submit">フォームが送信されたときに何かを行う</h2>
+<p>
+    Console は、誰かが送信したあとに起こることを、文章で表示します。用意されたレシピから、メールを送る、通知する、タスクを作る、
+    アドレスを呼び出す、フローを実行する、といった動作を選べます。これらには flows プラグインが必要です。イベント
+    <code ngNonBindable>site:form-submitted</code> で、自分で作った<a routerLink="/docs/flows/triggers">フロー</a>を開始することもできます。
+    <em>ボタン</em>からフローを開始することもできます。フローセクションには、サイトが行うことが一覧表示され、それぞれにスイッチがあります。
+</p>
+
+<h2 id="delete">フォームの削除</h2>
+<p>ページで使われているフォームは削除できません。Console が、そのフォームを使っているページを一覧表示します。</p>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">公開とバージョン</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">フロー</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">コマンドと MCP ツール</span>
+    </a>
+</div>

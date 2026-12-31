@@ -1,0 +1,109 @@
+<!-- source: 69f64bca523dee08 -->
+<h1>流程运行得怎么样</h1>
+<p>一个地方回答“我的流程是否健康、现在在运行什么、什么在失败、什么很慢”。这就是 Console 中的<strong>流程概览</strong>，背后是一个只读路由 <code ngNonBindable>GET /api/v1/qd/flows/stats</code>、一个终端命令和一个 MCP 工具，所以人、脚本和 AI 客户端读到的是同样的数字。事件页面自从有了标签页，就有了同类的概览；这是流程的概览。</p>
+<p class="note">概览在 Node.js、Python 和 .NET 服务器上的表现一致：路由、响应、时间范围和规则都相同，并由共享的测试向量检查。它需要权限 <code ngNonBindable>flows:read</code>，而持有该权限的人本来就能看到每一个运行。</p>
+<h2 id="questions">它回答什么</h2>
+<table>
+    <thead>
+        <tr><th>你问</th><th>答案在哪里</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>有多少个流程在使用？</td><td><code ngNonBindable>flows</code>：<code ngNonBindable>total</code> 和 <code ngNonBindable>enabled</code></td></tr>
+        <tr><td>现在有什么在运行或等待，从什么时候开始？</td><td><code ngNonBindable>now</code>：<code ngNonBindable>running</code>、<code ngNonBindable>waiting</code>、<code ngNonBindable>queued</code> 和 <code ngNonBindable>waitingSince</code></td></tr>
+        <tr><td>过去一小时、一天或一周的运行是怎么结束的？</td><td><code ngNonBindable>runs</code> 和 <code ngNonBindable>buckets</code> 中的连续图表数据</td></tr>
+        <tr><td>它们慢吗？</td><td><code ngNonBindable>durationMs</code>：平均值、第 95 百分位和最长</td></tr>
+        <tr><td>哪些流程做得最多，哪些在失败？</td><td><code ngNonBindable>topFlows</code> 和 <code ngNonBindable>failing</code></td></tr>
+    </tbody>
+</table>
+<h2 id="console">Console 中的页面</h2>
+<p>在流程列表上，按钮<strong>概览</strong>（按钮行中的第一个）会打开 <code ngNonBindable>/x/flows/overview</code>，标题为<strong>流程概览</strong>；链接<strong>流程</strong>会回到列表。该页面面向拥有 <code ngNonBindable>flows:read</code> 的人。</p>
+<ul>
+    <li><strong>时间范围。</strong>一个开关：<strong>1 小时</strong>、<strong>24 小时</strong>（默认）和 <strong>7 天</strong>，保存在地址的 <code ngNonBindable>range</code> 中，所以一个链接就能打开同样的视图。<strong>更新于</strong>显示页面收到最近一次响应的时间。</li>
+    <li><strong>磁贴。</strong>
+        <ul>
+            <li><strong>已启用的流程</strong>（“共 23 个”中的 23 是总数）；它会打开筛选后的列表。</li>
+            <li><strong>正在运行</strong>和<strong>正在等待</strong>，后者带有“最早的自 ...”；它们会打开按状态筛选的运行。</li>
+            <li>时间范围内的<strong>运行</strong>，以及其中有多少仍处于活动状态。</li>
+            <li><strong>失败</strong>：已结束的运行中失败或超时的占比（“18 个已结束运行中的 0 个”）；它会打开该状态和时间范围的运行。</li>
+            <li><strong>时长（平均）</strong>，附带第 95 百分位。</li>
+            <li><strong>未处理任务</strong>，仅在拥有 <code ngNonBindable>flows:tasks</code> 时显示。</li>
+        </ul>
+    </li>
+    <li><strong>运行趋势。</strong>每个时间段内已开始、已完成和失败运行的图表，同样的数字还有<strong>表格</strong>视图。</li>
+    <li><strong>最活跃的流程</strong>：流程、运行、失败、平均时长和最近运行；点击某一行会打开该流程。</li>
+    <li><strong>出错的流程</strong>：流程、失败次数、最近失败和最近错误；点击某一行会打开该流程在此时间范围内失败的运行。</li>
+    <li><strong>等待最久</strong>：等待时间最长的五个运行（在等待延时、事件或某个人），每个都显示它在等什么；点击某一行会打开该运行。</li>
+</ul>
+<p>空的区域会说明什么会填充它（“此时间范围内没有流程失败。有失败或超时运行的流程会列在这里。”）。该页面支持 Console 的十一种语言。</p>
+<h3 id="reload">它如何保持最新</h3>
+<p>页面在上一次响应 30 秒后再次请求，当 <code ngNonBindable>flow:*</code> 事件到达时会更早，但距离上一次请求不会少于 10 秒。它同一时间从不会有两个请求在进行，出错后会等得更久，在隐藏的标签页中则暂停。因为服务器会把每个响应保留 10 秒（见<a href="#cost">成本</a>），打开很多页面也只算一次。</p>
+<h2 id="api">路由</h2>
+<p><code ngNonBindable>GET /api/v1/qd/flows/stats?range=1h|24h|7d</code>，权限 <code ngNonBindable>flows:read</code>。缺少或为空的 <code ngNonBindable>range</code> 视为 <code ngNonBindable>24h</code>。任何其他值，以及重复的 <code ngNonBindable>range</code>，都是 400 <code ngNonBindable>invalid_field</code>，字段为 <code ngNonBindable>range</code>；先检查权限，再检查时间范围。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "range": "24h",
+  "from": "2026-12-25T10:00:00.000Z",
+  "to":   "2026-12-26T10:00:00.000Z",
+  "bucketSeconds": 3600,
+  "flows": &#123; "total": 12, "enabled": 9 &#125;,
+  "now":   &#123; "running": 2, "waiting": 5, "queued": 0, "waitingSince": "2026-12-26T08:12:00.000Z" &#125;,
+  "runs":  &#123; "total": 340, "completed": 301, "failed": 21, "timedOut": 3, "cancelled": 8, "active": 7 &#125;,
+  "durationMs": &#123; "avg": 840, "p95": 4100, "max": 61000, "sample": 333 &#125;,
+  "buckets": [ &#123; "at": "2026-12-25T10:00:00.000Z", "started": 14, "completed": 12, "failed": 1 &#125; ],
+  "topFlows": [ &#123; "flowId": "f1", "flowName": "failed-job-alert", "runs": 120, "failed": 4, "avgMs": 610, "lastRunAt": "2026-12-26T09:58:00.000Z" &#125; ],
+  "failing":  [ &#123; "flowId": "f2", "flowName": "nightly-report", "failed": 9, "lastFailedAt": "2026-12-26T03:00:02.000Z", "lastError": "step_failed" &#125; ]
+&#125;</code></pre>
+</div>
+<h3 id="answer">响应，逐字段说明</h3>
+<table>
+    <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>range</code>, <code ngNonBindable>from</code>, <code ngNonBindable>to</code></td><td>所请求的范围，以及它覆盖的窗口：<code ngNonBindable>to</code> 是现在<strong>向上</strong>取整到下一个时间段边界（UTC；当现在正好在边界上时，取其后的边界），<code ngNonBindable>from</code> 是 <code ngNonBindable>to</code> 减去该范围</td></tr>
+        <tr><td><code ngNonBindable>bucketSeconds</code></td><td>图表中一个时间段的宽度</td></tr>
+        <tr><td><code ngNonBindable>flows</code></td><td>流程的 <code ngNonBindable>total</code> 和 <code ngNonBindable>enabled</code></td></tr>
+        <tr><td><code ngNonBindable>now</code></td><td><strong>此刻</strong>处于各个活动状态的运行数，与范围无关：<code ngNonBindable>running</code>、<code ngNonBindable>waiting</code>、<code ngNonBindable>queued</code>。<code ngNonBindable>waitingSince</code> 是等待中的运行已经等待的最早时间，没有等待时为 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>runs</code></td><td><strong>创建</strong>于 <code ngNonBindable>[from, to)</code> 内的运行，按它们现在的状态：<code ngNonBindable>completed</code>、<code ngNonBindable>failed</code>、<code ngNonBindable>timedOut</code>、<code ngNonBindable>cancelled</code> 和 <code ngNonBindable>active</code>（queued、running 或 waiting）。<code ngNonBindable>total</code> 是这五项之和。调试运行与其他运行一样计入</td></tr>
+        <tr><td><code ngNonBindable>durationMs</code></td><td><code ngNonBindable>avg</code>、<code ngNonBindable>p95</code> 和 <code ngNonBindable>max</code>，以及 <code ngNonBindable>sample</code>，即它们来自多少个运行；样本为空时三者都是 <code ngNonBindable>null</code>。见<a href="#duration">时长是对什么计算的</a></td></tr>
+        <tr><td><code ngNonBindable>buckets</code></td><td>连续的（什么都没有的时间段为零），最早的在前。运行计入其创建时间所在的时间段：<code ngNonBindable>started</code> 为每个运行，<code ngNonBindable>completed</code> 为现在已完成的，<code ngNonBindable>failed</code> 为现在失败或超时的</td></tr>
+        <tr><td><code ngNonBindable>topFlows</code></td><td>最多 10 个，运行最多的在前，然后按名称，再按 ID：<code ngNonBindable>runs</code>、<code ngNonBindable>failed</code>（失败和超时）、<code ngNonBindable>avgMs</code>（该流程在时长样本中没有运行时为 <code ngNonBindable>null</code>）、<code ngNonBindable>lastRunAt</code></td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td>在该范围内有失败或超时运行的流程，最多 10 个，失败最多的在前，然后是最近失败的：<code ngNonBindable>failed</code>、<code ngNonBindable>lastFailedAt</code> 和 <code ngNonBindable>lastError</code>，即最近一次失败的错误码（没有时为 <code ngNonBindable>null</code>）</td></tr>
+    </tbody>
+</table>
+<p>一个流程在每个列表中只出现一次，名称取它在该范围内最近一次运行上保存的名称：已删除的流程保留它当时的名称，改过名的流程显示它最新的名称。</p>
+<h3 id="buckets">范围与时间段</h3>
+<table>
+    <thead>
+        <tr><th>范围</th><th>时间段</th><th>时间段数量</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>1h</code></td><td>60 秒</td><td>60</td></tr>
+        <tr><td><code ngNonBindable>24h</code></td><td>3,600 秒</td><td>24</td></tr>
+        <tr><td><code ngNonBindable>7d</code></td><td>3,600 秒</td><td>168</td></tr>
+    </tbody>
+</table>
+<p>运行按它的创建时间（UTC）归位，所以同一个运行在每个副本和每个数据库上都落在同一个时间段。</p>
+<h3 id="duration">“时长”是对什么计算的</h3>
+<p>时长是运行从 <code ngNonBindable>startedAt</code> 到 <code ngNonBindable>completedAt</code> 的时间，对象是<strong>在该范围内创建、两个时间都有的已结束运行</strong>，最多取最近完成的 5,000 个（<code ngNonBindable>sample</code> 说明用了多少个）。它是运行的整个生命期，所以等待过人、事件或延时的运行会把这段等待算进去：请求审批的流程有多长，取决于审批花了多久。<code ngNonBindable>avg</code> 四舍五入为整数（一半向上取整），<code ngNonBindable>p95</code> 是升序列表的第 <code ngNonBindable>ceil(0.95 * n) - 1</code> 个元素（最近秩法），负的时长按 0 计。各流程的 <code ngNonBindable>avgMs</code> 来自同一个样本。</p>
+<h3 id="reserved">保留名称 <code ngNonBindable>stats</code></h3>
+<p>该路由与流程自己的路由并列，所以 <code ngNonBindable>stats</code> 是一个<strong>保留的流程名称</strong>，和 <code ngNonBindable>runs</code>、<code ngNonBindable>tasks</code>、<code ngNonBindable>actions</code> 一样：不能创建这个名称的流程，也不能把流程改成这个名称（对 <code ngNonBindable>name</code> 返回 400 <code ngNonBindable>invalid_field</code>）。已经有这个名称的流程，用它的 ID 访问。同样，<code ngNonBindable>GET /flows/runs?flow=</code> 带上不匹配任何流程的值时，会被当作流程 ID 读取（已删除流程的运行，或没有运行）；这不是 404。</p>
+<h2 id="cost">成本与 10 秒缓存</h2>
+<p>响应在被请求时，根据保存的运行计算，所以在每个副本上、重启之后都一样，也没有采样器在运行。计数由数据库完成：运行按流程和状态、按时间段和状态分组；只有时长样本会读取行，范围使用创建时间的索引。同样的语句在 SQLite、PostgreSQL、MySQL 和 SQL Server 上运行。</p>
+<p>服务器还会把每个范围的响应在它的缓存中保留 <strong>10 秒</strong>（键 <code ngNonBindable>flows:stats:&lt;range&gt;</code>，标签 <code ngNonBindable>flows:stats</code>；没有任何东西使它失效，10 秒就是上限）。因此，每个查看者和共享存储上的每个副本共用一次计算，<code ngNonBindable>to</code> 和各时间段就是被保留的那份。该条目会显示在<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">缓存标签页</a>中，命名空间为 <code ngNonBindable>flows</code>。不带服务器缓存使用的 flows 插件，每次调用都会重新计算。</p>
+<h2 id="terminal">终端与 MCP</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows stats                 # the last 24 hours
+flows stats --range 7d
+flows stats --range 1h --json</code></pre>
+</div>
+<p><code ngNonBindable>flows stats [--range 1h|24h|7d]</code> 需要 <code ngNonBindable>flows:read</code>，并把响应打印为文本：流程数、此刻的情况、运行、时长，然后是最繁忙的流程和出错的流程，以表格形式。<code ngNonBindable>--json</code> 打印响应本身。MCP 工具 <code ngNonBindable>flows_stats</code>（参数 <code ngNonBindable>range</code>；<code ngNonBindable>null</code> 表示默认范围）与插件的其他只读工具一起列出，并带有只读提示，所以 AI 客户端可以毫无副作用地问“有什么在失败吗”。见<a routerLink="/docs/flows/terminal-and-mcp">终端与 MCP</a> 和 <a routerLink="/docs/flows/api">API 参考</a>。</p>
+<h2 id="read">如何解读</h2>
+<ul>
+    <li><strong>正在等待</strong>在增长，并且“最早的自”很久以前，通常意味着有无人接手的任务，或一个永远不会来的事件：打开<strong>等待最久</strong>。</li>
+    <li><strong>失败</strong>占比高时，会在<strong>出错的流程</strong>中指出是哪些流程；点击一行会打开它们失败的运行，运行页面会解释失败的原因（见<a routerLink="/docs/flows/tracing-and-debugging">追踪与调试</a>）。</li>
+    <li>活动的运行属于该范围的创建窗口；<strong>正在运行</strong>和<strong>正在等待</strong>则不然，所以上周开始的等待仍会显示在那里。</li>
+    <li>服务器的概览页面会把同样的失败列为<em>需要关注</em>下的项目（见 <a routerLink="/docs/flows/console" fragment="overview">Console</a>）。</li>
+</ul>

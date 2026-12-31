@@ -1,0 +1,209 @@
+<!-- source: 45c7e66bed062494 -->
+<h1>API リファレンス</h1>
+<p>管理 API は、すべてのサーバーの <strong><code ngNonBindable>/api/v1/qd/flows</code></strong> にあり、ルート、本文、エラーはどれも共通です。サーバーのサインイン（セッション、またはスクリプトや CI 向けの API トークン <code ngNonBindable>qd_pat_...</code>）と、以下の権限を使います。本文は JSON です（最大 2 MB。YAML のルートは最大 256 KB）。一覧は <code ngNonBindable>page</code>（1 始まり）と <code ngNonBindable>size</code>（既定 20、最大 100）でページ分割され、<code ngNonBindable>&#123; "items": [...], "total": n &#125;</code> を返します。不正な値は、<code ngNonBindable>field</code> つきの 400 <code ngNonBindable>invalid_field</code> です。エラーは <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code> に、コードごとの詳細が加わります（<a routerLink="/docs/flows/api" fragment="errors">エラーコード</a>をご覧ください）。</p>
+<p>API の入口では <code ngNonBindable>flows:read</code> が求められ（タスクのルートでは <code ngNonBindable>flows:tasks</code>）、そのうえで各ルートが表にある権限を必要とします（<a routerLink="/docs/flows/permissions">権限</a>をご覧ください）。フローを指定するルートには、フローの <strong>ID または名前</strong>を渡せます。</p>
+<h2 id="flows">フローとバージョン</h2>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>パス</th><th>権限</th><th>クエリ</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>q</code>（名前、タイトル）、<code ngNonBindable>enabled</code>、<code ngNonBindable>origin</code>（<code ngNonBindable>ui</code>、<code ngNonBindable>code</code>、またはソース ID）、<code ngNonBindable>page</code>、<code ngNonBindable>size</code></td><td>フローの行のページ（後述）</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>201、フロー。本文は <code ngNonBindable>&#123; name, title?, description?, definition? &#125;</code>。定義がないときは、手動トリガーだけになります。409 <code ngNonBindable>name_taken</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>フローの行に加えて、下書きの <code ngNonBindable>definition</code>、<code ngNonBindable>draftRevision</code>、下書きの <code ngNonBindable>issues</code>、手動トリガーが入力を求める場合は <code ngNonBindable>inputSchema</code></td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>フロー。本文は <code ngNonBindable>&#123; title?, description?, definition?, expectedRevision &#125;</code>。409 <code ngNonBindable>conflict</code>（現在の <code ngNonBindable>draftRevision</code> を返します）、409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td><code ngNonBindable>force=true</code></td><td>204。409 <code ngNonBindable>has_active_runs</code>（<code ngNonBindable>runs</code> つき）。ただし <code ngNonBindable>force</code> を指定すると実行をキャンセルして削除します。409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>201、同じ下書きを持つ新しいフロー。本文は <code ngNonBindable>&#123; name, title? &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/validate</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td><code ngNonBindable>&#123; valid, issues &#125;</code>。本文は <code ngNonBindable>&#123; definition? &#125;</code>（省略時は下書き）。何も保存しません</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/publish</code></td><td><code ngNonBindable>flows:publish</code></td><td></td><td><code ngNonBindable>&#123; version &#125;</code>。本文は <code ngNonBindable>&#123; note? &#125;</code>（最大 500 文字）</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/enable</code>, <code ngNonBindable>/&#123;id&#125;/disable</code></td><td><code ngNonBindable>flows:publish</code></td><td></td><td>フローの行。未公開のフローを有効にすると 400 <code ngNonBindable>not_published</code>。ファイルが <code ngNonBindable>enabled</code> を設定しているときは 409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>バージョンのページ（新しい順）: <code ngNonBindable>version</code>、<code ngNonBindable>note</code>、<code ngNonBindable>publishedAt</code>、<code ngNonBindable>publishedBy</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td><code ngNonBindable>definition</code> つきのバージョン。存在しない番号は 404 <code ngNonBindable>not_found</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;/restore</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>そのバージョンを下書きにコピーしたフロー（新しいリビジョン）</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td>202 <code ngNonBindable>&#123; runId &#125;</code>。本文は <code ngNonBindable>&#123; input?, version? &#125;</code>（<a href="#runs-api">実行</a>をご覧ください）</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/webhook</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>フローの Webhook トリガーの <code ngNonBindable>&#123; token, path, url, signed &#125;</code>。フローにトリガーがないときは 400 <code ngNonBindable>invalid_field</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/webhook/rotate</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>同じ内容で、新しいトークン。古いトークンは使えなくなります</td></tr>
+    </tbody>
+</table>
+<p><strong>フローの行</strong>には、<code ngNonBindable>id</code>、<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>enabled</code>、<code ngNonBindable>publishedVersion</code>（何も公開されていないときは null）、<code ngNonBindable>hasDraftChanges</code>、<code ngNonBindable>trigger</code>（<code ngNonBindable>type</code>、およびトリガーが持っていれば <code ngNonBindable>event</code>、<code ngNonBindable>filter</code>、<code ngNonBindable>cron</code>、<code ngNonBindable>timeZone</code>。公開済みバージョンのもの、なければ下書きのもの）、<code ngNonBindable>limits</code>（<code ngNonBindable>maxConcurrentRuns</code>、<code ngNonBindable>overlap</code>、<code ngNonBindable>maxQueued</code>）、<code ngNonBindable>runners</code>、<code ngNonBindable>origin</code>（<code ngNonBindable>ui</code> または <code ngNonBindable>code</code>）、<code ngNonBindable>originSource</code>、<code ngNonBindable>originTitle</code>、<code ngNonBindable>originDetail</code>、<code ngNonBindable>missing</code>、<code ngNonBindable>lastRun</code>（<code ngNonBindable>id</code>、<code ngNonBindable>status</code>、<code ngNonBindable>startedAt</code>）、呼び出し元にとっての <code ngNonBindable>canRun</code>、そして <code ngNonBindable>createdAt</code>、<code ngNonBindable>createdBy</code>、<code ngNonBindable>updatedAt</code>、<code ngNonBindable>updatedBy</code> があります。一覧はドキュメントを読み込まないので、大きなサーバーでも軽く動きます。</p>
+<p>2 つのメンバーはプラグインに由来します。<strong><code ngNonBindable>lastTriggerError</code></strong>（<code ngNonBindable>&#123; message, at, code? &#125;</code>。<code ngNonBindable>code</code> は <code ngNonBindable>forbidden</code>、<code ngNonBindable>not_member</code>、<code ngNonBindable>error</code> のいずれか）は、<code ngNonBindable>trigger.task</code> のようなプラグインのトリガーがフローを開始できなかったときに、フローの行と <code ngNonBindable>GET /&#123;id&#125;</code> に付きます。フローと一緒に保存されるので（再起動しても残り、どのコピーにも表示されます）、書き込まれるのはフローごとに 1 分に 1 回までで、公開と、そのトリガーが開始した実行で消去されます。この書き込みは、フローの編集ではありません。<strong><code ngNonBindable>dataHidden: true</code></strong> は、プラグインのガードが実行のデータを呼び出し元から隠しているときに、実行、実行の行、ステップのページに付きます（入力、出力、変数、ログ、エラーのテキストは除かれます）。ガードは、<code ngNonBindable>publish</code>、<code ngNonBindable>enable</code>、下書きの実行、デバッグ実行、名前つきバージョンの実行を、403 <code ngNonBindable>forbidden</code> で拒否することもあります。<a routerLink="/docs/flows/your-own-steps" fragment="guards">ガード</a>と、<a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">フローとタスク</a>をご覧ください。プラグインのトリガーを持つフローは、<code ngNonBindable>GET /events/subscribers</code> に一覧表示されます。</p>
+<p><strong>ガードからの警告</strong>（tasks プラグインの場合は <code ngNonBindable>tasks_use_missing</code> と <code ngNonBindable>not_a_member</code>。重大度は <code ngNonBindable>warning</code>）は、issues を返すすべての応答の <code ngNonBindable>issues</code> に含まれます: 作成、下書きの保存、復元、複製、<code ngNonBindable>GET /&#123;id&#125;</code>、検証、公開（<code ngNonBindable>&#123; version, issues &#125;</code>）、インポート（<code ngNonBindable>flows</code> の各フローの <code ngNonBindable>issues</code>）、<code ngNonBindable>POST /yaml/check</code>（各フローの <code ngNonBindable>issues</code> は、リーダーの警告とガードの警告を重複なしにまとめたもので、同じ名前のフローがすでに保存されていればガードはそのメンバーシップを判断し、なければ足りない権限だけを判断します）。警告によってフローが無効になることはありません。</p>
+<h3 id="creating-and-saving">作成、保存、公開</h3>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BASE=https://server/api/v1/qd/flows
+curl -X POST $BASE -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "name": "hello", "title": "Say hello" &#125;'
+
+# save the draft: send the draftRevision you read
+curl -X PUT $BASE/hello -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "title": "Say hello", "expectedRevision": 1, "definition": &#123; "schema": 1, "nodes": [ ... ], "edges": [ ... ] &#125; &#125;'
+
+curl -X POST $BASE/hello/publish -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '&#123; "note": "first version" &#125;'</code></pre>
+</div>
+<p><code ngNonBindable>draftRevision</code> は 1 から始まり、保存のたびに増えます。下書きは問題があっても保存でき（問題は <code ngNonBindable>issues</code> として返ります）、まったく使えない定義（スキーマ 1 でない、ノードとエッジのリストがない、ノードが 200 超、エッジが 400 超、256 KB 超）だけが、<code ngNonBindable>definition</code> に対する 400 <code ngNonBindable>invalid_field</code> になります。タイトルは最大 200 文字、説明は 2000 文字です。たいていは YAML のほうが書きやすいでしょう。<a routerLink="/docs/flows/yaml">YAMLで書くフロー</a>をご覧ください。</p>
+<p>公開時の定義のエラーは、問題の一覧つきの 400 <code ngNonBindable>invalid_definition</code> です。</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "invalid_definition", "message": "the definition has errors",
+  "issues": [ &#123; "severity": "error", "code": "missing_permission", "nodeId": "greet", "field": "permissions",
+                "message": "the flow must grant commands:execute for greet" &#125; ] &#125;</code></pre>
+</div>
+<h2 id="runs-api">実行と実行履歴</h2>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>パス</th><th>権限</th><th>クエリ</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/stats</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>range</code>（<code ngNonBindable>1h</code>、既定の <code ngNonBindable>24h</code>、<code ngNonBindable>7d</code>）</td><td>概要: フロー、いま動いているもの、ステータス別の実行、所要時間、時間帯ごとのグラフ、最も忙しいフローと失敗しているフロー。ほかの範囲や、重複した指定は 400 <code ngNonBindable>invalid_field</code>（field は <code ngNonBindable>range</code>）。サーバーのキャッシュに 10 秒間保持されます。<a routerLink="/docs/flows/stats">フローの状況</a>をご覧ください</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>flow</code>（ID または名前）、<code ngNonBindable>status</code>（1 つ、またはカンマ区切りのリスト）、<code ngNonBindable>from</code>、<code ngNonBindable>to</code>（<code ngNonBindable>createdAt</code> に対する ISO 時刻）、<code ngNonBindable>page</code>、<code ngNonBindable>size</code></td><td>実行のページ（新しい順。状態、入力、出力は含みません）</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;id&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>実行と、その <code ngNonBindable>input</code>、<code ngNonBindable>output</code>、<code ngNonBindable>state</code>、<code ngNonBindable>error</code>、実行している <code ngNonBindable>definition</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;id&#125;/steps</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>ステップの行のページ（<code ngNonBindable>seq</code> 順）</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/runs/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td><code ngNonBindable>&#123; runId, cancelRequested: true &#125;</code>。終了した実行は 400 <code ngNonBindable>not_cancellable</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/runs/&#123;id&#125;/retry</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td><code ngNonBindable>&#123; runId &#125;</code>。実行が <code ngNonBindable>failed</code> または <code ngNonBindable>timed_out</code> でなければ 400 <code ngNonBindable>not_retryable</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>POST /&#123;id&#125;/run</code> は <code ngNonBindable>&#123; "input"?: &#123;...&#125;, "version"?: 3 | "draft" &#125;</code> を受け付けます。<code ngNonBindable>version</code> を省略すると、公開済みバージョンを実行します。<code ngNonBindable>"draft"</code> は下書きのコピーを実行し、<code ngNonBindable>flows:edit</code> も必要です。入力は、手動トリガーの <code ngNonBindable>params</code> に照らして検査されます（既定値が補われ、リストにない名前は拒否されます）。問題があれば、<code ngNonBindable>field</code> つきの 400 <code ngNonBindable>invalid_input</code> です。そのほかの応答は、400 <code ngNonBindable>not_published</code>、403 <code ngNonBindable>not_runner</code>、409 <code ngNonBindable>flow_busy</code>（フローの <code ngNonBindable>overlap: skip</code> または <code ngNonBindable>maxQueued</code> の制限）です。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST $BASE/hello/run -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "input": &#123; "name": "Ana" &#125; &#125;'
+# &#123; "runId": "3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10" &#125;
+
+curl -H "Authorization: Bearer $TOKEN" $BASE/runs/3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10", "flowName": "hello", "flowVersion": 1, "status": "completed",
+  "error": null, "correlationId": "...", "hops": 0, "startedBy": &#123; "userId": "u1", "userName": "ana" &#125;,
+  "createdAt": "2026-12-25T09:00:00.000Z", "startedAt": "2026-12-25T09:00:00.120Z", "completedAt": "2026-12-25T09:00:00.310Z",
+  "input": &#123; "name": "Ana" &#125;, "output": &#123; "greeting": "Hello, Ana!" &#125;, "state": &#123; ... &#125;, "definition": &#123; ... &#125;
+&#125;</code></pre>
+</div>
+<p>実行の <code ngNonBindable>status</code> は、<code ngNonBindable>queued</code>、<code ngNonBindable>running</code>、<code ngNonBindable>waiting</code>、<code ngNonBindable>completed</code>、<code ngNonBindable>failed</code>、<code ngNonBindable>cancelled</code>、<code ngNonBindable>timed_out</code> のいずれかです。下書きの実行では <code ngNonBindable>flowVersion</code> は 0 です。<strong>ステップの行</strong>には、<code ngNonBindable>seq</code>、<code ngNonBindable>nodeId</code>、<code ngNonBindable>type</code>、<code ngNonBindable>status</code>（<code ngNonBindable>running</code>、<code ngNonBindable>waiting</code>、<code ngNonBindable>completed</code>、<code ngNonBindable>failed</code>、<code ngNonBindable>skipped</code>、<code ngNonBindable>cancelled</code>、<code ngNonBindable>timed_out</code>）、<code ngNonBindable>visit</code>、<code ngNonBindable>attempt</code>、<code ngNonBindable>port</code>、<code ngNonBindable>input</code>、<code ngNonBindable>output</code>、<code ngNonBindable>error</code>（<code ngNonBindable>code</code>、<code ngNonBindable>message</code>）、<code ngNonBindable>startedAt</code>、<code ngNonBindable>completedAt</code> があります。<a routerLink="/docs/flows/runs">実行</a>をご覧ください。</p>
+<h2 id="catalog-and-yaml">ステップのカタログ、スキーマ、YAML</h2>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>パス</th><th>権限</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/steps</code></td><td><code ngNonBindable>flows:read</code></td><td>ステップのカタログ（すべてのステップタイプと、その <code ngNonBindable>title</code>、<code ngNonBindable>group</code>、<code ngNonBindable>icon</code>、<code ngNonBindable>description</code>、<code ngNonBindable>ports</code>、<code ngNonBindable>configSchema</code>、<code ngNonBindable>outputSchema</code>、ポート、<code ngNonBindable>requiredPermissions</code>、<code ngNonBindable>available</code>、<code ngNonBindable>unavailableReason</code>、<code ngNonBindable>plugin</code>）。<code ngNonBindable>ETag</code> つきで送られ、<code ngNonBindable>If-None-Match</code> に対しては 304 を返します</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/schema</code></td><td><code ngNonBindable>flows:read</code></td><td>YAML で書くフローの JSON Schema。いま利用できるステップタイプから作られます。<code ngNonBindable>ETag</code> つきです</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml/check</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flows, errors &#125;</code>。本文は <code ngNonBindable>&#123; yaml &#125;</code>。書き込みは行いません。各エラーには <code ngNonBindable>line</code>、<code ngNonBindable>column</code>、<code ngNonBindable>code</code>、<code ngNonBindable>message</code> があります</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; yaml &#125;</code>。本文は、保存済みのフローには <code ngNonBindable>&#123; ids: [...] &#125;</code>、定義には <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>flows:edit</code></td><td>200 <code ngNonBindable>&#123; flows: [ &#123; id, name, created &#125; ] &#125;</code>。本文は <code ngNonBindable>&#123; yaml, overwrite? &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>インポートは<strong>全部成功するか、まったく行われないか</strong>のどちらかです。リーダーのエラーが 1 つでもあれば、<code ngNonBindable>errors</code> つきの 400 <code ngNonBindable>invalid_yaml</code> となり、何も書き込まれません。既存の名前は 409 <code ngNonBindable>name_taken</code> ですが、<code ngNonBindable>overwrite</code> を指定するとその下書きを置き換えます。ファイルやコード由来のフローは上書きされません（409 <code ngNonBindable>code_flow</code>）。<code ngNonBindable>enabled: true</code> のドキュメントは公開されて有効になり、そのためには <code ngNonBindable>flows:publish</code> と、フローが挙げているすべての権限も必要です（403 <code ngNonBindable>permission_escalation</code>。何かを書き込む前に検査されます）。256 KB を超える本文は 413 <code ngNonBindable>too_large</code> です。</p>
+<h2 id="tasks-api">人のためのタスク</h2>
+<p>タスクのルートはすべて <code ngNonBindable>flows:tasks</code> が必要です。人が見られるのは、自分を指定しているタスク（ユーザー ID または名前、所属するグループ、または保有する権限による）と、自分が引き受けたタスクです。<code ngNonBindable>flows:admin</code> はすべてを見られます。</p>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>パス</th><th>権限</th><th>クエリ</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks</code></td><td><code ngNonBindable>flows:tasks</code></td><td><code ngNonBindable>status</code>（既定は <code ngNonBindable>open</code>。<code ngNonBindable>open</code>、<code ngNonBindable>completed</code>、<code ngNonBindable>cancelled</code>、<code ngNonBindable>expired</code>、またはカンマ区切りのリスト）、<code ngNonBindable>flow</code>（フロー名）、<code ngNonBindable>run</code>（実行 ID）、<code ngNonBindable>scope=all</code>（<code ngNonBindable>flows:admin</code> が必要）、<code ngNonBindable>page</code>、<code ngNonBindable>size</code></td><td>タスクのレコードのページ</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks/count</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td><code ngNonBindable>&#123; open, claimedByMe &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks/&#123;id&#125;</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>1 件のタスク。操作できない人で、管理者でもない場合は 404</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/claim</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>自分が引き受けたタスク。ほかの人が引き受けているときは 409 <code ngNonBindable>conflict</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/release</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>引き受けを解放したタスク</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/complete</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>完了したタスク。本文は <code ngNonBindable>&#123; outcome, values?, comment? &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/reassign</code></td><td><code ngNonBindable>flows:tasks</code> + <code ngNonBindable>flows:admin</code></td><td></td><td>タスク。本文は <code ngNonBindable>&#123; actors: &#123; users?, groups?, permission? &#125; &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:tasks</code> + <code ngNonBindable>flows:admin</code></td><td></td><td>キャンセルしたタスク。待機中のステップは <code ngNonBindable>task_cancelled</code> で失敗します</td></tr>
+    </tbody>
+</table>
+<p><strong>タスクのレコード</strong>には、<code ngNonBindable>id</code>、<code ngNonBindable>runId</code>、<code ngNonBindable>flowId</code>、<code ngNonBindable>flowName</code>、<code ngNonBindable>nodeId</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>form</code>（パラメーター）、<code ngNonBindable>outcomes</code>（<code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>style</code>）、<code ngNonBindable>actors</code>、<code ngNonBindable>status</code>、<code ngNonBindable>claimedBy</code>、<code ngNonBindable>claimedAt</code>、<code ngNonBindable>completedBy</code>、<code ngNonBindable>completedAt</code>、<code ngNonBindable>outcome</code>、<code ngNonBindable>values</code>、<code ngNonBindable>comment</code>、<code ngNonBindable>dueAt</code>、<code ngNonBindable>remindAt</code>、<code ngNonBindable>createdAt</code> があります。閉じたタスクは 409 <code ngNonBindable>task_closed</code>（<code ngNonBindable>status</code> つき）、操作できない人は 403 <code ngNonBindable>not_actor</code>、不正な結果やフォームの値は 400 <code ngNonBindable>invalid_input</code> です。</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "$BASE/tasks?status=open,expired&amp;flow=refund-approval&amp;page=1&amp;size=20"
+curl -X POST $BASE/tasks/8a1d3c70/complete -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "outcome": "approve", "values": &#123; "note": "Checked" &#125; &#125;'</code></pre>
+</div>
+<h2 id="actions-api">カスタムアクション</h2>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>パス</th><th>権限</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/actions</code></td><td><code ngNonBindable>flows:read</code></td><td>アクションのページ（<code ngNonBindable>q</code>、<code ngNonBindable>page</code>、<code ngNonBindable>size</code>）: <code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>group</code>、<code ngNonBindable>origin</code>（<code ngNonBindable>ui</code> または <code ngNonBindable>code</code>）、<code ngNonBindable>revision</code>、<code ngNonBindable>type</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/actions/&#123;idOrName&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>definition</code> つきのアクション</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions/validate</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; issues &#125;</code>。本文は <code ngNonBindable>&#123; definition &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions</code></td><td><code ngNonBindable>flows:edit</code></td><td>201、アクション。本文は <code ngNonBindable>&#123; definition &#125;</code>。409 <code ngNonBindable>name_taken</code></td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/actions/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td>アクション。本文は <code ngNonBindable>&#123; definition, expectedRevision &#125;</code>。409 <code ngNonBindable>conflict</code>（現在の <code ngNonBindable>revision</code> を返します）、409 <code ngNonBindable>code_action</code></td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/actions/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td>204。<code ngNonBindable>?force=true</code> がなければ 409 <code ngNonBindable>in_use</code>（<code ngNonBindable>flows</code> つき）。409 <code ngNonBindable>code_action</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions/&#123;id&#125;/test</code></td><td><code ngNonBindable>flows:run</code></td><td><code ngNonBindable>&#123; status, output?, error?, durationMs &#125;</code>。本文は <code ngNonBindable>&#123; input &#125;</code>。アクションの種類の権限も必要です</td></tr>
+    </tbody>
+</table>
+<p><a routerLink="/docs/flows/custom-actions">カスタムアクション</a>をご覧ください。</p>
+<h2 id="sources-api">定義のソース</h2>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>パス</th><th>権限</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>flows:admin</code></td><td><code ngNonBindable>[ &#123; id, title, kind, mode, flows, lastLoadedAt, error? &#125; ]</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>flows:admin</code></td><td>再読み込みしたソース。読み込みに失敗したときは 422 <code ngNonBindable>source_error</code>（以前のフローは残ります）、コードで追加したフローは 409 <code ngNonBindable>not_reloadable</code></td></tr>
+    </tbody>
+</table>
+<h2 id="webhook-api">Webhook</h2>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>パス</th><th>権限</th><th>応答</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>POST</td><td><code ngNonBindable>/api/qd/flows/hooks/&#123;token&#125;</code></td><td>なし: トークンが資格情報です</td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>このパスは <code ngNonBindable>/api/v1/qd</code> の外にあります。JSON の本文（最大 256 KB）は <code ngNonBindable>trigger.data</code> と <code ngNonBindable>trigger.input</code> になり、ヘッダー（小文字で、<code ngNonBindable>authorization</code> と <code ngNonBindable>cookie</code> を除く）は <code ngNonBindable>trigger.headers</code> になります。トリガーに <code ngNonBindable>secret</code> があるときは、<code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code> を送ります（そうでなければ 401 <code ngNonBindable>bad_signature</code>）。そのほかの応答は、未知のトークン、または無効や未公開のフローは 404 <code ngNonBindable>not_found</code>、413 <code ngNonBindable>too_large</code>、トークンごとに 1 分あたり 60 回を超えると 429 <code ngNonBindable>rate_limited</code>、フローの制限が実行を拒否したときは 429 <code ngNonBindable>flow_busy</code> です。<a routerLink="/docs/flows/triggers">トリガー</a>をご覧ください。</p>
+<h2 id="events">イベント</h2>
+<p>プラグインは、サーバーのイベントバスに次のイベントを発行します（ソースは <code ngNonBindable>flows</code>）。クライアントがイベントを見られるのは、2 列目の権限を持っている場合だけです。</p>
+<table>
+    <thead>
+        <tr><th>タイプ</th><th>対象</th><th>データ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:published</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name, version &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name, runId, status, error? &#125;</code>。タイムアウトした実行は、<code ngNonBindable>status: "timed_out"</code> つきの <code ngNonBindable>flow:run-failed</code> として送られます</td></tr>
+        <tr><td><code ngNonBindable>flow:task-created</code>, <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-expired</code>, <code ngNonBindable>flow:task-cancelled</code></td><td><code ngNonBindable>flows:tasks</code></td><td><code ngNonBindable>&#123; taskId, runId, flowName, ... &#125;</code>（created には <code ngNonBindable>title</code>、claimed には <code ngNonBindable>claimedBy</code>、completed には <code ngNonBindable>outcome</code> と <code ngNonBindable>completedBy</code>）</td></tr>
+        <tr><td><code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code>, <code ngNonBindable>flow:action-deleted</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; name, type, revision? &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:source-error</code></td><td><code ngNonBindable>flows:admin</code></td><td><code ngNonBindable>&#123; source, detail, message &#125;</code></td></tr>
+    </tbody>
+</table>
+<h2 id="errors">エラーコード</h2>
+<table>
+    <thead>
+        <tr><th>ステータス</th><th><code ngNonBindable>error</code></th><th>意味と追加のメンバー</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>400</td><td><code ngNonBindable>invalid_field</code></td><td>値が正しくありません。<code ngNonBindable>field</code> がその場所を示します（不正な <code ngNonBindable>page</code> や <code ngNonBindable>size</code>、存在しないステータス、予約された名前や不正な形式の名前も同様です。<code ngNonBindable>stats</code>、<code ngNonBindable>runs</code>、<code ngNonBindable>tasks</code>、<code ngNonBindable>actions</code> は予約されています）</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>本文が正しい JSON ではありません</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_definition</code></td><td>定義にエラーがあります。<code ngNonBindable>issues</code> に一覧があります（各項目に <code ngNonBindable>severity</code>、<code ngNonBindable>code</code>、<code ngNonBindable>nodeId</code>、<code ngNonBindable>field</code>、<code ngNonBindable>message</code>）</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_yaml</code></td><td>YAML に問題があり、何もインポートされませんでした。<code ngNonBindable>errors</code> に <code ngNonBindable>line</code>、<code ngNonBindable>column</code>、<code ngNonBindable>code</code>、<code ngNonBindable>message</code> の一覧があります</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_input</code></td><td>実行の入力やタスクの値がパラメーターに合いません。<code ngNonBindable>field</code> がその値を示します</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>nothing_to_publish</code></td><td>下書きが、公開済みの定義と同じです</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_published</code></td><td>フローに公開済みバージョンがありません（実行または有効化のとき）</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_cancellable</code></td><td>実行はすでに終了しています</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_retryable</code></td><td>再試行できるのは、失敗またはタイムアウトした実行だけです</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>forbidden</code></td><td>呼び出し元に権限がありません。<code ngNonBindable>permission</code> がその権限を示します</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>permission_escalation</code></td><td>フローが、公開する人にない権限を挙げています（<code ngNonBindable>permissions</code>）。または、ジョブ、アクション、<code ngNonBindable>run_flow</code> ステップが開始するフローを、保存する人が開始できません（<code ngNonBindable>flow</code>）</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>not_runner</code></td><td>フローが実行者を指定していて、呼び出し元がその 1 人ではありません</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>not_actor</code></td><td>そのタスクは呼び出し元宛てではありません</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>そのようなフロー、バージョン、実行、タスク、アクション、ソースはありません</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>name_taken</code></td><td>フローまたはアクションの名前がすでに使われています</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>conflict</code></td><td>読み取ったあとに、下書き（<code ngNonBindable>draftRevision</code>）またはアクション（<code ngNonBindable>revision</code>）が変更されました。または、タスクをほかの人が引き受けています（<code ngNonBindable>claimedBy</code>）</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>code_flow</code>, <code ngNonBindable>code_action</code></td><td>ファイルまたはコード由来のため、ここでは変更できません</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>has_active_runs</code></td><td>フローに未完了の実行があります（<code ngNonBindable>runs</code>）。<code ngNonBindable>force</code> を使います</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>in_use</code></td><td>アクションがフローで使われています（<code ngNonBindable>flows</code>）。<code ngNonBindable>force</code> を使います</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>flow_busy</code></td><td>フローの <code ngNonBindable>overlap: skip</code> または <code ngNonBindable>maxQueued</code> の制限が、実行を拒否しています</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>task_closed</code></td><td>タスクはもう開いていません（<code ngNonBindable>status</code>）</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_reloadable</code></td><td>そのソースは再読み込みできません</td></tr>
+        <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>本文が制限を超えています</td></tr>
+        <tr><td>422</td><td><code ngNonBindable>source_error</code></td><td>定義のソースの読み込みに失敗しました（<code ngNonBindable>source</code>）</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>rate_limited</code>, <code ngNonBindable>flow_busy</code></td><td>Webhook の 1 分あたり 60 回の制限、またはフローの制限（Webhook のみ）</td></tr>
+        <tr><td>503</td><td><code ngNonBindable>unavailable</code></td><td>ステップのレジストリが利用できません（MCP ツール <code ngNonBindable>flows_schema</code>）</td></tr>
+    </tbody>
+</table>
+<p><strong>ステップ</strong>が失敗するときのコード（<code ngNonBindable>command_failed</code>、<code ngNonBindable>http_status</code>、<code ngNonBindable>http_blocked</code>、<code ngNonBindable>http_error</code>、<code ngNonBindable>step_timeout</code>、<code ngNonBindable>step_unavailable</code>、<code ngNonBindable>config_error</code>、<code ngNonBindable>permission_denied</code>、<code ngNonBindable>step_error</code>、<code ngNonBindable>check_failed</code>、<code ngNonBindable>subflow_failed</code>、<code ngNonBindable>too_deep</code>、<code ngNonBindable>task_cancelled</code>）と、<strong>実行</strong>を終わらせるコード（<code ngNonBindable>step_limit</code>、<code ngNonBindable>run_timeout</code>、<code ngNonBindable>state_too_large</code>、<code ngNonBindable>definition_missing</code>、<code ngNonBindable>failed</code>）は、HTTP の応答ではなく、実行とステップの <code ngNonBindable>error</code> に入ります。<a routerLink="/docs/flows/runs">実行</a>をご覧ください。</p>

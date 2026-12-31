@@ -1,0 +1,74 @@
+<!-- source: 0e808ac2cd31fdc0 -->
+<h1>我的工作与通知</h1>
+<p><strong>我的工作</strong>是每个人专属的一个收件箱：汇集所有等待他处理的事项，来自他能看到的每个项目。<strong>通知</strong>会在任务发生变化时告知相关的人，并每天一次告知到期和已逾期的事项。</p>
+<h2 id="my-work">我的工作</h2>
+<p><code ngNonBindable>GET /my-work</code> 会按紧急程度从高到低返回调用方的条目，格式为 <code ngNonBindable>&#123; total, totals, unavailable, items &#125;</code>：<code ngNonBindable>items</code> 是一页（用 <code ngNonBindable>kind</code>、<code ngNonBindable>page</code> 和 <code ngNonBindable>size</code> 来缩小范围和分页），<code ngNonBindable>totals</code> 统计每种类型的数量。一个条目包含 <code ngNonBindable>kind</code>、<code ngNonBindable>id</code>、<code ngNonBindable>title</code>、<code ngNonBindable>subtitle</code>、<code ngNonBindable>url</code>、<code ngNonBindable>dueAt</code>、<code ngNonBindable>priority</code>、<code ngNonBindable>state</code>、<code ngNonBindable>source</code> 和 <code ngNonBindable>createdAt</code>。</p>
+<table>
+    <thead>
+        <tr><th>类型</th><th>列出什么</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>assigned</code></td><td>分配给你的未完成任务</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>分配给你的未完成任务中，截止日期在今天起 3 天内的，以及所有已逾期的（天数按<a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">任务时区</a>计算）</td></tr>
+        <tr><td><code ngNonBindable>mentioned</code></td><td>你有未读提及的任务</td></tr>
+        <tr><td><code ngNonBindable>watching</code></td><td>你关注的任务</td></tr>
+        <tr><td><code ngNonBindable>approval</code></td><td>两个插件都存在时由 Flows 插件添加：某人有权处理的流程任务（等待中的步骤），显示为<strong>审批</strong>。见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="approvals">Flows 与任务</a></td></tr>
+        <tr><td>其他</td><td>其他插件添加的类型，见<a href="#providers">提供程序</a></td></tr>
+    </tbody>
+</table>
+<h3 id="count">数量</h3>
+<p><code ngNonBindable>GET /my-work/count</code> 只返回数量，用于菜单上的徽章：<code ngNonBindable>&#123; total, totals, unavailable, timeZone, today &#125;</code>。<code ngNonBindable>total</code> 是等待此人处理的事项数：分配给他的任务、提到他的任务，以及提供程序的每种类型（包括审批）。<code ngNonBindable>due</code> 是 <code ngNonBindable>assigned</code> 的一部分，<code ngNonBindable>watching</code> 仅供参考，所以两者都不会再次计入。数量按人缓存 10 秒，任何任务写入以及此人读取自己的提及都会清除缓存；<code ngNonBindable>timeZone</code> 和 <code ngNonBindable>today</code> 从不缓存。</p>
+<h3 id="mentions">读取提及</h3>
+<p><strong>读取从不写入。</strong><code ngNonBindable>GET /tasks/&#123;ref&#125;</code>、<code ngNonBindable>tasks_get</code> 和 <code ngNonBindable>todo show</code> 不会改变你的未读提及。提及只能通过 <code ngNonBindable>POST /my-work/mentions/read</code> 变为已读，请求体为 <code ngNonBindable>&#123; "refs": ["RB-42"] &#125;</code>（任务编号或 id；调用方看不到的任务会被跳过）或 <code ngNonBindable>&#123; "all": true &#125;</code>。它返回 <code ngNonBindable>&#123; marked, mentioned &#125;</code>：<code ngNonBindable>marked</code> 只统计发生了变化的你自己的提及（看不到的任务、已删除的任务或已读的提及都不计），<code ngNonBindable>mentioned</code> 是仍未读的数量。Console 会在你打开某个任务的抽屉时为该任务调用它，在点击<em>标为已读</em>时也会调用。你会收到事件 <code ngNonBindable>task:mentions-read</code>，让你的其他标签页刷新徽章。</p>
+<h3 id="providers">提供程序：其他插件添加类型</h3>
+<p>插件可以通过向共享服务 <code ngNonBindable>tasks</code> 注册一个<strong>提供程序</strong>，把自己的类型添加到“我的工作”及其数量中。提供程序包含一个 <code ngNonBindable>source</code>、它的 <code ngNonBindable>kinds</code>（小写字母、数字、<code ngNonBindable>-</code> 和 <code ngNonBindable>_</code>，以字母开头，最多 32 个字符）、一个 <code ngNonBindable>list</code> 函数（针对某个人和所请求的类型，最多返回 <code ngNonBindable>limit</code> 个条目，按紧急程度从高到低）和一个 <code ngNonBindable>count</code> 函数（每种类型的条目数）。</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>// service = context.services.get('tasks') (or builder.pluginServices of the server)
+service.myWork.register(&#123; source, kinds, list, count &#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python Python</span>
+    <pre ngNonBindable><code># service = context.services.get("tasks") (or builder.plugin_services of the server)
+service.my_work.register(&#123;"source": ..., "kinds": [...], "list": ..., "count": ...&#125;)</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp .NET</span>
+    <pre ngNonBindable><code>// the shared service "tasks" (context.Provide("tasks", ...)), or TasksService from the container
+TasksService.MyWork.Register(provider);</code></pre>
+</div>
+<p>失败或耗时超过 <strong>2 秒</strong>的提供程序会被排除在该次响应之外，并列在 <code ngNonBindable>unavailable</code> 中；其余部分仍会返回。Console 会在一条不显眼的提示中点出它的名字。两个插件都存在时，Flows 插件会注册一个（类型 <code ngNonBindable>approval</code>，<code ngNonBindable>source: flows</code>），挂载顺序无关紧要。提供程序还可以指定 <code ngNonBindable>invalidateOn</code>，即会改变其数量的事件类型：发布其中任何一个时，缓存的数量就会被清除（Flows 的提供程序指定的是打开、认领和关闭流程任务的事件）。</p>
+<h2 id="notifications">通知</h2>
+<p>通知通过服务器的通知服务（Console 的铃铛和相关人员的消息渠道）发送给被点名的人，并附带指向任务的链接（<code ngNonBindable>/x/tasks?task=RB-42</code>）。每种情形都是一条独立的通知，其键由类型、任务、人员和发生的事（任务的版本、评论）组成，所以把同一件事告知两次不会产生任何变化。</p>
+<table>
+    <thead>
+        <tr><th>类型</th><th>通知谁</th><th>何时</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks.assigned</code></td><td>新分配到的人</td><td>创建任务时带有负责人，或者更新、批量更改或命令新增了负责人</td></tr>
+        <tr><td><code ngNonBindable>tasks.mentioned</code></td><td>新被提及的人</td><td>描述或评论中点名了 <code ngNonBindable>&#64;them</code>（编辑时，已有的提及不会再次通知）。在标为已读之前，该提及在“我的工作”中也是未读的</td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code></td><td>任务的负责人和关注者</td><td>添加了评论。不通知评论的作者，也不通知被它提及的人（他们收到的是 <code ngNonBindable>tasks.mentioned</code>）</td></tr>
+        <tr><td><code ngNonBindable>tasks.status</code></td><td>任务的关注者</td><td>状态发生变化（移动路由、<code ngNonBindable>PUT</code>、批量更改、<code ngNonBindable>todo done</code>）</td></tr>
+        <tr><td><code ngNonBindable>tasks.reminders</code></td><td>未完成任务的负责人</td><td>每天由定时作业给每人发送一份摘要，见下文</td></tr>
+    </tbody>
+</table>
+<p>规则如下：</p>
+<ul>
+    <li><strong>绝不因你自己的操作通知你。</strong>也绝不通知在<em>发送通知时</em>看不到该项目的人：失去访问权限的人不会再收到任何通知，已停用的账户或没有 <code ngNonBindable>tasks:use</code> 的账户同样如此。</li>
+    <li><strong>每次写入，每人最多一条通知。</strong>同时属于多种类型的人，只会收到上表中靠前的那一种。</li>
+    <li><strong>每次批量请求，每人一条。</strong>批量更改对每个人只通知一次（“ann 给你分配了 12 个任务”，并附上前几个编号），而不是每个任务一次。</li>
+    <li><strong>它们从不使写入失败或延迟。</strong>通知在写入提交并响应之后才生成，且不会被等待。每一条都在各自的保护中发送，所以某一条失败不会影响其他的，失败会被记录到日志。</li>
+    <li><strong>开关对所有人生效。</strong>设置 <code ngNonBindable>notifyAssigned</code>、<code ngNonBindable>notifyMentioned</code>、<code ngNonBindable>notifyComments</code>、<code ngNonBindable>notifyStatus</code>、<code ngNonBindable>notifyDue</code> 和 <code ngNonBindable>notifyOverdue</code> 对整个插件开启或关闭各类通知（最后两项决定摘要中是否包含“明天到期”和“已逾期”）。文本是英文的。按人设置的开关，以及 Console 11 种语言的文本，要等服务器的通知服务支持按人设置的通知偏好，而它目前还没有。</li>
+    <li><strong>通知服务按服务器的每个副本分别保存其条目</strong>（在它的内存和文件中）：每个收件人最多 200 条，发给所有人的最多 500 条，在更改 250 毫秒后以及服务器关闭时写入。每个人看到的是他所请求的那个副本中保存的内容，写入时生成的通知会落在处理该写入的副本上。共享存储是后续的工作。服务器没有通知服务或没有 users 插件时，不会通知任何人。</li>
+</ul>
+<h2 id="reminders">每日摘要</h2>
+<p>一个作业 <code ngNonBindable>tasks.reminders</code> 每天在<strong>任务时区的 08:00</strong> 运行（cron 为 <code ngNonBindable>0 8 * * *</code>，按该时区注册）。<strong>它需要 jobs 插件</strong>；没有它就没有提醒，其他类型不受影响。</p>
+<ul>
+    <li>每个人<strong>每天收到一份摘要</strong>：分配给他的未完成任务中明天到期的，以及最近 7 天内变为已逾期的，例如“2 个任务明天到期，1 个已逾期”。它链接到“我的工作”，键为 <code ngNonBindable>tasks.reminders:&lt;userId&gt;:&lt;day&gt;</code>。</li>
+    <li>已删除的任务、处于 <code ngNonBindable>done</code> 状态的任务、已归档项目的任务，以及此人已无法看到的项目，都不计入。已停用的账户和没有 <code ngNonBindable>tasks:use</code> 的账户也一样。</li>
+    <li>发送新的摘要时，之前某一天的摘要会被撤回；已没有内容可说的人的摘要也会被撤回。</li>
+    <li><strong>每个部署每天只运行一次。</strong>发送前，作业会把当天写入 <code ngNonBindable>QdTasksReminderRuns</code>，因为该行已存在而插入失败的服务器副本会跳过这次运行。超过 30 天的行由同一个作业删除。</li>
+    <li>08:00 时若服务器停机，作业会在下一个时间点运行，<strong>不会补发</strong>错过的日子；已逾期的任务会在摘要中保留 7 天。</li>
+    <li>在 jobs 插件中更改该作业的时区，只会改变它触发的时刻，而不会改变摘要所计算的日期：日期仍然遵循插件的 <code ngNonBindable>timeZone</code>。</li>
+</ul>
+<p>jobs 插件还会运行 <code ngNonBindable>tasks.cleanup</code>，删除超过 <code ngNonBindable>deletedTaskDays</code> 天前删除的任务。没有它时，由每日定时器完成这项工作。</p>

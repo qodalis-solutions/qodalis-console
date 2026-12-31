@@ -1,0 +1,76 @@
+<!-- source: a0e791e139123420 -->
+<h1>소켓</h1>
+<p>이벤트 소켓은 사용자가 볼 수 있는 이벤트를 브라우저, Console, 또는 어떤 WebSocket 클라이언트로든 보냅니다. 이벤트 타입마다 정해진 대상(<a routerLink="/docs/events/declaring">이벤트 선언</a>)과 로그인한 사용자의 권한을 기준으로 하며, 소켓이 열려 있는 동안에도 권한을 다시 확인합니다.</p>
+<h2 id="paths">경로</h2>
+<table>
+    <thead>
+        <tr><th>경로</th><th>프로토콜</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>/ws/v2/qd/events</code></td><td><strong>v2</strong>: JSON 프레임. 원하는 것을 구독합니다</td></tr>
+        <tr><td><code ngNonBindable>/ws/v1/qd/events</code>, <code ngNonBindable>/ws/qd/events</code></td><td><strong>v1</strong>, 지원 중단됨. 웹 CLI 패키지를 위해 유지됩니다. 볼 수 있는 모든 이벤트를 평평한 메시지로 받습니다</td></tr>
+    </tbody>
+</table>
+<p>새로 만드는 것에는 v2를 쓰세요. Console은 v2를 씁니다. Console의 페이지는 <code ngNonBindable>subscribe(patterns, handler)</code>를 호출하고, Console은 모든 페이지가 쓰는 소켓 하나를 유지하면서 구독을 합치고 재연결 후에 다시 구독합니다.</p>
+<h2 id="connect">연결하기</h2>
+<p>1. <strong>티켓.</strong> 서버에 로그인이 있으면(users 플러그인) 소켓에는 일회용 티켓이 필요합니다. <code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code>(세션으로 로그인한 상태)으로 티켓을 요청하고, <code ngNonBindable>?ticket=&lt;ticket&gt;</code>를 붙여 소켓을 엽니다. 티켓은 30초 동안 유효하고 한 번만 쓸 수 있습니다. 티켓이 없으면 <code ngNonBindable>401</code>로 응답합니다. <code ngNonBindable>protectServer: false</code>여도 마찬가지입니다. 2. <strong>오리진.</strong> <code ngNonBindable>Origin</code>이 서버 자신의 것도 아니고 <code ngNonBindable>allowedOrigins</code>에도 없는 업그레이드는 로그인 여부와 관계없이 <code ngNonBindable>403</code>을 받습니다. 다른 사이트의 페이지는 로그인한 사용자의 소켓을 열 수 없습니다. 3. <strong>호스트.</strong> 로그인이 <strong>없는</strong> 서버에서는 <code ngNonBindable>localhost</code>, IP 주소, <code ngNonBindable>allowedHosts</code>에 있는 호스트 이외의 이름으로 접속하면 <code ngNonBindable>403 host_not_allowed</code>를 받습니다. <a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">보안과 배포</a>를 참고하세요.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const ticket = (await fetch('/api/v1/qd/sessions/ws-ticket', &#123; method: 'POST', headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125; &#125;).then((r) =&gt; r.json())).ticket;
+const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123;ticket&#125;`);</code></pre>
+</div>
+<h2 id="v2">프로토콜 v2, 프레임 단위로</h2>
+<p>모든 프레임은 <code ngNonBindable>op</code>가 있는 JSON 객체입니다.</p>
+<table>
+    <thead>
+        <tr><th>보내는 쪽</th><th>프레임</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>서버</td><td><code ngNonBindable>&#123; op: 'hello', v: 2, instanceId, limits &#125;</code></td><td>소켓이 열릴 때 한 번 보냅니다. <code ngNonBindable>limits</code>에는 아래의 수치가 들어 있습니다</td></tr>
+        <tr><td>클라이언트</td><td><code ngNonBindable>&#123; op: 'subscribe', id, patterns: ['job:*', 'flow:run-failed'] &#125;</code></td><td>이벤트를 요청합니다. <code ngNonBindable>id</code>는 구독을 구분하려고 직접 정하는 값입니다</td></tr>
+        <tr><td>서버</td><td><code ngNonBindable>&#123; op: 'subscribed', id &#125;</code></td><td>구독이 켜졌습니다</td></tr>
+        <tr><td>클라이언트</td><td><code ngNonBindable>&#123; op: 'unsubscribe', id &#125;</code></td><td>구독을 끕니다</td></tr>
+        <tr><td>서버</td><td><code ngNonBindable>&#123; op: 'event', subs: [id, ...], event: &#123; id, type, time, source, correlationId?, causationId?, data &#125; &#125;</code></td><td>이벤트입니다. <code ngNonBindable>subs</code>에는 이 이벤트와 일치한 구독이 나열되므로, 프레임 하나로 모두 처리됩니다</td></tr>
+        <tr><td>클라이언트 / 서버</td><td><code ngNonBindable>&#123; op: 'ping' &#125;</code> / <code ngNonBindable>&#123; op: 'pong' &#125;</code></td><td>연결 유지</td></tr>
+        <tr><td>서버</td><td><code ngNonBindable>&#123; op: 'lagged', dropped &#125;</code></td><td>소켓이 너무 느려서 이벤트 <code ngNonBindable>dropped</code>개를 건너뛰었습니다</td></tr>
+        <tr><td>서버</td><td><code ngNonBindable>&#123; op: 'error', code &#125;</code></td><td><code ngNonBindable>bad_frame</code>, <code ngNonBindable>bad_pattern</code>, <code ngNonBindable>too_many_subscriptions</code> 중 하나</td></tr>
+    </tbody>
+</table>
+<p>소켓은 구독하기 전까지 <strong>아무것도</strong> 받지 못합니다. 패턴은 정확한 타입(<code ngNonBindable>job:failed</code>), 네임스페이스(<code ngNonBindable>job:*</code>), 또는 <code ngNonBindable>*</code>입니다. 구독은 최대 32개이고 구독마다 패턴은 최대 16개입니다. 서버가 필터링합니다. 대상에 내가 포함된 이벤트만, 스키마에 있는 필드만 받습니다.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "op": "subscribe", "id": "s1", "patterns": ["job:*", "flow:run-failed"] &#125;
+&#123; "op": "subscribed", "id": "s1" &#125;
+&#123; "op": "event", "subs": ["s1"], "event": &#123; "id": "…", "type": "job:failed", "time": "2026-12-25T12:00:00Z", "source": "@qodalis/server-plugin-jobs", "data": &#123; "jobId": "nightly" &#125; &#125; &#125;</code></pre>
+</div>
+<h2 id="v1">프로토콜 v1</h2>
+<p>v1에는 보낼 프레임이 없습니다. 소켓은 열리는 순간 <code ngNonBindable>*</code>를 구독한 상태가 됩니다. 메시지는 모두 평평한 형태로, 이벤트의 데이터에 <code ngNonBindable>type</code>과 <code ngNonBindable>timestamp</code>가 더해집니다. 같은 대상, 스키마, 제한이 적용됩니다. 제어 메시지 <code ngNonBindable>connected</code>, <code ngNonBindable>disconnect</code>, <code ngNonBindable>session-kicked</code>는 이전과 같습니다.</p>
+<h2 id="limits">제한</h2>
+<p>서버 옵션 <code ngNonBindable>sockets</code>로 설정합니다.</p>
+<table>
+    <thead>
+        <tr><th>제한</th><th>기본값</th><th>도달했을 때</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>사용자당 소켓 수</td><td>20</td><td>업그레이드 시 <code ngNonBindable>429</code></td></tr>
+        <tr><td>전체 소켓 수</td><td>1,000</td><td>업그레이드 시 <code ngNonBindable>429</code></td></tr>
+        <tr><td>소켓당 대기 이벤트</td><td>1,000개 또는 4 MB</td><td>이벤트를 버리고 세며, v2에는 <code ngNonBindable>lagged</code>로 알립니다</td></tr>
+        <tr><td>대기열이 계속 가득 찬 소켓</td><td>30초</td><td>코드 <code ngNonBindable>4409</code>로 닫힘</td></tr>
+        <tr><td>수신 프레임 하나의 크기</td><td>8 KB</td><td>코드 <code ngNonBindable>1009</code>로 닫힘</td></tr>
+        <tr><td>수신 프레임 수</td><td>10초에 20개</td><td>코드 <code ngNonBindable>4408</code>로 닫힘</td></tr>
+    </tbody>
+</table>
+<p>전송은 발행자나 다른 소켓을 막지 않습니다. 세션이 끝난 소켓은 코드 <code ngNonBindable>4401</code>과 사유 <code ngNonBindable>session ended</code>로 닫힙니다.</p>
+<h2 id="console">Console과 <code ngNonBindable>/ws/clients</code></h2>
+<p>연결된 소켓의 목록(사용자, 주소, 프로토콜, 구독, 전송, 누락)은 <code ngNonBindable>GET /api/v1/qd/events/connections</code>이며 이벤트 페이지의 <strong>연결</strong> 탭입니다. admin 플러그인의 <code ngNonBindable>/ws/clients</code>와 마찬가지로 <code ngNonBindable>events:admin</code>이 필요합니다.</p>
+<h2 id="python">Python 예제</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>import httpx, websockets
+
+ticket = httpx.post("https://server.example.com/api/v1/qd/sessions/ws-ticket", headers=&#123;"Authorization": f"Bearer &#123;token&#125;"&#125;).json()["ticket"]
+async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=&#123;ticket&#125;") as ws:
+    await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
+    print(await ws.recv())</code></pre>
+</div>
+<p class="note">.NET 예제는 해당 포트가 끝나면 추가할 예정입니다. 경로, 프레임, 제한은 세 서버 모두 같으며, 공유 테스트 파일이 이를 검사합니다.</p>

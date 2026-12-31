@@ -1,0 +1,182 @@
+<!-- source: 2dd865da23a1e66a -->
+<h1>运行多个副本</h1>
+<p>你可以把同一个服务器作为多个副本运行在同一个地址后面。这时每个副本都要知道其他副本在做什么，你也要知道某个副本何时缺了什么。每个副本会自己报告：每 15 秒发送一次<strong>心跳</strong>。</p>
+<p class="note">心跳、副本列表、汇总数字、问题和探针在 Node.js、Python 和 .NET 服务器上的工作方式相同：事件、路由、字段和规则都一样。角色已在计划中：只提供 Web 服务的副本，以及只做后台工作的副本（<code ngNonBindable>web</code> 和 <code ngNonBindable>worker</code>）。目前每个副本的角色都是 <code ngNonBindable>all</code>。</p>
+<h2 id="picture">整体图景</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="多个副本、心跳、共享存储和报告的问题（窄屏上可横向滚动）">
+        <svg viewBox="0 0 780 492" role="img" aria-labelledby="ev-copies-t ev-copies-d" style="min-width: 640px">
+            <title id="ev-copies-t">多个副本、心跳、共享存储和报告的问题</title>
+            <desc id="ev-copies-d">服务器的三个副本每 15 秒在共享传输层上发布一次心跳。每个副本把所有副本的最近一次心跳保留 2 分钟。这些副本共享一个数据库或消息代理（RabbitMQ 上某个组的暂停保存在代理中）、一个配置存储和一个缓存。凡是能写入代理或数据库的人，都像副本一样被信任：他们的凭据就是安全边界。根据心跳，副本会报告：某个组有积压而没有副本消费它时的 no_consumer；某个已挂载的插件在任何副本上都没有运行时的 jobs_not_run、flows_not_run 和 outbox_not_run；版本不一致时的 versions；插件列表不一致时的 plugin_sets。</desc>
+            <defs><marker id="ev-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">共享传输层，像副本一样被信任：事件、每 15 秒的 server:heartbeat、log:remote（警告和错误）</tspan></text>
+            <rect x="0" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="120" y="127.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">副本 A</tspan><tspan x="120" dy="16" class="dg-s">版本 3.4.0</tspan><tspan x="120" dy="16" class="dg-s">插件：a、b、c</tspan><tspan x="120" dy="16" class="dg-s">运行：作业、流程</tspan><tspan x="120" dy="16" class="dg-s">状态：cpu、cores、memory</tspan></text>
+            <path d="M120,90 L120,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <rect x="270" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="390" y="127.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">副本 B</tspan><tspan x="390" dy="16" class="dg-s">版本 3.4.0</tspan><tspan x="390" dy="16" class="dg-s">插件：a、b、c</tspan><tspan x="390" dy="16" class="dg-s">运行：作业、组 x、y</tspan><tspan x="390" dy="16" class="dg-s">状态：cpu、cores、memory</tspan></text>
+            <path d="M390,90 L390,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <rect x="540" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="660" y="127.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">副本 C</tspan><tspan x="660" dy="16" class="dg-s">版本 3.3.0</tspan><tspan x="660" dy="16" class="dg-s">插件：a、b</tspan><tspan x="660" dy="16" class="dg-s">运行：无额外工作</tspan><tspan x="660" dy="16" class="dg-s">状态：cpu、cores、memory</tspan></text>
+            <path d="M660,90 L660,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <text x="130" y="78" text-anchor="middle" class="dg-label"><tspan x="130" dy="0" class="dg-s">心跳</tspan></text>
+            <rect x="0" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="120" y="281.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">数据库或消息代理</tspan><tspan x="120" dy="16" class="dg-s">队列、重试、死信、暂停</tspan></text>
+            <path d="M120,220 L120,258" class="dg-line dg-dash "/>
+            <rect x="270" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="281.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">配置存储</tspan><tspan x="390" dy="16" class="dg-s">插件设置</tspan></text>
+            <path d="M390,220 L390,258" class="dg-line dg-dash "/>
+            <rect x="540" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="660" y="281.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">缓存（Redis）</tspan><tspan x="660" dy="16" class="dg-s">共享条目</tspan></text>
+            <path d="M660,220 L660,258" class="dg-line dg-dash "/>
+            <text x="390" y="330" text-anchor="middle" class="dg-muted"><tspan x="390" dy="0" class="dg-s">每个副本都需要相同的存储。使用内存传输层时什么都不共享，也只能有一个副本。</tspan><tspan x="390" dy="17" class="dg-s">代理和数据库就是信任边界：能写入它们的人，就能冒充副本发言。</tspan></text>
+            <rect x="0" y="370" width="780" height="112" rx="6" class="dg-box dg-ghost"/>
+            <text x="14" y="392" text-anchor="start"><tspan x="14" dy="0" class="dg-b">根据心跳报告的问题</tspan></text>
+            <text x="14" y="418" text-anchor="start"><tspan x="14" dy="0" class="dg-b">no_consumer:&lt;group&gt;</tspan></text>
+            <text x="330" y="418" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">某个组有积压，而没有副本消费它（错误）</tspan></text>
+            <text x="14" y="440" text-anchor="start"><tspan x="14" dy="0" class="dg-b">jobs_not_run · flows_not_run · outbox_not_run</tspan></text>
+            <text x="330" y="440" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">插件已挂载在某个副本上，但没有副本运行它</tspan></text>
+            <text x="14" y="462" text-anchor="start"><tspan x="14" dy="0" class="dg-b">versions · plugin_sets</tspan></text>
+            <text x="330" y="462" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">各副本运行的版本或插件不同</tspan></text>
+        </svg>
+    </div>
+    <figcaption>副本只通过共享传输层互相了解，而传输层像副本一样被信任。问题持续 60 秒后才会被报告。</figcaption>
+</figure>
+<h2 id="setup">设置方法</h2>
+<p>不需要打开任何开关：处在共享传输层（数据库或 RabbitMQ）上的副本会自己发送心跳。你要设置的是副本共享什么，以及每个副本叫什么。环境变量在三种服务器上相同；选项是代码中的同一组设置。</p>
+<table>
+    <thead>
+        <tr><th>设置</th><th>Node.js</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>此副本的 id（默认是 UUID）</td><td><code ngNonBindable>QD_INSTANCE_ID</code>，选项 <code ngNonBindable>instanceId</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>，选项 <code ngNonBindable>instance_id</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>，选项 <code ngNonBindable>InstanceId</code></td></tr>
+        <tr><td>部署（默认 <code ngNonBindable>default</code>）</td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>，<code ngNonBindable>deploymentId</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>，<code ngNonBindable>deployment_id</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>，<code ngNonBindable>DeploymentId</code></td></tr>
+        <tr><td>事件传输层</td><td>插件 <code ngNonBindable>events-database</code> 或 <code ngNonBindable>events-rabbitmq</code>，或 <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td>同样的插件，或 <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td><code ngNonBindable>cli.AddEventsEfCore(...)</code> 或 <code ngNonBindable>cli.AddEventsRabbitMq(...)</code></td></tr>
+        <tr><td>心跳报告的版本</td><td colspan="3">如果你给出了应用的版本，就用应用的版本，否则用服务器包的版本</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code># every copy of the same deployment
+QD_DEPLOYMENT_ID=production
+QD_EVENTS_TRANSPORT=rabbitmq
+QD_RABBITMQ_URL=amqp://user:password@broker:5672
+QD_EVENTS_SECRET=at-least-32-characters-the-same-on-every-copy
+# only when you want to name the copy yourself
+QD_INSTANCE_ID=web-2</code></pre>
+</div>
+<p>启动后台工作的插件会告诉心跳：这个副本是否在运行它，以及它何时可以接收流量。三种服务器的做法各不相同：</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: on the object the plugin mounts
+return &#123;
+    // ...router, services...
+    copyRuns: &#123; jobs: () =&gt; scheduler.isRunning &#125;,   // true, false (mounted, not running) or null (not here)
+    ready: startup,                                       // a Promise: /status/ready waits for it
+&#125;;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python: a property on the object the plugin mounts
+@property
+def copy_runs(self):
+    return &#123;"jobs": lambda: self.scheduler.is_running&#125;   # True, False or None
+# /status/ready is 200 once the lifespan finished: the bus, the cache and every plugin's start hook</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET: register the interfaces from Qodalis.Server.Abstractions.Events
+sealed class JobsCopyRuns(QdJobScheduler scheduler) : IQdCopyRuns
+&#123;
+    public bool? Jobs =&gt; scheduler.IsRunning;      // Flows and Outbox default to null (not here)
+&#125;
+services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
+// IQdReadyProbe has a Task Ready: /status/ready stays 503 until it completes (and while one faulted)</code></pre>
+</div>
+<h2 id="heartbeat">心跳</h2>
+<p>在共享传输层（数据库或 RabbitMQ）上，每个副本在启动时发布内部广播 <code ngNonBindable>server:heartbeat</code>，之后每 15 秒发布一次。在内存传输层上只有一个副本，不会发送任何内容。这个事件被声明为内部事件，不会启动任何流程，也不会保存到历史中：它到不了任何套接字。副本会把每个副本的最近一次心跳保留 <strong>2 分钟</strong>；沉默这么久的副本会从列表中消失。</p>
+<table>
+    <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>instanceId</code>, <code ngNonBindable>host</code>, <code ngNonBindable>version</code>, <code ngNonBindable>startedAt</code>, <code ngNonBindable>role</code></td><td>是哪个副本、在哪里、什么版本（给出了应用版本就是应用的，否则是包的版本）、从何时起</td></tr>
+        <tr><td><code ngNonBindable>plugins</code></td><td>已挂载的插件，格式为 <code ngNonBindable>id@version</code></td></tr>
+        <tr><td><code ngNonBindable>runs</code></td><td><code ngNonBindable>jobs</code>、<code ngNonBindable>flows</code>、<code ngNonBindable>outbox</code>：<code ngNonBindable>true</code>（此副本在运行它）、<code ngNonBindable>false</code>（已挂载，但没有运行）、<code ngNonBindable>null</code>（此处没有挂载）；以及此副本消费的组</td></tr>
+        <tr><td><code ngNonBindable>health</code>, <code ngNonBindable>status</code></td><td>失败的健康条目；<code ngNonBindable>status</code> 是 <code ngNonBindable>&#123; cpu, cores, memory &#125;</code>：<code ngNonBindable>cpu</code> 是上一个间隔内<strong>一个核心</strong>的百分比（用到两个核心的进程读数为 200，所以可以超过 100），<code ngNonBindable>cores</code> 是它可以使用的核心数，<code ngNonBindable>memory</code> 是在用的内存，单位为 MB</td></tr>
+        <tr><td><code ngNonBindable>events</code></td><td>已发布、已投递和失败的总数；每个组的已投递、失败、重试和死信数；最繁忙的 50 种类型的已发布数</td></tr>
+    </tbody>
+</table>
+<p>心跳来自另一台机器，所以它被当作数据对待：超过 64 KB 或格式错误的心跳会被丢弃并计数（<code ngNonBindable>droppedHeartbeats</code>），文本会被清理并截断，列表有上限，最多记住 200 个副本（记满后，沉默最久的那个会被替换）。副本的存活时间按接收方的时钟计算，所以时钟不一致也没有关系。声称自己是本副本 id 的心跳会被丢弃。CPU 每次心跳只测量一次并保存：请求列表时从不测量。</p>
+<h3 id="trust">副本对其他副本的信任程度</h3>
+<p class="note"><strong>事件传输层像副本一样被信任。</strong>凡是能在你的代理上发布消息、或能写入你的数据库的人，本来就能向每个副本发布任意事件，所以心跳或转发的日志行除此之外并<em>没有</em>更进一步的认证。<strong>代理和数据库的凭据就是安全边界：</strong>请保密，只交给你的副本，也不要在你并不同等信任的部署之间共用同一个代理或数据库（不同的部署 id 只能让名称互不冲突，挡不住人）。</p>
+<p>面对出了故障或怀有恶意的其他副本，一个副本仍然保证自己不会被耗尽或搞垮：</p>
+<ul>
+    <li>内存有上限：最多记住 200 个副本（最久没有消息的被替换），为转发日志的每个发送方保存的状态在 2 分钟没有新行后会被忘掉，所有列表都有上限；</li>
+    <li>来自其他副本的每个数字都限制在 2<sup>53</sup> &minus; 1（9,007,199,254,740,991）以内，求和的结果也一样；</li>
+    <li>来自其他副本的文本在保存或显示之前，会去掉控制字符、双向字符和零宽字符；</li>
+    <li>汇总的类型列表一次遍历生成，没有人声明过的名称共用 200 个名额（其余的合并计为 <code ngNonBindable>(other undeclared)</code>），所以其他副本既不能把真实类型挤出去，也不能让响应变得很大；</li>
+    <li><code ngNonBindable>server:heartbeat</code> 和 <code ngNonBindable>log:remote</code> 由服务器核心声明，所以没有人能通过 API 发布它们。</li>
+</ul>
+<p>它不保证持有代理凭据的副本说的是真话：这样的副本可以报告假的版本，或隐藏某个问题。这正是凭据成为边界的原因。</p>
+<h2 id="list">副本列表</h2>
+<ul>
+    <li><strong>API。</strong><code ngNonBindable>GET /api/v1/qd/status/copies</code>（<code ngNonBindable>admin:access</code>）返回 <code ngNonBindable>&#123; instanceId, transport, heartbeatSeconds, keptSeconds, droppedHeartbeats, items, problems &#125;</code>。每个条目有 <code ngNonBindable>self</code>、<code ngNonBindable>role</code>、<code ngNonBindable>version</code>、<code ngNonBindable>startedAt</code>、<code ngNonBindable>host</code>、<code ngNonBindable>heartbeatAge</code>、<code ngNonBindable>plugins</code>、<code ngNonBindable>runs</code>、<code ngNonBindable>health</code>、<code ngNonBindable>status</code>。</li>
+    <li><strong>Console，System，Server。</strong>一个<strong>服务器的副本</strong>区块：标出此副本，并列出角色、版本、主机、id、启动时间、最近心跳、它运行什么、它消费的组、CPU、内存和失败的条目。CPU 显示为“x % of N cores”。沉默的副本会带上“无心跳”徽章，直到它从列表中消失。副本以主机名命名；同一主机上的两个副本显示为 <code ngNonBindable>host · id</code>。</li>
+    <li><strong>Health 标签页。</strong>其他副本的失败条目，标为“在 &lt;copy&gt; 中”。该标签页及其条目见 <a routerLink="/docs/system/health">Health</a> 一页。</li>
+</ul>
+<h2 id="summed">数字会汇总</h2>
+<p><code ngNonBindable>GET /events/stats</code> 会把其他副本的数字加到本副本的数字上：总数、每个组的已投递、失败、重试和死信数，以及最繁忙类型的已发布数。响应会说明统计了多少个 <code ngNonBindable>copies</code>。<code ngNonBindable>?copy=&lt;instanceId&gt;</code> 从某个副本的心跳读取它自己的数字（404 <code ngNonBindable>unknown_copy</code>；用你自己的 id 会得到本地数字）。Overview 有一个选择器，写着“数字为 N 个副本的总和”，当你选的副本已经消失时，它会回到所有副本，并给出提示。有两个细节：汇总响应的 <code ngNonBindable>since</code> 是响应副本的启动时间，图表是服务器整体的，不按副本区分。<code ngNonBindable>events stats</code> 命令没有 <code ngNonBindable>--copy</code> 选项。<code ngNonBindable>GET /events/groups</code> 的 <code ngNonBindable>consumers</code> 是心跳中列出该组的副本数量。</p>
+<h2 id="problems">服务器报告的问题</h2>
+<p>只有问题连续 <strong>60 秒</strong>没有中断时才会被报告；本副本启动后的前 60 秒内从不报告；事件服务出错或传输层没有响应时也不报告（此时心跳的缺口并不表示副本缺失）。每个问题都会成为一个健康条目 <code ngNonBindable>copies:&lt;key&gt;</code>，并成为“需要关注”中的一项，路径为 <code ngNonBindable>/events</code>。</p>
+<table>
+    <thead>
+        <tr><th>类型</th><th>严重程度</th><th>含义</th><th>怎么办</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_consumer:&lt;group&gt;</code></td><td>错误</td><td>某个组有积压，而没有副本消费它</td><td>启动一个挂载了该组所属插件的副本，或修复已停止消费的副本；检查该组是否被暂停</td></tr>
+        <tr><td><code ngNonBindable>jobs_not_run</code></td><td>警告</td><td>作业插件已挂载在某个副本上，而没有副本运行调度器</td><td>查看各副本的 <strong>runs</strong>；在其中一个上启动调度器</td></tr>
+        <tr><td><code ngNonBindable>flows_not_run</code></td><td>警告</td><td>流程插件已挂载，而没有副本运行它的 worker</td><td>同上</td></tr>
+        <tr><td><code ngNonBindable>outbox_not_run</code></td><td>警告</td><td>数据库插件的发件箱已挂载，而没有副本运行转发器</td><td>同上</td></tr>
+        <tr><td><code ngNonBindable>versions</code></td><td>警告</td><td>各副本运行的版本不同</td><td>完成滚动发布；发布期间出现这种情况是正常的</td></tr>
+        <tr><td><code ngNonBindable>plugin_sets</code></td><td>警告</td><td>各副本挂载的插件不同</td><td>让每个副本使用相同的插件和设置</td></tr>
+    </tbody>
+</table>
+<p>“没有副本运行 X”的前提是 X 至少在某处已挂载；角色为 <code ngNonBindable>all</code> 的副本算作运行者。插件如何说明自己运行什么，见<a href="#setup">设置方法</a>。</p>
+<h2 id="probes">给编排器用的探针</h2>
+<table>
+    <thead>
+        <tr><th>路由</th><th>响应</th><th>用作</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET</code> 或 <code ngNonBindable>HEAD /api/v1/qd/status/live</code></td><td>进程还在提供服务时返回 200 <code ngNonBindable>&#123; "status": "ok" &#125;</code>（<code ngNonBindable>HEAD</code> 没有响应体）</td><td>存活探针</td></tr>
+        <tr><td><code ngNonBindable>GET</code> 或 <code ngNonBindable>HEAD /api/v1/qd/status/ready</code></td><td>服务器启动完成后返回 200：存储、事件传输层、缓存和各插件的启动钩子都已就绪。在此之前，以及某个插件启动失败期间，返回 503 且没有响应体</td><td>就绪探针</td></tr>
+    </tbody>
+</table>
+<p>它们回答的是服务器是否已经启动完成，而不是每个依赖此刻是否正常：后者是 <a routerLink="/docs/system/health">Health</a> 列表的事，需要 <code ngNonBindable>admin:access</code>。这两个路由在每种服务器上、在每种组合下（没有插件、只有登录、只有 admin 插件，或两者都有）都是<strong>公开</strong>的：不需要凭据，能通过没有登录的服务器的主机名检查，也不泄露任何信息。<code ngNonBindable>/status/copies</code> 和 <code ngNonBindable>/status</code> 不是公开的；它们需要 <code ngNonBindable>admin:access</code>。在 Node.js 上，<em>就绪</em>还要等每个已挂载插件的 <code ngNonBindable>ready</code> promise；在 .NET 上要等每个 <code ngNonBindable>IQdReadyProbe</code> 和应用启动结束；在 Python 上要等 lifespan 结束（插件没有各自的 promise）。</p>
+<div class="code-block">
+    <span class="code-label">yaml</span>
+    <pre ngNonBindable><code>livenessProbe:
+  httpGet: &#123; path: /api/v1/qd/status/live, port: 8047 &#125;   # 8046 for .NET, 8048 for Python
+readinessProbe:
+  httpGet: &#123; path: /api/v1/qd/status/ready, port: 8047 &#125;</code></pre>
+</div>
+<h2 id="logs">来自其他副本的日志</h2>
+<p>副本的警告和错误（WARN 及以上级别）会作为内部广播 <code ngNonBindable>log:remote</code> 转发，每个副本每秒最多 20 条（接收方同样会限制），并连同该副本的主机和实例 id 一起加入接收副本的日志缓冲区。Logs 页面会在这些行上显示“host · id”徽章。转发过的行不会再次转发，在内存传输层上也不会发送任何内容。</p>
+<h2 id="shared">哪些必须共享</h2>
+<table>
+    <thead>
+        <tr><th>内容</th><th>原因</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>持久的事件传输层</strong>（数据库或 RabbitMQ）</td><td>副本能看到彼此的事件和心跳；一个组在各副本之间只会执行一次；组的暂停是共享的，重启后仍然有效</td></tr>
+        <tr><td>你的插件所用的<strong>数据库</strong></td><td>流程、作业和用户的状态都保存在那里；数据库传输层的队列和计划事件也一样</td></tr>
+        <tr><td>所有副本都读取的<strong>配置存储</strong></td><td>插件设置（设置文件是每台主机各一份，所以分布在多台机器上的副本需要共享存储，例如 config-redis 插件）。组的暂停不在其中：在 RabbitMQ 上它保存在代理中，在数据库传输层上保存在数据库中</td></tr>
+        <tr><td><code ngNonBindable>redis</code> 或 <code ngNonBindable>hybrid</code> 模式的<strong>缓存</strong></td><td>副本共享条目，并一起清除它们（<a routerLink="/docs/cache/stores">存储</a>）</td></tr>
+        <tr><td><strong><code ngNonBindable>QD_DEPLOYMENT_ID</code></strong>，每个部署各不相同</td><td>共用同一个代理或 Redis 的部署，不能混用事件或键</td></tr>
+    </tbody>
+</table>
+<p>另见<a href="https://cli.qodalis.com/docs/security-and-deployment#copies">安全与部署</a>。</p>
+<h2 id="sockets">WebSocket 与粘性会话</h2>
+<p>WebSocket 票据（<code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code>，一次性，30 秒）保存在签发它的那个副本的内存中。在负载均衡器后面，要把用户送到同一个副本去获取票据和建立套接字：请使用<strong>粘性会话</strong>，否则另一个副本上的套接字会被拒绝。交互式命令的提示也只存在于一个进程中。套接字只列出它所在副本发送的内容：Map 中的“socket”条目属于响应请求的那个副本。</p>

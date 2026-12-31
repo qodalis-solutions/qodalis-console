@@ -1,0 +1,59 @@
+<!-- source: dc000ec1077b0ca2 -->
+<h1>フロー</h1>
+<p><strong>フロー</strong>は、一度定義しておけばサーバーが実行してくれる小さな自動化です。<em>これが起きたら、またはこの時刻になったら、状況に応じてこれらを行う</em>、という形で書きます。フローには、開始のきっかけとなる<strong>トリガー</strong>が 1 つと、処理内容を並べた<strong>ステップ</strong>のリストがあります。ステップでは、コマンドの実行、HTTP API の呼び出し、イベントの発行、通知の送信、時間やイベントの待機、人への判断の依頼、条件による分岐ができます。フローが開始されるたびに、サーバーは<strong>実行</strong>を記録します。1 回の実行の状態と、各ステップの履歴です。</p>
+<p>フローは、<strong>Qodalis Console</strong>（管理者が作成し、デプロイは不要）、アプリの隣に置いた <strong>YAML ファイル</strong>、または<strong>コード</strong>（ホストアプリや別のプラグイン）から取り込めます。Flows プラグインはサーバープラグインで、ほかのプラグインと同じくプラグインストアからインストールします。リファレンス実装は Node サーバーで、Python と .NET のサーバーはそれをもとに移植中です。</p>
+<h2 id="the-picture">全体像: トリガー、ステップ、実行</h2>
+<p>フローはグラフです。言葉で説明すると次のとおりです。</p>
+<ul>
+    <li><strong>トリガー</strong>は入り口です。<code ngNonBindable>manual</code>（手動。誰かが Run を押す、またはコマンドや API 呼び出しで開始）、<code ngNonBindable>event</code>（サーバーで何かが起きたとき。たとえば <code ngNonBindable>job:failed</code> や <code ngNonBindable>user:created</code>）、<code ngNonBindable>schedule</code>（cron で指定した時刻）、<code ngNonBindable>webhook</code>（外部からの HTTP 呼び出し）のいずれかです。</li>
+    <li>トリガーは最初の<strong>ステップ</strong>につながります。ステップは 1 つのことを行い、<strong>ポート</strong>のどれかで終わります。ほとんどのステップのポートは <code ngNonBindable>out</code> の 1 つです。条件には 2 つ（<code ngNonBindable>true</code> と <code ngNonBindable>false</code>）、スイッチにはケースごとに 1 つあり、どのステップも <code ngNonBindable>error</code> で終わることがあります。</li>
+    <li><strong>ワイヤー</strong>（エッジ）は、ポートを次のステップにつなぎます。ワイヤーのないポートに来ると、そこで実行が終わります。</li>
+</ul>
+<p>トリガーが発火すると、サーバーは<strong>実行</strong>を作成します。実行はステップからステップへ進みます。まず<em>queued</em>（待機列）、次に<em>running</em>（実行中）、ときには<em>waiting</em>（遅延、イベント、人を待っている状態）になり、最後に<em>completed</em>（完了）、<em>failed</em>（失敗）、<em>cancelled</em>（取り消し）、<em>timed out</em>（タイムアウト）のいずれかで終わります。実行はトリガーのデータ、変数、各ステップの出力を保持するので、後のステップは <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> テンプレートでそれらを使えます（<a routerLink="/docs/flows/expressions">式</a>を参照）。実行は永続的です。リトライ、待機、履歴は、サーバーを再起動しても残ります（フローをデータベースに保存している場合。<a routerLink="/docs/flows/quick-start">クイックスタート</a>を参照）。</p>
+<p>フローには、編集する<strong>下書き</strong>と、実行される<strong>公開済みバージョン</strong>があります。公開すると、下書きが番号付きのバージョンとして固定されます。実行中のものは、開始時のバージョンのまま動き続けます。<a routerLink="/docs/flows/definitions">フローの定義</a>を参照してください。</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>これでフローが 1 つ完成です。手動トリガーと 3 つのステップ（<code ngNonBindable>set</code>、<code ngNonBindable>notify</code>、<code ngNonBindable>end</code>）だけで、配線はありません。各ステップはリストの次のステップへ進むからです。</p>
+<h2 id="flow-job-or-command">フロー、ジョブ、コマンドのどれを使うか</h2>
+<p>サーバーで何かを実行させる方法は 3 つあります。目的を果たせる最も小さいものを選んでください。</p>
+<table>
+    <thead>
+        <tr><th></th><th>コマンド</th><th>ジョブ</th><th>フロー</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>何か</td><td>人がターミナルで入力する 1 行（API や MCP クライアントから送ることもある）</td><td>サーバーがスケジュール、間隔、イベント、または手動で実行する 1 つのアクション</td><td>トリガー、分岐、待機、人の判断を持つステップのグラフ</td></tr>
+        <tr><td>開始</td><td>送信したとき</td><td>cron、間隔、イベント、またはオンデマンド</td><td>手動、イベント、スケジュール、webhook</td></tr>
+        <tr><td>ステップ</td><td>1 つ</td><td>1 つ（コマンド、HTTP 呼び出し、またはフローの開始）</td><td>最大 200 ノード（トリガーとステップ）、種類は自由に組み合わせ可能</td></tr>
+        <tr><td>起きたことに応じた判断</td><td>なし</td><td>開始させるイベントのフィルターのみ</td><td>あり: 条件、スイッチ、エラー分岐、ループ</td></tr>
+        <tr><td>待機</td><td>なし</td><td>なし</td><td>あり: 時間、イベント、人の判断を、何日でも待てる</td></tr>
+        <tr><td>履歴</td><td>ターミナルのスクロールバック</td><td>ジョブの実行とそのログ</td><td>すべての実行の全ステップ。入力、出力、エラーつき</td></tr>
+        <tr><td>向いている場面</td><td>今、1 回だけ行うとき</td><td>決まった時刻に 1 つのことを行うとき（03:00 に古いデータを削除する、1 分ごとにサイトに ping を送るなど）</td><td>複数の処理が互いに依存するとき、または人が判断する必要があるとき</td></tr>
+    </tbody>
+</table>
+<p>この 2 つは組み合わせて使えます。種類が <code ngNonBindable>flow</code> のジョブを使うと、手動で実行しているフローをスケジュールに載せられます。逆に、フローは <code ngNonBindable>jobs.trigger</code> ステップでジョブを実行できます。スケジュールトリガーを持つフローなら、ジョブなしで同じことができ、さらに分岐とステップの履歴も得られます。まずはジョブから始め、2 つ目のステップがほしくなったらフローに移りましょう。</p>
+<h2 id="what-you-get">できること</h2>
+<table>
+    <thead>
+        <tr><th>場所</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>Flows ページ（グループ <em>Operations</em>）。フローの状況の概要、検索と提供元バッジのある一覧、ビジュアルビルダー、コードビュー、バージョン、各実行がたどった経路を示す実行履歴、人向けのタスク、インポートとエクスポート、定義の提供元を備えています。<a routerLink="/docs/flows/console">Console のフロー</a>を参照してください。</td></tr>
+        <tr><td>ターミナル</td><td><code ngNonBindable>flows</code> コマンド: list、show、check、import、export、publish、run、runs、tasks。<a routerLink="/docs/flows/terminal-and-mcp">ターミナルとMCP</a>を参照してください。</td></tr>
+        <tr><td>MCP</td><td>AI クライアントがフローの読み取り、検証、インポート、実行、修正に使うツール（<code ngNonBindable>flows_list</code>、<code ngNonBindable>flows_check_yaml</code>、<code ngNonBindable>flows_run</code> など）。</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>。<a routerLink="/docs/flows/api">APIリファレンス</a>を参照してください。</td></tr>
+        <tr><td>YAML</td><td>フローを手で書き、プルリクエストでレビューし、サーバー間で移すための形式です。<a routerLink="/docs/flows/yaml">YAMLで書くフロー</a>を参照してください。</td></tr>
+        <tr><td>ファイルとコード</td><td><code ngNonBindable>*.flow.yaml</code> ファイル、フォルダー、パッケージ、独自のソースから読み込むフローと、コードで追加するフロー。<a routerLink="/docs/flows/files-and-code">ファイルとコードからのフロー</a>を参照してください。</td></tr>
+        <tr><td>イベント</td><td>フローは <code ngNonBindable>flow:created</code>、<code ngNonBindable>flow:published</code>、<code ngNonBindable>flow:run-started</code>、<code ngNonBindable>flow:run-completed</code>、<code ngNonBindable>flow:run-failed</code> などを発行するので、ほかのフロー、ジョブ、Console のページが反応できます。フローが、自分自身の実行イベントで開始されることはありません。</td></tr>
+    </tbody>
+</table>
+<h2 id="install">インストール</h2>
+<p>Flows はサーバープラグインです。入れていないサーバーには、Flows ページも <code ngNonBindable>flows</code> コマンドも <code ngNonBindable>/flows</code> ルートもありません。プラグインストア（Console の Plugins ページの <em>Store</em> タブ）から、またはコードでインストールします。Node、Python、.NET の手順は<a routerLink="/docs/flows/quick-start">クイックスタート</a>にあります。</p>
+<h2 id="where-to-go-next">次に読むページ</h2>
+<ul>
+    <li><a routerLink="/docs/flows/quick-start">クイックスタート</a>: インストールし、最初のフローを作って実行します。</li>
+    <li><a routerLink="/docs/flows/definitions">フローの定義</a>: ステップ、ポート、変数、権限、制限、バージョン、検証。</li>
+    <li><a routerLink="/docs/flows/yaml">YAMLで書くフロー</a>: 形式、ルール、エラー。</li>
+    <li><a routerLink="/docs/flows/files-and-code">ファイルとコードからのフロー</a>: フローをアプリの隣に置きます。</li>
+    <li><a routerLink="/docs/flows/caching">フローとキャッシュ</a>: 時間のかかるステップの結果を保持し、古くなったら削除します。</li>
+    <li><a routerLink="/docs/flows/stats">フローの状況</a>: 健全性、負荷、失敗をひと目で確認します。</li>
+    <li><a routerLink="/docs/flows/examples">例</a>: コピーして使える完成したフロー。</li>
+</ul>

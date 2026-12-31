@@ -1,0 +1,104 @@
+<!-- source: a94b16530bc7fcc9 -->
+<h1>프로젝트와 작업</h1>
+<p>이 페이지는 플러그인이 무엇을 보관하고 어떤 규칙을 따르는지 설명합니다. 프로젝트와 그 워크플로, 작업과 그 필드, 버전과 충돌, 보드의 순서, 그리고 한 시간대의 달력상 날짜인 마감일입니다. 이 모든 것을 읽고 쓰는 경로는 <a routerLink="/docs/tasks/api">API 페이지</a>에 있습니다.</p>
+<h2 id="projects">프로젝트</h2>
+<p>프로젝트에는 <strong>키</strong>, 이름, 설명, <code ngNonBindable>private</code> 플래그(<a routerLink="/docs/tasks/permissions" fragment="private-projects">권한</a> 참고), <strong>멤버</strong>(사용자나 그룹이며 각각 <code ngNonBindable>viewer</code>, <code ngNonBindable>member</code>, <code ngNonBindable>admin</code> 역할을 가짐), <strong>상태</strong>, <strong>레이블</strong>이 있습니다.</p>
+<ul>
+    <li>키는 영문 대문자와 숫자 2~10자이고 영문자로 시작하며, 서버 전체에서 고유합니다. 작업은 이 키로 가리킵니다.</li>
+    <li>프로젝트는 삭제하는 대신 <strong>보관</strong>합니다(<code ngNonBindable>POST /projects/&#123;key&#125;/archive</code>). 보관된 프로젝트는 읽을 수 있지만, 보관을 해제하기 전까지 모든 쓰기가 409 <code ngNonBindable>project_archived</code>로 거부됩니다. 프로젝트를 작업, 댓글, 기록과 함께 삭제하려면 <code ngNonBindable>tasks:admin</code>과 확인용으로 입력한 키(<code ngNonBindable>?confirm=&#123;key&#125;</code>)가 필요합니다.</li>
+    <li>프로젝트와 작업에는 <code ngNonBindable>version</code>이 있습니다(아래 참고).</li>
+</ul>
+<h3 id="workflow">워크플로: 상태</h3>
+<p>프로젝트의 상태는 순서가 있는 목록입니다. 상태마다 이름, <strong>카테고리</strong>(<code ngNonBindable>todo</code>, <code ngNonBindable>active</code>, <code ngNonBindable>done</code>), 위치, 색이 있습니다. 새 프로젝트는 <code ngNonBindable>defaultStatuses</code> 옵션의 상태를 받습니다. <em>Backlog</em>(<code ngNonBindable>todo</code>), <em>To do</em>(<code ngNonBindable>todo</code>), <em>In progress</em>(<code ngNonBindable>active</code>), <em>Review</em>(<code ngNonBindable>active</code>), <em>Done</em>(<code ngNonBindable>done</code>), <em>Cancelled</em>(<code ngNonBindable>done</code>)입니다.</p>
+<ul>
+    <li>프로젝트에는 <code ngNonBindable>todo</code> 상태와 <code ngNonBindable>done</code> 상태가 각각 하나 이상 있어야 하고, 상태는 최대 20개입니다.</li>
+    <li>상태를 삭제하려면 그 작업을 옮길 다른 상태가 필요합니다(<code ngNonBindable>DELETE .../statuses/&#123;id&#125;?moveTo=</code>).</li>
+    <li>작업의 <strong><code ngNonBindable>completedAt</code></strong>은 <code ngNonBindable>done</code> 상태에 들어갈 때 설정되고 벗어날 때 지워집니다. 상태의 카테고리를 바꾸면 그 상태에 있는 작업의 값이 설정되거나 지워집니다.</li>
+    <li>필터나 명령에서 상태는 <strong>이름이나 id</strong>이며, <a href="#status-names">상태 이름</a>에 설명한 방식으로 일치시킵니다.</li>
+</ul>
+<h2 id="tasks">작업</h2>
+<table>
+    <thead>
+        <tr><th>필드</th><th>담는 내용</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ref</code></td><td><code ngNonBindable>&lt;KEY&gt;-&lt;number&gt;</code>, 예: <code ngNonBindable>RB-42</code>. 경로, 명령, 도구에서는 대소문자 구분 없이(<code ngNonBindable>rb-42</code>) 쓰거나 작업의 id(UUID)로 대신할 수 있습니다. 번호는 삽입과 같은 트랜잭션 안에서 프로젝트에서 가져오므로, 한 번 쓴 번호는 다시 쓰이지 않고 삽입이 실패해도 번호를 소모하지 않습니다</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>최대 300자</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>Markdown, 최대 50,000자. Console은 서버가 보낸 HTML이 아니라 소독 렌더러를 거쳐 표시합니다</td></tr>
+        <tr><td><code ngNonBindable>status</code></td><td>프로젝트의 상태 하나</td></tr>
+        <tr><td><code ngNonBindable>priority</code></td><td><code ngNonBindable>none</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>, <code ngNonBindable>high</code>, <code ngNonBindable>urgent</code> 중 하나</td></tr>
+        <tr><td><code ngNonBindable>assignees</code></td><td>최대 20명</td></tr>
+        <tr><td><code ngNonBindable>reporter</code></td><td>만든 사람</td></tr>
+        <tr><td><code ngNonBindable>labels</code></td><td>프로젝트의 레이블 최대 10개(프로젝트에는 최대 50개)</td></tr>
+        <tr><td><code ngNonBindable>dueAt</code>, <code ngNonBindable>startAt</code></td><td>날짜. <a href="#due-dates">마감일</a> 참고</td></tr>
+        <tr><td><code ngNonBindable>parent</code></td><td>같은 프로젝트의 작업. 하위 작업은 <strong>한 단계까지만</strong> 가능합니다. 상위 작업이 있는 작업은 상위 작업이 될 수 없습니다</td></tr>
+        <tr><td><code ngNonBindable>version</code></td><td>낙관적 잠금. <a href="#versions">버전</a> 참고</td></tr>
+        <tr><td><code ngNonBindable>completedAt</code></td><td><code ngNonBindable>done</code> 상태에 들어간 시각, 또는 null</td></tr>
+    </tbody>
+</table>
+<p>작업에는 <code ngNonBindable>source</code>와 <code ngNonBindable>sourceRef</code>도 있으며, 사람이 아닌 것이 만들었을 때 무엇이 만들었는지 알려 줍니다. 플로우가 만든 작업은 <code ngNonBindable>source: flows</code>를 가지며, <code ngNonBindable>tasks.create</code> 단계는 <code ngNonBindable>sourceRef</code>를 <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>로 설정하고, 단계가 실행하는 명령이나 도구는 실행 id를 설정합니다(<a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows와 작업</a> 참고). 요청 본문의 <code ngNonBindable>source</code>는 무시됩니다. 이 값들은 실행으로 가는 링크로 표시되며, 누가 작업을 보거나 바꿀 수 있는지를 결정하지는 않습니다.</p>
+<p><strong>작업 삭제는 소프트 삭제입니다.</strong> 작업은 <code ngNonBindable>deletedTaskDays</code>(기본 30일) 동안 보관되었다가 매일 도는 정리 잡이 제거합니다.</p>
+<h3 id="comments">댓글, 멘션, 기록, 구독자</h3>
+<ul>
+    <li><strong>댓글</strong>은 Markdown이고 최대 50,000자입니다. 플로우도 댓글을 쓸 수 있으며, 그러면 작성자가 <em>플로우: &lt;이름&gt;</em>으로 표시됩니다. <code ngNonBindable>&#64;name</code>은 사람을 멘션합니다. 멘션은 추가할 때마다 검사하며(<a routerLink="/docs/tasks/permissions" fragment="people">권한</a> 참고), 그 사람이 읽기 전까지 그 사람의 내 작업에 표시됩니다. 작성자는 자기 댓글을 수정하고 삭제할 수 있고, 프로젝트 관리자는 누구의 댓글이든 삭제할 수 있습니다.</li>
+    <li><strong>기록</strong>에는 필드가 바뀔 때마다 한 행이 남습니다. 누가, 언제, 어떤 필드를, 이전 값에서 새 값으로 바꾸었는지입니다.</li>
+    <li><strong>구독자</strong>는 상태가 바뀌거나 댓글이 추가될 때 알림을 받습니다. 보고자와 담당자는 자동으로 구독하며, 작업을 볼 수 있는 사람은 누구나 구독하거나 해제할 수 있습니다.</li>
+</ul>
+<h2 id="versions">버전과 충돌</h2>
+<p>모든 프로젝트와 작업에는 변경될 때마다 올라가는 정수 <code ngNonBindable>version</code>이 있습니다. 쓰기 요청은 읽은 버전을 <code ngNonBindable>expectedVersion</code>으로 보내며, 그 사이에 다른 사람이 작업을 바꾸었다면 <strong>409 <code ngNonBindable>conflict</code></strong>와 현재 작업이 응답으로 오므로 클라이언트가 병합할 수 있습니다. 몇몇 쓰기는 의도적으로 예외입니다.</p>
+<ul>
+    <li><strong>보드 이동</strong>(<code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code>)에는 버전이 필요 없습니다. 두 사람이 같은 카드를 옮기면 나중 쓰기가 이기고, 두 보드는 이벤트를 통해 같은 상태로 수렴합니다.</li>
+    <li><strong>일괄 변경</strong>은 각 변경을 작업의 현재 버전에 적용하고(버전 충돌이 나면 한 번 재시도하고, 그래도 안 되면 그 항목은 <code ngNonBindable>conflict</code>), 작업마다 따로 응답합니다.</li>
+    <li><code ngNonBindable>todo</code> <strong>명령</strong>은 읽은 버전으로 쓰며, 그 사이에 다른 사람이 썼다면 다시 읽습니다. MCP 도구 <code ngNonBindable>tasks_update</code>는 <code ngNonBindable>expectedVersion</code>을 받아 충돌 시 실패합니다.</li>
+</ul>
+<p><strong>상태의 모든 변경은 이동입니다.</strong> 이동 경로, 새 상태가 담긴 <code ngNonBindable>PUT</code>, 일괄 변경, <code ngNonBindable>moveTo</code>로 상태를 삭제하는 경우, 명령 등 어디에서 오든 마찬가지입니다. 이동할 때마다 작업의 <code ngNonBindable>version</code>이 올라가고 <code ngNonBindable>task:moved</code>가 발행됩니다. 그 사이에 삭제된 상태로 쓰려고 하면 409 <code ngNonBindable>conflict</code>로 거부되므로, 존재하지 않는 상태를 가리키는 작업은 생기지 않습니다.</p>
+<h2 id="board-order">보드의 순서</h2>
+<p>작업은 상태 안에서 <strong>랭크</strong>로 정렬됩니다. 랭크는 텍스트로 저장하는 분수 인덱스이므로 이동할 때 한 행만 씁니다. 이동은 이웃(<code ngNonBindable>before</code> 또는 <code ngNonBindable>after</code>)을 지정하고, 랭크는 쓰기 트랜잭션 안에서 계산됩니다. 이웃이 그 상태에 더 이상 없으면 작업은 맨 끝으로 갑니다. 두 이동이 같은 랭크를 만들면 id로 순서를 정하고, 랭크가 너무 길어지면 그 열을 한 트랜잭션에서 한 번 다시 매깁니다. 랭크는 모든 데이터베이스에서 단순 텍스트로, 코드 단위별로 비교합니다.</p>
+<h2 id="due-dates">마감일과 시간대</h2>
+<p><strong>마감일은 한 시점이 아니라 달력상의 하루입니다.</strong> <code ngNonBindable>dueAt</code>에는 시각이 없습니다. <code ngNonBindable>YYYY-MM-DDT00:00:00.000Z</code> 형식으로 저장되고 응답되며, 이 값은 날짜를 가리키므로 시간대와 관계없이 모든 사람이 같은 날을 봅니다.</p>
+<h3 id="what-dueat-takes">dueAt에 쓸 수 있는 값</h3>
+<p>모든 입력이 같은 텍스트를 받습니다. 경로(<code ngNonBindable>POST /tasks</code>, <code ngNonBindable>PUT /tasks/&#123;ref&#125;</code>, 일괄 변경), MCP 도구, <code ngNonBindable>todo</code> 명령, 터미널 플러그인이 그렇습니다. 서비스가 텍스트를 해석해 확정된 날짜를 응답합니다.</p>
+<table>
+    <thead>
+        <tr><th>텍스트</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>2026-12-30</code></td><td>그 날</td></tr>
+        <tr><td><code ngNonBindable>2026-12-30T23:15-08:00</code></td><td>모든 ISO 날짜-시각: <strong>날짜 부분만, 쓴 그대로 유지됩니다</strong>(이 값은 12월 30일)</td></tr>
+        <tr><td><code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code></td><td>작업 시간대의 오늘부터 센 날짜</td></tr>
+        <tr><td><code ngNonBindable>fri</code>, <code ngNonBindable>friday</code></td><td>오늘 이후의 다음 금요일(금요일이면 7일 뒤)</td></tr>
+        <tr><td><code ngNonBindable>+3d</code>, <code ngNonBindable>-2d</code>, <code ngNonBindable>+2w</code></td><td>일 또는 주 단위의 오프셋(최대 4자리)</td></tr>
+        <tr><td><code ngNonBindable>null</code></td><td>날짜를 지움</td></tr>
+    </tbody>
+</table>
+<p>대소문자와 앞뒤 공백은 무시합니다. 그 밖의 텍스트는 <code ngNonBindable>dueAt</code>에 대해 400 <code ngNonBindable>invalid_field</code>입니다. <code ngNonBindable>none</code>, <code ngNonBindable>clear</code>, <code ngNonBindable>-</code>는 명령줄에서 <code ngNonBindable>null</code>을 뜻하는 방식일 뿐이며 API는 거부합니다. <code ngNonBindable>startAt</code>도 같은 단어와 날짜를 받지만 여전히 한 시점입니다. ISO 날짜-시각은 시각을 유지하고, 마감일보다 늦은 시작은 거부됩니다.</p>
+<h3 id="time-zone">작업 시간대</h3>
+<p><code ngNonBindable>timeZone</code> 옵션(IANA 이름, 기본값은 서버의 시간대)이 "오늘"을 정합니다. 플러그인이 판단하는 모든 것에서 오늘은 <strong>그 시간대의</strong> 달력상 날짜입니다.</p>
+<ul>
+    <li>작업의 날짜가 오늘보다 이전이고 상태가 <code ngNonBindable>done</code> 카테고리가 아니면 <strong>기한 초과</strong>입니다. 오늘 마감인 작업은 기한 초과가 아닙니다.</li>
+    <li><code ngNonBindable>due=today</code>는 오늘과 같은 날, <code ngNonBindable>due=week</code>는 오늘부터 6일 뒤까지입니다.</li>
+    <li>내 작업의 <code ngNonBindable>due</code> 종류는 오늘부터 3일 뒤까지 마감인, 나에게 할당된 모든 열린 작업이며 기한이 지난 것도 포함합니다.</li>
+    <li><code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code> 등의 단어는 이 날짜에서 세고, 알림 잡은 이 시간대의 08:00에 실행됩니다.</li>
+</ul>
+<p><code ngNonBindable>GET /my-work/count</code>는 <code ngNonBindable>timeZone</code>과 <code ngNonBindable>today</code>를 응답하므로, 클라이언트는 서버가 세는 방식 그대로 날짜에 "오늘", "기한 초과" 같은 라벨을 붙일 수 있습니다.</p>
+<h2 id="status-names">상태 이름</h2>
+<p>필터, 명령, 도구에서 상태는 이름이나 id이며, 어디서나 같은 규칙으로 일치시킵니다. 대소문자는 무시하고, 공백, 대시, 밑줄은 같은 구분자로 보며(연속해도 하나로 셉니다), <code ngNonBindable>in-progress</code>, <code ngNonBindable>IN_PROGRESS</code>, <code ngNonBindable>in  progress</code>는 모두 "In progress"이지만 <code ngNonBindable>inprogress</code>는 아닙니다. 한 프로젝트에서도, 여러 프로젝트에 걸쳐서도(여러 프로젝트에 같은 이름이 있으면 모두 찾습니다), 메모리에서도 모든 데이터베이스에서도 동작합니다. id는 정확히 일치해야 합니다. <code ngNonBindable>GET /tasks?status=</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>todo ls --status</code>, <code ngNonBindable>todo move</code>가 모두 같게 동작합니다.</p>
+<h2 id="limits">제한</h2>
+<table>
+    <thead>
+        <tr><th>대상</th><th>제한</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>제목</td><td>300자</td></tr>
+        <tr><td>설명, 댓글</td><td>50,000자(유니코드 코드 포인트로 셈)</td></tr>
+        <tr><td>프로젝트당 상태</td><td>20</td></tr>
+        <tr><td>프로젝트당 레이블</td><td>50</td></tr>
+        <tr><td>작업당 담당자</td><td>20</td></tr>
+        <tr><td>작업당 레이블</td><td>10</td></tr>
+        <tr><td>일괄 호출당 참조</td><td>200</td></tr>
+        <tr><td>목록의 한 페이지</td><td>기본 20, 최대 100</td></tr>
+    </tbody>
+</table>
+<p>제한을 넘는 값은 필드 이름과 함께 400 <code ngNonBindable>invalid_field</code>입니다. 하위 작업은 같은 프로젝트 안에서 한 단계까지만 가능합니다.</p>
+<h2 id="cache">캐시</h2>
+<p>보드와 목록은 서버 캐시를 10초 동안 거치며, 태그는 <code ngNonBindable>tasks:project:&lt;id&gt;</code>(여러 프로젝트에 걸친 목록은 <code ngNonBindable>tasks:lists</code>)이고, 키에는 요청한 계정이 포함됩니다. 플러그인 자신의 쓰기와 <code ngNonBindable>task:*</code> 이벤트가 이 캐시를 지웁니다. 사용자 디렉터리(이름, 그룹, 권한)는 서버 복사본마다 30초 동안 캐시를 거쳐 읽고 사용자나 그룹이 바뀌면 지워지므로, 작업 200개의 일괄 변경도 한 번만 읽습니다. <a routerLink="/docs/cache/overview">캐시</a>를 참고하세요. .NET 캐시 네임스페이스 <code ngNonBindable>tasks</code>는 비공개입니다. 캐시 페이지에는 키와 크기만 나열되고, 비공개 프로젝트의 제목이 들어 있는 캐시된 목록은 표시되지 않습니다.</p>

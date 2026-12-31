@@ -1,0 +1,92 @@
+<!-- source: 94549da02a52137d -->
+<h1>Plugins et le Plugin store</h1>
+<p>
+    La page Plugins montre de quoi le serveur est fait et permet à un administrateur d’ajouter, de mettre à jour et de supprimer des plugins sans
+    modifier de code. Cette page s’adresse aux administrateurs. Il existe deux sortes de plugins : les <strong>plugins serveur</strong> exécutent du code dans le serveur
+    et apportent une API, des commandes et en général une page ; les <strong>plugins de la Console</strong> ne sont que des pages.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/plugins-installed.webp" alt="La page Plugins, onglet Installés : les plugins serveur avec leurs icônes et les modules de commandes" loading="lazy" />
+    <figcaption>La page Plugins</figcaption>
+</figure>
+
+<h2 id="tabs">Les onglets</h2>
+<table>
+    <thead><tr><th>Onglet</th><th>Ce qu’il montre</th></tr></thead>
+    <tbody>
+        <tr><td>Installés</td><td>Les plugins serveur installés sur le serveur, les modules de commandes, ainsi que les plugins de la Console et les plugins serveur installés depuis le Plugin store, avec leur état. Ouvrez un plugin pour voir ses commandes, ses pages de la Console et ses paramètres, et pour afficher ou masquer sa page dans le menu de gauche.</td></tr>
+        <tr><td>Boutique</td><td>Le Plugin store sur <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>. Un sélecteur choisit <em>Plugins de la Console</em> ou <em>Plugins serveur</em> ; vous pouvez chercher, filtrer par installé ou non et, pour les plugins serveur, par plateforme.</td></tr>
+        <tr><td>Mises à jour</td><td>La version du serveur et les plugins installés depuis la boutique qui ont une version plus récente, avec <strong>Vérifier maintenant</strong> et <strong>Tout mettre à jour</strong>. Le serveur vérifie toutes les 6 heures. Les plugins ajoutés dans le code du serveur sont listés avec la commande pour les y mettre à jour.</td></tr>
+        <tr><td>Dépendances</td><td>Un graphe de ce que chaque plugin requiert et de ce qui le requiert, coloré selon l’état (OK, Manquant, Incompatible, Non chargé, Cycle).</td></tr>
+    </tbody>
+</table>
+
+<h2 id="install">Installer un plugin depuis le Plugin store</h2>
+<p>Installer un plugin serveur demande la permission <code ngNonBindable>plugins:install</code> ; installer un plugin de la Console demande <code ngNonBindable>console:install</code>. L’installation peut être désactivée sur un serveur ; vous pouvez alors seulement parcourir.</p>
+<ol>
+    <li>Ouvrez <strong>Plugins</strong>, onglet <strong>Boutique</strong>, et choisissez <em>Plugins serveur</em> ou <em>Plugins de la Console</em>.</li>
+    <li>Cherchez le plugin et choisissez <strong>Détails</strong>. Vous voyez son readme, ses versions, ses fichiers et, pour un plugin serveur, les plateformes pour lesquelles il a un paquet.</li>
+    <li>Choisissez <strong>Installer</strong>. Une confirmation s’ouvre. Elle nomme l’éditeur et dit ce que le plugin peut faire :
+        un plugin de la Console <em>s’exécute dans votre Console avec vos permissions</em> ; un plugin serveur <em>exécute du code dans le processus du serveur avec tous ses droits</em>. Depuis la 3.4, elle liste aussi ce qu’un plugin serveur déclare faire (des blocs pour le créateur de sites, des scripts pour les visiteurs, des routes anonymes, des appels à d’autres serveurs).</li>
+    <li>Si le plugin a des paramètres, vous pouvez les modifier dans la même boîte de dialogue.</li>
+    <li>Confirmez. La page d’un plugin de la Console apparaît tout de suite dans le menu. Un plugin serveur s’exécute <strong>après le redémarrage du serveur</strong> : la Console le dit et affiche <em>Actif après un redémarrage</em> d’ici là.</li>
+</ol>
+<p>
+    Un plugin a besoin d’autres plugins quand sa page le dit. <strong>Installer les manquants</strong> les cherche dans la boutique.
+    Un plugin dont l’éditeur n’est pas vérifié est refusé sur un serveur qui n’installe que les plugins d’éditeurs vérifiés.
+    Un plugin serveur qui ne peut pas être installé à l’exécution affiche <em>À configurer dans le code</em> et renvoie vers la manière de l’ajouter dans le code du serveur.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-store-confirm.webp" alt="La confirmation d’installation d’un plugin serveur, avec l’éditeur, le texte sur le risque et ce que le plugin déclare pouvoir faire" loading="lazy" />
+    <figcaption>La confirmation d’installation</figcaption>
+</figure>
+
+<h2 id="setup-wizard">L’assistant de configuration</h2>
+<p>Un plugin serveur qui a besoin de paramètres ouvre un assistant juste après son installation (depuis la 3.2). Les étapes viennent des paramètres que le plugin déclare.</p>
+<ol>
+    <li><strong>Connexions</strong> : choisissez la connexion que chaque paramètre utilise, ou laissez la valeur par défaut de son type.</li>
+    <li><strong>Secrets</strong> : saisissez une valeur ou choisissez un secret enregistré. Les valeurs vont dans le coffre de secrets et ne sont plus jamais affichées.</li>
+    <li><strong>Paramètres</strong> : les autres paramètres ; les avancés sont derrière <em>Afficher les avancés</em>.</li>
+    <li><strong>Autorisations</strong> : choisissez les groupes qui reçoivent chaque permission que le plugin ajoute.</li>
+    <li><strong>Terminer</strong> : l’étape liste ce qui a été défini et ce qui manque encore, et propose <strong>Redémarrer le serveur</strong>.</li>
+</ol>
+<p>
+    <strong>Passer la configuration</strong> (ou le bouton de fermeture, ou Échap) la remet à plus tard : la carte du plugin affiche alors
+    <em>Configuration inachevée</em> et <strong>Poursuivre la configuration</strong>. Un plugin qui doit d’abord se charger une fois indique
+    <em>Redémarrer une fois avant la configuration</em>. Vos réponses sont conservées et appliquées quand le plugin se charge après le redémarrage.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-setup-wizard.webp" alt="L’assistant de configuration à l’étape Connexions pour un plugin qui a besoin d’une connexion de base de données" loading="lazy" />
+    <figcaption>L’assistant de configuration</figcaption>
+</figure>
+
+<h2 id="update-remove">Mettre à jour et supprimer</h2>
+<ul>
+    <li><strong>Mettre à jour</strong> : sur la carte d’un plugin, ou <em>Tout mettre à jour</em> dans l’onglet Mises à jour. Un plugin de la Console est remplacé aussitôt et garde ses paramètres ; une valeur qui ne convient plus revient à sa valeur par défaut. Un plugin serveur s’applique après un redémarrage.</li>
+    <li><strong>Supprimer</strong> : la page quitte la Console pour tous les utilisateurs. Un plugin serveur supprimé continue de tourner jusqu’au redémarrage du serveur.</li>
+    <li>Un plugin ajouté dans le code du serveur affiche <em>Ajouté dans le code</em> : mettez-le à jour ou supprimez-le là-bas.</li>
+</ul>
+<p>Les paramètres d’un plugin serveur se modifient dans <strong>Système</strong>, onglet <strong>Configuration</strong> (l’onglet Installés y renvoie).</p>
+
+<h2 id="dependencies">Dépendances</h2>
+<p>
+    Un plugin peut requérir d’autres plugins ou des capacités. Ouvrez l’onglet Dépendances pour voir le graphe. Avant une installation, une mise à jour ou une suppression,
+    la confirmation liste ce qu’elle apporte ou ce qu’elle casse. Un plugin qui requiert quelque chose de manquant est <em>Nécessite d’autres plugins</em> : il se charge une fois que les plugins requis sont installés et chargés, après un redémarrage.
+    Pour les auteurs de plugins : <a href="https://cli.qodalis.com/docs/publishing-plugins#dependencies" target="_blank" rel="noopener">dépendances des plugins</a>.
+</p>
+
+<h2 id="next">Pour aller plus loin</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Connexion et sécurité</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Écrire une page de la Console</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Mettre à jour et nouveautés</span>
+    </a>
+</div>

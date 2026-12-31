@@ -1,0 +1,176 @@
+<!-- source: 085a0b1dbe1f5553 -->
+<h1>Flow-Definitionen</h1>
+<p>Ein Modell für die Console, die API, YAML und Code. Ein <strong>Flow</strong> ist ein Datensatz (ein Name, ein Titel, eine Beschreibung, ob er aktiviert ist, woher er kommt), der eine <strong>Entwurfsdefinition</strong> enthält, die du bearbeitest, und <strong>veröffentlichte Versionen</strong>, die laufen. Die <strong>Definition</strong> ist der Graph: der Auslöser, die Schritte, die Verbindungen dazwischen und die Einstellungen des ganzen Flows. Der Server speichert sie als JSON in einer kanonischen Form. <a routerLink="/docs/flows/yaml">YAML</a> ist der Weg, sie von Hand zu schreiben; es wird in dieselbe Form eingelesen und aus ihr zurückgeschrieben.</p>
+<p>Diese Seite erklärt die Teile. Die Schritttypen und ihre Einstellungen stehen unter <a routerLink="/docs/flows/steps">Schritte</a>, die Auslöser unter <a routerLink="/docs/flows/triggers">Auslöser</a>.</p>
+<h2 id="the-flow-record">Der Flow-Datensatz</h2>
+<table>
+    <thead>
+        <tr><th>Feld</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Die Identität, eindeutig. Kleinbuchstaben, Ziffern und <code ngNonBindable>-</code>, beginnend mit einem Buchstaben, höchstens 60 Zeichen: <code ngNonBindable>^[a-z][a-z0-9-]&#123;0,59&#125;$</code>. Nicht einer von <code ngNonBindable>steps</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>schema</code>, <code ngNonBindable>yaml</code>, <code ngNonBindable>import</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>actions</code>, <code ngNonBindable>tasks</code>, <code ngNonBindable>hooks</code> oder <code ngNonBindable>validate</code>, denn das sind Routen der API. Die API nimmt den Namen überall dort, wo sie eine ID nimmt.</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code></td><td>Werden in Listen angezeigt. Höchstens 200 bzw. 2000 Zeichen. Sie sind nicht versioniert: Wer nur den Titel ändert, hat nichts zu veröffentlichen.</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>Ob die <em>automatischen</em> Auslöser (Event, Zeitplan, Webhook) Läufe starten. Ein Flow braucht eine veröffentlichte Version, bevor er aktiviert werden kann. Ein manueller Lauf braucht das nicht.</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>ui</code> für einen Flow, der in der Console, über die API oder per Import entstanden ist; <code ngNonBindable>code</code> für einen Flow, der einer Datei, einem Ordner, einem Paket oder Code gehört (schreibgeschützt, siehe <a routerLink="/docs/flows/files-and-code">Flows aus Dateien und Code</a>).</td></tr>
+        <tr><td><code ngNonBindable>draft</code>, <code ngNonBindable>draftRevision</code></td><td>Die Definition, die du bearbeitest, und ein Zähler, der mit jedem Speichern wächst (siehe Entwurf, Versionen und Veröffentlichen unten).</td></tr>
+        <tr><td><code ngNonBindable>publishedVersion</code></td><td>Die Nummer der Version, die läuft, oder keine.</td></tr>
+    </tbody>
+</table>
+<h2 id="the-shape">Die Form einer Definition</h2>
+<p>Die gespeicherte Form (Schema 1). Sie ist das, was die API in <code ngNonBindable>definition</code> sendet und annimmt, was eine Version enthält und was du Code gibst, der einen Flow aus einem Objekt baut:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "schema": 1,
+  "nodes": [
+    &#123; "id": "trigger", "type": "trigger.event", "name": "Order created",
+      "config": &#123; "event": "store:order.created", "filter": "data.total &gt; 100" &#125;,
+      "position": &#123; "x": 0, "y": 0 &#125; &#125;,
+    &#123; "id": "tell", "type": "action.command", "config": &#123; "command": "echo &#123;&#123; trigger.data.id &#125;&#125;" &#125;,
+      "policy": &#123; "retries": 2, "retryDelay": "30s", "retryStrategy": "exponential", "timeout": "1m", "onError": "fail" &#125; &#125;
+  ],
+  "edges": [ &#123; "id": "e1", "from": "trigger", "to": "tell", "port": "out" &#125; ],
+  "variables": &#123; "region": "eu" &#125;,
+  "permissions": ["commands:execute"],
+  "limits": &#123; "maxConcurrentRuns": 10, "overlap": "queue" &#125;
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Schlüssel</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>schema</code></td><td>Immer <code ngNonBindable>1</code>.</td></tr>
+        <tr><td><code ngNonBindable>nodes</code></td><td>Der Auslöser und die Schritte. Jeder Knoten hat eine <code ngNonBindable>id</code>, einen <code ngNonBindable>type</code> und eine <code ngNonBindable>config</code> (immer vorhanden, <code ngNonBindable>&#123;&#125;</code>, wenn leer) und optional einen Anzeigenamen <code ngNonBindable>name</code>, eine <code ngNonBindable>position</code> für die Arbeitsfläche, eine <code ngNonBindable>lane</code> und eine <code ngNonBindable>policy</code>.</td></tr>
+        <tr><td><code ngNonBindable>edges</code></td><td>Die Verbindungen (immer vorhanden, <code ngNonBindable>[]</code>, wenn leer): <code ngNonBindable>id</code>, <code ngNonBindable>from</code> (eine Knoten-ID), <code ngNonBindable>port</code> (ein Port dieses Knotens), <code ngNonBindable>to</code> (eine Knoten-ID).</td></tr>
+        <tr><td><code ngNonBindable>variables</code></td><td>Ein Objekt: der Startwert von <code ngNonBindable>vars</code> in jedem Lauf.</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>Die Berechtigungen, mit denen der Flow läuft.</td></tr>
+        <tr><td><code ngNonBindable>runners</code></td><td>Wer den Flow von Hand starten darf.</td></tr>
+        <tr><td><code ngNonBindable>limits</code></td><td>Wie viele Läufe sich überlappen und in der Warteschlange stehen dürfen.</td></tr>
+    </tbody>
+</table>
+<p>Der Server schreibt bei jedem Speichern die <strong>kanonische Form</strong>: der Auslöserknoten zuerst und die übrigen Knoten in der angegebenen Reihenfolge; die Kanten geordnet nach der Position ihres <code ngNonBindable>from</code>-Knotens, dann nach der Reihenfolge seiner Ports, mit den IDs <code ngNonBindable>e1</code>, <code ngNonBindable>e2</code> und so weiter; und ohne Standardwerte (ein Policy-Eintrag, der seinem Standard entspricht, leere <code ngNonBindable>variables</code>, leere <code ngNonBindable>permissions</code> und Limits, die den Standards entsprechen, bleiben weg). Werte in der <code ngNonBindable>config</code> eines Knotens bleiben so, wie du sie geschrieben hast. Das Speichern einer kanonischen Definition ändert nichts. Die Reihenfolge der Schlüssel eines Objekts gehört nicht zum Vertrag.</p>
+<h2 id="steps">Schritte</h2>
+<p>Ein <strong>Schritt</strong> ist ein Knoten, der nicht der Auslöser ist. Sein <code ngNonBindable>type</code> benennt, was er tut (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>, <code ngNonBindable>human.task</code>, <code ngNonBindable>messaging.send</code>, ...), und seine <code ngNonBindable>config</code> enthält die Einstellungen dieses Typs. Einstellungen, die Text sind, dürfen <code ngNonBindable>&#123;&#123; Ausdrücke &#125;&#125;</code> enthalten, die der Server einsetzt, wenn der Schritt läuft. Die Liste der Typen ist eine <strong>Registry</strong>, zu der Plugins beitragen: Die Console baut ihre Palette und ihre Formulare aus dem, was der Server in dem Moment antwortet (<code ngNonBindable>GET /steps</code>). Siehe <a routerLink="/docs/flows/steps">Schritte</a>.</p>
+<ul>
+    <li><strong>Knoten-ID.</strong> Eindeutig im Flow, Kleinbuchstaben, Ziffern und <code ngNonBindable>_</code>, beginnend mit einem Buchstaben, höchstens 40 Zeichen: <code ngNonBindable>^[a-z][a-z0-9_]&#123;0,39&#125;$</code>. Die ID des Auslösers ist immer <code ngNonBindable>trigger</code>, und kein anderer Knoten darf sie verwenden. In der Console kannst du die ID eines Knotens ändern, bis der Flow zum ersten Mal gespeichert wird.</li>
+    <li><strong>Name.</strong> Ein optionaler Anzeigename, höchstens 80 Zeichen.</li>
+    <li><strong>Lane.</strong> Ein optionaler kurzer Text (1 bis 40 Zeichen), der die Rolle benennt, die den Schritt ausführt, etwa <em>Finance</em>. Die Console zeichnet die Knoten einer Lane auf einem Streifen. Auf einen Lauf hat sie keine Wirkung.</li>
+    <li><strong>Position.</strong> Optional <code ngNonBindable>&#123; x, y &#125;</code>. Eine Definition ohne Positionen wird im Builder automatisch angeordnet.</li>
+    <li><strong>Genau ein Auslöser,</strong> ein Knoten, dessen Typ in der Gruppe <code ngNonBindable>trigger</code> liegt.</li>
+</ul>
+<h2 id="ports-and-wiring">Ports und Verbindungen</h2>
+<p>Ein Schritt endet an einem <strong>Port</strong>; eine <strong>Kante</strong> verbindet einen Port mit dem nächsten Knoten.</p>
+<ul>
+    <li>Die Ports sind die des Typs: <code ngNonBindable>out</code> bei den meisten Schritten, <code ngNonBindable>true</code> und <code ngNonBindable>false</code> bei einem <code ngNonBindable>if</code>, je ein <code ngNonBindable>case:&lt;key&gt;</code> pro Fall plus <code ngNonBindable>default</code> bei einem <code ngNonBindable>switch</code>, <code ngNonBindable>each</code> und <code ngNonBindable>done</code> bei einem <code ngNonBindable>loop</code>, einer pro Ergebnis bei einer Aufgabe und so weiter. Jeder Schritt außer <code ngNonBindable>control.end</code> und <code ngNonBindable>control.fail</code> hat zusätzlich den Port <code ngNonBindable>error</code>.</li>
+    <li>Höchstens <strong>eine Kante pro Port</strong>. Keine Kante darf in den Auslöser führen. Eine Kante darf keinen Knoten oder Port nennen, den es nicht gibt.</li>
+    <li>Ein Port <strong>ohne Kante beendet den Lauf an dieser Stelle</strong> (ein Lauf ist abgeschlossen, wenn sein letztes Token nirgends mehr hinkann).</li>
+    <li>Am Port <code ngNonBindable>error</code> landet ein fehlschlagender Schritt, wenn seine Policy <code ngNonBindable>branch</code> sagt. Siehe „Policy“ unten.</li>
+    <li>Ein <strong>Zyklus</strong> (ein Pfad, der zu einem Schritt zurückführt, den er schon durchlaufen hat) ist nur erlaubt, wenn er eine Wartezeit, eine Aufgabe, ein Warten auf ein Event oder eine Schleife durchläuft. Eine Schleife ist der einzige Zyklus, der ohne Wartezeit erlaubt ist. Andernfalls meldet die Validierung <code ngNonBindable>cycle_without_wait</code>, weil ein solcher Flow sich im Kreis drehen würde.</li>
+</ul>
+<p>In YAML werden die Verbindungen nicht als Liste geschrieben: Sie ergeben sich aus <code ngNonBindable>next</code>, <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>cases</code> und <code ngNonBindable>on_error</code> und aus der Reihenfolge der Schritte. Siehe <a routerLink="/docs/flows/yaml">Verbindungen in YAML</a>.</p>
+<h2 id="policy">Policy: Wiederholungen, Zeitlimit und Fehler</h2>
+<p>Jeder Schritt außer einem Auslöser kann eine <code ngNonBindable>policy</code> tragen. Ein Auslöser mit Policy ist ein Problem vom Typ <code ngNonBindable>invalid_field</code>.</p>
+<table>
+    <thead>
+        <tr><th>Schlüssel (YAML)</th><th>Werte</th><th>Standard</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>retries</code> (<code ngNonBindable>retry.times</code>)</td><td>Eine ganze Zahl, 0 bis 10</td><td>0</td></tr>
+        <tr><td><code ngNonBindable>retryDelay</code> (<code ngNonBindable>retry.delay</code>)</td><td>Eine Dauer, <code ngNonBindable>1s</code> bis <code ngNonBindable>1h</code></td><td><code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>retryStrategy</code> (<code ngNonBindable>retry.strategy</code>)</td><td><code ngNonBindable>fixed</code>, <code ngNonBindable>linear</code>, <code ngNonBindable>exponential</code></td><td><code ngNonBindable>fixed</code></td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>Eine Dauer, <code ngNonBindable>1s</code> bis <code ngNonBindable>1h</code>. Ein Schritt, der länger läuft, schlägt mit <code ngNonBindable>step_timeout</code> fehl</td><td><code ngNonBindable>5m</code>; <code ngNonBindable>30s</code> bei einem HTTP-Schritt</td></tr>
+        <tr><td><code ngNonBindable>onError</code> (<code ngNonBindable>on_error</code>)</td><td><code ngNonBindable>fail</code>, <code ngNonBindable>continue</code>, <code ngNonBindable>branch</code></td><td><code ngNonBindable>branch</code>, wenn eine Kante den Port <code ngNonBindable>error</code> verlässt, sonst <code ngNonBindable>fail</code></td></tr>
+    </tbody>
+</table>
+<p>Eine <strong>Dauer</strong> ist eine Zahl und eine Einheit: <code ngNonBindable>ms</code>, <code ngNonBindable>s</code>, <code ngNonBindable>m</code>, <code ngNonBindable>h</code> oder <code ngNonBindable>d</code> (<code ngNonBindable>90s</code>, <code ngNonBindable>5m</code>, <code ngNonBindable>1.5h</code>).</p>
+<p>Schlägt ein Schritt fehl und hat er noch Wiederholungen übrig, wartet der Lauf und versucht ihn erneut mit demselben <em>Idempotenzschlüssel</em> (so kann ein Schritt, der einen Dienst aufruft, vermeiden, die Arbeit doppelt zu tun). Die Wartezeit ist die Verzögerung <em>d</em> bei <code ngNonBindable>fixed</code>, <em>d</em> mal die Nummer des Versuchs bei <code ngNonBindable>linear</code> und <em>d</em> mal 2 hoch (Versuch minus 1) bei <code ngNonBindable>exponential</code>, nie mehr als eine Stunde. Ein Schritt mit falscher Konfiguration (<code ngNonBindable>config_error</code>), ohne Berechtigung (<code ngNonBindable>permission_denied</code>) oder dessen Plugin fehlt (<code ngNonBindable>step_unavailable</code>) wird nie wiederholt. Sind die Wiederholungen aufgebraucht, entscheidet <code ngNonBindable>onError</code>: <code ngNonBindable>fail</code> beendet den Lauf als <code ngNonBindable>failed</code> mit dem Fehler des Schritts, <code ngNonBindable>continue</code> geht über <code ngNonBindable>out</code> weiter, und <code ngNonBindable>branch</code> geht über <code ngNonBindable>error</code>. In einem Fehlerzweig enthält der Ausdruck <code ngNonBindable>run.error</code> die Angaben <code ngNonBindable>&#123; step, code, message &#125;</code> des Fehlers.</p>
+<h2 id="variables">Variablen</h2>
+<p><code ngNonBindable>variables</code> ist ein JSON-Objekt. Jeder Lauf startet mit einer Kopie davon als <code ngNonBindable>vars</code>; Schritte ändern es (der Schritt <code ngNonBindable>set</code>, der Zähler einer Schleife) und spätere Schritte lesen es mit <code ngNonBindable>&#123;&#123; vars.name &#125;&#125;</code>. Eine Variable gehört nur zum Lauf. Siehe <a routerLink="/docs/flows/expressions">Ausdrücke</a>.</p>
+<h2 id="permissions">Die Berechtigungen, die ein Flow auflistet</h2>
+<p>Ein Flow läuft nicht als die Person, die ihn gestartet hat. Er läuft mit seiner eigenen Identität, <code ngNonBindable>flow:&lt;name&gt;</code>, die genau die Berechtigungen aus der Liste <code ngNonBindable>permissions</code> der Definition hat und sonst nichts.</p>
+<ul>
+    <li>Jeder <strong>Schritttyp</strong> nennt die Berechtigungen, die er braucht (<code ngNonBindable>http:request</code> für einen HTTP-Aufruf, <code ngNonBindable>messaging:send</code> für <code ngNonBindable>messaging.send</code>, <code ngNonBindable>jobs:manage</code> für <code ngNonBindable>jobs.trigger</code>, ...). Der Flow muss sie auflisten: Ein Schritt, dessen Berechtigung nicht abgedeckt ist, ergibt ein Problem <code ngNonBindable>missing_permission</code>, das jede fehlende Berechtigung nennt.</li>
+    <li>Ein <strong>command</strong>-Schritt wird ebenfalls gegen die Liste geprüft: Zusätzlich zu <code ngNonBindable>commands:execute</code> werden die eigenen Berechtigungen des Befehls gebraucht (bei der Validierung bekannt, wenn der Befehlstext kein <code ngNonBindable>&#123;&#123; &#125;&#125;</code> enthält, und beim Ausführen erneut geprüft).</li>
+    <li>Jeder Name muss im Berechtigungskatalog des Servers stehen, sonst lautet das Problem <code ngNonBindable>unknown_permission</code>.</li>
+    <li><strong>Das Veröffentlichen ist abgesichert.</strong> Du kannst nur einen Flow veröffentlichen (oder mit <code ngNonBindable>enabled: true</code> importieren), dessen aufgelistete Berechtigungen <em>du</em> selbst hast; andernfalls nennt 403 <code ngNonBindable>permission_escalation</code> die, die dir fehlen. Du kannst einem Flow nicht mehr Macht geben, als du hast. Ein Flow aus einer Datei oder aus Code ist die eigene Konfiguration des Hosts und wird nicht geprüft.</li>
+</ul>
+<p>Die <code ngNonBindable>flows:*</code>-Berechtigungen der Menschen, die Flows nutzen, stehen unter <a routerLink="/docs/flows/permissions">Berechtigungen</a>.</p>
+<h2 id="runners">Runners</h2>
+<p><code ngNonBindable>runners</code> begrenzt, wer den Flow <em>von Hand</em> starten darf: ein Objekt mit <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> und/oder einer <code ngNonBindable>permission</code>. Leer bedeutet: jede Person mit <code ngNonBindable>flows:run</code>, und <code ngNonBindable>flows:admin</code> darf ihn immer starten. Auslöser (Events, Zeitpläne, Webhooks) werden nicht geprüft. Ein Job der Art <code ngNonBindable>flow</code>, eine eigene Aktion und ein <code ngNonBindable>run_flow</code>-Schritt werden <em>beim Speichern</em> geprüft (die speichernde Person muss den Ziel-Flow starten dürfen), nicht beim Ausführen. Die API antwortet für den Aufrufer mit <code ngNonBindable>canRun</code>, damit eine Oberfläche die Schaltfläche „Ausführen“ ausblenden kann.</p>
+<h2 id="limits">Limits</h2>
+<p><code ngNonBindable>limits</code> schützt den Server und den Flow vor einer Flut von Starts, zum Beispiel einem Event, das hundertmal pro Sekunde feuert.</p>
+<table>
+    <thead>
+        <tr><th>Schlüssel (YAML)</th><th>Werte</th><th>Standard</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code> (<code ngNonBindable>max_concurrent_runs</code>)</td><td>1 bis 100</td><td>10</td><td>Wie viele Läufe dieses Flows gleichzeitig laufen.</td></tr>
+        <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code>, <code ngNonBindable>skip</code></td><td><code ngNonBindable>queue</code></td><td>Was ein Start tut, wenn schon <code ngNonBindable>maxConcurrentRuns</code> Läufe laufen. <code ngNonBindable>queue</code>: Der Lauf wartet in der Schlange (<code ngNonBindable>queued</code>) auf einen freien Platz. <code ngNonBindable>skip</code>: Der Start wird verworfen; ein manueller Lauf antwortet mit 409 <code ngNonBindable>flow_busy</code>.</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code> (<code ngNonBindable>max_queued</code>)</td><td>1 bis 100000</td><td>1000</td><td>Ein Start, während so viele Läufe des Flows warten, wird verworfen (ein manueller Lauf antwortet mit <code ngNonBindable>flow_busy</code>).</td></tr>
+    </tbody>
+</table>
+<p>Verworfene Starts werden pro Flow gezählt und in der Console als ein Hinweis angezeigt (zum Beispiel „big-orders dropped 1,240 starts in the last hour“), nicht als je eine Logzeile. Die Zahl ist in einem Prozess exakt und über mehrere Serverinstanzen hinweg nach bestem Bemühen genau.</p>
+<p>Der Server hat außerdem Einstellungen, die jeden Flow begrenzen: <code ngNonBindable>maxRunSeconds</code> (ein Lauf, der länger <em>aktiv</em> war, endet mit <code ngNonBindable>timed_out</code>; Warten verbraucht sie nicht), <code ngNonBindable>maxRunDays</code> (ein Lauf, der älter ist, Wartezeiten eingeschlossen, endet mit <code ngNonBindable>timed_out</code>), <code ngNonBindable>maxRunSteps</code> und <code ngNonBindable>runRetentionDays</code>. Siehe <a routerLink="/docs/flows/runs">Läufe</a>.</p>
+<h2 id="size-limits">Größenlimits</h2>
+<table>
+    <thead>
+        <tr><th>Was</th><th>Limit</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Knoten in einer Definition (der Auslöser zählt mit)</td><td>200</td></tr>
+        <tr><td>Kanten in einer Definition</td><td>400</td></tr>
+        <tr><td>Eine Definition als JSON</td><td>256 KB</td></tr>
+        <tr><td>Ein YAML-Text zum Prüfen oder Importieren (der Body von <code ngNonBindable>/yaml/check</code>, <code ngNonBindable>/yaml</code> und <code ngNonBindable>/import</code>)</td><td>256 KB</td></tr>
+        <tr><td>Titel, Beschreibung, Notiz beim Veröffentlichen</td><td>200, 2000 und 500 Zeichen</td></tr>
+        <tr><td>Anzeigename des Knotens, Lane</td><td>80 und 40 Zeichen</td></tr>
+    </tbody>
+</table>
+<p>Eine Definition, die eines der ersten drei Limits überschreitet, bekommt ein einziges Problem, <code ngNonBindable>too_large</code>, und keine andere Prüfung läuft für sie.</p>
+<h2 id="draft-and-publish">Entwurf, Versionen und Veröffentlichen</h2>
+<ul>
+    <li><strong>Entwurf.</strong> Die Definition, die du bearbeitest. Das Speichern sendet die <code ngNonBindable>expectedRevision</code>, die du geladen hast; hat zwischendurch jemand gespeichert, antwortet der Server mit 409 <code ngNonBindable>conflict</code> und der aktuellen Revision, und die Console behält deine lokale Kopie und bietet <em>Reload</em> oder <em>Overwrite</em> an. Ein Entwurf darf mit Validierungsproblemen gespeichert werden (sie kommen als <code ngNonBindable>issues</code> zurück); abgelehnt wird er nur, wenn er gar nicht brauchbar ist (nicht Schema 1, keine Knoten- und Kantenlisten, über einem Größenlimit).</li>
+    <li><strong>Veröffentlichen.</strong> Validiert den Entwurf und kopiert ihn dann als nächste nummerierte <strong>Version</strong>, mit einer optionalen Notiz. Es wird abgelehnt, wenn der Entwurf ein Problem der Stufe <em>error</em> hat (400 <code ngNonBindable>invalid_definition</code> mit den Problemen), wenn er der veröffentlichten Version gleicht (400 <code ngNonBindable>nothing_to_publish</code>) oder wenn dir eine aufgelistete Berechtigung fehlt (403 <code ngNonBindable>permission_escalation</code>). Es braucht <code ngNonBindable>flows:publish</code>.</li>
+    <li><strong>Versionen sind festgenagelt.</strong> Ein Lauf führt die Version aus, mit der er gestartet ist. Das Veröffentlichen ändert nie einen laufenden Lauf. <em>Restore</em> kopiert eine alte Version in den Entwurf (eine neue Revision); danach veröffentlichst du sie als neue Version.</li>
+    <li><strong>Den Entwurf ausführen.</strong> Ein manueller Lauf kann den Entwurf nutzen (<code ngNonBindable>--draft</code>, <em>Run draft</em>, <code ngNonBindable>"version": "draft"</code>), um eine Änderung vor dem Veröffentlichen zu testen; das braucht <code ngNonBindable>flows:edit</code>. Der Lauf behält eine Kopie des Entwurfs und wird als Version 0 aufgezeichnet.</li>
+    <li><strong><code ngNonBindable>hasDraftChanges</code>.</strong> Wahr, wenn der kanonische Entwurf von der veröffentlichten Definition abweicht (oder nichts veröffentlicht ist).</li>
+    <li><strong>Aktivieren und deaktivieren.</strong> Getrennt vom Veröffentlichen: Ein veröffentlichter Flow wird von seinen Auslösern erst gestartet, wenn er aktiviert ist. Einen unveröffentlichten Flow zu aktivieren ergibt 400 <code ngNonBindable>not_published</code>.</li>
+</ul>
+<h2 id="validation">Validierung</h2>
+<p>Der Server validiert eine Definition, wenn du auf Prüfen klickst, veröffentlichst, importierst oder YAML zum Prüfen sendest. <code ngNonBindable>POST /flows/&#123;id&#125;/validate</code>, <code ngNonBindable>flows validate &lt;name&gt;</code> und das MCP-Tool <code ngNonBindable>flows_validate</code> antworten mit <code ngNonBindable>&#123; valid, issues &#125;</code>. Ein <strong>Problem</strong> (issue) sieht so aus:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "nodeId": "tell", "field": "policy.retries", "code": "invalid_field",
+  "message": "policy.retries must be a whole number from 0 to 10", "severity": "error" &#125;</code></pre>
+</div>
+<p><code ngNonBindable>nodeId</code> oder <code ngNonBindable>edgeId</code> sagen, wo; <code ngNonBindable>field</code> nennt die fehlerhafte Einstellung (ein Punktpfad unterhalb der obersten Ebene wie <code ngNonBindable>values.text</code> oder <code ngNonBindable>headers.Accept</code>, oder <code ngNonBindable>policy.retries</code>, <code ngNonBindable>policy.retryDelay</code>, <code ngNonBindable>policy.retryStrategy</code>, <code ngNonBindable>policy.timeout</code>, <code ngNonBindable>policy.onError</code>); ein Problem, das den Flow selbst betrifft, hat keinen Knoten und als Feld <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code>, <code ngNonBindable>limits.maxConcurrentRuns</code>, <code ngNonBindable>limits.overlap</code> oder <code ngNonBindable>limits.maxQueued</code>. Eine Definition ist <strong>gültig</strong>, wenn sie kein Problem der Stufe <code ngNonBindable>error</code> hat; eine <code ngNonBindable>warning</code> blockiert nie etwas.</p>
+<table>
+    <thead>
+        <tr><th>Code</th><th>Stufe</th><th>Wann</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_trigger</code></td><td>error</td><td>Kein Knoten ist ein Auslöser.</td></tr>
+        <tr><td><code ngNonBindable>many_triggers</code></td><td>error</td><td>Mehr als ein Auslöser (an jedem weiteren gemeldet).</td></tr>
+        <tr><td><code ngNonBindable>invalid_id</code></td><td>error</td><td>Eine Knoten-ID passt nicht zum Muster; ein Auslöser, dessen ID nicht <code ngNonBindable>trigger</code> ist; ein anderer Knoten mit dem Namen <code ngNonBindable>trigger</code>.</td></tr>
+        <tr><td><code ngNonBindable>duplicate_id</code></td><td>error</td><td>Eine Knoten- oder Kanten-ID wird zweimal verwendet (am zweiten gemeldet).</td></tr>
+        <tr><td><code ngNonBindable>unknown_type</code></td><td>error</td><td>Der Schritttyp steht nicht in der Registry, oder sein Plugin ist nicht installiert oder ausgeschaltet.</td></tr>
+        <tr><td><code ngNonBindable>unknown_node</code></td><td>error</td><td>Eine Kante geht von einem Knoten aus oder führt zu einem Knoten, den es nicht gibt.</td></tr>
+        <tr><td><code ngNonBindable>unknown_port</code></td><td>error</td><td>Eine Kante verlässt einen Port, den der Knoten nicht hat, eine zweite Kante verlässt einen Port, oder eine Kante führt in den Auslöser.</td></tr>
+        <tr><td><code ngNonBindable>missing_field</code></td><td>error</td><td>Eine erforderliche Einstellung fehlt, ist null oder ein leerer String. Ein <code ngNonBindable>wait</code> ohne <code ngNonBindable>duration</code> und ohne <code ngNonBindable>until</code> ist <code ngNonBindable>missing_field</code> bei <code ngNonBindable>duration</code>.</td></tr>
+        <tr><td><code ngNonBindable>invalid_field</code></td><td>error</td><td>Eine Einstellung oder ein Policy-Wert vom falschen Typ, außerhalb seiner Liste oder seines Bereichs, oder eine ungültige Dauer, ein ungültiger Cron-Ausdruck oder eine ungültige Zeitzone; eine Policy an einem Auslöser; ein Warten über 30 Tage; ein Name über 80 Zeichen; <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code> oder <code ngNonBindable>limits</code> vom falschen Typ. Eine Einstellung, die ein <code ngNonBindable>&#123;&#123; &#125;&#125;</code> enthält, wird hier nicht auf ihr Format geprüft, sondern erst, nachdem sie beim Ausführen des Schritts eingesetzt wurde.</td></tr>
+        <tr><td><code ngNonBindable>invalid_expression</code></td><td>error</td><td>Ein Ausdrucksfeld oder ein <code ngNonBindable>&#123;&#123; &#125;&#125;</code> in einem beliebigen Text lässt sich nicht parsen. Die Meldung nennt die Position.</td></tr>
+        <tr><td><code ngNonBindable>no_error_branch</code></td><td>error</td><td><code ngNonBindable>onError</code> ist <code ngNonBindable>branch</code>, aber nichts verlässt den Port <code ngNonBindable>error</code>.</td></tr>
+        <tr><td><code ngNonBindable>cycle_without_wait</code></td><td>error</td><td>Ein Zyklus durchläuft weder eine Wartezeit, eine Aufgabe, ein Warten auf ein Event noch eine Schleife (einmal pro Gruppe gemeldet, an ihrem ersten Knoten).</td></tr>
+        <tr><td><code ngNonBindable>unknown_permission</code></td><td>error</td><td>Ein Eintrag in <code ngNonBindable>permissions</code> steht nicht im Berechtigungskatalog (ein Problem pro Name).</td></tr>
+        <tr><td><code ngNonBindable>missing_permission</code></td><td>error</td><td>Ein Schritt braucht eine Berechtigung, die der Flow nicht auflistet. Ein Problem pro Knoten, das jede fehlende Berechtigung nennt.</td></tr>
+        <tr><td><code ngNonBindable>too_large</code></td><td>error</td><td>Über einem Größenlimit; nichts anderes wird geprüft.</td></tr>
+        <tr><td><code ngNonBindable>unreachable</code></td><td>warning</td><td>Kein Pfad vom Auslöser erreicht den Knoten.</td></tr>
+    </tbody>
+</table>
+<p>Schritte mancher Typen fügen eigene Prüfungen hinzu, die unter denselben Codes gemeldet werden: die Beteiligten und das Formular einer Aufgabe, ein manueller Auslöser, der sowohl <code ngNonBindable>params</code> als auch <code ngNonBindable>inputSchema</code> hat, das <code ngNonBindable>as</code> einer Schleife, eine Fälligkeit eines Wartens oder einer Aufgabe, die länger ist als <code ngNonBindable>maxRunDays</code>. Stammt eine Definition aus YAML, wird jeder Fehler mit Zeile und Spalte angezeigt. Siehe <a routerLink="/docs/flows/yaml">Fehler in YAML</a>.</p>
+<h2 id="where-to-go-next">Wie es weitergeht</h2>
+<ul>
+    <li><a routerLink="/docs/flows/yaml">Flows als YAML</a>: dieselbe Definition, von Hand geschrieben.</li>
+    <li><a routerLink="/docs/flows/steps">Schritte</a> und <a routerLink="/docs/flows/triggers">Auslöser</a>: was in <code ngNonBindable>config</code> steht.</li>
+    <li><a routerLink="/docs/flows/runs">Läufe</a>: was passiert, nachdem ein Flow gestartet ist.</li>
+</ul>

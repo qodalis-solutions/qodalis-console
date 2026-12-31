@@ -1,0 +1,129 @@
+<!-- source: f86d2ee3621b62b2 -->
+<h1>Собственные действия</h1>
+<p><strong>Собственное действие</strong> — это шаг, который вы определяете сами, без кода. Вы задаёте ему имя, настройки, которые он запрашивает (его <strong>входные параметры</strong>), и одно дело, которое он выполняет: запустить команду, вызвать HTTP API или запустить другой flow. После сохранения действие появляется в палитре конструктора как шаг <code ngNonBindable>custom.&lt;name&gt;</code>, а в YAML записывается как <code ngNonBindable>type: custom.&lt;name&gt;</code>. Пользуйтесь им, когда несколько flow повторяют один и тот же вызов и вы хотите менять его в одном месте.</p>
+<h2 id="an-example">Пример</h2>
+<p>Это действие создаёт заявку в службе поддержки. Оно запрашивает тему и приоритет, отправляет их одним HTTP-запросом и возвращает id заявки.</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "name": "create_ticket",
+  "title": "Create a ticket",
+  "description": "Opens a ticket in the help desk.",
+  "icon": "🎫",
+  "group": "Help desk",
+  "inputs": [
+    &#123; "name": "subject", "title": "Subject", "type": "string", "required": true &#125;,
+    &#123; "name": "priority", "type": "select", "options": ["low", "normal", "high"], "default": "normal" &#125;
+  ],
+  "run": &#123;
+    "type": "http",
+    "method": "POST",
+    "url": "https://desk.example.com/api/tickets",
+    "headers": &#123; "Authorization": "Bearer &#123;&#123; secrets.desk &#125;&#125;" &#125;,
+    "body": &#123; "subject": "&#123;&#123; input.subject &#125;&#125;", "priority": "&#123;&#123; input.priority &#125;&#125;" &#125;
+  &#125;,
+  "output": "result.body.id"
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Поле</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Строчные буквы, цифры и подчёркивания, начинается с буквы, не больше 40 символов. Уникальное. После сохранения менять его нельзя. Тип шага — <code ngNonBindable>custom.&lt;name&gt;</code></td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>icon</code></td><td>Что показывает палитра. Значок — короткий текст (не больше 16 символов), обычно один эмодзи</td></tr>
+        <tr><td><code ngNonBindable>group</code></td><td>Заголовок в палитре. По умолчанию <code ngNonBindable>Custom</code>; нельзя <code ngNonBindable>trigger</code>, <code ngNonBindable>control</code> и <code ngNonBindable>action</code></td></tr>
+        <tr><td><code ngNonBindable>inputs</code></td><td>Настройки шага (ниже)</td></tr>
+        <tr><td><code ngNonBindable>run</code></td><td>Что действие делает (ниже). Обязательное</td></tr>
+        <tr><td><code ngNonBindable>output</code></td><td>Что шаг возвращает (ниже). Необязательное</td></tr>
+    </tbody>
+</table>
+<p>Создать действие можно в Console (<a href="#the-actions-page">страница «Действия»</a>), в терминале (<code ngNonBindable>flows actions create --definition '&lt;yaml or json&gt;'</code>) или через API. Терминал принимает и YAML, где ключи пишутся в snake_case (<code ngNonBindable>continue_on_error</code>, <code ngNonBindable>expect_status</code>).</p>
+<h2 id="inputs">Входные параметры</h2>
+<p>Входные параметры — это <a routerLink="/docs/flows/parameters">список параметров</a>, такой же, как у flow и jobs: <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code> (<code ngNonBindable>string</code>, <code ngNonBindable>text</code>, <code ngNonBindable>number</code>, <code ngNonBindable>boolean</code>, <code ngNonBindable>select</code> с <code ngNonBindable>options</code>, <code ngNonBindable>json</code>), <code ngNonBindable>required</code> и <code ngNonBindable>default</code>. Не больше 30. Они становятся настройками шага: их заполняет тот, кто добавляет шаг в flow, а входные параметры типов <code ngNonBindable>string</code> и <code ngNonBindable>text</code> принимают шаблоны вроде <code ngNonBindable>&#123;&#123; trigger.input.email &#125;&#125;</code>.</p>
+<p>Когда действие выполняется, <code ngNonBindable>input.&lt;name&gt;</code> хранит каждую настройку после подстановки шаблонов. Пустая настройка принимает значение параметра по умолчанию. Если обязательного параметра нет, шаг завершается ошибкой <code ngNonBindable>config_error</code>, которую никогда не повторяют.</p>
+<h2 id="what-it-does">Что оно делает: виды</h2>
+<p>Действие делает ровно одно из трёх дел. Это те же три вида, что у runtime job, и они выполняются тем же общим кодом, что и шаги <code ngNonBindable>action.command</code> и <code ngNonBindable>action.http</code>.</p>
+<table>
+    <thead>
+        <tr><th><code ngNonBindable>run.type</code></th><th>Поля</th><th><code ngNonBindable>result</code> для результата</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>command</code></td><td><code ngNonBindable>commands</code> (список командных строк, хотя бы одна), <code ngNonBindable>continueOnError</code></td><td><code ngNonBindable>&#123; exitCode, outputs, text &#125;</code>. Команда, завершившаяся с ненулевым кодом, прерывает шаг ошибкой <code ngNonBindable>command_failed</code></td></tr>
+        <tr><td><code ngNonBindable>http</code></td><td><code ngNonBindable>method</code> (по умолчанию <code ngNonBindable>GET</code>), <code ngNonBindable>url</code> (обязательное), <code ngNonBindable>headers</code>, <code ngNonBindable>body</code>, <code ngNonBindable>expectStatus</code> (список вроде <code ngNonBindable>["2xx"]</code>)</td><td><code ngNonBindable>&#123; status, headers, body &#125;</code>. Статус вне <code ngNonBindable>expectStatus</code> прерывает шаг ошибкой <code ngNonBindable>http_status</code>. Действует настройка плагина <code ngNonBindable>httpAllowedHosts</code></td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td><code ngNonBindable>flow</code> (имя flow), <code ngNonBindable>input</code> (объект), <code ngNonBindable>wait</code> (по умолчанию true)</td><td><code ngNonBindable>&#123; runId, status, output &#125;</code>. При <code ngNonBindable>wait: false</code> шаг сразу отвечает <code ngNonBindable>&#123; runId, status: "started" &#125;</code>. Flow, который не завершился успешно, прерывает шаг ошибкой <code ngNonBindable>step_error</code></td></tr>
+    </tbody>
+</table>
+<p>Каждый текст в <code ngNonBindable>run</code> — это <strong>шаблон</strong> с четырьмя именами: <code ngNonBindable>input</code> (настройки), <code ngNonBindable>secrets</code> (<code ngNonBindable>secrets.desk</code> читает сохранённый секрет <code ngNonBindable>desk</code>), <code ngNonBindable>run</code> и <code ngNonBindable>flow</code> (запуск и flow, которые используют действие). Значения секретов маскируются во всём, что сохраняет запуск. У шага один порт, <code ngNonBindable>out</code>; при сбое действует <code ngNonBindable>on_error</code> шага, как у любого другого шага, а код и результат сохраняются, поэтому ветка ошибки может прочитать ответ HTTP или текст команды. См. <a routerLink="/docs/flows/runs" fragment="retries">повторы и ветки ошибок</a>.</p>
+<h2 id="output">Результат</h2>
+<p>Без <code ngNonBindable>output</code> результатом шага служит весь <code ngNonBindable>result</code>. С ним вы формируете результат из <code ngNonBindable>&#123; input, result &#125;</code> одним из двух способов:</p>
+<ul>
+    <li><strong>Выражение</strong> (строка): <code ngNonBindable>"result.body.id"</code> даёт один только id; <code ngNonBindable>"len(result.text)"</code> даёт число. См. <a routerLink="/docs/flows/expressions">выражения</a>.</li>
+    <li><strong>Шаблоны</strong> (объект или список, тексты в которых — шаблоны): <code ngNonBindable>&#123; "id": "&#123;&#123; result.body.id &#125;&#125;", "customer": "&#123;&#123; input.customer &#125;&#125;" &#125;</code>. В языке выражений нет литерала объекта, поэтому объект собирают в этой форме.</li>
+</ul>
+<p>Следующий шаг читает результат как <code ngNonBindable>steps.&lt;id&gt;.output</code>. В flow приёма сотрудника ниже действие <code ngNonBindable>create_account</code> возвращает <code ngNonBindable>&#123; account, team &#125;</code>, а последнее уведомление читает <code ngNonBindable>&#123;&#123; steps.account.output.account &#125;&#125;</code>.</p>
+<docs-flow-example file="employee-onboarding.flow.yaml" step="account"></docs-flow-example>
+<p>В YAML flow собственное действие записывается как шаг плагина: <code ngNonBindable>type: custom.create_account</code>, а его входные параметры — в <code ngNonBindable>with</code>. В runtime job видом job тоже может быть <code ngNonBindable>custom.&lt;name&gt;</code>.</p>
+<h2 id="permissions">Разрешения</h2>
+<p>У действия <strong>нет собственной учётной записи</strong>: оно работает от имени flow (или job), который его использует. Но у него есть <strong>собственный список разрешений</strong>, <code ngNonBindable>permissions</code> (по умолчанию пуст; в YAML <code ngNonBindable>permissions: [http:request]</code>). Внутри действия разрешение действует, только если оно есть и у flow, <strong>и</strong> в собственном списке действия. Поэтому действие с пустым списком не выполняет ничего, что требует разрешения, а собственное действие никогда не сделает больше, чем может flow или человек, который его написал.</p>
+<ul>
+    <li><strong>Для создания или изменения</strong> действия нужны все разрешения из его списка (иначе <code ngNonBindable>403 permission_escalation</code>), поэтому правка действия не даст сделать больше, чем может сам редактирующий.</li>
+</ul>
+<ul>
+    <li>Шагу действия <code ngNonBindable>http</code> нужно <code ngNonBindable>http:request</code> в <code ngNonBindable>permissions</code> flow; действию <code ngNonBindable>flow</code> нужно <code ngNonBindable>flows:run</code>. Публикация flow без него завершается замечанием <code ngNonBindable>missing_permission</code>, а уже идущий запуск прерывает шаг ошибкой <code ngNonBindable>permission_denied</code>.</li>
+    <li>Действие <code ngNonBindable>command</code> проверяется во время выполнения: собственные разрешения каждой команды должны быть в списке flow.</li>
+    <li>Для сохранения действия нужно <code ngNonBindable>flows:edit</code>. Для просмотра списка — <code ngNonBindable>flows:read</code>.</li>
+    <li><strong>Действие <code ngNonBindable>flow</code> проверяет исполнителя при сохранении.</strong> Запуск flow из действия во время выполнения не проверяется, поэтому тот, кто создаёт или изменяет действие, должен иметь право запускать целевой flow (см. <a routerLink="/docs/flows/people" fragment="who-may-start-a-flow">кто может запускать flow</a>). Если у flow заданы <code ngNonBindable>runners</code>, а вы не из их числа, сохранение отклоняется с 403 <code ngNonBindable>permission_escalation</code>, а <code ngNonBindable>details.flow</code> называет этот flow. Flow, названный шаблоном, не проверяется.</li>
+    <li><strong>Проверка</strong> выполняет действие один раз от имени вызывающего, поэтому нужны <code ngNonBindable>flows:run</code> и разрешение для вида действия (<code ngNonBindable>http:request</code> для http, <code ngNonBindable>flows:run</code> для flow). Проверка не может сделать то, что запрещено вызывающему.</li>
+</ul>
+<h2 id="the-actions-page">Страница «Действия»</h2>
+<p>В Console на странице «Потоки» есть кнопка <strong>Действия</strong>. Она показывает список собственных действий с их группой, типом и последним изменением, а также поиск. <strong>Новое действие</strong> открывает редактор с разделами <em>Основное</em>, <em>Параметры</em>, <em>Что оно делает</em>, <em>Результат</em> и <em>Проверка</em>. Панель проверки строит форму по входным параметрам и показывает результат или ошибку и время выполнения. Если пока вы правили действие, его изменил кто-то другой, сохранение отклоняется, а ваши правки остаются на странице. В палитре конструктора для каждого <code ngNonBindable>group</code> действий есть своя группа.</p>
+<h2 id="changing-and-deleting">Изменение и удаление</h2>
+<ul>
+    <li>Действия <strong>не версионируются вместе с flow</strong>. Запуск использует действие в том виде, в каком оно есть в момент выполнения шага, поэтому изменение действия меняет каждый flow, который его использует.</li>
+    <li>Flow может использовать действие раньше, чем оно сохранено на этом сервере. Тогда тип его шага — <code ngNonBindable>unknown_type</code>, пока действия нет.</li>
+    <li>Удаление действия, которое используют flow (черновики и все опубликованные версии), отклоняется с 409 <code ngNonBindable>in_use</code>, а <code ngNonBindable>details.flows</code> называет эти flow. Удаление всё равно (<code ngNonBindable>force=true</code>) убирает действие; публикация такого flow после этого завершается ошибкой <code ngNonBindable>unknown_type</code>, а запуск прерывает шаг ошибкой <code ngNonBindable>step_unavailable</code>.</li>
+    <li>Сохранённое действие, которое перестало проходить проверку, исключается из палитры, а в журнале сервера появляется предупреждение.</li>
+    <li>Другие экземпляры сервера видят изменение в течение 30 секунд.</li>
+</ul>
+<h2 id="the-api">API, терминал и MCP</h2>
+<p>Маршруты находятся под <code ngNonBindable>/api/v1/qd/flows/actions</code>. В телах запросов определение передаётся как <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Маршрут</th><th>Что делает</th><th>Что нужно</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /actions</code></td><td>список. Запрос <code ngNonBindable>q</code>, разбивка на страницы. Ответ — <code ngNonBindable>&#123; items, total &#125;</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>GET /actions/&#123;idOrName&#125;</code></td><td>одно действие</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>POST /actions</code></td><td>создание. 201. 409 <code ngNonBindable>name_taken</code>, если имя уже есть</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>PUT /actions/&#123;id&#125;</code></td><td>замена; передайте <code ngNonBindable>expectedRevision</code>. 409 <code ngNonBindable>conflict</code> с текущей <code ngNonBindable>revision</code>, если она изменилась</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>DELETE /actions/&#123;id&#125;?force=true</code></td><td>удаление (см. выше)</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>POST /actions/&#123;id&#125;/test</code></td><td>тело <code ngNonBindable>&#123; "input": &#123;...&#125; &#125;</code>; ответ <code ngNonBindable>&#123; status, output?, error?, durationMs &#125;</code>. Ничего не сохраняется</td><td><code ngNonBindable>flows:run</code> и разрешение для вида действия</td></tr>
+        <tr><td><code ngNonBindable>POST /actions/validate</code></td><td>тело <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code>; в ответе <code ngNonBindable>issues</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+    </tbody>
+</table>
+<p>Недопустимое определение даёт 400 <code ngNonBindable>invalid_definition</code> со списком <code ngNonBindable>issues</code> (у каждого замечания есть <code ngNonBindable>field</code>, например <code ngNonBindable>inputs.0.name</code> или <code ngNonBindable>run.url</code>, и сообщение).</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows actions list
+flows actions show create_ticket
+flows actions create --definition '&lt;yaml or json&gt;'
+flows actions update create_ticket --definition '&lt;yaml or json&gt;'
+flows actions test create_ticket --input '&#123;"subject":"Printer is on fire"&#125;'
+flows actions delete create_ticket --yes [--force]</code></pre>
+</div>
+<p>Каждая команда принимает <code ngNonBindable>--json</code>, кроме <code ngNonBindable>delete</code> (она принимает <code ngNonBindable>--yes</code> и <code ngNonBindable>--force</code>). В MCP (если он включён) есть <code ngNonBindable>flows_actions_list</code>, <code ngNonBindable>flows_action_get</code>, <code ngNonBindable>flows_action_save</code> (создаёт или заменяет), <code ngNonBindable>flows_action_delete</code> и <code ngNonBindable>flows_action_test</code>. Изменения публикуют <code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code> и <code ngNonBindable>flow:action-deleted</code>, а журнал аудита записывает <code ngNonBindable>flows.action.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code> и <code ngNonBindable>test</code>.</p>
+<h2 id="actions-in-code">Действия в коде</h2>
+<p>Хост добавляет действие из собственного кода через <code ngNonBindable>addAction</code>. Оно попадает в список и работает как сохранённое, но в Console оно <strong>только для чтения</strong> (источник <code ngNonBindable>code</code>): изменение или удаление даёт 409 <code ngNonBindable>code_action</code>, а сохранённое действие не может занять его имя. Чтобы получить изменяемую копию, продублируйте его в Console.</p>
+<div class="code-block">
+    <span class="code-label">ts Node</span>
+    <pre ngNonBindable><code>new QdFlowsBuilder().addAction(&#123;
+    name: 'greet',
+    title: 'Greet someone',
+    group: 'Demo',
+    inputs: [&#123; name: 'name', title: 'Name', type: 'string', required: true, default: 'world' &#125;],
+    run: &#123; type: 'command', commands: ['echo Hello, &#123;&#123; input.name &#125;&#125;'] &#125;,
+    output: &#123; greeting: '&#123;&#123; result.text &#125;&#125;' &#125;,
+&#125;);</code></pre>
+</div>
+<p>Если шагу нужен настоящий код, см. <a routerLink="/docs/flows/your-own-steps">свои шаги</a>.</p>

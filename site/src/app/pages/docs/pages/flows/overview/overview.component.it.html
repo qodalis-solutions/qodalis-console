@@ -1,0 +1,59 @@
+<!-- source: dc000ec1077b0ca2 -->
+<h1>Flows</h1>
+<p>Un <strong>flow</strong> è una piccola automazione che definisci una volta sola e che il server esegue al posto tuo: <em>quando succede questo, o a quest'ora, fai queste cose, a seconda di quest'altra</em>. Un flow ha un <strong>trigger</strong> (ciò che lo avvia) e un elenco di <strong>passi</strong> (ciò che fa). I passi eseguono comandi, chiamano API HTTP, pubblicano eventi, inviano notifiche, aspettano un momento o un evento, chiedono alle persone di decidere e si diramano in base a condizioni. Ogni volta che un flow parte, il server registra una <strong>esecuzione</strong>: lo stato di quella singola esecuzione e la cronologia di ogni passo.</p>
+<p>I flow nascono dalla <strong>Qodalis Console</strong> (li crea un amministratore, senza deploy), da <strong>file YAML</strong> accanto alla tua app o dal <strong>codice</strong> (un'app host o un altro plugin). Il plugin Flows è un plugin del server, che si installa dal Plugin store come qualsiasi altro. Il server Node è l'implementazione di riferimento; i server Python e .NET ne sono il porting in corso.</p>
+<h2 id="the-picture">Il quadro: trigger, passi, esecuzione</h2>
+<p>Un flow è un grafo. In parole:</p>
+<ul>
+    <li>Il <strong>trigger</strong> è l'ingresso. Può essere un avvio <code ngNonBindable>manual</code> (qualcuno preme Esegui, oppure lo fa un comando o una chiamata API), un <code ngNonBindable>event</code> (è successo qualcosa sul server, per esempio <code ngNonBindable>job:failed</code> o <code ngNonBindable>user:created</code>), uno <code ngNonBindable>schedule</code> (un orario cron) o un <code ngNonBindable>webhook</code> (una chiamata HTTP dall'esterno).</li>
+    <li>Il trigger porta al primo <strong>passo</strong>. Un passo fa una sola cosa e termina da una delle sue <strong>porte</strong>. La maggior parte dei passi ha una sola porta, <code ngNonBindable>out</code>. Una condizione ne ha due (<code ngNonBindable>true</code> e <code ngNonBindable>false</code>), uno switch ne ha una per ogni caso, e qualsiasi passo può terminare anche da <code ngNonBindable>error</code>.</li>
+    <li>Un <strong>collegamento</strong> (un arco) unisce una porta al passo successivo. Una porta senza collegamento chiude lì l'esecuzione.</li>
+</ul>
+<p>Quando il trigger scatta, il server crea una <strong>esecuzione</strong>. Un'esecuzione passa da un passo all'altro: <em>in coda</em>, poi <em>in corso</em>, a volte <em>in attesa</em> (di un ritardo, di un evento o di una persona) e infine <em>completata</em>, <em>fallita</em>, <em>annullata</em> o <em>scaduta</em>. L'esecuzione conserva i dati del trigger, le variabili e l'output di ogni passo, così i passi successivi possono usarli con i template <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (vedi le <a routerLink="/docs/flows/expressions">espressioni</a>). Le esecuzioni sono durevoli: nuovi tentativi, attese e cronologia sopravvivono al riavvio del server (quando i flow sono conservati in un database; vedi <a routerLink="/docs/flows/quick-start">l'avvio rapido</a>).</p>
+<p>Un flow è una <strong>bozza</strong> che modifichi e <strong>versioni pubblicate</strong> che vengono eseguite. Pubblicare congela la bozza in una versione numerata; un'esecuzione in corso mantiene la versione con cui è partita. Vedi le <a routerLink="/docs/flows/definitions">definizioni</a>.</p>
+<docs-flow-example file="hello.flow.yaml"></docs-flow-example>
+<p>Questo è un flow completo: un trigger manuale, tre passi (<code ngNonBindable>set</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>) e nessun collegamento, perché ogni passo va al successivo dell'elenco.</p>
+<h2 id="flow-job-or-command">Un flow, un job o un comando?</h2>
+<p>Il server ha tre modi per far succedere qualcosa. Scegli il più semplice che basta al lavoro.</p>
+<table>
+    <thead>
+        <tr><th></th><th>Comando</th><th>Job</th><th>Flow</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Cos'è</td><td>Una riga che una persona digita nel terminale (o che invia un client API o MCP)</td><td>Un'azione che il server esegue a un orario, a intervalli, a un evento o a mano</td><td>Un grafo di passi con un trigger, rami, attese e persone</td></tr>
+        <tr><td>Parte</td><td>Quando lo invii</td><td>Cron, intervallo, evento o su richiesta</td><td>Manuale, evento, pianificazione o webhook</td></tr>
+        <tr><td>Passi</td><td>Uno</td><td>Uno (un comando, una chiamata HTTP o l'avvio di un flow)</td><td>Fino a 200 nodi (il trigger e i passi), in qualsiasi combinazione</td></tr>
+        <tr><td>Decide in base a ciò che è successo</td><td>No</td><td>Solo un filtro sull'evento che lo avvia</td><td>Sì: condizioni, switch, rami di errore, cicli</td></tr>
+        <tr><td>Attende</td><td>No</td><td>No</td><td>Sì: un tempo, un evento o la decisione di una persona, anche per giorni</td></tr>
+        <tr><td>Cronologia</td><td>Lo scrollback del terminale</td><td>Le esecuzioni del job con il loro log</td><td>Ogni passo di ogni esecuzione, con input, output ed errore</td></tr>
+        <tr><td>Usalo quando</td><td>Lo fai una volta, adesso</td><td>Una cosa deve succedere a una certa ora (eliminare i dati vecchi alle 03:00, pingare un sito ogni minuto)</td><td>Più cose dipendono l'una dall'altra, oppure una persona deve decidere</td></tr>
+    </tbody>
+</table>
+<p>I due lavorano insieme. Un job di tipo <code ngNonBindable>flow</code> pianifica un flow che altrimenti avvieresti a mano, e un flow può eseguire un job con il passo <code ngNonBindable>jobs.trigger</code>. Un flow con un trigger di pianificazione fa lo stesso senza un job e ti dà anche rami e cronologia dei passi. Parti da un job; passa a un flow quando ti accorgi di volere un secondo passo.</p>
+<h2 id="what-you-get">Cosa ottieni</h2>
+<table>
+    <thead>
+        <tr><th>Dove</th><th>Cosa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console</td><td>Una pagina Flows (gruppo <em>Operations</em>): una panoramica dell'andamento dei flow, un elenco con ricerca e badge di origine, un builder visuale, una vista codice, le versioni, le esecuzioni con il percorso seguito da ciascuna, le attività per le persone, importazione ed esportazione e le fonti di definizioni. Vedi <a routerLink="/docs/flows/console">la Console</a>.</td></tr>
+        <tr><td>Terminale</td><td>Il comando <code ngNonBindable>flows</code>: list, show, check, import, export, publish, run, runs, tasks. Vedi <a routerLink="/docs/flows/terminal-and-mcp">terminale e MCP</a>.</td></tr>
+        <tr><td>MCP</td><td>Strumenti che un client AI usa per leggere, controllare, importare, eseguire e correggere i flow (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code> e altri).</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. Vedi <a routerLink="/docs/flows/api">il riferimento API</a>.</td></tr>
+        <tr><td>YAML</td><td>Il formato per scrivere i flow a mano, rivederli in una pull request e spostarli tra server. Vedi <a routerLink="/docs/flows/yaml">flow in YAML</a>.</td></tr>
+        <tr><td>File e codice</td><td>Flow letti da file <code ngNonBindable>*.flow.yaml</code>, da una cartella, da un pacchetto o da una tua sorgente, e flow aggiunti nel codice. Vedi <a routerLink="/docs/flows/files-and-code">file e codice</a>.</td></tr>
+        <tr><td>Eventi</td><td>I flow pubblicano <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> e altri, così altri flow, job e pagine della Console possono reagire. Un flow non parte mai sugli eventi di esecuzione del proprio flow.</td></tr>
+    </tbody>
+</table>
+<h2 id="install">Installazione</h2>
+<p>Flows è un plugin del server. Un server che non lo ha non ha la pagina Flows, né il comando <code ngNonBindable>flows</code>, né le rotte <code ngNonBindable>/flows</code>. Installalo dal Plugin store (la pagina Plugins della Console, scheda <em>Store</em>) o nel codice. I passaggi per Node, Python e .NET sono nell'<a routerLink="/docs/flows/quick-start">avvio rapido</a>.</p>
+<h2 id="where-to-go-next">Per continuare</h2>
+<ul>
+    <li><a routerLink="/docs/flows/quick-start">Avvio rapido</a>: installa, crea il primo flow, eseguilo.</li>
+    <li><a routerLink="/docs/flows/definitions">Definizioni</a>: passi, porte, variabili, permessi, limiti, versioni e validazione.</li>
+    <li><a routerLink="/docs/flows/yaml">Flow in YAML</a>: il formato, le sue regole e i suoi errori.</li>
+    <li><a routerLink="/docs/flows/files-and-code">File e codice</a>: tieni i flow accanto alla tua app.</li>
+    <li><a routerLink="/docs/flows/caching">I flow e la cache</a>: conserva il risultato di un passo lento ed eliminalo quando è obsoleto.</li>
+    <li><a routerLink="/docs/flows/stats">Come stanno andando i flow</a>: stato di salute, carico e errori a colpo d'occhio.</li>
+    <li><a routerLink="/docs/flows/examples">Esempi</a>: flow completi da copiare.</li>
+</ul>

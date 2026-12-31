@@ -1,0 +1,79 @@
+<!-- source: 5e25349df44b6c0a -->
+<h1>HTTP 캐싱과 응답 캐시</h1>
+<p>HTTP로 나가는 응답을 빠르게 하는 방법은 두 가지입니다. <strong>헬퍼</strong>는 라우트가 ETag와 <code ngNonBindable>Cache-Control</code>로 "바뀐 것이 없다"고 말하게 합니다. <strong>응답 캐시</strong>는 공개 GET 라우트의 응답 전체를 서버에 저장합니다.</p>
+<h2 id="helpers">HTTP 헬퍼</h2>
+<p><code ngNonBindable>@qodalis/server-abstractions</code>에 있습니다.</p>
+<table>
+    <thead>
+        <tr><th>헬퍼</th><th>동작</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>qdEtag(body)</code></td><td>강한 ETag: 본문 SHA-256의 처음 16바이트를 base64url로 인코딩해 따옴표로 감쌉니다</td></tr>
+        <tr><td><code ngNonBindable>qdWeakEtag(version)</code></td><td><code ngNonBindable>W/"&lt;version&gt;"</code></td></tr>
+        <tr><td><code ngNonBindable>QdCacheControl</code></td><td>미리 만들어 둔 헤더: <code ngNonBindable>publicShort</code>(<code ngNonBindable>public, max-age=60, stale-while-revalidate=300</code>), <code ngNonBindable>revalidate</code>(<code ngNonBindable>private, max-age=0, must-revalidate</code>), <code ngNonBindable>noStore</code>(<code ngNonBindable>private, no-store</code>), <code ngNonBindable>immutable</code>(<code ngNonBindable>public, max-age=31536000, immutable</code>)</td></tr>
+        <tr><td><code ngNonBindable>qdNotModified(headers, &#123; etag?, lastModified? &#125;)</code></td><td><code ngNonBindable>If-None-Match</code>가 일치하면 true입니다(약한 비교, 목록 또는 <code ngNonBindable>*</code>). <code ngNonBindable>If-Modified-Since</code>는 <code ngNonBindable>If-None-Match</code>가 없을 때만 읽습니다</td></tr>
+        <tr><td><code ngNonBindable>qdSendCached(req, res, &#123; etag?, lastModified?, cacheControl, vary? &#125;, send)</code></td><td>헤더를 설정하고, 바뀐 것이 없으면(GET과 HEAD) 본문 없이 <code ngNonBindable>304</code>로 응답하며, 그렇지 않으면 <code ngNonBindable>send</code>를 호출합니다</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>qdSendCached(req, res, &#123; etag: qdEtag(body), cacheControl: QdCacheControl.revalidate &#125;, () =&gt; res.json(data));</code></pre>
+</div>
+<p>Console의 정적 파일, 플로와 잡의 스키마 라우트, 공개 콘텐츠 API가 이 헬퍼를 사용합니다. <code ngNonBindable>/qd/admin/assets/</code> 아래의 파일(해시가 붙은 이름)과 <code ngNonBindable>?v=</code> 해시로 요청한 Console 모듈은 <code ngNonBindable>immutable</code>이며, <code ngNonBindable>index.html</code>은 재검증 없이 캐시되지 않습니다.</p>
+<h2 id="response">응답 캐시</h2>
+<p><code ngNonBindable>qdResponseCache(&#123; cache, ttl, tags &#125;)</code>는 <strong>GET</strong> 또는 HEAD 라우트의 응답 전체를 저장하고, 만료되거나 태그가 삭제될 때까지 그대로 다시 내보냅니다.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>router.get('/articles', qdResponseCache(&#123; cache, ttl: 60, tags: ['content:articles'] &#125;), handler);</code></pre>
+</div>
+<p>캐시 적중 시에는 저장된 상태, 타입, 본문, <code ngNonBindable>ETag</code>, <code ngNonBindable>Cache-Control</code>, <code ngNonBindable>Vary</code>, <code ngNonBindable>Age</code>, <code ngNonBindable>X-Cache: HIT</code>로 응답하고, 조건이 일치하는 조건부 요청에는 <code ngNonBindable>304</code>로 응답합니다. 미스일 때는 <code ngNonBindable>X-Cache: MISS</code>로 응답합니다. 키는 <code ngNonBindable>http:GET:&lt;path&gt;?&lt;query sorted by name then value&gt;|&lt;values of the vary headers&gt;</code>입니다. <code ngNonBindable>Accept-Language</code>는 키를 달라지게 하지만, <code ngNonBindable>Accept-Encoding</code>은 절대 그렇지 않습니다(본문은 압축하지 않은 상태로 저장됩니다).</p>
+<h2 id="never">캐시하지 않는 것</h2>
+<p>한 사람의 응답이 다른 사람에게 전달되는 일을 막는 규칙입니다.</p>
+<ul>
+    <li><code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code>, <code ngNonBindable>X-Api-Key</code>가 있는 요청이나 로그인한 호출자의 요청은 캐시에 <strong>저장하지도, 캐시에서 내보내지도 않습니다</strong>. 그대로 통과하며 <code ngNonBindable>X-Cache</code> 헤더도 붙지 않습니다.</li>
+    <li>GET과 HEAD가 아닌 메서드.</li>
+    <li><code ngNonBindable>200</code>이 아닌 응답, 쿠키를 설정하는 응답, <code ngNonBindable>private</code>, <code ngNonBindable>no-store</code>, <code ngNonBindable>no-cache</code>인 응답, 항목 한도(1MB)보다 큰 응답.</li>
+</ul>
+<h2 id="public">공개 API 라우트</h2>
+<p>공개 API의 호출자는 호스트 토큰을 가지고 있으므로, 위의 규칙으로는 여기서 캐시가 절대 허용되지 않습니다. 공개 API 플러그인에는 전용 옵션이 있으며, 가드가 토큰을 확인하고 요청을 센 <strong>뒤에</strong> 둡니다.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// the guard's own option: the entry belongs to the token
+cli.app.get('/v1/rates', publicApi.guard('rates:read', &#123; cache: &#123; ttl: 60 &#125; &#125;), handler);
+// or, after every guard of the route
+cli.app.get('/v1/rates', publicApi.guard('rates:read'), publicApi.cached(&#123; ttl: 60, tags: ['rates'] &#125;), handler);</code></pre>
+</div>
+<ul>
+    <li>기본적으로 항목은 <strong>토큰</strong>에 속하며(토큰 id가 키에 포함됩니다), 따라서 한 호출자가 다른 호출자의 응답을 받는 일은 없습니다.</li>
+    <li><code ngNonBindable>shared: true</code>는 라우트의 모든 토큰에 항목 하나를 씁니다. 요청한 사람에 따라 응답이 달라지지 않는다고 직접 선언하는 것입니다.</li>
+    <li><code ngNonBindable>Cookie</code>가 있는 요청은 절대 캐시하지 않고, 토큰 id가 없는 요청도 절대 캐시하지 않습니다.</li>
+    <li>캐시보다 뒤에서 실행되는 가드가 있으면 저장하지 않습니다.</li>
+</ul>
+<h2 id="invalidate">무효화</h2>
+<p>항목에 태그를 붙이고, 데이터가 바뀔 때 그 태그를 삭제합니다. <code ngNonBindable>cache.deleteByTag('content:articles')</code>를 호출하거나, <code ngNonBindable>invalidateOn</code>으로 이벤트가 대신 삭제하게 할 수 있습니다. content 플러그인은 공개 엔드포인트에 <code ngNonBindable>content:articles</code>와 <code ngNonBindable>content:article:&lt;slug&gt;</code> 태그를 붙이고, 콘텐츠가 바뀔 때마다 이를 삭제합니다.</p>
+<h2 id="python">Python 예제</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_abstractions import QdCacheControl, QdResponseCacheMiddleware, qd_etag, qd_send_cached
+
+@app.get("/rates")
+async def rates(request: Request, response: Response):
+    body = load_rates()
+    if await qd_send_cached(request, response, etag=qd_etag(json.dumps(body)), cache_control=QdCacheControl.REVALIDATE, send=lambda: None):
+        return Response(status_code=304, headers=dict(response.headers))   # nothing changed: no body
+    return body
+
+# The response cache is an ASGI middleware: it stores the GET answers its match function accepts
+app.add_middleware(QdResponseCacheMiddleware, cache=cache, ttl=60, tags=["content:articles"], match=lambda r: r["path"].startswith("/articles"))</code></pre>
+</div>
+<p>규칙은 같습니다. <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code>, <code ngNonBindable>X-Api-Key</code>가 있는 요청은 저장하지 않으며, <code ngNonBindable>X-Cache: HIT</code> 또는 <code ngNonBindable>MISS</code>로 응답합니다. Python 공개 API 플러그인의 가드에는 아직 캐시 옵션이 없습니다.</p>
+<h2 id="dotnet">.NET</h2>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// ETag and 304: QdHttpCache.Etag, WeakEtag, NotModified; Cache-Control values in QdCacheControl
+// The response cache keeps the GET and HEAD answers of a route, never one with a credential
+[HttpGet("/articles")]
+[QdResponseCache(Ttl = 60, Tags = ["content:articles"])]
+public IActionResult Articles() =&gt; Ok(LoadArticles());</code></pre>
+</div>
+<p>규칙은 같습니다. <code ngNonBindable>[QdResponseCache]</code>는 <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code>, <code ngNonBindable>X-Api-Key</code>가 있는 요청이나 로그인한 호출자의 요청을 저장하지도 내보내지도 않고, 쿠키가 없는 200 응답만 보관하며, <code ngNonBindable>X-Cache: HIT</code> 또는 <code ngNonBindable>MISS</code>와 <code ngNonBindable>Age</code>로 응답합니다. 공개 API 액션은 <code ngNonBindable>[RequirePublicApi("rates:read", CacheSeconds = 60, CacheTags = ["rates"])]</code>로 캐시를 켭니다(<code ngNonBindable>CacheShared</code>가 아니면 토큰마다 항목 하나). 캐시 키와 위의 규칙은 세 서버 모두에서 공통 테스트 벡터로 검증됩니다.</p>

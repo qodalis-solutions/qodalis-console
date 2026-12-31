@@ -1,0 +1,97 @@
+<!-- source: c4c30760d12a71fa -->
+<h1>L'API della cache</h1>
+<p>In un plugin la cache è <code ngNonBindable>context.cache</code>: è già il namespace dell'id del plugin. L'host la ottiene dal server (<code ngNonBindable>createQdServer().cache</code>) ed è il servizio di plugin <code ngNonBindable>cache</code>.</p>
+<h2 id="methods">Metodi</h2>
+<table>
+    <thead>
+        <tr><th>Metodo</th><th>Cosa fa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>get&lt;T&gt;(key)</code></td><td>Il valore, oppure <code ngNonBindable>undefined</code> se non c'è (<code ngNonBindable>null</code> è un valore)</td></tr>
+        <tr><td><code ngNonBindable>set(key, value, options?)</code></td><td>Salva un valore. Se il valore non si può convertire in JSON, <code ngNonBindable>set</code> lancia un errore</td></tr>
+        <tr><td><code ngNonBindable>delete(key)</code></td><td>Elimina una chiave; risponde se esisteva</td></tr>
+        <tr><td><code ngNonBindable>getOrCreate&lt;T&gt;(key, factory, options?)</code></td><td>Il valore, oppure esegue <code ngNonBindable>factory</code>, salva il risultato e lo restituisce</td></tr>
+        <tr><td><code ngNonBindable>deleteByTag(tag)</code></td><td>Elimina ogni voce con quel tag; risponde quante</td></tr>
+        <tr><td><code ngNonBindable>deleteByPrefix(prefix)</code></td><td>Elimina ogni chiave che inizia con il prefisso</td></tr>
+        <tr><td><code ngNonBindable>namespace(name)</code></td><td>Una vista in cui chiavi, prefissi e tag hanno come prefisso <code ngNonBindable>name:</code></td></tr>
+        <tr><td><code ngNonBindable>invalidateOn(pattern, tags)</code></td><td>Quando un evento (in broadcast) corrisponde, elimina i tag che la funzione restituisce. Risponde con una funzione che lo ferma</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const cache = context.cache;
+
+await cache.set('rates:EUR', rates, &#123; ttl: 600, tags: ['rates'] &#125;);
+const hit = await cache.get&lt;Rates&gt;('rates:EUR');                // undefined: not there
+await cache.deleteByTag('rates');                               // also deleteByPrefix('rates:'), delete(key)
+
+// Delete the 'rates' tag whenever a rates event arrives
+cache.invalidateOn('rates:*', (event) =&gt; ['rates']);</code></pre>
+</div>
+<h2 id="options">Opzioni</h2>
+<table>
+    <thead>
+        <tr><th>Opzione</th><th>Significato</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ttl</code></td><td>Secondi di vita. Predefinito: <code ngNonBindable>QD_CACHE_DEFAULT_TTL</code> (300). <code ngNonBindable>0</code> o meno: non viene salvato</td></tr>
+        <tr><td><code ngNonBindable>slidingTtl</code></td><td>Secondi. Ogni lettura sposta la scadenza, ma mai oltre <code ngNonBindable>ttl</code> dalla scrittura</td></tr>
+        <tr><td><code ngNonBindable>tags</code></td><td>Fino a 16 tag (ognuno segue la regola delle chiavi). Con più di 16, <code ngNonBindable>set</code> lancia un errore: nulla viene tagliato</td></tr>
+        <tr><td><code ngNonBindable>staleWhileRevalidate</code></td><td>Secondi dopo la scadenza in cui <code ngNonBindable>getOrCreate</code> risponde ancora con il vecchio valore e lo aggiorna una sola volta</td></tr>
+    </tbody>
+</table>
+<h2 id="flight"><code ngNonBindable>getOrCreate</code> e single flight</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123;
+    ttl: 600,
+    staleWhileRevalidate: 60,
+&#125;);</code></pre>
+</div>
+<p>Quando molti chiamanti chiedono nello stesso momento la stessa chiave mancante, la factory viene eseguita <strong>una volta sola</strong> e tutti ricevono il risultato. Questo è il single flight, e protegge ciò che sta dietro, lento com'è, da una valanga di richieste. I dettagli:</p>
+<ul>
+    <li>Con uno store condiviso (Redis) il primo chiamante prende anche un lock nello store, per al massimo 10 secondi. Un chiamante che ha atteso il lock rilegge la chiave prima di eseguire la propria factory.</li>
+    <li>Una factory che lancia un errore non mette <strong>nulla</strong> in cache. Ogni chiamante in attesa riceve l'errore.</li>
+    <li>Una factory che non ha finito dopo <code ngNonBindable>factoryTimeout</code> (predefinito 30 secondi) fa fallire i suoi chiamanti con un timeout e libera la chiave.</li>
+    <li>Ogni chiamante dello stesso flight riceve <strong>una propria copia</strong> del valore.</li>
+    <li>Con <code ngNonBindable>staleWhileRevalidate</code>, un chiamante dentro la finestra riceve subito il vecchio valore, mentre un solo aggiornamento gira in background. Un aggiornamento fallito mantiene il vecchio valore fino alla fine della finestra e non viene ritentato per 30 secondi.</li>
+</ul>
+<h2 id="stale">Non salvare risposte obsolete dopo un'eliminazione</h2>
+<p>Un valore letto prima di un'invalidazione non viene salvato dopo di essa. Ogni cache conta le eliminazioni per namespace e <code ngNonBindable>getOrCreate</code> controlla il conteggio prima di salvare. Così una factory lenta, partita prima di <code ngNonBindable>deleteByTag</code>, non può rimettere il vecchio valore.</p>
+<h2 id="counters">Contatori</h2>
+<p>Per namespace: <code ngNonBindable>hits</code>, <code ngNonBindable>misses</code>, <code ngNonBindable>sets</code>, <code ngNonBindable>evictions</code>, <code ngNonBindable>rejected</code>, più il numero di esecuzioni della factory e il loro tempo. Sono per processo e si azzerano all'avvio.</p>
+<h2 id="contract">In Python e .NET</h2>
+<p>Il contratto è lo stesso: valori JSON, le stesse opzioni, le stesse regole per chiavi e namespace. I nomi seguono ciascun linguaggio. In Python, <code ngNonBindable>get</code> restituisce la sentinella <code ngNonBindable>CACHE_MISS</code> quando la chiave non c'è, perché <code ngNonBindable>None</code> è un valore. In .NET, <code ngNonBindable>GetAsync&lt;T&gt;</code> restituisce <code ngNonBindable>QdCacheResult&lt;T&gt;</code> con <code ngNonBindable>Found</code> e <code ngNonBindable>Value</code>.</p>
+<h2 id="python">Esempio in Python</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions.cache import CACHE_MISS, QdCacheOptions
+
+cache = context.cache
+
+await cache.set("rates:EUR", rates, QdCacheOptions(ttl=600, tags=["rates"]))
+hit = await cache.get("rates:EUR")                 # CACHE_MISS: not there (None is a value)
+value = await cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, stale_while_revalidate=60))
+await cache.delete_by_tag("rates")                 # also delete_by_prefix("rates:"), delete(key)
+
+# Delete the "rates" tag whenever a rates event arrives
+cache.invalidate_on("rates:*", lambda event: ["rates"])</code></pre>
+</div>
+<p>Le opzioni sono <code ngNonBindable>ttl</code>, <code ngNonBindable>sliding_ttl</code>, <code ngNonBindable>tags</code>, <code ngNonBindable>stale_while_revalidate</code> e <code ngNonBindable>factory_timeout</code>. L'host ottiene la cache da <code ngNonBindable>create_qd_server().cache</code>.</p>
+<h2 id="dotnet">Esempio in .NET</h2>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>using Qodalis.Server.Abstractions.Cache;
+
+// IQdCache is registered by AddQd; a plugin takes its own namespace
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
+
+await cache.SetAsync("rates:EUR", rates, new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+var hit = await cache.GetAsync&lt;Rates&gt;("rates:EUR");          // hit.Found, hit.Value
+var value = await cache.GetOrCreateAsync("rates:EUR", () =&gt; FetchRatesAsync(), new QdCacheOptions &#123; Ttl = 600 &#125;);
+await cache.DeleteByTagAsync("rates");                       // also DeleteByPrefixAsync, DeleteAsync
+
+// Delete the "rates" tag whenever a rates event arrives
+cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);</code></pre>
+</div>
+<p>Le opzioni sono <code ngNonBindable>Ttl</code>, <code ngNonBindable>SlidingTtl</code>, <code ngNonBindable>Tags</code> e la finestra stale-while-revalidate. Le altre copie dello stesso deployment ricevono la cache, in ogni linguaggio, tramite <a routerLink="/docs/cache/one-mechanism">il meccanismo unico</a>.</p>

@@ -1,0 +1,176 @@
+<!-- source: 085a0b1dbe1f5553 -->
+<h1>Definiții de flow</h1>
+<p>Un singur model pentru Consolă, API, YAML și cod. Un <strong>flux</strong> este o înregistrare (un nume, un titlu, o descriere, dacă este activat, de unde vine) care conține o <strong>definiție-ciornă</strong> pe care o editezi și <strong>versiuni publicate</strong> care rulează. <strong>Definiția</strong> este graful: declanșatorul, pașii, legăturile dintre ei și setările fluxului în ansamblu. Serverul o stochează ca JSON, într-o singură formă canonică. <a routerLink="/docs/flows/yaml">YAML</a> este felul de a o scrie de mână; se citește în aceeași formă și se scrie înapoi din ea.</p>
+<p>Pagina aceasta explică părțile. Pentru tipurile de pași și setările lor vezi <a routerLink="/docs/flows/steps">Pași</a>, pentru declanșatoare <a routerLink="/docs/flows/triggers">Declanșatoare</a>.</p>
+<h2 id="the-flow-record">Înregistrarea fluxului</h2>
+<table>
+    <thead>
+        <tr><th>Câmp</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>Identitatea, unică. Litere mici, cifre și <code ngNonBindable>-</code>, începând cu o literă, cel mult 60 de caractere: <code ngNonBindable>^[a-z][a-z0-9-]&#123;0,59&#125;$</code>. Nu poate fi unul dintre <code ngNonBindable>steps</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>schema</code>, <code ngNonBindable>yaml</code>, <code ngNonBindable>import</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>actions</code>, <code ngNonBindable>tasks</code>, <code ngNonBindable>hooks</code> sau <code ngNonBindable>validate</code>, care sunt rute ale API-ului. API-ul primește numele oriunde primește un id.</td></tr>
+        <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code></td><td>Apar în liste. Cel mult 200, respectiv 2000 de caractere. Nu sunt versionate: dacă schimbi doar titlul, nu rămâne nimic de publicat.</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>Dacă declanșatoarele <em>automate</em> (eveniment, program, webhook) pornesc rulări. Un flux are nevoie de o versiune publicată ca să poată fi activat. O rulare manuală nu are nevoie de asta.</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>ui</code> pentru un flux făcut în Consolă, în API sau prin import; <code ngNonBindable>code</code> pentru un flux pe care îl deține un fișier, un folder, un pachet sau codul (doar pentru citire, vezi <a routerLink="/docs/flows/files-and-code">Flow-uri din fișiere și cod</a>).</td></tr>
+        <tr><td><code ngNonBindable>draft</code>, <code ngNonBindable>draftRevision</code></td><td>Definiția pe care o editezi și un contor care crește la fiecare salvare (vezi mai jos ciorna, versiunile și publicarea).</td></tr>
+        <tr><td><code ngNonBindable>publishedVersion</code></td><td>Numărul versiunii care rulează sau niciunul.</td></tr>
+    </tbody>
+</table>
+<h2 id="the-shape">Forma unei definiții</h2>
+<p>Forma stocată (schema 1). Este ce trimite și ce primește API-ul în <code ngNonBindable>definition</code>, ce conține o versiune și ce dai codului care construiește un flux dintr-un obiect:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "schema": 1,
+  "nodes": [
+    &#123; "id": "trigger", "type": "trigger.event", "name": "Order created",
+      "config": &#123; "event": "store:order.created", "filter": "data.total &gt; 100" &#125;,
+      "position": &#123; "x": 0, "y": 0 &#125; &#125;,
+    &#123; "id": "tell", "type": "action.command", "config": &#123; "command": "echo &#123;&#123; trigger.data.id &#125;&#125;" &#125;,
+      "policy": &#123; "retries": 2, "retryDelay": "30s", "retryStrategy": "exponential", "timeout": "1m", "onError": "fail" &#125; &#125;
+  ],
+  "edges": [ &#123; "id": "e1", "from": "trigger", "to": "tell", "port": "out" &#125; ],
+  "variables": &#123; "region": "eu" &#125;,
+  "permissions": ["commands:execute"],
+  "limits": &#123; "maxConcurrentRuns": 10, "overlap": "queue" &#125;
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Cheie</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>schema</code></td><td>Întotdeauna <code ngNonBindable>1</code>.</td></tr>
+        <tr><td><code ngNonBindable>nodes</code></td><td>Declanșatorul și pașii. Fiecare nod are un <code ngNonBindable>id</code>, un <code ngNonBindable>type</code> și un <code ngNonBindable>config</code> (mereu prezent, <code ngNonBindable>&#123;&#125;</code> când e gol) și, opțional, un <code ngNonBindable>name</code> de afișare, o <code ngNonBindable>position</code> pe pânză, o <code ngNonBindable>lane</code> și o <code ngNonBindable>policy</code>.</td></tr>
+        <tr><td><code ngNonBindable>edges</code></td><td>Legăturile (mereu prezente, <code ngNonBindable>[]</code> când sunt goale): <code ngNonBindable>id</code>, <code ngNonBindable>from</code> (un id de nod), <code ngNonBindable>port</code> (un port al nodului respectiv), <code ngNonBindable>to</code> (un id de nod).</td></tr>
+        <tr><td><code ngNonBindable>variables</code></td><td>Un obiect: valoarea de pornire a lui <code ngNonBindable>vars</code> în fiecare rulare.</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>Permisiunile cu care rulează fluxul.</td></tr>
+        <tr><td><code ngNonBindable>runners</code></td><td>Cine poate porni fluxul manual.</td></tr>
+        <tr><td><code ngNonBindable>limits</code></td><td>Câte rulări se pot suprapune și pune în coadă.</td></tr>
+    </tbody>
+</table>
+<p>La fiecare salvare serverul scrie <strong>forma canonică</strong>: nodul declanșator primul, iar celelalte noduri în ordinea dată; legăturile ordonate după poziția nodului lor <code ngNonBindable>from</code>, apoi după ordinea porturilor lui, cu id-urile <code ngNonBindable>e1</code>, <code ngNonBindable>e2</code> și așa mai departe; și fără valori implicite (un membru al politicii egal cu valoarea lui implicită, <code ngNonBindable>variables</code> goale, <code ngNonBindable>permissions</code> goale și limitele egale cu cele implicite sunt omise). Valorile din <code ngNonBindable>config</code> al unui nod rămân așa cum le-ai scris. Salvarea unei definiții canonice nu schimbă nimic. Ordinea cheilor unui obiect nu face parte din contract.</p>
+<h2 id="steps">Pași</h2>
+<p>Un <strong>pas</strong> este un nod care nu e declanșatorul. <code ngNonBindable>type</code> arată ce face (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>, <code ngNonBindable>human.task</code>, <code ngNonBindable>messaging.send</code>, ...), iar <code ngNonBindable>config</code> conține setările tipului respectiv. Setările care sunt text pot conține <code ngNonBindable>&#123;&#123; expresii &#125;&#125;</code> pe care serverul le completează când rulează pasul. Lista tipurilor este un <strong>registru</strong> la care adaugă pluginurile: Consola își construiește paleta și formularele din ce răspunde serverul (<code ngNonBindable>GET /steps</code>) în acel moment. Vezi <a routerLink="/docs/flows/steps">Pași</a>.</p>
+<ul>
+    <li><strong>Id-ul nodului.</strong> Unic în flux, litere mici, cifre și <code ngNonBindable>_</code>, începând cu o literă, cel mult 40 de caractere: <code ngNonBindable>^[a-z][a-z0-9_]&#123;0,39&#125;$</code>. Id-ul declanșatorului este mereu <code ngNonBindable>trigger</code>, iar niciun alt nod nu îl poate folosi. În Consolă poți schimba id-ul unui nod până la prima salvare a fluxului.</li>
+    <li><strong>Numele.</strong> Un nume de afișare opțional, cel mult 80 de caractere.</li>
+    <li><strong>Culoarul (lane).</strong> Un text scurt opțional (1 până la 40 de caractere) care numește rolul ce face pasul, de exemplu <em>Finance</em>. Consola desenează nodurile unui culoar pe aceeași bandă. Nu are niciun efect asupra rulării.</li>
+    <li><strong>Poziția.</strong> Opțional <code ngNonBindable>&#123; x, y &#125;</code>. O definiție fără poziții este aranjată automat în constructor.</li>
+    <li><strong>Exact un declanșator,</strong> un nod al cărui tip face parte din grupul <code ngNonBindable>trigger</code>.</li>
+</ul>
+<h2 id="ports-and-wiring">Porturi și legături</h2>
+<p>Un pas se încheie printr-un <strong>port</strong>; o <strong>legătură</strong> (edge) unește un port cu nodul următor.</p>
+<ul>
+    <li>Porturile sunt cele ale tipului: <code ngNonBindable>out</code> pentru majoritatea pașilor, <code ngNonBindable>true</code> și <code ngNonBindable>false</code> pentru un <code ngNonBindable>if</code>, câte un <code ngNonBindable>case:&lt;key&gt;</code> pentru fiecare caz plus <code ngNonBindable>default</code> pentru un <code ngNonBindable>switch</code>, <code ngNonBindable>each</code> și <code ngNonBindable>done</code> pentru un <code ngNonBindable>loop</code>, câte unul pentru fiecare rezultat al unei sarcini și așa mai departe. Orice pas, în afară de <code ngNonBindable>control.end</code> și <code ngNonBindable>control.fail</code>, are și portul <code ngNonBindable>error</code>.</li>
+    <li>Cel mult <strong>o legătură pe port</strong>. Nicio legătură nu poate intra în declanșator. O legătură nu poate numi un nod sau un port care nu există.</li>
+    <li>Un port <strong>fără legătură încheie rularea acolo</strong> (o rulare se termină când ultimul ei jeton nu mai are încotro).</li>
+    <li>Portul <code ngNonBindable>error</code> este unde merge un pas care eșuează, când politica lui spune <code ngNonBindable>branch</code>. Vezi „Politica” mai jos.</li>
+    <li>Un <strong>ciclu</strong> (o cale care duce înapoi la un pas prin care a trecut deja) este permis doar dacă trece printr-o așteptare, o sarcină, o așteptare de eveniment sau o buclă. Bucla este singurul ciclu permis fără așteptare. Altfel validarea raportează <code ngNonBindable>cycle_without_wait</code>, pentru că un asemenea flux s-ar învârti în gol.</li>
+</ul>
+<p>În YAML legăturile nu se scriu ca listă: rezultă din <code ngNonBindable>next</code>, <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>cases</code> și <code ngNonBindable>on_error</code> și din ordinea pașilor. Vezi <a routerLink="/docs/flows/yaml">legăturile în YAML</a>.</p>
+<h2 id="policy">Politica: reîncercări, timeout și erori</h2>
+<p>Orice pas, în afară de un declanșator, poate avea o <code ngNonBindable>policy</code>. Un declanșator cu politică este o problemă de tip <code ngNonBindable>invalid_field</code>.</p>
+<table>
+    <thead>
+        <tr><th>Cheie (YAML)</th><th>Valori</th><th>Implicit</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>retries</code> (<code ngNonBindable>retry.times</code>)</td><td>Un număr întreg, de la 0 la 10</td><td>0</td></tr>
+        <tr><td><code ngNonBindable>retryDelay</code> (<code ngNonBindable>retry.delay</code>)</td><td>O durată, de la <code ngNonBindable>1s</code> la <code ngNonBindable>1h</code></td><td><code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>retryStrategy</code> (<code ngNonBindable>retry.strategy</code>)</td><td><code ngNonBindable>fixed</code>, <code ngNonBindable>linear</code>, <code ngNonBindable>exponential</code></td><td><code ngNonBindable>fixed</code></td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>O durată, de la <code ngNonBindable>1s</code> la <code ngNonBindable>1h</code>. Un pas care durează mai mult eșuează cu <code ngNonBindable>step_timeout</code></td><td><code ngNonBindable>5m</code>; <code ngNonBindable>30s</code> pentru un pas HTTP</td></tr>
+        <tr><td><code ngNonBindable>onError</code> (<code ngNonBindable>on_error</code>)</td><td><code ngNonBindable>fail</code>, <code ngNonBindable>continue</code>, <code ngNonBindable>branch</code></td><td><code ngNonBindable>branch</code> când o legătură pleacă din portul <code ngNonBindable>error</code>, altfel <code ngNonBindable>fail</code></td></tr>
+    </tbody>
+</table>
+<p>O <strong>durată</strong> este un număr și o unitate: <code ngNonBindable>ms</code>, <code ngNonBindable>s</code>, <code ngNonBindable>m</code>, <code ngNonBindable>h</code> sau <code ngNonBindable>d</code> (<code ngNonBindable>90s</code>, <code ngNonBindable>5m</code>, <code ngNonBindable>1.5h</code>).</p>
+<p>Când un pas eșuează și mai are reîncercări, rularea așteaptă și îl încearcă din nou, cu aceeași <em>cheie de idempotență</em> (ca un pas care apelează un serviciu de două ori să poată evita să facă munca de două ori). Așteptarea este întârzierea <em>d</em> pentru <code ngNonBindable>fixed</code>, <em>d</em> înmulțit cu numărul încercării pentru <code ngNonBindable>linear</code> și <em>d</em> înmulțit cu 2 la puterea (încercarea minus 1) pentru <code ngNonBindable>exponential</code>, dar niciodată mai mult de o oră. Un pas cu configurație greșită (<code ngNonBindable>config_error</code>), fără permisiune (<code ngNonBindable>permission_denied</code>) sau al cărui plugin a dispărut (<code ngNonBindable>step_unavailable</code>) nu este reîncercat niciodată. Când reîncercările s-au terminat, hotărăște <code ngNonBindable>onError</code>: <code ngNonBindable>fail</code> încheie rularea ca <code ngNonBindable>failed</code>, cu eroarea pasului, <code ngNonBindable>continue</code> merge mai departe pe <code ngNonBindable>out</code>, iar <code ngNonBindable>branch</code> merge pe <code ngNonBindable>error</code>. Pe o ramură de eroare, expresia <code ngNonBindable>run.error</code> conține <code ngNonBindable>&#123; step, code, message &#125;</code> ale eșecului.</p>
+<h2 id="variables">Variabile</h2>
+<p><code ngNonBindable>variables</code> este un obiect JSON. Fiecare rulare pornește cu o copie a lui, ca <code ngNonBindable>vars</code>; pașii o schimbă (pasul <code ngNonBindable>set</code>, cursorul unei bucle), iar pașii următori o citesc cu <code ngNonBindable>&#123;&#123; vars.name &#125;&#125;</code>. O variabilă este locală rulării. Vezi <a routerLink="/docs/flows/expressions">Expresii</a>.</p>
+<h2 id="permissions">Permisiunile pe care le listează un flux</h2>
+<p>Un flux nu rulează cu identitatea persoanei care l-a pornit. Rulează cu propria identitate, <code ngNonBindable>flow:&lt;name&gt;</code>, care deține exact permisiunile din lista <code ngNonBindable>permissions</code> a definiției și nimic altceva.</p>
+<ul>
+    <li>Fiecare <strong>tip de pas</strong> declară permisiunile de care are nevoie (<code ngNonBindable>http:request</code> pentru un apel HTTP, <code ngNonBindable>messaging:send</code> pentru <code ngNonBindable>messaging.send</code>, <code ngNonBindable>jobs:manage</code> pentru <code ngNonBindable>jobs.trigger</code>, ...). Fluxul trebuie să le listeze: un pas a cărui permisiune nu este acoperită dă o problemă <code ngNonBindable>missing_permission</code>, care numește toate permisiunile lipsă.</li>
+    <li>Un pas de tip <strong>comandă</strong> este verificat și el față de listă: pe lângă <code ngNonBindable>commands:execute</code> sunt necesare permisiunile proprii ale comenzii (se cunosc la validare când textul comenzii nu conține <code ngNonBindable>&#123;&#123; &#125;&#125;</code> și se verifică din nou la rulare).</li>
+    <li>Fiecare nume trebuie să existe în catalogul de permisiuni al serverului, altfel problema este <code ngNonBindable>unknown_permission</code>.</li>
+    <li><strong>Publicarea este păzită.</strong> Poți publica (sau importa cu <code ngNonBindable>enabled: true</code>) doar un flux ale cărui permisiuni listate le deții <em>tu</em>; altfel 403 <code ngNonBindable>permission_escalation</code> le numește pe cele care îți lipsesc. Nu poți da unui flux mai multă putere decât ai tu. Un flux care vine dintr-un fișier sau din cod este configurația proprie a gazdei și nu se verifică.</li>
+</ul>
+<p>Vezi <a routerLink="/docs/flows/permissions">Permisiuni</a> pentru permisiunile <code ngNonBindable>flows:*</code> ale oamenilor care folosesc fluxurile.</p>
+<h2 id="runners">Cine poate rula (runners)</h2>
+<p><code ngNonBindable>runners</code> limitează cine poate porni fluxul <em>manual</em>: un obiect cu <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> și/sau o <code ngNonBindable>permission</code>. Gol înseamnă oricine are <code ngNonBindable>flows:run</code>, iar <code ngNonBindable>flows:admin</code> îl poate porni întotdeauna. Declanșatoarele (evenimente, programe, webhook-uri) nu se verifică. Un job de tip <code ngNonBindable>flow</code>, o acțiune proprie și un pas <code ngNonBindable>run_flow</code> se verifică <em>la salvare</em> (persoana care salvează trebuie să aibă voie să pornească fluxul țintă), nu la rulare. API-ul răspunde cu <code ngNonBindable>canRun</code> pentru cel care apelează, ca un ecran să poată ascunde butonul Rulează.</p>
+<h2 id="limits">Limite</h2>
+<p><code ngNonBindable>limits</code> apără serverul și fluxul de un val de porniri, de exemplu un eveniment care se declanșează de o sută de ori pe secundă.</p>
+<table>
+    <thead>
+        <tr><th>Cheie (YAML)</th><th>Valori</th><th>Implicit</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code> (<code ngNonBindable>max_concurrent_runs</code>)</td><td>1 până la 100</td><td>10</td><td>Câte rulări ale acestui flux merg în același timp.</td></tr>
+        <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code>, <code ngNonBindable>skip</code></td><td><code ngNonBindable>queue</code></td><td>Ce face o pornire când merg deja <code ngNonBindable>maxConcurrentRuns</code> rulări. <code ngNonBindable>queue</code>: rularea așteaptă la coadă (<code ngNonBindable>queued</code>) un loc. <code ngNonBindable>skip</code>: pornirea este aruncată; o rulare manuală răspunde 409 <code ngNonBindable>flow_busy</code>.</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code> (<code ngNonBindable>max_queued</code>)</td><td>1 până la 100000</td><td>1000</td><td>O pornire, când atâtea rulări ale fluxului așteaptă, este aruncată (o rulare manuală răspunde <code ngNonBindable>flow_busy</code>).</td></tr>
+    </tbody>
+</table>
+<p>Pornirile aruncate se numără pe flux și apar în Consolă ca un singur element care cere atenție (de exemplu „big-orders a aruncat 1.240 de porniri în ultima oră”), nu câte o linie de jurnal pentru fiecare. Numărul este exact într-un singur proces și aproximativ pe mai multe instanțe de server.</p>
+<p>Serverul are și setări care limitează toate fluxurile: <code ngNonBindable>maxRunSeconds</code> (o rulare care a fost <em>activă</em> mai mult de atât se încheie cu <code ngNonBindable>timed_out</code>; așteptarea nu se consumă din ea), <code ngNonBindable>maxRunDays</code> (o rulare mai veche de atât, cu tot cu așteptări, se încheie cu <code ngNonBindable>timed_out</code>), <code ngNonBindable>maxRunSteps</code> și <code ngNonBindable>runRetentionDays</code>. Vezi <a routerLink="/docs/flows/runs">Rulări</a>.</p>
+<h2 id="size-limits">Limite de mărime</h2>
+<table>
+    <thead>
+        <tr><th>Ce</th><th>Limita</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Noduri într-o definiție (declanșatorul se numără)</td><td>200</td></tr>
+        <tr><td>Legături într-o definiție</td><td>400</td></tr>
+        <tr><td>O definiție ca JSON</td><td>256 KB</td></tr>
+        <tr><td>Un text YAML de verificat sau importat (corpul cererilor <code ngNonBindable>/yaml/check</code>, <code ngNonBindable>/yaml</code> și <code ngNonBindable>/import</code>)</td><td>256 KB</td></tr>
+        <tr><td>Titlu, descriere, notă de publicare</td><td>200, 2000 și 500 de caractere</td></tr>
+        <tr><td>Numele de afișare al unui nod, culoarul</td><td>80 și 40 de caractere</td></tr>
+    </tbody>
+</table>
+<p>O definiție care depășește primele trei limite primește o singură problemă, <code ngNonBindable>too_large</code>, și nu i se mai face nicio altă verificare.</p>
+<h2 id="draft-and-publish">Ciorna, versiunile și publicarea</h2>
+<ul>
+    <li><strong>Ciorna.</strong> Definiția pe care o editezi. Salvarea trimite <code ngNonBindable>expectedRevision</code>-ul pe care l-ai încărcat; dacă a salvat altcineva între timp, serverul răspunde 409 <code ngNonBindable>conflict</code> cu revizia curentă, iar Consola îți păstrează copia locală și oferă <em>Reîncarcă</em> sau <em>Suprascrie</em>. O ciornă se poate salva cu probleme de validare (se întorc ca <code ngNonBindable>issues</code>); este refuzată doar când nu poate fi folosită deloc (nu este schema 1, lipsesc listele de noduri și de legături, depășește o limită de mărime).</li>
+    <li><strong>Publicarea.</strong> Validează ciorna, apoi o copiază ca următoarea <strong>versiune</strong> numerotată, cu o notă opțională. Este refuzată când ciorna are o problemă de tip <em>error</em> (400 <code ngNonBindable>invalid_definition</code>, cu problemele), când este egală cu versiunea publicată (400 <code ngNonBindable>nothing_to_publish</code>) sau când îți lipsește o permisiune listată (403 <code ngNonBindable>permission_escalation</code>). Cere <code ngNonBindable>flows:publish</code>.</li>
+    <li><strong>Versiunile sunt fixate.</strong> O rulare execută versiunea cu care a pornit. Publicarea nu schimbă niciodată o rulare în curs. <em>Restaurează</em> copiază o versiune veche în ciornă (o revizie nouă); apoi o publici ca versiune nouă.</li>
+    <li><strong>Rulează ciorna.</strong> O rulare manuală poate folosi ciorna (<code ngNonBindable>--draft</code>, <em>Rulează ciorna</em>, <code ngNonBindable>"version": "draft"</code>) ca să testezi o schimbare înainte de publicare; cere <code ngNonBindable>flows:edit</code>. Rularea păstrează o copie a ciornei și este înregistrată ca versiunea 0.</li>
+    <li><strong><code ngNonBindable>hasDraftChanges</code>.</strong> Adevărat când ciorna canonică diferă de definiția publicată (sau nu este publicat nimic).</li>
+    <li><strong>Activare și dezactivare.</strong> Separate de publicare: un flux publicat nu este pornit de declanșatoarele lui până nu este activat. Activarea unui flux nepublicat dă 400 <code ngNonBindable>not_published</code>.</li>
+</ul>
+<h2 id="validation">Validare</h2>
+<p>Serverul validează o definiție când apeși Validează, când publici, când imporți sau când trimiți YAML la verificat. <code ngNonBindable>POST /flows/&#123;id&#125;/validate</code>, <code ngNonBindable>flows validate &lt;name&gt;</code> și instrumentul MCP <code ngNonBindable>flows_validate</code> răspund cu <code ngNonBindable>&#123; valid, issues &#125;</code>. O <strong>problemă</strong> (issue) arată așa:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "nodeId": "tell", "field": "policy.retries", "code": "invalid_field",
+  "message": "policy.retries must be a whole number from 0 to 10", "severity": "error" &#125;</code></pre>
+</div>
+<p><code ngNonBindable>nodeId</code> sau <code ngNonBindable>edgeId</code> spun unde; <code ngNonBindable>field</code> numește setarea cu pricina (o cale cu puncte sub primul nivel, precum <code ngNonBindable>values.text</code> sau <code ngNonBindable>headers.Accept</code>, ori <code ngNonBindable>policy.retries</code>, <code ngNonBindable>policy.retryDelay</code>, <code ngNonBindable>policy.retryStrategy</code>, <code ngNonBindable>policy.timeout</code>, <code ngNonBindable>policy.onError</code>); o problemă despre flux în ansamblu nu are nod, iar câmpul este <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code>, <code ngNonBindable>limits.maxConcurrentRuns</code>, <code ngNonBindable>limits.overlap</code> sau <code ngNonBindable>limits.maxQueued</code>. O definiție este <strong>validă</strong> când nu are nicio problemă de severitate <code ngNonBindable>error</code>; un <code ngNonBindable>warning</code> nu blochează nimic.</p>
+<table>
+    <thead>
+        <tr><th>Cod</th><th>Severitate</th><th>Când</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_trigger</code></td><td>error</td><td>Niciun nod nu este declanșator.</td></tr>
+        <tr><td><code ngNonBindable>many_triggers</code></td><td>error</td><td>Mai mult de un declanșator (raportat pe fiecare în plus).</td></tr>
+        <tr><td><code ngNonBindable>invalid_id</code></td><td>error</td><td>Id-ul unui nod nu respectă tiparul; un declanșator al cărui id nu este <code ngNonBindable>trigger</code>; alt nod numit <code ngNonBindable>trigger</code>.</td></tr>
+        <tr><td><code ngNonBindable>duplicate_id</code></td><td>error</td><td>Un id de nod sau de legătură este folosit de două ori (raportat pe al doilea).</td></tr>
+        <tr><td><code ngNonBindable>unknown_type</code></td><td>error</td><td>Tipul pasului nu este în registru sau pluginul lui nu este instalat ori este oprit.</td></tr>
+        <tr><td><code ngNonBindable>unknown_node</code></td><td>error</td><td>O legătură pleacă dintr-un nod sau intră într-un nod care nu există.</td></tr>
+        <tr><td><code ngNonBindable>unknown_port</code></td><td>error</td><td>O legătură pleacă dintr-un port pe care nodul nu îl are, o a doua legătură pleacă din același port sau o legătură intră în declanșator.</td></tr>
+        <tr><td><code ngNonBindable>missing_field</code></td><td>error</td><td>O setare obligatorie lipsește, este null sau este un șir gol. Un <code ngNonBindable>wait</code> fără <code ngNonBindable>duration</code> și fără <code ngNonBindable>until</code> dă <code ngNonBindable>missing_field</code> pe <code ngNonBindable>duration</code>.</td></tr>
+        <tr><td><code ngNonBindable>invalid_field</code></td><td>error</td><td>O setare sau o valoare de politică de tip greșit, în afara listei sau a intervalului ei, ori o durată, un cron sau un fus orar greșit; o politică pe un declanșator; o așteptare de peste 30 de zile; un nume de peste 80 de caractere; <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code> sau <code ngNonBindable>limits</code> de tip greșit. O setare care conține <code ngNonBindable>&#123;&#123; &#125;&#125;</code> nu i se verifică aici formatul, ci după completare, când rulează pasul.</td></tr>
+        <tr><td><code ngNonBindable>invalid_expression</code></td><td>error</td><td>Un câmp de expresie sau un <code ngNonBindable>&#123;&#123; &#125;&#125;</code> din orice text nu se poate interpreta. Mesajul dă poziția.</td></tr>
+        <tr><td><code ngNonBindable>no_error_branch</code></td><td>error</td><td><code ngNonBindable>onError</code> este <code ngNonBindable>branch</code>, dar nimic nu pleacă din portul <code ngNonBindable>error</code>.</td></tr>
+        <tr><td><code ngNonBindable>cycle_without_wait</code></td><td>error</td><td>Un ciclu nu trece prin nicio așteptare, sarcină, așteptare de eveniment sau buclă (raportat o dată pe grup, pe primul lui nod).</td></tr>
+        <tr><td><code ngNonBindable>unknown_permission</code></td><td>error</td><td>O intrare din <code ngNonBindable>permissions</code> nu este în catalogul de permisiuni (o problemă pe nume).</td></tr>
+        <tr><td><code ngNonBindable>missing_permission</code></td><td>error</td><td>Un pas are nevoie de o permisiune pe care fluxul nu o listează. O problemă pe nod, cu toate permisiunile lipsă.</td></tr>
+        <tr><td><code ngNonBindable>too_large</code></td><td>error</td><td>Depășește o limită de mărime; nu se verifică nimic altceva.</td></tr>
+        <tr><td><code ngNonBindable>unreachable</code></td><td>warning</td><td>Nicio cale de la declanșator nu ajunge la nod.</td></tr>
+    </tbody>
+</table>
+<p>Pașii de unele tipuri adaugă verificări proprii, raportate sub aceleași coduri: actorii și formularul unei sarcini, un declanșator manual care are și <code ngNonBindable>params</code>, și <code ngNonBindable>inputSchema</code>, <code ngNonBindable>as</code> al unei bucle, un termen al unei așteptări sau al unei sarcini mai lung decât <code ngNonBindable>maxRunDays</code>. Când o definiție vine din YAML, fiecare eroare se arată cu linie și coloană. Vezi <a routerLink="/docs/flows/yaml">erorile din YAML</a>.</p>
+<h2 id="where-to-go-next">Mai departe</h2>
+<ul>
+    <li><a routerLink="/docs/flows/yaml">Flow-uri în YAML</a>: aceeași definiție, scrisă de mână.</li>
+    <li><a routerLink="/docs/flows/steps">Pași</a> și <a routerLink="/docs/flows/triggers">declanșatoare</a>: ce intră în <code ngNonBindable>config</code>.</li>
+    <li><a routerLink="/docs/flows/runs">Rulări</a>: ce se întâmplă după ce pornește un flux.</li>
+</ul>

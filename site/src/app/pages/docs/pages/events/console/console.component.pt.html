@@ -1,0 +1,34 @@
+<!-- source: 483806af9c97968e -->
+<h1>A página Eventos</h1>
+<p>A página <strong>Eventos</strong> da <a routerLink="/docs/console">Qodalis Console</a> mostra o que o servidor anuncia. Ela exige <code ngNonBindable>events:read</code>. A aba e os filtros ficam no endereço, então você pode enviar um link. Um servidor mais antigo que o protocolo v2 recebe a página antiga.</p>
+<h2 id="live">Ao vivo</h2>
+<p>Escolha o que observar: padrões de tipo como chips (<code ngNonBindable>job:*</code>) ou tipos escolhidos do catálogo, agrupados por plugin. <strong>Nada é observado até você escolher.</strong> A Console lembra a sua última escolha no navegador. Quem filtra é o servidor, então a página nunca recebe o que você não pediu. Uma linha mostra a hora, o tipo, a origem e um resumo. Abra-a para ver o envelope, os dados, <strong>Copiar como JSON</strong> e <strong>Eventos relacionados</strong>: os eventos com o mesmo id de correlação, desenhados como a cadeia por causa. Quando a cadeia é a execução de um flow ou de um job, há um link para ela. Você pode pausar, limpar e ver um contador dos eventos descartados porque o navegador estava lento demais.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-live-picker.webp" alt="Escolhendo no catálogo os tipos a observar" loading="lazy" />
+    <figcaption>Ao vivo: escolha padrões ou tipos do catálogo</figcaption>
+</figure>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-detail.webp" alt="O detalhe de um evento" loading="lazy" />
+    <figcaption>Um evento: o envelope, os dados e os eventos relacionados</figcaption>
+</figure>
+<h2 id="history">Histórico</h2>
+<p>Os últimos 1.000 eventos <strong>desta cópia do servidor</strong>, com filtros por padrão de tipo, texto e id de correlação, paginados. O detalhe é o mesmo. É uma visão para pessoas, não um log: fica na memória e é recortada pelo seu público.</p>
+<h2 id="catalog">Catálogo</h2>
+<p>Todos os tipos, agrupados por plugin e com pesquisa: a descrição, quem pode vê-lo em palavras ("Usuários conectados", "Pessoas com jobs:read", "Só o usuário em causa", "Só o servidor"), selos (local, pode ser publicado, não aciona automações, personalizado), os campos, um exemplo e <strong>quem reage a ele</strong> (os grupos de entrega cujo padrão corresponde, com o plugin de cada um). Com <code ngNonBindable>events:publish</code>, um tipo publicável tem <strong>Publicar um evento de teste</strong>: um formulário montado a partir dos seus campos; o resultado aparece em Ao vivo. Com <code ngNonBindable>events:admin</code> há <strong>Novo tipo de evento</strong>, além de editar e excluir tipos personalizados.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-catalog.webp" alt="O catálogo de tipos de evento" loading="lazy" />
+    <figcaption>O catálogo: tipos, público em palavras e selos</figcaption>
+</figure>
+<h2 id="delivery">Filas</h2>
+<p>O transporte (o nome, se é durável, o id desta cópia e o número de cópias quando conhecido) e a tabela de grupos: grupo, padrão, plugin, pendentes, em andamento, mensagens mortas e última entrega. Um grupo com mensagens mortas as abre (<code ngNonBindable>events:admin</code>): paginadas, com tipo, hora, tentativas, erro e dados e, para quem tem <code ngNonBindable>events:operate</code>, <strong>Reenviar</strong> e <strong>Descartar</strong> para a seleção ou para o grupo inteiro, cada um com uma confirmação (um grupo do sistema pede que você digite o nome dele). Em um transporte que não é durável, um aviso diz que os grupos e as mensagens mortas se perdem ao reiniciar.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-dead-letters.webp" alt="As mensagens mortas de um grupo" loading="lazy" />
+    <figcaption>Mensagens mortas de um grupo, com Reenviar e Descartar</figcaption>
+</figure>
+<h2 id="connections">Conexões</h2>
+<p>Quem está conectado (<code ngNonBindable>events:admin</code>): usuário, desde quando, endereço, protocolo, subscrições, enviados e descartados, paginados.</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/guide/events-connections.webp" alt="A aba Conexões" loading="lazy" />
+    <figcaption>Conexões: cada socket aberto</figcaption>
+</figure>
+<p>A página está nos onze idiomas da Console, as listas são paginadas e cada aba tem a sua própria barreira de erros.</p>

@@ -1,0 +1,107 @@
+<!-- source: d75a4b9399200ee4 -->
+<h1>アップグレードと新機能</h1>
+<p>
+    Qodalis のパッケージはすべて同じバージョン番号を持ちます。Console、そのキットとモジュール、3 つのサーバーとそのプラグイン、Qodalis CLI のパッケージが、そろって更新されます。このページは、サーバーを運用していて、バージョンが変わったときに何をすればよいか、最近のリリースで何が加わったかを知りたい人向けです。変更の全一覧は、
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/CHANGELOG.md" target="_blank" rel="noopener">GitHub の変更履歴</a>にあります。
+</p>
+
+<h2 id="before-you-upgrade">アップグレードの前に</h2>
+<ol>
+    <li>変更履歴で、移行先のバージョンのセクションを読みます。「対応が必要な変更」のリストがあれば、それも読みます。</li>
+    <li>サーバーについては、運用している各サーバー (Node、.NET、Python) の変更履歴の同じセクションを読みます。</li>
+    <li>変更履歴に保存データをアップグレードすると書かれているバージョン (3.1 がそうでした) を初めて起動する前に、サーバーのすべてのコピーを停止します。2 つのコピーが、保存データを 2 つの形式で書き込むことがなくなります。</li>
+    <li>サーバーのパッケージとプラグインは、まとめて更新します。パッケージを 1 つだけ更新しないでください。</li>
+</ol>
+
+<h2 id="from-3-0-to-3-1">3.0 から 3.1 へ</h2>
+<p>
+    3.1 では、<code>qcli</code> という名前だったものがすべて <code>qd</code> に変わりました。Console には、バージョン 3.1 以降のサーバーが必要です。
+    対応が必要なことが 3 つあります。
+</p>
+<ol>
+    <li>
+        <strong>新しいアドレスを使う。</strong> Console は <code>/qd/admin</code> にあります (以前は <code>/qcli/admin</code>)。
+        ブックマーク、リンク、リバースプロキシのルールを更新してください。ポータル、モジュール、OpenAPI ドキュメントも
+        同じように移りました: <code>/qd/portal</code>、<code>/qd/modules</code>、<code>/qd/api</code>。
+    </li>
+    <li>
+        <strong>もう一度サインインする。</strong> Console はセッショントークンを新しい名前で保存し、古いものはコピーしません。
+        サーバーも古いセッションと API トークンを終了します。<code>qcli_pat_</code> で始まるトークンは使えなくなります。
+        新しいトークン (<code>qd_pat_</code> で始まります) を作成してください。
+    </li>
+    <li>
+        <strong>環境変数の名前を変える。</strong> <code>QCLI_*</code> 変数が設定されたままのサーバーは、
+        起動を拒否します。<code>QD_*</code> を使ってください。
+    </li>
+</ol>
+<p>
+    3.1 のサーバーを初めて起動すると、保存データもアップグレードされます。テーブル <code>Qcli*</code> は <code>Qd*</code> になり、
+    既定のデータフォルダー <code>qcli-data</code> は <code>qd-data</code> になります。
+</p>
+<p class="note">
+    自分で作った Console プラグインは、<code>&#64;qodalis/console-kit</code> 3.1 で再ビルドする必要があります。スタイルの取り決めが
+    <code>qcli</code> から <code>qd</code> に移りました (クラス <code>.qd-extension</code>、CSS 変数 <code>--qd-*</code>)。
+    そのため、3.0 のキットで作ったプラグインには、再ビルドするまで、3.1 の Console のスタイルが適用されません。
+    <a routerLink="/docs/extensions">Console のページを作る</a>を参照してください。
+</p>
+<p>Console は、初回の読み込み時に、設定を自動で引き継ぎます。言語、テーマ、そのほかブラウザーに保持している設定が対象です。</p>
+
+<h2 id="the-old-dashboard-names">以前の「dashboard」の名前</h2>
+<p>
+    1.0.0-beta.33 より前は、管理用のインターフェースは dashboard と呼ばれていました。名前は Qodalis Console に変わり、3.1 で
+    古い名前はエイリアスなしで削除されました。次のいずれかを見つけたら、置き換えてください。
+</p>
+<table>
+    <thead>
+        <tr><th>以前</th><th>現在</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>パッケージ <code>&#64;qodalis/cli-server-dashboard*</code> と <code>&#64;qodalis/cli-dashboard-module-*</code></td><td><code>&#64;qodalis/console</code>, <code>&#64;qodalis/console-kit</code>, <code>&#64;qodalis/console-module-&lt;name&gt;</code></td></tr>
+        <tr><td><code>addDashboardExtension</code>, <code>admin dashboard ...</code></td><td><code>addConsoleExtension</code>, <code>admin console ...</code></td></tr>
+        <tr><td>権限 <code>dashboard:install</code></td><td><code>console:install</code></td></tr>
+        <tr><td>ルート <code>/api/v1/qd/dashboard/*</code></td><td><code>/api/v1/qd/console/*</code></td></tr>
+        <tr><td>キットの名前 <code>useDashboard</code>, <code>fakeDashboard</code>, <code>DashboardExtension*</code>, <code>context.dashboardVersion</code></td><td><code>useConsole</code>, <code>fakeConsole</code>, <code>ConsoleExtension*</code>, <code>context.consoleVersion</code></td></tr>
+    </tbody>
+</table>
+<p>
+    Plugin store は、Console プラグインに対して、今でも <code>kind: "dashboard"</code> を送ります。Console はそれを
+    <code>console</code> として読みます。マニフェストの <code>qodalis-dashboard-plugin</code> と <code>qodalis.dashboardApi</code> の形式も、引き続き受け付けられます。
+</p>
+
+<h2 id="whats-new">各リリースの新機能</h2>
+<h3 id="v3-4">3.4: サイトビルダー</h3>
+<p>
+    新しい<strong>サイト</strong>ページで、ウェブサイトを作れます。ブロックのページ、テーマ、フォーム、メニュー、バージョン、アドレスがあります。
+    プラグインページでは、インストールの前に、プラグインでできることが表示されるようになり、ファイルページは大きなファイルをストリーミングします。
+    左のメニューは、Ctrl+B (Mac では Cmd+B) でアイコンだけに折りたためます。まずは
+    <a routerLink="/docs/site/overview">サイトビルダーの概要</a>をご覧ください。
+</p>
+<h3 id="v3-3">3.3</h3>
+<p>Console に変更はありません。サーバーには、ログの履歴を Seq に保管するプラグインが加わり、ログページにその履歴が表示されるようになりました。</p>
+<h3 id="v3-2">3.2: セットアップウィザード</h3>
+<p>
+    設定が必要な Plugin store のサーバープラグインは、インストール直後にウィザードが開き、完了するまで、そのカードに
+    <strong>セットアップを続ける</strong>が表示されます。
+    <a routerLink="/docs/using/plugins" fragment="setup-wizard">プラグインと Plugin store</a>を参照してください。
+</p>
+<h3 id="v3-1">3.1</h3>
+<p><code>qd</code> への名前の変更です。上のセクションを参照してください。</p>
+<h3 id="v3-0">3.0</h3>
+<p>
+    最初の安定版です。ターミナルは Qodalis CLI 3 で動き、コマンドのフルプリセットを備えます。接続、シークレット、API トークンは、システムページのタブになり、
+    ボールト、アクセスルールつきのフォルダー、接続済みのボールトが加わりました。
+    <a routerLink="/docs/connections/overview">接続</a>と<a routerLink="/docs/secrets/overview">シークレット</a>を参照してください。
+    CLI 2 向けに作られたターミナルプラグインは、作者が CLI 3 向けのバージョンを公開するまで、受け付けられません。
+</p>
+
+<h2 id="next">次へ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/getting-started">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">はじめに</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Console のページを作る</span>
+    </a>
+</div>

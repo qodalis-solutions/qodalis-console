@@ -1,0 +1,142 @@
+<!-- source: 010759e8f1e9b7bb -->
+<h1>权限</h1>
+<h2 id="the-permissions">Flows 的七个权限</h2>
+<p>该插件向服务器的权限目录添加了七个权限，位于分组 <strong>Flows</strong> 中（在 users 插件或 Console 的“用户”页面把它们授予用户组）。没有登录功能的服务器会把每个调用者都当作可信代码，可以做任何事。</p>
+<table>
+    <thead>
+        <tr><th>权限</th><th>允许</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows:read</code></td><td>流程页面和只读 API：列出和打开流程、它们的版本、运行和步骤、步骤目录、YAML 模式、检查和导出 YAML、自定义动作（只读），以及该组的事件。它是流程 API 的关口（任务路由有自己的关口，<code ngNonBindable>flows:tasks</code>）。还包括验证草稿和接收 <code ngNonBindable>flow:*</code> 事件</td></tr>
+        <tr><td><code ngNonBindable>flows:edit</code></td><td>创建、编辑草稿、复制、恢复、删除和导入流程；创建、修改和删除自定义动作；查看和更换 webhook 令牌；运行流程的<strong>草稿</strong></td></tr>
+        <tr><td><code ngNonBindable>flows:publish</code></td><td>发布流程的版本，以及启用或停用流程</td></tr>
+        <tr><td><code ngNonBindable>flows:run</code></td><td>手动运行流程、取消和重试运行、测试自定义动作。也是流程启动另一个流程（<code ngNonBindable>run_flow</code>）所需的权限</td></tr>
+        <tr><td><code ngNonBindable>flows:cache</code></td><td>流程可以用 <code ngNonBindable>cache.invalidate</code> 步骤删除缓存条目。流程把它列在自己的 <code ngNonBindable>permissions</code> 中，发布它的人必须持有它。其他情况都不需要它：步骤的 <code ngNonBindable>cache</code> 选项只读写该步骤自己的结果</td></tr>
+        <tr><td><code ngNonBindable>flows:tasks</code></td><td>查看和处理给人的任务：认领、释放和完成你可以处理的任务。接收 <code ngNonBindable>flow:task-*</code> 事件</td></tr>
+        <tr><td><code ngNonBindable>flows:admin</code></td><td>管理员需要的一切：定义来源（列出和重新加载）、清理运行、查看每个流程的所有任务（<code ngNonBindable>scope=all</code>）、重新分配和取消任务，并且与 <code ngNonBindable>flows:run</code> 一起，不管运行者如何设置都能启动流程</td></tr>
+    </tbody>
+</table>
+<p>API 关口只要求 <code ngNonBindable>flows:read</code>（任务路由要求 <code ngNonBindable>flows:tasks</code>）；之后由服务再检查每个操作更细的权限。所以持有 <code ngNonBindable>flows:run</code> 和 <code ngNonBindable>flows:read</code> 的令牌可以运行流程，但不能编辑流程。内置用户组 <code ngNonBindable>admin</code> 持有全部权限。</p>
+<table>
+    <thead>
+        <tr><th>角色</th><th>权限</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>查看者</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td>操作员</td><td>查看者 + <code ngNonBindable>flows:run</code></td></tr>
+        <tr><td>作者</td><td>操作员 + <code ngNonBindable>flows:edit</code>（以及在他们可以让流程投入使用时的 <code ngNonBindable>flows:publish</code>）</td></tr>
+        <tr><td>审批人</td><td><code ngNonBindable>flows:tasks</code>（以及用于在 Console 中打开流程页面的 <code ngNonBindable>flows:read</code>）</td></tr>
+        <tr><td>管理员</td><td>全部，包括 <code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="what-a-flow-does">流程可以做什么：它自己的权限</h2>
+<p>流程不会使用启动它的人的权限来运行。每个流程在自己的 <code ngNonBindable>permissions</code> 中列出它需要的权限，并且<strong>只用这份列表</strong>运行，别无其他。这就是<strong>运行身份</strong>：用户 <code ngNonBindable>flow:&lt;name&gt;</code>（例如 <code ngNonBindable>flow:welcome-user</code>），拥有定义中的权限。由人、事件、计划或 webhook 启动的运行，总是同一个身份。</p>
+<ul>
+    <li>步骤在运行时，会按这份列表检查自己的要求。命令步骤还会检查它所运行的命令的权限。缺少权限的步骤会以 <code ngNonBindable>permission_denied</code> 失败，消息会指出缺少什么。</li>
+    <li>编辑器会在此之前就显示问题：对于列表没有覆盖其需求的步骤，验证会报告 <code ngNonBindable>missing_permission</code>（消息会指出步骤和权限）；对于不在权限目录中的名称，则报告 <code ngNonBindable>unknown_permission</code>。</li>
+</ul>
+<h3 id="which-steps-need-which">哪个步骤需要哪个权限</h3>
+<table>
+    <thead>
+        <tr><th>步骤</th><th>需要写在流程的 <code ngNonBindable>permissions</code> 中</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>action.command</code> (<code ngNonBindable>command</code>)</td><td><code ngNonBindable>commands:execute</code>，外加命令本身需要的权限（在运行时检查）</td></tr>
+        <tr><td><code ngNonBindable>action.http</code> (<code ngNonBindable>http</code>)</td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>action.publishEvent</code> (<code ngNonBindable>publish_event</code>)</td><td><code ngNonBindable>events:publish</code></td></tr>
+        <tr><td><code ngNonBindable>cache.invalidate</code> (<code ngNonBindable>invalidate_cache</code>)</td><td><code ngNonBindable>flows:cache</code></td></tr>
+        <tr><td><code ngNonBindable>control.subflow</code> (<code ngNonBindable>run_flow</code>)</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>databases.query</code></td><td><code ngNonBindable>databases:query</code>；带 <code ngNonBindable>write: true</code> 时还需要 <code ngNonBindable>databases:migrate</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.read</code></td><td><code ngNonBindable>files:read</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.write</code></td><td><code ngNonBindable>files:write</code></td></tr>
+        <tr><td><code ngNonBindable>docker.container</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
+        <tr><td><code ngNonBindable>users.notify</code></td><td><code ngNonBindable>users:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports.generate</code></td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>messaging.send</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
+        <tr><td><code ngNonBindable>jobs.trigger</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>，类型 <code ngNonBindable>http</code></td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>，类型 <code ngNonBindable>flow</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>，类型 <code ngNonBindable>command</code></td><td><code ngNonBindable>commands:execute</code> 以及命令自己的权限，两者都在步骤运行时检查（发布时不要求流程列出它们）</td></tr>
+        <tr><td><code ngNonBindable>set</code>, <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>wait</code>, <code ngNonBindable>wait_for_event</code>, <code ngNonBindable>loop</code>, <code ngNonBindable>check</code>, <code ngNonBindable>log</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>, <code ngNonBindable>fail</code>, <code ngNonBindable>task</code></td><td>无</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>flows steps</code>（或 Console 的步骤面板）会显示你服务器上每个步骤的权限，包括插件添加的步骤。其他插件的步骤类型，例如 <code ngNonBindable>databases.query</code>，只有在安装了该插件时才会列出；见<a routerLink="/docs/flows/steps">步骤</a>。</p>
+<h3 id="the-example">一个例子</h3>
+<p><a routerLink="/docs/flows/examples" fragment="welcome-user">welcome-user</a> 流程运行一条命令并发布一个事件，所以它列出 <code ngNonBindable>commands:execute</code> 和 <code ngNonBindable>events:publish</code>。<a routerLink="/docs/flows/examples" fragment="weather-check">weather-check</a> 流程调用一个 HTTP API，列出 <code ngNonBindable>http:request</code>。<a routerLink="/docs/flows/examples" fragment="order-fulfilment">order-fulfilment</a> 流程启动一个作业并发送一封邮件：<code ngNonBindable>jobs:manage</code> 和 <code ngNonBindable>messaging:send</code>。</p>
+<h2 id="who-may-publish">没有人能借出自己没有的权限</h2>
+<p>流程是一种事后、无需人在场就能办事的方式。所以，一个人不能把自己没有的权限放进流程。</p>
+<ul>
+    <li><strong>发布</strong>会检查发布者是否持有流程 <code ngNonBindable>permissions</code> 中的每个权限；如果没有，就返回 403 <code ngNonBindable>permission_escalation</code>，响应会列出这些权限（<code ngNonBindable>permissions</code>）。Console 会提示“你没有此流程授予的全部权限”并指出是哪些。</li>
+    <li><strong>导入</strong>带 <code ngNonBindable>enabled: true</code> 的文档（会发布并启用它）时，在写入任何内容之前会做同样的检查，并且还需要 <code ngNonBindable>flows:publish</code>。</li>
+    <li>检查发生在<strong>发布</strong>时，而不是保存时：草稿可以列出你没有的权限，但不能投入使用。发布时检查的顺序是：权限 <code ngNonBindable>flows:publish</code>，然后是 <code ngNonBindable>code_flow</code>、<code ngNonBindable>invalid_definition</code>、<code ngNonBindable>nothing_to_publish</code>，最后是 <code ngNonBindable>permission_escalation</code>。</li>
+    <li>来自<strong>文件和代码</strong>的流程是宿主自己的配置，被视为可信：不做检查。</li>
+    <li>测试自定义动作（<code ngNonBindable>POST /actions/&#123;id&#125;/test</code>）会<strong>以你的身份</strong>运行它，所以你需要 <code ngNonBindable>flows:run</code> 和该动作类型所需的权限：测试做不了你无权做的事。</li>
+</ul>
+<h2 id="who-may-start">谁可以手动启动流程：运行者</h2>
+<p>流程可以在定义中指定<strong>运行者</strong>（用户、用户组或一个权限）。没有运行者时，拥有 <code ngNonBindable>flows:run</code> 的任何人都可以启动它；有运行者时，只有匹配的人才可以，而同时持有 <code ngNonBindable>flows:run</code> 和 <code ngNonBindable>flows:admin</code> 的人始终可以。不匹配的人会得到 403 <code ngNonBindable>not_runner</code>。流程列表和流程本身会针对调用者返回 <code ngNonBindable>canRun</code>，所以 Console 可以隐藏“运行”按钮。</p>
+<p>运行者针对的是人。自动触发器（计划、事件、webhook）从不按它们检查。<strong>类型为 <code ngNonBindable>flow</code> 的作业、类型为 <code ngNonBindable>flow</code> 的自定义动作和 <code ngNonBindable>run_flow</code> 步骤<strong>在运行时同样不受检查，所以检查移到了它们被</strong>保存</strong>的时刻：保存作业或动作、或发布流程的人，必须被允许启动目标流程（写出的名称，而不是模板）。否则就是 403 <code ngNonBindable>permission_escalation</code>，<code ngNonBindable>details.flow</code> 会指出该流程（“you may not start the flow X, so you cannot save something that starts it”）。这样就避免了通过作业绕过运行者限制。</p>
+<p>插件可以在这些之上再加一道防护（见<a routerLink="/docs/flows/your-own-steps" fragment="guards">防护</a>）。tasks 插件就是这样：属于若干项目的流程，只有在这些项目中拥有相应角色的人才能发布、启用或以草稿运行它；私有项目中流程的运行，会向看不到该项目的人（包括 <code ngNonBindable>flows:admin</code>）隐藏数据。见<a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">Flows 与任务</a>。</p>
+<h2 id="jobs-permissions">运行时定义的作业的权限</h2>
+<p>Flows 和运行时定义的作业是同一台服务器的两个功能，流程可以启动作业，作业也可以启动流程。作业的权限是：</p>
+<table>
+    <thead>
+        <tr><th>权限</th><th>允许</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs:read</code></td><td>查看作业、它们的运行和定义；检查和导出定义</td></tr>
+        <tr><td><code ngNonBindable>jobs:edit</code></td><td><strong>创建、修改、删除、恢复和导入</strong>运行时定义的作业（定义 API、<code ngNonBindable>jobs definitions create|update|delete|restore|import</code>，以及 MCP 工具 <code ngNonBindable>jobs_definitions_save</code> 和 <code ngNonBindable>jobs_definitions_delete</code>）</td></tr>
+        <tr><td><code ngNonBindable>jobs:manage</code></td><td>触发、暂停、恢复、停止、取消和调度作业，以及<strong>测试</strong>作业定义。流程的步骤 <code ngNonBindable>jobs.trigger</code> 需要它</td></tr>
+    </tbody>
+</table>
+<p>作业以 <code ngNonBindable>job:&lt;name&gt;</code> 的身份运行，只拥有它列出的 <code ngNonBindable>permissions</code>，方式与流程相同，编辑者也不能授予作业自己没有的权限（403 <code ngNonBindable>permission_escalation</code>）。见<a routerLink="/docs/jobs/runtime">作业定义</a>。</p>
+<p><strong>已有的安装。</strong>以前保存运行时作业需要 <code ngNonBindable>jobs:manage</code>；现在需要<strong><code ngNonBindable>jobs:edit</code></strong>，这是一个新权限。内置用户组 <code ngNonBindable>admin</code> 持有 <code ngNonBindable>*</code>，所以管理员无需任何操作就拥有它。<strong>任何其他曾凭 <code ngNonBindable>jobs:manage</code> 保存作业的用户组或 API 令牌，都必须被授予 <code ngNonBindable>jobs:edit</code></strong>，否则它的保存会被 403 拒绝。<code ngNonBindable>jobs:manage</code> 仍用于触发、暂停、恢复、停止、取消和调度作业，以及测试定义。读取、模式、YAML 检查和导出仍是 <code ngNonBindable>jobs:read</code>。</p>
+<p><code ngNonBindable>databases:query</code> 是 databases 插件运行查询的权限；其 <code ngNonBindable>databases.query</code> 步骤读取数据库的流程，需要在自己的 <code ngNonBindable>permissions</code> 中列出它，带 <code ngNonBindable>write: true</code> 的步骤还需要 <code ngNonBindable>databases:migrate</code>。</p>
+<h2 id="secrets">密钥</h2>
+<p>步骤在渲染设置时，用 <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> 读取命名的密钥。密钥按以下顺序获取：宿主的 <code ngNonBindable>secrets</code> 选项（映射或函数）、环境变量 <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code>，以及其他插件提供的插件服务 <code ngNonBindable>flows.secrets</code>。缺失的密钥为空。</p>
+<ul>
+    <li>运行期间读取的每个 4 个字符或更长的密钥值，在步骤行、运行的错误、日志、运行的状态及其输出中都会被替换为 <code ngNonBindable>***</code>。</li>
+    <li>密钥绝不会成为 <code ngNonBindable>steps</code>、<code ngNonBindable>vars</code> 或定义的一部分，所以导出流程或为它创建版本不会泄露它们。请把密钥放在用来保存它们的设置中，绝不要写进流程的文本里。</li>
+    <li>带 <code ngNonBindable>secret</code> 的 webhook 触发器（可以是 <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>）要求调用带有 <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code> 的签名；签名错误会返回 401。</li>
+</ul>
+<h2 id="webhooks">webhook 是公开的</h2>
+<p><code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> 不需要登录：64 个十六进制字符的令牌<strong>就是凭据</strong>。它位于 <code ngNonBindable>/api/v1/qd</code> 之外，因为服务器不在那里开放任何公开前缀。任何能看到令牌的人（只有拥有 <code ngNonBindable>flows:edit</code> 的人才会看到它）都可以启动该流程，所以要像对待密码一样对待它：给触发器加一个 <code ngNonBindable>secret</code>，只通过 HTTPS 发送，泄露时更换它（<code ngNonBindable>POST /flows/&#123;id&#125;/webhook/rotate</code>，这会使旧令牌失效）。请求体最大 256 KB，请求头 <code ngNonBindable>authorization</code> 和 <code ngNonBindable>cookie</code> 不会传给流程，一个令牌每分钟最多可调用 60 次（超过则 429）。未知的令牌，或已停用或未发布的流程，返回 404。</p>
+<h2 id="other-limits">其他保护</h2>
+<ul>
+    <li><strong>HTTP 步骤</strong>：只允许公共主机；非公共地址会被拒绝（<code ngNonBindable>http_blocked</code>）。设置 <code ngNonBindable>httpAllowedHosts</code> 可以进一步缩小允许的主机范围（条目可以以 <code ngNonBindable>*.</code> 开头）；留空表示任何公共主机。</li>
+    <li><strong>数据库步骤</strong>：读取是一条不含写入关键字的 SELECT、WITH、SHOW、DESCRIBE、EXPLAIN 或 VALUES 语句，并在数据库支持时于只读事务中运行。在 SQL Server 上，关键字检查是唯一的防护，所以请给该连接一个只读登录。值作为参数绑定，绝不会拼接进 SQL。</li>
+    <li><strong>文件步骤</strong>：通过服务器的文件存储进行，所以它允许的文件夹和只读规则同样适用。</li>
+    <li><strong>运行状态</strong>：运行的数据有上限（见<a routerLink="/docs/flows/performance">性能与限制</a>），所以流程无法把数据库填满。</li>
+    <li><strong>定义是可见的</strong>，对每个拥有 <code ngNonBindable>flows:read</code> 的人都是如此：不要在定义中写任何密钥。</li>
+    <li><strong>任务</strong>：任务的通知只有 <code ngNonBindable>actors</code> 中指定的人才能看到；不是处理人也不是管理员的人，打开它时会得到 404。</li>
+</ul>
+<h2 id="review-rules">防止流程做得比作者允许的更多的规则</h2>
+<ul>
+    <li><strong>草稿。</strong>运行草稿需要草稿声明的每个权限（<code ngNonBindable>403 permission_escalation</code>），与发布相同。调试运行还需要 <code ngNonBindable>flows:edit</code>（见<a routerLink="/docs/flows/tracing-and-debugging">追踪与调试</a>）。</li>
+    <li><strong>运行者</strong>是最近一个已发布版本的运行者，无论运行的是哪个版本。重试会检查它们（<code ngNonBindable>403 not_runner</code>）。由模板指定的流程（<code ngNonBindable>run_flow</code> 步骤，或类型为 flow 的动作或作业）在保存时无法检查，所以在运行时它只会启动没有指定运行者的流程（否则是 <code ngNonBindable>permission_denied</code>）。</li>
+    <li><strong>自定义动作</strong>有自己的 <code ngNonBindable>permissions</code> 列表：见<a routerLink="/docs/flows/custom-actions" fragment="permissions">自定义动作</a>。</li>
+    <li><strong>密钥</strong>只能作为<strong>单独的引用</strong>读取，在花括号内独自存在：<code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>。在它周围加函数、运算符或下标，都是 <code ngNonBindable>secret_expression</code>。只有会把值发送出去的步骤才可以读取密钥：<code ngNonBindable>http</code>、<code ngNonBindable>command</code>、<code ngNonBindable>messaging.send</code>、<code ngNonBindable>databases.query</code>、自定义动作的 <code ngNonBindable>run</code>，以及运行时定义的作业的 HTTP 和命令类型。其他任何地方都是 <code ngNonBindable>secret_not_allowed</code>。webhook 的 <code ngNonBindable>secret</code> 恰好是 <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>（直接输入的文本会得到 <code ngNonBindable>secret_literal</code>）。</li>
+    <li><strong>命令词。</strong>命令行在值填入<em>之前</em>就被拆分成词，每个值都留在自己的词里。如果某个词只是一个值，渲染后的文本以 <code ngNonBindable>-</code> 开头（且不是数字），该步骤会以 <code ngNonBindable>config_error</code> 失败：“a value cannot be a flag”。所以输入无法给你的命令添加选项。</li>
+    <li><strong>SQL 绝不是模板。</strong><code ngNonBindable>databases.query</code> 的 <code ngNonBindable>sql</code> 就是写出来的文本（如果含花括号则为 <code ngNonBindable>sql_template</code>）；值放在 <code ngNonBindable>parameters</code> 中并被绑定。只读检查会读取每个数据库的引号规则，并拒绝它无法确定读懂的内容。</li>
+    <li><strong>事件。</strong><code ngNonBindable>events publish</code> 和 <code ngNonBindable>publish_event</code> 步骤不能发布其他插件声明的类型，除非声明中写了 <code ngNonBindable>publishable: true</code>（<code ngNonBindable>reserved_event_type</code>）。流程只能由它被允许看到的事件启动：见<a routerLink="/docs/flows/triggers" fragment="event-permissions">触发器</a>。</li>
+</ul>
+<h2 id="audit">审计</h2>
+<p>存在审计插件时，每一次更改和手动操作都会写入审计日志。用户是那个人（或 <code ngNonBindable>system</code>）。</p>
+<table>
+    <thead>
+        <tr><th>事件</th><th>何时</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows.create</code>, <code ngNonBindable>flows.update</code>, <code ngNonBindable>flows.delete</code></td><td>创建或复制流程、保存草稿、删除流程（会记录 <code ngNonBindable>force</code>）</td></tr>
+        <tr><td><code ngNonBindable>flows.import</code>, <code ngNonBindable>flows.restore</code></td><td>导入 YAML、把某个版本恢复到草稿</td></tr>
+        <tr><td><code ngNonBindable>flows.publish</code>, <code ngNonBindable>flows.enable</code>, <code ngNonBindable>flows.disable</code></td><td>发布版本、启用或停用流程</td></tr>
+        <tr><td><code ngNonBindable>flows.run</code></td><td>手动（Console、API、终端或 MCP）或由另一个流程、作业或自定义动作启动运行；由触发器启动的运行不会逐一审计</td></tr>
+        <tr><td><code ngNonBindable>flows.run.cancel</code>, <code ngNonBindable>flows.run.retry</code></td><td>取消或重试运行</td></tr>
+        <tr><td><code ngNonBindable>flows.runs.prune</code></td><td>手动清理已结束的运行</td></tr>
+        <tr><td><code ngNonBindable>flows.trigger.refused</code></td><td>事件触发器拒绝了一个事件，因为它来自过深的事件链（流程发布一个事件，启动另一个流程，该流程又发布……）；每个流程每分钟最多一条记录</td></tr>
+        <tr><td><code ngNonBindable>flows.source.reload</code></td><td>手动重新加载定义来源</td></tr>
+        <tr><td><code ngNonBindable>flows.action.create</code>, <code ngNonBindable>.update</code>, <code ngNonBindable>.delete</code>, <code ngNonBindable>.test</code></td><td>自定义动作</td></tr>
+        <tr><td><code ngNonBindable>flows.task.claim</code>, <code ngNonBindable>.release</code>, <code ngNonBindable>.complete</code>, <code ngNonBindable>.reassign</code>, <code ngNonBindable>.cancel</code></td><td>任务</td></tr>
+    </tbody>
+</table>
+<p>作业自己的更改会被审计为 <code ngNonBindable>jobs.definition.create</code>、<code ngNonBindable>update</code>、<code ngNonBindable>delete</code>、<code ngNonBindable>restore</code>、<code ngNonBindable>import</code> 和 <code ngNonBindable>test</code>。</p>
+<p>该插件还会在服务器的总线上发布事件（来源 <code ngNonBindable>flows</code>）：<code ngNonBindable>flow:created</code>、<code ngNonBindable>flow:updated</code>、<code ngNonBindable>flow:deleted</code>、<code ngNonBindable>flow:published</code>、<code ngNonBindable>flow:enabled</code>、<code ngNonBindable>flow:disabled</code>、<code ngNonBindable>flow:run-started</code>、<code ngNonBindable>flow:run-waiting</code>、<code ngNonBindable>flow:run-completed</code>、<code ngNonBindable>flow:run-failed</code>（超时的运行也以失败发送）、<code ngNonBindable>flow:run-cancelled</code>，任务事件 <code ngNonBindable>flow:task-created</code>、<code ngNonBindable>flow:task-claimed</code>、<code ngNonBindable>flow:task-completed</code>、<code ngNonBindable>flow:task-expired</code>、<code ngNonBindable>flow:task-cancelled</code>，动作事件 <code ngNonBindable>flow:action-created</code>、<code ngNonBindable>flow:action-updated</code>、<code ngNonBindable>flow:action-deleted</code>，以及 <code ngNonBindable>flow:source-error</code>。人们能看到自己持有相应权限的那些事件：流程、运行和动作为 <code ngNonBindable>flows:read</code>，任务为 <code ngNonBindable>flows:tasks</code>，来源错误为 <code ngNonBindable>flows:admin</code>。</p>

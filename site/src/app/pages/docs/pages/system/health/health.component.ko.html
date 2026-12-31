@@ -1,0 +1,127 @@
+<!-- source: 85348777659132fb -->
+<h1>상태: 서버가 의존하는 것</h1>
+<p>서버가 혼자 동작하는 경우는 드뭅니다. 이벤트 트랜스포트, 캐시, 설정 저장소, 데이터베이스, Docker 같은 엔진, 메일을 보내는 공급자가 필요합니다. Console의 <strong>시스템</strong> 페이지에 있는 <strong>상태</strong> 탭은 이런 의존 대상을 나열하고 각각이 작동하는지 알려 줍니다. 무언가 "작동하지 않을 때" 가장 먼저 볼 곳이며, Node.js, Python, .NET 서버에서 같은 목록이 표시됩니다.</p>
+<p>시스템 페이지에는 세 개의 탭이 있습니다. <strong>서버</strong>(서버 정보: 이름, 버전, 운영 체제, 가동 시간, 메모리와 CPU, 이벤트 트랜스포트와 캐시 저장소, <a routerLink="/docs/events/copies" fragment="list">실행 중인 복사본</a>), <strong>상태</strong>(이 페이지), <strong>캐시</strong>(<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">서버가 나중을 위해 보관하는 것</a>)입니다.</p>
+<h2 id="never-empty">목록은 비어 있지 않습니다</h2>
+<p>서버가 의존하는 대상은 <strong>시작할 때</strong> 등록되며, 항목마다 id, 이름, 그것이 무엇인지 설명하는 문구가 있습니다. 그래서 정상인 서버도 의존 대상을 보여 주며 "모든 서비스가 정상입니다 (7)"라고 알려 줍니다. 목록이 비어 있다면 아무 정보도 주지 못합니다. "모두 정상"과 "아무것도 확인하지 않음"을 구분할 수 없기 때문입니다. 항목의 상태는 세 가지 중 하나입니다.</p>
+<table>
+    <thead>
+        <tr><th>상태</th><th>Console 표시</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ok</code></td><td><strong>정상</strong></td><td>마지막 사용이나 확인에서 <strong>응답했습니다</strong>. 항목이 설명하는 대상이 실제로 시작되었거나 연결되기 전에는 <code ngNonBindable>ok</code>가 되지 않습니다</td></tr>
+        <tr><td><code ngNonBindable>failing</code></td><td><strong>실패 중</strong></td><td>마지막 보고가 실패였습니다. 항목에 오류(최대 500자), "마지막 실패 ...", "24시간 동안 M건 중 N건 실패"가 표시됩니다</td></tr>
+        <tr><td><code ngNonBindable>unknown</code></td><td><strong>아직 보고 없음</strong></td><td>등록되었지만 아직 사용하거나 확인한 적이 없습니다. 처음 사용될 때까지 이 상태가 유지되며, 이를 위해 네트워크를 따로 조회하는 일은 없습니다</td></tr>
+    </tbody>
+</table>
+<p>각 항목에는 <strong>~부터</strong>(현재 상태가 된 시점), "마지막 성공 ..."도 표시되며, 복사본이 여러 개이면 다른 복사본의 실패 항목에 "in &lt;copy&gt;" 표시가 붙습니다. 목록 위의 요약은 "모든 서비스가 정상입니다 (N)", "N개 중 M개 실패", 확인하지 않은 항목이 있으면 "N개 중 X개 정상, Y개 미확인"으로 표시됩니다. 다른 복사본의 실패 항목이 나열되어 있으면 개수에 함께 포함됩니다. 상태 보고를 지원하지 않는 오래된 서버에서는 "이 서버는 상태 항목을 보고하지 않습니다."라고 표시됩니다.</p>
+<h2 id="listed">처음부터 나열되는 항목</h2>
+<p>서버가 직접 등록하는 항목입니다. id, 이름, 규칙은 세 서버가 모두 같습니다.</p>
+<table>
+    <thead>
+        <tr><th>Id</th><th>이름</th><th>설명</th><th><code ngNonBindable>ok</code>가 되는 때</th><th><code ngNonBindable>failing</code>이 되는 때</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>events</code></td><td>이벤트</td><td>트랜스포트: <code ngNonBindable>memory</code>, <code ngNonBindable>database (PostgreSQL)</code>, <code ngNonBindable>RabbitMQ</code></td><td>트랜스포트가 시작되었을 때(데이터베이스와 RabbitMQ 트랜스포트는 시작할 때 연결)</td><td>시작할 수 없거나 발행 또는 읽기가 실패할 때. 복구되면 다시 <code ngNonBindable>ok</code></td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>캐시</td><td>저장소: <code ngNonBindable>memory</code>, <code ngNonBindable>Redis</code>, <code ngNonBindable>hybrid (memory and Redis)</code></td><td>저장소가 시작되었을 때. Redis와 하이브리드 저장소는 <strong>시작 시 ping</strong>에 응답한 뒤에만</td><td>ping이 실패하거나 저장소 호출이 실패할 때</td></tr>
+        <tr><td><code ngNonBindable>config</code></td><td>설정 저장소</td><td>사용 중인 저장소. 예: <code ngNonBindable>JSON file (qd-config.json)</code> 또는 Redis</td><td>저장소를 읽었을 때</td><td>읽을 수 없을 때. 설정이 메모리에만 있을 때는 나열되지 않고, 설정을 저장할 때만 나열됩니다</td></tr>
+        <tr><td><code ngNonBindable>config:reload</code></td><td>설정 다시 불러오기</td><td></td><td></td><td>설정의 한 섹션을 저장소에서 다시 불러오지 못했을 때. 섹션이 뒤처져 있는 동안에만 나열됩니다. <a routerLink="/docs/cache/one-mechanism" fragment="settings">하나의 메커니즘, 여러 복사본</a>을 참고하세요</td></tr>
+        <tr><td><code ngNonBindable>copies:&lt;key&gt;</code></td><td></td><td></td><td></td><td><a routerLink="/docs/events/copies" fragment="problems">여러 복사본의 문제</a> 중 하나가 해당될 때. 그때만 나열됩니다</td></tr>
+    </tbody>
+</table>
+<p>admin 플러그인은 업데이트를 확인하는 곳을 나열합니다. <code ngNonBindable>plugin-store</code>(Plugin store)와 서버 자체 패키지의 레지스트리입니다. Node.js 서버는 <code ngNonBindable>npm-registry</code>, Python 서버는 <code ngNonBindable>pypi-registry</code>, <code ngNonBindable>nuget-registry</code>(.NET 서버). 업데이트 확인이 읽는 데 성공하면 <code ngNonBindable>ok</code>, 읽지 못하면 <code ngNonBindable>failing</code>이 됩니다.</p>
+<h3 id="plugins">외부에 의존하는 플러그인</h3>
+<table>
+    <thead>
+        <tr><th>플러그인</th><th>Id</th><th>이름</th><th><code ngNonBindable>ok</code>가 되는 때</th><th><code ngNonBindable>failing</code>이 되는 때</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>databases</td><td><code ngNonBindable>databases:&lt;name&gt;</code></td><td>데이터베이스: &lt;name&gt;</td><td>세션이 열렸을 때(누가 열든 상관없음: 잡, 플로, 보고서, 콘텐츠, 메시징, 사용자 저장소, 이벤트 트랜스포트)</td><td>세션을 여는 데 실패했을 때(연결 실패. 세션 안에서 쿼리가 실패한 경우는 포함되지 않음)</td></tr>
+        <tr><td>messaging</td><td><code ngNonBindable>messaging:&lt;provider id&gt;</code></td><td>메시징: &lt;provider id&gt;</td><td>공급자가 전송을 받아들였을 때</td><td>전송이 일시적인 오류로 실패했을 때(영구적인 오류는 공급자가 아니라 메시지의 문제). <code ngNonBindable>console</code>과 <code ngNonBindable>capture</code> 공급자는 나열되지 않습니다</td></tr>
+        <tr><td>docker</td><td><code ngNonBindable>docker:&lt;host&gt;</code></td><td>Docker: &lt;host&gt;</td><td>엔진이 응답했을 때(어떤 상태 코드든)</td><td>엔진에 연결할 수 없을 때(연결 실패). 이미 연결된 상태에서 발생한 타임아웃이나 중단은 포함되지 않습니다. 설정에서 제거한 호스트는 목록에서 사라집니다</td></tr>
+        <tr><td>weather</td><td><code ngNonBindable>weather</code></td><td>Weather</td><td>Open-Meteo 호출에 응답이 왔을 때</td><td>호출이 실패하거나 5xx로 응답했을 때</td></tr>
+        <tr><td>identity</td><td><code ngNonBindable>identity:&lt;provider id&gt;</code></td><td>로그인: &lt;title&gt;</td><td>프로필을 읽었을 때</td><td>공급자가 실패했을 때(사용자가 거부한 경우는 제외)</td></tr>
+    </tbody>
+</table>
+<p>잡, 플로, 보고서, 콘텐츠, 사용자 저장소와 데이터베이스 이벤트 트랜스포트는 <code ngNonBindable>databases:&lt;name&gt;</code> 항목을 통해 데이터베이스에 접근합니다. Redis 캐시와 설정 저장소, RabbitMQ 트랜스포트는 <code ngNonBindable>cache</code>, <code ngNonBindable>config</code>, <code ngNonBindable>events</code> 항목입니다. 그래서 데모 SQLite 데이터베이스와 메모리 트랜스포트를 쓰는 서버에는 "데이터베이스: demo", "캐시", "이벤트", "설정 저장소", "Plugin store", 레지스트리가 나열되고, 한 번 사용한 뒤에는 "날씨"도 나열됩니다.</p>
+<h3 id="not-listed">나열되지 않는 항목</h3>
+<p>처음 사용을 간단히 확인할 곳이 없고 요청마다 호출자의 자격 증명으로 사용되는 것은 나열되지 않습니다. PDF 렌더러의 브라우저, S3 파일 시스템, AWS 명령, 데이터 탐색기의 소스, 공개 API, URL 가져오기가 여기에 해당합니다. 이런 것이 실패하면 그것을 사용한 요청이 직접 알려 줍니다.</p>
+<h2 id="register">플러그인이 의존 대상을 등록하는 방법</h2>
+<p>프로세스 밖의 무언가에 의존하는 플러그인은 <strong>시작할 때</strong> 그것을 등록하고, 처음 실제로 성공했을 때(또는 이미 있는 간단한 확인 뒤에) <code ngNonBindable>ok</code>를 보고하며, 사용이 실패하면 실패를 보고하고, <strong>멈출 때 등록을 해제</strong>합니다. 첫 보고 전까지 항목은 <code ngNonBindable>unknown</code>입니다.</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: the mounted plugin object receives the services (setServices)
+import &#123; registerPluginHealth, type QdPluginHealthHandle &#125; from '@qodalis/server-abstractions';
+
+let health: QdPluginHealthHandle | undefined;
+const plugin = &#123;
+    // ...router, services...
+    setServices: (services) =&gt; &#123;
+        health?.unregister();
+        health = registerPluginHealth(services, 'billing', 'Billing', 'invoices.example.com');   // id, name, what it is
+    &#125;,
+    dispose: () =&gt; health?.unregister(),
+&#125;;
+// where the plugin calls the outside service
+try &#123; await callBilling(); health?.ok(); &#125; catch (error) &#123; health?.failing(error); throw error; &#125;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python: on_mount(server) of the mounted plugin object
+from qodalis_server_server_abstractions import register_plugin_health
+
+def on_mount(self, server):
+    services = getattr(getattr(server, "builder", None), "plugin_services", None)
+    self._health = register_plugin_health(services, "billing", "Billing", "invoices.example.com")
+
+# where the plugin calls the outside service
+try:
+    await call_billing()
+    self._health.ok()
+except Exception as error:
+    self._health.failing(error)
+    raise
+
+def dispose(self):
+    self._health.unregister()</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET: resolve IQdServiceHealth (also the plugin service "health") when the plugin starts
+using Qodalis.Server.Abstractions.Health;
+
+var handle = QdPluginHealth.Register(sp.GetService&lt;IQdServiceHealth&gt;(), "billing", "Billing", "invoices.example.com");
+try &#123; await CallBillingAsync(); handle.Ok(); &#125;
+catch (Exception error) &#123; handle.Failing(error); throw; &#125;
+// when the plugin stops
+handle.Unregister();</code></pre>
+</div>
+<ul>
+    <li><strong>Id</strong>는 짧고 변하지 않아야 합니다: <code ngNonBindable>&lt;plugin&gt;</code> 또는 <code ngNonBindable>&lt;plugin&gt;:&lt;what&gt;</code>. 설명에는 항목이 무엇인지(주소, 공급자 유형)만 적고, <strong>연결 문자열이나 시크릿은 절대 적지 않습니다</strong>.</li>
+    <li>레지스트리가 없으면(테스트에서 플러그인만 단독으로 마운트한 경우) 핸들은 아무 일도 하지 않습니다.</li>
+    <li><strong>항목은 그것이 설명하는 대상보다 오래 남지 않습니다.</strong> <code ngNonBindable>unregister</code> 뒤에는 다시 등록할 때까지 그 id에 대한 보고(아직 진행 중인 요청)가 무시됩니다. 등록한 적 없는 id에 대한 보고는 그 id를 이름으로 하는 항목을 만듭니다.</li>
+    <li>이를 위해 주기적인 네트워크 확인을 직접 추가하지 마세요. 항목은 실제 사용을 반영하며, 아직 사용하지 않은 대상에는 <code ngNonBindable>unknown</code>이 정직한 상태입니다.</li>
+</ul>
+<h2 id="api">라우트</h2>
+<p><code ngNonBindable>GET /api/v1/qd/status/services</code> (<code ngNonBindable>admin:access</code>)는 <code ngNonBindable>&#123; items &#125;</code>로 응답하며, 실패한 항목이 먼저 오고 그다음은 이름순입니다. 각 항목에는 <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>description</code>, <code ngNonBindable>state</code> (<code ngNonBindable>ok</code>, <code ngNonBindable>failing</code> or <code ngNonBindable>unknown</code>), <code ngNonBindable>lastOkAt</code>, <code ngNonBindable>lastFailureAt</code>, <code ngNonBindable>lastError</code>, <code ngNonBindable>failuresInRow</code>, <code ngNonBindable>since</code>, <code ngNonBindable>checks24h</code> and <code ngNonBindable>failures24h</code> (최근 24시간의 시간별 구간)가 있습니다. 레지스트리는 프로세스마다 메모리에 있으므로, 다시 시작하면 기록이 처음부터 다시 쌓입니다.</p>
+<h2 id="attention">확인 필요 항목과 공개 프로브</h2>
+<ul>
+    <li><strong>확인 필요.</strong> 개요의 목록과 서버의 확인 필요 목록에는 <strong>실패한 항목만</strong> 표시됩니다. 정상인 서버에는 아무것도 표시되지 않으며, <code ngNonBindable>unknown</code> 항목은 문제가 아닙니다. 상태 탭이 전체 목록이고, 확인 필요는 조치가 필요한 부분입니다.</li>
+    <li><strong>프로브.</strong> <code ngNonBindable>GET /api/v1/qd/status/live</code> and <code ngNonBindable>/status/ready</code> 는 로드 밸런서나 오케스트레이터용이며 <strong>공개</strong>(자격 증명 불필요)이고 아무것도 노출하지 않습니다. <em>Live</em>는 프로세스가 요청을 처리하고 있다는 뜻입니다. <em>Ready</em>는 서버가 시작을 마쳤다는 뜻입니다(저장소, 이벤트 트랜스포트, 캐시, 모든 플러그인의 시작 훅). 시작을 마쳤으면 200, 그 전이거나 플러그인 시작이 실패했으면 503입니다. 프로브는 의존 대상을 나열하지 않으며, 상태 목록은 공개가 아니라 <code ngNonBindable>admin:access</code>가 필요합니다. 실패한 항목은 사람이 읽고 확인 필요에 표시하기 위한 것이며, 그것만으로 복사본을 서비스에서 빼지는 않습니다. 프로브의 자세한 내용은 <a routerLink="/docs/events/copies" fragment="probes">여러 복사본 실행</a>을 참고하세요.</li>
+</ul>
+
+<h2 id="next">다음 단계</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/system/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">시스템 페이지</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">개요와 상태</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/copies">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">여러 복사본 실행</span>
+    </a>
+</div>

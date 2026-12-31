@@ -1,0 +1,80 @@
+<!-- source: ddc32e0440ed180c -->
+<h1>终端与 MCP</h1>
+<p>除了 Console，任务还有三种使用方式：<strong>服务器命令</strong> <code ngNonBindable>todo</code>、<strong>服务器模式下的</strong> <code ngNonBindable>todo</code> <strong>Web 插件</strong>，以及供 AI 客户端使用的 <strong>MCP 工具</strong>。它们都通过与路由相同的服务，所以权限和项目角色也完全相同。</p>
+<h2 id="server-commands"><code ngNonBindable>todo</code> 服务器命令</h2>
+<p>插件会在服务器上注册命令树 <code ngNonBindable>todo</code>，因此 <code ngNonBindable>server exec</code>、脚本和智能体使用的动作与路由相同。既没有 <code ngNonBindable>tasks:use</code> 也没有 <code ngNonBindable>tasks:admin</code> 的账户会被拒绝，提示 <code ngNonBindable>requires tasks:use</code>，看不到的项目则提示 <code ngNonBindable>not found</code>。每条命令都接受 <code ngNonBindable>--json</code>（返回对应路由的响应）；不加时，输出为表格或键值对（<a href="https://cli.qodalis.com/docs/server-plugin-commands">输出 v2</a>）。</p>
+<table>
+    <thead>
+        <tr><th>命令</th><th>作用</th><th>路由</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>todo ls</code></td><td>你的未完成任务，最早到期的在前。<code ngNonBindable>--project KEY</code>（<code ngNonBindable>-p</code>）、<code ngNonBindable>--all</code>（你能看到的项目中的每个任务，而不只是你的和未完成的）、<code ngNonBindable>--status NAME</code>、<code ngNonBindable>--label NAME</code>（<code ngNonBindable>-l</code>）、<code ngNonBindable>--assignee &#64;user</code>（<code ngNonBindable>-a</code>；<code ngNonBindable>me</code>）、<code ngNonBindable>--priority</code>、<code ngNonBindable>--pending</code>（未完成）、<code ngNonBindable>--completed</code>、<code ngNonBindable>--overdue</code>、一段文本或一个编号、<code ngNonBindable>--sort</code>、<code ngNonBindable>--page</code>、<code ngNonBindable>--size</code></td><td><code ngNonBindable>GET /tasks</code></td></tr>
+        <tr><td><code ngNonBindable>todo add "title"</code></td><td><code ngNonBindable>-p KEY</code>（默认：你唯一有写入权限的活动项目，角色为 member 或 admin）、<code ngNonBindable>-a &#64;user</code>（可重复，或用逗号分隔）、<code ngNonBindable>-l label</code>、<code ngNonBindable>--due DATE</code>、<code ngNonBindable>--start DATE</code>、<code ngNonBindable>--priority</code>、<code ngNonBindable>--status</code>、<code ngNonBindable>--description</code>、<code ngNonBindable>--parent</code></td><td><code ngNonBindable>POST /tasks</code></td></tr>
+        <tr><td><code ngNonBindable>todo edit &lt;ref&gt; ["title"]</code></td><td><code ngNonBindable>--due DATE|none</code>、<code ngNonBindable>--start DATE|none</code>、<code ngNonBindable>--priority</code>、<code ngNonBindable>--status</code>、<code ngNonBindable>--description</code>、<code ngNonBindable>-l +x -y</code> 和 <code ngNonBindable>-a +&#64;u -&#64;u</code>（<code ngNonBindable>+</code> 表示添加，<code ngNonBindable>-</code> 表示移除，不带符号表示添加）</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo done &lt;ref&gt;</code></td><td>移到项目的第一个 <code ngNonBindable>done</code> 状态</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo toggle &lt;ref&gt;</code></td><td>已完成的任务移到第一个 <code ngNonBindable>todo</code> 状态，其他任务移到第一个 <code ngNonBindable>done</code> 状态</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo rm &lt;ref&gt; --yes</code></td><td>删除任务（项目角色为 admin）</td><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo show &lt;ref&gt;</code></td><td>任务、它的描述和前 20 条评论。它不会读取你的提及</td><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code>, <code ngNonBindable>.../comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo move &lt;ref&gt; &lt;status&gt;</code></td><td>用名称（<code ngNonBindable>in-progress</code>、<code ngNonBindable>"In progress"</code>）或 id 指定项目的某个状态</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
+        <tr><td><code ngNonBindable>todo assign &lt;ref&gt; &#64;user ...</code></td><td>添加负责人；<code ngNonBindable>--only</code> 使他们成为唯一的负责人</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
+        <tr><td><code ngNonBindable>todo comment &lt;ref&gt; "text"</code></td><td>发表评论；<code ngNonBindable>&#64;name</code> 用于提及他人</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo board [KEY]</code></td><td>每个状态一张表（前 50 个任务）。不带标识时，使用你唯一的项目</td><td><code ngNonBindable>GET /projects/&#123;key&#125;/board</code></td></tr>
+        <tr><td><code ngNonBindable>todo projects</code></td><td>标识、名称、你的角色、未完成和全部任务</td><td><code ngNonBindable>GET /projects</code></td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>todo ls --project DEMO --overdue
+todo add "Fix the login" -p DEMO -a &#64;ann -l bug --due fri --priority high
+todo move DEMO-12 "in progress"
+todo board DEMO
+todo comment DEMO-12 "Looks good &#64;ann"</code></pre>
+</div>
+<h3 id="the-rules">命令的规则</h3>
+<ul>
+    <li><strong>编号</strong>可以用任意大小写书写（<code ngNonBindable>rb-42</code>），也可以用 id。</li>
+    <li><strong>日期</strong>可以是 ISO 日期或时间（<code ngNonBindable>2026-12-30</code>、<code ngNonBindable>2026-12-30T08:15Z</code>）、<code ngNonBindable>today</code>、<code ngNonBindable>tomorrow</code>、<code ngNonBindable>yesterday</code>、星期几（<code ngNonBindable>fri</code>、<code ngNonBindable>friday</code>：今天之后的下一个）、<code ngNonBindable>+3d</code>、<code ngNonBindable>-1d</code> 或 <code ngNonBindable>+2w</code>；在 <code ngNonBindable>edit</code> 中，<code ngNonBindable>none</code> 会清除日期。这些词按<a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">任务时区</a>从今天起算，ISO 文本则保留其日期部分。</li>
+    <li><strong>命令不认识的选项会报错</strong>（<code ngNonBindable>unknown option --asignee</code>，退出码 1），绝不会被忽略。</li>
+    <li><strong>状态</strong>用 id 或名称指定，忽略大小写、空格、连字符和下划线，每条命令和每个工具都一样。</li>
+    <li><code ngNonBindable>add</code>、<code ngNonBindable>edit</code> 和 <code ngNonBindable>assign</code> 读取原始命令行，所以重复的标志、带符号的值和以连字符开头的标题都能正确保留。只发送结构化参数的调用方同样能被理解。</li>
+    <li>命令基于它读到的版本写入，若其间有人写入则重新读取。每次状态更改都是一次移动：与路由一样，它会提高版本并发布 <code ngNonBindable>task:moved</code>。</li>
+</ul>
+<p>在 Web 终端中，单独的名称 <code ngNonBindable>todo</code> 属于终端自带的 todo 插件（本地命令优先于服务器的命令），所以请用 <code ngNonBindable>&lt;server-name&gt;:todo ...</code> 或 <code ngNonBindable>server exec ... todo ...</code> 来运行服务器的命令，或者按下文把插件切换到服务器模式。</p>
+<h2 id="server-mode">服务器模式下的 todo 插件</h2>
+<p>Web 插件 <a href="https://cli.qodalis.com/docs/plugins/todo"><code ngNonBindable>&#64;qodalis/cli-todo</code></a> 把一份本地列表保存在浏览器中。它也可以作用于已连接服务器上的任务插件，命令相同：这需要一台装有任务插件的已连接服务器，以及一个拥有 <code ngNonBindable>tasks:use</code> 的账户。是否切换始终由你决定：</p>
+<div class="code-block">
+    <span class="code-label">Terminal</span>
+    <pre ngNonBindable><code>todo use              # prints the mode
+todo use server       # checks the server first, then switches
+todo use local</code></pre>
+</div>
+<ul>
+    <li>在服务器模式下，<code ngNonBindable>ls</code>、<code ngNonBindable>add</code>、<code ngNonBindable>edit</code>、<code ngNonBindable>done</code>、<code ngNonBindable>toggle</code> 和 <code ngNonBindable>rm</code> 会用已登录的会话调用任务 API，并新增 <code ngNonBindable>show</code>、<code ngNonBindable>move</code>、<code ngNonBindable>assign</code>、<code ngNonBindable>comment</code>、<code ngNonBindable>board</code> 和 <code ngNonBindable>projects</code>。截止日期按输入原样发送；由服务器解析这些词并返回具体的那一天。</li>
+    <li>无法到达服务器的请求会失败，并提示 <code ngNonBindable>todo use local</code>。它绝不会回退到本地列表。</li>
+    <li><code ngNonBindable>todo push</code> 把本地列表复制到一个项目中（<code ngNonBindable>--project KEY</code>，默认是你的私有项目 <em>Personal</em>，不存在时会创建）。只有当项目是私有的，并且把你自己的账户列为管理员成员时，它才会把该项目当作你自己的来复用；再次推送不会重复复制任何内容。</li>
+</ul>
+<p>插件自己的页面有详细说明：<a href="https://cli.qodalis.com/docs/plugins/todo">Todo</a>。</p>
+<h2 id="mcp">MCP 工具</h2>
+<p>当服务器的 MCP 端点开启时（Node 上 <code ngNonBindable>mcp: true</code>，Python 上 <code ngNonBindable>mcp=True</code>，.NET 上 <code ngNonBindable>cli.AddMcp()</code>），插件会添加八个工具。它们使用与路由相同的权限和项目角色：工具永远看不到调用方看不到的项目，被拒绝时会返回带有路由响应体的错误结果（<code ngNonBindable>&#123; error: "forbidden", ... &#125;</code>）。缺少 <code ngNonBindable>tasks:use</code> 的受限 API 令牌（<code ngNonBindable>qd_pat_…</code>）会被每个工具拒绝，即使它的所有者拥有该权限。</p>
+<table>
+    <thead>
+        <tr><th>工具</th><th>作用</th><th>是否写入</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks_my_work</code></td><td>调用方的“我的工作”</td><td>否</td></tr>
+        <tr><td><code ngNonBindable>tasks_list</code></td><td>用 <code ngNonBindable>GET /tasks</code> 的筛选条件列出任务</td><td>否</td></tr>
+        <tr><td><code ngNonBindable>tasks_get</code></td><td>单个任务。它不会读取调用方的提及</td><td>否</td></tr>
+        <tr><td><code ngNonBindable>tasks_projects</code></td><td>各个项目，每个都带有其状态和标签，写入时用的就是这些名称</td><td>否</td></tr>
+        <tr><td><code ngNonBindable>tasks_create</code></td><td>创建任务</td><td>是</td></tr>
+        <tr><td><code ngNonBindable>tasks_update</code></td><td>更改任务。接受 <code ngNonBindable>expectedVersion</code>，在其间有人更改过任务时以冲突失败；<code ngNonBindable>dueAt: null</code> 会清除日期</td><td>是</td></tr>
+        <tr><td><code ngNonBindable>tasks_move</code></td><td>把任务移到某个状态；<code ngNonBindable>before</code> 和 <code ngNonBindable>after</code> 决定它在列中的位置</td><td>是</td></tr>
+        <tr><td><code ngNonBindable>tasks_comment</code></td><td>添加评论</td><td>是</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>四个读取工具带有 <code ngNonBindable>readOnlyHint: true</code> 标注；四个写入工具没有，所以服务器的<strong>只读开关</strong>会隐藏并拒绝它们（Node 上是 <code ngNonBindable>mcp: &#123; readOnly: true &#125;</code> 或 <code ngNonBindable>QD_READ_ONLY</code>，Python 上是 <code ngNonBindable>QdMcpOptions(read_only=True)</code> 或 <code ngNonBindable>QD_READ_ONLY</code>，.NET 上是 MCP 的只读选项）。</li>
+    <li>人员、标签和状态都<strong>按名称</strong>写入。日期可以是 <code ngNonBindable>YYYY-MM-DD</code>、ISO 日期时间（取其日期部分）、<code ngNonBindable>today</code>、<code ngNonBindable>tomorrow</code>、星期几或 <code ngNonBindable>+3d</code>，按任务时区计算。模式（schema）中带有各项限制（标题 300、描述和评论 50,000、负责人 20、标签 10、每页 1 到 100）。</li>
+    <li><code ngNonBindable>todo</code> 命令<strong>不会</strong>与这些工具并列作为 MCP 工具提供，所以通过 MCP 无法删除。</li>
+</ul>
+<p><strong>在流程内部。</strong>由某次运行的步骤执行的 <code ngNonBindable>todo ...</code> 命令或 MCP 工具，以该流程的身份执行：使用它的项目成员身份，在历史中显示为<em>流程：&lt;名称&gt;</em>，并且事件深度再加一层。见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows 与任务</a>。</p>
+<p>本地的<a href="https://cli.qodalis.com/docs/ai-plugin-development">用于插件开发的 MCP 服务器</a>在获得服务器地址和令牌时，也会代理服务器的 MCP 工具，包括这些工具。</p>

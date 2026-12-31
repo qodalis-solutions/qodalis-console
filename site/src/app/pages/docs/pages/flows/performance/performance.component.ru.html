@@ -1,0 +1,82 @@
+<!-- source: 635bfd2c2e23000d -->
+<h1>Производительность и лимиты</h1>
+<p>Flows работает на шине событий сервера, поэтому, когда ничего не совпадает, он почти ничего не стоит, а занятый flow не должен замедлять тех, кто публикует события, базу данных и Console. На этой странице сказано, что делает плагин, чтобы так и было, какие числа были <strong>измерены</strong>, какие настройки можно менять и какие есть жёсткие лимиты.</p>
+<h2 id="measured">Что измерено</h2>
+<p>Это единственные числа, измеренные на сегодня. Они взяты из журнала изменений плагина и его тестов, на сервере Node с файловым хранилищем SQLite (на PostgreSQL 17 проверялась корректность, но не скорость).</p>
+<table>
+    <thead>
+        <tr><th>Что</th><th>Результат</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Запуски, которые один экземпляр сервера завершает на SQLite, когда ждёт очередь</td><td>около <strong>1000 в секунду</strong>. Раньше после полной пачки исполнитель не брал новые запуски сразу, а ждал опроса после каждых 10 запусков, и это ограничивало скорость до 50 в секунду</td></tr>
+        <tr><td>SQL-запросы при запуске из <strong>50 шагов без побочного эффекта</strong></td><td><strong>16</strong>; было 67, пока строки шагов и запуски пачки триггера не стали записываться многострочными запросами</td></tr>
+        <tr><td>Транзакции при запуске из 50 шагов без побочного эффекта (set, if, switch, end, fail)</td><td><strong>3</strong>: начало запуска, его захват и одна контрольная точка в конце. 50 шагов не стоят собственных обращений к базе, а их строки записываются одной вставкой</td></tr>
+        <tr><td>Транзакции при запуске из 10 шагов с побочными эффектами</td><td>от 10 до 23: контрольная точка перед каждым шагом и одна по его завершении (две последние сливаются с концом)</td></tr>
+    </tbody>
+</table>
+<p>Число запросов закреплено тестами, которые считают, что получает хранилище (<code ngNonBindable>flows-performance.test.ts</code>, <code ngNonBindable>flows-store.test.ts</code>, <code ngNonBindable>flows-engine.test.ts</code>, <code ngNonBindable>flows-triggers.test.ts</code>), а не замером времени, поэтому от машины оно не зависит. В репозитории плагина есть и скрипт для замеров, <code ngNonBindable>npm run smoke:flows</code> (200 flow включены на один тип события, публикуются 2000 событий, затем один flow из 50 встроенных шагов запускается 500 раз). Он выводит время до завершения всех запусков, запуски в секунду, запросы на запуск, самую длинную очередь запуска и память. Запустите его на своём оборудовании: числа событий в секунду здесь нет, потому что их не записали ни в журнале изменений, ни в документации плагина.</p>
+<h2 id="how">Как он остаётся дешёвым</h2>
+<ul>
+    <li><strong>События не обращаются к базе данных.</strong> Включённые триггеры событий хранятся в памяти в виде индекса (тип события → триггеры и пространство имён <code ngNonBindable>ns:*</code> → триггеры, каждый фильтр разобран один раз). Событие, которому не соответствует ни один flow, стоит двух поисков в словаре. Индекс сразу перестраивается при локальном изменении и каждые 15 секунд сверяется с отметкой изменений, так что публикация на другом экземпляре подхватывается без передачи событий между процессами.</li>
+    <li><strong>Публикующих никогда не задерживают.</strong> Подходящее событие попадает в очередь в памяти, где может быть не больше 10 000 ожидающих запусков, а фоновая запись вставляет запуски пачками до 100. Если очередь полна, запуск отбрасывается и учитывается в счётчике.</li>
+    <li><strong>Отброшенные запуски считаются, а не пишутся в журнал по одному.</strong> Запуск отбрасывается, когда очередь полна, когда у flow уже ждёт <code ngNonBindable>maxQueued</code> запусков или из-за <code ngNonBindable>overlap: skip</code>. В Console они видны одним пунктом в списке «требует внимания» («big-orders отбросил 1240 запусков за последний час»).</li>
+    <li><strong>Шаги без побочного эффекта выполняются в памяти.</strong> <code ngNonBindable>set</code>, <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>end</code>, <code ngNonBindable>fail</code>, <code ngNonBindable>log</code>, <code ngNonBindable>check</code> и <code ngNonBindable>loop</code> (а также любой шаг плагина, объявивший себя <code ngNonBindable>inline</code>) записывают свои строки вместе со следующей контрольной точкой. Повторное выполнение после сбоя безвредно.</li>
+    <li><strong>Ожидание ничего не стоит.</strong> Ожидающий запуск, задача или ожидание события — это строка со сроком: ни потока, ни таймера, ни места из <code ngNonBindable>maxParallelRuns</code>. При ожидании события индекс в памяти ищется по типу события, так что событие стоит одного поиска и, при совпадении, одного сигнала.</li>
+    <li><strong>Опрос дешёвый.</strong> Каждые <code ngNonBindable>workerIntervalMs</code> экземпляр выполняет один запрос по индексу о том, что пора, и берёт столько запусков, сколько у него свободных мест (не больше 10 за такт и сразу ещё раз, пока последняя порция была полной). Когда этот экземпляр создаёт запуск или доходит до ожидания, срок которого наступает в течение интервала, он будит своего исполнителя напрямую, не дожидаясь опроса.</li>
+    <li><strong>Компиляция один раз.</strong> Опубликованная версия не меняется, поэтому её разобранный граф кешируется по flow и версии (200 последних использованных).</li>
+    <li><strong>Выражения разбираются один раз.</strong> Разобранный вид выражения или текста шаблона кешируется (1000 последних использованных).</li>
+    <li><strong>Очистка идёт маленькими порциями.</strong> Старые запуски удаляются пачками по 500, так что очистка никогда не держит долгую блокировку.</li>
+    <li><strong>Файлы читаются один раз на изменение.</strong> Изменение файла flow сглаживается задержкой (500 мс), а перезагрузка заново читает весь источник; flow, у которого хеш содержимого не изменился, не трогают, поэтому он не публикуется повторно.</li>
+    <li><strong>Расписания синхронизируются заново.</strong> Триггер расписания — это одна job плагина jobs. Jobs обновляются сразу при публикации, включении, выключении или удалении flow и каждые 5 минут сверяются с flow, при этом затрагиваются только изменившиеся расписания.</li>
+    <li><strong>Списки не читают документы.</strong> <code ngNonBindable>GET /flows</code> не читает черновики, <code ngNonBindable>GET /runs</code> не читает состояние, входные и выходные данные; строки шагов разбиты на страницы. <code ngNonBindable>GET /steps</code> и <code ngNonBindable>GET /schema</code> строятся один раз при каждом изменении реестра и отправляются с <code ngNonBindable>ETag</code>, поэтому Console держит их всю сессию.</li>
+    <li><strong>Console</strong> разбивает списки на страницы на сервере, обновляет сведения о запуске не чаще раза в секунду, сколько бы событий ни пришло, и загружает конструктор (холст и редактор кода) только когда вы его открываете.</li>
+</ul>
+<h2 id="settings">Настройки</h2>
+<p>Меняйте их на странице <strong>Плагины</strong> в Console, на странице плагина Flows. Перезапуска требует только <code ngNonBindable>database</code>.</p>
+<table>
+    <thead>
+        <tr><th>Настройка</th><th>По умолчанию</th><th>Диапазон</th><th>Что делает</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>database</code></td><td>пусто</td><td></td><td>База данных из плагина databases, где хранятся flow и запуски (таблицы <code ngNonBindable>QdFlow*</code>). Пусто: в памяти, при перезапуске теряется (Console показывает уведомление)</td></tr>
+        <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400 (сутки)</td><td>от 1 до 31 536 000</td><td>Запуск, который был <strong>активен</strong> (с начала или с последнего возобновления после ожидания, задачи или ожидания события) дольше этого срока, завершается как <code ngNonBindable>timed_out</code>. Ожидание этот срок не расходует</td></tr>
+        <tr><td><code ngNonBindable>maxRunDays</code></td><td>30</td><td>от 1 до 365</td><td>Запуск старше этого срока, включая ожидания и задачи, завершается как <code ngNonBindable>timed_out</code>. Срок задачи <code ngNonBindable>due</code>, ожидание или ожидание события дольше этого значения при публикации flow считается замечанием</td></tr>
+        <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000</td><td>от 10 до 100 000</td><td>Сколько шагов может пройти один запуск (каждый проход цикла считается). Запуск сверх этого завершается ошибкой <code ngNonBindable>step_limit</code></td></tr>
+        <tr><td><code ngNonBindable>runRetentionDays</code></td><td>30</td><td>от 1 до 3650</td><td>Завершённые запуски старше этого срока удаляются раз в сутки (job <code ngNonBindable>flows:prune-runs</code>, для неё нужен плагин jobs; вручную это делает <code ngNonBindable>flows runs prune</code>)</td></tr>
+        <tr><td><code ngNonBindable>workerIntervalMs</code></td><td>2000</td><td>от 200 до 60 000</td><td>Как часто экземпляр ищет запуски для продолжения (таймеры и запуски, оставленные другими экземплярами; собственная работа будит его сразу)</td></tr>
+        <tr><td><code ngNonBindable>maxParallelRuns</code></td><td>10</td><td>от 1 до 100</td><td>Сколько запусков один экземпляр сервера продвигает одновременно</td></tr>
+        <tr><td><code ngNonBindable>httpAllowedHosts</code></td><td>пусто</td><td>до 100 записей</td><td>Хосты, к которым может обращаться шаг HTTP (запись может начинаться с <code ngNonBindable>*.</code>). Пусто: любой публичный хост</td></tr>
+        <tr><td><code ngNonBindable>definitionFiles</code>, <code ngNonBindable>definitionDirectory</code>, <code ngNonBindable>definitionMode</code></td><td>пусто, пусто, <code ngNonBindable>code</code></td><td></td><td>Flow из файлов <code ngNonBindable>*.flow.yaml</code>; см. <a routerLink="/docs/flows/files-and-code">файлы и код</a></td></tr>
+    </tbody>
+</table>
+<p>Увеличьте <code ngNonBindable>maxParallelRuns</code>, когда много запусков ждут медленные шаги (вызов HTTP или команду), а у сервера есть свободный процессор; уменьшите его, чтобы защитить небольшую машину или базу данных. Уменьшайте <code ngNonBindable>workerIntervalMs</code> только если таймеры (<code ngNonBindable>wait</code>, задержка повтора) должны срабатывать точнее, чем раз в две секунды. Собственные лимиты flow (<code ngNonBindable>limits.maxConcurrentRuns</code> 10, <code ngNonBindable>limits.overlap</code> <code ngNonBindable>queue</code> или <code ngNonBindable>skip</code>, <code ngNonBindable>limits.maxQueued</code> 1000) защищают отдельный flow от шквала событий; см. <a routerLink="/docs/flows/definitions">определения</a>.</p>
+<h2 id="limits">Лимиты размера и количества</h2>
+<table>
+    <thead>
+        <tr><th>Что</th><th>Лимит</th><th>Если превышен</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Шагов в flow</td><td>200</td><td>сохранение отклоняется (<code ngNonBindable>invalid_field</code> по <code ngNonBindable>definition</code>)</td></tr>
+        <tr><td>Связей в flow</td><td>400</td><td>то же самое</td></tr>
+        <tr><td>Определение flow</td><td>256 КБ</td><td>то же самое</td></tr>
+        <tr><td>Текст YAML, тело импорта, тело webhook</td><td>по 256 КБ</td><td>413 <code ngNonBindable>too_large</code></td></tr>
+        <tr><td>Остальные тела API</td><td>2 МБ</td><td>413 <code ngNonBindable>too_large</code></td></tr>
+        <tr><td>Результат одного шага</td><td>1 МБ</td><td>шаг завершается ошибкой <code ngNonBindable>step_error</code> («the step output is larger than 1 MB»)</td></tr>
+        <tr><td>Всё состояние запуска (<code ngNonBindable>vars</code> и результаты шагов)</td><td><strong>4 МБ</strong></td><td>запуск завершается ошибкой <code ngNonBindable>state_too_large</code></td></tr>
+        <tr><td>Входные или выходные данные в одной строке шага</td><td>256 КБ</td><td>вместо значения строка хранит его фрагмент (Console сообщает, что значение слишком велико, чтобы хранить его целиком)</td></tr>
+        <tr><td>Элементов в <code ngNonBindable>loop</code></td><td>1000</td><td>цикл завершается ошибкой (<code ngNonBindable>config_error</code>)</td></tr>
+        <tr><td>Шагов, которые может пройти один запуск</td><td><code ngNonBindable>maxRunSteps</code> (10 000)</td><td><code ngNonBindable>step_limit</code>; каждый проход цикла считается, поэтому тело из трёх шагов при <code ngNonBindable>maxRunSteps</code> 1000 пропускает около 250 элементов цикла из 1000</td></tr>
+        <tr><td><code ngNonBindable>wait</code>, ожидание события или <code ngNonBindable>due</code> задачи</td><td>не больше <strong>30 дней</strong> и не больше <code ngNonBindable>maxRunDays</code></td><td>замечание при публикации flow</td></tr>
+        <tr><td>Задержка между повторами</td><td>не больше 1 часа</td><td><code ngNonBindable>retryDelay</code> шага проверяется при сохранении (от 1 секунды до 1 часа)</td></tr>
+        <tr><td><code ngNonBindable>timeout</code> шага</td><td>от 1 секунды до 1 часа (по умолчанию 5 минут; у шага HTTP своё значение по умолчанию)</td><td>замечание при сохранении</td></tr>
+        <tr><td>Уровней <code ngNonBindable>run_flow</code> внутри <code ngNonBindable>run_flow</code></td><td>7</td><td>шаг завершается ошибкой <code ngNonBindable>too_deep</code></td></tr>
+        <tr><td>Исходов задачи</td><td>10</td><td>замечание при сохранении</td></tr>
+        <tr><td>Ожидающих запусков по событиям</td><td>10 000</td><td>запуск отбрасывается и учитывается в счётчике</td></tr>
+        <tr><td>Запусков одного flow одновременно</td><td><code ngNonBindable>limits.maxConcurrentRuns</code>, от 1 до 100 (по умолчанию 10)</td><td>следующий запуск ждёт или отбрасывается при <code ngNonBindable>overlap: skip</code></td></tr>
+        <tr><td>Запусков одного flow, ожидающих начала</td><td><code ngNonBindable>limits.maxQueued</code>, от 1 до 100 000 (по умолчанию 1000)</td><td>запуск отбрасывается (ручной запуск получает 409 <code ngNonBindable>flow_busy</code>)</td></tr>
+        <tr><td>Вызовы webhook</td><td>60 в минуту на токен</td><td>429 <code ngNonBindable>rate_limited</code></td></tr>
+        <tr><td>Завершённые запуски в памяти (без <code ngNonBindable>database</code>)</td><td>1000 новейших</td><td>более старые забываются</td></tr>
+    </tbody>
+</table>
+<h2 id="unverified">Не измерено</h2>
+<p>Здесь нет чисел для событий в секунду, времени между событием и началом запуска, памяти работающего сервера и стоимости конструктора Console при 200 шагах: их не измеряли и не публиковали. Числа на этой странице взяты из журнала изменений и тестов плагина; прежде чем планировать ёмкость, измерьте свою нагрузку командой <code ngNonBindable>npm run smoke:flows</code>.</p>

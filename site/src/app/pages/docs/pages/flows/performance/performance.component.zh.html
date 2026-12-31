@@ -1,0 +1,82 @@
+<!-- source: 635bfd2c2e23000d -->
+<h1>性能与限制</h1>
+<p>Flows 挂在服务器的事件总线上，所以没有任何匹配时，它的开销几乎为零；而一个繁忙的流程也不能拖慢事件的发布方、数据库或 Console。本页说明插件为此做了什么、<strong>实测</strong>得到的数字、你可以修改的设置，以及硬性限制。</p>
+<h2 id="measured">实测结果</h2>
+<p>这是目前仅有的实测数字，来自插件的更新日志和测试，在使用 SQLite 文件存储的 Node 服务器上得到（在 PostgreSQL 17 上只验证了正确性，没有测速度）。</p>
+<table>
+    <thead>
+        <tr><th>项目</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>积压运行排队时，一个服务器实例在 SQLite 上完成的运行数</td><td>约每秒 <strong>1,000 个</strong>。此前，worker 领完一整批后要等下一次轮询，每 10 个运行就停一次，上限是每秒 50 个；现在领完一整批后会立即再领</td></tr>
+        <tr><td><strong>50 个无副作用步骤</strong>的一次运行所用的 SQL 语句数</td><td><strong>16</strong> 条；步骤行和触发器批次的运行改用多行语句写入之前是 67 条</td></tr>
+        <tr><td>50 个无副作用步骤（set、if、switch、end、fail）的一次运行所用的事务数</td><td><strong>3</strong> 个：运行开始、领取，以及结束时的一个检查点。这 50 个步骤本身不需要任何往返，它们的行只用一次插入写入</td></tr>
+        <tr><td>10 个有副作用步骤的一次运行所用的事务数</td><td>10 到 23 个：每个步骤之前一个检查点，完成时再一个（最后两个与结束合并）</td></tr>
+    </tbody>
+</table>
+<p>语句数量由测试保证，这些测试统计存储收到的内容（<code ngNonBindable>flows-performance.test.ts</code>、<code ngNonBindable>flows-store.test.ts</code>、<code ngNonBindable>flows-engine.test.ts</code>、<code ngNonBindable>flows-triggers.test.ts</code>），而不是靠计时，所以与机器无关。插件的仓库里还有一个测量脚本 <code ngNonBindable>npm run smoke:flows</code>（在同一事件类型上启用 200 个流程，发布 2,000 个事件，然后把一个有 50 个内联步骤的流程运行 500 次）。它会输出所有运行完成所用的时间、每秒运行数、每个运行的语句数、最大的启动队列和内存。请在你自己的硬件上运行它：本页不给出每秒事件数，因为插件的更新日志和文档里都没有记录过这个数字。</p>
+<h2 id="how">它如何保持低开销</h2>
+<ul>
+    <li><strong>事件不产生数据库调用。</strong>已启用的事件触发器以索引的形式保存在内存中（事件类型对应触发器，命名空间 <code ngNonBindable>ns:*</code> 对应触发器，每个过滤条件只解析一次）。没有匹配任何流程的事件只需两次字典查找。本地发生变化时索引立即重建，并且每 15 秒对照一个变更戳检查一次，所以其他实例的发布也会被发现，而无需事件跨进程传递。</li>
+    <li><strong>发布方永远不会被拖慢。</strong>匹配的事件会放入内存队列，最多容纳 10,000 个待处理的启动，后台写入器以最多 100 个为一批插入运行。队列已满时，这次启动会被丢弃并计数。</li>
+    <li><strong>被丢弃的启动只计数，不逐条记录日志。</strong>以下情况会丢弃启动：队列已满、该流程已有 <code ngNonBindable>maxQueued</code> 个运行在等待，或设置了 <code ngNonBindable>overlap: skip</code>。它们在 Console 的“需要关注”里显示为一项（“big-orders 在过去一小时内丢弃了 1,240 次启动”）。</li>
+    <li><strong>没有副作用的步骤在内存中运行。</strong><code ngNonBindable>set</code>、<code ngNonBindable>if</code>、<code ngNonBindable>switch</code>、<code ngNonBindable>end</code>、<code ngNonBindable>fail</code>、<code ngNonBindable>log</code>、<code ngNonBindable>check</code> 和 <code ngNonBindable>loop</code>（以及任何声明自己为 <code ngNonBindable>inline</code> 的插件步骤）会把它们的行与下一个检查点一起写入。崩溃之后再运行一遍也没有害处。</li>
+    <li><strong>等待不花任何代价。</strong>等待中的运行、任务或事件等待，只是带一个到期时间的一行数据：没有线程，没有定时器，也不占用 <code ngNonBindable>maxParallelRuns</code> 的名额。等待事件时按事件类型查找内存索引，所以一个事件只需一次查找，匹配时再发出一个信号。</li>
+    <li><strong>轮询很轻。</strong>每隔 <code ngNonBindable>workerIntervalMs</code>，实例会用一次带索引的查询找出到期的内容，并按空闲名额领取运行（每个周期最多 10 个；上一次领满时会立即再领）。当本实例创建了运行，或某个等待将在间隔内到期时，它会直接唤醒自己的 worker，而不是等轮询。</li>
+    <li><strong>只编译一次。</strong>已发布的版本不会改变，所以它解析后的图按流程和版本缓存（最近使用的 200 个）。</li>
+    <li><strong>表达式只解析一次。</strong>表达式或模板文本解析后的形式会被缓存（最近使用的 1,000 个）。</li>
+    <li><strong>清理一小口一小口地做。</strong>旧的运行按每批 500 个删除，所以清理从不会长时间持有锁。</li>
+    <li><strong>文件每次变更只读一次。</strong>流程文件的变更会做防抖（500 毫秒），重新加载时会再读取整个来源；内容哈希没有变化的流程不会被动，因此不会被再次发布。</li>
+    <li><strong>计划会重新同步。</strong>一个计划触发器就是作业插件上的一个作业。流程被发布、启用、停用或删除时，作业会立即更新，并且每 5 分钟对照流程检查一次，只处理有变化的计划。</li>
+    <li><strong>列表不读取文档。</strong><code ngNonBindable>GET /flows</code> 不读取草稿，<code ngNonBindable>GET /runs</code> 不读取状态、输入或输出；步骤行是分页的。<code ngNonBindable>GET /steps</code> 和 <code ngNonBindable>GET /schema</code> 在注册表每次变化时只构建一次，并带 <code ngNonBindable>ETag</code> 发送，所以 Console 在整个会话期间都会保留它们。</li>
+    <li><strong>Console</strong> 在服务器端为列表分页，无论来多少事件，运行详情每秒最多刷新一次，并且只在你打开时才加载构建器（画布和代码编辑器）。</li>
+</ul>
+<h2 id="settings">设置</h2>
+<p>在 Console 的<strong>插件</strong>页面上，打开 Flows 插件的页面来修改它们。只有 <code ngNonBindable>database</code> 需要重启。</p>
+<table>
+    <thead>
+        <tr><th>设置</th><th>默认值</th><th>范围</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>database</code></td><td>空</td><td></td><td>databases 插件中用来保存流程和运行的数据库（表 <code ngNonBindable>QdFlow*</code>）。为空：保存在内存中，重启后丢失（Console 会显示提示）</td></tr>
+        <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400（一天）</td><td>1 到 31,536,000</td><td>运行处于<strong>活动</strong>状态（从启动算起，或从上次在等待、任务或事件等待之后恢复算起）超过这个时间，就以 <code ngNonBindable>timed_out</code> 结束。等待不会消耗它</td></tr>
+        <tr><td><code ngNonBindable>maxRunDays</code></td><td>30</td><td>1 到 365</td><td>存在时间超过这个天数的运行（包括等待和任务）以 <code ngNonBindable>timed_out</code> 结束。任务的 <code ngNonBindable>due</code>、等待或事件等待超过这个时间，在发布流程时会被报为问题</td></tr>
+        <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000</td><td>10 到 100,000</td><td>一次运行最多可进入的步骤数（循环的每一轮都计一次）。超过它的运行以 <code ngNonBindable>step_limit</code> 失败</td></tr>
+        <tr><td><code ngNonBindable>runRetentionDays</code></td><td>30</td><td>1 到 3,650</td><td>早于这个天数的已结束运行每天删除一次（由作业 <code ngNonBindable>flows:prune-runs</code> 执行，需要作业插件；<code ngNonBindable>flows runs prune</code> 可手动执行）</td></tr>
+        <tr><td><code ngNonBindable>workerIntervalMs</code></td><td>2000</td><td>200 到 60,000</td><td>实例多久查找一次需要推进的运行（定时器和其他实例留下的运行；它自己的工作会立即唤醒它）</td></tr>
+        <tr><td><code ngNonBindable>maxParallelRuns</code></td><td>10</td><td>1 到 100</td><td>一个服务器实例同时推进的运行数</td></tr>
+        <tr><td><code ngNonBindable>httpAllowedHosts</code></td><td>空</td><td>最多 100 项</td><td>HTTP 步骤可以调用的主机（一项可以以 <code ngNonBindable>*.</code> 开头）。为空：任何公共主机</td></tr>
+        <tr><td><code ngNonBindable>definitionFiles</code>、<code ngNonBindable>definitionDirectory</code>、<code ngNonBindable>definitionMode</code></td><td>空、空、<code ngNonBindable>code</code></td><td></td><td>来自 <code ngNonBindable>*.flow.yaml</code> 文件的流程；见<a routerLink="/docs/flows/files-and-code">来自文件和代码的流程</a></td></tr>
+    </tbody>
+</table>
+<p>当许多运行在慢速步骤（HTTP 调用或命令）上等待、而服务器还有空闲的 CPU 时，调高 <code ngNonBindable>maxParallelRuns</code>；要保护一台小机器或数据库时，调低它。只有当定时器（<code ngNonBindable>wait</code>、重试延迟）必须比两秒更精确地触发时，才调低 <code ngNonBindable>workerIntervalMs</code>。流程自己的限制（<code ngNonBindable>limits.maxConcurrentRuns</code> 为 10，<code ngNonBindable>limits.overlap</code> 为 <code ngNonBindable>queue</code> 或 <code ngNonBindable>skip</code>，<code ngNonBindable>limits.maxQueued</code> 为 1000）用来保护单个流程免受事件风暴的冲击；见<a routerLink="/docs/flows/definitions">流程定义</a>。</p>
+<h2 id="limits">大小与数量限制</h2>
+<table>
+    <thead>
+        <tr><th>项目</th><th>限制</th><th>超出时</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>一个流程中的步骤数</td><td>200</td><td>保存被拒绝（<code ngNonBindable>definition</code> 上的 <code ngNonBindable>invalid_field</code>）</td></tr>
+        <tr><td>一个流程中的连线数</td><td>400</td><td>同上</td></tr>
+        <tr><td>流程的定义</td><td>256 KB</td><td>同上</td></tr>
+        <tr><td>YAML 文本、导入请求体、webhook 请求体</td><td>各 256 KB</td><td>413 <code ngNonBindable>too_large</code></td></tr>
+        <tr><td>其他 API 请求体</td><td>2 MB</td><td>413 <code ngNonBindable>too_large</code></td></tr>
+        <tr><td>一个步骤的输出</td><td>1 MB</td><td>步骤以 <code ngNonBindable>step_error</code> 失败（“步骤输出超过 1 MB”）</td></tr>
+        <tr><td>一次运行的完整状态（<code ngNonBindable>vars</code> 和各步骤的输出）</td><td><strong>4 MB</strong></td><td>运行以 <code ngNonBindable>state_too_large</code> 失败</td></tr>
+        <tr><td>一个步骤行中保存的输入或输出</td><td>256 KB</td><td>该行改为保存这个值的预览（Console 会说明该值太大，没有完整保存）</td></tr>
+        <tr><td><code ngNonBindable>loop</code> 的项数</td><td>1,000</td><td>循环失败（<code ngNonBindable>config_error</code>）</td></tr>
+        <tr><td>一次运行可进入的步骤数</td><td><code ngNonBindable>maxRunSteps</code>（10,000）</td><td><code ngNonBindable>step_limit</code>；循环的每一轮都计数，所以当 <code ngNonBindable>maxRunSteps</code> 为 1,000 时，循环体有三个步骤，一个 1,000 项的循环大约只能处理 250 项</td></tr>
+        <tr><td><code ngNonBindable>wait</code>、事件等待或任务的 <code ngNonBindable>due</code></td><td>最多 <strong>30 天</strong>，且不超过 <code ngNonBindable>maxRunDays</code></td><td>发布流程时报为问题</td></tr>
+        <tr><td>重试之间的延迟</td><td>最多 1 小时</td><td>步骤的 <code ngNonBindable>retryDelay</code> 在保存时检查（1 秒到 1 小时）</td></tr>
+        <tr><td>步骤的 <code ngNonBindable>timeout</code></td><td>1 秒到 1 小时（默认 5 分钟；HTTP 步骤有自己的默认值）</td><td>保存时报为问题</td></tr>
+        <tr><td><code ngNonBindable>run_flow</code> 中嵌套 <code ngNonBindable>run_flow</code> 的层数</td><td>7</td><td>步骤以 <code ngNonBindable>too_deep</code> 失败</td></tr>
+        <tr><td>一个任务的结果数</td><td>10</td><td>保存时报为问题</td></tr>
+        <tr><td>待处理的事件启动数</td><td>10,000</td><td>启动被丢弃并计数</td></tr>
+        <tr><td>一个流程可同时拥有的运行数</td><td><code ngNonBindable>limits.maxConcurrentRuns</code>，1 到 100（默认 10）</td><td>下一次启动会等待，或在设置了 <code ngNonBindable>overlap: skip</code> 时被丢弃</td></tr>
+        <tr><td>一个流程可有多少运行在等待启动</td><td><code ngNonBindable>limits.maxQueued</code>，1 到 100,000（默认 1000）</td><td>启动被丢弃（手动运行返回 409 <code ngNonBindable>flow_busy</code>）</td></tr>
+        <tr><td>Webhook 调用</td><td>每个令牌每分钟 60 次</td><td>429 <code ngNonBindable>rate_limited</code></td></tr>
+        <tr><td>保存在内存中的已结束运行（没有 <code ngNonBindable>database</code> 时）</td><td>最新的 1,000 个</td><td>更早的会被遗忘</td></tr>
+    </tbody>
+</table>
+<h2 id="unverified">未测量的内容</h2>
+<p>本页没有给出每秒事件数、从事件到运行开始的时间、运行中服务器的内存，以及 Console 构建器在 200 个步骤时的开销：这些都还没有测量和公布。本页的数字来自插件的更新日志和测试；在规划容量之前，请用 <code ngNonBindable>npm run smoke:flows</code> 测量你自己的负载。</p>

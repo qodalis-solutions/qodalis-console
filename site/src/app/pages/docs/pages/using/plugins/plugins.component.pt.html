@@ -1,0 +1,92 @@
+<!-- source: 94549da02a52137d -->
+<h1>Plugins e a Loja de plugins</h1>
+<p>
+    A página Plugins mostra de que o servidor é feito e permite que um administrador adicione, atualize e remova plugins sem
+    editar código. Esta página é para administradores. Há dois tipos de plugin: os <strong>plugins de servidor</strong> executam código dentro do servidor
+    e trazem uma API, comandos e, em geral, uma página; os <strong>plugins da Console</strong> são só páginas.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/plugins-installed.webp" alt="A página Plugins, aba Instalados: plugins de servidor com seus ícones e os módulos de comandos" loading="lazy" />
+    <figcaption>A página Plugins</figcaption>
+</figure>
+
+<h2 id="tabs">As abas</h2>
+<table>
+    <thead><tr><th>Aba</th><th>O que ela mostra</th></tr></thead>
+    <tbody>
+        <tr><td>Instalados</td><td>Os plugins de servidor instalados no servidor, os módulos de comandos e os plugins da Console e de servidor instalados pela Loja de plugins, com o status de cada um. Abra um plugin para ver seus comandos, suas páginas da Console e suas configurações, e para mostrar ou ocultar a página dele no menu da esquerda.</td></tr>
+        <tr><td>Loja</td><td>A Loja de plugins em <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>. Um seletor escolhe <em>Plugins da Console</em> ou <em>Plugins de servidor</em>; você pode pesquisar, filtrar por instalado ou não e, nos plugins de servidor, por plataforma.</td></tr>
+        <tr><td>Atualizações</td><td>A versão do servidor e os plugins instalados pela loja que têm uma versão mais nova, com <strong>Verificar agora</strong> e <strong>Atualizar tudo</strong>. O servidor verifica a cada 6 horas. Os plugins adicionados no código do servidor aparecem com o comando para atualizá-los lá.</td></tr>
+        <tr><td>Dependências</td><td>Um grafo do que cada plugin exige e do que exige cada plugin, colorido por status (OK, Ausente, Incompatível, Não carregado, Ciclo).</td></tr>
+    </tbody>
+</table>
+
+<h2 id="install">Instale um plugin pela Loja de plugins</h2>
+<p>Instalar um plugin de servidor exige a permissão <code ngNonBindable>plugins:install</code>; instalar um plugin da Console exige <code ngNonBindable>console:install</code>. A instalação pode ser desligada em um servidor; nesse caso você só pode navegar.</p>
+<ol>
+    <li>Abra <strong>Plugins</strong>, aba <strong>Loja</strong>, e escolha <em>Plugins de servidor</em> ou <em>Plugins da Console</em>.</li>
+    <li>Pesquise o plugin e escolha <strong>Detalhes</strong>. Você vê o readme, as versões, os arquivos e, no caso de um plugin de servidor, as plataformas para as quais ele tem pacote.</li>
+    <li>Escolha <strong>Instalar</strong>. Uma confirmação é aberta. Ela nomeia o publicador e diz o que o plugin pode fazer:
+        um plugin da Console <em>roda dentro da sua Console com as suas permissões</em>; um plugin de servidor <em>executa código dentro do processo do servidor, com todos os direitos dele</em>. Desde a 3.4, ela também lista o que um plugin de servidor declara fazer (blocos do construtor de sites, scripts para visitantes, rotas anônimas, chamadas a outros servidores).</li>
+    <li>Se o plugin tem configurações, você pode alterá-las no mesmo diálogo.</li>
+    <li>Confirme. A página de um plugin da Console aparece no menu na hora. Um plugin de servidor passa a rodar <strong>depois que o servidor reinicia</strong>: a Console avisa e mostra <em>Roda após reiniciar</em> até lá.</li>
+</ol>
+<p>
+    Um plugin precisa de outros plugins quando a página dele diz isso. <strong>Instalar os ausentes</strong> os procura na loja.
+    Um plugin cujo publicador não é verificado é recusado em um servidor que só instala plugins de publicadores verificados.
+    Um plugin de servidor que não pode ser instalado em tempo de execução diz <em>Precisa de configuração no código</em> e leva à explicação de como adicioná-lo no código do servidor.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-store-confirm.webp" alt="A confirmação de instalação de um plugin de servidor, com o publicador, o texto de risco e o que o plugin declara poder fazer" loading="lazy" />
+    <figcaption>A confirmação de instalação</figcaption>
+</figure>
+
+<h2 id="setup-wizard">O assistente de configuração</h2>
+<p>Um plugin de servidor que precisa de configurações abre um assistente logo depois da instalação (desde a 3.2). As etapas vêm das configurações que o plugin declara.</p>
+<ol>
+    <li><strong>Conexões</strong>: escolha a conexão que cada configuração usa, ou deixe o padrão do tipo dela.</li>
+    <li><strong>Segredos</strong>: digite um valor ou escolha um segredo salvo. Os valores vão para o cofre de segredos e nunca mais são exibidos.</li>
+    <li><strong>Configurações</strong>: as demais configurações; as avançadas ficam atrás de <em>Mostrar avançadas</em>.</li>
+    <li><strong>Permissões</strong>: escolha os grupos que recebem cada permissão que o plugin adiciona.</li>
+    <li><strong>Concluir</strong>: lista o que foi definido e o que ainda falta, e tem <strong>Reiniciar o servidor</strong>.</li>
+</ol>
+<p>
+    <strong>Pular a configuração</strong> (ou o botão de fechar, ou Escape) deixa isso para depois: o cartão do plugin passa a mostrar
+    <em>Configuração não concluída</em> e <strong>Continuar a configuração</strong>. Um plugin que precisa ser carregado uma vez antes diz
+    <em>Reinicie uma vez antes de configurar</em>. Suas respostas ficam guardadas e são aplicadas quando o plugin é carregado depois da reinicialização.
+</p>
+<figure class="guide-shot">
+    <img src="assets/console/plugins-setup-wizard.webp" alt="O assistente de configuração na etapa Conexões, para um plugin que precisa de uma conexão de banco de dados" loading="lazy" />
+    <figcaption>O assistente de configuração</figcaption>
+</figure>
+
+<h2 id="update-remove">Atualize e remova</h2>
+<ul>
+    <li><strong>Atualizar</strong>: no cartão de um plugin, ou <em>Atualizar tudo</em> na aba Atualizações. Um plugin da Console é substituído na hora e mantém suas configurações; um valor que deixou de servir volta ao padrão. Um plugin de servidor passa a valer após a reinicialização.</li>
+    <li><strong>Remover</strong>: a página sai da Console para todos os usuários. Um plugin de servidor removido continua rodando até o servidor reiniciar.</li>
+    <li>Um plugin adicionado no código do servidor mostra <em>Adicionado no código</em>: atualize-o ou remova-o lá.</li>
+</ul>
+<p>As configurações de um plugin de servidor são alteradas em <strong>Sistema</strong>, aba <strong>Configuração</strong> (a aba Instalados leva até lá).</p>
+
+<h2 id="dependencies">Dependências</h2>
+<p>
+    Um plugin pode exigir outros plugins ou recursos. Abra a aba Dependências para ver o grafo. Antes de uma instalação, atualização ou remoção,
+    a confirmação lista o que ela traz junto ou quebra. Um plugin que exige algo ausente fica em <em>Precisa de outros plugins</em>: ele é carregado quando os plugins que ele exige estão instalados e carregados, após uma reinicialização.
+    Para autores de plugins: <a href="https://cli.qodalis.com/docs/publishing-plugins#dependencies" target="_blank" rel="noopener">dependências de plugins</a>.
+</p>
+
+<h2 id="next">Próximos passos</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Login e segurança</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Escrever uma página da Console</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Atualizar e novidades</span>
+    </a>
+</div>

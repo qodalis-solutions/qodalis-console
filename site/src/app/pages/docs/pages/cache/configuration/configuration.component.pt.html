@@ -1,0 +1,45 @@
+<!-- source: 69e152e9dde7d717 -->
+<h1>Configuração e API</h1>
+<h2 id="config">Configuração</h2>
+<table>
+    <thead>
+        <tr><th>Opção / variável</th><th>Padrão</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>QD_CACHE_BACKEND</code></td><td>o plugin montado; se não houver, <code ngNonBindable>memory</code></td><td><code ngNonBindable>memory</code>, <code ngNonBindable>redis</code> ou <code ngNonBindable>hybrid</code></td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_MAX_ENTRIES</code></td><td>10.000</td><td>armazenamento em memória: máximo de entradas</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_MAX_BYTES</code></td><td>67.108.864</td><td>armazenamento em memória: máximo de bytes de valores</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_DEFAULT_TTL</code></td><td>300</td><td>Segundos, quando uma chamada não informa <code ngNonBindable>ttl</code></td></tr>
+        <tr><td><code ngNonBindable>cache.maxEntryBytes</code> (opção)</td><td>1.048.576</td><td>A maior entrada</td></tr>
+        <tr><td><code ngNonBindable>QD_CACHE_REDIS_URL</code></td><td>nenhum</td><td>Padrão da configuração <code ngNonBindable>url</code> de <code ngNonBindable>cache-redis</code></td></tr>
+        <tr><td><code ngNonBindable>QD_DEPLOYMENT_ID</code></td><td>nenhum</td><td>Mantém separadas as implantações que compartilham um Redis ou um broker</td></tr>
+        <tr><td><code ngNonBindable>principalCacheSeconds</code> (plugin users)</td><td>10</td><td>De 0 a 60. Por quanto tempo fica em cache quem é a pessoa de uma sessão ou de um token; 0 desliga</td></tr>
+    </tbody>
+</table>
+<p>Veja <a href="https://cli.qodalis.com/docs/security-and-deployment#env">segurança e implantação</a> para todas as variáveis do servidor em uma só tabela.</p>
+<h2 id="api">API</h2>
+<p>Rotas em <code ngNonBindable>/api/v1/qd/cache</code>:</p>
+<table>
+    <thead>
+        <tr><th>Rota</th><th>Permissão</th><th>Resposta</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /stats</code></td><td><code ngNonBindable>cache:read</code></td><td><code ngNonBindable>backend</code>, <code ngNonBindable>shared</code>, <code ngNonBindable>lists</code>, <code ngNonBindable>entries</code>, <code ngNonBindable>bytes</code>, os limites, <code ngNonBindable>defaultTtl</code> e os contadores de cada namespace</td></tr>
+        <tr><td><code ngNonBindable>GET /keys?namespace&amp;q&amp;page&amp;size</code></td><td><code ngNonBindable>cache:read</code></td><td><code ngNonBindable>&#123; items: [&#123; key, bytes, expiresAt, tags &#125;], total &#125;</code> ordenado por chave. Vazio quando o armazenamento não consegue listar</td></tr>
+        <tr><td><code ngNonBindable>GET /entry?key</code></td><td><code ngNonBindable>cache:manage</code></td><td>A entrada com seu valor, cortado em 4.096 caracteres (<code ngNonBindable>truncated</code>)</td></tr>
+        <tr><td><code ngNonBindable>POST /clear</code></td><td><code ngNonBindable>cache:manage</code></td><td>Corpo: exatamente um entre <code ngNonBindable>&#123; key &#125;</code>, <code ngNonBindable>&#123; tag &#125;</code>, <code ngNonBindable>&#123; namespace &#125;</code>, <code ngNonBindable>&#123; all: true &#125;</code> ou <code ngNonBindable>&#123; registered: "&lt;name&gt;" &#125;</code> (um cache que um plugin mantém na própria memória, só desta cópia). Responde <code ngNonBindable>&#123; deleted &#125;</code> e, para <code ngNonBindable>registered</code>, <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code>; é auditado como <code ngNonBindable>cache.clear</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>cache.local</code> é listado como qualquer armazenamento. <code ngNonBindable>GET /cache/stats</code> responde <code ngNonBindable>stores</code>: <code ngNonBindable>main</code>, <code ngNonBindable>memory</code> (modo de dois níveis) e <code ngNonBindable>local</code>. Todas as rotas do cache e o comando <code ngNonBindable>cache</code> aceitam <code ngNonBindable>store</code> (<code ngNonBindable>--store</code>); um armazenamento desconhecido resulta em 400 <code ngNonBindable>unknown_store</code>. Limpar <code ngNonBindable>memory</code> ou <code ngNonBindable>local</code> atua apenas nesta cópia. Uma entrada privada (uma identidade, uma resposta guardada para um token, qualquer coisa em um namespace privado como <code ngNonBindable>flows.steps</code>) nunca mostra seu valor: ela responde <code ngNonBindable>private</code> e o tamanho. <code ngNonBindable>stores</code> também lista os caches <strong>registrados</strong> que os plugins mantêm na própria memória (<code ngNonBindable>kind: "registered"</code>, só números), e <code ngNonBindable>announceFailures</code> conta as limpezas que não puderam ser anunciadas às outras cópias. Veja <a routerLink="/docs/cache/one-mechanism">um só mecanismo de cache</a>.</p>
+<h2 id="commands">Comandos</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>cache stats [--namespace &lt;n&gt;]
+cache keys [--namespace &lt;n&gt;] [--q &lt;text&gt;] [--page &lt;n&gt;] [--size &lt;n&gt;]
+cache get &lt;key&gt;
+cache clear (--key &lt;k&gt; | --tag &lt;t&gt; | --namespace &lt;n&gt; | --all | --registered &lt;name&gt;) --yes
+# every command also takes --store main|memory|local</code></pre>
+</div>
+<p>Os comandos também são ferramentas MCP, por meio do provedor de comandos, com as mesmas permissões.</p>
+<h2 id="console">A aba Cache</h2>
+<p>A página <strong>Sistema</strong> da Console tem uma aba <strong>Cache</strong> (<code ngNonBindable>/system/cache</code>, para <code ngNonBindable>cache:read</code>): o backend e se ele é compartilhado, cartões com entradas, tamanho e taxa de acertos, uma tabela de namespaces com entradas, tamanho, acertos, falhas, taxa de acertos e remoções, <strong>Limpar</strong> por namespace, uma lista de chaves (filtro por namespace, busca, paginada) em que uma linha abre a entrada e pode excluí-la (<code ngNonBindable>cache:manage</code>), e <strong>Limpar por etiqueta</strong> e <strong>Limpar tudo</strong>, cada um com uma confirmação. Um seletor escolhe o armazenamento (<strong>Principal</strong>, a memória desta cópia no modo de dois níveis, <strong>Local (este processo)</strong>). Um grupo <strong>Mantido neste processo</strong> lista o que os plugins guardam na própria memória, e um aviso aparece quando limpezas não puderam ser anunciadas às outras cópias. Tudo isso está descrito em <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">um só mecanismo de cache</a>. A aba está nos onze idiomas da Console.</p>

@@ -1,0 +1,56 @@
+<!-- source: bf9fcb8272a2d087 -->
+<h1>ターミナルとコマンド</h1>
+<p>
+    サーバーのすべての機能は、コマンドでも使えます。ターミナルページは、ブラウザで動く Qodalis CLI で、あなたとしてサインインした状態です。コマンドページは、サーバーにできることのカタログです。
+    このページは、キーボードで操作したい、またはスクリプトで処理したい管理者と開発者向けです。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/terminal.webp" alt="ターミナルページ: CLI のプロンプトと help コマンドの出力" loading="lazy" />
+    <figcaption>ターミナルページ</figcaption>
+</figure>
+
+<h2 id="terminal">ターミナル</h2>
+<ol>
+    <li><strong>ターミナル</strong>を開きます。CLI のウェルカムバナーとプロンプトが表示されます。あなたとしてサインインしているので、コマンドが使えるのは、あなたのアカウントがその権限を持っている場合だけです。</li>
+    <li><code ngNonBindable>help</code> と入力するとコマンドの一覧、<code ngNonBindable>help &lt;command&gt;</code> と入力すると、そのコマンドの説明が表示されます。</li>
+    <li>サーバーのコマンドを試します。たとえば、導入しているプラグインに応じて <code ngNonBindable>site</code> や <code ngNonBindable>config</code> などがあります。</li>
+</ol>
+<p>
+    ターミナルは CLI のすべてのコマンドを備えた状態で起動するので、おなじみのコマンド (<code ngNonBindable>nano</code>、<code ngNonBindable>htop</code>、<code ngNonBindable>json</code>、<code ngNonBindable>cal</code>、<code ngNonBindable>ping</code>、<code ngNonBindable>ps</code> など) に加え、
+    <code ngNonBindable>server</code> と <code ngNonBindable>ssh</code> のコマンド、このサーバーへの接続も使えます。コマンドは初めて使うときに読み込まれるため、最初の実行には少し時間がかかることがあります。
+    インストールされていないパッケージのコマンドを実行すると、どのパッケージのものかが示されます。たとえば <code ngNonBindable>pkg add guid</code> です。
+    サーバー上の対話型シェルは、サーバーが有効にしている場合にだけ使えます。
+</p>
+<p>
+    プラグインはコマンドを追加します。たとえば、<code ngNonBindable>token create &lt;name&gt;</code> は API トークンを作り、<code ngNonBindable>site ...</code> はサイトを管理し、<code ngNonBindable>docker ...</code> はコンテナを管理します。
+    同じコマンドを、AI クライアントから MCP を通じて使うこともできます。
+</p>
+
+<h2 id="commands">コマンドページ</h2>
+<ol>
+    <li><strong>コマンド</strong>を開きます。登録されているすべてのコマンドが、説明、モジュール、パラメーターの数、権限とともに表示されます。</li>
+    <li>名前で検索します。コマンドを開くと、パラメーター (名前、型、必須、既定値、許可される値)、サブコマンド、エイリアス、例、ドキュメントが見られます。</li>
+    <li>一覧は、<em>名前順</em>、<em>使用回数順</em>、<em>失敗が多い順</em>に並べ替えられます。回数は、サーバーの起動以降の実行回数です。</li>
+</ol>
+
+<h2 id="tokens">外部からコマンドを使う</h2>
+<p>
+    スクリプト、CI、MCP クライアントは、<strong>API トークン</strong> (システムの <em>API トークン</em>タブ、または <code ngNonBindable>token create</code>) を使って、サーバーの API 経由で同じコマンドを呼び出します。トークンには、選んだ権限だけが付きます。
+    ローカルの MCP サーバー <code ngNonBindable>&#64;qodalis/mcp-cli</code> は、<code ngNonBindable>QD_URL</code> と <code ngNonBindable>QD_TOKEN</code> で AI クライアントを接続します。
+</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">プラグインと Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">コマンドと MCP ツール</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/terminal-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">ターミナルでのフロー</span>
+    </a>
+</div>

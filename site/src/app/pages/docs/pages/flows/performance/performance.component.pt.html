@@ -1,0 +1,83 @@
+<!-- source: 635bfd2c2e23000d -->
+
+<h1>Desempenho e limites</h1>
+<p>O Flows fica sobre o barramento de eventos do servidor, então o custo dele quando nada corresponde é quase zero, e um flow ocupado não pode atrasar quem publica eventos, o banco de dados nem a Console. Esta página diz o que o plugin faz para que isso continue valendo, os números que foram <strong>medidos</strong>, as configurações que você pode alterar e os limites rígidos.</p>
+<h2 id="measured">O que foi medido</h2>
+<p>Estes são os únicos números medidos até agora. Eles vêm do changelog do plugin e dos testes dele, no servidor Node com um armazenamento em arquivo SQLite (conferido no PostgreSQL 17 quanto à correção, não quanto à velocidade).</p>
+<table>
+    <thead>
+        <tr><th>O quê</th><th>Resultado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Execuções que uma instância do servidor conclui no SQLite quando há uma fila acumulada</td><td>cerca de <strong>1.000 por segundo</strong>. Antes de o worker passar a pegar mais execuções logo depois de um lote cheio, ele esperava pela consulta periódica a cada 10 execuções, o que limitava a 50 por segundo</td></tr>
+        <tr><td>Instruções SQL de uma execução de <strong>50 etapas sem efeito colateral</strong></td><td><strong>16</strong>; eram 67 antes de as linhas das etapas e as execuções de um lote de gatilhos passarem a ser gravadas em instruções de várias linhas</td></tr>
+        <tr><td>Transações de uma execução de 50 etapas sem efeito colateral (set, if, switch, end, fail)</td><td><strong>3</strong>: o início da execução, a reserva dela e um checkpoint no fim. As 50 etapas não custam nenhuma ida ao banco própria, e as linhas delas entram em um único insert</td></tr>
+        <tr><td>Transações de uma execução de 10 etapas com efeitos colaterais</td><td>entre 10 e 23: um checkpoint antes de cada etapa e um quando ela termina (os dois últimos se juntam ao do fim)</td></tr>
+    </tbody>
+</table>
+<p>As contagens de instruções são garantidas por testes que contam o que um armazenamento recebe (<code ngNonBindable>flows-performance.test.ts</code>, <code ngNonBindable>flows-store.test.ts</code>, <code ngNonBindable>flows-engine.test.ts</code>, <code ngNonBindable>flows-triggers.test.ts</code>), não por cronometragem, então não dependem da máquina. O repositório do plugin também tem um script de medição, <code ngNonBindable>npm run smoke:flows</code> (200 flows ativados em um mesmo tipo de evento, com 2.000 eventos publicados, e depois um flow de 50 etapas inline executado 500 vezes). Ele imprime o tempo até todas as execuções terminarem, as execuções por segundo, as instruções por execução, a maior fila de inícios e a memória. Execute-o no seu próprio hardware: nenhum número de eventos por segundo é publicado aqui, porque nenhum foi registrado no changelog nem na documentação do plugin.</p>
+<h2 id="how">Como ele se mantém barato</h2>
+<ul>
+    <li><strong>Eventos não custam nenhuma chamada ao banco.</strong> Os gatilhos de evento ativados ficam na memória em um índice (tipo de evento para gatilhos, e namespace <code ngNonBindable>ns:*</code> para gatilhos, com cada filtro analisado uma única vez). Um evento que não corresponde a nenhum flow custa duas consultas a um dicionário. O índice é reconstruído na hora quando a mudança é local e conferido a cada 15 segundos com um carimbo de alteração, de modo que a publicação feita por outra instância é percebida sem que eventos cruzem processos.</li>
+    <li><strong>Quem publica nunca é atrasado.</strong> Um evento correspondente entra em uma fila na memória de no máximo 10.000 inícios pendentes, e um gravador em segundo plano insere as execuções em lotes de até 100. Quando a fila está cheia, o início é descartado e contado.</li>
+    <li><strong>Os inícios descartados são contados, não registrados no log um a um.</strong> Um início é descartado quando a fila está cheia, quando o flow já tem <code ngNonBindable>maxQueued</code> execuções esperando ou por causa de <code ngNonBindable>overlap: skip</code>. Eles aparecem como um único item em "precisa de atenção" na Console ("big-orders descartou 1.240 inícios na última hora").</li>
+    <li><strong>Etapas sem efeito colateral são executadas na memória.</strong> <code ngNonBindable>set</code>, <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>end</code>, <code ngNonBindable>fail</code>, <code ngNonBindable>log</code>, <code ngNonBindable>check</code> e <code ngNonBindable>loop</code> (e qualquer etapa de plugin que se declare <code ngNonBindable>inline</code>) gravam suas linhas junto com o próximo checkpoint. Executá-las de novo depois de uma falha é inofensivo.</li>
+    <li><strong>Esperar não custa nada.</strong> Uma execução em espera, uma tarefa ou uma espera por evento é uma linha com um horário de vencimento: sem thread, sem timer e sem uma vaga de <code ngNonBindable>maxParallelRuns</code>. A espera por um evento consulta um índice na memória pelo tipo do evento, então um evento custa uma consulta e, se houver correspondência, um sinal.</li>
+    <li><strong>A consulta periódica é barata.</strong> A cada <code ngNonBindable>workerIntervalMs</code>, uma instância faz uma consulta indexada pelo que venceu e reserva tantas execuções quantas vagas livres tiver (no máximo 10 por ciclo, e de novo na hora enquanto a última reserva tiver sido cheia). Quando esta instância cria uma execução ou chega a uma espera que vence dentro do intervalo, ela acorda o próprio worker diretamente, em vez de esperar pela consulta periódica.</li>
+    <li><strong>Compilado uma vez.</strong> Uma versão publicada nunca muda, então o grafo analisado dela fica em cache por flow e versão (as 200 usadas mais recentemente).</li>
+    <li><strong>As expressões são analisadas uma vez.</strong> A forma analisada de uma expressão ou de um texto de template fica em cache (as 1.000 usadas mais recentemente).</li>
+    <li><strong>A limpeza é feita em pequenas porções.</strong> As execuções antigas são excluídas em lotes de 500, então uma limpeza nunca mantém um bloqueio longo.</li>
+    <li><strong>Os arquivos são lidos uma vez por alteração.</strong> Uma alteração em um arquivo de flow passa por debounce (500 ms), e um recarregamento lê toda a fonte de novo; um flow cujo hash de conteúdo não mudou é deixado em paz, então não é publicado outra vez.</li>
+    <li><strong>Os agendamentos são ressincronizados.</strong> Um gatilho de agendamento é um job do plugin jobs. Os jobs são atualizados na hora quando um flow é publicado, ativado, desativado ou excluído, e conferidos com os flows a cada 5 minutos, o que mexe apenas nos agendamentos que mudaram.</li>
+    <li><strong>As listas não leem documentos.</strong> <code ngNonBindable>GET /flows</code> não lê nenhum rascunho, <code ngNonBindable>GET /runs</code> não lê estado, entrada nem saída; as linhas das etapas são paginadas. <code ngNonBindable>GET /steps</code> e <code ngNonBindable>GET /schema</code> são montados uma vez a cada mudança do registro e enviados com um <code ngNonBindable>ETag</code>, de modo que a Console os mantém durante a sessão.</li>
+    <li><strong>A Console</strong> pagina suas listas no servidor, atualiza o detalhe de uma execução no máximo uma vez por segundo, não importa quantos eventos cheguem, e carrega o construtor (canvas e editor de código) só quando você o abre.</li>
+</ul>
+<h2 id="settings">Configurações</h2>
+<p>Edite-as na página <strong>Plugins</strong> da Console, na página do plugin Flows. Apenas <code ngNonBindable>database</code> exige reiniciar.</p>
+<table>
+    <thead>
+        <tr><th>Configuração</th><th>Padrão</th><th>Intervalo</th><th>O que faz</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>database</code></td><td>vazio</td><td></td><td>Um banco de dados do plugin databases que guarda os flows e as execuções (tabelas <code ngNonBindable>QdFlow*</code>). Vazio: na memória, perdido ao reiniciar (a Console mostra um aviso)</td></tr>
+        <tr><td><code ngNonBindable>maxRunSeconds</code></td><td>86400 (um dia)</td><td>1 a 31.536.000</td><td>Uma execução que ficou <strong>ativa</strong> (desde que começou, ou desde que foi retomada pela última vez depois de uma espera, uma tarefa ou uma espera por evento) por mais tempo que isso termina como <code ngNonBindable>timed_out</code>. A espera não consome esse tempo</td></tr>
+        <tr><td><code ngNonBindable>maxRunDays</code></td><td>30</td><td>1 a 365</td><td>Uma execução mais antiga que isso, contando esperas e tarefas, termina como <code ngNonBindable>timed_out</code>. Um <code ngNonBindable>due</code> de tarefa, uma espera ou uma espera por evento maior que isso é um problema quando o flow é publicado</td></tr>
+        <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000</td><td>10 a 100.000</td><td>As etapas em que uma execução pode entrar (cada passagem por um loop conta). Uma execução que passa disso falha com <code ngNonBindable>step_limit</code></td></tr>
+        <tr><td><code ngNonBindable>runRetentionDays</code></td><td>30</td><td>1 a 3.650</td><td>As execuções terminadas há mais tempo que isso são excluídas uma vez por dia (pelo job <code ngNonBindable>flows:prune-runs</code>, que exige o plugin jobs; <code ngNonBindable>flows runs prune</code> faz isso à mão)</td></tr>
+        <tr><td><code ngNonBindable>workerIntervalMs</code></td><td>2000</td><td>200 a 60.000</td><td>Com que frequência uma instância procura execuções para avançar (timers e execuções que outras instâncias deixaram; o trabalho dela mesma a acorda na hora)</td></tr>
+        <tr><td><code ngNonBindable>maxParallelRuns</code></td><td>10</td><td>1 a 100</td><td>Execuções que uma instância do servidor avança ao mesmo tempo</td></tr>
+        <tr><td><code ngNonBindable>httpAllowedHosts</code></td><td>vazio</td><td>até 100 entradas</td><td>Hosts que a etapa HTTP pode chamar (uma entrada pode começar com <code ngNonBindable>*.</code>). Vazio: qualquer host público</td></tr>
+        <tr><td><code ngNonBindable>definitionFiles</code>, <code ngNonBindable>definitionDirectory</code>, <code ngNonBindable>definitionMode</code></td><td>vazio, vazio, <code ngNonBindable>code</code></td><td></td><td>Flows a partir de arquivos <code ngNonBindable>*.flow.yaml</code>; veja <a routerLink="/docs/flows/files-and-code">arquivos e código</a></td></tr>
+    </tbody>
+</table>
+<p>Aumente <code ngNonBindable>maxParallelRuns</code> quando muitas execuções esperam em etapas lentas (uma chamada HTTP ou um comando) e o servidor tem CPU sobrando; diminua-o para proteger uma máquina pequena ou o banco de dados. Diminua <code ngNonBindable>workerIntervalMs</code> apenas se os timers (um <code ngNonBindable>wait</code>, um atraso entre tentativas) precisarem disparar com mais precisão que dois segundos. Os limites do próprio flow (<code ngNonBindable>limits.maxConcurrentRuns</code> 10, <code ngNonBindable>limits.overlap</code> <code ngNonBindable>queue</code> ou <code ngNonBindable>skip</code>, <code ngNonBindable>limits.maxQueued</code> 1000) protegem um flow de uma tempestade de eventos; veja <a routerLink="/docs/flows/definitions">definições</a>.</p>
+<h2 id="limits">Limites de tamanho e de quantidade</h2>
+<table>
+    <thead>
+        <tr><th>O quê</th><th>Limite</th><th>Quando é ultrapassado</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Etapas em um flow</td><td>200</td><td>o salvamento é recusado (<code ngNonBindable>invalid_field</code> em <code ngNonBindable>definition</code>)</td></tr>
+        <tr><td>Conexões em um flow</td><td>400</td><td>o mesmo</td></tr>
+        <tr><td>A definição de um flow</td><td>256 KB</td><td>o mesmo</td></tr>
+        <tr><td>Texto YAML, corpo de uma importação, corpo de um webhook</td><td>256 KB cada</td><td>413 <code ngNonBindable>too_large</code></td></tr>
+        <tr><td>Outros corpos da API</td><td>2 MB</td><td>413 <code ngNonBindable>too_large</code></td></tr>
+        <tr><td>Saída de uma etapa</td><td>1 MB</td><td>a etapa falha com <code ngNonBindable>step_error</code> ("the step output is larger than 1 MB")</td></tr>
+        <tr><td>O estado inteiro de uma execução (<code ngNonBindable>vars</code> e as saídas das etapas)</td><td><strong>4 MB</strong></td><td>a execução falha com <code ngNonBindable>state_too_large</code></td></tr>
+        <tr><td>Entrada ou saída guardada em uma linha de etapa</td><td>256 KB</td><td>a linha guarda uma prévia do valor (a Console informa que o valor era grande demais para ser guardado por inteiro)</td></tr>
+        <tr><td>Itens de um <code ngNonBindable>loop</code></td><td>1.000</td><td>o loop falha (<code ngNonBindable>config_error</code>)</td></tr>
+        <tr><td>Etapas em que uma execução pode entrar</td><td><code ngNonBindable>maxRunSteps</code> (10.000)</td><td><code ngNonBindable>step_limit</code>; cada passagem por um loop conta, então um corpo de três etapas permite cerca de 250 itens de um loop de 1.000 itens quando <code ngNonBindable>maxRunSteps</code> é 1.000</td></tr>
+        <tr><td>Um <code ngNonBindable>wait</code>, uma espera por evento ou um <code ngNonBindable>due</code> de tarefa</td><td>no máximo <strong>30 dias</strong>, e não mais que <code ngNonBindable>maxRunDays</code></td><td>um problema quando o flow é publicado</td></tr>
+        <tr><td>Atraso entre tentativas</td><td>no máximo 1 hora</td><td>o <code ngNonBindable>retryDelay</code> da etapa é conferido ao salvar (de 1 segundo a 1 hora)</td></tr>
+        <tr><td><code ngNonBindable>timeout</code> da etapa</td><td>de 1 segundo a 1 hora (padrão de 5 minutos; uma etapa HTTP tem seu próprio padrão)</td><td>um problema ao salvar</td></tr>
+        <tr><td>Níveis de <code ngNonBindable>run_flow</code> dentro de <code ngNonBindable>run_flow</code></td><td>7</td><td>a etapa falha com <code ngNonBindable>too_deep</code></td></tr>
+        <tr><td>Resultados de uma tarefa</td><td>10</td><td>um problema ao salvar</td></tr>
+        <tr><td>Inícios de evento pendentes</td><td>10.000</td><td>o início é descartado e contado</td></tr>
+        <tr><td>Execuções que um flow pode ter ao mesmo tempo</td><td><code ngNonBindable>limits.maxConcurrentRuns</code>, de 1 a 100 (padrão 10)</td><td>o início seguinte espera, ou é descartado com <code ngNonBindable>overlap: skip</code></td></tr>
+        <tr><td>Execuções que um flow pode ter esperando para começar</td><td><code ngNonBindable>limits.maxQueued</code>, de 1 a 100.000 (padrão 1000)</td><td>o início é descartado (uma execução manual recebe 409 <code ngNonBindable>flow_busy</code>)</td></tr>
+        <tr><td>Chamadas de webhook</td><td>60 por minuto por token</td><td>429 <code ngNonBindable>rate_limited</code></td></tr>
+        <tr><td>Execuções terminadas mantidas na memória (sem <code ngNonBindable>database</code>)</td><td>as 1.000 mais recentes</td><td>as mais antigas são esquecidas</td></tr>
+    </tbody>
+</table>
+<h2 id="unverified">Não medido</h2>
+<p>Nenhum número é dado aqui para eventos por segundo, para o tempo entre um evento e o início de uma execução, para a memória de um servidor em funcionamento nem para o custo do construtor da Console com 200 etapas: eles não foram medidos nem publicados. Os números desta página são os que estão no changelog e nos testes do plugin; meça a sua própria carga com <code ngNonBindable>npm run smoke:flows</code> antes de planejar a capacidade.</p>

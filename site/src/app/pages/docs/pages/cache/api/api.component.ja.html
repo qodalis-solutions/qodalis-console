@@ -1,0 +1,97 @@
+<!-- source: c4c30760d12a71fa -->
+<h1>キャッシュ API</h1>
+<p>プラグインでは、キャッシュは <code ngNonBindable>context.cache</code> です。すでにプラグイン ID の名前空間になっています。ホスト側はサーバーから取得し（<code ngNonBindable>createQdServer().cache</code>）、プラグインサービス <code ngNonBindable>cache</code> としても使えます。</p>
+<h2 id="methods">メソッド</h2>
+<table>
+    <thead>
+        <tr><th>メソッド</th><th>動作</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>get&lt;T&gt;(key)</code></td><td>値を返します。なければ <code ngNonBindable>undefined</code> を返します（<code ngNonBindable>null</code> は値として扱われます）</td></tr>
+        <tr><td><code ngNonBindable>set(key, value, options?)</code></td><td>値を保存します。JSON に変換できない値を渡すと <code ngNonBindable>set</code> が例外を投げます</td></tr>
+        <tr><td><code ngNonBindable>delete(key)</code></td><td>キーを 1 つ削除し、そのキーが存在したかどうかを返します</td></tr>
+        <tr><td><code ngNonBindable>getOrCreate&lt;T&gt;(key, factory, options?)</code></td><td>値を返します。なければ <code ngNonBindable>factory</code> を実行し、その結果を保存して返します</td></tr>
+        <tr><td><code ngNonBindable>deleteByTag(tag)</code></td><td>そのタグが付いたエントリをすべて削除し、削除した件数を返します</td></tr>
+        <tr><td><code ngNonBindable>deleteByPrefix(prefix)</code></td><td>そのプレフィックスで始まるキーをすべて削除します</td></tr>
+        <tr><td><code ngNonBindable>namespace(name)</code></td><td>キー、プレフィックス、タグの先頭に <code ngNonBindable>name:</code> が付くビューを返します</td></tr>
+        <tr><td><code ngNonBindable>invalidateOn(pattern, tags)</code></td><td>（ブロードキャストされた）イベントが一致したら、関数が返すタグを削除します。戻り値は、これを止める関数です</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const cache = context.cache;
+
+await cache.set('rates:EUR', rates, &#123; ttl: 600, tags: ['rates'] &#125;);
+const hit = await cache.get&lt;Rates&gt;('rates:EUR');                // undefined: not there
+await cache.deleteByTag('rates');                               // also deleteByPrefix('rates:'), delete(key)
+
+// Delete the 'rates' tag whenever a rates event arrives
+cache.invalidateOn('rates:*', (event) =&gt; ['rates']);</code></pre>
+</div>
+<h2 id="options">オプション</h2>
+<table>
+    <thead>
+        <tr><th>オプション</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ttl</code></td><td>保持する秒数。既定値は <code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>（300）。<code ngNonBindable>0</code> 以下だと保存されません</td></tr>
+        <tr><td><code ngNonBindable>slidingTtl</code></td><td>秒数。読み取るたびに有効期限が延びますが、書き込みから <code ngNonBindable>ttl</code> を超えては延びません</td></tr>
+        <tr><td><code ngNonBindable>tags</code></td><td>タグは最大 16 個まで（各タグにもキーと同じ規則が適用されます）。17 個以上だと <code ngNonBindable>set</code> が例外を投げます。切り捨てはされません</td></tr>
+        <tr><td><code ngNonBindable>staleWhileRevalidate</code></td><td>有効期限が切れたあとの秒数。この間 <code ngNonBindable>getOrCreate</code> は古い値を返しつつ、1 回だけ更新します</td></tr>
+    </tbody>
+</table>
+<h2 id="flight"><code ngNonBindable>getOrCreate</code> とシングルフライト</h2>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123;
+    ttl: 600,
+    staleWhileRevalidate: 60,
+&#125;);</code></pre>
+</div>
+<p>存在しない同じキーを多数の呼び出し元が同時に要求すると、ファクトリは<strong>1 回だけ</strong>実行され、全員が同じ結果を受け取ります。これがシングルフライトで、背後にある遅い処理にリクエストが殺到するのを防ぎます。詳細は次のとおりです。</p>
+<ul>
+    <li>共有ストア（Redis）では、最初の呼び出し元がストア上でロックも取得します。保持は最長 10 秒です。ロックを待っていた呼び出し元は、自分のファクトリを実行する前にキーをもう一度読みます。</li>
+    <li>ファクトリが例外を投げた場合、<strong>何も</strong>キャッシュされません。待っていた呼び出し元にはすべて同じエラーが返ります。</li>
+    <li>ファクトリが <code ngNonBindable>factoryTimeout</code>（既定 30 秒）を過ぎても完了しない場合、呼び出し元はタイムアウトで失敗し、キーは解放されます。</li>
+    <li>同じフライトの呼び出し元には、それぞれ値の<strong>独立したコピー</strong>が渡されます。</li>
+    <li><code ngNonBindable>staleWhileRevalidate</code> を使うと、その期間内の呼び出し元はすぐに古い値を受け取り、更新はバックグラウンドで 1 回だけ走ります。更新に失敗した場合は、期間が終わるまで古い値を保持し、30 秒間は再試行しません。</li>
+</ul>
+<h2 id="stale">削除のあとに古い答えを保存しない</h2>
+<p>無効化の前に読み取った値は、無効化のあとには保存されません。各キャッシュは名前空間ごとに削除の回数を数えており、<code ngNonBindable>getOrCreate</code> は保存する前にその回数を確認します。そのため、<code ngNonBindable>deleteByTag</code> より前に始まった遅いファクトリが、古い値を書き戻すことはありません。</p>
+<h2 id="counters">カウンター</h2>
+<p>名前空間ごとに <code ngNonBindable>hits</code>、<code ngNonBindable>misses</code>、<code ngNonBindable>sets</code>、<code ngNonBindable>evictions</code>、<code ngNonBindable>rejected</code>、そしてファクトリの実行回数と所要時間があります。いずれもプロセス単位で、起動時にリセットされます。</p>
+<h2 id="contract">Python と .NET では</h2>
+<p>契約は同じです。値は JSON、オプションも、キーと名前空間の規則も共通です。名前だけが各言語の流儀に従います。Python では、<code ngNonBindable>None</code> も値なので、キーがないとき <code ngNonBindable>get</code> は番兵値 <code ngNonBindable>CACHE_MISS</code> を返します。.NET では、<code ngNonBindable>GetAsync&lt;T&gt;</code> が <code ngNonBindable>Found</code> と <code ngNonBindable>Value</code> を持つ <code ngNonBindable>QdCacheResult&lt;T&gt;</code> を返します。</p>
+<h2 id="python">Python のサンプル</h2>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>from qodalis_server_server_abstractions.cache import CACHE_MISS, QdCacheOptions
+
+cache = context.cache
+
+await cache.set("rates:EUR", rates, QdCacheOptions(ttl=600, tags=["rates"]))
+hit = await cache.get("rates:EUR")                 # CACHE_MISS: not there (None is a value)
+value = await cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, stale_while_revalidate=60))
+await cache.delete_by_tag("rates")                 # also delete_by_prefix("rates:"), delete(key)
+
+# Delete the "rates" tag whenever a rates event arrives
+cache.invalidate_on("rates:*", lambda event: ["rates"])</code></pre>
+</div>
+<p>オプションは <code ngNonBindable>ttl</code>、<code ngNonBindable>sliding_ttl</code>、<code ngNonBindable>tags</code>、<code ngNonBindable>stale_while_revalidate</code>、<code ngNonBindable>factory_timeout</code> です。ホスト側は <code ngNonBindable>create_qd_server().cache</code> からキャッシュを取得します。</p>
+<h2 id="dotnet">.NET のサンプル</h2>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>using Qodalis.Server.Abstractions.Cache;
+
+// IQdCache is registered by AddQd; a plugin takes its own namespace
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
+
+await cache.SetAsync("rates:EUR", rates, new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+var hit = await cache.GetAsync&lt;Rates&gt;("rates:EUR");          // hit.Found, hit.Value
+var value = await cache.GetOrCreateAsync("rates:EUR", () =&gt; FetchRatesAsync(), new QdCacheOptions &#123; Ttl = 600 &#125;);
+await cache.DeleteByTagAsync("rates");                       // also DeleteByPrefixAsync, DeleteAsync
+
+// Delete the "rates" tag whenever a rates event arrives
+cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);</code></pre>
+</div>
+<p>オプションは <code ngNonBindable>Ttl</code>、<code ngNonBindable>SlidingTtl</code>、<code ngNonBindable>Tags</code>、そして stale-while-revalidate の期間です。同じデプロイの他のコピーにも、どの言語でも、<a routerLink="/docs/cache/one-mechanism">ひとつの仕組み</a>を通じてキャッシュが行き渡ります。</p>

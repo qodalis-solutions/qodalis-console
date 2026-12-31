@@ -1,0 +1,46 @@
+<!-- source: 881c20b9d9e03eae -->
+<h1>Permisos y roles de proyecto</h1>
+<p>El acceso a Tasks tiene dos capas: dos <strong>permisos</strong> que indican si una cuenta puede usar el plugin, y un <strong>rol en cada proyecto</strong> que indica qué puede hacer en él. Un servidor sin inicio de sesión trata a todo el que llama como código de confianza que puede hacerlo todo.</p>
+<h2 id="the-permissions">Los dos permisos</h2>
+<p>El plugin añade dos permisos al catálogo de permisos del servidor, en el grupo <strong>Tasks</strong> (concédelos a grupos en el plugin users o en la página Usuarios de la Console).</p>
+<table>
+    <thead>
+        <tr><th>Permiso</th><th>Permite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>tasks:use</code></td><td>Usar el plugin: ver los proyectos que no son privados (como lector), trabajar en los proyectos de los que eres miembro, que te añadan a proyectos y crear proyectos (cuando <code ngNonBindable>allowProjectCreation</code> te lo permite; pasas a ser administrador del proyecto)</td></tr>
+        <tr><td><code ngNonBindable>tasks:admin</code></td><td>Ser administrador en todos los proyectos, también los privados; eliminar un proyecto; los ajustes del plugin. Implica <code ngNonBindable>tasks:use</code></td></tr>
+    </tbody>
+</table>
+<p>Una cuenta sin ninguno de los dos permisos recibe <strong>403</strong> en todas las rutas, y <code ngNonBindable>requires tasks:use</code> en todos los comandos <code ngNonBindable>todo</code>. El grupo integrado <code ngNonBindable>admin</code> tiene todos los permisos. Un token de API con ámbito (<code ngNonBindable>qd_pat_…</code>) que no incluye <code ngNonBindable>tasks:use</code> es rechazado por todas las herramientas MCP, aunque su propietario tenga el permiso.</p>
+<h2 id="roles">Roles en un proyecto</h2>
+<p>Dentro de un proyecto, una persona es <strong>viewer</strong> (lector), <strong>member</strong> (miembro) o <strong>admin</strong> (administrador). El rol viene de la persona o de uno de sus grupos, y cuenta el mejor.</p>
+<table>
+    <thead>
+        <tr><th>Rol</th><th>Puede</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>viewer</td><td>Leer el proyecto, su tablero, tareas, comentarios e historial; seguir una tarea</td></tr>
+        <tr><td>member</td><td>Todo lo que puede un lector, y además crear y modificar tareas, moverlas, comentar, y modificar o eliminar sus propios comentarios</td></tr>
+        <tr><td>admin</td><td>Todo lo que puede un miembro, y además modificar el proyecto y sus miembros, estados y etiquetas, archivarlo, eliminar tareas y eliminar los comentarios de otras personas</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>tasks:admin</code> tiene el rol <code ngNonBindable>admin</code> en todas partes. <strong>Eliminar un proyecto</strong> (con todas sus tareas) requiere <code ngNonBindable>tasks:admin</code> y escribir la clave del proyecto como confirmación; el administrador de un proyecto puede archivarlo, pero no eliminarlo.</p>
+<h3 id="role-and-member">role y member en las respuestas</h3>
+<p>Todo proyecto de una respuesta lleva <code ngNonBindable>role</code> (lo que puede hacer quien llama) y <code ngNonBindable>member</code> (<code ngNonBindable>true</code> cuando la cuenta, o uno de sus grupos, está en la lista de miembros del proyecto). Difieren cuando el rol no viene de la lista: <code ngNonBindable>tasks:admin</code> es administrador en todas partes y cualquiera con <code ngNonBindable>tasks:use</code> es lector de un proyecto que no es privado. Un cliente que quiere «un proyecto mío» comprueba <code ngNonBindable>member: true</code> y <code ngNonBindable>role: 'admin'</code>. El <code ngNonBindable>todo push</code> del terminal lo hace, así que ser administrador del plugin nunca convierte en propio el proyecto de otra persona.</p>
+<h2 id="private-projects">Proyectos privados</h2>
+<p>Un proyecto es <strong>privado</strong> o no (un ajuste del proyecto, desactivado por defecto).</p>
+<ul>
+    <li>Un proyecto que <strong>no es privado</strong> puede leerlo todo el que tenga <code ngNonBindable>tasks:use</code> (rol lector); solo escriben sus miembros.</li>
+    <li>Un proyecto <strong>privado</strong> lo ven sus miembros (personas y grupos) y <code ngNonBindable>tasks:admin</code>, nadie más.</li>
+</ul>
+<h2 id="not-found">404 para lo que no puedes ver</h2>
+<p>Un proyecto, tarea, comentario o clave que quien llama no puede ver responde <strong>404 <code ngNonBindable>not_found</code></strong>, con el mismo cuerpo y las mismas lecturas que uno que no existe, en todas las rutas, comandos, herramientas, eventos y notificaciones. Así no se puede sondear una clave. Un rol demasiado bajo para la acción da <strong>403 <code ngNonBindable>forbidden</code></strong>.</p>
+<p>Hay una excepción, mientras las claves de proyecto sean únicas en todo el servidor: crear un proyecto con una clave ya usada responde <strong>409 <code ngNonBindable>key_taken</code></strong> tanto si quien llama puede ver ese proyecto como si no. Así, una cuenta que puede crear proyectos puede saber que una clave existe, y nada más sobre el proyecto. Con <code ngNonBindable>allowProjectCreation: admins</code> solo puede preguntar <code ngNonBindable>tasks:admin</code>, que de todos modos ve todos los proyectos.</p>
+<h2 id="people">Asignados y menciones</h2>
+<p>Las personas a las que se asigna una tarea o se menciona deben poder ver el proyecto; nombrar a alguien que no puede da 400 <code ngNonBindable>invalid_field</code>. <code ngNonBindable>GET /people?project=</code> responde quién puede ser nombrado: en un proyecto que no es privado, todas las cuentas activadas con <code ngNonBindable>tasks:use</code> o <code ngNonBindable>tasks:admin</code>; en uno privado, sus miembros (usuarios y grupos) y las cuentas con <code ngNonBindable>tasks:admin</code>.</p>
+<p>Una mención se comprueba <strong>cuando se añade</strong>. Una mención que ya está en el texto sigue siendo válida si esa persona pierde el acceso más tarde (y deja de recibir notificaciones).</p>
+<h2 id="flows-as-members">Flujos como miembros</h2>
+<p>Los miembros de un proyecto también pueden ser <strong>flujos</strong> (tipo de miembro <code ngNonBindable>flow</code>, el id del flujo como sujeto, rol <code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> o <code ngNonBindable>admin</code>). Un flujo ve un proyecto solo cuando es miembro, y un proyecto que no es privado <em>no</em> está abierto para él. Además necesita <code ngNonBindable>tasks:use</code> entre los permisos que se le concedieron. Un administrador del proyecto añade y quita flujos en la lista de miembros; para añadir uno, el flujo debe existir y la persona debe tener <code ngNonBindable>flows:read</code>. Eliminar un flujo quita sus pertenencias. <code ngNonBindable>GET /people</code> nunca enumera flujos. Las reglas, y quién puede publicar un flujo que es miembro de proyectos, están en <a routerLink="/docs/tasks/flows-and-tasks">Flows y tareas</a>.</p>
+<h2 id="commands-without-a-person">Comandos que se ejecutan sin una persona</h2>
+<p>Un comando o una herramienta pasa por los mismos métodos del servicio que las rutas, así que los permisos y los roles son los de las rutas. En .NET, un comando que se ejecuta fuera de una petición HTTP (por un trabajo u otra vía en segundo plano) no tiene cuenta con sesión iniciada y actúa como el sistema: todos los proyectos, como administrador, igual que los comandos de los demás plugins.</p>

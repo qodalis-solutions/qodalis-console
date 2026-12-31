@@ -1,0 +1,56 @@
+<!-- source: 130cc9bc0436dc2f -->
+<h1>缓存概览</h1>
+<p>服务器有<strong>一个缓存</strong>。插件、你自己的代码和 HTTP 层都用它来避免重复做耗时的工作：调用另一个服务、一次长查询、一份渲染好的响应。它的 API 很小，有用于成批删除条目的标签，能防止许多调用方同时做同样的工作，还可以放在内存或 Redis 中，让服务器的多个副本共享它。</p>
+<h2 id="shape">缓存的形态</h2>
+<ul>
+    <li>值是 <strong>JSON</strong>。写入时序列化，每次读取时解析，所以两个读取方永远不会共用同一个对象。</li>
+    <li>键为 1 到 512 个字符，不含控制字符。它的<strong>命名空间</strong>是第一个 <code ngNonBindable>:</code> 之前的文本（没有 <code ngNonBindable>:</code> 时为 <code ngNonBindable>default</code>）。</li>
+    <li>每个条目都有存活时间。默认是 300 秒（<code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>）。</li>
+    <li>超过 1 MB 的条目不会被存储（并计为 <code ngNonBindable>rejected</code>）。</li>
+    <li><code ngNonBindable>undefined</code> 表示“不存在”。<code ngNonBindable>null</code> 是一个值。</li>
+    <li>存储出现故障时，缓存会回答“不存在”，并报告服务 <code ngNonBindable>cache</code> 故障。缓存绝不会因为后端失败而抛出异常。</li>
+</ul>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>const cache = context.cache;   // in a plugin: keys are "&lt;plugin id&gt;:..." underneath
+await cache.set('rates:EUR', rates, &#123; ttl: 600, tags: ['rates'] &#125;);
+const hit = await cache.get&lt;Rates&gt;('rates:EUR');
+const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600 &#125;);
+await cache.deleteByTag('rates');</code></pre>
+</div>
+<p>接下来的页面：<a routerLink="/docs/cache/api">API</a>、<a routerLink="/docs/cache/one-mechanism">每个功能共用的一种机制</a>（插件作者的规则、什么会到达每个副本、“缓存”选项卡）、<a routerLink="/docs/cache/stores">存储</a>、<a routerLink="/docs/cache/http">HTTP 缓存</a>、<a routerLink="/docs/cache/configuration">配置与 API</a>。</p>
+<h2 id="safe">什么适合缓存，什么不适合</h2>
+<p>缓存那些对任何可能请求的人都相同、而且差几秒也无妨的内容：汇率、来自 Plugin store 的插件列表、数据源的结构、公开页面。<strong>不要</strong>缓存：</p>
+<ul>
+    <li><strong>某人是谁。</strong>绝不要把会话、API 令牌或调用方的权限放进<strong>共享</strong>存储（Redis）。多个部署共用的 Redis，或者别人可以写入的 Redis，不应该能让某个调用方登录。users 插件把这些保存在 <code ngNonBindable>cache.local</code>（见下文），即进程的内存中。</li>
+    <li><strong>取决于请求者的响应</strong>，除非键里写明了请求者是谁。<a routerLink="/docs/cache/http" fragment="response">响应缓存</a>会拒绝带有 <code ngNonBindable>Authorization</code>、<code ngNonBindable>Cookie</code> 或 <code ngNonBindable>X-Api-Key</code> 的请求，以及来自已登录调用方的请求。</li>
+    <li><strong>任何不能容忍延迟的内容</strong>：余额、库存数量、支付结果。</li>
+    <li><strong>密钥。</strong>共享存储是存放在别处的静态数据。</li>
+</ul>
+<h2 id="local"><code ngNonBindable>cache.local</code></h2>
+<p><code ngNonBindable>cache.local</code> 是每台服务器都有的第二个缓存。无论挂载了什么存储，它<strong>始终是此进程的内存</strong>，容量为 5,000 个条目和 16 MB。它作为存储 <code ngNonBindable>local</code> 列出（Console 的“缓存”选项卡称之为“本地（此进程）”），私有条目从不显示其值。把不该来自共享存储的内容放在这里。users 插件用它保存<strong>主体</strong>：会话或令牌对应的是谁、他们可以做什么，键为 <code ngNonBindable>users:principal:&lt;token hash&gt;</code>。它保存的是请求处理程序一直以来收到的内容（带公开字段的用户、有效权限、会话或令牌记录），绝不包含密码哈希、令牌哈希或密钥。设置项 <code ngNonBindable>principalCacheSeconds</code>（0 到 60，默认 10）控制保存多久。结束或改变访问权限的变更（会话退出或被踢出、令牌被删除、用户、用户组、密码或权限被修改），会<strong>在执行变更的那个副本上立即</strong>丢弃缓存的主体。在其他副本上，它通过 <code ngNonBindable>user:*</code>、<code ngNonBindable>group:*</code>、<code ngNonBindable>session:*</code> 和 <code ngNonBindable>token:*</code> 事件到达。有多个副本并使用内存传输层时，另一个副本最多可能在 <code ngNonBindable>principalCacheSeconds</code> 内继续认可已撤销的会话；请使用数据库或 RabbitMQ 传输层，或者把它设为 0。见<a href="https://cli.qodalis.com/docs/security-and-deployment#copies">安全与部署</a>。</p>
+<h2 id="used">服务器在哪里使用它</h2>
+<ul>
+    <li>admin 插件中 <strong>Plugin store</strong> 的列表和详情（300 秒；<code ngNonBindable>?refresh=1</code> 会再次向商店请求，每个列表或详情最多每 10 秒一次）</li>
+    <li><strong>数据源的结构</strong>（600 秒；键中包含允许的对象和被排除的列的哈希；<code ngNonBindable>?refresh=1</code> 对每个数据源最多每 10 秒一次）</li>
+    <li><strong>天气</strong>响应（10 分钟）</li>
+    <li>Console 和服务器最近一次的<strong>更新检查</strong>（一个副本检查，其他副本读取），以及 <code ngNonBindable>GET /flows/stats</code>（10 秒）</li>
+    <li>要求缓存的流程步骤的结果（<a routerLink="/docs/flows/caching">流程与缓存</a>），放在私有命名空间中</li>
+    <li>Console 的静态文件，以及流程和作业的架构路由（HTTP 缓存），还有公开的内容 API（响应缓存）</li>
+</ul>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/cache/api">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">缓存 API</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/one-mechanism">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">一种机制，多个副本</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/cache/stores">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">存储</span>
+    </a>
+</div>

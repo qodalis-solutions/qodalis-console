@@ -1,0 +1,142 @@
+<!-- source: 873aa226e427fab0 -->
+<h1>人员与任务</h1>
+<p>流程可以停下来询问某个人。步骤 <code ngNonBindable>human.task</code>（YAML 中为 <code ngNonBindable>type: task</code>）会创建一个<strong>任务</strong>，即一条待办事项，人们可以在 Console、终端和通知中看到它。运行会一直等待，直到其中一人以某个<strong>结果</strong>（例如<em>批准</em>或<em>拒绝</em>）完成它，然后从以该结果命名的端口离开这个步骤。等待期间，运行不会消耗 <code ngNonBindable>maxRunSeconds</code>；只有 <code ngNonBindable>maxRunDays</code>（默认 30）限制它最多能等多久。见<a routerLink="/docs/flows/runs" fragment="limits">运行</a>。</p>
+<h2 id="actors">处理人：谁可以处理</h2>
+<p>任务会指定它的<strong>处理人</strong>，也就是可以处理它的人。处理人是一个对象，有三个可选的列表，至少要设置其中一个。</p>
+<table>
+    <thead>
+        <tr><th>键</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>users</code></td><td>users 插件的用户，按 ID 或名称。不区分大小写</td></tr>
+        <tr><td><code ngNonBindable>groups</code></td><td>users 插件的用户组（角色）。组里的每个人都是处理人。不区分大小写</td></tr>
+        <tr><td><code ngNonBindable>permission</code></td><td>一个权限名称。持有它的每个人都是处理人</td></tr>
+    </tbody>
+</table>
+<p>一个人只要符合这三项中的任何一项，就是处理人。每段文字都可以是模板，所以处理人可以来自运行：<code ngNonBindable>users: ["&#123;&#123; trigger.input.manager &#125;&#125;"]</code>。模板在创建任务时渲染。处理人渲染后为空的任务会使该步骤失败。</p>
+<p>处理任务的每个人还需要权限 <code ngNonBindable>flows:tasks</code>。<code ngNonBindable>flows:admin</code> 能看到所有任务，可以重新分配或取消，但除非他是其中一名处理人，否则不能完成任务。</p>
+<h2 id="the-task-step">任务步骤</h2>
+<table>
+    <thead>
+        <tr><th>设置</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>title</code></td><td>向对方提出的问题。模板。必填。超过 200 个字符的文字会被截断</td></tr>
+        <tr><td><code ngNonBindable>description</code></td><td>详细说明。模板。超过 2000 个字符的文字会被截断</td></tr>
+        <tr><td><code ngNonBindable>actors</code></td><td>谁可以处理（见上）。必填</td></tr>
+        <tr><td><code ngNonBindable>form</code></td><td>对方要填写的内容：一个<a routerLink="/docs/flows/parameters">参数</a>列表（名称、标题、类型、是否必填、默认值、选项）。完成任务时会检查这些值</td></tr>
+        <tr><td><code ngNonBindable>outcomes</code></td><td>按钮。一个包含 1 到 10 个结果的列表，每个结果有一个 <code ngNonBindable>name</code>、一个可选的 <code ngNonBindable>title</code>（最多 100 个字符）和一个可选的 <code ngNonBindable>style</code>：<code ngNonBindable>default</code>、<code ngNonBindable>primary</code>、<code ngNonBindable>success</code>、<code ngNonBindable>warning</code> 或 <code ngNonBindable>danger</code>。没有列表时，结果为 <code ngNonBindable>approve</code>（primary）和 <code ngNonBindable>reject</code>（danger）</td></tr>
+        <tr><td><code ngNonBindable>due</code></td><td>任务保持打开多久，例如 <code ngNonBindable>2d</code>。最长 30 天。到期后任务过期，运行从端口 <code ngNonBindable>timeout</code> 离开</td></tr>
+        <tr><td><code ngNonBindable>remind</code></td><td>何时向处理人发送提醒。只有比 <code ngNonBindable>due</code> 短时才会使用</td></tr>
+    </tbody>
+</table>
+<p>结果名称以小写字母开头，后面是字母、数字或下划线（最多 40 个字符）。名称 <code ngNonBindable>timeout</code> 和 <code ngNonBindable>error</code> 已被占用。每个结果都是该步骤的一个端口。只有设置了 <code ngNonBindable>due</code>，步骤才有端口 <code ngNonBindable>timeout</code>。和所有步骤一样，它也接受 <code ngNonBindable>retry</code> 和 <code ngNonBindable>on_error</code>（在 YAML 中，任务的键 <code ngNonBindable>timeout</code> 是 <code ngNonBindable>due</code> 到期时走的分支，而不是步骤的时间限制）；见<a routerLink="/docs/flows/steps">步骤</a>。</p>
+<docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
+<p>这个步骤请用户组 <code ngNonBindable>admin</code> 批准一笔退款。<code ngNonBindable>approve</code>、<code ngNonBindable>reject</code> 和 <code ngNonBindable>timeout</code> 各自指向随后的步骤。两天内没有人回答：任务过期，运行从 <code ngNonBindable>timeout</code> 离开。过了一天，该用户组会收到一条提醒。</p>
+<h3 id="outcomes-and-wiring">结果与连线</h3>
+<p>使用自己的结果时，每个结果在 <code ngNonBindable>next</code> 中带着它通向的步骤（步骤 ID 或 <code ngNonBindable>end</code>）。<code ngNonBindable>timeout</code> 分支仍是步骤的一个键。</p>
+<docs-flow-example file="employee-onboarding.flow.yaml" step="equipment"></docs-flow-example>
+<p>这里的任务面向一个用户，该用户在运行的输入中指定。两个结果都通向下一个步骤。当结果名称与步骤的其他键不冲突时，读取器也接受把结果名称作为步骤的键（<code ngNonBindable>approve: pay</code>）。</p>
+<h3 id="what-the-step-gives-back">步骤返回什么</h3>
+<p>已完成任务的输出可以被后面的步骤通过 <code ngNonBindable>steps.&lt;id&gt;.output</code> 读取：</p>
+<table>
+    <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>outcome</code></td><td>所选的结果</td></tr>
+        <tr><td><code ngNonBindable>values</code></td><td>对方填写的内容（表单），没有表单时为 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>comment</code></td><td>对方的备注，或 <code ngNonBindable>null</code></td></tr>
+        <tr><td><code ngNonBindable>completedBy</code></td><td>对方的 <code ngNonBindable>&#123; id, name &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>completedAt</code></td><td>时间，ISO 文本</td></tr>
+    </tbody>
+</table>
+<p>退款示例在它的消息中读取了这些内容：<code ngNonBindable>&#123;&#123; steps.decide.output.values.note &#125;&#125;</code> 和 <code ngNonBindable>&#123;&#123; steps.decide.output.completedBy.name &#125;&#125;</code>。如果任务改为过期，输出是 <code ngNonBindable>&#123; timedOut: true &#125;</code>，运行从 <code ngNonBindable>timeout</code> 离开。</p>
+<h2 id="the-life-of-a-task">任务的生命周期</h2>
+<p>任务先是 <code ngNonBindable>open</code>，然后以 <code ngNonBindable>completed</code>、<code ngNonBindable>cancelled</code> 或 <code ngNonBindable>expired</code> 结束。待处理的任务还可能被<em>认领</em>。</p>
+<table>
+    <thead>
+        <tr><th>发生什么</th><th>谁</th><th>效果</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>创建</td><td>运行到达该步骤</td><td>任务打开，通知处理人，并发布事件 <code ngNonBindable>flow:task-created</code>。恢复的运行会找到它已经创建的任务</td></tr>
+        <tr><td>认领</td><td>处理人</td><td>任务<em>归你</em>：在你释放之前，其他人都不能完成它。认领是可选的；处理人可以完成未被认领的任务</td></tr>
+        <tr><td>释放</td><td>认领它的人，或 <code ngNonBindable>flows:admin</code></td><td>放弃认领</td></tr>
+        <tr><td>完成</td><td>处理人（已被认领时为认领者）</td><td>保存结果、表单的值和备注，清除该任务的通知，运行从该结果的端口恢复</td></tr>
+        <tr><td>重新分配</td><td><code ngNonBindable>flows:admin</code></td><td>替换处理人（至少一个用户、用户组或权限），并通知新的处理人</td></tr>
+        <tr><td>取消</td><td><code ngNonBindable>flows:admin</code></td><td>任务以 <code ngNonBindable>cancelled</code> 关闭，步骤以错误码 <code ngNonBindable>task_cancelled</code> 失败，所以接下来怎么走由它的 <code ngNonBindable>on_error</code> 决定</td></tr>
+        <tr><td>过期</td><td>时钟</td><td>在 <code ngNonBindable>due</code> 之后，任务以 <code ngNonBindable>expired</code> 关闭，运行从 <code ngNonBindable>timeout</code> 离开。任务每 30 秒检查一次；如果有人试图认领、释放、完成或重新分配一个已逾期的任务（或管理员取消它），会发现它已过期：服务器先让它过期，然后返回 409 <code ngNonBindable>task_closed</code>，状态为 <code ngNonBindable>expired</code>；读取从不写入，所以任务列表、计数和单个任务都已经把逾期的任务显示为 <code ngNonBindable>expired</code>（绝不显示为待处理），而保存的任务则在下一次清理或操作时关闭</td></tr>
+        <tr><td>运行结束</td><td>运行</td><td>该运行的每个待处理任务都被取消（<code ngNonBindable>reason: run_ended</code>）：被取消或超时的运行不会留下任务</td></tr>
+    </tbody>
+</table>
+<p>完成任务需要一个有效的 <code ngNonBindable>outcome</code>（任务的结果之一）。如果任务有表单，会据此检查这些值：缺少必填字段或类型错误会被拒绝，并指出字段（<code ngNonBindable>values.&lt;name&gt;</code>）。备注是可选文本，最多 4000 个字符。</p>
+<p>任务还会在服务器的事件总线上发布 <code ngNonBindable>flow:task-claimed</code>、<code ngNonBindable>flow:task-completed</code>、<code ngNonBindable>flow:task-cancelled</code> 和 <code ngNonBindable>flow:task-expired</code>（受众为 <code ngNonBindable>flows:tasks</code>），审计日志会记录 <code ngNonBindable>flows.task.claim</code>、<code ngNonBindable>release</code>、<code ngNonBindable>complete</code>、<code ngNonBindable>reassign</code> 和 <code ngNonBindable>cancel</code>。</p>
+<h2 id="errors">错误</h2>
+<p>任务路由返回 <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code>。</p>
+<table>
+    <thead>
+        <tr><th>状态和错误码</th><th>何时</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>403 <code ngNonBindable>forbidden</code></td><td>你没有 <code ngNonBindable>flows:tasks</code>，或者对 <code ngNonBindable>scope=all</code>、重新分配和取消没有 <code ngNonBindable>flows:admin</code>。响应中会指出该权限</td></tr>
+        <tr><td>404 <code ngNonBindable>not_found</code></td><td>没有这个任务，或者你打开的任务你不是它的处理人，且你没有 <code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td>403 <code ngNonBindable>not_actor</code></td><td>你认领或完成的任务不是给你的（或者你不是管理员，却释放了无人认领的任务）</td></tr>
+        <tr><td>409 <code ngNonBindable>task_closed</code></td><td>任务已不再打开；<code ngNonBindable>status</code> 说明它是怎样结束的</td></tr>
+        <tr><td>409 <code ngNonBindable>conflict</code></td><td>有别人认领了它；<code ngNonBindable>claimedBy</code> 指出是谁。Console 会重新加载该任务并显示一条消息（对 <code ngNonBindable>task_closed</code> 也是如此）</td></tr>
+        <tr><td>400 <code ngNonBindable>invalid_input</code></td><td>结果不是任务的结果之一，表单的值有误（<code ngNonBindable>field</code> 是 <code ngNonBindable>values.&lt;name&gt;</code>），备注不是文本，或者重新分配的新处理人为空或格式不对</td></tr>
+        <tr><td>403 <code ngNonBindable>not_runner</code></td><td>你手动启动了一个指定了运行者的流程，而你不是其中之一（见下）</td></tr>
+        <tr><td>403 <code ngNonBindable>permission_escalation</code></td><td>你保存的内容会启动一个你无权启动的流程（见下）</td></tr>
+    </tbody>
+</table>
+<h2 id="my-tasks-in-the-console">Console 中的“我的任务”</h2>
+<p>流程页面有一个<strong>我的任务</strong>按钮，上面显示等你处理的任务数量。它会打开你的任务列表：指定给你的任务（按用户、按用户组或按权限）和你认领的任务。列表可以按状态和流程筛选，拥有 <code ngNonBindable>flows:admin</code> 的人可以从<em>我的</em>切换到<em>所有任务</em>。Console 概览页面上的流程卡片也会显示待你处理的任务。</p>
+<p>任务在自己的页面中打开，页面上有说明、谁可以处理、截止时间、表单、一个备注框，以及每个结果各一个按钮，按钮样式由结果的 <code ngNonBindable>style</code> 决定（在构建器中是结果的<em>样式</em>：普通、主要、积极、谨慎或拒绝，分别对应 <code ngNonBindable>default</code>、<code ngNonBindable>primary</code>、<code ngNonBindable>success</code>、<code ngNonBindable>warning</code> 和 <code ngNonBindable>danger</code>；Console 不认识的样式会按普通绘制）。<strong>认领</strong>和<strong>释放</strong>用来接手或放弃任务；当别人已认领它时，按钮会这样提示，并且只有对方可以完成。<strong>重新分配</strong>和<strong>取消任务</strong>对 <code ngNonBindable>flows:admin</code> 显示。页面链接到运行，运行详情中有一个<em>等待人工处理</em>区块，带着指向待处理任务的链接。</p>
+<h2 id="tasks-in-the-terminal">终端中的任务</h2>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>flows tasks                          # your open tasks (add --all as flows:admin, --status completed)
+flows tasks show &lt;id&gt;                # description, form and outcomes
+flows tasks claim &lt;id&gt;
+flows tasks release &lt;id&gt;
+flows tasks complete &lt;id&gt; --outcome approve --values '&#123;"note":"ok"&#125;' --comment "Checked"</code></pre>
+</div>
+<p>它们都需要 <code ngNonBindable>flows:tasks</code>。<code ngNonBindable>--values</code> 是与表单相符的 JSON 对象。加上 <code ngNonBindable>--json</code> 可以查看 API 的响应。</p>
+<h2 id="the-api">API</h2>
+<p>在 <code ngNonBindable>/api/v1/qd/flows/tasks</code> 之下，全都需要 <code ngNonBindable>flows:tasks</code>：</p>
+<table>
+    <thead>
+        <tr><th>路由</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET /tasks</code></td><td>你的任务。查询参数：<code ngNonBindable>status</code>（默认 <code ngNonBindable>open</code>；<code ngNonBindable>open</code>、<code ngNonBindable>completed</code>、<code ngNonBindable>cancelled</code>、<code ngNonBindable>expired</code>，以逗号分隔）、<code ngNonBindable>flow</code>、<code ngNonBindable>run</code>，以及分页。<code ngNonBindable>scope=all</code> 列出所有任务，需要 <code ngNonBindable>flows:admin</code>。响应是 <code ngNonBindable>&#123; items, total &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/count</code></td><td><code ngNonBindable>&#123; open, claimedByMe &#125;</code>，按钮上显示的就是它</td></tr>
+        <tr><td><code ngNonBindable>GET /tasks/&#123;id&#125;</code></td><td>一个任务，连同它的表单和结果</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/claim</code>、<code ngNonBindable>/release</code></td><td>接手和放弃</td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/complete</code></td><td>请求体 <code ngNonBindable>&#123; "outcome": "approve", "values": &#123;...&#125;, "comment": "..." &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/reassign</code></td><td><code ngNonBindable>flows:admin</code>；请求体 <code ngNonBindable>&#123; "actors": &#123; "groups": ["finance"] &#125; &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /tasks/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="notifications">通知</h2>
+<p>新任务会发送一条通知（键 <code ngNonBindable>flows:task:&lt;id&gt;</code>，类型 <code ngNonBindable>flows.task</code>），带有任务的标题和说明，以及链接 <code ngNonBindable>/x/flows/tasks/&lt;id&gt;</code>，它会在 Console 中打开该任务。谁能看到：</p>
+<ul>
+    <li><strong>用户</strong>（在 <code ngNonBindable>actors</code> 中指定）和<strong>其用户组的成员</strong>（在创建任务时解析）能看到它，其他人看不到。之后才加入该组的人不会收到通知（任务仍在他们的列表中）。</li>
+    <li>当处理人指定了<strong>权限</strong>时，持有它的每个人都会被通知；如果同时还指定了用户或用户组，权限持有者会另外收到属于他们自己的第二条通知。</li>
+    <li>如果服务器无法查找人员（没有 users 插件），任务只按权限通知：它的 <code ngNonBindable>permission</code> 的持有者，否则是 <code ngNonBindable>flows:tasks</code> 的持有者。</li>
+    <li>当处理人指定的人员找不到任何人时，不会发送通知；任务仍然在列表中。</li>
+</ul>
+<p><code ngNonBindable>remind</code> 会再次发送同一条通知，严重程度为 <em>warning</em>，标题以 <em>Reminder:</em> 开头。完成、取消或过期任务会清除它的通知。重新分配会通知新的处理人。</p>
+<h2 id="who-may-start-a-flow">谁可以启动流程</h2>
+<p>除了任务之外，<code ngNonBindable>runners</code> 使用相同的处理人结构（<code ngNonBindable>users</code>、<code ngNonBindable>groups</code>、<code ngNonBindable>permission</code>）来限制谁可以<strong>手动</strong>启动流程：通过“运行”按钮、API、终端或 MCP。它是流程文档的一个键（与 <code ngNonBindable>permissions</code> 同级）。没有运行者时，拥有 <code ngNonBindable>flows:run</code> 的任何人都可以启动该流程。同时持有 <code ngNonBindable>flows:run</code> 和 <code ngNonBindable>flows:admin</code> 的人始终可以。其他人会得到 403 <code ngNonBindable>not_runner</code>。</p>
+<ul>
+    <li><strong>触发器不受检查。</strong>计划、事件或 webhook 启动流程时，不管它的运行者是谁。</li>
+    <li><code ngNonBindable>GET /flows</code> 和 <code ngNonBindable>GET /flows/&#123;id&#125;</code> 会针对调用者返回 <code ngNonBindable>canRun</code>，为 false 时 Console 会隐藏“运行”按钮。</li>
+    <li><strong>运行者针对的是人。</strong>类型为 <code ngNonBindable>flow</code> 的作业、类型为 <code ngNonBindable>flow</code> 的自定义动作和 <code ngNonBindable>run_flow</code> 步骤在运行时不受检查。它们会在<strong>保存时</strong>检查（作业或动作在创建或更新时，流程在发布或以已发布状态导入时）：保存的人必须被允许启动目标流程，且要写出它的名称。否则保存会被拒绝，返回 403 <code ngNonBindable>permission_escalation</code>，<code ngNonBindable>details.flow</code> 会指出该流程。没有人能把自己没有的启动权借给别人。由模板指定的流程只有在运行时才能知道，所以不检查。</li>
+</ul>
+<h2 id="lanes">泳道</h2>
+<p>步骤可以带一个 <code ngNonBindable>lane</code>（YAML 中为 <code ngNonBindable>lane: Finance</code>），这是一段简短的文字，指明负责该步骤的角色或团队。构建器在每个步骤上都有一个<em>泳道</em>字段（选一个已有的，或输入一个新的），并把同一泳道的步骤绘制在各自的带上，各带并排；把步骤拖到另一条带中会改变它的泳道，而“整理”会让每条泳道各占一列。泳道只是给读者看的标签：它对运行没有影响，谁可以处理由任务的处理人决定。</p>
+<h2 id="examples">示例</h2>
+<p>退款流程用一个表单和一个截止时间询问一个用户组，每个结果各有一个分支，过期也有一个分支：</p>
+<docs-flow-example file="refund-approval.flow.yaml"></docs-flow-example>
+<p>入职流程从输入中取得处理人，在循环中为清单的每一项创建一个任务（结果 <code ngNonBindable>blocked</code> 会离开循环），并一直等到第一天，然后才欢迎新人：</p>
+<docs-flow-example file="employee-onboarding.flow.yaml"></docs-flow-example>

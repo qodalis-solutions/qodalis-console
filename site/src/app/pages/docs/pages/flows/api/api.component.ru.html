@@ -1,0 +1,209 @@
+<!-- source: 45c7e66bed062494 -->
+<h1>Справочник API</h1>
+<p>API администрирования доступно по адресу <strong><code ngNonBindable>/api/v1/qd/flows</code></strong> на каждом сервере: маршруты, тела запросов и ошибки везде одинаковы. Оно использует вход на сервер (сессию или API-токен <code ngNonBindable>qd_pat_...</code> для скриптов и CI) и права, перечисленные ниже. Тела запросов — JSON (до 2 МБ; маршруты YAML принимают не больше 256 КБ). Списки разбиты на страницы параметрами <code ngNonBindable>page</code> (с 1) и <code ngNonBindable>size</code> (по умолчанию 20, максимум 100) и отвечают так: <code ngNonBindable>&#123; "items": [...], "total": n &#125;</code>; неверное значение даёт 400 <code ngNonBindable>invalid_field</code> с полем <code ngNonBindable>field</code>. Ошибки имеют вид <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code> и дополнительные сведения, зависящие от кода (см. <a routerLink="/docs/flows/api" fragment="errors">ошибки</a>).</p>
+<p>Шлюз API требует право <code ngNonBindable>flows:read</code> (маршруты задач требуют <code ngNonBindable>flows:tasks</code>); затем каждому маршруту нужно право из таблицы (см. <a routerLink="/docs/flows/permissions">разрешения</a>). Маршруты, где указан flow, принимают его <strong>id или имя</strong>.</p>
+<h2 id="flows">Flow и версии</h2>
+<table>
+    <thead>
+        <tr><th>Метод</th><th>Путь</th><th>Право</th><th>Запрос</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>q</code> (имя, заголовок), <code ngNonBindable>enabled</code>, <code ngNonBindable>origin</code> (<code ngNonBindable>ui</code>, <code ngNonBindable>code</code> или id источника), <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>страница строк flow (см. ниже)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>201, flow. Тело <code ngNonBindable>&#123; name, title?, description?, definition? &#125;</code>; без определения создаётся один ручной триггер. 409 <code ngNonBindable>name_taken</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>строка flow плюс <code ngNonBindable>definition</code> черновика, <code ngNonBindable>draftRevision</code>, <code ngNonBindable>issues</code> черновика и <code ngNonBindable>inputSchema</code>, если ручной триггер запрашивает входные данные</td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>flow. Тело <code ngNonBindable>&#123; title?, description?, definition?, expectedRevision &#125;</code>. 409 <code ngNonBindable>conflict</code> (в ответе текущий <code ngNonBindable>draftRevision</code>), 409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td><code ngNonBindable>force=true</code></td><td>204. 409 <code ngNonBindable>has_active_runs</code> (с полем <code ngNonBindable>runs</code>), если не указан <code ngNonBindable>force</code>, который отменяет эти запуски; 409 <code ngNonBindable>code_flow</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/duplicate</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>201, новый flow с тем же черновиком. Тело <code ngNonBindable>&#123; name, title? &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/validate</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td><code ngNonBindable>&#123; valid, issues &#125;</code>. Тело <code ngNonBindable>&#123; definition? &#125;</code> (если его нет, проверяется черновик); ничего не сохраняется</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/publish</code></td><td><code ngNonBindable>flows:publish</code></td><td></td><td><code ngNonBindable>&#123; version &#125;</code>. Тело <code ngNonBindable>&#123; note? &#125;</code> (не больше 500 символов)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/enable</code>, <code ngNonBindable>/&#123;id&#125;/disable</code></td><td><code ngNonBindable>flows:publish</code></td><td></td><td>строка flow. Включение неопубликованного flow — 400 <code ngNonBindable>not_published</code>; 409 <code ngNonBindable>code_flow</code>, если <code ngNonBindable>enabled</code> задан в файле</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>страница версий, сначала новые: <code ngNonBindable>version</code>, <code ngNonBindable>note</code>, <code ngNonBindable>publishedAt</code>, <code ngNonBindable>publishedBy</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>версия с её <code ngNonBindable>definition</code>; 404 <code ngNonBindable>not_found</code> для неизвестного номера</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/versions/&#123;n&#125;/restore</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>flow, у которого эта версия скопирована в черновик (новая ревизия)</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td>202 <code ngNonBindable>&#123; runId &#125;</code>. Тело <code ngNonBindable>&#123; input?, version? &#125;</code> (см. <a href="#runs-api">запуски</a>)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/&#123;id&#125;/webhook</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td><code ngNonBindable>&#123; token, path, url, signed &#125;</code> триггера webhook этого flow; 400 <code ngNonBindable>invalid_field</code>, если у flow нет такого триггера</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/webhook/rotate</code></td><td><code ngNonBindable>flows:edit</code></td><td></td><td>то же самое, но с новым токеном; старый перестаёт работать</td></tr>
+    </tbody>
+</table>
+<p><strong>Строка flow</strong> содержит <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>publishedVersion</code> (null, пока ничего не опубликовано), <code ngNonBindable>hasDraftChanges</code>, <code ngNonBindable>trigger</code> (<code ngNonBindable>type</code>, а также <code ngNonBindable>event</code>, <code ngNonBindable>filter</code>, <code ngNonBindable>cron</code>, <code ngNonBindable>timeZone</code>, если они есть у триггера: из опубликованной версии, иначе из черновика), <code ngNonBindable>limits</code> (<code ngNonBindable>maxConcurrentRuns</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>maxQueued</code>), <code ngNonBindable>runners</code>, <code ngNonBindable>origin</code> (<code ngNonBindable>ui</code> или <code ngNonBindable>code</code>), <code ngNonBindable>originSource</code>, <code ngNonBindable>originTitle</code>, <code ngNonBindable>originDetail</code>, <code ngNonBindable>missing</code>, <code ngNonBindable>lastRun</code> (<code ngNonBindable>id</code>, <code ngNonBindable>status</code>, <code ngNonBindable>startedAt</code>), <code ngNonBindable>canRun</code> для вызывающего, а также поля <code ngNonBindable>createdAt</code>, <code ngNonBindable>createdBy</code>, <code ngNonBindable>updatedAt</code>, <code ngNonBindable>updatedBy</code>. Список никогда не загружает документы, поэтому на большом сервере он обходится дёшево.</p>
+<p>Два поля добавляют плагины. <strong><code ngNonBindable>lastTriggerError</code></strong> (<code ngNonBindable>&#123; message, at, code? &#125;</code>, где <code ngNonBindable>code</code> — <code ngNonBindable>forbidden</code>, <code ngNonBindable>not_member</code> или <code ngNonBindable>error</code>) есть в строке flow и в <code ngNonBindable>GET /&#123;id&#125;</code>, когда триггер плагина, например <code ngNonBindable>trigger.task</code>, не смог запустить flow; ошибка хранится вместе с flow (переживает перезапуск, и её видит каждая копия сервера), записывается не чаще раза в минуту для каждого flow и сбрасывается публикацией и запуском, который начал триггер. Запись этого поля не считается правкой flow. <strong><code ngNonBindable>dataHidden: true</code></strong> стоит в запуске, строке запуска или странице шагов, когда защита плагина скрывает от вызывающего данные запуска (входные данные, результаты, переменные, журналы и тексты ошибок опускаются). Защита может также отказать в <code ngNonBindable>publish</code>, <code ngNonBindable>enable</code> и в запуске черновика, отладочном запуске или запуске именованной версии ответом 403 <code ngNonBindable>forbidden</code>. См. <a routerLink="/docs/flows/your-own-steps" fragment="guards">защиты</a> и <a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">«Flows и задачи»</a>. Flow с триггером плагина перечислены в <code ngNonBindable>GET /events/subscribers</code>.</p>
+<p><strong>Предупреждения защит</strong> (для плагина tasks это <code ngNonBindable>tasks_use_missing</code> и <code ngNonBindable>not_a_member</code>, важность <code ngNonBindable>warning</code>) приходят в <code ngNonBindable>issues</code> в каждом ответе, где есть замечания: создание, сохранение черновика, восстановление, дублирование, <code ngNonBindable>GET /&#123;id&#125;</code>, проверка, публикация (<code ngNonBindable>&#123; version, issues &#125;</code>), импорт (у каждого flow в <code ngNonBindable>flows</code> есть <code ngNonBindable>issues</code>) и <code ngNonBindable>POST /yaml/check</code> (<code ngNonBindable>issues</code> каждого flow — это предупреждения читателя YAML плюс предупреждения защит без повторов; для flow с таким именем, который уже сохранён, защита оценивает его членства, иначе — только недостающее право). Предупреждение никогда не делает flow недопустимым.</p>
+<h3 id="creating-and-saving">Создание, сохранение, публикация</h3>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>BASE=https://server/api/v1/qd/flows
+curl -X POST $BASE -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "name": "hello", "title": "Say hello" &#125;'
+
+# save the draft: send the draftRevision you read
+curl -X PUT $BASE/hello -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "title": "Say hello", "expectedRevision": 1, "definition": &#123; "schema": 1, "nodes": [ ... ], "edges": [ ... ] &#125; &#125;'
+
+curl -X POST $BASE/hello/publish -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '&#123; "note": "first version" &#125;'</code></pre>
+</div>
+<p><code ngNonBindable>draftRevision</code> начинается с 1 и растёт при каждом сохранении. Черновик можно сохранить с проблемами (они вернутся в <code ngNonBindable>issues</code>); только определение, которое вообще непригодно (не schema 1, нет списков узлов и рёбер, больше 200 узлов, 400 рёбер или 256 КБ), даёт 400 <code ngNonBindable>invalid_field</code> по полю <code ngNonBindable>definition</code>. Заголовок — не больше 200 символов, описание — не больше 2000. YAML обычно писать проще: см. <a routerLink="/docs/flows/yaml">YAML</a>.</p>
+<p>Ошибка определения при публикации — это 400 <code ngNonBindable>invalid_definition</code> со списком проблем:</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "error": "invalid_definition", "message": "the definition has errors",
+  "issues": [ &#123; "severity": "error", "code": "missing_permission", "nodeId": "greet", "field": "permissions",
+                "message": "the flow must grant commands:execute for greet" &#125; ] &#125;</code></pre>
+</div>
+<h2 id="runs-api">Запуск и запуски</h2>
+<table>
+    <thead>
+        <tr><th>Метод</th><th>Путь</th><th>Право</th><th>Запрос</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>POST</td><td><code ngNonBindable>/&#123;id&#125;/run</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/stats</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>range</code> (<code ngNonBindable>1h</code>, <code ngNonBindable>24h</code> по умолчанию, <code ngNonBindable>7d</code>)</td><td>обзор: flow, что выполняется сейчас, запуски по статусам, длительности, график по интервалам, самые загруженные и самые сбойные flow. 400 <code ngNonBindable>invalid_field</code> (поле <code ngNonBindable>range</code>) для другого или повторённого диапазона. Хранится 10 секунд в кеше сервера. См. <a routerLink="/docs/flows/stats">обзор Flows</a></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>flow</code> (id или имя), <code ngNonBindable>status</code> (один или список через запятую), <code ngNonBindable>from</code>, <code ngNonBindable>to</code> (время ISO по <code ngNonBindable>createdAt</code>), <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>страница запусков, сначала новые (без состояния, входных и выходных данных)</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;id&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td></td><td>запуск с его <code ngNonBindable>input</code>, <code ngNonBindable>output</code>, <code ngNonBindable>state</code>, <code ngNonBindable>error</code> и <code ngNonBindable>definition</code>, по которому он идёт</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/runs/&#123;id&#125;/steps</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>страница строк шагов, по порядку <code ngNonBindable>seq</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/runs/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td><code ngNonBindable>&#123; runId, cancelRequested: true &#125;</code>; 400 <code ngNonBindable>not_cancellable</code> для завершённого запуска</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/runs/&#123;id&#125;/retry</code></td><td><code ngNonBindable>flows:run</code></td><td></td><td><code ngNonBindable>&#123; runId &#125;</code>; 400 <code ngNonBindable>not_retryable</code>, если запуск не <code ngNonBindable>failed</code> и не <code ngNonBindable>timed_out</code></td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>POST /&#123;id&#125;/run</code> принимает <code ngNonBindable>&#123; "input"?: &#123;...&#125;, "version"?: 3 | "draft" &#125;</code>. Без <code ngNonBindable>version</code> запускается опубликованная версия. <code ngNonBindable>"draft"</code> запускает копию черновика и дополнительно требует <code ngNonBindable>flows:edit</code>. Входные данные проверяются по <code ngNonBindable>params</code> ручного триггера (значения по умолчанию подставляются, а имя, которого нет в списке, отклоняется): 400 <code ngNonBindable>invalid_input</code> с полем <code ngNonBindable>field</code>. Другие ответы: 400 <code ngNonBindable>not_published</code>, 403 <code ngNonBindable>not_runner</code>, 409 <code ngNonBindable>flow_busy</code> (сработал лимит flow <code ngNonBindable>overlap: skip</code> или <code ngNonBindable>maxQueued</code>).</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -X POST $BASE/hello/run -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "input": &#123; "name": "Ana" &#125; &#125;'
+# &#123; "runId": "3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10" &#125;
+
+curl -H "Authorization: Bearer $TOKEN" $BASE/runs/3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "id": "3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10", "flowName": "hello", "flowVersion": 1, "status": "completed",
+  "error": null, "correlationId": "...", "hops": 0, "startedBy": &#123; "userId": "u1", "userName": "ana" &#125;,
+  "createdAt": "2026-12-25T09:00:00.000Z", "startedAt": "2026-12-25T09:00:00.120Z", "completedAt": "2026-12-25T09:00:00.310Z",
+  "input": &#123; "name": "Ana" &#125;, "output": &#123; "greeting": "Hello, Ana!" &#125;, "state": &#123; ... &#125;, "definition": &#123; ... &#125;
+&#125;</code></pre>
+</div>
+<p>Статус запуска <code ngNonBindable>status</code> — это <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>cancelled</code> или <code ngNonBindable>timed_out</code>; <code ngNonBindable>flowVersion</code> равен 0 для запуска черновика. <strong>Строка шага</strong> содержит <code ngNonBindable>seq</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>type</code>, <code ngNonBindable>status</code> (<code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>skipped</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>timed_out</code>), <code ngNonBindable>visit</code>, <code ngNonBindable>attempt</code>, <code ngNonBindable>port</code>, <code ngNonBindable>input</code>, <code ngNonBindable>output</code>, <code ngNonBindable>error</code> (<code ngNonBindable>code</code>, <code ngNonBindable>message</code>), <code ngNonBindable>startedAt</code> и <code ngNonBindable>completedAt</code>. См. <a routerLink="/docs/flows/runs">запуски</a>.</p>
+<h2 id="catalog-and-yaml">Каталог шагов, схема и YAML</h2>
+<table>
+    <thead>
+        <tr><th>Метод</th><th>Путь</th><th>Право</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/steps</code></td><td><code ngNonBindable>flows:read</code></td><td>каталог шагов (каждый тип шага с полями <code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>icon</code>, <code ngNonBindable>description</code>, <code ngNonBindable>ports</code>, <code ngNonBindable>configSchema</code>, <code ngNonBindable>outputSchema</code>, ports, <code ngNonBindable>requiredPermissions</code>, <code ngNonBindable>available</code>, <code ngNonBindable>unavailableReason</code>, <code ngNonBindable>plugin</code>); отправляется с <code ngNonBindable>ETag</code>, на <code ngNonBindable>If-None-Match</code> отвечает 304</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/schema</code></td><td><code ngNonBindable>flows:read</code></td><td>JSON Schema flow, записанного как YAML, построенная по доступным сейчас типам шагов; <code ngNonBindable>ETag</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml/check</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flows, errors &#125;</code>; тело <code ngNonBindable>&#123; yaml &#125;</code>; ничего не записывает. У каждой ошибки есть <code ngNonBindable>line</code>, <code ngNonBindable>column</code>, <code ngNonBindable>code</code> и <code ngNonBindable>message</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/yaml</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; yaml &#125;</code>; тело <code ngNonBindable>&#123; ids: [...] &#125;</code> для сохранённых flow или <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code> для определения</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/import</code></td><td><code ngNonBindable>flows:edit</code></td><td>200 <code ngNonBindable>&#123; flows: [ &#123; id, name, created &#125; ] &#125;</code>; тело <code ngNonBindable>&#123; yaml, overwrite? &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>Импорт работает по принципу <strong>всё или ничего</strong>: любая ошибка читателя — это 400 <code ngNonBindable>invalid_yaml</code> со списком <code ngNonBindable>errors</code>, и ничего не записывается; существующее имя даёт 409 <code ngNonBindable>name_taken</code>, если только <code ngNonBindable>overwrite</code> не заменяет его черновик; flow из файла или кода никогда не перезаписывается (409 <code ngNonBindable>code_flow</code>). Документ с <code ngNonBindable>enabled: true</code> публикуется и включается, для чего нужны ещё <code ngNonBindable>flows:publish</code> и все права, которые перечислены в flow (403 <code ngNonBindable>permission_escalation</code>, проверяется до записи). Тело больше 256 КБ даёт 413 <code ngNonBindable>too_large</code>.</p>
+<h2 id="tasks-api">Задачи для людей</h2>
+<p>Все маршруты задач требуют <code ngNonBindable>flows:tasks</code>. Человек видит задачи, в которых назван он сам (по id или имени пользователя, по одной из его групп или по праву, которое у него есть) или которые он взял себе; <code ngNonBindable>flows:admin</code> видит все.</p>
+<table>
+    <thead>
+        <tr><th>Метод</th><th>Путь</th><th>Право</th><th>Запрос</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks</code></td><td><code ngNonBindable>flows:tasks</code></td><td><code ngNonBindable>status</code> (по умолчанию <code ngNonBindable>open</code>; <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>expired</code>, список через запятую), <code ngNonBindable>flow</code> (имя flow), <code ngNonBindable>run</code> (id запуска), <code ngNonBindable>scope=all</code> (нужно <code ngNonBindable>flows:admin</code>), <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td>страница записей задач</td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks/count</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td><code ngNonBindable>&#123; open, claimedByMe &#125;</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/tasks/&#123;id&#125;</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>одна задача; 404 для человека, который не вправе с ней работать и не является администратором</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/claim</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>задача, взятая вами; 409 <code ngNonBindable>conflict</code>, если её уже взял кто-то другой</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/release</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>задача, возвращённая в общий список</td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/complete</code></td><td><code ngNonBindable>flows:tasks</code></td><td></td><td>задача, выполненная. Тело <code ngNonBindable>&#123; outcome, values?, comment? &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/reassign</code></td><td><code ngNonBindable>flows:tasks</code> + <code ngNonBindable>flows:admin</code></td><td></td><td>задача. Тело <code ngNonBindable>&#123; actors: &#123; users?, groups?, permission? &#125; &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/tasks/&#123;id&#125;/cancel</code></td><td><code ngNonBindable>flows:tasks</code> + <code ngNonBindable>flows:admin</code></td><td></td><td>задача, отменённая; ожидающий шаг завершается с ошибкой <code ngNonBindable>task_cancelled</code></td></tr>
+    </tbody>
+</table>
+<p><strong>Запись задачи</strong> содержит <code ngNonBindable>id</code>, <code ngNonBindable>runId</code>, <code ngNonBindable>flowId</code>, <code ngNonBindable>flowName</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>form</code> (параметры), <code ngNonBindable>outcomes</code> (<code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>style</code>), <code ngNonBindable>actors</code>, <code ngNonBindable>status</code>, <code ngNonBindable>claimedBy</code>, <code ngNonBindable>claimedAt</code>, <code ngNonBindable>completedBy</code>, <code ngNonBindable>completedAt</code>, <code ngNonBindable>outcome</code>, <code ngNonBindable>values</code>, <code ngNonBindable>comment</code>, <code ngNonBindable>dueAt</code>, <code ngNonBindable>remindAt</code> и <code ngNonBindable>createdAt</code>. Закрытая задача даёт 409 <code ngNonBindable>task_closed</code> (с полем <code ngNonBindable>status</code>); человек, который не вправе действовать, получает 403 <code ngNonBindable>not_actor</code>; неверный исход или значение формы — 400 <code ngNonBindable>invalid_input</code>.</p>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code>curl -H "Authorization: Bearer $TOKEN" "$BASE/tasks?status=open,expired&amp;flow=refund-approval&amp;page=1&amp;size=20"
+curl -X POST $BASE/tasks/8a1d3c70/complete -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '&#123; "outcome": "approve", "values": &#123; "note": "Checked" &#125; &#125;'</code></pre>
+</div>
+<h2 id="actions-api">Собственные действия</h2>
+<table>
+    <thead>
+        <tr><th>Метод</th><th>Путь</th><th>Право</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/actions</code></td><td><code ngNonBindable>flows:read</code></td><td>страница действий (<code ngNonBindable>q</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code>): <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>group</code>, <code ngNonBindable>origin</code> (<code ngNonBindable>ui</code> или <code ngNonBindable>code</code>), <code ngNonBindable>revision</code>, <code ngNonBindable>type</code></td></tr>
+        <tr><td>GET</td><td><code ngNonBindable>/actions/&#123;idOrName&#125;</code></td><td><code ngNonBindable>flows:read</code></td><td>действие с его <code ngNonBindable>definition</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions/validate</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; issues &#125;</code>; тело <code ngNonBindable>&#123; definition &#125;</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions</code></td><td><code ngNonBindable>flows:edit</code></td><td>201, действие; тело <code ngNonBindable>&#123; definition &#125;</code>; 409 <code ngNonBindable>name_taken</code></td></tr>
+        <tr><td>PUT</td><td><code ngNonBindable>/actions/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td>действие; тело <code ngNonBindable>&#123; definition, expectedRevision &#125;</code>; 409 <code ngNonBindable>conflict</code> (в ответе текущая <code ngNonBindable>revision</code>), 409 <code ngNonBindable>code_action</code></td></tr>
+        <tr><td>DELETE</td><td><code ngNonBindable>/actions/&#123;id&#125;</code></td><td><code ngNonBindable>flows:edit</code></td><td>204; 409 <code ngNonBindable>in_use</code> (с полем <code ngNonBindable>flows</code>), если не указано <code ngNonBindable>?force=true</code>; 409 <code ngNonBindable>code_action</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/actions/&#123;id&#125;/test</code></td><td><code ngNonBindable>flows:run</code></td><td><code ngNonBindable>&#123; status, output?, error?, durationMs &#125;</code>; тело <code ngNonBindable>&#123; input &#125;</code>; нужно также право для вида этого действия</td></tr>
+    </tbody>
+</table>
+<p>См. <a routerLink="/docs/flows/custom-actions">собственные действия</a>.</p>
+<h2 id="sources-api">Источники определений</h2>
+<table>
+    <thead>
+        <tr><th>Метод</th><th>Путь</th><th>Право</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>GET</td><td><code ngNonBindable>/sources</code></td><td><code ngNonBindable>flows:admin</code></td><td><code ngNonBindable>[ &#123; id, title, kind, mode, flows, lastLoadedAt, error? &#125; ]</code></td></tr>
+        <tr><td>POST</td><td><code ngNonBindable>/sources/&#123;id&#125;/reload</code></td><td><code ngNonBindable>flows:admin</code></td><td>источник, загруженный заново; 422 <code ngNonBindable>source_error</code>, если загрузка не удалась (прежние flow остаются), 409 <code ngNonBindable>not_reloadable</code> для flow, добавленных в коде</td></tr>
+    </tbody>
+</table>
+<h2 id="webhook-api">Webhook</h2>
+<table>
+    <thead>
+        <tr><th>Метод</th><th>Путь</th><th>Право</th><th>Ответ</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>POST</td><td><code ngNonBindable>/api/qd/flows/hooks/&#123;token&#125;</code></td><td>нет: учётными данными служит токен</td><td>202 <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+    </tbody>
+</table>
+<p>Этот путь находится вне <code ngNonBindable>/api/v1/qd</code>. Тело JSON (не больше 256 КБ) становится <code ngNonBindable>trigger.data</code> и <code ngNonBindable>trigger.input</code>; заголовки (в нижнем регистре, без <code ngNonBindable>authorization</code> и <code ngNonBindable>cookie</code>) становятся <code ngNonBindable>trigger.headers</code>. Если у триггера есть <code ngNonBindable>secret</code>, отправляйте <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code> (иначе 401 <code ngNonBindable>bad_signature</code>). Другие ответы: 404 <code ngNonBindable>not_found</code> для неизвестного токена или для flow, который выключен или не опубликован, 413 <code ngNonBindable>too_large</code>, 429 <code ngNonBindable>rate_limited</code> при более чем 60 вызовах в минуту на токен и 429 <code ngNonBindable>flow_busy</code>, когда лимиты flow отказывают в запуске. См. <a routerLink="/docs/flows/triggers">триггеры</a>.</p>
+<h2 id="events">События</h2>
+<p>Плагин публикует эти события в шине событий сервера (источник <code ngNonBindable>flows</code>). Клиент видит событие, только если у него есть право из второго столбца.</p>
+<table>
+    <thead>
+        <tr><th>Тип</th><th>Кому</th><th>Данные</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:published</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name, version &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; flowId, name, runId, status, error? &#125;</code>; запуск, вышедший по таймауту, приходит как <code ngNonBindable>flow:run-failed</code> со <code ngNonBindable>status: "timed_out"</code></td></tr>
+        <tr><td><code ngNonBindable>flow:task-created</code>, <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-expired</code>, <code ngNonBindable>flow:task-cancelled</code></td><td><code ngNonBindable>flows:tasks</code></td><td><code ngNonBindable>&#123; taskId, runId, flowName, ... &#125;</code> (<code ngNonBindable>title</code> при создании, <code ngNonBindable>claimedBy</code> при взятии, <code ngNonBindable>outcome</code> и <code ngNonBindable>completedBy</code> при выполнении)</td></tr>
+        <tr><td><code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code>, <code ngNonBindable>flow:action-deleted</code></td><td><code ngNonBindable>flows:read</code></td><td><code ngNonBindable>&#123; name, type, revision? &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>flow:source-error</code></td><td><code ngNonBindable>flows:admin</code></td><td><code ngNonBindable>&#123; source, detail, message &#125;</code></td></tr>
+    </tbody>
+</table>
+<h2 id="errors">Коды ошибок</h2>
+<table>
+    <thead>
+        <tr><th>Статус</th><th><code ngNonBindable>error</code></th><th>Значение и дополнительные поля</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>400</td><td><code ngNonBindable>invalid_field</code></td><td>неверное значение; поле <code ngNonBindable>field</code> называет его (также неверные <code ngNonBindable>page</code> или <code ngNonBindable>size</code>, несуществующий статус, зарезервированное или неправильно составленное имя: <code ngNonBindable>stats</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>tasks</code> и <code ngNonBindable>actions</code> зарезервированы)</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>тело не является корректным JSON</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_definition</code></td><td>в определении есть ошибки; <code ngNonBindable>issues</code> перечисляет их (у каждой <code ngNonBindable>severity</code>, <code ngNonBindable>code</code>, <code ngNonBindable>nodeId</code>, <code ngNonBindable>field</code>, <code ngNonBindable>message</code>)</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_yaml</code></td><td>в YAML есть проблемы, ничего не импортировано; <code ngNonBindable>errors</code> перечисляет <code ngNonBindable>line</code>, <code ngNonBindable>column</code>, <code ngNonBindable>code</code>, <code ngNonBindable>message</code></td></tr>
+        <tr><td>400</td><td><code ngNonBindable>invalid_input</code></td><td>входные данные запуска или значения задачи не подходят под параметры; <code ngNonBindable>field</code> называет значение</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>nothing_to_publish</code></td><td>черновик совпадает с опубликованным определением</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_published</code></td><td>у flow нет опубликованной версии (для запуска или включения)</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_cancellable</code></td><td>запуск уже завершён</td></tr>
+        <tr><td>400</td><td><code ngNonBindable>not_retryable</code></td><td>повторить можно только запуск, который завершился ошибкой или по таймауту</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>forbidden</code></td><td>вызывающему не хватает права; <code ngNonBindable>permission</code> называет его</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>permission_escalation</code></td><td>flow перечисляет права, которых нет у публикующего (<code ngNonBindable>permissions</code>), либо сохраняющий не вправе запускать flow, который запускает job, действие или шаг <code ngNonBindable>run_flow</code> (<code ngNonBindable>flow</code>)</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>not_runner</code></td><td>у flow заданы исполнители, а вызывающий не из их числа</td></tr>
+        <tr><td>403</td><td><code ngNonBindable>not_actor</code></td><td>задача предназначена не вызывающему</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>нет такого flow, версии, запуска, задачи, действия или источника</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>name_taken</code></td><td>имя flow или действия уже занято</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>conflict</code></td><td>черновик изменился с тех пор, как вы его прочитали (<code ngNonBindable>draftRevision</code>), или изменилось действие (<code ngNonBindable>revision</code>), или задачу взял кто-то другой (<code ngNonBindable>claimedBy</code>)</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>code_flow</code>, <code ngNonBindable>code_action</code></td><td>он пришёл из файла или кода, и здесь его менять нельзя</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>has_active_runs</code></td><td>у flow есть незавершённые запуски (<code ngNonBindable>runs</code>); используйте <code ngNonBindable>force</code></td></tr>
+        <tr><td>409</td><td><code ngNonBindable>in_use</code></td><td>действие используется в flow (<code ngNonBindable>flows</code>); используйте <code ngNonBindable>force</code></td></tr>
+        <tr><td>409</td><td><code ngNonBindable>flow_busy</code></td><td>лимит flow <code ngNonBindable>overlap: skip</code> или <code ngNonBindable>maxQueued</code> отклоняет запуск</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>task_closed</code></td><td>задача уже не открыта (<code ngNonBindable>status</code>)</td></tr>
+        <tr><td>409</td><td><code ngNonBindable>not_reloadable</code></td><td>источник нельзя загрузить заново</td></tr>
+        <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>тело больше допустимого</td></tr>
+        <tr><td>422</td><td><code ngNonBindable>source_error</code></td><td>источнику определений не удалось загрузиться (<code ngNonBindable>source</code>)</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>rate_limited</code>, <code ngNonBindable>flow_busy</code></td><td>лимит webhook в 60 вызовов в минуту или лимиты flow (только для webhook)</td></tr>
+        <tr><td>503</td><td><code ngNonBindable>unavailable</code></td><td>реестр шагов недоступен (инструмент MCP <code ngNonBindable>flows_schema</code>)</td></tr>
+    </tbody>
+</table>
+<p>Коды, с которыми завершается <strong>шаг</strong> (<code ngNonBindable>command_failed</code>, <code ngNonBindable>http_status</code>, <code ngNonBindable>http_blocked</code>, <code ngNonBindable>http_error</code>, <code ngNonBindable>step_timeout</code>, <code ngNonBindable>step_unavailable</code>, <code ngNonBindable>config_error</code>, <code ngNonBindable>permission_denied</code>, <code ngNonBindable>step_error</code>, <code ngNonBindable>check_failed</code>, <code ngNonBindable>subflow_failed</code>, <code ngNonBindable>too_deep</code>, <code ngNonBindable>task_cancelled</code>), и коды, которыми заканчивается <strong>запуск</strong> (<code ngNonBindable>step_limit</code>, <code ngNonBindable>run_timeout</code>, <code ngNonBindable>state_too_large</code>, <code ngNonBindable>definition_missing</code>, <code ngNonBindable>failed</code>), находятся в поле <code ngNonBindable>error</code> запуска и шага, а не в ответе HTTP; см. <a routerLink="/docs/flows/runs">запуски</a>.</p>

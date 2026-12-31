@@ -1,0 +1,56 @@
+<!-- source: bf9fcb8272a2d087 -->
+<h1>Terminal und Befehle</h1>
+<p>
+    Jede Funktion des Servers ist auch ein Befehl. Die Terminal-Seite ist Qodalis CLI im Browser, als du angemeldet; die Seite „Befehle“ ist der Katalog dessen, was der Server kann.
+    Die Seite richtet sich an Administratoren und Entwickler, die lieber tippen oder skripten müssen.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/terminal.webp" alt="Die Terminal-Seite mit dem Prompt der CLI und der Ausgabe des Befehls help" loading="lazy" />
+    <figcaption>Die Terminal-Seite</figcaption>
+</figure>
+
+<h2 id="terminal">Das Terminal</h2>
+<ol>
+    <li>Öffne <strong>Terminal</strong>. Du siehst das Begrüßungsbanner der CLI und einen Prompt. Das Terminal ist als du angemeldet, ein Befehl ist also nur erlaubt, wenn dein Konto die zugehörige Berechtigung hat.</li>
+    <li>Tippe <code ngNonBindable>help</code>, um die Befehle aufzulisten, und <code ngNonBindable>help &lt;command&gt;</code> für einen einzelnen.</li>
+    <li>Probiere einen Server-Befehl aus, zum Beispiel <code ngNonBindable>site</code> oder <code ngNonBindable>config</code>, je nachdem, welche Plugins du hast.</li>
+</ol>
+<p>
+    Das Terminal startet mit dem vollen Satz an CLI-Befehlen, die üblichen (<code ngNonBindable>nano</code>, <code ngNonBindable>htop</code>, <code ngNonBindable>json</code>, <code ngNonBindable>cal</code>, <code ngNonBindable>ping</code>, <code ngNonBindable>ps</code> und andere) funktionieren also, dazu die
+    Befehle <code ngNonBindable>server</code> und <code ngNonBindable>ssh</code> und die Verbindung zu diesem Server. Befehle werden beim ersten Gebrauch geladen, der erste Aufruf kann also einen Moment dauern.
+    Ein Befehl aus einem nicht installierten Paket sagt dir, zu welchem Paket er gehört, zum Beispiel <code ngNonBindable>pkg add guid</code>.
+    Eine interaktive Shell auf dem Server gibt es nur, wenn der Server sie aktiviert.
+</p>
+<p>
+    Plugins fügen Befehle hinzu. Beispiele: <code ngNonBindable>token create &lt;name&gt;</code> erstellt ein API-Token, <code ngNonBindable>site ...</code> verwaltet Websites, <code ngNonBindable>docker ...</code> verwaltet Container.
+    Dieselben Befehle kann ein KI-Client über MCP nutzen.
+</p>
+
+<h2 id="commands">Die Seite „Befehle“</h2>
+<ol>
+    <li>Öffne <strong>Befehle</strong>. Du siehst jeden registrierten Befehl mit Beschreibung, Modul, Parameteranzahl und Berechtigungen.</li>
+    <li>Suche nach dem Namen. Öffne einen Befehl, um seine Parameter (Name, Typ, erforderlich, Standardwert, erlaubte Werte), seine Unterbefehle, Aliasse, Beispiele und die Dokumentation zu sehen.</li>
+    <li>Sortiere die Liste <em>Nach Name</em>, <em>Meistgenutzt</em> oder <em>Meiste Fehler</em>. Die Zahlen sind Läufe seit dem Start des Servers.</li>
+</ol>
+
+<h2 id="tokens">Die Befehle von außen nutzen</h2>
+<p>
+    Skripte, CI und MCP-Clients rufen dieselben Befehle über die API des Servers mit einem <strong>API-Token</strong> auf (System, Tab <em>API-Tokens</em>, oder <code ngNonBindable>token create</code>). Ein Token hat nur die Berechtigungen, die du wählst.
+    Der lokale MCP-Server <code ngNonBindable>&#64;qodalis/mcp-cli</code> verbindet einen KI-Client mit <code ngNonBindable>QD_URL</code> und <code ngNonBindable>QD_TOKEN</code>.
+</p>
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins und der Plugin-Store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">Befehle und MCP-Tools</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/flows/terminal-and-mcp">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Terminal und MCP</span>
+    </a>
+</div>

@@ -1,0 +1,58 @@
+<!-- source: bddc74a7e7ce09e2 -->
+<h1>Mensajería</h1>
+<p>
+    La página Mensajería muestra lo que el servidor envió a las personas (correo, SMS, notificaciones push y chat) y te permite gestionar cómo. Esta página es para administradores y para desarrolladores que envían mensajes desde plugins.
+    Para leer hace falta <code ngNonBindable>messaging:read</code>; enviar, gestionar y ver el estado de los proveedores tienen sus propios permisos.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/messaging.webp" alt="La página Mensajería en la pestaña Registro: mensajes enviados con canal, destinatario, estado y hora" loading="lazy" />
+    <figcaption>La página Mensajería</figcaption>
+</figure>
+
+<h2 id="how-it-works">Cómo funciona el envío</h2>
+<p>
+    Un plugin o el host envía un mensaje a un canal con una plantilla o un cuerpo. El mensaje se pone en cola, se reintenta si falla y lo entrega un proveedor. Si un proveedor falla, otro proveedor del mismo canal puede tomar el relevo.
+    Los proveedores son paquetes independientes (SMTP, Resend, FCM, Telegram). Cada destinatario tiene un límite de frecuencia, y los rebotes y las quejas alimentan una lista de supresión para que no escribas a una dirección que te rechaza.
+</p>
+
+<h2 id="tabs">Las pestañas</h2>
+<table>
+    <thead><tr><th>Pestaña</th><th>Para qué sirve</th></tr></thead>
+    <tbody>
+        <tr><td>Registro</td><td>El registro de entregas: cada mensaje con su estado. Filtra por estado, canal, destinatario, plantilla y etiqueta. Abre uno para ver su detalle.</td></tr>
+        <tr><td>Plantillas</td><td>Las plantillas por tipo, canal e idioma. Edita una y mírala renderizada.</td></tr>
+        <tr><td>Proveedores</td><td>Los proveedores que creaste a partir de los tipos de proveedor que tiene el servidor, con su estado. Los secretos de los proveedores se guardan cifrados cuando el plugin tiene un <code ngNonBindable>secret</code> (defínelo y consérvalo entre reinicios).</td></tr>
+        <tr><td>Supresiones</td><td>Las direcciones a las que el servidor no escribirá.</td></tr>
+        <tr><td>Bandeja de captura</td><td>Los mensajes que se quedan aquí cuando el servidor se ejecuta con el proveedor de desarrollo <code ngNonBindable>capture</code> (ajuste <code ngNonBindable>devProvider</code>) en lugar de un proveedor real.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="send-a-message">Enviar un mensaje desde código</h2>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>await messaging.service.send(&#123;
+    channel: 'email', to: ['ana@example.com'],
+    template: 'order.shipped', data: &#123; id: 42, name: 'Ana' &#125;,
+    idempotencyKey: 'order-42-shipped',
+&#125;);</code></pre>
+</div>
+<p>
+    La clave de idempotencia evita que el mismo mensaje se envíe dos veces. Consulta el README del plugin para el builder, los proveedores y los enlaces de baja del correo de marketing.
+    Desde un <a routerLink="/docs/flows/overview">flow</a>, el paso <code ngNonBindable>messaging.send</code> envía un mensaje.
+</p>
+
+<h2 id="next">Siguiente</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins y la tienda de plugins</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Registros y auditoría</span>
+    </a>
+</div>

@@ -1,0 +1,142 @@
+<!-- source: 010759e8f1e9b7bb -->
+<h1>Permisiuni</h1>
+<h2 id="the-permissions">Cele șapte permisiuni ale pluginului Flows</h2>
+<p>Pluginul adaugă șapte permisiuni în catalogul de permisiuni al serverului, în grupul <strong>Flows</strong> (le acorzi grupurilor în pluginul users sau în pagina Utilizatori a Consolei). Un server fără autentificare tratează fiecare apelant ca pe un cod de încredere, care are voie să facă orice.</p>
+<table>
+    <thead>
+        <tr><th>Permisiune</th><th>Ce permite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows:read</code></td><td>Pagina Fluxuri și API-ul de citire: listarea și deschiderea fluxurilor, a versiunilor, rulărilor și pașilor lor, catalogul de pași, schema YAML, verificarea și exportul YAML, acțiunile proprii (citire) și evenimentele grupului. Este poarta API-ului fluxurilor (rutele sarcinilor au poarta lor, <code ngNonBindable>flows:tasks</code>). Permite și validarea unei ciorne și primirea evenimentelor <code ngNonBindable>flow:*</code></td></tr>
+        <tr><td><code ngNonBindable>flows:edit</code></td><td>Crearea, editarea ciornei, duplicarea, restaurarea, ștergerea și importul fluxurilor; crearea, schimbarea și ștergerea acțiunilor proprii; vederea și rotirea unui token de webhook; rularea <strong>ciornei</strong> unui flux</td></tr>
+        <tr><td><code ngNonBindable>flows:publish</code></td><td>Publicarea unei versiuni a unui flux, precum și activarea sau dezactivarea unui flux</td></tr>
+        <tr><td><code ngNonBindable>flows:run</code></td><td>Rularea manuală a unui flux, anularea și reîncercarea rulărilor, testarea unei acțiuni proprii. Este și permisiunea de care are nevoie un flux ca să pornească alt flux (<code ngNonBindable>run_flow</code>)</td></tr>
+        <tr><td><code ngNonBindable>flows:cache</code></td><td>Un flux poate șterge intrări din cache cu pasul <code ngNonBindable>cache.invalidate</code>. Fluxul o enumeră în <code ngNonBindable>permissions</code>, iar cine îl publică trebuie s-o aibă. Nimic altceva nu o cere: opțiunea <code ngNonBindable>cache</code> a unui pas doar citește și scrie rezultatele acelui pas</td></tr>
+        <tr><td><code ngNonBindable>flows:tasks</code></td><td>Vederea și lucrul cu sarcinile pentru oameni: preluarea, eliberarea și finalizarea celor la care ai voie să acționezi. Primirea evenimentelor <code ngNonBindable>flow:task-*</code></td></tr>
+        <tr><td><code ngNonBindable>flows:admin</code></td><td>Tot ce are nevoie un administrator: sursele de definiții (listare și reîncărcare), curățarea rulărilor, vederea tuturor sarcinilor tuturor fluxurilor (<code ngNonBindable>scope=all</code>), realocarea și anularea sarcinilor și, împreună cu <code ngNonBindable>flows:run</code>, pornirea unui flux indiferent ce spun runnerii lui</td></tr>
+    </tbody>
+</table>
+<p>Poarta API-ului cere doar <code ngNonBindable>flows:read</code> (rutele sarcinilor cer <code ngNonBindable>flows:tasks</code>); serviciul verifică apoi permisiunea mai fină a fiecărei acțiuni. Așadar un token cu <code ngNonBindable>flows:run</code> și <code ngNonBindable>flows:read</code> poate rula fluxuri, dar nu le poate edita. Grupul încorporat <code ngNonBindable>admin</code> are toate permisiunile.</p>
+<table>
+    <thead>
+        <tr><th>Rol</th><th>Permisiuni</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Observator</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td>Operator</td><td>observator + <code ngNonBindable>flows:run</code></td></tr>
+        <tr><td>Autor</td><td>operator + <code ngNonBindable>flows:edit</code> (și <code ngNonBindable>flows:publish</code>, când are voie să pună un flux în funcțiune)</td></tr>
+        <tr><td>Aprobator</td><td><code ngNonBindable>flows:tasks</code> (și <code ngNonBindable>flows:read</code>, ca să deschidă pagina Fluxuri în Consolă)</td></tr>
+        <tr><td>Administrator</td><td>totul, inclusiv <code ngNonBindable>flows:admin</code></td></tr>
+    </tbody>
+</table>
+<h2 id="what-a-flow-does">Ce poate face un flux: propriile lui permisiuni</h2>
+<p>Un flux nu rulează cu permisiunile persoanei care l-a pornit. Fiecare flux își enumeră permisiunile de care are nevoie în <code ngNonBindable>permissions</code> și rulează cu <strong>exact acea listă</strong> și nimic altceva. Aceasta este <strong>identitatea de rulare</strong>: utilizatorul <code ngNonBindable>flow:&lt;name&gt;</code> (de exemplu <code ngNonBindable>flow:welcome-user</code>) cu permisiunile definiției. O rulare pornită de o persoană, de un eveniment, de o programare sau de un webhook are mereu aceeași identitate.</p>
+<ul>
+    <li>Un pas își verifică propriile cerințe în raport cu lista aceea când rulează. Un pas de comandă verifică și permisiunile comenzii pe care o rulează. Un pas căruia îi lipsește o permisiune eșuează cu <code ngNonBindable>permission_denied</code>, iar mesajul numește ce lipsește.</li>
+    <li>Editorul arată problema mai devreme: validarea raportează <code ngNonBindable>missing_permission</code> pentru un pas ale cărui nevoi nu sunt acoperite de listă (mesajul numește pasul și permisiunile) și <code ngNonBindable>unknown_permission</code> pentru un nume care nu se află în catalogul de permisiuni.</li>
+</ul>
+<h3 id="which-steps-need-which">Ce pas are nevoie de ce permisiune</h3>
+<table>
+    <thead>
+        <tr><th>Pas</th><th>Ce cere în <code ngNonBindable>permissions</code> al fluxului</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>action.command</code> (<code ngNonBindable>command</code>)</td><td><code ngNonBindable>commands:execute</code>, plus ce cere comanda însăși (se verifică la rulare)</td></tr>
+        <tr><td><code ngNonBindable>action.http</code> (<code ngNonBindable>http</code>)</td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>action.publishEvent</code> (<code ngNonBindable>publish_event</code>)</td><td><code ngNonBindable>events:publish</code></td></tr>
+        <tr><td><code ngNonBindable>cache.invalidate</code> (<code ngNonBindable>invalidate_cache</code>)</td><td><code ngNonBindable>flows:cache</code></td></tr>
+        <tr><td><code ngNonBindable>control.subflow</code> (<code ngNonBindable>run_flow</code>)</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>databases.query</code></td><td><code ngNonBindable>databases:query</code>; cu <code ngNonBindable>write: true</code> și <code ngNonBindable>databases:migrate</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.read</code></td><td><code ngNonBindable>files:read</code></td></tr>
+        <tr><td><code ngNonBindable>filesystem.write</code></td><td><code ngNonBindable>files:write</code></td></tr>
+        <tr><td><code ngNonBindable>docker.container</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
+        <tr><td><code ngNonBindable>users.notify</code></td><td><code ngNonBindable>users:read</code></td></tr>
+        <tr><td><code ngNonBindable>reports.generate</code></td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><code ngNonBindable>messaging.send</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
+        <tr><td><code ngNonBindable>jobs.trigger</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, tip <code ngNonBindable>http</code></td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, tip <code ngNonBindable>flow</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>, tip <code ngNonBindable>command</code></td><td><code ngNonBindable>commands:execute</code> și permisiunile proprii ale comenzii, ambele verificate la rularea pasului (publicarea nu cere fluxului să le enumere)</td></tr>
+        <tr><td><code ngNonBindable>set</code>, <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>wait</code>, <code ngNonBindable>wait_for_event</code>, <code ngNonBindable>loop</code>, <code ngNonBindable>check</code>, <code ngNonBindable>log</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>, <code ngNonBindable>fail</code>, <code ngNonBindable>task</code></td><td>nimic</td></tr>
+    </tbody>
+</table>
+<p><code ngNonBindable>flows steps</code> (sau paleta de pași a Consolei) arată permisiunile fiecărui pas de pe serverul tău, inclusiv ale celor adăugați de pluginuri. Tipurile de pași ale altor pluginuri, precum <code ngNonBindable>databases.query</code>, apar în listă doar când pluginul respectiv este instalat; vezi <a routerLink="/docs/flows/steps">Pași</a>.</p>
+<h3 id="the-example">Un exemplu</h3>
+<p>Fluxul <a routerLink="/docs/flows/examples" fragment="welcome-user">welcome-user</a> rulează o comandă și publică un eveniment, așa că enumeră <code ngNonBindable>commands:execute</code> și <code ngNonBindable>events:publish</code>. Fluxul <a routerLink="/docs/flows/examples" fragment="weather-check">weather-check</a> apelează un API HTTP și enumeră <code ngNonBindable>http:request</code>. Fluxul <a routerLink="/docs/flows/examples" fragment="order-fulfilment">order-fulfilment</a> pornește un job și trimite un e-mail: <code ngNonBindable>jobs:manage</code> și <code ngNonBindable>messaging:send</code>.</p>
+<h2 id="who-may-publish">Nimeni nu poate da cu împrumut o permisiune pe care nu o are</h2>
+<p>Un flux este un mod de a face lucruri mai târziu și fără o persoană. De aceea, o persoană nu poate pune într-un flux o permisiune pe care nu o are ea însăși.</p>
+<ul>
+    <li><strong>Publicarea</strong> verifică dacă cel care publică are fiecare permisiune din <code ngNonBindable>permissions</code> al fluxului; dacă nu, răspunsul este 403 <code ngNonBindable>permission_escalation</code> și le enumeră (<code ngNonBindable>permissions</code>). Consola spune „Nu ai toate permisiunile pe care le acordă acest flux” și le numește.</li>
+    <li><strong>Importul</strong> unui document cu <code ngNonBindable>enabled: true</code> (care îl publică și îl activează) face aceeași verificare, înainte să se scrie ceva, și cere și <code ngNonBindable>flows:publish</code>.</li>
+    <li>Verificarea se face la <strong>publicare</strong>, nu la salvare: o ciornă poate enumera permisiuni pe care nu le ai, dar nu poate intra în funcțiune. Ordinea verificărilor la publicare este: permisiunea <code ngNonBindable>flows:publish</code>, apoi <code ngNonBindable>code_flow</code>, <code ngNonBindable>invalid_definition</code>, <code ngNonBindable>nothing_to_publish</code>, apoi <code ngNonBindable>permission_escalation</code>.</li>
+    <li>Fluxurile din <strong>fișiere și din cod</strong> sunt configurația proprie a gazdei și sunt de încredere: nu se verifică.</li>
+    <li>Testarea unei acțiuni proprii (<code ngNonBindable>POST /actions/&#123;id&#125;/test</code>) o rulează <strong>ca tine</strong>, deci ai nevoie de <code ngNonBindable>flows:run</code> și de permisiunea tipului acțiunii: un test nu poate face ce nu ai voie să faci tu.</li>
+</ul>
+<h2 id="who-may-start">Cine poate porni manual un flux: runnerii</h2>
+<p>Un flux poate numi în definiția lui <strong>runneri</strong> (utilizatori, grupuri sau o permisiune). Fără runneri, oricine are <code ngNonBindable>flows:run</code> îl poate porni; cu runneri, îl poate porni doar o persoană care se potrivește, iar cine are și <code ngNonBindable>flows:run</code>, și <code ngNonBindable>flows:admin</code> poate întotdeauna. O persoană care nu se potrivește primește 403 <code ngNonBindable>not_runner</code>. Lista de fluxuri și fluxul însuși răspund cu <code ngNonBindable>canRun</code> pentru cel care apelează, așa că Consola poate ascunde butonul Rulează.</p>
+<p>Runnerii sunt pentru oameni. Declanșatoarele automate (programare, eveniment, webhook) nu sunt niciodată verificate în raport cu ei. Un <strong>job de tip <code ngNonBindable>flow</code>, o acțiune proprie de tip <code ngNonBindable>flow</code> și un pas <code ngNonBindable>run_flow</code><strong> nu sunt verificați nici ei când rulează, așa că verificarea se mută în clipa în care sunt </strong>salvați</strong>: persoana care salvează jobul sau acțiunea, ori publică fluxul, trebuie să aibă voie să pornească fluxul țintă (un nume scris explicit, nu un șablon). Dacă nu, răspunsul este 403 <code ngNonBindable>permission_escalation</code>, cu <code ngNonBindable>details.flow</code> care numește fluxul („nu ai voie să pornești fluxul X, deci nu poți salva ceva care îl pornește”). Așa, o restricție de runneri nu poate fi ocolită printr-un job.</p>
+<p>Un plugin poate adăuga o gardă peste acestea (vezi <a routerLink="/docs/flows/your-own-steps" fragment="guards">gărzi</a>). Pluginul de sarcini o face: un flux care este membru al unor proiecte poate fi publicat, activat sau rulat ca ciornă doar de cineva care are rolul său în acele proiecte, iar rulările unui flux dintr-un proiect privat își ascund datele de persoanele care nu văd proiectul, inclusiv de cele cu <code ngNonBindable>flows:admin</code>. Vezi <a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">Flows și sarcini</a>.</p>
+<h2 id="jobs-permissions">Permisiunile joburilor definite la rulare</h2>
+<p>Fluxurile și joburile definite la rulare sunt două funcții ale aceluiași server, iar un flux poate porni un job, și un job poate porni un flux. Permisiunile joburilor sunt:</p>
+<table>
+    <thead>
+        <tr><th>Permisiune</th><th>Ce permite</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>jobs:read</code></td><td>Vederea joburilor, a rulărilor și a definițiilor lor; verificarea și exportul definițiilor</td></tr>
+        <tr><td><code ngNonBindable>jobs:edit</code></td><td><strong>Crearea, schimbarea, ștergerea, restaurarea și importul</strong> joburilor definite la rulare (API-ul definițiilor, <code ngNonBindable>jobs definitions create|update|delete|restore|import</code> și instrumentele MCP <code ngNonBindable>jobs_definitions_save</code> și <code ngNonBindable>jobs_definitions_delete</code>)</td></tr>
+        <tr><td><code ngNonBindable>jobs:manage</code></td><td>Declanșarea, punerea în pauză, reluarea, oprirea, anularea și programarea joburilor, precum și <strong>testarea</strong> unei definiții de job. Pasul <code ngNonBindable>jobs.trigger</code> al unui flux o cere</td></tr>
+    </tbody>
+</table>
+<p>Un job rulează ca <code ngNonBindable>job:&lt;name&gt;</code>, cu exact <code ngNonBindable>permissions</code> pe care le enumeră, la fel ca un flux, iar un editor nu poate acorda unui job o permisiune pe care nu o are (403 <code ngNonBindable>permission_escalation</code>). Vezi <a routerLink="/docs/jobs/runtime">definițiile de joburi</a>.</p>
+<p><strong>Instalări existente.</strong> Salvarea unui job de rulare cerea înainte <code ngNonBindable>jobs:manage</code>; acum cere <strong><code ngNonBindable>jobs:edit</code></strong>, o permisiune nouă. Grupul încorporat <code ngNonBindable>admin</code> are <code ngNonBindable>*</code>, așa că administratorii o au fără să facă nimic. <strong>Orice alt grup sau token API care salva joburi cu <code ngNonBindable>jobs:manage</code> trebuie să primească <code ngNonBindable>jobs:edit</code></strong>, altfel salvările lui sunt refuzate cu 403. <code ngNonBindable>jobs:manage</code> păstrează declanșarea, punerea în pauză, reluarea, oprirea, anularea și programarea joburilor, precum și testarea unei definiții. Citirile, schema, verificarea YAML și exportul rămân la <code ngNonBindable>jobs:read</code>.</p>
+<p><code ngNonBindable>databases:query</code> este permisiunea pluginului databases pentru rularea interogărilor; un flux al cărui pas <code ngNonBindable>databases.query</code> citește o bază de date are nevoie de ea în <code ngNonBindable>permissions</code>, iar un pas cu <code ngNonBindable>write: true</code> cere și <code ngNonBindable>databases:migrate</code>.</p>
+<h2 id="secrets">Secrete</h2>
+<p>Un pas citește un secret numit cu <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> în timp ce setările lui se randează. Secretele vin, în această ordine, din opțiunea <code ngNonBindable>secrets</code> a gazdei (o hartă sau o funcție), din variabila de mediu <code ngNonBindable>QD_FLOW_SECRET_&lt;NAME&gt;</code> și din serviciul de plugin <code ngNonBindable>flows.secrets</code>, când îl oferă alt plugin. Un secret lipsă este gol.</p>
+<ul>
+    <li>Orice valoare de secret de 4 caractere sau mai multe citită în timpul unei rulări este înlocuită cu <code ngNonBindable>***</code> în rândurile de pași, în eroarea rulării, în jurnale, în starea rulării și în ieșirea ei.</li>
+    <li>Secretele nu fac niciodată parte din <code ngNonBindable>steps</code>, <code ngNonBindable>vars</code> sau dintr-o definiție, deci exportul sau versionarea unui flux nu le scurge. Pune secretele în setarea care le conține, niciodată în textul unui flux.</li>
+    <li>Un declanșator webhook cu un <code ngNonBindable>secret</code> (care poate fi <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>) cere un apel semnat cu <code ngNonBindable>X-Signature: sha256=&lt;hmac-sha256 of the raw body&gt;</code>; o semnătură greșită dă 401.</li>
+</ul>
+<h2 id="webhooks">Webhook-ul este public</h2>
+<p><code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> nu cere autentificare: tokenul de 64 de caractere hexazecimale <strong>este credențialul</strong>. Se află în afara lui <code ngNonBindable>/api/v1/qd</code>, fiindcă serverul nu deschide acolo niciun prefix public. Oricine poate vedea tokenul (el se arată doar celor cu <code ngNonBindable>flows:edit</code>) poate porni fluxul, așa că tratează-l ca pe o parolă: adaugă declanșatorului un <code ngNonBindable>secret</code>, trimite-l doar prin HTTPS și rotește-l când se scurge (<code ngNonBindable>POST /flows/&#123;id&#125;/webhook/rotate</code>, care îl invalidează pe cel vechi). Corpul are cel mult 256 KB, antetele <code ngNonBindable>authorization</code> și <code ngNonBindable>cookie</code> nu sunt trecute fluxului, iar un token poate apela de cel mult 60 de ori pe minut (peste aceasta, 429). Un token necunoscut, sau un flux dezactivat ori nepublicat, dă 404.</p>
+<h2 id="other-limits">Alte protecții</h2>
+<ul>
+    <li><strong>Pasul HTTP</strong>: doar gazde publice; o adresă care nu este publică este refuzată (<code ngNonBindable>http_blocked</code>). Setarea <code ngNonBindable>httpAllowedHosts</code> restrânge și mai mult gazdele permise (intrările pot începe cu <code ngNonBindable>*.</code>); gol înseamnă orice gazdă publică.</li>
+    <li><strong>Pasul de bază de date</strong>: o citire este o singură instrucțiune SELECT, WITH, SHOW, DESCRIBE, EXPLAIN sau VALUES fără niciun cuvânt cheie de scriere, rulată într-o tranzacție doar pentru citire acolo unde baza de date are una. Pe SQL Server, verificarea cuvintelor cheie este singura gardă, așa că dă acelei conexiuni un cont doar pentru citire. Valorile sunt legate ca parametri, niciodată lipite în SQL.</li>
+    <li><strong>Pasul de fișiere</strong>: trece prin stocarea de fișiere a serverului, deci se aplică folderele ei permise și regula de doar citire.</li>
+    <li><strong>Starea rulării</strong>: datele unei rulări sunt limitate (vezi <a routerLink="/docs/flows/performance">Performanță și limite</a>), așa că un flux nu poate umple baza de date.</li>
+    <li><strong>Definițiile sunt vizibile</strong> pentru oricine are <code ngNonBindable>flows:read</code>: nu scrie niciun secret într-o definiție.</li>
+    <li><strong>Sarcini</strong>: notificarea unei sarcini este văzută doar de persoanele numite în <code ngNonBindable>actors</code>; iar o persoană care nu este actor și nu este administrator primește 404 când o deschide.</li>
+</ul>
+<h2 id="review-rules">Reguli care împiedică un flux să facă mai mult decât are voie autorul lui</h2>
+<ul>
+    <li><strong>Ciorne.</strong> Rularea unei ciorne cere fiecare permisiune pe care o declară ciorna (<code ngNonBindable>403 permission_escalation</code>), ca și publicarea. O rulare de depanare cere și <code ngNonBindable>flows:edit</code> (vezi <a routerLink="/docs/flows/tracing-and-debugging">Urmărire și depanare</a>).</li>
+    <li><strong>Runnerii</strong> sunt cei ai ultimei versiuni publicate, oricare ar fi versiunea rulată. O reîncercare îi verifică (<code ngNonBindable>403 not_runner</code>). Un flux numit printr-un șablon (un pas <code ngNonBindable>run_flow</code> sau o acțiune ori un job de tip flow) nu poate fi verificat la salvare, așa că la rulare pornește doar un flux care nu numește runneri (altfel <code ngNonBindable>permission_denied</code>).</li>
+    <li><strong>Acțiunile proprii</strong> au propria listă <code ngNonBindable>permissions</code>: vezi <a routerLink="/docs/flows/custom-actions" fragment="permissions">Acțiuni proprii</a>.</li>
+    <li><strong>Secretele</strong> se citesc doar ca <strong>referință simplă</strong>, singură între acolade: <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code>. O funcție, un operator sau un index în jurul ei dă <code ngNonBindable>secret_expression</code>. Doar pașii care trimit o valoare în afară pot citi un secret: <code ngNonBindable>http</code>, <code ngNonBindable>command</code>, <code ngNonBindable>messaging.send</code>, <code ngNonBindable>databases.query</code>, <code ngNonBindable>run</code> al unei acțiuni proprii și tipurile HTTP și comandă ale joburilor definite la rulare. Oriunde altundeva dă <code ngNonBindable>secret_not_allowed</code>. <code ngNonBindable>secret</code> al unui webhook este exact <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> (<code ngNonBindable>secret_literal</code> pentru un text scris direct).</li>
+    <li><strong>Cuvintele unei comenzi.</strong> O linie de comandă se împarte în cuvinte <em>înainte</em> să intre valorile, iar fiecare valoare rămâne în interiorul cuvântului ei. Un cuvânt care este o singură valoare și se randează într-un text care începe cu <code ngNonBindable>-</code> (și nu este un număr) face pasul să eșueze cu <code ngNonBindable>config_error</code>: „o valoare nu poate fi un flag”. Așadar o intrare nu poate adăuga opțiuni comenzii tale.</li>
+    <li><strong>SQL nu este niciodată un șablon.</strong> <code ngNonBindable>sql</code> din <code ngNonBindable>databases.query</code> este text așa cum este scris (<code ngNonBindable>sql_template</code> dacă are acolade); valorile merg în <code ngNonBindable>parameters</code> și sunt legate. Verificarea de doar citire urmează regulile de ghilimele ale fiecărei baze de date și refuză ce nu poate citi cu certitudine.</li>
+    <li><strong>Evenimente.</strong> <code ngNonBindable>events publish</code> și pasul <code ngNonBindable>publish_event</code> nu pot publica un tip declarat de alt plugin, decât dacă declarația spune <code ngNonBindable>publishable: true</code> (<code ngNonBindable>reserved_event_type</code>). Un flux poate fi pornit doar de un eveniment pe care are voie să-l vadă: vezi <a routerLink="/docs/flows/triggers" fragment="event-permissions">Declanșatoare</a>.</li>
+</ul>
+<h2 id="audit">Audit</h2>
+<p>Când pluginul de audit este prezent, fiecare schimbare și fiecare acțiune manuală se scrie în jurnalul de audit. Utilizatorul este persoana (sau <code ngNonBindable>system</code>).</p>
+<table>
+    <thead>
+        <tr><th>Eveniment</th><th>Când</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>flows.create</code>, <code ngNonBindable>flows.update</code>, <code ngNonBindable>flows.delete</code></td><td>un flux este creat sau duplicat, o ciornă este salvată, un flux este șters (<code ngNonBindable>force</code> se înregistrează)</td></tr>
+        <tr><td><code ngNonBindable>flows.import</code>, <code ngNonBindable>flows.restore</code></td><td>se importă YAML, o versiune este restaurată în ciornă</td></tr>
+        <tr><td><code ngNonBindable>flows.publish</code>, <code ngNonBindable>flows.enable</code>, <code ngNonBindable>flows.disable</code></td><td>o versiune este publicată, un flux este activat sau dezactivat</td></tr>
+        <tr><td><code ngNonBindable>flows.run</code></td><td>o rulare este pornită manual (Consolă, API, terminal sau MCP) sau de alt flux, de un job ori de o acțiune proprie; rulările pornite de declanșatoare nu se auditează una câte una</td></tr>
+        <tr><td><code ngNonBindable>flows.run.cancel</code>, <code ngNonBindable>flows.run.retry</code></td><td>o rulare este anulată sau reîncercată</td></tr>
+        <tr><td><code ngNonBindable>flows.runs.prune</code></td><td>rulările încheiate sunt curățate manual</td></tr>
+        <tr><td><code ngNonBindable>flows.trigger.refused</code></td><td>un declanșator de eveniment a refuzat un eveniment fiindcă venea dintr-un lanț de evenimente prea adânc (un flux care publică un eveniment care pornește un flux care publică ...); cel mult o intrare pe flux pe minut</td></tr>
+        <tr><td><code ngNonBindable>flows.source.reload</code></td><td>o sursă de definiții este reîncărcată manual</td></tr>
+        <tr><td><code ngNonBindable>flows.action.create</code>, <code ngNonBindable>.update</code>, <code ngNonBindable>.delete</code>, <code ngNonBindable>.test</code></td><td>acțiuni proprii</td></tr>
+        <tr><td><code ngNonBindable>flows.task.claim</code>, <code ngNonBindable>.release</code>, <code ngNonBindable>.complete</code>, <code ngNonBindable>.reassign</code>, <code ngNonBindable>.cancel</code></td><td>sarcini</td></tr>
+    </tbody>
+</table>
+<p>Schimbările proprii ale unui job se auditează ca <code ngNonBindable>jobs.definition.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>restore</code>, <code ngNonBindable>import</code> și <code ngNonBindable>test</code>.</p>
+<p>Pluginul publică și evenimente pe magistrala serverului (sursa <code ngNonBindable>flows</code>): <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> (o rulare expirată se trimite tot ca eșuată), <code ngNonBindable>flow:run-cancelled</code>, evenimentele sarcinilor <code ngNonBindable>flow:task-created</code>, <code ngNonBindable>flow:task-claimed</code>, <code ngNonBindable>flow:task-completed</code>, <code ngNonBindable>flow:task-expired</code>, <code ngNonBindable>flow:task-cancelled</code>, evenimentele acțiunilor <code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code>, <code ngNonBindable>flow:action-deleted</code> și <code ngNonBindable>flow:source-error</code>. Oamenii le văd pe cele a căror permisiune o au: <code ngNonBindable>flows:read</code> pentru fluxuri, rulări și acțiuni, <code ngNonBindable>flows:tasks</code> pentru sarcini, <code ngNonBindable>flows:admin</code> pentru erorile surselor.</p>

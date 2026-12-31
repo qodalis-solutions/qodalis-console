@@ -1,0 +1,182 @@
+<!-- source: 2dd865da23a1e66a -->
+<h1>複数のコピーで動かす</h1>
+<p>同じサーバーを、ひとつのアドレスの背後で複数のコピーとして動かせます。その場合、各コピーは他のコピーが何をしているかを知る必要があり、あなたはどのコピーに不足があるかを知る必要があります。そのため、各コピーが自分の状態を<strong>ハートビート</strong>として 15 秒ごとに知らせます。</p>
+<p class="note">ハートビート、コピーの一覧、合算された数値、問題の報告、プローブは、Node.js、Python、.NET の各サーバーで同じように動きます。イベント、ルート、フィールド、ルールは共通です。ロールは計画中です。Web だけを担当するコピーと、バックグラウンド処理だけを担当するコピー（<code ngNonBindable>web</code> と <code ngNonBindable>worker</code>）が加わる予定です。現在はすべてのコピーのロールが <code ngNonBindable>all</code> です。</p>
+<h2 id="picture">全体像</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="複数のコピー、ハートビート、共有ストア、報告される問題（狭い画面では横にスクロールします）">
+        <svg viewBox="0 0 780 492" role="img" aria-labelledby="ev-copies-t ev-copies-d" style="min-width: 640px">
+            <title id="ev-copies-t">複数のコピー、ハートビート、共有ストア、報告される問題</title>
+            <desc id="ev-copies-d">サーバーの 3 つのコピーが、共有トランスポートに 15 秒ごとにハートビートを発行します。各コピーは、すべてのコピーの最新のハートビートを 2 分間保持します。コピーはデータベースまたはブローカー（RabbitMQ のグループの一時停止はブローカーに保存されます）、設定ストア、キャッシュを共有します。ブローカーやデータベースに書き込める人は、コピーと同じように信頼されます。その認証情報がセキュリティの境界です。コピーはハートビートから次を報告します。グループにバックログがあるのに処理するコピーがない場合は no_consumer、マウントされたプラグインがどこでも動いていない場合は jobs_not_run、flows_not_run、outbox_not_run、バージョンが異なる場合は versions、プラグインの一覧が異なる場合は plugin_sets です。</desc>
+            <defs><marker id="ev-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">共有トランスポート（コピーと同様に信頼）: イベント、15 秒ごとの server:heartbeat、log:remote（警告とエラー）</tspan></text>
+            <rect x="0" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="120" y="127.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">コピー A</tspan><tspan x="120" dy="16" class="dg-s">バージョン 3.4.0</tspan><tspan x="120" dy="16" class="dg-s">プラグイン: a, b, c</tspan><tspan x="120" dy="16" class="dg-s">実行: ジョブ、フロー</tspan><tspan x="120" dy="16" class="dg-s">状態: cpu, cores, memory</tspan></text>
+            <path d="M120,90 L120,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <rect x="270" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="390" y="127.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">コピー B</tspan><tspan x="390" dy="16" class="dg-s">バージョン 3.4.0</tspan><tspan x="390" dy="16" class="dg-s">プラグイン: a, b, c</tspan><tspan x="390" dy="16" class="dg-s">実行: ジョブ、グループ x, y</tspan><tspan x="390" dy="16" class="dg-s">状態: cpu, cores, memory</tspan></text>
+            <path d="M390,90 L390,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <rect x="540" y="90" width="240" height="130" rx="6" class="dg-box "/>
+            <text x="660" y="127.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">コピー C</tspan><tspan x="660" dy="16" class="dg-s">バージョン 3.3.0</tspan><tspan x="660" dy="16" class="dg-s">プラグイン: a, b</tspan><tspan x="660" dy="16" class="dg-s">実行: 追加なし</tspan><tspan x="660" dy="16" class="dg-s">状態: cpu, cores, memory</tspan></text>
+            <path d="M660,90 L660,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
+            <text x="130" y="78" text-anchor="middle" class="dg-label"><tspan x="130" dy="0" class="dg-s">ハートビート</tspan></text>
+            <rect x="0" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="120" y="281.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">データベースまたはブローカー</tspan><tspan x="120" dy="16" class="dg-s">キュー、再試行、デッドレター、一時停止</tspan></text>
+            <path d="M120,220 L120,258" class="dg-line dg-dash "/>
+            <rect x="270" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="281.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">設定ストア</tspan><tspan x="390" dy="16" class="dg-s">プラグインの設定</tspan></text>
+            <path d="M390,220 L390,258" class="dg-line dg-dash "/>
+            <rect x="540" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
+            <text x="660" y="281.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">キャッシュ（Redis）</tspan><tspan x="660" dy="16" class="dg-s">共有されるエントリ</tspan></text>
+            <path d="M660,220 L660,258" class="dg-line dg-dash "/>
+            <text x="390" y="330" text-anchor="middle" class="dg-muted"><tspan x="390" dy="0" class="dg-s">各コピーは同じストアを必要とします。メモリトランスポートでは何も共有されず、コピーは 1 つだけです。</tspan><tspan x="390" dy="17" class="dg-s">ブローカーとデータベースが信頼の境界です。書き込める人は、コピーとして発言できます。</tspan></text>
+            <rect x="0" y="370" width="780" height="112" rx="6" class="dg-box dg-ghost"/>
+            <text x="14" y="392" text-anchor="start"><tspan x="14" dy="0" class="dg-b">ハートビートから報告される問題</tspan></text>
+            <text x="14" y="418" text-anchor="start"><tspan x="14" dy="0" class="dg-b">no_consumer:&lt;group&gt;</tspan></text>
+            <text x="330" y="418" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">グループにバックログがあり、処理するコピーがない（エラー）</tspan></text>
+            <text x="14" y="440" text-anchor="start"><tspan x="14" dy="0" class="dg-b">jobs_not_run · flows_not_run · outbox_not_run</tspan></text>
+            <text x="330" y="440" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">プラグインはどこかのコピーにあるが、どのコピーも動かしていない</tspan></text>
+            <text x="14" y="462" text-anchor="start"><tspan x="14" dy="0" class="dg-b">versions · plugin_sets</tspan></text>
+            <text x="330" y="462" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">コピーのバージョンまたはプラグインが異なる</tspan></text>
+        </svg>
+    </div>
+    <figcaption>コピーどうしは共有トランスポートを通じてのみ互いを認識します。共有トランスポートはコピーと同様に信頼されます。問題は、60 秒続いた後に報告されます。</figcaption>
+</figure>
+<h2 id="setup">設定する</h2>
+<p>オンにするものはありません。共有トランスポート（データベースまたは RabbitMQ）上のコピーは、自動でハートビートを送ります。設定するのは、コピーが何を共有するかと、各コピーの名前です。環境変数は 3 つのサーバーで共通で、オプションは同じ設定をコードで指定するものです。</p>
+<table>
+    <thead>
+        <tr><th>設定</th><th>Node.js</th><th>Python</th><th>.NET</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>このコピーの ID（既定は UUID）</td><td><code ngNonBindable>QD_INSTANCE_ID</code>、オプション <code ngNonBindable>instanceId</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>、オプション <code ngNonBindable>instance_id</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>、オプション <code ngNonBindable>InstanceId</code></td></tr>
+        <tr><td>デプロイメント（既定は <code ngNonBindable>default</code>）</td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>、<code ngNonBindable>deploymentId</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>、<code ngNonBindable>deployment_id</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>、<code ngNonBindable>DeploymentId</code></td></tr>
+        <tr><td>イベントトランスポート</td><td>プラグイン <code ngNonBindable>events-database</code> または <code ngNonBindable>events-rabbitmq</code>、あるいは <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td>同じプラグイン、または <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td><code ngNonBindable>cli.AddEventsEfCore(...)</code> または <code ngNonBindable>cli.AddEventsRabbitMq(...)</code></td></tr>
+        <tr><td>ハートビートが報告するバージョン</td><td colspan="3">アプリケーションのバージョンを指定した場合はそれ、なければサーバーパッケージのバージョン</td></tr>
+    </tbody>
+</table>
+<div class="code-block">
+    <span class="code-label">bash</span>
+    <pre ngNonBindable><code># every copy of the same deployment
+QD_DEPLOYMENT_ID=production
+QD_EVENTS_TRANSPORT=rabbitmq
+QD_RABBITMQ_URL=amqp://user:password@broker:5672
+QD_EVENTS_SECRET=at-least-32-characters-the-same-on-every-copy
+# only when you want to name the copy yourself
+QD_INSTANCE_ID=web-2</code></pre>
+</div>
+<p>バックグラウンド処理を始めるプラグインは、このコピーがそれを実行しているかどうかと、トラフィックを受け付ける準備ができたタイミングをハートビートに伝えます。3 つのサーバーは、それぞれ次の方法で伝えます。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: on the object the plugin mounts
+return &#123;
+    // ...router, services...
+    copyRuns: &#123; jobs: () =&gt; scheduler.isRunning &#125;,   // true, false (mounted, not running) or null (not here)
+    ready: startup,                                       // a Promise: /status/ready waits for it
+&#125;;</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python: a property on the object the plugin mounts
+@property
+def copy_runs(self):
+    return &#123;"jobs": lambda: self.scheduler.is_running&#125;   # True, False or None
+# /status/ready is 200 once the lifespan finished: the bus, the cache and every plugin's start hook</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET: register the interfaces from Qodalis.Server.Abstractions.Events
+sealed class JobsCopyRuns(QdJobScheduler scheduler) : IQdCopyRuns
+&#123;
+    public bool? Jobs =&gt; scheduler.IsRunning;      // Flows and Outbox default to null (not here)
+&#125;
+services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
+// IQdReadyProbe has a Task Ready: /status/ready stays 503 until it completes (and while one faulted)</code></pre>
+</div>
+<h2 id="heartbeat">ハートビート</h2>
+<p>共有トランスポート（データベースまたは RabbitMQ）上では、すべてのコピーが起動時と 15 秒ごとに、内部ブロードキャスト <code ngNonBindable>server:heartbeat</code> を発行します。メモリトランスポートではコピーが 1 つだけなので、何も送られません。このイベントは内部用として宣言されており、フローを開始せず、履歴にも残らず、どのソケットにも届きません。コピーは、すべてのコピーの最新のハートビートを <strong>2 分間</strong>保持します。それだけの間沈黙したコピーは、一覧から消えます。</p>
+<table>
+    <thead>
+        <tr><th>フィールド</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>instanceId</code>, <code ngNonBindable>host</code>, <code ngNonBindable>version</code>, <code ngNonBindable>startedAt</code>, <code ngNonBindable>role</code></td><td>どのコピーか、どこにあるか、どのバージョンか（指定した場合はアプリケーションのバージョン、なければパッケージのバージョン）、いつから動いているか</td></tr>
+        <tr><td><code ngNonBindable>plugins</code></td><td>マウントされているプラグインを <code ngNonBindable>id@version</code> の形式で</td></tr>
+        <tr><td><code ngNonBindable>runs</code></td><td><code ngNonBindable>jobs</code>, <code ngNonBindable>flows</code>, <code ngNonBindable>outbox</code>: <code ngNonBindable>true</code>（このコピーが実行している）、<code ngNonBindable>false</code>（マウントされているが実行していない）、<code ngNonBindable>null</code>（ここにはマウントされていない）。あわせて、このコピーが処理しているグループ</td></tr>
+        <tr><td><code ngNonBindable>health</code>, <code ngNonBindable>status</code></td><td>失敗しているヘルスエントリ。<code ngNonBindable>status</code> は <code ngNonBindable>&#123; cpu, cores, memory &#125;</code> で、<code ngNonBindable>cpu</code> は直近の間隔における<strong>1 コア</strong>に対する割合です（2 コア使うプロセスは 200 と表示されるため、100 を超えることがあります）。<code ngNonBindable>cores</code> は使えるコア数、<code ngNonBindable>memory</code> は使用中のメガバイト数です</td></tr>
+        <tr><td><code ngNonBindable>events</code></td><td>発行、配信、失敗の合計。グループごとの配信、失敗、再試行、デッドレター。最も多い 50 種類の発行数</td></tr>
+    </tbody>
+</table>
+<p>ハートビートは別のマシンから届くため、データとして扱われます。64 KB を超えるものや形式の誤ったものは破棄されてカウントされ（<code ngNonBindable>droppedHeartbeats</code>）、テキストはクリーニングされて切り詰められ、リストには上限があり、記憶されるコピーは最大 200 です（満杯のときは、最も長く沈黙しているコピーが置き換えられます）。コピーの経過時間は受信側の時計で測るため、時計のずれは影響しません。このコピー自身の ID を名乗るハートビートは破棄されます。CPU はハートビートごとに 1 回測定して保持するので、一覧を求めても測定は走りません。</p>
+<h3 id="trust">コピーが他のコピーをどこまで信頼するか</h3>
+<p class="note"><strong>イベントトランスポートは、コピーと同様に信頼されます。</strong>ブローカーに発行できる人、またはデータベースに書き込める人は、すでにすべてのコピーに任意のイベントを発行できます。そのため、ハートビートや転送されたログ行は、それ以上には認証されません。<strong>ブローカーとデータベースの認証情報がセキュリティの境界です。</strong>認証情報は秘密にして、自分のコピーにだけ渡し、同じ程度に信頼できないデプロイメントどうしでブローカーやデータベースを共有しないでください（別のデプロイメント ID は名前を分けるだけで、人を締め出すものではありません）。</p>
+<p>壊れたピアや悪意のあるピアに対しても、コピーが保証するのは、枯渇させられたりクラッシュさせられたりしないことです。</p>
+<ul>
+    <li>メモリには上限があります。記憶されるコピーは 200（最も古いものが置き換えられます）、転送されたログの送信元ごとの状態は 2 分間行がないと忘れられ、すべてのリストに上限があります。</li>
+    <li>ピアから届くすべての数値は 2<sup>53</sup> &minus; 1（9,007,199,254,740,991）に制限され、合計も同様です。</li>
+    <li>ピアからのテキストは、保存や表示の前に、制御文字、双方向文字、幅ゼロの文字が取り除かれます。</li>
+    <li>合算された種類のリストは 1 回の走査で作られ、誰も宣言していない名前は 200 の枠を共有します（残りは <code ngNonBindable>(other undeclared)</code> としてまとめて数えられます）。そのため、ピアが本物の種類を押し出したり、応答を大きくしたりすることはできません。</li>
+    <li><code ngNonBindable>server:heartbeat</code> と <code ngNonBindable>log:remote</code> はサーバーのコアが宣言しているため、API からこれらを発行することはできません。</li>
+</ul>
+<p>ブローカーの認証情報を持つピアが真実を伝えることは保証されません。偽のバージョンを報告したり、問題を隠したりできます。だから、認証情報が境界なのです。</p>
+<h2 id="list">コピーの一覧</h2>
+<ul>
+    <li><strong>API。</strong> <code ngNonBindable>GET /api/v1/qd/status/copies</code>（<code ngNonBindable>admin:access</code>）は <code ngNonBindable>&#123; instanceId, transport, heartbeatSeconds, keptSeconds, droppedHeartbeats, items, problems &#125;</code> を返します。各アイテムには <code ngNonBindable>self</code>、<code ngNonBindable>role</code>、<code ngNonBindable>version</code>、<code ngNonBindable>startedAt</code>、<code ngNonBindable>host</code>、<code ngNonBindable>heartbeatAge</code>、<code ngNonBindable>plugins</code>、<code ngNonBindable>runs</code>、<code ngNonBindable>health</code>、<code ngNonBindable>status</code> があります。</li>
+    <li><strong>Console のシステムページ、サーバー。</strong> <strong>サーバーのコピー</strong>セクションに、このコピー（印が付きます）、ロール、バージョン、ホスト、ID、起動、最後のハートビート、実行しているもの、処理しているグループ、CPU、メモリ、失敗しているエントリが表示されます。CPU は「x % / N コア」のように表示されます。沈黙しているコピーには、一覧から消えるまで「ハートビートなし」のバッジが付きます。コピーはホスト名で表示され、同じホスト上の 2 つのコピーは <code ngNonBindable>host · id</code> と表示されます。</li>
+    <li><strong>ヘルスタブ。</strong> 他のコピーで失敗しているエントリが、「&lt;copy&gt; 内」と印を付けて表示されます。このタブとそのエントリは<a routerLink="/docs/system/health">ヘルス</a>で説明しています。</li>
+</ul>
+<h2 id="summed">数値は合算される</h2>
+<p><code ngNonBindable>GET /events/stats</code> は、他のコピーの数値をこのコピーの数値に加えます。対象は、合計、各グループの配信、失敗、再試行、デッドレター、そして最も多い種類の発行数です。応答には、数えた <code ngNonBindable>copies</code> の数が含まれます。<code ngNonBindable>?copy=&lt;instanceId&gt;</code> を付けると、そのコピーのハートビートから、そのコピー自身の数値だけを読み取れます（404 <code ngNonBindable>unknown_copy</code>。自分の ID を指定するとローカルの数値になります）。概要ページにはセレクターがあり、「N 個のコピーの合計」と表示されます。指定したコピーが消えている場合は、注記を付けてすべてのコピーに戻ります。2 つの注意点があります。合算された応答の <code ngNonBindable>since</code> は応答したコピーの起動時刻であること、そしてグラフはコピーごとではなくサーバー全体のものであることです。<code ngNonBindable>events stats</code> コマンドには <code ngNonBindable>--copy</code> オプションがありません。<code ngNonBindable>GET /events/groups</code> の <code ngNonBindable>consumers</code> は、ハートビートにそのグループを載せているコピーの数です。</p>
+<h2 id="problems">サーバーが報告する問題</h2>
+<p>問題が報告されるのは、途切れることなく <strong>60 秒</strong>続いた後だけです。このコピーが起動してから最初の 60 秒間は報告されず、イベントサービスが失敗しているときやトランスポートが応答しないときも報告されません（そのときのハートビートの途切れは、コピーがいないことを意味しないためです）。それぞれの問題は、ヘルスエントリ <code ngNonBindable>copies:&lt;key&gt;</code> と、パス <code ngNonBindable>/events</code> を持つ「要確認」のアイテムになります。</p>
+<table>
+    <thead>
+        <tr><th>種類</th><th>重大度</th><th>意味</th><th>対処</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_consumer:&lt;group&gt;</code></td><td>エラー</td><td>グループにバックログがあり、処理するコピーがない</td><td>そのグループを持つプラグインをマウントしたコピーを起動するか、処理を止めたコピーを直します。グループが一時停止中でないことも確認してください</td></tr>
+        <tr><td><code ngNonBindable>jobs_not_run</code></td><td>警告</td><td>ジョブのプラグインがどこかのコピーにマウントされていて、スケジューラーを実行しているコピーがない</td><td>コピーの <strong>runs</strong> を見て、いずれか 1 つでスケジューラーを起動します</td></tr>
+        <tr><td><code ngNonBindable>flows_not_run</code></td><td>警告</td><td>フローのプラグインがマウントされていて、そのワーカーを実行しているコピーがない</td><td>同上</td></tr>
+        <tr><td><code ngNonBindable>outbox_not_run</code></td><td>警告</td><td>データベースのプラグインのアウトボックスがマウントされていて、リレーを実行しているコピーがない</td><td>同上</td></tr>
+        <tr><td><code ngNonBindable>versions</code></td><td>警告</td><td>コピーが異なるバージョンで動いている</td><td>ロールアウトを完了させます。ロールアウト中は正常です</td></tr>
+        <tr><td><code ngNonBindable>plugin_sets</code></td><td>警告</td><td>コピーにマウントされているプラグインが異なる</td><td>すべてのコピーに同じプラグインと設定を与えます</td></tr>
+    </tbody>
+</table>
+<p>「どのコピーも X を実行していない」と判定するには、X がどこかにマウントされている必要があります。ロールが <code ngNonBindable>all</code> のコピーは実行者として数えられます。プラグインが何を実行しているかを伝える方法は、<a href="#setup">設定する</a>に示したとおりです。</p>
+<h2 id="probes">オーケストレーター向け</h2>
+<table>
+    <thead>
+        <tr><th>ルート</th><th>応答</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>GET</code> または <code ngNonBindable>HEAD /api/v1/qd/status/live</code></td><td>プロセスが応答している間は 200 <code ngNonBindable>&#123; "status": "ok" &#125;</code>（<code ngNonBindable>HEAD</code> には本文なし）</td><td>ライブネスプローブ</td></tr>
+        <tr><td><code ngNonBindable>GET</code> または <code ngNonBindable>HEAD /api/v1/qd/status/ready</code></td><td>サーバーの起動（ストア、イベントトランスポート、キャッシュ、プラグインの開始フック）が終わると 200。それ以前や、プラグインの開始に失敗している間は、本文なしの 503</td><td>レディネスプローブ</td></tr>
+    </tbody>
+</table>
+<p>この 2 つが答えるのは、サーバーの起動が完了したかどうかであり、各依存先がいま動いているかどうかではありません。それを示すのは<a routerLink="/docs/system/health">ヘルス</a>の一覧で、<code ngNonBindable>admin:access</code> が必要です。どちらも、すべてのサーバーと、すべての構成（プラグインなし、サインインのみ、admin プラグインのみ、またはその両方）で<strong>公開</strong>されています。認証情報は不要で、サインインのないサーバーのホスト名チェックも通り、何も明かしません。<code ngNonBindable>/status/copies</code> と <code ngNonBindable>/status</code> は公開されておらず、<code ngNonBindable>admin:access</code> が必要です。Node.js では、<em>ready</em> はマウントされた各プラグインの <code ngNonBindable>ready</code> プロミスも待ちます。.NET では各 <code ngNonBindable>IQdReadyProbe</code> とアプリケーションの起動完了を待ちます。Python ではライフスパンの終了を待ちます（プラグインごとのプロミスはありません）。</p>
+<div class="code-block">
+    <span class="code-label">yaml</span>
+    <pre ngNonBindable><code>livenessProbe:
+  httpGet: &#123; path: /api/v1/qd/status/live, port: 8047 &#125;   # 8046 for .NET, 8048 for Python
+readinessProbe:
+  httpGet: &#123; path: /api/v1/qd/status/ready, port: 8047 &#125;</code></pre>
+</div>
+<h2 id="logs">他のコピーのログ</h2>
+<p>コピーの警告とエラー（WARN 以上のレベル）は、内部ブロードキャスト <code ngNonBindable>log:remote</code> として転送されます。転送はコピーごとに 1 秒あたり最大 20 行で（受信側も同じ制限を適用します）、コピーのホストとインスタンス ID を付けて、受信したコピーのログバッファに加わります。ログページには、それらの行に「host · id」のバッジが表示されます。転送された行が再び転送されることはなく、メモリトランスポートでは何も送られません。</p>
+<h2 id="shared">共有が必要なもの</h2>
+<table>
+    <thead>
+        <tr><th>対象</th><th>理由</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>永続的なイベントトランスポート</strong>（データベースまたは RabbitMQ）</td><td>コピーが互いのイベントとハートビートを見られます。グループの処理はコピー全体で 1 回だけ行われ、グループの一時停止は共有されて再起動後も残ります</td></tr>
+        <tr><td>プラグインの<strong>データベース</strong></td><td>フロー、ジョブ、ユーザーはそこに状態を保存します。データベーストランスポートのキューとスケジュール済みイベントも同様です</td></tr>
+        <tr><td>すべてのコピーが読む<strong>設定ストア</strong></td><td>プラグインの設定です（設定ファイルはホストごとなので、複数のマシンのコピーには、たとえば config-redis プラグインのような共有ストアが必要です）。グループの一時停止は対象外です。RabbitMQ ではブローカーに、データベーストランスポートではデータベースに保存されます</td></tr>
+        <tr><td><code ngNonBindable>redis</code> または <code ngNonBindable>hybrid</code> モードの<strong>キャッシュ</strong></td><td>コピーがエントリを共有し、まとめて破棄します（<a routerLink="/docs/cache/stores">ストア</a>）</td></tr>
+        <tr><td>デプロイメントごとに異なる <strong><code ngNonBindable>QD_DEPLOYMENT_ID</code></strong></td><td>ブローカーや Redis を共有するデプロイメントで、イベントやキーが混ざってはいけないため</td></tr>
+    </tbody>
+</table>
+<p>あわせて<a href="https://cli.qodalis.com/docs/security-and-deployment#copies">セキュリティとデプロイ</a>もご覧ください。</p>
+<h2 id="sockets">WebSocket とスティッキーセッション</h2>
+<p>WebSocket チケット（<code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code>、1 回限り、30 秒）は、それを発行したコピーのメモリに保存されます。ロードバランサーの背後では、チケットの取得とソケットの接続を同じコピーに振り向けてください。<strong>スティッキーセッション</strong>を使わないと、別のコピーのソケットは拒否されます。対話型コマンドのプロンプトも、1 つのプロセス内にあります。ソケットが一覧にするのは、そのソケット自身のコピーが送るものだけです。マップの「socket」エントリは、応答したコピーのものです。</p>

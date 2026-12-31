@@ -1,0 +1,50 @@
+<!-- source: a0a0eda2567f13a7 -->
+<h1>Fichiers</h1>
+<p>
+    La page Filesystem (son titre dit Fichiers) est le gestionnaire de fichiers de la Console pour les dossiers que le propriétaire du serveur a ouverts. C’est aussi le magasin de médias partagé : des plugins comme le créateur de sites vous laissent choisir une image ici
+    au lieu de garder leurs propres téléversements. Cette page s’adresse à toute personne qui gère des fichiers sur le serveur. Ouvrir un fichier ou un dossier demande <code ngNonBindable>files:read</code>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/files.webp" alt="La page Filesystem : un dossier avec des fichiers, leurs tailles et les actions de téléchargement et de suppression" loading="lazy" />
+    <figcaption>La page Filesystem, intitulée Fichiers</figcaption>
+</figure>
+
+<h2 id="open">Rendre des dossiers disponibles</h2>
+<p>
+    Fichiers est optionnel. Le propriétaire du serveur liste les dossiers que l’API de fichiers peut atteindre (en Node <code ngNonBindable>addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)</code> ; voir
+    <a routerLink="/docs/console" fragment="add-files-data">la visite guidée</a> pour .NET et Python). Tout ce qui est en dehors est refusé, ce qui empêche les astuces de chemin.
+    Les autres stockages, comme JSON, SQLite ou S3, viennent de leurs propres plugins.
+</p>
+
+<h2 id="use">Parcourir, téléverser et télécharger</h2>
+<ol>
+    <li>Ouvrez <strong>Filesystem</strong> dans la barre latérale. Vous voyez les dossiers que vous pouvez atteindre.</li>
+    <li>Ouvrez un dossier. Le dossier où vous êtes fait partie de l’adresse : vous pouvez donc en partager un lien.</li>
+    <li><strong>Téléversez</strong> en choisissant des fichiers ou en les déposant. Vous voyez les octets envoyés, et vous pouvez annuler un téléversement.</li>
+    <li><strong>Téléchargez</strong> un fichier. Les gros téléchargements sont écrits au fil de l’eau sur le disque quand le navigateur le permet.</li>
+    <li><strong>Supprimez</strong> un fichier ou un dossier après confirmation. Si un plugin référence le fichier (les médias d’un site, par exemple), Fichiers demande avant de le supprimer.</li>
+</ol>
+
+<h2 id="preview-edit">Aperçu et modification</h2>
+<ul>
+    <li>Les images et les vidéos ont un aperçu ; une vidéo ou une grande image est lue en flux au lieu d’être chargée en entier. Un PDF s’ouvre dans un onglet.</li>
+    <li>Un fichier texte s’ouvre dans un éditeur. Enregistrez avec Ctrl+S (Cmd+S). Si quelqu’un a modifié le fichier après que vous l’avez ouvert, l’éditeur montre les deux versions et vous laisse <em>Écraser</em> ou <em>Recharger</em>. Le texte non enregistré reste quand la liste s’actualise, et la page demande confirmation avant que vous ne la quittiez.</li>
+</ul>
+
+<h2 id="picker">Le sélecteur de fichiers dans les autres pages</h2>
+<p>
+    Les pages d’autres plugins utilisent le même sélecteur de fichiers, avec deux colonnes et un fil d’Ariane. Un plugin qui publie un fichier, comme le
+    <a routerLink="/docs/site/menus-redirects-languages" fragment="media">créateur de sites</a>, indique d’abord que le fichier devient public.
+</p>
+
+<h2 id="next">Pour aller plus loin</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Créateur de sites</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">La Console : une visite guidée</span>
+    </a>
+</div>

@@ -1,0 +1,58 @@
+<!-- source: bddc74a7e7ce09e2 -->
+<h1>Сообщения</h1>
+<p>
+    Страница «Сообщения» показывает, что сервер отправил людям (письма, SMS, push и чат), и позволяет управлять тем, как это происходит. Эта страница для администраторов и для разработчиков, которые отправляют сообщения из плагинов.
+    Для чтения нужно право <code ngNonBindable>messaging:read</code>; у отправки, управления и состояния провайдеров свои права.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/messaging.webp" alt="Страница «Сообщения» на вкладке «Журнал»: отправленные сообщения с каналом, получателем, статусом и временем" loading="lazy" />
+    <figcaption>Страница «Сообщения»</figcaption>
+</figure>
+
+<h2 id="how-it-works">Как работает отправка</h2>
+<p>
+    Плагин или хост отправляет сообщение в канал по шаблону или с готовым текстом. Сообщение попадает в очередь, при сбое отправляется повторно и доставляется провайдером. Если провайдер не справился, его работу может взять на себя другой провайдер того же канала.
+    Провайдеры — отдельные пакеты (SMTP, Resend, FCM, Telegram). У каждого получателя свой лимит частоты, а отказы и жалобы пополняют список блокировок, чтобы вы не писали на адрес, который вас отвергает.
+</p>
+
+<h2 id="tabs">Вкладки</h2>
+<table>
+    <thead><tr><th>Вкладка</th><th>Для чего нужна</th></tr></thead>
+    <tbody>
+        <tr><td>Журнал</td><td>Журнал доставки: каждое сообщение со статусом. Фильтруйте по статусу, каналу, получателю, шаблону и тегу. Откройте сообщение, чтобы увидеть подробности.</td></tr>
+        <tr><td>Шаблоны</td><td>Шаблоны по типам, каналам и языкам. Отредактируйте шаблон и посмотрите, как он выглядит.</td></tr>
+        <tr><td>Провайдеры</td><td>Провайдеры, которых вы создали из имеющихся на сервере типов, и их состояние. Секреты провайдеров хранятся в зашифрованном виде, если у плагина задан <code ngNonBindable>secret</code> (задайте его и сохраняйте между перезапусками).</td></tr>
+        <tr><td>Блокировки</td><td>Адреса, на которые сервер не будет писать.</td></tr>
+        <tr><td>Входящие для перехвата</td><td>Сообщения, которые остаются здесь, если сервер работает с тестовым провайдером <code ngNonBindable>capture</code> (настройка <code ngNonBindable>devProvider</code>) вместо настоящего.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="send-a-message">Отправка сообщения из кода</h2>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre ngNonBindable><code>await messaging.service.send(&#123;
+    channel: 'email', to: ['ana@example.com'],
+    template: 'order.shipped', data: &#123; id: 42, name: 'Ana' &#125;,
+    idempotencyKey: 'order-42-shipped',
+&#125;);</code></pre>
+</div>
+<p>
+    Ключ идемпотентности не даёт отправить одно и то же сообщение дважды. О билдере, провайдерах и ссылках отписки в маркетинговых письмах читайте в README плагина.
+    Из <a routerLink="/docs/flows/overview">потока</a> сообщение отправляет шаг <code ngNonBindable>messaging.send</code>.
+</p>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/flows/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Flows</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Плагины и Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
+        <span class="next-step-icon" aria-hidden="true">&#9776;</span>
+        <span class="next-step-title">Журналы и аудит</span>
+    </a>
+</div>

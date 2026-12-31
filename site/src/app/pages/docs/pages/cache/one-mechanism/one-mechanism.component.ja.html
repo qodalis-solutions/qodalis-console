@@ -1,0 +1,173 @@
+<!-- source: 4a34b1ef2f061fce -->
+<h1>ひとつの仕組み、複数のコピー</h1>
+<p>1 つのサーバーのコピーを複数、1 つのアドレスの背後で動かせます。その場合、「もう一度尋ねずに済むように」値を保持する機能は、どのコピーでも同じように動かなければなりません。そこでサーバーには、そうした値を保持する方法が<strong>ひとつだけ</strong>あります。それが<a routerLink="/docs/cache/overview">キャッシュ</a>です。あわせて、1 つのプロセスのメモリに残してよいものについて、いくつかの明確な規則があります。このページは、プラグイン作成者（規則と、サーバーごとのサンプル）と、管理者（Console のキャッシュタブの表示内容と、すべてのコピーに届くもの）に向けたものです。</p>
+<p class="note">ここに書かれていることは、Node.js、Python、.NET のどのサーバーでも同じです。イベント、ルート、名前、規則は共通で、共通のテストベクターで検証されています。違うのはコードだけです。</p>
+<h2 id="rule">プラグイン作成者向けの規則</h2>
+<p>値の再計算や再取得を避けるためだけに保持するもので、<strong>JSON として書き表せる</strong>ものは、すべてキャッシュを通します。使うのは <code ngNonBindable>context.cache</code> です（値がこのマシンに固有なら <code ngNonBindable>context.cache.local</code>）。<code ngNonBindable>getOrCreate</code>、TTL、タグを使い、無効化は <code ngNonBindable>invalidateOn(&lt;the change event&gt;)</code> で行います。<strong>ローカルでの削除だけで済ませてはいけません</strong>。ローカルでの削除に気づくのは 1 つのコピーだけで、他のコピーは有効期限が切れるまで古い値を持ち続けます。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js
+const rates = await context.cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600, tags: ['rates'] &#125;);
+// when the rates change anywhere (an event every copy receives), drop the tag
+context.cache.invalidateOn('shop:rates-changed', () =&gt; ['rates']);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python
+rates = await context.cache.get_or_create("rates:EUR", fetch_rates, QdCacheOptions(ttl=600, tags=["rates"]))
+context.cache.invalidate_on("shop:rates-changed", lambda event: ["rates"])</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET
+var cache = services.GetRequiredService&lt;IQdCache&gt;().Namespace("shop");
+var rates = await cache.GetOrCreateAsync("rates", () =&gt; LoadRatesAsync(), new QdCacheOptions &#123; Ttl = 600, Tags = ["rates"] &#125;);
+cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);   // returns an IDisposable: dispose it when the plugin stops</code></pre>
+</div>
+<p>例外を投げたファクトリは何もキャッシュしません。同時に呼ばれたファクトリは 1 回だけ実行され、無効化の前に読み取った値が、無効化のあとに保存されることはありません。すべてのオプションは<a routerLink="/docs/cache/api">キャッシュ API</a>を参照してください。</p>
+<h2 id="process">プロセスに残してよいもの</h2>
+<p>キャッシュを通してはいけないものもあります。それらはプロセスのメモリに残します。</p>
+<ul>
+    <li>実行中のハンドルやクライアント（接続、ソケット、スケジューラー）。</li>
+    <li>シークレット。</li>
+    <li>ストアを待てない、同期的なホットパス（コンパイル済みのフローグラフ、解析済みの式）。</li>
+    <li>他から導けないため、再計算できない状態（トリガーのインデックス、ロックアウト、レート制限）。</li>
+    <li>永続的なフォールバック（ファイルの最後の正常なコピー）。</li>
+    <li>イベントの仕組みの内側にあるものすべて（トランスポート、バス、購読者の一覧、イベント番号）。<strong>イベントのコードはキャッシュを一切使いません</strong>。キャッシュは他のコピーへの通知にイベントを使うので、イベントがキャッシュに依存すると、キャッシュが自分自身を待つことになるからです。</li>
+</ul>
+<h3 id="register">ローカルキャッシュは登録し、見えるようにする</h3>
+<p>プロセス内に残る値のうち、キャッシュにあたるもの（再構築でき、サイズがあるもの）は、<strong>自分自身を登録</strong>します。そうすれば管理者は、サーバーがメモリに何を持っているのかと迷わずに済みます。登録に必要なのは、名前、タイトル、数値を返す関数、そして、クリアしても安全な場合は空にする関数です。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>// Node.js: a plugin receives the cache when it is mounted (setCache)
+const unregister = cache.registerLocal(&#123;
+    name: 'shop.parsed-prices',            // &lt;plugin&gt;.&lt;what&gt;, one per name
+    title: 'Parsed price lists',           // what a person reads
+    stats: () =&gt; (&#123; entries: parsed.size, bytes: parsedBytes, hits, misses &#125;),   // bytes, hits, misses are optional
+    clear: () =&gt; parsed.clear(),           // optional: without it the Console offers no Clear
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code># Python
+unregister = cache.register_local(QdLocalCacheRegistration(
+    "shop.parsed-prices", "Parsed price lists",
+    lambda: &#123;"entries": len(parsed), "hits": hits, "misses": misses&#125;,   # entries, and optionally bytes, hits, misses
+    parsed.clear,                                                       # optional; may be a coroutine function
+))</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>// .NET
+var handle = cache.RegisterLocal(new QdLocalCacheRegistration
+&#123;
+    Name = "shop.parsed-prices",
+    Title = "Parsed price lists",
+    Stats = () =&gt; new QdLocalCacheNumbers(entries, bytes, hits, misses),
+    Clear = () =&gt; parsed.Clear(),       // optional
+&#125;);
+// dispose the handle to unregister; QdLocalCacheRegistrar does it for you when the server stops</code></pre>
+</div>
+<ul>
+    <li>名前は <code ngNonBindable>&lt;plugin&gt;.&lt;what&gt;</code> の形式で、一意でなければなりません。プラグインが停止すると、ホストはそのプラグインの登録を取り除きます。</li>
+    <li>プロセスの外に出るのは数値だけです。キーや値は決して出ません。</li>
+    <li><code ngNonBindable>stats</code> が例外を投げると、そのキャッシュはゼロの値と <code ngNonBindable>unavailable: true</code> で一覧に載ります。</li>
+    <li>サーバー自身が登録しているもの: <code ngNonBindable>flows.compiled-graphs</code>、<code ngNonBindable>flows.expressions</code>、<code ngNonBindable>events-database.groups</code>（統計のみ。関数を渡すのはプラグインで、イベントのコードがキャッシュを呼ぶことはありません）、<code ngNonBindable>docker.folder-checks</code>。</li>
+</ul>
+<h2 id="private">非公開の名前空間</h2>
+<p>名前空間は<strong>非公開</strong>に宣言でき、その内側にあるすべての名前空間も非公開になります。すると API（<code ngNonBindable>GET /cache/entry</code>）、<code ngNonBindable>cache get</code> コマンド、MCP、Console は、そのエントリのキー、サイズ、有効期限、タグを表示しますが、<strong>値は一切表示しません</strong>。応答には <code ngNonBindable>private: true</code> が付き、Console には「この値は表示されません」と出ます。フローのステップの保存済みの結果のように、プラグインだけが読めばよいものに使います。</p>
+<div class="code-block">
+    <span class="code-label">ts</span>
+    <pre ngNonBindable><code>context.cache.namespace('vault', &#123; private: true &#125;);            // Node.js</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">python</span>
+    <pre ngNonBindable><code>context.cache.namespace("vault", private=True)                  # Python</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">csharp</span>
+    <pre ngNonBindable><code>cache.Namespace("vault", new QdCacheNamespaceOptions &#123; Private = true &#125;);   // .NET</code></pre>
+</div>
+<p>非公開の名前空間は、キャッシュを見る人に値を見せないだけで、暗号化はしません。Redis ストアでは、値は他のキャッシュ済みの応答と同じように Redis に保存されたままになります。そのため、その Redis には、サーバーだけが到達できる場所に置いてください。users プラグインのプリンシパルと、トークンごとの HTTP の応答も、同じように非公開です。</p>
+<h2 id="copies">変更がすべてのコピーに届くしくみ</h2>
+<figure class="diagram">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="1 つのコピーで保存した設定やキャッシュのクリアが、他のコピーに届くしくみ（狭い画面では横にスクロールします）">
+        <svg viewBox="0 0 780 392" role="img" aria-labelledby="cm-copies-t cm-copies-d" style="min-width: 640px">
+            <title id="cm-copies-t">1 つのコピーで保存した設定やキャッシュのクリアが、他のコピーに届くしくみ</title>
+            <desc id="cm-copies-d">コピー A が、設定を保存するか、キャッシュのエントリをクリアします。共有の設定ストアにセクションを保存するか、エントリを削除し、すべてのコピーが共有するイベントトランスポートに変更を通知します。通知は、セクション名を持つ config:changed か、名前空間とキーまたはタグを持つ cache:invalidated です。コピー B とコピー C はそのイベントを受け取り、自分が発行したものなら無視し、そうでなければストアからセクションを読み直すか、自分のストアから同じエントリを削除します。さらに 5 分ごとに、各コピーは設定セクションのバージョンをストアと比較し、遅れているものを再読み込みするので、失われた通知も補われます。失敗した再読み込みは 5 秒後に再試行され、間隔は倍々に増えて最長 5 分になります。</desc>
+            <defs><marker id="cm-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">全コピーが共有するイベントトランスポート（データベースか RabbitMQ）</tspan></text>
+            <rect x="0" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="120" y="142" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">コピー A</tspan><tspan x="120" dy="18" class="dg-s">管理者が設定を保存、</tspan><tspan x="120" dy="16" class="dg-s">またはキャッシュをクリア</tspan></text>
+            <rect x="270" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="390" y="142" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">コピー B</tspan><tspan x="390" dy="18" class="dg-s">セクションを読み直す、</tspan><tspan x="390" dy="16" class="dg-s">または同じエントリを削除</tspan></text>
+            <rect x="540" y="110" width="240" height="100" rx="6" class="dg-box "/>
+            <text x="660" y="142" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">コピー C</tspan><tspan x="660" dy="18" class="dg-s">セクションを読み直す、</tspan><tspan x="660" dy="16" class="dg-s">または同じエントリを削除</tspan></text>
+            <path d="M120,110 L120,42" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <text x="128" y="80" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">1  config:changed か cache:invalidated</tspan></text>
+            <path d="M390,42 L390,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <path d="M660,42 L660,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
+            <text x="398" y="92" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">2  他のコピーが適用する</tspan></text>
+            <rect x="0" y="260" width="780" height="52" rx="6" class="dg-box dg-ok"/>
+            <text x="390" y="282" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">設定ストアとキャッシュストア</tspan><tspan x="390" dy="17" class="dg-s">セクションは、まずここにバージョンつきで保存されます。全コピーが共有するストア（Redis）なら通知は不要です。</tspan></text>
+            <path d="M120,210 L120,258" class="dg-line dg-dash "/>
+            <text x="128" y="240" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">保存・削除</tspan></text>
+            <path d="M390,258 L390,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
+            <path d="M660,258 L660,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
+            <text x="398" y="240" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">3  セクションを読む</tspan></text>
+            <rect x="0" y="336" width="780" height="52" rx="6" class="dg-box dg-ghost"/>
+            <text x="390" y="358" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">キャッチアップ</tspan><tspan x="390" dy="17" class="dg-s">5 分ごとに各コピーがセクションのバージョンをストアと比べ、遅れているものを再読み込みします。</tspan></text>
+        </svg>
+    </div>
+    <figcaption>コピー A での保存やクリアは 1 回だけ通知され、コピー B と C がそれを適用します。失われた通知は、5 分ごとの比較で補われます。</figcaption>
+</figure>
+<h3 id="settings">設定</h3>
+<p>サーバーに保存された設定と、admin プラグインの Console プラグイン設定は、内部イベント <code ngNonBindable>config:changed</code> を待ち受けます（「変更された設定を再読み込みする」というタイトルのシステム購読）。このイベントが運ぶのは、<strong>セクション名と発行したコピーの ID だけで、値は含みません</strong>。他のコピーからこれを受け取ったコピーは、そのセクションをストアから読み直し、ローカルでの保存と同じように適用します。自分が発行したイベントは無視します。</p>
+<ul>
+    <li><strong>再読み込みで古い値が居座ることはありません。</strong>1 つのセクションの再読み込みと保存は 1 つずつ順に実行され、再読み込みは自分の番が来た時点でストアを読みます。読んだバージョンが、このコピーの持つバージョンと<em>異なる</em>ときに適用されます（大きいときだけではありません）。セクションを失って 1 から数え直すストア（永続化なしの Redis、復元されたファイル）でも、他のコピーが古い値のまま残ることはありません。</li>
+    <li><strong>失敗した再読み込みは古い値を保持し</strong>、警告をログに残して、5 秒後に再試行します。その後は間隔を倍にしながら、最長 5 分まで、成功するまで繰り返します。セクションが遅れている間、ヘルスのエントリ <code ngNonBindable>config:reload</code>（「設定の再読み込み」）は失敗の状態になります。<a routerLink="/docs/system/health">ヘルス</a>を参照してください。</li>
+    <li><strong>キャッチアップ。</strong>5 分ごとに、各コピーはすべてのセクションのバージョンをストアと比較し（軽いクエリ 1 回です）、違うものを再読み込みします。そのため、失われた <code ngNonBindable>config:changed</code> も補われます。</li>
+    <li>設定の<em>ファイル</em>はホストごとのものです。複数のマシンにコピーを置くなら、共有ストアが必要です（たとえば <code ngNonBindable>config-redis</code> プラグイン）。</li>
+</ul>
+<h3 id="clears">キャッシュの削除とクリア</h3>
+<p>全コピーが共有するストア（Redis）なら、削除はすでに全員に見えます。メモリストアでは各コピーが自分のエントリを持つので、明示的な <code ngNonBindable>delete</code>、<code ngNonBindable>deleteByTag</code>、<code ngNonBindable>deleteByPrefix</code>、クリアは、イベントトランスポートがコピー間で共有されるもの（データベースか RabbitMQ）であれば<strong>通知</strong>されます。内部イベント <code ngNonBindable>cache:invalidated</code> が <code ngNonBindable>&#123; origin, namespace, keys | tags | prefixes | all &#125;</code> を運び、他のすべてのコピーがそれを自分のストアに適用します。</p>
+<ul>
+    <li>1 つのイベントで運ばれるキーは最大 100 個です。それを超えると、その名前空間の <code ngNonBindable>all</code> になります。</li>
+    <li>コピーは自分の通知を無視し、通知を適用した結果が再び通知されることはありません。</li>
+    <li>この型はサーバーのコアが宣言します。内部用で、履歴には残らず、これをきっかけにフローやジョブを開始するトリガーは作れません。</li>
+    <li>2 段階モード（<code ngNonBindable>hybrid</code>）では、Redis の手前にあるメモリも同じイベントで通知されるため、すべてのコピーがメモリ側のレベルを削除します。メモリのイベントトランスポートでは、コピーは 1 つだけなので、伝える相手がいません。</li>
+    <li><code ngNonBindable>invalidateOn</code> はこれまでどおり動きます。変更イベントが届くと、各コピーがタグを削除します。</li>
+    <li>そのため、プラグインストアの <code ngNonBindable>?refresh=1</code> とデータエクスプローラーの更新は、すべてのコピーをクリアします。</li>
+</ul>
+<p><strong>失われた通知は見えるようになっています。</strong><code ngNonBindable>cache:invalidated</code> を発行できなかったとき、キャッシュは警告をログに残し（最大で 1 分に 1 回）、<code ngNonBindable>GET /cache/stats</code> の <code ngNonBindable>announceFailures</code> として数えます。キャッシュタブにもそれが表示されます（下記参照）。同じ <code ngNonBindable>QD_INSTANCE_ID</code> を共有するコピーは、互いの通知を無視します。これはデプロイの誤りで、検出する仕組みはありません。</p>
+<h3 id="moved">サーバーがこの方法で保持しているもの</h3>
+<table>
+    <thead>
+        <tr><th>対象</th><th>方法</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Console とサーバーの最後の更新確認</td><td>名前空間 <code ngNonBindable>admin</code>、キー <code ngNonBindable>updates</code>、確認間隔の 2 倍の TTL。確認を行うのは 1 つのコピーだけで（最初にキャッシュのロック <code ngNonBindable>admin:updates</code> を取ります）、他のコピーはその結果を読みます。失敗した確認は保存されません</td></tr>
+        <tr><td>要対応リスト、docker compose のバージョン確認</td><td><code ngNonBindable>cache.local</code>: このマシンに固有のものだからです</td></tr>
+        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>範囲ごとに 10 秒、タグは <code ngNonBindable>flows:stats</code>。<a routerLink="/docs/flows/stats">フローの状況</a>を参照してください</td></tr>
+        <tr><td>キャッシュされたフローのステップの結果</td><td>非公開の名前空間 <code ngNonBindable>flows.steps</code>。<a routerLink="/docs/flows/caching">フローとキャッシュ</a>を参照してください</td></tr>
+        <tr><td>カスタムフローアクションとメッセージングプロバイダー</td><td>キャッシュではありません。イベント <code ngNonBindable>flows:actions-changed</code> と <code ngNonBindable>messaging:providers-changed</code> が、すべてのコピーで一度に再読み込みさせます。これまでの 30 秒・60 秒のポーリングは、保険として残っています</td></tr>
+    </tbody>
+</table>
+<h2 id="cache-tab">管理者に見えるもの: システム、キャッシュ</h2>
+<p>Console の<strong>システム</strong>ページには、<strong>サーバー</strong>、<strong>ヘルス</strong>、<strong>キャッシュ</strong>の 3 つのタブがあります。キャッシュタブ（<code ngNonBindable>/system/cache</code>、<code ngNonBindable>cache:read</code> が必要）には、「サーバーが後のために保持するもの：バックエンド、名前空間、キー」という説明が付いています。</p>
+<ul>
+    <li><strong>ストア。</strong>サーバーが持つキャッシュを切り替えるスイッチです。<strong>メイン</strong>（マウントされたストア。括弧で種類が付き、たとえば「メイン (memory)」）、2 段階モードではこのコピーのメモリ、そして<strong>ローカル（このプロセス）</strong>があります。ページには<strong>バックエンド</strong>の名前と、それが共有かどうか（共有でなければ「このコピーのみ」）が表示され、上限（「10,000 件 . 64 MB」）も示されます。</li>
+    <li><strong>数値。</strong><strong>エントリ</strong>、<strong>サイズ</strong>、<strong>ヒット率</strong>のタイルのあとに、<strong>名前空間</strong>の表があり、エントリ、サイズ、ヒット、ミス、ヒット率、追い出し、そして<strong>クリア</strong>ボタンが並びます。</li>
+    <li><strong>このプロセス内に保持。</strong>「機能がキャッシュストアの外で、このサーバーのメモリに保持している値です。数値はこのコピーのものです。」というグループです。登録されたキャッシュを、名前、タイトル、プラグイン、エントリ、サイズ、ヒット率とともにすべて一覧し、キャッシュにクリアの方法があれば<strong>クリア</strong>も表示します。ダイアログには、クリアが<em>このコピーだけ</em>に及ぶと書かれ、ページには、そのコピーがハートビートで使う名前を添えて「&lt;コピー&gt; でクリアしました」と表示されます。数値を読み取れなかったキャッシュには「利用不可」と出ます。これらにはコピーの選択はありません。数値は常に、応答したコピーのものです。</li>
+    <li><strong>キー。</strong>名前空間での絞り込みと検索ができるページ分割された一覧で、行を開くとエントリが表示されます。値が決して表示されないエントリには<strong>非公開</strong>のバッジが付き、そのページには「この値は表示されません」と、キー、サイズ、有効期限、タグが表示されます。</li>
+    <li><strong>通知の失敗。</strong><code ngNonBindable>announceFailures</code> が 0 でないとき、ページには「キャッシュのクリア 2 件を他のコピーに通知できませんでした」のような通知が出ます。ここでクリアしたものを、他のコピーがまだ持っているかもしれません。他のコピーでもクリアするか、イベントトランスポートのヘルスのエントリを確認してください。</li>
+    <li><strong>ボタン。</strong><strong>更新</strong>、<strong>タグでクリア</strong>、<strong>すべてクリア</strong>があり、どれも確認を挟みます（<code ngNonBindable>cache:manage</code>）。すべてクリアは、キャッシュされたフローのステップの保存済みの結果と、それを指すキーも削除します（新しいキーは最初の利用時に作られ、失われるのは保存済みの結果だけです）。</li>
+</ul>
+<h3 id="api">API とコマンド</h3>
+<ul>
+    <li><code ngNonBindable>GET /api/v1/qd/cache/stats</code> は、<code ngNonBindable>stores</code> にキャッシュを一覧します。登録済みのものには <code ngNonBindable>kind: "registered"</code>、<code ngNonBindable>title</code>、<code ngNonBindable>plugin</code>、<code ngNonBindable>canClear</code> が付き、その <code ngNonBindable>id</code> は名前です。<code ngNonBindable>?store=</code> では選べません。<code ngNonBindable>announceFailures</code> も同じ応答に含まれます。</li>
+    <li><code ngNonBindable>&#123; "registered": "&lt;name&gt;" &#125;</code> を付けた <code ngNonBindable>POST /api/v1/qd/cache/clear</code> は、1 つを空にして <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code> を返します（<code ngNonBindable>cache:manage</code>。監査では <code ngNonBindable>cache.clear</code>、「registered &lt;name&gt; (this copy only)」として記録されます）。</li>
+    <li>ターミナル: <code ngNonBindable>cache stats</code> は、登録済みのキャッシュを「このプロセス内に保持」の下に表示します。<code ngNonBindable>cache clear --registered &lt;name&gt; --yes</code> は、このコピーの 1 つをクリアします。</li>
+</ul>
+<p>ルートとコマンドの詳細は<a routerLink="/docs/cache/configuration">設定、API、コマンド</a>を参照してください。システムの各タブの中でのキャッシュタブの位置づけは<a routerLink="/docs/system/health">ヘルス</a>を参照してください。</p>

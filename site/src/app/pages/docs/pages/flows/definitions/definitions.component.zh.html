@@ -1,0 +1,176 @@
+<!-- source: 085a0b1dbe1f5553 -->
+<h1>流程定义</h1>
+<p>Console、API、YAML 和代码共用同一个模型。<strong>流程</strong>是一条记录（名称、标题、描述、是否启用、来自哪里），其中有一份你编辑的<strong>草稿定义</strong>和若干实际运行的<strong>已发布版本</strong>。<strong>定义</strong>就是那张图：触发器、步骤、它们之间的连线，以及整个流程的设置。服务器把它以一种规范形式存为 JSON。<a routerLink="/docs/flows/yaml">YAML</a> 是手写它的方式；它读入后得到同一种结构，也能从这种结构写回。</p>
+<p>本页讲解各个组成部分。步骤类型及其设置见<a routerLink="/docs/flows/steps">步骤</a>，触发器见<a routerLink="/docs/flows/triggers">触发器</a>。</p>
+<h2 id="the-flow-record">流程记录</h2>
+<table>
+    <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>name</code></td><td>身份标识，唯一。小写字母、数字和 <code ngNonBindable>-</code>，以字母开头，最多 60 个字符：<code ngNonBindable>^[a-z][a-z0-9-]&#123;0,59&#125;$</code>。不能是 <code ngNonBindable>steps</code>、<code ngNonBindable>runs</code>、<code ngNonBindable>schema</code>、<code ngNonBindable>yaml</code>、<code ngNonBindable>import</code>、<code ngNonBindable>sources</code>、<code ngNonBindable>actions</code>、<code ngNonBindable>tasks</code>、<code ngNonBindable>hooks</code> 或 <code ngNonBindable>validate</code>，它们是 API 的路由。API 在需要 id 的地方都接受名称。</td></tr>
+        <tr><td><code ngNonBindable>title</code>、<code ngNonBindable>description</code></td><td>显示在列表中。分别最多 200 和 2000 个字符。它们不参与版本管理：只修改标题时，没有任何内容需要发布。</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td><em>自动</em>触发器（事件、计划、webhook）是否启动运行。流程必须先有已发布的版本才能启用。手动运行不需要启用。</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td>在 Console、API 或通过导入创建的流程为 <code ngNonBindable>ui</code>；归文件、文件夹、软件包或代码所有的流程为 <code ngNonBindable>code</code>（只读，见<a routerLink="/docs/flows/files-and-code">来自文件和代码的流程</a>）。</td></tr>
+        <tr><td><code ngNonBindable>draft</code>、<code ngNonBindable>draftRevision</code></td><td>你正在编辑的定义，以及每次保存都会递增的计数器（见下文的草稿、版本和发布）。</td></tr>
+        <tr><td><code ngNonBindable>publishedVersion</code></td><td>当前运行的版本号，或者没有。</td></tr>
+    </tbody>
+</table>
+<h2 id="the-shape">定义的结构</h2>
+<p>存储形式（schema 1）。它是 API 在 <code ngNonBindable>definition</code> 中发送和接受的内容，是版本所保存的内容，也是你用对象构建流程时交给代码的内容：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123;
+  "schema": 1,
+  "nodes": [
+    &#123; "id": "trigger", "type": "trigger.event", "name": "Order created",
+      "config": &#123; "event": "store:order.created", "filter": "data.total &gt; 100" &#125;,
+      "position": &#123; "x": 0, "y": 0 &#125; &#125;,
+    &#123; "id": "tell", "type": "action.command", "config": &#123; "command": "echo &#123;&#123; trigger.data.id &#125;&#125;" &#125;,
+      "policy": &#123; "retries": 2, "retryDelay": "30s", "retryStrategy": "exponential", "timeout": "1m", "onError": "fail" &#125; &#125;
+  ],
+  "edges": [ &#123; "id": "e1", "from": "trigger", "to": "tell", "port": "out" &#125; ],
+  "variables": &#123; "region": "eu" &#125;,
+  "permissions": ["commands:execute"],
+  "limits": &#123; "maxConcurrentRuns": 10, "overlap": "queue" &#125;
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>键</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>schema</code></td><td>始终为 <code ngNonBindable>1</code>。</td></tr>
+        <tr><td><code ngNonBindable>nodes</code></td><td>触发器和步骤。每个节点都有 <code ngNonBindable>id</code>、<code ngNonBindable>type</code> 和 <code ngNonBindable>config</code>（始终存在，为空时是 <code ngNonBindable>&#123;&#125;</code>），还可以有显示用的 <code ngNonBindable>name</code>、画布上的 <code ngNonBindable>position</code>、<code ngNonBindable>lane</code> 和 <code ngNonBindable>policy</code>。</td></tr>
+        <tr><td><code ngNonBindable>edges</code></td><td>连线（始终存在，为空时是 <code ngNonBindable>[]</code>）：<code ngNonBindable>id</code>、<code ngNonBindable>from</code>（节点 id）、<code ngNonBindable>port</code>（该节点的一个端口）、<code ngNonBindable>to</code>（节点 id）。</td></tr>
+        <tr><td><code ngNonBindable>variables</code></td><td>一个对象：每次运行中 <code ngNonBindable>vars</code> 的初始值。</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>流程运行时所拥有的权限。</td></tr>
+        <tr><td><code ngNonBindable>runners</code></td><td>谁可以手动启动该流程。</td></tr>
+        <tr><td><code ngNonBindable>limits</code></td><td>允许多少次运行重叠和排队。</td></tr>
+    </tbody>
+</table>
+<p>服务器每次保存时都会写成<strong>规范形式</strong>：触发器节点排在最前，其他节点保持给定的顺序；边按其 <code ngNonBindable>from</code> 节点的位置排序，再按端口顺序排序，id 为 <code ngNonBindable>e1</code>、<code ngNonBindable>e2</code> 等；并且不写默认值（等于默认值的策略成员、空的 <code ngNonBindable>variables</code>、空的 <code ngNonBindable>permissions</code> 以及等于默认值的限制都会省略）。节点 <code ngNonBindable>config</code> 中的值保持你写的样子。保存规范形式的定义不会改变任何东西。对象中键的顺序不属于约定的一部分。</p>
+<h2 id="steps">步骤</h2>
+<p><strong>步骤</strong>是不是触发器的节点。它的 <code ngNonBindable>type</code> 说明它做什么（<code ngNonBindable>control.if</code>、<code ngNonBindable>action.http</code>、<code ngNonBindable>human.task</code>、<code ngNonBindable>messaging.send</code> 等），它的 <code ngNonBindable>config</code> 保存该类型的设置。文本类的设置可以包含 <code ngNonBindable>&#123;&#123; expressions &#125;&#125;</code>，由服务器在步骤运行时填入。类型列表是一个<strong>注册表</strong>，插件可以向它添加：Console 的面板和表单是根据服务器当下的回答（<code ngNonBindable>GET /steps</code>）构建的。见<a routerLink="/docs/flows/steps">步骤</a>。</p>
+<ul>
+    <li><strong>节点 id。</strong>在流程中唯一，小写字母、数字和 <code ngNonBindable>_</code>，以字母开头，最多 40 个字符：<code ngNonBindable>^[a-z][a-z0-9_]&#123;0,39&#125;$</code>。触发器的 id 始终是 <code ngNonBindable>trigger</code>，其他节点不能使用。在 Console 中，流程首次保存之前可以修改节点的 id。</li>
+    <li><strong>名称。</strong>可选的显示名称，最多 80 个字符。</li>
+    <li><strong>泳道。</strong>可选的短文本（1 到 40 个字符），表示负责该步骤的角色，例如 <em>Finance</em>。Console 会把同一泳道的节点画在同一条带上。它对运行没有影响。</li>
+    <li><strong>位置。</strong>可选的 <code ngNonBindable>&#123; x, y &#125;</code>。没有位置的定义会在构建器中自动排版。</li>
+    <li><strong>恰好一个触发器，</strong>即类型属于 <code ngNonBindable>trigger</code> 组的节点。</li>
+</ul>
+<h2 id="ports-and-wiring">端口与连线</h2>
+<p>步骤从一个<strong>端口</strong>结束；<strong>边</strong>把端口接到下一个节点。</p>
+<ul>
+    <li>端口由类型决定：多数步骤是 <code ngNonBindable>out</code>，<code ngNonBindable>if</code> 是 <code ngNonBindable>true</code> 和 <code ngNonBindable>false</code>，<code ngNonBindable>switch</code> 是每个分支一个 <code ngNonBindable>case:&lt;key&gt;</code> 外加 <code ngNonBindable>default</code>，<code ngNonBindable>loop</code> 是 <code ngNonBindable>each</code> 和 <code ngNonBindable>done</code>，任务是每种结果一个，依此类推。除 <code ngNonBindable>control.end</code> 和 <code ngNonBindable>control.fail</code> 外，每个步骤还有 <code ngNonBindable>error</code> 端口。</li>
+    <li>每个端口最多<strong>一条边</strong>。不能有边进入触发器。边不能指向不存在的节点或端口。</li>
+    <li>没有边的端口会<strong>让运行在此结束</strong>（当运行的最后一个令牌无处可去时，运行即完成）。</li>
+    <li>当步骤的策略为 <code ngNonBindable>branch</code> 时，失败的步骤会走向 <code ngNonBindable>error</code> 端口。见下文“策略”。</li>
+    <li><strong>环</strong>（回到已经经过的步骤的路径）只有在经过等待、任务、事件等待或循环时才允许。循环是唯一无需等待就允许的环。否则校验会报告 <code ngNonBindable>cycle_without_wait</code>，因为这样的流程会空转。</li>
+</ul>
+<p>在 YAML 中，连线不是以列表形式书写的：它们来自 <code ngNonBindable>next</code>、<code ngNonBindable>then</code>、<code ngNonBindable>else</code>、<code ngNonBindable>cases</code> 和 <code ngNonBindable>on_error</code>，以及步骤的顺序。见 <a routerLink="/docs/flows/yaml">YAML 中的连线</a>。</p>
+<h2 id="policy">策略：重试、超时与错误</h2>
+<p>除触发器外，每个步骤都可以带一个 <code ngNonBindable>policy</code>。带策略的触发器会产生 <code ngNonBindable>invalid_field</code> 问题。</p>
+<table>
+    <thead>
+        <tr><th>键（YAML）</th><th>取值</th><th>默认值</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>retries</code>（<code ngNonBindable>retry.times</code>）</td><td>整数，0 到 10</td><td>0</td></tr>
+        <tr><td><code ngNonBindable>retryDelay</code>（<code ngNonBindable>retry.delay</code>）</td><td>时长，<code ngNonBindable>1s</code> 到 <code ngNonBindable>1h</code></td><td><code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>retryStrategy</code>（<code ngNonBindable>retry.strategy</code>）</td><td><code ngNonBindable>fixed</code>、<code ngNonBindable>linear</code>、<code ngNonBindable>exponential</code></td><td><code ngNonBindable>fixed</code></td></tr>
+        <tr><td><code ngNonBindable>timeout</code></td><td>时长，<code ngNonBindable>1s</code> 到 <code ngNonBindable>1h</code>。运行时间更长的步骤会以 <code ngNonBindable>step_timeout</code> 失败</td><td><code ngNonBindable>5m</code>；HTTP 步骤为 <code ngNonBindable>30s</code></td></tr>
+        <tr><td><code ngNonBindable>onError</code>（<code ngNonBindable>on_error</code>）</td><td><code ngNonBindable>fail</code>、<code ngNonBindable>continue</code>、<code ngNonBindable>branch</code></td><td>有边从 <code ngNonBindable>error</code> 端口引出时为 <code ngNonBindable>branch</code>，否则为 <code ngNonBindable>fail</code></td></tr>
+    </tbody>
+</table>
+<p><strong>时长</strong>由数字和单位组成：<code ngNonBindable>ms</code>、<code ngNonBindable>s</code>、<code ngNonBindable>m</code>、<code ngNonBindable>h</code> 或 <code ngNonBindable>d</code>（<code ngNonBindable>90s</code>、<code ngNonBindable>5m</code>、<code ngNonBindable>1.5h</code>）。</p>
+<p>步骤失败而且还有剩余的重试次数时，运行会等待一段时间，再用同一个<em>幂等键</em>重试（这样调用某个服务的步骤就可以避免把工作做两遍）。等待时间：<code ngNonBindable>fixed</code> 为延时 <em>d</em>，<code ngNonBindable>linear</code> 为 <em>d</em> 乘以第几次尝试，<code ngNonBindable>exponential</code> 为 <em>d</em> 乘以 2 的（尝试次数减 1）次方，最长不超过一小时。配置错误（<code ngNonBindable>config_error</code>）、没有权限（<code ngNonBindable>permission_denied</code>）或所属插件已不存在（<code ngNonBindable>step_unavailable</code>）的步骤永远不会重试。重试用完后由 <code ngNonBindable>onError</code> 决定：<code ngNonBindable>fail</code> 以该步骤的错误让运行以 <code ngNonBindable>failed</code> 结束，<code ngNonBindable>continue</code> 经 <code ngNonBindable>out</code> 继续，<code ngNonBindable>branch</code> 经 <code ngNonBindable>error</code> 继续。在错误分支上，表达式 <code ngNonBindable>run.error</code> 保存该失败的 <code ngNonBindable>&#123; step, code, message &#125;</code>。</p>
+<h2 id="variables">变量</h2>
+<p><code ngNonBindable>variables</code> 是一个 JSON 对象。每次运行都会以它的副本作为 <code ngNonBindable>vars</code> 开始；步骤会修改它（<code ngNonBindable>set</code> 步骤、循环的游标），后面的步骤用 <code ngNonBindable>&#123;&#123; vars.name &#125;&#125;</code> 读取。变量只属于本次运行。见<a routerLink="/docs/flows/expressions">表达式</a>。</p>
+<h2 id="permissions">流程列出的权限</h2>
+<p>流程不是以启动它的人的身份运行的。它以自己的身份 <code ngNonBindable>flow:&lt;name&gt;</code> 运行，这个身份恰好拥有定义的 <code ngNonBindable>permissions</code> 列表中的权限，除此之外一无所有。</p>
+<ul>
+    <li>每种<strong>步骤类型</strong>都会声明它需要的权限（HTTP 调用需要 <code ngNonBindable>http:request</code>，<code ngNonBindable>messaging.send</code> 需要 <code ngNonBindable>messaging:send</code>，<code ngNonBindable>jobs.trigger</code> 需要 <code ngNonBindable>jobs:manage</code> 等）。流程必须列出它们：某个步骤的权限没有被覆盖时，会产生 <code ngNonBindable>missing_permission</code> 问题，并列出所有缺少的权限。</li>
+    <li><strong>命令</strong>步骤同样要对照列表检查：除 <code ngNonBindable>commands:execute</code> 外，还需要该命令自己的权限（命令文本中没有 <code ngNonBindable>&#123;&#123; &#125;&#125;</code> 时，在校验时即可得知；运行时会再检查一次）。</li>
+    <li>每个名称都必须存在于服务器的权限目录中，否则问题是 <code ngNonBindable>unknown_permission</code>。</li>
+    <li><strong>发布受到保护。</strong>你只能发布（或以 <code ngNonBindable>enabled: true</code> 导入）列出的权限<em>你自己</em>都拥有的流程；否则返回 403 <code ngNonBindable>permission_escalation</code>，并指出你缺少哪些。你不能赋予流程比你自己更大的权力。来自文件或代码的流程是宿主自己的配置，不做检查。</li>
+</ul>
+<p>使用流程的人所拥有的 <code ngNonBindable>flows:*</code> 权限见<a routerLink="/docs/flows/permissions">权限</a>。</p>
+<h2 id="runners">运行者</h2>
+<p><code ngNonBindable>runners</code> 限制谁可以<em>手动</em>启动流程：一个对象，包含 <code ngNonBindable>users</code>、<code ngNonBindable>groups</code> 和/或 <code ngNonBindable>permission</code>。为空表示任何拥有 <code ngNonBindable>flows:run</code> 的人都可以，而 <code ngNonBindable>flows:admin</code> 始终可以启动。触发器（事件、计划、webhook）不做检查。<code ngNonBindable>flow</code> 类型的作业、自定义动作和 <code ngNonBindable>run_flow</code> 步骤是<em>在保存时</em>检查的（保存的人必须有权启动目标流程），而不是运行时。API 会为调用者返回 <code ngNonBindable>canRun</code>，这样界面可以隐藏“运行”按钮。</p>
+<h2 id="limits">限制</h2>
+<p><code ngNonBindable>limits</code> 保护服务器和流程免受大量启动的冲击，例如某个事件每秒触发一百次。</p>
+<table>
+    <thead>
+        <tr><th>键（YAML）</th><th>取值</th><th>默认值</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code>（<code ngNonBindable>max_concurrent_runs</code>）</td><td>1 到 100</td><td>10</td><td>该流程同时可以有多少次运行。</td></tr>
+        <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code>、<code ngNonBindable>skip</code></td><td><code ngNonBindable>queue</code></td><td>已有 <code ngNonBindable>maxConcurrentRuns</code> 次运行在进行时，新的启动怎么处理。<code ngNonBindable>queue</code>：运行排队（<code ngNonBindable>queued</code>）等待空位。<code ngNonBindable>skip</code>：丢弃这次启动；手动运行会返回 409 <code ngNonBindable>flow_busy</code>。</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code>（<code ngNonBindable>max_queued</code>）</td><td>1 到 100000</td><td>1000</td><td>该流程已有这么多次运行在排队时，新的启动会被丢弃（手动运行返回 <code ngNonBindable>flow_busy</code>）。</td></tr>
+    </tbody>
+</table>
+<p>被丢弃的启动按流程计数，并在 Console 中显示为一条需要关注的事项（例如“big-orders 在过去一小时内丢弃了 1,240 次启动”），而不是每次一行日志。在单个进程内计数是精确的，跨多个服务器实例则是尽力而为。</p>
+<p>服务器还有一些约束所有流程的设置：<code ngNonBindable>maxRunSeconds</code>（<em>活跃</em>时间超过它的运行以 <code ngNonBindable>timed_out</code> 结束；等待不计入）、<code ngNonBindable>maxRunDays</code>（存在时间超过它的运行，包括等待在内，以 <code ngNonBindable>timed_out</code> 结束）、<code ngNonBindable>maxRunSteps</code> 和 <code ngNonBindable>runRetentionDays</code>。见<a routerLink="/docs/flows/runs">运行</a>。</p>
+<h2 id="size-limits">大小限制</h2>
+<table>
+    <thead>
+        <tr><th>对象</th><th>限制</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>定义中的节点数（触发器计入）</td><td>200</td></tr>
+        <tr><td>定义中的边数</td><td>400</td></tr>
+        <tr><td>JSON 形式的定义</td><td>256 KB</td></tr>
+        <tr><td>要检查或导入的 YAML 文本（<code ngNonBindable>/yaml/check</code>、<code ngNonBindable>/yaml</code> 和 <code ngNonBindable>/import</code> 的请求体）</td><td>256 KB</td></tr>
+        <tr><td>标题、描述、发布备注</td><td>200、2000 和 500 个字符</td></tr>
+        <tr><td>节点显示名称、泳道</td><td>80 和 40 个字符</td></tr>
+    </tbody>
+</table>
+<p>超过前三项限制的定义只会得到一个问题 <code ngNonBindable>too_large</code>，不会再做其他检查。</p>
+<h2 id="draft-and-publish">草稿、版本与发布</h2>
+<ul>
+    <li><strong>草稿。</strong>你正在编辑的定义。保存时会发送你加载时的 <code ngNonBindable>expectedRevision</code>；如果期间有人保存过，服务器会返回 409 <code ngNonBindable>conflict</code> 和当前修订号，Console 会保留你的本地副本，并提供<em>重新加载（放弃我的修改）</em>或<em>用我的覆盖</em>。草稿即使有校验问题也可以保存（问题以 <code ngNonBindable>issues</code> 返回）；只有在完全不可用时才会被拒绝（不是 schema 1、缺少节点和边的列表、超过大小限制）。</li>
+    <li><strong>发布。</strong>先校验草稿，再把它复制为下一个带编号的<strong>版本</strong>，可附带备注。草稿含有<em>错误</em>问题时会被拒绝（400 <code ngNonBindable>invalid_definition</code>，附带问题列表）；与已发布版本相同时也会被拒绝（400 <code ngNonBindable>nothing_to_publish</code>）；缺少列出的某项权限时同样被拒绝（403 <code ngNonBindable>permission_escalation</code>）。需要 <code ngNonBindable>flows:publish</code>。</li>
+    <li><strong>版本是固定的。</strong>运行执行的是它启动时的版本。发布不会改变正在进行的运行。<em>恢复到草稿</em>会把旧版本复制到草稿中（新的修订号）；然后你再把它发布为新版本。</li>
+    <li><strong>运行草稿。</strong>手动运行可以使用草稿（<code ngNonBindable>--draft</code>、<em>运行草稿</em>、<code ngNonBindable>"version": "draft"</code>），以便在发布前测试修改；这需要 <code ngNonBindable>flows:edit</code>。运行会保留一份草稿副本，并记录为版本 0。</li>
+    <li><strong><code ngNonBindable>hasDraftChanges</code>。</strong>规范形式的草稿与已发布的定义不同（或尚未发布任何版本）时为 true。</li>
+    <li><strong>启用与停用。</strong>与发布分开：已发布的流程在启用之前不会被它的触发器启动。启用未发布的流程会返回 400 <code ngNonBindable>not_published</code>。</li>
+</ul>
+<h2 id="validation">校验</h2>
+<p>当你点击“验证”、发布、导入，或发送 YAML 去检查时，服务器都会校验定义。<code ngNonBindable>POST /flows/&#123;id&#125;/validate</code>、<code ngNonBindable>flows validate &lt;name&gt;</code> 和 MCP 工具 <code ngNonBindable>flows_validate</code> 返回 <code ngNonBindable>&#123; valid, issues &#125;</code>。<strong>问题</strong>的形式如下：</p>
+<div class="code-block">
+    <span class="code-label">json</span>
+    <pre ngNonBindable><code>&#123; "nodeId": "tell", "field": "policy.retries", "code": "invalid_field",
+  "message": "policy.retries must be a whole number from 0 to 10", "severity": "error" &#125;</code></pre>
+</div>
+<p><code ngNonBindable>nodeId</code> 或 <code ngNonBindable>edgeId</code> 指出位置；<code ngNonBindable>field</code> 指出出错的设置（顶层以下的点分路径，如 <code ngNonBindable>values.text</code> 或 <code ngNonBindable>headers.Accept</code>，或者 <code ngNonBindable>policy.retries</code>、<code ngNonBindable>policy.retryDelay</code>、<code ngNonBindable>policy.retryStrategy</code>、<code ngNonBindable>policy.timeout</code>、<code ngNonBindable>policy.onError</code>）；关于流程本身的问题没有节点，字段为 <code ngNonBindable>permissions</code>、<code ngNonBindable>variables</code>、<code ngNonBindable>limits.maxConcurrentRuns</code>、<code ngNonBindable>limits.overlap</code> 或 <code ngNonBindable>limits.maxQueued</code>。定义中没有严重程度为 <code ngNonBindable>error</code> 的问题时即为<strong>有效</strong>；<code ngNonBindable>warning</code> 不会阻止任何操作。</p>
+<table>
+    <thead>
+        <tr><th>代码</th><th>严重程度</th><th>何时出现</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>no_trigger</code></td><td>error</td><td>没有任何节点是触发器。</td></tr>
+        <tr><td><code ngNonBindable>many_triggers</code></td><td>error</td><td>触发器多于一个（在每个多出的触发器上报告）。</td></tr>
+        <tr><td><code ngNonBindable>invalid_id</code></td><td>error</td><td>节点 id 不符合格式；触发器的 id 不是 <code ngNonBindable>trigger</code>；另一个节点取名为 <code ngNonBindable>trigger</code>。</td></tr>
+        <tr><td><code ngNonBindable>duplicate_id</code></td><td>error</td><td>节点或边的 id 被使用了两次（在第二个上报告）。</td></tr>
+        <tr><td><code ngNonBindable>unknown_type</code></td><td>error</td><td>步骤类型不在注册表中，或者它的插件未安装或已关闭。</td></tr>
+        <tr><td><code ngNonBindable>unknown_node</code></td><td>error</td><td>边从不存在的节点引出，或进入不存在的节点。</td></tr>
+        <tr><td><code ngNonBindable>unknown_port</code></td><td>error</td><td>边从节点没有的端口引出，同一个端口引出第二条边，或者有边进入触发器。</td></tr>
+        <tr><td><code ngNonBindable>missing_field</code></td><td>error</td><td>必填设置缺失、为 null 或为空字符串。既没有 <code ngNonBindable>duration</code> 也没有 <code ngNonBindable>until</code> 的 <code ngNonBindable>wait</code>，会在 <code ngNonBindable>duration</code> 上报 <code ngNonBindable>missing_field</code>。</td></tr>
+        <tr><td><code ngNonBindable>invalid_field</code></td><td>error</td><td>设置或策略的值类型错误、超出列表或范围，或者时长、cron、时区不正确；触发器上带有策略；等待超过 30 天；名称超过 80 个字符；<code ngNonBindable>permissions</code>、<code ngNonBindable>variables</code> 或 <code ngNonBindable>limits</code> 的类型错误。含有 <code ngNonBindable>&#123;&#123; &#125;&#125;</code> 的设置在这里不检查格式，而是在步骤运行、填入内容之后再检查。</td></tr>
+        <tr><td><code ngNonBindable>invalid_expression</code></td><td>error</td><td>表达式字段，或任何文本中的 <code ngNonBindable>&#123;&#123; &#125;&#125;</code>，无法解析。消息会给出位置。</td></tr>
+        <tr><td><code ngNonBindable>no_error_branch</code></td><td>error</td><td><code ngNonBindable>onError</code> 为 <code ngNonBindable>branch</code>，但没有任何东西从 <code ngNonBindable>error</code> 端口引出。</td></tr>
+        <tr><td><code ngNonBindable>cycle_without_wait</code></td><td>error</td><td>环不经过任何等待、任务、事件等待或循环（每组只报告一次，在它的第一个节点上）。</td></tr>
+        <tr><td><code ngNonBindable>unknown_permission</code></td><td>error</td><td><code ngNonBindable>permissions</code> 中的某一项不在权限目录中（每个名称一个问题）。</td></tr>
+        <tr><td><code ngNonBindable>missing_permission</code></td><td>error</td><td>某个步骤需要流程没有列出的权限。每个节点一个问题，列出所有缺少的权限。</td></tr>
+        <tr><td><code ngNonBindable>too_large</code></td><td>error</td><td>超过大小限制；不再检查其他内容。</td></tr>
+        <tr><td><code ngNonBindable>unreachable</code></td><td>warning</td><td>从触发器出发没有任何路径能到达该节点。</td></tr>
+    </tbody>
+</table>
+<p>某些类型的步骤会增加自己的检查，并使用同样的代码报告：任务的参与者和表单、同时有 <code ngNonBindable>params</code> 和 <code ngNonBindable>inputSchema</code> 的手动触发器、循环的 <code ngNonBindable>as</code>、超过 <code ngNonBindable>maxRunDays</code> 的等待或任务到期时间。定义来自 YAML 时，每个错误都会附带行号和列号。见 <a routerLink="/docs/flows/yaml">YAML 中的错误</a>。</p>
+<h2 id="where-to-go-next">接下来看什么</h2>
+<ul>
+    <li><a routerLink="/docs/flows/yaml">用 YAML 编写流程</a>：同一份定义，手工书写。</li>
+    <li><a routerLink="/docs/flows/steps">步骤</a>和<a routerLink="/docs/flows/triggers">触发器</a>：<code ngNonBindable>config</code> 里放什么。</li>
+    <li><a routerLink="/docs/flows/runs">运行</a>：流程启动之后会发生什么。</li>
+</ul>

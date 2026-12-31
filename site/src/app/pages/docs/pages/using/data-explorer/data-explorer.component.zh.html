@@ -1,0 +1,82 @@
+<!-- source: 9795b8ec782b3cf9 -->
+<h1>数据浏览器</h1>
+<p>
+    数据浏览器是 Console 内置的数据库工作台：无需离开浏览器，就能浏览数据库的表、运行查询并查看结果。
+    本页面向需要查看数据的管理员和开发者。它需要权限 <code ngNonBindable>data:query</code>；与他人共享已保存的查询需要 <code ngNonBindable>data:manage</code>。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/data-explorer-workbench.webp" alt="数据浏览器：数据源选择器、左侧的对象树，以及带编辑器的查询标签页和下方的结果网格" loading="lazy" />
+    <figcaption>数据浏览器</figcaption>
+</figure>
+
+<h2 id="sources">数据源</h2>
+<p>
+    数据源是服务器可以读取的一个数据库或存储：SQLite、PostgreSQL、MySQL、SQL Server、MongoDB、Redis、Elasticsearch，或插件添加的任何其他数据源。数据源在服务器中设置
+    （<a routerLink="/docs/connections/data-sources">数据资源管理器数据源</a>）。数据源选择器会显示每个数据源的语言以及它是否只读；一行摘要说明连接的行为，
+    例如 <em>Connects as app_ro · reads some · no writes</em>。带有掩码规则的数据源会有一个徽章（<em>掩码：严格</em>、<em>掩码：仅结果</em>或<em>掩码已关闭</em>）。
+</p>
+
+<h2 id="first-query">运行你的第一个查询</h2>
+<ol>
+    <li>打开<strong>数据浏览器</strong>并选择一个数据源。对象树会列出它的表（集合、键或索引，按该数据源的叫法命名）。</li>
+    <li>打开某个表的“...”菜单并选择<strong>查询</strong>，或按 <strong>Alt+N</strong> 打开新标签页并输入查询。编辑器会高亮语法，并根据架构补全。</li>
+    <li>按 <strong>Ctrl+Enter</strong>（Mac 上为 Cmd+Enter）。结果会显示在编辑器下方的网格中。</li>
+</ol>
+<p>
+    可以运行所选内容、全部文本，或光标所在的语句（<strong>Ctrl+Shift+Enter</strong>）。<em>取消</em>会停止运行；如果数据源无法停止，按钮会显示<em>停止等待</em>。
+    <em>执行计划</em>显示计划，<em>格式化</em>会整理 SQL，但不会改动字符串、带引号的名称或注释。
+</p>
+
+<h2 id="parameters">参数</h2>
+<p>
+    在查询中写 <code ngNonBindable>@name</code>（或 <code ngNonBindable>:name</code>），参数面板就会为它添加一行。可以用带类型的<em>表单</em>填写，也可以用<em>原始</em> JSON，或勾选<em>预览</em>查看实际发送的语句。
+    某个值缺失时，“运行”不会调用服务器，并会指出缺了哪个。
+</p>
+
+<h2 id="results">结果</h2>
+<ul>
+    <li>每个结果集一个子标签页，另有消息和执行计划。图表（柱状图、折线图或环形图）一键即可查看。</li>
+    <li>网格可以筛选、排序和调整列宽，能准确显示 64 位整数、小数、日期、字节和 JSON，并有查看单行的记录面板。</li>
+    <li>可以把单元格、一行、一页或所有已加载的行复制为 TSV、CSV、JSON 或 INSERT 语句。可从服务器导出 CSV、JSON 或 NDJSON；行数上限会明确标出，且服务器会重新运行文本，所以带副作用的读取会执行两次。</li>
+    <li>被拒绝的情况（权限、速率限制、只读、被掩码的列、超时）都会用文字说明。</li>
+</ul>
+
+<h2 id="writes">写入会先询问</h2>
+<p>
+    在允许写入的数据源上，页面会显示语句涉及的对象和将更改的行数，并在运行前要求确认。确认有效期为 5 分钟，且只对这段文本有效；修改文本会使确认失效。
+</p>
+
+<h2 id="saved-queries">已保存的查询和历史记录</h2>
+<ul>
+    <li><strong>已保存的查询</strong>在服务器有存储时来自服务器（私有，或通过 <code ngNonBindable>data:manage</code> 共享），否则保存在这个浏览器中。可以保存、打开、重命名、编辑、删除和共享。</li>
+    <li><strong>历史记录</strong>保留每个数据源最近 200 次运行，并提供打开、插入、再次运行、复制和移除。</li>
+    <li><strong>标签页</strong>（最多 20 个）在重新加载后会为你保留；双击或按 F2 重命名，中键点击关闭。</li>
+</ul>
+
+<h2 id="diagram-and-access">“图表”和“访问”标签页</h2>
+<ul>
+    <li><strong>图表</strong>（Alt+G）绘制各个表及其键和相互之间的关系。可以平移、缩放、拖动方框、搜索、按架构筛选、导出为 SVG 或 PNG，也可以切换到同样这些关系的<em>列表</em>。大型数据库会显示“前 200 个，共 N 个”。</li>
+    <li><strong>访问</strong>（Alt+A）告诉你该连接的数据库账户可以做什么：读取、写入、DDL 和管理员徽章，它的角色和授权（需要 <code ngNonBindable>data:manage</code> 才会显示），以及按对象列出的权限。</li>
+</ul>
+
+<h2 id="shortcuts">快捷键和手机</h2>
+<p>
+    按 <strong>?</strong> 可列出所有快捷键。编辑器获得焦点时，Alt 快捷键会关闭，因为在某些 Mac 键盘布局上 Option 键会输入字符。在手机上，页面有三个标签页：对象、查询和结果。
+</p>
+<p>链接可以打开某个数据源、标签页、文本或对象（<code ngNonBindable>?source=</code>、<code ngNonBindable>tab</code>、<code ngNonBindable>query</code>、<code ngNonBindable>object</code>）。链接绝不会运行查询。</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/connections/data-sources">
+        <span class="next-step-icon" aria-hidden="true">&#9783;</span>
+        <span class="next-step-title">数据资源管理器数据源</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/connections/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">连接</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/terminal-and-commands">
+        <span class="next-step-icon" aria-hidden="true">&#9000;</span>
+        <span class="next-step-title">终端与命令</span>
+    </a>
+</div>

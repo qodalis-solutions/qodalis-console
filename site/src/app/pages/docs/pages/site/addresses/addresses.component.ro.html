@@ -1,0 +1,92 @@
+<!-- source: e7d5ef416ecfd4cd -->
+<h1>Adrese și gazde</h1>
+<p>
+    Un site răspunde la o adresă. Pagina explică cele trei feluri de adrese, cum hotărăște serverul care site răspunde la o
+    cerere și ce faci pe un server fără autentificare. Este pentru administratori: schimbarea unei adrese cere
+    <code ngNonBindable>site:admin</code>, fiindcă cine o setează decide ce servește serverul acolo.
+</p>
+
+<h2 id="choose">Alege unde este servit un site</h2>
+<p>În dialogul Site nou, sau mai târziu în secțiunea <strong>Adresă</strong> a site-ului, Consola întreabă <em>Unde să fie servit site-ul?</em></p>
+<table>
+    <thead><tr><th>Alegere</th><th>Ce înseamnă</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Sub o cale pe acest server</strong></td><td>Site-ul se află, de exemplu, la <code ngNonBindable>https://your-server/garden-studio</code>. O cale are de la una la trei părți formate din litere mici, cifre și cratime, fiecare de cel mult 63 de caractere (<code ngNonBindable>/docs</code> sau <code ngNonBindable>/docs/v2</code>). Cuvintele <code ngNonBindable>api</code>, <code ngNonBindable>ws</code> și <code ngNonBindable>qd</code> nu pot începe o cale.</td></tr>
+        <tr><td><strong>În rădăcina acestui server</strong></td><td>Site-ul răspunde la <code ngNonBindable>/</code>. Consola și API-ul își păstrează căile lor (<code ngNonBindable>/qd</code>, <code ngNonBindable>/api</code> și <code ngNonBindable>/ws</code>), deci continuă să funcționeze.</td></tr>
+        <tr><td><strong>Pe propriul domeniu</strong></td><td>Enumeri până la 20 de nume de domeniu, de exemplu <code ngNonBindable>www.example.com</code>. Site-ul răspunde la acele nume, cu o cale opțională.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/site-address.webp" alt="Secțiunea Adresă a unui site: unde să fie servit site-ul, cele trei alegeri, un nume de domeniu și adresa pe care o va avea site-ul" loading="lazy" />
+    <figcaption>Secțiunea Adresă</figcaption>
+</figure>
+<p>
+    Consola verifică adresa în timp ce scrii. Îți spune <em>Servit</em>, sau că alt site o folosește deja, sau că acest server nu
+    acceptă încă numele de gazdă. Arată și <em>Site-ul tău va fi la adresa:</em>, cu adresa completă.
+</p>
+
+<h2 id="which-site-answers">Care site răspunde</h2>
+<ul>
+    <li>Două site-uri intră în conflict când căile lor sunt egale și fie unul nu are nume de domeniu, fie au un nume în comun. Consola și serverul îl refuză pe al doilea.</li>
+    <li>Când mai multe site-uri se potrivesc cu o cerere, câștigă cel care enumeră domeniul cererii în fața unuia care nu are niciun domeniu, apoi câștigă calea cea mai lungă.</li>
+    <li>Dacă niciun site nu se potrivește, cererea merge mai departe către restul serverului.</li>
+    <li>O bară oblică la final este redirecționată către adresa fără ea.</li>
+</ul>
+
+<h2 id="public-address">Adresa publică</h2>
+<p>
+    <em>Adresa publică</em> (<code ngNonBindable>baseUrl</code>, de exemplu <code ngNonBindable>https://example.com/blog</code>) se folosește doar pentru linkuri absolute: linkurile canonice și sitemap.
+    Consola propune una: primul domeniu propriu al site-ului, cu schema și portul cu care ai deschis Consola sau, fără domeniu, adresa Consolei plus calea. Îți spune când adresa este doar o presupunere.
+    Verifică-o, fiindcă schema și portul depind de modul în care se ajunge la server.
+</p>
+
+<h2 id="allowed-hosts">Un server fără autentificare</h2>
+<p>
+    Un server <strong>fără</strong> autentificare refuză numele de gazdă pe care nu le cunoaște înainte ca vreun plugin să vadă cererea. Enumeră numele de domeniu ale site-urilor tale în
+    <code ngNonBindable>allowedHosts</code> sau <code ngNonBindable>QD_ALLOWED_HOSTS</code>, altfel site-ul răspunde 403. Un server cu autentificare nu este afectat.
+</p>
+<p>
+    Vrei să servești un site la <code ngNonBindable>/</code>? Un site activ la <code ngNonBindable>/</code> are prioritate față de setarea <code ngNonBindable>redirectRoot</code> a pluginului de administrare, care trimite <code ngNonBindable>/</code> către Consolă, iar Consola rămâne la <code ngNonBindable>/qd/admin</code>. Verificarea adresei îți spune cât timp <code ngNonBindable>redirectRoot</code> este activă.
+    Vezi <a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">Autentificare și securitate</a>.
+</p>
+
+<h2 id="isolate-host">Ține Consola departe de adresa unui site</h2>
+<p>
+    Scripturile din paginile unui site rulează pe originea adresei de la care sunt servite. Când un site și Consola răspund la aceeași adresă, un script al site-ului ar putea acționa
+    ca administrator. Ca să eviți asta, dă site-ului un domeniu propriu și activează <strong>Ține Console departe de această adresă</strong>
+    (<code ngNonBindable>isolateHost</code>). Atunci domeniile proprii ale site-ului răspund doar cu site-ul: fără Consolă, API sau socket-uri.
+</p>
+<ol>
+    <li>Deschide site-ul, apoi <em>Adresă</em>, și alege <em>Pe propriul domeniu</em>. Comutatorul este dezactivat până când site-ul are un domeniu.</li>
+    <li>Deschide Consola la <em>cealaltă</em> adresă a serverului. Dacă folosești Consola prin domeniul site-ului, Consola îți spune să faci mai întâi asta, ca să nu te blochezi singur.</li>
+    <li>Activează <em>Ține Console departe de această adresă</em> și salvează.</li>
+</ol>
+<p>În terminal: <code ngNonBindable>site sites set &lt;site&gt; isolate-host=on</code>.</p>
+
+<h2 id="moving">Mută un site activ</h2>
+<p>
+    Salvarea unei adrese noi mută imediat un site activ. Linkurile și favoritele către adresa veche nu mai funcționează: serverul nu redirecționează de la ea. Consola îți cere confirmarea și
+    arată adresa veche și pe cea nouă. Pe un server care nu randează, mutarea unui site activ cere permisiunea de publicare, fiindcă Consola construiește din nou site-ul.
+</p>
+
+<h2 id="proxy">În spatele unui reverse proxy</h2>
+<p>
+    Unele limite publice (trimiterea formularelor, apăsările de butoane) numără adresa vizitatorului așa cum o vede serverul. În spatele unui proxy, aceasta este adresa proxy-ului,
+    dacă serverul nu are încredere în proxy: <code ngNonBindable>trust proxy</code> pe Node (setarea Express sau opțiunea lui <code ngNonBindable>createQdServer</code>), <code ngNonBindable>trust_proxy</code> pe Python, <code ngNonBindable>ForwardedHeadersOptions</code> pe .NET. Fără el, toți vizitatorii împart o singură limită, iar câțiva o consumă.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/site/publishing">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Publicare și versiuni</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/site/themes">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Teme</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Autentificare și securitate</span>
+    </a>
+</div>

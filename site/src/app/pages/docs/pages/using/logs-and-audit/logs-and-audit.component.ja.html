@@ -1,0 +1,50 @@
+<!-- source: 6006daf71975405a -->
+<h1>ログと監査</h1>
+<p>
+    「何が起きたのか」に答えるページが 2 つあります。<strong>ログ</strong>はサーバー自身のログ、<strong>監査</strong>は誰が何をしたかの記録です。このページは管理者向けです。
+</p>
+
+<h2 id="logs">ログ</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/logs.webp" alt="ログページ: レベル別の件数グラフ、フィルター、ログのエントリ" loading="lazy" />
+    <figcaption>ログページ</figcaption>
+</figure>
+<ol>
+    <li><strong>ログ</strong>を開きます。レベルごとのエントリ数のグラフと、その下にライブのログが表示されます。</li>
+    <li><strong>レベル</strong> (レベルをクリックすると表示と非表示が切り替わります)、テキスト、<strong>サービス</strong>、<strong>時間範囲</strong> (ライブ、15 分、1 時間、24 時間、7 日、または任意の範囲) で絞り込みます。グラフの列をクリックすると、その時間帯が表示されます。</li>
+    <li>読んでいるあいだ新しいエントリを保留するには、<strong>一時停止</strong>を押します。ボタンには届いた件数が表示され、<strong>再開</strong>で表示されます。<strong>最新へ移動</strong>で末尾に戻ります。</li>
+    <li>上にスクロールして<strong>以前のログを読み込む</strong>を選ぶと、それ以前のエントリが読み込まれます。長い例外は折りたたまれていて、<em>さらに N 行を表示</em>で開きます。</li>
+    <li>エントリを<strong>コピー</strong>するか、表示中のエントリをテキストファイルとして<strong>エクスポート</strong>します。</li>
+</ol>
+<p>
+    ページの下の注記に、ログの保存場所が表示されます。<em>メモリ内: このプロセスの最新のエントリ</em>、または再起動後も残るストアです (logs-seq プラグインは Seq に保存します)。
+    サーバーが複数のコピーで動いているときは、エントリにどのコピーが書いたかが<em>コピー … から</em>と表示されます。ログのメッセージとレベル名は翻訳されません。
+</p>
+
+<h2 id="audit">監査</h2>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/audit.webp" alt="監査ページ: アクティビティのグラフ、頻度の高いイベントとユーザー、誰が何をしたかのログ" loading="lazy" />
+    <figcaption>監査ページ</figcaption>
+</figure>
+<ol>
+    <li><strong>監査</strong>を開きます (権限 <code ngNonBindable>audit:read</code>)。このページは audit プラグインとともに提供され、audit プラグインは users プラグインが追加します。誰が誰に何をしたか、アクティビティのグラフ、頻度の高いイベントとユーザーが表示されます。</li>
+    <li>イベント、実行者、ユーザーで絞り込みます。新しいエントリが記録されると一覧がライブで更新されます。2 ページ目以降を見ているときは、最初のページに戻るまで更新を待ちます。</li>
+    <li>絞り込んだ一覧を CSV でエクスポートします。</li>
+</ol>
+<p>プラグインは、重要な操作について独自の監査エントリを書き込みます。サインイン、設定の変更、公開、テーマのインストール、トークンの作成などです。</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/overview">
+        <span class="next-step-icon" aria-hidden="true">&#9829;</span>
+        <span class="next-step-title">概要とヘルス</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/console">
+        <span class="next-step-icon" aria-hidden="true">&#9889;</span>
+        <span class="next-step-title">イベント</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">サインインとセキュリティ</span>
+    </a>
+</div>
