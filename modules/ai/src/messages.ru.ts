@@ -39,9 +39,9 @@ const ru = {
   "approval.label": "Подтверждение: {title}",
   "approval.run": "Выполнить",
   "approval.running": "Выполняется…",
-  "approval.runAlways": "Выполнить и больше не спрашивать об этом в этом разговоре",
-  "approval.no": "Нет",
-  "approval.reason": "Причина (необязательно)",
+  "approval.runAlways": "Всегда разрешать в этом разговоре",
+  "approval.no": "Не выполнять",
+  "approval.reason": "Причина",
   "approval.edit": "Изменить аргументы",
   "approval.useOriginal": "Использовать исходные аргументы",
   "approval.cwd": "Рабочий каталог",
@@ -104,5 +104,8 @@ const ru = {
   "copied": "Скопировано",
   "working": "Ассистент работает…",
   "newMessages": "Новые сообщения",
+  "approval.wants": "Ассистент хочет выполнить",
+  "approval.runAnyway": "Всё равно выполнить",
+  "approval.addReason": "Добавить причину",
 };
 export default ru;

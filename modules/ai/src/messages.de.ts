@@ -39,9 +39,9 @@ const de = {
   "approval.label": "Freigabe: {title}",
   "approval.run": "Ausführen",
   "approval.running": "Wird ausgeführt…",
-  "approval.runAlways": "Ausführen und in dieser Unterhaltung nicht mehr danach fragen",
-  "approval.no": "Nein",
-  "approval.reason": "Grund (optional)",
+  "approval.runAlways": "In diesem Gespräch immer erlauben",
+  "approval.no": "Nicht ausführen",
+  "approval.reason": "Grund",
   "approval.edit": "Argumente bearbeiten",
   "approval.useOriginal": "Ursprüngliche Argumente verwenden",
   "approval.cwd": "Arbeitsverzeichnis",
@@ -104,5 +104,8 @@ const de = {
   "copied": "Kopiert",
   "working": "Der Assistent arbeitet …",
   "newMessages": "Neue Nachrichten",
+  "approval.wants": "Der Assistent möchte ausführen:",
+  "approval.runAnyway": "Trotzdem ausführen",
+  "approval.addReason": "Grund angeben",
 };
 export default de;

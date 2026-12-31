@@ -39,9 +39,9 @@ const ro = {
   "approval.label": "Aprobare: {title}",
   "approval.run": "Rulează",
   "approval.running": "Se rulează…",
-  "approval.runAlways": "Rulează și nu mai întreba pentru asta în această conversație",
-  "approval.no": "Nu",
-  "approval.reason": "Motiv (opțional)",
+  "approval.runAlways": "Permite mereu în această conversație",
+  "approval.no": "Nu rula",
+  "approval.reason": "Motiv",
   "approval.edit": "Editează argumentele",
   "approval.useOriginal": "Folosește argumentele inițiale",
   "approval.cwd": "Director de lucru",
@@ -104,5 +104,8 @@ const ro = {
   "copied": "Copiat",
   "working": "Asistentul lucrează…",
   "newMessages": "Mesaje noi",
+  "approval.wants": "Asistentul vrea să execute",
+  "approval.runAnyway": "Rulează oricum",
+  "approval.addReason": "Adaugă un motiv",
 };
 export default ro;

@@ -39,9 +39,9 @@ const pt = {
   "approval.label": "Aprovação: {title}",
   "approval.run": "Executar",
   "approval.running": "Executando…",
-  "approval.runAlways": "Executar e não perguntar de novo sobre isto nesta conversa",
-  "approval.no": "Não",
-  "approval.reason": "Motivo (opcional)",
+  "approval.runAlways": "Permitir sempre nesta conversa",
+  "approval.no": "Não executar",
+  "approval.reason": "Motivo",
   "approval.edit": "Editar argumentos",
   "approval.useOriginal": "Usar os argumentos originais",
   "approval.cwd": "Diretório de trabalho",
@@ -104,5 +104,8 @@ const pt = {
   "copied": "Copiado",
   "working": "O assistente está trabalhando…",
   "newMessages": "Novas mensagens",
+  "approval.wants": "O assistente quer executar",
+  "approval.runAnyway": "Executar mesmo assim",
+  "approval.addReason": "Adicionar um motivo",
 };
 export default pt;

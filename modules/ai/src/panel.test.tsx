@@ -193,7 +193,7 @@ describe('the panel: approvals', () => {
     await push('tool-call', CALL);
     await push('approval', APPROVAL);
     await push('done', { status: 'waiting_approval' });
-    return screen.findByRole('group', { name: 'Approval: Sets a value' });
+    return screen.findByRole('group', { name: 'Approval: t_change' });
   }
 
   it('shows the arguments and the preview, and Run approves once', async () => {
@@ -210,7 +210,7 @@ describe('the panel: approvals', () => {
   it('offers "don\'t ask again" only when the server says the call can be granted, and posts scope conversation', async () => {
     mount();
     const card = await waitForCard();
-    fireEvent.click(within(card).getByRole('button', { name: 'Run, don’t ask again for this in this conversation' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Always allow in this conversation' }));
     await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
     expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'approve', scope: 'conversation' });
     unmountPanels();
@@ -221,18 +221,90 @@ describe('the panel: approvals', () => {
     await sendTurn('Install it');
     await push('tool-call', { ...CALL, name: 'plugins_install', title: 'Installs a plugin', args: { name: 'x' } });
     await push('approval', { ...APPROVAL, tool: 'plugins_install', args: { name: 'x' }, canGrant: false });
-    const second = await screen.findByRole('group', { name: 'Approval: Installs a plugin' });
+    const second = await screen.findByRole('group', { name: 'Approval: plugins_install' });
     expect(within(second).getByRole('button', { name: 'Run' })).toBeTruthy();
-    expect(within(second).queryByRole('button', { name: /don’t ask again/ })).toBeNull();
+    expect(within(second).queryByRole('button', { name: /Always allow/ })).toBeNull();
   });
 
   it('No denies with the reason that was typed', async () => {
     mount();
     const card = await waitForCard();
-    fireEvent.change(within(card).getByRole('textbox', { name: 'Reason (optional)' }), { target: { value: 'not now' } });
-    fireEvent.click(within(card).getByRole('button', { name: 'No' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Add a reason' }));
+    fireEvent.change(within(card).getByRole('textbox', { name: 'Reason' }), { target: { value: 'not now' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Don’t run' }));
     await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
     expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'deny', reason: 'not now' });
+  });
+
+  it('hides the reason field until "Add a reason", moves the focus into it, and sends no reason when none is typed', async () => {
+    mount();
+    const card = await waitForCard();
+    expect(within(card).queryByRole('textbox', { name: 'Reason' })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Add a reason' }));
+    const field = within(card).getByRole('textbox', { name: 'Reason' });
+    expect(document.activeElement).toBe(field);
+    fireEvent.click(within(card).getByRole('button', { name: 'Don’t run' }));
+    await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
+    expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'deny' });
+  });
+
+  it('names the tool and the class in the header, with the description on a line of its own', async () => {
+    mount();
+    const card = await waitForCard();
+    expect(within(card).getByText('The assistant wants to run')).toBeTruthy();
+    expect(within(card).getByText('t_change').className).toContain('font-mono');
+    expect(within(card).getByText('Change')).toBeTruthy();
+    const description = within(card).getByText('Sets a value');
+    expect(description.getAttribute('title')).toBe('Sets a value');
+    expect(description.className).toContain('line-clamp-2');
+    // actions in order: Run, Always allow, Don't run
+    const labels = within(card).getAllByRole('button').map(b => b.textContent).filter(t => ['Run', 'Always allow in this conversation', 'Don’t run'].includes(t ?? ''));
+    expect(labels).toEqual(['Run', 'Always allow in this conversation', 'Don’t run']);
+  });
+
+  it('shows object arguments in a scrolling block and long text in a wrapped block', async () => {
+    mount();
+    await sendTurn('Change it');
+    const long = 'x'.repeat(130);
+    const args = { items: [1, 2], note: long, v: 'short' };
+    await push('tool-call', { ...CALL, args });
+    await push('approval', { ...APPROVAL, args });
+    const card = await screen.findByRole('group', { name: 'Approval: t_change' });
+    const items = within(card).getByText(/"items"|\[\s*1/);
+    expect(items.closest('pre')!.className).toContain('max-h-40');
+    expect(within(card).getByText(long).closest('pre')!.className).toContain('whitespace-pre-wrap');
+    expect(within(card).getByText('short').closest('pre')).toBeNull();
+  });
+
+  it('a destructive call has "Run anyway" in the error colours', async () => {
+    mount();
+    await sendTurn('Delete it');
+    await push('tool-call', { ...CALL, name: 't_delete', class: 'destructive', args: { id: '1' } });
+    await push('approval', { ...APPROVAL, tool: 't_delete', class: 'destructive', args: { id: '1' } });
+    const card = await screen.findByRole('group', { name: 'Approval: t_delete' });
+    const run = within(card).getByRole('button', { name: 'Run anyway' });
+    expect(run.className).toContain('bg-error');
+    expect(within(card).queryByRole('button', { name: 'Run' })).toBeNull();
+    fireEvent.click(run);
+    await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
+  });
+
+  it('scrolls the card into view without taking the focus from the field the person is in', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      mount();
+      await sendTurn('Change it');
+      const field = textbox();
+      field.focus();
+      await push('tool-call', CALL);
+      await push('approval', APPROVAL);
+      await screen.findByRole('group', { name: 'Approval: t_change' });
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+      expect(document.activeElement).toBe(field);
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
   });
 
   it('editing an argument posts the edited arguments', async () => {
@@ -250,7 +322,7 @@ describe('the panel: approvals', () => {
     await sendTurn('Change it');
     await push('tool-call', { ...CALL, args: { items: [1] } });
     await push('approval', { ...APPROVAL, args: { items: [1] } });
-    const card = await screen.findByRole('group', { name: 'Approval: Sets a value' });
+    const card = await screen.findByRole('group', { name: 'Approval: t_change' });
     fireEvent.click(within(card).getByRole('button', { name: 'Edit arguments' }));
     fireEvent.change(within(card).getByRole('textbox', { name: 'items' }), { target: { value: '[1,' } });
     expect((within(card).getByRole('button', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(true);
@@ -273,12 +345,12 @@ describe('the panel: approvals', () => {
     await sendTurn('List');
     await push('tool-call', { callId: 'k1', name: 'shell_run', title: 'Runs a command', args: { command: 'ls -la', cwd: '/srv/app' }, class: 'destructive' });
     await push('approval', { id: 'a1', callId: 'k1', tool: 'shell_run', args: { command: 'ls -la', cwd: '/srv/app' }, class: 'destructive', canGrant: false, status: 'pending' });
-    const card = await screen.findByRole('group', { name: 'Approval: Runs a command' });
+    const card = await screen.findByRole('group', { name: 'Approval: shell_run' });
     const code = within(card).getByText(/ls -la/);
     expect(code.closest('pre')).toBeTruthy();
     expect(within(card).getByText('/srv/app')).toBeTruthy();
     expect(within(card).getByText('Destructive')).toBeTruthy();
-    expect(within(card).queryByRole('button', { name: /don’t ask again/ })).toBeNull();
+    expect(within(card).queryByRole('button', { name: /Always allow/ })).toBeNull();
   });
 
   it('after a reload the waiting approval is on its call, keeps "don\'t ask again" (canGrant) and the stream continues after the last event', async () => {
@@ -287,7 +359,7 @@ describe('the panel: approvals', () => {
     const card = await screen.findByRole('group', { name: 'Approval: t_change' });
     await streamOpen();
     expect(ai.opened[0]).toBe('7');
-    expect(within(card).getByRole('button', { name: /don’t ask again/ })).toBeTruthy();
+    expect(within(card).getByRole('button', { name: /Always allow/ })).toBeTruthy();
     fireEvent.click(within(card).getByRole('button', { name: 'Run' }));
     await waitFor(() => expect(bodies('POST', /approvals\/a1$/)).toHaveLength(1));
     expect(bodies('POST', /approvals\/a1$/)[0].body).toEqual({ decision: 'approve', scope: 'once' });
@@ -555,10 +627,10 @@ describe('the panel: Stop, shell approvals and the data notice', () => {
     await sendTurn('Stop it');
     await push('tool-call', { callId: 'k1', name: 'shell_stop', title: 'Stops a command', args: { id: 'job-7' }, class: 'change' });
     await push('approval', { id: 'a1', callId: 'k1', tool: 'shell_stop', args: { id: 'job-7' }, class: 'change', canGrant: true, status: 'pending' });
-    const card = await screen.findByRole('group', { name: 'Approval: Stops a command' });
+    const card = await screen.findByRole('group', { name: 'Approval: shell_stop' });
     expect(within(card).getByText('id')).toBeTruthy();
     expect(within(card).getByText('job-7')).toBeTruthy();
-    expect(within(card).queryByRole('button', { name: /don’t ask again/ })).toBeNull();
+    expect(within(card).queryByRole('button', { name: /Always allow/ })).toBeNull();
   });
 
   it('says once, to each person, that the conversation goes to the AI service the administrator chose', async () => {
