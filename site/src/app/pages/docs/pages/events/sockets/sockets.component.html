@@ -72,4 +72,4 @@ async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=
     await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
     print(await ws.recv())</code></pre>
 </div>
-<p class="note">.NET samples: to be added when that port is done. The paths, frames and limits are the same on all three servers; a shared test file checks them.</p>
+<p class="note">The paths, frames and limits are the same on all three servers; a shared test file checks them.</p>

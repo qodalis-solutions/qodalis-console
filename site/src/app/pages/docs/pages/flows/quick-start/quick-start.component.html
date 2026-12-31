@@ -1,7 +1,7 @@
 <h1>Quick start</h1>
 <p>This page installs the Flows plugin, builds a first flow in the Qodalis Console, shows the same flow as YAML, and runs it from the Console, the terminal and the API. It takes about five minutes. For what a flow is, read the <a routerLink="/docs/flows/overview">overview</a> first.</p>
 <h2 id="install">Install</h2>
-<p>From the Plugin store: open the Console's Plugins page, tab <em>Store</em>, and install <code ngNonBindable>flows</code>. The Flows page appears in the menu (group <em>Operations</em>). In code, per server:</p>
+<p>From the Plugin store: open the Console's Plugins page, tab <em>Store</em>, and install <code ngNonBindable>flows</code>. The Flows page appears in the menu (<em>Activity</em> section). In code, per server:</p>
 <table>
     <thead>
         <tr><th>Package</th><th>Node</th><th>Python</th><th>.NET</th></tr>
@@ -31,12 +31,10 @@ mountPlugin(
 // or as a plugin entry, the same package installed from the Plugin store:
 // builder.addPlugin(flowsEntry, &#123; database: 'main' &#125;);</code></pre>
 </div>
-<p class="docs-pending"><em>Python and .NET: being ported from the Node reference; the snippets are written from the spec and not yet verified.</em></p>
 <div class="code-block">
     <span class="code-label">bash Python</span>
     <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
 </div>
-<p class="docs-pending"><em>Python and .NET: being ported from the Node reference; the snippets are written from the spec and not yet verified.</em></p>
 <div class="code-block">
     <span class="code-label">bash .NET</span>
     <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows

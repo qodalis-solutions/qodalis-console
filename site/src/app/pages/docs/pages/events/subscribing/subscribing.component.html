@@ -68,4 +68,4 @@ event_bus.subscribe_batch("order:*", store.insert_many, QdEventSubscribeOptions(
 # Publishing; name the user for a &#123;"user": True&#125; audience
 await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, QdEventAudience(user_id="ann"))</code></pre>
 </div>
-<p class="note">.NET samples: to be added when that port is done. The delivery rules, the retry delays and the group names are the same; the shared test file <code ngNonBindable>events-cache-vectors.json</code> checks them.</p>
+<p class="note">The delivery rules, the retry delays and the group names are the same; the shared test file <code ngNonBindable>events-cache-vectors.json</code> checks them.</p>

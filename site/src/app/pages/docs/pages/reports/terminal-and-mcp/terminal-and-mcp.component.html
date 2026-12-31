@@ -30,10 +30,8 @@ reports export sales --format csv --dataset daily</code></pre>
 <ol>
     <li><strong>Details</strong>: id, title, category (pick an existing one or a new one), description, and the required permission (a select from the server's permission catalog; a name outside it only through <code ngNonBindable>--required-permission</code>).</li>
     <li><strong>Parameters</strong>: add as many as you like (<code ngNonBindable>key</code>, type, default; options for <code ngNonBindable>enum</code> and <code ngNonBindable>multiEnum</code>).</li>
-    <li><strong>Datasets</strong>: add one or more. Pick the provider, then the source (grouped by provider), then what the source allows: - <strong>visual</strong>: choose a table from the schema, the columns, per column an aggregate or a bucket, conditions as <code ngNonBindable>column op value</code> or <code ngNonBindable>column op &#64;param</code>, order and limit; - <strong>query</strong>: one line, or several lines ended by an empty line (or <code ngNonBindable>--query-file &lt;path&gt;</code> from the server's file storage); - nothing for a code source.</li>
-</ol>
-<p>   After each dataset it shows the first 10 rows (<code ngNonBindable>--no-preview</code> skips that).</p>
-<ol>
+    <li><strong>Datasets</strong>: add one or more. Pick the provider, then the source (grouped by provider), then what the source allows:<ul><li><strong>visual</strong>: choose a table from the schema, the columns, per column an aggregate or a bucket, conditions as <code ngNonBindable>column op value</code> or <code ngNonBindable>column op &#64;param</code>, order and limit.</li><li><strong>query</strong>: one line, or several lines ended by an empty line (or <code ngNonBindable>--query-file &lt;path&gt;</code> from the server's file storage).</li><li>Nothing for a code source.</li></ul>
+<p>After each dataset it shows the first 10 rows (<code ngNonBindable>--no-preview</code> skips that).</p></li>
     <li><strong>Blocks</strong>: suggested from the datasets (a table for each, a line or bar chart when there is a date or category column and a number, a stat for a single value). Accept, edit, replace or skip each one.</li>
     <li><strong>Summary</strong> and a confirm, then it saves and prints the id and <code ngNonBindable>reports run &lt;id&gt;</code>.</li>
 </ol>

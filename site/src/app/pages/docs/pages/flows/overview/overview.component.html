@@ -1,6 +1,6 @@
 <h1>Flows</h1>
 <p>A <strong>flow</strong> is a small automation that you define once and the server runs for you: <em>when this happens, or at this time, do these things, depending on that</em>. A flow has one <strong>trigger</strong> (what starts it) and a list of <strong>steps</strong> (what it does). Steps run commands, call HTTP APIs, publish events, send notifications, wait for a time or an event, ask people to decide, and branch on conditions. Each time a flow starts, the server records a <strong>run</strong>: the state of that one execution and the history of every step.</p>
-<p>Flows come from the <strong>Qodalis Console</strong> (an administrator builds them, no deploy), from <strong>YAML files</strong> next to your app, or from <strong>code</strong> (a host app or another plugin). The Flows plugin is a server plugin, installed from the Plugin store like any other. The Node server is the reference implementation; the Python and .NET servers are being ported from it.</p>
+<p>Flows come from the <strong>Qodalis Console</strong> (an administrator builds them, no deploy), from <strong>YAML files</strong> next to your app, or from <strong>code</strong> (a host app or another plugin). The Flows plugin is a server plugin, installed from the Plugin store like any other. The Node server is the reference implementation; the Python and .NET servers have the same plugin.</p>
 <h2 id="the-picture">The picture: trigger, steps, run</h2>
 <p>A flow is a graph. In words:</p>
 <ul>
@@ -35,7 +35,7 @@
         <tr><th>Where</th><th>What</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>A Flows page (group <em>Operations</em>): an overview of how the flows are doing, a list with search and origin badges, a visual builder, a code view, versions, runs with the path each run took, tasks for people, import and export, and the definition sources. See <a routerLink="/docs/flows/console">the Console</a>.</td></tr>
+        <tr><td>Console</td><td>A Flows page (in the <em>Activity</em> section of the menu): an overview of how the flows are doing, a list with search and origin badges, a visual builder, a code view, versions, runs with the path each run took, tasks for people, import and export, and the definition sources. See <a routerLink="/docs/flows/console">the Console</a>.</td></tr>
         <tr><td>Terminal</td><td>The <code ngNonBindable>flows</code> command: list, show, check, import, export, publish, run, runs, tasks. See <a routerLink="/docs/flows/terminal-and-mcp">terminal and MCP</a>.</td></tr>
         <tr><td>MCP</td><td>Tools an AI client uses to read, check, import, run and fix flows (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code>, and more).</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. See <a routerLink="/docs/flows/api">the API reference</a>.</td></tr>
