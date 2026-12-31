@@ -222,7 +222,7 @@ const pt = {
   'project.pick': 'Projeto',
   'project.name': 'Nome',
   'project.key': 'Chave',
-  'project.keyHint': 'De 2 a 10 letras maiúsculas e dígitos, começando por uma letra. As tarefas recebem o nome dela (DEMO-3). Não pode ser alterada.',
+  'project.keyHint': 'De 2 a 10 letras maiúsculas e dígitos, começando com uma letra. As tarefas recebem o nome dela (DEMO-3). Não pode ser alterada.',
   'project.description': 'Descrição',
   'project.noDescription': 'Sem descrição.',
   'project.private': 'Privado',

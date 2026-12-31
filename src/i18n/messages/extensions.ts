@@ -58,7 +58,7 @@ export default defineMessages({
     notFound: 'Esta página não está disponível',
     notFoundHint: 'O servidor não a oferece mais, ou sua conta não pode abri-la.',
     notifications: 'Notificações',
-    configFailed: 'Não foi possível carregar as definições de {title}: funciona com os valores predefinidos.',
+    configFailed: 'Não foi possível carregar as configurações de {title}: funciona com os valores padrão.',
     panelClose: 'Fechar {title}',
     panelResize: 'Redimensionar o painel',
   },

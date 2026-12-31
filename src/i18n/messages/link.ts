@@ -51,7 +51,7 @@ export default defineMessages({
     subtitle: 'Vincular um terminal', title: 'Um terminal pede para se conectar a este servidor',
     compareHint: 'Aprove apenas se o seu terminal mostrar o mesmo código.', code: 'Código', device: 'Dispositivo', origin: 'Página', address: 'Endereço', permissions: 'Permissões', allPermissions: 'Todas as suas permissões',
     tokenHint: 'Aprovar cria um token de API para a sua conta. Você pode revogá-lo a qualquer momento com token revoke.',
-    approve: 'Aprovar', deny: 'Recusar', approvedTitle: 'Terminal vinculado', backToTerminal: 'Você já pode voltar ao seu terminal.', deniedTitle: 'Pedido recusado', deniedHint: 'O terminal não foi vinculado.',
+    approve: 'Aprovar', deny: 'Recusar', approvedTitle: 'Terminal vinculado', backToTerminal: 'Você já pode voltar ao seu terminal.', deniedTitle: 'Solicitação recusada', deniedHint: 'O terminal não foi vinculado.',
     notFound: 'Este código é desconhecido ou expirou. Execute server add novamente no seu terminal.', enterAnotherCode: 'Inserir outro código', codeHint: 'Insira o código que o seu terminal mostra.', invalidCode: 'Um código tem 8 letras e dígitos, como ABCD-2345.', continue: 'Continuar', signInHint: 'Entre neste servidor para vincular o terminal à sua conta.',
   },
   it: {

@@ -342,7 +342,7 @@ const files = defineMessages({
     conflictOverwrite: 'Sobrescrever',
     conflictOverwriting: 'Sobrescrevendo…',
     conflictReload: 'Recarregar',
-    conflictGone: 'Este arquivo foi excluído no servidor. Sobrescrever o cria novamente com a sua versão.',
+    conflictGone: 'Este arquivo foi excluído no servidor. Sobrescrever recria o arquivo com a sua versão.',
     diffLoading: 'Comparando…',
     treeLabel: 'Pastas',
     treeMore: 'Mais {count} pastas…',

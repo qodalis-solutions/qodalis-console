@@ -157,7 +157,7 @@ export default defineMessages({
     waitingForEvents: 'Aguardando eventos…',
     resources: 'Recursos do servidor',
     resourcesNote: 'Amostrado pelo servidor a cada 15 segundos',
-    resourcesLocal: 'Amostrado por esta página desde que abriu (os servidores 1.0.0-beta.19 e posteriores guardam um histórico)',
+    resourcesLocal: 'Amostrado por esta página desde que abriu (os servidores 1.0.0-beta.19 e posteriores mantêm um histórico)',
     range_6h: 'Últimas 6 horas',
     cpu: 'CPU',
     attention: 'Requer atenção',

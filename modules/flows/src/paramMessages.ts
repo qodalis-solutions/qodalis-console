@@ -37,7 +37,7 @@ export const paramMessages = {
     "builder.params.jobParamsJsonHint": "Werte für die Parameter des Jobs; jeder Text kann eine Vorlage sein",
   },
   pt: {
-    "builder.params.hint": "O que se preenche ao executar o fluxo; os valores chegam como trigger.input",
+    "builder.params.hint": "O que é preenchido ao executar o fluxo; os valores chegam como trigger.input",
     "builder.params.convert": "Converter em parâmetros",
     "builder.params.cannotConvert": "O esquema de entrada diz mais do que os parâmetros podem dizer, por isso fica como está",
     "builder.params.rawTitle": "Esquema de entrada (avançado)",

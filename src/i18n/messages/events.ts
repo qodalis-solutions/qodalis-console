@@ -74,8 +74,8 @@ export default defineMessages({
   pt: {
     noMatch: 'Nenhum evento corresponde ao filtro ({count} ocultos).',
     subtitle: 'Fluxo de eventos ao vivo e clientes conectados', liveEvents: 'Eventos ao vivo', shown: '{shown} / {max}',
-    allTypes: 'Todos os tipos', filterLabel: 'Filtrar por tipo de evento', autoScrollOn: 'Rolagem automática: LIGADA',
-    autoScrollOff: 'Rolagem automática: DESLIGADA', clear: 'Limpar', waiting: 'Aguardando eventos…',
+    allTypes: 'Todos os tipos', filterLabel: 'Filtrar por tipo de evento', autoScrollOn: 'Rolagem automática: ATIVADA',
+    autoScrollOff: 'Rolagem automática: DESATIVADA', clear: 'Limpar', waiting: 'Aguardando eventos…',
     connectedClients: 'Clientes conectados', connectedCount_one: '{count} conectado', connectedCount_other: '{count} conectados',
     noClients: 'Nenhum cliente conectado.', colId: 'ID', colType: 'Tipo', colConnected: 'Conectado', colRemote: 'Remoto',
     search: 'Filtrar eventos…',
