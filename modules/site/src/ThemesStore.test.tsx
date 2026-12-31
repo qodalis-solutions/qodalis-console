@@ -308,7 +308,7 @@ describe('pictures of themes', () => {
 
   it('loads a cover that is an address of this server with the sign-in, like the installed themes do', async () => {
     const { site } = await open([storeTheme('a', { title: 'Alpha', theme: { id: 'a', cover: '/api/v1/qd/site/themes/a/files/screenshots/cover.png' } })]);
-    const img = await waitFor(() => { const i = (screen.getByRole('heading', { name: 'Alpha' }).closest('li') as HTMLElement).querySelector('img'); expect(i).toBeTruthy(); return i as HTMLImageElement; }, { timeout: 5000 }); // the picture is read through a request and a FileReader: a busy runner needs more than the default second
+    const img = await waitFor(() => { const i = (screen.getByRole('heading', { name: 'Alpha' }).closest('li') as HTMLElement).querySelector('img'); expect(i).toBeTruthy(); return i as HTMLImageElement; });
     expect(img.src.startsWith('data:')).toBe(true);
     expect(site.calls.some(c => c.path.includes('/themes/a/files/screenshots/cover.png'))).toBe(true);
   });

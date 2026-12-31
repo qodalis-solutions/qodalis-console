@@ -729,9 +729,12 @@ describe('leaving', () => {
     // saved again: no more asking
     fireEvent.click(button('Save'));
     await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull());
-    const after = new Event('beforeunload', { cancelable: true });
-    window.dispatchEvent(after);
-    expect(after.defaultPrevented).toBe(false);
+    // The listener is removed by an effect that React runs a moment after the screen changed, so ask until it is gone
+    await waitFor(() => {
+      const after = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(after);
+      expect(after.defaultPrevented).toBe(false);
+    });
   });
 });
 

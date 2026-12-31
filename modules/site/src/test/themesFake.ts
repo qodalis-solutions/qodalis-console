@@ -78,7 +78,11 @@ export function themesOverride(fake: ThemesFake) {
     if (route === '/themes/check' && method === 'POST') return json(fake.check ?? { ok: true, manifest: manifestOf(theme('uploaded')), errors: [], warnings: [] });
     if (route === '/themes/upload' && method === 'POST') return fake.upload ?? json(theme('uploaded'), 201);
     if ((m = route.match(/^\/themes\/([^/]+)\/download$/)) && method === 'GET') return new Response(new Blob(['zip']), { status: 200, headers: { 'Content-Type': 'application/zip' } });
-    if ((m = route.match(/^\/themes\/([^/]+)\/files\//)) && method === 'GET') return new Response(new Blob(['png'], { type: 'image/png' }), { status: 200, headers: { 'Content-Type': 'image/png' } });
+    if ((m = route.match(/^\/themes\/([^/]+)\/files\//)) && method === 'GET') {
+      // `Response.blob()` gives Node's own Blob, which jsdom's FileReader refuses (Node 22; a browser has one kind of Blob): answer with the page's Blob
+      const res = new Response('png', { status: 200, headers: { 'Content-Type': 'image/png' } });
+      return Object.assign(res, { blob: async () => new Blob(['png'], { type: 'image/png' }) });
+    }
     if ((m = route.match(/^\/themes\/([^/]+)$/))) {
       const found = fake.themes.find(t => t.id === m![1]);
       if (!found) return json({ error: 'not found', code: 'not_found' }, 404);
