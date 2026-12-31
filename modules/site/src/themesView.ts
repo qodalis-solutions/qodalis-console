@@ -78,3 +78,15 @@ export const humanPageName = (id: string): string => {
   const text = id.replace(/[-_]+/g, ' ').trim();
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : id;
 };
+
+/** Who vouches for an installed store theme's scripts: the Plugin store's review, an administrator's trust, an administrator's refusal, or nobody (sandboxed). Tolerant of fields an older server does not send. */
+export type ScriptTrust = 'reviewed' | 'admin' | 'denied' | 'sandboxed';
+export function scriptTrust(theme: Pick<ThemeItem, 'trusted' | 'trust'>): ScriptTrust {
+  const trust = theme.trust;
+  const givenBy = trust?.givenBy ?? null;
+  if (theme.trusted) return givenBy === 'admin' ? 'admin' : givenBy === 'store' || trust?.reviewed === true ? 'reviewed' : 'admin';
+  return givenBy === 'admin' ? 'denied' : 'sandboxed';
+}
+
+/** The Plugin store took its review back (when the item says so). */
+export const storeWithdrew = (theme: Pick<ThemeItem, 'trust'>): boolean => theme.trust?.withdrawn === true || /withdr/i.test(theme.trust?.reason ?? '');

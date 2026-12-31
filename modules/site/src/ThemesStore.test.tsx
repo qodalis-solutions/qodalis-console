@@ -138,15 +138,16 @@ describe('store themes that are installed', () => {
 
   it('lets an administrator trust the scripts of a store theme after a confirmation that says what it means, sending the version looked at', async () => {
     const { site, fake, dialog } = await details({ themes: [scripted()] });
-    expect((await within(dialog).findByTestId('trust-state')).textContent).toContain('Not trusted');
+    expect((await within(dialog).findByTestId('trust-state')).dataset.state).toBe('sandboxed');
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Trust this theme’s scripts' }));
     const confirm = (await screen.findAllByRole('dialog')).pop()!;
-    expect(confirm.textContent).toContain('without the sandbox');
+    expect(confirm.textContent).toContain('JavaScript on your visitors’ pages with the site’s own origin');
+    expect(confirm.textContent).toContain('only to the scripts of version 2.0.0');
     fireEvent.click(within(confirm).getByRole('button', { name: 'Trust scripts' }));
     await waitFor(() => expect(calls(site, 'POST', '/themes/neon/trust')).toHaveLength(1));
     expect(calls(site, 'POST', '/themes/neon/trust')[0].body).toEqual({ trusted: true, version: '2.0.0' });
     await waitFor(() => expect(notices(fake)).toContain('The scripts of Neon are now trusted.'));
-    await waitFor(() => expect(within(dialog).getByTestId('trust-state').textContent).toContain('Trusted: its scripts run'));
+    await waitFor(() => expect(within(dialog).getByTestId('trust-state').dataset.state).toBe('admin'));
   });
 
   it('sends nothing when the confirmation is cancelled', async () => {
@@ -159,8 +160,8 @@ describe('store themes that are installed', () => {
   });
 
   it('shows the trust state but disables the switch without site:admin, and shows the section only for store themes with scripts', async () => {
-    const { dialog } = await details({ themes: [scripted({ trusted: true })] }, ['site:read', 'site:design', 'site:themes']);
-    expect((await within(dialog).findByTestId('trust-state')).textContent).toContain('Trusted');
+    const { dialog } = await details({ themes: [scripted({ trusted: true, trust: { givenBy: 'store', reviewed: true } })] }, ['site:read', 'site:design', 'site:themes']);
+    expect((await within(dialog).findByTestId('trust-state')).dataset.state).toBe('reviewed');
     expect((within(dialog).getByRole('switch', { name: 'Trust this theme’s scripts' }) as HTMLInputElement).disabled).toBe(true);
     unmountSite();
     const upload = await details({ themes: [scripted({ source: 'upload' })] });
@@ -173,5 +174,39 @@ describe('store themes that are installed', () => {
     fireEvent.click(await within(dialog).findByRole('switch', { name: 'Trust this theme’s scripts' }));
     fireEvent.click(within((await screen.findAllByRole('dialog')).pop()!).getByRole('button', { name: 'Trust scripts' }));
     await waitFor(() => expect(notices(fake).join()).toContain('The trust of Neon could not be changed: This theme changed meanwhile'));
+  });
+
+  it('says which of the four states holds, from who gave the trust, and tolerates missing fields', async () => {
+    const cases: Array<[string, Partial<ReturnType<typeof theme>>]> = [
+      ['reviewed', { trusted: true, trust: { givenBy: 'store' } }],
+      ['admin', { trusted: true, trust: { givenBy: 'admin' } }],
+      ['denied', { trusted: false, trust: { givenBy: 'admin' } }],
+      ['sandboxed', { trusted: false }],
+      ['reviewed', { trusted: true, trust: { reviewed: true } }],
+      ['admin', { trusted: true }],
+    ];
+    for (const [state, extra] of cases) {
+      const { dialog } = await details({ themes: [scripted(extra)] });
+      expect((await within(dialog).findByTestId('trust-state')).dataset.state).toBe(state);
+      unmountSite();
+    }
+  });
+
+  it('says that the Plugin store withdrew its review, when the item says so', async () => {
+    const { dialog } = await details({ themes: [scripted({ trusted: false, trust: { givenBy: 'store', withdrawn: true } })] });
+    expect((await within(dialog).findByTestId('trust-withdrew')).textContent).toBe('The Plugin store withdrew its review.');
+    unmountSite();
+    const none = await details({ themes: [scripted()] });
+    await within(none.dialog).findByTestId('trust-state');
+    expect(within(none.dialog).queryByTestId('trust-withdrew')).toBeNull();
+  });
+});
+
+describe('the script files in the install confirmation', () => {
+  it('lists the file names and sizes of a scripted store theme', async () => {
+    await renderSite('/?view=themes&tab=store', { override: themesOverride({ themes: [], store: [storeTheme('@pixel/neon', { title: 'Neon', theme: { id: 'neon', hasScripts: true, scriptsReviewed: true, scripts: [{ path: 'js/theme.js', sha256: 'ab', size: 2048 }, { path: 'js/extra.js' }] } })] }) }, WITH_THEMES);
+    fireEvent.click(within(await card('Neon')).getByRole('button', { name: 'Install Neon' }));
+    const files = within(await screen.findByRole('dialog')).getByTestId('store-script-files');
+    expect(within(files).getAllByRole('listitem').map(li => li.textContent)).toEqual(['js/theme.js (2.0 KB)', 'js/extra.js']);
   });
 });

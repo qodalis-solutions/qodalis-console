@@ -5,6 +5,7 @@ import { useErrorText } from './errors';
 import { useI18n } from './i18n';
 import { Icon } from './icons';
 import { getStoreThemes, installStoreTheme, updateStoreTheme, type StoreTheme } from './themesApi';
+import { humanSize } from './themesView';
 import { BUTTON, CARD, PRIMARY_BUTTON, Tabs } from './ui';
 
 const GRID = 'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(18rem,100%),1fr))]';
@@ -81,7 +82,19 @@ export default function ThemesStore({ onChanged }: { onChanged: () => void }) {
     if (x.theme?.hasScripts) {
       const ok = await confirm({
         title: t('site.store.confirm.title', { name: titleOf(x) }),
-        message: t(x.theme.scriptsReviewed ? 'site.store.scriptsReviewed' : 'site.store.scriptsSandboxed'),
+        message: (
+          <div className="space-y-2 text-sm text-text">
+            <p>{t(x.theme.scriptsReviewed ? 'site.store.scriptsReviewed' : 'site.store.scriptsSandboxed')}</p>
+            {(x.theme.scripts ?? []).length > 0 && (
+              <>
+                <p className="text-muted">{t('site.store.confirm.files')}</p>
+                <ul data-testid="store-script-files" className="space-y-0.5 font-mono text-xs">
+                  {(x.theme.scripts ?? []).map(f => <li key={f.path}>{f.path}{typeof f.size === 'number' ? ` (${humanSize(f.size)})` : ''}</li>)}
+                </ul>
+              </>
+            )}
+          </div>
+        ),
         confirmLabel: t('site.store.confirm.confirm'),
       });
       if (!ok) return;

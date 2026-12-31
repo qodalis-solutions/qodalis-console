@@ -31,7 +31,8 @@ export interface ThemeItem {
   trusted?: boolean;
   /** The Plugin store package of a store theme. */
   package?: string;
-  trust?: { publisher: string | null; verified: boolean | null; reviewed: boolean | null; by: string | null; at: string | null };
+  /** Who vouches for the scripts: all fields may be missing on an older server. `givenBy` says who decided (`store` or `admin`). */
+  trust?: { publisher?: string | null; verified?: boolean | null; reviewed?: boolean | null; by?: string | null; at?: string | null; givenBy?: 'store' | 'admin' | null; trusted?: boolean | null; withdrawn?: boolean | null; reason?: string | null };
 }
 
 /** What `GET /themes/{id}` adds. */
@@ -237,6 +238,8 @@ export interface StoreTheme {
     counts?: { pages?: number; sections?: number; blocks?: number };
     /** True when the Plugin store reviewed the theme's scripts (they then run unsandboxed). */
     scriptsReviewed?: boolean;
+    /** The script files of the theme (path, hash, size in bytes). */
+    scripts?: Array<{ path: string; sha256?: string; size?: number }>;
   };
   /** The theme of this server that came from this package. */
   installed: { version: string; id?: string } | null;
