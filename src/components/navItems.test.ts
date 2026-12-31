@@ -70,6 +70,11 @@ describe('withExtensions', () => {
     expect(items[0].icon).toBe('◆');
   });
 
+  it('puts an extension of the insights group (Reports) in the data section', () => {
+    const items = withExtensions([], [ext('reports', { group: 'insights' })], 'en');
+    expect(items.map(i => i.group)).toEqual(['data']);
+  });
+
   it('uses the title of the reader language, then its base language, then the default', () => {
     const marketplace = ext('m', { title: 'Marketplace', titles: { de: 'Marktplatz', 'pt-BR': 'Mercado' } });
     expect(extensionTitle(marketplace, 'de')).toBe('Marktplatz');
