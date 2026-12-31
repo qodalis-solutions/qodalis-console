@@ -120,4 +120,6 @@ export default {
   'texts.usedTitle': "文本“{name}”仍在显示",
   'texts.usedMessage': "显示位置：{places}。仍要删除的话，这些页面会把其文字保留为自己的文本。",
   'texts.removeAnyway': "仍然删除",
+  'texts.unbind': "取消绑定",
+  'texts.cancelUse': "取消",
 };

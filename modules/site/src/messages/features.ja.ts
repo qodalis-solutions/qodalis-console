@@ -120,4 +120,6 @@ export default {
   'texts.usedTitle': "テキスト「{name}」はまだ表示されています",
   'texts.usedMessage': "表示先：{places}。それでも削除すると、これらのページには文章がそのまま残ります。",
   'texts.removeAnyway': "それでも削除",
+  'texts.unbind': "解除",
+  'texts.cancelUse': "キャンセル",
 };

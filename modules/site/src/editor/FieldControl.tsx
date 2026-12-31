@@ -10,7 +10,7 @@ import DataFieldPicker from '../pickers/DataFieldPicker';
 import ItemPagePicker from '../pickers/ItemPagePicker';
 import type { CollectionFieldType, LinkValue } from '../api';
 import ListField from './ListField';
-import { BindToggle } from './BoundText';
+import { BindButton, BoundBody, WithBind, type BindState } from './BoundText';
 import { boundText, isBindable } from '../textsView';
 import InsertField from './InsertField';
 import { collectionOf, isItemPageField, isRequiredIn, listCollection, takesTokens, type FieldEnv } from './fieldEnv';
@@ -210,34 +210,31 @@ function FieldControl({ siteId, idBase, path, labelPath, field: declared, value,
   const hintText = field.type === 'markdown' ? t('site.form.markdownHint') : field.type === 'anchorRef' ? t('site.form.anchorRefHint') : field.type === 'anchor' || (field.type === 'string' && field.name === 'anchor' && field.pattern) ? t('site.form.anchorHint') : null;
 
   const canInsert = !!insertFrom && !disabled && takesTokens(field);
-  return (
+  const view = (bind: BindState | null) => (
     <div className="text-xs space-y-1">
       {!ownLabel && (
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <label htmlFor={id} className="block text-muted">
             {label}
             {field.required ? <span aria-hidden> *</span> : null}
           </label>
-          {canInsert && (
-            <InsertField
-              siteId={siteId}
-              collection={insertFrom}
-              target={targetRef}
-              value={text}
-              name={label}
-              onInsert={next => set(nothing(next))}
-            />
-          )}
+          <span className="flex shrink-0 items-center gap-1">
+            {canInsert && !bound && (
+              <InsertField
+                siteId={siteId}
+                collection={insertFrom}
+                target={targetRef}
+                value={text}
+                name={label}
+                onInsert={next => set(nothing(next))}
+              />
+            )}
+            {bind && !disabled && <BindButton bind={bind} />}
+          </span>
         </div>
       )}
-      {bindable ? (
-        <BindToggle siteId={siteId} id={id} value={value} disabled={disabled} canEdit={hasPermission('site:edit')} onChange={set} plainFrom={plainFrom}>
-          <div onBlur={() => setTouched(true)}>{control}</div>
-        </BindToggle>
-      ) : (
-        <div onBlur={() => setTouched(true)}>{control}</div>
-      )}
-      {hasHint && !bound && (
+      {bind?.on ? <BoundBody bind={bind} id={id} disabled={disabled} /> : <div onBlur={() => setTouched(true)}>{control}</div>}
+      {hasHint && !bound && !bind?.on && (
         <p id={hintId} className="text-subtle flex flex-wrap justify-between gap-x-3">
           <span>{hintText}</span>
           {counter}
@@ -246,6 +243,9 @@ function FieldControl({ siteId, idBase, path, labelPath, field: declared, value,
       {message !== undefined && <p id={errorId} role="alert" className="text-error break-words">{message}</p>}
     </div>
   );
+  return bindable ? (
+    <WithBind siteId={siteId} value={value} canEdit={hasPermission('site:edit')} onChange={set} plainFrom={plainFrom}>{view}</WithBind>
+  ) : view(null);
 }
 
 export default memo(FieldControl);

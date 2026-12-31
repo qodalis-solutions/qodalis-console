@@ -134,21 +134,39 @@ describe('"Use a site text" in the block inspector', () => {
     return r;
   };
 
+  it('is one small icon button on the label row of a text field, not a row of its own', async () => {
+    await openEditor({ texts: { tagline: 'x' } });
+    const button = (await screen.findAllByRole('button', { name: 'Use a site text' }))[0];
+    expect(button.getAttribute('title')).toBe('Use a site text');
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryAllByRole('switch', { name: 'Use a site text' })).toHaveLength(0);
+    expect(button.parentElement!.parentElement!.querySelector('label')).toBeTruthy();
+  });
+
   it('binds the field to a text, shows its value read-only, and a click on Save writes the binding', async () => {
     const fake: TextsFake = { texts: { tagline: 'Fresh bread daily' } };
     await openEditor(fake);
-    const toggle = (await screen.findAllByRole('switch', { name: 'Use a site text' }))[0];
+    const toggle = (await screen.findAllByRole('button', { name: 'Use a site text' }))[0];
     fireEvent.click(toggle);
     fireEvent.click(await screen.findByRole('combobox', { name: 'Site text' }));
     fireEvent.click(await screen.findByRole('option', { name: 'tagline' }));
     expect((await screen.findByTestId('bound-value')).textContent).toBe('Fresh bread daily');
+    // a compact chip row: the name, a preview, Edit and Unbind
+    const chip = screen.getByTestId('bound-text');
+    expect(within(chip).getByText('tagline')).toBeTruthy();
+    expect(within(chip).getByRole('button', { name: 'Edit text' })).toBeTruthy();
+    fireEvent.click(within(chip).getByRole('button', { name: 'Unbind' }));
+    await waitFor(() => expect(screen.queryByTestId('bound-text')).toBeNull());
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Use a site text' }))[0]);
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Site text' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'tagline' }));
     await waitFor(() => expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false));
   });
 
   it('creates a new text from the field and binds it', async () => {
     const fake: TextsFake = { texts: {} };
     await openEditor(fake);
-    fireEvent.click((await screen.findAllByRole('switch', { name: 'Use a site text' }))[0]);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Use a site text' }))[0]);
     // there is no text yet: the dialog to create one opens at once
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'welcome' } });

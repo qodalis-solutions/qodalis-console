@@ -42,6 +42,27 @@ export function collectRects(doc: Document, scale = 1): Map<string, Rect> {
   return rects;
 }
 
+/**
+ * The rectangles of the buttons that start an action, by block: the page draws a button of an action as `<form class="qs-action" action=".../<action id>">` holding the button, so each is found by
+ * its form's address inside the block's element. The button's own rectangle when it has one, else the form's.
+ */
+export function actionButtonRects(doc: Document, blocks: ReadonlyArray<{ id: string; actionIds: readonly string[] }>, scale = 1): Array<{ blockId: string; actionId: string; rect: Rect }> {
+  const out: Array<{ blockId: string; actionId: string; rect: Rect }> = [];
+  for (const block of blocks) {
+    const holder = doc.querySelector(`[data-block-id="${block.id}"]`);
+    if (!holder) continue;
+    for (const actionId of block.actionIds) {
+      holder.querySelectorAll<HTMLFormElement>('form.qs-action').forEach(form => {
+        if (!(form.getAttribute('action') ?? '').endsWith(`/${actionId}`)) return;
+        const el = form.querySelector('button, .qs-btn, [type=submit]') ?? form;
+        const r = el.getBoundingClientRect();
+        out.push({ blockId: block.id, actionId, rect: scaleRect({ left: r.left, top: r.top, width: r.width, height: r.height }, scale) });
+      });
+    }
+  }
+  return out;
+}
+
 /** The blocks from the top level down to `id` (empty when it is not in the document). */
 export function pathTo(doc: PageDocument, id: string): BlockNode[] {
   const walk = (list: BlockNode[], trail: BlockNode[]): BlockNode[] | null => {

@@ -120,4 +120,6 @@ export default {
   'texts.usedTitle': "\"{name}\" 텍스트가 아직 표시되고 있습니다",
   'texts.usedMessage': "표시 위치: {places}. 그래도 삭제하면 해당 페이지에는 그 문구가 자체 텍스트로 남습니다.",
   'texts.removeAnyway': "그래도 삭제",
+  'texts.unbind': "연결 해제",
+  'texts.cancelUse': "취소",
 };

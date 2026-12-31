@@ -28,6 +28,8 @@ export interface ActionsFake {
   automations?: Automation[];
   /** What `from-recipe` answers (default: a link to a new action `a-new`). */
   fromRecipe?: (body: Record<string, unknown>) => Response;
+  /** What `PUT /automations/{key}/recipe` answers (default: the recipe with the new params). */
+  putRecipe?: (key: string, body: Record<string, unknown>) => Response;
   usage?: Record<string, Array<{ pageId: string; pageTitle: string; blockId: string }>>;
   testAnswer?: { runId: string; status: string; error?: string };
   calls?: Array<{ method: string; route: string; body?: unknown }>;
@@ -56,6 +58,10 @@ export function actionsOverride(fake: ActionsFake) {
       const found = (fake.actions ?? []).find(a => a.id === m![1]);
       if (!found) return json({ error: 'not found', code: 'not_found' }, 404);
       return json(method === 'PUT' ? { ...found, ...(body as object) } : found);
+    }
+    if ((m = route.match(/^\/sites\/[^/]+\/automations\/([^/]+)\/recipe$/)) && method === 'PUT') {
+      log(method, route, body);
+      return fake.putRecipe ? fake.putRecipe(decodeURIComponent(m[1]), (body ?? {}) as Record<string, unknown>) : json({ flow: { id: 'f1', name: 'flow-1' }, recipe: { id: 'email-me', params: (body as { params: object }).params } });
     }
     if ((m = route.match(/^\/sites\/[^/]+\/automations\/([^/]+)$/)) && method === 'DELETE') {
       log(method, route, body);

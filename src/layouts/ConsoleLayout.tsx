@@ -50,7 +50,7 @@ function EmbeddedLayout() {
   const location = useLocation();
   const { generation } = useRestart();
   return (
-    <main className="min-h-screen min-w-0 overflow-y-auto" data-testid="embedded-layout">
+    <main className="h-dvh min-w-0 overflow-y-auto" data-testid="embedded-layout">
       <ErrorBoundary key={`${pageKey(location.pathname)}#${generation}`} variant="page" resetKeys={[location.pathname]}>
         <Outlet />
       </ErrorBoundary>

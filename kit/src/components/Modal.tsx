@@ -26,6 +26,8 @@ export interface ModalProps {
   initialFocus?: RefObject<HTMLElement | null>;
   /** Extra text under the title, used as the dialog's description. */
   description?: ReactNode;
+  /** The body has no padding and does not scroll: what it holds (a framed page) fills it. */
+  flush?: boolean;
 }
 
 const WIDTH: Record<ModalSize, string> = {
@@ -48,7 +50,7 @@ const stack: symbol[] = [];
  */
 export default function Modal({
   open, onClose, title, children, actions, size = 'md', closeOnEscape = true, closeOnBackdrop = true, showClose = true,
-  initialFocus, description,
+  initialFocus, description, flush = false,
 }: ModalProps) {
   const text = useComponentText();
   const titleId = useId();
@@ -144,7 +146,7 @@ export default function Modal({
             </button>
           )}
         </div>
-        <div ref={body} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 text-sm text-text">{children}</div>
+        <div ref={body} className={`flex-1 min-h-0 text-sm text-text ${flush ? 'flex flex-col overflow-hidden' : 'overflow-y-auto overscroll-contain px-5 py-4'}`}>{children}</div>
         {actions && (
           <div className="px-5 py-3 border-t border-border flex flex-wrap justify-end gap-2 [&>button]:min-h-11 sm:[&>button]:min-h-0">{actions}</div>
         )}

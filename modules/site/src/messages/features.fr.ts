@@ -120,4 +120,6 @@ export default {
   'texts.usedTitle': "Le texte « {name} » est encore affiché",
   'texts.usedMessage': "Il est affiché sur : {places}. Le supprimer quand même garde ses mots sur ces pages, comme leur propre texte.",
   'texts.removeAnyway': "Supprimer quand même",
+  'texts.unbind': "Dissocier",
+  'texts.cancelUse': "Annuler",
 };

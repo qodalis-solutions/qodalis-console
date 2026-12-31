@@ -77,8 +77,9 @@ export interface SiteAction {
 export interface AutomationRun { id: string; status: string; error?: string | null; startedAt?: string }
 export const getAction = (api: ExtensionApi, siteId: string, actionId: string) => api.get<SiteAction>(`${API}/sites/${enc(siteId)}/actions/${enc(actionId)}`);
 export const putAction = (api: ExtensionApi, siteId: string, actionId: string, body: Partial<SiteAction>) => api.put<SiteAction>(`${API}/sites/${enc(siteId)}/actions/${enc(actionId)}`, body);
+/** Edits what a recipe-made row does, in place, for a button, a form or an event recipe (`key`: `action:<id>` or `flow:<id>`); 409 `recipe_detached` once its flow was changed in the flow editor. */
+export const updateAutomationRecipe = (api: ExtensionApi, siteId: string, key: string, params: Record<string, unknown>) => api.put<{ flow: { id: string; name: string }; recipe: { id: string; params: Record<string, unknown> } }>(`${API}/sites/${enc(siteId)}/automations/${enc(key)}/recipe`, { params });
 export const setActionEnabled = (api: ExtensionApi, siteId: string, actionId: string, enabled: boolean) => api.put<SiteAction>(`${API}/sites/${enc(siteId)}/actions/${enc(actionId)}/enabled`, { enabled });
-export const updateActionRecipe = (api: ExtensionApi, siteId: string, actionId: string, params: Record<string, unknown>) => api.put<SiteAction>(`${API}/sites/${enc(siteId)}/actions/${enc(actionId)}/recipe`, { params });
 export const testAction = (api: ExtensionApi, siteId: string, actionId: string) => api.post<{ runId: string; status: string; error?: string | null }>(`${API}/sites/${enc(siteId)}/actions/${enc(actionId)}/test`, {});
 export const testFormFlow = (api: ExtensionApi, siteId: string, formId: string, flowId: string) => api.post<{ runId: string; status: string; error?: string | null }>(`${API}/sites/${enc(siteId)}/forms/${enc(formId)}/flows/${enc(flowId)}/test`, {});
 export interface ActionUsage { pages: Array<{ pageId: string; pageTitle: string; blockId: string }>; total?: number }

@@ -120,7 +120,7 @@ describe('the flows of the site: a table of sentences', () => {
     expect(to.value).toBe('a@b.co');
     fireEvent.change(to, { target: { value: 'new@example.com' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(calls.some(c => c.method === 'PUT' && c.route.endsWith('/actions/a1/recipe') && JSON.stringify(c.body) === JSON.stringify({ params: { to: 'new@example.com', subject: 'A button was pressed' } }))).toBe(true));
+    await waitFor(() => expect(calls.some(c => c.method === 'PUT' && c.route.endsWith('/automations/action%3Aa1/recipe') && JSON.stringify(c.body) === JSON.stringify({ params: { to: 'new@example.com', subject: 'A button was pressed' } }))).toBe(true));
     const other = await rowWhen('When the form Contact is submitted');
     fireEvent.click(within(other).getByRole('button', { name: 'Edit' }));
     // the flow editor opens over the page (a frame of the Flows page), not as a new page
@@ -215,8 +215,8 @@ describe('Do something when… (recipes for events)', () => {
 
   describe('Edit of such a row', () => {
     const row = automation('e1', { kind: 'event', editable: 'recipe', recipe: { id: 'publish-failed', params: { do: 'email-me', to: 'old@example.com' } }, flow: { id: 'fe', name: 'flow-e', title: 'x' }, when: { kind: 'event', label: 'x', event: 'site:publish-failed' }, then: { text: 'email old@example.com' }, usedBy: [] });
-    const openEdit = async (fromRecipe?: (body: Record<string, unknown>) => Response) => {
-      const fake = { automations: [row], recipes: [ev], calls: [] as Array<{ method: string; route: string; body?: unknown }>, ...(fromRecipe ? { fromRecipe } : {}) };
+    const openEdit = async (fromRecipe?: (body: Record<string, unknown>) => Response, putRecipe?: (key: string, body: Record<string, unknown>) => Response) => {
+      const fake = { automations: [row], recipes: [ev], calls: [] as Array<{ method: string; route: string; body?: unknown }>, ...(fromRecipe ? { fromRecipe } : {}), ...(putRecipe ? { putRecipe } : {}) };
       await open({ flows: { items: [] }, override: actionsOverride(fake) }, FLOWS_PERMISSIONS, '/s1?tab=flows');
       const line = await rowWhen('When publishing fails');
       fireEvent.click(within(line).getByRole('button', { name: 'Edit' }));
@@ -224,30 +224,45 @@ describe('Do something when… (recipes for events)', () => {
       return { fake, dialog };
     };
 
-    it('is prefilled and saves by removing the row and making it again', async () => {
-      const { fake, dialog } = await openEdit();
+    it('is prefilled and saved in place (no remove, no new flow)', async () => {
+      const { fake } = await openEdit();
       const to = (await screen.findByLabelText(/^Send to/)) as HTMLInputElement;
       const form = screen.getByRole('dialog');
       expect(to.value).toBe('old@example.com');
       fireEvent.change(to, { target: { value: 'new@example.com' } });
       fireEvent.click(within(form).getByRole('button', { name: /^Save/ }));
-      await waitFor(() => expect(fake.calls.filter(c => c.route.endsWith('/actions/from-recipe'))).toHaveLength(1));
-      expect(fake.calls.find(c => c.method === 'DELETE')?.route).toMatch(/\/automations\/flow%3Afe$/);
-      expect(fake.calls.find(c => c.route.endsWith('/actions/from-recipe'))?.body).toEqual({ recipe: 'publish-failed', params: { do: 'email-me', to: 'new@example.com' }, target: { kind: 'event' } });
+      await waitFor(() => expect(fake.calls.filter(c => c.method === 'PUT')).toHaveLength(1));
+      expect(fake.calls[0]).toMatchObject({ method: 'PUT', route: expect.stringMatching(/\/automations\/flow%3Afe\/recipe$/), body: { params: { do: 'email-me', to: 'new@example.com' } } });
+      expect(fake.calls.some(c => c.method === 'DELETE' || c.route.endsWith('/actions/from-recipe'))).toBe(false);
     });
 
-    it('makes the old one again, and says why, when making the new one fails', async () => {
+    it('shows what the server refused under the field, and says when the flow was edited by hand', async () => {
       let n = 0;
-      const { fake, dialog } = await openEdit(() => (++n === 1 ? json({ error: 'nope', code: 'invalid_params', errors: [{ field: 'to', message: 'Not accepted' }] }, 400) : json({ flow: { id: 'fe2', name: 'flow-e2' } }, 201)));
+      const { fake } = await openEdit(undefined, () => (++n === 1 ? json({ error: 'nope', code: 'invalid_params', errors: [{ field: 'to', message: 'Not accepted' }] }, 400) : json({ error: 'x', code: 'recipe_detached' }, 409)));
       const to = (await screen.findByLabelText(/^Send to/)) as HTMLInputElement;
       const form = screen.getByRole('dialog');
       fireEvent.change(to, { target: { value: 'bad@example.com' } });
       fireEvent.click(within(form).getByRole('button', { name: /^Save/ }));
       expect(await within(form).findByText('Not accepted')).toBeTruthy();
-      const made = fake.calls.filter(c => c.route.endsWith('/actions/from-recipe'));
-      expect(made).toHaveLength(2);
-      expect((made[1].body as { params: unknown }).params).toEqual({ do: 'email-me', to: 'old@example.com' });
+      fireEvent.change(to, { target: { value: 'again@example.com' } });
+      fireEvent.click(within(form).getByRole('button', { name: /^Save/ }));
+      expect(await within(form).findByText('Edited in the flow editor: it can only be changed there now.')).toBeTruthy();
+      expect(fake.calls.some(c => c.method === 'DELETE')).toBe(false);
     });
+  });
+
+  it('create-task: the hint of a project the person may not manage (recipe_needs) shows under the project field', async () => {
+    const needs = { error: 'needs', code: 'recipe_needs', needs: [{ plugin: 'tasks', permission: 'tasks:manage', allowed: false, hint: 'You cannot manage the project DEMO' }] };
+    const fake = { automations: [], recipes: [ev], fromRecipe: () => json(needs, 409), calls: [] as Array<{ method: string; route: string; body?: unknown }> };
+    await open({ flows: { items: [] }, override: actionsOverride(fake) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Do something when…' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Tell me when publishing fails/ }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('What to do'), { target: { value: 'create-task' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Project/), { target: { value: 'DEMO' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Title/), { target: { value: 'T' } });
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Use this' }));
+    expect(await within(dialog).findByText('You cannot manage the project DEMO')).toBeTruthy();
   });
 });
 

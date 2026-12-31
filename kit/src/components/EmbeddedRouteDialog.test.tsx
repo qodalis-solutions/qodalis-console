@@ -43,6 +43,15 @@ describe('EmbeddedRouteDialog', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('fills the whole body of the dialog: no padding around the frame, no frame of its own', () => {
+    const { iframe } = setup();
+    expect(iframe.className).toContain('absolute inset-0');
+    expect(iframe.className).not.toContain('border ');
+    const body = iframe.parentElement!.parentElement!;
+    expect(body.className).toContain('overflow-hidden');
+    expect(body.className).not.toContain('px-5');
+  });
+
   it('passes on the messages of its frame and closes on qd:flow-closed', () => {
     const { iframe, onMessage, onClose } = setup();
     post(iframe.contentWindow, { type: 'qd:flow-saved', id: 'f1', name: 'flow-1' });

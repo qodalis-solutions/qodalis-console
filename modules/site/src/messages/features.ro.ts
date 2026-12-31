@@ -120,4 +120,6 @@ export default {
   'texts.usedTitle': "Textul „{name}” este încă afișat",
   'texts.usedMessage': "Este afișat pe: {places}. Dacă îl ștergi oricum, paginile păstrează cuvintele ca text propriu.",
   'texts.removeAnyway': "Șterge oricum",
+  'texts.unbind': "Dezleagă",
+  'texts.cancelUse': "Anulează",
 };

@@ -113,7 +113,7 @@ export default function LinkPicker({ siteId, value, onChange, label, id, fieldPa
       {kind === 'action' && canAct && (
         <div className="space-y-2">
           {value?.type === 'action' && 'actionId' in value ? (
-            <ActionSummary key={rev} siteId={siteId} actionId={value.actionId} editable={!disabled} onChange={() => setDoing({})} onEdit={a => setDoing({ edit: { actionId: a.id, recipeId: a.recipe!.id, params: a.recipe!.params, confirm: a.confirm, success: a.success } })}>
+            <ActionSummary key={rev} siteId={siteId} actionId={value.actionId} editable={!disabled} onChange={() => setDoing({})} onEdit={a => setDoing({ edit: { actionId: a.id, automationKey: `action:${a.id}`, recipeId: a.recipe!.id, params: a.recipe!.params, confirm: a.confirm, success: a.success } })}>
               {a => rowCollection !== undefined && (a.fields ?? []).length > 0 && value?.type === 'action' && 'actionId' in value ? (
                 <fieldset className="space-y-2" aria-label={t('site.actions.rowValues')}>
                   <legend className="text-xs text-muted">{t('site.actions.rowValues')}</legend>

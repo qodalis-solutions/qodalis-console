@@ -124,4 +124,6 @@ export default {
   'texts.usedTitle': 'The text "{name}" is still shown',
   'texts.usedMessage': 'It is shown on: {places}. Removing it anyway keeps its words on those pages, as their own text.',
   'texts.removeAnyway': 'Remove anyway',
+  'texts.unbind': 'Unbind',
+  'texts.cancelUse': 'Cancel',
 } as const;

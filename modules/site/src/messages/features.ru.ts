@@ -120,4 +120,6 @@ export default {
   'texts.usedTitle': "Текст «{name}» всё ещё показывается",
   'texts.usedMessage': "Показывается на: {places}. Если всё равно удалить, на этих страницах слова останутся как их собственный текст.",
   'texts.removeAnyway': "Всё равно удалить",
+  'texts.unbind': "Отвязать",
+  'texts.cancelUse': "Отмена",
 };

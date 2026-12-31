@@ -103,6 +103,32 @@ const barButton = (name: string) => within(bar()).getByRole('button', { name });
 const canvas = () => screen.getByRole('group', { name: 'Page canvas' });
 const key = (init: KeyboardEventInit, target: Element = canvas()) => fireEvent.keyDown(target, init);
 
+describe('the lightning on a button that starts an action', () => {
+  const html = '<div data-block-id="h"><h1>Hero</h1><form class="qs-action" method="post" action="/api/qd/site/public/sites/s1/actions/a1"><button class="qs-btn" data-block-id="btn" type="submit">Call me</button></form><a class="qs-btn" href="/x">Plain</a></div>';
+  const rects = { h: r(0, 0, 800, 300), btn: r(100, 200, 120, 40) };
+  const withAction = (id: string) => ({ version: 1 as const, blocks: [{ id: 'h', type: 'hero', settings: { title: 'Hello', primaryLink: { type: 'action', actionId: id } } }] }) as PageDocument;
+
+  it('is drawn at the top right corner of the button, over the page', () => {
+    mount({ doc: withAction('a1'), html, rects });
+    const marks = screen.getAllByTestId('canvas-action-mark');
+    expect(marks).toHaveLength(1);
+    expect(marks[0].getAttribute('data-block')).toBe('h');
+    // the button spans x 100..220, y 200..240: the 20 px badge is centred on its top right corner
+    expect(marks[0].style.left).toBe('210px');
+    expect(marks[0].style.top).toBe('190px');
+    expect(marks[0].style.width).toBe('20px');
+    expect(marks[0].style.background).not.toBe('');
+  });
+
+  it('is not drawn for a button of another action, a plain link, or a block without an action', () => {
+    mount({ doc: withAction('other'), html, rects });
+    expect(screen.queryByTestId('canvas-action-mark')).toBeNull();
+    cleanup();
+    mount({ doc: docOf(leaf('h', 'hero')), html, rects });
+    expect(screen.queryByTestId('canvas-action-mark')).toBeNull();
+  });
+});
+
 describe('hover', () => {
   it('shows an outline and a chip with the translated type of the block under the pointer', () => {
     const { fdoc } = mount();

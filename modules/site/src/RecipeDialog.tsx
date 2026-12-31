@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FormDialog, FormField, Modal, PluginRequired, useApi, useAsync, useForm, custom } from '@qodalis/console-kit';
 import { getAllPages } from './api';
 import {
-  createFromRecipe, deleteAutomation, getFlowsToPick, getRecipes, putAction, updateActionRecipe,
+  createFromRecipe, getFlowsToPick, getRecipes, putAction, updateAutomationRecipe,
   type ActionSuccess, type ActionTarget, type FromRecipeAnswer, type Recipe, type RecipeField,
 } from './actionsApi';
 import { afterOf, fieldProblem, paramsOf, paramsText, problemOf, successOf, unmetNeeds, visibleFields, type AfterKind } from './actionsView';
@@ -20,8 +20,8 @@ export interface RecipeEdit {
   params: Record<string, unknown>;
   confirm?: string;
   success?: ActionSuccess;
-  /** An event recipe has no edit route: the row is removed and made again with the new values (the old one is made again when that fails). */
-  recreate?: { automationKey: string; target: ActionTarget };
+  /** The row's key (`action:<id>` or `flow:<id>`): the recipe is edited in place. */
+  automationKey: string;
 }
 
 /**
@@ -134,25 +134,9 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
     const params = paramsOf(recipe, values.params);
     const success = successOf(values.afterKind, values.afterText, values.afterPage);
     try {
-      if (edit?.recreate) {
-        // no edit route: remove the row, make it again; when that fails the old one is made again
-        const old = edit.recreate;
-        await deleteAutomation(api, siteId, old.automationKey);
-        try {
-          onDone(await createFromRecipe(api, siteId, { recipe: recipe.id, params, target }));
-        } catch (err) {
-          try {
-            await createFromRecipe(api, siteId, { recipe: recipe.id, params: edit.params, target: old.target });
-          } catch {
-            /* the person is told below; the row is back in the list after a reload if the server took it */
-          }
-          throw err;
-        }
-        return;
-      }
       if (edit) {
-        await updateActionRecipe(api, siteId, edit.actionId, params);
-        await putAction(api, siteId, edit.actionId, { confirm: values.confirm.trim() || undefined, ...(success ? { success } : {}) });
+        await updateAutomationRecipe(api, siteId, edit.automationKey, params);
+        if (edit.actionId) await putAction(api, siteId, edit.actionId, { confirm: values.confirm.trim() || undefined, ...(success ? { success } : {}) });
         onDone(null);
         return;
       }
@@ -168,6 +152,12 @@ function RecipeForm({ siteId, target, recipe, edit, onBack, onDone, onClose }: {
         const field = recipe.fields.find(f => f.type === 'flow')?.name;
         if (field) setServerProblems({ [field]: t('site.actions.unknownFlow') });
         return void form.setSubmitError(t('site.actions.unknownFlow'));
+      }
+      if (isCode(err, 'recipe_needs', 409)) {
+        // a task project the person may not manage: the hint goes under the project field
+        const tasks = (body?.needs ?? []).find(n => n.plugin === 'tasks');
+        const projectField = recipe.fields.find(f => f.name === 'project')?.name;
+        if (tasks?.hint && projectField && (body?.needs ?? []).length === 1) return void setServerProblems({ [projectField]: tasks.hint });
       }
       if (isCode(err, 'recipe_needs', 409)) return void form.setSubmitError(`${t('site.actions.needsUnmet')} ${(body?.needs ?? []).map(n => n.hint ?? n.plugin).filter(Boolean).join(' ')}`.trim());
       form.setSubmitError(errorText(err));

@@ -120,4 +120,6 @@ export default {
   'texts.usedTitle': "Il testo \"{name}\" è ancora mostrato",
   'texts.usedMessage': "È mostrato in: {places}. Rimuoverlo comunque lascia le sue parole in quelle pagine, come testo proprio.",
   'texts.removeAnyway': "Rimuovi comunque",
+  'texts.unbind': "Scollega",
+  'texts.cancelUse': "Annulla",
 };

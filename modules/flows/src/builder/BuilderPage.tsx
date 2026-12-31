@@ -397,7 +397,8 @@ function Editor({ flow, steps, can, go, onReload }: { flow: FlowDetail; steps: i
   const errorCount = issues.filter(i => i.severity === 'error').length;
 
   return (
-    <div className="flex flex-col gap-3 p-4 sm:p-6 lg:h-dvh lg:pb-14" onKeyDown={onKey}>
+    // framed in a dialog of another page: the frame's whole height, one padding (the dialog has its own frame), no room kept for the CLI bar
+    <div className={`flex flex-col gap-3 ${embedded ? 'h-dvh min-h-full p-3' : 'p-4 sm:p-6 lg:h-dvh lg:pb-14'}`} onKeyDown={onKey}>
       <div className="flex flex-wrap items-center gap-2">
         {embedded ? (
           <button type="button" className={PRIMARY_BUTTON} onClick={() => void done()}>{t('flows.embed.done')}</button>

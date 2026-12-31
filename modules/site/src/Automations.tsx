@@ -60,17 +60,16 @@ export default function AutomationsTable({ siteId, rows, canEdit, canPublish, co
     if (a.editable === 'recipe' && a.kind === 'action' && a.when.actionId && a.recipe) {
       try {
         const action = await getAction(api, siteId, a.when.actionId);
-        setEditing({ row: a, edit: { actionId: a.when.actionId, recipeId: a.recipe.id, params: a.recipe.params, confirm: action.confirm, success: action.success } });
+        setEditing({ row: a, edit: { actionId: a.when.actionId, automationKey: automationKey(a), recipeId: a.recipe.id, params: a.recipe.params, confirm: action.confirm, success: action.success } });
         return;
       } catch (err) {
         notify(errorText(err), 'error');
         return;
       }
     }
-    if (a.kind === 'event' && a.editable === 'recipe' && a.recipe) {
-      // an event recipe has no edit route: the form is prefilled and saving makes the row again
-      const target = { kind: 'event' as const, ...(a.when.event ? { event: a.when.event } : {}), ...(a.when.formId ? { formId: a.when.formId } : {}) };
-      setEditing({ row: a, edit: { actionId: '', recipeId: a.recipe.id, params: a.recipe.params, recreate: { automationKey: automationKey(a), target } } });
+    if (a.editable === 'recipe' && a.recipe) {
+      // a form's or an event's recipe: the same form, saved in place
+      setEditing({ row: a, edit: { actionId: '', automationKey: automationKey(a), recipeId: a.recipe.id, params: a.recipe.params } });
       return;
     }
     openFlow(a);

@@ -51,10 +51,10 @@ export function EmbeddedRouteDialog({ open, onClose, title, route, onMessage, cl
   }, [open]);
 
   return (
-    <Modal open={open} onClose={onClose} title={title} size="xl" closeOnBackdrop={false}>
-      <div className="relative h-[70vh] min-h-[24rem]">
+    <Modal open={open} onClose={onClose} title={title} size="xl" closeOnBackdrop={false} flush>
+      <div className="relative min-h-[24rem] flex-1">
         {!loaded && <p role="status" className="absolute inset-0 flex items-center justify-center text-sm text-muted">{loadingLabel}</p>}
-        <iframe ref={frame} title={title} src={src} onLoad={() => setLoaded(true)} className={`h-full w-full rounded-lg border border-border bg-bg ${loaded ? '' : 'invisible'}`} />
+        <iframe ref={frame} title={title} src={src} onLoad={() => setLoaded(true)} className={`absolute inset-0 h-full w-full border-0 bg-bg ${loaded ? '' : 'invisible'}`} />
       </div>
     </Modal>
   );
