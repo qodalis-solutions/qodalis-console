@@ -283,6 +283,7 @@ const ja: Record<string, string> = {
   'publish.nothingToPublish': 'すべてのページがすでに公開されています。',
   'publish.nothingLive': '公開中のページはありません。',
   'publish.unchanged_other': '公開中の {count} ページはそのままです。',
+  'publish.rebuilt_other': "公開中の {count} ページすべてが再ビルドされます。",
   'publish.changedBadge': '変更あり',
   'publish.draftBadge': '下書き',
   'publish.again': 'サイトを再公開（メニュー、テーマ、アップロードが変更されました）',

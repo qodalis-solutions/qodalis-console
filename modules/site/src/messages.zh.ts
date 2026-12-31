@@ -179,6 +179,7 @@ const zh: Record<string, string> = {
   'publish.nothingToPublish': '所有页面均已发布。',
   'publish.nothingLive': '没有已上线的页面。',
   'publish.unchanged_other': '{count} 个已上线页面保持不变。',
+  'publish.rebuilt_other': "{count} 个已上线页面都会重新构建。",
   'publish.changedBadge': '已更改',
   'publish.draftBadge': '草稿',
   'publish.again': '重新发布站点（菜单、主题和上传文件已更改）',

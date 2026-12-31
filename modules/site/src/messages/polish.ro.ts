@@ -27,7 +27,7 @@ export default {
   'overview.actionHint.editFooter': 'Linkuri și text legal',
   'overview.actionHint.changeTheme': 'Culori, fonturi și spațiere',
   'overview.mediaHint': 'Imagini și documente',
-  'overview.warn.noBaseUrl': 'Site-ul nu are o adresă publică, așa că nu s-a creat nicio hartă a site-ului.',
+  'overview.warn.noBaseUrl': 'Site-ul nu are o adresă publică, așa că nu s-a creat nicio hartă a site-ului. Setează-o la Setări → Adresă.',
   'overview.warn.badBaseUrl': 'Adresa publică nu este o adresă web completă (trebuie să înceapă cu http:// sau https://), așa că a fost ignorată.',
   'overview.warn.setAddress': 'Setează adresa publică',
   'overview.warn.brokenLink': 'Un link duce la o pagină care nu mai este în site, așa că a fost omis.',

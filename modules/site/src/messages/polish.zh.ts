@@ -27,7 +27,7 @@ export default {
   'overview.actionHint.editFooter': '链接和法律声明',
   'overview.actionHint.changeTheme': '颜色、字体和间距',
   'overview.mediaHint': '图片和文档',
-  'overview.warn.noBaseUrl': '站点没有公开地址，因此未生成站点地图。',
+  'overview.warn.noBaseUrl': '站点没有公开地址，因此未生成站点地图。 请在 设置 → 地址 中设置。',
   'overview.warn.badBaseUrl': '公开地址不是完整的网址（必须以 http:// 或 https:// 开头），因此已被忽略。',
   'overview.warn.setAddress': '设置公开地址',
   'overview.warn.brokenLink': '有链接指向已不在站点中的页面，因此被省略。',

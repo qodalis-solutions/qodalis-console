@@ -137,6 +137,18 @@ describe('build warnings', () => {
     await waitFor(() => expect(ctx.site.calls.filter(c => c.method === 'GET' && c.path.includes('/pages')).length).toBeGreaterThan(before));
   });
 
+  it('says a known warning in plain words, naming the screen, with a link that closes the dialog and opens it', async () => {
+    const ctx = await publish({ publishWarnings: ['The site has no baseUrl: sitemap.xml is left out', 'Something only the engine says'] });
+    const d = await screen.findByRole('dialog', { name: /is live/ });
+    const items = within(within(d).getByRole('list', { name: 'Build warnings' })).getAllByRole('listitem');
+    expect(items[0].textContent).toContain('The site has no public address, so no sitemap was made. Set it in Settings → Address.');
+    expect(items[0].textContent).not.toContain('baseUrl');
+    expect(items[1].textContent).toBe('Something only the engine says');
+    fireEvent.click(within(items[0]).getByRole('button', { name: 'Set the public address' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(ctx.fake.state.path).toContain('address');
+  });
+
   it('says "1 warning" and folds a long list (more than five) behind "Show all"', async () => {
     await publish({ publishWarnings: ['Only one'] });
     expect(await screen.findByText('The site was built with 1 warning')).toBeTruthy();

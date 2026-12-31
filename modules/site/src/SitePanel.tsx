@@ -184,6 +184,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
           pages={status.pages}
           version={status.version}
           onClose={() => setPublishing(false)}
+          onOpenSection={open}
           onPublished={() => {
             setPublishing(false);
             reload();

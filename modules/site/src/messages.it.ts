@@ -181,6 +181,8 @@ const it: Record<string, string> = {
   'publish.nothingLive': 'Nessuna pagina è online.',
   'publish.unchanged_one': '{count} pagina online resta invariata.',
   'publish.unchanged_other': '{count} pagine online restano invariate.',
+  'publish.rebuilt_one': "{count} pagina online viene ricostruita.",
+  'publish.rebuilt_other': "Tutte le {count} pagine online vengono ricostruite.",
   'publish.changedBadge': 'Modificata',
   'publish.draftBadge': 'Bozza',
   'publish.again': 'Pubblica di nuovo il sito (menu, tema e caricamenti modificati)',

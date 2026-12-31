@@ -27,7 +27,7 @@ export default {
   'overview.actionHint.editFooter': 'リンクと法的表記',
   'overview.actionHint.changeTheme': '色、フォント、余白',
   'overview.mediaHint': '画像とドキュメント',
-  'overview.warn.noBaseUrl': 'サイトに公開アドレスがないため、サイトマップは作成されませんでした。',
+  'overview.warn.noBaseUrl': 'サイトに公開アドレスがないため、サイトマップは作成されませんでした。 設定 → アドレス で設定してください。',
   'overview.warn.badBaseUrl': '公開アドレスが完全なウェブアドレス（http:// または https:// で始まる必要があります）ではないため、無視されました。',
   'overview.warn.setAddress': '公開アドレスを設定',
   'overview.warn.brokenLink': 'サイトにないページへのリンクがあったため、省略されました。',

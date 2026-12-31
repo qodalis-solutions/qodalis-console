@@ -181,6 +181,8 @@ const de: Record<string, string> = {
   'publish.nothingLive': 'Keine Seite ist live.',
   'publish.unchanged_one': '{count} Live-Seite bleibt unverändert.',
   'publish.unchanged_other': '{count} Live-Seiten bleiben unverändert.',
+  'publish.rebuilt_one': "{count} Live-Seite wird neu erstellt.",
+  'publish.rebuilt_other': "Alle {count} Live-Seiten werden neu erstellt.",
   'publish.changedBadge': 'Geändert',
   'publish.draftBadge': 'Entwurf',
   'publish.again': 'Website erneut veröffentlichen (Menüs, Design und Uploads wurden geändert)',

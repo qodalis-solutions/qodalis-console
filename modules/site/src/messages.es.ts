@@ -181,6 +181,8 @@ const es: Record<string, string> = {
   'publish.nothingLive': 'Ninguna página está en línea.',
   'publish.unchanged_one': '{count} página en línea se mantiene como está.',
   'publish.unchanged_other': '{count} páginas en línea se mantienen como están.',
+  'publish.rebuilt_one': "{count} página en línea se vuelve a construir.",
+  'publish.rebuilt_other': "Las {count} páginas en línea se vuelven a construir.",
   'publish.changedBadge': 'Modificada',
   'publish.draftBadge': 'Borrador',
   'publish.again': 'Publicar el sitio de nuevo (cambiaron menús, tema y archivos)',

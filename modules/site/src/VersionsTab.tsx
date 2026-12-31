@@ -12,7 +12,7 @@ import { ListTable, NameCell, RelTime, Screen, useRelative } from './layout';
 const NONE = '—';
 
 /** The published versions of the site: the active one marked; activate (`site:publish`), export and delete (`site:admin`). */
-export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
+export default function VersionsTab({ site, can, go, reloadSite, open }: TabProps) {
   const { t } = useI18n();
   const ago = useRelative();
   const errorText = useErrorText();
@@ -139,7 +139,7 @@ export default function VersionsTab({ site, can, go, reloadSite }: TabProps) {
         title={t('site.versions.warningsTitle', { number: warned?.number ?? 0 })}
         actions={<button type="button" className={BUTTON} onClick={() => setWarned(null)}>{t('site.publish.warningsClose')}</button>}
       >
-        {warned && <BuildWarnings warnings={warned.warnings} label={t('site.versions.warningsList')} />}
+        {warned && <BuildWarnings warnings={warned.warnings} label={t('site.versions.warningsList')} onOpen={open} />}
       </Modal>
       {dialog}
     </Screen>

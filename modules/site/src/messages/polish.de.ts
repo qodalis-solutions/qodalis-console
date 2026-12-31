@@ -27,7 +27,7 @@ export default {
   'overview.actionHint.editFooter': 'Links und rechtliche Hinweise',
   'overview.actionHint.changeTheme': 'Farben, Schriften und Abstände',
   'overview.mediaHint': 'Bilder und Dokumente',
-  'overview.warn.noBaseUrl': 'Die Website hat keine öffentliche Adresse, deshalb wurde keine Sitemap erstellt.',
+  'overview.warn.noBaseUrl': 'Die Website hat keine öffentliche Adresse, deshalb wurde keine Sitemap erstellt. Lege sie unter Einstellungen → Adresse fest.',
   'overview.warn.badBaseUrl': 'Die öffentliche Adresse ist keine vollständige Webadresse (sie muss mit http:// oder https:// beginnen) und wurde ignoriert.',
   'overview.warn.setAddress': 'Öffentliche Adresse festlegen',
   'overview.warn.brokenLink': 'Ein Link verweist auf eine Seite, die nicht mehr zur Website gehört, und wurde weggelassen.',

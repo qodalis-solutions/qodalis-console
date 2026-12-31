@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Badge, FormDialog, FormField, Modal, Spinner, maxLength, useApi, useConsole, useForm } from '@qodalis/console-kit';
 import BuildWarnings from './BuildWarnings';
 import PackWarnings from './PackWarnings';
+import type { NavId } from './siteNav';
 import { isCode, type PageSummary, type Site, type SiteInfo, type SiteVersion } from './api';
 import { hasField, useErrorText } from './errors';
 import { useI18n } from './i18n';
@@ -19,7 +20,7 @@ type PublishForm = {
  * "Publish site": what will change (drafts and changed pages to publish, live pages that can be taken down), a note and a
  * one-line summary. Publishing needs `site:publish`; on a server that cannot render the browser builds the site.
  */
-export default function PublishDialog({ site, info, pages, version, onClose, onPublished, onDone, initialPageId, rebuildBecause }: {
+export default function PublishDialog({ site, info, pages, version, onClose, onPublished, onDone, onOpenSection, initialPageId, rebuildBecause }: {
   site: Site;
   info: SiteInfo;
   pages: PageSummary[];
@@ -27,6 +28,8 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
   version?: SiteVersion | null;
   onClose: () => void;
   onPublished: (version: SiteVersion) => void;
+  /** Opens a section of the site (a warning's fix): the dialog closes first. */
+  onOpenSection?: (id: NavId) => void;
   /** Runs as soon as the publish succeeded, before a result with warnings is closed. */
   onDone?: (version: SiteVersion) => void;
   /** Why the site must be built again though no page changed (e.g. a site text): the rebuild is already ticked and the sentence is shown. */
@@ -87,7 +90,7 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
       >
         <div className="space-y-2" role="status">
           <p className="text-sm font-medium text-heading">{t('site.publish.warnings', { count: done.warnings.length })}</p>
-          <BuildWarnings warnings={done.warnings} label={t('site.publish.warningsList')} />
+          <BuildWarnings warnings={done.warnings} label={t('site.publish.warningsList')} onOpen={onOpenSection ? id => { onPublished(done); onOpenSection(id); } : undefined} />
         </div>
       </Modal>
     );
@@ -153,7 +156,7 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
           )}
         </section>
       </Collapsible>
-      {unchangedLive > 0 && <p className="text-xs text-subtle">{t('site.publish.unchanged', { count: unchangedLive })}</p>}
+      {unchangedLive > 0 && <p data-testid="publish-unchanged" className="text-xs text-subtle">{again ? t('site.publish.rebuilt', { count: unchangedLive }) : t('site.publish.unchanged', { count: unchangedLive })}</p>}
 
       <p role="status" className="flex items-center gap-2 text-sm font-medium text-heading">
         {form.saving ? (

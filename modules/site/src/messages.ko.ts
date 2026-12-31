@@ -179,6 +179,7 @@ const ko: Record<string, string> = {
   'publish.nothingToPublish': '모든 페이지가 이미 게시되어 있습니다.',
   'publish.nothingLive': '게시 중인 페이지가 없습니다.',
   'publish.unchanged_other': '게시 중인 페이지 {count}개는 그대로 유지됩니다.',
+  'publish.rebuilt_other': "게시 중인 페이지 {count}개가 모두 다시 빌드됩니다.",
   'publish.changedBadge': '변경됨',
   'publish.draftBadge': '초안',
   'publish.again': '사이트 다시 게시(메뉴, 테마, 업로드가 변경됨)',

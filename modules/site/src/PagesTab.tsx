@@ -39,7 +39,7 @@ type Dialog =
  * (`?q=`) and a state filter (`?state=`) that show the matches as a flat list, and the actions of a page: edit, rename,
  * move, duplicate, delete, publish and unpublish.
  */
-export default function PagesTab({ site, info, can, params, go, reloadSite, status }: TabProps) {
+export default function PagesTab({ site, info, can, params, go, reloadSite, status, open: openSection }: TabProps) {
   const { t, formatDate, locale } = useI18n();
   const errorText = useErrorText();
   const api = useApi();
@@ -343,6 +343,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite, stat
           pages={pages}
           version={status.version}
           initialPageId={dialog.initialPageId}
+          onOpenSection={openSection}
           onClose={() => setDialog(null)}
           onPublished={() => {
             setDialog(null);

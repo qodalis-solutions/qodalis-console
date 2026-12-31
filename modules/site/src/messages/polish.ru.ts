@@ -27,7 +27,7 @@ export default {
   'overview.actionHint.editFooter': 'Ссылки и юридический текст',
   'overview.actionHint.changeTheme': 'Цвета, шрифты и отступы',
   'overview.mediaHint': 'Изображения и документы',
-  'overview.warn.noBaseUrl': 'У сайта нет публичного адреса, поэтому карта сайта не создана.',
+  'overview.warn.noBaseUrl': 'У сайта нет публичного адреса, поэтому карта сайта не создана. Задайте его в разделе Настройки → Адрес.',
   'overview.warn.badBaseUrl': 'Публичный адрес не является полным веб-адресом (он должен начинаться с http:// или https://), поэтому он проигнорирован.',
   'overview.warn.setAddress': 'Задать публичный адрес',
   'overview.warn.brokenLink': 'Ссылка ведёт на страницу, которой больше нет на сайте, поэтому она пропущена.',

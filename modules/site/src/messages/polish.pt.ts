@@ -27,7 +27,7 @@ export default {
   'overview.actionHint.editFooter': 'Ligações e texto legal',
   'overview.actionHint.changeTheme': 'Cores, tipos de letra e espaçamento',
   'overview.mediaHint': 'Imagens e documentos',
-  'overview.warn.noBaseUrl': 'O site não tem um endereço público, por isso não foi criado nenhum mapa do site.',
+  'overview.warn.noBaseUrl': 'O site não tem um endereço público, por isso não foi criado nenhum mapa do site. Defina-o em Definições → Endereço.',
   'overview.warn.badBaseUrl': 'O endereço público não é um endereço web completo (tem de começar por http:// ou https://), por isso foi ignorado.',
   'overview.warn.setAddress': 'Definir o endereço público',
   'overview.warn.brokenLink': 'Uma ligação aponta para uma página que já não está no site, por isso foi omitida.',

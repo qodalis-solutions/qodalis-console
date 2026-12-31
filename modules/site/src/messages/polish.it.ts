@@ -27,7 +27,7 @@ export default {
   'overview.actionHint.editFooter': 'Link e note legali',
   'overview.actionHint.changeTheme': 'Colori, caratteri e spaziatura',
   'overview.mediaHint': 'Immagini e documenti',
-  'overview.warn.noBaseUrl': 'Il sito non ha un indirizzo pubblico, quindi non è stata creata alcuna sitemap.',
+  'overview.warn.noBaseUrl': 'Il sito non ha un indirizzo pubblico, quindi non è stata creata alcuna sitemap. Impostala in Impostazioni → Indirizzo.',
   'overview.warn.badBaseUrl': 'L’indirizzo pubblico non è un indirizzo web completo (deve iniziare con http:// o https://), quindi è stato ignorato.',
   'overview.warn.setAddress': 'Imposta l’indirizzo pubblico',
   'overview.warn.brokenLink': 'Un link punta a una pagina che non fa più parte del sito, quindi è stato omesso.',

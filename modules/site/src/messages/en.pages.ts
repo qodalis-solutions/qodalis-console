@@ -109,6 +109,8 @@ export default {
   'publish.nothingLive': 'No page is live.',
   'publish.unchanged_one': '{count} live page stays as it is.',
   'publish.unchanged_other': '{count} live pages stay as they are.',
+  'publish.rebuilt_one': "{count} live page is built again.",
+  'publish.rebuilt_other': "All {count} live pages are built again.",
   'publish.changedBadge': 'Changed',
   'publish.draftBadge': 'Draft',
   'publish.again': 'Publish the site again (menus, theme and uploads changed)',

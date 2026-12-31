@@ -27,7 +27,7 @@ export default {
   'overview.actionHint.editFooter': 'Liens et mentions légales',
   'overview.actionHint.changeTheme': 'Couleurs, polices et espacement',
   'overview.mediaHint': 'Images et documents',
-  'overview.warn.noBaseUrl': 'Le site n’a pas d’adresse publique, donc aucun plan du site n’a été créé.',
+  'overview.warn.noBaseUrl': 'Le site n’a pas d’adresse publique, donc aucun plan du site n’a été créé. Définissez-la dans Paramètres → Adresse.',
   'overview.warn.badBaseUrl': 'L’adresse publique n’est pas une adresse web complète (elle doit commencer par http:// ou https://), elle a donc été ignorée.',
   'overview.warn.setAddress': 'Définir l’adresse publique',
   'overview.warn.brokenLink': 'Un lien pointe vers une page qui n’est plus dans le site : il a été omis.',

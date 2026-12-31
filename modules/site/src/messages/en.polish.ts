@@ -27,7 +27,7 @@ export default {
   'overview.actionHint.editFooter': 'Links and legal text',
   'overview.actionHint.changeTheme': 'Colours, fonts and spacing',
   'overview.mediaHint': 'Images and documents',
-  'overview.warn.noBaseUrl': 'The site has no public address, so no sitemap was made.',
+  'overview.warn.noBaseUrl': 'The site has no public address, so no sitemap was made. Set it in Settings → Address.',
   'overview.warn.badBaseUrl': 'The public address is not a full web address (it must start with http:// or https://), so it was ignored.',
   'overview.warn.setAddress': 'Set the public address',
   'overview.warn.brokenLink': 'A link points to a page that is no longer in the site, so it was left out.',

@@ -27,7 +27,7 @@ export default {
   'overview.actionHint.editFooter': '링크와 법적 고지',
   'overview.actionHint.changeTheme': '색상, 글꼴, 간격',
   'overview.mediaHint': '이미지와 문서',
-  'overview.warn.noBaseUrl': '사이트에 공개 주소가 없어 사이트맵이 만들어지지 않았습니다.',
+  'overview.warn.noBaseUrl': '사이트에 공개 주소가 없어 사이트맵이 만들어지지 않았습니다. 설정 → 주소에서 설정하세요.',
   'overview.warn.badBaseUrl': '공개 주소가 전체 웹 주소(http:// 또는 https://로 시작해야 함)가 아니어서 무시되었습니다.',
   'overview.warn.setAddress': '공개 주소 설정',
   'overview.warn.brokenLink': '사이트에 더 이상 없는 페이지로 가는 링크가 있어 제외되었습니다.',

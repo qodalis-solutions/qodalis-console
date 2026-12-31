@@ -181,6 +181,8 @@ const pt: Record<string, string> = {
   'publish.nothingLive': 'Nenhuma página está em direto.',
   'publish.unchanged_one': '{count} página em direto mantém-se como está.',
   'publish.unchanged_other': '{count} páginas em direto mantêm-se como estão.',
+  'publish.rebuilt_one': "{count} página em direto é construída de novo.",
+  'publish.rebuilt_other': "Todas as {count} páginas em direto são construídas de novo.",
   'publish.changedBadge': 'Alterada',
   'publish.draftBadge': 'Rascunho',
   'publish.again': 'Publicar o site novamente (menus, tema e carregamentos foram alterados)',
