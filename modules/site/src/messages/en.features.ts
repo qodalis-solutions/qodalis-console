@@ -155,6 +155,8 @@ export default {
   'canvas.noActionYet': "no action yet",
   'automations.masked': "You need permission to read flows to see the details",
   'automations.maskedNote': "You see what happens on this site, but not the details. Reading flows needs another permission.",
+  'publish.state.siteChanges': "The live pages are out of date: the site needs to be built again",
+  'publish.textChanged': "The text \"{name}\" changed: the site is built again so the pages that show it are up to date.",
   'texts.publishNow': "Publish now",
   'texts.savedScheduled': "Saved \"{name}\". The live site updates in a few seconds.",
   'texts.savedRateLimited': "Saved \"{name}\". Too many changes in a short time: visitors see it later or after the next publish.",

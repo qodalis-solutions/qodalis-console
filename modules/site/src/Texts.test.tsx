@@ -9,9 +9,9 @@ import { boundText, nameProblem, textNameFrom, valueProblem } from './textsView'
 
 afterEach(unmountSite);
 
-const open = (fake: TextsFake, path = '/s1?tab=texts', permissions = ALL) => {
+const open = (fake: TextsFake, path = '/s1?tab=texts', permissions = ALL, extra: Parameters<typeof renderSite>[1] = {}) => {
   fake.calls ??= [];
-  return renderSite(path, { override: textsOverride(fake) }, permissions);
+  return renderSite(path, { override: textsOverride(fake), ...extra }, permissions);
 };
 
 describe('the text rules', () => {
@@ -178,8 +178,8 @@ describe('"Use a site text" in the block inspector', () => {
 });
 
 describe('what a saved text says about the live site', () => {
-  const save = async (fake: TextsFake, permissions = ALL) => {
-    const ctx = await open(fake, '/s1?tab=texts', permissions);
+  const save = async (fake: TextsFake, permissions = ALL, extra: Parameters<typeof renderSite>[1] = {}) => {
+    const ctx = await open(fake, '/s1?tab=texts', permissions, extra);
     fireEvent.click(await screen.findByRole('button', { name: 'phone' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Text'), { target: { value: '+1 555' } });
@@ -206,6 +206,29 @@ describe('what a saved text says about the live site', () => {
     expect(notices(ctx)).toEqual([]);
     fireEvent.click(within(line).getByRole('button', { name: 'Publish now' }));
     expect(await screen.findByRole('dialog', { name: 'Publish site' })).toBeTruthy();
+  });
+
+  it('Publish now opens the publish dialog with the rebuild ticked and Publish enabled, says why, and the line is gone when the publish is done, even while the result is still open', async () => {
+    await save({ texts: { phone: '+1' }, saved: { live: false, reason: 'render_on_client' } }, ALL, { publishWarnings: ['A warning'] });
+    fireEvent.click(within(await screen.findByTestId('texts-publish-needed')).getByRole('button', { name: 'Publish now' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Publish site' });
+    expect(within(dialog).getByTestId('publish-rebuild-because').textContent).toBe('The text "phone" changed: the site is built again so the pages that show it are up to date.');
+    expect((within(dialog).getByRole('checkbox', { name: /Rebuild/ }) as HTMLInputElement).checked).toBe(true);
+    const publish = within(dialog).getByRole('button', { name: /^Publish (site|\d+ pages?)$/ }) as HTMLButtonElement;
+    expect(publish.disabled).toBe(false);
+    fireEvent.click(publish);
+    await screen.findByRole('dialog', { name: /is live/ });
+    expect(screen.queryByTestId('texts-publish-needed')).toBeNull();
+  });
+
+  it('a site the server says needs a rebuild has the site-wide rebuild ticked, so Publish is enabled with no page changed', async () => {
+    await renderSite('/s1?tab=pages', { sites: [site('s1', { rebuildNeeded: true })], pages: [page('p1', { state: 'published', title: 'Home', slug: '', path: '/' })] }, ALL);
+    await screen.findByRole('tree');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish site…' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByTestId('publish-state').textContent).toBe('The live pages are out of date: the site needs to be built again');
+    expect((within(dialog).getByRole('checkbox', { name: /Site-wide changes/ }) as HTMLInputElement).checked).toBe(true);
+    expect((within(dialog).getByRole('button', { name: /^Publish (site|\d+ pages?)$/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('offers no Publish now without site:publish, and a live rebuild says it is live', async () => {

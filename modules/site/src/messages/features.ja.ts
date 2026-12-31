@@ -151,6 +151,8 @@ export default {
   'canvas.noActionYet': "アクション未設定",
   'automations.masked': "詳細を見るにはフローを読む権限が必要です",
   'automations.maskedNote': "このサイトで何が起きるかは見えますが、詳細は見えません。フローを読むには別の権限が必要です。",
+  'publish.state.siteChanges': "公開中のページが古くなっています。サイトの再ビルドが必要です",
+  'publish.textChanged': "テキスト「{name}」が変更されました。表示しているページを最新にするため、サイトを再ビルドします。",
   'texts.publishNow': "今すぐ公開",
   'texts.savedScheduled': "「{name}」を保存しました。公開中のサイトは数秒で更新されます。",
   'texts.savedRateLimited': "「{name}」を保存しました。短時間の変更が多すぎます。訪問者には後ほど、または次回の公開後に表示されます。",

@@ -151,6 +151,8 @@ export default {
   'canvas.noActionYet': "aún sin acción",
   'automations.masked': "Necesitas permiso para leer flujos para ver los detalles",
   'automations.maskedNote': "Ves qué ocurre en este sitio, pero no los detalles. Leer flujos requiere otro permiso.",
+  'publish.state.siteChanges': "Las páginas publicadas no están al día: hay que volver a construir el sitio",
+  'publish.textChanged': "El texto \"{name}\" cambió: el sitio se vuelve a construir para que las páginas que lo muestran estén al día.",
   'texts.publishNow': "Publicar ahora",
   'texts.savedScheduled': "Se guardó «{name}». El sitio en vivo se actualiza en unos segundos.",
   'texts.savedRateLimited': "Se guardó «{name}». Demasiados cambios en poco tiempo: los visitantes lo verán más tarde o tras la próxima publicación.",

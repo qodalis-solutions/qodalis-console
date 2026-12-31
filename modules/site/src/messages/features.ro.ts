@@ -151,6 +151,8 @@ export default {
   'canvas.noActionYet': "încă fără acțiune",
   'automations.masked': "Ai nevoie de permisiunea de a citi fluxurile ca să vezi detaliile",
   'automations.maskedNote': "Vezi ce se întâmplă pe acest site, dar nu și detaliile. Citirea fluxurilor necesită o altă permisiune.",
+  'publish.state.siteChanges': "Paginile publicate nu sunt la zi: site-ul trebuie construit din nou",
+  'publish.textChanged': "Textul \"{name}\" s-a schimbat: site-ul este construit din nou ca paginile care îl afișează să fie la zi.",
   'texts.publishNow': "Publică acum",
   'texts.savedScheduled': "„{name}” este salvat. Site-ul live se actualizează în câteva secunde.",
   'texts.savedRateLimited': "„{name}” este salvat. Prea multe modificări într-un timp scurt: vizitatorii îl văd mai târziu sau după următoarea publicare.",

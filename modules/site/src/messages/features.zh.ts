@@ -151,6 +151,8 @@ export default {
   'canvas.noActionYet': "尚无操作",
   'automations.masked': "需要有读取流程的权限才能查看详情",
   'automations.maskedNote': "你可以看到此站点上会发生什么，但看不到详情。读取流程需要另一项权限。",
+  'publish.state.siteChanges': "线上页面已过期：需要重新构建站点",
+  'publish.textChanged': "文本“{name}”已更改：将重新构建站点，使显示它的页面保持最新。",
   'texts.publishNow': "立即发布",
   'texts.savedScheduled': "“{name}”已保存。线上网站将在几秒内更新。",
   'texts.savedRateLimited': "“{name}”已保存。短时间内更改过多：访客稍后或在下次发布后才会看到。",

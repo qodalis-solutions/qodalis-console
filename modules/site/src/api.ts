@@ -76,6 +76,8 @@ export interface Site {
   dataCollections: string[];
   activeVersionId: string | null;
   revision: number;
+  /** The server says the live pages are out of date though no page changed (a text, setting, script, menu or shared part changed after the live version was built). Absent on a server that does not say. */
+  rebuildNeeded?: boolean;
   createdAt: string;
   updatedAt: string;
   pageCount: number;

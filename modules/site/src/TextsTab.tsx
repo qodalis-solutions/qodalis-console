@@ -145,6 +145,8 @@ export default function TextsTab({ site, info, can, status, reloadSite }: TabPro
           pages={status.pages}
           version={status.version}
           onClose={() => setPublishing(false)}
+          rebuildBecause={t('site.publish.textChanged', { name: awaiting ?? '' })}
+          onDone={() => setAwaiting(null)}
           onPublished={() => { setPublishing(false); setAwaiting(null); reloadSite(); }}
         />
       )}

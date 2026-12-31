@@ -19,7 +19,7 @@ type PublishForm = {
  * "Publish site": what will change (drafts and changed pages to publish, live pages that can be taken down), a note and a
  * one-line summary. Publishing needs `site:publish`; on a server that cannot render the browser builds the site.
  */
-export default function PublishDialog({ site, info, pages, version, onClose, onPublished, initialPageId }: {
+export default function PublishDialog({ site, info, pages, version, onClose, onPublished, onDone, initialPageId, rebuildBecause }: {
   site: Site;
   info: SiteInfo;
   pages: PageSummary[];
@@ -27,6 +27,10 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
   version?: SiteVersion | null;
   onClose: () => void;
   onPublished: (version: SiteVersion) => void;
+  /** Runs as soon as the publish succeeded, before a result with warnings is closed. */
+  onDone?: (version: SiteVersion) => void;
+  /** Why the site must be built again though no page changed (e.g. a site text): the rebuild is already ticked and the sentence is shown. */
+  rebuildBecause?: string;
   initialPageId?: string;
 }) {
   const { t } = useI18n();
@@ -39,10 +43,10 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
   /** The version just published when its build had warnings: they are shown before the dialog closes. */
   const [done, setDone] = useState<SiteVersion | null>(null);
   /** Menus, theme, header and footer and the other settings live in the site: saved after the newest version, the live site does not show them yet. */
-  const siteChanged = !!version && siteChangedSince(site, version);
+  const siteChanged = (!!version && siteChangedSince(site, version)) || site.rebuildNeeded === true;
   const [moreOpen, setMoreOpen] = useState(false);
   const form = useForm<PublishForm>({
-    initial: { note: '', again: siteChanged },
+    initial: { note: '', again: siteChanged || !!rebuildBecause },
     rules: { note: maxLength(500) },
   });
   const request = requestOf(plan, selection);
@@ -50,7 +54,7 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
   const again = form.values.again;
 
   const toggle = (list: keyof Selection, id: string, on: boolean) => setSelection(prev => toggleSelection(prev, list, id, on));
-  const state = plan.publish.length === 0 ? t('site.publish.state.none') : t('site.publish.state.changes', { count: plan.publish.length });
+  const state = plan.publish.length === 0 ? t(site.rebuildNeeded === true || rebuildBecause ? 'site.publish.state.siteChanges' : 'site.publish.state.none') : t('site.publish.state.changes', { count: plan.publish.length });
   const submitLabel = request.publish.length > 0
     ? request.unpublish.length > 0 ? t('site.publish.submit.both') : t('site.publish.submit.pages', { count: request.publish.length })
     : request.unpublish.length > 0 ? t('site.publish.submit.unpublish', { count: request.unpublish.length }) : t('site.publish.submit');
@@ -60,6 +64,7 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
     try {
       const version = await publishSite(api, info, site.id, { ...request, note: values.note.trim() || undefined }, { onStep: setStep });
       notify(t('site.publish.done', { number: version.number }), 'success');
+      onDone?.(version);
       if (version.warnings?.length) return void setDone(version);
       onPublished(version);
     } catch (err) {
@@ -100,6 +105,7 @@ export default function PublishDialog({ site, info, pages, version, onClose, onP
     >
       <p className="text-sm font-medium text-heading" data-testid="publish-state">{state}</p>
       <PackWarnings site={site} />
+      {rebuildBecause && <p data-testid="publish-rebuild-because" className="rounded-lg bg-control px-3 py-2 text-xs text-text">{rebuildBecause}</p>}
       {info.render === 'client' && <p className="text-xs text-muted">{t('site.publish.clientHint')}</p>}
 
       {plan.publish.length > 0 && (
