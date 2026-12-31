@@ -1,3 +1,4 @@
+import { CapabilityList } from './PluginCapabilities';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, ChipList, ErrorState, Modal, Select, Spinner } from '@qodalis/console-kit';
 import { SERVER_PLATFORMS, getServerPlugin, installCommand, setupUnfinished } from '../../api/serverMarketplace';
@@ -220,6 +221,9 @@ export default function ServerPluginDetails({ plugin, platform, initialPlatform,
                         empty={t('marketplace.none')}
                       />
                     </Section>
+                    {(selectedVersions[0]?.capabilities?.length ?? 0) > 0 && (
+                      <div className="space-y-1"><h4 className="text-xs font-semibold text-heading">{t('capabilities.chipsLabel')}</h4><CapabilityList ids={selectedVersions[0].capabilities} testId="version-capabilities" title={`v${selectedVersions[0].version}`} /></div>
+                    )}
                     <DependenciesOfVersion key={selected} versions={selectedVersions} />
                     <Section title={t('serverMarketplace.installCommand')}>
                       <ul className="space-y-1.5">

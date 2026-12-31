@@ -1009,6 +1009,54 @@ describe('Server plugins: opened on one plugin', () => {
   });
 });
 
+describe('Server plugins: what a plugin does (capabilities)', () => {
+  const plan = (action: string, capabilities?: string[]) => ({ action, ok: true, plugin: { name: action === 'install' ? 'weather' : 'jobs', version: '1.1.0', ...(capabilities ? { capabilities } : {}) }, install: [], update: [], satisfied: [], optional: [], capabilities: [], conflicts: [], dependents: [] });
+
+  it('lists them with an icon each before the install is confirmed: the two that touch visitors or other servers in the warning tone, unknown ids ignored', async () => {
+    server.plan = () => json(plan('install', ['outbound-http', 'site-blocks', 'visitor-scripts', 'telepathy']));
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Install' }));
+    const dialog = await screen.findByRole('dialog');
+    const list = within(dialog).getByTestId('plugin-capabilities');
+    expect(within(list).getByText('This plugin:')).toBeTruthy();
+    expect(Array.from(list.querySelectorAll('li')).map(li => li.textContent)).toEqual(['Calls other servers', 'Adds blocks to the site builder', 'Runs scripts for the visitors of your sites']);
+    expect(list.querySelector('[data-capability="visitor-scripts"]')!.className).toContain('text-warning');
+    expect(list.querySelector('[data-capability="outbound-http"]')!.className).toContain('text-warning');
+    expect(list.querySelector('[data-capability="site-blocks"]')!.className).not.toContain('text-warning');
+    expect(list.querySelectorAll('svg')).toHaveLength(3);
+    expect(within(dialog).queryByTestId('capabilities-new')).toBeNull();
+  });
+
+  it('shows nothing when the plugin declares none', async () => {
+    server.plan = () => json(plan('install'));
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Weather')).getByRole('button', { name: 'Install' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByTestId('plugin-capabilities')).toBeNull();
+  });
+
+  it('an update says what is new in this version before it is confirmed', async () => {
+    server.installed = INSTALLED.map(p => (p.name === 'jobs' ? { ...p, capabilities: ['public-routes'] } : p));
+    server.plan = () => json(plan('update', ['public-routes', 'visitor-scripts']));
+    renderPage();
+    await sessionLoaded();
+    fireEvent.click((await findCard('Jobs')).getByRole('button', { name: 'Update' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByTestId('capabilities-new').textContent).toBe('New in this version: runs scripts for the visitors of your sites');
+    expect(within(dialog).getByTestId('plugin-capabilities').querySelectorAll('li')).toHaveLength(2);
+  });
+
+  it('shows small chips with tooltips on an installed plugin', async () => {
+    server.installed = INSTALLED.map(p => (p.name === 'jobs' ? { ...p, capabilities: ['site-blocks', 'outbound-http', 'nope'] } : p));
+    renderPage('/plugins');
+    await sessionLoaded();
+    const chips = await screen.findByTestId('capability-chips');
+    expect(Array.from(chips.querySelectorAll('li')).map(li => li.getAttribute('title'))).toEqual(['Adds blocks to the site builder', 'Calls other servers']);
+  });
+});
+
 describe('Server plugins: dependencies', () => {
   const PLAN = {
     action: 'install', ok: true, plugin: { name: 'weather', version: '1.1.0' },

@@ -169,6 +169,7 @@ function ServerPluginList({ info, refreshRef }: { info: ServerMarketplaceInfo; r
                   publisher: plugin.publisher,
                   version: action === 'remove' ? plugin.platform?.installed : plugin.platform?.latest,
                   platform: ownPlatform(info, plugin),
+                  installedCapabilities: installedList.data?.find(p => p.name === plugin.name)?.capabilities,
                 })}
                 onDetails={() => setDetails(plugin)}
               />

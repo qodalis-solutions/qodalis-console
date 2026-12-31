@@ -230,7 +230,8 @@ export interface ServerPluginPlanDependent {
 export interface ServerPluginPlan {
   action: ServerPluginPlanAction;
   ok: boolean;
-  plugin: { name: string; version?: string };
+  /** `capabilities`: what the plugin declares it does (a sorted list of ids from a closed list; absent when none). */
+  plugin: { name: string; version?: string; capabilities?: string[] };
   install: ServerPluginPlanItem[];
   update: ServerPluginPlanItem[];
   satisfied: ServerPluginPlanSatisfied[];
@@ -1062,6 +1063,8 @@ export interface ServerPluginVersion {
   optional?: Record<string, string>;
   requiresCapability?: string[];
   provides?: string[];
+  /** What this version declares it does (`site-blocks`, `visitor-scripts`, `public-routes`, `outbound-http`); absent when none. */
+  capabilities?: string[];
 }
 
 // GET /server/marketplace/plugins/{name}
@@ -1113,6 +1116,8 @@ export interface InstalledServerPlugin {
   optional?: Record<string, string>;
   requiresCapability?: string[];
   provides?: string[];
+  /** What it declares it does; absent when none. */
+  capabilities?: string[];
   /** needs-dependencies: how each declared dependency is met. */
   dependencies?: PluginDependencyState[];
   /** The ids of the plugins that hard-require it. */

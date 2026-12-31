@@ -3,6 +3,7 @@ import { Modal, useKitText } from '@qodalis/console-kit';
 import { useI18n, type MessageKey } from '../../i18n';
 import type { ServerPluginPlan } from '../../types';
 import { planBlock, useConflictText, useRangeText } from './dependencyText';
+import { CAPABILITIES, CapabilityList, newCapabilities } from './PluginCapabilities';
 import type { ServerActionTarget, ServerPluginAction } from './useServerPluginActions';
 
 /** How the confirmed action runs: `force` past the dependents, `dependencies` installed with it (plan known). */
@@ -155,6 +156,8 @@ export default function ServerPluginConfirm({ action, target, plan, planError, o
   const publisher = target.publisher?.name || '—';
   const block = planBlock(action, plan);
   const dependencies = plan && action === 'install' ? { dependencies: true } : {};
+  const declared = plan?.plugin.capabilities;
+  const fresh = action === 'update' ? newCapabilities(target.installedCapabilities, declared) : [];
   const hasPlan = !!plan && (plan.install.length + plan.update.length + plan.satisfied.length + plan.capabilities.length
     + plan.optional.length + plan.conflicts.length + plan.dependents.length) > 0;
 
@@ -163,7 +166,7 @@ export default function ServerPluginConfirm({ action, target, plan, planError, o
       open
       onClose={onCancel}
       title={t(CONFIRM[action], { title })}
-      size={hasPlan ? 'md' : 'sm'}
+      size={hasPlan || (action !== 'remove' && (declared?.length ?? 0) > 0) ? 'md' : 'sm'}
       showClose={false}
       initialFocus={cancelRef}
       actions={<>
@@ -206,6 +209,13 @@ export default function ServerPluginConfirm({ action, target, plan, planError, o
             </dl>
           </>
         )}
+        {action !== 'remove' && fresh.length > 0 && (
+          <section data-testid="capabilities-new" className="rounded-lg border border-warning/30 bg-warning/[0.06] px-3 py-2 text-xs text-warning">
+            <span className="font-semibold">{t('capabilities.newInVersion')}</span>{' '}
+            {fresh.map(id => t(CAPABILITIES[id].key).replace(/^./, c => c.toLowerCase())).join('; ')}
+          </section>
+        )}
+        {action !== 'remove' && <CapabilityList ids={declared} />}
         {plan && hasPlan && <PlanDetails action={action} plan={plan} />}
         {block === 'blocked' && (
           <p id="plan-blocked-reason" role="alert" className="text-xs text-error">

@@ -115,6 +115,12 @@ export function readServerPluginItem(value: Json): ServerPluginItem {
   };
 }
 
+/** What a plugin declares it does (`capabilities`, a list of ids; absent when none): the strings only, the page ignores ids it does not know. */
+function readCapabilities(value: Json): { capabilities?: string[] } {
+  const ids = Array.isArray(value.capabilities) ? value.capabilities.filter((c): c is string => typeof c === 'string' && c !== '') : [];
+  return ids.length > 0 ? { capabilities: ids } : {};
+}
+
 function readVersion(value: Json): ServerPluginVersion {
   return {
     version: text(value.version),
@@ -125,6 +131,7 @@ function readVersion(value: Json): ServerPluginVersion {
     ...(optionalText(value.serverRange) ? { serverRange: value.serverRange as string } : {}),
     ...(typeof value.allowed === 'boolean' ? { allowed: value.allowed } : {}),
     ...(optionalText(value.blockedReason) ? { blockedReason: value.blockedReason as string } : {}),
+    ...readCapabilities(value),
     ...readDeclarations(value),
   };
 }
@@ -225,6 +232,7 @@ function readInstalled(p: Json): InstalledServerPlugin {
     ...(p.updateAvailable === true ? { updateAvailable: true } : {}),
     ...(Array.isArray(p.missing) ? { missing: p.missing.filter((m): m is string => typeof m === 'string') } : {}),
     ...(optionalText(p.settings) ? { settings: p.settings as string } : {}),
+    ...readCapabilities(p),
     ...readDeclarations(p),
     ...readDependencyFields(p),
     ...(p.auto === true ? { auto: true } : {}),
@@ -294,7 +302,7 @@ export function readPlan(value: unknown, action: ServerPluginPlanAction, name: s
   return {
     action: value.action === 'update' || value.action === 'remove' || value.action === 'install' ? value.action : action,
     ok: value.ok !== false && conflicts.length === 0,
-    plugin: { name: text(plugin.name) || name, ...(optionalText(plugin.version) ? { version: plugin.version as string } : {}) },
+    plugin: { name: text(plugin.name) || name, ...(optionalText(plugin.version) ? { version: plugin.version as string } : {}), ...readCapabilities(plugin) },
     install: list(value.install, item),
     update: list(value.update, item),
     satisfied: list(value.satisfied, s => {

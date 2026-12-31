@@ -22,6 +22,7 @@ import { getConfig } from '../../api/config';
 import { extensionPath } from '../../components/navItems';
 import { useExtensions } from '../../context/ExtensionsContext';
 import type { InstalledServerPlugin, InstalledServerPluginStatus, MarketplaceInstalledPlugin } from '../../types';
+import { CapabilityChips } from './PluginCapabilities';
 import { getInstalledServerPlugins, PLUGINS_INSTALL_PERMISSION, serverPluginSettingsPath, setupUnfinished } from '../../api/serverMarketplace';
 import { useServerPluginsChanged } from './serverPluginText';
 import { useServerPluginActions } from './useServerPluginActions';
@@ -307,6 +308,7 @@ function ServerPluginInstalledCard({ plugin, canInstall, busy, working, onAction
           )}
           {plugin.installedBy && <div className="text-[11px] text-subtle mt-0.5">{t('marketplace.installedBy', { user: plugin.installedBy })}</div>}
           <DependencySummary plugin={plugin} />
+          <div className="mt-1.5"><CapabilityChips ids={plugin.capabilities} /></div>
         </div>
       </div>
       <div className={BADGE_ROW}>
@@ -377,7 +379,7 @@ function ServerPluginsInstalledSection({ installed }: { installed: AsyncResult<I
                 canInstall={canInstall}
                 busy={busy?.name === plugin.name ? busy.action : null}
                 working={busy !== null}
-                onAction={action => void run(action, { name: plugin.name, title: plugin.title, package: plugin.package, version: plugin.version })}
+                onAction={action => void run(action, { name: plugin.name, title: plugin.title, package: plugin.package, version: plugin.version, installedCapabilities: plugin.capabilities })}
                 onSetup={() => openSetup({ name: plugin.name, title: plugin.title })}
                 onChanged={installed.refresh}
               />

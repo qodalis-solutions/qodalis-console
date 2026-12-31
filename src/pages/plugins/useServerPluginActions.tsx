@@ -25,6 +25,8 @@ export interface ServerActionTarget {
   /** The version an install or update brings, when known. */
   version?: string | null;
   platform?: ServerPlatform | null;
+  /** What the installed version declares it does (an update says what is new). */
+  installedCapabilities?: string[];
 }
 
 const FAILED: Record<ServerPluginAction, MessageKey> = {
