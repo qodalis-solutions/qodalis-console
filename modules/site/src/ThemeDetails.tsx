@@ -7,7 +7,7 @@ import ThemePreviewPane from './ThemePreviewPane';
 import { ThemeImage } from './themeImage';
 import { getTheme, setThemeTrust, type ThemeDetail, type ThemeItem } from './themesApi';
 import { useErrorText } from './errors';
-import { humanPageName, humanSize, schemeDots, scriptState, scriptTrust, sourceKey, storeWithdrew, unconfirmedReview } from './themesView';
+import { humanPageName, humanSize, schemeDots, scriptState, reviewedNotTrusted, scriptTrust, sourceKey, storeWithdrew, unconfirmedReview } from './themesView';
 import { abilities } from './siteView';
 import { BUTTON, INPUT, LINK } from './ui';
 
@@ -203,7 +203,8 @@ function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () 
       <p data-testid="trust-state" data-state={state} className="text-sm text-muted">{scriptState(theme) === 'off' ? t('site.themes.details.scriptOff') : t(`site.store.trust.state.${state}`)}</p>
       {shown.trust?.givenBy && (shown.trust?.by || shown.trust?.at) && <p data-testid="trust-by" className="text-xs text-subtle">{shown.trust?.by && shown.trust?.at ? t('site.store.trust.byAt', { name: shown.trust.by, date: formatDate(shown.trust.at) }) : shown.trust?.by ? t('site.store.trust.by', { name: shown.trust.by }) : t('site.store.trust.at', { date: formatDate(shown.trust.at as string) })}</p>}
       {unconfirmed && <p data-testid="trust-unconfirmed" className="text-xs text-subtle">{t('site.store.trust.unconfirmed', { since: formatDate(unconfirmed.since.toISOString()), until: formatDate(unconfirmed.until.toISOString()) })}</p>}
-      {storeWithdrew(shown) && <p role="note" data-testid="trust-withdrew" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t('site.store.trust.withdrew')}</p>}
+      {storeWithdrew(shown) && <p role="note" data-testid="trust-withdrew" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{shown.trust?.withdrawnAt && !Number.isNaN(new Date(shown.trust.withdrawnAt).getTime()) ? t('site.store.trust.withdrewOn', { date: formatDate(shown.trust.withdrawnAt) }) : t('site.store.trust.withdrew')}</p>}
+      {reviewedNotTrusted(shown) && <p data-testid="trust-store-reviewed" className="text-xs text-subtle">{t('site.store.trust.storeReviewedNotTrusted')}</p>}
       <Switch label={t('site.store.trust.switch')} checked={trusted} disabled={!admin || busy} title={admin ? undefined : t('site.store.trust.needsAdmin')} onChange={on => void change(on)} />
       {dialog}
     </section>

@@ -40,6 +40,8 @@ export default {
   'store.trust.state.denied': "未信頼: 管理者が許可しなかったため、スクリプトは隔離された状態で実行されます。",
   'store.trust.state.sandboxed': "まだ誰もスクリプトを保証していないため、隔離された状態で実行されます。",
   'store.trust.withdrew': "Plugin store はレビューを取り下げました。",
+  'store.trust.withdrewOn': "Plugin store は {date} に審査を取り下げました。",
+  'store.trust.storeReviewedNotTrusted': "Plugin store の審査済みですが、このサーバーでは信頼されていません（store に https で接続していません）。",
   'store.trust.unconfirmed': "Plugin store は {since} からこの審査を確認できていません。{until} まで続くと、スクリプトはサンドボックス内で実行されます。",
   'store.trust.byAt': "{name}、{date}",
   'store.trust.by': "{name}",

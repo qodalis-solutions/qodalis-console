@@ -40,6 +40,8 @@ export default {
   'store.trust.state.denied': "Non attendibile: un amministratore ha detto no, quindi i suoi script vengono eseguiti in un ambiente isolato.",
   'store.trust.state.sandboxed': "Nessuno ha ancora garantito per i suoi script, quindi vengono eseguiti in un ambiente isolato.",
   'store.trust.withdrew': "Il Plugin store ha ritirato la sua verifica.",
+  'store.trust.withdrewOn': "Il Plugin store ha ritirato la sua revisione il {date}.",
+  'store.trust.storeReviewedNotTrusted': "Esaminato dal Plugin store, ma non attendibile su questo server (lo store non è raggiunto via https).",
   'store.trust.unconfirmed': "Il Plugin store non conferma questa revisione dal {since}. Se continua fino al {until}, gli script verranno eseguiti isolati.",
   'store.trust.byAt': "da {name}, {date}",
   'store.trust.by': "da {name}",

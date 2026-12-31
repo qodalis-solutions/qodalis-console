@@ -84,7 +84,7 @@ export type ScriptTrust = 'reviewed' | 'admin' | 'denied' | 'sandboxed';
 export function scriptTrust(theme: Pick<ThemeItem, 'trusted' | 'trust'>): ScriptTrust {
   const trust = theme.trust;
   const givenBy = trust?.givenBy ?? null;
-  if (theme.trusted) return givenBy === 'admin' ? 'admin' : givenBy === 'store' || trust?.reviewed === true ? 'reviewed' : 'admin';
+  if (theme.trusted) return givenBy === 'store' ? 'reviewed' : 'admin';
   return givenBy === 'admin' ? 'denied' : 'sandboxed';
 }
 
@@ -97,7 +97,10 @@ export function unconfirmedReview(theme: Pick<ThemeItem, 'trusted' | 'trust'>): 
 }
 
 /** The Plugin store took its review back: the trust record is the store's and says no. */
-export const storeWithdrew = (theme: Pick<ThemeItem, 'trusted' | 'trust'>): boolean => !theme.trusted && theme.trust?.givenBy === 'store';
+export const storeWithdrew = (theme: Pick<ThemeItem, 'trusted' | 'trust'>): boolean => !!theme.trust?.withdrawnAt || (!theme.trusted && theme.trust?.givenBy === 'store');
+
+/** The store said its scripts are reviewed, but this server does not trust them (the store is not reached over https), and the store did not withdraw anything. */
+export const reviewedNotTrusted = (theme: Pick<ThemeItem, 'trusted' | 'trust'>): boolean => !theme.trusted && theme.trust?.storeReviewed === true && !storeWithdrew(theme);
 
 /** A cover is shown only from an https address (the store's own pictures), or from http on this machine (a store on localhost); no referrer is sent. */
 export function safeCover(address: string | null | undefined): string | null {

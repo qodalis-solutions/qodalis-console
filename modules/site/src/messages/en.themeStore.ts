@@ -40,6 +40,8 @@ export default {
   'store.trust.state.denied': 'Not trusted: an administrator said no, so its scripts run sandboxed.',
   'store.trust.state.sandboxed': 'Nobody has vouched for its scripts yet, so they run sandboxed.',
   'store.trust.withdrew': 'The Plugin store withdrew its review.',
+  'store.trust.withdrewOn': 'The Plugin store withdrew its review on {date}.',
+  'store.trust.storeReviewedNotTrusted': 'Reviewed by the Plugin store, but not trusted on this server (the store is not reached over https).',
   'store.trust.unconfirmed': 'The Plugin store has not confirmed this review since {since}. If that continues until {until}, the scripts will run sandboxed.',
   'store.trust.byAt': 'by {name}, {date}',
   'store.trust.by': 'by {name}',

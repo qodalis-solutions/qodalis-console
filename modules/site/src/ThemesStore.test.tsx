@@ -168,7 +168,7 @@ describe('store themes that are installed', () => {
   });
 
   it('shows the trust state but disables the switch without site:admin, and shows the section only for store themes with scripts', async () => {
-    const { dialog } = await details({ themes: [scripted({ trusted: true, trust: { givenBy: 'store', reviewed: true } })] }, ['site:read', 'site:design', 'site:themes']);
+    const { dialog } = await details({ themes: [scripted({ trusted: true, trust: { givenBy: 'store', storeReviewed: true } })] }, ['site:read', 'site:design', 'site:themes']);
     expect((await within(dialog).findByTestId('trust-state')).dataset.state).toBe('reviewed');
     expect((within(dialog).getByRole('switch', { name: 'Trust this theme’s scripts' }) as HTMLInputElement).disabled).toBe(true);
     unmountSite();
@@ -190,7 +190,8 @@ describe('store themes that are installed', () => {
       ['admin', { trusted: true, trust: { givenBy: 'admin' } }],
       ['denied', { trusted: false, trust: { givenBy: 'admin' } }],
       ['sandboxed', { trusted: false }],
-      ['reviewed', { trusted: true, trust: { reviewed: true } }],
+      ['admin', { trusted: true, trust: { storeReviewed: true } }],
+      ['sandboxed', { trusted: false, trust: { storeReviewed: true } }],
       ['admin', { trusted: true }],
     ];
     for (const [state, extra] of cases) {
@@ -214,6 +215,29 @@ describe('store themes that are installed', () => {
     const admin = await details({ themes: [scripted({ trusted: true, trust: { givenBy: 'admin', unconfirmedSince: '2026-12-20T10:00:00Z' } })] });
     await within(admin.dialog).findByTestId('trust-state');
     expect(within(admin.dialog).queryByTestId('trust-unconfirmed')).toBeNull();
+  });
+
+  it('reads the store’s review, its withdrawal and the not-trusted case from the record', async () => {
+    const note = async (extra: Partial<ReturnType<typeof theme>>) => {
+      const { dialog } = await details({ themes: [scripted(extra)] });
+      await within(dialog).findByTestId('trust-state');
+      const out = { state: within(dialog).getByTestId('trust-state').dataset.state, withdrew: within(dialog).queryByTestId('trust-withdrew')?.textContent ?? null, notTrusted: within(dialog).queryByTestId('trust-store-reviewed') !== null };
+      unmountSite();
+      return out;
+    };
+    // reviewed but this server does not trust it (store on http): sandboxed, with its own note, never "reviewed" as the state
+    expect(await note({ trusted: false, trust: { storeReviewed: true } })).toEqual({ state: 'sandboxed', withdrew: null, notTrusted: true });
+    // withdrawn: the note names the date and the other note is not added
+    const withdrawn = await note({ trusted: false, trust: { givenBy: 'store', storeReviewed: true, withdrawnAt: '2026-12-29T10:00:00Z' } });
+    expect(withdrawn.state).toBe('sandboxed');
+    expect(withdrawn.withdrew).toMatch(/^The Plugin store withdrew its review on /);
+    expect(withdrawn.notTrusted).toBe(false);
+    // store said no without a date
+    expect((await note({ trusted: false, trust: { givenBy: 'store' } })).withdrew).toBe('The Plugin store withdrew its review.');
+    // a bad date falls back to the plain sentence
+    expect((await note({ trusted: false, trust: { withdrawnAt: 'x' } })).withdrew).toBe('The Plugin store withdrew its review.');
+    // trusted by the store: reviewed, no notes
+    expect(await note({ trusted: true, trust: { givenBy: 'store', storeReviewed: true } })).toEqual({ state: 'reviewed', withdrew: null, notTrusted: false });
   });
 
   it('says that the Plugin store withdrew its review, when the item says so', async () => {

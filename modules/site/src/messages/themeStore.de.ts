@@ -40,6 +40,8 @@ export default {
   'store.trust.state.denied': "Nicht vertrauenswürdig: Ein Administrator hat abgelehnt, daher laufen seine Skripte isoliert.",
   'store.trust.state.sandboxed': "Niemand hat bisher für seine Skripte gebürgt, daher laufen sie isoliert.",
   'store.trust.withdrew': "Der Plugin store hat seine Prüfung zurückgezogen.",
+  'store.trust.withdrewOn': "Der Plugin store hat seine Prüfung am {date} zurückgezogen.",
+  'store.trust.storeReviewedNotTrusted': "Vom Plugin store geprüft, aber auf diesem Server nicht vertraut (der Store wird nicht über https erreicht).",
   'store.trust.unconfirmed': "Der Plugin store hat diese Prüfung seit {since} nicht bestätigt. Bleibt das bis {until} so, laufen die Skripte abgeschottet.",
   'store.trust.byAt': "von {name}, {date}",
   'store.trust.by': "von {name}",
