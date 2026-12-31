@@ -9,6 +9,8 @@ import { getTheme, setThemeTrust, type ThemeDetail, type ThemeItem } from './the
 import { useErrorText } from './errors';
 import { humanPageName, humanSize, schemeDots, scriptState, reviewedNotTrusted, scriptTrust, sourceKey, storeWithdrew, unconfirmedReview } from './themesView';
 import { abilities } from './siteView';
+import { navPath } from './siteNav';
+import ShareConsoleWarning from './ShareConsoleWarning';
 import { BUTTON, INPUT, LINK } from './ui';
 
 const row = (label: string, value: ReactNode) => (
@@ -166,9 +168,12 @@ function Info({ theme, when, onTrust }: { theme: ThemeDetail; when: string; onTr
 function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () => void }) {
   const { t, formatDate } = useI18n();
   const api = useApi();
-  const { hasPermission, notify } = useConsole();
+  const { hasPermission, notify, navigate } = useConsole();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
+  // The sites that use this theme and run scripts on the Console's own address: trusting the theme's scripts there is an administrator-level act
+  const siteList = useAsync(() => getSites(api, { page: 1, size: 100 }).catch(() => null), [api]);
+  const sharing = (siteList.data?.items ?? []).filter(s => s.scriptsShareConsole === true && theme.sites.some(x => x.id === s.id));
   const [busy, setBusy] = useState(false);
   /** The answer of the last change (until the details reload); else what the list said. */
   const [answer, setAnswer] = useState<ThemeItem | null>(null);
@@ -180,7 +185,16 @@ function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () 
   const change = async (on: boolean) => {
     const ok = await confirm({
       title: t(on ? 'site.store.trust.confirmOn.title' : 'site.store.trust.confirmOff.title', { name: theme.name }),
-      message: t(on ? 'site.store.trust.confirmOn.message' : 'site.store.trust.confirmOff.message', { version: theme.version }),
+      message: on && sharing.length > 0 ? (
+        <div className="space-y-3">
+          <p>{t('site.store.trust.confirmOn.message', { version: theme.version })}</p>
+          <ShareConsoleWarning site={{ scriptsShareConsole: true }}>
+            <span className="mt-1 flex flex-col items-start gap-0.5">
+              {sharing.map(s => <button key={s.id} type="button" className={`${LINK} font-medium`} onClick={() => navigate(navPath(s.id, 'address'))}>{t('site.share.link')}{sharing.length > 1 ? ` · ${s.name}` : ''}</button>)}
+            </span>
+          </ShareConsoleWarning>
+        </div>
+      ) : t(on ? 'site.store.trust.confirmOn.message' : 'site.store.trust.confirmOff.message', { version: theme.version }),
       confirmLabel: t(on ? 'site.store.trust.confirmOn.confirm' : 'site.store.trust.confirmOff.confirm'),
       tone: on ? 'danger' : undefined,
     });

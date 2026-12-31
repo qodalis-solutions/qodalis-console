@@ -78,6 +78,10 @@ export interface Site {
   revision: number;
   /** The server says the live pages are out of date though no page changed (a text, setting, script, menu or shared part changed after the live version was built). Absent on a server that does not say. */
   rebuildNeeded?: boolean;
+  /** Keep the Console off the site's own addresses: they answer only the site (needs a host of its own). Absent on a server without it. */
+  isolateHost?: boolean;
+  /** Live pages run scripts without the sandbox on an address that also serves the Console: a script there acts as the signed-in administrator who visits. Absent: the server does not say. */
+  scriptsShareConsole?: boolean;
   createdAt: string;
   updatedAt: string;
   pageCount: number;

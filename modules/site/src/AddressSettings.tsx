@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { FormField, Spinner, useApi, useConfirm, useConsole, useForm, useUnsavedChanges } from '@qodalis/console-kit';
-import { getSite, isCode, updateSite, type Site, type SiteInfo } from './api';
+import { FormField, Spinner, Switch, useApi, useConfirm, useConsole, useForm, useUnsavedChanges } from '@qodalis/console-kit';
+import { errorBody, getSite, isCode, updateSite, type Site, type SiteInfo } from './api';
 import { publishSite, type PublishStep } from './publish';
 import { hasField, useErrorText } from './errors';
 import { useI18n, type MessageKey } from './i18n';
@@ -9,6 +9,7 @@ import { addressBody, publicBase, sameAddress, siteAddresses, valueOf, type Addr
 import { addressChanges, validateBaseUrl } from './settingsView';
 import { addressProblem, useAddressCheck } from './useAddressCheck';
 import { Screen, Section } from './layout';
+import ShareConsoleWarning from './ShareConsoleWarning';
 import type { TabProps } from './SitePanel';
 import { BUTTON, INPUT, LINK } from './ui';
 import { Collapsible, SaveBar } from './uiParts';
@@ -19,6 +20,8 @@ type AddressForm = {
   baseUrl: string;
   /** What stops a save, set from the check (`''`: nothing). */
   problem: string;
+  /** Keep the Console off the site's own addresses (needs a host of its own). */
+  isolateHost: boolean;
 };
 
 const origin = () => (typeof window === 'undefined' ? '' : window.location.origin);
@@ -31,6 +34,7 @@ export default function AddressSettings({ site, info, can, reloadSite }: TabProp
   return (
     <Screen width="form">
     <Section title={t('site.nav.address')} description={t('site.settings.addressHint')} settings>
+      <ShareConsoleWarning site={saved} className="mb-3" />
       {can.admin ? <AddressEditor site={saved} info={info} onSaved={(next, reload) => { setSaved(next); if (reload) reloadSite(); }} /> : <AddressReadOnly site={saved} />}
     </Section>
     </Screen>
@@ -47,7 +51,7 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
   const [advancedOpen, setAdvancedOpen] = useState(site.baseUrl !== '');
   /** A server that cannot render keeps the old version after a move: the Console builds the site again; `step` while it works, `failed` with its text when it did not work. */
   const [rebuild, setRebuild] = useState<{ step: PublishStep | 'working' | null; failed: string | null }>({ step: null, failed: null });
-  const initial = (s: Site): AddressForm => ({ address: valueOf(s), baseUrl: s.baseUrl, problem: '' });
+  const initial = (s: Site): AddressForm => ({ address: valueOf(s), baseUrl: s.baseUrl, problem: '', isolateHost: s.isolateHost === true });
   const form = useForm<AddressForm>({
     initial: initial(site),
     rules: {
@@ -82,7 +86,9 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
   };
 
   const save = async (values: AddressForm) => {
-    const changes = addressChanges(site, addressBody(values.address), changingPublic ? values.baseUrl : '');
+    // a site without a host of its own cannot keep the Console off it: the switch is off then
+    const isolate = addressBody(values.address).hosts.length > 0 && values.isolateHost;
+    const changes = addressChanges(site, addressBody(values.address), changingPublic ? values.baseUrl : '', isolate);
     if (Object.keys(changes).length === 0) return;
     if ('pathPrefix' in changes || 'hosts' in changes) {
       const was = siteAddresses(site, origin());
@@ -115,20 +121,33 @@ function AddressEditor({ site, info, onSaved }: { site: Site; info: SiteInfo; on
       onSaved(updated, !updated.rebuildNeeded);
       if (updated.rebuildNeeded) await rebuildHere();
     } catch (err) {
+      if (isCode(err, 'would_lock_out', 409)) return void form.setSubmitError(t('site.address.isolate.lockout'));
       if (isCode(err, 'address_taken')) {
         form.setSubmitError(t('site.sites.error.addressTaken'));
         return;
       }
+      if (errorBody(err)?.field === 'isolateHost') return void form.setSubmitError(t('site.address.isolate.noHost'));
       if (hasField(err)) throw err;
       return void form.setSubmitError(errorText(err));
     }
   };
 
+  const hasHost = next.hosts.length > 0;
   const derived = publicBase({ ...site, baseUrl: '', ...addressBody(form.values.address) }, origin());
   return (
     <form id={form.formId} onSubmit={form.handleSubmit(save)} noValidate className="space-y-4">
       <AddressControl value={form.values.address} onChange={address => form.setValue('address', address)} state={state} saved={current} />
       {moving && site.activeVersionId !== null && <p role="note" className="text-xs text-warning">{t('site.address.movingNote')}</p>}
+      <div className="space-y-1">
+        <Switch
+          label={t('site.address.isolate.label')}
+          checked={hasHost && form.values.isolateHost}
+          disabled={!hasHost}
+          title={hasHost ? undefined : t('site.address.isolate.noHost')}
+          onChange={on => form.setValue('isolateHost', on)}
+        />
+        <p className="pl-11 text-xs text-muted">{hasHost ? t('site.address.isolate.hint') : t('site.address.isolate.noHost')}</p>
+      </div>
       <Collapsible title={t('site.settings.advanced')} open={advancedOpen} onToggle={setAdvancedOpen}>
         <div className="space-y-2">
           <div className="text-xs text-muted">{t('site.settings.baseUrl')}</div>

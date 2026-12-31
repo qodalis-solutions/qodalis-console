@@ -125,6 +125,8 @@ export interface Options {
   explorerSources?: Array<{ name: string; kind?: string; readOnly?: boolean; description: string }>;
   /** True: the caller lacks `site:admin`, so `PUT /sites/{id}` with `dataCollections` and every data set route answer 403 `forbidden`. */
   adminOnlyDataCollections?: boolean;
+  /** What a `PUT /sites/{id}` that sets `isolateHost: true` answers instead of saving (`would_lock_out` is 409, `no_host` 400 with the field). */
+  isolateRefusal?: 'would_lock_out' | 'no_host';
   /** Data explorer sources the account may not query: create, update and test with one answer 403 `forbidden`. */
   forbiddenSources?: string[];
   /** The media routes answer 503 `files_unavailable` (no file service). */
@@ -542,6 +544,8 @@ export function siteServer(options: Options = {}) {
       if (!found) return gone();
       if (method === 'GET') return json(found);
       if (method === 'PUT') {
+        if (b.isolateHost === true && options.isolateRefusal === 'would_lock_out') return json({ error: 'lock out', code: 'would_lock_out' }, 409);
+        if (b.isolateHost === true && options.isolateRefusal === 'no_host') return json({ error: 'needs a host', code: 'invalid', field: 'isolateHost' }, 400);
         if (b.dataCollections !== undefined) {
           if (options.adminOnlyDataCollections) return forbidden('dataCollections');
           const list = b.dataCollections;

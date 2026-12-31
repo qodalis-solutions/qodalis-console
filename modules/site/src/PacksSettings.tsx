@@ -5,13 +5,14 @@ import { useI18n } from './i18n';
 import { ListTable, NameCell, Screen, SectionHeader } from './layout';
 import { getBlockPacks, runsScripts, setBlockPackDisabled, type BlockPackItem } from './packsApi';
 import type { TabProps } from './SitePanel';
+import ShareConsoleWarning from './ShareConsoleWarning';
 import { CARD, Trunc } from './ui';
 
 /**
  * Settings → Plugin blocks: the block packs other plugins gave the builder (the Weather block, say): the pack, its plugin, how many blocks, and a badge when its blocks run a script for visitors.
  * Read-only; a switch appears for a pack when the server offers one (`disabled` in its item).
  */
-export default function PacksSettings({ can }: TabProps) {
+export default function PacksSettings({ can, site, open }: TabProps) {
   const { t } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
@@ -40,6 +41,7 @@ export default function PacksSettings({ can }: TabProps) {
     <Screen width="list">
       <section aria-label={t('site.nav.packs')} className={`${CARD} space-y-4 p-5`}>
         <SectionHeader title={t('site.nav.packs')} description={t('site.packs.hint')} />
+        <ShareConsoleWarning site={site} onOpen={() => open('address')} />
         {!can.admin && list.data.items.some(p => typeof p.disabled === 'boolean') && <p role="note" data-testid="packs-readonly" className="rounded-lg bg-warning/10 px-3 py-2 text-xs text-warning">{t('site.packs.needsAdmin')}</p>}
         <ListTable
           data={list.data.items}

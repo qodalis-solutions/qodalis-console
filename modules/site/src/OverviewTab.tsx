@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Badge, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import { getAllForms, getMedia, getPage, type SiteVersion } from './api';
 import { useI18n } from './i18n';
+import ShareConsoleWarning from './ShareConsoleWarning';
 import { siteState, type SiteState } from './addressView';
 import { nextSteps, stepTarget, stepsOpen, type NextStep, type StepId } from './overviewView';
 import { designPath, editorPath, partEditorUrl } from './siteView';
@@ -76,6 +77,7 @@ export default function OverviewTab({ site, can, status, open, publish, go }: Ta
   return (
     <Screen width="list" gap="sections">
       <MaintenanceBanner site={site} can={can} open={open} />
+      <ShareConsoleWarning site={site} short onOpen={() => open('address')} />
       <StatusBand
         label={t('site.overview.status')}
         state={state}

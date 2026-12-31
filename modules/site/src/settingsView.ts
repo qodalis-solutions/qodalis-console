@@ -111,8 +111,9 @@ export function siteChanges(site: Site, values: SiteForm): SiteInput {
 }
 
 /** The fields of the Address section that differ from the site (`site:admin` fields only): the address of the control, and the public address ('' = derived). */
-export function addressChanges(site: Site, address: { pathPrefix: string; hosts: string[] }, baseUrl: string): SiteInput {
+export function addressChanges(site: Site, address: { pathPrefix: string; hosts: string[] }, baseUrl: string, isolateHost?: boolean): SiteInput {
   const out: SiteInput = {};
+  if (isolateHost !== undefined && isolateHost !== (site.isolateHost === true)) out.isolateHost = isolateHost;
   if (address.pathPrefix !== site.pathPrefix) out.pathPrefix = address.pathPrefix;
   if (address.hosts.join('\n') !== site.hosts.join('\n')) out.hosts = address.hosts;
   if (baseUrl.trim() !== site.baseUrl) out.baseUrl = baseUrl.trim();
