@@ -107,5 +107,6 @@ const en = {
   "approval.wants": "The assistant wants to run",
   "approval.runAnyway": "Run anyway",
   "approval.addReason": "Add a reason",
+  "composer.hint": "Enter to send, Shift+Enter for a new line",
 };
 export default en;

@@ -107,5 +107,6 @@ const ru = {
   "approval.wants": "Ассистент хочет выполнить",
   "approval.runAnyway": "Всё равно выполнить",
   "approval.addReason": "Добавить причину",
+  "composer.hint": "Enter — отправить, Shift+Enter — новая строка",
 };
 export default ru;

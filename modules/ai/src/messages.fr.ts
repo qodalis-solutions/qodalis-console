@@ -107,5 +107,6 @@ const fr = {
   "approval.wants": "L’assistant veut exécuter",
   "approval.runAnyway": "Exécuter quand même",
   "approval.addReason": "Ajouter un motif",
+  "composer.hint": "Entrée pour envoyer, Maj+Entrée pour un retour à la ligne",
 };
 export default fr;

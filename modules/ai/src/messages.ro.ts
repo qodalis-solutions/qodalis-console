@@ -107,5 +107,6 @@ const ro = {
   "approval.wants": "Asistentul vrea să execute",
   "approval.runAnyway": "Rulează oricum",
   "approval.addReason": "Adaugă un motiv",
+  "composer.hint": "Enter pentru a trimite, Shift+Enter pentru o linie nouă",
 };
 export default ro;

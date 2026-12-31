@@ -107,5 +107,6 @@ const ja = {
   "approval.wants": "アシスタントが実行しようとしています:",
   "approval.runAnyway": "それでも実行",
   "approval.addReason": "理由を追加",
+  "composer.hint": "Enterで送信、Shift+Enterで改行",
 };
 export default ja;

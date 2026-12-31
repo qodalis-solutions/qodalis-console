@@ -107,5 +107,6 @@ const zh = {
   "approval.wants": "助手想要运行",
   "approval.runAnyway": "仍然运行",
   "approval.addReason": "添加原因",
+  "composer.hint": "按 Enter 发送,Shift+Enter 换行",
 };
 export default zh;

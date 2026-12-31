@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
-import { INPUT_CLASS, BUTTON_CLASS, PRIMARY_BUTTON_CLASS, SubmitButton, required, useForm } from '@qodalis/console-kit';
+import { useEffect, useRef, useState } from 'react';
+import { INPUT_CLASS, BUTTON_CLASS, PRIMARY_BUTTON_CLASS, required, useForm } from '@qodalis/console-kit';
+import { PaperclipIcon, SendIcon, StopIcon } from './icons';
 import type { Attachment, Capabilities, MessageContext } from './api';
 import { useI18n } from './i18n';
 
@@ -20,6 +21,8 @@ function readBase64(file: File): Promise<string> {
 /**
  * The message field of the panel: text (Enter sends, Shift+Enter breaks the line), the page the person is on as a chip they can remove,
  * attached files (only when the model reads images or files) and Send, which is disabled while the message is empty and becomes Stop while a turn runs.
+ * The field grows with its text up to about eight rows. Send is a plain button, not the kit's `SubmitButton`: that one explains a disabled state
+ * with "Fill in: Message", noise in a chat.
  */
 export default function Composer({
   running, disabled = false, capabilities, chip, onRemoveChip, onSend, onStop,
@@ -40,6 +43,14 @@ export default function Composer({
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const text = form.values.text;
+  useEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
   const images = capabilities?.images === true;
   const files = capabilities?.files === true;
   // A model without file support still gets a text file (the server puts it into the message as text)
@@ -92,34 +103,40 @@ export default function Composer({
         </ul>
       )}
       <textarea
+        ref={field}
         disabled={disabled}
         {...form.field('text')}
         aria-label={t('message')}
         placeholder={t('message.placeholder')}
-        rows={2}
+        rows={1}
+        style={{ maxHeight: '10rem' }}
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             if (form.valid && !running && !disabled && !form.saving) void submit();
           }
         }}
-        className={`${INPUT_CLASS} resize-none`}
+        className={`${INPUT_CLASS} resize-none overflow-y-auto`}
       />
       {problem && <p role="alert" className="text-xs text-error">{problem}</p>}
       <div className="flex items-center gap-2">
         {(images || files) && (
           <>
             <input ref={picker} type="file" multiple accept={accept} aria-label={t('attach')} className="sr-only" tabIndex={-1} onChange={e => { void attach(e.target.files); e.target.value = ''; }} />
-            <button type="button" onClick={() => picker.current?.click()} title={t('attach.button')} aria-label={t('attach.button')} className={BUTTON_CLASS}>
-              <span aria-hidden>📎</span>
+            <button type="button" onClick={() => picker.current?.click()} title={t('attach.button')} aria-label={t('attach.button')} className="shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-control hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <PaperclipIcon />
             </button>
           </>
         )}
-        <span className="flex-1" />
+        <span className="min-w-0 flex-1 truncate text-[11px] text-subtle">{t('composer.hint')}</span>
         {running ? (
-          <button type="button" onClick={onStop} className={PRIMARY_BUTTON_CLASS}>{t('stop')}</button>
+          <button type="button" onClick={onStop} className={`${BUTTON_CLASS} inline-flex items-center gap-1.5 border border-border bg-transparent`}>
+            <StopIcon width={12} height={12} />{t('stop')}
+          </button>
         ) : (
-          <SubmitButton form={form} savingLabel={t('sending')} labels={{ text: t('message') }} className={PRIMARY_BUTTON_CLASS} disabled={disabled}>{t('send')}</SubmitButton>
+          <button type="submit" form={form.formId} disabled={!form.valid || form.saving || disabled} className={`${PRIMARY_BUTTON_CLASS} inline-flex items-center gap-1.5`}>
+            {form.saving ? t('sending') : <>{t('send')}<SendIcon width={12} height={12} /></>}
+          </button>
         )}
       </div>
     </form>

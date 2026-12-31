@@ -107,5 +107,6 @@ const de = {
   "approval.wants": "Der Assistent möchte ausführen:",
   "approval.runAnyway": "Trotzdem ausführen",
   "approval.addReason": "Grund angeben",
+  "composer.hint": "Enter zum Senden, Umschalt+Enter für eine neue Zeile",
 };
 export default de;
