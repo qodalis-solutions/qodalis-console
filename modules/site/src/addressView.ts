@@ -55,7 +55,7 @@ export function readableHost(host: string): string {
 export function asciiHost(text: string): string {
   const host = text.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '');
   if (!host) return '';
-  if (/^[\x00-\x7f]*$/.test(host)) return host;
+  if ([...host].every(ch => ch.charCodeAt(0) < 128)) return host;
   try {
     return new URL(`http://${host}`).hostname;
   } catch {

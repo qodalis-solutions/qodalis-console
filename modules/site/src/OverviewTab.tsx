@@ -7,12 +7,11 @@ import { siteState, type SiteState } from './addressView';
 import { nextSteps, stepTarget, stepsOpen, type NextStep, type StepId } from './overviewView';
 import { designPath, editorPath, partEditorUrl } from './siteView';
 import { navPatch, navPath, type NavId } from './siteNav';
-import { relativeTime } from './timeView';
 import { knownWarning } from './warningsView';
 import { Icon, type IconName } from './icons';
 import { BUTTON, CARD, LINK, PRIMARY_BUTTON } from './ui';
 import { type TabProps } from './SitePanel';
-import { Screen } from './layout';
+import { Screen, useRelative } from './layout';
 import { MaintenanceBanner } from './MaintenanceSettings';
 
 const hiddenKey = (siteId: string) => `qd.site.${siteId}.nextStepsHidden`;
@@ -41,7 +40,7 @@ function useStoredFlag(key: string): [boolean, (on: boolean) => void] {
 
 /** The Overview: the state of the site as a band, what to do next, what changed, quick actions, the site in numbers and the build warnings of the newest version. */
 export default function OverviewTab({ site, can, status, open, publish, go }: TabProps) {
-  const { t, formatDate, locale } = useI18n();
+  const { t, formatDate } = useI18n();
   const api = useApi();
   const { navigate } = useConsole();
   const state = siteState(site, status.changed.length);
@@ -53,7 +52,7 @@ export default function OverviewTab({ site, can, status, open, publish, go }: Ta
   const [hidden, setHidden] = useStoredFlag(hiddenKey(site.id));
   const version = status.version;
   const published = (status.pages ?? []).filter(p => p.state === 'published' || p.state === 'changed').length;
-  const when = (iso: string) => relativeTime(iso, Date.now(), locale, t('site.time.justNow')) ?? formatDate(iso);
+  const when = useRelative();
   const goStep = (id: StepId) => {
     const target = stepTarget(id);
     if (target === 'editor') navigate(editorPath(site.id, site.homePageId));

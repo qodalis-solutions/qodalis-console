@@ -84,6 +84,12 @@ export function useRelative() {
   return (iso: string) => relativeTime(iso, Date.now(), locale, t('site.time.justNow')) ?? formatDate(iso);
 }
 
+/** The relative time with no fallback text: null when the date is older than a year (the caller shows the date itself). */
+export function useRelativeOrNull() {
+  const { locale } = useI18n();
+  return (iso: string) => relativeTime(iso, Date.now(), locale);
+}
+
 export function RelTime({ iso, className = 'text-xs text-muted whitespace-nowrap' }: { iso: string; className?: string }) {
   const { formatDate } = useI18n();
   const ago = useRelative();

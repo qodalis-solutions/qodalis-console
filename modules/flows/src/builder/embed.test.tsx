@@ -1,14 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { chooseOption, chooseOptions, fakeConsole, json, mountExtension } from '@qodalis/console-kit/testing';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fakeConsole, mountExtension } from '@qodalis/console-kit/testing';
 import type { ConsoleExtension } from '@qodalis/console-kit';
 import extension from '../index';
-import { CATALOG, WITH_CHOICES, CUSTOM_ACTION, GONE_STEP, HUMAN_TASK, JOBS_TRIGGER, MESSAGING_SEND, NEW_BLOCKS, PLUGIN_BLOCKS, TASK_STEPS } from '../test/catalog';
-import { FLOWS, detailOf, flow, flowsServer, sampleDefinition, type Options } from '../test/fixtures';
-import type { FlowDefinition } from '../types';
+import { FLOWS, flow, flowsServer, type Options } from '../test/fixtures';
 import type { CanvasProps } from './Canvas';
-import { portsOf } from './definition';
 
 // React Flow is covered by canvas.test.tsx: here the canvas is a list of nodes and edges that exposes its callbacks
 const posted: Array<Record<string, unknown>> = [];
@@ -35,7 +32,6 @@ vi.mock('./Canvas', () => ({
     );
   },
 }));
-const canvas = () => (globalThis as unknown as { __canvas: CanvasProps }).__canvas;
 
 const module = extension as ConsoleExtension;
 let unmount: (() => void) | undefined;

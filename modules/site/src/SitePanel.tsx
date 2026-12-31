@@ -84,7 +84,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
   const [publishing, setPublishing] = useState(false);
   // Whether the live pages are out of date (`rebuildNeeded`) is the server's to say, after any save: the site is read again (quietly) when a screen tells the pickers something changed, when the section changes and when the window is shown again
   const refreshSite = useRef(site.refresh);
-  refreshSite.current = site.refresh;
+  useEffect(() => { refreshSite.current = site.refresh; });
   const section = `${params.get('tab') ?? ''}/${params.get('section') ?? ''}`;
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

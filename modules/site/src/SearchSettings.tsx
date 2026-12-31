@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncedState } from './hooks';
 import { Switch, useApi, useConsole, useForm, useUnsavedChanges } from '@qodalis/console-kit';
 import { updateSite, type Site } from './api';
 import { useErrorText } from './errors';
@@ -16,8 +16,7 @@ export default function SearchSettings({ site, can, reloadSite }: TabProps) {
   const api = useApi();
   const errorText = useErrorText();
   const { notify } = useConsole();
-  const [saved, setSaved] = useState<Site>(site);
-  useEffect(() => setSaved(site), [site]);
+  const [saved, setSaved] = useSyncedState<Site>(site);
   const form = useForm<{ indexable: boolean }>({ initial: { indexable: saved.indexable } });
   useUnsavedChanges(can.admin && form.dirty);
   const origin = typeof window === 'undefined' ? '' : window.location.origin;

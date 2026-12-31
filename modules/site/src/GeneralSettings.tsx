@@ -1,5 +1,6 @@
 import MaintenanceSettings from './MaintenanceSettings';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useSyncedState } from './hooks';
 import { FormField, SelectField, maxLength, required, useApi, useAsync, useConsole, useForm, useUnsavedChanges } from '@qodalis/console-kit';
 import { getAllMenus, updateSite, type Site } from './api';
 import { useI18n, type MessageKey } from './i18n';
@@ -18,8 +19,7 @@ export default function GeneralSettings({ site, can, reloadSite, open }: TabProp
   const { notify } = useConsole();
   const editable = can.design;
   // The site as last saved: the base of what "changed" means (the prop follows after reloadSite)
-  const [saved, setSaved] = useState<Site>(site);
-  useEffect(() => setSaved(site), [site]);
+  const [saved, setSaved] = useSyncedState<Site>(site);
   const builtIn = usesBuiltInChrome(saved);
   const menus = useAsync(() => (builtIn ? getAllMenus(api, saved.id) : Promise.resolve([])), [api, saved.id, builtIn]);
   const problem = (code: SettingsProblem | null) => (code ? t(`site.settings.problem.${code}` as MessageKey) : null);

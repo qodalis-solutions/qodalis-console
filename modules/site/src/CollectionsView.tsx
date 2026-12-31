@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useSyncedState } from './hooks';
 import { Badge, EmptyState, ErrorState, Modal, Pagination, SkeletonTable, SkeletonText, Switch, useApi, useAsync, useClampPage, useConsole, useQueryPaging } from '@qodalis/console-kit';
 import { invalidateSiteData } from './pickers/data';
 import { errorBody, isCode, getAllDataCollections, getDataCollections, getSampleRows, updateSite, type DataCollection, type SampleRows, type Site } from './api';
@@ -22,12 +23,8 @@ export default function CollectionsView({ site, can, reloadSite, version = 0 }: 
   // Every collection id the server offers, to find the allowed ones that nothing offers any more
   const everything = useAsync(() => getAllDataCollections(api, site.id), [api, site.id, version]);
   // The allowed list and the site revision as last known: they follow the site whenever it is read again (another admin or a command may have changed the list), and a save sends the revision it is based on
-  const [allowed, setAllowed] = useState<string[]>(site.dataCollections);
-  const [revision, setRevision] = useState(site.revision);
-  useEffect(() => {
-    setAllowed(site.dataCollections);
-    setRevision(site.revision);
-  }, [site.dataCollections, site.revision]);
+  const [allowed, setAllowed] = useSyncedState<string[]>(site.dataCollections);
+  const [revision, setRevision] = useSyncedState(site.revision);
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [preview, setPreview] = useState<DataCollection | { id: string; label: string } | null>(null);

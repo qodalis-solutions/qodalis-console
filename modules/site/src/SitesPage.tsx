@@ -9,13 +9,12 @@ import { abilities, sitePath } from './siteView';
 import { navPath } from './siteNav';
 import GuessedAddress from './GuessedAddress';
 import { addressGuessed, siteState, tidyAddress, visitUrl } from './addressView';
-import { relativeTime } from './timeView';
 import { DeleteDialog } from './DangerZone';
 import NewSiteDialog from './NewSiteDialog';
 import { StateBadge } from './SitePanel';
 import ThemesPage from './ThemesPage';
 import { SitesTabs } from './SitesTabs';
-import { Screen } from './layout';
+import { Screen, useRelative } from './layout';
 import { BUTTON, CARD, LINK, PRIMARY_BUTTON } from './ui';
 import { Icon } from './icons';
 import { useSiteData } from './pickers/data';
@@ -159,6 +158,7 @@ function languageName(code: string, locale: string): string {
 /** One site: a band in its theme colour with the favicon or the initial, its name and state, its address, a meta line, and the actions in a footer row; the card opens the site. */
 function SiteCard({ site, canAdmin, onOpen, onSettings, onAddress, onDelete }: { site: Site; canAdmin: boolean; onOpen: () => void; onSettings: () => void; onAddress: () => void; onDelete: () => void }) {
   const { t, formatDate, locale } = useI18n();
+  const relative = useRelative();
   const api = useApi();
   const live = site.activeVersionId !== null;
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
@@ -168,7 +168,7 @@ function SiteCard({ site, canAdmin, onOpen, onSettings, onAddress, onDelete }: {
   const changed = useAsync(() => (live ? getPages(api, site.id, { state: 'changed', page: 1, size: 1 }) : Promise.resolve(null)), [api, site.id, site.activeVersionId, site.revision]);
   const state = siteState(site, changed.data?.total ?? 0);
   const newest = version.data?.items[0];
-  const when = newest ? relativeTime(newest.createdAt, Date.now(), locale, t('site.time.justNow')) ?? formatDate(newest.createdAt) : null;
+  const when = newest ? relative(newest.createdAt) : null;
   const primary = site.theme?.colors?.primary;
   const onPrimary = site.theme?.colors?.primaryText;
   const band = primary && HEX.test(primary) ? { backgroundColor: primary, color: onPrimary && HEX.test(onPrimary) ? onPrimary : 'var(--color-on-primary)' } : undefined;

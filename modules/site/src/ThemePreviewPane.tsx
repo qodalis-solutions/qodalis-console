@@ -21,23 +21,26 @@ export default function ThemePreviewPane({ source, scheme, height = 560, toolbar
   const api = useApi();
   const errorText = useErrorText();
   const [mode, setMode] = useState<PreviewMode>('light');
-  const [state, setState] = useState<{ preview: ThemePreview } | { error: string } | null>(null);
+  const [result, setResult] = useState<{ run: string; outcome: { preview: ThemePreview } | { error: string } } | null>(null);
   const [again, setAgain] = useState(0);
   const key = source.kind === 'site' ? `s:${source.siteId}:${source.themeId ?? ''}:${source.pageId ?? ''}` : `t:${source.themeId}:${source.page}`;
 
+  // The result belongs to the run (source, scheme, mode, retry) that made it: any other run shows the loading state until its own result arrives
+  const run = `${key}|${scheme ?? ''}|${mode}|${again}`;
+  const state = result && result.run === run ? result.outcome : null;
+
   useEffect(() => {
     let live = true;
-    setState(null);
     void (async () => {
       try {
         const preview = source.kind === 'theme'
           ? await previewTheme(api, source.themeId, { page: source.page, scheme, mode })
           : await previewSite(api, source.siteId, { pageId: source.pageId ?? (await getSite(api, source.siteId)).homePageId, themeId: source.themeId, scheme, mode });
         if (!live) return;
-        setState({ preview });
+        setResult({ run, outcome: { preview } });
         onLoaded?.(preview);
       } catch (err) {
-        if (live) setState({ error: errorText(err) });
+        if (live) setResult({ run, outcome: { error: errorText(err) } });
       }
     })();
     return () => {

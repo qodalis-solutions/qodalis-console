@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSyncedState } from './hooks';
 import { FormField, Spinner, Switch, useApi, useConfirm, useConsole, useForm, useUnsavedChanges } from '@qodalis/console-kit';
 import { errorBody, getSite, isCode, updateSite, type Site, type SiteInfo } from './api';
 import { publishSite, type PublishStep } from './publish';
@@ -29,8 +30,7 @@ const origin = () => (typeof window === 'undefined' ? '' : window.location.origi
 /** Settings → Address: where the site is served (the guided control with its check), and under Advanced the public address. */
 export default function AddressSettings({ site, info, can, reloadSite }: TabProps) {
   const { t } = useI18n();
-  const [saved, setSaved] = useState<Site>(site);
-  useEffect(() => setSaved(site), [site]);
+  const [saved, setSaved] = useSyncedState<Site>(site);
   return (
     <Screen width="form">
     <Section title={t('site.nav.address')} description={t('site.settings.addressHint')} settings>

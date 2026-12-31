@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json } from '@qodalis/console-kit/testing';
-import { pickRowAction, rowMenuItem, rowOf } from './test/rowMenu';
+import { pickRowAction, rowOf } from './test/rowMenu';
 import { renderSite, unmountSite } from './test/mount';
 import { redirect } from './test/server';
 

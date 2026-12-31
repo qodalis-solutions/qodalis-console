@@ -19,10 +19,9 @@ import PublishDialog from './PublishDialog';
 import { publishSite } from './publish';
 import { editorPath, isLive } from './siteView';
 import { pageHref } from './addressView';
-import { relativeTime } from './timeView';
 import type { TabProps } from './SitePanel';
 import { BUTTON, INPUT, LINK, PRIMARY_BUTTON, RowActions } from './ui';
-import { ListToolbar, Screen } from './layout';
+import { ListToolbar, Screen, useRelativeOrNull } from './layout';
 
 const ROOT = '@root';
 /** An error for the confirm dialog to show (its message) that keeps the original as its cause. */
@@ -40,7 +39,8 @@ type Dialog =
  * move, duplicate, delete, publish and unpublish.
  */
 export default function PagesTab({ site, info, can, params, go, reloadSite, status, open: openSection }: TabProps) {
-  const { t, formatDate, locale } = useI18n();
+  const { t, formatDate } = useI18n();
+  const relative = useRelativeOrNull();
   const errorText = useErrorText();
   const api = useApi();
   const { navigate, notify } = useConsole();
@@ -150,7 +150,7 @@ export default function PagesTab({ site, info, can, params, go, reloadSite, stat
   const toNode = (page: PageSummary, children: TreeNode[] | undefined): TreeNode => {
     const home = page.id === site.homePageId;
     const visible = isLive(site) && page.state !== 'draft' && !isItemPage(page);
-    const when = relativeTime(page.updatedAt, Date.now(), locale);
+    const when = relative(page.updatedAt);
     return {
       id: page.id,
       label: page.title || t('site.pages.home'),

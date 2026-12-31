@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { catalog, type PageDocument } from '@qodalis/site-engine';
 import { flatten } from '../model';
-import { box, docOf, leaf } from '../testing';
+import { docOf, leaf } from '../testing';
 import Canvas, { type CanvasActions } from './Canvas';
 import type { Rect } from './geometry';
 
