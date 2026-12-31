@@ -167,11 +167,11 @@ function PartShell({ site, part: initial, catalog: serverCatalog, can, bundle, b
   const context = useMemo(() => partContextOf(kind), [kind]);
   const ed = useEditor({ page: asPage, catalog: editCatalog, validationCatalog: catalog, refs, home: true, readOnly, context });
   const { page } = ed;
-  // The assistant changed something: the part is read again and replaces the editor, but never while it holds unsaved edits
+  // The assistant changed something: the part is read again and, when it differs from the part the editor shows now (saves included), replaces the editor, but never while it holds unsaved edits
   useLiveReload('site:*', () => {
     invalidateSiteData(site.id);
     refreshBundle();
-    void getPart(api, initial.id).then(next => { if (next.updatedAt !== initial.updatedAt) onReplaced(next); }, () => undefined);
+    void getPart(api, initial.id).then(next => { if (next.updatedAt !== page.updatedAt) onReplaced(next); }, () => undefined);
   }, { paused: ed.dirty });
 
   const [device, setDevice] = useState<Device>('desktop');

@@ -180,8 +180,8 @@ function EditorShell({ site, info, page: initialPage, catalog: serverCatalog, ca
   const { catalog, inspectors, packNames } = useMemo(() => applyBuilderExtensions(serverCatalog, extensions), [serverCatalog, extensions]);
   const ed = useEditor({ page: initialPage, catalog, refs, home, readOnly });
   const { page } = ed;
-  // What the person looks at, for the AI assistant: the page, with its site in the id (`<site>/<page>`)
-  usePageContext({ plugin: 'site', kind: 'page', id: `${site.id}/${initialPage.id}`, title: initialPage.title, data: { siteId: site.id, siteName: site.name, pageId: initialPage.id, path: initialPage.path } });
+  // What the person looks at, for the AI assistant: the page by its own id (the id every tool takes); the site is in the data
+  usePageContext({ plugin: 'site', kind: 'page', id: initialPage.id, title: initialPage.title, data: { siteId: site.id, siteName: site.name, pageId: initialPage.id, path: initialPage.path } });
   // The assistant changed something: the page is read again and replaces the editor, but never while it holds unsaved edits (the reload waits until they are saved or undone)
   useLiveReload('site:*', () => {
     invalidateSiteData(site.id);
