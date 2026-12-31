@@ -49,6 +49,12 @@ export function invalidateSiteData(siteId: string, kind?: SiteDataKind): void {
   }
 }
 
+/** Calls `fn` whenever something that feeds a site's pages was saved through a screen that tells the pickers (a media upload, a part, a form, a text...). Returns the unsubscribe. */
+export function onSiteDataChange(fn: (siteId: string, kind: SiteDataKind) => void): () => void {
+  listeners.add(fn);
+  return () => void listeners.delete(fn);
+}
+
 type Loader<K extends SiteDataKind> = () => Promise<SiteData[K]>;
 
 /** The cached list, or the request already in flight, or a new request. */

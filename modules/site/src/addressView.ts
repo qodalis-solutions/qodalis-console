@@ -132,12 +132,13 @@ export function pageHref(site: Pick<Site, 'pathPrefix' | 'hosts' | 'baseUrl'>, p
   return path === '/' ? `${base}/` : `${base}${path}`;
 }
 
-export type SiteState = 'live' | 'never' | 'changes';
+export type SiteState = 'live' | 'never' | 'changes' | 'waiting';
 
-/** Live (published, nothing changed since), never published, or published with pages changed since. */
-export function siteState(site: Pick<Site, 'activeVersionId'>, changedPages: number): SiteState {
+/** Live (published, nothing changed since), never published, published with pages changed since, or live but out of date (the server says a rebuild is needed though no page changed). */
+export function siteState(site: Pick<Site, 'activeVersionId' | 'rebuildNeeded'>, changedPages: number): SiteState {
   if (site.activeVersionId === null) return 'never';
-  return changedPages > 0 ? 'changes' : 'live';
+  if (changedPages > 0) return 'changes';
+  return site.rebuildNeeded === true ? 'waiting' : 'live';
 }
 
 export interface LocalProblems {

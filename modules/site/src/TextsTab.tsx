@@ -31,7 +31,7 @@ export default function TextsTab({ site, info, can, status, reloadSite }: TabPro
   const removeNow = async (text: SiteText, force: boolean) => {
     await deleteText(api, site.id, text.name, force);
     notify(t('site.texts.removed', { name: text.name }), 'success');
-    void list.refresh();
+    void list.refresh(); reloadSite();
   };
   // A text a page or a shared block still shows is not removed by a plain click: the confirmation lists where, and "Remove anyway" keeps the words on those pages
   const removeUsed = (text: SiteText, usedBy: SiteText['usedBy']) =>
@@ -128,7 +128,7 @@ export default function TextsTab({ site, info, can, status, reloadSite }: TabPro
             setTarget(null);
             // Live after a publish (the server could not or need not rebuild): a line with Publish now stays until it is done; the others say it in a notice
             if (needsPublish(saved)) setAwaiting(saved.name); else { setAwaiting(null); notify(savedNotice(saved, t), 'success'); }
-            void list.refresh();
+            void list.refresh(); reloadSite();
           }}
         />
       )}

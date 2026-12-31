@@ -249,3 +249,48 @@ describe('what a saved text says about the live site', () => {
     expect(notices(live).join()).toContain('live');
   });
 });
+
+describe('live, but out of date (the server says rebuildNeeded)', () => {
+  const live = (extra: Record<string, unknown> = {}) => site('s1', { homePageId: 'p1', activeVersionId: 'v1', ...extra });
+  const pages = () => [page('p1', { state: 'published', title: 'Home', slug: '', path: '/' })];
+
+  it('the Overview band, the header badge and the Publish button say so, with Publish now opening the dialog', async () => {
+    await renderSite('/s1', { sites: [live({ rebuildNeeded: true })], pages: pages() }, ALL);
+    const band = await screen.findByRole('region', { name: 'Status' });
+    expect(within(band).getByText('Live, but out of date: changes are waiting to be published')).toBeTruthy();
+    expect(screen.getAllByText('Live · changes waiting').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('header-waiting').textContent).toBe('Live, but out of date: changes are waiting to be published');
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: /Publish/ }).querySelector('[role="img"]')).toBeTruthy();
+    fireEvent.click(within(band).getByRole('button', { name: 'Publish now' }));
+    expect(await screen.findByRole('dialog', { name: 'Publish site' })).toBeTruthy();
+  });
+
+  it('says plain "Live" when nothing waits, and offers no Publish now without site:publish', async () => {
+    await renderSite('/s1', { sites: [live()], pages: pages() }, ALL);
+    const band = await screen.findByRole('region', { name: 'Status' });
+    expect(within(band).queryByRole('button', { name: 'Publish now' })).toBeNull();
+    expect(screen.queryByTestId('header-waiting')).toBeNull();
+    unmountSite();
+    await renderSite('/s1', { sites: [live({ rebuildNeeded: true })], pages: pages() }, ['site:read']);
+    expect(within(await screen.findByRole('region', { name: 'Status' })).queryByRole('button', { name: 'Publish now' })).toBeNull();
+  });
+
+  it('the site list card shows the same chip', async () => {
+    await renderSite('/', { sites: [live({ rebuildNeeded: true })], pages: pages() }, ALL);
+    const card = (await screen.findByRole('button', { name: /^Open / })).closest('li') as HTMLElement;
+    expect(card.textContent).toContain('Live · changes waiting');
+  });
+
+  it('reads the site again after a text is saved, so the state appears without a reload', async () => {
+    const fake: TextsFake = { texts: { phone: '+1' }, saved: { live: false, reason: 'publish_needed' } };
+    const ctx = await open(fake);
+    const reads = () => ctx.site.calls.filter(c => c.method === 'GET' && /\/sites\/s1$/.test(c.path)).length;
+    await screen.findByRole('button', { name: 'phone' });
+    const before = reads();
+    fireEvent.click(screen.getByRole('button', { name: 'phone' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Text'), { target: { value: '+1 555' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save text' }));
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+});

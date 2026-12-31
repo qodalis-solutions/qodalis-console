@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, ErrorState, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import { getSite, type Site, type SiteInfo } from './api';
 import { probeFlows } from './flowsApi';
@@ -8,6 +8,7 @@ import { useI18n } from './i18n';
 import { abilities, type Abilities } from './siteView';
 import { navFromParams, navPatch, type NavId } from './siteNav';
 import { siteState, tidyAddress, visitUrl, type SiteState } from './addressView';
+import { onSiteDataChange } from './pickers/data';
 import { useSiteStatus, type SiteStatus } from './useSiteStatus';
 import { BUTTON, LINK, PRIMARY_BUTTON } from './ui';
 import { CopyButton } from './uiParts';
@@ -60,7 +61,7 @@ const origin = () => (typeof window === 'undefined' ? '' : window.location.origi
 
 export function StateBadge({ state }: { state: SiteState }) {
   const { t } = useI18n();
-  return <Badge variant={state === 'live' ? 'success' : state === 'changes' ? 'warning' : 'neutral'} dot>{t(`site.state.${state}`)}</Badge>;
+  return <Badge variant={state === 'live' ? 'success' : state === 'changes' || state === 'waiting' ? 'warning' : 'neutral'} dot>{t(`site.state.${state}`)}</Badge>;
 }
 
 /** One site (`/<site>?tab=…`): its header (name, state, address, Visit, Publish) and its sections in a grouped navigation. */
@@ -80,6 +81,23 @@ export default function SitePanel({ siteId }: { siteId: string }) {
   const info = useSiteInfo();
   const status = useSiteStatus(siteId);
   const [publishing, setPublishing] = useState(false);
+  // Whether the live pages are out of date (`rebuildNeeded`) is the server's to say, after any save: the site is read again (quietly) when a screen tells the pickers something changed, when the section changes and when the window is shown again
+  const refreshSite = useRef(site.refresh);
+  refreshSite.current = site.refresh;
+  const section = `${params.get('tab') ?? ''}/${params.get('section') ?? ''}`;
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const soon = () => { clearTimeout(timer); timer = setTimeout(() => void refreshSite.current(), 400); };
+    const off = onSiteDataChange(id => { if (id === siteId) soon(); });
+    const visible = () => { if (document.visibilityState === 'visible') soon(); };
+    document.addEventListener('visibilitychange', visible);
+    return () => { clearTimeout(timer); off(); document.removeEventListener('visibilitychange', visible); };
+  }, [siteId]);
+  const firstSection = useRef(true);
+  useEffect(() => {
+    if (firstSection.current) { firstSection.current = false; return; }
+    void refreshSite.current();
+  }, [section]);
 
   if (site.error) {
     return (
@@ -134,6 +152,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
               <CopyButton text={address} label={t('site.header.copy')} done={t('site.header.copied')} failed={t('site.header.copyFailed')} />
             </div>
             {status.changed.length > 0 && <p className="text-xs text-warning">{t('site.header.changes', { count: status.changed.length })}</p>}
+            {state === 'waiting' && <p data-testid="header-waiting" className="text-xs text-warning">{t('site.header.waiting')}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {live ? (
@@ -149,7 +168,7 @@ export default function SitePanel({ siteId }: { siteId: string }) {
               onClick={() => setPublishing(true)}
             >
               {t('site.header.publish')}
-              {status.changed.length > 0 && <span role="img" aria-label={t('site.header.dot')} className="w-1.5 h-1.5 rounded-full bg-current" />}
+              {(status.changed.length > 0 || state === 'waiting') && <span role="img" aria-label={t('site.header.dot')} className="w-1.5 h-1.5 rounded-full bg-current" />}
             </button>
           </div>
         </div>

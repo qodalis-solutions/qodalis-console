@@ -209,7 +209,7 @@ describe('the Overview', () => {
   it('says the known build warnings in plain words with the section that fixes them', async () => {
     const { fake } = await renderSite('/s1', { ...live, pages: [home({ state: 'published' })], versions: [version('v2', 2, { active: true, warnings: ['The site has no baseUrl: sitemap.xml is left out'] })] });
     const warnings = await screen.findByRole('region', { name: 'Warnings of the latest version' });
-    expect(within(warnings).getByText('The site has no public address, so no sitemap was made.')).toBeTruthy();
+    expect(within(warnings).getByText('The site has no public address, so no sitemap was made. Set it in Settings → Address.')).toBeTruthy();
     fireEvent.click(within(warnings).getByRole('button', { name: 'Set the public address' }));
     expect(fake.state.path).toBe('/s1?tab=settings&section=address');
   });

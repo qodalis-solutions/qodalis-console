@@ -2,14 +2,14 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Badge, SkeletonText, useApi, useAsync, useConsole } from '@qodalis/console-kit';
 import { getAllForms, getMedia, getPage, type SiteVersion } from './api';
 import { useI18n } from './i18n';
-import { siteState } from './addressView';
+import { siteState, type SiteState } from './addressView';
 import { nextSteps, stepTarget, stepsOpen, type NextStep, type StepId } from './overviewView';
 import { designPath, editorPath, partEditorUrl } from './siteView';
 import { navPatch, navPath, type NavId } from './siteNav';
 import { relativeTime } from './timeView';
 import { knownWarning } from './warningsView';
 import { Icon, type IconName } from './icons';
-import { BUTTON, CARD, LINK } from './ui';
+import { BUTTON, CARD, LINK, PRIMARY_BUTTON } from './ui';
 import { type TabProps } from './SitePanel';
 import { Screen } from './layout';
 import { MaintenanceBanner } from './MaintenanceSettings';
@@ -79,10 +79,10 @@ export default function OverviewTab({ site, can, status, open, publish, go }: Ta
       <StatusBand
         label={t('site.overview.status')}
         state={state}
-        title={state === 'never' ? t('site.overview.band.never') : state === 'changes' ? `${t('site.state.live')} · ${t('site.header.changes', { count: status.changed.length })}` : t('site.state.live')}
+        title={state === 'never' ? t('site.overview.band.never') : state === 'waiting' ? t('site.overview.band.waiting') : state === 'changes' ? `${t('site.state.live')} · ${t('site.header.changes', { count: status.changed.length })}` : t('site.state.live')}
         detail={version === undefined ? null : version === null ? t('site.overview.band.neverHint') : <PublishedLine version={version} when={when(version.createdAt)} exact={formatDate(version.createdAt)} />}
         loading={version === undefined}
-        action={<button type="button" className={BUTTON} onClick={() => open('versions')}>{t('site.overview.band.versions')}</button>}
+        action={<>{state === 'waiting' && can.publish && <button type="button" className={PRIMARY_BUTTON} onClick={publish}>{t('site.overview.band.publishNow')}</button>}<button type="button" className={BUTTON} onClick={() => open('versions')}>{t('site.overview.band.versions')}</button></>}
       />
 
       {(showSteps || changes || (hidden && stepsOpen(steps))) && (
@@ -173,8 +173,8 @@ function PublishedLine({ version, when, exact }: { version: SiteVersion; when: s
 }
 
 /** The state of the site, big: Live, Not published yet, or Live with pages that changed; when it was published and by whom; actions that the header does not have. */
-function StatusBand({ label, state, title, detail, loading, action }: { label: string; state: 'live' | 'never' | 'changes'; title: string; detail: ReactNode; loading: boolean; action: ReactNode }) {
-  const tone = state === 'live' ? 'bg-success/15 text-success border-success' : state === 'changes' ? 'bg-warning/15 text-warning border-warning' : 'bg-control text-muted border-subtle';
+function StatusBand({ label, state, title, detail, loading, action }: { label: string; state: SiteState; title: string; detail: ReactNode; loading: boolean; action: ReactNode }) {
+  const tone = state === 'live' ? 'bg-success/15 text-success border-success' : state === 'changes' || state === 'waiting' ? 'bg-warning/15 text-warning border-warning' : 'bg-control text-muted border-subtle';
   return (
     <section aria-label={label} className={`${CARD} flex flex-wrap items-center justify-between gap-4 border-l-4 p-5 ${tone.split(' ').pop()}`}>
       <div className="flex min-w-0 items-center gap-4">

@@ -127,7 +127,7 @@ function NewMenuDialog({ siteId, onClose, onCreated }: { siteId: string; onClose
 
 // ------------------------------------------------------------------------------------------------ the editor
 
-function MenuEditor({ site, can, go, menuId }: TabProps & { menuId: string }) {
+function MenuEditor({ site, can, go, menuId, reloadSite }: TabProps & { menuId: string }) {
   const { t } = useI18n();
   const api = useApi();
   const loaded = useAsync(() => api.get<Menu>(`${API}/menus/${enc(menuId)}`), [api, menuId]);
@@ -142,7 +142,7 @@ function MenuEditor({ site, can, go, menuId }: TabProps & { menuId: string }) {
       </div>
     );
   }
-  return <MenuForm key={`${loaded.data.updatedAt}:${saves}`} menu={loaded.data} site={site} can={can} onBack={back} onSaved={() => void loaded.refresh().then(() => setSaves(n => n + 1))} onDeleted={back} />;
+  return <MenuForm key={`${loaded.data.updatedAt}:${saves}`} menu={loaded.data} site={site} can={can} onBack={back} onSaved={() => { reloadSite(); void loaded.refresh().then(() => setSaves(n => n + 1)); }} onDeleted={() => { reloadSite(); back(); }} />;
 }
 
 type MenuValues = {
