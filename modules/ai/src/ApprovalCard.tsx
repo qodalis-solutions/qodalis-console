@@ -17,7 +17,7 @@ const DANGER_BUTTON_CLASS = 'px-3 py-1.5 text-xs font-medium bg-error text-white
  * this conversation (only when the server says the call can be granted), Don't run, with a reason the person can add. The arguments can be edited first; the
  * server checks and classifies the edited ones again. Run and the grant stay disabled while the edited arguments are not valid.
  */
-export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDecide(decision: Decision): Promise<unknown> }) {
+export default function ApprovalCard({ item, onDecide, onAnswering }: { item: ToolItem; onDecide(decision: Decision): Promise<unknown>; /** Called as the person answers, before anything is disabled, with whether the focus was in the card. */ onAnswering?(hadFocus: boolean): void }) {
   const { t } = useI18n();
   const approval = item.approval!;
   const args = (approval.args ?? {}) as Record<string, unknown>;
@@ -45,6 +45,8 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
 
   /** Sends the decision; an approval is sent with the edited arguments only when the person changed some. */
   async function answer(decision: Decision) {
+    // Noted now: a button that becomes disabled loses the focus (a browser blurs it), so later the card cannot tell
+    onAnswering?.(card.current?.contains(document.activeElement) === true);
     setBusy(true);
     setError(null);
     try {
@@ -61,7 +63,7 @@ export default function ApprovalCard({ item, onDecide }: { item: ToolItem; onDec
 
   return (
     <form ref={card} id={form.formId} onSubmit={approve('once')} role="group" aria-label={t('approval.label', { title: item.name })} className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-3 text-sm">
-      <div className="space-y-1 rounded outline-none" data-approval-heading tabIndex={-1}>
+      <div className="space-y-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-primary" data-approval-heading tabIndex={-1}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-text">{t('approval.wants')}</span>
           <span className="font-mono font-medium text-heading">{item.name}</span>

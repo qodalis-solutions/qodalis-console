@@ -31,6 +31,7 @@ async function copyText(text: string): Promise<boolean> {
   } catch {
     // fall through to the old way
   }
+  const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const field = document.createElement('textarea');
   field.value = text;
   field.readOnly = true;
@@ -44,6 +45,8 @@ async function copyText(text: string): Promise<boolean> {
     return false;
   } finally {
     field.remove();
+    // selecting the field moved the focus: it goes back where it was
+    before?.focus();
   }
 }
 
