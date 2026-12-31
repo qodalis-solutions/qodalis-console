@@ -1,0 +1,211 @@
+<!-- source: 04db6695f77b014e -->
+<h1>{{ 'docs.console.title' | translate }}</h1>
+<p>{{ 'docs.console.intro' | translate }}</p>
+<p>
+    Diese Tour richtet sich an alle, die einen Qodalis-Server betreiben: Sie sagt, wofür jede Seite der Console da ist, welches Plugin sie
+    hinzufügt und wer sie öffnen darf. Um die Console zu installieren, beginne mit <a routerLink="/docs/getting-started">Erste Schritte</a>.
+    Wie du eine eigene Seite baust, steht unter <a routerLink="/docs/extensions">Eine Console-Seite schreiben</a>.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Die Übersicht der Console: Karten für Laufzeit, registrierte Prozessoren, Verbindungen, aktive Jobs und Datenbanken, Serverinformationen und Ressourcendiagramme" loading="lazy" />
+    <figcaption>Die Übersicht eines Node-Servers mit den Plugins „users“, „jobs“ und „databases“</figcaption>
+</figure>
+
+<h2 id="how-it-is-organised">Wie die Console aufgebaut ist</h2>
+<ul>
+    <li><strong>Die Seitenleiste</strong> listet die Seiten, die die angemeldete Person öffnen darf. Mit Strg+B (Cmd+B am Mac) klappst du sie auf Symbole ein; die Wahl merkt sich der Browser. Auf dem Smartphone ist sie eine Schublade.</li>
+    <li><strong>Eine Seite erscheint nur, wenn der Server sie hat.</strong> Die Console hat ein paar eigene Seiten; jede andere Seite kommt vom Server-Plugin, dem ihre API gehört. Kein Plugin, keine Seite.</li>
+    <li><strong>Eine Seite erscheint nur für Personen mit ihrer Berechtigung.</strong> Berechtigungen gehören zu Gruppen, und eine Person hat die Berechtigungen aller ihrer Gruppen. Siehe <a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Zugriff vergeben</a>.</li>
+    <li><strong>Die Befehlspalette</strong> öffnet sich mit Strg+K (Cmd+K). Sie springt zu Seiten, Jobs und Befehlen und durchsucht die Jobs, die Protokolle und das Audit-Protokoll.</li>
+    <li><strong>Das Kontomenü</strong> unten in der Seitenleiste enthält Konto und Abmelden. Darunter folgen die Sprachauswahl und die Designauswahl (ausgeblendet, solange die Seitenleiste auf Symbole eingeklappt ist).</li>
+    <li><strong>Eine Seite, die ausfällt,</strong> zeigt ihren Fehler an Ort und Stelle mit der Schaltfläche „Erneut versuchen“; der Rest der Console arbeitet weiter.</li>
+</ul>
+
+<h2 id="pages">Seiten, die jeder Server hat</h2>
+<table>
+    <thead>
+        <tr><th>Seite</th><th>Wofür sie da ist</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/using/overview">Übersicht</a></td><td>Der Serverzustand auf einen Blick: Laufzeit, registrierte Prozessoren, Verbindungen, Arbeitsspeicher und CPU im Zeitverlauf, externe Dienste und eine Liste <em>Erfordert Aufmerksamkeit</em>. Plugins fügen eigene Karten hinzu.</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">Befehle</a></td><td>Jeder registrierte Befehl mit seinen Parametern, durchsuchbar.</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">Terminal</a></td><td>Qodalis CLI im Browser, als du angemeldet, mit den Befehlen des Servers.</td></tr>
+        <tr><td><a routerLink="/docs/using/plugins">Plugins</a></td><td>Die installierten Server-Plugins und Befehlsmodule, der Plugin-Store, Updates und was jedes Plugin voraussetzt.</td></tr>
+        <tr><td><a routerLink="/docs/events/console">Ereignisse</a></td><td>Die Ereignisse des Servers in bis zu sieben Tabs: Übersicht, Live, Verlauf, Katalog, Karte, Warteschlangen und Verbindungen.</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit">Protokolle</a></td><td>Das Protokoll des Servers, live, gefiltert nach Stufe, Text und Zeit.</td></tr>
+        <tr><td><a routerLink="/docs/using/notifications">Benachrichtigungen</a></td><td>Was der Server und seine Plugins dich sehen lassen wollen.</td></tr>
+        <tr><td><a routerLink="/docs/system/overview">System</a></td><td>Der Server selbst, in den Tabs unten.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="system-tabs">Die Tabs von System</h2>
+<p>Jeder Tab wird nur einer Person gezeigt, die ihn nutzen darf. Der Tab steht in der Adresse: <code>/system/&lt;tab&gt;</code>.</p>
+<table>
+    <thead>
+        <tr><th>Tab</th><th>Wofür er da ist</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Server</td><td>Was der Server ist und welche Kopien laufen. Siehe <a routerLink="/docs/events/copies">Mehrere Kopien</a>.</td></tr>
+        <tr><td>Konfiguration</td><td>Die Einstellungen des Servers und die seiner Plugins. Braucht <code>config:read</code>.</td></tr>
+        <tr><td>Verbindungen</td><td>Die Verbindungen des Servers nach Art, mit einem Test. Siehe <a routerLink="/docs/connections/overview">Verbindungen</a>.</td></tr>
+        <tr><td>Geheimnisse</td><td>Der Tresor. Siehe <a routerLink="/docs/secrets/overview">Secrets</a>.</td></tr>
+        <tr><td>API-Tokens</td><td>Tokens für MCP-Clients, CI und Skripte, jedes auf Berechtigungen beschränkt, die du wählst.</td></tr>
+        <tr><td>Zustand</td><td>Wovon der Server abhängt und ob jeder Teil funktioniert. Siehe <a routerLink="/docs/system/health">Gesundheit</a>.</td></tr>
+        <tr><td>Cache</td><td>Was der Server für später aufbewahrt. Siehe <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">Ein Mechanismus, viele Kopien</a>.</td></tr>
+        <tr><td>Fehlerseiten</td><td>Die Seiten, die der Server im Browser bei 404, 403, 500 oder Wartung (503) zeigt, und der Schalter für den Wartungsmodus.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/console-system-config.webp" alt="Die Seite „System“ auf dem Tab „Konfiguration“: links eine Liste der Anbieter, rechts die Einstellungen des gewählten" loading="lazy" />
+    <figcaption>Die Konfiguration ist ein Tab von System, unter <code>/system/config</code></figcaption>
+</figure>
+
+<h2 id="plugin-pages">Seiten, die Plugins hinzufügen</h2>
+<table>
+    <thead>
+        <tr><th>Seite</th><th>Plugin</th><th>Berechtigung</th><th>Was sie tut</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/jobs/console">Jobs</a></td><td>jobs</td><td><code>jobs:read</code></td><td>Jobs mit ihren Läufen, Zeitplänen, Logs und Aktionen. Fügt der Übersicht ihre Zahlen, ein Diagramm der Läufe und fehlschlagende Jobs hinzu und der Befehlspalette die Jobs.</td></tr>
+        <tr><td><a routerLink="/docs/flows/console">Abläufe</a></td><td>flows</td><td><code>flows:read</code></td><td>Automatisierungen bauen, veröffentlichen, ausführen und debuggen.</td></tr>
+        <tr><td><a routerLink="/docs/tasks/console">Aufgaben</a></td><td>tasks</td><td><code>tasks:use</code></td><td>Projekte mit Board und Liste, „Meine Arbeit“ und die Aufgabenschublade, mit einer Zahl dessen, was auf dich wartet, neben dem Menüeintrag.</td></tr>
+        <tr><td><a routerLink="/docs/reports/console">Berichte</a></td><td>reports</td><td><code>reports:read</code></td><td>Definitionen, Läufe, Exporte und Zeitpläne von Berichten.</td></tr>
+        <tr><td><a routerLink="/docs/using/data-explorer">Daten-Explorer</a></td><td>Server-Kern, mit Data-Explorer-Quellen</td><td><code>data:query</code></td><td>Eine Datenbank-Werkbank für SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch und andere Quellen.</td></tr>
+        <tr><td>Datenbanken</td><td>databases</td><td><code>databases:read</code></td><td>Größe, Last und größte Tabellen jeder Datenbank; ihre Migrationen, von der Seite aus angewendet (<code>databases:migrate</code>). Fügt der Übersicht eine Karte sowie ausstehende oder fehlgeschlagene Migrationen hinzu.</td></tr>
+        <tr><td><a routerLink="/docs/using/files">Dateien</a></td><td>Server-Kern, mit aktiviertem Dateisystem</td><td><code>files:read</code></td><td>Dateien durchsuchen, hochladen, herunterladen, bearbeiten und löschen.</td></tr>
+        <tr><td><a routerLink="/docs/using/docker">Docker</a></td><td>docker</td><td><code>docker:read</code></td><td>Container, Images, Stacks und Registries von Docker-Hosts.</td></tr>
+        <tr><td><a routerLink="/docs/using/messaging">Messaging</a></td><td>messaging</td><td><code>messaging:read</code></td><td>Die Nachrichten, die der Server verschickt hat, seine Kanäle und Vorlagen.</td></tr>
+        <tr><td><a routerLink="/docs/using/content">Inhalte</a></td><td>content</td><td><code>content:read</code></td><td>Artikel mit Status, Sprache, Kategorie und Tags.</td></tr>
+        <tr><td><a routerLink="/docs/site/overview">Website</a></td><td>site</td><td><code>site:read</code></td><td>Websites, die aus der Console gebaut werden.</td></tr>
+        <tr><td>Wetter</td><td>weather</td><td>keine (jedes Konto, das die Console öffnen darf)</td><td>Aktuelles Wetter und Vorhersage für Orte, die du wählst.</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit" fragment="audit">Audit</a></td><td>audit (das Plugin „users“ fügt es hinzu)</td><td><code>audit:read</code></td><td>Das Audit-Protokoll, gefiltert.</td></tr>
+        <tr><td><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Benutzer</a></td><td>users</td><td><code>users:read</code></td><td>Benutzer, Gruppen und ihre Berechtigungen, angemeldete Sitzungen (<code>sessions:read</code>).</td></tr>
+        <tr><td>Konto</td><td>users</td><td>keine</td><td>Im Kontomenü: dein Profil, dein Passwort, wie du dich anmeldest und was du tun darfst.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="add-pages">Die Seiten hinzufügen, die du brauchst</h2>
+<p>
+    Füge das Plugin hinzu, und seine Seite erscheint. <a routerLink="/docs/getting-started" fragment="add-pages">Erste Schritte</a>
+    zeigt das Plugin „jobs“. Es folgen zwei weitere Beispiele; die README jedes Plugins hat ihren eigenen Code. Die Python-Plugin-Pakete sind noch nicht auf PyPI: Wie du sie installierst, steht unter <a routerLink="/docs/getting-started" fragment="add-plugins">Erste Schritte</a>.
+</p>
+<h3 id="add-databases">Datenbanken</h3>
+<p>Jede Datenbank mit Größe, Last und größten Tabellen und ihren Migrationen, von der Seite aus angewendet oder zurückgerollt.</p>
+<div class="code-block">
+    <span class="code-label">Node: &#64;qodalis/server-plugin-databases</span>
+    <pre><code>const databases = new QdDatabasesBuilder()
+    .addDatabase('main', &#123; connection: postgresConnection(pool), applyOnStartup: true &#125;)
+    .addSqlFolder('main', './migrations')
+    .build();
+await databases.applyOnStartup();
+cli.mountPlugin(databases);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET: Qodalis.Server.Plugin.Databases</span>
+    <pre><code>cli.AddDatabases(databases =&gt;
+&#123;
+    databases.AddDatabase("main", db =&gt; db
+        .UseConnection(_ =&gt; new NpgsqlConnection(connectionString))
+        .ApplyMigrationsOnStartup());
+    databases.AddSqlFolder("main", "./migrations");
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python: qodalis-server-plugin-databases</span>
+    <pre><code>databases = (
+    QdDatabasesBuilder()
+    .add_database("main", QdMigrationDatabaseOptions(postgres_connection(pool), apply_on_startup=True))
+    .add_sql_folder("main", "./migrations")
+    .build()
+)
+await databases.apply_on_startup()   # in the app's lifespan
+result.mount_plugin(databases)</code></pre>
+</div>
+<div class="guide-shots">
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database.webp" alt="Die Übersicht einer Datenbank: ihre Größe und die größten Tabellen mit Zeilen und Größe" loading="lazy" />
+        <figcaption>Eine Datenbank: Größe, Verbindungen, Last und größte Tabellen</figcaption>
+    </figure>
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database-migrations.webp" alt="Die Migrationen einer Datenbank: zwei angewendet, eine ausstehend, mit „Bis hierhin zurückrollen“ und „Bis hierhin migrieren“" loading="lazy" />
+        <figcaption>Ihre Migrationen: anwenden, bis zu einer migrieren, zurückrollen</figcaption>
+    </figure>
+</div>
+
+<h3 id="add-files-data">Dateien und Daten-Explorer</h3>
+<p>Diese beiden gehören zum Server selbst: Aktiviere das Dateisystem oder füge eine Data-Explorer-Quelle hinzu.</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>createQdServer(&#123;
+    configure: (builder) =&gt; builder
+        .addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)
+        .addDataExplorerProvider(new SqlDataExplorerProvider(&#123; type: 'sqlite', filename: './app.db' &#125;), &#123; name: 'app' &#125;),
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddFileSystem(o =&gt; o.UseOsFileSystem(os =&gt; os.AllowedPaths = ["/srv/files"]));
+cli.AddDataExplorerSql("Data Source=app.db", o =&gt; o.Name = "app");</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>def configure(builder):
+    builder.add_filesystem(FileSystemOptions(allowed_paths=["/srv/files"]))
+    builder.add_data_explorer_provider(SqlDataExplorerProvider("./app.db"), DataExplorerProviderOptions(name="app"))
+
+result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
+</div>
+<p>
+    Plugins fügen der Übersicht außerdem Karten hinzu und ihrer Liste <em>Erfordert Aufmerksamkeit</em> Einträge: Jobs die Läufe der letzten 24
+    Stunden und fehlschlagende Jobs, Datenbanken ausstehende oder fehlgeschlagene Migrationen.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview-modules.webp" alt="Die Liste „Erfordert Aufmerksamkeit“ der Übersicht mit einer ausstehenden Migration und die Läufe der Jobs in den letzten 24 Stunden" loading="lazy" />
+    <figcaption>Was die Plugins der Übersicht hinzufügen</figcaption>
+</figure>
+<h2 id="leave-out">Eine Seite weglassen oder einen anderen Build ausliefern</h2>
+<p>
+    Die Seite eines Plugins ist ein Modul, gebaut im Repository der Console (<code>qodalis-console</code>) (<code>&#64;qodalis/console-module-&lt;name&gt;</code>)
+    und im Paket des Plugins eingebettet; der Server liefert seine Dateien unter <code>/qd/modules/&lt;id&gt;</code> aus. So lieferst du
+    einen anderen Build einer Seite aus oder lässt sie weg:
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>new QdUsersBuilder().setUsersConsoleDir(false)   // no Users and Account pages
+cli.builder.setConsoleModuleDir('filesystem', './my-filesystem-build')</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.ConfigureConsoleModule("users", null);          // no Users and Account pages
+cli.ConfigureConsoleModule("filesystem", new PhysicalFileProvider("/srv/my-filesystem-build"));</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>QdUsersBuilder().set_users_console_dir(False)      # no Users and Account pages
+QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)</code></pre>
+</div>
+<p>
+    Farben, Name und Icon legst du in den Optionen des Admin-Plugins und im Design der Console fest: siehe
+    <a routerLink="/docs/using/appearance">Aussehen und Sprachen</a>.
+</p>
+
+
+<h2 id="next">Als Nächstes</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Anmeldung und Sicherheit</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins und der Plugin-Store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Aussehen und Sprachen</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Eine Console-Seite schreiben</span>
+    </a>
+</div>

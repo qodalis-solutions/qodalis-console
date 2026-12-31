@@ -1,0 +1,490 @@
+<!-- source: 53c29f5f3d676d20 -->
+<h1>{{ 'docs.extensions.title' | translate }}</h1>
+<p>{{ 'docs.extensions.intro' | translate }}</p>
+<p>
+    这一页写给想在 Console 中添加自己页面的开发者。它先介绍最快的建项目方式，再用一个教程构建一个页面，然后给出服务器、Console 和你的页面之间的完整约定，最后说明如何通过 Plugin store 分享这个页面。
+</p>
+
+<h2 id="scaffold">用 <code ngNonBindable>qd init</code> 创建项目</h2>
+<p>
+    <code ngNonBindable>qd init</code> 是 Qodalis 的开发者工具（npm 包 <code ngNonBindable>qodalis</code>）。加上
+    <code ngNonBindable>--kind console</code>，它会创建一个用 <code ngNonBindable>&#64;qodalis/console-kit</code> 构建的 Console 页面。
+</p>
+<ol>
+    <li>
+        在空文件夹中运行它，无需安装：
+        <div class="code-block">
+            <span class="code-label">Terminal</span>
+            <pre><code ngNonBindable>npx -y qodalis@latest init my-page --kind console</code></pre>
+        </div>
+        其他选项：<code ngNonBindable>--scope</code>、<code ngNonBindable>--package</code>、<code ngNonBindable>--description</code> 和 <code ngNonBindable>--no-install</code>。
+    </li>
+    <li>你会得到一个用工具包构建的 Console 页面项目。它的 README 说明了如何构建。</li>
+    <li>从服务器插件提供构建结果并注册它，方法见下面的教程。</li>
+</ol>
+<p>
+    <code ngNonBindable>--kind server</code> 会创建一个服务器插件（一个 Node.js 包；加上 <code ngNonBindable>--platform</code> 还会创建 Python 和 .NET 的版本），你页面的 API 就放在这里。
+    <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI 文档</a>介绍了这个工具。
+</p>
+
+<h2 id="your-own-pages">一步一步构建你的第一个页面</h2>
+<p>
+    你自己的插件（或宿主应用）用同样的方式添加页面：注册一个 <em>Console 扩展</em>，并提供一个 ES 模块。Console 会在导航中列出这个扩展（只对拥有其权限的用户显示），并在
+    <code>/x/&lt;id&gt;</code> 加载该模块，带着上下文把它挂载起来：已登录的用户和权限、主题、语言、<code>/x/&lt;id&gt;</code> 之下的路由、通知、确认对话框、服务器事件，以及带有 Console 会话的
+    <code>fetch</code>。
+</p>
+
+<h3 id="own-step-1">第 1 步：注册页面</h3>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>cli.builder.addConsoleExtension(&#123;
+    id: 'billing', title: 'Billing', titles: &#123; de: 'Abrechnung' &#125;, icon: '💳',
+    group: 'data', order: 30, permission: 'billing:read',
+    entry: '/billing/admin/extension.js', styles: ['/billing/admin/extension.css'],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddConsoleExtension(new QdConsoleExtension
+&#123;
+    Id = "billing", Title = "Billing", Icon = "💳", Group = "data", Permission = "billing:read",
+    Entry = "/billing/admin/extension.js", Styles = ["/billing/admin/extension.css"],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>builder.add_console_extension(&#123;
+    "id": "billing", "title": "Billing", "icon": "💳", "group": "data", "permission": "billing:read",
+    "entry": "/billing/admin/extension.js", "styles": ["/billing/admin/extension.css"],
+&#125;)</code></pre>
+</div>
+<table>
+    <thead>
+        <tr>
+            <th>字段</th>
+            <th>含义</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>小写字母、数字和连字符；页面位于 <code>/x/&lt;id&gt;</code>。</td></tr>
+        <tr><td><code>title</code>、<code>titles</code></td><td>标题，以及按语言代码给出的翻译。</td></tr>
+        <tr><td><code>icon</code></td><td>一个字符或一个图片 URL。</td></tr>
+        <tr><td><code>group</code></td><td>侧边栏分区：<code>overview</code>、<code>operations</code>、<code>data</code>、<code>access</code> 或 <code>system</code>（默认）。<code>account</code> 会把页面列在账户菜单中，而不是侧边栏。</td></tr>
+        <tr><td><code>order</code></td><td>它在分区中的位置（默认 100）。</td></tr>
+        <tr><td><code>permission</code></td><td>只有拥有该权限的用户才能看到页面（支持通配符）。</td></tr>
+        <tr><td><code>entry</code>、<code>styles</code></td><td>ES 模块及其样式表。</td></tr>
+        <tr><td><code>widgets</code></td><td><code>overview</code>：模块向“概览”添加卡片和需要关注的条目；<code>palette</code>：命令面板中的条目；<code>menu</code>：菜单项旁边的数字（见<a href="#a-count-next-to-the-menu-entry">菜单项旁边的数字</a>）。</td></tr>
+        <tr><td><code>search</code></td><td>页面的搜索位置，例如 <code>/?q=</code>：命令面板会提供“在Billing中搜索“…””。</td></tr>
+    </tbody>
+</table>
+
+<h3 id="console-kit">第 2 步：用工具包构建页面</h3>
+<p>
+    <code>&#64;qodalis/console-kit</code> 包含 Console 的组件、主题（一个 Tailwind 预设）、各组件的十一种语言文本和扩展 API，因此页面的外观和行为与 Console 自己的页面一致。
+</p>
+<div class="code-block">
+    <span class="code-label">Install</span>
+    <pre><code>npm install &#64;qodalis/console-kit react react-dom
+npm install -D vite &#64;vitejs/plugin-react tailwindcss&#64;3 postcss autoprefixer</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">src/index.tsx</span>
+    <pre><code>import &#123; PageHeader, StatCard, defineExtension, defineMessages, useApi, useAsync, useTranslations &#125; from '&#64;qodalis/console-kit';
+
+const messages = &#123;
+    billing: defineMessages(&#123;
+        en: &#123; title: 'Billing', open: 'Open invoices' &#125;,
+        de: &#123; title: 'Abrechnung', open: 'Offene Rechnungen' &#125;,
+    &#125;),
+&#125;;
+
+function Billing() &#123;
+    const api = useApi();                       // JSON with the Console's session
+    const &#123; t &#125; = useTranslations(messages);    // the Console's language
+    const &#123; data &#125; = useAsync(() =&gt; api.get&lt;&#123; open: number &#125;&gt;('/api/billing/stats'), [api]);
+    return &lt;PageHeader title=&#123;t('billing.title')&#125; subtitle=&#123;`$&#123;data?.open ?? '…'&#125;`&#125; /&gt;;
+&#125;
+
+function OpenInvoices() &#123;
+    const &#123; t &#125; = useTranslations(messages);
+    return &lt;StatCard label=&#123;t('billing.open')&#125; value=&#123;3&#125; /&gt;;
+&#125;
+
+export default defineExtension(Billing, &#123;
+    // With widgets: ["overview", "palette"] in the registration
+    overview: &#123;
+        cards: [&#123; id: 'open', size: 'stat', component: OpenInvoices &#125;],   // stat, half or full
+        attention: async () =&gt; [&#123; id: 'late', level: 'warning', title: '3 invoices late', path: '/?status=late' &#125;],
+    &#125;,
+    palette: async () =&gt; [&#123; id: 'inv-42', label: 'Invoice 42', path: '/42' &#125;],
+&#125;);</code></pre>
+</div>
+
+<h3 id="own-styles">把样式限定在你的扩展内</h3>
+<p>
+    Console 会把每个扩展的样式表都加载到自己的页面中。没有限定范围的工具类（<code>.grid-cols-1</code>、<code>.hidden</code>、<code>sm:table-cell</code>）会覆盖 Console 在其他页面上的响应式布局，一个扩展的工具类还会覆盖另一个扩展的。
+    所以扩展的 Tailwind 配置必须设置 <code>important: extensionScope('&lt;id&gt;')</code>，其中的 id 就是服务器注册该扩展时使用的 id：这样每条规则只在 Console 挂载该扩展的元素内部生效
+    （它的页面、“概览”卡片、配置编辑器），这些元素带有 <code>class="qd-extension"</code> 和
+    <code>data-qd-ext="&lt;id&gt;"</code>。工具包会把它的模态框、菜单、下拉选择和提示框渲染到一个带有同样 class 和属性的 body 级元素中，所以它们也会有样式。
+</p>
+<div class="code-block">
+    <span class="code-label">js</span>
+    <pre ngNonBindable><code>// tailwind.config.js
+import kit, &#123; extensionScope &#125; from '@qodalis/console-kit/tailwind-preset';
+
+export default &#123;
+    presets: [kit],
+    content: ['./src/**/*.&#123;ts,tsx&#125;', './node_modules/@qodalis/console-kit/dist/**/*.js'],
+    corePlugins: &#123; preflight: false &#125;,           // the Console has its base styles
+    important: extensionScope('billing'),        // the id the server registers the extension under
+&#125;;</code></pre>
+</div>
+<p>
+    工具包会根据你的构建写入 CSS 的 id 自己设置这个属性，所以无论宿主用什么 id 注册，属性和选择器都不会不一致：请在 Vite 配置中用
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> 把同一个 id 加到打包结果中（如果一个构建以多个 id 注册，就把它们作为数组全部传给 <code>extensionScope</code>）。
+    没有这一项时，工具包会使用 Console 挂载该模块时用的 id，此时它必须与 <code>extensionScope(...)</code> 中的 id 相同。用较旧工具包构建的模块仍可正常工作，但它的规则不会作用于用较新工具包构建的模块的对话框内部。
+</p>
+<h3 id="own-step-3">第 3 步：构建并提供文件</h3>
+<div class="code-block">
+    <span class="code-label">vite.config.ts</span>
+    <pre><code>export default defineConfig(&#123;
+    plugins: [react()],
+    define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
+    build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    <code>vite build</code> 会写出 <code>dist/extension.js</code> 和 <code>dist/extension.css</code>；请在你注册的
+    <code>entry</code> 和 <code>styles</code> 地址上提供这两个文件（React 和工具包已打包在内）。服务器插件的页面可以使用各服务器的辅助函数，它们会用带版本号的 URL 提供构建结果并注册它：Node 在插件的 <code>consolePages</code> 中用
+    <code>consoleModulePage(dir, info)</code>，.NET 用
+    <code>cli.AddConsoleModule(module, fileProvider)</code>，Python 用 <code>console_module_page(dir, prefix, extension)</code>。
+</p>
+<p>
+    工具包还提供 Console 的钩子（<code>useQueryParams</code>、<code>usePaging</code>、
+    <code>useStoredState</code>，以及响应服务器事件的 <code>useLiveReload</code>）、图表，以及位于
+    <code>&#64;qodalis/console-kit/testing</code> 的测试辅助工具，可用模拟的上下文和服务器挂载页面。服务器、Console 和页面之间的完整约定见下面各节，
+    工具包的指南见它的
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">README</a>。
+</p>
+
+<h2 id="pieces">约定：各个部分</h2>
+<table>
+    <thead>
+        <tr><th>部分</th><th>位置</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>注册表和端点</td><td>每个服务器（Node、.NET、Python）</td><td>核心构建器上的 <code>addConsoleExtension(...)</code>；admin 插件提供 <code>GET /api/v1/qd/console/extensions</code></td></tr>
+        <tr><td>扩展宿主</td><td>Console 仓库的 <code>src/</code></td><td>读取列表，添加导航项和路由，加载并挂载打包文件</td></tr>
+        <tr><td>工具包</td><td>Console 仓库的 <code>kit/</code> 工作区，npm 包 <code>&#64;qodalis/console-kit</code></td><td>共享组件、主题令牌、Tailwind 预设、<code>defineExtension</code>、类型</td></tr>
+        <tr><td>扩展</td><td>插件自己的仓库</td><td>用工具包构建、由插件提供的 ESM 打包文件</td></tr>
+    </tbody>
+</table>
+<h2 id="1-server-contract-all-three-servers">1. 服务器约定（三种服务器通用）</h2>
+<p>
+    插件（或宿主）在服务器构建器上注册扩展；注册顺序就是列表中的顺序。名称：Node 是 <code>builder.addConsoleExtension(ext)</code>，.NET 是 <code>builder.AddConsoleExtension(ext)</code>（<code>QdConsoleExtension</code>），Python 是 <code>builder.add_console_extension(ext)</code>（<code>QdConsoleExtension</code>）。同一个 id 注册两次会抛出异常；无效的 id 也会抛出异常并说明原因。
+</p>
+<p>
+    <code>GET /api/v1/qd/console/extensions</code>（admin 插件，需要 Console 的登录和 <code>admin:access</code>，与 <code>/api/v1/qd/plugins</code> 相同），返回 JSON，<code>Cache-Control: no-cache</code>：
+</p>
+<div class="code-block">
+    <span class="code-label">JSON</span>
+    <pre><code>&#123;
+  "extensions": [
+    &#123;
+      "id": "marketplace",
+      "title": "Plugin store",
+      "titles": &#123; "de": "Plugin-Store" &#125;,
+      "icon": "🧩",
+      "group": "data",
+      "order": 100,
+      "permission": "marketplace:moderate",
+      "entry": "/qd/marketplace/admin/extension.js",
+      "styles": ["/qd/marketplace/admin/extension.css"],
+      "version": "0.1.0"
+    &#125;
+  ]
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>字段</th><th>规则</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>必填，<code>^[a-z0-9][a-z0-9-]&#123;0,39&#125;$</code>，唯一；同时也是页面的路径段</td></tr>
+        <tr><td><code>title</code></td><td>必填，1-40 个字符</td></tr>
+        <tr><td><code>titles</code></td><td>可选，语言代码（<code>de</code>、<code>pt-BR</code>）→ 标题</td></tr>
+        <tr><td><code>icon</code></td><td>可选：一个 emoji，或者 <code>http(s)</code> / 以根路径开头的图片 URL；否则 Console 显示通用图标</td></tr>
+        <tr><td><code>group</code></td><td>可选的导航分组：<code>overview</code>、<code>operations</code>、<code>data</code>、<code>access</code>、<code>system</code>（默认 <code>system</code>）；未知的分组按 <code>system</code> 处理。<code>account</code>：列在账户菜单（已登录用户的菜单，里面有“退出登录”）和命令面板中，而不是侧边栏，例如 users 插件的“账户”页面</td></tr>
+        <tr><td><code>order</code></td><td>可选的整数，在分组内排序（默认 100）</td></tr>
+        <tr><td><code>permission</code></td><td>可选；只有拥有该权限的用户才能看到页面（与其他地方一样支持通配符）</td></tr>
+        <tr><td><code>entry</code></td><td>必填：以根路径开头的路径（<code>/...</code>，不能是 <code>//</code>）或 <code>http(s)</code> URL；Console 只加载同源的入口</td></tr>
+        <tr><td><code>styles</code></td><td>可选，规则与 <code>entry</code> 相同，最多 5 个</td></tr>
+        <tr><td><code>version</code></td><td>可选，显示在页面的错误面板中</td></tr>
+        <tr><td><code>widgets</code></td><td>可选，模块除页面之外填充的位置：<code>overview</code>（“概览”上的卡片和“需要关注”条目）、<code>palette</code>（命令面板条目）、<code>menu</code>（模块菜单项旁边的数字）、<code>config</code>（“系统”页面“配置”标签中按 <code>editor</code> 提示提供的输入控件）；未知的位置会被忽略</td></tr>
+        <tr><td><code>search</code></td><td>可选，页面之下的路径，以搜索文本的位置结尾（<code>/?q=</code>）：命令面板会提供“在 &lt;title&gt; 中搜索 …”，并打开 <code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code></td></tr>
+        <tr><td><code>source</code></td><td>从 Plugin store 安装的 Console 插件（admin 插件）为 <code>marketplace</code>；内置扩展没有此字段</td></tr>
+        <tr><td><code>package</code></td><td>可选，来自 Plugin store 的扩展的 npm 包；否则 Console 会按 <code>id</code> 在 <code>GET /api/v1/qd/console/marketplace/installed</code> 中查找它</td></tr>
+        <tr><td><code>menu</code></td><td>当管理员把页面从左侧菜单中隐藏时为 <code>false</code>（插件页面上的“在左侧菜单中显示”开关，即 <code>console</code> 配置提供程序的 <code>navigation.hiddenPages</code>）；否则没有此字段。被隐藏的页面会从侧边栏和抽屉中消失，但仍在命令面板、“插件”页面、“概览”和它自己的地址中保留。Console 会在 <code>console</code> 提供程序的 <code>config:changed</code> 事件时重新读取列表</td></tr>
+    </tbody>
+</table>
+<p>
+    无论调用者有什么权限，每个扩展都会被返回（列表中没有机密，插件自己的 API 会执行访问控制）；Console 负责过滤要显示的内容。路径按注册时的样子返回；Console 会根据服务器的源及其路径前缀解析以根路径开头的路径（与解析它的其他 API URL 的方式相同）。这个端点没有在其他任何地方列出；没有它的服务器（返回 404）就是没有扩展。
+</p>
+<p>
+    <code>entry</code> 和 <code>styles</code> 由插件自己提供（静态文件，<code>Cache-Control</code> 随你设置；建议在文件名中带内容哈希，或使用 <code>?v=</code> 查询参数）。在受保护的服务器上，这些路径必须是公开的（打包文件不是机密），或者位于 Console 所用的同一套登录之后。
+</p>
+<h2 id="2-runtime-contract-console-extension">2. 运行时约定（Console ↔ 扩展）</h2>
+<p>
+    入口是一个 ES 模块。它的默认导出（或名为 <code>extension</code> 的具名导出）是：
+</p>
+<div class="code-block">
+    <span class="code-label">TypeScript</span>
+    <pre><code>export interface ConsoleExtension &#123;
+    /** Renders into `element`; returns a cleanup function, or nothing. */
+    mount(element: HTMLElement, context: ConsoleExtensionContext): void | (() =&gt; void) | Promise&lt;void | (() =&gt; void)&gt;;
+&#125;</code></pre>
+</div>
+<p>
+    Console 的行为：第一次访问 <code>/x/&lt;id&gt;</code> 时，注入 <code>styles</code>（<code>&lt;link rel="stylesheet"&gt;</code>，只注入一次），用 <code>import()</code> 导入入口，用页面内的一个新元素调用 <code>mount</code>（它之下没有任何内容：扩展用工具包自己绘制页面标题栏），在离开页面时调用清理函数；加载或挂载失败时，在错误边界内显示一个错误面板（标题、错误、版本和“重试”）。
+</p>
+<div class="code-block">
+    <span class="code-label">TypeScript</span>
+    <pre><code>export interface ConsoleExtensionContext &#123;
+    /** The extension's id and its registration. */
+    extension: ConsoleExtensionInfo;
+    /** The server's API base, e.g. `https://host` or `https://host/prefix` (no trailing slash). */
+    apiBase: string;
+    /**
+     * fetch against the server: a path (`/api/v1/qd/...`) is resolved against `apiBase`, with the
+     * Console's credentials (bearer token or cookie) and JSON headers; a 401 signs the user out as
+     * the Console's own requests do.
+     */
+    fetch(path: string, init?: RequestInit): Promise&lt;Response&gt;;
+    user: &#123; id: string; name: string; email?: string &#125;;
+    permissions: string[];
+    /** Wildcard-aware, the same matcher the Console uses. */
+    hasPermission(permission: string): boolean;
+    /** Current theme and language, with change subscriptions (each returns an unsubscribe). */
+    theme: 'light' | 'dark';
+    onThemeChange(listener: (theme: 'light' | 'dark') =&gt; void): () =&gt; void;
+    language: string;
+    onLanguageChange(listener: (language: string) =&gt; void): () =&gt; void;
+    /** The extension's own routing below `/x/&lt;id&gt;`: `path` is e.g. `/` or `/plugins/abc?tab=log`. */
+    path: string;
+    navigate(path: string, options?: &#123; replace?: boolean &#125;): void;
+    onPathChange(listener: (path: string) =&gt; void): () =&gt; void;
+    /**
+     * Server events on the Console's own socket (`/ws/v1/qd/events`): `pattern` is a type (`databases:migration-run`),
+     * a prefix (`job:*`) or `*`; the event is the server's message (`&#123; type, ... &#125;`). Returns an unsubscribe.
+     */
+    onServerEvent(pattern: string, listener: (event: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
+    /**
+     * The settings of a plugin from the Plugin store (stored values over the defaults, by key), read before it mounts; `undefined`
+     * for built-in extensions, `&#123;&#125;` when they could not be read (the user gets a notice; use your defaults).
+     */
+    config?: Record&lt;string, unknown&gt;;
+    /** The new settings after each change (`config:changed` of its section), live. Returns an unsubscribe. */
+    onConfigChange?(listener: (config: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
+    /** The Console's toasts and confirmation dialog. */
+    notify(message: string, kind?: 'success' | 'error' | 'info'): void;
+    confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
+    /** The Console's version, for compatibility checks. */
+    consoleVersion: string;
+    /** The context API version (1); bumped only on breaking changes. */
+    apiVersion: 1;
+&#125;</code></pre>
+</div>
+<h3 id="settings-of-plugins-from-the-plugin-store">Plugin store 插件的设置</h3>
+<p>
+    来自 Plugin store 的 Console 插件在它的 package.json 中声明自己的设置（<code>qodalis.config.entries</code>，即配置提供程序的条目模型，但没有 <code>secret</code>；示例和规则见 <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md#settings-of-a-plugin-from-the-plugin-store" target="_blank" rel="noopener">kit/README.md</a>）。admin 插件会把它们变成配置提供程序 <code>console-plugins</code>，每个已安装的插件一个分区（分区 id 即扩展 id，条目带有该版本的默认值），并像验证所有配置提供程序一样验证它们（400 <code>&#123; error: 'validation failed', errors: &#123; key: message &#125; &#125;</code>、409 版本冲突、审计、<code>config:changed</code>）。
+</p>
+<ul>
+    <li><strong>安装和更新</strong>（“插件”页面的“商店”标签）：确认对话框会列出该版本的设置，可用“配置”标签的输入控件编辑，并在输入时用它的验证器检查；只要有一项无效，“安装”（“更新”）就保持禁用。安装从默认值开始，更新从当前值开始（<code>GET .../installed/&#123;name&#125;/config</code>；新版本不再接受的值会显示它的新默认值）。只有改动过的设置才会发送，作为 <code>POST /installed</code> 或 <code>PUT /installed/&#123;name&#125;</code> 的 <code>config</code>：没动过的键继续跟随插件的默认值（新版本的默认值生效）或保留已存储的值。服务器按键返回的错误显示在对应字段下方，对话框保持打开；更新之后，提示会指出服务器重置了哪些设置（<code>configDropped</code>）。如果无法读取设置，对话框会说明这一点，并用默认值安装（此时更新不显示任何字段）。</li>
+    <li><strong>详情</strong>：最新版本的“设置”表（键、类型、默认值、规则）。</li>
+    <li><strong>已安装</strong>：每个带有分区的 Plugin store 插件都会链接到 <code>/system/config?provider=console-plugins&amp;section=&lt;id&gt;</code>（“系统”页面的“配置”标签用任一 id 都能打开该提供程序）；“系统”的“配置”标签会滚动到 <code>section=</code> 指定的分区并给它加上轮廓，或提示没有这个分区。</li>
+    <li><strong>运行时</strong>：在挂载带有 <code>source: "marketplace"</code> 的页面或“概览”卡片之前，Console 会读取 <code>GET /api/v1/qd/console/marketplace/installed/&#123;name&#125;/config</code>（<code>&#123; values, version &#125;</code>；<code>&#123;name&#125;</code> 就是扩展列表随附的 <code>package</code>，不做其他查找），并把 <code>values</code> 作为 <code>context.config</code> 传入；收到提供程序为 <code>console-plugins</code>、分区为该扩展 id 的 <code>config:changed</code> 时，它会重新读取，如果有变化，就调用 <code>onConfigChange</code> 监听器。第一次读取失败时，会以 <code>config: &#123;&#125;</code> 和一条错误提示挂载插件（插件使用它自己的默认值）；之后的读取失败则保留上一次的值，同样带有提示。内置扩展得到的是 <code>config: undefined</code>，也不会发出请求。</li>
+</ul>
+<h3 id="server-plugins-from-the-plugin-store">Plugin store 的服务器插件</h3>
+<p>
+    “插件”页面的“商店”标签可以在 <strong>Console 插件</strong>和<strong>服务器插件</strong>之间切换，这个选择保存在 URL 中（<code>/plugins?tab=marketplace&amp;kind=server</code>）。服务器插件来自 admin 插件的 <code>/api/v1/qd/server/marketplace</code>（<code>GET /</code> 带有本服务器的 <code>platform</code>、<code>GET /plugins</code>、<code>GET /plugins/&#123;name&#125;</code>、<code>GET /installed</code>、<code>POST /installed</code>、<code>PUT</code>/<code>DELETE /installed/&#123;name&#125;</code>，返回 202 并带有 <code>restartRequired</code>）：
+</p>
+<ul>
+    <li><strong>卡片</strong>：Node、Python 和 .NET 徽章，其中本服务器的平台会高亮（来自 <code>GET /</code>，否则取该插件自己的包所属的平台）；还会显示已安装的版本和可用的更新、没有适用于本服务器的包时显示“不适用于 &lt;platform&gt;”、Plugin store 给出原因的“不兼容”、带有原因以及主页、仓库或 Plugin store 页面链接的“需要在代码中设置”（<code>autoInstall: false</code>）。</li>
+    <li><strong>安装、更新、移除</strong>需要 <code>plugins:install</code>（不是 <code>console:install</code>）。确认对话框会说明该插件以完全权限在服务器进程中运行代码，列出发布者和包名，并说明需要重启才会生效。之后会显示“重启服务器以应用”和“重启服务器”按钮（能自行重启的服务器使用 <code>server:restart</code>）；重启横幅跟随 <code>server:restart-required</code>。错误：502 表示无法访问或完整性校验不符，403 表示未验证或被禁止，400 表示不兼容、需要在代码中设置或不可用，409 表示宿主自己的包。返回 <code>status: "needs-configuration"</code> 的插件会在“系统”的“配置”标签中打开它的设置提供程序（<code>settings</code>）。</li>
+    <li><strong>详情</strong>：每个平台的包和版本、各平台的安装命令（带复制按钮）、插件的设置，以及它的 readme 开头。</li>
+    <li><strong>“已安装”标签</strong>：Plugin store 的服务器插件（只列一次，不会再出现在宿主的包中），带有“商店”徽章，以及它们的状态（已加载、重启后运行、失败并附上最近一次启动的错误、已跳过、已移除、需要配置并列出 <code>missing</code> 设置和打开 <code>settings</code> 提供程序的“配置”按钮）、“更新”和“移除”。在代码中添加的插件（<code>GET /plugins/installed</code> 中 <code>source: "code"</code> 的那些）同样显示“需要配置”和“配置”；<code>source: "marketplace"</code> 的包只列在 Plugin store 部分。<code>server:plugins-changed</code> 会重新加载这两个列表。</li>
+    <li><strong>“配置”标签</strong>：会显示条目的 <code>origin</code>：<code>code</code>（“在代码中设置”，或者在商店的类型旁边显示“来自代码”：默认值，已保存的值会覆盖它；没有重置）、<code>setting</code>（“已保存”）；<code>required: true</code> 的条目标记为“必填”，没有值时显示“必填：尚未设置”。</li>
+</ul>
+<h3 id="setup-wizard-of-a-server-plugin">服务器插件的设置向导</h3>
+<p>
+    从 Plugin store 安装、需要设置的服务器插件，在安装后会立刻打开一个<strong>设置向导</strong>。Console 插件没有向导：它们的安装对话框已经显示了它们的设置。向导由插件的 package.json 已经声明的设置（<code>qodalis.config.entries</code>）推导而来，所以每个已发布的插件无需重新发布就有向导。满足以下任一条件的插件<strong>需要设置</strong>：某个已声明的设置是 <code>required</code> 且默认值为空，或者类型是 <code>connection</code> 或 <code>secret</code>（或者是 <code>sensitive</code>），或者清单中有带 <code>intro</code> 或至少一项权限的 <code>qodalis.setup</code> 块。不满足其中任何一条的插件，安装方式与以前相同。
+</p>
+<pre><code>"qodalis": &#123;
+  "kind": "server",
+  "config": &#123; "entries": [ ... ] &#125;,
+  "setup": &#123;
+    "intro": "Weather needs an Open-Meteo region and a cache connection.",
+    "intros": &#123; "ro": "..." &#125;,
+    "docs": "https://example.com/weather/setup",
+    "permissions": [&#123; "name": "weather:read", "description": "See the weather page", "groups": ["users"] &#125;]
+  &#125;
+&#125;</code></pre>
+<ul>
+    <li><code>intro</code>（最多 500 个字符的纯文本，各语言用 <code>intros</code>）显示在第一步，<code>docs</code>（一个 <code>https</code> 链接）显示为“设置指南”。<code>permissions</code>（最多 20 项）在最后一步提供，并预选所列的 <code>groups</code>；服务器上没有的用户组会被丢弃，没有 users 插件或当前用户无权授予权限时，这一步会被省略。格式错误的块会被忽略。</li>
+    <li><strong>服务器</strong>把清单转换成步骤，顺序如下，空的步骤会被省略：连接（<code>connection</code> 设置；必填的连接起初是服务器解析出的连接，是用户可以更改的明确选择，如果没有可解析的连接，则必须选择一个）、密钥（<code>secret</code> 或 <code>sensitive</code>）、设置（其余的；<code>advanced</code> 的放在“显示高级”后面，按 <code>group</code> 分组，按 <code>visibleWhen</code> 隐藏，与“配置”标签一样）、权限。最后总有一个“完成”页面，服务器插件的这一页带有“重启服务器”。作者可以通过设置的 <code>group</code>、<code>advanced</code> 和 <code>visibleWhen</code> 来调整向导。</li>
+    <li>路由（<code>plugins:install</code>，位于 <code>/api/v1/qd/server/marketplace</code> 之下）：<code>GET /installed/&#123;name&#125;/setup</code>（计划和状态，没有设置时返回 404 <code>no-setup</code>）、<code>PUT /installed/&#123;name&#125;/setup</code>（<code>&#123; values, grants, finish &#125;</code>，一次一步；按键返回的 400 错误与其他地方一样；拒绝 <code>finish</code> 时返回 400 并列出缺少的键；409 <code>vault-read-only</code>）、<code>POST /installed/&#123;name&#125;/setup/skip</code>。安装结果和 <code>GET /installed</code> 都带有 <code>setup</code>：<code>pending</code>、<code>skipped</code> 或 <code>done</code>（没有设置时不存在）。</li>
+    <li>它在哪里打开：安装之后（如果 Console 插件与它的服务器插件一起安装，则在两者都安装之后）；也可以在“插件”页面中，通过卡片（以及插件自己的页面）上的<strong>继续设置</strong>打开，当 <code>setup</code> 为 <code>pending</code> 或 <code>skipped</code> 时，卡片显示“设置未完成”。“跳过设置”、关闭按钮和 Escape 都会把它标记为 <code>skipped</code>，插件保持原状（<code>needs-configuration</code>，带有“配置”按钮）。需要先加载一次才能设置的插件（<code>preload: false</code>）会显示一段说明和“重启服务器”，而不是字段。</li>
+    <li>密钥可以直接输入，也可以取自已保存的密钥；选择器中的<strong>新建密钥…</strong>可以在不离开向导的情况下保存一个共享密钥（名称和值）。</li>
+</ul>
+<h3 id="overview-cards-attention-items-and-palette-entries">“概览”卡片、需要关注的条目和命令面板条目</h3>
+<p>
+    用 <code>widgets: ["overview"]</code> 注册的模块会在打开“概览”时加载；它的 <code>overview</code> 导出会添加：
+</p>
+<ul>
+    <li><code>cards</code>：<code>&#123; id, size, mount, path? &#125;</code>，其中 <code>size</code> 为 <code>stat</code>（顶部那一行数字，渲染一个 <code>StatCard</code>）、<code>half</code>（宽屏上每行两个）或 <code>full</code>（占满一行）。每张卡片都用模块的上下文挂载，<code>path</code> 为 <code>/</code>；它的 <code>navigate</code> 打开模块的页面（<code>navigate('/?at=…')</code> → <code>/x/&lt;id&gt;/?at=…</code>）。点击卡片上的任何位置都会打开模块的页面（<code>/x/&lt;id&gt;</code>），如果卡片声明了 <code>path</code>，还会加上它（相对于模块的页面，例如 <code>/?tab=runs</code>）；在获得焦点的卡片上按 Enter 效果相同，Ctrl/Cmd+点击或中键点击会在新标签页中打开。从卡片内部的按钮、链接或输入框开始的点击属于卡片自己，不会导航，所以带有自己导航的卡片仍能正常使用。统计卡片排在最多四列的网格中。</li>
+    <li><code>attention(context)</code>：<code>Promise&lt;AttentionItem[]&gt;</code>，<code>&#123; id, level: 'error' | 'warning', title, detail?, time?, path? &#125;</code>，在打开“概览”时和之后每分钟查询一次；与日志中的错误一起合并到“需要关注”下（先是错误，再按最新排序），每一项都链接到 <code>/x/&lt;id&gt;&lt;path&gt;</code>。</li>
+</ul>
+<p>
+    使用 <code>widgets: ["palette"]</code> 时，模块会在打开命令面板时加载，<code>palette(context)</code> 返回 <code>&#123; id, label, hint?, icon?, path &#125;</code> 条目，列在模块的标题下。
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(JobsPage, &#123;
+  overview: &#123;
+    cards: [&#123; id: 'active', size: 'stat', component: ActiveJobsCard &#125;, &#123; id: 'runs', size: 'full', component: RunsChart &#125;],
+    attention: async (context) =&gt; failingJobs(createApi(context.fetch)),
+  &#125;,
+  palette: async (context) =&gt; (await createApi(context.fetch).get&lt;Job[]&gt;('/api/v1/qd/jobs')).map(toEntry),
+&#125;);</code></pre>
+</div>
+<h3 id="a-count-next-to-the-menu-entry">菜单项旁边的数字</h3>
+<p>
+    使用 <code>widgets: ["menu"]</code> 时，模块会在 Console 启动时加载，<code>menuBadge(context)</code> 返回一个数字（<code>null</code> 或 <code>0</code>：什么都不显示），表示等待当前用户处理的事项，以药丸形标记显示在侧边栏和手机菜单中它的菜单项旁边；链接会为屏幕阅读器命名为“&lt;title&gt;，&lt;n&gt; 项待处理”，超过 99 的数字显示为 <code>99+</code>。<code>menuBadgeEvents</code> 列出会让它重新查询的服务器事件模式（<code>task:*</code>）（最多每 2 秒一次）；它也会每 30 秒查询一次。没有该模块 <code>permission</code> 的人不会被查询，出错的徽章也绝不会影响菜单。
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(TasksPage, &#123;
+  menuBadge: async (context) =&gt; (await (await context.fetch('/api/v1/qd/tasks/my-work/count')).json()).total,
+  menuBadgeEvents: ['task:*', 'flow:task-*'],
+&#125;);</code></pre>
+</div>
+<h3 id="config-editors">配置编辑器</h3>
+<p>
+    “配置”标签根据每个条目的 <code>type</code>（<code>string</code>、<code>number</code>、<code>boolean</code>、<code>string[]</code>、<code>enum</code>、<code>secret</code>、<code>json</code>、<code>duration</code>、<code>url</code>）选择它的输入控件。条目可以用 <code>editor</code> 提示请求更丰富的控件（<code>cron</code>、<code>origins</code>、<code>code</code> 等）：用 <code>widgets: ["config"]</code> 注册的模块会在打开“系统”的“配置”标签时加载，它的 <code>configEditors</code> 导出（<code>&#123; [hint]: mount &#125;</code>）会渲染每个带有该提示的条目。<code>mount(element, props, context)</code> 得到 <code>&#123; entry, value, onChange, disabled, error? &#125;</code>，并返回 <code>&#123; update(props), unmount() &#125;</code>；每次变化时页面都会调用 <code>update</code>。它报告的值会像其他输入一样，在保存前经过条目的验证和差异比较。没有模块提供的提示会退回到该类型的输入控件；密钥始终使用密钥输入控件。在 Console 内部，<code>registerConfigEditor(hint, Component)</code>（<code>src/pages/config/configEditors.ts</code>）也能做同样的事。
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(SchedulerPage, &#123;
+  configEditors: &#123; cron: (&#123; value, onChange, disabled &#125;) =&gt; &lt;CronPicker value=&#123;String(value ?? '')&#125; onChange=&#123;onChange&#125; disabled=&#123;disabled&#125; /&gt; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    样式：Console 把它的主题保存为 <code>:root</code> 上的 CSS 自定义属性（与 <code>src/theme/tokens.ts</code> 定义的令牌相同）。扩展只使用这些变量来设置样式（通过工具包的 Tailwind 预设和组件），因此无需任何代码就能跟随浅色/深色主题和宿主的颜色。它们的工具类是限定了范围的：扩展的 Tailwind 配置设置 <code>important: extensionScope('&lt;id&gt;')</code>（工具包的 <code>EXTENSION_SCOPE</code> 和 <code>EXTENSION_ID_ATTRIBUTE</code>：<code>:is(.qd-extension[data-qd-ext="&lt;id&gt;"], .qd-extension:not([data-qd-ext], [data-qd-overlays]))</code>），Console 会在它挂载扩展、“概览”卡片或配置编辑器的每个元素上加上这个 class 和 <code>data-qd-ext="&lt;extension id&gt;"</code>，工具包的浮层则渲染到带有同样 class 和 id 的 body 级元素中（<code>defineExtension</code> 会启用这一点，并从挂载的上下文中取得 id）。扩展样式表中没有限定范围的 class，一旦样式表加载，就会覆盖 Console 自己在每个页面上的布局（它的响应式网格）；仅靠 class 又会让一个扩展的工具类覆盖另一个扩展的（每个样式表都有相同的 <code>.hidden</code> 和 <code>sm:table-cell</code>，后加载的生效），所以每个扩展只在它自己的挂载点内生效。官方模块共用 <code>modules/tailwind.module.js</code>，它从包名（<code>&#64;qodalis/console-module-&lt;id&gt;</code>）或 package.json 中的 <code>qodalis.extensionIds</code> 取得 id。<code>:not([data-qd-ext])</code> 这一部分让用带有该属性的版本构建的扩展也能在没有它的 Console 上运行；在它出现之前构建的扩展（只靠 class 限定范围）在这个 Console 上的表现与以前一样，但它自己的工具类仍会作用于每个扩展的挂载点。
+</p>
+<h2 id="3-the-kit-qodalisconsole-kit">3. 工具包（<code>&#64;qodalis/console-kit</code>）</h2>
+<p>
+    Console 仓库的一个工作区（<code>kit/</code>），与 Console 使用同一个版本号，一起发布。扩展会把它打包进去（连同它们自己的 React；<code>react</code>/<code>react-dom</code> 是对等依赖）。Console 从它导入同样的组件，所以内置页面和扩展看起来一样。
+</p>
+<ul>
+    <li><code>defineExtension(App)</code>：为一个 React 组件生成 <code>ConsoleExtension</code>；把上下文放入一个提供者，挂载一个 React 根节点，并在主题、语言和路径变化时重新渲染。<code>useConsole()</code> 返回上下文；<code>useApi()</code> 提供 <code>get/post/put/patch/del</code> 辅助函数，它们返回解析后的 JSON，出错时抛出 <code>&#123; status, error &#125;</code>；<code>useServerEvents(patterns, reload)</code> 在服务器事件之后调用 <code>reload</code>（一阵事件只调用一次），用于需要保持实时的页面；<code>useExtensionConfig()</code> 提供 Plugin store 插件的设置，并在设置变化时重新渲染；<code>useOpenSocket()</code> 向服务器路径打开一个带票据的 WebSocket（见工具包 README）。</li>
+    <li><code>defineExtension(App, &#123; serverPlugin &#125;)</code>：提供页面 API 的服务器插件（<code>&#123; id, title, packages: &#123; node, python, dotnet &#125;, api, codeOnly? &#125;</code>）。页面的 <code>fetch</code> 会监视 <code>api</code> 路由（它最先加载的那个）：如果返回 404 且没有 JSON <code>&#123; error &#125;</code>（Express 的“Cannot GET”页面、.NET 的空 404、FastAPI 的 <code>detail</code>），页面会被替换成“此页面需要服务器插件 …”，并带有一个按钮，用来在“插件 → 商店 → 服务器插件”中打开它（<code>/plugins?tab=marketplace&amp;kind=server&amp;q=&lt;id&gt;</code>；<code>codeOnly</code> 时没有这个按钮），以及需要在代码中添加的包。它自己不发出请求。每个官方模块都声明了它（<code>src/serverPlugin.ts</code>），并在自己的 package.json 中声明同样的包（<code>qodalis.serverPackages</code>，Plugin store 读取它来得到 <code>requires</code>）；有一个测试保证两者相等。</li>
+    <li>错误：<code>errorText(error)</code> 从不显示原始响应体：JSON 的 <code>&#123; error &#125;</code>（或 <code>message</code>、<code>detail</code>、<code>title</code>）作为它的消息，HTML 错误页面则取它的 <code>&lt;pre&gt;</code>、<code>&lt;h1&gt;</code> 或 <code>&lt;title&gt;</code> 文本，否则显示 <code>HTTP 404 Not Found</code>；<code>responseErrorText(status, statusText, body)</code> 用于根据响应构建的 <code>Error</code>（<code>createApi</code> 使用它）。<code>accessDenied(error)</code> 能识别拒绝访问（403 状态、<code>forbidden: missing permission …</code>、<code>permission denied: …</code>）以及它所指出的权限；这时 <code>ErrorState</code> 会显示 <code>NoAccessState</code>（“您无权访问此页面”，以及缺少的权限），而不是一个失败提示，<code>compact</code> 版本则把“缺少权限：…”作为原因。</li>
+    <li>组件：Console 共享的基础组件（页面标题栏、按钮和按钮组、徽章、卡片/统计卡片、带排序和分页的数据表、模态框、确认对话框、下拉菜单、选择框、标签页、输入框/文本域、空状态和错误状态、加载指示器、等宽面板等），属性不变，已从 <code>src/components</code> 移入工具包。</li>
+    <li>主题：<code>tokens</code>（CSS 变量名）、<code>kit/tailwind-preset</code>（映射到这些变量的颜色、圆角、字体）、<code>kit/styles.css</code>（组件需要的基础 class）。</li>
+    <li>与 Console 共用的钩子：<code>useAsync(fetcher, deps)</code>（数据、加载中、错误、refetch、静默刷新）、基于 Console 事件的 <code>useLiveReload(patterns, reload, &#123; filter, paused, delay &#125;)</code>、<code>usePaging</code>、<code>useQueryPaging</code>（页码和每页数量保存在 URL 中，用于由服务器分页的列表）、<code>useClampPage</code>、<code>fetchAllPages</code>、<code>useStoredState</code>；图表：<code>LineChart</code>、<code>ColumnChart</code>、<code>ChartCard</code>、<code>ChartLegend</code>。</li>
+    <li>类型：<code>ConsoleExtension</code>、<code>ConsoleExtensionContext</code>、<code>ConsoleExtensionInfo</code>、<code>OverviewCard</code>、<code>AttentionItem</code>、<code>PaletteEntry</code>、<code>ConsolePluginConfig</code>、<code>ConsolePluginConfigEntry</code>、<code>ConsoleExtensionConfig</code>。</li>
+    <li>文本：<code>useTranslations(messages)</code> / <code>createTranslations(messages, language)</code>，每个命名空间使用 <code>defineMessages</code>：每个扩展自带自己的消息（复数规则、日期、数字、相对时间，以及英文回退）；Console 自己的文本留在 Console 中，从不与插件共享。</li>
+</ul>
+<h3 id="forms">表单</h3>
+<p>
+    表单无效时，保存按钮保持禁用。请用工具包的 <code>useForm</code>（规则：<code>required</code>、<code>minLength</code>、<code>maxLength</code>、<code>pattern</code>、<code>httpUrl</code>、<code>email</code>、<code>integer</code>、<code>number</code>、<code>json</code>、<code>custom</code>；跨字段的 <code>validate</code>）、<code>FormField</code>（标签、提示、用户操作过该字段或尝试保存之后才显示的错误、<code>aria-invalid</code>/<code>aria-describedby</code>）、<code>SubmitButton</code>（无效或保存中时禁用，并给出“请填写：…”的原因）和 <code>FormDialog</code> 来构建表单。服务器返回带有 <code>field</code> 的 400 时，错误会显示在该字段下方。详情和示例见工具包 README 的“Forms”一节。
+</p>
+<h2 id="more-components">基础之外的组件</h2>
+<p>
+    工具包提供的不止卡片和表格。下面是大家最先问到的几个；每个组件的属性和示例见
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">工具包 README</a>。
+</p>
+<table>
+    <thead>
+        <tr><th>组件</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>CodeEditor</code></td><td>基于 CodeMirror 的编辑器，支持 SQL、类似 MongoDB shell 的查询、Redis 命令、HTTP 请求、JSON、YAML 和纯文本，带有查找和替换、补全，并使用 Console 的颜色。</td></tr>
+        <tr><td><code ngNonBindable>FileEditor</code></td><td>通过加载和保存适配器编辑一个文本文件。有未保存的更改时离开前会询问；如果文件在此期间已在服务器上被修改，会显示两个版本，并提供“覆盖”和“重新加载”。</td></tr>
+        <tr><td><code ngNonBindable>FilePicker</code>、<code ngNonBindable>FileField</code></td><td>一个对话框和一个表单字段，用来从服务器的文件存储中选择文件，这样插件就不必保存自己的上传文件。</td></tr>
+        <tr><td><code ngNonBindable>SchemaForm</code></td><td>绘制 JSON schema 所描述的设置。值由宿主保存；<code ngNonBindable>validateAgainstSchema</code> 负责检查它。</td></tr>
+        <tr><td><code ngNonBindable>SecretInput</code></td><td>用于输入密钥值的字段，带有已保存密钥的选择器；当用户可以写入密钥时，还有<strong>新建密钥…</strong>。</td></tr>
+        <tr><td><code ngNonBindable>Tabs</code>、<code ngNonBindable>SplitPane</code>、<code ngNonBindable>Tree</code>、<code ngNonBindable>SidePanel</code>、<code ngNonBindable>ContextMenu</code>、<code ngNonBindable>DataGrid</code></td><td>数据浏览器所用的工作台组件，适合工具型页面。全部支持键盘操作，并已翻译。</td></tr>
+        <tr><td><code ngNonBindable>StepList</code></td><td>步骤列表，设置向导就用它。</td></tr>
+        <tr><td><code ngNonBindable>registerSiteBuilderExtension</code></td><td>为你的服务器插件向 site 插件注册的区块包，在站点构建器的编辑器中添加区块。见<a routerLink="/docs/site/pages-and-blocks">页面与区块</a>。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="publish">通过 Plugin store 分享页面</h2>
+<p>
+    Plugin store（<a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>）列出管理员可以从 Console 的“插件”页面安装的插件。Console 页面以 npm 包的形式发布；商店读取它的
+    <code ngNonBindable>package.json</code>。
+</p>
+<ol>
+    <li>用 GitHub 登录 Plugin store。新账户会加入 <code ngNonBindable>publishers</code> 用户组，这个组只能发布。</li>
+    <li>用认领码认领 npm 作用域或包：把认领码放进包的 <code ngNonBindable>qodalis.publisher</code> 字段。</li>
+    <li>在你的电脑上运行 <code ngNonBindable>qd login</code>，然后在项目文件夹中运行 <code ngNonBindable>qd publish</code>。<code ngNonBindable>qd login</code> 保存的令牌只能发布。</li>
+    <li>你可以在商店的 <code ngNonBindable>/me/plugins</code> 看到自己的插件。别人在他们“插件”页面的<em>商店</em>标签中找到你的插件。</li>
+</ol>
+<p>
+    这个工具还有 <code ngNonBindable>qd whoami</code>、<code ngNonBindable>qd logout</code>、<code ngNonBindable>qd token</code>、<code ngNonBindable>qd owner</code>、
+    <code ngNonBindable>qd search</code>、<code ngNonBindable>qd view</code>、<code ngNonBindable>qd ls</code> 和 <code ngNonBindable>qd doctor</code>。详情见
+    <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI 文档</a>。
+    需要设置的插件在 <code ngNonBindable>qodalis.config.entries</code> 中声明它们（见
+    <a href="#settings-of-plugins-from-the-plugin-store">Plugin store 插件的设置</a>）。
+</p>
+
+<h2 id="security">安全</h2>
+<p>
+    扩展作为代码在 Console 的页面中以已登录用户的权限运行，与 Console 本身一样：只加载同源的入口，也只加载服务器的插件注册的内容（宿主决定挂载哪些插件）。上下文中的 <code>fetch</code> 从不向其他源发送凭据。
+</p>
+<h2 id="plugin-shipped-modules">插件自带的模块</h2>
+<p>
+    服务器插件的页面不属于 Console：每个页面都是一个模块（<code>modules/&lt;name&gt;</code>，npm 包 <code>&#64;qodalis/console-module-&lt;name&gt;</code>，与 Console 使用同一个版本号），用工具包构建，由在每种服务器（Node、.NET、Python）中提供其 API 的插件嵌入，并在插件挂载时注册，所以服务器只有装了插件才显示页面。这些页面由 <code>/qd/modules/&lt;id&gt;</code> 提供（数据库在 <code>/qd/databases</code>）。
+</p>
+<table>
+    <thead>
+        <tr><th>模块</th><th>插件</th><th>页面</th><th>概览 / 命令面板</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>jobs</code></td><td>jobs</td><td><code>/x/jobs</code>，某个作业 <code>/x/jobs/&lt;id&gt;</code></td><td>活动作业统计、最近 24 小时的运行、作为需要关注条目的失败作业；命令面板中的作业；搜索</td></tr>
+        <tr><td><code>audit</code></td><td>audit（users）</td><td><code>/x/audit</code></td><td>搜索</td></tr>
+        <tr><td><code>filesystem</code></td><td>filesystem</td><td><code>/x/filesystem</code></td><td></td></tr>
+        <tr><td><code>flows</code></td><td>flows</td><td><code>/x/flows</code></td><td></td></tr>
+        <tr><td><code>data-explorer</code></td><td>数据浏览器</td><td><code>/x/data-explorer</code></td><td></td></tr>
+        <tr><td><code>tokens</code></td><td>users</td><td><code>/system/tokens</code>（“系统”的“API 令牌”标签；<code>/x/tokens</code> 会重定向）</td><td></td></tr>
+        <tr><td><code>users</code></td><td>users</td><td><code>/x/users</code>（用户、用户组、会话）；另以 <code>account</code> 再注册一次（分组 <code>account</code>）：账户菜单中的 <code>/x/account</code></td><td>搜索</td></tr>
+        <tr><td><code>databases</code></td><td>databases</td><td><code>/x/databases</code></td><td>数据库统计；无法读取的数据库、问题和待执行的迁移作为需要关注的条目</td></tr>
+        <tr><td><code>reports</code></td><td>reports</td><td><code>/x/reports</code></td><td></td></tr>
+        <tr><td><code>tasks</code></td><td>tasks</td><td><code>/x/tasks</code></td><td>菜单项旁边显示等待你处理的数量</td></tr>
+        <tr><td><code>site</code></td><td>site</td><td><code>/x/site</code></td><td></td></tr>
+        <tr><td><code>weather</code></td><td>weather</td><td><code>/x/weather</code>，某个地点 <code>/x/weather?place=&lt;place&gt;</code></td><td>默认地点的天气状况和温度</td></tr>
+        <tr><td><code>docker</code></td><td>docker</td><td><code>/x/docker</code>（<code>?tab=</code>、<code>?host=</code>、<code>?container=</code>、<code>?stack=</code>）</td><td>默认主机的运行中 / 全部容器数、CPU 和内存趋势、不健康和不断重启的容器；“需要关注”：不健康的容器和内存不足导致的终止</td></tr>
+        <tr><td><code>content</code></td><td>content</td><td><code>/x/content</code>（<code>?tab=</code>、<code>?article=&lt;id&gt;</code> 或 <code>new</code>；列表筛选 <code>?status=</code>、<code>?kind=</code>、<code>?language=</code>、<code>?category=</code>、<code>?tag=</code>、<code>?source=</code>、<code>?q=</code>、<code>?sort=</code>）</td><td></td></tr>
+        <tr><td><code>messaging</code></td><td>messaging</td><td><code>/x/messaging</code>（<code>?tab=</code>、<code>?message=&lt;id&gt;</code>、<code>?edit=&lt;key&gt;&amp;editChannel=&amp;editLanguage=</code>；日志筛选 <code>?status=</code>、<code>?channel=</code>、<code>?to=</code>、<code>?template=</code>、<code>?tag=</code>、<code>?from=</code>）</td><td></td></tr>
+    </tbody>
+</table>
+<p>
+    Console 本身保留每台服务器都有的内容：登录、布局和导航、“概览”（服务器数据、资源、日志错误、实时事件，以及各模块的卡片）、终端、命令、插件、事件、日志、“系统”页面（“配置”是其中的一个标签）和扩展宿主。它旧的路由（<code>/jobs</code>、<code>/jobs/&lt;id&gt;</code>、<code>/audit</code>、<code>/filesystem</code>、<code>/data-explorer</code>、<code>/tokens</code>）会重定向到各模块的页面。
+</p>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">插件与 Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">外观与语言</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">升级与新功能</span>
+    </a>
+</div>

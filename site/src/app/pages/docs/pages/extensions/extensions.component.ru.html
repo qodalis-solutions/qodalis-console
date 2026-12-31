@@ -1,0 +1,508 @@
+<!-- source: 53c29f5f3d676d20 -->
+<h1>{{ 'docs.extensions.title' | translate }}</h1>
+<p>{{ 'docs.extensions.intro' | translate }}</p>
+<p>
+    Эта страница для разработчиков, которым нужна собственная страница в Console. Сначала — самый быстрый способ получить
+    проект, затем учебник, в котором создаётся одна страница, потом полный контракт между сервером, Console и вашей
+    страницей, а в конце — как поделиться страницей через Plugin store.
+</p>
+
+<h2 id="scaffold">Начните проект командой <code ngNonBindable>qd init</code></h2>
+<p>
+    <code ngNonBindable>qd init</code> — инструмент разработчика Qodalis (npm-пакет <code ngNonBindable>qodalis</code>). С
+    <code ngNonBindable>--kind console</code> он создаёт страницу Console, собранную с <code ngNonBindable>&#64;qodalis/console-kit</code>.
+</p>
+<ol>
+    <li>
+        Запустите её в пустой папке, ничего не устанавливая:
+        <div class="code-block">
+            <span class="code-label">Terminal</span>
+            <pre><code ngNonBindable>npx -y qodalis@latest init my-page --kind console</code></pre>
+        </div>
+        Другие параметры: <code ngNonBindable>--scope</code>, <code ngNonBindable>--package</code>, <code ngNonBindable>--description</code> и <code ngNonBindable>--no-install</code>.
+    </li>
+    <li>Вы получите проект страницы Console, собранный с kit. В его README написано, как его собрать.</li>
+    <li>Отдайте сборку из серверного плагина и зарегистрируйте её, как в учебнике ниже.</li>
+</ol>
+<p>
+    <code ngNonBindable>--kind server</code> создаёт серверный плагин (пакет Node.js и, с <code ngNonBindable>--platform</code>, пакеты для Python и .NET),
+    в котором живёт API вашей страницы. Инструмент описан в
+    <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">документации Qodalis CLI</a>.
+</p>
+
+<h2 id="your-own-pages">Первая страница шаг за шагом</h2>
+<p>
+    Ваш плагин (или приложение-хост) добавляет страницы так же: он регистрирует <em>расширение Console</em> и
+    отдаёт ES-модуль. Console показывает расширение в навигации тем, у кого есть его право, а по адресу
+    <code>/x/&lt;id&gt;</code> загружает модуль и подключает его вместе с контекстом: вошедший пользователь и его права,
+    тема, язык, маршрутизация ниже <code>/x/&lt;id&gt;</code>, уведомления, диалог подтверждения, события сервера и
+    <code>fetch</code> с сессией Console.
+</p>
+
+<h3 id="own-step-1">Шаг 1. Зарегистрируйте страницу</h3>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>cli.builder.addConsoleExtension(&#123;
+    id: 'billing', title: 'Billing', titles: &#123; de: 'Abrechnung' &#125;, icon: '💳',
+    group: 'data', order: 30, permission: 'billing:read',
+    entry: '/billing/admin/extension.js', styles: ['/billing/admin/extension.css'],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddConsoleExtension(new QdConsoleExtension
+&#123;
+    Id = "billing", Title = "Billing", Icon = "💳", Group = "data", Permission = "billing:read",
+    Entry = "/billing/admin/extension.js", Styles = ["/billing/admin/extension.css"],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>builder.add_console_extension(&#123;
+    "id": "billing", "title": "Billing", "icon": "💳", "group": "data", "permission": "billing:read",
+    "entry": "/billing/admin/extension.js", "styles": ["/billing/admin/extension.css"],
+&#125;)</code></pre>
+</div>
+<table>
+    <thead>
+        <tr>
+            <th>Поле</th>
+            <th>Значение</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>Строчные буквы, цифры и дефисы; страница находится по адресу <code>/x/&lt;id&gt;</code>.</td></tr>
+        <tr><td><code>title</code>, <code>titles</code></td><td>Название и его переводы по коду языка.</td></tr>
+        <tr><td><code>icon</code></td><td>Символ или URL изображения.</td></tr>
+        <tr><td><code>group</code></td><td>Раздел боковой панели: <code>overview</code>, <code>operations</code>, <code>data</code>, <code>access</code> или <code>system</code> (по умолчанию). <code>account</code> помещает страницу не в боковую панель, а в меню учётной записи.</td></tr>
+        <tr><td><code>order</code></td><td>Место в разделе (по умолчанию 100).</td></tr>
+        <tr><td><code>permission</code></td><td>Страницу видят только пользователи с этим правом (шаблоны со звёздочкой учитываются).</td></tr>
+        <tr><td><code>entry</code>, <code>styles</code></td><td>ES-модуль и его таблицы стилей.</td></tr>
+        <tr><td><code>widgets</code></td><td><code>overview</code>: модуль добавляет карточки и пункты «Требует внимания» на страницу «Обзор»; <code>palette</code>: пункты в палитре команд; <code>menu</code>: число рядом с пунктом в меню (см. <a href="#a-count-next-to-the-menu-entry">число рядом с пунктом меню</a>).</td></tr>
+        <tr><td><code>search</code></td><td>Где страница ищет, например <code>/?q=</code>: палитра команд предлагает «Искать «…» в разделе Billing».</td></tr>
+    </tbody>
+</table>
+
+<h3 id="console-kit">Шаг 2. Соберите страницу с помощью kit</h3>
+<p>
+    <code>&#64;qodalis/console-kit</code> содержит компоненты Console, тему (пресет Tailwind),
+    тексты её компонентов на одиннадцати языках и API расширений, так что страница выглядит и ведёт себя так же, как
+    собственные страницы Console.
+</p>
+<div class="code-block">
+    <span class="code-label">Install</span>
+    <pre><code>npm install &#64;qodalis/console-kit react react-dom
+npm install -D vite &#64;vitejs/plugin-react tailwindcss&#64;3 postcss autoprefixer</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">src/index.tsx</span>
+    <pre><code>import &#123; PageHeader, StatCard, defineExtension, defineMessages, useApi, useAsync, useTranslations &#125; from '&#64;qodalis/console-kit';
+
+const messages = &#123;
+    billing: defineMessages(&#123;
+        en: &#123; title: 'Billing', open: 'Open invoices' &#125;,
+        de: &#123; title: 'Abrechnung', open: 'Offene Rechnungen' &#125;,
+    &#125;),
+&#125;;
+
+function Billing() &#123;
+    const api = useApi();                       // JSON with the Console's session
+    const &#123; t &#125; = useTranslations(messages);    // the Console's language
+    const &#123; data &#125; = useAsync(() =&gt; api.get&lt;&#123; open: number &#125;&gt;('/api/billing/stats'), [api]);
+    return &lt;PageHeader title=&#123;t('billing.title')&#125; subtitle=&#123;`$&#123;data?.open ?? '…'&#125;`&#125; /&gt;;
+&#125;
+
+function OpenInvoices() &#123;
+    const &#123; t &#125; = useTranslations(messages);
+    return &lt;StatCard label=&#123;t('billing.open')&#125; value=&#123;3&#125; /&gt;;
+&#125;
+
+export default defineExtension(Billing, &#123;
+    // With widgets: ["overview", "palette"] in the registration
+    overview: &#123;
+        cards: [&#123; id: 'open', size: 'stat', component: OpenInvoices &#125;],   // stat, half or full
+        attention: async () =&gt; [&#123; id: 'late', level: 'warning', title: '3 invoices late', path: '/?status=late' &#125;],
+    &#125;,
+    palette: async () =&gt; [&#123; id: 'inv-42', label: 'Invoice 42', path: '/42' &#125;],
+&#125;);</code></pre>
+</div>
+
+<h3 id="own-styles">Ограничьте стили своим расширением</h3>
+<p>
+    Console загружает таблицу стилей каждого расширения в свою страницу. Служебные классы без ограничения
+    (<code>.grid-cols-1</code>, <code>.hidden</code>, <code>sm:table-cell</code>) тогда переопределили бы адаптивную
+    раскладку Console на других её страницах, а служебные классы одного расширения переопределяли бы классы другого. Поэтому в
+    конфигурации Tailwind расширения нужно задать <code>important: extensionScope('&lt;id&gt;')</code> с тем id, под которым сервер
+    регистрирует расширение: каждое правило тогда действует только внутри элементов, в которые Console подключает это расширение
+    (его страница, карточка на странице «Обзор», редактор настроек); у них есть <code>class="qd-extension"</code> и
+    <code>data-qd-ext="&lt;id&gt;"</code>. Модальные окна, меню, списки выбора и подсказки kit выводит в элемент верхнего уровня
+    в body с тем же классом и атрибутом, так что и они оформлены.
+</p>
+<div class="code-block">
+    <span class="code-label">js</span>
+    <pre ngNonBindable><code>// tailwind.config.js
+import kit, &#123; extensionScope &#125; from '@qodalis/console-kit/tailwind-preset';
+
+export default &#123;
+    presets: [kit],
+    content: ['./src/**/*.&#123;ts,tsx&#125;', './node_modules/@qodalis/console-kit/dist/**/*.js'],
+    corePlugins: &#123; preflight: false &#125;,           // the Console has its base styles
+    important: extensionScope('billing'),        // the id the server registers the extension under
+&#125;;</code></pre>
+</div>
+<p>
+    Атрибут kit ставит сам, исходя из id, который ваша сборка записала в CSS, поэтому атрибут и селектор не могут
+    разойтись, какой бы id ни зарегистрировал хост: добавьте тот же id в сборку в конфигурации Vite через
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> (сборка, зарегистрированная под
+    несколькими id, передаёт их все в <code>extensionScope</code> массивом). Без этого kit использует id, под которым Console
+    подключает модуль, и он должен совпадать с id в <code>extensionScope(...)</code>. Модуль, собранный со старым
+    kit, продолжает работать, а его правила не действуют внутри диалогов модуля, собранного с более новым.
+</p>
+<h3 id="own-step-3">Шаг 3. Соберите страницу и отдайте файлы</h3>
+<div class="code-block">
+    <span class="code-label">vite.config.ts</span>
+    <pre><code>export default defineConfig(&#123;
+    plugins: [react()],
+    define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
+    build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    <code>vite build</code> создаёт <code>dist/extension.js</code> и <code>dist/extension.css</code>; отдайте оба файла по
+    путям <code>entry</code> и <code>styles</code>, которые вы зарегистрировали (React и kit уже внутри сборки). Страницы серверного плагина
+    могут использовать помощники серверов, которые отдают сборку с версионированными URL и регистрируют её: в Node
+    <code>consoleModulePage(dir, info)</code> в <code>consolePages</code> плагина, в .NET
+    <code>cli.AddConsoleModule(module, fileProvider)</code>, в Python <code>console_module_page(dir, prefix, extension)</code>.
+</p>
+<p>
+    В kit есть и хуки Console (<code>useQueryParams</code>, <code>usePaging</code>,
+    <code>useStoredState</code>, <code>useLiveReload</code> по событиям сервера), графики и помощники для тестов в
+    <code>&#64;qodalis/console-kit/testing</code>, чтобы подключить страницу с поддельным контекстом и сервером. Полный
+    контракт между сервером, Console и страницей описан в разделах ниже,
+    а руководство по kit — в его
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">README</a>.
+</p>
+
+<h2 id="pieces">Контракт: составные части</h2>
+<table>
+    <thead>
+        <tr><th>Часть</th><th>Где</th><th>Что</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Реестр и конечная точка</td><td>каждый сервер (Node, .NET, Python)</td><td><code>addConsoleExtension(...)</code> в построителе ядра; плагин admin отдаёт <code>GET /api/v1/qd/console/extensions</code></td></tr>
+        <tr><td>Хост расширений</td><td>репозиторий Console, <code>src/</code></td><td>читает список, добавляет пункты навигации и маршруты, загружает и подключает сборки</td></tr>
+        <tr><td>Kit</td><td>репозиторий Console, рабочее пространство <code>kit/</code>, npm <code>&#64;qodalis/console-kit</code></td><td>общие компоненты, токены темы, пресет Tailwind, <code>defineExtension</code>, типы</td></tr>
+        <tr><td>Расширение</td><td>собственный репозиторий плагина</td><td>ESM-сборка, созданная с kit, которую отдаёт плагин</td></tr>
+    </tbody>
+</table>
+<h2 id="1-server-contract-all-three-servers">1. Контракт сервера (все три сервера)</h2>
+<p>
+    Плагин (или хост) регистрирует расширения в построителе сервера; порядок регистрации — это порядок в списке. Названия: в Node <code>builder.addConsoleExtension(ext)</code>, в .NET <code>builder.AddConsoleExtension(ext)</code> (<code>QdConsoleExtension</code>), в Python <code>builder.add_console_extension(ext)</code> (<code>QdConsoleExtension</code>). Повторная регистрация id вызывает исключение; недопустимый id тоже вызывает исключение с указанием причины.
+</p>
+<p>
+    <code>GET /api/v1/qd/console/extensions</code> (плагин admin, за входом в Console и правом <code>admin:access</code>, как и <code>/api/v1/qd/plugins</code>), JSON, <code>Cache-Control: no-cache</code>:
+</p>
+<div class="code-block">
+    <span class="code-label">JSON</span>
+    <pre><code>&#123;
+  "extensions": [
+    &#123;
+      "id": "marketplace",
+      "title": "Plugin store",
+      "titles": &#123; "de": "Plugin-Store" &#125;,
+      "icon": "🧩",
+      "group": "data",
+      "order": 100,
+      "permission": "marketplace:moderate",
+      "entry": "/qd/marketplace/admin/extension.js",
+      "styles": ["/qd/marketplace/admin/extension.css"],
+      "version": "0.1.0"
+    &#125;
+  ]
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Поле</th><th>Правила</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>обязательно, <code>^[a-z0-9][a-z0-9-]&#123;0,39&#125;$</code>, уникально; это же сегмент пути страницы</td></tr>
+        <tr><td><code>title</code></td><td>обязательно, от 1 до 40 символов</td></tr>
+        <tr><td><code>titles</code></td><td>необязательно, код языка (<code>de</code>, <code>pt-BR</code>) → название</td></tr>
+        <tr><td><code>icon</code></td><td>необязательно: один эмодзи или URL изображения <code>http(s)</code> / относительный от корня; иначе Console показывает обычный значок</td></tr>
+        <tr><td><code>group</code></td><td>необязательная группа навигации: <code>overview</code>, <code>operations</code>, <code>data</code>, <code>access</code>, <code>system</code> (по умолчанию <code>system</code>); неизвестная → <code>system</code>. <code>account</code>: страница попадает не в боковую панель, а в меню учётной записи (меню вошедшего пользователя, где есть «Выйти») и в палитру команд, например страница «Учётная запись» плагина users</td></tr>
+        <tr><td><code>order</code></td><td>необязательное целое число, в пределах группы (по умолчанию 100)</td></tr>
+        <tr><td><code>permission</code></td><td>необязательно; страницу видят только пользователи с этим правом (шаблоны со звёздочкой учитываются, как и везде)</td></tr>
+        <tr><td><code>entry</code></td><td>обязательно: путь от корня (<code>/...</code>, не <code>//</code>) или URL <code>http(s)</code>; Console загружает только точки входа с того же источника (origin)</td></tr>
+        <tr><td><code>styles</code></td><td>необязательно, правила те же, что у <code>entry</code>, не более 5</td></tr>
+        <tr><td><code>version</code></td><td>необязательно, показывается в панели ошибки страницы</td></tr>
+        <tr><td><code>widgets</code></td><td>необязательные места, которые модуль заполняет помимо своей страницы: <code>overview</code> (карточки и пункты «Требует внимания» на странице «Обзор»), <code>palette</code> (пункты палитры команд), <code>menu</code> (число рядом с пунктом модуля в меню), <code>config</code> (поля вкладки «Настройки» страницы «Система» по подсказке <code>editor</code>); неизвестные места игнорируются</td></tr>
+        <tr><td><code>search</code></td><td>необязательный путь ниже страницы, который заканчивается там, где подставляется текст поиска (<code>/?q=</code>): палитра команд предлагает «Искать «…» в разделе &lt;title&gt;» и открывает <code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code></td></tr>
+        <tr><td><code>source</code></td><td><code>marketplace</code> для плагина Console, установленного из Plugin store (плагин admin); у встроенных расширений отсутствует</td></tr>
+        <tr><td><code>package</code></td><td>необязательно, npm-пакет расширения из Plugin store; иначе Console находит его по <code>id</code> в <code>GET /api/v1/qd/console/marketplace/installed</code></td></tr>
+        <tr><td><code>menu</code></td><td><code>false</code>, если администратор скрыл страницу из левого меню (переключатель «Показывать в левом меню» на странице плагина, параметр <code>navigation.hiddenPages</code> поставщика настроек <code>console</code>); иначе отсутствует. Скрытая страница исчезает из боковой панели и выдвижного меню, но остаётся в палитре команд, на странице «Плагины», на странице «Обзор» и по своему адресу. Console заново читает список при <code>config:changed</code> для поставщика <code>console</code></td></tr>
+    </tbody>
+</table>
+<p>
+    Каждое расширение возвращается независимо от прав вызывающего (в списке нет секретов, а доступ проверяет API самого плагина); Console сама отбирает, что показывать. Пути возвращаются так, как зарегистрированы; Console разрешает пути от корня относительно источника сервера и его префикса пути (так же, как другие URL API). Эта конечная точка нигде больше не перечислена; сервер без неё (404) просто не имеет расширений.
+</p>
+<p>
+    Плагин сам отдаёт <code>entry</code> и <code>styles</code> (статические файлы, <code>Cache-Control</code> на его усмотрение; рекомендуется хеш содержимого в имени файла или запрос <code>?v=</code>). На защищённом сервере эти пути должны быть открытыми (сборка не секретна) или находиться за тем же входом, что использует Console.
+</p>
+<h2 id="2-runtime-contract-console-extension">2. Контракт времени выполнения (Console ↔ расширение)</h2>
+<p>
+    Точка входа — ES-модуль. Его экспорт по умолчанию (или именованный экспорт <code>extension</code>) выглядит так:
+</p>
+<div class="code-block">
+    <span class="code-label">TypeScript</span>
+    <pre><code>export interface ConsoleExtension &#123;
+    /** Renders into `element`; returns a cleanup function, or nothing. */
+    mount(element: HTMLElement, context: ConsoleExtensionContext): void | (() =&gt; void) | Promise&lt;void | (() =&gt; void)&gt;;
+&#125;</code></pre>
+</div>
+<p>
+    Console при первом посещении <code>/x/&lt;id&gt;</code> добавляет <code>styles</code> (<code>&lt;link rel="stylesheet"&gt;</code>, один раз), выполняет <code>import()</code> точки входа, вызывает <code>mount</code> с новым элементом внутри страницы (ниже ничего нет: расширение рисует собственную шапку страницы с помощью kit), вызывает очистку, когда страницу покидают, а если загрузка или подключение не удались, показывает панель ошибки (название, ошибка, версия, «Повторить») внутри границы ошибок.
+</p>
+<div class="code-block">
+    <span class="code-label">TypeScript</span>
+    <pre><code>export interface ConsoleExtensionContext &#123;
+    /** The extension's id and its registration. */
+    extension: ConsoleExtensionInfo;
+    /** The server's API base, e.g. `https://host` or `https://host/prefix` (no trailing slash). */
+    apiBase: string;
+    /**
+     * fetch against the server: a path (`/api/v1/qd/...`) is resolved against `apiBase`, with the
+     * Console's credentials (bearer token or cookie) and JSON headers; a 401 signs the user out as
+     * the Console's own requests do.
+     */
+    fetch(path: string, init?: RequestInit): Promise&lt;Response&gt;;
+    user: &#123; id: string; name: string; email?: string &#125;;
+    permissions: string[];
+    /** Wildcard-aware, the same matcher the Console uses. */
+    hasPermission(permission: string): boolean;
+    /** Current theme and language, with change subscriptions (each returns an unsubscribe). */
+    theme: 'light' | 'dark';
+    onThemeChange(listener: (theme: 'light' | 'dark') =&gt; void): () =&gt; void;
+    language: string;
+    onLanguageChange(listener: (language: string) =&gt; void): () =&gt; void;
+    /** The extension's own routing below `/x/&lt;id&gt;`: `path` is e.g. `/` or `/plugins/abc?tab=log`. */
+    path: string;
+    navigate(path: string, options?: &#123; replace?: boolean &#125;): void;
+    onPathChange(listener: (path: string) =&gt; void): () =&gt; void;
+    /**
+     * Server events on the Console's own socket (`/ws/v1/qd/events`): `pattern` is a type (`databases:migration-run`),
+     * a prefix (`job:*`) or `*`; the event is the server's message (`&#123; type, ... &#125;`). Returns an unsubscribe.
+     */
+    onServerEvent(pattern: string, listener: (event: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
+    /**
+     * The settings of a plugin from the Plugin store (stored values over the defaults, by key), read before it mounts; `undefined`
+     * for built-in extensions, `&#123;&#125;` when they could not be read (the user gets a notice; use your defaults).
+     */
+    config?: Record&lt;string, unknown&gt;;
+    /** The new settings after each change (`config:changed` of its section), live. Returns an unsubscribe. */
+    onConfigChange?(listener: (config: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
+    /** The Console's toasts and confirmation dialog. */
+    notify(message: string, kind?: 'success' | 'error' | 'info'): void;
+    confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
+    /** The Console's version, for compatibility checks. */
+    consoleVersion: string;
+    /** The context API version (1); bumped only on breaking changes. */
+    apiVersion: 1;
+&#125;</code></pre>
+</div>
+<h3 id="settings-of-plugins-from-the-plugin-store">Настройки плагинов из Plugin store</h3>
+<p>
+    Плагин Console из Plugin store объявляет свои настройки в package.json (<code>qodalis.config.entries</code>, модель записей поставщиков настроек без <code>secret</code>; пример и правила — в <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md#settings-of-a-plugin-from-the-plugin-store" target="_blank" rel="noopener">kit/README.md</a>). Плагин admin делает из них поставщика настроек <code>console-plugins</code>, по одному разделу на установленный плагин (id раздела = id расширения, записи со значениями по умолчанию этой версии), и проверяет их, как любого поставщика настроек (400 <code>&#123; error: 'validation failed', errors: &#123; key: message &#125; &#125;</code>, 409 для версий, аудит, <code>config:changed</code>).
+</p>
+<ul>
+    <li><strong>Установка и обновление</strong> (страница «Плагины», вкладка «Магазин»): в окне подтверждения перечислены настройки этой версии; их можно править в полях вкладки «Настройки» и проверять её валидаторами прямо при вводе; кнопка «Установить» («Обновить») остаётся недоступной, пока хоть одна настройка неверна. Установка начинается со значений по умолчанию, обновление — с текущих значений (<code>GET .../installed/&#123;name&#125;/config</code>; значение, которое новая версия больше не принимает, показывается с новым значением по умолчанию). Отправляются только изменённые настройки, как <code>config</code> в <code>POST /installed</code> или <code>PUT /installed/&#123;name&#125;</code>: нетронутые ключи продолжают следовать значениям плагина по умолчанию (применяется значение по умолчанию новой версии) или сохраняют свои значения. Ошибки сервера по ключам показываются под их полями, а диалог остаётся открытым; после обновления в уведомлении названы настройки, которые сервер сбросил (<code>configDropped</code>). Если настройки не удалось прочитать, диалог сообщает об этом и устанавливает плагин со значениями по умолчанию (при обновлении полей тогда нет).</li>
+    <li><strong>Подробнее</strong>: таблица «Настройки» последней версии (ключ, тип, значение по умолчанию, правило).</li>
+    <li><strong>Установленные</strong>: каждый плагин из Plugin store, у которого есть раздел настроек, ссылается на него, <code>/system/config?provider=console-plugins&amp;section=&lt;id&gt;</code> (вкладка «Настройки» страницы «Система» открывает поставщика по любому из двух id); вкладка «Настройки» страницы «Система» прокручивается к разделу, указанному в <code>section=</code>, и обводит его рамкой или сообщает, что такого раздела нет.</li>
+    <li><strong>Во время работы</strong>: перед подключением страницы или карточки «Обзора» с <code>source: "marketplace"</code> Console читает <code>GET /api/v1/qd/console/marketplace/installed/&#123;name&#125;/config</code> (<code>&#123; values, version &#125;</code>; <code>&#123;name&#125;</code> — это <code>package</code>, который список расширений присылает вместе с ним, другого поиска нет) и передаёт <code>values</code> как <code>context.config</code>; при <code>config:changed</code> с поставщиком <code>console-plugins</code> и id расширения в качестве раздела она читает их снова и, если они изменились, вызывает слушателей <code>onConfigChange</code>. Если первое чтение не удалось, плагин подключается с <code>config: &#123;&#125;</code> и уведомлением об ошибке (плагин применяет собственные значения по умолчанию); если не удалось более позднее чтение, остаются последние значения, тоже с уведомлением. Встроенные расширения получают <code>config: undefined</code> и не отправляют запросов.</li>
+</ul>
+<h3 id="server-plugins-from-the-plugin-store">Серверные плагины из Plugin store</h3>
+<p>
+    Вкладка «Магазин» страницы «Плагины» переключается между <strong>плагинами Console</strong> и <strong>серверными плагинами</strong>; выбор хранится в URL (<code>/plugins?tab=marketplace&amp;kind=server</code>). Серверные плагины приходят из <code>/api/v1/qd/server/marketplace</code> плагина admin (<code>GET /</code> с <code>platform</code> этого сервера, <code>GET /plugins</code>, <code>GET /plugins/&#123;name&#125;</code>, <code>GET /installed</code>, <code>POST /installed</code>, <code>PUT</code>/<code>DELETE /installed/&#123;name&#125;</code>, 202 с <code>restartRequired</code>):
+</p>
+<ul>
+    <li><strong>Карточки</strong>: значки Node, Python и .NET, где выделена платформа этого сервера (по <code>GET /</code>, иначе по платформе, пакет которой — собственный пакет плагина), установленная версия и доступное обновление, «Недоступен для &lt;platform&gt;», если нет пакета для этого сервера, «Несовместим» с причиной от Plugin store, «Требуется настройка в коде» (<code>autoInstall: false</code>) с причиной и ссылкой на домашнюю страницу, репозиторий или страницу в Plugin store.</li>
+    <li><strong>Установка, обновление и удаление</strong> требуют <code>plugins:install</code> (не <code>console:install</code>). В окне подтверждения сказано, что плагин выполняет код в процессе сервера с полными правами, названы издатель и пакет и сказано, что изменения применятся после перезапуска. После этого появляется «Перезапустите сервер, чтобы применить» с кнопкой «Перезапустить сервер» (<code>server:restart</code> на сервере, который умеет перезапускаться сам); баннер перезапуска следует за <code>server:restart-required</code>. Ошибки: 502 — недоступен или не совпала целостность, 403 — не проверен или запрещён, 400 — несовместим, требуется настройка в коде или недоступен, 409 — собственный пакет хоста. Плагин, ответивший <code>status: "needs-configuration"</code>, открывает своего поставщика настроек (<code>settings</code>) на вкладке «Настройки» страницы «Система».</li>
+    <li><strong>Подробнее</strong>: пакет и версии каждой платформы, команда установки для каждой платформы с кнопкой копирования, настройки плагина и начало его readme.</li>
+    <li><strong>Вкладка «Установленные»</strong>: серверные плагины из Plugin store (они перечислены один раз, а не ещё и среди пакетов хоста) со значком «Магазин», их состояние (загружен, запустится после перезапуска, сбой с ошибкой последнего запуска, пропущен, удалён, требуется настройка с перечнем <code>missing</code> настроек и кнопкой «Настроить», которая открывает поставщика <code>settings</code>), «Обновить» и «Удалить». Плагины, добавленные в коде (<code>GET /plugins/installed</code> с <code>source: "code"</code>), тоже показывают «Требуется настройка» и «Настроить»; пакеты с <code>source: "marketplace"</code> перечислены только в разделе Plugin store. <code>server:plugins-changed</code> перезагружает оба списка.</li>
+    <li><strong>Вкладка «Настройки»</strong>: показывается <code>origin</code> записи: <code>code</code> («Задано в коде» или «Из кода» рядом с видом из Plugin store: значение по умолчанию, которое переопределяется сохранённым; сброса нет), <code>setting</code> («Сохранено»); записи с <code>required: true</code> помечены как «Обязательно», а без значения — «Обязательно: ещё не задано».</li>
+</ul>
+<h3 id="setup-wizard-of-a-server-plugin">Мастер настройки серверного плагина</h3>
+<p>
+    Серверный плагин, установленный из Plugin store и требующий настройки, сразу после установки открывает <strong>мастер настройки</strong>. У плагинов Console его нет: их диалог установки уже показывает их настройки. Мастер строится из настроек, которые плагин уже объявил в package.json (<code>qodalis.config.entries</code>), поэтому он есть у каждого опубликованного плагина без повторной публикации. Плагину <strong>нужна настройка</strong>, если объявленная настройка <code>required</code> с пустым значением по умолчанию, или имеет тип <code>connection</code> или <code>secret</code> (либо <code>sensitive</code>), или в манифесте есть блок <code>qodalis.setup</code> с <code>intro</code> или хотя бы одним правом. Плагин без всего этого устанавливается, как раньше.
+</p>
+<pre><code>"qodalis": &#123;
+  "kind": "server",
+  "config": &#123; "entries": [ ... ] &#125;,
+  "setup": &#123;
+    "intro": "Weather needs an Open-Meteo region and a cache connection.",
+    "intros": &#123; "ro": "..." &#125;,
+    "docs": "https://example.com/weather/setup",
+    "permissions": [&#123; "name": "weather:read", "description": "See the weather page", "groups": ["users"] &#125;]
+  &#125;
+&#125;</code></pre>
+<ul>
+    <li><code>intro</code> (не более 500 символов простого текста, <code>intros</code> — по языкам) показывается на первом шаге, <code>docs</code> (ссылка <code>https</code>) — как «Руководство по настройке». <code>permissions</code> (не более 20) предлагаются на последнем шаге, группы из <code>groups</code> выбраны заранее; группа, которой нет на сервере, отбрасывается, а шаг пропускается, если нет плагина users или у человека нет права выдавать права. Неверный блок игнорируется.</li>
+    <li><strong>Сервер</strong> превращает манифест в шаги в таком порядке, пропуская пустые: «Подключения» (настройки <code>connection</code>; обязательная сначала получает подключение, которое выбрал сервер, — явный ответ, который человек может изменить, а если сервер ничего не выбрал, подключение нужно указать), «Секреты» (<code>secret</code> или <code>sensitive</code>), «Настройки» (остальные; <code>advanced</code> — за кнопкой «Показать дополнительные», сгруппированы по <code>group</code>, скрываются по <code>visibleWhen</code>, как на вкладке «Настройки»), «Разрешения». Всегда завершает мастер страница «Готово», а для серверного плагина на ней есть «Перезапустить сервер». Авторы настраивают мастер через <code>group</code>, <code>advanced</code> и <code>visibleWhen</code> настроек.</li>
+    <li>Маршруты (<code>plugins:install</code>, под <code>/api/v1/qd/server/marketplace</code>): <code>GET /installed/&#123;name&#125;/setup</code> (план и состояние, 404 <code>no-setup</code>, если настройки нет), <code>PUT /installed/&#123;name&#125;/setup</code> (<code>&#123; values, grants, finish &#125;</code>, по одному шагу; 400 с ошибками по ключам, как везде, 400 с перечнем недостающих ключей, если <code>finish</code> отклонён, 409 <code>vault-read-only</code>), <code>POST /installed/&#123;name&#125;/setup/skip</code>. Результат установки и <code>GET /installed</code> несут <code>setup</code>: <code>pending</code>, <code>skipped</code> или <code>done</code> (без настройки отсутствует).</li>
+    <li>Где он открывается: после установки (а для плагина Console, установленного вместе с серверным плагином, — после обеих установок); со страницы «Плагины» по кнопке <strong>«Продолжить настройку»</strong> на карточке (и на странице плагина), где написано «Настройка не завершена», пока <code>setup</code> равно <code>pending</code> или <code>skipped</code>. «Пропустить настройку», кнопка закрытия и Escape помечают её как <code>skipped</code>, а плагин остаётся как был (<code>needs-configuration</code>, с кнопкой «Настроить»). Плагин, который сначала должен один раз загрузиться, чтобы его можно было настроить (<code>preload: false</code>), вместо полей показывает пояснение и «Перезапустить сервер».</li>
+    <li>Секреты вводят вручную или берут из сохранённого секрета; пункт <strong>«Новый секрет…»</strong> в списке выбора сохраняет общий секрет (имя и значение), не выходя из мастера.</li>
+</ul>
+<h3 id="overview-cards-attention-items-and-palette-entries">Карточки «Обзора», пункты «Требует внимания» и пункты палитры команд</h3>
+<p>
+    Модуль, зарегистрированный с <code>widgets: ["overview"]</code>, загружается при открытии страницы «Обзор»; его экспорт <code>overview</code> добавляет:
+</p>
+<ul>
+    <li><code>cards</code>: <code>&#123; id, size, mount, path? &#125;</code>, где <code>size</code> — <code>stat</code> (ряд цифр вверху, выводите <code>StatCard</code>), <code>half</code> (по две в ряду на широких экранах) или <code>full</code> (во всю ширину). Каждая карточка подключается с контекстом модуля, <code>path</code> равен <code>/</code>; её <code>navigate</code> открывает страницу модуля (<code>navigate('/?at=…')</code> → <code>/x/&lt;id&gt;/?at=…</code>). Щелчок в любом месте карточки открывает страницу модуля (<code>/x/&lt;id&gt;</code>) и, если у карточки объявлен <code>path</code>, этот путь (относительно страницы модуля, например <code>/?tab=runs</code>); Enter на карточке в фокусе делает то же самое, а Ctrl/Cmd+щелчок или щелчок средней кнопкой открывает новую вкладку. Щелчок, начатый на кнопке, ссылке или поле внутри карточки, принадлежит самой карточке и не переходит никуда, поэтому карточки со своей навигацией продолжают работать. Карточки <code>stat</code> располагаются в сетке не более чем из четырёх столбцов.</li>
+    <li><code>attention(context)</code>: <code>Promise&lt;AttentionItem[]&gt;</code>, <code>&#123; id, level: 'error' | 'warning', title, detail?, time?, path? &#125;</code>, запрашивается при открытии страницы «Обзор» и каждую минуту; объединяется с ошибками журнала в списке «Требует внимания» (сначала ошибки, затем самые новые), каждый пункт ведёт на <code>/x/&lt;id&gt;&lt;path&gt;</code>.</li>
+</ul>
+<p>
+    С <code>widgets: ["palette"]</code> модуль загружается при открытии палитры команд, а <code>palette(context)</code> возвращает пункты <code>&#123; id, label, hint?, icon?, path &#125;</code>, которые перечисляются под названием модуля.
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(JobsPage, &#123;
+  overview: &#123;
+    cards: [&#123; id: 'active', size: 'stat', component: ActiveJobsCard &#125;, &#123; id: 'runs', size: 'full', component: RunsChart &#125;],
+    attention: async (context) =&gt; failingJobs(createApi(context.fetch)),
+  &#125;,
+  palette: async (context) =&gt; (await createApi(context.fetch).get&lt;Job[]&gt;('/api/v1/qd/jobs')).map(toEntry),
+&#125;);</code></pre>
+</div>
+<h3 id="a-count-next-to-the-menu-entry">Число рядом с пунктом меню</h3>
+<p>
+    С <code>widgets: ["menu"]</code> модуль загружается при запуске Console, а <code>menuBadge(context)</code> возвращает число (<code>null</code> или <code>0</code>: ничего не показывается) для того, что ждёт человека; оно выводится в виде значка рядом с пунктом в боковой панели и в меню на телефоне; для программ чтения с экрана ссылка называется «&lt;title&gt;, ожидает: &lt;n&gt;», а число больше 99 выводится как <code>99+</code>. <code>menuBadgeEvents</code> перечисляет шаблоны событий сервера (<code>task:*</code>), по которым число запрашивается снова (не чаще раза в 2 секунды); кроме того, оно запрашивается каждые 30 секунд. Его никогда не запрашивают у человека без права <code>permission</code> модуля, а сбой значка никогда не ломает меню.
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(TasksPage, &#123;
+  menuBadge: async (context) =&gt; (await (await context.fetch('/api/v1/qd/tasks/my-work/count')).json()).total,
+  menuBadgeEvents: ['task:*', 'flow:task-*'],
+&#125;);</code></pre>
+</div>
+<h3 id="config-editors">Редакторы настроек</h3>
+<p>
+    Вкладка «Настройки» выбирает поле ввода для каждой записи по её <code>type</code> (<code>string</code>, <code>number</code>, <code>boolean</code>, <code>string[]</code>, <code>enum</code>, <code>secret</code>, <code>json</code>, <code>duration</code>, <code>url</code>). Запись может запросить более богатое поле подсказкой <code>editor</code> (<code>cron</code>, <code>origins</code>, <code>code</code>, ...): модуль, зарегистрированный с <code>widgets: ["config"]</code>, загружается при открытии вкладки «Настройки» страницы «Система», а его экспорт <code>configEditors</code> (<code>&#123; [hint]: mount &#125;</code>) отображает каждую запись с такой подсказкой. <code>mount(element, props, context)</code> получает <code>&#123; entry, value, onChange, disabled, error? &#125;</code> и возвращает <code>&#123; update(props), unmount() &#125;</code>; страница вызывает <code>update</code> при каждом изменении. Значение, которое оно сообщает, перед сохранением проходит проверку записи и сравнение с прежним, как и любое другое поле. Подсказка, которую не обслуживает ни один модуль, заменяется полем по типу; секреты всегда используют поле для секретов. Внутри Console то же делает <code>registerConfigEditor(hint, Component)</code> (<code>src/pages/config/configEditors.ts</code>).
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(SchedulerPage, &#123;
+  configEditors: &#123; cron: (&#123; value, onChange, disabled &#125;) =&gt; &lt;CronPicker value=&#123;String(value ?? '')&#125; onChange=&#123;onChange&#125; disabled=&#123;disabled&#125; /&gt; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    Оформление: Console хранит свою тему как пользовательские свойства CSS в <code>:root</code> (те же токены, что определены в <code>src/theme/tokens.ts</code>). Расширения оформляются только этими переменными (через пресет Tailwind и компоненты kit), поэтому они без всякого кода следуют светлой и тёмной теме и цветам хоста. Их служебные классы ограничены областью: в конфигурации Tailwind расширения задано <code>important: extensionScope('&lt;id&gt;')</code> (<code>EXTENSION_SCOPE</code> и <code>EXTENSION_ID_ATTRIBUTE</code> из kit: <code>:is(.qd-extension[data-qd-ext="&lt;id&gt;"], .qd-extension:not([data-qd-ext], [data-qd-overlays]))</code>), Console ставит класс и <code>data-qd-ext="&lt;extension id&gt;"</code> на каждый элемент, в который подключает расширение, карточку «Обзора» или редактор настроек, а оверлеи kit выводятся в элемент верхнего уровня в body с тем же классом и id (<code>defineExtension</code> включает это и берёт id из контекста подключения). Классы без ограничения области в таблице стилей расширения переопределяли бы собственную раскладку Console (её адаптивные сетки) на каждой странице, как только таблица стилей загружена, а одного класса было бы мало: служебные классы одного расширения переопределяли бы классы другого (в каждой таблице стилей есть одинаковые <code>.hidden</code> и <code>sm:table-cell</code>, и побеждает та, что загружена позже), поэтому каждое расширение действует только внутри собственных подключений. Официальные модули используют общий <code>modules/tailwind.module.js</code>, который берёт id из имени пакета (<code>&#64;qodalis/console-module-&lt;id&gt;</code>) или из <code>qodalis.extensionIds</code> в package.json. Часть <code>:not([data-qd-ext])</code> позволяет расширению, собранному с этим атрибутом, работать в Console без него, а расширение, собранное до его появления (с областью только по классу), работает на этой Console, как раньше, но его служебные классы по-прежнему действуют в подключении любого расширения.
+</p>
+<h2 id="3-the-kit-qodalisconsole-kit">3. Kit (<code>&#64;qodalis/console-kit</code>)</h2>
+<p>
+    Рабочее пространство репозитория Console (<code>kit/</code>), версионируется и публикуется вместе с Console. Расширения включают его в свою сборку (и собственный React; <code>react</code> и <code>react-dom</code> — пиринговые зависимости). Console импортирует из него те же компоненты, поэтому встроенные страницы и расширения выглядят одинаково.
+</p>
+<ul>
+    <li><code>defineExtension(App)</code>: <code>ConsoleExtension</code> для компонента React; подключает корень React с контекстом в провайдере и перерисовывает при смене темы, языка и пути. <code>useConsole()</code> возвращает контекст; <code>useApi()</code> даёт помощники <code>get/post/put/patch/del</code>, которые возвращают разобранный JSON и выбрасывают <code>&#123; status, error &#125;</code>; <code>useServerEvents(patterns, reload)</code> вызывает <code>reload</code> после событий сервера (серия событий даёт один вызов) для страниц, которые остаются «живыми»; <code>useExtensionConfig()</code> даёт настройки плагина из Plugin store и перерисовывается при их изменении; <code>useOpenSocket()</code> открывает WebSocket с билетом к пути сервера (см. README kit).</li>
+    <li><code>defineExtension(App, &#123; serverPlugin &#125;)</code>: серверный плагин, который обслуживает API страницы (<code>&#123; id, title, packages: &#123; node, python, dotnet &#125;, api, codeOnly? &#125;</code>). <code>fetch</code> страницы следит за маршрутом <code>api</code> (тем, который она загружает первым): если ответ 404 без JSON <code>&#123; error &#125;</code> (страница «Cannot GET» у Express, пустой 404 в .NET, <code>detail</code> у FastAPI), страница заменяется сообщением «Этой странице нужен серверный плагин …» с кнопкой, которая открывает «Плагины» → «Магазин» → «Серверные плагины» на нём (<code>/plugins?tab=marketplace&amp;kind=server&amp;q=&lt;id&gt;</code>; без кнопки при <code>codeOnly</code>), и перечнем пакетов, которые нужно добавить в коде. Собственного запроса нет. Это объявляет каждый официальный модуль (<code>src/serverPlugin.ts</code>) и те же пакеты в своём package.json (<code>qodalis.serverPackages</code>, которое Plugin store читает для <code>requires</code>); тест следит, чтобы они совпадали.</li>
+    <li>Ошибки: <code>errorText(error)</code> никогда не показывает сырое тело ответа: JSON <code>&#123; error &#125;</code> (или <code>message</code>, <code>detail</code>, <code>title</code>) — как сообщение, HTML-страницу ошибки — как текст её <code>&lt;pre&gt;</code>, <code>&lt;h1&gt;</code> или <code>&lt;title&gt;</code>, иначе <code>HTTP 404 Not Found</code>; <code>responseErrorText(status, statusText, body)</code> — для <code>Error</code>, созданной из ответа (его использует <code>createApi</code>). <code>accessDenied(error)</code> распознаёт отказ (статус 403, <code>forbidden: missing permission …</code>, <code>permission denied: …</code>) и право, которое в нём названо; тогда <code>ErrorState</code> показывает <code>NoAccessState</code> («У вас нет доступа к этой странице» и недостающее право) вместо сообщения о сбое, а компактный вариант — «Не хватает разрешения: …» в качестве причины.</li>
+    <li>Компоненты: общие строительные блоки Console (заголовок страницы, кнопки и группы кнопок, значок, карточка и карточка с числом, таблица данных с сортировкой и разбиением на страницы, модальное окно, диалог подтверждения, выпадающее меню, список выбора, вкладки, поле ввода и многострочное поле, состояния «пусто» и «ошибка», индикатор загрузки, моноширинная панель, ...), перенесённые из <code>src/components</code> в kit с теми же свойствами.</li>
+    <li>Тема: <code>tokens</code> (имена переменных CSS), <code>kit/tailwind-preset</code> (цвета, радиусы, шрифты, привязанные к переменным), <code>kit/styles.css</code> (базовые классы, нужные компонентам).</li>
+    <li>Хуки, общие с Console: <code>useAsync(fetcher, deps)</code> (данные, загрузка, ошибка, повторная загрузка, тихое обновление), <code>useLiveReload(patterns, reload, &#123; filter, paused, delay &#125;)</code> по событиям Console, <code>usePaging</code>, <code>useQueryPaging</code> (страница и размер хранятся в URL, для списков, которые разбивает на страницы сервер), <code>useClampPage</code>, <code>fetchAllPages</code>, <code>useStoredState</code>; графики: <code>LineChart</code>, <code>ColumnChart</code>, <code>ChartCard</code>, <code>ChartLegend</code>.</li>
+    <li>Типы: <code>ConsoleExtension</code>, <code>ConsoleExtensionContext</code>, <code>ConsoleExtensionInfo</code>, <code>OverviewCard</code>, <code>AttentionItem</code>, <code>PaletteEntry</code>, <code>ConsolePluginConfig</code>, <code>ConsolePluginConfigEntry</code>, <code>ConsoleExtensionConfig</code>.</li>
+    <li>Тексты: <code>useTranslations(messages)</code> / <code>createTranslations(messages, language)</code> с <code>defineMessages</code> для каждого пространства имён: каждое расширение поставляет собственные сообщения (правила множественного числа, даты, числа, относительное время, запасной английский); собственные тексты Console остаются в Console и никогда не передаются плагинам.</li>
+</ul>
+<h3 id="forms">Формы</h3>
+<p>
+    Кнопки сохранения недоступны, пока форма неверна. Стройте формы с помощью <code>useForm</code> из kit (правила: <code>required</code>, <code>minLength</code>, <code>maxLength</code>, <code>pattern</code>, <code>httpUrl</code>, <code>email</code>, <code>integer</code>, <code>number</code>, <code>json</code>, <code>custom</code>; проверка нескольких полей через <code>validate</code>), <code>FormField</code> (подпись, подсказка, ошибка после того, как поле тронуто или после попытки сохранить, <code>aria-invalid</code>/<code>aria-describedby</code>), <code>SubmitButton</code> (недоступна, пока форма неверна или идёт сохранение, с причиной «Заполните: …») и <code>FormDialog</code>. Ответ сервера 400 с <code>field</code> показывается под этим полем. Подробности и пример — в README kit, раздел «Forms».
+</p>
+<h2 id="more-components">Компоненты сверх основных</h2>
+<p>
+    В kit не только карточки и таблицы. Ниже те компоненты, о которых спрашивают первыми; в
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">README kit</a>
+    есть свойства и примеры каждого.
+</p>
+<table>
+    <thead>
+        <tr><th>Компонент</th><th>Для чего он</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>CodeEditor</code></td><td>Редактор CodeMirror для SQL, запросов в стиле оболочки MongoDB, команд Redis, HTTP-запросов, JSON, YAML и простого текста, с поиском и заменой, подсказками и цветами Console.</td></tr>
+        <tr><td><code ngNonBindable>FileEditor</code></td><td>Редактирует один текстовый файл через адаптер загрузки и сохранения. Он спрашивает, прежде чем вы уйдёте с несохранёнными изменениями, а если файл на сервере тем временем изменился, показывает обе версии с кнопками «Перезаписать» и «Загрузить заново».</td></tr>
+        <tr><td><code ngNonBindable>FilePicker</code>, <code ngNonBindable>FileField</code></td><td>Диалог и поле формы для выбора файлов из файлового хранилища сервера, чтобы плагину не приходилось хранить собственные загрузки.</td></tr>
+        <tr><td><code ngNonBindable>SchemaForm</code></td><td>Рисует настройки, которые описывает JSON-схема. Значение хранит хост; <code ngNonBindable>validateAgainstSchema</code> его проверяет.</td></tr>
+        <tr><td><code ngNonBindable>SecretInput</code></td><td>Поле для секретного значения с выбором сохранённого секрета и пунктом <strong>«Новый секрет…»</strong>, если у человека есть право записывать секреты.</td></tr>
+        <tr><td><code ngNonBindable>Tabs</code>, <code ngNonBindable>SplitPane</code>, <code ngNonBindable>Tree</code>, <code ngNonBindable>SidePanel</code>, <code ngNonBindable>ContextMenu</code>, <code ngNonBindable>DataGrid</code></td><td>Компоненты рабочего места, из которых собран обозреватель данных, — для страниц-инструментов. Всеми можно управлять с клавиатуры, все переведены.</td></tr>
+        <tr><td><code ngNonBindable>StepList</code></td><td>Список шагов, как его использует мастер настройки.</td></tr>
+        <tr><td><code ngNonBindable>registerSiteBuilderExtension</code></td><td>Добавляет блоки в редактор конструктора сайтов для набора блоков, который ваш серверный плагин зарегистрировал в плагине site. См. <a routerLink="/docs/site/pages-and-blocks">«Страницы и блоки»</a>.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="publish">Поделитесь страницей через Plugin store</h2>
+<p>
+    Plugin store (<a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>) перечисляет плагины, которые
+    администраторы устанавливают на странице «Плагины» в Console. Страница Console публикуется как npm-пакет; магазин читает
+    его <code ngNonBindable>package.json</code>.
+</p>
+<ol>
+    <li>Войдите в Plugin store через GitHub. Новая учётная запись попадает в группу <code ngNonBindable>publishers</code>, которая может только публиковать.</li>
+    <li>Закрепите за собой npm-область (scope) или пакет с помощью кода подтверждения: впишите код в поле <code ngNonBindable>qodalis.publisher</code> пакета.</li>
+    <li>На своём компьютере выполните <code ngNonBindable>qd login</code>, затем <code ngNonBindable>qd publish</code> в папке проекта. Токен, который хранит <code ngNonBindable>qd login</code>, может только публиковать.</li>
+    <li>Свои плагины вы увидите в магазине по адресу <code ngNonBindable>/me/plugins</code>. Другие люди найдут ваш плагин на вкладке <em>«Магазин»</em> своей страницы «Плагины».</li>
+</ol>
+<p>
+    В инструменте есть ещё <code ngNonBindable>qd whoami</code>, <code ngNonBindable>qd logout</code>, <code ngNonBindable>qd token</code>, <code ngNonBindable>qd owner</code>,
+    <code ngNonBindable>qd search</code>, <code ngNonBindable>qd view</code>, <code ngNonBindable>qd ls</code> и <code ngNonBindable>qd doctor</code>. Подробности — в
+    <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">документации Qodalis CLI</a>.
+    Плагин, которому нужны настройки, объявляет их в <code ngNonBindable>qodalis.config.entries</code> (см.
+    <a href="#settings-of-plugins-from-the-plugin-store">«Настройки плагинов из Plugin store»</a>).
+</p>
+
+<h2 id="security">Безопасность</h2>
+<p>
+    Расширения выполняются как код на странице Console с правами вошедшего пользователя, как и сама Console: загружаются только точки входа с того же источника (origin) и только то, что зарегистрировали плагины сервера (какие плагины подключить, решает хост). <code>fetch</code> из контекста никогда не отправляет учётные данные на другой источник.
+</p>
+<h2 id="plugin-shipped-modules">Модули, поставляемые с плагинами</h2>
+<p>
+    Страницы серверных плагинов не входят в Console: каждая из них — модуль (<code>modules/&lt;name&gt;</code>, npm <code>&#64;qodalis/console-module-&lt;name&gt;</code>, версионируется вместе с Console), собранный с kit и встроенный плагином, который обслуживает его API, на каждом сервере (Node, .NET, Python); он регистрируется при подключении плагина, поэтому сервер показывает страницу, только если у него есть плагин. Страницы отдаются по адресу <code>/qd/modules/&lt;id&gt;</code> (базы данных — по <code>/qd/databases</code>).
+</p>
+<table>
+    <thead>
+        <tr><th>Модуль</th><th>Плагин</th><th>Страница</th><th>«Обзор» / палитра команд</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>jobs</code></td><td>jobs</td><td><code>/x/jobs</code>, джоба <code>/x/jobs/&lt;id&gt;</code></td><td>число активных джоб, запуски за последние 24 часа, джобы со сбоями как пункты «Требует внимания»; джобы в палитре команд; поиск</td></tr>
+        <tr><td><code>audit</code></td><td>audit (users)</td><td><code>/x/audit</code></td><td>поиск</td></tr>
+        <tr><td><code>filesystem</code></td><td>filesystem</td><td><code>/x/filesystem</code></td><td></td></tr>
+        <tr><td><code>flows</code></td><td>flows</td><td><code>/x/flows</code></td><td></td></tr>
+        <tr><td><code>data-explorer</code></td><td>data explorer</td><td><code>/x/data-explorer</code></td><td></td></tr>
+        <tr><td><code>tokens</code></td><td>users</td><td><code>/system/tokens</code> (вкладка «API-токены» страницы «Система»; <code>/x/tokens</code> перенаправляет)</td><td></td></tr>
+        <tr><td><code>users</code></td><td>users</td><td><code>/x/users</code> (пользователи, группы, сессии); регистрируется ещё раз как <code>account</code> (группа <code>account</code>): <code>/x/account</code> в меню учётной записи</td><td>поиск</td></tr>
+        <tr><td><code>databases</code></td><td>databases</td><td><code>/x/databases</code></td><td>число баз данных; недоступные базы, проблемы и ожидающие миграции как пункты «Требует внимания»</td></tr>
+        <tr><td><code>reports</code></td><td>reports</td><td><code>/x/reports</code></td><td></td></tr>
+        <tr><td><code>tasks</code></td><td>tasks</td><td><code>/x/tasks</code></td><td>число того, что ждёт вас, рядом с пунктом меню</td></tr>
+        <tr><td><code>site</code></td><td>site</td><td><code>/x/site</code></td><td></td></tr>
+        <tr><td><code>weather</code></td><td>weather</td><td><code>/x/weather</code>, место <code>/x/weather?place=&lt;place&gt;</code></td><td>погода и температура в месте по умолчанию</td></tr>
+        <tr><td><code>docker</code></td><td>docker</td><td><code>/x/docker</code> (<code>?tab=</code>, <code>?host=</code>, <code>?container=</code>, <code>?stack=</code>)</td><td>работающие / все контейнеры хоста по умолчанию, динамика нагрузки на процессор и памяти, нездоровые и перезапускающиеся контейнеры; «Требует внимания»: нездоровые контейнеры и остановки из-за нехватки памяти</td></tr>
+        <tr><td><code>content</code></td><td>content</td><td><code>/x/content</code> (<code>?tab=</code>, <code>?article=&lt;id&gt;</code> или <code>new</code>; фильтры списка <code>?status=</code>, <code>?kind=</code>, <code>?language=</code>, <code>?category=</code>, <code>?tag=</code>, <code>?source=</code>, <code>?q=</code>, <code>?sort=</code>)</td><td></td></tr>
+        <tr><td><code>messaging</code></td><td>messaging</td><td><code>/x/messaging</code> (<code>?tab=</code>, <code>?message=&lt;id&gt;</code>, <code>?edit=&lt;key&gt;&amp;editChannel=&amp;editLanguage=</code>; фильтры журнала <code>?status=</code>, <code>?channel=</code>, <code>?to=</code>, <code>?template=</code>, <code>?tag=</code>, <code>?from=</code>)</td><td></td></tr>
+    </tbody>
+</table>
+<p>
+    Сама Console хранит то, что есть на каждом сервере: вход, раскладку и навигацию, страницу «Обзор» (показатели сервера, ресурсы, ошибки журнала, события в реальном времени и карточки модулей), терминал, команды, плагины, события, журналы, страницу «Система» (с вкладкой «Настройки») и хост расширений. Её старые маршруты (<code>/jobs</code>, <code>/jobs/&lt;id&gt;</code>, <code>/audit</code>, <code>/filesystem</code>, <code>/data-explorer</code>, <code>/tokens</code>) перенаправляют на страницы модулей.
+</p>
+
+<h2 id="next">Дальше</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Плагины и Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Оформление и языки</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Обновление и новости</span>
+    </a>
+</div>

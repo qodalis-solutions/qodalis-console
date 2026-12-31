@@ -1,0 +1,102 @@
+<!-- source: 9a83d81e85221c7f -->
+<h1>{{ 'docs.what-is-console.title' | translate }}</h1>
+<p>{{ 'docs.what-is-console.intro' | translate }}</p>
+<p>
+    Console は React 製のシングルページアプリで、npm パッケージ
+    <code>&#64;qodalis/console</code> として公開されています。単体で起動するものではありません。各 Qodalis サーバーの admin プラグインがそのファイルをコピーし、サーバーの API と同じ場所の <code>/qd/admin</code> で配信します。表示言語は 11 言語に対応し、ライトテーマとダークテーマがあり、デスクトップでもスマートフォンでも使えます。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Console の概要ページ: 稼働時間、コマンド、接続、実行中のジョブ、データベースの各カード、サーバー情報、リソースのグラフ" loading="lazy" />
+    <figcaption>users、jobs、databases の各プラグインを入れた Node サーバーの概要ページ</figcaption>
+</figure>
+
+<h2 id="what-it-does">できること</h2>
+<p>
+    ページが表示されるのは、サーバーにそのページのプラグインがある場合だけです。さらに、各ページを開けるのは、そのページの権限を持つ人に限られます。
+</p>
+<div class="parts">
+    <div class="part">
+        <h3>ユーザーと権限</h3>
+        <p>アカウント、グループ、セッション、API トークンを、人とグループごとの権限で管理します。</p>
+        <p><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">アクセス権を付与する</a></p>
+    </div>
+    <div class="part">
+        <h3>レポート</h3>
+        <p>レポートの定義、エクスポート、スケジュールを、グラフで表示します。</p>
+        <p><a routerLink="/docs/reports/overview">レポート</a></p>
+    </div>
+    <div class="part">
+        <h3>フローとタスク</h3>
+        <p>ビジュアルビルダーまたは YAML で作る自動化と、トレースやデバッグができる実行履歴。ボードを備えたプロジェクトもあります。</p>
+        <p><a routerLink="/docs/flows/overview">フロー</a> · <a routerLink="/docs/tasks/overview">タスク</a></p>
+    </div>
+    <div class="part">
+        <h3>ジョブ</h3>
+        <p>スケジュールされたジョブとその実行、統計、履歴、そして実行時に定義するジョブ。</p>
+        <p><a routerLink="/docs/jobs/runtime">ジョブ</a></p>
+    </div>
+    <div class="part">
+        <h3>イベントとキャッシュ</h3>
+        <p>ライブのイベントストリーム、配信、デッドレター、そしてサーバーのキャッシュ。</p>
+        <p><a routerLink="/docs/events/how-it-works">イベント</a> · <a routerLink="/docs/cache/overview">キャッシュ</a></p>
+    </div>
+    <div class="part">
+        <h3>接続とデータ</h3>
+        <p>サーバーが使う接続と、SQL、MongoDB、Redis などのデータエクスプローラー。</p>
+        <p><a routerLink="/docs/connections/overview">接続</a></p>
+    </div>
+    <div class="part">
+        <h3>シークレット</h3>
+        <p>サーバーのシークレットを保管するボールト。バージョン、フォルダー、外部ボールトに対応します。</p>
+        <p><a routerLink="/docs/secrets/overview">シークレット</a></p>
+    </div>
+    <div class="part">
+        <h3>システム</h3>
+        <p>サーバーのヘルスと設定、ログ、プラグイン、ターミナル、ファイル。</p>
+        <p><a routerLink="/docs/system/health">ヘルス</a> · <a routerLink="/docs/console" fragment="pages">すべてのページ</a></p>
+    </div>
+    <div class="part">
+        <h3>プラグインストア</h3>
+        <p>プラグインストアから Console のページとサーバープラグインをインストールでき、各プラグインに必要なものも確認できます。</p>
+        <p><a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a></p>
+    </div>
+</div>
+
+<h2 id="how-it-fits">全体の構成</h2>
+<p>
+    Console はブラウザで開き、サーバーの REST API と WebSocket を通じてやり取りします。すべて自分の環境で動かせます。オンプレミスでも、自分のクラウドアカウントでも、アプリケーションの隣のコンテナーでも構いません。
+</p>
+<div class="diagram" role="img" aria-label="Console はブラウザで動き、Qodalis サーバーと通信します。サーバーのプラグインが Console のページを提供します">
+    <div class="box"><strong>Console</strong><br />ブラウザ上、/qd/admin で配信</div>
+    <div class="arrow">REST と WebSocket</div>
+    <div class="box"><strong>Qodalis サーバー</strong><br />Node.js、.NET、Python</div>
+    <div class="arrow">サーバープラグイン</div>
+    <div class="row">
+        <div class="box">users</div>
+        <div class="box">jobs</div>
+        <div class="box">flows</div>
+        <div class="box">reports</div>
+        <div class="box">databases</div>
+        <div class="box">独自のプラグイン</div>
+    </div>
+</div>
+<p>
+    Qodalis CLI は、もう一方の柱です。自分の Web アプリに組み込めるターミナルで、サーバーのあらゆる機能がコマンドとしても使えます。Console にも、ターミナルページとして組み込まれています。詳しくは
+    <a href="https://cli.qodalis.com/docs/what-is-qodalis-cli" target="_blank" rel="noopener">Qodalis CLI のドキュメント</a>をご覧ください。
+</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/getting-started">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">はじめに</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Console のガイドツアー</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Console のページを作る</span>
+    </a>
+</div>

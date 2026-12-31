@@ -1,0 +1,211 @@
+<!-- source: 75f527a4fa9895ce -->
+<h1>{{ 'docs.getting-started.title' | translate }}</h1>
+<p>{{ 'docs.getting-started.intro' | translate }}</p>
+<p>
+    这一页写给从未打开过 Console 的人。它带你从零开始，到登录 Console 并看到一个插件页面，最后列出出问题时该检查什么。
+</p>
+
+<h2 id="need">你需要什么</h2>
+<ul>
+    <li>一台 Qodalis 服务器：Node.js、.NET 或 Python。Console 在这三种服务器上的用法完全相同。
+        <a href="https://cli.qodalis.com/docs/server-integration" target="_blank" rel="noopener">Qodalis CLI 的服务器指南</a>
+        介绍了如何在你自己的应用中创建服务器。</li>
+    <li>一个浏览器。Console 是网页：你不需要在电脑上安装任何东西。</li>
+    <li>要走下面最快的路径：Docker（含 Docker Compose）和 Git。</li>
+</ul>
+
+<h2 id="try-it">用 Docker 试一试</h2>
+<p>
+    Node 服务器带有一个演示，已经挂载了 Console、users 插件和许多其他插件，你可以先看看，再去改自己的服务器。它在服务器的仓库中运行：
+    已发布的镜像 <code>ghcr.io/qodalis-solutions/server-node</code> 运行的是独立服务器，不带 Console。
+</p>
+<ol>
+    <li>
+        获取服务器并启动演示：
+        <div class="code-block">
+            <span class="code-label">Terminal</span>
+            <pre><code ngNonBindable>git clone https://github.com/qodalis-solutions/server-node.git
+cd server-node
+docker compose up --build</code></pre>
+        </div>
+        第一次构建需要几分钟。演示监听 8047 端口。
+    </li>
+    <li>在浏览器中打开 <code ngNonBindable>http://localhost:8047/qd/admin</code>，你会看到登录页面。</li>
+    <li>以 <code ngNonBindable>root</code> 登录，密码也是 <code ngNonBindable>root</code>（演示已设置好）。你会看到“概览”页，左侧是侧边栏。</li>
+</ol>
+<p>在同一文件夹中运行 <code ngNonBindable>docker compose down</code> 即可停止演示。</p>
+
+<h2 id="add-plugins">把 Console 添加到你自己的服务器</h2>
+<p>
+    Console 由两个插件组成。<strong>admin</strong> 插件负责提供 Console。<strong>users</strong> 插件为它提供账户、用户组和权限；
+    没有它时，admin 插件只有一个自己的账户，在它的选项中设置。先构建 users 插件，再把它交给 admin 插件（Node 中用 <code ngNonBindable>setAuthProvider(users.serverAuth)</code>，Python 中用 <code ngNonBindable>set_users_plugin</code>）；.NET 会自动把两者连起来。
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>npm install &#64;qodalis/server-node &#64;qodalis/server-plugin-users &#64;qodalis/server-plugin-admin
+
+import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdUsersBuilder &#125; from '&#64;qodalis/server-plugin-users';
+import &#123; QdAdminBuilder &#125; from '&#64;qodalis/server-plugin-admin';
+
+const cli = createQdServer(&#123; configure: (builder) =&gt; builder &#125;);
+const users = new QdUsersBuilder().build(cli.eventBus);
+const admin = new QdAdminBuilder()
+    .setAuthProvider(users.serverAuth)    // sign in with the users plugin's accounts
+    .build(&#123; registry: cli.registry, eventSocketManager: cli.eventSocketManager, builder: cli.builder, executor: cli.executor &#125;);
+cli.mountPlugin(admin);
+cli.mountPlugin(users);
+
+const server = cli.app.listen(8047);
+cli.eventSocketManager.attach(server);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>dotnet add package Qodalis.Server.Plugin.Users
+dotnet add package Qodalis.Server.Plugin.Admin
+
+builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddUsers();
+    cli.AddAdmin();
+&#125;);
+
+var app = builder.Build();
+app.UseWebSockets();
+app.UseQodalisUsers();
+app.UseQodalisAdmin();
+app.MapControllers();
+app.UseQd();</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code># The Python plugin packages are not on PyPI yet (only qodalis-server and
+# qodalis-server-abstractions are): install them from a clone of server-python
+git clone https://github.com/qodalis-solutions/server-python.git
+cd server-python
+pip install -e . -e packages/abstractions -e plugins/audit -e plugins/users -e plugins/admin
+(cd plugins/admin && npm install && python scripts/copy_console.py)   # the Console's files
+
+from qodalis_server import QdServerOptions, create_qd_server
+from qodalis_server_users import QdUsersBuilder
+from qodalis_server_admin import QdAdminBuilder, AdminBuildDeps
+
+result = create_qd_server(QdServerOptions())
+users_plugin = QdUsersBuilder().build()
+result.mount_plugin(users_plugin)
+admin_plugin = QdAdminBuilder().set_users_plugin(users_plugin).build(AdminBuildDeps(
+    registry=result.registry, event_socket_manager=result.event_socket_manager, builder=result.builder,
+))
+result.mount_plugin(admin_plugin)
+# Start the users plugin with the app: await users_plugin.startup() in its lifespan</code></pre>
+</div>
+<p class="note">
+    Python 插件包还没有发布到 PyPI：目前只有 <code ngNonBindable>qodalis-server</code> 和 <code ngNonBindable>qodalis-server-abstractions</code>，所以 Python 示例从 server-python 的克隆中安装插件。
+    Console 由服务器自己的地址提供，因此不需要 CORS 设置。之后添加的每个插件都会带来它自己的页面。
+</p>
+
+<h2 id="sign-in">首次登录</h2>
+<ol>
+    <li>启动服务器，打开 <code ngNonBindable>http://your-server/qd/admin</code>，你会看到登录表单。</li>
+    <li>
+        以 <code ngNonBindable>root</code> 登录。如果你没有用
+        <code ngNonBindable>setDefaultAdminPassword</code>（Node）、<code ngNonBindable>DefaultAdminPassword</code>（.NET）或
+        <code ngNonBindable>set_default_admin_password</code>（Python）设置密码，服务器会生成一个，并在首次启动时只显示一次（Node 和 .NET 输出到标准错误，Python 写入日志），<code ngNonBindable>root</code> 必须在首次登录时修改它。
+    </li>
+    <li>如果 Console 要求设置新密码，请选一个你自己的。之后你会进入“概览”页。</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/new-password.webp" alt="设置新密码：carol 的密码由管理员设置，请选择你自己的密码以继续" loading="lazy" />
+    <figcaption>当旧密码由管理员设置时，Console 会要求设置新密码</figcaption>
+</figure>
+<p>
+    你会看到：<strong>概览</strong>显示服务器的健康状态（运行时间、已注册的处理器、连接数，以及内存和 CPU 随时间的变化）和一份<em>需要关注</em>列表。
+    侧边栏列出你可以打开的页面。只装了这两个插件的新服务器页面不多；之后每添加一个插件，就会多出它自己的页面。
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Console 的“概览”页：运行时间、已注册的处理器、连接、活动作业和数据库卡片，以及服务器信息和资源图表" loading="lazy" />
+    <figcaption>装有 users、jobs 和 databases 插件的 Node 服务器的“概览”页</figcaption>
+</figure>
+<p>
+    在其他设备能访问服务器之前，先修改 <code ngNonBindable>root</code> 的密码：打开侧边栏底部的账户菜单，选择<strong>账户</strong>。
+    如果由你自己的应用负责用户登录，Console 就没有密码表单：它会把人引到你的登录页面，并接收你传回的令牌
+    （<code ngNonBindable>#token=</code>）。详见<a routerLink="/docs/using/sign-in-and-security">登录与安全</a>。
+</p>
+
+<h2 id="add-pages">添加你的第一个插件页面</h2>
+<p>
+    页面随拥有其 API 的服务器插件一起提供。添加 jobs 插件，就会出现<strong>作业</strong>页面。
+    不需要再安装别的东西：页面的文件就在插件的包里。
+</p>
+<ol>
+    <li>
+        添加插件和一个作业：
+        <div class="code-block">
+            <span class="code-label">Node: &#64;qodalis/server-plugin-jobs</span>
+            <pre><code ngNonBindable>npm install @qodalis/server-plugin-jobs
+
+import &#123; QdJobsBuilder &#125; from '@qodalis/server-plugin-jobs';
+
+// NightlyReportJob is your own class: it implements IQdJob (see the plugin's README)
+const jobs = new QdJobsBuilder()
+    .addJob(new NightlyReportJob(), &#123; name: 'nightly-report', group: 'reports', interval: '1d' &#125;)
+    .build(cli.eventBus);
+cli.mountPlugin(jobs);
+await jobs.scheduler.start();</code></pre>
+        </div>
+        .NET 和 Python 的对应代码在 jobs 插件的 README 中：
+        <a href="https://github.com/qodalis-solutions/server-dotnet/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">.NET</a> 和
+        <a href="https://github.com/qodalis-solutions/server-python/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">Python</a>.
+    </li>
+    <li>重启服务器并重新加载 Console。拥有 <code ngNonBindable>jobs:read</code> 权限的账户会在侧边栏看到<strong>作业</strong>。</li>
+    <li>打开它，你会看到这个作业及其计划，首次运行后还会看到它的历史。</li>
+</ol>
+<p>
+    每个插件都是如此。<a routerLink="/docs/console">Console 导览</a>列出了各个页面以及它们需要的插件。
+    如果想不改代码就获得插件，请使用<a routerLink="/docs/using/plugins">“插件”页面和 Plugin store</a>。
+</p>
+
+<h2 id="troubleshooting">出问题时</h2>
+<h3 id="not-found"><code ngNonBindable>/qd/admin</code> 页面显示 404</h3>
+<ul>
+    <li>admin 插件没有挂载：检查你的代码是否挂载了它（Node 的 <code ngNonBindable>cli.mountPlugin(admin)</code>，.NET 的 <code ngNonBindable>app.UseQodalisAdmin()</code>），并确认服务器已重启。</li>
+    <li>你用了旧地址。3.1 之前 Console 在 <code ngNonBindable>/qcli/admin</code>，现在是 <code ngNonBindable>/qd/admin</code>。详见<a routerLink="/docs/upgrading">升级与新功能</a>。</li>
+    <li>反向代理没有转发这个路径。直接打开服务器（例如 <code ngNonBindable>http://localhost:8047/qd/admin</code>），以区分是哪一边的问题。</li>
+</ul>
+<h3 id="password">无法以 root 登录</h3>
+<ul>
+    <li>使用你用 <code ngNonBindable>setDefaultAdminPassword</code> 设置的密码。如果没有设置，请查看服务器首次启动的输出：生成的密码只在那里显示一次（Node 和 .NET 在标准错误中，Python 在日志中）。</li>
+    <li>Docker 演示的密码是 <code ngNonBindable>root</code>。</li>
+    <li>升级到 3.1 后，旧会话会结束：请重新登录。</li>
+</ul>
+<h3 id="proxy">直接访问正常，经过代理就不行</h3>
+<ul>
+    <li>Console 通过 <code ngNonBindable>/ws/v1/qd</code> 下的 WebSocket 跟踪事件和日志。代理必须在该路径上放行 WebSocket 升级。</li>
+    <li>Console 和 API 共用一个地址，所以在代理后面要让两者使用同一个主机名。</li>
+    <li>没有登录功能的服务器会用 <code ngNonBindable>403 host_not_allowed</code> 拒绝不认识的主机名：请把该名称加入 <code ngNonBindable>QD_ALLOWED_HOSTS</code>。从其他源提供的页面需要 <code ngNonBindable>QD_ALLOWED_ORIGINS</code>。</li>
+</ul>
+<h3 id="missing-page">侧边栏里没有我期望的页面</h3>
+<ul>
+    <li>服务器没有这个插件。请添加它，或在“插件”页面安装。</li>
+    <li>你的账户没有该页面的权限。请让管理员把权限添加到你所在的某个用户组。</li>
+</ul>
+
+<h2 id="next">下一步</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Console 导览</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">登录与安全</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">插件与 Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">编写 Console 页面</span>
+    </a>
+</div>

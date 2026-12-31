@@ -1,0 +1,107 @@
+<!-- source: 9a83d81e85221c7f -->
+<h1>{{ 'docs.what-is-console.title' | translate }}</h1>
+<p>{{ 'docs.what-is-console.intro' | translate }}</p>
+<p>
+    Consola este o aplicație React de o singură pagină, publicată ca pachet npm
+    <code>&#64;qodalis/console</code>. Nu o rulezi separat: pluginul de administrare al fiecărui server Qodalis îi copiază
+    fișierele și le servește lângă API-ul serverului, la <code>/qd/admin</code>. Este tradusă în unsprezece limbi și
+    funcționează cu temă luminoasă sau întunecată, pe desktop și pe telefon.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Pagina Prezentare generală a Consolei: carduri pentru timpul de funcționare, comenzi, conexiuni, joburi active și baze de date, informații despre server și grafice de resurse" loading="lazy" />
+    <figcaption>Prezentarea generală a unui server Node cu pluginurile users, jobs și databases</figcaption>
+</figure>
+
+<h2 id="what-it-does">Ce face</h2>
+<p>
+    Un server afișează o pagină doar dacă are pluginul din spatele ei, iar fiecare pagină este rezervată persoanelor care
+    au permisiunea ei.
+</p>
+<div class="parts">
+    <div class="part">
+        <h3>Utilizatori și permisiuni</h3>
+        <p>Conturi, grupuri, sesiuni și token-uri API, cu permisiuni pe persoană și pe grup.</p>
+        <p><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Dă acces oamenilor</a></p>
+    </div>
+    <div class="part">
+        <h3>Rapoarte</h3>
+        <p>Definiții de rapoarte, exporturi și programări, văzute cu grafice.</p>
+        <p><a routerLink="/docs/reports/overview">Rapoarte</a></p>
+    </div>
+    <div class="part">
+        <h3>Fluxuri și sarcini</h3>
+        <p>Automatizări construite într-un editor vizual sau în YAML, cu rulări pe care le poți urmări și depana, și proiecte cu tablă.</p>
+        <p><a routerLink="/docs/flows/overview">Fluxuri</a> · <a routerLink="/docs/tasks/overview">Sarcini</a></p>
+    </div>
+    <div class="part">
+        <h3>Joburi</h3>
+        <p>Joburi programate, cu rulările, statisticile și istoricul lor, și joburi definite la rulare.</p>
+        <p><a routerLink="/docs/jobs/runtime">Joburi</a></p>
+    </div>
+    <div class="part">
+        <h3>Evenimente și cache</h3>
+        <p>Fluxul de evenimente live, livrarea și dead letters, plus cache-urile serverului.</p>
+        <p><a routerLink="/docs/events/how-it-works">Evenimente</a> · <a routerLink="/docs/cache/overview">Cache</a></p>
+    </div>
+    <div class="part">
+        <h3>Conexiuni și date</h3>
+        <p>Conexiunile pe care le folosește serverul tău și un explorator de date pentru SQL, MongoDB, Redis și alte surse.</p>
+        <p><a routerLink="/docs/connections/overview">Conexiuni</a></p>
+    </div>
+    <div class="part">
+        <h3>Secrete</h3>
+        <p>Un seif pentru secretele serverului, cu versiuni, foldere și seifuri externe.</p>
+        <p><a routerLink="/docs/secrets/overview">Secrete</a></p>
+    </div>
+    <div class="part">
+        <h3>Sistem</h3>
+        <p>Starea și configurația serverului, jurnalele, pluginurile, terminalul și fișierele lui.</p>
+        <p><a routerLink="/docs/system/health">Sănătate</a> · <a routerLink="/docs/console" fragment="pages">Toate paginile</a></p>
+    </div>
+    <div class="part">
+        <h3>Magazin de pluginuri</h3>
+        <p>Instalează pagini ale Consolei și pluginuri de server din magazinul de pluginuri și vezi ce are nevoie fiecare.</p>
+        <p><a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a></p>
+    </div>
+</div>
+
+<h2 id="how-it-fits">Cum se îmbină</h2>
+<p>
+    Deschizi Consola într-un browser, iar ea comunică cu API-ul REST și cu WebSocket-urile serverului. Totul rulează pe
+    mașinile tale: local, în contul tău de cloud sau într-un container lângă aplicația ta.
+</p>
+<div class="diagram" role="img" aria-label="Consola rulează în browser și comunică cu un server Qodalis ale cărui pluginuri îi oferă paginile">
+    <div class="box"><strong>Consola</strong><br />în browser, servită la /qd/admin</div>
+    <div class="arrow">REST și WebSocket</div>
+    <div class="box"><strong>Server Qodalis</strong><br />Node.js, .NET sau Python</div>
+    <div class="arrow">pluginuri de server</div>
+    <div class="row">
+        <div class="box">users</div>
+        <div class="box">jobs</div>
+        <div class="box">flows</div>
+        <div class="box">reports</div>
+        <div class="box">databases</div>
+        <div class="box">ale tale</div>
+    </div>
+</div>
+<p>
+    Qodalis CLI este cealaltă jumătate: terminalul pe care îl poți integra în propria aplicație web, unde fiecare funcție a
+    serverului este și o comandă. Consola are unul încorporat, pe pagina Terminal. Vezi
+    <a href="https://cli.qodalis.com/docs/what-is-qodalis-cli" target="_blank" rel="noopener">documentația Qodalis CLI</a>.
+</p>
+
+<h2 id="next">Mai departe</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/getting-started">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Primii Pași</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Consola: un tur ghidat</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Scrierea unei pagini a Consolei</span>
+    </a>
+</div>

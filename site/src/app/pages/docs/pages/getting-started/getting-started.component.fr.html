@@ -1,0 +1,219 @@
+<!-- source: 75f527a4fa9895ce -->
+<h1>{{ 'docs.getting-started.title' | translate }}</h1>
+<p>{{ 'docs.getting-started.intro' | translate }}</p>
+<p>
+    Cette page s’adresse à une personne qui n’a jamais ouvert la Console. Elle vous mène de zéro à une Console où vous
+    êtes connecté, avec la page d’un plugin, et se termine par ce qu’il faut vérifier quand quelque chose ne fonctionne
+    pas.
+</p>
+
+<h2 id="need">Ce qu’il vous faut</h2>
+<ul>
+    <li>Un serveur Qodalis : Node.js, .NET ou Python. La Console fonctionne de la même façon sur les trois. Les
+        <a href="https://cli.qodalis.com/docs/server-integration" target="_blank" rel="noopener">guides serveur de Qodalis CLI</a>
+        montrent comment en créer un dans votre propre application.</li>
+    <li>Un navigateur. La Console est une page web : vous n’installez rien sur votre ordinateur.</li>
+    <li>Pour le chemin le plus rapide ci-dessous : Docker avec Docker Compose, et Git.</li>
+</ul>
+
+<h2 id="try-it">Essayer avec Docker</h2>
+<p>
+    Le serveur Node a une démo où la Console, le plugin users et de nombreux autres plugins sont déjà montés : vous
+    pouvez donc explorer avant de modifier votre propre serveur. Elle se lance depuis le dépôt du serveur : l’image
+    publiée <code>ghcr.io/qodalis-solutions/server-node</code> exécute le serveur autonome, qui n’a pas de Console.
+</p>
+<ol>
+    <li>
+        Récupérez le serveur et démarrez la démo :
+        <div class="code-block">
+            <span class="code-label">Terminal</span>
+            <pre><code ngNonBindable>git clone https://github.com/qodalis-solutions/server-node.git
+cd server-node
+docker compose up --build</code></pre>
+        </div>
+        La première construction prend quelques minutes. La démo écoute sur le port 8047.
+    </li>
+    <li>Ouvrez <code ngNonBindable>http://localhost:8047/qd/admin</code> dans votre navigateur. Vous voyez la page de connexion.</li>
+    <li>Connectez-vous avec <code ngNonBindable>root</code> et le mot de passe <code ngNonBindable>root</code> (la démo le définit). Vous voyez l’Aperçu, avec la barre latérale à gauche.</li>
+</ol>
+<p>Arrêtez la démo avec <code ngNonBindable>docker compose down</code> dans le même dossier.</p>
+
+<h2 id="add-plugins">Ajouter la Console à votre propre serveur</h2>
+<p>
+    Deux plugins forment la Console. Le plugin <strong>admin</strong> la sert. Le plugin <strong>users</strong> lui apporte
+    comptes, groupes et permissions ; sans lui, le plugin admin a un seul compte à lui, défini dans ses options.
+    Construisez d’abord le plugin users et donnez-le au plugin admin (<code ngNonBindable>setAuthProvider(users.serverAuth)</code> en Node, <code ngNonBindable>set_users_plugin</code> en Python) ; .NET les relie tout seul.
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>npm install &#64;qodalis/server-node &#64;qodalis/server-plugin-users &#64;qodalis/server-plugin-admin
+
+import &#123; createQdServer &#125; from '&#64;qodalis/server-node';
+import &#123; QdUsersBuilder &#125; from '&#64;qodalis/server-plugin-users';
+import &#123; QdAdminBuilder &#125; from '&#64;qodalis/server-plugin-admin';
+
+const cli = createQdServer(&#123; configure: (builder) =&gt; builder &#125;);
+const users = new QdUsersBuilder().build(cli.eventBus);
+const admin = new QdAdminBuilder()
+    .setAuthProvider(users.serverAuth)    // sign in with the users plugin's accounts
+    .build(&#123; registry: cli.registry, eventSocketManager: cli.eventSocketManager, builder: cli.builder, executor: cli.executor &#125;);
+cli.mountPlugin(admin);
+cli.mountPlugin(users);
+
+const server = cli.app.listen(8047);
+cli.eventSocketManager.attach(server);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>dotnet add package Qodalis.Server.Plugin.Users
+dotnet add package Qodalis.Server.Plugin.Admin
+
+builder.Services.AddControllers().AddQd(cli =&gt;
+&#123;
+    cli.AddUsers();
+    cli.AddAdmin();
+&#125;);
+
+var app = builder.Build();
+app.UseWebSockets();
+app.UseQodalisUsers();
+app.UseQodalisAdmin();
+app.MapControllers();
+app.UseQd();</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code># The Python plugin packages are not on PyPI yet (only qodalis-server and
+# qodalis-server-abstractions are): install them from a clone of server-python
+git clone https://github.com/qodalis-solutions/server-python.git
+cd server-python
+pip install -e . -e packages/abstractions -e plugins/audit -e plugins/users -e plugins/admin
+(cd plugins/admin && npm install && python scripts/copy_console.py)   # the Console's files
+
+from qodalis_server import QdServerOptions, create_qd_server
+from qodalis_server_users import QdUsersBuilder
+from qodalis_server_admin import QdAdminBuilder, AdminBuildDeps
+
+result = create_qd_server(QdServerOptions())
+users_plugin = QdUsersBuilder().build()
+result.mount_plugin(users_plugin)
+admin_plugin = QdAdminBuilder().set_users_plugin(users_plugin).build(AdminBuildDeps(
+    registry=result.registry, event_socket_manager=result.event_socket_manager, builder=result.builder,
+))
+result.mount_plugin(admin_plugin)
+# Start the users plugin with the app: await users_plugin.startup() in its lifespan</code></pre>
+</div>
+<p class="note">
+    Les paquets des plugins Python ne sont pas encore sur PyPI : seuls <code ngNonBindable>qodalis-server</code> et <code ngNonBindable>qodalis-server-abstractions</code> le sont, c’est pourquoi le bloc Python installe les plugins depuis un clone de server-python.
+    La Console est servie depuis l’adresse même du serveur : elle n’a donc besoin d’aucun réglage CORS. Chaque plugin que
+    vous ajouterez plus tard apporte sa page.
+</p>
+
+<h2 id="sign-in">Se connecter pour la première fois</h2>
+<ol>
+    <li>Démarrez le serveur et ouvrez <code ngNonBindable>http://your-server/qd/admin</code>. Vous voyez un formulaire de connexion.</li>
+    <li>
+        Connectez-vous avec <code ngNonBindable>root</code>. Si vous n’avez pas défini de mot de passe avec
+        <code ngNonBindable>setDefaultAdminPassword</code> (Node), <code ngNonBindable>DefaultAdminPassword</code> (.NET) or
+        <code ngNonBindable>set_default_admin_password</code> (Python), le serveur en génère un et l’affiche une seule fois à son premier démarrage (sur la sortie d’erreur standard pour Node et .NET, dans le journal pour Python), et <code ngNonBindable>root</code> doit le changer à la première connexion.
+    </li>
+    <li>Si la Console demande un nouveau mot de passe, choisissez le vôtre. Vous arrivez ensuite sur l’Aperçu.</li>
+</ol>
+<figure class="guide-shot">
+    <img src="assets/console/new-password.webp" alt="Nouveau mot de passe : le mot de passe de carol a été défini par un administrateur, choisissez le vôtre pour continuer" loading="lazy" />
+    <figcaption>La Console demande un nouveau mot de passe lorsqu’un administrateur a défini l’ancien</figcaption>
+</figure>
+<p>
+    Ce que vous voyez : l’<strong>Aperçu</strong> montre la santé du serveur (disponibilité, processeurs enregistrés, connexions, mémoire et
+    processeur dans le temps) et une liste <em>À surveiller</em>. La barre latérale liste les pages que vous pouvez ouvrir.
+    Un serveur neuf avec seulement les deux plugins affiche peu de pages ; chaque plugin ajouté plus tard ajoute la sienne.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="L’Aperçu de la Console : cartes de disponibilité, processeurs enregistrés, connexions, jobs actifs et bases de données, informations sur le serveur et graphiques des ressources" loading="lazy" />
+    <figcaption>L’Aperçu d’un serveur Node avec les plugins users, jobs et databases</figcaption>
+</figure>
+<p>
+    Changez le mot de passe de <code ngNonBindable>root</code> avant que le serveur soit joignable depuis d’autres appareils : ouvrez le
+    menu du compte en bas de la barre latérale et choisissez <strong>Compte</strong>. Quand c’est votre propre application qui connecte
+    les utilisateurs, la Console n’a pas de formulaire de mot de passe : elle renvoie les personnes vers votre page de connexion et reprend le jeton que vous lui rendez
+    (<code ngNonBindable>#token=</code>). Voir <a routerLink="/docs/using/sign-in-and-security">Connexion et sécurité</a>.
+</p>
+
+<h2 id="add-pages">Ajouter la page de votre premier plugin</h2>
+<p>
+    Une page vient avec le plugin serveur qui possède son API. Ajoutez le plugin jobs et une page <strong>Jobs</strong> apparaît.
+    Rien d’autre à installer : les fichiers de la page sont dans le paquet du plugin.
+</p>
+<ol>
+    <li>
+        Ajoutez le plugin et un job :
+        <div class="code-block">
+            <span class="code-label">Node: &#64;qodalis/server-plugin-jobs</span>
+            <pre><code ngNonBindable>npm install @qodalis/server-plugin-jobs
+
+import &#123; QdJobsBuilder &#125; from '@qodalis/server-plugin-jobs';
+
+// NightlyReportJob is your own class: it implements IQdJob (see the plugin's README)
+const jobs = new QdJobsBuilder()
+    .addJob(new NightlyReportJob(), &#123; name: 'nightly-report', group: 'reports', interval: '1d' &#125;)
+    .build(cli.eventBus);
+cli.mountPlugin(jobs);
+await jobs.scheduler.start();</code></pre>
+        </div>
+        Le même code pour .NET et Python se trouve dans les README des plugins jobs :
+        <a href="https://github.com/qodalis-solutions/server-dotnet/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">.NET</a> and
+        <a href="https://github.com/qodalis-solutions/server-python/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">Python</a>.
+    </li>
+    <li>Redémarrez le serveur et rechargez la Console. Vous voyez <strong>Jobs</strong> dans la barre latérale, pour les comptes qui détiennent <code ngNonBindable>jobs:read</code>.</li>
+    <li>Ouvrez-la. Vous voyez le job avec sa planification et, après sa première exécution, son historique.</li>
+</ol>
+<p>
+    Il en va de même pour chaque plugin. La <a routerLink="/docs/console">visite guidée de la Console</a> liste les pages et le plugin
+    dont chacune a besoin. Pour obtenir un plugin sans modifier le code, utilisez
+    <a routerLink="/docs/using/plugins">la page Plugins et le Plugin store</a>.
+</p>
+
+<h2 id="troubleshooting">Quand quelque chose ne fonctionne pas</h2>
+<h3 id="not-found">La page <code ngNonBindable>/qd/admin</code> affiche une erreur 404</h3>
+<ul>
+    <li>Le plugin admin n’est pas monté : vérifiez que votre code le monte (le <code ngNonBindable>cli.mountPlugin(admin)</code> de Node, le <code ngNonBindable>app.UseQodalisAdmin()</code> de .NET) et que le serveur a redémarré.</li>
+    <li>Vous avez utilisé une ancienne adresse. Avant la 3.1, la Console était à <code ngNonBindable>/qcli/admin</code> ; elle est maintenant à <code ngNonBindable>/qd/admin</code>. Voir <a routerLink="/docs/upgrading">Mettre à jour et nouveautés</a>.</li>
+    <li>Un proxy inverse ne transmet pas le chemin. Ouvrez le serveur directement (par exemple <code ngNonBindable>http://localhost:8047/qd/admin</code>) pour distinguer les deux cas.</li>
+</ul>
+<h3 id="password">Vous ne pouvez pas vous connecter avec root</h3>
+<ul>
+    <li>Utilisez le mot de passe que vous avez défini avec <code ngNonBindable>setDefaultAdminPassword</code>. Sans mot de passe défini, lisez la sortie du premier démarrage du serveur : le mot de passe généré y est affiché une seule fois (sortie d’erreur standard pour Node et .NET, journal pour Python).</li>
+    <li>La démo Docker utilise <code ngNonBindable>root</code> comme mot de passe.</li>
+    <li>Après une mise à jour vers la 3.1, les anciennes sessions prennent fin : reconnectez-vous.</li>
+</ul>
+<h3 id="proxy">Cela fonctionne en direct, mais pas derrière un proxy</h3>
+<ul>
+    <li>La Console suit les événements et les journaux par WebSockets sous <code ngNonBindable>/ws/v1/qd</code>. Le proxy doit laisser passer les mises à niveau WebSocket sur ce chemin.</li>
+    <li>La Console et l’API partagent une même adresse : gardez donc les deux sous un seul nom d’hôte derrière le proxy.</li>
+    <li>Un serveur sans connexion refuse avec <code ngNonBindable>403 host_not_allowed</code> un nom d’hôte qu’il ne connaît pas : indiquez le nom dans <code ngNonBindable>QD_ALLOWED_HOSTS</code>. Une page servie depuis une autre origine a besoin de <code ngNonBindable>QD_ALLOWED_ORIGINS</code>.</li>
+</ul>
+<h3 id="missing-page">Une page attendue n’est pas dans la barre latérale</h3>
+<ul>
+    <li>Le serveur n’a pas le plugin. Ajoutez-le ou installez-le depuis la page Plugins.</li>
+    <li>Votre compte n’a pas la permission de la page. Demandez à un administrateur de l’ajouter à l’un de vos groupes.</li>
+</ul>
+
+<h2 id="next">Suite</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">La Console : une visite guidée</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">Connexion et sécurité</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugins et le Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Écrire une page de la Console</span>
+    </a>
+</div>

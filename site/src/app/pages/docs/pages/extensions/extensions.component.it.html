@@ -1,0 +1,519 @@
+<!-- source: 53c29f5f3d676d20 -->
+<h1>{{ 'docs.extensions.title' | translate }}</h1>
+<p>{{ 'docs.extensions.intro' | translate }}</p>
+<p>
+    Questa pagina è per chi sviluppa e vuole una pagina propria nella Console. Parte dal modo più rapido per avere un
+    progetto, poi segue un tutorial che costruisce una pagina, quindi il contratto completo tra il server, la Console e la tua
+    pagina, e si chiude con come condividere la pagina tramite il Plugin store.
+</p>
+
+<h2 id="scaffold">Avvia un progetto con <code ngNonBindable>qd init</code></h2>
+<p>
+    <code ngNonBindable>qd init</code> è lo strumento per sviluppatori di Qodalis (il pacchetto npm <code ngNonBindable>qodalis</code>). Con
+    <code ngNonBindable>--kind console</code> crea una pagina della Console costruita con <code ngNonBindable>&#64;qodalis/console-kit</code>.
+</p>
+<ol>
+    <li>
+        Eseguilo in una cartella vuota, senza installare nulla:
+        <div class="code-block">
+            <span class="code-label">Terminal</span>
+            
+            <pre><code ngNonBindable>npx -y qodalis@latest init my-page --kind console</code></pre>
+        </div>
+        Altre opzioni: <code ngNonBindable>--scope</code>, <code ngNonBindable>--package</code>, <code ngNonBindable>--description</code> e <code ngNonBindable>--no-install</code>.
+    </li>
+    <li>Ottieni il progetto di una pagina della Console costruita con il kit. Il suo README spiega come compilarlo.</li>
+    <li>Servi la build da un plugin del server e registrala, come nel tutorial qui sotto.</li>
+</ol>
+<p>
+    <code ngNonBindable>--kind server</code> crea un plugin del server (un pacchetto Node.js e, con <code ngNonBindable>--platform</code>, quelli Python e .NET),
+    che è dove vive l'API della tua pagina. La <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">documentazione di Qodalis CLI</a>
+    descrive lo strumento.
+</p>
+
+<h2 id="your-own-pages">Crea la tua prima pagina, passo dopo passo</h2>
+<p>
+    Un tuo plugin (o l'applicazione host) aggiunge pagine nello stesso modo: registra un'<em>estensione della Console</em> e
+    serve un modulo ES. La Console elenca l'estensione nella navigazione, per gli utenti che hanno il suo permesso, e su
+    <code>/x/&lt;id&gt;</code> carica il modulo e lo monta con il suo contesto: l'utente autenticato e i permessi, il
+    tema, la lingua, il routing sotto <code>/x/&lt;id&gt;</code>, le notifiche, una finestra di conferma, gli eventi del server e
+    <code>fetch</code> con la sessione della Console.
+</p>
+
+<h3 id="own-step-1">Passo 1: registra la pagina</h3>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    
+    <pre><code>cli.builder.addConsoleExtension(&#123;
+    id: 'billing', title: 'Billing', titles: &#123; de: 'Abrechnung' &#125;, icon: '💳',
+    group: 'data', order: 30, permission: 'billing:read',
+    entry: '/billing/admin/extension.js', styles: ['/billing/admin/extension.css'],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddConsoleExtension(new QdConsoleExtension
+&#123;
+    Id = "billing", Title = "Billing", Icon = "💳", Group = "data", Permission = "billing:read",
+    Entry = "/billing/admin/extension.js", Styles = ["/billing/admin/extension.css"],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>builder.add_console_extension(&#123;
+    "id": "billing", "title": "Billing", "icon": "💳", "group": "data", "permission": "billing:read",
+    "entry": "/billing/admin/extension.js", "styles": ["/billing/admin/extension.css"],
+&#125;)</code></pre>
+</div>
+<table>
+    <thead>
+        <tr>
+            <th>Campo</th>
+            <th>Significato</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>Lettere minuscole, cifre e trattini; la pagina è su <code>/x/&lt;id&gt;</code>.</td></tr>
+        <tr><td><code>title</code>, <code>titles</code></td><td>Il titolo e le sue traduzioni per codice lingua.</td></tr>
+        <tr><td><code>icon</code></td><td>Un carattere o l'URL di un'immagine.</td></tr>
+        <tr><td><code>group</code></td><td>La sezione della barra laterale: <code>overview</code>, <code>operations</code>, <code>data</code>, <code>access</code> o <code>system</code> (il valore predefinito). <code>account</code> mette la pagina nel menu account invece che nella barra laterale.</td></tr>
+        <tr><td><code>order</code></td><td>La sua posizione nella sezione (predefinito 100).</td></tr>
+        <tr><td><code>permission</code></td><td>Solo gli utenti che lo hanno vedono la pagina (i caratteri jolly valgono).</td></tr>
+        <tr><td><code>entry</code>, <code>styles</code></td><td>Il modulo ES e i suoi fogli di stile.</td></tr>
+        <tr><td><code>widgets</code></td><td><code>overview</code>: il modulo aggiunge alla Panoramica schede e voci da controllare; <code>palette</code>: voci nella palette dei comandi; <code>menu</code>: un conteggio accanto alla voce nel menu (vedi <a href="#a-count-next-to-the-menu-entry">un conteggio accanto alla voce di menu</a>).</td></tr>
+        <tr><td><code>search</code></td><td>Dove cerca la pagina, per esempio <code>/?q=</code>: la palette dei comandi propone "Search Billing for …".</td></tr>
+    </tbody>
+</table>
+
+<h3 id="console-kit">Passo 2: costruisci la pagina con il kit</h3>
+<p>
+    <code>&#64;qodalis/console-kit</code> contiene i componenti della Console, il tema (un preset Tailwind), i
+    testi dei suoi componenti in undici lingue e l'API delle estensioni, così una pagina ha l'aspetto e il comportamento di quelle
+    della Console.
+</p>
+<div class="code-block">
+    <span class="code-label">Install</span>
+    
+    <pre><code>npm install &#64;qodalis/console-kit react react-dom
+npm install -D vite &#64;vitejs/plugin-react tailwindcss&#64;3 postcss autoprefixer</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">src/index.tsx</span>
+    <pre><code>import &#123; PageHeader, StatCard, defineExtension, defineMessages, useApi, useAsync, useTranslations &#125; from '&#64;qodalis/console-kit';
+
+const messages = &#123;
+    billing: defineMessages(&#123;
+        en: &#123; title: 'Billing', open: 'Open invoices' &#125;,
+        de: &#123; title: 'Abrechnung', open: 'Offene Rechnungen' &#125;,
+    &#125;),
+&#125;;
+
+function Billing() &#123;
+    const api = useApi();                       // JSON with the Console's session
+    const &#123; t &#125; = useTranslations(messages);    // the Console's language
+    const &#123; data &#125; = useAsync(() =&gt; api.get&lt;&#123; open: number &#125;&gt;('/api/billing/stats'), [api]);
+    return &lt;PageHeader title=&#123;t('billing.title')&#125; subtitle=&#123;`$&#123;data?.open ?? '…'&#125;`&#125; /&gt;;
+&#125;
+
+function OpenInvoices() &#123;
+    const &#123; t &#125; = useTranslations(messages);
+    return &lt;StatCard label=&#123;t('billing.open')&#125; value=&#123;3&#125; /&gt;;
+&#125;
+
+export default defineExtension(Billing, &#123;
+    // With widgets: ["overview", "palette"] in the registration
+    overview: &#123;
+        cards: [&#123; id: 'open', size: 'stat', component: OpenInvoices &#125;],   // stat, half or full
+        attention: async () =&gt; [&#123; id: 'late', level: 'warning', title: '3 invoices late', path: '/?status=late' &#125;],
+    &#125;,
+    palette: async () =&gt; [&#123; id: 'inv-42', label: 'Invoice 42', path: '/42' &#125;],
+&#125;);</code></pre>
+</div>
+
+<h3 id="own-styles">Limita gli stili alla tua estensione</h3>
+<p>
+    La Console carica il foglio di stile di ogni estensione nella propria pagina. Le classi di utilità non limitate
+    (<code>.grid-cols-1</code>, <code>.hidden</code>, <code>sm:table-cell</code>) sovrascriverebbero allora il layout
+    responsive della Console nelle sue altre pagine, e le utilità di un'estensione sovrascriverebbero quelle di un'altra. Perciò la configurazione
+    Tailwind di un'estensione deve impostare <code>important: extensionScope('&lt;id&gt;')</code>, con l'id con cui il server
+    registra l'estensione: ogni regola vale allora solo dentro gli elementi in cui la Console monta quell'estensione
+    (la sua pagina, una scheda della Panoramica, un editor di Config), che portano <code>class="qd-extension"</code> e
+    <code>data-qd-ext="&lt;id&gt;"</code>. Il kit disegna le sue finestre modali, i menu, le select e i tooltip in un
+    elemento al livello del body con la stessa classe e lo stesso attributo, così hanno anch'essi lo stile giusto.
+</p>
+<div class="code-block">
+    <span class="code-label">js</span>
+    
+    <pre ngNonBindable><code>// tailwind.config.js
+import kit, &#123; extensionScope &#125; from '@qodalis/console-kit/tailwind-preset';
+
+export default &#123;
+    presets: [kit],
+    content: ['./src/**/*.&#123;ts,tsx&#125;', './node_modules/@qodalis/console-kit/dist/**/*.js'],
+    corePlugins: &#123; preflight: false &#125;,           // the Console has its base styles
+    important: extensionScope('billing'),        // the id the server registers the extension under
+&#125;;</code></pre>
+</div>
+<p>
+    Il kit imposta l'attributo da sé, a partire dall'id che la tua build ha messo nel CSS, così l'attributo e il selettore non possono
+    divergere qualunque id registri l'host: aggiungi lo stesso id al bundle nella configurazione di Vite con
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> (una build registrata con
+    più id li passa tutti a <code>extensionScope</code> come array). Senza di esso il kit usa l'id con cui la Console
+    monta il modulo, che deve allora coincidere con quello in <code>extensionScope(...)</code>. Un modulo costruito con un
+    kit più vecchio continua a funzionare, e le sue regole non valgono dentro le finestre di dialogo di un modulo costruito con uno più recente.
+</p>
+<h3 id="own-step-3">Passo 3: compila e servi i file</h3>
+<div class="code-block">
+    <span class="code-label">vite.config.ts</span>
+    
+    <pre><code>export default defineConfig(&#123;
+    plugins: [react()],
+    define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
+    build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    <code>vite build</code> scrive <code>dist/extension.js</code> e <code>dist/extension.css</code>; servili entrambi agli
+    <code>entry</code> e <code>styles</code> che hai registrato (React e il kit sono inclusi nel bundle). Le pagine di un plugin del server
+    possono usare gli helper dei server, che servono una build con URL versionati e la registrano: in Node
+    <code>consoleModulePage(dir, info)</code> nei <code>consolePages</code> del plugin, in .NET
+    <code>cli.AddConsoleModule(module, fileProvider)</code>, in Python <code>console_module_page(dir, prefix, extension)</code>.
+</p>
+<p>
+    Il kit ha anche gli hook della Console (<code>useQueryParams</code>, <code>usePaging</code>,
+    <code>useStoredState</code>, <code>useLiveReload</code> sugli eventi del server), i grafici e gli helper di test in
+    <code>&#64;qodalis/console-kit/testing</code> per montare una pagina con un contesto e un server finti. Il contratto
+    completo tra server, Console e pagina è nelle sezioni che seguono,
+    e la guida al kit è nel suo
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">README</a>.
+</p>
+
+<h2 id="pieces">Il contratto: i pezzi</h2>
+<table>
+    <thead>
+        <tr><th>Pezzo</th><th>Dove</th><th>Cosa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Registro + endpoint</td><td>ogni server (Node, .NET, Python)</td><td><code>addConsoleExtension(...)</code> sul builder del core; il plugin admin serve <code>GET /api/v1/qd/console/extensions</code></td></tr>
+        <tr><td>Host delle estensioni</td><td>il repository della Console, <code>src/</code></td><td>legge l'elenco, aggiunge voci di navigazione e route, carica e monta i bundle</td></tr>
+        <tr><td>Kit</td><td>il repository della Console, workspace <code>kit/</code>, npm <code>&#64;qodalis/console-kit</code></td><td>componenti condivisi, token del tema, preset Tailwind, <code>defineExtension</code>, tipi</td></tr>
+        <tr><td>Un'estensione</td><td>il repository del plugin stesso</td><td>un bundle ESM costruito con il kit, servito dal plugin</td></tr>
+    </tbody>
+</table>
+<h2 id="1-server-contract-all-three-servers">1. Il contratto del server (tutti e tre i server)</h2>
+<p>
+    Un plugin (o l'host) registra le estensioni sul builder del server; l'ordine di registrazione è l'ordine nell'elenco. Nomi: Node <code>builder.addConsoleExtension(ext)</code>, .NET <code>builder.AddConsoleExtension(ext)</code> (<code>QdConsoleExtension</code>), Python <code>builder.add_console_extension(ext)</code> (<code>QdConsoleExtension</code>). Un id registrato due volte genera un errore; uno non valido genera un errore con il motivo.
+</p>
+<p>
+    <code>GET /api/v1/qd/console/extensions</code> (plugin admin, dietro l'accesso della Console e <code>admin:access</code>, come <code>/api/v1/qd/plugins</code>), JSON, <code>Cache-Control: no-cache</code>:
+</p>
+<div class="code-block">
+    <span class="code-label">JSON</span>
+    
+    <pre><code>&#123;
+  "extensions": [
+    &#123;
+      "id": "marketplace",
+      "title": "Plugin store",
+      "titles": &#123; "de": "Plugin-Store" &#125;,
+      "icon": "🧩",
+      "group": "data",
+      "order": 100,
+      "permission": "marketplace:moderate",
+      "entry": "/qd/marketplace/admin/extension.js",
+      "styles": ["/qd/marketplace/admin/extension.css"],
+      "version": "0.1.0"
+    &#125;
+  ]
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>Campo</th><th>Regole</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>obbligatorio, <code>^[a-z0-9][a-z0-9-]&#123;0,39&#125;$</code>, univoco; è anche il segmento di percorso della pagina</td></tr>
+        <tr><td><code>title</code></td><td>obbligatorio, da 1 a 40 caratteri</td></tr>
+        <tr><td><code>titles</code></td><td>facoltativo, codice lingua (<code>de</code>, <code>pt-BR</code>) → titolo</td></tr>
+        <tr><td><code>icon</code></td><td>facoltativo: una emoji, oppure un URL di immagine <code>http(s)</code> o relativo alla radice; altrimenti la Console mostra un'icona generica</td></tr>
+        <tr><td><code>group</code></td><td>gruppo di navigazione facoltativo: <code>overview</code>, <code>operations</code>, <code>data</code>, <code>access</code>, <code>system</code> (predefinito <code>system</code>); un valore sconosciuto → <code>system</code>. <code>account</code>: elencato nel menu account (il menu dell'utente autenticato, con Esci) e nella palette dei comandi invece che nella barra laterale, per esempio la pagina Account del plugin users</td></tr>
+        <tr><td><code>order</code></td><td>intero facoltativo, all'interno del gruppo (predefinito 100)</td></tr>
+        <tr><td><code>permission</code></td><td>facoltativo; la pagina compare solo per gli utenti che lo hanno (i caratteri jolly valgono, come ovunque)</td></tr>
+        <tr><td><code>entry</code></td><td>obbligatorio: un percorso relativo alla radice (<code>/...</code>, non <code>//</code>) oppure un URL <code>http(s)</code>; la Console carica solo entry della stessa origine</td></tr>
+        <tr><td><code>styles</code></td><td>facoltativo, stesse regole di <code>entry</code>, al massimo 5</td></tr>
+        <tr><td><code>version</code></td><td>facoltativo, mostrata nel pannello di errore della pagina</td></tr>
+        <tr><td><code>widgets</code></td><td>slot facoltativi che il modulo riempie oltre alla sua pagina: <code>overview</code> (schede e voci "Da controllare" nella Panoramica), <code>palette</code> (voci della palette dei comandi), <code>menu</code> (un conteggio accanto alla voce di menu del modulo), <code>config</code> (input della scheda Configurazione di Sistema, scelti con il suggerimento <code>editor</code>); gli slot sconosciuti vengono ignorati</td></tr>
+        <tr><td><code>search</code></td><td>percorso facoltativo sotto la pagina che termina dove va il testo di ricerca (<code>/?q=</code>): la palette dei comandi propone "Search &lt;title&gt; for …" e apre <code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code></td></tr>
+        <tr><td><code>source</code></td><td><code>marketplace</code> per un plugin della Console installato dal Plugin store (plugin admin); assente per le estensioni integrate</td></tr>
+        <tr><td><code>package</code></td><td>facoltativo, il pacchetto npm di un'estensione del Plugin store; altrimenti la Console lo trova tramite <code>id</code> in <code>GET /api/v1/qd/console/marketplace/installed</code></td></tr>
+        <tr><td><code>menu</code></td><td><code>false</code> quando un amministratore ha nascosto la pagina dal menu a sinistra (l'interruttore "Show in the left menu" nella pagina del plugin, <code>navigation.hiddenPages</code> del provider di config <code>console</code>); altrimenti assente. Una pagina nascosta esce dalla barra laterale e dal cassetto, e resta nella palette dei comandi, nella pagina Plugin, nella Panoramica e al suo indirizzo. La Console rilegge l'elenco su <code>config:changed</code> per il provider <code>console</code></td></tr>
+    </tbody>
+</table>
+<p>
+    Ogni estensione viene restituita a prescindere dai permessi di chi chiama (l'elenco non contiene segreti e l'API del plugin stesso applica l'accesso); è la Console a filtrare ciò che mostra. I percorsi sono restituiti come registrati; la Console risolve quelli relativi alla radice rispetto all'origine del server e al suo prefisso di percorso (nello stesso modo in cui risolve gli altri URL dell'API). L'endpoint non è elencato altrove; un server che non lo ha (404) semplicemente non ha estensioni.
+</p>
+<p>
+    Il plugin serve <code>entry</code> e <code>styles</code> da sé (file statici, <code>Cache-Control</code> a piacere; si consiglia un hash del contenuto nel nome del file o una query <code>?v=</code>). Su un server protetto quei percorsi devono essere pubblici (il bundle non è segreto) oppure dietro lo stesso accesso che usa la Console.
+</p>
+<h2 id="2-runtime-contract-console-extension">2. Il contratto a runtime (Console ↔ estensione)</h2>
+<p>
+    L'entry è un modulo ES. Il suo export predefinito (o un export con nome <code>extension</code>) è:
+</p>
+<div class="code-block">
+    <span class="code-label">TypeScript</span>
+    
+    <pre><code>export interface ConsoleExtension &#123;
+    /** Renders into `element`; returns a cleanup function, or nothing. */
+    mount(element: HTMLElement, context: ConsoleExtensionContext): void | (() =&gt; void) | Promise&lt;void | (() =&gt; void)&gt;;
+&#125;</code></pre>
+</div>
+<p>
+    La Console: alla prima visita di <code>/x/&lt;id&gt;</code>, inietta gli <code>styles</code> (<code>&lt;link rel="stylesheet"&gt;</code>, una volta sola), fa l'<code>import()</code> dell'entry, chiama <code>mount</code> con un elemento nuovo dentro la pagina (sotto non c'è nulla: l'estensione disegna da sé l'intestazione della pagina con il kit), chiama la funzione di cleanup quando si esce dalla pagina e mostra un pannello di errore (titolo, l'errore, la versione, "Riprova") quando il caricamento o il montaggio falliscono, dentro un error boundary.
+</p>
+<div class="code-block">
+    <span class="code-label">TypeScript</span>
+    
+    <pre><code>export interface ConsoleExtensionContext &#123;
+    /** The extension's id and its registration. */
+    extension: ConsoleExtensionInfo;
+    /** The server's API base, e.g. `https://host` or `https://host/prefix` (no trailing slash). */
+    apiBase: string;
+    /**
+     * fetch against the server: a path (`/api/v1/qd/...`) is resolved against `apiBase`, with the
+     * Console's credentials (bearer token or cookie) and JSON headers; a 401 signs the user out as
+     * the Console's own requests do.
+     */
+    fetch(path: string, init?: RequestInit): Promise&lt;Response&gt;;
+    user: &#123; id: string; name: string; email?: string &#125;;
+    permissions: string[];
+    /** Wildcard-aware, the same matcher the Console uses. */
+    hasPermission(permission: string): boolean;
+    /** Current theme and language, with change subscriptions (each returns an unsubscribe). */
+    theme: 'light' | 'dark';
+    onThemeChange(listener: (theme: 'light' | 'dark') =&gt; void): () =&gt; void;
+    language: string;
+    onLanguageChange(listener: (language: string) =&gt; void): () =&gt; void;
+    /** The extension's own routing below `/x/&lt;id&gt;`: `path` is e.g. `/` or `/plugins/abc?tab=log`. */
+    path: string;
+    navigate(path: string, options?: &#123; replace?: boolean &#125;): void;
+    onPathChange(listener: (path: string) =&gt; void): () =&gt; void;
+    /**
+     * Server events on the Console's own socket (`/ws/v1/qd/events`): `pattern` is a type (`databases:migration-run`),
+     * a prefix (`job:*`) or `*`; the event is the server's message (`&#123; type, ... &#125;`). Returns an unsubscribe.
+     */
+    onServerEvent(pattern: string, listener: (event: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
+    /**
+     * The settings of a plugin from the Plugin store (stored values over the defaults, by key), read before it mounts; `undefined`
+     * for built-in extensions, `&#123;&#125;` when they could not be read (the user gets a notice; use your defaults).
+     */
+    config?: Record&lt;string, unknown&gt;;
+    /** The new settings after each change (`config:changed` of its section), live. Returns an unsubscribe. */
+    onConfigChange?(listener: (config: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
+    /** The Console's toasts and confirmation dialog. */
+    notify(message: string, kind?: 'success' | 'error' | 'info'): void;
+    confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
+    /** The Console's version, for compatibility checks. */
+    consoleVersion: string;
+    /** The context API version (1); bumped only on breaking changes. */
+    apiVersion: 1;
+&#125;</code></pre>
+</div>
+<h3 id="settings-of-plugins-from-the-plugin-store">Impostazioni dei plugin del Plugin store</h3>
+<p>
+    Un plugin della Console proveniente dal Plugin store dichiara le proprie impostazioni nel suo package.json (<code>qodalis.config.entries</code>, il modello di voce dei provider di config senza <code>secret</code>; esempio e regole in <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md#settings-of-a-plugin-from-the-plugin-store" target="_blank" rel="noopener">kit/README.md</a>). Il plugin admin ne fa il provider di config <code>console-plugins</code>, una sezione per ogni plugin installato (id della sezione = id dell'estensione, voci con i valori predefiniti della versione), validato come ogni provider di config (400 <code>&#123; error: 'validation failed', errors: &#123; key: message &#125; &#125;</code>, 409 sulle versioni, audit, <code>config:changed</code>).
+</p>
+<ul>
+    <li><strong>Installazione e aggiornamento</strong> (pagina Plugin, scheda Store): la conferma elenca le impostazioni della versione, modificabili con gli input della scheda Configurazione e controllate dai suoi validatori mentre scrivi; Install (Update) resta disabilitato finché una è non valida. L'installazione parte dai valori predefiniti, l'aggiornamento da quelli correnti (<code>GET .../installed/&#123;name&#125;/config</code>; un valore che la nuova versione non accetta più mostra il suo nuovo valore predefinito). Vengono inviate solo le impostazioni modificate, come <code>config</code> di <code>POST /installed</code> o <code>PUT /installed/&#123;name&#125;</code>: le chiavi non toccate continuano a seguire i valori predefiniti del plugin (vale il predefinito di una nuova versione) oppure mantengono i valori salvati. Gli errori per chiave del server compaiono sotto i rispettivi campi e la finestra resta aperta; dopo un aggiornamento la notifica nomina le impostazioni che il server ha reimpostato (<code>configDropped</code>). Quando le impostazioni non si possono leggere, la finestra lo dice e installa con i valori predefiniti (un aggiornamento non mostra allora alcun campo).</li>
+    <li><strong>Dettagli</strong>: una tabella Impostazioni dell'ultima versione (chiave, tipo, valore predefinito, regola).</li>
+    <li><strong>Installati</strong>: ogni plugin del Plugin store con una sezione rimanda a <code>/system/config?provider=console-plugins&amp;section=&lt;id&gt;</code> (la scheda Configurazione della pagina Sistema apre il provider con entrambi gli id); la scheda Configurazione di Sistema scorre fino alla sezione indicata da <code>section=</code> e la evidenzia con un contorno, oppure segnala che non esiste.</li>
+    <li><strong>Runtime</strong>: prima di montare una pagina o una scheda della Panoramica con <code>source: "marketplace"</code>, la Console legge <code>GET /api/v1/qd/console/marketplace/installed/&#123;name&#125;/config</code> (<code>&#123; values, version &#125;</code>; <code>&#123;name&#125;</code> è il <code>package</code> che l'elenco delle estensioni invia con essa, nessun'altra ricerca) e passa <code>values</code> come <code>context.config</code>; su <code>config:changed</code> con il provider <code>console-plugins</code> e l'id dell'estensione come sezione, le rilegge e chiama i listener di <code>onConfigChange</code> se sono cambiate. Una prima lettura fallita monta il plugin con <code>config: &#123;&#125;</code> e una notifica di errore (il plugin applica i propri valori predefiniti); una lettura successiva fallita mantiene gli ultimi valori, sempre con una notifica. Le estensioni integrate ricevono <code>config: undefined</code> e nessuna richiesta.</li>
+</ul>
+<h3 id="server-plugins-from-the-plugin-store">Plugin del server dal Plugin store</h3>
+<p>
+    La scheda Store della pagina Plugin passa da <strong>Plugin della Console</strong> a <strong>Plugin del server</strong>, e la scelta resta nell'URL (<code>/plugins?tab=marketplace&amp;kind=server</code>). I plugin del server vengono da <code>/api/v1/qd/server/marketplace</code> del plugin admin (<code>GET /</code> con la <code>platform</code> di questo server, <code>GET /plugins</code>, <code>GET /plugins/&#123;name&#125;</code>, <code>GET /installed</code>, <code>POST /installed</code>, <code>PUT</code>/<code>DELETE /installed/&#123;name&#125;</code>, 202 con <code>restartRequired</code>):
+</p>
+<ul>
+    <li><strong>Schede</strong>: badge Node, Python e .NET con la piattaforma di questo server evidenziata (da <code>GET /</code>, altrimenti la piattaforma il cui pacchetto è quello del plugin stesso), la versione installata e un aggiornamento disponibile, "Not available for &lt;platform&gt;" senza un pacchetto per questo server, "Incompatible" con il motivo del Plugin store, "Needs setup in code" (<code>autoInstall: false</code>) con il suo motivo e un link alla homepage, al repository o alla pagina del Plugin store.</li>
+    <li><strong>Install, Update, Remove</strong> richiedono <code>plugins:install</code> (non <code>console:install</code>). La conferma dice che il plugin esegue codice nel processo del server con pieni diritti, nomina l'autore e il pacchetto, e che un riavvio lo applica. Poi compare "Restart the server to apply" con Restart server (<code>server:restart</code> su un server che può riavviarsi da solo); il banner di riavvio segue <code>server:restart-required</code>. Errori: 502 irraggiungibile o integrità non corrispondente, 403 non verificato o vietato, 400 incompatibile, richiede configurazione nel codice o non disponibile, 409 il pacchetto dell'host stesso. Un plugin che risponde con <code>status: "needs-configuration"</code> apre il suo provider di impostazioni (<code>settings</code>) nella scheda Configurazione di Sistema.</li>
+    <li><strong>Dettagli</strong>: il pacchetto e le versioni di ogni piattaforma, il comando di installazione di ciascuna con un pulsante di copia, le impostazioni del plugin e l'inizio del suo readme.</li>
+    <li><strong>Scheda Installati</strong>: i plugin del server del Plugin store (elencati una volta sola, non di nuovo tra i pacchetti dell'host) con un badge Store, il loro stato (caricato, parte dopo un riavvio, fallito con l'errore dell'ultimo avvio, saltato, rimosso, richiede configurazione con le impostazioni <code>missing</code> e Configure, che apre il provider <code>settings</code>), Update e Remove. Anche i plugin aggiunti nel codice (<code>GET /plugins/installed</code> con <code>source: "code"</code>) mostrano needs-configuration e Configure; i pacchetti con <code>source: "marketplace"</code> sono elencati solo nella sezione del Plugin store. <code>server:plugins-changed</code> ricarica entrambi gli elenchi.</li>
+    <li><strong>Scheda Configurazione</strong>: viene mostrata l'<code>origin</code> di una voce: <code>code</code> ("Set in code", oppure "From code" accanto al tipo dello store: il valore predefinito, che un valore salvato sovrascrive; nessun reset), <code>setting</code> ("Saved"); le voci con <code>required: true</code> sono contrassegnate Required, oppure "Required: not set yet" senza un valore.</li>
+</ul>
+<h3 id="setup-wizard-of-a-server-plugin">Procedura guidata di configurazione di un plugin del server</h3>
+<p>
+    Un plugin del server installato dal Plugin store che richiede una configurazione apre una <strong>procedura guidata di configurazione</strong> subito dopo l'installazione. I plugin della Console non ne hanno: la loro finestra di installazione mostra già le impostazioni. La procedura è ricavata dalle impostazioni che il package.json del plugin dichiara già (<code>qodalis.config.entries</code>), quindi ogni plugin pubblicato la ottiene senza essere ripubblicato. Un plugin <strong>richiede una configurazione</strong> quando un'impostazione dichiarata è <code>required</code> con un valore predefinito vuoto, oppure ha tipo <code>connection</code> o <code>secret</code> (o è <code>sensitive</code>), oppure il manifest ha un blocco <code>qodalis.setup</code> con un <code>intro</code> o almeno un permesso. Un plugin senza nessuna di queste cose si installa come prima.
+</p>
+<pre><code>"qodalis": &#123;
+  "kind": "server",
+  "config": &#123; "entries": [ ... ] &#125;,
+  "setup": &#123;
+    "intro": "Weather needs an Open-Meteo region and a cache connection.",
+    "intros": &#123; "ro": "..." &#125;,
+    "docs": "https://example.com/weather/setup",
+    "permissions": [&#123; "name": "weather:read", "description": "See the weather page", "groups": ["users"] &#125;]
+  &#125;
+&#125;</code></pre>
+<ul>
+    <li><code>intro</code> (al massimo 500 caratteri di testo semplice, <code>intros</code> per lingua) è mostrato al primo passo, <code>docs</code> (un link <code>https</code>) come "Setup guide". I <code>permissions</code> (al massimo 20) sono proposti all'ultimo passo con i <code>groups</code> elencati preselezionati; un gruppo che il server non ha viene scartato, e il passo viene omesso senza un plugin users o quando la persona non può concedere. Un blocco malformato viene ignorato.</li>
+    <li>Il <strong>server</strong> trasforma il manifest nei passi, in quest'ordine, ciascuno omesso se vuoto: Connessioni (impostazioni <code>connection</code>; una obbligatoria parte come la connessione che il server risolve, una risposta esplicita che la persona può cambiare, e va scelta quando nessuna si risolve), Segreti (<code>secret</code> o <code>sensitive</code>), Impostazioni (le altre; quelle <code>advanced</code> dietro "Show advanced", raggruppate per <code>group</code>, nascoste da <code>visibleWhen</code> come nella scheda Configurazione), Permessi. Una pagina Finish la chiude sempre, con Restart server per un plugin del server. Gli autori danno forma alla procedura con <code>group</code>, <code>advanced</code> e <code>visibleWhen</code> delle impostazioni.</li>
+    <li>Route (<code>plugins:install</code>, sotto <code>/api/v1/qd/server/marketplace</code>): <code>GET /installed/&#123;name&#125;/setup</code> (il piano e lo stato, 404 <code>no-setup</code> senza configurazione), <code>PUT /installed/&#123;name&#125;/setup</code> (<code>&#123; values, grants, finish &#125;</code>, un passo alla volta; 400 con errori per chiave come ovunque, 400 con le chiavi mancanti quando <code>finish</code> è rifiutato, 409 <code>vault-read-only</code>), <code>POST /installed/&#123;name&#125;/setup/skip</code>. Il risultato dell'installazione e <code>GET /installed</code> portano <code>setup</code>: <code>pending</code>, <code>skipped</code> o <code>done</code> (assente senza configurazione).</li>
+    <li>Dove si apre: dopo l'installazione (e, per un plugin della Console installato con il suo plugin del server, dopo entrambe le installazioni); dalla pagina Plugin con <strong>Continue setup</strong> su una scheda (e nella pagina del plugin) che mostra "Setup not finished" finché <code>setup</code> è <code>pending</code> o <code>skipped</code>. Skip setup, il pulsante di chiusura ed Esc lo segnano <code>skipped</code> e il plugin resta com'era (<code>needs-configuration</code>, con Configure). Un plugin che deve essere caricato una volta prima di poter essere configurato (<code>preload: false</code>) mostra una spiegazione e Restart server al posto dei campi.</li>
+    <li>I segreti si digitano o si prendono da un segreto salvato; <strong>New secret…</strong> nel selettore salva un segreto condiviso (nome e valore) senza lasciare la procedura.</li>
+</ul>
+<h3 id="overview-cards-attention-items-and-palette-entries">Schede della Panoramica, voci da controllare e voci della palette</h3>
+<p>
+    Un modulo registrato con <code>widgets: ["overview"]</code> viene caricato quando si apre la Panoramica; il suo export <code>overview</code> aggiunge:
+</p>
+<ul>
+    <li><code>cards</code>: <code>&#123; id, size, mount, path? &#125;</code> con <code>size</code> <code>stat</code> (la riga di cifre in alto, disegna una <code>StatCard</code>), <code>half</code> (due per riga sugli schermi larghi) o <code>full</code> (a tutta larghezza). Ogni scheda viene montata con il contesto del modulo, <code>path</code> <code>/</code>; il suo <code>navigate</code> apre la pagina del modulo (<code>navigate('/?at=…')</code> → <code>/x/&lt;id&gt;/?at=…</code>). Un clic in un punto qualsiasi della scheda apre la pagina del modulo (<code>/x/&lt;id&gt;</code>), più il <code>path</code> della scheda quando ne dichiara uno (relativo alla pagina del modulo, per esempio <code>/?tab=runs</code>); Invio sulla scheda a fuoco fa lo stesso, e Ctrl/Cmd+clic o il clic con il tasto centrale apre una nuova scheda del browser. Un clic che parte da un pulsante, un link o un campo dentro la scheda spetta alla scheda e non fa navigare, così le schede con una navigazione propria continuano a funzionare. Le schede stat stanno in una griglia di al massimo quattro colonne.</li>
+    <li><code>attention(context)</code>: <code>Promise&lt;AttentionItem[]&gt;</code>, <code>&#123; id, level: 'error' | 'warning', title, detail?, time?, path? &#125;</code>, richiamata quando si apre la Panoramica e ogni minuto; unita agli errori del log sotto "Da controllare" (prima gli errori, poi i più recenti), ciascuna con un link a <code>/x/&lt;id&gt;&lt;path&gt;</code>.</li>
+</ul>
+<p>
+    Con <code>widgets: ["palette"]</code> il modulo viene caricato quando si apre la palette dei comandi e <code>palette(context)</code> restituisce voci <code>&#123; id, label, hint?, icon?, path &#125;</code>, elencate sotto il titolo del modulo.
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    
+    <pre><code>export default defineExtension(JobsPage, &#123;
+  overview: &#123;
+    cards: [&#123; id: 'active', size: 'stat', component: ActiveJobsCard &#125;, &#123; id: 'runs', size: 'full', component: RunsChart &#125;],
+    attention: async (context) =&gt; failingJobs(createApi(context.fetch)),
+  &#125;,
+  palette: async (context) =&gt; (await createApi(context.fetch).get&lt;Job[]&gt;('/api/v1/qd/jobs')).map(toEntry),
+&#125;);</code></pre>
+</div>
+<h3 id="a-count-next-to-the-menu-entry">Un conteggio accanto alla voce di menu</h3>
+<p>
+    Con <code>widgets: ["menu"]</code> il modulo viene caricato all'avvio della Console e <code>menuBadge(context)</code> restituisce un numero (<code>null</code> o <code>0</code>: non si mostra nulla) per ciò che attende la persona, mostrato come una pillola accanto alla sua voce nella barra laterale e nel menu del telefono; per gli screen reader il link si chiama "&lt;title&gt;, &lt;n&gt; waiting" e un conteggio oltre 99 si legge <code>99+</code>. <code>menuBadgeEvents</code> elenca i pattern di eventi del server (<code>task:*</code>) che lo richiamano (al massimo ogni 2 secondi); viene richiamato anche ogni 30 secondi. Non viene mai richiamato per una persona senza il <code>permission</code> del modulo, e un badge che fallisce non rompe mai il menu.
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    
+    <pre><code>export default defineExtension(TasksPage, &#123;
+  menuBadge: async (context) =&gt; (await (await context.fetch('/api/v1/qd/tasks/my-work/count')).json()).total,
+  menuBadgeEvents: ['task:*', 'flow:task-*'],
+&#125;);</code></pre>
+</div>
+<h3 id="config-editors">Editor di config</h3>
+<p>
+    La scheda Configurazione sceglie l'input di ogni voce in base al suo <code>type</code> (<code>string</code>, <code>number</code>, <code>boolean</code>, <code>string[]</code>, <code>enum</code>, <code>secret</code>, <code>json</code>, <code>duration</code>, <code>url</code>). Una voce può chiederne uno più ricco con un suggerimento <code>editor</code> (<code>cron</code>, <code>origins</code>, <code>code</code>, ...): un modulo registrato con <code>widgets: ["config"]</code> viene caricato quando si apre la scheda Configurazione di Sistema, e il suo export <code>configEditors</code> (<code>&#123; [hint]: mount &#125;</code>) disegna ogni voce con quel suggerimento. <code>mount(element, props, context)</code> riceve <code>&#123; entry, value, onChange, disabled, error? &#125;</code> e restituisce <code>&#123; update(props), unmount() &#125;</code>; la pagina chiama <code>update</code> a ogni modifica. Il valore che riporta passa dalla validazione della voce e dal confronto delle differenze prima del salvataggio, come qualsiasi altro input. Un suggerimento che nessun modulo riempie ricade sull'input del tipo; i segreti usano sempre l'input dei segreti. Dentro la Console, <code>registerConfigEditor(hint, Component)</code> (<code>src/pages/config/configEditors.ts</code>) fa lo stesso.
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    
+    <pre><code>export default defineExtension(SchedulerPage, &#123;
+  configEditors: &#123; cron: (&#123; value, onChange, disabled &#125;) =&gt; &lt;CronPicker value=&#123;String(value ?? '')&#125; onChange=&#123;onChange&#125; disabled=&#123;disabled&#125; /&gt; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    Stile: la Console tiene il proprio tema come proprietà personalizzate CSS su <code>:root</code> (gli stessi token definiti in <code>src/theme/tokens.ts</code>). Le estensioni si stilizzano solo con queste variabili (tramite il preset Tailwind e i componenti del kit), così seguono il tema chiaro/scuro e i colori dell'host senza codice. Le loro classi di utilità sono limitate a un ambito: la configurazione Tailwind dell'estensione imposta <code>important: extensionScope('&lt;id&gt;')</code> (<code>EXTENSION_SCOPE</code> ed <code>EXTENSION_ID_ATTRIBUTE</code> del kit: <code>:is(.qd-extension[data-qd-ext="&lt;id&gt;"], .qd-extension:not([data-qd-ext], [data-qd-overlays]))</code>), la Console mette la classe e <code>data-qd-ext="&lt;extension id&gt;"</code> su ogni elemento in cui monta un'estensione, una scheda della Panoramica o un editor di Config, e gli overlay del kit vengono resi in un elemento a livello di body con la stessa classe e lo stesso id (<code>defineExtension</code> lo attiva e prende l'id dal contesto del mount). Le classi senza ambito nel foglio di stile di un'estensione sovrascriverebbero il layout della Console (le sue griglie responsive) in ogni pagina una volta caricato il foglio, e la sola classe lascerebbe che le utilità di un'estensione sovrascrivano quelle di un'altra (ogni foglio di stile ha gli stessi <code>.hidden</code> e <code>sm:table-cell</code>; vince l'ultimo), quindi ogni estensione si applica solo dentro i propri mount. I moduli ufficiali condividono <code>modules/tailwind.module.js</code>, che prende l'id dal nome del pacchetto (<code>&#64;qodalis/console-module-&lt;id&gt;</code>) o da <code>qodalis.extensionIds</code> nel package.json. La parte <code>:not([data-qd-ext])</code> fa funzionare un'estensione costruita con l'attributo su una Console che non lo ha, e un'estensione costruita prima (limitata dalla sola classe) funziona come prima su questa Console, ma le sue utilità valgono comunque in ogni mount di ogni estensione.
+</p>
+<h2 id="3-the-kit-qodalisconsole-kit">3. Il kit (<code>&#64;qodalis/console-kit</code>)</h2>
+<p>
+    Un workspace del repository della Console (<code>kit/</code>), con la versione della Console e pubblicato con essa. Le estensioni lo incorporano (insieme al proprio React; <code>react</code>/<code>react-dom</code> sono peer dependency). La Console importa da esso gli stessi componenti, quindi le pagine integrate e le estensioni hanno lo stesso aspetto.
+</p>
+<ul>
+    <li><code>defineExtension(App)</code>: la <code>ConsoleExtension</code> per un componente React; monta una radice React con il contesto in un provider e si ridisegna quando cambiano tema, lingua e percorso. <code>useConsole()</code> restituisce il contesto; <code>useApi()</code> dà gli helper <code>get/post/put/patch/del</code> che restituiscono JSON già interpretato e lanciano <code>&#123; status, error &#125;</code>; <code>useServerEvents(patterns, reload)</code> chiama <code>reload</code> dopo gli eventi del server (una raffica genera una sola chiamata), per le pagine che restano in tempo reale; <code>useExtensionConfig()</code> dà le impostazioni di un plugin del Plugin store e si ridisegna quando cambiano; <code>useOpenSocket()</code> apre un WebSocket con ticket verso un percorso del server (vedi il README del kit).</li>
+    <li><code>defineExtension(App, &#123; serverPlugin &#125;)</code>: il plugin del server che serve l'API della pagina (<code>&#123; id, title, packages: &#123; node, python, dotnet &#125;, api, codeOnly? &#125;</code>). Il <code>fetch</code> della pagina sorveglia la route <code>api</code> (quella che carica per prima): se risponde 404 senza un JSON <code>&#123; error &#125;</code> (la pagina "Cannot GET" di Express, un 404 .NET vuoto, il <code>detail</code> di FastAPI), la pagina viene sostituita da "This page needs the server plugin …" con un pulsante che apre Plugin → Store → Plugin del server su di esso (<code>/plugins?tab=marketplace&amp;kind=server&amp;q=&lt;id&gt;</code>; nessuno quando <code>codeOnly</code>) e i pacchetti da aggiungere nel codice. Nessuna richiesta propria. Ogni modulo ufficiale lo dichiara (<code>src/serverPlugin.ts</code>) e gli stessi pacchetti nel suo package.json (<code>qodalis.serverPackages</code>, che il Plugin store legge per <code>requires</code>); un test li mantiene uguali.</li>
+    <li>Errori: <code>errorText(error)</code> non mostra mai un body grezzo: un JSON <code>&#123; error &#125;</code> (o <code>message</code>, <code>detail</code>, <code>title</code>) come messaggio, una pagina di errore HTML come testo del suo <code>&lt;pre&gt;</code>, <code>&lt;h1&gt;</code> o <code>&lt;title&gt;</code>, altrimenti <code>HTTP 404 Not Found</code>; <code>responseErrorText(status, statusText, body)</code> per un <code>Error</code> costruito da una risposta (lo usa <code>createApi</code>). <code>accessDenied(error)</code> riconosce un rifiuto (uno stato 403, <code>forbidden: missing permission …</code>, <code>permission denied: …</code>) e il permesso che nomina; <code>ErrorState</code> mostra allora <code>NoAccessState</code> ("You don't have access to this page", il permesso mancante) invece di un errore, e uno <code>compact</code> mostra "Missing permission: …" come motivo.</li>
+    <li>Componenti: i mattoni condivisi della Console (intestazione di pagina, pulsanti e gruppi di pulsanti, badge, scheda/scheda stat, tabella dati con ordinamento e paginazione, modale, finestra di conferma, menu a discesa, select, schede, input/textarea, stati vuoto ed errore, spinner, pannello monospazio, ...), spostati da <code>src/components</code> nel kit con le stesse props.</li>
+    <li>Tema: <code>tokens</code> (i nomi delle variabili CSS), <code>kit/tailwind-preset</code> (colori, raggi e font associati alle variabili), <code>kit/styles.css</code> (le classi di base di cui hanno bisogno i componenti).</li>
+    <li>Hook condivisi con la Console: <code>useAsync(fetcher, deps)</code> (data, loading, error, refetch, aggiornamento silenzioso), <code>useLiveReload(patterns, reload, &#123; filter, paused, delay &#125;)</code> sugli eventi della Console, <code>usePaging</code>, <code>useQueryPaging</code> (pagina e dimensione conservate nell'URL, per gli elenchi che il server pagina), <code>useClampPage</code>, <code>fetchAllPages</code>, <code>useStoredState</code>; grafici: <code>LineChart</code>, <code>ColumnChart</code>, <code>ChartCard</code>, <code>ChartLegend</code>.</li>
+    <li>Tipi: <code>ConsoleExtension</code>, <code>ConsoleExtensionContext</code>, <code>ConsoleExtensionInfo</code>, <code>OverviewCard</code>, <code>AttentionItem</code>, <code>PaletteEntry</code>, <code>ConsolePluginConfig</code>, <code>ConsolePluginConfigEntry</code>, <code>ConsoleExtensionConfig</code>.</li>
+    <li>Testi: <code>useTranslations(messages)</code> / <code>createTranslations(messages, language)</code> con <code>defineMessages</code> per namespace: ogni estensione porta i propri messaggi (regole dei plurali, date, numeri, tempi relativi, ripiego sull'inglese); i testi della Console restano nella Console e non sono mai condivisi con i plugin.</li>
+</ul>
+<h3 id="forms">Moduli</h3>
+<p>
+    I pulsanti di salvataggio sono disabilitati finché il loro modulo non è valido. Costruisci i moduli con <code>useForm</code> del kit (regole: <code>required</code>, <code>minLength</code>, <code>maxLength</code>, <code>pattern</code>, <code>httpUrl</code>, <code>email</code>, <code>integer</code>, <code>number</code>, <code>json</code>, <code>custom</code>; <code>validate</code> tra più campi), <code>FormField</code> (etichetta, suggerimento, errore dopo che il campo è stato toccato o dopo un tentativo di salvataggio, <code>aria-invalid</code>/<code>aria-describedby</code>), <code>SubmitButton</code> (disabilitato mentre non è valido o sta salvando, con il motivo "Fill in: …") e <code>FormDialog</code>. Un 400 del server con <code>field</code> compare sotto quel campo. Dettagli ed esempio: il README del kit, "Forms".
+</p>
+<h2 id="more-components">Componenti oltre le basi</h2>
+<p>
+    Il kit ha più di schede e tabelle. Questi sono quelli che le persone chiedono per primi; il
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">README del kit</a>
+    ha le props e gli esempi di ciascuno.
+</p>
+<table>
+    <thead>
+        <tr><th>Componente</th><th>A cosa serve</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>CodeEditor</code></td><td>Un editor CodeMirror per SQL, query in stile shell MongoDB, comandi Redis, richieste HTTP, JSON, YAML e testo semplice, con trova e sostituisci, completamenti e i colori della Console.</td></tr>
+        <tr><td><code ngNonBindable>FileEditor</code></td><td>Modifica un file di testo con un adattatore di caricamento e salvataggio. Chiede conferma prima di uscire con modifiche non salvate e, se nel frattempo il file è cambiato sul server, mostra entrambe le versioni con Sovrascrivi e Ricarica.</td></tr>
+        <tr><td><code ngNonBindable>FilePicker</code>, <code ngNonBindable>FileField</code></td><td>Una finestra e un campo di modulo per scegliere file dall'archivio file del server, così un plugin non tiene propri upload.</td></tr>
+        <tr><td><code ngNonBindable>SchemaForm</code></td><td>Disegna le impostazioni descritte da uno schema JSON. L'host conserva il valore; <code ngNonBindable>validateAgainstSchema</code> lo controlla.</td></tr>
+        <tr><td><code ngNonBindable>SecretInput</code></td><td>Un campo per un valore segreto, con un selettore per un segreto salvato e <strong>New secret…</strong> quando la persona può scrivere segreti.</td></tr>
+        <tr><td><code ngNonBindable>Tabs</code>, <code ngNonBindable>SplitPane</code>, <code ngNonBindable>Tree</code>, <code ngNonBindable>SidePanel</code>, <code ngNonBindable>ContextMenu</code>, <code ngNonBindable>DataGrid</code></td><td>I componenti da banco di lavoro con cui è costruito il data explorer, per pagine da strumento. Tutti si usano da tastiera e sono tradotti.</td></tr>
+        <tr><td><code ngNonBindable>StepList</code></td><td>Un elenco di passi, come lo usa la procedura guidata di configurazione.</td></tr>
+        <tr><td><code ngNonBindable>registerSiteBuilderExtension</code></td><td>Aggiunge blocchi all'editor del costruttore di siti per un pacchetto di blocchi che il tuo plugin del server ha registrato presso il plugin site. Vedi <a routerLink="/docs/site/pages-and-blocks">Pagine e blocchi</a>.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="publish">Condividi la pagina tramite il Plugin store</h2>
+<p>
+    Il Plugin store (<a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>) elenca i plugin che gli
+    amministratori installano dalla pagina Plugin della Console. Una pagina della Console si pubblica come pacchetto npm; lo store ne legge
+    il <code ngNonBindable>package.json</code>.
+</p>
+<ol>
+    <li>Accedi al Plugin store con GitHub. Un nuovo account entra nel gruppo <code ngNonBindable>publishers</code>, che può solo pubblicare.</li>
+    <li>Rivendica lo scope npm o il pacchetto con un codice di rivendicazione: metti il codice nel campo <code ngNonBindable>qodalis.publisher</code> del pacchetto.</li>
+    <li>Sul tuo computer esegui <code ngNonBindable>qd login</code>, poi <code ngNonBindable>qd publish</code> nella cartella del progetto. Il token che <code ngNonBindable>qd login</code> conserva può solo pubblicare.</li>
+    <li>Vedi i tuoi plugin nello store su <code ngNonBindable>/me/plugins</code>. Le persone trovano il tuo nella scheda <em>Store</em> della loro pagina Plugin.</li>
+</ol>
+<p>
+    Lo strumento ha anche <code ngNonBindable>qd whoami</code>, <code ngNonBindable>qd logout</code>, <code ngNonBindable>qd token</code>, <code ngNonBindable>qd owner</code>,
+    <code ngNonBindable>qd search</code>, <code ngNonBindable>qd view</code>, <code ngNonBindable>qd ls</code> e <code ngNonBindable>qd doctor</code>. Per i dettagli vedi la
+    <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">documentazione di Qodalis CLI</a>.
+    Un plugin che richiede impostazioni le dichiara in <code ngNonBindable>qodalis.config.entries</code> (vedi
+    <a href="#settings-of-plugins-from-the-plugin-store">Impostazioni dei plugin del Plugin store</a>).
+</p>
+
+<h2 id="security">Sicurezza</h2>
+<p>
+    Le estensioni girano come codice nella pagina della Console con i diritti dell'utente autenticato, come la Console stessa: vengono caricate solo entry della stessa origine, e solo ciò che registrano i plugin del server (è l'host a decidere quali plugin monta). Il <code>fetch</code> del contesto non invia mai credenziali a un'altra origine.
+</p>
+<h2 id="plugin-shipped-modules">Moduli distribuiti con i plugin</h2>
+<p>
+    Le pagine dei plugin del server non fanno parte della Console: ciascuna è un modulo (<code>modules/&lt;name&gt;</code>, npm <code>&#64;qodalis/console-module-&lt;name&gt;</code>, con la versione della Console) costruito con il kit, incorporato dal plugin che serve la sua API in ogni server (Node, .NET, Python) e registrato quando il plugin viene montato, quindi un server mostra una pagina solo se ha il plugin. Le pagine sono servite su <code>/qd/modules/&lt;id&gt;</code> (i database su <code>/qd/databases</code>).
+</p>
+<table>
+    <thead>
+        <tr><th>Modulo</th><th>Plugin</th><th>Pagina</th><th>Panoramica / palette</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>jobs</code></td><td>jobs</td><td><code>/x/jobs</code>, un job <code>/x/jobs/&lt;id&gt;</code></td><td>cifra dei job attivi, esecuzioni delle ultime 24 ore, job in errore come voci da controllare; i job nella palette; ricerca</td></tr>
+        <tr><td><code>audit</code></td><td>audit (users)</td><td><code>/x/audit</code></td><td>ricerca</td></tr>
+        <tr><td><code>filesystem</code></td><td>filesystem</td><td><code>/x/filesystem</code></td><td></td></tr>
+        <tr><td><code>flows</code></td><td>flows</td><td><code>/x/flows</code></td><td></td></tr>
+        <tr><td><code>data-explorer</code></td><td>data explorer</td><td><code>/x/data-explorer</code></td><td></td></tr>
+        <tr><td><code>tokens</code></td><td>users</td><td><code>/system/tokens</code> (la scheda Token API di Sistema; <code>/x/tokens</code> reindirizza)</td><td></td></tr>
+        <tr><td><code>users</code></td><td>users</td><td><code>/x/users</code> (utenti, gruppi, sessioni); registrato di nuovo come <code>account</code> (gruppo <code>account</code>): <code>/x/account</code> nel menu account</td><td>ricerca</td></tr>
+        <tr><td><code>databases</code></td><td>databases</td><td><code>/x/databases</code></td><td>cifra dei database; database illeggibili, problemi e migrazioni in sospeso come voci da controllare</td></tr>
+        <tr><td><code>reports</code></td><td>reports</td><td><code>/x/reports</code></td><td></td></tr>
+        <tr><td><code>tasks</code></td><td>tasks</td><td><code>/x/tasks</code></td><td>un conteggio di ciò che ti aspetta accanto alla voce di menu</td></tr>
+        <tr><td><code>site</code></td><td>site</td><td><code>/x/site</code></td><td></td></tr>
+        <tr><td><code>weather</code></td><td>weather</td><td><code>/x/weather</code>, un luogo <code>/x/weather?place=&lt;place&gt;</code></td><td>le condizioni e la temperatura del luogo predefinito</td></tr>
+        <tr><td><code>docker</code></td><td>docker</td><td><code>/x/docker</code> (<code>?tab=</code>, <code>?host=</code>, <code>?container=</code>, <code>?stack=</code>)</td><td>container in esecuzione su totali dell'host predefinito, andamento di CPU e memoria, container non sani o in riavvio; in "Da controllare": container non sani e processi terminati per memoria esaurita</td></tr>
+        <tr><td><code>content</code></td><td>content</td><td><code>/x/content</code> (<code>?tab=</code>, <code>?article=&lt;id&gt;</code> o <code>new</code>; filtri dell'elenco <code>?status=</code>, <code>?kind=</code>, <code>?language=</code>, <code>?category=</code>, <code>?tag=</code>, <code>?source=</code>, <code>?q=</code>, <code>?sort=</code>)</td><td></td></tr>
+        <tr><td><code>messaging</code></td><td>messaging</td><td><code>/x/messaging</code> (<code>?tab=</code>, <code>?message=&lt;id&gt;</code>, <code>?edit=&lt;key&gt;&amp;editChannel=&amp;editLanguage=</code>; filtri del log <code>?status=</code>, <code>?channel=</code>, <code>?to=</code>, <code>?template=</code>, <code>?tag=</code>, <code>?from=</code>)</td><td></td></tr>
+    </tbody>
+</table>
+<p>
+    La Console stessa conserva ciò che ha ogni server: l'accesso, il layout e la navigazione, la Panoramica (cifre del server, risorse, errori del log, eventi in tempo reale e le schede dei moduli), il terminale, i comandi, i plugin, gli eventi, i log, la pagina Sistema (con Configurazione come scheda) e l'host delle estensioni. Le sue vecchie route (<code>/jobs</code>, <code>/jobs/&lt;id&gt;</code>, <code>/audit</code>, <code>/filesystem</code>, <code>/data-explorer</code>, <code>/tokens</code>) reindirizzano alle pagine dei moduli.
+</p>
+
+<h2 id="next">Per continuare</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">Plugin e il Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">Aspetto e lingue</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">Aggiornare e novità</span>
+    </a>
+</div>

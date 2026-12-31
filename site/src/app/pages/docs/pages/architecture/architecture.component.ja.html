@@ -1,0 +1,197 @@
+<!-- source: bd9e8a1da0f31935 -->
+<h1>{{ 'docs.architecture.title' | translate }}</h1>
+<p>{{ 'docs.architecture.intro' | translate }}</p>
+
+<h2 id="parts">構成要素</h2>
+<p>
+    Qodalis Console は React 製のシングルページアプリです。単体で起動するものではありません。Qodalis サーバー（Node.js、.NET、Python。3 つとも同じ API）の <strong>admin プラグイン</strong>が、静的ファイルを
+    <code>/qd/admin</code> で、Console が通信する API を <code>/api/v1/qd</code> 以下で配信します。Console はサーバー自身のオリジンから配信されるため、CORS の設定は不要です。サーバーのイベントとログは WebSocket で追従します（イベントソケット、ログソケット、そしてターミナルページ用のシェルソケット）。
+</p>
+<p>
+    Console 自身のページは少数です（概要、コマンド、プラグイン、ターミナル、イベント、ログ、通知、システム）。それ以外のページはすべて<strong>サーバープラグイン</strong>のものです。プラグインが API ルートを提供し、Console キットで作られた<em>モジュール</em>がページを提供します。モジュールのファイルはプラグインのパッケージに組み込まれ、
+    <code>/qd/modules/&lt;id&gt;</code> で配信されます。プラグインは<strong>コマンド</strong>も追加できるので、ページでできることはターミナルからも実行できます。Console には Qodalis CLI が入っています。<a href="#terminal">ターミナル</a>をご覧ください。
+</p>
+<figure class="diagram" id="arch-parts">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="ブラウザ、サーバー、そのプラグイン（画面が狭いときは横にスクロールします）">
+        <svg viewBox="0 0 740 490" role="img" aria-labelledby="arch-parts-t arch-parts-d" style="min-width: 640px">
+            <title id="arch-parts-t">ブラウザ、サーバー、そのプラグイン</title>
+            <desc id="arch-parts-d">ブラウザには、Console のページと、Qodalis CLI エンジンであるターミナルがあります。ページは admin プラグインからファイルを読み込み、サーバーの REST API とイベントを呼び出します。ターミナルはコマンド API でコマンドを実行し、WebSocket でシェルを開きます。サーバープラグインはそれぞれ、API ルート、Console のページ、コマンドを追加します。</desc>
+            <defs><marker id="arch-parts-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="0" width="300" height="270" rx="6" class="dg-box dg-system"/>
+            <text x="150.0" y="147.5" text-anchor="middle"></text>
+            <text x="16" y="22" text-anchor="start" class="dg-muted"><tspan x="16" dy="0" class="dg-b">ブラウザ</tspan></text>
+            <rect x="440" y="0" width="300" height="270" rx="6" class="dg-box dg-system"/>
+            <text x="590.0" y="147.5" text-anchor="middle"></text>
+            <text x="456" y="22" text-anchor="start" class="dg-muted"><tspan x="456" dy="0" class="dg-b">Qodalis サーバー: Node.js / .NET / Python</tspan></text>
+            <rect x="16" y="34" width="268" height="96" rx="6" class="dg-box dg-key"/>
+            <text x="150.0" y="69.75" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Console のページ</tspan><tspan x="150.0" dy="16.5" class="dg-s">概要、ジョブ、フロー、レポート、...</tspan><tspan x="150.0" dy="16.5" class="dg-s">React、Console キットで構築</tspan></text>
+            <rect x="16" y="150" width="268" height="106" rx="6" class="dg-box dg-key"/>
+            <text x="150.0" y="182.5" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">ターミナルと CLI パネル</tspan><tspan x="150.0" dy="16.5" class="dg-s">Qodalis CLI エンジン</tspan><tspan x="150.0" dy="16.5" class="dg-s">&#64;qodalis/cli, react-cli, cli-core</tspan><tspan x="150.0" dy="16.5" class="dg-s">本人としてサインイン</tspan></text>
+            <rect x="456" y="34" width="268" height="42" rx="6" class="dg-box "/>
+            <text x="590.0" y="51.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">admin プラグイン</tspan><tspan x="590.0" dy="16.5" class="dg-s">Console を /qd/admin で配信</tspan></text>
+            <rect x="456" y="86" width="268" height="44" rx="6" class="dg-box "/>
+            <text x="590.0" y="104.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">API とイベント</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qd, /ws/v1/qd/events</tspan></text>
+            <rect x="456" y="150" width="268" height="54" rx="6" class="dg-box "/>
+            <text x="590.0" y="164.75" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">コマンド API</tspan><tspan x="590.0" dy="16.5" class="dg-s">/api/v1/qd/commands</tspan><tspan x="590.0" dy="16.5" class="dg-s">/execute と /execute/stream</tspan></text>
+            <rect x="456" y="212" width="268" height="44" rx="6" class="dg-box "/>
+            <text x="590.0" y="230.0" text-anchor="middle"><tspan x="590.0" dy="0" class="dg-b">シェル（サーバーで有効にした場合）</tspan><tspan x="590.0" dy="16.5" class="dg-s">/ws/v1/qd/shell</tspan></text>
+            <path d="M456,55 L286,55" class="dg-line dg-dash" marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="47" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">Console のファイル</tspan></text>
+            <path d="M286,106 L454,106" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,116 L286,116" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="99" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">REST、イベント</tspan></text>
+            <path d="M286,172 L454,172" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,182 L286,182" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="165" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">コマンド</tspan></text>
+            <path d="M286,230 L454,230" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M454,240 L286,240" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <text x="371" y="223" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">シェルセッション</tspan></text>
+            <rect x="0" y="310" width="740" height="170" rx="6" class="dg-box dg-system"/>
+            <text x="370.0" y="377.5" text-anchor="middle"></text>
+            <text x="16" y="466" text-anchor="start" class="dg-muted"><tspan x="16" dy="0" class="dg-b">サーバープラグイン: users、jobs、flows、tasks、reports、events、databases、...</tspan></text>
+            <rect x="16" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="129.0" y="363.75" text-anchor="middle"><tspan x="129.0" dy="0" class="dg-b">Console のページ</tspan><tspan x="129.0" dy="16.5" class="dg-s">キットで作るモジュール、</tspan><tspan x="129.0" dy="16.5" class="dg-s">/qd/modules/&lt;id&gt; で配信</tspan></text>
+            <rect x="257" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="370.0" y="363.75" text-anchor="middle"><tspan x="370.0" dy="0" class="dg-b">API ルート</tspan><tspan x="370.0" dy="16.5" class="dg-s">REST と WebSocket、</tspan><tspan x="370.0" dy="16.5" class="dg-s">プラグインの権限つき</tspan></text>
+            <rect x="498" y="326" width="226" height="100" rx="6" class="dg-box "/>
+            <text x="611.0" y="347.25" text-anchor="middle"><tspan x="611.0" dy="0" class="dg-b">コマンド</tspan><tspan x="611.0" dy="16.5" class="dg-s">Console のターミナル、</tspan><tspan x="611.0" dy="16.5" class="dg-s">組み込みターミナル、</tspan><tspan x="611.0" dy="16.5" class="dg-s">MCP クライアント</tspan><tspan x="611.0" dy="16.5" class="dg-s">（MCP 有効時）で実行</tspan></text>
+            <path d="M129,326 L129,272" class="dg-line dg-dash" marker-end="url(#arch-parts-a)"/>
+            <path d="M370,326 L540,272" class="dg-line " marker-end="url(#arch-parts-a)"/>
+            <path d="M611,326 L660,272" class="dg-line " marker-end="url(#arch-parts-a)"/>
+        </svg>
+    </div>
+    <figcaption>Console はサーバーが配信する静的なアプリで、コマンドを実行する部分が Qodalis CLI です。ページを追加するプラグインは、コマンドも追加できます。</figcaption>
+</figure>
+
+<h2 id="which-pages">Console が表示するページ</h2>
+<p>ページがメニューに表示されるのは、次の 2 つの条件を満たすときだけです。</p>
+<ul>
+    <li>
+        <strong>サーバーがそのページを提供していること。</strong>ターミナル、ジョブ、ファイル、監査は、サーバーにあるときだけ表示されます。シェルは <code>GET /api/v1/qd/capabilities</code>（<code>shell: true</code>）から、ジョブ、ファイルシステム、監査は admin のステータス（<code>enabledFeatures</code>）から判断します。ステータスに <code>enabledFeatures</code> がないサーバーでは、プラグインの一覧から判断します。有効でないページへの直接リンクには「このページは利用できません」と表示されます。ほかのプラグインのページは、拡張機能の一覧（後述）から取得します。
+    </li>
+    <li>
+        <strong>その人がページを開けること。</strong>ページには権限を指定でき、Console はその権限を持つ人にだけページを表示します（ワイルドカードも一致します）。サーバーはプラグインの API でも同じ権限を検証するので、ページを隠すのは親切のためであって、保護の手段ではありません。
+    </li>
+</ul>
+<p>
+    ページやパネルが失敗しても、Console 全体が止まることはなく、その場にエラーと<strong>再試行</strong>ボタンが表示されます。Console は古いサーバーでも動作し、サーバーが送らないものは省いて表示します。バージョンの対応表は
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/how-it-works.md#server-compatibility" target="_blank" rel="noopener">How the Console works</a>にあります。
+</p>
+
+<h2 id="plugin-pages">プラグインのページが読み込まれるしくみ</h2>
+<p>
+    プラグインは、サーバービルダーに<em>Console 拡張機能</em>としてページを登録します（Node.js は <code>addConsoleExtension</code>、.NET は <code>AddConsoleExtension</code>、Python は <code>add_console_extension</code>）。admin プラグインは、すべての拡張機能を <code>GET /api/v1/qd/console/extensions</code> で一覧にします。Console はこの一覧を読み、その人の権限で絞り込み、メニュー項目を追加します。<code>/x/&lt;id&gt;</code> でページが初めて開かれると、拡張機能のスタイルシートを読み込み、ES モジュールをインポートします。モジュールの <code>mount</code> 関数は、Console が用意した要素にページを描画し、コンテキストを受け取ります。コンテキストには、API のベース、Console のセッションを引き継ぐ <code>fetch</code>、サインインしている人とその権限、テーマと言語、サーバーのイベントが含まれます。
+</p>
+<figure class="diagram" id="arch-page">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="プラグインのページが画面に表示されるまで（画面が狭いときは横にスクロールします）">
+        <svg viewBox="0 0 740 200" role="img" aria-labelledby="arch-page-t arch-page-d" style="min-width: 640px">
+            <title id="arch-page-t">プラグインのページが画面に表示されるまで</title>
+            <desc id="arch-page-d">プラグインが拡張機能を登録します。サーバーが拡張機能を一覧にします。Console は、その人が開けるものだけを残してメニューに追加します。ページが開かれると、Console はそのモジュールを読み込み、エラーバウンダリの中にマウントします。</desc>
+            <defs><marker id="arch-page-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="0" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="66.0" y="54.5" text-anchor="middle"><tspan x="66.0" dy="0" class="dg-b">プラグインが登録</tspan><tspan x="66.0" dy="16.5" class="dg-s">拡張機能を</tspan><tspan x="66.0" dy="16.5" class="dg-s">(id、タイトル、</tspan><tspan x="66.0" dy="16.5" class="dg-s">権限、エントリ)</tspan></text>
+            <rect x="152" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="218.0" y="54.5" text-anchor="middle"><tspan x="218.0" dy="0" class="dg-b">サーバーが一覧化</tspan><tspan x="218.0" dy="16.5" class="dg-s">場所:</tspan><tspan x="218.0" dy="16.5" class="dg-s">/api/v1/qd/</tspan><tspan x="218.0" dy="16.5" class="dg-s">console/extensions</tspan></text>
+            <rect x="304" y="20" width="132" height="110" rx="6" class="dg-box dg-key"/>
+            <text x="370.0" y="34.5" text-anchor="middle"><tspan x="370.0" dy="0" class="dg-b">Console が選別</tspan><tspan x="370.0" dy="16.5" class="dg-s">その人が開ける</tspan><tspan x="370.0" dy="16.5" class="dg-s">ものを残し、</tspan><tspan x="370.0" dy="16.5" class="dg-s">メニューに追加</tspan></text>
+            <rect x="456" y="20" width="132" height="110" rx="6" class="dg-box "/>
+            <text x="522.0" y="54.5" text-anchor="middle"><tspan x="522.0" dy="0" class="dg-b">/x/&lt;id&gt; で</tspan><tspan x="522.0" dy="16.5" class="dg-s">モジュールを</tspan><tspan x="522.0" dy="16.5" class="dg-s">読み込んで呼ぶ:</tspan><tspan x="522.0" dy="16.5" class="dg-s">mount()</tspan></text>
+            <rect x="608" y="20" width="132" height="110" rx="6" class="dg-box dg-system"/>
+            <text x="674.0" y="54.5" text-anchor="middle"><tspan x="674.0" dy="0" class="dg-b">ページが動作</tspan><tspan x="674.0" dy="16.5" class="dg-s">エラーバウンダリ</tspan><tspan x="674.0" dy="16.5" class="dg-s">の中で、再試行</tspan><tspan x="674.0" dy="16.5" class="dg-s">ボタンつき</tspan></text>
+            <path d="M132,75 L150,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M284,75 L302,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M436,75 L454,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            <path d="M588,75 L606,75" class="dg-line " marker-end="url(#arch-page-a)"/>
+            </svg>
+    </div>
+    <figcaption>公式のページ（jobs、flows など）も、自分で作るページも、同じ経路で表示されます。</figcaption>
+</figure>
+<p>
+    Console は、自分のオリジンのエントリだけを読み込みます。拡張機能は、サインインしている人の権限で Console のページ内のコードとして実行されます。そのためサーバーは、ホストのプラグインが登録したものだけを読み込みます。仕様の全体は<a routerLink="/docs/extensions">Console のページを作る</a>にあります。
+</p>
+
+<h2 id="sign-in">サインインとセキュリティ</h2>
+<p>Console は起動時に <code>GET /api/v1/qd/auth/mode</code> を呼び出し、どのサインインを表示するかを確認します。</p>
+<table>
+    <thead>
+        <tr><th>サーバーの構成</th><th>サインインの方法</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>users プラグインあり</td><td><code>admin:access</code> 権限を持つサーバーのアカウント。Console のトークンはサーバーのセッションです。</td></tr>
+        <tr><td>users プラグインなし</td><td>admin プラグイン専用の認証情報。コードで設定するか、<code>QD_ADMIN_USERNAME</code>、<code>QD_ADMIN_PASSWORD</code>、<code>QD_ADMIN_JWT_SECRET</code> で設定します。</td></tr>
+        <tr><td>外部の認証アダプターを使う users プラグイン</td><td>ホストアプリケーション自身のサインイン。Console は人を <code>signInUrl</code> へ送り、URL フラグメント（<code>#token=</code>）で返されるトークンを受け取ります。</td></tr>
+    </tbody>
+</table>
+<p>
+    サーバーがアイデンティティプロバイダーを一覧にしている場合（<code>GET /api/v1/qd/identity/providers</code>）、サインインページにはプロバイダーごとの「〜で続行」ボタンも表示されます。保護されたサーバーでは、WebSocket の接続で URL にトークンを載せることはありません。接続のたびに、まず <code>POST /api/v1/qd/sessions/ws-ticket</code> から一度だけ使えるチケットを取得します。サインアウトするとセッションが終了します（<code>DELETE /api/v1/qd/sessions/current</code>）。ビルドされた <code>index.html</code> には厳格な Content-Security-Policy が付いているため、プラグインのページはセッションを使えますが、別のオリジンへデータを送ることはできません。
+</p>
+<p>
+    詳しくは<a routerLink="/docs/getting-started" fragment="sign-in">はじめに</a>と、トークンの受け渡しとポリシーの全体を説明した
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/sign-in-and-security.md" target="_blank" rel="noopener">Sign-in and security</a>をご覧ください。
+</p>
+
+<h2 id="live">ライブ更新</h2>
+<p>
+    Console は、ページごとではなく、セッション全体でひとつのイベント WebSocket を保ちます。ページはサーバーのイベントを追い、イベントが続いたあと約 1.5 秒で表示内容を再読み込みします。ソケットが切れたときは、1 秒、2 秒、4 秒と間隔を倍にしながら最大 30 秒まで待って再接続します。接続が 10 秒続くと、待ち時間は最初からになります。イベントが運ぶ内容は<a routerLink="/docs/events/how-it-works">イベントのしくみ</a>で説明しています。
+</p>
+
+<h2 id="terminal">ターミナル: Console の中の Qodalis CLI</h2>
+<p>
+    ターミナルページと CLI パネル（ほかの各ページの下部にある小さなタブで、初めて開いたときに起動します）は、ブラウザ上で動く Qodalis CLI です。CLI のパッケージを使っています。エンジン <code>&#64;qodalis/cli</code> を React ラッパー <code>&#64;qodalis/react-cli</code> 経由で使い、<code>&#64;qodalis/cli-core</code>、<code>&#64;qodalis/cli-panel</code>、
+    <code>&#64;qodalis/cli-users</code>、言語パック、フルプリセット（<code>&#64;qodalis/cli-preset-full</code>）を組み合わせています。
+</p>
+<ul>
+    <li>
+        <strong>ブラウザで動くもの:</strong> シェル、コマンドライン、プリセットのコマンド（<code>nano</code>、
+        <code>htop</code>、<code>json</code>、<code>ping</code> など）。初めて使うときに読み込まれます。
+    </li>
+    <li>
+        <strong>サーバーで動くもの:</strong> サーバー自身のコマンドと、そのプラグインのコマンド。ターミナルは、Console を配信したサーバーにつながっています。コマンドの一覧は <code>GET /api/v1/qd/commands</code> で取得し、<code>POST /api/v1/qd/execute</code> で実行します（<code>/execute/stream</code> は出力をストリーミングします）。サーバーでシェルを有効にしている場合は、<code>/ws/v1/qd/shell</code> が対話セッションを運びます。
+    </li>
+    <li>
+        <strong>自分としてサインイン:</strong> ターミナルはリクエストごとに Console のトークンを送り、WebSocket 用に一度だけ使えるチケットを取得します。そのため、コマンドは自分の権限で実行されます。
+    </li>
+    <li>
+        <strong>プラグイン:</strong> ターミナルは <code>pkg add</code> で CLI プラグインを読み込めます（Console のポリシーは、必要なパッケージのホストを許可しています）。CLI 2 向けに作られたターミナルプラグインは、作者が CLI 3 向けのバージョンを公開するまで拒否されます。
+    </li>
+</ul>
+<p>
+    サーバープラグインは、API ルートや Console のページと並んでコマンドも提供できるため、ページでできることはコマンドでも実行できます。同じコマンドは、ほかのアプリケーションに組み込んだターミナルや、MCP を有効にしたサーバーの MCP クライアントからも使えます。ターミナル自体の作りは、Qodalis CLI のサイトで説明しています。
+    <a href="https://cli.qodalis.com/docs/architecture" target="_blank" rel="noopener">Qodalis CLI のアーキテクチャ</a>。
+</p>
+
+<h2 id="plugin-store">プラグインストア</h2>
+<p>
+    プラグインページには「ストア」タブがあり、<a href="https://plugins.qodalis.com" target="_blank" rel="noopener">プラグインストア</a>からインストールできるものが一覧になっています。<strong>Console プラグイン</strong>（ページ）と<strong>サーバープラグイン</strong>の 2 種類です。Console プラグインのインストールには <code>console:install</code>、サーバープラグインには <code>plugins:install</code> が必要で、サーバープラグインは再起動後に有効になります。Console プラグインのコードは、サインインしている管理者のセッションで Console 内で実行されるため、信頼できる公開元のものだけをインストールしてください。プラグインページには「依存関係」タブもあり、各プラグインが必要とするものと、そのプラグインを必要とするものを確認できます。
+</p>
+
+<h2 id="packages">パッケージとサーバーへの組み込み</h2>
+<table>
+    <thead>
+        <tr><th>パッケージ</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>&#64;qodalis/console</code></td><td>Console アプリ。静的ファイルは <code>dist/</code> にあります。</td></tr>
+        <tr><td><code>&#64;qodalis/console-kit</code></td><td>ページ用のキット。Console のコンポーネント、テーマ、テキスト、拡張機能 API（<code>defineExtension</code>、<code>useConsole</code>、<code>useApi</code> など）。Console 自身も同じコンポーネントを使っています。</td></tr>
+        <tr><td><code>&#64;qodalis/console-module-&lt;name&gt;</code></td><td>サーバープラグインひとつ分のページ（jobs、flows、reports など）。キットで作られ、そのプラグインに組み込まれます。</td></tr>
+    </tbody>
+</table>
+<p>
+    各 admin プラグインは、ビルド時に Console をコピーします。隣にある Console リポジトリのチェックアウトがあればそれを優先し、なければ公開済みの npm パッケージを使います。モジュールのビルドも同じ方法で見つけます。Node.js ではファイルはプラグインの <code>console/</code> フォルダーに、Python ではパッケージの <code>qodalis_server_admin/console/</code> に置かれ、.NET ではプラグインのアセンブリに埋め込まれます。サーバーの Docker イメージは npm パッケージをインストールするため、公開済みのバージョンが入ります。パッケージは、Console リポジトリの <code>main</code> にプッシュされると npm に公開されます。
+</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/console">
+        <span class="next-step-icon" aria-hidden="true">&#9654;</span>
+        <span class="next-step-title">Console のガイドツアー</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Console のページを作る</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/events/how-it-works">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">イベント</span>
+    </a>
+</div>

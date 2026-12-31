@@ -1,0 +1,479 @@
+<!-- source: 53c29f5f3d676d20 -->
+<h1>{{ 'docs.extensions.title' | translate }}</h1>
+<p>{{ 'docs.extensions.intro' | translate }}</p>
+<p>
+    このページは、Console に独自のページを追加したい開発者向けです。まずプロジェクトを手早く用意する方法を示し、次にページをひとつ作るチュートリアル、サーバー、Console、ページの間の取り決めの全体を説明し、最後にプラグインストアでページを共有する方法を紹介します。
+</p>
+
+<h2 id="scaffold"><code ngNonBindable>qd init</code> でプロジェクトを始める</h2>
+<p>
+    <code ngNonBindable>qd init</code> は Qodalis の開発者向けツール（npm パッケージ <code ngNonBindable>qodalis</code>）です。<code ngNonBindable>--kind console</code> を付けると、<code ngNonBindable>&#64;qodalis/console-kit</code> で作る Console のページを生成します。
+</p>
+<ol>
+    <li>
+        空のフォルダーで、インストールなしで実行します。
+        <div class="code-block">
+            <span class="code-label">Terminal</span>
+            <pre><code ngNonBindable>npx -y qodalis@latest init my-page --kind console</code></pre>
+        </div>
+        そのほかのオプション: <code ngNonBindable>--scope</code>、<code ngNonBindable>--package</code>、<code ngNonBindable>--description</code>、<code ngNonBindable>--no-install</code>。
+    </li>
+    <li>キットで作られた Console ページのプロジェクトができます。ビルド方法は README にあります。</li>
+    <li>ビルドしたものをサーバープラグインから配信し、次のチュートリアルのように登録します。</li>
+</ol>
+<p>
+    <code ngNonBindable>--kind server</code> はサーバープラグインを生成します（Node.js のパッケージと、<code ngNonBindable>--platform</code> を付けた場合は Python と .NET のもの）。ページの API はここに置きます。このツールについては、<a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI のドキュメント</a>で説明しています。
+</p>
+
+<h2 id="your-own-pages">最初のページを順を追って作る</h2>
+<p>
+    自分のプラグイン（またはホストアプリケーション）も、同じ方法でページを追加します。<em>Console 拡張機能</em>を登録し、ES モジュールを配信します。Console は、その権限を持つユーザーのナビゲーションに拡張機能を表示し、<code>/x/&lt;id&gt;</code> でモジュールを読み込み、コンテキストを渡してマウントします。コンテキストには、サインインしているユーザーと権限、テーマ、言語、<code>/x/&lt;id&gt;</code> 以下のルーティング、通知、確認ダイアログ、サーバーイベント、そして Console のセッションを引き継ぐ <code>fetch</code> が含まれます。
+</p>
+
+<h3 id="own-step-1">ステップ 1: ページを登録する</h3>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>cli.builder.addConsoleExtension(&#123;
+    id: 'billing', title: 'Billing', titles: &#123; de: 'Abrechnung' &#125;, icon: '💳',
+    group: 'data', order: 30, permission: 'billing:read',
+    entry: '/billing/admin/extension.js', styles: ['/billing/admin/extension.css'],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddConsoleExtension(new QdConsoleExtension
+&#123;
+    Id = "billing", Title = "Billing", Icon = "💳", Group = "data", Permission = "billing:read",
+    Entry = "/billing/admin/extension.js", Styles = ["/billing/admin/extension.css"],
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>builder.add_console_extension(&#123;
+    "id": "billing", "title": "Billing", "icon": "💳", "group": "data", "permission": "billing:read",
+    "entry": "/billing/admin/extension.js", "styles": ["/billing/admin/extension.css"],
+&#125;)</code></pre>
+</div>
+<table>
+    <thead>
+        <tr>
+            <th>フィールド</th>
+            <th>意味</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>小文字、数字、ダッシュ。ページは <code>/x/&lt;id&gt;</code> にあります。</td></tr>
+        <tr><td><code>title</code>、<code>titles</code></td><td>タイトルと、言語コードごとの翻訳。</td></tr>
+        <tr><td><code>icon</code></td><td>1 文字、または画像の URL。</td></tr>
+        <tr><td><code>group</code></td><td>サイドバーのセクション: <code>overview</code>、<code>operations</code>、<code>data</code>、<code>access</code>、<code>system</code>（既定）。<code>account</code> を指定すると、サイドバーではなくアカウントメニューにページが並びます。</td></tr>
+        <tr><td><code>order</code></td><td>セクション内での位置（既定は 100）。</td></tr>
+        <tr><td><code>permission</code></td><td>この権限を持つユーザーにだけページが表示されます（ワイルドカードも一致します）。</td></tr>
+        <tr><td><code>entry</code>、<code>styles</code></td><td>ES モジュールとそのスタイルシート。</td></tr>
+        <tr><td><code>widgets</code></td><td><code>overview</code>: モジュールが概要ページにカードと要確認の項目を追加します。<code>palette</code>: コマンドパレットの項目。<code>menu</code>: メニュー項目の横に件数を表示します（<a href="#a-count-next-to-the-menu-entry">メニュー項目の横の件数</a>を参照）。</td></tr>
+        <tr><td><code>search</code></td><td>ページが検索する先（例: <code>/?q=</code>）。コマンドパレットに「Billing を … で検索」のような項目が表示されます。</td></tr>
+    </tbody>
+</table>
+
+<h3 id="console-kit">ステップ 2: キットでページを作る</h3>
+<p>
+    <code>&#64;qodalis/console-kit</code> には、Console のコンポーネント、テーマ（Tailwind のプリセット）、コンポーネントのテキスト（11 言語）、拡張機能 API が入っています。これを使うと、ページの見た目と動作が Console 本体と揃います。
+</p>
+<div class="code-block">
+    <span class="code-label">Install</span>
+    <pre><code>npm install &#64;qodalis/console-kit react react-dom
+npm install -D vite &#64;vitejs/plugin-react tailwindcss&#64;3 postcss autoprefixer</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">src/index.tsx</span>
+    <pre><code>import &#123; PageHeader, StatCard, defineExtension, defineMessages, useApi, useAsync, useTranslations &#125; from '&#64;qodalis/console-kit';
+
+const messages = &#123;
+    billing: defineMessages(&#123;
+        en: &#123; title: 'Billing', open: 'Open invoices' &#125;,
+        de: &#123; title: 'Abrechnung', open: 'Offene Rechnungen' &#125;,
+    &#125;),
+&#125;;
+
+function Billing() &#123;
+    const api = useApi();                       // JSON with the Console's session
+    const &#123; t &#125; = useTranslations(messages);    // the Console's language
+    const &#123; data &#125; = useAsync(() =&gt; api.get&lt;&#123; open: number &#125;&gt;('/api/billing/stats'), [api]);
+    return &lt;PageHeader title=&#123;t('billing.title')&#125; subtitle=&#123;`$&#123;data?.open ?? '…'&#125;`&#125; /&gt;;
+&#125;
+
+function OpenInvoices() &#123;
+    const &#123; t &#125; = useTranslations(messages);
+    return &lt;StatCard label=&#123;t('billing.open')&#125; value=&#123;3&#125; /&gt;;
+&#125;
+
+export default defineExtension(Billing, &#123;
+    // With widgets: ["overview", "palette"] in the registration
+    overview: &#123;
+        cards: [&#123; id: 'open', size: 'stat', component: OpenInvoices &#125;],   // stat, half or full
+        attention: async () =&gt; [&#123; id: 'late', level: 'warning', title: '3 invoices late', path: '/?status=late' &#125;],
+    &#125;,
+    palette: async () =&gt; [&#123; id: 'inv-42', label: 'Invoice 42', path: '/42' &#125;],
+&#125;);</code></pre>
+</div>
+
+<h3 id="own-styles">スタイルを拡張機能に限定する</h3>
+<p>
+    Console は、すべての拡張機能のスタイルシートを自分のページに読み込みます。スコープのないユーティリティクラス（<code>.grid-cols-1</code>、<code>.hidden</code>、<code>sm:table-cell</code>）があると、Console のほかのページのレスポンシブなレイアウトが上書きされます。ある拡張機能のユーティリティが、別の拡張機能のものを上書きすることもあります。そのため、拡張機能の Tailwind 設定では <code>important: extensionScope('&lt;id&gt;')</code> を指定します。id は、サーバーが拡張機能を登録するときの id です。すると、すべてのルールは、Console がその拡張機能をマウントする要素（ページ、概要ページのカード、設定のエディター）の内側だけに適用されます。これらの要素には <code>class="qd-extension"</code> と
+    <code>data-qd-ext="&lt;id&gt;"</code> が付きます。キットは、モーダル、メニュー、セレクト、ツールチップを、同じクラスと属性を持つ body 直下の要素に描画するので、それらにもスタイルが適用されます。
+</p>
+<div class="code-block">
+    <span class="code-label">js</span>
+    <pre ngNonBindable><code>// tailwind.config.js
+import kit, &#123; extensionScope &#125; from '@qodalis/console-kit/tailwind-preset';
+
+export default &#123;
+    presets: [kit],
+    content: ['./src/**/*.&#123;ts,tsx&#125;', './node_modules/@qodalis/console-kit/dist/**/*.js'],
+    corePlugins: &#123; preflight: false &#125;,           // the Console has its base styles
+    important: extensionScope('billing'),        // the id the server registers the extension under
+&#125;;</code></pre>
+</div>
+<p>
+    属性はキットが自分で設定します。ビルド時に CSS に入れた id から設定するので、ホストがどの id で登録しても、属性とセレクターが食い違うことはありません。Vite の設定で、同じ id をバンドルに加えます:
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code>（複数の id で登録されるビルドは、それらすべてを配列として <code>extensionScope</code> に渡します）。これを指定しない場合、キットは Console がモジュールをマウントするときの id を使います。その id は <code>extensionScope(...)</code> の id と一致している必要があります。古いキットで作ったモジュールも引き続き動作しますが、そのルールは、新しいキットで作ったモジュールのダイアログ内には適用されません。
+</p>
+<h3 id="own-step-3">ステップ 3: ビルドしてファイルを配信する</h3>
+<div class="code-block">
+    <span class="code-label">vite.config.ts</span>
+    <pre><code>export default defineConfig(&#123;
+    plugins: [react()],
+    define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
+    build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    <code>vite build</code> は <code>dist/extension.js</code> と <code>dist/extension.css</code> を出力します。どちらも、登録した <code>entry</code> と <code>styles</code> のパスで配信してください（React とキットはバンドルに含まれています）。サーバープラグインのページでは、各サーバーのヘルパーを使えます。ヘルパーは、バージョン付きの URL でビルドを配信し、登録も行います。Node は、プラグインの <code>consolePages</code> で
+    <code>consoleModulePage(dir, info)</code>、.NET は
+    <code>cli.AddConsoleModule(module, fileProvider)</code>、Python は <code>console_module_page(dir, prefix, extension)</code> です。
+</p>
+<p>
+    キットには、Console のフック（<code>useQueryParams</code>、<code>usePaging</code>、
+    <code>useStoredState</code>、サーバーイベントに追従する <code>useLiveReload</code>）、グラフ、そして偽のコンテキストとサーバーでページをマウントするためのテスト用ヘルパー（<code>&#64;qodalis/console-kit/testing</code>）もあります。サーバー、Console、ページの間の取り決めの全体は以下の各セクションにあり、キットのガイドは
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">README</a>にあります。
+</p>
+
+<h2 id="pieces">取り決め: 構成要素</h2>
+<table>
+    <thead>
+        <tr><th>構成要素</th><th>場所</th><th>内容</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>レジストリとエンドポイント</td><td>各サーバー（Node、.NET、Python）</td><td>コアのビルダーの <code>addConsoleExtension(...)</code>。admin プラグインが <code>GET /api/v1/qd/console/extensions</code> を提供します</td></tr>
+        <tr><td>拡張機能のホスト</td><td>Console のリポジトリ、<code>src/</code></td><td>一覧を読み、ナビゲーションの項目とルートを追加し、バンドルを読み込んでマウントします</td></tr>
+        <tr><td>キット</td><td>Console のリポジトリの <code>kit/</code> ワークスペース、npm の <code>&#64;qodalis/console-kit</code></td><td>共通のコンポーネント、テーマトークン、Tailwind のプリセット、<code>defineExtension</code>、型</td></tr>
+        <tr><td>拡張機能</td><td>プラグイン自身のリポジトリ</td><td>キットで作った ESM バンドル。プラグインが配信します</td></tr>
+    </tbody>
+</table>
+<h2 id="1-server-contract-all-three-servers">1. サーバー側の取り決め（3 つのサーバー共通）</h2>
+<p>
+    プラグイン（またはホスト）は、サーバービルダーに拡張機能を登録します。登録した順序が、一覧の順序になります。名前: Node は <code>builder.addConsoleExtension(ext)</code>、.NET は <code>builder.AddConsoleExtension(ext)</code>（<code>QdConsoleExtension</code>）、Python は <code>builder.add_console_extension(ext)</code>（<code>QdConsoleExtension</code>）。同じ id を 2 回登録すると例外になります。不正な id も、理由つきの例外になります。
+</p>
+<p>
+    <code>GET /api/v1/qd/console/extensions</code>（admin プラグイン。<code>/api/v1/qd/plugins</code> と同じく、Console のサインインと <code>admin:access</code> が必要）。JSON を返し、<code>Cache-Control: no-cache</code> が付きます。
+</p>
+<div class="code-block">
+    <span class="code-label">JSON</span>
+    <pre><code>&#123;
+  "extensions": [
+    &#123;
+      "id": "marketplace",
+      "title": "Plugin store",
+      "titles": &#123; "de": "Plugin-Store" &#125;,
+      "icon": "🧩",
+      "group": "data",
+      "order": 100,
+      "permission": "marketplace:moderate",
+      "entry": "/qd/marketplace/admin/extension.js",
+      "styles": ["/qd/marketplace/admin/extension.css"],
+      "version": "0.1.0"
+    &#125;
+  ]
+&#125;</code></pre>
+</div>
+<table>
+    <thead>
+        <tr><th>フィールド</th><th>ルール</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>必須。<code>^[a-z0-9][a-z0-9-]&#123;0,39&#125;$</code>、一意。ページのパスの一部にもなります</td></tr>
+        <tr><td><code>title</code></td><td>必須。1〜40 文字</td></tr>
+        <tr><td><code>titles</code></td><td>省略可。言語コード（<code>de</code>、<code>pt-BR</code>）→ タイトル</td></tr>
+        <tr><td><code>icon</code></td><td>省略可。絵文字 1 つ、または <code>http(s)</code> かルート相対の画像 URL。省略すると Console は汎用のアイコンを表示します</td></tr>
+        <tr><td><code>group</code></td><td>省略可。ナビゲーションのグループ: <code>overview</code>、<code>operations</code>、<code>data</code>、<code>access</code>、<code>system</code>（既定は <code>system</code>）。不明な値は <code>system</code> になります。<code>account</code>: サイドバーではなく、アカウントメニュー（サインインしているユーザーのメニュー。サインアウトもここにあります）とコマンドパレットに表示されます。例: users プラグインのアカウントページ</td></tr>
+        <tr><td><code>order</code></td><td>省略可。グループ内の順序を表す整数（既定は 100）</td></tr>
+        <tr><td><code>permission</code></td><td>省略可。この権限を持つユーザーにだけページが表示されます（ほかと同様、ワイルドカードも一致します）</td></tr>
+        <tr><td><code>entry</code></td><td>必須。ルート相対のパス（<code>/...</code>。<code>//</code> は不可）または <code>http(s)</code> の URL。Console は同一オリジンのエントリだけを読み込みます</td></tr>
+        <tr><td><code>styles</code></td><td>省略可。ルールは <code>entry</code> と同じで、最大 5 つ</td></tr>
+        <tr><td><code>version</code></td><td>省略可。ページのエラーパネルに表示されます</td></tr>
+        <tr><td><code>widgets</code></td><td>省略可。モジュールが、ページのほかに埋めるスロット: <code>overview</code>（概要ページのカードと「要確認」の項目）、<code>palette</code>（コマンドパレットの項目）、<code>menu</code>（モジュールのメニュー項目の横の件数）、<code>config</code>（システムの設定タブの入力欄。<code>editor</code> ヒントで指定）。不明なスロットは無視されます</td></tr>
+        <tr><td><code>search</code></td><td>省略可。ページ以下のパスで、検索テキストが入る位置で終わります（<code>/?q=</code>）。コマンドパレットに「&lt;title&gt; を … で検索」という項目が表示され、<code>/x/&lt;id&gt;&lt;search&gt;&lt;text&gt;</code> を開きます</td></tr>
+        <tr><td><code>source</code></td><td>プラグインストアからインストールした Console プラグインでは <code>marketplace</code>（admin プラグインが設定）。組み込みの拡張機能にはありません</td></tr>
+        <tr><td><code>package</code></td><td>省略可。プラグインストアの拡張機能の npm パッケージ。省略した場合、Console は <code>GET /api/v1/qd/console/marketplace/installed</code> から <code>id</code> で探します</td></tr>
+        <tr><td><code>menu</code></td><td>管理者がページを左のメニューから非表示にした場合（プラグインのページの「左メニューに表示」スイッチ、<code>console</code> 設定プロバイダーの <code>navigation.hiddenPages</code>）は <code>false</code>。それ以外はありません。非表示のページは、サイドバーとドロワーからは消えますが、コマンドパレット、プラグインページ、概要ページ、そのアドレスには残ります。Console は、<code>console</code> プロバイダーの <code>config:changed</code> で一覧を読み直します</td></tr>
+    </tbody>
+</table>
+<p>
+    すべての拡張機能が、呼び出した人の権限に関係なく返されます（一覧に秘密情報はなく、アクセス制御はプラグイン自身の API が行います）。何を表示するかは Console が絞り込みます。パスは登録されたとおりに返されます。ルート相対のパスは、Console がサーバーのオリジンとパスのプレフィックスを基準に解決します（ほかの API の URL と同じ方法です）。このエンドポイントはほかの一覧には載りません。エンドポイントがない（404 を返す）サーバーは、単に拡張機能がないものとして扱われます。
+</p>
+<p>
+    <code>entry</code> と <code>styles</code> は、プラグイン自身が配信します（静的ファイル。<code>Cache-Control</code> は自由。ファイル名にコンテンツのハッシュを入れるか、<code>?v=</code> クエリを付けることをお勧めします）。保護されたサーバーでは、それらのパスは公開する（バンドルは秘密ではありません）か、Console と同じサインインの内側に置く必要があります。
+</p>
+<h2 id="2-runtime-contract-console-extension">2. 実行時の取り決め（Console ↔ 拡張機能）</h2>
+<p>
+    エントリは ES モジュールです。そのデフォルトエクスポート（または名前付きエクスポート <code>extension</code>）は次のとおりです。
+</p>
+<div class="code-block">
+    <span class="code-label">TypeScript</span>
+    <pre><code>export interface ConsoleExtension &#123;
+    /** Renders into `element`; returns a cleanup function, or nothing. */
+    mount(element: HTMLElement, context: ConsoleExtensionContext): void | (() =&gt; void) | Promise&lt;void | (() =&gt; void)&gt;;
+&#125;</code></pre>
+</div>
+<p>
+    Console は、<code>/x/&lt;id&gt;</code> に初めてアクセスされると、<code>styles</code> を挿入し（<code>&lt;link rel="stylesheet"&gt;</code>、一度だけ）、エントリを <code>import()</code> します。ページ内の新しい要素を渡して <code>mount</code> を呼び出します（その下には何も置かれません。拡張機能は、キットを使って自分でページのヘッダーを描きます）。ページを離れるときにクリーンアップを呼び出します。読み込みやマウントに失敗した場合は、エラーバウンダリの中に、エラーパネル（タイトル、エラー、バージョン、「再試行」）を表示します。
+</p>
+<div class="code-block">
+    <span class="code-label">TypeScript</span>
+    <pre><code>export interface ConsoleExtensionContext &#123;
+    /** The extension's id and its registration. */
+    extension: ConsoleExtensionInfo;
+    /** The server's API base, e.g. `https://host` or `https://host/prefix` (no trailing slash). */
+    apiBase: string;
+    /**
+     * fetch against the server: a path (`/api/v1/qd/...`) is resolved against `apiBase`, with the
+     * Console's credentials (bearer token or cookie) and JSON headers; a 401 signs the user out as
+     * the Console's own requests do.
+     */
+    fetch(path: string, init?: RequestInit): Promise&lt;Response&gt;;
+    user: &#123; id: string; name: string; email?: string &#125;;
+    permissions: string[];
+    /** Wildcard-aware, the same matcher the Console uses. */
+    hasPermission(permission: string): boolean;
+    /** Current theme and language, with change subscriptions (each returns an unsubscribe). */
+    theme: 'light' | 'dark';
+    onThemeChange(listener: (theme: 'light' | 'dark') =&gt; void): () =&gt; void;
+    language: string;
+    onLanguageChange(listener: (language: string) =&gt; void): () =&gt; void;
+    /** The extension's own routing below `/x/&lt;id&gt;`: `path` is e.g. `/` or `/plugins/abc?tab=log`. */
+    path: string;
+    navigate(path: string, options?: &#123; replace?: boolean &#125;): void;
+    onPathChange(listener: (path: string) =&gt; void): () =&gt; void;
+    /**
+     * Server events on the Console's own socket (`/ws/v1/qd/events`): `pattern` is a type (`databases:migration-run`),
+     * a prefix (`job:*`) or `*`; the event is the server's message (`&#123; type, ... &#125;`). Returns an unsubscribe.
+     */
+    onServerEvent(pattern: string, listener: (event: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
+    /**
+     * The settings of a plugin from the Plugin store (stored values over the defaults, by key), read before it mounts; `undefined`
+     * for built-in extensions, `&#123;&#125;` when they could not be read (the user gets a notice; use your defaults).
+     */
+    config?: Record&lt;string, unknown&gt;;
+    /** The new settings after each change (`config:changed` of its section), live. Returns an unsubscribe. */
+    onConfigChange?(listener: (config: Record&lt;string, unknown&gt;) =&gt; void): () =&gt; void;
+    /** The Console's toasts and confirmation dialog. */
+    notify(message: string, kind?: 'success' | 'error' | 'info'): void;
+    confirm(options: &#123; title: string; message?: string; confirmText?: string; danger?: boolean &#125;): Promise&lt;boolean&gt;;
+    /** The Console's version, for compatibility checks. */
+    consoleVersion: string;
+    /** The context API version (1); bumped only on breaking changes. */
+    apiVersion: 1;
+&#125;</code></pre>
+</div>
+<h3 id="settings-of-plugins-from-the-plugin-store">プラグインストアのプラグインの設定</h3>
+<p>
+    プラグインストアの Console プラグインは、設定を package.json に宣言します（<code>qodalis.config.entries</code>。設定プロバイダーのエントリモデルから <code>secret</code> を除いたもの。例とルールは <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md#settings-of-a-plugin-from-the-plugin-store" target="_blank" rel="noopener">kit/README.md</a>にあります）。admin プラグインはそれらを設定プロバイダー <code>console-plugins</code> にまとめ、インストール済みのプラグインごとにひとつのセクションを作ります（セクションの id は拡張機能の id、エントリはそのバージョンの既定値）。ほかの設定プロバイダーと同じ検証が行われます（400 <code>&#123; error: 'validation failed', errors: &#123; key: message &#125; &#125;</code>、409 バージョン、監査、<code>config:changed</code>）。
+</p>
+<ul>
+    <li><strong>インストールと更新</strong>（プラグインページ、ストアタブ）: 確認ダイアログにそのバージョンの設定が一覧され、設定タブの入力欄で編集でき、入力中にそのバリデーターで検証されます。ひとつでも不正な値があると、インストール（更新）ボタンは無効のままです。インストールは既定値から、更新は現在の値から始まります（<code>GET .../installed/&#123;name&#125;/config</code>。新しいバージョンが受け付けなくなった値には、新しい既定値が表示されます）。送信されるのは、変更した設定だけです。<code>POST /installed</code> または <code>PUT /installed/&#123;name&#125;</code> の <code>config</code> として送られます。触れていないキーは、プラグインの既定値に従い続けるか（新しいバージョンの既定値が適用されます）、保存済みの値のままになります。サーバーのキーごとのエラーは各フィールドの下に表示され、ダイアログは開いたままです。更新のあとは、サーバーがリセットした設定が通知に表示されます（<code>configDropped</code>）。設定を読み込めない場合は、ダイアログでそのことを知らせ、既定値でインストールします（その場合、更新ではフィールドが表示されません）。</li>
+    <li><strong>詳細</strong>: 最新バージョンの設定の表（キー、型、既定値、ルール）。</li>
+    <li><strong>インストール済み</strong>: セクションを持つプラグインストアのプラグインはそれぞれ、<code>/system/config?provider=console-plugins&amp;section=&lt;id&gt;</code> へのリンクを持ちます（システムページの設定タブは、どちらの id でもそのプロバイダーを開きます）。システムの設定タブは、<code>section=</code> で指定されたセクションまでスクロールして枠で強調します。そのセクションがない場合は、ないことを表示します。</li>
+    <li><strong>実行時</strong>: <code>source: "marketplace"</code> のページまたは概要ページのカードをマウントする前に、Console は <code>GET /api/v1/qd/console/marketplace/installed/&#123;name&#125;/config</code>（<code>&#123; values, version &#125;</code>。<code>&#123;name&#125;</code> は、拡張機能の一覧が一緒に返す <code>package</code> で、ほかの方法では探しません）を読み、<code>values</code> を <code>context.config</code> として渡します。プロバイダーが <code>console-plugins</code>、セクションが拡張機能の id である <code>config:changed</code> を受け取ると、設定を読み直し、変更があれば <code>onConfigChange</code> のリスナーを呼び出します。最初の読み込みに失敗した場合は、<code>config: &#123;&#125;</code> とエラー通知つきでプラグインをマウントします（プラグインは自分の既定値を適用します）。あとの読み込みに失敗した場合は、最後の値を保持し、やはり通知を表示します。組み込みの拡張機能には <code>config: undefined</code> が渡され、リクエストは行われません。</li>
+</ul>
+<h3 id="server-plugins-from-the-plugin-store">プラグインストアのサーバープラグイン</h3>
+<p>
+    プラグインページのストアタブは、<strong>Console プラグイン</strong>と<strong>サーバープラグイン</strong>を切り替えられ、その状態は URL に保持されます（<code>/plugins?tab=marketplace&amp;kind=server</code>）。サーバープラグインは、admin プラグインの <code>/api/v1/qd/server/marketplace</code> から取得します（このサーバーの <code>platform</code> を返す <code>GET /</code>、<code>GET /plugins</code>、<code>GET /plugins/&#123;name&#125;</code>、<code>GET /installed</code>、<code>POST /installed</code>、<code>PUT</code>/<code>DELETE /installed/&#123;name&#125;</code>。<code>restartRequired</code> つきの 202）。
+</p>
+<ul>
+    <li><strong>カード</strong>: Node、Python、.NET のバッジ。このサーバーのプラットフォームが強調されます（<code>GET /</code> から。なければ、プラグイン自身のパッケージがあるプラットフォーム）。インストール済みのバージョンと、利用できる更新も表示されます。このサーバー向けのパッケージがない場合は「&lt;platform&gt; では利用できません」、非互換の場合はプラグインストアが返す理由つきで「非互換」、「コードでの設定が必要」（<code>autoInstall: false</code>）の場合はその理由と、ホームページ、リポジトリ、プラグインストアのページへのリンクが表示されます。</li>
+    <li><strong>インストール、更新、削除</strong>には <code>plugins:install</code> が必要です（<code>console:install</code> ではありません）。確認ダイアログには、プラグインがサーバープロセスの中で完全な権限でコードを実行すること、公開元とパッケージ名、そして再起動で反映されることが表示されます。そのあと「再起動して反映してください」と、サーバーの再起動ボタンが表示されます（自分で再起動できるサーバーでは <code>server:restart</code>）。再起動のバナーは <code>server:restart-required</code> に従います。エラー: 502 は到達不能または整合性の不一致、403 は未検証または禁止、400 は非互換、コードでの設定が必要、または利用不可、409 はホスト自身のパッケージです。<code>status: "needs-configuration"</code> が返ったプラグインは、システムの設定タブでその設定プロバイダー（<code>settings</code>）を開きます。</li>
+    <li><strong>詳細</strong>: プラットフォームごとのパッケージとバージョン、プラットフォームごとのインストールコマンド（コピーボタンつき）、プラグインの設定、readme の冒頭。</li>
+    <li><strong>インストール済みタブ</strong>: プラグインストアのサーバープラグイン（一度だけ表示され、ホストのパッケージの中には重ねて表示されません）。ストアのバッジ、状態（読み込み済み、再起動後に実行、失敗（最後の起動時のエラーつき）、スキップ、削除済み、設定が必要（不足している <code>missing</code> の設定と、<code>settings</code> プロバイダーを開く「設定」ボタンつき））、更新と削除が表示されます。コードで追加したプラグイン（<code>source: "code"</code> の <code>GET /plugins/installed</code>）にも、設定が必要という状態と「設定」ボタンが表示されます。<code>source: "marketplace"</code> のパッケージは、プラグインストアのセクションにだけ表示されます。<code>server:plugins-changed</code> で両方の一覧が再読み込みされます。</li>
+    <li><strong>設定タブ</strong>: エントリの <code>origin</code> が表示されます。<code>code</code>（「コードで設定」。ストアの種類の横では「コード由来」。これは既定値で、保存した値で上書きされます。リセットはできません）、<code>setting</code>（「保存済み」）。<code>required: true</code> のエントリには「必須」と表示され、値がなければ「必須: まだ設定されていません」と表示されます。</li>
+</ul>
+<h3 id="setup-wizard-of-a-server-plugin">サーバープラグインのセットアップウィザード</h3>
+<p>
+    設定が必要なサーバープラグインをプラグインストアからインストールすると、インストール直後に<strong>セットアップウィザード</strong>が開きます。Console プラグインにはありません。インストールのダイアログに、すでに設定が表示されるためです。ウィザードは、プラグインの package.json がすでに宣言している設定（<code>qodalis.config.entries</code>）から作られます。そのため、公開済みのプラグインも、再公開しなくてもウィザードを使えます。プラグインが<strong>セットアップを必要とする</strong>のは、宣言された設定のどれかが <code>required</code> で既定値が空の場合、型が <code>connection</code> か <code>secret</code> の場合（または <code>sensitive</code> の場合）、あるいはマニフェストに <code>intro</code> または 1 つ以上の権限を含む <code>qodalis.setup</code> ブロックがある場合です。どれにも当てはまらないプラグインは、これまでどおりインストールされます。
+</p>
+<pre><code>"qodalis": &#123;
+  "kind": "server",
+  "config": &#123; "entries": [ ... ] &#125;,
+  "setup": &#123;
+    "intro": "Weather needs an Open-Meteo region and a cache connection.",
+    "intros": &#123; "ro": "..." &#125;,
+    "docs": "https://example.com/weather/setup",
+    "permissions": [&#123; "name": "weather:read", "description": "See the weather page", "groups": ["users"] &#125;]
+  &#125;
+&#125;</code></pre>
+<ul>
+    <li><code>intro</code>（プレーンテキストで 500 文字まで。言語ごとに <code>intros</code>）は最初のステップに表示され、<code>docs</code>（<code>https</code> のリンク）は「セットアップガイド」として表示されます。<code>permissions</code>（20 件まで）は最後のステップで提示され、列挙した <code>groups</code> があらかじめ選択されます。サーバーにないグループは取り除かれ、users プラグインがない場合や、その人に権限を付与する権限がない場合は、このステップは省かれます。形式が不正なブロックは無視されます。</li>
+    <li><strong>サーバー</strong>が、マニフェストを次の順序のステップに変換します。空のステップは省かれます。接続（<code>connection</code> の設定。必須のものは、サーバーが解決した接続を初期値とし、これは人が変更できる明示的な回答になります。何も解決されない場合は選択が必要です）、シークレット（<code>secret</code> または <code>sensitive</code>）、設定（それ以外。<code>advanced</code> のものは「詳細設定を表示」の中に入り、<code>group</code> ごとにまとめられ、設定タブと同様に <code>visibleWhen</code> で隠されます）、権限。最後には必ず完了ページが表示され、サーバープラグインでは「サーバーを再起動」ボタンがあります。作者は、設定の <code>group</code>、<code>advanced</code>、<code>visibleWhen</code> でウィザードの形を決めます。</li>
+    <li>ルート（<code>plugins:install</code>、<code>/api/v1/qd/server/marketplace</code> 以下）: <code>GET /installed/&#123;name&#125;/setup</code>（計画と状態。セットアップがない場合は 404 <code>no-setup</code>）、<code>PUT /installed/&#123;name&#125;/setup</code>（<code>&#123; values, grants, finish &#125;</code>。1 ステップずつ送ります。キーごとのエラーはほかと同じく 400。<code>finish</code> が拒否された場合は不足しているキーつきの 400、<code>vault-read-only</code> は 409）、<code>POST /installed/&#123;name&#125;/setup/skip</code>。インストールの結果と <code>GET /installed</code> には <code>setup</code> が含まれます。値は <code>pending</code>、<code>skipped</code>、<code>done</code> のいずれかです（セットアップがない場合は含まれません）。</li>
+    <li>ウィザードが開く場面: インストールのあと（Console プラグインをサーバープラグインと一緒にインストールした場合は、両方のインストールのあと）。また、<code>setup</code> が <code>pending</code> または <code>skipped</code> の間、プラグインページのカード（とプラグインのページ）に「セットアップ未完了」と表示され、<strong>セットアップを続ける</strong>から開けます。「セットアップをスキップ」、閉じるボタン、Escape はいずれも <code>skipped</code> として記録され、プラグインはそのままの状態（<code>needs-configuration</code>、「設定」ボタンつき）になります。セットアップの前に一度読み込む必要があるプラグイン（<code>preload: false</code>）では、フィールドの代わりに説明と「サーバーを再起動」ボタンが表示されます。</li>
+    <li>シークレットは、入力するか、保存済みのシークレットから選びます。選択画面の<strong>新しいシークレット…</strong>から、ウィザードを離れずに共有シークレット（名前と値）を保存できます。</li>
+</ul>
+<h3 id="overview-cards-attention-items-and-palette-entries">概要ページのカード、要確認の項目、パレットの項目</h3>
+<p>
+    <code>widgets: ["overview"]</code> で登録したモジュールは、概要ページが開くときに読み込まれ、その <code>overview</code> エクスポートが次のものを追加します。
+</p>
+<ul>
+    <li><code>cards</code>: <code>&#123; id, size, mount, path? &#125;</code>。<code>size</code> は <code>stat</code>（上部の数値の行。<code>StatCard</code> を描画します）、<code>half</code>（広い画面で 1 行に 2 枚）、<code>full</code>（横幅いっぱい）のいずれかです。各カードは、モジュールのコンテキストで、<code>path</code> を <code>/</code> としてマウントされます。その <code>navigate</code> は、モジュールのページを開きます（<code>navigate('/?at=…')</code> → <code>/x/&lt;id&gt;/?at=…</code>）。カードのどこをクリックしても、モジュールのページ（<code>/x/&lt;id&gt;</code>）が開きます。カードが <code>path</code> を宣言している場合は、それも付きます（モジュールのページからの相対パス。例: <code>/?tab=runs</code>）。フォーカスしたカードで Enter を押しても同じで、Ctrl/Cmd+クリックまたは中クリックなら新しいタブで開きます。カード内のボタン、リンク、入力欄から始まったクリックはカード自身のものとして扱われ、移動しません。そのため、独自のナビゲーションを持つカードも引き続き動作します。stat のカードは、最大 4 列のグリッドに並びます。</li>
+    <li><code>attention(context)</code>: <code>Promise&lt;AttentionItem[]&gt;</code>、<code>&#123; id, level: 'error' | 'warning', title, detail?, time?, path? &#125;</code>。概要ページを開いたときと、その後 1 分ごとに呼び出されます。ログのエラーとまとめて「要確認」に表示され（エラーが先、次に新しい順）、それぞれ <code>/x/&lt;id&gt;&lt;path&gt;</code> にリンクします。</li>
+</ul>
+<p>
+    <code>widgets: ["palette"]</code> を指定すると、コマンドパレットを開くときにモジュールが読み込まれ、<code>palette(context)</code> が <code>&#123; id, label, hint?, icon?, path &#125;</code> の項目を返します。項目は、モジュールのタイトルの下に表示されます。
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(JobsPage, &#123;
+  overview: &#123;
+    cards: [&#123; id: 'active', size: 'stat', component: ActiveJobsCard &#125;, &#123; id: 'runs', size: 'full', component: RunsChart &#125;],
+    attention: async (context) =&gt; failingJobs(createApi(context.fetch)),
+  &#125;,
+  palette: async (context) =&gt; (await createApi(context.fetch).get&lt;Job[]&gt;('/api/v1/qd/jobs')).map(toEntry),
+&#125;);</code></pre>
+</div>
+<h3 id="a-count-next-to-the-menu-entry">メニュー項目の横の件数</h3>
+<p>
+    <code>widgets: ["menu"]</code> を指定すると、Console の起動時にモジュールが読み込まれ、<code>menuBadge(context)</code> が、その人を待っているものの数を返します（<code>null</code> または <code>0</code> の場合は何も表示されません）。数は、サイドバーとスマートフォンのメニューの項目の横に、ピル型のバッジとして表示されます。スクリーンリーダー向けには、リンクが「&lt;title&gt;、&lt;n&gt; 件待機中」と読み上げられ、99 を超える数は <code>99+</code> と表示されます。<code>menuBadgeEvents</code> には、再度問い合わせるサーバーイベントのパターン（<code>task:*</code>）を並べます（最大で 2 秒に 1 回）。30 秒ごとにも問い合わせます。モジュールの <code>permission</code> を持たない人に対しては呼び出されず、バッジが失敗してもメニューが壊れることはありません。
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(TasksPage, &#123;
+  menuBadge: async (context) =&gt; (await (await context.fetch('/api/v1/qd/tasks/my-work/count')).json()).total,
+  menuBadgeEvents: ['task:*', 'flow:task-*'],
+&#125;);</code></pre>
+</div>
+<h3 id="config-editors">設定エディター</h3>
+<p>
+    設定タブは、各エントリの入力欄を <code>type</code>（<code>string</code>、<code>number</code>、<code>boolean</code>、<code>string[]</code>、<code>enum</code>、<code>secret</code>、<code>json</code>、<code>duration</code>、<code>url</code>）から選びます。エントリは <code>editor</code> ヒント（<code>cron</code>、<code>origins</code>、<code>code</code> など）で、より高機能な入力欄を指定できます。<code>widgets: ["config"]</code> で登録したモジュールは、システムの設定タブを開くときに読み込まれ、その <code>configEditors</code> エクスポート（<code>&#123; [hint]: mount &#125;</code>）が、そのヒントを持つすべてのエントリを描画します。<code>mount(element, props, context)</code> は <code>&#123; entry, value, onChange, disabled, error? &#125;</code> を受け取り、<code>&#123; update(props), unmount() &#125;</code> を返します。ページは、変更のたびに <code>update</code> を呼び出します。報告された値は、ほかの入力欄と同じように、保存の前にエントリの検証と差分の処理を通ります。どのモジュールも担当しないヒントは、型に応じた入力欄になります。シークレットは常にシークレット用の入力欄を使います。Console の内部では、<code>registerConfigEditor(hint, Component)</code>（<code>src/pages/config/configEditors.ts</code>）が同じことを行います。
+</p>
+<div class="code-block">
+    <span class="code-label">tsx</span>
+    <pre><code>export default defineExtension(SchedulerPage, &#123;
+  configEditors: &#123; cron: (&#123; value, onChange, disabled &#125;) =&gt; &lt;CronPicker value=&#123;String(value ?? '')&#125; onChange=&#123;onChange&#125; disabled=&#123;disabled&#125; /&gt; &#125;,
+&#125;);</code></pre>
+</div>
+<p>
+    スタイル: Console は、テーマを <code>:root</code> の CSS カスタムプロパティとして保持しています（<code>src/theme/tokens.ts</code> が定義するものと同じトークンです）。拡張機能は、これらの変数だけでスタイルを指定します（キットの Tailwind プリセットとコンポーネントを通して）。そのため、コードを書かなくても、ライト/ダークとホストの色に追従します。ユーティリティクラスにはスコープがあります。拡張機能の Tailwind 設定で <code>important: extensionScope('&lt;id&gt;')</code> を指定します（キットの <code>EXTENSION_SCOPE</code> と <code>EXTENSION_ID_ATTRIBUTE</code>: <code>:is(.qd-extension[data-qd-ext="&lt;id&gt;"], .qd-extension:not([data-qd-ext], [data-qd-overlays]))</code>）。Console は、拡張機能、概要ページのカード、設定エディターをマウントするすべての要素に、このクラスと <code>data-qd-ext="&lt;extension id&gt;"</code> を付けます。キットのオーバーレイは、同じクラスと id を持つ body 直下の要素に描画されます（<code>defineExtension</code> がこれを有効にし、マウントのコンテキストから id を取得します）。拡張機能のスタイルシートにスコープのないクラスがあると、そのスタイルシートが読み込まれた時点で、すべてのページで Console 自身のレイアウト（レスポンシブなグリッド）が上書きされてしまいます。クラスだけでは、ある拡張機能のユーティリティが別の拡張機能のものを上書きしてしまいます（どのスタイルシートにも同じ <code>.hidden</code> と <code>sm:table-cell</code> があり、あとのものが優先されます）。そのため、各拡張機能は自分のマウント先の内側にだけ適用されます。公式のモジュールは <code>modules/tailwind.module.js</code> を共有しており、id をパッケージ名（<code>&#64;qodalis/console-module-&lt;id&gt;</code>）または package.json の <code>qodalis.extensionIds</code> から取得します。<code>:not([data-qd-ext])</code> の部分により、属性つきでビルドした拡張機能は、属性のない Console でも動作します。それより前にビルドした拡張機能（クラスだけでスコープしているもの）はこの Console でも従来どおり動作しますが、その拡張機能のユーティリティは、すべての拡張機能のマウント先に引き続き適用されます。
+</p>
+<h2 id="3-the-kit-qodalisconsole-kit">3. キット（<code>&#64;qodalis/console-kit</code>）</h2>
+<p>
+    Console のリポジトリのワークスペース（<code>kit/</code>）で、Console と同じバージョンが付き、Console と一緒に公開されます。拡張機能はこれをバンドルします（React も自前でバンドルします。<code>react</code> と <code>react-dom</code> はピア依存関係です）。Console も同じコンポーネントをここからインポートするので、組み込みのページと拡張機能の見た目は揃います。
+</p>
+<ul>
+    <li><code>defineExtension(App)</code>: React コンポーネントから <code>ConsoleExtension</code> を作ります。コンテキストをプロバイダーに入れて React のルートをマウントし、テーマ、言語、パスが変わると再描画します。<code>useConsole()</code> はコンテキストを返します。<code>useApi()</code> は <code>get/post/put/patch/del</code> のヘルパーを返し、パース済みの JSON を返して、失敗時は <code>&#123; status, error &#125;</code> を throw します。<code>useServerEvents(patterns, reload)</code> は、サーバーイベントのあとに <code>reload</code> を呼び出します（イベントが続いても呼び出しは 1 回です）。ライブで更新し続けるページ向けです。<code>useExtensionConfig()</code> はプラグインストアのプラグインの設定を返し、変更されると再描画します。<code>useOpenSocket()</code> は、サーバーのパスへのチケット付き WebSocket を開きます（キットの README を参照）。</li>
+    <li><code>defineExtension(App, &#123; serverPlugin &#125;)</code>: ページの API を提供するサーバープラグイン（<code>&#123; id, title, packages: &#123; node, python, dotnet &#125;, api, codeOnly? &#125;</code>）。ページの <code>fetch</code> は <code>api</code> のルート（最初に読み込むもの）を監視します。JSON の <code>&#123; error &#125;</code> のない 404 が返った場合（Express の「Cannot GET」ページ、中身のない .NET の 404、FastAPI の <code>detail</code>）、ページは「このページにはサーバープラグイン … が必要です」という表示に置き換わります。そこには、プラグイン → ストア → サーバープラグインで該当のプラグインを開くボタン（<code>/plugins?tab=marketplace&amp;kind=server&amp;q=&lt;id&gt;</code>。<code>codeOnly</code> の場合はなし）と、コードで追加するパッケージが表示されます。独自のリクエストは行いません。公式のモジュールはすべてこれを宣言し（<code>src/serverPlugin.ts</code>）、同じパッケージを package.json にも宣言します（<code>qodalis.serverPackages</code>。プラグインストアが <code>requires</code> のために読みます）。両者が一致していることは、テストで確認されています。</li>
+    <li>エラー: <code>errorText(error)</code> は、生の本文を表示しません。JSON の <code>&#123; error &#125;</code>（または <code>message</code>、<code>detail</code>、<code>title</code>）ならそのメッセージを、HTML のエラーページなら <code>&lt;pre&gt;</code>、<code>&lt;h1&gt;</code>、<code>&lt;title&gt;</code> のテキストを、それ以外なら <code>HTTP 404 Not Found</code> のような表示を返します。<code>responseErrorText(status, statusText, body)</code> は、レスポンスから作る <code>Error</code> 用です（<code>createApi</code> が使います）。<code>accessDenied(error)</code> は、拒否（403 ステータス、<code>forbidden: missing permission …</code>、<code>permission denied: …</code>）とその権限名を認識します。そのとき <code>ErrorState</code> は、失敗ではなく <code>NoAccessState</code>（「このページへのアクセス権がありません」と、不足している権限）を表示します。<code>compact</code> 表示では、理由として「権限がありません: …」を表示します。</li>
+    <li>コンポーネント: Console 共通の部品（ページヘッダー、ボタンとボタングループ、バッジ、カード/統計カード、ソートとページ分割つきのデータテーブル、モーダル、確認ダイアログ、ドロップダウンメニュー、セレクト、タブ、入力欄/テキストエリア、空の状態とエラーの状態、スピナー、等幅パネルなど）。<code>src/components</code> から、同じプロパティのままキットに移されました。</li>
+    <li>テーマ: <code>tokens</code>（CSS 変数の名前）、<code>kit/tailwind-preset</code>（変数に対応づけた色、角丸、フォント）、<code>kit/styles.css</code>（コンポーネントに必要な基本クラス）。</li>
+    <li>Console と共有するフック: <code>useAsync(fetcher, deps)</code>（data、loading、error、refetch、目立たない更新）、Console のイベントに基づく <code>useLiveReload(patterns, reload, &#123; filter, paused, delay &#125;)</code>、<code>usePaging</code>、<code>useQueryPaging</code>（ページと件数を URL に保持。サーバーがページ分割する一覧向け）、<code>useClampPage</code>、<code>fetchAllPages</code>、<code>useStoredState</code>。グラフ: <code>LineChart</code>、<code>ColumnChart</code>、<code>ChartCard</code>、<code>ChartLegend</code>。</li>
+    <li>型: <code>ConsoleExtension</code>、<code>ConsoleExtensionContext</code>、<code>ConsoleExtensionInfo</code>、<code>OverviewCard</code>、<code>AttentionItem</code>、<code>PaletteEntry</code>、<code>ConsolePluginConfig</code>、<code>ConsolePluginConfigEntry</code>、<code>ConsoleExtensionConfig</code>。</li>
+    <li>テキスト: 名前空間ごとに <code>defineMessages</code> を使う <code>useTranslations(messages)</code> / <code>createTranslations(messages, language)</code>。各拡張機能が自分のメッセージを持ちます（複数形のルール、日付、数値、相対時間、英語へのフォールバック）。Console 自身のテキストは Console の中にとどまり、プラグインとは共有されません。</li>
+</ul>
+<h3 id="forms">フォーム</h3>
+<p>
+    保存ボタンは、フォームが不正な間は無効になります。フォームは、キットの <code>useForm</code>（ルール: <code>required</code>、<code>minLength</code>、<code>maxLength</code>、<code>pattern</code>、<code>httpUrl</code>、<code>email</code>、<code>integer</code>、<code>number</code>、<code>json</code>、<code>custom</code>。複数フィールドにまたがる <code>validate</code>）、<code>FormField</code>（ラベル、ヒント、操作したあと、または保存を試みたあとに表示されるエラー、<code>aria-invalid</code>/<code>aria-describedby</code>）、<code>SubmitButton</code>（不正または保存中は無効。理由として「入力してください: …」を表示）、<code>FormDialog</code> で作ります。<code>field</code> を含むサーバーの 400 は、そのフィールドの下に表示されます。詳細と例は、キットの README の「Forms」にあります。
+</p>
+<h2 id="more-components">基本以外のコンポーネント</h2>
+<p>
+    キットには、カードやテーブル以外のコンポーネントもあります。ここでは、よく尋ねられるものを挙げます。各コンポーネントのプロパティと例は、
+    <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md" target="_blank" rel="noopener">キットの README</a>にあります。
+</p>
+<table>
+    <thead>
+        <tr><th>コンポーネント</th><th>役割</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>CodeEditor</code></td><td>SQL、MongoDB シェル風のクエリ、Redis コマンド、HTTP リクエスト、JSON、YAML、プレーンテキスト向けの CodeMirror エディター。検索と置換、補完、Console の配色に対応しています。</td></tr>
+        <tr><td><code ngNonBindable>FileEditor</code></td><td>読み込みと保存のアダプターを使って、テキストファイルをひとつ編集します。未保存の変更があるまま離れようとすると確認し、その間にサーバー上でファイルが変更された場合は、両方のバージョンを表示して「上書き」と「再読み込み」を選べます。</td></tr>
+        <tr><td><code ngNonBindable>FilePicker</code>、<code ngNonBindable>FileField</code></td><td>サーバーのファイルストレージからファイルを選ぶダイアログとフォームのフィールド。プラグインが独自にアップロードを保持せずに済みます。</td></tr>
+        <tr><td><code ngNonBindable>SchemaForm</code></td><td>JSON スキーマが記述する設定を描画します。値はホストが保持し、<code ngNonBindable>validateAgainstSchema</code> で検証します。</td></tr>
+        <tr><td><code ngNonBindable>SecretInput</code></td><td>シークレットの値を入力するフィールド。保存済みのシークレットの選択と、その人がシークレットを書き込める場合は<strong>新しいシークレット…</strong>が付きます。</td></tr>
+        <tr><td><code ngNonBindable>Tabs</code>、<code ngNonBindable>SplitPane</code>、<code ngNonBindable>Tree</code>、<code ngNonBindable>SidePanel</code>、<code ngNonBindable>ContextMenu</code>、<code ngNonBindable>DataGrid</code></td><td>データエクスプローラーを構成するワークベンチのコンポーネント。ツールのようなページ向けです。すべてキーボードで操作でき、翻訳されています。</td></tr>
+        <tr><td><code ngNonBindable>StepList</code></td><td>ステップの一覧。セットアップウィザードが使っています。</td></tr>
+        <tr><td><code ngNonBindable>registerSiteBuilderExtension</code></td><td>サーバープラグインが site プラグインに登録したブロックパックのブロックを、サイトビルダーのエディターに追加します。<a routerLink="/docs/site/pages-and-blocks">ページとブロック</a>をご覧ください。</td></tr>
+    </tbody>
+</table>
+
+<h2 id="publish">プラグインストアでページを共有する</h2>
+<p>
+    プラグインストア（<a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>）には、管理者が Console のプラグインページからインストールするプラグインが並びます。Console のページは npm パッケージとして公開され、ストアはその <code ngNonBindable>package.json</code> を読みます。
+</p>
+<ol>
+    <li>GitHub でプラグインストアにサインインします。新しいアカウントはグループ <code ngNonBindable>publishers</code> に加わります。このグループは公開しかできません。</li>
+    <li>クレームコードで、npm のスコープまたはパッケージを申請します。コードは、パッケージの <code ngNonBindable>qodalis.publisher</code> フィールドに記載します。</li>
+    <li>自分のコンピューターで <code ngNonBindable>qd login</code> を実行し、続いてプロジェクトのフォルダーで <code ngNonBindable>qd publish</code> を実行します。<code ngNonBindable>qd login</code> が保存するトークンは、公開しかできません。</li>
+    <li>自分のプラグインは、ストアの <code ngNonBindable>/me/plugins</code> で確認できます。ほかの人は、プラグインページの<em>ストア</em>タブであなたのプラグインを見つけます。</li>
+</ol>
+<p>
+    このツールには、<code ngNonBindable>qd whoami</code>、<code ngNonBindable>qd logout</code>、<code ngNonBindable>qd token</code>、<code ngNonBindable>qd owner</code>、
+    <code ngNonBindable>qd search</code>、<code ngNonBindable>qd view</code>、<code ngNonBindable>qd ls</code>、<code ngNonBindable>qd doctor</code> もあります。詳しくは
+    <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI のドキュメント</a>をご覧ください。
+    設定が必要なプラグインは、<code ngNonBindable>qodalis.config.entries</code> に設定を宣言します（
+    <a href="#settings-of-plugins-from-the-plugin-store">プラグインストアのプラグインの設定</a>を参照）。
+</p>
+
+<h2 id="security">セキュリティ</h2>
+<p>
+    拡張機能は、Console 自身と同じように、サインインしているユーザーの権限で Console のページ内のコードとして実行されます。読み込まれるのは同一オリジンのエントリだけで、しかもサーバーのプラグインが登録したものだけです（どのプラグインを組み込むかはホストが決めます）。コンテキストの <code>fetch</code> は、別のオリジンへ認証情報を送ることはありません。
+</p>
+<h2 id="plugin-shipped-modules">プラグインに同梱されるモジュール</h2>
+<p>
+    サーバープラグインのページは Console の一部ではありません。それぞれがキットで作られたモジュール（<code>modules/&lt;name&gt;</code>、npm の <code>&#64;qodalis/console-module-&lt;name&gt;</code>、Console と同じバージョン）で、各サーバー（Node、.NET、Python）でその API を提供するプラグインに組み込まれ、プラグインがマウントされるときに登録されます。そのため、サーバーにそのプラグインがあるときだけページが表示されます。ページは <code>/qd/modules/&lt;id&gt;</code> で配信されます（databases は <code>/qd/databases</code>）。
+</p>
+<table>
+    <thead>
+        <tr><th>モジュール</th><th>プラグイン</th><th>ページ</th><th>概要ページ / パレット</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>jobs</code></td><td>jobs</td><td><code>/x/jobs</code>、ジョブは <code>/x/jobs/&lt;id&gt;</code></td><td>実行中のジョブの数、直近 24 時間の実行、失敗しているジョブ（要確認の項目として）、パレットのジョブ、検索</td></tr>
+        <tr><td><code>audit</code></td><td>audit（users）</td><td><code>/x/audit</code></td><td>検索</td></tr>
+        <tr><td><code>filesystem</code></td><td>filesystem</td><td><code>/x/filesystem</code></td><td></td></tr>
+        <tr><td><code>flows</code></td><td>flows</td><td><code>/x/flows</code></td><td></td></tr>
+        <tr><td><code>data-explorer</code></td><td>data explorer</td><td><code>/x/data-explorer</code></td><td></td></tr>
+        <tr><td><code>tokens</code></td><td>users</td><td><code>/system/tokens</code>（システムの「APIトークン」タブ。<code>/x/tokens</code> はそこへリダイレクトされます）</td><td></td></tr>
+        <tr><td><code>users</code></td><td>users</td><td><code>/x/users</code>（ユーザー、グループ、セッション）。<code>account</code>（グループ <code>account</code>）としても再度登録されます: アカウントメニューの <code>/x/account</code></td><td>検索</td></tr>
+        <tr><td><code>databases</code></td><td>databases</td><td><code>/x/databases</code></td><td>データベースの数、読み取れないデータベース、問題、保留中のマイグレーション（要確認の項目として）</td></tr>
+        <tr><td><code>reports</code></td><td>reports</td><td><code>/x/reports</code></td><td></td></tr>
+        <tr><td><code>tasks</code></td><td>tasks</td><td><code>/x/tasks</code></td><td>メニュー項目の横に、自分を待っているものの件数</td></tr>
+        <tr><td><code>site</code></td><td>site</td><td><code>/x/site</code></td><td></td></tr>
+        <tr><td><code>weather</code></td><td>weather</td><td><code>/x/weather</code>、場所は <code>/x/weather?place=&lt;place&gt;</code></td><td>既定の場所の天気と気温</td></tr>
+        <tr><td><code>docker</code></td><td>docker</td><td><code>/x/docker</code>（<code>?tab=</code>、<code>?host=</code>、<code>?container=</code>、<code>?stack=</code>）</td><td>既定のホストの実行中 / 全体のコンテナー数、CPU とメモリの推移、異常なコンテナーと再起動中のコンテナー。「要確認」: 異常なコンテナーとメモリ不足による強制終了</td></tr>
+        <tr><td><code>content</code></td><td>content</td><td><code>/x/content</code>（<code>?tab=</code>、<code>?article=&lt;id&gt;</code> または <code>new</code>。一覧のフィルター <code>?status=</code>、<code>?kind=</code>、<code>?language=</code>、<code>?category=</code>、<code>?tag=</code>、<code>?source=</code>、<code>?q=</code>、<code>?sort=</code>）</td><td></td></tr>
+        <tr><td><code>messaging</code></td><td>messaging</td><td><code>/x/messaging</code>（<code>?tab=</code>、<code>?message=&lt;id&gt;</code>、<code>?edit=&lt;key&gt;&amp;editChannel=&amp;editLanguage=</code>。ログのフィルター <code>?status=</code>、<code>?channel=</code>、<code>?to=</code>、<code>?template=</code>、<code>?tag=</code>、<code>?from=</code>）</td><td></td></tr>
+    </tbody>
+</table>
+<p>
+    Console 自身が持つのは、どのサーバーにもあるものです。サインイン、レイアウトとナビゲーション、概要ページ（サーバーの数値、リソース、ログのエラー、ライブイベント、各モジュールのカード）、ターミナル、コマンド、プラグイン、イベント、ログ、システムページ（設定はそのタブ）、そして拡張機能のホストです。以前のルート（<code>/jobs</code>、<code>/jobs/&lt;id&gt;</code>、<code>/audit</code>、<code>/filesystem</code>、<code>/data-explorer</code>、<code>/tokens</code>）は、各モジュールのページへリダイレクトされます。
+</p>
+
+<h2 id="next">次のステップ</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">プラグインとプラグインストア</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">外観と言語</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/upgrading">
+        <span class="next-step-icon" aria-hidden="true">&#8593;</span>
+        <span class="next-step-title">アップグレードと新機能</span>
+    </a>
+</div>

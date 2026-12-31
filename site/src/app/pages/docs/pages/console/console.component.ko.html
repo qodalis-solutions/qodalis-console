@@ -1,0 +1,211 @@
+<!-- source: 04db6695f77b014e -->
+<h1>{{ 'docs.console.title' | translate }}</h1>
+<p>{{ 'docs.console.intro' | translate }}</p>
+<p>
+    이 안내는 Qodalis 서버를 운영하는 사람을 위한 것입니다. Console의 각 페이지가 무엇에 쓰이는지, 어떤 플러그인이 추가하는지,
+    누가 열 수 있는지 설명합니다. Console을 설치하려면 <a routerLink="/docs/getting-started">시작하기</a>부터 보세요.
+    직접 페이지를 만들려면 <a routerLink="/docs/extensions">Console 페이지 작성하기</a>를 참고하세요.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview.webp" alt="Console의 개요 페이지: 가동 시간, 등록된 프로세서, 연결, 활성 작업, 데이터베이스 카드와 서버 정보, 리소스 차트" loading="lazy" />
+    <figcaption>users, jobs, databases 플러그인이 있는 Node 서버의 개요 페이지</figcaption>
+</figure>
+
+<h2 id="how-it-is-organised">Console의 구성</h2>
+<ul>
+    <li><strong>사이드바</strong>에는 로그인한 사람이 열 수 있는 페이지가 나열됩니다. Ctrl+B(Mac은 Cmd+B)로 아이콘만 보이게 접을 수 있으며, 이 선택은 브라우저에 기억됩니다. 휴대폰에서는 서랍 형태로 열립니다.</li>
+    <li><strong>서버에 있는 페이지만 표시됩니다.</strong> Console 자체 페이지는 몇 개뿐이고, 나머지 페이지는 그 API를 가진 서버 플러그인에서 옵니다. 플러그인이 없으면 페이지도 없습니다.</li>
+    <li><strong>권한이 있는 사람에게만 페이지가 표시됩니다.</strong> 권한은 그룹에 속하며, 사람은 자신이 속한 모든 그룹의 권한을 가집니다. <a routerLink="/docs/using/sign-in-and-security" fragment="give-access">사용자에게 접근 권한 주기</a>를 참고하세요.</li>
+    <li><strong>명령 팔레트</strong>는 Ctrl+K(Cmd+K)로 엽니다. 페이지, 작업, 명령으로 바로 이동하고, 작업, 로그, 감사 로그를 검색합니다.</li>
+    <li><strong>계정 메뉴</strong>는 사이드바 아래쪽에 있으며 계정과 로그아웃이 들어 있습니다. 그 아래에 언어 선택과 테마 선택이 있습니다(사이드바를 아이콘으로 접으면 숨겨집니다).</li>
+    <li><strong>오류가 난 페이지</strong>는 그 자리에 오류와 다시 시도 버튼을 표시하며, Console의 나머지는 계속 동작합니다.</li>
+</ul>
+
+<h2 id="pages">모든 서버에 있는 페이지</h2>
+<table>
+    <thead>
+        <tr><th>페이지</th><th>용도</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/using/overview">개요</a></td><td>서버 상태를 한눈에 확인합니다. 가동 시간, 등록된 프로세서, 연결, 시간별 메모리와 CPU, 외부 서비스, <em>확인 필요</em> 목록이 있으며, 플러그인이 자기 카드를 추가합니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">명령</a></td><td>등록된 모든 명령과 매개변수를 검색할 수 있습니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/terminal-and-commands">터미널</a></td><td>브라우저 안의 Qodalis CLI입니다. 내 계정으로 로그인된 상태에서 서버의 명령을 실행합니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/plugins">플러그인</a></td><td>설치된 서버 플러그인과 명령 모듈, 플러그인 스토어, 업데이트, 각 플러그인에 필요한 것을 보여 줍니다.</td></tr>
+        <tr><td><a routerLink="/docs/events/console">이벤트</a></td><td>서버의 이벤트를 최대 일곱 개의 탭으로 보여 줍니다: 개요, 실시간, 기록, 카탈로그, 지도, 큐, 연결.</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit">로그</a></td><td>서버 로그를 수준, 텍스트, 시간으로 걸러 실시간으로 봅니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/notifications">알림</a></td><td>서버와 플러그인이 알려 주려는 내용입니다.</td></tr>
+        <tr><td><a routerLink="/docs/system/overview">시스템</a></td><td>서버 자체를 아래의 탭으로 보여 줍니다.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="system-tabs">시스템의 탭</h2>
+<p>각 탭은 사용할 수 있는 사람에게만 표시됩니다. 탭은 주소에 들어 있습니다: <code>/system/&lt;tab&gt;</code>.</p>
+<table>
+    <thead>
+        <tr><th>탭</th><th>용도</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>서버</td><td>서버가 무엇인지, 그리고 실행 중인 사본을 보여 줍니다. <a routerLink="/docs/events/copies">여러 복사본 실행</a>을 참고하세요.</td></tr>
+        <tr><td>설정</td><td>서버와 플러그인의 설정입니다. <code>config:read</code> 권한이 필요합니다.</td></tr>
+        <tr><td>연결</td><td>서버의 연결을 종류별로 보여 주며 테스트할 수 있습니다. <a routerLink="/docs/connections/overview">연결</a>을 참고하세요.</td></tr>
+        <tr><td>시크릿</td><td>볼트입니다. <a routerLink="/docs/secrets/overview">시크릿</a>을 참고하세요.</td></tr>
+        <tr><td>API 토큰</td><td>MCP 클라이언트, CI, 스크립트용 토큰이며, 각 토큰은 직접 고른 권한으로 제한됩니다.</td></tr>
+        <tr><td>상태</td><td>서버가 의존하는 것과 각 부분이 정상인지 보여 줍니다. <a routerLink="/docs/system/health">상태</a>를 참고하세요.</td></tr>
+        <tr><td>캐시</td><td>서버가 나중을 위해 보관하는 것입니다. <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">하나의 캐시 메커니즘</a>을 참고하세요.</td></tr>
+        <tr><td>오류 페이지</td><td>404, 403, 500 또는 점검(503) 때 서버가 브라우저에 보여 주는 페이지와 점검 모드 스위치입니다.</td></tr>
+    </tbody>
+</table>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/console-system-config.webp" alt="시스템 페이지의 설정 탭: 왼쪽에 공급자 목록, 오른쪽에 선택한 공급자의 설정" loading="lazy" />
+    <figcaption>설정은 시스템의 탭이며 주소는 <code>/system/config</code>입니다</figcaption>
+</figure>
+
+<h2 id="plugin-pages">플러그인이 추가하는 페이지</h2>
+<table>
+    <thead>
+        <tr><th>페이지</th><th>플러그인</th><th>권한</th><th>기능</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><a routerLink="/docs/jobs/console">Jobs</a></td><td>jobs</td><td><code>jobs:read</code></td><td>작업과 그 실행, 일정, 로그, 동작을 다룹니다. 개요에 작업 수, 실행 차트, 실패한 작업을 추가하고, 명령 팔레트에 작업을 추가합니다.</td></tr>
+        <tr><td><a routerLink="/docs/flows/console">Flows</a></td><td>flows</td><td><code>flows:read</code></td><td>자동화를 만들고, 게시하고, 실행하고, 디버그합니다.</td></tr>
+        <tr><td><a routerLink="/docs/tasks/console">작업</a></td><td>tasks</td><td><code>tasks:use</code></td><td>보드와 목록이 있는 프로젝트, 내 작업, 작업 서랍을 제공하며, 메뉴 항목 옆에 나를 기다리는 작업의 수가 표시됩니다.</td></tr>
+        <tr><td><a routerLink="/docs/reports/console">리포트</a></td><td>reports</td><td><code>reports:read</code></td><td>리포트의 정의, 실행, 내보내기, 일정을 다룹니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/data-explorer">데이터 탐색기</a></td><td>서버 코어와 데이터 탐색기 소스</td><td><code>data:query</code></td><td>SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch 등의 소스를 다루는 데이터베이스 작업 공간입니다.</td></tr>
+        <tr><td>데이터베이스</td><td>databases</td><td><code>databases:read</code></td><td>각 데이터베이스의 크기, 부하, 가장 큰 테이블과, 페이지에서 적용하는 마이그레이션(<code>databases:migrate</code>)을 보여 줍니다. 개요에 카드와 대기 중이거나 실패한 마이그레이션을 추가합니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/files">파일</a></td><td>서버 코어(파일 시스템을 켠 경우)</td><td><code>files:read</code></td><td>파일을 탐색, 업로드, 다운로드, 편집, 삭제합니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/docker">Docker</a></td><td>docker</td><td><code>docker:read</code></td><td>Docker 호스트의 컨테이너, 이미지, 스택, 레지스트리를 다룹니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/messaging">메시징</a></td><td>messaging</td><td><code>messaging:read</code></td><td>서버가 보낸 메시지와 채널, 템플릿을 보여 줍니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/content">콘텐츠</a></td><td>content</td><td><code>content:read</code></td><td>상태, 언어, 카테고리, 태그가 있는 기사를 다룹니다.</td></tr>
+        <tr><td><a routerLink="/docs/site/overview">사이트</a></td><td>site</td><td><code>site:read</code></td><td>Console에서 만드는 웹사이트입니다.</td></tr>
+        <tr><td>날씨</td><td>weather</td><td>없음(Console을 열 수 있는 모든 계정)</td><td>선택한 장소의 현재 날씨와 예보를 보여 줍니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/logs-and-audit" fragment="audit">감사</a></td><td>audit(users 플러그인이 추가)</td><td><code>audit:read</code></td><td>감사 로그를 걸러서 봅니다.</td></tr>
+        <tr><td><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">사용자</a></td><td>users</td><td><code>users:read</code></td><td>사용자, 그룹과 그 권한, 로그인된 세션(<code>sessions:read</code>)을 다룹니다.</td></tr>
+        <tr><td>계정</td><td>users</td><td>없음</td><td>계정 메뉴에 있습니다. 내 프로필, 비밀번호, 로그인 방식, 내가 할 수 있는 일을 보여 줍니다.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="add-pages">필요한 페이지 추가하기</h2>
+<p>
+    플러그인을 추가하면 그 페이지가 나타납니다. <a routerLink="/docs/getting-started" fragment="add-pages">시작하기</a>에서는
+    jobs 플러그인을 보여 줍니다. 아래에 예제가 두 개 더 있으며, 각 플러그인의 README에 그 플러그인의 코드가 있습니다. Python 플러그인 패키지는 아직 PyPI에 올라와 있지 않습니다. 설치 방법은 <a routerLink="/docs/getting-started" fragment="add-plugins">시작하기</a>를 참고하세요.
+</p>
+<h3 id="add-databases">데이터베이스</h3>
+<p>각 데이터베이스의 크기, 부하, 가장 큰 테이블과 마이그레이션을 보여 주며, 마이그레이션은 페이지에서 적용하거나 되돌립니다.</p>
+<div class="code-block">
+    <span class="code-label">Node: &#64;qodalis/server-plugin-databases</span>
+    <pre><code>const databases = new QdDatabasesBuilder()
+    .addDatabase('main', &#123; connection: postgresConnection(pool), applyOnStartup: true &#125;)
+    .addSqlFolder('main', './migrations')
+    .build();
+await databases.applyOnStartup();
+cli.mountPlugin(databases);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET: Qodalis.Server.Plugin.Databases</span>
+    <pre><code>cli.AddDatabases(databases =&gt;
+&#123;
+    databases.AddDatabase("main", db =&gt; db
+        .UseConnection(_ =&gt; new NpgsqlConnection(connectionString))
+        .ApplyMigrationsOnStartup());
+    databases.AddSqlFolder("main", "./migrations");
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python: qodalis-server-plugin-databases</span>
+    <pre><code>databases = (
+    QdDatabasesBuilder()
+    .add_database("main", QdMigrationDatabaseOptions(postgres_connection(pool), apply_on_startup=True))
+    .add_sql_folder("main", "./migrations")
+    .build()
+)
+await databases.apply_on_startup()   # in the app's lifespan
+result.mount_plugin(databases)</code></pre>
+</div>
+<div class="guide-shots">
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database.webp" alt="데이터베이스 개요: 크기와 가장 큰 테이블의 행 수와 크기" loading="lazy" />
+        <figcaption>데이터베이스: 크기, 연결, 부하, 가장 큰 테이블</figcaption>
+    </figure>
+    <figure class="guide-shot guide-shot--half">
+        <img src="assets/console/database-migrations.webp" alt="데이터베이스의 마이그레이션: 두 개는 적용됨, 한 개는 대기 중이며 여기까지 되돌리기와 여기까지 마이그레이션 버튼이 있음" loading="lazy" />
+        <figcaption>마이그레이션: 적용, 특정 시점까지 마이그레이션, 되돌리기</figcaption>
+    </figure>
+</div>
+
+<h3 id="add-files-data">파일과 데이터 탐색기</h3>
+<p>이 둘은 서버 자체에 들어 있습니다. 파일 시스템을 켜거나 데이터 탐색기 소스를 추가하세요.</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>createQdServer(&#123;
+    configure: (builder) =&gt; builder
+        .addFileSystem(&#123; allowedPaths: ['/srv/files'] &#125;)
+        .addDataExplorerProvider(new SqlDataExplorerProvider(&#123; type: 'sqlite', filename: './app.db' &#125;), &#123; name: 'app' &#125;),
+&#125;);</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.AddFileSystem(o =&gt; o.UseOsFileSystem(os =&gt; os.AllowedPaths = ["/srv/files"]));
+cli.AddDataExplorerSql("Data Source=app.db", o =&gt; o.Name = "app");</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>def configure(builder):
+    builder.add_filesystem(FileSystemOptions(allowed_paths=["/srv/files"]))
+    builder.add_data_explorer_provider(SqlDataExplorerProvider("./app.db"), DataExplorerProviderOptions(name="app"))
+
+result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
+</div>
+<p>
+    플러그인은 개요에 카드를, <em>확인 필요</em> 목록에 항목을 추가하기도 합니다. 작업 페이지는 지난 24시간의 실행과 실패한 작업을,
+    데이터베이스 페이지는 대기 중이거나 실패한 마이그레이션을 추가합니다.
+</p>
+<figure class="guide-shot guide-shot--wide">
+    <img src="assets/console/overview-modules.webp" alt="대기 중인 마이그레이션이 있는 개요의 확인 필요 목록과 지난 24시간 동안의 작업 실행" loading="lazy" />
+    <figcaption>플러그인이 개요에 추가하는 내용</figcaption>
+</figure>
+<h2 id="leave-out">페이지 제외하기, 다른 빌드 제공하기</h2>
+<p>
+    플러그인의 페이지는 Console 저장소(<code>qodalis-console</code>)에서 빌드한 모듈(<code>&#64;qodalis/console-module-&lt;name&gt;</code>)이며
+    플러그인 패키지에 포함됩니다. 서버는 그 파일을 <code>/qd/modules/&lt;id&gt;</code>에서 제공합니다. 페이지의 다른 빌드를 제공하거나
+    페이지를 제외하려면 다음과 같이 합니다.
+</p>
+<div class="code-block">
+    <span class="code-label">Node</span>
+    <pre><code>new QdUsersBuilder().setUsersConsoleDir(false)   // no Users and Account pages
+cli.builder.setConsoleModuleDir('filesystem', './my-filesystem-build')</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">.NET</span>
+    <pre><code>cli.ConfigureConsoleModule("users", null);          // no Users and Account pages
+cli.ConfigureConsoleModule("filesystem", new PhysicalFileProvider("/srv/my-filesystem-build"));</code></pre>
+</div>
+<div class="code-block">
+    <span class="code-label">Python</span>
+    <pre><code>QdUsersBuilder().set_users_console_dir(False)      # no Users and Account pages
+QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)</code></pre>
+</div>
+<p>
+    색상, 이름, 아이콘은 admin 플러그인의 옵션과 Console의 테마에서 설정합니다.
+    <a routerLink="/docs/using/appearance">모양과 언어</a>를 참고하세요.
+</p>
+
+
+<h2 id="next">다음 단계</h2>
+<div class="next-steps-grid">
+    <a class="next-step-card" routerLink="/docs/using/sign-in-and-security">
+        <span class="next-step-icon" aria-hidden="true">&#9638;</span>
+        <span class="next-step-title">로그인과 보안</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/plugins">
+        <span class="next-step-icon" aria-hidden="true">&#9881;</span>
+        <span class="next-step-title">플러그인과 Plugin store</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/using/appearance">
+        <span class="next-step-icon" aria-hidden="true">&#9728;</span>
+        <span class="next-step-title">모양과 언어</span>
+    </a>
+    <a class="next-step-card" routerLink="/docs/extensions">
+        <span class="next-step-icon" aria-hidden="true">&#9998;</span>
+        <span class="next-step-title">Console 페이지 작성하기</span>
+    </a>
+</div>
