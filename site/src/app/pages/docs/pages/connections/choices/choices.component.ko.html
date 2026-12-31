@@ -43,5 +43,5 @@ export const settings: QdConfigSettingDefinition[] = [
     <li>제공자는 호출자를 기준으로 응답합니다(<code ngNonBindable>request.caller</code>). 목록에는 호출자가 보거나 부여할 수 없는 것이 나오지 않습니다.</li>
     <li>플로의 단계 입력과 잡 매개변수도 같은 키워드를 받으며, <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code>으로 제공자 매개변수를 폼의 다른 입력에서 가져올 수 있습니다.</li>
 </ul>
-<h3 id="other-hints-on-a-setting-hints">설정의 그 밖의 힌트 &#123;#hints&#125;</h3>
+<h3 id="hints">설정의 그 밖의 힌트</h3>
 <p>설정 정의에는 <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code>(접혀 있는 <em>고급</em> 섹션 아래), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code>(숨겨진 설정은 필수가 아니며 저장된 값을 유지합니다)도 넣을 수 있고, <code ngNonBindable>json</code> 설정에는 <code ngNonBindable>items: &#123; fields, keyField? &#125;</code>(행으로 편집됨)도 넣을 수 있습니다. 힌트를 모르는 Console은 그 힌트를 무시합니다.</p>

@@ -43,5 +43,5 @@ export const settings: QdConfigSettingDefinition[] = [
     <li>Un fournisseur répond pour l’appelant (<code ngNonBindable>request.caller</code>) : une liste ne montre jamais ce que l’appelant n’a pas le droit de voir ou d’accorder.</li>
     <li>Les entrées des étapes de flows et les paramètres de jobs acceptent le même mot-clé, avec <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> pour prendre un paramètre du fournisseur dans une autre entrée du formulaire.</li>
 </ul>
-<h3 id="other-hints-on-a-setting-hints">Autres indications sur un réglage &#123;#hints&#125;</h3>
+<h3 id="hints">Autres indications sur un réglage</h3>
 <p>La définition d’un réglage peut aussi porter <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (sous une section <em>Avancé</em> repliée), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (un réglage masqué n’est pas obligatoire et garde sa valeur enregistrée) et, sur un réglage <code ngNonBindable>json</code>, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (modifié sous forme de lignes). Une Console qui ne connaît pas une indication l’ignore.</p>

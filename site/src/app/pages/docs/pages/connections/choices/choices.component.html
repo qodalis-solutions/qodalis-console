@@ -42,5 +42,5 @@ export const settings: QdConfigSettingDefinition[] = [
     <li>A provider answers for the caller (<code ngNonBindable>request.caller</code>): a list never shows what the caller may not see or grant.</li>
     <li>Step inputs of flows and job parameters take the same keyword, with <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> to take a provider parameter from another input of the form.</li>
 </ul>
-<h3 id="other-hints-on-a-setting-hints">Other hints on a setting &#123;#hints&#125;</h3>
+<h3 id="hints">Other hints on a setting</h3>
 <p>A setting definition can also carry <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (under a collapsed <em>Advanced</em> section), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (a hidden setting is not required and keeps its stored value) and, on a <code ngNonBindable>json</code> setting, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (edited as rows). A Console that does not know a hint ignores it.</p>

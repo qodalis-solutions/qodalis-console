@@ -43,5 +43,5 @@ export const settings: QdConfigSettingDefinition[] = [
     <li>プロバイダーは呼び出し元（<code ngNonBindable>request.caller</code>）に合わせて答えます。呼び出し元が見たり付与したりできないものが、一覧に出ることはありません。</li>
     <li>フローのステップ入力とジョブのパラメーターでも、同じキーワードが使えます。<code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> を使うと、プロバイダーのパラメーターを、フォーム内の別の入力から取れます。</li>
 </ul>
-<h3 id="other-hints-on-a-setting-hints">設定のその他のヒント &#123;#hints&#125;</h3>
+<h3 id="hints">設定のその他のヒント</h3>
 <p>設定の定義には、<code ngNonBindable>placeholder</code>、<code ngNonBindable>unit</code>、<code ngNonBindable>group</code>、<code ngNonBindable>advanced: true</code>（折りたたまれた<em>詳細設定</em>セクションの中）、<code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code>（非表示の設定は必須ではなく、保存済みの値を保持します）を付けられます。<code ngNonBindable>json</code> 設定では <code ngNonBindable>items: &#123; fields, keyField? &#125;</code>（行として編集されます）も付けられます。ヒントを知らない Console は、それを無視します。</p>

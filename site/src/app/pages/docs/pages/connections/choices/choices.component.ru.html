@@ -43,5 +43,5 @@ export const settings: QdConfigSettingDefinition[] = [
     <li>Поставщик отвечает для вызывающего (<code ngNonBindable>request.caller</code>): список никогда не показывает того, что вызывающему нельзя видеть или выдавать.</li>
     <li>Входные данные шагов flow и параметры джобов принимают то же ключевое слово, а <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> берёт параметр поставщика из другого поля формы.</li>
 </ul>
-<h3 id="other-hints-on-a-setting-hints">Другие подсказки в настройке &#123;#hints&#125;</h3>
+<h3 id="hints">Другие подсказки в настройке</h3>
 <p>Определение настройки может также содержать <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (под свёрнутым разделом <em>Дополнительно</em>), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (скрытая настройка не обязательна и сохраняет сохранённое значение) и, у настройки типа <code ngNonBindable>json</code>, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (редактируется строками). Console, которая не знает подсказку, игнорирует её.</p>
