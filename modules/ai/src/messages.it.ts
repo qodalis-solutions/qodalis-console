@@ -100,5 +100,9 @@ const it = {
   "starter.failed": "Mostrami cosa è fallito di recente",
   "starter.settings": "Quali impostazioni posso modificare qui?",
   "starter.page": "Spiega questo {kind}",
+  "copy": "Copia",
+  "copied": "Copiato",
+  "working": "L’assistente sta lavorando…",
+  "newMessages": "Nuovi messaggi",
 };
 export default it;

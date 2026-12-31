@@ -100,5 +100,9 @@ const ru = {
   "starter.failed": "Покажите, что недавно завершилось ошибкой",
   "starter.settings": "Какие настройки я могу здесь изменить?",
   "starter.page": "Объясните этот объект: {kind}",
+  "copy": "Копировать",
+  "copied": "Скопировано",
+  "working": "Ассистент работает…",
+  "newMessages": "Новые сообщения",
 };
 export default ru;

@@ -299,14 +299,14 @@ describe('the panel: what a turn shows', () => {
     mount();
     await sendTurn();
     await push('tool-call', { callId: 'r1', name: 'flows_list', title: 'Lists the flows', args: { q: 'inv' }, class: 'read' });
-    const row = await screen.findByRole('button', { name: /Lists the flows/ });
+    const row = await screen.findByRole('button', { name: /flows_list/ });
     expect(row.getAttribute('aria-expanded')).toBe('false');
     expect(row.textContent).toContain('Running');
     await push('tool-result', { callId: 'r1', isError: false, text: '3 flows', truncated: false, blocks: [{ type: 'text', value: 'three flows found' }] });
-    await waitFor(() => expect(screen.getByRole('button', { name: /Lists the flows/ }).textContent).toContain('Done'));
-    fireEvent.click(screen.getByRole('button', { name: /Lists the flows/ }));
-    expect(screen.getByRole('button', { name: /Lists the flows/ }).getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText(/"q": "inv"/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: /flows_list/ }).textContent).toContain('Done'));
+    fireEvent.click(screen.getByRole('button', { name: /flows_list/ }));
+    expect(screen.getByRole('button', { name: /flows_list/ }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('inv')).toBeTruthy();
     expect(screen.getByText('three flows found')).toBeTruthy();
   });
 
@@ -623,5 +623,124 @@ describe('the panel: header and empty state', () => {
     mount();
     const title = await screen.findByText('New conversation', { selector: 'span' });
     expect(title.className).toContain('text-muted');
+  });
+});
+
+/** Gives the panel's scroll area the measures jsdom does not have. */
+function measure(scrollTop: number, scrollHeight = 1000, clientHeight = 400) {
+  const area = screen.getByTestId('ai-scroll');
+  Object.defineProperty(area, 'scrollHeight', { configurable: true, value: scrollHeight });
+  Object.defineProperty(area, 'clientHeight', { configurable: true, value: clientHeight });
+  area.scrollTop = scrollTop;
+  return area;
+}
+
+describe('the panel: messages and the working indicator', () => {
+  it('shows the person’s message as a bubble on the right', async () => {
+    mount();
+    await sendTurn('Hello there');
+    const bubble = (await screen.findByText('Hello there')).closest('div')!;
+    expect(bubble.className).toContain('max-w-[85%]');
+    expect(bubble.className).toContain('ml-auto');
+  });
+
+  it('shows the working indicator while the turn runs and nothing streams, and removes it when text arrives', async () => {
+    mount();
+    await sendTurn();
+    expect(await screen.findByRole('status', { name: 'The assistant is working…' })).toBeTruthy();
+    await push('text', { messageId: 'm1', delta: 'Here' });
+    await screen.findByText('Here');
+    expect(screen.queryByRole('status', { name: 'The assistant is working…' })).toBeNull();
+    await push('tool-call', { callId: 'r1', name: 'flows_list', title: 'Lists', args: {}, class: 'read' });
+    // a running tool row is itself the sign of work
+    expect(screen.queryByRole('status', { name: 'The assistant is working…' })).toBeNull();
+    await push('tool-result', { callId: 'r1', isError: false, text: 'ok', truncated: false });
+    expect(await screen.findByRole('status', { name: 'The assistant is working…' })).toBeTruthy();
+    await push('done', { status: 'completed' });
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'The assistant is working…' })).toBeNull());
+  });
+
+  it('copies the Markdown source of an answer and says Copied, but not while it streams', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    mount();
+    await sendTurn();
+    await push('text', { messageId: 'm1', delta: 'See **bold** text' });
+    await screen.findByText('bold');
+    expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
+    // the answer is complete once something else follows it
+    await push('tool-call', { callId: 'r1', name: 'flows_list', title: 'Lists', args: {}, class: 'read' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy' }));
+    expect(writeText).toHaveBeenCalledWith('See **bold** text');
+    expect(await screen.findByText('Copied')).toBeTruthy();
+  });
+
+  it('follows the end of the conversation only while the person is near it, and offers a jump when they scrolled up', async () => {
+    mount();
+    await sendTurn();
+    const area = measure(100);
+    fireEvent.scroll(area);
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull();
+    await push('text', { messageId: 'm1', delta: 'More' });
+    const pill = await screen.findByRole('button', { name: 'New messages' });
+    expect(area.scrollTop).toBe(100);
+    fireEvent.click(pill);
+    expect(area.scrollTop).toBe(1000);
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull();
+    // near the end: it follows, no pill
+    measure(560);
+    fireEvent.scroll(area);
+    await push('text', { messageId: 'm1', delta: ' again' });
+    await screen.findByText('More again');
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull();
+    expect(area.scrollTop).toBe(1000);
+  });
+
+  it('jumps to the end when the person sends, also after scrolling up', async () => {
+    mount();
+    await sendTurn();
+    const area = measure(100);
+    fireEvent.scroll(area);
+    await push('done', { status: 'completed' });
+    await type('Again');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(bodies('POST', /\/messages$/)).toHaveLength(2));
+    expect(area.scrollTop).toBe(1000);
+  });
+});
+
+describe('the panel: tool rows', () => {
+  it('titles a row with the tool’s name and puts the description inside the opened row, with the arguments as a list', async () => {
+    mount();
+    await sendTurn();
+    await push('tool-call', { callId: 'r1', name: 'flows_list', title: 'Lists the flows', args: { q: 'inv', filter: { status: 'failed' } }, class: 'read' });
+    const row = await screen.findByRole('button', { name: /flows_list/ });
+    expect(within(row).getByText('flows_list').className).toContain('font-mono');
+    expect(screen.queryByText('Lists the flows')).toBeNull();
+    fireEvent.click(row);
+    expect(screen.getByText('Lists the flows').className).toContain('text-muted');
+    expect(screen.getByText('q')).toBeTruthy();
+    const block = screen.getByText(/"status": "failed"/);
+    expect(block.closest('pre')).toBeTruthy();
+    expect(block.closest('pre')!.className).toContain('max-h-40');
+    expect(screen.queryByText(/^\{\s*"q"/)).toBeNull();
+  });
+
+  it('shows nothing for empty arguments', async () => {
+    mount();
+    await sendTurn();
+    await push('tool-call', { callId: 'r1', name: 'flows_list', title: 'Lists', args: {}, class: 'read' });
+    fireEvent.click(await screen.findByRole('button', { name: /flows_list/ }));
+    expect(screen.queryByText('Arguments')).toBeNull();
+  });
+
+  it('shows a call that waits for approval as the card only, without a row above it', async () => {
+    mount();
+    await sendTurn('Change it');
+    await push('tool-call', CALL);
+    await push('approval', APPROVAL);
+    await screen.findByRole('group', { name: /Approval/ });
+    expect(screen.queryByRole('button', { name: /t_change.*Waiting for you/ })).toBeNull();
+    expect(screen.queryByText('Waiting for you')).toBeNull();
   });
 });

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ErrorState, Spinner, useApi, useAsync, useConsole, type ConsoleExtensionContext } from '@qodalis/console-kit';
 import Composer from './Composer';
 import EmptyState from './EmptyState';
-import { HistoryIcon, PlusIcon } from './icons';
+import { ArrowDownIcon, HistoryIcon, PlusIcon } from './icons';
+import { useFollowEnd } from './useFollowEnd';
 import MessageList from './MessageList';
 import { createConversation, errorMessage, getStatus, listConversations, withMessage, type Attachment, type MessageContext, type Status } from './api';
 import { useConversation } from './useConversation';
@@ -100,6 +101,7 @@ export default function AssistantPanel() {
   }, [key]);
   const conversation = useConversation(active, { onChanged: () => context.reloadPage?.(), onMissing: () => choose(null) });
   const { view } = conversation;
+  const follow = useFollowEnd(view.items);
   const [noticeSeen, setNoticeSeen] = useState(() => readActive(noticeKey(context.user.id)) === '1');
   const acknowledge = () => {
     writeActive(noticeKey(context.user.id), '1');
@@ -120,6 +122,7 @@ export default function AssistantPanel() {
   async function send(text: string, attachments: Attachment[]): Promise<boolean> {
     setSendError(null);
     setSending(true);
+    follow.jump();
     try {
       let id = active;
       if (!id) {
@@ -172,7 +175,8 @@ export default function AssistantPanel() {
           <button type="button" onClick={acknowledge} className="rounded bg-control-hover px-2 py-1 text-text hover:bg-border">{t('notice.ok')}</button>
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1">
+      <div ref={follow.area} onScroll={follow.onScroll} data-testid="ai-scroll" className="h-full overflow-y-auto">
         {conversation.loading && <div className="flex justify-center p-4"><Spinner /></div>}
         {conversation.loadError != null && <div className="p-3"><ErrorState title={errorMessage(conversation.loadError)} onRetry={() => { void conversation.reload(); }} /></div>}
         {view.items.length === 0 && !conversation.loading && conversation.loadError == null && (
@@ -180,6 +184,7 @@ export default function AssistantPanel() {
         )}
         <MessageList
           view={view}
+          autoScroll={false}
           capabilities={server.assistant?.capabilities}
           onDecide={(approval, decision) => conversation.decide(approval, decision)}
         />
@@ -192,6 +197,12 @@ export default function AssistantPanel() {
         )}
         {view.error?.code === 'limit' && <p role="status" className="px-3 pb-3 text-xs text-muted">{view.error.message || t('limit')}</p>}
         {refusal && <p role="alert" className="px-3 pb-3 text-xs text-error break-words">{refusal.message || t('error.generic')}</p>}
+      </div>
+      {follow.behind && (
+        <button type="button" onClick={follow.jump} className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs text-text shadow-lg hover:bg-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          {t('newMessages')}<ArrowDownIcon width={12} height={12} />
+        </button>
+      )}
       </div>
       {left !== null && left < BUDGET_WARNING && <p role="status" className="shrink-0 border-t border-border px-3 py-1 text-xs text-warning">{t('budget.left', { percent: left })}</p>}
       {sendError && <p role="alert" className="shrink-0 px-3 py-1 text-xs text-error break-words">{sendError}</p>}

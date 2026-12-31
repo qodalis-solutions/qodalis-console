@@ -100,5 +100,9 @@ const ko = {
   "starter.failed": "최근에 실패한 것을 보여 줘",
   "starter.settings": "여기서 어떤 설정을 바꿀 수 있나요?",
   "starter.page": "이 {kind}을(를) 설명해 줘",
+  "copy": "복사",
+  "copied": "복사됨",
+  "working": "어시스턴트가 작업 중입니다…",
+  "newMessages": "새 메시지",
 };
 export default ko;

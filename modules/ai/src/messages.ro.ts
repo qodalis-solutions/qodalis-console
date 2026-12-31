@@ -100,5 +100,9 @@ const ro = {
   "starter.failed": "Arată-mi ce a eșuat recent",
   "starter.settings": "Ce setări pot schimba aici?",
   "starter.page": "Explică acest {kind}",
+  "copy": "Copiază",
+  "copied": "Copiat",
+  "working": "Asistentul lucrează…",
+  "newMessages": "Mesaje noi",
 };
 export default ro;

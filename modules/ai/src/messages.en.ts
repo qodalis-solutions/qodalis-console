@@ -100,5 +100,9 @@ const en = {
   "starter.failed": "Show me what failed recently",
   "starter.settings": "Which settings can I change here?",
   "starter.page": "Explain this {kind}",
+  "copy": "Copy",
+  "copied": "Copied",
+  "working": "The assistant is working…",
+  "newMessages": "New messages",
 };
 export default en;

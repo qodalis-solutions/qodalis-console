@@ -100,5 +100,9 @@ const de = {
   "starter.failed": "Zeig mir, was zuletzt fehlgeschlagen ist",
   "starter.settings": "Welche Einstellungen kann ich hier ändern?",
   "starter.page": "Erkläre diesen Eintrag: {kind}",
+  "copy": "Kopieren",
+  "copied": "Kopiert",
+  "working": "Der Assistent arbeitet …",
+  "newMessages": "Neue Nachrichten",
 };
 export default de;
