@@ -149,6 +149,7 @@ export default {
   'sentence.then.other': "сделать что-то",
   'editor.noActionYet': "Кнопок без действия: {count}. Они показываются отключёнными.",
   'canvas.noActionYet': "пока без действия",
+  'texts.publishNow': "Опубликовать сейчас",
   'texts.savedScheduled': "«{name}» сохранён. Сайт обновится через несколько секунд.",
   'texts.savedRateLimited': "«{name}» сохранён. Слишком много изменений за короткое время: посетители увидят его позже или после следующей публикации.",
   'nav.packs': "Блоки плагинов",

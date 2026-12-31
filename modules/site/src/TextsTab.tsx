@@ -5,6 +5,7 @@ import { useI18n } from './i18n';
 import { ListTable, ListToolbar, NameCell, Screen } from './layout';
 import type { TabProps } from './SitePanel';
 import { errorBody } from './api';
+import PublishDialog from './PublishDialog';
 import { deleteText, getTexts, setText, usedByNames, type SiteText } from './textsApi';
 import { MAX_TEXTS, MAX_TEXT_LENGTH, MAX_TEXT_NAME, nameProblem, valueProblem } from './textsView';
 import { ACTIONS_COL, BUTTON, INPUT, PRIMARY_BUTTON, RowActions, TEXTAREA, Trunc } from './ui';
@@ -13,7 +14,7 @@ import { ACTIONS_COL, BUTTON, INPUT, PRIMARY_BUTTON, RowActions, TEXTAREA, Trunc
  * Content → Texts: the site's named texts (an opening hours line, a phone number, a banner sentence). Any text field of a block can show one ("Use a site text"), so a sentence is
  * written once and changed here for every page. Needs `site:read`; add, change and remove need `site:edit`. Paged, the pager in the address.
  */
-export default function TextsTab({ site, can }: TabProps) {
+export default function TextsTab({ site, info, can, status, reloadSite }: TabProps) {
   const { t } = useI18n();
   const api = useApi();
   const { notify } = useConsole();
@@ -23,6 +24,9 @@ export default function TextsTab({ site, can }: TabProps) {
   const list = useAsync(() => getTexts(api, site.id, { page: paging.page + 1, size: paging.pageSize }), [api, site.id, paging.page, paging.pageSize]);
   useClampPage(paging, list.data?.total);
   const [target, setTarget] = useState<{ text: SiteText | null } | null>(null);
+  /** The name of the text just saved that visitors will only see after a publish, with the publish dialog it offers. */
+  const [awaiting, setAwaiting] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
 
   const removeNow = async (text: SiteText, force: boolean) => {
     await deleteText(api, site.id, text.name, force);
@@ -122,9 +126,26 @@ export default function TextsTab({ site, can }: TabProps) {
           onClose={() => setTarget(null)}
           onSaved={saved => {
             setTarget(null);
-            notify(savedNotice(saved, t), 'success');
+            // Live after a publish (the server could not or need not rebuild): a line with Publish now stays until it is done; the others say it in a notice
+            if (needsPublish(saved)) setAwaiting(saved.name); else { setAwaiting(null); notify(savedNotice(saved, t), 'success'); }
             void list.refresh();
           }}
+        />
+      )}
+      {awaiting && (
+        <div role="status" data-testid="texts-publish-needed" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-control px-3 py-2 text-sm text-text">
+          <span>{t('site.texts.savedPublishNeeded', { name: awaiting })}</span>
+          {can.publish && status.pages && <button type="button" className={BUTTON} onClick={() => setPublishing(true)}>{t('site.texts.publishNow')}</button>}
+        </div>
+      )}
+      {publishing && status.pages && (
+        <PublishDialog
+          site={site}
+          info={info}
+          pages={status.pages}
+          version={status.version}
+          onClose={() => setPublishing(false)}
+          onPublished={() => { setPublishing(false); setAwaiting(null); reloadSite(); }}
         />
       )}
       {dialog}
@@ -132,10 +153,13 @@ export default function TextsTab({ site, can }: TabProps) {
   );
 }
 
+/** Visitors see a saved text only after a publish: the server says `publish_needed`, or (a server that cannot build the site) `render_on_client`. */
+export const needsPublish = (saved: { live?: boolean; reason?: string }): boolean => saved.live === false && (saved.reason === 'publish_needed' || saved.reason === 'render_on_client');
+
 /** What a saved text says about the live site: live at once, live after the next publish, or (an older server) just saved. */
 export function savedNotice(saved: { name: string; rebuilt: boolean; live?: boolean; reason?: string }, t: (key: never, params?: Record<string, string>) => string): string {
   const say = t as (key: string, params?: Record<string, string>) => string;
-  if (saved.live === false && saved.reason === 'publish_needed') return say('site.texts.savedPublishNeeded', { name: saved.name });
+  if (needsPublish(saved)) return say('site.texts.savedPublishNeeded', { name: saved.name });
   if (saved.live === false && saved.reason === 'scheduled') return say('site.texts.savedScheduled', { name: saved.name });
   if (saved.live === false && saved.reason === 'rate_limited') return say('site.texts.savedRateLimited', { name: saved.name });
   if (saved.live === true || saved.rebuilt) return say('site.texts.savedLive', { name: saved.name });

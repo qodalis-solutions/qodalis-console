@@ -153,6 +153,7 @@ export default {
   'sentence.then.other': "do something",
   'editor.noActionYet': "Buttons with no action yet: {count}. They are shown disabled.",
   'canvas.noActionYet': "no action yet",
+  'texts.publishNow': "Publish now",
   'texts.savedScheduled': "Saved \"{name}\". The live site updates in a few seconds.",
   'texts.savedRateLimited': "Saved \"{name}\". Too many changes in a short time: visitors see it later or after the next publish.",
   'nav.packs': "Plugin blocks",

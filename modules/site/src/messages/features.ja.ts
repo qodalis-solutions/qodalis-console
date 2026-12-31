@@ -149,6 +149,7 @@ export default {
   'sentence.then.other': "何かを実行する",
   'editor.noActionYet': "まだアクションのないボタン：{count}件。無効状態で表示されます。",
   'canvas.noActionYet': "アクション未設定",
+  'texts.publishNow': "今すぐ公開",
   'texts.savedScheduled': "「{name}」を保存しました。公開中のサイトは数秒で更新されます。",
   'texts.savedRateLimited': "「{name}」を保存しました。短時間の変更が多すぎます。訪問者には後ほど、または次回の公開後に表示されます。",
   'nav.packs': "プラグインのブロック",

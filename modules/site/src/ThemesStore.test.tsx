@@ -151,6 +151,13 @@ describe('store themes that are installed', () => {
     await waitFor(() => expect(within(dialog).getByTestId('trust-state').dataset.state).toBe('admin'));
   });
 
+  it('sends the integrity of the theme on screen with the trust decision, when the item has one', async () => {
+    const { site, dialog } = await details({ themes: [scripted({ integrity: 'sha512-abc' })] });
+    fireEvent.click(await within(dialog).findByRole('switch', { name: 'Trust this theme’s scripts' }));
+    fireEvent.click(within((await screen.findAllByRole('dialog')).pop()!).getByRole('button', { name: 'Trust scripts' }));
+    await waitFor(() => expect(calls(site, 'POST', '/themes/neon/trust')[0]?.body).toEqual({ trusted: true, version: '2.0.0', integrity: 'sha512-abc' }));
+  });
+
   it('sends nothing when the confirmation is cancelled', async () => {
     const { site, dialog } = await details({ themes: [scripted()] });
     fireEvent.click(await within(dialog).findByRole('switch', { name: 'Trust this theme’s scripts' }));

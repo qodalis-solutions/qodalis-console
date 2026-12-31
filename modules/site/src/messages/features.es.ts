@@ -149,6 +149,7 @@ export default {
   'sentence.then.other': "hacer algo",
   'editor.noActionYet': "Botones sin acción todavía: {count}. Se muestran desactivados.",
   'canvas.noActionYet': "aún sin acción",
+  'texts.publishNow': "Publicar ahora",
   'texts.savedScheduled': "Se guardó «{name}». El sitio en vivo se actualiza en unos segundos.",
   'texts.savedRateLimited': "Se guardó «{name}». Demasiados cambios en poco tiempo: los visitantes lo verán más tarde o tras la próxima publicación.",
   'nav.packs': "Bloques de plugins",

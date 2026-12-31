@@ -149,6 +149,7 @@ export default {
   'sentence.then.other': "执行操作",
   'editor.noActionYet': "尚无操作的按钮：{count} 个。将以禁用状态显示。",
   'canvas.noActionYet': "尚无操作",
+  'texts.publishNow': "立即发布",
   'texts.savedScheduled': "“{name}”已保存。线上网站将在几秒内更新。",
   'texts.savedRateLimited': "“{name}”已保存。短时间内更改过多：访客稍后或在下次发布后才会看到。",
   'nav.packs': "插件区块",

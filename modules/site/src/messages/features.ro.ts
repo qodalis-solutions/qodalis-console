@@ -149,6 +149,7 @@ export default {
   'sentence.then.other': "fă ceva",
   'editor.noActionYet': "Butoane încă fără acțiune: {count}. Sunt afișate dezactivate.",
   'canvas.noActionYet': "încă fără acțiune",
+  'texts.publishNow': "Publică acum",
   'texts.savedScheduled': "„{name}” este salvat. Site-ul live se actualizează în câteva secunde.",
   'texts.savedRateLimited': "„{name}” este salvat. Prea multe modificări într-un timp scurt: vizitatorii îl văd mai târziu sau după următoarea publicare.",
   'nav.packs': "Blocuri din pluginuri",

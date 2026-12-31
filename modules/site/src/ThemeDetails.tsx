@@ -186,7 +186,7 @@ function TrustSection({ theme, onChanged }: { theme: ThemeDetail; onChanged: () 
     if (!ok) return;
     setBusy(true);
     try {
-      const done = await setThemeTrust(api, theme.id, { trusted: on, version: theme.version });
+      const done = await setThemeTrust(api, theme.id, { trusted: on, version: theme.version, ...(theme.integrity ? { integrity: theme.integrity } : {}) });
       setAnswer({ ...theme, ...done });
       notify(t(on ? 'site.store.trust.done' : 'site.store.trust.undone', { name: theme.name }), 'success');
       onChanged();

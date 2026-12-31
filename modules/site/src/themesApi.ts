@@ -29,6 +29,8 @@ export interface ThemeItem {
   update?: { version: string } | null;
   /** Whether the theme's scripts are trusted (run without the sandbox): always for a bundled theme. */
   trusted?: boolean;
+  /** The integrity of the installed package (`sha512-…`), sent back with a trust decision; absent on an older server. */
+  integrity?: string;
   /** The Plugin store package of a store theme. */
   package?: string;
   /** Who vouches for the scripts: all fields may be missing on an older server. `givenBy` says who decided (`store` or `admin`). */
@@ -255,4 +257,4 @@ export const installStoreTheme = (api: ExtensionApi, input: { name: string; vers
 /** `POST /themes/{id}/update`: `{ updated: false, version }` when nothing is newer, else the updated theme. */
 export const updateStoreTheme = (api: ExtensionApi, id: string) => api.post<ThemeItem | { updated: false; version: string }>(`${API}/themes/${enc(id)}/update`, {});
 /** `POST /themes/{id}/trust` (`site:admin`): the administrator vouches for the scripts of an installed theme, or takes it back. `version` is the version looked at (409 `theme_changed` when it moved on; 409 `theme_builtin` for a bundled theme). */
-export const setThemeTrust = (api: ExtensionApi, id: string, input: { trusted: boolean; version: string }) => api.post<ThemeItem>(`${API}/themes/${enc(id)}/trust`, input);
+export const setThemeTrust = (api: ExtensionApi, id: string, input: { trusted: boolean; version: string; integrity?: string }) => api.post<ThemeItem>(`${API}/themes/${enc(id)}/trust`, input);

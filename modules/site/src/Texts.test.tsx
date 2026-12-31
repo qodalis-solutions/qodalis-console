@@ -176,3 +176,43 @@ describe('"Use a site text" in the block inspector', () => {
     expect((await screen.findByTestId('bound-value')).textContent).toBe('Welcome in');
   });
 });
+
+describe('what a saved text says about the live site', () => {
+  const save = async (fake: TextsFake, permissions = ALL) => {
+    const ctx = await open(fake, '/s1?tab=texts', permissions);
+    fireEvent.click(await screen.findByRole('button', { name: 'phone' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Text'), { target: { value: '+1 555' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save text' }));
+    await waitFor(() => expect(fake.texts.phone).toBe('+1 555'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    return ctx;
+  };
+  const notices = (ctx: Awaited<ReturnType<typeof open>>) => ctx.fake.state.notices.map((n: { message: string }) => n.message);
+
+  it('scheduled and rate_limited say so in a notice', async () => {
+    const a = await save({ texts: { phone: '+1' }, saved: { live: false, reason: 'scheduled' } });
+    expect(notices(a)).toContain('Saved "phone". The live site updates in a few seconds.');
+    expect(screen.queryByTestId('texts-publish-needed')).toBeNull();
+    unmountSite();
+    const b = await save({ texts: { phone: '+1' }, saved: { live: false, reason: 'rate_limited' } });
+    expect(notices(b).join()).toContain('Too many changes in a short time');
+  });
+
+  it.each(['publish_needed', 'render_on_client'])('%s: says visitors see it after the next publish, with Publish now that opens the publish dialog', async reason => {
+    const ctx = await save({ texts: { phone: '+1' }, saved: { live: false, reason } });
+    const line = await screen.findByTestId('texts-publish-needed');
+    expect(line.textContent).toContain('Saved "phone". Visitors see it after the next publish.');
+    expect(notices(ctx)).toEqual([]);
+    fireEvent.click(within(line).getByRole('button', { name: 'Publish now' }));
+    expect(await screen.findByRole('dialog', { name: 'Publish site' })).toBeTruthy();
+  });
+
+  it('offers no Publish now without site:publish, and a live rebuild says it is live', async () => {
+    await save({ texts: { phone: '+1' }, saved: { live: false, reason: 'render_on_client' } }, ['site:read', 'site:edit']);
+    expect((await screen.findByTestId('texts-publish-needed')).querySelector('button')).toBeNull();
+    unmountSite();
+    const live = await save({ texts: { phone: '+1' }, rebuilt: true, saved: { live: true } });
+    expect(notices(live).join()).toContain('live');
+  });
+});

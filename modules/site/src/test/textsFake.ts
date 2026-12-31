@@ -8,6 +8,8 @@ export interface TextsFake {
   calls?: Array<{ method: string; route: string; body: unknown }>;
   /** What the next PUT answers `rebuilt` (a live site shows the text). */
   rebuilt?: boolean;
+  /** What the PUT adds to its answer (`live`, `reason`), as a server that cannot rebuild or is busy would. */
+  saved?: { live?: boolean; reason?: string };
   /** Where each text is shown (`usedBy` of the list items); a DELETE without `?force=1` of a used one answers 409 `text_in_use`. */
   usedBy?: Record<string, Array<{ pageId?: string; pageTitle?: string; partId?: string; partName?: string }>>;
   /** The query of the last DELETE. */
@@ -31,7 +33,7 @@ export function textsOverride(fake: TextsFake) {
         const value = (body as { value: string }).value;
         const changed = fake.texts[name] !== value;
         fake.texts[name] = value;
-        return json({ name, value, changed, rebuilt: !!fake.rebuilt && changed });
+        return json({ name, value, changed, rebuilt: !!fake.rebuilt && changed, ...(fake.saved ?? {}) });
       }
       if (method === 'DELETE') {
         fake.query = query.toString() || undefined;
