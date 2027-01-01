@@ -164,7 +164,7 @@ export const statsMessages = {
     "stats.title": "Flow-Übersicht",
     "stats.subtitle": "Sind die Flows gesund, was läuft gerade, was schlägt fehl, was ist langsam",
     "stats.back": "Flows",
-    "stats.gone": "Dieser Ablauf existiert nicht mehr",
+    "stats.gone": "Dieser Flow existiert nicht mehr",
     "stats.goneRuns": "Seine Läufe öffnen",
     "stats.range": "Zeitraum",
     "stats.range.1h": "1 Stunde",
