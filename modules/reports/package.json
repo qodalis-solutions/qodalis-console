@@ -1,6 +1,6 @@
 {
   "name": "@qodalis/console-module-reports",
-  "version": "3.6.0",
+  "version": "3.6.1",
   "description": "Reports page of Qodalis Console, the web interface of a Qodalis server: define a report once (datasets, parameters, charts, stats, tables), view it, export it and schedule it. A Console extension the servers' reports plugins embed",
   "license": "MIT",
   "private": false,
@@ -30,7 +30,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@qodalis/console-kit": "3.6.0"
+    "@qodalis/console-kit": "3.6.1"
   },
   "qodalis": {
     "serverPackages": {
