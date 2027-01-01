@@ -156,9 +156,12 @@ CI builds with Node.js 22.
 | `npm run build` | Type-check and build into `dist/` |
 | `npm test` | Tests (Vitest, Testing Library, jsdom), including the check that components use only theme tokens and the tests of `tools/release-notes.js` |
 | `npm run lint` | ESLint |
+| `npm run check:sizes` | After `npm run build` and the module builds: checks the gzip size of the entry, terminal, language and runtime chunks and of every module against `tools/size-budgets.json` (CI runs it) |
 | `npm run screenshots` | The README screenshots, into `docs/screenshots/` |
 | `npm run preview` | Serve the production build |
 | `npm run release` | Fast-forward `main` to `develop` (see Releases) |
+
+A size over budget fails CI with the file and the excess; raise its budget in `tools/size-budgets.json` only on purpose, in the PR that needs it. A new module needs a budget entry, and no module may bundle React DOM or CodeMirror (the Console's shared runtime provides them).
 
 The portal and the kit are workspaces: `npm test -w portal`, `npm run build -w portal`, `npm run build -w kit`. The app is built for the base path `/qd/admin/`. More, including how the servers pick up the Console and how the screenshots are made: [docs/development.md](docs/development.md). Adding a language: [docs/languages.md](docs/languages.md).
 

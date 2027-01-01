@@ -1,0 +1,41 @@
+{
+  "_comment": "Budgets in gzip bytes (level 9), checked by tools/check-sizes.mjs against a built tree. Raise one on purpose, in the PR that needs it, and say why in the PR.",
+  "entry": { "budget": 190000 },
+  "chunks": [
+    { "name": "terminal", "pattern": "^assets/useConsoleCli-[^/]+\\.js$", "budget": 280000, "notStaticImportOfEntry": true },
+    { "name": "runtime", "pattern": "^assets/provide-[^/]+\\.js$", "budget": 30000 }
+  ],
+  "languages": {
+    "pattern": "^assets/_virtual_qd-messages-<lang>-[^/]+\\.js$",
+    "budget": 50000,
+    "locales": "kit/src/i18n/locales.ts",
+    "sourceLocale": "en"
+  },
+  "modules": {
+    "files": ["extension.css", "extension.js"],
+    "forbiddenMarkers": [
+      "__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED",
+      "ReactCurrentDispatcher",
+      "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+      "EditorView"
+    ],
+    "budgets": {
+      "ai": 37000,
+      "audit": 21000,
+      "content": 56000,
+      "data-explorer": 203000,
+      "databases": 26000,
+      "docker": 228000,
+      "filesystem": 102000,
+      "flows": 284000,
+      "jobs": 102000,
+      "messaging": 46000,
+      "reports": 95000,
+      "site": 900000,
+      "tasks": 101000,
+      "tokens": 20000,
+      "users": 34000,
+      "weather": 12000
+    }
+  }
+}

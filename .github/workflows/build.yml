@@ -51,3 +51,6 @@ jobs:
       # The kit's own tests run with the Console's (kit/src); here its package and the example extension
       - name: Build (kit)
         run: npm run build -w kit && npm run build:example -w kit && npm run build -w modules
+      # The built Console and every module stay within tools/size-budgets.json (gzip bytes): entry, terminal, language and runtime chunks, modules without React DOM or CodeMirror
+      - name: Size budgets
+        run: node tools/check-sizes.mjs
