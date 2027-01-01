@@ -353,7 +353,7 @@ scoped: the extension's Tailwind config sets `important: extensionScope('<id>')`
 `EXTENSION_ID_ATTRIBUTE`: `:is(.qd-extension[data-qd-ext="<id>"], .qd-extension:not([data-qd-ext], [data-qd-overlays]))`), the
 Console puts the class and `data-qd-ext="<extension id>"` on every element it mounts an extension, an Overview card
 or a Config editor into, and the kit's overlays render into a body-level element with the same class and id
-(`defineExtension` turns this on and takes the id from the mount's context). Unscoped classes in an extension's
+(`defineExtension` turns this on and takes the id from the module's build, else from the mount's context). Unscoped classes in an extension's
 stylesheet would override the Console's own layout (its responsive grids) on every page once the stylesheet is
 loaded, and the class alone would let one extension's utilities override another's (each stylesheet has the same
 `.hidden` and `sm:table-cell`; the later one wins), so each extension applies only inside its own mounts. Official
@@ -364,9 +364,36 @@ class alone) works as before on this Console, but its own utilities still apply 
 
 ## 3. The kit (`@qodalis/console-kit`)
 
-A workspace of this repo (`kit/`), versioned with the Console, published with it. Extensions bundle
-it (and their own React; `react`/`react-dom` are peer dependencies). The Console imports the same
+A workspace of this repo (`kit/`), versioned with the Console, published with it. The Console imports the same
 components from it, so built-in pages and extensions look the same.
+
+### The shared runtime (Console API 2)
+
+Since 3.7.0 the Console gives React, React DOM and the kit to the modules it loads, once, instead of every module
+bundling its own copy (weather was 257 kB of which 20 kB its own code). The Console builds the registry lazily in its own
+chunk and provides it before the first module's `import()` (`src/runtime/`, awaited by `loadExtension`, which every
+load of a module's entry goes through: pages, panels, Overview cards, palette entries, menu badges, Config editors):
+
+```ts
+globalThis[Symbol.for('qodalis.console.runtime')] = Object.freeze({   // defined once: not writable, not configurable, not enumerable
+    api: 2,
+    kitVersion: '3.7.0',                                               // the Console's (and its kit's) version
+    modules: { 'react': {…}, 'react/jsx-runtime': {…}, 'react-dom': {…}, 'react-dom/client': {…}, '@qodalis/console-kit': {…} },  // frozen shallow copies of the namespaces
+});
+```
+
+A module is built for it with the kit's Vite plugin (`qodalisConsoleRuntime` of `@qodalis/console-kit/vite`, see the kit
+README), which turns those five imports into shims reading the registry; the module's package.json says
+`"qodalis": { "consoleApi": 2 }`. The shims check the registry when the module is loaded: no registry or `api` < 2 is
+*"This page needs Qodalis Console 3.7.0 or newer."*, a Console older than the kit the module was built with is *"This
+page needs Qodalis Console <built with> or newer (this one is <kitVersion>)."*; the extension page shows the message as
+it is (not translated). The rule: **a module needs a Console at least as new as its kit**; a newer Console runs older
+modules. Modules built the old way (their own React and kit, no plugin) keep loading unchanged, with the hosted code
+editor as before, and can run next to runtime modules.
+
+Because one kit now serves the Console's pages and every module at once, the kit holds no per-bundle state that matters:
+the style scope of overlays comes from the React tree (`OverlayScopeContext`, set by each mount), the module's ids from
+its build through `defineExtension` (`scopeIds`), the language from the mount's `KitProvider`.
 
 - `defineExtension(App)`: the `ConsoleExtension` for a React component; mounts a React root with
   the context in a provider and re-renders on theme, language and path changes. `useConsole()`

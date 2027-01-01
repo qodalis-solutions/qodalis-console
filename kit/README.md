@@ -21,6 +21,7 @@ The contract between server, Console and extension is in
 ```bash
 npm install @qodalis/console-kit react react-dom
 npm install -D vite @vitejs/plugin-react tailwindcss@3 postcss autoprefixer
+# an extension's build uses the kit's Vite plugin: import { qodalisConsoleRuntime } from '@qodalis/console-kit/vite'
 ```
 
 ## A page
@@ -124,7 +125,7 @@ With `search: "/?q="` in the registration, the palette offers "Search Billing fo
 
 ### A side panel
 
-Registered with `widgets: ["panel"]`, `panel` adds a button to the Console's menu that opens a column beside every page (full screen on a phone). You write a component; `defineExtension` turns it into `ConsolePanelMount` (`mount(element, context, onClose)`), which the Console runs the way it runs a page: in a React root of the module's own React (a module bundles its own copy, so the Console never renders the module's components in its tree). `useConsole()`, the kit's texts, the theme and the language work inside it; `usePageContext(value)` on your pages tells a panel what the person is looking at (`context.page()`).
+Registered with `widgets: ["panel"]`, `panel` adds a button to the Console's menu that opens a column beside every page (full screen on a phone). You write a component; `defineExtension` turns it into `ConsolePanelMount` (`mount(element, context, onClose)`), which the Console runs the way it runs a page: in a React root of its own (a module built for the runtime shares the Console's React, one built the old way bundles its own copy; either way the Console never renders the module's components in its tree). `useConsole()`, the kit's texts, the theme and the language work inside it; `usePageContext(value)` on your pages tells a panel what the person is looking at (`context.page()`).
 
 ```tsx
 export default defineExtension(Page, {
@@ -607,10 +608,11 @@ is reloaded. With the id, each stylesheet applies only inside its own extension'
 then behaves as before), and does not match the dialogs and menus of a module built with an older kit.
 
 The kit sets the attribute itself, from the id your build put in the CSS, so it cannot disagree with the selector
-whatever id the server registers the module under: add the same id to the bundle in the Vite config,
-`define: { __QD_EXTENSION_IDS__: JSON.stringify(['my-extension']) }` (the official modules read both from one
-place, `modules/vite.module.ts` and `modules/tailwind.module.js`). Without it the kit uses the id the Console mounts the
-module under, which must then equal the one in `extensionScope(...)`.
+whatever id the server registers the module under: pass the same id to the build's plugin (`qodalisConsoleRuntime({ ids:
+['my-extension'] })`, see "Build"; the official modules read both from one place, `modules/vite.module.ts` and
+`modules/tailwind.module.js`). A module built the old way (its own copy of the kit) puts it in the bundle with `define:
+{ __QD_EXTENSION_IDS__: JSON.stringify(['my-extension']) }` instead. Without either the kit uses the id the Console
+mounts the module under, which must then equal the one in `extensionScope(...)`.
 
 The preset maps every color to the Console's theme variables (`bg-surface`, `text-muted`, `border-border`,
 `text-error`, ...), so the page follows the server's color scheme. `@qodalis/console-kit/styles.css`
@@ -618,13 +620,18 @@ holds the classes the kit's components use, for pages that do not run Tailwind.
 
 ## Build
 
+A module is built for the Console's **shared runtime** (Console API 2, Console 3.7.0): the Console provides React, React
+DOM and this kit once, and every module it loads uses them, so `dist/extension.js` holds only your own code and your own
+libraries (the weather page is 28 kB instead of 257 kB).
+
 ```ts
 // vite.config.ts
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { qodalisConsoleRuntime } from '@qodalis/console-kit/vite';
 
 export default defineConfig({
-    plugins: [react()],
+    plugins: [react(), qodalisConsoleRuntime({ ids: ['my-extension'] })],
     define: { 'process.env.NODE_ENV': JSON.stringify('production') },
     build: {
         lib: { entry: 'src/index.tsx', formats: ['es'], fileName: () => 'extension.js', cssFileName: 'extension' },
@@ -633,11 +640,43 @@ export default defineConfig({
 });
 ```
 
-The output (`dist/extension.js`, `dist/extension.css`) is what the plugin serves as `entry` and `styles`. React and
-the kit are bundled in: the extension does not depend on the Console's versions of them. Keep it to these two files
-(`inlineDynamicImports` bundles lazy imports in): the plugin store records and the servers install only `extension.js`
-and `extension.css`, so a chunk next to them would be missing on a server that installed the plugin from the
-plugin store.
+Write your code as before (`import { useState } from 'react'`, `import { defineExtension } from '@qodalis/console-kit'`):
+the plugin replaces `react`, `react/jsx-runtime`, `react-dom`, `react-dom/client` and `@qodalis/console-kit` (also when
+your libraries import them) with small modules that read them from the Console
+(`globalThis[Symbol.for('qodalis.console.runtime')]`, provided by `provideConsoleRuntime` in the Console). Libraries that
+are not React or the kit stay in your bundle. Set `"qodalis": { "consoleApi": 2 }` in the package.json of a module built
+this way, so a server or the plugin store only offers it to a Console that has the runtime.
+
+**Compatibility.** A module needs a Console **at least as new as the kit it was built with** (the kit's API may have
+grown since the Console's copy): on an older Console, or on one before the runtime (before 3.7.0), the page says *"This
+page needs Qodalis Console 3.7.0 or newer."* or *"This page needs Qodalis Console X or newer (this one is Y)."* instead
+of failing in a way nobody can read. The reverse always works: a newer Console runs every module built for an older
+kit, and **a module built the old way keeps working**: one that bundles its own React and kit (drop the plugin, alias or
+depend on the kit as before, with the `define`s above and below) never reads the runtime and runs in the same Console
+next to runtime modules. Only a module built for the runtime needs a Console with it.
+
+Without the plugin, the old build (React and the kit bundled in, independent of the Console's versions):
+
+```ts
+export default defineConfig({
+    plugins: [react()],
+    define: {
+        'process.env.NODE_ENV': JSON.stringify('production'),
+        __QD_EXTENSION_IDS__: JSON.stringify(['my-extension']),
+        // the code editor comes from the Console shell, CodeMirror is not bundled in
+        __QD_HOSTED_EDITOR__: 'true',
+    },
+    build: {
+        lib: { entry: 'src/index.tsx', formats: ['es'], fileName: () => 'extension.js', cssFileName: 'extension' },
+        rollupOptions: { output: { inlineDynamicImports: true } },
+    },
+});
+```
+
+The output (`dist/extension.js`, `dist/extension.css`) is what the plugin serves as `entry` and `styles`. Keep it to
+these two files (`inlineDynamicImports` bundles lazy imports in): the plugin store records and the servers install only
+`extension.js` and `extension.css`, so a chunk next to them would be missing on a server that installed the plugin from
+the plugin store.
 
 A complete example is in [example/](example/) (`npm run build:example -w kit` in this repository).
 

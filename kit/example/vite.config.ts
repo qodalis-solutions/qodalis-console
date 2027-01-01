@@ -1,21 +1,20 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { fileURLToPath } from 'node:url';
+// Outside this repo: import { qodalisConsoleRuntime } from '@qodalis/console-kit/vite';
+import { qodalisConsoleRuntime } from '../src/vite/index.ts';
 
 /**
- * An extension's build: one ES module (React and the kit bundled in) plus its stylesheet. Outside
- * this repo, drop the alias: the kit comes from npm (`@qodalis/console-kit`).
+ * An extension's build for the Console's shared runtime: one ES module holding only the extension's own code (React and
+ * the kit come from the Console) plus its stylesheet. Outside this repo, import the plugin from
+ * `@qodalis/console-kit/vite`.
  */
 export default defineConfig({
-  plugins: [react()],
-  define: {
-    'process.env.NODE_ENV': JSON.stringify('production'),
+  plugins: [
+    react(),
     // The id in tailwind.config.js (`extensionScope('example')`): the kit puts it in `data-qd-ext` at run time
-    __QD_EXTENSION_IDS__: JSON.stringify(['example']),
-  },
-  resolve: {
-    alias: { '@qodalis/console-kit': fileURLToPath(new URL('../src/index.ts', import.meta.url)) },
-  },
+    qodalisConsoleRuntime({ ids: ['example'] }),
+  ],
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   build: {
     lib: { entry: 'src/index.tsx', formats: ['es'], fileName: () => 'extension.js', cssFileName: 'extension' },
     outDir: 'dist',
