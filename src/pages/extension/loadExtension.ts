@@ -1,10 +1,12 @@
 import type { ConsoleExtension } from '@qodalis/console-kit';
+import { ensureRuntime } from '../../runtime/loadRuntime';
 
 /**
  * Imports an extension's entry and returns its `ConsoleExtension` (the default export, or a named `extension`).
- * A retry (`attempt` > 0) asks for a fresh copy: the browser keeps a failed import's result for the same URL.
+ * The shared runtime (React and the kit, for modules built for it) is provided before the import. A retry (`attempt` > 0) asks for a fresh copy: the browser keeps a failed import's result for the same URL.
  */
 export async function loadExtension(entry: string, attempt = 0): Promise<ConsoleExtension> {
+  await ensureRuntime();
   const url = attempt > 0 ? `${entry}${entry.includes('?') ? '&' : '?'}retry=${attempt}` : entry;
   const module = (await import(/* @vite-ignore */ url)) as { default?: unknown; extension?: unknown };
   const extension = (module.default ?? module.extension) as Partial<ConsoleExtension> | undefined;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { overlayRoot } from './overlay';
+import { useOverlayRoot } from './overlay';
 
 interface Props {
   /** Rendered only while the tooltip is open, so it can load what it shows on demand. */
@@ -28,6 +28,7 @@ const GAP = 8;
  * do not clip it.
  */
 export default function Tooltip({ content, children, className = '', openDelay = 200, longPress = 450 }: Props) {
+  const overlay = useOverlayRoot();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
@@ -123,7 +124,7 @@ export default function Tooltip({ content, children, className = '', openDelay =
         >
           {content()}
         </div>,
-        overlayRoot(),
+        overlay,
       )}
     </>
   );

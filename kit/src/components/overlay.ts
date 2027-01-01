@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EXTENSION_ID_ATTRIBUTE, EXTENSION_SCOPE, scopeIdFor } from '../extensionScope';
 
 /**
@@ -13,10 +13,43 @@ let overlayExtension: string | null = null;
 let scopedOverlays: HTMLElement | null = null;
 
 /**
- * Overlays (modals, menus, selects, tooltips) of this copy of the kit go into a body-level element with this class
- * and, when `extensionId` is given, the extension's id attribute, so the extension's styles reach them. The id is the
- * one this bundle's CSS was built for (`scopeIdFor`: the host's id when the bundle carries none); `defineExtension`
- * sets it when it mounts.
+ * The style scope of a mounted extension, given by the tree `defineExtension` mounts: the id the extension's CSS is
+ * scoped to (`null`: the class alone). The kit can be shared (the Console's runtime gives one copy to every module),
+ * so the scope is read from the React tree, not from a variable of the copy: two modules open at once, and the
+ * Console's own pages, each get overlays in their own scope.
+ */
+export const OverlayScopeContext = createContext<{ id: string | null } | null>(null);
+
+const scopedRoots = new Map<string, HTMLElement>();
+
+function scopedRoot(id: string | null): HTMLElement {
+  const key = id ?? '';
+  let root = scopedRoots.get(key);
+  if (!root?.isConnected) {
+    root = document.createElement('div');
+    root.className = EXTENSION_SCOPE;
+    root.dataset.qdOverlays = '';
+    if (id) root.setAttribute(EXTENSION_ID_ATTRIBUTE, id);
+    document.body.appendChild(root);
+    scopedRoots.set(key, root);
+  }
+  return root;
+}
+
+/**
+ * Overlays (modals, menus, selects, tooltips) inside an extension go into a body-level element with the scope class
+ * and the extension's id attribute, so the extension's styles reach them; elsewhere (the Console's own pages) into
+ * `document.body`. Call it at the top of the component that portals (the scope comes from the React tree).
+ */
+export function useOverlayRoot(): HTMLElement {
+  const scope = useContext(OverlayScopeContext);
+  return scope ? scopedRoot(scope.id) : overlayRoot();
+}
+
+/**
+ * Sets the scope of this copy of the kit for every overlay rendered outside an `OverlayScopeContext` (a module built
+ * before the context, with its own copy of the kit, calls it through `defineExtension`). Kept for those modules;
+ * `defineExtension` itself now uses the context.
  */
 export function scopeOverlays(className: string | null, extensionId?: string | null): void {
   overlayScope = className;
@@ -30,8 +63,9 @@ function markOverlays(element: HTMLElement): void {
 }
 
 /**
- * Where overlays are rendered: `document.body`, or inside an extension (`defineExtension`) a body-level element carrying
- * the scope class and the extension's id, so the extension's scoped styles apply to its modals and menus too.
+ * Where overlays are rendered without a scope in the React tree: `document.body`, or (after `scopeOverlays`) a
+ * body-level element carrying the scope class and the extension's id. Components use `useOverlayRoot`, which reads the
+ * tree's scope first.
  */
 export function overlayRoot(): HTMLElement {
   if (!overlayScope) return document.body;

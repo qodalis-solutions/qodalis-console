@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router';
-import { overlayRoot, SkeletonList } from '@qodalis/console-kit';
+import { useOverlayRoot, SkeletonList } from '@qodalis/console-kit';
 import { useNotifications } from '../context/NotificationsContext';
 import { badgeText, isExternalLink } from '../api/notifications';
 import { useI18n } from '../i18n';
@@ -42,6 +42,7 @@ export function BellIcon({ size = 18 }: { size?: number }) {
  * read and follows its link), Mark all read and View all notifications. Hidden on servers without notifications.
  */
 export default function NotificationBell({ compact = false }: { compact?: boolean }) {
+  const overlay = useOverlayRoot();
   const { t, formatRelative } = useI18n();
   const { available, latest, unreadCount, loading, error, markRead, markAllRead } = useNotifications();
   const navigate = useNavigate();
@@ -182,7 +183,7 @@ export default function NotificationBell({ compact = false }: { compact?: boolea
             </Link>
           </div>
         </div>,
-        overlayRoot(),
+        overlay,
       )}
     </>
   );

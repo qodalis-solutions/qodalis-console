@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { useComponentText } from './componentText';
 import Modal from './Modal';
-import { overlayRoot } from './overlay';
+import { useOverlayRoot } from './overlay';
 import { useIsPhone } from './select/useIsPhone';
 
 export interface SidePanelProps {
@@ -32,6 +32,7 @@ export default function SidePanel({ open, onClose, title, children, width = 'md'
 }
 
 function Aside({ onClose, title, width, actions, children }: Omit<SidePanelProps, 'open'> & { width: 'md' | 'lg' }) {
+  const overlay = useOverlayRoot();
   const text = useComponentText();
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
@@ -76,6 +77,6 @@ function Aside({ onClose, title, width, actions, children }: Omit<SidePanelProps
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 text-sm text-text">{children}</div>
       {actions && <div className="px-4 py-3 border-t border-border flex flex-wrap justify-end gap-2">{actions}</div>}
     </aside>,
-    overlayRoot(),
+    overlay,
   );
 }

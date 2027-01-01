@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import MenuPanel, { MENU_SEPARATOR, type DropdownMenuItem, type MenuEntry } from './MenuPanel';
-import { firstEnabled, overlayRoot, useDismiss } from './overlay';
+import { firstEnabled, useOverlayRoot, useDismiss } from './overlay';
 
 export interface ContextMenuProps {
   open: boolean;
@@ -24,6 +24,7 @@ const EDGE = 8;
  * press outside, which put it somewhere else on purpose).
  */
 export default function ContextMenu({ open, point, items, onClose, label }: ContextMenuProps) {
+  const overlay = useOverlayRoot();
   const panel = useRef<HTMLDivElement>(null);
   const [placed, setPlaced] = useState<{ left: number; top: number } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -64,6 +65,6 @@ export default function ContextMenu({ open, point, items, onClose, label }: Cont
       onRun={item => { giveFocusBack(); onClose(); item.onSelect(); }}
       onClose={() => { giveFocusBack(); onClose(); }}
     />,
-    overlayRoot(),
+    overlay,
   );
 }

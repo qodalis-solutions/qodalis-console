@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom';
 import { useComponentText } from './componentText';
 import { focusableIn, trapFocusTarget } from './drawerGestures';
-import { useBodyScrollLock, overlayRoot } from './overlay';
+import { useBodyScrollLock, useOverlayRoot } from './overlay';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
@@ -52,6 +52,7 @@ export default function Modal({
   open, onClose, title, children, actions, size = 'md', closeOnEscape = true, closeOnBackdrop = true, showClose = true,
   initialFocus, description, flush = false,
 }: ModalProps) {
+  const overlay = useOverlayRoot();
   const text = useComponentText();
   const titleId = useId();
   const descriptionId = useId();
@@ -152,6 +153,6 @@ export default function Modal({
         )}
       </div>
     </div>,
-    overlayRoot(),
+    overlay,
   );
 }
