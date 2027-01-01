@@ -1,0 +1,87 @@
+<!-- source: cef861cf59b4274d -->
+<h1>Asistentul AI</h1>
+<p><strong>Asistentul</strong> îi permite unei persoane să spună serverului ce vrea, în limbaj obișnuit: „instalează pluginul weather”, „de ce a eșuat jobul de azi-noapte”, „fă un raport cu sarcinile deschise”. Serverul duce cererea la capăt cu propriile instrumente și comenzi, <strong>în numele acelei persoane</strong>, și întreabă înainte să schimbe ceva.</p>
+<p class="note">Asistentul este un plugin de server (<code ngNonBindable>ai</code>) plus un plugin pentru furnizorul de modele. Există pe serverele Node.js, Python și .NET. Partea din Consolă este inclusă.</p>
+<h2 id="how">Cum funcționează</h2>
+<figure class="diagram" id="ai-how">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Cum este dusă la capăt o cerere către asistent (se derulează lateral pe un ecran îngust)">
+        <svg viewBox="0 0 740 430" role="img" aria-labelledby="ai-how-t ai-how-d" style="min-width: 640px">
+            <title id="ai-how-t">Cum este dusă la capăt o cerere către asistent</title>
+            <desc id="ai-how-d">O persoană scrie o cerere în panoul Consolei sau în terminal. Pluginul ai de pe serverul Qodalis rulează tura: trimite furnizorului de modele conversația și lista instrumentelor pe care persoana le poate folosi, iar modelul răspunde cu text sau cu un apel de instrument. Pluginul rulează apelul cu instrumentele proprii ale serverului, în numele acelei persoane; un apel care schimbă ceva așteaptă mai întâi aprobarea persoanei. Rezultatul se întoarce la model, iar răspunsul ajunge la persoană în flux.</desc>
+            <defs><marker id="ai-how-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="210" y="0" width="320" height="420" rx="6" class="dg-box dg-system"/>
+            <text x="226" y="22" text-anchor="start" class="dg-muted"><tspan x="226" dy="0" class="dg-b">Server Qodalis: Node.js, .NET sau Python</tspan></text>
+            <text x="75" y="44" text-anchor="middle" class="dg-muted"><tspan x="75" dy="0" class="dg-s">Tu</tspan></text>
+            <rect x="0" y="60" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="75" y="84.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Panoul Consolei</tspan><tspan x="75" dy="16" class="dg-s">lângă orice pagină</tspan></text>
+            <rect x="0" y="136" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="75" y="160.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Terminal</tspan><tspan x="75" dy="16" class="dg-s">ai, ai chat</tspan></text>
+            <rect x="230" y="40" width="280" height="136" rx="6" class="dg-box dg-key"/>
+            <text x="370" y="80.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">pluginul ai: rulează tura</tspan><tspan x="370" dy="16" class="dg-s">adaugă instrucțiunile sale, pagina ta</tspan><tspan x="370" dy="16" class="dg-s">și ghidul potrivit cererii tale</tspan><tspan x="370" dy="16" class="dg-s">oferă doar instrumentele permise ție</tspan><tspan x="370" dy="16" class="dg-s">te întreabă înainte de o modificare</tspan></text>
+            <rect x="230" y="260" width="280" height="120" rx="6" class="dg-box "/>
+            <text x="370" y="292.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Instrumentele serverului</tspan><tspan x="370" dy="16" class="dg-s">pluginuri · fluxuri · joburi · rapoarte · date</tspan><tspan x="370" dy="16" class="dg-s">sarcini · site · utilizatori · mesagerie</tspan><tspan x="370" dy="16" class="dg-s">comenzi · shell (când e activat)</tspan><tspan x="370" dy="16" class="dg-s">rulate ca tine, cu permisiunile tale</tspan></text>
+            <rect x="590" y="60" width="150" height="96" rx="6" class="dg-box "/>
+            <text x="665" y="96.5" text-anchor="middle"><tspan x="665" dy="0" class="dg-b">Furnizor de modele</tspan><tspan x="665" dy="16" class="dg-s">Anthropic, OpenAI</tspan><tspan x="665" dy="16" class="dg-s">sau Ollama (local)</tspan></text>
+            <path d="M150,88 L228,88" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M150,164 C192,164 186,124 228,124" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M510,84 L588,84" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M590,132 L512,132" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M330,176 L330,258" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M410,260 L410,178" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <text x="322" y="222" text-anchor="end" class="dg-muted"><tspan x="322" dy="0" class="dg-s">apel de instrument</tspan></text>
+            <text x="418" y="222" text-anchor="start" class="dg-muted"><tspan x="418" dy="0" class="dg-s">rezultat</tspan></text>
+            <text x="665" y="180" text-anchor="middle" class="dg-muted"><tspan x="665" dy="0" class="dg-s">la dus: conversația</tspan><tspan x="665" dy="16" class="dg-s">și lista de instrumente</tspan><tspan x="665" dy="16" class="dg-s">la întors: text sau apel</tspan><tspan x="665" dy="16" class="dg-s">prin pluginul furnizorului</tspan></text>
+            <text x="75" y="216" text-anchor="middle" class="dg-muted"><tspan x="75" dy="0" class="dg-s">Răspunsul și fiecare</tspan><tspan x="75" dy="16" class="dg-s">cerere de aprobare vin</tspan><tspan x="75" dy="16" class="dg-s">înapoi într-un singur flux</tspan></text>
+            <text x="370" y="397" text-anchor="middle" class="dg-muted"><tspan x="370" dy="0" class="dg-s">Un instrument care doar citește rulează imediat.</tspan><tspan x="370" dy="15" class="dg-s">O modificare așteaptă aprobarea ta.</tspan></text>
+        </svg>
+    </div>
+    <figcaption>O tură a asistentului. Browserul și terminalul vorbesc doar cu serverul Qodalis; doar serverul vorbește cu furnizorul de modele.</figcaption>
+</figure>
+<ol>
+    <li><strong>Tu ceri.</strong> Panoul sau comanda <code ngNonBindable>ai</code> trimite cererea ta serverului.</li>
+    <li><strong>Pluginul pregătește tura.</strong> Adaugă instrucțiunile sale, pagina pe care te afli și partea din ghidul său care se potrivește cererii, apoi alege instrumentele pe care ai permisiunea să le folosești.</li>
+    <li><strong>Modelul hotărăște.</strong> Modelul furnizorului răspunde cu text sau cere un instrument.</li>
+    <li><strong>Serverul rulează instrumentul, ca tine.</strong> Un instrument care doar citește rulează imediat. Unul care schimbă ceva arată ce va face și așteaptă răspunsul tău. Vezi <a routerLink="/docs/assistant/approvals-and-tools">Aprobări, shell și instrumente</a>.</li>
+    <li><strong>Rezultatul se întoarce la model</strong>, iar pașii 3–5 se repetă până când modelul are un răspuns. Vezi fiecare pas pe măsură ce se petrece și poți opri tura oricând.</li>
+</ol>
+<h2 id="where">Unde se află</h2>
+<ul>
+    <li><strong>Panoul:</strong> butonul <strong>Asistent</strong> din meniu, sau <code ngNonBindable>Mod+J</code>, deschide o coloană lângă orice pagină (pe tot ecranul, pe telefon). Vezi <a routerLink="/docs/assistant/using">Folosirea asistentului în Console</a>.</li>
+    <li><strong>Pagina:</strong> <strong>Activitatea asistentului</strong> (<code ngNonBindable>/x/ai</code>) are <strong>Istoric</strong> (conversațiile tale, cu căutare) și <strong>Utilizare</strong> (tokeni pe zi și pe model).</li>
+    <li><strong>Terminalul:</strong> comanda <code ngNonBindable>ai</code> din Qodalis CLI. Vezi <a routerLink="/docs/assistant/terminal">Asistentul în terminal</a>.</li>
+    <li><strong>API-ul REST:</strong> <code ngNonBindable>/api/v1/qd/ai</code>.</li>
+</ul>
+<p>Panoul și pagina sunt ascunse pentru o persoană fără <code ngNonBindable>ai:use</code> și când serverul nu are pluginul <code ngNonBindable>ai</code>. Pentru a configura asistentul, vezi <a routerLink="/docs/assistant/setting-up">Configurarea asistentului</a>.</p>
+<h2 id="can-do">Cu ce poate lucra</h2>
+<p>Asistentul folosește aceleași instrumente și comenzi ca restul serverului, deci lucrează cu ce are voie să folosească persoana. Vine cu un ghid pentru fiecare domeniu și citește înainte să scrie.</p>
+<table>
+    <thead>
+        <tr><th>Domeniu</th><th>Exemple</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Pluginuri</td><td>Listare, instalare, actualizare, configurare și repornire</td></tr>
+        <tr><td>Fluxuri</td><td>Citirea și verificarea unui flux, salvarea unei ciorne, o rulare de test, publicarea</td></tr>
+        <tr><td>Joburi</td><td>Listarea joburilor și a rulărilor, crearea unui job (dezactivat), testare, activare</td></tr>
+        <tr><td>Rapoarte</td><td>Previzualizarea unui raport, salvarea, programarea</td></tr>
+        <tr><td>Date</td><td>Explorarea unei surse de date și rularea de interogări (o citire rulează, o modificare întreabă)</td></tr>
+        <tr><td>Sarcini și mesagerie</td><td>Proiecte și sarcini, șabloane, previzualizări, mesaje</td></tr>
+        <tr><td>Comenzi</td><td>Orice comandă de server pe care persoana are voie să o ruleze</td></tr>
+        <tr><td>Shell</td><td>Doar când administratorul l-a activat (vezi <a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">shell-ul</a>)</td></tr>
+        <tr><td>Conexiuni și secrete</td><td>Listarea și modificarea conexiunilor; o valoare secretă nu este niciodată arătată asistentului</td></tr>
+        <tr><td>Utilizatori</td><td>Doar citire: listarea și vizualizarea utilizatorilor, listarea grupurilor</td></tr>
+        <tr><td>Constructor de site-uri</td><td>Site-uri, pagini și blocuri, teme, meniuri, formulare și trimiterile lor, modul de mentenanță. Publicarea unui site și setarea unui script de site cer întotdeauna aprobare</td></tr>
+    </tbody>
+</table>
+<p>Creează lucrurile nepublicate și dezactivate, le verifică cu instrumente care nu schimbă nimic și publică, activează sau programează doar când i-o ceri.</p>
+<h2 id="leaves">Ce iese de pe server</h2>
+<p>Conversația și <strong>rezultatele instrumentelor</strong> pleacă de pe server către furnizorul de modele ales de administrator, la adresa conexiunii lui. Atașamentele pleacă și ele. Instrucțiunile asistentului fac parte din conversație: ele numesc serverul, versiunea lui și pluginurile instalate, numele și limba ta și pagina pe care te afli. O valoare secretă dintr-un rezultat de instrument este scoasă înainte de trimitere.</p>
+<p>Browserul și terminalul vorbesc doar cu serverul Qodalis. Nu vorbesc niciodată cu furnizorul, iar cheia furnizorului rămâne pe server. Cu <strong>Ollama</strong> pe propria ta mașină sau rețea, datele rămân acolo; ajung în altă parte doar dacă îndrepți conexiunea spre un Ollama la distanță sau unul găzduit.</p>
+<p>Ca să ții datele departe de model, exclude instrumentele care le returnează (<a routerLink="/docs/assistant/setting-up" fragment="settings">setarea <code ngNonBindable>exclude</code></a>). Mascarea și regulile de doar-citire ale exploratorului de date se aplică ca pentru orice alt apelant.</p>
+<h2 id="limits">Limite bune de știut</h2>
+<ul>
+    <li>Asistentul este la fel de bun ca modelul lui. Un model local mic se descurcă cu cereri dintr-un singur pas și cu unele scurte, în mai mulți pași. Scrierea unui flux sau a unui raport întreg de la zero poate cere un model mai mare.</li>
+    <li>Se poate înșela. Citește cardul de aprobare înainte să apeși <strong>Rulează</strong>: el arată argumentele reale.</li>
+    <li>Nu își poate schimba setările, limitele sau listele. Un buget oprește o tură înaintea unui apel către model, când este atins.</li>
+    <li>Modelul lui trebuie să accepte instrumente. Formularul de setări spune când nu le acceptă.</li>
+</ul>
+<p>Mai departe: <a routerLink="/docs/assistant/setting-up">configurarea asistentului</a>.</p>

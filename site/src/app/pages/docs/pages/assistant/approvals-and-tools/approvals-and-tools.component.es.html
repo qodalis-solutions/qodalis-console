@@ -1,0 +1,34 @@
+<!-- source: c391a0ab362b5ad5 -->
+<h1>Aprobaciones, shell y herramientas</h1>
+<p>Nada de lo que hace el asistente esquiva las comprobaciones del propio servidor: cada llamada usa las mismas herramientas que el endpoint MCP, con los permisos, los límites, el enmascarado y la auditoría de la persona. Además, una llamada que cambia algo espera a que la persona la apruebe.</p>
+<h2 id="approvals">Aprobaciones</h2>
+<p>Cada llamada tiene una <strong>clase</strong>: <em>lectura</em> (no cambia nada), <em>cambio</em> o <em>destructiva</em> (borra o no se puede deshacer). Para cada llamada, el asistente decide en este orden:</p>
+<ol>
+    <li>Una herramienta de shell (salvo <code ngNonBindable>shell_read</code>): <strong>preguntar</strong>.</li>
+    <li>Una llamada destructiva: <strong>preguntar</strong>.</li>
+    <li>Una herramienta del ajuste <code ngNonBindable>alwaysAsk</code>: <strong>preguntar</strong>.</li>
+    <li>Una llamada de lectura: <strong>ejecutar</strong>.</li>
+    <li>Un cambio que la persona permitió para esta conversación: <strong>ejecutar</strong>.</li>
+    <li>Cualquier otro caso: <strong>preguntar</strong>.</li>
+</ol>
+<p>Una tarjeta de aprobación muestra lo que se va a ejecutar, los argumentos reales (puedes editarlos como formulario o como JSON en el panel de la Console) y una <strong>vista previa</strong> cuando la herramienta puede mostrar lo que haría la llamada (un plan, un diff, el mensaje ya generado). La vista previa es para ti: nunca se envía al modelo. Los botones son:</p>
+<ul>
+    <li><strong>Ejecutar</strong>: ejecuta la llamada una vez, con los argumentos tal como se ven. Si elegiste <strong>Editar argumentos</strong> y los cambiaste, la llamada se ejecuta con tu versión y se avisa al asistente.</li>
+    <li><strong>Permitir siempre en esta conversación</strong>: ejecuta la llamada y permite esa herramienta durante el resto de la conversación. Nunca se ofrece para llamadas destructivas ni para el shell. Una herramienta de <code ngNonBindable>alwaysAsk</code> pregunta siempre: para ella este botón no aparece. (El terminal lo llama "Run, don't ask again".)</li>
+    <li><strong>No ejecutar</strong>: se avisa al asistente de que lo rechazaste, con el motivo si das uno.</li>
+</ul>
+<p>Una aprobación queda ligada a los argumentos exactos. Las aprobaciones y los rechazos se auditan (<code ngNonBindable>ai.approval.approved</code>, <code ngNonBindable>ai.approval.denied</code>); la propia acción la audita su función y queda marcada como hecha mediante el asistente. Las aprobaciones pendientes sobreviven a un reinicio.</p>
+<p>Una consulta de datos se clasifica por sentencia: un <code ngNonBindable>SELECT</code> se ejecuta; un <code ngNonBindable>INSERT</code> o un <code ngNonBindable>UPDATE</code> con condición pregunta; un <code ngNonBindable>DROP</code>, un <code ngNonBindable>DELETE</code> o un <code ngNonBindable>UPDATE</code> sin <code ngNonBindable>WHERE</code>, o varias sentencias a la vez, preguntan siempre.</p>
+<h2 id="shell">El shell</h2>
+<p>El asistente solo puede ejecutar comandos de shell en el servidor cuando se cumplen <strong>las tres</strong> condiciones: el servidor tiene el shell activado, la persona tiene <code ngNonBindable>shell:execute</code> y el ajuste <code ngNonBindable>shell</code> del asistente está activado. Cada comando de shell pide aprobación, muestra la línea de comandos y el directorio de trabajo, y nunca entra en «no volver a preguntar». Un comando no tiene terminal y no puede leer entrada; termina al vencer su tiempo límite (60 segundos, salvo que el asistente pida otro, hasta el máximo del shell). El endpoint MCP ofrece las herramientas de shell solo con su opción <code ngNonBindable>mcp.shell</code>.</p>
+<h2 id="admin">Qué controla el administrador</h2>
+<p><code ngNonBindable>tools</code> y <code ngNonBindable>exclude</code> eligen las herramientas que el asistente puede usar (un <code ngNonBindable>*</code> al final coincide con un prefijo), <code ngNonBindable>alwaysAsk</code> hace que las herramientas pregunten siempre y <code ngNonBindable>shell</code> abre el shell. Los presupuestos (<code ngNonBindable>dailyTokensPerUser</code>, <code ngNonBindable>monthlyTokens</code>) detienen un turno antes de llamar al modelo cuando se alcanzan. El asistente no puede cambiar ninguno de estos ajustes.</p>
+<h2 id="authors">Para autores de plugins</h2>
+<p>Todo lo que un plugin ofrece como comando o como herramienta MCP también está disponible para el asistente. Haz que se comporte bien:</p>
+<ul>
+    <li><strong>Marca los comandos.</strong> Pon <code ngNonBindable>readOnly</code> en un comando (y en sus subcomandos) que solo lista, obtiene, busca o muestra el estado, y <code ngNonBindable>destructive</code> en uno que borra o no se puede deshacer. Sin marca significa <em>cambio</em>. Un subcomando toma la marca de su padre salvo que ponga la suya; un comando no puede ser las dos cosas.</li>
+    <li><strong>Clasifica las herramientas.</strong> Una herramienta con anotaciones toma su clase de ellas (<code ngNonBindable>destructiveHint</code>, <code ngNonBindable>readOnlyHint</code>). Una herramienta cuya clase depende de sus argumentos define <code ngNonBindable>classify(args)</code> y responde <code ngNonBindable>read</code>, <code ngNonBindable>change</code> o <code ngNonBindable>destructive</code>.</li>
+    <li><strong>Añade una vista previa.</strong> <code ngNonBindable>preview(args)</code> es una simulación que no cambia nada y responde con bloques de salida (texto, tabla, clave-valor, código, diff, aviso). Se muestra en la tarjeta de aprobación y nunca se envía al modelo.</li>
+    <li><strong>Mantén los secretos fuera de los resultados.</strong> Los valores secretos se quitan de los resultados de las herramientas antes de guardarlos o enviarlos, pero una herramienta nunca debería devolver uno.</li>
+</ul>
+<p>La parte de la Console (un panel que se queda junto a cada página, el contexto de la página, los eventos en streaming) se describe en <a routerLink="/docs/extensions">extensiones</a>. Cómo usan las personas las aprobaciones: <a routerLink="/docs/assistant/using">El asistente en la Console</a>.</p>

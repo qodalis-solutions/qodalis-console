@@ -1,0 +1,35 @@
+<!-- source: 4eb662aef52c5a4b -->
+<h1>在终端中使用助手</h1>
+<p>Qodalis CLI 有与 Console 相同的助手。插件 <code ngNonBindable>@qodalis/cli-ai</code> 添加了 <code ngNonBindable>ai</code> 命令。它与装有 <code ngNonBindable>ai</code> 插件的 Qodalis 服务器通信；终端从不直接与模型提供方通信。CLI 本身的介绍见 <a href="https://cli.qodalis.com" target="_blank" rel="noopener">cli.qodalis.com</a>。</p>
+<h2 id="install">安装</h2>
+<p>在正在运行的终端中：</p>
+<pre><code ngNonBindable>pkg add ai</code></pre>
+<p>或者 <code ngNonBindable>npm install @qodalis/cli-ai</code>，并把 <code ngNonBindable>aiModule</code> 添加到你自己终端的模块中。</p>
+<p>你需要一个已连接且设置好助手的服务器（<code ngNonBindable>server add</code> 可以连接一个），并在其上拥有权限 <code ngNonBindable>ai:use</code>。命令会与默认服务器通信；<code ngNonBindable>--server &lt;name&gt;</code> 可选择另一个。</p>
+<h2 id="commands">命令</h2>
+<table>
+    <thead>
+        <tr><th>命令</th><th>作用</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai &lt;request&gt;</code></td><td>在新对话中进行一轮；结束时打印对话 id</td></tr>
+        <tr><td><code ngNonBindable>ai chat [--continue &lt;id&gt;]</code></td><td>进行对话：读取一行，运行一轮，如此重复。在提示符处输入空行、按 Ctrl+C 或 Escape 即结束。<code ngNonBindable>--continue</code> 接着已有的对话继续（被中断的对话会重新运行）</td></tr>
+        <tr><td><code ngNonBindable>ai history</code></td><td>你的对话</td></tr>
+        <tr><td><code ngNonBindable>ai show &lt;id&gt;</code></td><td>某个对话的消息</td></tr>
+        <tr><td><code ngNonBindable>ai usage</code></td><td>你按日期统计的令牌用量</td></tr>
+    </tbody>
+</table>
+<pre><code ngNonBindable>ai why did the nightly job fail
+ai chat
+ai chat --continue 7f3c...
+ai history --json</code></pre>
+<p><code ngNonBindable>--json</code> 输出 JSON 结果，便于脚本使用。</p>
+<h2 id="approvals">终端中的审批</h2>
+<p>规则与 Console 相同。当调用需要审批时，终端会显示将要运行的内容及其预览，然后询问 <strong>Run</strong>、<strong>Run, don't ask again</strong>（服务器为该工具提供此项时）或 <strong>No</strong>。有两点不同：</p>
+<ul>
+    <li>在这里不能编辑参数。需要时请使用 Console 面板。</li>
+    <li>没有 <code ngNonBindable>--yes</code>。没有你的回答，任何内容都不会更改。</li>
+</ul>
+<p><strong>Ctrl+C</strong> 会在服务器上停止这一轮。失败的一轮、服务器重启，以及正在等待审批的对话，都会在终端中提示；<code ngNonBindable>ai chat --continue &lt;id&gt;</code> 可以接着继续。对话与 Console 中的相同：在其中一处开始，可以在另一处继续。</p>
+<h2 id="leaves">哪些内容会离开服务器</h2>
+<p>与 Console 相同：对话和工具结果会从服务器发送到管理员选定的提供方。终端只与 Qodalis 服务器通信。见<a routerLink="/docs/assistant/overview" fragment="leaves">哪些内容会离开服务器</a>。</p>

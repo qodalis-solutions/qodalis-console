@@ -1,0 +1,87 @@
+<!-- source: cef861cf59b4274d -->
+<h1>Der KI-Assistent</h1>
+<p>Mit dem <strong>Assistenten</strong> sagt ein Mensch dem Server in einfachen Worten, was er will: „installiere das Weather-Plugin“, „warum ist der Job von gestern Nacht fehlgeschlagen“, „erstelle einen Bericht über offene Aufgaben“. Der Server führt die Anfrage mit seinen eigenen Tools und Befehlen aus, <strong>als diese Person</strong>, und fragt nach, bevor er etwas ändert.</p>
+<p class="note">Der Assistent ist ein Server-Plugin (<code ngNonBindable>ai</code>) plus ein Plugin für den Modellanbieter. Es gibt ihn auf den Servern für Node.js, Python und .NET. Der Teil in der Console ist eingebaut.</p>
+<h2 id="how">So funktioniert es</h2>
+<figure class="diagram" id="ai-how">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Wie eine Anfrage an den Assistenten ausgeführt wird (scrollt auf einem schmalen Bildschirm seitwärts)">
+        <svg viewBox="0 0 740 430" role="img" aria-labelledby="ai-how-t ai-how-d" style="min-width: 640px">
+            <title id="ai-how-t">Wie eine Anfrage an den Assistenten ausgeführt wird</title>
+            <desc id="ai-how-d">Eine Person schreibt eine Anfrage im Console-Panel oder im Terminal. Das Plugin ai auf dem Qodalis-Server führt den Durchgang aus: Es sendet die Unterhaltung und die Liste der Tools, die die Person nutzen darf, an den Modellanbieter, und das Modell antwortet mit Text oder mit einem Tool-Aufruf. Das Plugin führt einen Tool-Aufruf mit den eigenen Tools des Servers aus, als diese Person; ein Aufruf, der etwas ändert, wartet zuerst auf die Freigabe der Person. Das Ergebnis geht zurück an das Modell, und die Antwort wird an die Person gestreamt.</desc>
+            <defs><marker id="ai-how-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="210" y="0" width="320" height="420" rx="6" class="dg-box dg-system"/>
+            <text x="226" y="22" text-anchor="start" class="dg-muted"><tspan x="226" dy="0" class="dg-b">Qodalis-Server: Node.js, .NET oder Python</tspan></text>
+            <text x="75" y="44" text-anchor="middle" class="dg-muted"><tspan x="75" dy="0" class="dg-s">Du</tspan></text>
+            <rect x="0" y="60" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="75" y="84.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Console-Panel</tspan><tspan x="75" dy="16" class="dg-s">neben jeder Seite</tspan></text>
+            <rect x="0" y="136" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="75" y="160.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Terminal</tspan><tspan x="75" dy="16" class="dg-s">ai, ai chat</tspan></text>
+            <rect x="230" y="40" width="280" height="136" rx="6" class="dg-box dg-key"/>
+            <text x="370" y="80.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Plugin ai: führt den Durchgang aus</tspan><tspan x="370" dy="16" class="dg-s">ergänzt seine Anweisungen, die aktuelle Seite</tspan><tspan x="370" dy="16" class="dg-s">und das Leitfadenthema zur Anfrage</tspan><tspan x="370" dy="16" class="dg-s">bietet nur Tools an, die du nutzen darfst</tspan><tspan x="370" dy="16" class="dg-s">fragt dich vor einer Änderung</tspan></text>
+            <rect x="230" y="260" width="280" height="120" rx="6" class="dg-box "/>
+            <text x="370" y="292.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Die eigenen Tools des Servers</tspan><tspan x="370" dy="16" class="dg-s">Plugins · Flows · Jobs · Berichte · Daten</tspan><tspan x="370" dy="16" class="dg-s">Aufgaben · Site · Benutzer · Nachrichten</tspan><tspan x="370" dy="16" class="dg-s">Befehle · Shell (wenn aktiviert)</tspan><tspan x="370" dy="16" class="dg-s">laufen als du, mit deinen Rechten</tspan></text>
+            <rect x="590" y="60" width="150" height="96" rx="6" class="dg-box "/>
+            <text x="665" y="96.5" text-anchor="middle"><tspan x="665" dy="0" class="dg-b">Modellanbieter</tspan><tspan x="665" dy="16" class="dg-s">Anthropic, OpenAI</tspan><tspan x="665" dy="16" class="dg-s">oder Ollama (lokal)</tspan></text>
+            <path d="M150,88 L228,88" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M150,164 C192,164 186,124 228,124" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M510,84 L588,84" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M590,132 L512,132" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M330,176 L330,258" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M410,260 L410,178" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <text x="322" y="222" text-anchor="end" class="dg-muted"><tspan x="322" dy="0" class="dg-s">Tool-Aufruf</tspan></text>
+            <text x="418" y="222" text-anchor="start" class="dg-muted"><tspan x="418" dy="0" class="dg-s">Ergebnis</tspan></text>
+            <text x="665" y="180" text-anchor="middle" class="dg-muted"><tspan x="665" dy="0" class="dg-s">hin: die Unterhaltung</tspan><tspan x="665" dy="16" class="dg-s">und die Tool-Liste</tspan><tspan x="665" dy="16" class="dg-s">zurück: Text oder Tool-Aufruf</tspan><tspan x="665" dy="16" class="dg-s">über das Anbieter-Plugin</tspan></text>
+            <text x="75" y="216" text-anchor="middle" class="dg-muted"><tspan x="75" dy="0" class="dg-s">Die Antwort und jede</tspan><tspan x="75" dy="16" class="dg-s">Freigabefrage kommen</tspan><tspan x="75" dy="16" class="dg-s">als ein Stream zurück</tspan></text>
+            <text x="370" y="397" text-anchor="middle" class="dg-muted"><tspan x="370" dy="0" class="dg-s">Ein Tool, das nur liest, läuft sofort.</tspan><tspan x="370" dy="15" class="dg-s">Eine Änderung wartet auf deine Freigabe.</tspan></text>
+        </svg>
+    </div>
+    <figcaption>Ein Durchgang des Assistenten. Browser und Terminal sprechen nur mit dem Qodalis-Server; nur der Server spricht mit dem Modellanbieter.</figcaption>
+</figure>
+<ol>
+    <li><strong>Du fragst.</strong> Das Panel oder der Befehl <code ngNonBindable>ai</code> sendet deine Anfrage an den Server.</li>
+    <li><strong>Das Plugin bereitet den Durchgang vor.</strong> Es ergänzt seine Anweisungen, die aktuelle Seite und den Teil seines Leitfadens, der zur Anfrage passt, und wählt die Tools aus, die du nutzen darfst.</li>
+    <li><strong>Das Modell entscheidet.</strong> Das Modell des Anbieters antwortet mit Text oder verlangt ein Tool.</li>
+    <li><strong>Der Server führt das Tool aus, als du.</strong> Ein Tool, das nur liest, läuft sofort. Ein Tool, das etwas ändert, zeigt, was es tun wird, und wartet auf deine Antwort. Siehe <a routerLink="/docs/assistant/approvals-and-tools">Freigaben, Shell und Tools</a>.</li>
+    <li><strong>Das Ergebnis geht zurück an das Modell</strong>, und die Schritte 3 bis 5 wiederholen sich, bis das Modell eine Antwort hat. Du siehst jeden Schritt, während er passiert, und kannst den Durchgang jederzeit anhalten.</li>
+</ol>
+<h2 id="where">Wo du ihn findest</h2>
+<ul>
+    <li><strong>Das Panel:</strong> Die Schaltfläche <strong>Assistent</strong> im Menü oder <code ngNonBindable>Mod+J</code> öffnet eine Spalte neben jeder Seite (auf dem Handy als Vollbild). Siehe <a routerLink="/docs/assistant/using">Den Assistenten in der Console nutzen</a>.</li>
+    <li><strong>Die Seite:</strong> <strong>Assistent-Aktivität</strong> (<code ngNonBindable>/x/ai</code>) hat <strong>Verlauf</strong> (deine Unterhaltungen, durchsuchbar) und <strong>Nutzung</strong> (Token nach Tag und Modell).</li>
+    <li><strong>Das Terminal:</strong> der Befehl <code ngNonBindable>ai</code> der Qodalis CLI. Siehe <a routerLink="/docs/assistant/terminal">Der Assistent im Terminal</a>.</li>
+    <li><strong>Die REST-API:</strong> <code ngNonBindable>/api/v1/qd/ai</code>.</li>
+</ul>
+<p>Das Panel und die Seite sind für eine Person ohne <code ngNonBindable>ai:use</code> ausgeblendet, ebenso wenn der Server kein Plugin <code ngNonBindable>ai</code> hat. Wie du den Assistenten einrichtest, steht unter <a routerLink="/docs/assistant/setting-up">Den Assistenten einrichten</a>.</p>
+<h2 id="can-do">Womit er arbeiten kann</h2>
+<p>Der Assistent nutzt dieselben Tools und Befehle wie der Rest des Servers, arbeitet also mit dem, was die Person nutzen darf. Er bringt zu jedem Bereich einen Leitfaden mit und liest, bevor er schreibt.</p>
+<table>
+    <thead>
+        <tr><th>Bereich</th><th>Beispiele</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>Plugins</td><td>Auflisten, installieren, aktualisieren, konfigurieren und neu starten</td></tr>
+        <tr><td>Flows</td><td>Einen Flow lesen und prüfen, einen Entwurf speichern, einen Test ausführen, veröffentlichen</td></tr>
+        <tr><td>Jobs</td><td>Jobs und Ausführungen auflisten, einen Job anlegen (deaktiviert), testen, aktivieren</td></tr>
+        <tr><td>Berichte</td><td>Einen Bericht in der Vorschau ansehen, speichern, planen</td></tr>
+        <tr><td>Daten</td><td>Eine Datenquelle durchsuchen und Abfragen ausführen (ein Lesezugriff läuft, eine Änderung fragt)</td></tr>
+        <tr><td>Aufgaben und Nachrichten</td><td>Projekte und Aufgaben, Vorlagen, Vorschauen, Nachrichten</td></tr>
+        <tr><td>Befehle</td><td>Jeder Serverbefehl, den die Person ausführen darf</td></tr>
+        <tr><td>Shell</td><td>Nur, wenn die administrierende Person sie eingeschaltet hat (siehe <a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">die Shell</a>)</td></tr>
+        <tr><td>Verbindungen und Geheimnisse</td><td>Verbindungen auflisten und ändern; der Wert eines Geheimnisses wird dem Assistenten nie gezeigt</td></tr>
+        <tr><td>Benutzer</td><td>Nur lesen: Benutzer auflisten und abrufen, Gruppen auflisten</td></tr>
+        <tr><td>Website-Baukasten</td><td>Sites, Seiten und Blöcke, Designs, Menüs, Formulare und ihre Einsendungen, Wartungsmodus. Eine Site veröffentlichen und ein Site-Skript setzen fragen immer nach einer Freigabe</td></tr>
+    </tbody>
+</table>
+<p>Er legt Dinge unveröffentlicht und deaktiviert an, prüft sie mit Tools, die nichts ändern, und veröffentlicht, aktiviert oder plant nur, wenn du darum bittest.</p>
+<h2 id="leaves">Was den Server verlässt</h2>
+<p>Die Unterhaltung und die <strong>Ergebnisse der Tools</strong> gehen vom Server an den Modellanbieter, den die administrierende Person gewählt hat, an die Adresse seiner Verbindung. Anhänge gehen ebenfalls mit. Die Anweisungen des Assistenten sind Teil der Unterhaltung: Sie nennen den Server, seine Version und die installierten Plugins, deinen Namen und deine Sprache sowie die aktuelle Seite. Der Wert eines Geheimnisses in einem Tool-Ergebnis wird entfernt, bevor es gesendet wird.</p>
+<p>Browser und Terminal sprechen nur mit dem Qodalis-Server. Sie sprechen nie mit dem Anbieter, und der Schlüssel des Anbieters bleibt auf dem Server. Mit <strong>Ollama</strong> auf deinem eigenen Rechner oder in deinem Netzwerk bleiben die Daten dort; sie gehen nur woandershin, wenn du die Verbindung auf ein entferntes oder gehostetes Ollama richtest.</p>
+<p>Damit Daten nicht zum Modell gelangen, schließe die Tools aus, die sie zurückgeben (<a routerLink="/docs/assistant/setting-up" fragment="settings">Einstellung <code ngNonBindable>exclude</code></a>). Die Maskierung und die Nur-Lese-Regeln des Data Explorer gelten wie für jeden anderen Aufrufer.</p>
+<h2 id="limits">Grenzen, die du kennen solltest</h2>
+<ul>
+    <li>Der Assistent ist so gut wie sein Modell. Ein kleines lokales Modell schafft Anfragen in einem Schritt und kurze mehrstufige. Einen ganzen Flow oder Bericht von Grund auf zu schreiben, kann ein größeres Modell brauchen.</li>
+    <li>Er kann sich irren. Lies die Freigabekarte, bevor du auf <strong>Ausführen</strong> klickst: Sie zeigt die echten Argumente.</li>
+    <li>Er kann seine eigenen Einstellungen, Limits und Listen nicht ändern. Ein Budget stoppt einen Durchgang vor einem Modellaufruf, sobald es erreicht ist.</li>
+    <li>Sein Modell muss Tools unterstützen. Das Einstellungsformular sagt, wenn es das nicht tut.</li>
+</ul>
+<p>Weiter: <a routerLink="/docs/assistant/setting-up">den Assistenten einrichten</a>.</p>

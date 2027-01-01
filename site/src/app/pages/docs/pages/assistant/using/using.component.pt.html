@@ -1,0 +1,38 @@
+<!-- source: e3cb70a3b6c439ef -->
+<h1>Usar o assistente na Console</h1>
+<p>Você precisa da permissão <code ngNonBindable>ai:use</code> e de um servidor em que o assistente <a routerLink="/docs/assistant/setting-up">esteja configurado</a>.</p>
+<h2 id="panel">O painel</h2>
+<p>Pressione o botão <strong>Assistente</strong> no menu, ou <code ngNonBindable>Mod+J</code> (Ctrl+J, ou Cmd+J no Mac). Uma coluna se abre ao lado da página em que você está, em tela cheia no celular. Ela continua aberta quando você troca de página.</p>
+<ul>
+    <li>Escreva um pedido e pressione <strong>Enviar</strong>. A resposta chega em streaming.</li>
+    <li>As chamadas de ferramentas aparecem como linhas (nome, um título de uma linha, estado). Abra uma para ver os argumentos e o resultado.</li>
+    <li><strong>Parar</strong> encerra um turno em andamento.</li>
+    <li>Com um modelo que aceita imagens ou arquivos, <strong>Anexar arquivos</strong> envia até 4 arquivos de 5 MiB cada (PNG, JPEG, WebP, GIF, PDF e texto).</li>
+    <li>Se o servidor reiniciar durante um turno, o painel avisa e a conversa continua quando ele voltar. Depois de uma falha, a conversa fica <em>Interrompida</em> e <strong>Continuar</strong> a executa de novo.</li>
+</ul>
+<h2 id="page-context">A página em que você está</h2>
+<p>O assistente sabe em que página você está. Quando a página mostra um item, um chip como "Sobre: fluxo Lembretes de fatura" é enviado com a sua mensagem, de modo que "por que isto falhou" se refere a esse fluxo. Remova o chip para deixá-lo de fora.</p>
+<p>Depois de uma chamada que alterou algo, a página em que você está busca os dados de novo se acompanha atualizações ao vivo, e assim um formulário preenchido pela metade é mantido. Uma página que não acompanha é exibida de novo uma vez, quando a resposta termina.</p>
+<h2 id="approvals">Aprovações</h2>
+<p>Uma chamada que altera algo espera por você. O cartão de aprovação mostra o que será executado, os argumentos reais, uma classe e, quando a ferramenta consegue mostrar, uma prévia <strong>O que vai acontecer</strong> (um plano, um diff, a mensagem renderizada). A prévia é para você: nunca é enviada ao modelo.</p>
+<ul>
+    <li><strong>Executar</strong> executa a chamada uma vez.</li>
+    <li><strong>Permitir sempre nesta conversa</strong> executa e permite essa ferramenta pelo resto da conversa. Só é oferecido quando é permitido: nunca para chamadas destrutivas, para o shell ou para uma ferramenta que a administração definiu para perguntar sempre.</li>
+    <li><strong>Não executar</strong> recusa. Você pode dar um motivo; o assistente é avisado.</li>
+    <li><strong>Editar argumentos</strong> permite alterar os argumentos como formulário ou como JSON antes de pressionar <strong>Executar</strong>. A chamada usa a sua versão e o assistente é avisado. <strong>Usar os argumentos originais</strong> desfaz a sua edição.</li>
+</ul>
+<p>A classe de uma chamada é <em>leitura</em> (não altera nada, executa sem perguntar), <em>alteração</em> ou <em>destrutiva</em> (exclui ou não pode ser desfeita). As regras completas estão em <a routerLink="/docs/assistant/approvals-and-tools" fragment="approvals">Aprovações, shell e ferramentas</a>.</p>
+<h2 id="history-usage">Histórico e uso</h2>
+<p>Abra <strong>Atividade do assistente</strong> (<code ngNonBindable>/x/ai</code>).</p>
+<ul>
+    <li><strong>Histórico</strong> lista as suas conversas. Pesquise os títulos, abra uma para lê-la ou continuá-la no painel, ou exclua-a. Conversas inativas por mais tempo que o período de retenção são excluídas.</li>
+    <li><strong>Uso</strong> mostra os últimos 30 dias, por dia e por modelo, em tokens (e um custo quando o preço do modelo é conhecido). A entrada em cache conta um décimo. Com <code ngNonBindable>ai:audit</code> você também vê o uso de todos por pessoa e as conversas de outras pessoas.</li>
+</ul>
+<p>Quando resta menos de 20% do orçamento de hoje, o painel avisa.</p>
+<h2 id="tips">Dicas</h2>
+<ul>
+    <li>Diga o que você quer em um só pedido e dê nomes às coisas (um fluxo, um job, um site) quando a página não as mostra.</li>
+    <li>Para algo grande, peça a primeira etapa e continue a partir da resposta.</li>
+    <li>Peça que ele verifique ou mostre uma prévia antes de pedir que publique.</li>
+</ul>
+<p>A seguir: <a routerLink="/docs/assistant/terminal">o assistente no terminal</a>.</p>

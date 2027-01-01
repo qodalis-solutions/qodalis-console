@@ -1,0 +1,38 @@
+<!-- source: e3cb70a3b6c439ef -->
+<h1>在 Console 中使用助手</h1>
+<p>你需要权限 <code ngNonBindable>ai:use</code>，以及一个<a routerLink="/docs/assistant/setting-up">已设置</a>助手的服务器。</p>
+<h2 id="panel">面板</h2>
+<p>点击菜单中的<strong>助手</strong>按钮，或按 <code ngNonBindable>Mod+J</code>（Ctrl+J；Mac 上是 Cmd+J）。当前页面旁会打开一栏，在手机上是全屏。在页面之间切换时它保持打开。</p>
+<ul>
+    <li>写下请求，点击<strong>发送</strong>。回答以流的形式出现。</li>
+    <li>工具调用显示为一行（名称、一行标题、状态）。打开后可以看到它的参数和结果。</li>
+    <li><strong>停止</strong>会结束正在运行的一轮。</li>
+    <li>如果模型支持图片或文件，<strong>附加文件</strong>最多可发送 4 个文件，每个 5 MiB（PNG、JPEG、WebP、GIF、PDF 和文本）。</li>
+    <li>如果服务器在一轮运行期间重启，面板会提示，服务器恢复后对话继续。崩溃之后，对话显示为<em>已中断</em>，点击<strong>继续</strong>会重新运行。</li>
+</ul>
+<h2 id="page-context">你所在的页面</h2>
+<p>助手知道你在哪个页面。当页面显示的是某一项内容时，会随你的消息发送一个标记，例如“关于：flow Invoice reminders”，这样“这个为什么失败了”指的就是那个流程。移除该标记即可不发送它。</p>
+<p>在某次调用更改了内容之后，如果你所在的页面会跟随实时更新，它会重新获取数据，因此填了一半的表单不会丢失。不跟随实时更新的页面，会在回答结束后重新显示一次。</p>
+<h2 id="approvals">审批</h2>
+<p>会更改内容的调用要等你确认。审批卡片显示将要运行的内容、实际的参数、类别，以及在工具能展示时的<strong>将会发生什么</strong>预览（计划、差异、渲染后的消息）。预览只给你看，不会发送给模型。</p>
+<ul>
+    <li><strong>运行</strong>：运行这次调用一次。</li>
+    <li><strong>在此对话中始终允许</strong>：运行它，并在对话的其余部分允许该工具。只有在允许的情况下才提供此项：破坏性调用、Shell，以及管理员设为始终询问的工具都不会提供。</li>
+    <li><strong>不运行</strong>：拒绝。你可以写一个原因；助手会得知。</li>
+    <li><strong>编辑参数</strong>：让你在点击<strong>运行</strong>之前用表单或 JSON 修改参数。调用会使用你的版本，并告知助手。<strong>使用原始参数</strong>会撤销你的修改。</li>
+</ul>
+<p>调用的类别是<em>读取</em>（不更改任何内容，无需询问直接运行）、<em>更改</em>或<em>破坏性</em>（删除，或无法撤销）。完整规则见<a routerLink="/docs/assistant/approvals-and-tools" fragment="approvals">审批、Shell 和工具</a>。</p>
+<h2 id="history-usage">历史记录与用量</h2>
+<p>打开<strong>助手活动</strong>（<code ngNonBindable>/x/ai</code>）。</p>
+<ul>
+    <li><strong>历史记录</strong>列出你的对话。可以搜索标题，打开一个对话阅读，或在面板中继续，也可以删除它。闲置时间超过保留期的对话会被删除。</li>
+    <li><strong>用量</strong>显示最近 30 天，按日期和模型，以令牌计（模型价格已知时还会显示费用）。缓存的输入按十分之一计算。拥有 <code ngNonBindable>ai:audit</code> 时，你还能看到按人员统计的所有人用量，以及其他人的对话。</li>
+</ul>
+<p>当今天的预算剩余不足 20% 时，面板会提示。</p>
+<h2 id="tips">小技巧</h2>
+<ul>
+    <li>把想要的内容在一条请求里说清楚；当页面没有显示时，说出事物的名称（某个流程、作业或站点）。</li>
+    <li>大的事情，先要求做第一步，再根据回答继续。</li>
+    <li>先让它检查或预览，再让它发布。</li>
+</ul>
+<p>下一步：<a routerLink="/docs/assistant/terminal">在终端中使用助手</a>。</p>

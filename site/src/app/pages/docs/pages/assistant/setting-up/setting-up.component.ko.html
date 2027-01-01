@@ -1,0 +1,63 @@
+<!-- source: a217e6d449c27e93 -->
+<h1>어시스턴트 설정</h1>
+<p>관리자가 서버에 어시스턴트를 한 번 설정합니다. 플러그인 두 개, 모델 제공자에 대한 연결, 모델, 그리고 사용할 사람에게 줄 권한이 필요합니다.</p>
+<h2 id="plugins">1. 플러그인</h2>
+<p>핵심 플러그인 <code ngNonBindable>ai</code>와 제공자 플러그인을 <strong>하나</strong> 추가하세요. 플러그인 스토어에서 설치하거나(설정 마법사가 연결과 모델을 묻습니다) 코드에서 추가할 수 있습니다.</p>
+<table>
+    <thead>
+        <tr><th>제공자 플러그인</th><th>용도</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai-anthropic</code></td><td>Anthropic API(Claude 모델)</td></tr>
+        <tr><td><code ngNonBindable>ai-openai</code></td><td>OpenAI, Azure OpenAI, 그리고 OpenAI API를 그대로 따르는 모든 엔드포인트(게이트웨이나 로컬 서버)</td></tr>
+        <tr><td><code ngNonBindable>ai-ollama</code></td><td>Ollama로 제공하는 로컬 모델</td></tr>
+    </tbody>
+</table>
+<p>대화와 사용량을 데이터베이스에 보관하려면 <code ngNonBindable>ai</code>보다 먼저 데이터베이스 플러그인을 로드하세요. 데이터베이스가 없으면 메모리에 보관되며 재시작하면 사라집니다.</p>
+<h2 id="connection">2. 연결</h2>
+<p>시스템 페이지의 <strong>연결</strong> 탭에서 제공자 유형의 연결을 만드세요. <strong>테스트</strong> 버튼을 누르면 모델 목록이 표시됩니다.</p>
+<ul>
+    <li><strong>Anthropic과 OpenAI:</strong> <strong>API 키</strong>가 필요합니다. 키는 볼트에 시크릿으로 보관되며 표시되거나 로그에 남지 않습니다. 주소는 바꾸지 않으면 제공자의 기본 주소입니다.</li>
+    <li><strong>Ollama:</strong> <strong>기본 URL</strong>만 있으면 됩니다. 예: <code ngNonBindable>http://localhost:11434</code>. 로컬 Ollama에는 키가 필요 없습니다. 키는 Ollama 앞의 보호된 프록시나 호스팅 API에 쓸 때만 선택 사항으로 입력합니다.</li>
+</ul>
+<p>연결에 대한 자세한 내용은 <a routerLink="/docs/connections/overview">연결</a>을, 시크릿은 <a routerLink="/docs/secrets/overview">시크릿</a>을 참고하세요.</p>
+<h2 id="model">3. 모델</h2>
+<p>어시스턴트 설정(플러그인의 페이지 또는 시스템 페이지의 플러그인)에서 <strong>연결</strong>과 <strong>모델</strong>을 선택하세요. 모델은 도구를 지원해야 하며, 부족한 기능이 있으면 양식에 그 이름이 표시됩니다. Ollama에서는 먼저 <code ngNonBindable>tools</code> 기능이 있는 모델을 내려받으세요. 로컬 모델에는 컨텍스트를 32768토큰 이상으로 지정하세요.</p>
+<p>연결과 모델이 저장될 때까지 플러그인은 “설정 필요” 상태이며 로드되지 않습니다. 설정을 저장하고 서버를 다시 시작하면 로드됩니다. 로드된 플러그인의 연결이 없어지면 패널에 “이 서버에는 아직 어시스턴트가 설정되어 있지 않습니다.”라고 표시되고, <code ngNonBindable>ai:admin</code> 권한이 있는 사용자에게는 <strong>설정</strong> 버튼이 보입니다.</p>
+<h2 id="permissions">4. 권한</h2>
+<p>어시스턴트를 사용할 사람에게 <code ngNonBindable>ai:use</code> 권한을 주세요. 플러그인에는 미리 선택된 그룹이 없습니다.</p>
+<table>
+    <thead>
+        <tr><th>권한</th><th>할 수 있는 일</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai:use</code></td><td>어시스턴트와 대화하고, 자신의 대화와 사용량을 확인</td></tr>
+        <tr><td><code ngNonBindable>ai:admin</code></td><td>사용 중인 제공자와 모델 확인, 제공자의 모델 목록 조회, 어시스턴트 설정 변경</td></tr>
+        <tr><td><code ngNonBindable>ai:audit</code></td><td>다른 사람의 대화와 모든 사람의 사용량 읽기</td></tr>
+    </tbody>
+</table>
+<p>어시스턴트는 사용자보다 더 많은 권한을 갖지 않습니다. 사용자가 쓸 수 없는 도구는 모델에게 제공되지 않으며, 호출되면 거부됩니다. 사용자 플러그인이 없는 서버에는 계정이 없으므로, 그런 서버에서는 어시스턴트도 서버의 나머지 부분만큼 열려 있습니다.</p>
+<h2 id="settings">설정</h2>
+<table>
+    <thead>
+        <tr><th>설정</th><th>기본값</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connection</code>, <code ngNonBindable>model</code></td><td>없음</td><td>모델 제공자와 어시스턴트의 모델(둘 다 필수)</td></tr>
+        <tr><td><code ngNonBindable>smallModel</code></td><td>위의 모델</td><td>제목, 요약, 짧은 완성에 쓰는 모델</td></tr>
+        <tr><td><code ngNonBindable>effort</code></td><td><code ngNonBindable>medium</code></td><td><code ngNonBindable>off</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>, <code ngNonBindable>high</code>: 추론하는 모델이 얼마나 오래 생각할지(아래 참고)</td></tr>
+        <tr><td><code ngNonBindable>database</code></td><td>기본 SQL 연결</td><td>대화와 사용량을 보관하는 곳. “없음(메모리)”을 고르면 재시작할 때 사라집니다</td></tr>
+        <tr><td><code ngNonBindable>instructions</code></td><td>비어 있음</td><td>어시스턴트의 지침에 추가되는 텍스트</td></tr>
+        <tr><td><code ngNonBindable>tools</code>, <code ngNonBindable>exclude</code></td><td>전체, 없음</td><td>어시스턴트가 쓸 수 있는 도구의 허용 목록과 거부 목록</td></tr>
+        <tr><td><code ngNonBindable>alwaysAsk</code></td><td><code ngNonBindable>plugins_install</code>, <code ngNonBindable>plugins_update</code></td><td>“이 대화에서는 항상 허용” 이후에도 매번 묻는 도구</td></tr>
+        <tr><td><code ngNonBindable>shell</code></td><td>꺼짐</td><td>어시스턴트가 셸 명령을 쓸 수 있게 함(<a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">셸</a> 참고)</td></tr>
+        <tr><td><code ngNonBindable>maxSteps</code></td><td>25</td><td>한 턴에서 모델을 호출하는 최대 횟수</td></tr>
+        <tr><td><code ngNonBindable>dailyTokensPerUser</code></td><td>2000000</td><td>한 사람이 하루(UTC)에 쓸 수 있는 청구 대상 토큰. 0은 제한 없음</td></tr>
+        <tr><td><code ngNonBindable>monthlyTokens</code></td><td>0</td><td>서버 전체가 한 달에 쓸 수 있는 청구 대상 토큰. 0은 제한 없음</td></tr>
+        <tr><td><code ngNonBindable>retentionDays</code></td><td>90</td><td>이 기간 동안 활동이 없는 대화는 삭제됩니다. 0이면 계속 보관</td></tr>
+    </tbody>
+</table>
+<p>어시스턴트는 자신의 설정, 한도, 목록을 바꿀 수 없습니다. <code ngNonBindable>ai</code> 플러그인의 설정을 대상으로 하는 호출은 승인 단계 전에 거부됩니다.</p>
+<h3 id="effort">Effort</h3>
+<p><strong>Effort</strong>는 추론할 수 있는 모델이 답하기 전에 얼마나 오래 생각할지를 정합니다. <code ngNonBindable>low</code>, <code ngNonBindable>medium</code>(기본값), <code ngNonBindable>high</code>는 모델에게 계획할 여유를 더 줍니다. <code ngNonBindable>off</code>는 <strong>생각하지 않음</strong>을 뜻하며, 답이 훨씬 빨리 나옵니다. “실패한 잡을 보여 줘” 같은 한 단계짜리 요청에는 충분합니다. 플로우를 만드는 것처럼 계획이 도움이 되는 여러 단계 작업에는 약합니다. 추론할 수 없는 모델에는 effort 수준이 적용되지 않습니다.</p>
+<p>다음: <a routerLink="/docs/assistant/using">Console에서 어시스턴트 사용</a>.</p>

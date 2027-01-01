@@ -1,0 +1,34 @@
+<!-- source: c391a0ab362b5ad5 -->
+<h1>Approbations, shell et outils</h1>
+<p>Rien de ce que fait l’assistant ne contourne les contrôles du serveur : chaque appel utilise les mêmes outils que le point d’accès MCP, avec les permissions, les limites, le masquage et l’audit de la personne. En plus, un appel qui modifie quelque chose attend la personne.</p>
+<h2 id="approvals">Approbations</h2>
+<p>Chaque appel a une <strong>classe</strong> : <em>lecture</em> (ne change rien), <em>modification</em> ou <em>destructif</em> (supprime ou ne peut pas être annulé). Pour chaque appel, l’assistant décide dans cet ordre :</p>
+<ol>
+    <li>Un outil shell (sauf <code ngNonBindable>shell_read</code>) : <strong>demander</strong>.</li>
+    <li>Un appel destructif : <strong>demander</strong>.</li>
+    <li>Un outil du réglage <code ngNonBindable>alwaysAsk</code> : <strong>demander</strong>.</li>
+    <li>Un appel en lecture : <strong>exécuter</strong>.</li>
+    <li>Une modification que la personne a autorisée pour cette conversation : <strong>exécuter</strong>.</li>
+    <li>Tout le reste : <strong>demander</strong>.</li>
+</ol>
+<p>Une carte d’approbation montre ce qui va s’exécuter, les arguments réels (vous pouvez les modifier sous forme de formulaire ou de JSON dans le panneau de la Console) et un <strong>aperçu</strong> quand l’outil peut montrer ce que l’appel ferait (un plan, un diff, le message rendu). L’aperçu est pour vous : il n’est jamais envoyé au modèle. Les boutons sont :</p>
+<ul>
+    <li><strong>Exécuter</strong> : exécute l’appel une seule fois, avec les arguments tels qu’ils sont montrés. Si vous avez choisi <strong>Modifier les arguments</strong> et les avez changés, l’appel s’exécute avec votre version et l’assistant en est informé.</li>
+    <li><strong>Toujours autoriser dans cette conversation</strong> : exécute l’appel et autorise cet outil pour le reste de la conversation. Ce bouton n’est jamais proposé pour les appels destructifs ni pour le shell. Un outil de <code ngNonBindable>alwaysAsk</code> demande à chaque fois : ce bouton n’apparaît pas pour lui. (Le terminal l’appelle « Run, don't ask again ».)</li>
+    <li><strong>Ne pas exécuter</strong> : l’assistant est informé que vous avez refusé, avec le motif si vous en donnez un.</li>
+</ul>
+<p>Une approbation est liée aux arguments exacts. Les approbations et les refus sont audités (<code ngNonBindable>ai.approval.approved</code>, <code ngNonBindable>ai.approval.denied</code>) ; l’action elle-même est auditée par sa fonctionnalité et marquée comme faite via l’assistant. Les approbations en attente survivent à un redémarrage.</p>
+<p>Une requête de données est classée selon l’instruction : un <code ngNonBindable>SELECT</code> s’exécute, un <code ngNonBindable>INSERT</code> ou un <code ngNonBindable>UPDATE</code> avec une condition demande, un <code ngNonBindable>DROP</code>, un <code ngNonBindable>DELETE</code> ou un <code ngNonBindable>UPDATE</code> sans <code ngNonBindable>WHERE</code>, ou plusieurs instructions à la fois, demandent toujours.</p>
+<h2 id="shell">Le shell</h2>
+<p>L’assistant ne peut exécuter des commandes shell sur le serveur que si <strong>les trois</strong> conditions sont réunies : le serveur a son shell activé, la personne a <code ngNonBindable>shell:execute</code>, et le réglage <code ngNonBindable>shell</code> de l’assistant est activé. Chaque commande shell demande une approbation, montre la ligne de commande et le dossier de travail, et n’entre jamais dans « ne plus demander ». Une commande n’a pas de terminal et ne peut pas lire d’entrée ; elle se termine après son délai (60 secondes, sauf si l’assistant en demande un autre, jusqu’au maximum du shell). Le point d’accès MCP n’offre les outils shell qu’avec son option <code ngNonBindable>mcp.shell</code>.</p>
+<h2 id="admin">Ce que contrôle l’administrateur</h2>
+<p><code ngNonBindable>tools</code> et <code ngNonBindable>exclude</code> choisissent les outils que l’assistant peut utiliser (un <code ngNonBindable>*</code> final correspond à un préfixe), <code ngNonBindable>alwaysAsk</code> fait demander des outils à chaque fois, <code ngNonBindable>shell</code> ouvre le shell. Les budgets (<code ngNonBindable>dailyTokensPerUser</code>, <code ngNonBindable>monthlyTokens</code>) arrêtent un tour avant un appel au modèle quand ils sont atteints. L’assistant ne peut modifier aucun de ces réglages.</p>
+<h2 id="authors">Pour les auteurs de plugins</h2>
+<p>Tout ce qu’un plugin offre comme commande ou comme outil MCP est aussi disponible pour l’assistant. Faites en sorte qu’il s’en serve bien :</p>
+<ul>
+    <li><strong>Marquez les commandes.</strong> Mettez <code ngNonBindable>readOnly</code> sur une commande (et ses sous-commandes) qui ne fait que lister, lire, chercher ou afficher un état, et <code ngNonBindable>destructive</code> sur une commande qui supprime ou ne peut pas être annulée. Sans marque, c’est une <em>modification</em>. Une sous-commande reprend la marque de sa commande parente, sauf si elle définit la sienne ; une commande ne peut pas avoir les deux.</li>
+    <li><strong>Classez les outils.</strong> Un outil avec des annotations en tire sa classe (<code ngNonBindable>destructiveHint</code>, <code ngNonBindable>readOnlyHint</code>). Un outil dont la classe dépend de ses arguments définit <code ngNonBindable>classify(args)</code> et répond <code ngNonBindable>read</code>, <code ngNonBindable>change</code> ou <code ngNonBindable>destructive</code>.</li>
+    <li><strong>Ajoutez un aperçu.</strong> <code ngNonBindable>preview(args)</code> est un essai à blanc qui ne change rien et répond par des blocs de sortie (texte, tableau, clé-valeur, code, diff, encadré). Il s’affiche sur la carte d’approbation et n’est jamais envoyé au modèle.</li>
+    <li><strong>Gardez les secrets hors des résultats.</strong> Les valeurs secrètes sont retirées des résultats d’outils avant d’être stockées ou envoyées, mais un outil ne devrait jamais en renvoyer.</li>
+</ul>
+<p>Le côté Console (un panneau qui reste à côté de chaque page, le contexte de la page, les événements en flux) est décrit dans <a routerLink="/docs/extensions">extensions</a>. Comment les gens utilisent les approbations : <a routerLink="/docs/assistant/using">Utiliser l’assistant dans la Console</a>.</p>

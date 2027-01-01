@@ -1,0 +1,35 @@
+<!-- source: 4eb662aef52c5a4b -->
+<h1>L’assistente nel terminale</h1>
+<p>Qodalis CLI ha lo stesso assistente della Console. Il plugin <code ngNonBindable>@qodalis/cli-ai</code> aggiunge il comando <code ngNonBindable>ai</code>. Parla con un server Qodalis che ha il plugin <code ngNonBindable>ai</code>; il terminale non parla mai con un provider di modelli. La CLI è descritta su <a href="https://cli.qodalis.com" target="_blank" rel="noopener">cli.qodalis.com</a>.</p>
+<h2 id="install">Installazione</h2>
+<p>In un terminale in esecuzione:</p>
+<pre><code ngNonBindable>pkg add ai</code></pre>
+<p>Oppure <code ngNonBindable>npm install @qodalis/cli-ai</code> e aggiungi <code ngNonBindable>aiModule</code> ai moduli del tuo terminale.</p>
+<p>Ti serve un server connesso con l’assistente configurato (<code ngNonBindable>server add</code> ne connette uno) e il permesso <code ngNonBindable>ai:use</code> su di esso. I comandi parlano con il server predefinito; <code ngNonBindable>--server &lt;name&gt;</code> ne sceglie un altro.</p>
+<h2 id="commands">Comandi</h2>
+<table>
+    <thead>
+        <tr><th>Comando</th><th>Cosa fa</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai &lt;request&gt;</code></td><td>Un turno in una nuova conversazione; alla fine stampa l’id della conversazione</td></tr>
+        <tr><td><code ngNonBindable>ai chat [--continue &lt;id&gt;]</code></td><td>Una conversazione: legge una riga, esegue il turno, ripete. Una riga vuota, Ctrl+C o Esc al prompt la termina. <code ngNonBindable>--continue</code> prosegue una conversazione (una interrotta riparte)</td></tr>
+        <tr><td><code ngNonBindable>ai history</code></td><td>Le tue conversazioni</td></tr>
+        <tr><td><code ngNonBindable>ai show &lt;id&gt;</code></td><td>I messaggi di una conversazione</td></tr>
+        <tr><td><code ngNonBindable>ai usage</code></td><td>Il tuo consumo di token per giorno</td></tr>
+    </tbody>
+</table>
+<pre><code ngNonBindable>ai why did the nightly job fail
+ai chat
+ai chat --continue 7f3c...
+ai history --json</code></pre>
+<p><code ngNonBindable>--json</code> dà un risultato JSON per gli script.</p>
+<h2 id="approvals">Approvazioni nel terminale</h2>
+<p>Le regole sono le stesse della Console. Quando una chiamata richiede approvazione, il terminale mostra cosa verrà eseguito e la sua anteprima, poi chiede <strong>Run</strong>, <strong>Run, don't ask again</strong> (quando il server lo offre per quello strumento) oppure <strong>No</strong>. Due differenze:</p>
+<ul>
+    <li>Qui non puoi modificare gli argomenti. Per farlo usa il pannello della Console.</li>
+    <li>Non esiste <code ngNonBindable>--yes</code>. Senza una risposta non cambia nulla.</li>
+</ul>
+<p><strong>Ctrl+C</strong> ferma il turno sul server. Un turno fallito, un riavvio del server e una conversazione che aspetta un’approvazione vengono segnalati nel terminale; <code ngNonBindable>ai chat --continue &lt;id&gt;</code> li riprende. Le conversazioni sono le stesse della Console: inizia in una e continua nell’altra.</p>
+<h2 id="leaves">Cosa lascia il server</h2>
+<p>Lo stesso che nella Console: la conversazione e i risultati degli strumenti vanno dal server al provider scelto dall’amministratore. Il terminale parla solo con il server Qodalis. Vedi <a routerLink="/docs/assistant/overview" fragment="leaves">Cosa lascia il server</a>.</p>

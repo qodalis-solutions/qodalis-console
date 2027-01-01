@@ -1,0 +1,34 @@
+<!-- source: c391a0ab362b5ad5 -->
+<h1>Aprobări, shell și instrumente</h1>
+<p>Nimic din ce face asistentul nu ocolește verificările serverului: fiecare apel folosește aceleași instrumente ca endpointul MCP, cu permisiunile, limitele, mascarea și auditul persoanei. În plus, un apel care schimbă ceva așteaptă răspunsul persoanei.</p>
+<h2 id="approvals">Aprobări</h2>
+<p>Fiecare apel are o <strong>clasă</strong>: <em>read</em> (nu schimbă nimic), <em>change</em> (modifică) sau <em>destructive</em> (șterge sau nu mai poate fi anulat). Pentru fiecare apel, asistentul decide în această ordine:</p>
+<ol>
+    <li>Un instrument shell (în afară de <code ngNonBindable>shell_read</code>): <strong>întreabă</strong>.</li>
+    <li>Un apel distructiv: <strong>întreabă</strong>.</li>
+    <li>Un instrument din setarea <code ngNonBindable>alwaysAsk</code>: <strong>întreabă</strong>.</li>
+    <li>Un apel de citire: <strong>rulează</strong>.</li>
+    <li>O modificare pe care persoana a permis-o pentru această conversație: <strong>rulează</strong>.</li>
+    <li>Orice altceva: <strong>întreabă</strong>.</li>
+</ol>
+<p>Un card de aprobare arată ce va rula, argumentele reale (le poți edita ca formular sau ca JSON în panoul Consolei) și o <strong>previzualizare</strong>, când instrumentul poate arăta ce ar face apelul (un plan, un diff, mesajul randat). Previzualizarea este pentru tine: nu este trimisă niciodată modelului. Butoanele sunt:</p>
+<ul>
+    <li><strong>Rulează</strong>: rulează apelul o singură dată, cu argumentele așa cum sunt afișate. Dacă ai ales <strong>Editează argumentele</strong> și le-ai schimbat, apelul rulează cu versiunea ta, iar asistentul este informat.</li>
+    <li><strong>Permite mereu în această conversație</strong>: rulează apelul și permite instrumentul respectiv pentru restul conversației. Nu apare niciodată pentru apelurile distructive sau pentru shell. Un instrument din <code ngNonBindable>alwaysAsk</code> întreabă de fiecare dată: butonul nu apare pentru el. (Terminalul îi spune „Run, don't ask again”.)</li>
+    <li><strong>Nu rula</strong>: asistentul află că ai refuzat, împreună cu motivul, dacă îl dai.</li>
+</ul>
+<p>O aprobare este legată de argumentele exacte. Aprobările și refuzurile sunt auditate (<code ngNonBindable>ai.approval.approved</code>, <code ngNonBindable>ai.approval.denied</code>); acțiunea în sine este auditată de funcția ei și marcată ca făcută prin asistent. Aprobările în așteptare rămân după o repornire.</p>
+<p>O interogare de date este clasificată după instrucțiune: un <code ngNonBindable>SELECT</code> rulează, un <code ngNonBindable>INSERT</code> sau un <code ngNonBindable>UPDATE</code> cu condiție întreabă, iar un <code ngNonBindable>DROP</code>, un <code ngNonBindable>DELETE</code> sau un <code ngNonBindable>UPDATE</code> fără <code ngNonBindable>WHERE</code>, ori mai multe instrucțiuni deodată, întreabă întotdeauna.</p>
+<h2 id="shell">Shell-ul</h2>
+<p>Asistentul poate rula comenzi shell pe server doar când sunt îndeplinite <strong>toate trei</strong> condițiile: serverul are shell-ul activat, persoana are <code ngNonBindable>shell:execute</code>, iar setarea <code ngNonBindable>shell</code> a asistentului este pornită. Orice comandă shell cere aprobare, arată linia de comandă și directorul de lucru și nu intră niciodată în „nu mai întreba”. O comandă nu are terminal și nu poate citi intrare; se oprește după timpul ei limită (60 de secunde, dacă asistentul nu cere altul, până la maximul shell-ului). Endpointul MCP oferă instrumentele shell doar cu opțiunea sa <code ngNonBindable>mcp.shell</code>.</p>
+<h2 id="admin">Ce controlează administratorul</h2>
+<p><code ngNonBindable>tools</code> și <code ngNonBindable>exclude</code> aleg instrumentele pe care asistentul le poate folosi (un <code ngNonBindable>*</code> la final potrivește un prefix), <code ngNonBindable>alwaysAsk</code> face ca unele instrumente să întrebe de fiecare dată, iar <code ngNonBindable>shell</code> deschide shell-ul. Bugetele (<code ngNonBindable>dailyTokensPerUser</code>, <code ngNonBindable>monthlyTokens</code>) opresc un tur înaintea unui apel către model, când sunt atinse. Asistentul nu poate schimba nimic din acestea.</p>
+<h2 id="authors">Pentru autorii de pluginuri</h2>
+<p>Tot ce oferă un plugin ca comandă sau ca instrument MCP este disponibil și pentru asistent. Fă-l să se poarte bine:</p>
+<ul>
+    <li><strong>Marchează comenzile.</strong> Setează <code ngNonBindable>readOnly</code> pe o comandă (și pe subcomenzile ei) care doar listează, citește, caută sau arată starea, și <code ngNonBindable>destructive</code> pe una care șterge sau nu mai poate fi anulată. Fără marcaj înseamnă <em>change</em>. O subcomandă preia marcajul comenzii părinte, dacă nu și-l setează pe al ei; o comandă nu poate fi ambele.</li>
+    <li><strong>Clasifică instrumentele.</strong> Un instrument cu adnotări își ia clasa din ele (<code ngNonBindable>destructiveHint</code>, <code ngNonBindable>readOnlyHint</code>). Un instrument a cărui clasă depinde de argumente setează <code ngNonBindable>classify(args)</code> și răspunde <code ngNonBindable>read</code>, <code ngNonBindable>change</code> sau <code ngNonBindable>destructive</code>.</li>
+    <li><strong>Adaugă o previzualizare.</strong> <code ngNonBindable>preview(args)</code> este o rulare de probă care nu schimbă nimic și răspunde cu blocuri de ieșire (text, tabel, cheie-valoare, cod, diff, callout). Se afișează pe cardul de aprobare și nu este trimisă niciodată modelului.</li>
+    <li><strong>Ține secretele departe de rezultate.</strong> Valorile secrete sunt scoase din rezultatele instrumentelor înainte de a fi stocate sau trimise, dar un instrument nu ar trebui să returneze niciodată una.</li>
+</ul>
+<p>Partea Consolei (un panou care rămâne lângă fiecare pagină, contextul paginii, evenimente în flux) este descrisă în <a routerLink="/docs/extensions">extensions</a>. Cum folosesc oamenii aprobările: <a routerLink="/docs/assistant/using">Folosirea asistentului în Console</a>.</p>

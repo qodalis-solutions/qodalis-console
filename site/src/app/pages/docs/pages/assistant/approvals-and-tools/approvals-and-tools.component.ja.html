@@ -1,0 +1,34 @@
+<!-- source: c391a0ab362b5ad5 -->
+<h1>承認、シェル、ツール</h1>
+<p>アシスタントの操作が、サーバー自身のチェックを迂回することはありません。すべての呼び出しは MCP エンドポイントと同じツールを、その人の権限、制限、マスキング、監査のもとで使います。そのうえで、何かを変更する呼び出しは、その人の返答を待ちます。</p>
+<h2 id="approvals">承認</h2>
+<p>呼び出しにはそれぞれ<strong>クラス</strong>があります。<em>read</em>（何も変更しない）、<em>change</em>、<em>destructive</em>（削除する、または元に戻せない）のいずれかです。アシスタントは呼び出しごとに、次の順で判断します。</p>
+<ol>
+    <li>シェルツール（<code ngNonBindable>shell_read</code> を除く）: <strong>確認</strong>します。</li>
+    <li>破壊的な呼び出し: <strong>確認</strong>します。</li>
+    <li>設定 <code ngNonBindable>alwaysAsk</code> に含まれるツール: <strong>確認</strong>します。</li>
+    <li>読み取りの呼び出し: <strong>実行</strong>します。</li>
+    <li>この会話で許可された変更: <strong>実行</strong>します。</li>
+    <li>それ以外: <strong>確認</strong>します。</li>
+</ol>
+<p>承認カードには、実行される内容、実際の引数（Console のパネルではフォームまたは JSON で編集できます）、そしてツールが呼び出しの結果を示せる場合は<strong>プレビュー</strong>（計画、差分、生成されたメッセージ）が表示されます。プレビューはあなたのためのもので、モデルには送られません。ボタンは次のとおりです。</p>
+<ul>
+    <li><strong>実行</strong>: 表示どおりの引数で、呼び出しを 1 回実行します。<strong>引数を編集</strong>で内容を変えた場合は、あなたの版で実行し、そのことをアシスタントに伝えます。</li>
+    <li><strong>この会話では常に許可</strong>: 呼び出しを実行し、会話の残りの間そのツールを許可します。破壊的な呼び出しとシェルには表示されません。<code ngNonBindable>alwaysAsk</code> のツールは毎回確認するため、このボタンは出ません（ターミナルでは「Run, don't ask again」と呼びます）。</li>
+    <li><strong>実行しない</strong>: 断ったことをアシスタントに伝えます。理由を書いた場合は、それも伝わります。</li>
+</ul>
+<p>承認は、まったく同じ引数にのみ結びついています。承認と拒否は監査されます（<code ngNonBindable>ai.approval.approved</code>、<code ngNonBindable>ai.approval.denied</code>）。操作そのものは、その機能が監査し、アシスタント経由で行われたことが記録されます。保留中の承認は、再起動後も残ります。</p>
+<p>データのクエリは文ごとに分類されます。<code ngNonBindable>SELECT</code> は実行され、<code ngNonBindable>INSERT</code> と条件つきの <code ngNonBindable>UPDATE</code> は確認を求め、<code ngNonBindable>DROP</code>、<code ngNonBindable>DELETE</code>、<code ngNonBindable>WHERE</code> のない <code ngNonBindable>UPDATE</code>、複数の文を一度に送るものは、常に確認を求めます。</p>
+<h2 id="shell">シェル</h2>
+<p>アシスタントがサーバーでシェルコマンドを実行できるのは、次の<strong>3 つすべて</strong>が満たされているときだけです。サーバーのシェルが有効であること、その人が <code ngNonBindable>shell:execute</code> を持っていること、アシスタントの設定 <code ngNonBindable>shell</code> がオンであること。シェルコマンドは毎回承認を求め、コマンドラインと作業ディレクトリを表示し、「今後は確認しない」には含まれません。コマンドにはターミナルがなく、入力を読めません。タイムアウトで終了します（アシスタントが別の値を求めない限り 60 秒で、上限はシェルの最大値です）。MCP エンドポイントがシェルツールを提供するのは、オプション <code ngNonBindable>mcp.shell</code> があるときだけです。</p>
+<h2 id="admin">管理者が制御できること</h2>
+<p><code ngNonBindable>tools</code> と <code ngNonBindable>exclude</code> は、アシスタントが使えるツールを選びます（末尾の <code ngNonBindable>*</code> は前方一致です）。<code ngNonBindable>alwaysAsk</code> は、毎回確認するツールを決め、<code ngNonBindable>shell</code> はシェルを開放します。予算（<code ngNonBindable>dailyTokensPerUser</code>、<code ngNonBindable>monthlyTokens</code>）は、上限に達するとモデルを呼び出す前にターンを止めます。これらはどれも、アシスタント自身には変更できません。</p>
+<h2 id="authors">プラグイン作成者向け</h2>
+<p>プラグインがコマンドや MCP ツールとして提供するものは、すべてアシスタントからも使えます。うまく動くように、次の点に気をつけてください。</p>
+<ul>
+    <li><strong>コマンドに印をつける。</strong>一覧、取得、検索、状態表示だけを行うコマンド（とそのサブコマンド）には <code ngNonBindable>readOnly</code> を、削除する、または元に戻せないコマンドには <code ngNonBindable>destructive</code> を設定します。印がなければ <em>change</em> です。サブコマンドは、自分で設定しない限り親の印を引き継ぎます。両方を同時に設定することはできません。</li>
+    <li><strong>ツールを分類する。</strong>アノテーションのあるツールは、そこからクラスが決まります（<code ngNonBindable>destructiveHint</code>、<code ngNonBindable>readOnlyHint</code>）。クラスが引数によって変わるツールは <code ngNonBindable>classify(args)</code> を設定し、<code ngNonBindable>read</code>、<code ngNonBindable>change</code>、<code ngNonBindable>destructive</code> のいずれかを返します。</li>
+    <li><strong>プレビューを追加する。</strong><code ngNonBindable>preview(args)</code> は何も変更しない試行で、出力ブロック（テキスト、表、キーと値、コード、差分、コールアウト）を返します。承認カードに表示され、モデルには送られません。</li>
+    <li><strong>シークレットを結果に含めない。</strong>シークレットの値は、保存や送信の前にツールの結果から取り除かれますが、ツールはそもそも値を返さないようにしてください。</li>
+</ul>
+<p>Console 側（すべてのページの横に残るパネル、ページのコンテキスト、ストリームされるイベント）は <a routerLink="/docs/extensions">extensions</a> で説明しています。承認の使い方は <a routerLink="/docs/assistant/using">Console での利用</a> を参照してください。</p>

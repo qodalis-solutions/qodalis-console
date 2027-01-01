@@ -1,0 +1,34 @@
+<!-- source: c391a0ab362b5ad5 -->
+<h1>审批、Shell 和工具</h1>
+<p>助手做的任何事都不会绕过服务器自身的检查：每次调用都使用与 MCP 端点相同的工具，并带有该用户的权限、限制、屏蔽和审计。在此之上，会更改内容的调用要等用户确认。</p>
+<h2 id="approvals">审批</h2>
+<p>每次调用都有一个<strong>类别</strong>：<em>读取</em>（不更改任何内容）、<em>更改</em>或<em>破坏性</em>（删除，或无法撤销）。助手按以下顺序决定每次调用怎么处理：</p>
+<ol>
+    <li>Shell 工具（<code ngNonBindable>shell_read</code> 除外）：<strong>询问</strong>。</li>
+    <li>破坏性调用：<strong>询问</strong>。</li>
+    <li>在设置 <code ngNonBindable>alwaysAsk</code> 中的工具：<strong>询问</strong>。</li>
+    <li>读取调用：<strong>运行</strong>。</li>
+    <li>用户已在本次对话中允许的更改：<strong>运行</strong>。</li>
+    <li>其他情况：<strong>询问</strong>。</li>
+</ol>
+<p>审批卡片会显示将要运行的内容、实际的参数（在 Console 面板中可以用表单或 JSON 编辑），以及在工具能展示调用效果时的<strong>预览</strong>（计划、差异、渲染后的消息）。预览只给你看，不会发送给模型。按钮如下：</p>
+<ul>
+    <li><strong>运行</strong>：按显示的参数运行这次调用一次。如果你选了<strong>编辑参数</strong>并做了修改，调用会使用你的版本，并告知助手。</li>
+    <li><strong>在此对话中始终允许</strong>：运行这次调用，并在对话的其余部分允许该工具。破坏性调用和 Shell 永远不会提供此项。在 <code ngNonBindable>alwaysAsk</code> 中的工具每次都要询问：它不会出现此按钮。（终端里叫“Run, don't ask again”。）</li>
+    <li><strong>不运行</strong>：助手会得知你拒绝了，如果你写了原因也会一并告知。</li>
+</ul>
+<p>审批与确切的参数绑定。批准和拒绝都会被审计（<code ngNonBindable>ai.approval.approved</code>、<code ngNonBindable>ai.approval.denied</code>）；操作本身由其所属功能审计，并标明是通过助手执行的。待处理的审批在重启后仍然保留。</p>
+<p>数据查询按语句分类：<code ngNonBindable>SELECT</code> 直接运行；<code ngNonBindable>INSERT</code>，以及带条件的 <code ngNonBindable>UPDATE</code>，要询问；<code ngNonBindable>DROP</code>、<code ngNonBindable>DELETE</code>、不带 <code ngNonBindable>WHERE</code> 的 <code ngNonBindable>UPDATE</code>，或一次多条语句，则始终询问。</p>
+<h2 id="shell">Shell</h2>
+<p>只有<strong>三个</strong>条件同时满足，助手才能在服务器上运行 Shell 命令：服务器已开启 Shell，用户拥有 <code ngNonBindable>shell:execute</code>，助手的设置 <code ngNonBindable>shell</code> 已开启。每条 Shell 命令都要请求审批，显示命令行和工作目录，并且绝不适用“不再询问”。命令没有终端，无法读取输入；超时后结束（默认 60 秒，助手可以要求其他值，上限为 Shell 的最大值）。MCP 端点只有在选项 <code ngNonBindable>mcp.shell</code> 开启时才提供 Shell 工具。</p>
+<h2 id="admin">管理员可以控制什么</h2>
+<p><code ngNonBindable>tools</code> 和 <code ngNonBindable>exclude</code> 选择助手可以使用的工具（末尾的 <code ngNonBindable>*</code> 匹配前缀），<code ngNonBindable>alwaysAsk</code> 让工具每次都询问，<code ngNonBindable>shell</code> 开启 Shell。预算（<code ngNonBindable>dailyTokensPerUser</code>、<code ngNonBindable>monthlyTokens</code>）达到上限时，会在调用模型之前停止该轮对话。助手无法更改其中任何一项。</p>
+<h2 id="authors">给插件作者</h2>
+<p>插件以命令或 MCP 工具提供的一切，助手也都可以使用。让它们表现得当：</p>
+<ul>
+    <li><strong>标记命令。</strong>只列出、获取、搜索或显示状态的命令（及其子命令）设置 <code ngNonBindable>readOnly</code>，删除或无法撤销的命令设置 <code ngNonBindable>destructive</code>。未标记的视为<em>更改</em>。子命令沿用父命令的标记，除非它自己设置了标记；一个命令不能同时是两者。</li>
+    <li><strong>给工具分类。</strong>带注解的工具根据注解确定类别（<code ngNonBindable>destructiveHint</code>、<code ngNonBindable>readOnlyHint</code>）。类别取决于参数的工具，设置 <code ngNonBindable>classify(args)</code> 并返回 <code ngNonBindable>read</code>、<code ngNonBindable>change</code> 或 <code ngNonBindable>destructive</code>。</li>
+    <li><strong>添加预览。</strong><code ngNonBindable>preview(args)</code> 是不更改任何内容的试运行，返回输出块（文本、表格、键值、代码、差异、提示框）。它显示在审批卡片上，不会发送给模型。</li>
+    <li><strong>不要让结果带上密钥。</strong>密钥值在工具结果存储或发送前会被移除，但工具本身也绝不应该返回密钥。</li>
+</ul>
+<p>Console 一侧（一直停靠在每个页面旁的面板、页面上下文、流式事件）在<a routerLink="/docs/extensions">编写 Console 页面</a>中说明。人们如何使用审批：<a routerLink="/docs/assistant/using">在 Console 中使用助手</a>。</p>
