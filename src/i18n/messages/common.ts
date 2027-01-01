@@ -10,6 +10,7 @@ export default defineMessages({
     enabled: 'Enabled',
     disabled: 'Disabled',
     language: 'Language',
+    languageLoadFailed: 'Could not load {language}. Check your connection and try again.',
     theme: 'Theme',
     themeDevice: 'Device',
     themeLight: 'Light',
@@ -20,6 +21,7 @@ export default defineMessages({
   es: {
     refresh: 'Actualizar', retry: 'Reintentar',
     loading: 'Cargando…', noData: 'Sin datos', enabled: 'Activado', disabled: 'Desactivado', language: 'Idioma',
+    languageLoadFailed: 'No se pudo cargar {language}. Comprueba la conexión e inténtalo de nuevo.',
     theme: 'Tema', themeDevice: 'Dispositivo', themeLight: 'Claro', themeDark: 'Oscuro',
     range_1h: 'Última hora',
     range_24h: 'Últimas 24 horas',
@@ -27,6 +29,7 @@ export default defineMessages({
   fr: {
     refresh: 'Actualiser', retry: 'Réessayer',
     loading: 'Chargement…', noData: 'Aucune donnée', enabled: 'Activé', disabled: 'Désactivé', language: 'Langue',
+    languageLoadFailed: 'Impossible de charger {language}. Vérifiez la connexion et réessayez.',
     theme: 'Thème', themeDevice: 'Appareil', themeLight: 'Clair', themeDark: 'Sombre',
     range_1h: 'Dernière heure',
     range_24h: 'Dernières 24 heures',
@@ -34,6 +37,7 @@ export default defineMessages({
   de: {
     refresh: 'Aktualisieren', retry: 'Erneut versuchen',
     loading: 'Wird geladen…', noData: 'Keine Daten', enabled: 'Aktiviert', disabled: 'Deaktiviert', language: 'Sprache',
+    languageLoadFailed: '{language} konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
     theme: 'Design', themeDevice: 'Gerät', themeLight: 'Hell', themeDark: 'Dunkel',
     range_1h: 'Letzte Stunde',
     range_24h: 'Letzte 24 Stunden',
@@ -41,6 +45,7 @@ export default defineMessages({
   pt: {
     refresh: 'Atualizar', retry: 'Tentar novamente',
     loading: 'Carregando…', noData: 'Sem dados', enabled: 'Ativado', disabled: 'Desativado', language: 'Idioma',
+    languageLoadFailed: 'Não foi possível carregar {language}. Verifique a conexão e tente novamente.',
     theme: 'Tema', themeDevice: 'Dispositivo', themeLight: 'Claro', themeDark: 'Escuro',
     range_1h: 'Última hora',
     range_24h: 'Últimas 24 horas',
@@ -48,6 +53,7 @@ export default defineMessages({
   it: {
     refresh: 'Aggiorna', retry: 'Riprova',
     loading: 'Caricamento…', noData: 'Nessun dato', enabled: 'Attivo', disabled: 'Disattivato', language: 'Lingua',
+    languageLoadFailed: 'Impossibile caricare {language}. Controlla la connessione e riprova.',
     theme: 'Tema', themeDevice: 'Dispositivo', themeLight: 'Chiaro', themeDark: 'Scuro',
     range_1h: 'Ultima ora',
     range_24h: 'Ultime 24 ore',
@@ -55,6 +61,7 @@ export default defineMessages({
   ja: {
     refresh: '更新', retry: '再試行',
     loading: '読み込み中…', noData: 'データがありません', enabled: '有効', disabled: '無効', language: '言語',
+    languageLoadFailed: '{language} を読み込めませんでした。接続を確認して、もう一度お試しください。',
     theme: 'テーマ', themeDevice: 'デバイス', themeLight: 'ライト', themeDark: 'ダーク',
     range_1h: '過去 1 時間',
     range_24h: '過去 24 時間',
@@ -62,6 +69,7 @@ export default defineMessages({
   ko: {
     refresh: '새로 고침', retry: '다시 시도',
     loading: '불러오는 중…', noData: '데이터 없음', enabled: '사용', disabled: '사용 안 함', language: '언어',
+    languageLoadFailed: '{language}을(를) 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.',
     theme: '테마', themeDevice: '기기', themeLight: '라이트', themeDark: '다크',
     range_1h: '지난 1시간',
     range_24h: '지난 24시간',
@@ -69,6 +77,7 @@ export default defineMessages({
   zh: {
     refresh: '刷新', retry: '重试',
     loading: '加载中…', noData: '暂无数据', enabled: '已启用', disabled: '已停用', language: '语言',
+    languageLoadFailed: '无法加载{language}。请检查网络连接后重试。',
     theme: '主题', themeDevice: '设备', themeLight: '浅色', themeDark: '深色',
     range_1h: '最近 1 小时',
     range_24h: '最近 24 小时',
@@ -76,6 +85,7 @@ export default defineMessages({
   ru: {
     refresh: 'Обновить', retry: 'Повторить',
     loading: 'Загрузка…', noData: 'Нет данных', enabled: 'Включено', disabled: 'Отключено', language: 'Язык',
+    languageLoadFailed: 'Не удалось загрузить язык «{language}». Проверьте соединение и повторите попытку.',
     theme: 'Тема', themeDevice: 'Устройство', themeLight: 'Светлая', themeDark: 'Тёмная',
     range_1h: 'Последний час',
     range_24h: 'Последние 24 часа',
@@ -88,6 +98,7 @@ export default defineMessages({
     enabled: 'Activat',
     disabled: 'Dezactivat',
     language: 'Limbă',
+    languageLoadFailed: 'Nu s-a putut încărca {language}. Verifică conexiunea și încearcă din nou.',
     theme: 'Temă',
     themeDevice: 'Dispozitiv',
     themeLight: 'Luminoasă',

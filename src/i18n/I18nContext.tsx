@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KitProvider, numberFormat } from '@qodalis/console-kit';
 import { messages } from './messages';
-import { isLocale, LOCALES, type Locale, type StripPlural } from './locales';
+import { LOCALES, type Locale, type StripPlural } from './locales';
+import { currentLocale, LOCALE_STORAGE_KEY } from './currentLocale';
+import { languages as defaultLanguages, type Languages } from './languages';
 
 type Registry = typeof messages;
 /**
@@ -14,22 +16,7 @@ export type MessageKey = {
 
 export type MessageParams = Record<string, string | number>;
 
-const STORAGE_KEY = 'qd_admin_locale';
-
-/** The Console's language now: the one the person chose (kept in this browser), else the browser's, else English. */
-export function currentLocale(): Locale {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (isLocale(saved)) return saved;
-  } catch {
-    // storage unavailable
-  }
-  for (const lang of navigator.languages ?? [navigator.language]) {
-    const base = lang?.toLowerCase().split('-')[0];
-    if (isLocale(base)) return base;
-  }
-  return 'en';
-}
+export { currentLocale };
 
 function lookup(locale: Locale, namespace: string, key: string): string | undefined {
   const ns = (messages as Record<string, Record<string, Record<string, string> | undefined>>)[namespace];
@@ -53,17 +40,59 @@ interface I18nValue {
 
 const I18nCtx = createContext<I18nValue | null>(null);
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(currentLocale);
+/** How long the notice of a language that could not be loaded stays. */
+export const LANGUAGE_FAILURE_MS = 8000;
 
-  const setLocale = useCallback((next: Locale) => {
+/**
+ * `languages` is for tests; the app uses the Console's own. A language whose messages are not loaded yet is never
+ * shown: the first render starts in English if its chunk is missing, and `setLocale` loads the chunk first and
+ * switches after (a failed load keeps the current language and shows a notice).
+ */
+export function I18nProvider({ children, languages = defaultLanguages }: { children: ReactNode; languages?: Languages }) {
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    const wanted = currentLocale();
+    return languages.isLoaded(wanted) ? wanted : 'en';
+  });
+  const [failed, setFailed] = useState<Locale | null>(null);
+  // The language shown, and the latest one asked for: an earlier request that finishes later is dropped
+  const shown = useRef(locale);
+  const requested = useRef(locale);
+
+  const apply = useCallback((next: Locale) => {
+    shown.current = next;
     setLocaleState(next);
     try {
-      localStorage.setItem(STORAGE_KEY, next);
+      localStorage.setItem(LOCALE_STORAGE_KEY, next);
     } catch {
       // storage unavailable: keep it for this page only
     }
   }, []);
+
+  const setLocale = useCallback((next: Locale) => {
+    requested.current = next;
+    setFailed(null);
+    if (languages.isLoaded(next)) {
+      apply(next);
+      return;
+    }
+    languages.load(next).then(
+      () => {
+        if (requested.current === next) apply(next);
+      },
+      () => {
+        if (requested.current === next) {
+          requested.current = shown.current;
+          setFailed(next);
+        }
+      },
+    );
+  }, [languages, apply]);
+
+  useEffect(() => {
+    if (!failed) return;
+    const timer = setTimeout(() => setFailed(null), LANGUAGE_FAILURE_MS);
+    return () => clearTimeout(timer);
+  }, [failed]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -125,7 +154,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   return (
     <I18nCtx.Provider value={value}>
       <KitProvider locale={locale}>{children}</KitProvider>
+      {failed && <LanguageLoadNotice language={failed} />}
     </I18nCtx.Provider>
+  );
+}
+
+/** Said (in the language still shown) when the chunk of the language the person picked could not be loaded. */
+function LanguageLoadNotice({ language }: { language: Locale }) {
+  const { t } = useI18n();
+  return (
+    <div role="alert" className="fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border border-error/30 bg-popover px-4 py-2 text-sm text-error shadow-lg">
+      {t('common.languageLoadFailed', { language: LOCALES.find(l => l.code === language)?.name ?? language })}
+    </div>
   );
 }
 
