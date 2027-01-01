@@ -33,6 +33,7 @@
     "@qodalis/console-kit": "3.7.0"
   },
   "qodalis": {
+    "consoleApi": 2,
     "serverPackages": {
       "node": "@qodalis/server-plugin-weather",
       "python": "qodalis-server-plugin-weather",

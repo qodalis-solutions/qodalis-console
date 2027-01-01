@@ -32,6 +32,7 @@
     "@qodalis/console-kit": "3.7.0"
   },
   "qodalis": {
+    "consoleApi": 2,
     "serverPackages": {
       "node": "@qodalis/server-plugin-audit",
       "python": "qodalis-server-plugin-audit",
