@@ -2,26 +2,28 @@ import { defineConfig, type Plugin, type UserConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
-import { fileURLToPath } from 'node:url';
 import { moduleExtensionIds } from './tailwind.module.js';
+// In this repo the plugin comes from the kit's sources; a module outside it imports '@qodalis/console-kit/vite'
+import { qodalisConsoleRuntime } from '../kit/src/vite/index.ts';
 
 /**
- * The build of a Console module (modules/<name>): one ES module, `dist/extension.js` (React, the kit and every lazy
- * import bundled in), and its stylesheet `dist/extension.css`, served by a server plugin and loaded by the Console as
- * an extension. Exactly these two files: the marketplace records and the servers install only them, so a lazy chunk
- * next to them would be missing on a server that installed the module from the marketplace. In this repo the kit
- * comes from its sources.
+ * The build of a Console module (modules/<name>): one ES module, `dist/extension.js` (the module's own code, its own
+ * libraries and every lazy import bundled in), and its stylesheet `dist/extension.css`, served by a server plugin and
+ * loaded by the Console as an extension. Exactly these two files: the marketplace records and the servers install
+ * only them, so a lazy chunk next to them would be missing on a server that installed the module from the marketplace.
+ *
+ * React, React DOM and the kit are not in it: the module is built for the Console's shared runtime (Console API 2,
+ * `qodalisConsoleRuntime` of `@qodalis/console-kit/vite`), which gives them once to every module, and the Console
+ * provides them when it loads the module (it needs a Console of the kit's version or newer, and says so when it is
+ * older). CodeMirror stays out the same way: the kit's code editor is the Console's.
  *
  * An app build rather than library mode: library mode leaves ES output unminified (it is meant for bundlers), while
  * this file goes to the browser as is. The entry keeps its exports (the extension).
  */
 export function moduleConfig(extra: UserConfig = {}, dir = process.cwd()) {
   return defineConfig({
-    plugins: [react(), moduleBanner(dir)],
-    define: { 'process.env.NODE_ENV': JSON.stringify('production'), ...moduleDefine(dir) },
-    resolve: {
-      alias: { '@qodalis/console-kit': fileURLToPath(new URL('../kit/src/index.ts', import.meta.url)) },
-    },
+    plugins: [react(), qodalisConsoleRuntime({ ids: moduleIds(dir), root: dir }), moduleBanner(dir)],
+    define: { 'process.env.NODE_ENV': JSON.stringify('production') },
     build: {
       outDir: 'dist',
       emptyOutDir: true,
@@ -41,14 +43,12 @@ export function moduleConfig(extra: UserConfig = {}, dir = process.cwd()) {
 }
 
 /**
- * The ids this module's CSS is scoped to (`__QD_EXTENSION_IDS__`), from the same package.json and the same rule as its
- * Tailwind config (`moduleExtensionIds`), so the kit puts exactly those in `data-qd-ext` at run time.
+ * The ids this module's CSS is scoped to, from the same package.json and the same rule as its Tailwind config
+ * (`moduleExtensionIds`), so the kit puts exactly those in `data-qd-ext` at run time (`defineExtension` gets them from
+ * the runtime plugin).
  */
-export function moduleDefine(dir = process.cwd()): Record<string, string> {
-  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-  // `__QD_HOSTED_EDITOR__`: the kit's code editor comes from the Console shell (see kit/src/components/code/host.ts), so
-  // CodeMirror is not bundled into the module
-  return { __QD_EXTENSION_IDS__: JSON.stringify(moduleExtensionIds(pkg)), __QD_HOSTED_EDITOR__: 'true' };
+export function moduleIds(dir = process.cwd()): string[] {
+  return moduleExtensionIds(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')));
 }
 
 /**
