@@ -31,6 +31,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
+    "check:sizes": "node tools/check-sizes.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "release": "bash tools/release.sh"
   },
