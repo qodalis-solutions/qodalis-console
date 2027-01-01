@@ -161,7 +161,7 @@ CI builds with Node.js 22.
 | `npm run preview` | Serve the production build |
 | `npm run release` | Fast-forward `main` to `develop` (see Releases) |
 
-A size over budget fails CI with the file and the excess; raise its budget in `tools/size-budgets.json` only on purpose, in the PR that needs it. A new module needs a budget entry, and no module may bundle React DOM or CodeMirror (the Console's shared runtime provides them).
+The entry's budget covers the entry plus the chunks it imports statically; only a static import of the terminal chunk is refused. A size over budget fails CI with the file and the excess; raise its budget in `tools/size-budgets.json` only on purpose, in the PR that needs it. A new module needs a budget entry, and no module may bundle React DOM or CodeMirror (the Console's shared runtime provides them).
 
 The portal and the kit are workspaces: `npm test -w portal`, `npm run build -w portal`, `npm run build -w kit`. The app is built for the base path `/qd/admin/`. More, including how the servers pick up the Console and how the screenshots are made: [docs/development.md](docs/development.md). Adding a language: [docs/languages.md](docs/languages.md).
 

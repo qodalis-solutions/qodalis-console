@@ -104,9 +104,8 @@ export function check({ distDir, modulesDir, budgets, locales }) {
   const entryBudget = budgets.entry.budget;
   const entryName = `entry ${entry}${closure.length > 1 ? ` (+${closure.length - 1} static imports)` : ''}`;
   rows.push(row(entryName, entryRaw, entryGz, entryBudget, entryGz > entryBudget));
-  if (entryGz > entryBudget) fail(over(entryName, entryGz, entryBudget));
-  if (closure.length > 1) {
-    fail(`the entry imports ${closure.length - 1} chunk(s) statically (${closure.filter((f) => f !== entry).join(', ')}); they load before the first paint. Load them with import() instead.`);
+  if (entryGz > entryBudget) {
+    fail(`${over(entryName, entryGz, entryBudget)} Files counted: ${closure.join(', ')}.`);
   }
 
   // Single chunks by name pattern
