@@ -13,7 +13,7 @@
             <text x="180" y="26" text-anchor="middle"><tspan x="180" dy="0" class="dg-b">Un’esecuzione arriva al passo</tspan><tspan x="180" dy="17" class="dg-s">un http GET o un command, con l’opzione cache</tspan></text>
             <path d="M360,32 L418,32" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
             <rect x="420" y="0" width="360" height="64" rx="6" class="dg-box "/>
-            <text x="600" y="26" text-anchor="middle"><tspan x="600" dy="0" class="dg-b">La chiave della voce</tspan><tspan x="600" dy="17" class="dg-s">id flusso : versione : id passo : hash con chiave di (chiave + richiesta)</tspan></text>
+            <text x="600" y="26" text-anchor="middle"><tspan x="600" dy="0" class="dg-b">La chiave della voce</tspan><tspan x="600" dy="17" class="dg-s">id flusso : versione : id passo : HMAC (chiave + richiesta)</tspan></text>
             <path d="M600,64 L600,84 L390,84 L390,98" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
             <rect x="210" y="100" width="360" height="48" rx="6" class="dg-box dg-key"/>
             <text x="390" y="121" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">È in flows.steps e non scaduta?</tspan><tspan x="390" dy="17" class="dg-s">un namespace privato della cache</tspan></text>

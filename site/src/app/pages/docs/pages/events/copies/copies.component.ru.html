@@ -10,7 +10,7 @@
             <desc id="ev-copies-d">Три копии сервера каждые 15 секунд публикуют сигнал в общем транспорте. Каждая копия хранит последний сигнал каждой копии 2 минуты. Копии используют общую базу данных или брокер (пауза группы в RabbitMQ хранится в брокере), общее хранилище конфигурации и общий кэш. Тому, кто может писать в брокер или в базу данных, доверяют как копии: границей безопасности служат их учётные данные. По сигналам копия сообщает: no_consumer, когда у группы есть очередь и ни одна копия её не обрабатывает, jobs_not_run, flows_not_run и outbox_not_run, когда подключённый плагин нигде не работает, versions, когда версии различаются, и plugin_sets, когда различаются списки плагинов.</desc>
             <defs><marker id="ev-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
-            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Общий транспорт, ему доверяют как копии: события, server:heartbeat каждые 15 с, log:remote (предупреждения и ошибки)</tspan></text>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Общий транспорт, доверенный как копия: события, server:heartbeat (15 с), log:remote (предупреждения, ошибки)</tspan></text>
             <rect x="0" y="90" width="240" height="130" rx="6" class="dg-box "/>
             <text x="120" y="127.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Копия A</tspan><tspan x="120" dy="16" class="dg-s">версия 3.4.0</tspan><tspan x="120" dy="16" class="dg-s">плагины: a, b, c</tspan><tspan x="120" dy="16" class="dg-s">запускает: jobs, flows</tspan><tspan x="120" dy="16" class="dg-s">состояние: cpu, cores, memory</tspan></text>
             <path d="M120,90 L120,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
@@ -22,7 +22,7 @@
             <path d="M660,90 L660,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
             <text x="130" y="78" text-anchor="middle" class="dg-label"><tspan x="130" dy="0" class="dg-s">сигнал</tspan></text>
             <rect x="0" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
-            <text x="120" y="281.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">База данных или брокер</tspan><tspan x="120" dy="16" class="dg-s">очереди, повторы, мёртвые сообщения, паузы</tspan></text>
+            <text x="120" y="281.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">База данных или брокер</tspan><tspan x="120" dy="16" class="dg-s">очереди, повторы, dead letters, паузы</tspan></text>
             <path d="M120,220 L120,258" class="dg-line dg-dash "/>
             <rect x="270" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
             <text x="390" y="281.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Хранилище конфигурации</tspan><tspan x="390" dy="16" class="dg-s">настройки плагинов</tspan></text>

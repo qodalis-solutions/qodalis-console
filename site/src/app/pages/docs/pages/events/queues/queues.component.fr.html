@@ -9,12 +9,12 @@
             <desc id="ev-choose-d">Partez de ce qui doit se passer lors d’un événement. Si vous écrivez du code dans un plugin serveur et que cela doit s’exécuter une seule fois sur l’ensemble des copies, avec de nouvelles tentatives, utilisez un gestionnaire de groupe ; si chaque copie doit le faire pour elle-même, utilisez un abonné à la diffusion. Si vous n’écrivez pas de code de plugin : plusieurs étapes, des attentes ou des branches demandent un flux ; une seule commande ou tâche demande un job.</desc>
             <defs><marker id="ev-choose-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="215" y="0" width="330" height="40" rx="6" class="dg-box dg-key"/>
-            <text x="380" y="24.5" text-anchor="middle"><tspan x="380" dy="0" class="dg-b">Quelque chose doit se passer quand un événement survient</tspan></text>
+            <text x="380" y="24.5" text-anchor="middle"><tspan x="380" dy="0" class="dg-b">Un événement doit déclencher quelque chose</tspan></text>
             <rect x="215" y="70" width="330" height="40" rx="6" class="dg-box "/>
             <text x="380" y="94.5" text-anchor="middle"><tspan x="380" dy="0">Écrivez-vous du code dans un plugin serveur ?</tspan></text>
             <path d="M380,40 L380,68" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <rect x="20" y="160" width="270" height="44" rx="6" class="dg-box "/>
-            <text x="155" y="186.5" text-anchor="middle"><tspan x="155" dy="0">Plusieurs étapes, une attente ou une branche ?</tspan></text>
+            <text x="155" y="186.5" text-anchor="middle"><tspan x="155" dy="0">Plusieurs étapes, attente ou branche ?</tspan></text>
             <rect x="470" y="160" width="270" height="44" rx="6" class="dg-box "/>
             <text x="605" y="186.5" text-anchor="middle"><tspan x="605" dy="0">Une seule fois sur toutes les copies ?</tspan></text>
             <path d="M215,90 C150,90 160,120 160,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
@@ -22,15 +22,15 @@
             <path d="M545,90 C610,90 600,120 600,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <text x="630" y="112" text-anchor="middle" class="dg-label"><tspan x="630" dy="0" class="dg-s">oui</tspan></text>
             <rect x="0" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
-            <text x="75" y="298.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Flux</tspan><tspan x="75" dy="16" class="dg-s">étapes, attentes, nouvelles tentatives</tspan><tspan x="75" dy="16" class="dg-s">et débogage par exécution</tspan></text>
+            <text x="75" y="298.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Flux</tspan><tspan x="75" dy="16" class="dg-s">étapes, attentes, reprises</tspan><tspan x="75" dy="16" class="dg-s">débogage par exécution</tspan></text>
             <rect x="180" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
-            <text x="255" y="298.5" text-anchor="middle"><tspan x="255" dy="0" class="dg-b">Job</tspan><tspan x="255" dy="16" class="dg-s">une commande ou un traitement,</tspan><tspan x="255" dy="16" class="dg-s">historique, arrêt</tspan></text>
+            <text x="255" y="298.5" text-anchor="middle"><tspan x="255" dy="0" class="dg-b">Job</tspan><tspan x="255" dy="16" class="dg-s">une commande ou tâche,</tspan><tspan x="255" dy="16" class="dg-s">historique, arrêt</tspan></text>
             <path d="M90,204 C90,235 75,240 75,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <text x="40" y="236" text-anchor="middle" class="dg-label"><tspan x="40" dy="0" class="dg-s">oui</tspan></text>
             <path d="M230,204 C230,235 255,240 255,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <text x="268" y="236" text-anchor="middle" class="dg-label"><tspan x="268" dy="0" class="dg-s">non</tspan></text>
             <rect x="430" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
-            <text x="510" y="298.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">Gestionnaire de groupe</tspan><tspan x="510" dy="16" class="dg-s">une fois, au moins une fois,</tspan><tspan x="510" dy="16" class="dg-s">nouvelles tentatives, messages morts</tspan></text>
+            <text x="510" y="298.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">Gestionnaire de groupe</tspan><tspan x="510" dy="16" class="dg-s">une fois, au moins une fois,</tspan><tspan x="510" dy="16" class="dg-s">reprises, messages morts</tspan></text>
             <rect x="600" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
             <text x="680" y="298.5" text-anchor="middle"><tspan x="680" dy="0" class="dg-b">Abonné à la diffusion</tspan><tspan x="680" dy="16" class="dg-s">chaque copie, pour</tspan><tspan x="680" dy="16" class="dg-s">son propre état</tspan></text>
             <path d="M560,204 C560,235 510,240 510,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
@@ -73,7 +73,7 @@
             <path d="M420,48 L608,48" class="dg-line  " marker-end="url(#ev-states-a)"/>
             <text x="514" y="40" text-anchor="middle" class="dg-label"><tspan x="514" dy="0" class="dg-s">le gestionnaire retourne</tspan></text>
             <rect x="270" y="150" width="150" height="56" rx="6" class="dg-box "/>
-            <text x="345" y="174.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">Attente de nouvelle tentative</tspan><tspan x="345" dy="16" class="dg-s">tentative échouée</tspan></text>
+            <text x="345" y="174.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">Attente avant reprise</tspan><tspan x="345" dy="16" class="dg-s">tentative échouée</tspan></text>
             <path d="M345,76 L345,148" class="dg-line  " marker-end="url(#ev-states-a)"/>
             <text x="352" y="118" text-anchor="start" class="dg-label"><tspan x="352" dy="0" class="dg-s">erreur, 60 s, ou</tspan><tspan x="352" dy="16" class="dg-s">la copie meurt</tspan></text>
             <path d="M270,178 C100,178 75,140 75,78" class="dg-line  " marker-end="url(#ev-states-a)"/>
@@ -117,7 +117,7 @@
             <path d="M430,80 L498,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
             <text x="464" y="70" text-anchor="middle" class="dg-label"><tspan x="464" dy="0" class="dg-s">échu</tspan></text>
             <rect x="660" y="40" width="100" height="80" rx="6" class="dg-box "/>
-            <text x="710" y="76.5" text-anchor="middle"><tspan x="710" dy="0" class="dg-b">Bus d’événements</tspan><tspan x="710" dy="16" class="dg-s">comme d’habitude</tspan></text>
+            <text x="710" y="76.5" text-anchor="middle"><tspan x="710" dy="0" class="dg-b">Bus d’évén.</tspan><tspan x="710" dy="16" class="dg-s">comme d’habitude</tspan></text>
             <path d="M630,80 L658,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
             <text x="500" y="172" text-anchor="start" class="dg-muted"><tspan x="500" dy="0" class="dg-s">Événement libéré : même id,</tspan><tspan x="500" dy="16" class="dg-s">timestamp = heure de libération,</tspan><tspan x="500" dy="16" class="dg-s">requestedAt = heure de la demande,</tspan><tspan x="500" dy="16" class="dg-s">audience = celle du type aujourd’hui</tspan></text>
             <rect x="0" y="190" width="430" height="64" rx="6" class="dg-box dg-ghost"/>
