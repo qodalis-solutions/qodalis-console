@@ -10,7 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getBranding } from '../../branding';
 import { useDocumentTheme } from '../extension/useDocumentTheme';
 import { embeddedUsersModule, hasUsersSession } from './terminalUsers';
-import { languagePacks } from './languagePacks';
+import { loadLanguagePack, type LanguagePack } from './languagePacks';
 import { TERMINAL_FONT, terminalTheme } from './terminalTheme';
 
 const SERVER_NAME = 'current';
@@ -68,10 +68,30 @@ export function terminalOptions(scheme: ConsoleTheme): CliOptions & { wasmUrl?: 
   };
 }
 
-/** The CLI's own translation service (same locale codes as the Console). */
-function setCliLocale(engine: CliEngine | null, locale: string): void {
-  const translator = engine?.getContext()?.services?.get<{ setLocale(l: string): void }>('cli-translation-service');
-  translator?.setLocale(locale);
+interface CliTranslator {
+  setLocale(locale: string): void;
+  addTranslations(locale: string, translations: Record<string, string>): void;
+}
+
+/**
+ * The CLI's own translation service (same locale codes as the Console). A terminal that started in another language
+ * does not have this language's pack: it is loaded now (only this one) and added to the running terminal first.
+ * When the pack cannot be loaded the terminal keeps the language it has.
+ */
+async function setCliLocale(engine: CliEngine | null, locale: string, isCurrent: () => boolean): Promise<void> {
+  const translator = engine?.getContext()?.services?.get<CliTranslator>('cli-translation-service');
+  if (!translator) return;
+  let pack: LanguagePack | undefined;
+  try {
+    pack = await loadLanguagePack(locale);
+  } catch (error) {
+    console.warn(`The terminal's ${locale} language pack could not be loaded`, error);
+    return;
+  }
+  // A later change of the Console's language wins over this one
+  if (!isCurrent()) return;
+  if (pack) translator.addTranslations(locale, pack.translations);
+  translator.setLocale(locale);
 }
 
 export interface ConsoleCli {
@@ -105,16 +125,35 @@ export function useConsoleCli(): ConsoleCli {
       cancelled = true;
     };
   }, []);
+  // The pack of the language the terminal opens in (none for English); the CLI takes its modules once, so it waits for it too.
+  // A failed load opens the terminal in English.
+  const [pack, setPack] = useState<LanguagePack | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    loadLanguagePack(locale).then(
+      found => {
+        if (!cancelled) setPack(found ?? null);
+      },
+      () => {
+        if (!cancelled) setPack(null);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language the terminal opens in; later changes are applied to the running terminal
+  }, []);
   // The sign-in hint stays in the language the terminal opened with
   const signInHint = t('terminal.signInHint');
   const modules = useMemo(
     () => {
-      if (usersSession === undefined) return undefined;
+      if (usersSession === undefined || pack === undefined) return undefined;
       // fullPreset: the commands CLI 2 had built in, and serverModule, which connects the terminal to this server
-      return usersSession ? [...fullPreset, embeddedUsersModule(SERVER_NAME, logout, signInHint), ...languagePacks] : [...fullPreset, ...languagePacks];
+      const languageModules = pack ? [pack.module] : [];
+      return usersSession ? [...fullPreset, embeddedUsersModule(SERVER_NAME, logout, signInHint), ...languageModules] : [...fullPreset, ...languageModules];
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- built once, when the check answers
-    [usersSession],
+    [usersSession, pack],
   );
   const engineRef = useRef<CliEngine | null>(null);
   // The CLI may keep the onReady callback from its first render: read the locale
@@ -125,7 +164,7 @@ export function useConsoleCli(): ConsoleCli {
   // Keep the embedded CLI in the Console's language (on every change once ready)
   useEffect(() => {
     localeRef.current = locale;
-    setCliLocale(engineRef.current, locale);
+    void setCliLocale(engineRef.current, locale, () => localeRef.current === locale);
   }, [locale]);
 
   // Follow the Console's light/dark switch live (the viewer's theme control, Device following the OS)
@@ -137,7 +176,8 @@ export function useConsoleCli(): ConsoleCli {
 
   const onReady = useCallback((engine: CliEngine) => {
     engineRef.current = engine;
-    setCliLocale(engine, localeRef.current);
+    const locale = localeRef.current;
+    void setCliLocale(engine, locale, () => localeRef.current === locale);
     // The Console's own light colors, or a scheme that changed while the terminal was starting
     if (schemeRef.current === 'light' || schemeRef.current !== options.theme) engine.setTheme(terminalTheme(schemeRef.current));
   }, [options]);
