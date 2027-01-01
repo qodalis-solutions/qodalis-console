@@ -1,17 +1,17 @@
 <!-- source: 4583c649f932ad17 -->
-<h1>캐시 스토어</h1>
-<p>캐시 클래스는 어디서나 같은 일을 처리합니다. JSON, 네임스페이스, 싱글 플라이트, stale-while-revalidate, 카운터입니다. 항목은 <strong>스토어</strong>가 보관하며, 스토어는 직접 고릅니다.</p>
+<h1>캐시 저장소</h1>
+<p>캐시 클래스는 어디서나 같은 일을 처리합니다. JSON, 네임스페이스, 싱글 플라이트, stale-while-revalidate, 카운터입니다. 항목은 <strong>저장소</strong>가 보관하며, 저장소는 직접 고릅니다.</p>
 <table>
     <thead>
-        <tr><th>스토어</th><th>복사본 간 공유</th><th>필요한 것</th><th>용도</th></tr>
+        <tr><th>저장소</th><th>사본 간 공유</th><th>필요한 것</th><th>용도</th></tr>
     </thead>
     <tbody>
-        <tr><td><strong>memory</strong>(기본값)</td><td>아니요</td><td>없음</td><td>복사본 하나, 개발</td></tr>
-        <tr><td><strong>redis</strong></td><td>예</td><td>Redis, 플러그인 <code ngNonBindable>cache-redis</code></td><td>하나의 캐시를 함께 봐야 하는 여러 복사본</td></tr>
-        <tr><td><strong>hybrid</strong>(2단계)</td><td>예</td><td>Redis, 플러그인 <code ngNonBindable>cache-redis</code></td><td>메모리에서 빠르게 읽는 여러 복사본</td></tr>
+        <tr><td><strong>memory</strong>(기본값)</td><td>아니요</td><td>없음</td><td>사본 하나, 개발</td></tr>
+        <tr><td><strong>redis</strong></td><td>예</td><td>Redis, 플러그인 <code ngNonBindable>cache-redis</code></td><td>하나의 캐시를 함께 봐야 하는 여러 사본</td></tr>
+        <tr><td><strong>hybrid</strong>(2단계)</td><td>예</td><td>Redis, 플러그인 <code ngNonBindable>cache-redis</code></td><td>메모리에서 빠르게 읽는 여러 사본</td></tr>
     </tbody>
 </table>
-<p>스토어는 <code ngNonBindable>QD_CACHE_BACKEND</code>, 플러그인의 설정 <code ngNonBindable>mode</code>, 또는 코드에서 <code ngNonBindable>builder.setCacheStore(store)</code>로 고릅니다. 지정하지 않으면 마운트된 스토어 플러그인이 우선하고, 없으면 메모리를 씁니다. <code ngNonBindable>memory</code>는 스토어 플러그인을 무시합니다. <code ngNonBindable>redis</code>나 <code ngNonBindable>hybrid</code>를 지정했는데 <code ngNonBindable>cache-redis</code> 플러그인이 마운트되어 있지 않으면 시작에 실패합니다. 스토어 플러그인은 하나만 마운트할 수 있으며, 두 번째 플러그인은 마운트에 실패합니다.</p>
+<p>저장소는 <code ngNonBindable>QD_CACHE_BACKEND</code>, 플러그인의 설정 <code ngNonBindable>mode</code>, 또는 코드에서 <code ngNonBindable>builder.setCacheStore(store)</code>로 고릅니다. 지정하지 않으면 마운트된 저장소 플러그인이 우선하고, 없으면 메모리를 씁니다. <code ngNonBindable>memory</code>는 저장소 플러그인을 무시합니다. <code ngNonBindable>redis</code>나 <code ngNonBindable>hybrid</code>를 지정했는데 <code ngNonBindable>cache-redis</code> 플러그인이 마운트되어 있지 않으면 시작에 실패합니다. 저장소 플러그인은 하나만 마운트할 수 있으며, 두 번째 플러그인은 마운트에 실패합니다.</p>
 <h2 id="memory">메모리</h2>
 <p>크기가 제한됩니다. 가장 오래전에 사용한 항목부터 제거됩니다. 한도는 <code ngNonBindable>maxEntries</code>(기본값 10,000, <code ngNonBindable>QD_CACHE_MAX_ENTRIES</code>)와 <code ngNonBindable>maxBytes</code>(기본값 값 64MB, <code ngNonBindable>QD_CACHE_MAX_BYTES</code>)입니다. 만료된 항목은 읽을 때와 30초마다 하는 정리에서 제거됩니다. 태그 인덱스를 가지고 있습니다.</p>
 <h2 id="redis">Redis</h2>
@@ -19,30 +19,30 @@
 <ul>
     <li><code ngNonBindable>~</code>로 시작하는 키는 모든 작업에서 거부됩니다. 플러그인 자체의 키와 충돌하기 때문입니다.</li>
     <li><strong>Redis Cluster는 지원하지 않습니다.</strong> 스크립트가 인수 외의 키도 건드립니다. Redis 하나, 또는 프라이머리와 복제본을 쓰세요.</li>
-    <li>설정: <code ngNonBindable>url</code>(비밀 값, 기본값은 <code ngNonBindable>QD_CACHE_REDIS_URL</code>), <code ngNonBindable>keyPrefix</code>, <code ngNonBindable>mode</code>(<code ngNonBindable>redis</code> 또는 <code ngNonBindable>hybrid</code>, 기본값 <code ngNonBindable>hybrid</code>).</li>
+    <li>설정: <code ngNonBindable>url</code>(시크릿, 기본값은 <code ngNonBindable>QD_CACHE_REDIS_URL</code>), <code ngNonBindable>keyPrefix</code>, <code ngNonBindable>mode</code>(<code ngNonBindable>redis</code> 또는 <code ngNonBindable>hybrid</code>, 기본값 <code ngNonBindable>hybrid</code>).</li>
 </ul>
 <h2 id="hybrid">2단계</h2>
-<p>앞에는 작은 메모리 스토어(최대 2,000개 항목, 각 항목은 최대 30초)가 있고, 뒤에는 Redis가 있습니다. 읽을 때는 메모리를 먼저 보고, 다음에 Redis를 본 뒤 메모리를 채웁니다. 모든 쓰기와 삭제는 Redis로 가고, 이어서 이 복사본의 메모리에서 키를 제거한 뒤 이벤트 <code ngNonBindable>cache:invalidated</code>(<code ngNonBindable>keys</code>, <code ngNonBindable>tags</code>, <code ngNonBindable>prefixes</code>)를 발행합니다. 다른 복사본은 모두 자기 메모리에서 이를 제거합니다. <strong>복사본이 여럿이면 공유 이벤트 트랜스포트를 쓰세요</strong>(<a routerLink="/docs/events/transports">트랜스포트</a>). 메모리 트랜스포트에서는 다른 복사본이 이벤트를 듣지 못해 메모리가 최대 30초 동안 오래된 상태일 수 있습니다. Redis가 삭제를 거부하면 해당 키, 태그, 접두사는 대기 상태로 남으며, 삭제가 성공할 때까지 그 읽기는 미스가 됩니다.</p>
+<p>앞에는 작은 메모리 저장소(최대 2,000개 항목, 각 항목은 최대 30초)가 있고, 뒤에는 Redis가 있습니다. 읽을 때는 메모리를 먼저 보고, 다음에 Redis를 본 뒤 메모리를 채웁니다. 모든 쓰기와 삭제는 Redis로 가고, 이어서 이 사본의 메모리에서 키를 제거한 뒤 이벤트 <code ngNonBindable>cache:invalidated</code>(<code ngNonBindable>keys</code>, <code ngNonBindable>tags</code>, <code ngNonBindable>prefixes</code>)를 발행합니다. 다른 사본은 모두 자기 메모리에서 이를 제거합니다. <strong>사본이 여럿이면 공유 이벤트 트랜스포트를 쓰세요</strong>(<a routerLink="/docs/events/transports">트랜스포트</a>). 메모리 트랜스포트에서는 다른 사본이 이벤트를 듣지 못해 메모리가 최대 30초 동안 오래된 상태일 수 있습니다. Redis가 삭제를 거부하면 해당 키, 태그, 접두사는 대기 상태로 남으며, 삭제가 성공할 때까지 그 읽기는 미스가 됩니다.</p>
 <h2 id="deployment">배포 id</h2>
 <p>하나의 Redis를 쓰는 스테이징과 프로덕션은 서로의 키를 보게 됩니다. 배포마다 <code ngNonBindable>QD_DEPLOYMENT_ID</code>(문자, 숫자, <code ngNonBindable>-</code>, <code ngNonBindable>_</code>, 최대 32자)를 서로 다른 값으로 설정하세요. 이 값은 기본 키 접두사와 RabbitMQ 익스체인지 이름의 일부가 됩니다. <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">보안과 배포</a>를 참고하세요.</p>
-<h2 id="write-your-own">직접 만드는 스토어</h2>
-<p>스토어는 플러그인입니다. Node.js용으로 하나 만들고, <code ngNonBindable>--platform</code>을 주면 Python과 .NET용도 만듭니다.</p>
+<h2 id="write-your-own">직접 만드는 저장소</h2>
+<p>저장소는 플러그인입니다. Node.js용으로 하나 만들고, <code ngNonBindable>--platform</code>을 주면 Python과 .NET용도 만듭니다.</p>
 <div class="code-block">
     <span class="code-label">shell</span>
     <pre ngNonBindable><code>qd init my-cache --kind server --template cache-store --scope acme --platform node,python,dotnet</code></pre>
 </div>
-<p>생성된 프로젝트는 그대로 빌드되고 테스트를 통과합니다. 스토어가 실제 규약에 맞춰 항목을 메모리에 보관하기 때문입니다. 자신의 백엔드와 통신하는 부분에는 모두 <code ngNonBindable>BACKEND:</code>가 표시되어 있습니다. 그 부분을 바꾸고 테스트를 다시 실행하세요. 테스트가 규약을 기준으로 작성되어 있기 때문입니다. 스토어가 해야 하는 일은 다음과 같습니다.</p>
+<p>생성된 프로젝트는 그대로 빌드되고 테스트를 통과합니다. 저장소가 실제 규약에 맞춰 항목을 메모리에 보관하기 때문입니다. 자신의 백엔드와 통신하는 부분에는 모두 <code ngNonBindable>BACKEND:</code>가 표시되어 있습니다. 그 부분을 바꾸고 테스트를 다시 실행하세요. 테스트가 규약을 기준으로 작성되어 있기 때문입니다. 저장소가 해야 하는 일은 다음과 같습니다.</p>
 <ul>
-    <li>항목을 <strong>읽고 쓰기</strong>(<code ngNonBindable>get</code>, <code ngNonBindable>set</code>). 항목은 <code ngNonBindable>staleUntil</code>까지 유지되며, <code ngNonBindable>expiresAt</code>부터 그 시각 사이에는 <code ngNonBindable>getOrCreate</code>만 응답할 수 있으므로 스토어가 그 항목을 보관합니다.</li>
-    <li>키로, 태그로, 접두사로 <strong>삭제</strong>(키는 있었는지 여부를, 태그와 접두사는 개수를 응답합니다. 빈 접두사는 스토어의 모든 것을 삭제합니다). <code ngNonBindable>quiet</code>는 이 삭제가 모든 복사본이 이미 받은 이벤트에 대한 것이라는 뜻이므로, 자기 삭제를 알리는 스토어는 이때 알려서는 안 됩니다.</li>
+    <li>항목을 <strong>읽고 쓰기</strong>(<code ngNonBindable>get</code>, <code ngNonBindable>set</code>). 항목은 <code ngNonBindable>staleUntil</code>까지 유지되며, <code ngNonBindable>expiresAt</code>부터 그 시각 사이에는 <code ngNonBindable>getOrCreate</code>만 응답할 수 있으므로 저장소가 그 항목을 보관합니다.</li>
+    <li>키로, 태그로, 접두사로 <strong>삭제</strong>(키는 있었는지 여부를, 태그와 접두사는 개수를 응답합니다. 빈 접두사는 저장소의 모든 것을 삭제합니다). <code ngNonBindable>quiet</code>는 이 삭제가 모든 사본이 이미 받은 이벤트에 대한 것이라는 뜻이므로, 자기 삭제를 알리는 저장소는 이때 알려서는 안 됩니다.</li>
     <li>캐시 페이지를 위한 <strong>키 목록</strong>: 정렬되고, 접두사와 텍스트로 걸러지며, 1부터 센 한 페이지와 전체 수(<code ngNonBindable>lists</code>). 그리고 <strong>통계</strong>: 항목 수, 바이트 수, 네임스페이스(첫 번째 <code ngNonBindable>:</code> 앞의 텍스트)별 같은 값.</li>
     <li><strong>자신이 무엇인지 알리기:</strong> <code ngNonBindable>name</code>(<code ngNonBindable>memory</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>hybrid</code>, <code ngNonBindable>distributed</code>가 아니면 그대로 표시됩니다), 그리고 상태 목록을 위한 선택 항목 <code ngNonBindable>describe</code>. 여기에 연결 문자열을 넣지 마세요.</li>
-    <li><strong>ping에 응답하기.</strong> 서버는 <code ngNonBindable>start</code> 뒤에 <code ngNonBindable>ping</code>을 한 번 호출합니다. 상태 항목 <code ngNonBindable>cache</code>는 응답했을 때만 <code ngNonBindable>ok</code>이고, 응답하지 않으면 <code ngNonBindable>failing</code>입니다. <code ngNonBindable>start</code>가 반환될 때 아직 준비되지 않은 스토어(지연 연결)는 준비될 때까지 <code ngNonBindable>ping</code>에서 예외를 던져야 합니다.</li>
-    <li><strong>공유 여부 알리기.</strong> <code ngNonBindable>shared</code>는 서버의 모든 복사본이 같은 백엔드를 볼 때만 <code ngNonBindable>true</code>입니다. 공유 스토어에는 <code ngNonBindable>cache:invalidated</code> 알림이 필요 없으며 <code ngNonBindable>lock</code>(복사본 간 <code ngNonBindable>getOrCreate</code>의 싱글 플라이트)을 구현해야 합니다. 공유되지 않는 스토어는 이벤트 트랜스포트가 공유될 때 명시적 삭제가 다른 복사본에 알려집니다.</li>
+    <li><strong>ping에 응답하기.</strong> 서버는 <code ngNonBindable>start</code> 뒤에 <code ngNonBindable>ping</code>을 한 번 호출합니다. 상태 항목 <code ngNonBindable>cache</code>는 응답했을 때만 <code ngNonBindable>ok</code>이고, 응답하지 않으면 <code ngNonBindable>failing</code>입니다. <code ngNonBindable>start</code>가 반환될 때 아직 준비되지 않은 저장소(지연 연결)는 준비될 때까지 <code ngNonBindable>ping</code>에서 예외를 던져야 합니다.</li>
+    <li><strong>공유 여부 알리기.</strong> <code ngNonBindable>shared</code>는 서버의 모든 사본이 같은 백엔드를 볼 때만 <code ngNonBindable>true</code>입니다. 공유 저장소에는 <code ngNonBindable>cache:invalidated</code> 알림이 필요 없으며 <code ngNonBindable>lock</code>(사본 간 <code ngNonBindable>getOrCreate</code>의 싱글 플라이트)을 구현해야 합니다. 공유되지 않는 저장소는 이벤트 트랜스포트가 공유될 때 명시적 삭제가 다른 사본에 알려집니다.</li>
 </ul>
-<p>플러그인은 결과의 <code ngNonBindable>cacheStore</code>(Python은 <code ngNonBindable>cache_store</code>, .NET은 <code ngNonBindable>services.AddQdCacheStore(...)</code>)로, 또는 코드로 만든 서버에서는 <code ngNonBindable>builder.setCacheStore(store)</code>로 스토어를 넘깁니다. 서버당 스토어는 하나입니다. 두 번째 플러그인은 마운트에 실패하며 두 플러그인의 이름이 함께 표시됩니다. <code ngNonBindable>QD_CACHE_BACKEND=memory</code>로 하면 서버가 이를 무시합니다. 생성된 진입점은 설정 <code ngNonBindable>connectionString</code>(비밀 값, 기본값은 플러그인 이름을 딴 환경 변수)과 <code ngNonBindable>keyPrefix</code>(기본값 <code ngNonBindable>qd:cache:&lt;deployment id&gt;:</code>, 하나의 백엔드를 공유하는 배포끼리 서로의 항목을 보지 않게 됩니다)를 읽습니다. 생성된 README에는 코드에서 마운트하는 방법과 플러그인 스토어에서 설치해 마운트하는 방법이 설명되어 있습니다.</p>
+<p>플러그인은 결과의 <code ngNonBindable>cacheStore</code>(Python은 <code ngNonBindable>cache_store</code>, .NET은 <code ngNonBindable>services.AddQdCacheStore(...)</code>)로, 또는 코드로 만든 서버에서는 <code ngNonBindable>builder.setCacheStore(store)</code>로 저장소를 넘깁니다. 서버당 저장소는 하나입니다. 두 번째 플러그인은 마운트에 실패하며 두 플러그인의 이름이 함께 표시됩니다. <code ngNonBindable>QD_CACHE_BACKEND=memory</code>로 하면 서버가 이를 무시합니다. 생성된 진입점은 설정 <code ngNonBindable>connectionString</code>(시크릿, 기본값은 플러그인 이름을 딴 환경 변수)과 <code ngNonBindable>keyPrefix</code>(기본값 <code ngNonBindable>qd:cache:&lt;deployment id&gt;:</code>, 하나의 백엔드를 공유하는 배포끼리 서로의 항목을 보지 않게 됩니다)를 읽습니다. 생성된 README에는 코드에서 마운트하는 방법과 플러그인 스토어에서 설치해 마운트하는 방법이 설명되어 있습니다.</p>
 <h2 id="local"><code ngNonBindable>cache.local</code></h2>
-<p>어떤 스토어를 마운트했든 <code ngNonBindable>cache.local</code>은 항상 이 프로세스의 메모리입니다. <a routerLink="/docs/cache/overview" fragment="local">캐시해도 안전한 것</a>을 참고하세요.</p>
+<p>어떤 저장소를 마운트했든 <code ngNonBindable>cache.local</code>은 항상 이 프로세스의 메모리입니다. <a routerLink="/docs/cache/overview" fragment="local">캐시해도 안전한 것</a>을 참고하세요.</p>
 <h2 id="health">상태</h2>
-<p>서비스 <code ngNonBindable>cache</code>는 처음부터 <a routerLink="/docs/system/health">상태</a> 탭에 나열됩니다. Redis나 hybrid 스토어는 시작할 때 보낸 ping에 응답이 온 뒤에야 <code ngNonBindable>ok</code>가 됩니다. 연결할 수 없는 스토어는 서비스 <code ngNonBindable>cache</code>가 실패 중이라고 보고합니다. 이때 캐시는 비어 있는 것처럼 동작합니다. <code ngNonBindable>get</code>은 미스이고, <code ngNonBindable>set</code>은 아무것도 하지 않으며, <code ngNonBindable>getOrCreate</code>는 팩토리를 실행합니다. 백엔드 때문에 예외를 던지는 일은 없습니다.</p>
-<p class="note">Python과 .NET: 스토어는 같은 규약을 따릅니다. .NET은 <code ngNonBindable>IDistributedCache</code>(<code ngNonBindable>AddQdCacheOverDistributedCache</code>)를 감쌀 수도 있는데, 이 경우 키를 나열할 수 없습니다.</p>
+<p>서비스 <code ngNonBindable>cache</code>는 처음부터 <a routerLink="/docs/system/health">상태</a> 탭에 나열됩니다. Redis나 hybrid 저장소는 시작할 때 보낸 ping에 응답이 온 뒤에야 <code ngNonBindable>ok</code>가 됩니다. 연결할 수 없는 저장소는 서비스 <code ngNonBindable>cache</code>가 실패 중이라고 보고합니다. 이때 캐시는 비어 있는 것처럼 동작합니다. <code ngNonBindable>get</code>은 미스이고, <code ngNonBindable>set</code>은 아무것도 하지 않으며, <code ngNonBindable>getOrCreate</code>는 팩토리를 실행합니다. 백엔드 때문에 예외를 던지는 일은 없습니다.</p>
+<p class="note">Python과 .NET: 저장소는 같은 규약을 따릅니다. .NET은 <code ngNonBindable>IDistributedCache</code>(<code ngNonBindable>AddQdCacheOverDistributedCache</code>)를 감쌀 수도 있는데, 이 경우 키를 나열할 수 없습니다.</p>

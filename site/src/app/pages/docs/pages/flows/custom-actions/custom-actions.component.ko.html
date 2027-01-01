@@ -77,7 +77,7 @@
     <li><strong>테스트</strong>는 호출한 사람으로서 액션을 한 번 실행하므로 <code ngNonBindable>flows:run</code>과 해당 종류의 권한(http는 <code ngNonBindable>http:request</code>, flow는 <code ngNonBindable>flows:run</code>)이 필요합니다. 테스트로는 호출한 사람이 할 수 없는 일을 할 수 없습니다.</li>
 </ul>
 <h2 id="the-actions-page">액션 페이지</h2>
-<p>Console의 Flows 페이지에는 <strong>액션</strong> 버튼이 있습니다. 사용자 지정 액션을 그룹, 종류, 마지막 변경 시각과 함께 보여 주며 검색도 할 수 있습니다. <strong>새 액션</strong>을 누르면 편집기가 열리고, <em>일반</em>, <em>매개변수</em>, <em>하는 일</em>, <em>결과</em>, <em>테스트</em> 섹션이 있습니다. 테스트 패널은 입력으로 폼을 만들고 결과나 오류와 걸린 시간을 보여 줍니다. 편집하는 동안 다른 사람이 액션을 바꾸면 저장이 거부되고, 수정한 내용은 페이지에 그대로 남습니다. 빌더의 팔레트에는 각 액션의 <code ngNonBindable>group</code>마다 그룹이 있습니다.</p>
+<p>Console의 플로우 페이지에는 <strong>액션</strong> 버튼이 있습니다. 사용자 지정 액션을 그룹, 종류, 마지막 변경 시각과 함께 보여 주며 검색도 할 수 있습니다. <strong>새 액션</strong>을 누르면 편집기가 열리고, <em>일반</em>, <em>매개변수</em>, <em>하는 일</em>, <em>결과</em>, <em>테스트</em> 섹션이 있습니다. 테스트 패널은 입력으로 양식을 만들고 결과나 오류와 걸린 시간을 보여 줍니다. 편집하는 동안 다른 사람이 액션을 바꾸면 저장이 거부되고, 수정한 내용은 페이지에 그대로 남습니다. 빌더의 팔레트에는 각 액션의 <code ngNonBindable>group</code>마다 그룹이 있습니다.</p>
 <h2 id="changing-and-deleting">변경과 삭제</h2>
 <ul>
     <li>액션은 <strong>플로우와 함께 버전이 관리되지 않습니다</strong>. 실행은 단계가 실행되는 시점의 액션을 사용하므로, 액션을 바꾸면 그것을 쓰는 모든 플로우가 바뀝니다.</li>
@@ -114,7 +114,7 @@ flows actions delete create_ticket --yes [--force]</code></pre>
 </div>
 <p>모든 명령은 <code ngNonBindable>--json</code>을 지원하며 <code ngNonBindable>delete</code>만 예외입니다(<code ngNonBindable>--yes</code>와 <code ngNonBindable>--force</code>를 받습니다). MCP(켜 둔 경우)에는 <code ngNonBindable>flows_actions_list</code>, <code ngNonBindable>flows_action_get</code>, <code ngNonBindable>flows_action_save</code>(만들기 또는 교체), <code ngNonBindable>flows_action_delete</code>, <code ngNonBindable>flows_action_test</code>가 있습니다. 변경하면 <code ngNonBindable>flow:action-created</code>, <code ngNonBindable>flow:action-updated</code>, <code ngNonBindable>flow:action-deleted</code>가 발행되고, 감사 로그에는 <code ngNonBindable>flows.action.create</code>, <code ngNonBindable>update</code>, <code ngNonBindable>delete</code>, <code ngNonBindable>test</code>가 기록됩니다.</p>
 <h2 id="actions-in-code">코드로 만드는 액션</h2>
-<p>호스트는 자체 코드에서 <code ngNonBindable>addAction</code>으로 액션을 추가할 수 있습니다. 저장된 액션처럼 목록에 나타나고 사용할 수 있지만, Console에서는 <strong>읽기 전용</strong>입니다(출처 <code ngNonBindable>code</code>). 수정하거나 삭제하면 409 <code ngNonBindable>code_action</code>으로 응답하고, 저장된 액션은 그 이름을 쓸 수 없습니다. 편집할 수 있는 복사본이 필요하면 Console에서 복제하세요.</p>
+<p>호스트는 자체 코드에서 <code ngNonBindable>addAction</code>으로 액션을 추가할 수 있습니다. 저장된 액션처럼 목록에 나타나고 사용할 수 있지만, Console에서는 <strong>읽기 전용</strong>입니다(출처 <code ngNonBindable>code</code>). 수정하거나 삭제하면 409 <code ngNonBindable>code_action</code>으로 응답하고, 저장된 액션은 그 이름을 쓸 수 없습니다. 편집할 수 있는 사본이 필요하면 Console에서 복제하세요.</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
     <pre ngNonBindable><code>new QdFlowsBuilder().addAction(&#123;

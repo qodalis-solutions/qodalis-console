@@ -1,19 +1,19 @@
 <!-- source: 95f3d0c3de9848d4 -->
-<h1>Os flows e o cache</h1>
-<p>Um flow que executa com frequência pode acabar fazendo a mesma pergunta várias vezes: a mesma API para o mesmo código, o mesmo comando para a mesma entrada. Uma etapa pode <strong>guardar o resultado em cache</strong>, de modo que a próxima execução com a mesma chave pula a chamada. O resultado fica no <a routerLink="/docs/cache/one-mechanism">cache</a> do servidor, então, com várias cópias em um armazenamento compartilhado, todas as cópias o enxergam, e uma segunda etapa, <strong>Invalidar o cache</strong>, apaga entradas de propósito.</p>
+<h1>Os fluxos e o cache</h1>
+<p>Um fluxo que executa com frequência pode acabar fazendo a mesma pergunta várias vezes: a mesma API para o mesmo código, o mesmo comando para a mesma entrada. Uma etapa pode <strong>guardar o resultado em cache</strong>, de modo que a próxima execução com a mesma chave pula a chamada. O resultado fica no <a routerLink="/docs/cache/one-mechanism">cache</a> do servidor, então, com várias cópias em um armazenamento compartilhado, todas as cópias o enxergam, e uma segunda etapa, <strong>Invalidar o cache</strong>, apaga entradas de propósito.</p>
 <p class="note">Igual nos servidores Node.js, Python e .NET. Nada é guardado em cache quando o servidor não tem um serviço de cache (o plugin usado sozinho).</p>
 <h2 id="picture">O quadro geral</h2>
 <figure class="diagram">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Uma etapa com a opção de cache: um acerto pula a chamada, uma falha a executa e guarda o resultado (rola para os lados em telas estreitas)">
         <svg viewBox="0 0 780 392" role="img" aria-labelledby="fc-hit-t fc-hit-d" style="min-width: 640px">
             <title id="fc-hit-t">Uma etapa com a opção de cache: um acerto pula a chamada, uma falha a executa e guarda o resultado</title>
-            <desc id="fc-hit-d">Uma execução chega a uma etapa HTTP GET ou de comando que tem a opção de cache. O servidor monta a chave da entrada com o id do flow, a versão do flow, o id da etapa e um hash com chave da chave renderizada e da requisição. Ele procura a entrada no namespace privado flows.steps. Em um acerto, a chamada é pulada e a saída da etapa é a saída guardada mais cached true, e a execução mostra Do cache. Em uma falha, a etapa executa; quando tem êxito, a saída é guardada com a duração e a tag flow mais o id do flow, a menos que esteja ausente, seja null, passe de 256 kilobytes ou venha de uma execução de depuração. Um resultado guardado é descartado quando a duração termina, quando uma nova versão é publicada ou o flow é desativado ou excluído, ou por uma etapa Invalidar o cache.</desc>
+            <desc id="fc-hit-d">Uma execução chega a uma etapa HTTP GET ou de comando que tem a opção de cache. O servidor monta a chave da entrada com o id do fluxo, a versão do fluxo, o id da etapa e um hash com chave da chave renderizada e da requisição. Ele procura a entrada no namespace privado flows.steps. Em um acerto, a chamada é pulada e a saída da etapa é a saída guardada mais cached true, e a execução mostra Do cache. Em uma falha, a etapa executa; quando tem êxito, a saída é guardada com a duração e a tag flow mais o id do fluxo, a menos que esteja ausente, seja null, passe de 256 kilobytes ou venha de uma execução de depuração. Um resultado guardado é descartado quando a duração termina, quando uma nova versão é publicada ou o fluxo é desativado ou excluído, ou por uma etapa Invalidar o cache.</desc>
             <defs><marker id="fc-hit-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="0" width="360" height="64" rx="6" class="dg-box dg-key"/>
             <text x="180" y="26" text-anchor="middle"><tspan x="180" dy="0" class="dg-b">Uma execução chega à etapa</tspan><tspan x="180" dy="17" class="dg-s">um http GET ou um comando, com opção de cache</tspan></text>
             <path d="M360,32 L418,32" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
             <rect x="420" y="0" width="360" height="64" rx="6" class="dg-box "/>
-            <text x="600" y="26" text-anchor="middle"><tspan x="600" dy="0" class="dg-b">A chave da entrada</tspan><tspan x="600" dy="17" class="dg-s">id do flow : versão : id da etapa : hash com chave de (chave + requisição)</tspan></text>
+            <text x="600" y="26" text-anchor="middle"><tspan x="600" dy="0" class="dg-b">A chave da entrada</tspan><tspan x="600" dy="17" class="dg-s">id do fluxo : versão : id da etapa : hash com chave de (chave + requisição)</tspan></text>
             <path d="M600,64 L600,84 L390,84 L390,98" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
             <rect x="210" y="100" width="360" height="48" rx="6" class="dg-box dg-key"/>
             <text x="390" y="121" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Está em flows.steps e não expirou?</tspan><tspan x="390" dy="17" class="dg-s">um namespace privado do cache</tspan></text>
@@ -26,7 +26,7 @@
             <rect x="410" y="190" width="370" height="104" rx="6" class="dg-box "/>
             <text x="595" y="214" text-anchor="middle"><tspan x="595" dy="0" class="dg-b">Falha no cache</tspan><tspan x="595" dy="19" class="dg-s">A etapa executa e chama a API ou o comando.</tspan><tspan x="595" dy="16" class="dg-s">Um êxito é guardado com a duração e a tag flow:&lt;id&gt;.</tspan><tspan x="595" dy="16" class="dg-s">Não guarda: falha, null, mais de 256 KB, execução de depuração.</tspan></text>
             <rect x="0" y="322" width="780" height="62" rx="6" class="dg-box dg-ghost"/>
-            <text x="14" y="344" text-anchor="start"><tspan x="14" dy="0" class="dg-b">Um resultado guardado é descartado quando</tspan><tspan x="14" dy="17" class="dg-s">a duração termina  .  uma nova versão é publicada, ou o flow é desativado ou excluído (a tag flow:&lt;id&gt;)</tspan><tspan x="14" dy="16" class="dg-s">uma etapa Invalidar o cache o nomeia  .  alguém o limpa na aba Cache</tspan></text>
+            <text x="14" y="344" text-anchor="start"><tspan x="14" dy="0" class="dg-b">Um resultado guardado é descartado quando</tspan><tspan x="14" dy="17" class="dg-s">a duração termina  .  uma nova versão é publicada, ou o fluxo é desativado ou excluído (a tag flow:&lt;id&gt;)</tspan><tspan x="14" dy="16" class="dg-s">uma etapa Invalidar o cache o nomeia  .  alguém o limpa na aba Cache</tspan></text>
         </svg>
     </div>
     <figcaption>Um acerto nunca chama a API; uma falha chama, e a próxima execução com a mesma chave e a mesma requisição é um acerto até a entrada ser descartada.</figcaption>
@@ -61,17 +61,17 @@
 <ul>
     <li>Só um resultado <strong>bem-sucedido</strong> é guardado. Uma etapa que falhou, ou que termina na porta <code ngNonBindable>error</code>, não guarda nada.</li>
     <li>Um resultado cujo JSON passa de <strong>256 KB</strong> não é guardado, nem uma saída ausente ou <code ngNonBindable>null</code>.</li>
-    <li>Uma <strong>execução de depuração</strong> lê um acerto, mas nunca guarda, então testar um flow não muda o que a próxima execução real enxerga (veja <a routerLink="/docs/flows/tracing-and-debugging">rastreamento e depuração</a>).</li>
+    <li>Uma <strong>execução de depuração</strong> lê um acerto, mas nunca guarda, então testar um fluxo não muda o que a próxima execução real enxerga (veja <a routerLink="/docs/flows/tracing-and-debugging">rastreamento e depuração</a>).</li>
     <li>A entrada é guardada sob o namespace <code ngNonBindable>flows.steps</code>, com a tag <code ngNonBindable>flow:&lt;flowId&gt;</code>.</li>
 </ul>
 <h3 id="key">O que a chave da entrada contém</h3>
-<p>A chave da entrada é <code ngNonBindable>&lt;flowId&gt;:&lt;version&gt;:&lt;nodeId&gt;:&lt;HMAC&gt;</code>. As três primeiras partes dizem a quem o resultado pertence: o flow, <strong>a versão do flow que a execução executa</strong> (0 para um rascunho) e a etapa. A última parte é um hash com chave (HMAC-SHA-256) da <strong>chave renderizada</strong> e de um resumo da <strong>requisição</strong> que a etapa está prestes a fazer, depois de preenchidos os templates e os segredos: em <code ngNonBindable>action.http</code>, o método, a URL, os nomes dos cabeçalhos (em minúsculas, ordenados), os valores dos cabeçalhos e o corpo; em <code ngNonBindable>action.command</code>, o comando, os argumentos e a entrada.</p>
-<p>Por isso um resultado nunca é lido por outra requisição: outra URL, um segredo que foi trocado, um rascunho editado, outra versão do flow ou outra chave resultam, cada um, em outra entrada.</p>
-<p>O hash usa uma chave para que ninguém possa testar palpites contra ele. A chave do hash é <strong>um valor aleatório</strong> (32 bytes) que o plugin de flows cria na primeira vez em que precisa dele e guarda no namespace privado do cache <code ngNonBindable>flows.steps-key</code>, sem expiração. As cópias em um armazenamento compartilhado usam o mesmo valor; uma cópia em um armazenamento não compartilhado tem o próprio valor e as próprias entradas. Nenhuma rota, comando ou página o mostra. Ele é lido uma vez por processo; quando a entrada se perde (um armazenamento limpo, uma entrada removida), cria-se uma nova, e os resultados anteriores simplesmente nunca mais são encontrados e expiram pela duração. <strong>Limpar tudo</strong> na aba Cache faz isso, e o diálogo avisa.</p>
+<p>A chave da entrada é <code ngNonBindable>&lt;flowId&gt;:&lt;version&gt;:&lt;nodeId&gt;:&lt;HMAC&gt;</code>. As três primeiras partes dizem a quem o resultado pertence: o fluxo, <strong>a versão do fluxo que a execução executa</strong> (0 para um rascunho) e a etapa. A última parte é um hash com chave (HMAC-SHA-256) da <strong>chave renderizada</strong> e de um resumo da <strong>requisição</strong> que a etapa está prestes a fazer, depois de preenchidos os templates e os segredos: em <code ngNonBindable>action.http</code>, o método, a URL, os nomes dos cabeçalhos (em minúsculas, ordenados), os valores dos cabeçalhos e o corpo; em <code ngNonBindable>action.command</code>, o comando, os argumentos e a entrada.</p>
+<p>Por isso um resultado nunca é lido por outra requisição: outra URL, um segredo que foi trocado, um rascunho editado, outra versão do fluxo ou outra chave resultam, cada um, em outra entrada.</p>
+<p>O hash usa uma chave para que ninguém possa testar palpites contra ele. A chave do hash é <strong>um valor aleatório</strong> (32 bytes) que o plugin de fluxos cria na primeira vez em que precisa dele e guarda no namespace privado do cache <code ngNonBindable>flows.steps-key</code>, sem expiração. As cópias em um armazenamento compartilhado usam o mesmo valor; uma cópia em um armazenamento não compartilhado tem o próprio valor e as próprias entradas. Nenhuma rota, comando ou página o mostra. Ele é lido uma vez por processo; quando a entrada se perde (um armazenamento limpo, uma entrada removida), cria-se uma nova, e os resultados anteriores simplesmente nunca mais são encontrados e expiram pela duração. <strong>Limpar tudo</strong> na aba Cache faz isso, e o diálogo avisa.</p>
 <h2 id="dropped">Quando um resultado guardado é descartado</h2>
 <ul>
     <li>A duração dele termina.</li>
-    <li>Uma <strong>nova versão</strong> do flow é publicada, ou o flow é <strong>desativado</strong> ou <strong>excluído</strong>: o plugin apaga a tag <code ngNonBindable>flow:&lt;flowId&gt;</code>, e em um armazenamento compartilhado, ou por meio do <a routerLink="/docs/cache/one-mechanism" fragment="clears">aviso</a>, todas as cópias as descartam.</li>
+    <li>Uma <strong>nova versão</strong> do fluxo é publicada, ou o fluxo é <strong>desativado</strong> ou <strong>excluído</strong>: o plugin apaga a tag <code ngNonBindable>flow:&lt;flowId&gt;</code>, e em um armazenamento compartilhado, ou por meio do <a routerLink="/docs/cache/one-mechanism" fragment="clears">aviso</a>, todas as cópias as descartam.</li>
     <li>Uma etapa <strong>Invalidar o cache</strong> nomeia a tag ou a chave (abaixo).</li>
     <li>Alguém limpa o namespace, a tag ou tudo na aba Cache, ou com <code ngNonBindable>cache clear</code>.</li>
 </ul>
@@ -84,7 +84,7 @@
     <li>Com um armazenamento Redis, o resultado fica <strong>em repouso no Redis</strong>, como qualquer resposta em cache. Mantenha esse Redis onde só os seus servidores o alcancem, e não guarde em cache uma etapa cuja resposta não pode sair da memória ou do banco de dados do próprio servidor.</li>
 </ul>
 <h2 id="invalidate">A etapa: Invalidar o cache</h2>
-<p>Um flow pode apagar entradas do cache por conta própria, por exemplo quando uma mudança em outro sistema torna errada uma resposta guardada. A etapa é <code ngNonBindable>cache.invalidate</code> (YAML <code ngNonBindable>type: invalidate_cache</code>), mostrada na paleta como <strong>Invalidar o cache</strong>.</p>
+<p>Um fluxo pode apagar entradas do cache por conta própria, por exemplo quando uma mudança em outro sistema torna errada uma resposta guardada. A etapa é <code ngNonBindable>cache.invalidate</code> (YAML <code ngNonBindable>type: invalidate_cache</code>), mostrada na paleta como <strong>Invalidar o cache</strong>.</p>
 <table>
     <thead>
         <tr><th>Configuração</th><th>Significado</th></tr>
@@ -94,7 +94,7 @@
         <tr><td><code ngNonBindable>tags</code> (<strong>Tags</strong>), <code ngNonBindable>keys</code> (<strong>Chaves</strong>)</td><td>No máximo 50 de cada, com pelo menos uma entrada em uma das duas. Toda entrada com uma das tags, e toda chave nomeada, é apagada. São as tags e as chaves como o plugin do namespace as escreveu, sem o namespace</td></tr>
     </tbody>
 </table>
-<p>A saída é <code ngNonBindable>&#123; namespace, deleted &#125;</code>. Um namespace não permitido é <code ngNonBindable>invalid_field</code> em <code ngNonBindable>namespace</code> quando o flow é salvo, e <code ngNonBindable>namespace_not_allowed</code> se uma mudança na configuração o torna não permitido depois. Não há etapas para ler ou gravar o cache, e um evento de cache não pode iniciar um flow.</p>
+<p>A saída é <code ngNonBindable>&#123; namespace, deleted &#125;</code>. Um namespace não permitido é <code ngNonBindable>invalid_field</code> em <code ngNonBindable>namespace</code> quando o fluxo é salvo, e <code ngNonBindable>namespace_not_allowed</code> se uma mudança na configuração o torna não permitido depois. Não há etapas para ler ou gravar o cache, e um evento de cache não pode iniciar um fluxo.</p>
 <div class="code-block">
     <span class="code-label">yaml</span>
     <pre ngNonBindable><code>permissions: [flows:cache]
@@ -106,7 +106,7 @@ steps:
 </div>
 <h3 id="permission">A permissão e a configuração</h3>
 <ul>
-    <li><strong><code ngNonBindable>flows:cache</code></strong> (grupo Flows): um flow pode apagar entradas do cache. O flow a lista em <code ngNonBindable>permissions</code> e <strong>quem publica o flow deve tê-la</strong>, como qualquer permissão com que um flow executa. Veja as <a routerLink="/docs/flows/permissions">permissões</a>.</li>
-    <li><strong><code ngNonBindable>cacheNamespaces</code></strong>, uma configuração do plugin de flows (uma lista, vazia por padrão): os namespaces, além de <code ngNonBindable>flows.steps</code>, que a etapa pode nomear. Com o padrão, um flow só pode limpar o que os flows guardaram. Um namespace que um plugin mantém para si não é para os flows limparem, a menos que você o liste.</li>
+    <li><strong><code ngNonBindable>flows:cache</code></strong> (grupo Fluxos): um fluxo pode apagar entradas do cache. O fluxo a lista em <code ngNonBindable>permissions</code> e <strong>quem publica o fluxo deve tê-la</strong>, como qualquer permissão com que um fluxo executa. Veja as <a routerLink="/docs/flows/permissions">permissões</a>.</li>
+    <li><strong><code ngNonBindable>cacheNamespaces</code></strong>, uma configuração do plugin de fluxos (uma lista, vazia por padrão): os namespaces, além de <code ngNonBindable>flows.steps</code>, que a etapa pode nomear. Com o padrão, um fluxo só pode limpar o que os fluxos guardaram. Um namespace que um plugin mantém para si não é para os fluxos limparem, a menos que você o liste.</li>
 </ul>
-<p>Sem a opção de cache nem a etapa, o plugin de flows nunca toca no cache. Tokens de webhook, definições e o índice de gatilhos não ficam em cache.</p>
+<p>Sem a opção de cache nem a etapa, o plugin de fluxos nunca toca no cache. Tokens de webhook, definições e o índice de gatilhos não ficam em cache.</p>

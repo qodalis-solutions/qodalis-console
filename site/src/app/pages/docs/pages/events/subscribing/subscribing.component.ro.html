@@ -1,4 +1,4 @@
-<!-- source: 5dde3d27bc57f7eb -->
+<!-- source: c2393d7238430333 -->
 <h1>Abonarea în cod</h1>
 <p>Codul din server reacționează la evenimente prin magistrală. Există trei feluri de abonați, iar diferența contează când serverul rulează în mai multe copii.</p>
 <h2 id="kinds">Broadcast, grup și grup în lot</h2>
@@ -28,9 +28,9 @@ eventBus.subscribeBatch('order:*', async (events) =&gt; store.insertMany(events)
 </div>
 <p>Numele unui grup este <code ngNonBindable>&lt;plugin&gt;.&lt;purpose&gt;</code>. Există un handler pe grup în fiecare proces.</p>
 <h2 id="delivery">Când reușește un handler de grup?</h2>
-<p>Un handler <strong>returnează</strong> când și-a terminat munca și <strong>aruncă o excepție</strong> când a eșuat. Dacă aruncă o excepție, rulează mai mult de 60 de secunde sau copia lui se oprește, evenimentul este încercat din nou după <strong>5 secunde, 30 de secunde, 3 minute, 18 minute și încă 18 minute</strong>. După <code ngNonBindable>maxAttempts</code> (implicit 5) devine un <strong>dead letter</strong> al grupului. Fiindcă livrarea este <em>cel puțin o dată</em>, scrie handlerul astfel încât să poată rula de două ori fără pagube: folosește <code ngNonBindable>id</code>-ul evenimentului drept cheie (<code ngNonBindable>ledger.record(event.id, ...)</code>). Pluginul flows face așa: rulările lui poartă o cheie de deduplicare, deci o repetare nu pornește nimic de două ori. Pluginul jobs dă jobul planificatorului și apoi confirmă, deci după o cădere între cele două un job poate porni de două ori. Opțiunea <code ngNonBindable>parallel</code> a unui grup (1 până la 100, implicit 10) este câte dintre livrările lui rulează o copie în același timp, pe un transport cu bază de date sau RabbitMQ.</p>
-<h2 id="dead">Dead letters</h2>
-<p>Un dead letter păstrează evenimentul, grupul, încercările și ultima eroare. Le listezi, apoi le reiei sau le elimini:</p>
+<p>Un handler <strong>returnează</strong> când și-a terminat munca și <strong>aruncă o excepție</strong> când a eșuat. Dacă aruncă o excepție, rulează mai mult de 60 de secunde sau copia lui se oprește, evenimentul este încercat din nou după <strong>5 secunde, 30 de secunde, 3 minute, 18 minute și încă 18 minute</strong>. După <code ngNonBindable>maxAttempts</code> (implicit 5) devine un <strong>mesaj mort</strong> al grupului. Fiindcă livrarea este <em>cel puțin o dată</em>, scrie handlerul astfel încât să poată rula de două ori fără pagube: folosește <code ngNonBindable>id</code>-ul evenimentului drept cheie (<code ngNonBindable>ledger.record(event.id, ...)</code>). Pluginul flows face așa: rulările lui poartă o cheie de deduplicare, deci o repetare nu pornește nimic de două ori. Pluginul jobs dă jobul planificatorului și apoi confirmă, deci după o cădere între cele două un job poate porni de două ori. Opțiunea <code ngNonBindable>parallel</code> a unui grup (1 până la 100, implicit 10) este câte dintre livrările lui rulează o copie în același timp, pe un transport cu bază de date sau RabbitMQ.</p>
+<h2 id="dead">Mesaje moarte</h2>
+<p>Un mesaj mort păstrează evenimentul, grupul, încercările și ultima eroare. Le listezi, apoi le reiei sau le elimini:</p>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>events dead-letters --group billing.ledger
@@ -48,7 +48,7 @@ await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42' &#125;, &#123;
 </div>
 <p><code ngNonBindable>publish</code> nu respinge promisiunea. Dacă transportul refuză evenimentul, serviciul <code ngNonBindable>events</code> este raportat ca eșuat, iar evenimentul ajunge totuși la abonații broadcast ai acestei copii. Evenimentele publicate înainte ca serverul să termine pornirea sunt ținute (cel mult 10.000) și trimise în ordine când pornește. În interiorul unui handler, un eveniment pe care îl publici continuă singur lanțul. Dintr-un plugin primești o magistrală care îți pune pluginul ca <code ngNonBindable>source</code>. Vezi <a routerLink="/docs/events/declaring" fragment="ownership">declararea evenimentelor</a>.</p>
 <h2 id="cache">Reacția la schimbările din cache</h2>
-<p><code ngNonBindable>cache.invalidateOn(pattern, tags)</code> este un abonat broadcast care șterge etichetele de cache când sosește un eveniment. Vezi <a routerLink="/docs/cache/api">API-ul cache-ului</a>.</p>
+<p><code ngNonBindable>cache.invalidateOn(pattern, tags)</code> este un abonat de tip broadcast care șterge etichetele de cache când sosește un eveniment. Vezi <a routerLink="/docs/cache/api">API-ul cache-ului</a>.</p>
 <h2 id="python">Exemplu în Python</h2>
 <div class="code-block">
     <span class="code-label">python</span>
@@ -69,4 +69,4 @@ event_bus.subscribe_batch("order:*", store.insert_many, QdEventSubscribeOptions(
 # Publishing; name the user for a &#123;"user": True&#125; audience
 await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, QdEventAudience(user_id="ann"))</code></pre>
 </div>
-<p class="note">Exemplele pentru .NET vor fi adăugate când este gata portul. Regulile de livrare, intervalele de reîncercare și numele grupurilor sunt aceleași; fișierul de test comun <code ngNonBindable>events-cache-vectors.json</code> le verifică.</p>
+<p class="note">Regulile de livrare, intervalele de reîncercare și numele grupurilor sunt aceleași; fișierul de test comun <code ngNonBindable>events-cache-vectors.json</code> le verifică.</p>

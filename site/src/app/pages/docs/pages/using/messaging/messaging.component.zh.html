@@ -1,8 +1,7 @@
 <!-- source: bddc74a7e7ce09e2 -->
 <h1>消息</h1>
 <p>
-    “消息”页面显示服务器发送给用户的内容（电子邮件、短信、推送和聊天），并让你管理发送方式。本页面向管理员，以及从插件中发送消息的开发者。
-    读取需要 <code ngNonBindable>messaging:read</code>；发送、管理和提供商状态各有自己的权限。
+    “消息”页面显示服务器发送给用户的内容（电子邮件、短信、推送和聊天），并让你管理发送方式。本页面向管理员，以及从插件中发送消息的开发者。读取需要 <code ngNonBindable>messaging:read</code>；发送、管理和提供商状态各有自己的权限。
 </p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/messaging.webp" alt="“消息”页面的“日志”标签页：已发送的消息，含渠道、收件人、状态和时间" loading="lazy" />
@@ -11,8 +10,7 @@
 
 <h2 id="how-it-works">发送是如何工作的</h2>
 <p>
-    插件或宿主使用模板或正文向某个渠道发送消息。消息会进入队列，失败时重试，并由提供商投递。如果某个提供商失败，同一渠道的另一个提供商可以接手。
-    提供商是独立的软件包（SMTP、Resend、FCM、Telegram）。每个收件人都有速率限制，退信和投诉会进入屏蔽列表，这样你就不会再给拒收你的地址发信。
+    插件或宿主使用模板或正文向某个渠道发送消息。消息会进入队列，失败时重试，并由提供商投递。如果某个提供商失败，同一渠道的另一个提供商可以接手。提供商是独立的软件包（SMTP、Resend、FCM、Telegram）。每个收件人都有速率限制，退信和投诉会进入屏蔽列表，这样你就不会再给拒收你的地址发信。
 </p>
 
 <h2 id="tabs">标签页</h2>
@@ -37,19 +35,18 @@
 &#125;);</code></pre>
 </div>
 <p>
-    幂等键可防止同一条消息被发送两次。构建器、提供商和营销邮件的退订链接请参见插件的 README。
-    在<a routerLink="/docs/flows/overview">流程</a>中，步骤 <code ngNonBindable>messaging.send</code> 用于发送消息。
+    幂等键可防止同一条消息被发送两次。构建器、提供商和营销邮件的退订链接请参见插件的 README。在<a routerLink="/docs/flows/overview">流程</a>中，步骤 <code ngNonBindable>messaging.send</code> 用于发送消息。
 </p>
 
 <h2 id="next">下一步</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/flows/overview">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Flows</span>
+        <span class="next-step-title">流程</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">插件与 Plugin store</span>
+        <span class="next-step-title">插件与 插件商店</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
         <span class="next-step-icon" aria-hidden="true">&#9776;</span>

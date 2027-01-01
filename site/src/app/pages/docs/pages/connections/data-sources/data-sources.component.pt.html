@@ -1,5 +1,5 @@
 <!-- source: 2fb0a052b0a83f93 -->
-<h1>Origens do explorador de dados</h1>
+<h1>Fontes do explorador de dados</h1>
 <p>Uma <strong>fonte</strong> do explorador de dados é um registro guardado que aponta para uma <a routerLink="/docs/connections/overview">conexão</a>. Um plugin provedor atende qualquer número de fontes, e as fontes são adicionadas, alteradas e removidas com o servidor em execução.</p>
 <h2 id="what">O que mudou</h2>
 <p>Os plugins provedores (<code ngNonBindable>data-explorer-postgres</code>, <code ngNonBindable>-mysql</code>, <code ngNonBindable>-mssql</code>, <code ngNonBindable>-sql</code> para SQLite, <code ngNonBindable>-mongo</code>, <code ngNonBindable>-redis</code>, <code ngNonBindable>-elasticsearch</code>) não têm mais configurações próprias. Cada um registra um <strong>tipo de fonte</strong> e um testador de conexão. Uma fonte diz qual conexão ela lê e como:</p>

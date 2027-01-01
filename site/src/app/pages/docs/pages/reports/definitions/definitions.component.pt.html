@@ -108,7 +108,7 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
         <tr><td><code ngNonBindable>hidden</code></td><td>mantida para os gráficos, não exibida nas tabelas</td></tr>
     </tbody>
 </table>
-<p>Formatos: os valores <code ngNonBindable>percent</code> já são porcentagens (25 significa 25 %), <code ngNonBindable>duration</code> é em milissegundos e <code ngNonBindable>bytes</code> usa 1024. Na transmissão, as datas são strings ISO, os decimais são números (um bigint acima de 2^53 é uma string) e o nulo é <code ngNonBindable>null</code>.</p>
+<p>Formatos: os valores <code ngNonBindable>percent</code> já são porcentagens (25 significa 25%), <code ngNonBindable>duration</code> é em milissegundos e <code ngNonBindable>bytes</code> usa 1024. Na transmissão, as datas são strings ISO, os decimais são números (um bigint acima de 2^53 é uma string) e o nulo é <code ngNonBindable>null</code>.</p>
 <h3 id="visual-builder-model">Modelo do construtor visual</h3>
 <p>Para quem não escreve SQL. <code ngNonBindable>source.model</code> descreve a consulta; o provedor a compila (o explorador de dados a transforma em SQL para uma fonte com dialeto conhecido: <code ngNonBindable>postgres</code>, <code ngNonBindable>mssql</code>, <code ngNonBindable>mysql</code>, <code ngNonBindable>sqlite</code>). Os identificadores precisam existir no esquema da fonte (senão, 400 <code ngNonBindable>unknown_column</code>) e são colocados entre aspas conforme o dialeto; os valores são sempre parâmetros vinculados.</p>
 <div class="code-block">

@@ -1,46 +1,46 @@
 <!-- source: ca4e36f2aef5ab51 -->
 <h1>Trigger</h1>
-<p>Un trigger dice cosa avvia un'esecuzione di un flusso. Ogni flusso ne ha esattamente uno, il primo nodo, e il suo id è sempre <code ngNonBindable>trigger</code>. Ce ne sono quattro tipi: <strong>manuale</strong>, <strong>evento</strong>, <strong>pianificazione</strong> e <strong>webhook</strong>. Tutto ciò che il trigger sa dell'avvio (chi l'ha lanciato, quale evento, quale orario, quale richiesta) si legge nei passi come <code ngNonBindable>trigger</code>, vedi <a routerLink="/docs/flows/expressions">Espressioni</a>.</p>
+<p>Un trigger dice cosa avvia un’esecuzione di un flusso. Ogni flusso ne ha esattamente uno, il primo nodo, e il suo id è sempre <code ngNonBindable>trigger</code>. Ce ne sono quattro tipi: <strong>manuale</strong>, <strong>evento</strong>, <strong>pianificazione</strong> e <strong>webhook</strong>. Tutto ciò che il trigger sa dell’avvio (chi l’ha lanciato, quale evento, quale orario, quale richiesta) si legge nei passi come <code ngNonBindable>trigger</code>, vedi <a routerLink="/docs/flows/expressions">Espressioni</a>.</p>
 <table>
     <thead>
-        <tr><th>Tipo</th><th><code ngNonBindable>type</code> in YAML</th><th>Impostazioni</th><th>Avvia un'esecuzione quando</th></tr>
+        <tr><th>Tipo</th><th><code ngNonBindable>type</code> in YAML</th><th>Impostazioni</th><th>Avvia un’esecuzione quando</th></tr>
     </thead>
     <tbody>
-        <tr><td>Manuale</td><td><code ngNonBindable>manual</code></td><td><code ngNonBindable>params</code> o <code ngNonBindable>input_schema</code></td><td>qualcuno esegue il flusso: la Console, <code ngNonBindable>flows run</code>, l'API, MCP, un job di tipo <code ngNonBindable>flow</code> o un passo <code ngNonBindable>run_flow</code> di un altro flusso</td></tr>
+        <tr><td>Manuale</td><td><code ngNonBindable>manual</code></td><td><code ngNonBindable>params</code> o <code ngNonBindable>input_schema</code></td><td>qualcuno esegue il flusso: la Console, <code ngNonBindable>flows run</code>, l’API, MCP, un job di tipo <code ngNonBindable>flow</code> o un passo <code ngNonBindable>run_flow</code> di un altro flusso</td></tr>
         <tr><td>Evento</td><td><code ngNonBindable>event</code></td><td><code ngNonBindable>event</code>, <code ngNonBindable>filter</code></td><td>sul server viene pubblicato un evento di quel tipo e il filtro è vero</td></tr>
-        <tr><td>Pianificazione</td><td><code ngNonBindable>schedule</code></td><td><code ngNonBindable>cron</code>, <code ngNonBindable>time_zone</code>, <code ngNonBindable>input</code></td><td>arriva l'ora (serve il plugin jobs)</td></tr>
-        <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>qualcuno chiama l'indirizzo del flusso</td></tr>
+        <tr><td>Pianificazione</td><td><code ngNonBindable>schedule</code></td><td><code ngNonBindable>cron</code>, <code ngNonBindable>time_zone</code>, <code ngNonBindable>input</code></td><td>arriva l’ora (serve il plugin jobs)</td></tr>
+        <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>qualcuno chiama l’indirizzo del flusso</td></tr>
     </tbody>
 </table>
-<p>Un plugin può aggiungere un tipo di trigger. Il plugin tasks aggiunge <code ngNonBindable>trigger.task</code>: un'attività viene creata, spostata o commentata. Vedi <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flow e attività</a> e <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">i punti di estensione</a> per aggiungere il tuo.</p>
+<p>Un plugin può aggiungere un tipo di trigger. Il plugin tasks aggiunge <code ngNonBindable>trigger.task</code>: un’attività viene creata, spostata o commentata. Vedi <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flussi e attività</a> e <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">i punti di estensione</a> per aggiungere il tuo.</p>
 <p>I nomi completi sono <code ngNonBindable>trigger.manual</code>, <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.schedule</code> e <code ngNonBindable>trigger.webhook</code>; il lettore YAML accetta entrambe le forme e chi scrive il file usa quella breve.</p>
 <h2 id="when-a-trigger-acts">Quando agisce un trigger</h2>
 <ul>
-    <li>I trigger <strong>automatici</strong> (evento, pianificazione, webhook) agiscono solo per un flusso <strong>abilitato</strong> e con una versione <strong>pubblicata</strong>. Una bozza mai pubblicata, o un flusso disabilitato, non avvia nulla: un webhook risponde 404 e un evento viene ignorato.</li>
-    <li>Un'<strong>esecuzione manuale</strong> è sempre possibile per un flusso con una versione pubblicata, qualunque sia il tipo di trigger e anche se il flusso non è abilitato. È così che si prova un flusso che aspetta un evento o l'orologio. Eseguire la bozza (<code ngNonBindable>flows run &lt;name&gt; --draft</code>) richiede anche <code ngNonBindable>flows:edit</code>.</li>
-    <li>Un'esecuzione usa la versione pubblicata nel momento in cui è partita. Pubblicare di nuovo cambia solo le esecuzioni successive.</li>
-    <li>I <code ngNonBindable>limits</code> del flusso (<code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code>; di default 10, <code ngNonBindable>queue</code>, 1000) valgono per ogni tipo. Con <code ngNonBindable>overlap: skip</code>, un avvio mentre ci sono <code ngNonBindable>max_concurrent_runs</code> esecuzioni non terminate viene rifiutato; con <code ngNonBindable>queue</code> l'esecuzione aspetta un posto libero. Un avvio rifiutato viene <strong>scartato</strong> se viene da un evento o da una pianificazione (il flusso mostra l'avviso "richiede attenzione", "scartati N avvii nell'ultima ora"), riceve 429 <code ngNonBindable>flow_busy</code> da un webhook e 409 <code ngNonBindable>flow_busy</code> da un'esecuzione manuale.</li>
+    <li>I trigger <strong>automatici</strong> (evento, pianificazione, webhook) agiscono solo per un flusso <strong>attivo</strong> e con una versione <strong>pubblicata</strong>. Una bozza mai pubblicata, o un flusso disattivato, non avvia nulla: un webhook risponde 404 e un evento viene ignorato.</li>
+    <li>Un’<strong>esecuzione manuale</strong> è sempre possibile per un flusso con una versione pubblicata, qualunque sia il tipo di trigger e anche se il flusso non è attivo. È così che si prova un flusso che aspetta un evento o l’orologio. Eseguire la bozza (<code ngNonBindable>flows run &lt;name&gt; --draft</code>) richiede anche <code ngNonBindable>flows:edit</code>.</li>
+    <li>Un’esecuzione usa la versione pubblicata nel momento in cui è partita. Pubblicare di nuovo cambia solo le esecuzioni successive.</li>
+    <li>I <code ngNonBindable>limits</code> del flusso (<code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code>; per impostazione predefinita 10, <code ngNonBindable>queue</code>, 1000) valgono per ogni tipo. Con <code ngNonBindable>overlap: skip</code>, un avvio mentre ci sono <code ngNonBindable>max_concurrent_runs</code> esecuzioni non terminate viene rifiutato; con <code ngNonBindable>queue</code> l’esecuzione aspetta un posto libero. Un avvio rifiutato viene <strong>scartato</strong> se viene da un evento o da una pianificazione (il flusso mostra l’avviso "richiede attenzione", "scartati N avvii nell’ultima ora"), riceve 429 <code ngNonBindable>flow_busy</code> da un webhook e 409 <code ngNonBindable>flow_busy</code> da un’esecuzione manuale.</li>
 </ul>
 <h2 id="manual">Manuale</h2>
-<p>Parte quando una persona o un programma lo chiede. L'esecuzione riceve un <strong>input</strong>: ciò che invia chi chiama, controllato e completato dai parametri del trigger.</p>
+<p>Parte quando una persona o un programma lo chiede. L’esecuzione riceve un <strong>input</strong>: ciò che invia chi chiama, controllato e completato dai parametri del trigger.</p>
 <docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
 <table>
     <thead>
         <tr><th>Impostazione</th><th>Significato</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>params</code></td><td>L'elenco dei valori che vengono chiesti a ogni esecuzione, vedi <a routerLink="/docs/flows/parameters">Parametri</a>. La Console costruisce da qui la finestra di esecuzione.</td></tr>
-        <tr><td><code ngNonBindable>input_schema</code> (<code ngNonBindable>inputSchema</code> in JSON)</td><td>Uno schema JSON (un piccolo sottoinsieme) con cui si controlla l'input. Usalo quando vuoi uno schema tuo al posto dell'elenco. Un trigger accetta <code ngNonBindable>params</code> o <code ngNonBindable>input_schema</code>, mai entrambi (un problema segnalato al salvataggio del flusso).</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>L’elenco dei valori che vengono chiesti a ogni esecuzione, vedi <a routerLink="/docs/flows/parameters">Parametri</a>. La Console costruisce da qui la finestra di esecuzione.</td></tr>
+        <tr><td><code ngNonBindable>input_schema</code> (<code ngNonBindable>inputSchema</code> in JSON)</td><td>Uno schema JSON (un piccolo sottoinsieme) con cui si controlla l’input. Usalo quando vuoi uno schema tuo al posto dell’elenco. Un trigger accetta <code ngNonBindable>params</code> o <code ngNonBindable>input_schema</code>, mai entrambi (un problema segnalato al salvataggio del flusso).</td></tr>
     </tbody>
 </table>
 <docs-flow-example file="hello.flow.yaml" part="trigger"></docs-flow-example>
-<p>Con <code ngNonBindable>params</code> l'input viene controllato e completato dalle regole comuni dei parametri: i valori predefiniti vengono inseriti e un valore che l'elenco non nomina viene rifiutato. Con <code ngNonBindable>input_schema</code> l'input viene controllato con lo schema. Un input errato riceve 400 <code ngNonBindable>invalid_input</code> con il <code ngNonBindable>field</code>. Un'esecuzione senza input ha come input <code ngNonBindable>&#123;&#125;</code>.</p>
-<p>Modi per avviare un'esecuzione manuale:</p>
+<p>Con <code ngNonBindable>params</code> l’input viene controllato e completato dalle regole comuni dei parametri: i valori predefiniti vengono inseriti e un valore che l’elenco non nomina viene rifiutato. Con <code ngNonBindable>input_schema</code> l’input viene controllato con lo schema. Un input errato riceve 400 <code ngNonBindable>invalid_input</code> con il <code ngNonBindable>field</code>. Un’esecuzione senza input ha come input <code ngNonBindable>&#123;&#125;</code>.</p>
+<p>Modi per avviare un’esecuzione manuale:</p>
 <ul>
     <li>Console: il pulsante <strong>Esegui</strong> del flusso (si vede solo quando puoi eseguirlo: <code ngNonBindable>flows:run</code> e, se il flusso li ha, i suoi <code ngNonBindable>runners</code>).</li>
     <li>Terminale: <code ngNonBindable>flows run &lt;name&gt; --input '&#123;"name":"Ana"&#125;' [--draft] [--wait]</code>.</li>
     <li>API: <code ngNonBindable>POST /api/v1/qd/flows/&#123;id&#125;/run</code> con <code ngNonBindable>&#123; "input": &#123; ... &#125; &#125;</code> (facoltativamente <code ngNonBindable>version</code>, un numero o <code ngNonBindable>"draft"</code>); risponde 202 <code ngNonBindable>&#123; "runId": ... &#125;</code>.</li>
-    <li>Un job di tipo <code ngNonBindable>flow</code> o un'azione personalizzata di tipo <code ngNonBindable>flow</code>, e il passo <code ngNonBindable>run_flow</code>: avviano il flusso con lo stesso controllo dell'input. Un flusso avviato da <code ngNonBindable>run_flow</code> vede <code ngNonBindable>trigger.kind</code> uguale a <code ngNonBindable>flow</code>.</li>
+    <li>Un job di tipo <code ngNonBindable>flow</code> o un’azione personalizzata di tipo <code ngNonBindable>flow</code>, e il passo <code ngNonBindable>run_flow</code>: avviano il flusso con lo stesso controllo dell’input. Un flusso avviato da <code ngNonBindable>run_flow</code> vede <code ngNonBindable>trigger.kind</code> uguale a <code ngNonBindable>flow</code>.</li>
 </ul>
 <h2 id="event">Evento</h2>
 <p>Parte quando sul bus degli eventi del server viene pubblicato un evento il cui tipo corrisponde. Gli eventi sono ciò che il server e i suoi plugin annunciano: <code ngNonBindable>job:failed</code>, <code ngNonBindable>job:completed</code>, <code ngNonBindable>user:created</code>, gli eventi <code ngNonBindable>flow:*</code> di questo plugin e ogni evento che un flusso pubblica con il passo <code ngNonBindable>publish_event</code>. La Console e il terminale (<code ngNonBindable>events catalog</code>) elencano i tipi che un server dichiara.</p>
@@ -51,7 +51,7 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>event</code></td><td>Obbligatoria. Un tipo esatto (<code ngNonBindable>job:failed</code>) o un intero namespace (<code ngNonBindable>job:*</code>: ogni tipo che inizia con <code ngNonBindable>job:</code>). Non esistono altri caratteri jolly.</td></tr>
-        <tr><td><code ngNonBindable>filter</code></td><td>Espressione facoltativa, vera o falsa. L'esecuzione parte solo quando è vera. Si scrive senza parentesi graffe.</td></tr>
+        <tr><td><code ngNonBindable>filter</code></td><td>Espressione facoltativa, vera o falsa. L’esecuzione parte solo quando è vera. Si scrive senza parentesi graffe.</td></tr>
     </tbody>
 </table>
 <h3 id="event-filter">Il filtro</h3>
@@ -61,38 +61,38 @@
         <tr><th>Nome</th><th>Valore</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>event</code></td><td>il tipo dell'evento, per esempio <code ngNonBindable>job:failed</code></td></tr>
-        <tr><td><code ngNonBindable>data</code></td><td>i dati dell'evento: un oggetto con i campi di chi lo ha pubblicato</td></tr>
-        <tr><td><code ngNonBindable>id</code></td><td>l'id univoco dell'evento</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td>il tipo dell’evento, per esempio <code ngNonBindable>job:failed</code></td></tr>
+        <tr><td><code ngNonBindable>data</code></td><td>i dati dell’evento: un oggetto con i campi di chi lo ha pubblicato</td></tr>
+        <tr><td><code ngNonBindable>id</code></td><td>l’id univoco dell’evento</td></tr>
         <tr><td><code ngNonBindable>timestamp</code></td><td>quando è stato pubblicato, ISO 8601 in UTC</td></tr>
-        <tr><td><code ngNonBindable>source</code></td><td>chi lo ha pubblicato: l'id di un plugin, <code ngNonBindable>flows</code>, <code ngNonBindable>jobs</code> o <code ngNonBindable>core</code></td></tr>
+        <tr><td><code ngNonBindable>source</code></td><td>chi lo ha pubblicato: l’id di un plugin, <code ngNonBindable>flows</code>, <code ngNonBindable>jobs</code> o <code ngNonBindable>core</code></td></tr>
     </tbody>
 </table>
-<p>Un evento il cui filtro è falso non avvia nulla. Un filtro che non si riesce a interpretare disattiva il trigger finché non viene corretto e aggiunge un errore all'elenco "Da controllare" della Console; il salvataggio del flusso lo rifiuta già.</p>
+<p>Un evento il cui filtro è falso non avvia nulla. Un filtro che non si riesce a interpretare disattiva il trigger finché non viene corretto e aggiunge un errore all’elenco "Da controllare" della Console; il salvataggio del flusso lo rifiuta già.</p>
 <h3 id="event-input">Cosa vedono i passi</h3>
-<p>I passi leggono l'evento come <code ngNonBindable>trigger</code>: <code ngNonBindable>trigger.kind</code> è <code ngNonBindable>event</code>, e <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.data</code>, <code ngNonBindable>trigger.id</code>, <code ngNonBindable>trigger.timestamp</code> e <code ngNonBindable>trigger.source</code> contengono l'evento. Un trigger di tipo evento non ha <code ngNonBindable>trigger.input</code>: usa <code ngNonBindable>trigger.data</code>.</p>
+<p>I passi leggono l’evento come <code ngNonBindable>trigger</code>: <code ngNonBindable>trigger.kind</code> è <code ngNonBindable>event</code>, e <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.data</code>, <code ngNonBindable>trigger.id</code>, <code ngNonBindable>trigger.timestamp</code> e <code ngNonBindable>trigger.source</code> contengono l’evento. Un trigger di tipo evento non ha <code ngNonBindable>trigger.input</code>: usa <code ngNonBindable>trigger.data</code>.</p>
 <docs-flow-example file="welcome-user.flow.yaml" part="trigger"></docs-flow-example>
 <h3 id="how-events-reach-flows">Come gli eventi arrivano ai flussi</h3>
 <ul>
-    <li>Il plugin flows si iscrive una sola volta a <strong>ogni</strong> evento del bus del server e tiene in memoria un indice dei trigger di tipo evento abilitati e pubblicati, per tipo esatto e per namespace. Un evento che non corrisponde a nulla costa due ricerche.</li>
-    <li>L'indice segue subito le modifiche fatte sul server che le ha eseguite (pubblicazione, abilitazione, disabilitazione, aggiornamento, eliminazione) e controlla lo store ogni 15 secondi per le modifiche fatte da un'altra istanza; ogni 5 minuti viene ricostruito per intero.</li>
-    <li>Una corrispondenza non fa mai aspettare chi pubblica. L'avvio va in una coda (fino a 10.000 avvii in attesa) e un writer in background salva le esecuzioni a blocchi. Un avvio che i limiti del flusso rifiutano, o che trova la coda piena, viene scartato e conteggiato.</li>
-    <li>L'esecuzione riceve il <code ngNonBindable>correlationId</code> dell'evento (uno nuovo se l'evento non ne ha) e i suoi <code ngNonBindable>hops</code>. La sua chiave di deduplicazione è <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code>, quindi un evento non avvia mai due volte lo stesso flusso.</li>
+    <li>Il plugin flows si iscrive una sola volta a <strong>ogni</strong> evento del bus del server e tiene in memoria un indice dei trigger di tipo evento attivi e pubblicati, per tipo esatto e per namespace. Un evento che non corrisponde a nulla costa due ricerche.</li>
+    <li>L’indice segue subito le modifiche fatte sul server che le ha eseguite (pubblicazione, attivazione, disattivazione, aggiornamento, eliminazione) e controlla lo store ogni 15 secondi per le modifiche fatte da un’altra istanza; ogni 5 minuti viene ricostruito per intero.</li>
+    <li>Una corrispondenza non fa mai aspettare chi pubblica. L’avvio va in una coda (fino a 10.000 avvii in attesa) e un writer in background salva le esecuzioni a blocchi. Un avvio che i limiti del flusso rifiutano, o che trova la coda piena, viene scartato e conteggiato.</li>
+    <li>L’esecuzione riceve il <code ngNonBindable>correlationId</code> dell’evento (uno nuovo se l’evento non ne ha) e i suoi <code ngNonBindable>hops</code>. La sua chiave di deduplicazione è <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code>, quindi un evento non avvia mai due volte lo stesso flusso.</li>
     <li>Un flusso non parte mai dai propri eventi <code ngNonBindable>flow:run-*</code>, quindi un trigger su <code ngNonBindable>flow:run-failed</code> non entra in un ciclo con sé stesso.</li>
 </ul>
 <h3 id="loop-protection">Protezione dai cicli: gli hops</h3>
-<p>Due flussi possono avviarsi a vicenda: A pubblica un evento che avvia B, e B ne pubblica uno che avvia A. Ogni evento porta un numero, <code ngNonBindable>hops</code>: quanti eventi di una catena lo hanno causato (0 per un primo evento). Un'esecuzione avviata da un evento conserva quel numero, e il passo <code ngNonBindable>publish_event</code> pubblica con gli <code ngNonBindable>hops</code> dell'esecuzione più uno, così la catena conta in crescendo. <strong>Un evento con `hops` pari o superiore a 8 non avvia nessun flusso.</strong> Il rifiuto viene scritto nel log di audit come <code ngNonBindable>flows.trigger.refused</code> (al massimo una volta al minuto per flusso).</p>
-<p>Conta anche il passo <code ngNonBindable>run_flow</code>: un flusso può avviare altri flussi fino a una profondità di 7 livelli, poi il passo fallisce con <code ngNonBindable>too_deep</code>. Il numero proprio di un'esecuzione è <code ngNonBindable>run.hops</code> nelle espressioni.</p>
+<p>Due flussi possono avviarsi a vicenda: A pubblica un evento che avvia B, e B ne pubblica uno che avvia A. Ogni evento porta un numero, <code ngNonBindable>hops</code>: quanti eventi di una catena lo hanno causato (0 per un primo evento). Un’esecuzione avviata da un evento conserva quel numero, e il passo <code ngNonBindable>publish_event</code> pubblica con gli <code ngNonBindable>hops</code> dell’esecuzione più uno, così la catena conta in crescendo. <strong>Un evento con `hops` pari o superiore a 8 non avvia nessun flusso.</strong> Il rifiuto viene scritto nel log di audit come <code ngNonBindable>flows.trigger.refused</code> (al massimo una volta al minuto per flusso).</p>
+<p>Conta anche il passo <code ngNonBindable>run_flow</code>: un flusso può avviare altri flussi fino a una profondità di 7 livelli, poi il passo fallisce con <code ngNonBindable>too_deep</code>. Il numero proprio di un’esecuzione è <code ngNonBindable>run.hops</code> nelle espressioni.</p>
 <h3 id="event-permissions">Quali eventi possono avviare un flusso</h3>
 <p>Un flusso parte solo da un evento che ha il permesso di <strong>vedere</strong>, e solo da un evento pensato per avviare qualcosa.</p>
 <ul>
-    <li>Un tipo dichiarato con <code ngNonBindable>triggers: false</code>, e un tipo il cui pubblico è un solo utente, <strong>non può avviare un flusso</strong>. Salvare un flusso così viene rifiutato con <code ngNonBindable>event_not_triggerable</code>, e un'esecuzione che ne incontra uno viene saltata.</li>
-    <li>Un tipo il cui pubblico è un <strong>permesso</strong> (per esempio <code ngNonBindable>job:failed</code> richiede <code ngNonBindable>jobs:read</code>) avvia solo un flusso che ha quel permesso nell'elenco <strong>Con quale identità gira il flusso</strong>. Altrimenti il salvataggio viene rifiutato con <code ngNonBindable>event_permission</code> e l'avvio viene saltato.</li>
-    <li>L'attesa di un passo <code ngNonBindable>wait_for_event</code> segue le stesse regole e indica <strong>un solo tipo di evento</strong>, non un modello.</li>
+    <li>Un tipo dichiarato con <code ngNonBindable>triggers: false</code>, e un tipo il cui pubblico è un solo utente, <strong>non può avviare un flusso</strong>. Salvare un flusso così viene rifiutato con <code ngNonBindable>event_not_triggerable</code>, e un’esecuzione che ne incontra uno viene saltata.</li>
+    <li>Un tipo il cui pubblico è un <strong>permesso</strong> (per esempio <code ngNonBindable>job:failed</code> richiede <code ngNonBindable>jobs:read</code>) avvia solo un flusso che ha quel permesso nell’elenco <strong>Con quale identità gira il flusso</strong>. Altrimenti il salvataggio viene rifiutato con <code ngNonBindable>event_permission</code> e l’avvio viene saltato.</li>
+    <li>L’attesa di un passo <code ngNonBindable>wait_for_event</code> segue le stesse regole e indica <strong>un solo tipo di evento</strong>, non un modello.</li>
 </ul>
 <p>La dichiarazione di ogni tipo dice quale dei casi è: vedi <a routerLink="/docs/events/declaring" fragment="triggers">Dichiarare eventi</a>.</p>
 <h2 id="schedule">Pianificazione</h2>
-<p>Parte con l'orologio. Il plugin registra un job per ogni flusso nello scheduler del plugin jobs (id <code ngNonBindable>flows:&lt;flowId&gt;</code>, nome <code ngNonBindable>Flows: &lt;name&gt;</code>, gruppo <code ngNonBindable>flows</code>, senza nuovi tentativi, con le occorrenze sovrapposte saltate) e lo registra di nuovo quando il flusso viene pubblicato, abilitato, disabilitato o eliminato. <strong>Senza il plugin jobs il trigger di pianificazione non è disponibile</strong>: il passo risulta non disponibile e un flusso che lo usa mostra "il suo trigger di pianificazione non è in esecuzione" nell'elenco "Da controllare".</p>
+<p>Parte con l’orologio. Il plugin registra un job per ogni flusso nello scheduler del plugin jobs (id <code ngNonBindable>flows:&lt;flowId&gt;</code>, nome <code ngNonBindable>Flows: &lt;name&gt;</code>, gruppo <code ngNonBindable>flows</code>, senza nuovi tentativi, con le occorrenze sovrapposte saltate) e lo registra di nuovo quando il flusso viene pubblicato, attivato, disattivato o eliminato. <strong>Senza il plugin jobs il trigger di pianificazione non è disponibile</strong>: il passo risulta non disponibile e un flusso che lo usa mostra "il suo trigger di pianificazione non è in esecuzione" nell’elenco "Da controllare".</p>
 <docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
 <docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
 <table>
@@ -100,14 +100,14 @@
         <tr><th>Impostazione</th><th>Significato</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>cron</code></td><td>Obbligatoria. Cinque campi: minuto (0-59), ora (0-23), giorno del mese (1-31), mese (1-12), giorno della settimana (0-7). Ogni campo è <code ngNonBindable>*</code>, un numero, un intervallo (<code ngNonBindable>1-5</code>), un elenco (<code ngNonBindable>1,15</code>) o un passo (<code ngNonBindable>*/10</code>, <code ngNonBindable>0-30/5</code>); solo cifre. Niente nomi di mesi o giorni, niente secondi, niente <code ngNonBindable>L</code>, <code ngNonBindable>W</code>, <code ngNonBindable>#</code> o <code ngNonBindable>?</code>. Un'espressione errata viene rifiutata al salvataggio del flusso.</td></tr>
+        <tr><td><code ngNonBindable>cron</code></td><td>Obbligatoria. Cinque campi: minuto (0-59), ora (0-23), giorno del mese (1-31), mese (1-12), giorno della settimana (0-7). Ogni campo è <code ngNonBindable>*</code>, un numero, un intervallo (<code ngNonBindable>1-5</code>), un elenco (<code ngNonBindable>1,15</code>) o un passo (<code ngNonBindable>*/10</code>, <code ngNonBindable>0-30/5</code>); solo cifre. Niente nomi di mesi o giorni, niente secondi, niente <code ngNonBindable>L</code>, <code ngNonBindable>W</code>, <code ngNonBindable>#</code> o <code ngNonBindable>?</code>. Un’espressione errata viene rifiutata al salvataggio del flusso.</td></tr>
         <tr><td><code ngNonBindable>time_zone</code> (<code ngNonBindable>timeZone</code> in JSON)</td><td>Un fuso orario IANA come <code ngNonBindable>Europe/Chisinau</code>. UTC se omesso. Un fuso sconosciuto viene rifiutato al salvataggio del flusso.</td></tr>
         <tr><td><code ngNonBindable>input</code></td><td>Un oggetto di valori fissi passato a ogni esecuzione.</td></tr>
     </tbody>
 </table>
-<p>Il trigger dell'esecuzione è <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code>. <code ngNonBindable>scheduledAt</code> è l'ora dell'occorrenza (ISO 8601, al minuto). <code ngNonBindable>trigger.input</code> è il tuo <code ngNonBindable>input</code> fisso con <code ngNonBindable>scheduledAt</code> aggiunto, quindi <code ngNonBindable>trigger.input.scheduledAt</code> c'è sempre. La chiave di deduplicazione è <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code>: quando due istanze del server fanno scattare la stessa occorrenza, si crea una sola esecuzione.</p>
+<p>Il trigger dell’esecuzione è <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code>. <code ngNonBindable>scheduledAt</code> è l’ora dell’occorrenza (ISO 8601, al minuto). <code ngNonBindable>trigger.input</code> è il tuo <code ngNonBindable>input</code> fisso con <code ngNonBindable>scheduledAt</code> aggiunto, quindi <code ngNonBindable>trigger.input.scheduledAt</code> c’è sempre. La chiave di deduplicazione è <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code>: quando due istanze del server fanno scattare la stessa occorrenza, si crea una sola esecuzione.</p>
 <h2 id="webhook">Webhook</h2>
-<p>Parte quando un altro sistema chiama l'indirizzo del flusso: un provider di pagamenti, un modulo, un server di build, uno script. Il flusso ha un indirizzo suo; il <strong>token</strong> al suo interno è la credenziale.</p>
+<p>Parte quando un altro sistema chiama l’indirizzo del flusso: un provider di pagamenti, un modulo, un server di build, uno script. Il flusso ha un indirizzo suo; il <strong>token</strong> al suo interno è la credenziale.</p>
 <docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>
 <table>
     <thead>
@@ -117,15 +117,15 @@
         <tr><td><code ngNonBindable>secret</code></td><td>Facoltativa. Se impostata, ogni chiamata deve portare una firma del suo corpo (sotto). Scrivi il segreto come <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> per usare un segreto custodito dal server invece di tenerlo nel flusso.</td></tr>
     </tbody>
 </table>
-<h3 id="webhook-address">L'indirizzo e il token</h3>
-<p>Una persona con <code ngNonBindable>flows:edit</code> legge l'indirizzo di un flusso che ha un trigger webhook. Il token (64 caratteri esadecimali) viene creato la prima volta che lo si chiede:</p>
+<h3 id="webhook-address">L’indirizzo e il token</h3>
+<p>Una persona con <code ngNonBindable>flows:edit</code> legge l’indirizzo di un flusso che ha un trigger webhook. Il token (64 caratteri esadecimali) viene creato la prima volta che lo si chiede:</p>
 <div class="code-block">
     <span class="code-label">http</span>
     <pre ngNonBindable><code>GET /api/v1/qd/flows/&#123;id&#125;/webhook
 
 &#123; "token": "9f2c...", "path": "/api/qd/flows/hooks/9f2c...", "url": "https://example.com/api/qd/flows/hooks/9f2c...", "signed": true &#125;</code></pre>
 </div>
-<p><code ngNonBindable>signed</code> dice se il trigger ha un <code ngNonBindable>secret</code>. L'indirizzo dell'hook è il <code ngNonBindable>path</code> sul tuo server. Sta sotto <code ngNonBindable>/api/qd</code>, non sotto <code ngNonBindable>/api/v1/qd</code>, e non richiede l'accesso: il server non apre nessun percorso pubblico sotto l'API con versione. Per sostituire un token trapelato, ruotalo; il vecchio smette di funzionare subito:</p>
+<p><code ngNonBindable>signed</code> dice se il trigger ha un <code ngNonBindable>secret</code>. L’indirizzo dell’hook è il <code ngNonBindable>path</code> sul tuo server. Sta sotto <code ngNonBindable>/api/qd</code>, non sotto <code ngNonBindable>/api/v1/qd</code>, e non richiede l’accesso: il server non apre nessun percorso pubblico sotto l’API con versione. Per sostituire un token trapelato, ruotalo; il vecchio smette di funzionare subito:</p>
 <div class="code-block">
     <span class="code-label">http</span>
     <pre ngNonBindable><code>POST /api/v1/qd/flows/&#123;id&#125;/webhook/rotate</code></pre>
@@ -142,7 +142,7 @@
 <ul>
     <li>Il corpo JSON (al massimo 256 KB) diventa <code ngNonBindable>trigger.data</code> e <code ngNonBindable>trigger.input</code>. Una chiamata senza corpo dà <code ngNonBindable>&#123;&#125;</code>.</li>
     <li>Gli header della richiesta diventano <code ngNonBindable>trigger.headers</code>, con i nomi in minuscolo e senza <code ngNonBindable>authorization</code> e <code ngNonBindable>cookie</code>.</li>
-    <li>La risposta è <code ngNonBindable>202 &#123; "runId": ... &#125;</code> appena l'esecuzione è in coda; il flusso poi va avanti da solo.</li>
+    <li>La risposta è <code ngNonBindable>202 &#123; "runId": ... &#125;</code> appena l’esecuzione è in coda; il flusso poi va avanti da solo.</li>
 </ul>
 <h3 id="webhook-signature">Controllare una firma</h3>
 <p>Con un <code ngNonBindable>secret</code>, chi chiama firma il <strong>corpo grezzo</strong> con HMAC-SHA256 e invia il risultato esadecimale come <code ngNonBindable>X-Signature: sha256=&lt;hex&gt;</code>. Il server lo confronta in tempo costante. Una firma mancante o errata dà 401 <code ngNonBindable>bad_signature</code> e non avvia nulla. La firma copre i byte esattamente come li invii (spaziatura e ordine delle chiavi compresi), qualunque sia il content type.</p>
@@ -163,27 +163,27 @@ curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
         <tr><th>Stato</th><th>Codice</th><th>Quando</th></tr>
     </thead>
     <tbody>
-        <tr><td>202</td><td></td><td>l'esecuzione è stata messa in coda: <code ngNonBindable>&#123; runId &#125;</code></td></tr>
+        <tr><td>202</td><td></td><td>l’esecuzione è stata messa in coda: <code ngNonBindable>&#123; runId &#125;</code></td></tr>
         <tr><td>401</td><td><code ngNonBindable>bad_signature</code></td><td>il trigger ha un segreto e <code ngNonBindable>X-Signature</code> non corrisponde al corpo</td></tr>
         <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>il corpo non è JSON (e ha una firma valida, quando il trigger ha un segreto)</td></tr>
-        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>token sconosciuto, un flusso disabilitato o senza versione pubblicata, o un flusso il cui trigger non è un webhook</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>token sconosciuto, un flusso disattivato o senza versione pubblicata, o un flusso il cui trigger non è un webhook</td></tr>
         <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>il corpo supera 256 KB</td></tr>
         <tr><td>429</td><td><code ngNonBindable>rate_limited</code></td><td>più di 60 chiamate al minuto con lo stesso token</td></tr>
-        <tr><td>429</td><td><code ngNonBindable>flow_busy</code></td><td>i limiti del flusso rifiutano un'altra esecuzione (<code ngNonBindable>overlap: skip</code> con esecuzioni non terminate, o <code ngNonBindable>max_queued</code> raggiunto)</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>flow_busy</code></td><td>i limiti del flusso rifiutano un’altra esecuzione (<code ngNonBindable>overlap: skip</code> con esecuzioni non terminate, o <code ngNonBindable>max_queued</code> raggiunto)</td></tr>
     </tbody>
 </table>
-<h2 id="trigger-input">Come l'input di un trigger arriva a <code ngNonBindable>trigger.input</code></h2>
-<p>Qualunque sia il tipo, i passi leggono l'avvio come <code ngNonBindable>trigger</code>. Il tipo decide quali nomi ha:</p>
+<h2 id="trigger-input">Come l’input di un trigger arriva a <code ngNonBindable>trigger.input</code></h2>
+<p>Qualunque sia il tipo, i passi leggono l’avvio come <code ngNonBindable>trigger</code>. Il tipo decide quali nomi ha:</p>
 <table>
     <thead>
         <tr><th>Tipo</th><th><code ngNonBindable>trigger</code> contiene</th><th><code ngNonBindable>trigger.input</code> è</th></tr>
     </thead>
     <tbody>
-        <tr><td>manuale</td><td><code ngNonBindable>kind: "manual"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code> (uguale a <code ngNonBindable>input</code>), <code ngNonBindable>by: &#123; userId, userName &#125;</code></td><td>l'input dell'esecuzione, controllato con <code ngNonBindable>params</code> o <code ngNonBindable>input_schema</code>, con i valori predefiniti applicati</td></tr>
+        <tr><td>manuale</td><td><code ngNonBindable>kind: "manual"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code> (uguale a <code ngNonBindable>input</code>), <code ngNonBindable>by: &#123; userId, userName &#125;</code></td><td>l’input dell’esecuzione, controllato con <code ngNonBindable>params</code> o <code ngNonBindable>input_schema</code>, con i valori predefiniti applicati</td></tr>
         <tr><td>evento</td><td><code ngNonBindable>kind: "event"</code>, <code ngNonBindable>event</code>, <code ngNonBindable>data</code>, <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code>, <code ngNonBindable>source</code></td><td>non impostato: leggi <code ngNonBindable>trigger.data</code></td></tr>
-        <tr><td>pianificazione</td><td><code ngNonBindable>kind: "schedule"</code>, <code ngNonBindable>scheduledAt</code>, <code ngNonBindable>input</code></td><td>l'<code ngNonBindable>input</code> del trigger più <code ngNonBindable>scheduledAt</code></td></tr>
+        <tr><td>pianificazione</td><td><code ngNonBindable>kind: "schedule"</code>, <code ngNonBindable>scheduledAt</code>, <code ngNonBindable>input</code></td><td>l’<code ngNonBindable>input</code> del trigger più <code ngNonBindable>scheduledAt</code></td></tr>
         <tr><td>webhook</td><td><code ngNonBindable>kind: "webhook"</code>, <code ngNonBindable>data</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>input</code></td><td>il corpo JSON (uguale a <code ngNonBindable>trigger.data</code>)</td></tr>
-        <tr><td>avviato da <code ngNonBindable>run_flow</code></td><td><code ngNonBindable>kind: "flow"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code>, <code ngNonBindable>by</code>, <code ngNonBindable>parent</code>, <code ngNonBindable>wait</code></td><td>l'<code ngNonBindable>input</code> del passo, controllato come un input manuale</td></tr>
+        <tr><td>avviato da <code ngNonBindable>run_flow</code></td><td><code ngNonBindable>kind: "flow"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code>, <code ngNonBindable>by</code>, <code ngNonBindable>parent</code>, <code ngNonBindable>wait</code></td><td>l’<code ngNonBindable>input</code> del passo, controllato come un input manuale</td></tr>
     </tbody>
 </table>
-<p>Un passo li legge in un template come <code ngNonBindable>&#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;</code> o <code ngNonBindable>&#123;&#123; trigger.data.jobId &#125;&#125;</code>. Lo stesso valore viene conservato con l'esecuzione, quindi la pagina di un'esecuzione mostra esattamente cosa l'ha avviata.</p>
+<p>Un passo li legge in un template come <code ngNonBindable>&#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;</code> o <code ngNonBindable>&#123;&#123; trigger.data.jobId &#125;&#125;</code>. Lo stesso valore viene conservato con l’esecuzione, quindi la pagina di un’esecuzione mostra esattamente cosa l’ha avviata.</p>

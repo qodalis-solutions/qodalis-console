@@ -1,4 +1,4 @@
-<!-- source: a0e791e139123420 -->
+<!-- source: 6a400663e94e2947 -->
 <h1>Сокеты</h1>
 <p>Сокет событий отправляет в браузер, Console или любой клиент WebSocket те события, которые человеку разрешено видеть. Он использует аудиторию каждого типа события (<a routerLink="/docs/events/declaring">объявление событий</a>) и права вошедшего пользователя, которые проверяются заново, пока сокет открыт.</p>
 <h2 id="paths">Пути</h2>
@@ -13,7 +13,7 @@
 </table>
 <p>Для всего нового используйте v2. Console работает по v2: её страницы вызывают <code ngNonBindable>subscribe(patterns, handler)</code>, а Console держит один сокет на все страницы, объединяет их подписки и подписывается заново после переподключения.</p>
 <h2 id="connect">Подключение</h2>
-<p>1. <strong>Тикет.</strong> Если на сервере есть вход (плагин users), сокету нужен одноразовый тикет. Запросите его через <code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code> (выполнив вход, как сессия) и откройте сокет с <code ngNonBindable>?ticket=&lt;ticket&gt;</code>. Тикет живёт 30 секунд и работает один раз. Без него ответ — <code ngNonBindable>401</code>. Это верно даже при <code ngNonBindable>protectServer: false</code>. 2. <strong>Origin.</strong> Если заголовок <code ngNonBindable>Origin</code> при апгрейде не совпадает с адресом самого сервера и его нет в <code ngNonBindable>allowedOrigins</code>, ответ — <code ngNonBindable>403</code>, с входом или без него. Страница на другом сайте не может открыть сокет от имени вашего вошедшего пользователя. 3. <strong>Хост.</strong> На сервере <strong>без</strong> входа имя, которое не является <code ngNonBindable>localhost</code>, IP-адресом или хостом из <code ngNonBindable>allowedHosts</code>, получает <code ngNonBindable>403 host_not_allowed</code>. См. <a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">безопасность и развёртывание</a>.</p>
+<p>1. <strong>Тикет.</strong> Если на сервере есть вход (плагин users), сокету нужен одноразовый тикет. Запросите его через <code ngNonBindable>POST /api/v1/qd/sessions/ws-ticket</code> (выполнив вход, как сеанс) и откройте сокет с <code ngNonBindable>?ticket=&lt;ticket&gt;</code>. Тикет живёт 30 секунд и работает один раз. Без него ответ — <code ngNonBindable>401</code>. Это верно даже при <code ngNonBindable>protectServer: false</code>. 2. <strong>Origin.</strong> Если заголовок <code ngNonBindable>Origin</code> при апгрейде не совпадает с адресом самого сервера и его нет в <code ngNonBindable>allowedOrigins</code>, ответ — <code ngNonBindable>403</code>, с входом или без него. Страница на другом сайте не может открыть сокет от имени вашего вошедшего пользователя. 3. <strong>Хост.</strong> На сервере <strong>без</strong> входа имя, которое не является <code ngNonBindable>localhost</code>, IP-адресом или хостом из <code ngNonBindable>allowedHosts</code>, получает <code ngNonBindable>403 host_not_allowed</code>. См. <a href="https://cli.qodalis.com/docs/security-and-deployment#hosts">безопасность и развёртывание</a>.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>const ticket = (await fetch('/api/v1/qd/sessions/ws-ticket', &#123; method: 'POST', headers: &#123; Authorization: `Bearer $&#123;token&#125;` &#125; &#125;).then((r) =&gt; r.json())).ticket;
@@ -60,7 +60,7 @@ const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123
         <tr><td>входящие кадры</td><td>20 за 10 секунд</td><td>закрывается с кодом <code ngNonBindable>4408</code></td></tr>
     </tbody>
 </table>
-<p>Отправка никогда не блокирует издателя и другие сокеты. Сокет, чья сессия закончилась, закрывается с кодом <code ngNonBindable>4401</code> и причиной <code ngNonBindable>session ended</code>.</p>
+<p>Отправка никогда не блокирует издателя и другие сокеты. Сокет, чей сеанс закончился, закрывается с кодом <code ngNonBindable>4401</code> и причиной <code ngNonBindable>session ended</code>.</p>
 <h2 id="console">Console и <code ngNonBindable>/ws/clients</code></h2>
 <p>Список подключённых сокетов (пользователь, адрес, протокол, подписки, отправлено, отброшено) возвращает <code ngNonBindable>GET /api/v1/qd/events/connections</code>, он же — вкладка <strong>Подключения</strong> на странице «События». Для него нужно <code ngNonBindable>events:admin</code>, как и для <code ngNonBindable>/ws/clients</code> плагина admin.</p>
 <h2 id="python">Пример на Python</h2>
@@ -73,4 +73,4 @@ async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=
     await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
     print(await ws.recv())</code></pre>
 </div>
-<p class="note">Примеры для .NET появятся, когда будет готов этот порт. Пути, кадры и лимиты одинаковы на всех трёх серверах; их проверяет общий тестовый файл.</p>
+<p class="note">Пути, кадры и лимиты одинаковы на всех трёх серверах; их проверяет общий тестовый файл.</p>

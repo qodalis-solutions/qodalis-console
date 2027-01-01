@@ -1,4 +1,4 @@
-<!-- source: 5dde3d27bc57f7eb -->
+<!-- source: c2393d7238430333 -->
 <h1>コードでの購読</h1>
 <p>サーバー内のコードは、バスを通じてイベントに反応します。購読者には 3 種類あり、サーバーが複数のコピーで動くときは、その違いが重要になります。</p>
 <h2 id="kinds">ブロードキャスト、グループ、バッチグループ</h2>
@@ -8,7 +8,7 @@
     </thead>
     <tbody>
         <tr><td><strong>ブロードキャスト</strong></td><td><strong>このコピー</strong>が発行した、一致するすべてのイベント</td><td>ビューを最新に保つ、ログを取る、各コピーが自分で行う必要のあること</td></tr>
-        <tr><td><strong>グループ</strong></td><td>一致する各イベントを<strong>1 つの</strong>コピーで、少なくとも 1 回、リトライつきで受け取る</td><td>本来の処理: メールを送る、レコードを書く、サービスを呼び出す</td></tr>
+        <tr><td><strong>グループ</strong></td><td>一致する各イベントを<strong>1 つの</strong>コピーで、少なくとも 1 回、再試行つきで受け取る</td><td>本来の処理: メールを送る、レコードを書く、サービスを呼び出す</td></tr>
         <tr><td><strong>バッチグループ</strong></td><td>準備のできたイベントの一覧を、コピーごとに一度に 1 回の呼び出しで受け取る。成功も失敗もまとめて扱われる</td><td>まとめて行うほうが効率のよい処理: flows プラグインが使っています</td></tr>
     </tbody>
 </table>
@@ -28,7 +28,7 @@ eventBus.subscribeBatch('order:*', async (events) =&gt; store.insertMany(events)
 </div>
 <p>グループ名は <code ngNonBindable>&lt;plugin&gt;.&lt;purpose&gt;</code> の形です。各プロセスにつき、グループごとにハンドラーは 1 つです。</p>
 <h2 id="delivery">グループハンドラーはいつ成功するか</h2>
-<p>ハンドラーは、処理が終わったら<strong>戻り</strong>、失敗したら<strong>例外を投げます</strong>。例外を投げた場合、60 秒を超えて実行された場合、またはそのコピーが落ちた場合、イベントは <strong>5 秒後、30 秒後、3 分後、18 分後、さらに 18 分後</strong>に再試行されます。<code ngNonBindable>maxAttempts</code>（デフォルトは 5）に達すると、グループの<strong>デッドレター</strong>になります。配信は<em>少なくとも 1 回</em>なので、ハンドラーは 2 回実行されても安全になるように作ってください。イベントの <code ngNonBindable>id</code> をキーとして使います（<code ngNonBindable>ledger.record(event.id, ...)</code>）。flows プラグインはこの方法を取っています。実行には重複排除キーが付くので、繰り返されても 2 回開始されることはありません。jobs プラグインはジョブをスケジューラーに渡してから確認するため、その間にクラッシュすると、ジョブが 2 回開始されることがあります。グループの <code ngNonBindable>parallel</code> オプション（1〜100、デフォルトは 10）は、データベースまたは RabbitMQ のトランスポートで、1 つのコピーが同時に実行するそのグループの配信数です。</p>
+<p>ハンドラーは、処理が終わったら<strong>戻り</strong>、失敗したら<strong>例外を投げます</strong>。例外を投げた場合、60 秒を超えて実行された場合、またはそのコピーが落ちた場合、イベントは <strong>5 秒後、30 秒後、3 分後、18 分後、さらに 18 分後</strong>に再試行されます。<code ngNonBindable>maxAttempts</code>（既定は 5）に達すると、グループの<strong>デッドレター</strong>になります。配信は<em>少なくとも 1 回</em>なので、ハンドラーは 2 回実行されても安全になるように作ってください。イベントの <code ngNonBindable>id</code> をキーとして使います（<code ngNonBindable>ledger.record(event.id, ...)</code>）。flows プラグインはこの方法を取っています。実行には重複排除キーが付くので、繰り返されても 2 回開始されることはありません。jobs プラグインはジョブをスケジューラーに渡してから確認するため、その間にクラッシュすると、ジョブが 2 回開始されることがあります。グループの <code ngNonBindable>parallel</code> オプション（1〜100、既定は 10）は、データベースまたは RabbitMQ のトランスポートで、1 つのコピーが同時に実行するそのグループの配信数です。</p>
 <h2 id="dead">デッドレター</h2>
 <p>デッドレターには、イベント、グループ、試行回数、最後のエラーが残ります。一覧を表示して、再実行または破棄します。</p>
 <div class="code-block">
@@ -69,4 +69,4 @@ event_bus.subscribe_batch("order:*", store.insert_many, QdEventSubscribeOptions(
 # Publishing; name the user for a &#123;"user": True&#125; audience
 await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, QdEventAudience(user_id="ann"))</code></pre>
 </div>
-<p class="note">.NET のサンプルは、そのポートが完成した時点で追加します。配信の規則、リトライの間隔、グループ名は同じです。共有のテストファイル <code ngNonBindable>events-cache-vectors.json</code> がそれを確認します。</p>
+<p class="note">配信の規則、再試行の間隔、グループ名は同じです。共有のテストファイル <code ngNonBindable>events-cache-vectors.json</code> がそれを確認します。</p>

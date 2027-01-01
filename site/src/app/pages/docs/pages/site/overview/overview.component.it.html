@@ -1,7 +1,7 @@
 <!-- source: a00d0d484c75985d -->
 <h1>Costruttore di siti: panoramica</h1>
 <p>
-    Il costruttore di siti crea siti web dalla Console. Un sito è un albero di pagine fatte di blocchi, con un'intestazione e un
+    Il costruttore di siti crea siti web dalla Console. Un sito è un albero di pagine fatte di blocchi, con un’intestazione e un
     piè di pagina condivisi, menu, moduli, immagini e versioni che pubblichi e di cui puoi tornare indietro. Il server pubblica il sito finito a un
     indirizzo che scegli tu. Questa pagina è per gli amministratori e i redattori che vogliono sapere che cosa fa il costruttore prima di
     iniziare; la pagina successiva costruisce un primo sito passo dopo passo.
@@ -13,11 +13,11 @@
 
 <h2 id="what-you-get">Che cosa ottieni</h2>
 <ul>
-    <li><strong>Pagine di blocchi.</strong> Costruisci una pagina con blocchi già pronti (un hero, funzionalità, un modulo, una galleria) e modifichi il testo direttamente nella pagina, con un'anteprima dal vivo. Vedi <a routerLink="/docs/site/pages-and-blocks">Pagine e blocchi</a>.</li>
-    <li><strong>Temi.</strong> Dieci temi sono inclusi nel plugin; altri arrivano dal Plugin store o da uno zip. Vedi <a routerLink="/docs/site/themes">Temi</a>.</li>
+    <li><strong>Pagine di blocchi.</strong> Costruisci una pagina con blocchi già pronti (un hero, funzionalità, un modulo, una galleria) e modifichi il testo direttamente nella pagina, con un’anteprima dal vivo. Vedi <a routerLink="/docs/site/pages-and-blocks">Pagine e blocchi</a>.</li>
+    <li><strong>Temi.</strong> Dieci temi sono inclusi nel plugin; altri arrivano dallo store dei plugin o da uno zip. Vedi <a routerLink="/docs/site/themes">Temi</a>.</li>
     <li><strong>Moduli.</strong> Un modulo in una pagina raccoglie invii che leggi nella Console. Vedi <a routerLink="/docs/site/forms">Moduli e invii</a>.</li>
     <li><strong>Menu, reindirizzamenti e media.</strong> I menu collegano le pagine, i reindirizzamenti mantengono funzionanti i vecchi indirizzi e le immagini sono link a file di File. Vedi <a routerLink="/docs/site/menus-redirects-languages">Menu, reindirizzamenti e lingue</a>.</li>
-    <li><strong>Versioni.</strong> Pubblicare costruisce l'intero sito in una versione che va online. Una versione sbagliata si annulla rendendo di nuovo online una versione precedente. Vedi <a routerLink="/docs/site/publishing">Pubblicazione e versioni</a>.</li>
+    <li><strong>Versioni.</strong> Pubblicare costruisce l’intero sito in una versione che va online. Una versione sbagliata si annulla rendendo di nuovo online una versione precedente. Vedi <a routerLink="/docs/site/publishing">Pubblicazione e versioni</a>.</li>
     <li><strong>Un indirizzo.</strong> Un sito risponde sotto un percorso del server, alla sua radice o su nomi di dominio propri. Vedi <a routerLink="/docs/site/addresses">Indirizzi e host</a>.</li>
 </ul>
 
@@ -25,7 +25,7 @@
 <ul>
     <li>Il plugin del server <code ngNonBindable>site</code>: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
     <li>Il plugin filesystem: le immagini e i documenti di un sito sono file della pagina <a routerLink="/docs/using/files">File</a>, mai copie.</li>
-    <li>Per una conservazione permanente, una connessione SQL: per impostazione predefinita la connessione SQL predefinita del server (oppure un database del plugin databases). Senza, o con l'impostazione <code ngNonBindable>database</code> su <code ngNonBindable>none</code>, i siti vivono in memoria e vanno persi a un riavvio.</li>
+    <li>Per una conservazione permanente, una connessione SQL: per impostazione predefinita la connessione SQL predefinita del server (oppure un database del plugin databases). Senza, o con l’impostazione <code ngNonBindable>database</code> su <code ngNonBindable>none</code>, i siti vivono in memoria e vanno persi a un riavvio.</li>
     <li>Permessi. Ogni azione ha il suo; vedi la tabella qui sotto.</li>
 </ul>
 
@@ -57,11 +57,11 @@
         <tr><td><code ngNonBindable>site:forms</code></td><td>Leggere, contrassegnare, eliminare ed esportare gli invii.</td></tr>
         <tr><td><code ngNonBindable>site:admin</code></td><td>Creare ed eliminare siti, impostare indirizzi, eliminare versioni, esportare.</td></tr>
         <tr><td><code ngNonBindable>site:themes</code></td><td>Installare, sostituire, scaricare e rimuovere temi.</td></tr>
-        <tr><td><code ngNonBindable>site:scripts</code></td><td>Aggiungere a un sito script come l'analisi del traffico.</td></tr>
+        <tr><td><code ngNonBindable>site:scripts</code></td><td>Aggiungere a un sito script come l’analisi del traffico.</td></tr>
     </tbody>
 </table>
 
-<h2 id="next">Avanti</h2>
+<h2 id="next">Per continuare</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/site/first-site">
         <span class="next-step-icon" aria-hidden="true">&#9654;</span>

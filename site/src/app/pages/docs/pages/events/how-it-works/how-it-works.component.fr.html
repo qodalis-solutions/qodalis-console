@@ -7,15 +7,15 @@
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Le chemin d’un événement, de la publication à chaque destinataire (défile latéralement sur un écran étroit)">
         <svg viewBox="0 0 740 440" role="img" aria-labelledby="ev-path-t ev-path-d" style="min-width: 640px">
             <title id="ev-path-t">Le chemin d’un événement, de la publication à chaque destinataire</title>
-            <desc id="ev-path-d">Les éditeurs envoient un événement au bus. Le bus le vérifie et le remet aux abonnés broadcast de cette copie, aux sockets d’événements, à l’historique et au transport. Le transport le donne à un gestionnaire de chaque groupe de consommateurs et aux autres copies, dont le bus fait de même.</desc>
+            <desc id="ev-path-d">Les émetteurs envoient un événement au bus. Le bus le vérifie et le remet aux abonnés à la diffusion de cette copie, aux sockets d’événements, à l’historique et au transport. Le transport le donne à un gestionnaire de chaque groupe de consommateurs et aux autres copies, dont le bus fait de même.</desc>
             <defs><marker id="ev-path-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="150" width="150" height="150" rx="6" class="dg-box "/>
-            <text x="75" y="178.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Éditeurs</tspan><tspan x="75" dy="17" class="dg-s">cœur du serveur</tspan><tspan x="75" dy="17" class="dg-s">plugins</tspan><tspan x="75" dy="17" class="dg-s">étape de flux, job</tspan><tspan x="75" dy="17" class="dg-s">events publish</tspan><tspan x="75" dy="17" class="dg-s">POST /events/publish</tspan><tspan x="75" dy="17" class="dg-s">le relais outbox</tspan></text>
+            <text x="75" y="178.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Émetteurs</tspan><tspan x="75" dy="17" class="dg-s">cœur du serveur</tspan><tspan x="75" dy="17" class="dg-s">plugins</tspan><tspan x="75" dy="17" class="dg-s">étape de flux, job</tspan><tspan x="75" dy="17" class="dg-s">events publish</tspan><tspan x="75" dy="17" class="dg-s">POST /events/publish</tspan><tspan x="75" dy="17" class="dg-s">le relais outbox</tspan></text>
             <rect x="205" y="175" width="130" height="100" rx="6" class="dg-box dg-key"/>
             <text x="270" y="205.5" text-anchor="middle"><tspan x="270" dy="0" class="dg-b">Bus d’événements</tspan><tspan x="270" dy="16" class="dg-s">vérifie type, taille,</tspan><tspan x="270" dy="16" class="dg-s">qui peut publier,</tspan><tspan x="270" dy="16" class="dg-s">limite de 16 sauts</tspan></text>
             <path d="M150,225 L203,225" class="dg-line  " marker-end="url(#ev-path-a)"/>
             <rect x="440" y="0" width="300" height="56" rx="6" class="dg-box "/>
-            <text x="590" y="24.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">Abonnés broadcast</tspan><tspan x="590" dy="16" class="dg-s">chaque événement, cette copie</tspan></text>
+            <text x="590" y="24.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">Abonnés à la diffusion</tspan><tspan x="590" dy="16" class="dg-s">chaque événement, cette copie</tspan></text>
             <rect x="440" y="70" width="300" height="56" rx="6" class="dg-box "/>
             <text x="590" y="94.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">Sockets d’événements</tspan><tspan x="590" dy="16" class="dg-s">Console et vos pages, audience vérifiée</tspan></text>
             <rect x="440" y="140" width="300" height="56" rx="6" class="dg-box "/>
@@ -45,16 +45,16 @@
 </figure>
 <ol>
     <li><strong>Publier.</strong> Le serveur, un plugin, une étape de flux, un job, <code ngNonBindable>events publish</code>, <code ngNonBindable>POST /api/v1/qd/events/publish</code> ou le relais outbox remet un événement au bus. Une publication peut indiquer une heure future : l’événement attend alors d’abord dans le stock planifié, puis il est libéré avec l’audience que son type a <em>à ce moment-là</em> (<a routerLink="/docs/events/queues" fragment="delay">événements différés</a>). Un événement publié comme <em>local</em> (comme les lignes de journal) reste dans ce processus et n’est pas compté comme trafic.</li>
-    <li><strong>Le bus le vérifie.</strong> <code ngNonBindable>type</code> de 200 caractères au plus, <code ngNonBindable>data</code> de 256 Ko au plus, l’éditeur a le droit de publier ce type et la chaîne compte 16 événements au plus. <code ngNonBindable>publish</code> ne lève pas d’exception : un événement refusé est consigné dans les journaux et le service <code ngNonBindable>events</code> est signalé en échec (la route, la commande et l’étape <code ngNonBindable>publish_event</code> utilisent une publication contrôlée qui signale le refus à l’appelant).</li>
-    <li><strong>Cette copie réagit tout de suite.</strong> Les abonnés broadcast s’exécutent, les sockets envoient l’événement aux personnes dont les permissions l’autorisent et l’historique le garde. L’historique contient en mémoire les 1 000 derniers événements vus par cette copie.</li>
+    <li><strong>Le bus le vérifie.</strong> <code ngNonBindable>type</code> de 200 caractères au plus, <code ngNonBindable>data</code> de 256 Ko au plus, l’émetteur a le droit de publier ce type et la chaîne compte 16 événements au plus. <code ngNonBindable>publish</code> ne lève pas d’exception : un événement refusé est consigné dans les journaux et le service <code ngNonBindable>events</code> est signalé en échec (la route, la commande et l’étape <code ngNonBindable>publish_event</code> utilisent une publication contrôlée qui signale le refus à l’appelant).</li>
+    <li><strong>Cette copie réagit tout de suite.</strong> Les abonnés à la diffusion s’exécutent, les sockets envoient l’événement aux personnes dont les permissions l’autorisent et l’historique le garde. L’historique contient en mémoire les 1 000 derniers événements vus par cette copie.</li>
     <li><strong>Le transport le porte au reste.</strong> Il donne l’événement à un gestionnaire de chaque groupe de consommateurs et aux autres copies. Leur bus refait les étapes 3 et 4 pour l’événement, pour leurs propres abonnés et sockets.</li>
 </ol>
-<h2 id="kinds">Abonnés broadcast et groupes de consommateurs</h2>
+<h2 id="kinds">Abonnés à la diffusion et groupes de consommateurs</h2>
 <figure class="diagram">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Un abonné broadcast et un groupe de consommateurs sur trois copies (défile latéralement sur un écran étroit)">
         <svg viewBox="0 0 740 260" role="img" aria-labelledby="ev-groups-t ev-groups-d" style="min-width: 640px">
-            <title id="ev-groups-t">Un abonné broadcast et un groupe de consommateurs sur trois copies</title>
-            <desc id="ev-groups-d">Un événement atteint le gestionnaire broadcast de chaque copie. Le même événement n’atteint le gestionnaire de groupe billing.ledger que sur une seule copie ; les deux autres copies ne l’exécutent pas.</desc>
+            <title id="ev-groups-t">Un abonné à la diffusion et un groupe de consommateurs sur trois copies</title>
+            <desc id="ev-groups-d">Un événement atteint le gestionnaire de diffusion de chaque copie. Le même événement n’atteint le gestionnaire de groupe billing.ledger que sur une seule copie ; les deux autres copies ne l’exécutent pas.</desc>
             <defs><marker id="ev-groups-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="0" width="740" height="44" rx="6" class="dg-box dg-key"/>
             <text x="370" y="26.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">Transport partagé par les copies (base de données ou RabbitMQ) : événement invoice:paid</tspan></text>
@@ -80,18 +80,18 @@
             <rect x="626" y="130" width="100" height="78" rx="6" class="dg-box dg-ghost"/>
             <text x="676" y="157.5" text-anchor="middle"><tspan x="676" dy="0" class="dg-b">groupe</tspan><tspan x="676" dy="16" class="dg-s">billing.ledger</tspan><tspan x="676" dy="16" class="dg-s">pas cette fois</tspan></text>
             <path d="M568,44 L568,128" class="dg-line  " marker-end="url(#ev-groups-a)"/>
-            <text x="370" y="240" text-anchor="middle" class="dg-muted"><tspan x="370" dy="0" class="dg-s">Flèches de gauche : un gestionnaire broadcast s’exécute sur chaque copie. Flèche de droite : une copie prend chaque livraison du groupe.</tspan></text>
+            <text x="370" y="240" text-anchor="middle" class="dg-muted"><tspan x="370" dy="0" class="dg-s">Flèches de gauche : un gestionnaire de diffusion s’exécute sur chaque copie. Flèche de droite : une copie prend chaque livraison du groupe.</tspan></text>
         </svg>
     </div>
-    <figcaption>Le même événement, deux sortes d’abonnés. Le gestionnaire broadcast s’exécute sur chaque copie ; le gestionnaire de groupe s’exécute une fois, sur la copie qui le prend.</figcaption>
+    <figcaption>Le même événement, deux sortes d’abonnés. Le gestionnaire de diffusion s’exécute sur chaque copie ; le gestionnaire de groupe s’exécute une fois, sur la copie qui le prend.</figcaption>
 </figure>
 <table>
     <thead>
-        <tr><th></th><th>Abonné broadcast</th><th>Groupe de consommateurs</th></tr>
+        <tr><th></th><th>Abonné à la diffusion</th><th>Groupe de consommateurs</th></tr>
     </thead>
     <tbody>
         <tr><td>Qui reçoit l’événement</td><td>chaque copie</td><td>un gestionnaire sur une copie</td></tr>
-        <tr><td>Échec</td><td>consigné dans les journaux, jamais retenté, ne bloque jamais l’éditeur</td><td>retenté, puis dead letter (<a routerLink="/docs/events/queues" fragment="life">la vie d’une livraison</a>)</td></tr>
+        <tr><td>Échec</td><td>consigné dans les journaux, jamais retenté, ne bloque jamais l’émetteur</td><td>retenté, puis message mort (<a routerLink="/docs/events/queues" fragment="life">la vie d’une livraison</a>)</td></tr>
         <tr><td>Arriéré</td><td>aucun</td><td>nombres en attente, en cours et morts que vous pouvez voir, mettre en pause, purger</td></tr>
         <tr><td>À utiliser pour</td><td>garder à jour la vue ou le cache propre à cette copie</td><td>le vrai travail fait une seule fois : envoyer, écrire, appeler</td></tr>
     </tbody>
@@ -102,12 +102,12 @@
         <tr><th>Transport</th><th>Les copies se voient</th><th>Survit à un redémarrage</th></tr>
     </thead>
     <tbody>
-        <tr><td>Mémoire (par défaut)</td><td>non, un seul processus</td><td>rien : événements, nouvelles tentatives, dead letters, une pause et les événements différés sont perdus</td></tr>
-        <tr><td>Base de données</td><td>oui</td><td>nouvelles tentatives, dead letters, une pause et les événements différés</td></tr>
-        <tr><td>RabbitMQ</td><td>oui</td><td>nouvelles tentatives, dead letters et une pause (la pause est une file marqueur dans le broker) ; les événements différés demandent une base de données (paramètre <code ngNonBindable>scheduleDatabase</code>)</td></tr>
+        <tr><td>Mémoire (par défaut)</td><td>non, un seul processus</td><td>rien : événements, nouvelles tentatives, messages morts, une pause et les événements différés sont perdus</td></tr>
+        <tr><td>Base de données</td><td>oui</td><td>nouvelles tentatives, messages morts, une pause et les événements différés</td></tr>
+        <tr><td>RabbitMQ</td><td>oui</td><td>nouvelles tentatives, messages morts et une pause (la pause est une file marqueur dans le broker) ; les événements différés demandent une base de données (paramètre <code ngNonBindable>scheduleDatabase</code>)</td></tr>
     </tbody>
 </table>
-<p class="note"><strong>Attention :</strong> avec le transport mémoire, un redémarrage fait perdre tous les arriérés de groupe, les dead letters et les événements différés, et une pause est oubliée. Un groupe en pause ou à débit limité qui se remplit dans ce cas (100 000 événements en attente) ne fait pas échouer la publication : seul ce groupe manque les nouveaux événements, et le serveur consigne un avertissement une fois par minute. Utilisez un transport base de données ou RabbitMQ pour tout ce que vous ne pouvez pas recalculer. <a routerLink="/docs/events/transports">Transports</a> donne les détails et le coût de chacun.</p>
+<p class="note"><strong>Attention :</strong> avec le transport mémoire, un redémarrage fait perdre tous les arriérés de groupe, les messages morts et les événements différés, et une pause est oubliée. Un groupe en pause ou à débit limité qui se remplit dans ce cas (100 000 événements en attente) ne fait pas échouer la publication : seul ce groupe manque les nouveaux événements, et le serveur consigne un avertissement une fois par minute. Utilisez un transport base de données ou RabbitMQ pour tout ce que vous ne pouvez pas recalculer. <a routerLink="/docs/events/transports">Transports</a> donne les détails et le coût de chacun.</p>
 <h2 id="outbox">L’outbox</h2>
 <p>Un événement publié au milieu d’une modification de base de données peut être perdu si la modification est annulée ou si le serveur s’arrête avant son envoi. L’<a routerLink="/docs/events/outbox">outbox</a> écrit l’événement dans la même transaction que la modification ; un relais publie ensuite les lignes dans l’ordre, depuis une seule copie à la fois.</p>
 <h2 id="system">Abonnés système : pourquoi le serveur dépend des événements</h2>
@@ -151,7 +151,7 @@
 <p>Seuls la diffusion unique de chaque événement vers les sockets et les abonnements courts de <code ngNonBindable>events tail</code> ne sont pas listés.</p>
 <h2 id="next">Pour aller plus loin</h2>
 <ul>
-    <li><a routerLink="/docs/events/subscribers">Qui s'abonne à quoi</a> : la Carte, la liste et la façon dont un plugin décrit ses abonnements</li>
+    <li><a routerLink="/docs/events/subscribers">Qui s’abonne à quoi</a> : la Carte, la liste et la façon dont un plugin décrit ses abonnements</li>
     <li><a routerLink="/docs/events/monitoring">Voir ce qui se passe</a> : les chiffres par type et par abonné</li>
     <li><a routerLink="/docs/events/queues">Les groupes sont les files</a> : délai, débit, pause, purge</li>
     <li><a routerLink="/docs/events/copies">Plusieurs copies</a></li>

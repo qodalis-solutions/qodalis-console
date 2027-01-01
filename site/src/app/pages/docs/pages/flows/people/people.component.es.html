@@ -123,7 +123,7 @@ flows tasks complete &lt;id&gt; --outcome approve --values '&#123;"note":"ok"&#1
     <li>Los <strong>usuarios</strong> nombrados en <code ngNonBindable>actors</code> y los <strong>miembros de sus grupos</strong>, resueltos cuando se crea la tarea, la ven. Nadie más. Una persona que se une al grupo más tarde no recibe la notificación (la tarea sí aparece en su lista).</li>
     <li>Cuando los actores nombran un <strong>permiso</strong>, se avisa a todas las personas que lo tienen; si también se nombran usuarios o grupos, quienes tienen el permiso reciben una segunda notificación propia.</li>
     <li>Si el servidor no puede buscar personas (no hay plugin de usuarios), la tarea notifica solo por permiso: a quienes tienen su <code ngNonBindable>permission</code> o, si no, <code ngNonBindable>flows:tasks</code>.</li>
-    <li>Cuando los actores nombran personas a las que nadie puede encontrar, no se envía ninguna notificación; la tarea sigue apareciendo en las listas.</li>
+    <li>Cuando no se encuentra a ninguna de las personas que nombran los actores, no se envía ninguna notificación; la tarea sigue apareciendo en las listas.</li>
 </ul>
 <p><code ngNonBindable>remind</code> vuelve a enviar la misma notificación con la gravedad <em>warning</em> y el título que empieza por <em>Reminder:</em>. Completar, cancelar o hacer caducar la tarea borra sus notificaciones. Una reasignación notifica a los nuevos actores.</p>
 <h2 id="who-may-start-a-flow">Quién puede iniciar un flujo</h2>

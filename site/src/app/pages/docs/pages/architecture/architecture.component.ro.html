@@ -166,7 +166,7 @@
 
 <h2 id="terminal">Terminalul: Qodalis CLI în Consolă</h2>
 <p>
-    Pagina Terminal și panoul CLI (un mic tab în partea de jos a fiecărei alte pagini, pornit la prima deschidere) sunt
+    Pagina Terminal și panoul CLI (o mică filă în partea de jos a fiecărei alte pagini, pornit la prima deschidere) sunt
     Qodalis CLI rulând în browser. Folosesc pachetele CLI: motorul <code>&#64;qodalis/cli</code> prin wrapperul lui React
     <code>&#64;qodalis/react-cli</code>, împreună cu <code>&#64;qodalis/cli-core</code>, <code>&#64;qodalis/cli-panel</code>,
     <code>&#64;qodalis/cli-users</code>, pachetele de limbă și presetul complet (<code>&#64;qodalis/cli-preset-full</code>).
@@ -198,14 +198,14 @@
     <a href="https://cli.qodalis.com/docs/architecture" target="_blank" rel="noopener">Arhitectura Qodalis CLI</a>.
 </p>
 
-<h2 id="plugin-store">Plugin store</h2>
+<h2 id="plugin-store">Magazinul de pluginuri</h2>
 <p>
-    Pagina Pluginuri are un tab Magazin care listează ce poți instala din
+    Pagina Pluginuri are o filă Magazin care listează ce poți instala din
     <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">magazinul de pluginuri</a>: <strong>Pluginuri Console</strong>
     (pagini) și <strong>pluginuri de server</strong>. Instalarea unui plugin Consola cere <code>console:install</code>, a unui plugin
     de server cere <code>plugins:install</code>, iar un plugin de server intră în vigoare după o repornire. Codul unui plugin Consola rulează în Consolă
     cu sesiunea administratorului autentificat, așa că instalează doar de la publisheri în care ai încredere. Pagina Pluginuri are și un
-    tab Dependențe, care arată de ce are nevoie fiecare plugin și ce are nevoie de el.
+    filă Dependențe, care arată de ce are nevoie fiecare plugin și ce are nevoie de el.
 </p>
 
 <h2 id="packages">Pachetele și cum le încorporează serverele</h2>
@@ -220,11 +220,11 @@
     </tbody>
 </table>
 <p>
-    Fiecare plugin admin copiază Consola la construire: preferă un checkout vecin al depozitului Consolei și, în lipsa lui,
+    Fiecare plugin admin copiază Consola la construire: preferă un checkout vecin al repository-ului Consolei și, în lipsa lui,
     folosește pachetul npm publicat, iar construcțiile modulelor se găsesc la fel. La Node.js, fișierele ajung în folderul
     <code>console/</code> al pluginului, în pachetul Python în <code>qodalis_server_admin/console/</code>, iar la .NET sunt
     încorporate în assembly-ul pluginului. Imaginile Docker ale serverelor instalează pachetul npm, deci livrează
-    versiunea publicată. Pachetele se publică pe npm când se împinge <code>main</code> din depozitul Consoleii.
+    versiunea publicată. Pachetele se publică pe npm când se împinge <code>main</code> din repository-ul Consolei.
 </p>
 
 <h2 id="next">Mai departe</h2>

@@ -1,4 +1,4 @@
-<!-- source: 06db102871717f7b -->
+<!-- source: 1505fe8598c6e9c4 -->
 <h1>Fournisseurs de choix</h1>
 <p>Un réglage dont la valeur désigne quelque chose qui existe sur le serveur (une connexion, une permission, un fuseau horaire, un projet) est une <strong>liste de choix</strong> alimentée par un <strong>fournisseur de choix</strong> : la personne choisit dans une liste au lieu de saisir.</p>
 <h2 id="admin">Ce que voit un administrateur</h2>
@@ -41,7 +41,7 @@ export const settings: QdConfigSettingDefinition[] = [
     <li><code ngNonBindable>choices: &#123; provider, params?, allowCustom? &#125;</code> fonctionne sur <code ngNonBindable>string</code> (une valeur) et <code ngNonBindable>string[]</code> (plusieurs). À l’écriture, le serveur vérifie chaque valeur auprès du fournisseur, sauf si <code ngNonBindable>allowCustom</code> est défini.</li>
     <li><code ngNonBindable>addChoiceProvider(id, provider, &#123; permission?, has?, replace? &#125;)</code> : un id est fait de lettres minuscules, de chiffres, de <code ngNonBindable>_</code>, <code ngNonBindable>-</code> et <code ngNonBindable>.</code> ; un second enregistrement d’un id lève une exception, sauf avec <code ngNonBindable>replace</code>. Sans la <code ngNonBindable>permission</code> de l’appelant, la réponse est une liste vide. <code ngNonBindable>has(value, request)</code> indique si le fournisseur propose exactement cette valeur, pour les fournisseurs dont la réponse est tronquée par <code ngNonBindable>q</code>.</li>
     <li>Un fournisseur répond pour l’appelant (<code ngNonBindable>request.caller</code>) : une liste ne montre jamais ce que l’appelant n’a pas le droit de voir ou d’accorder.</li>
-    <li>Les entrées des étapes de flows et les paramètres de jobs acceptent le même mot-clé, avec <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> pour prendre un paramètre du fournisseur dans une autre entrée du formulaire.</li>
+    <li>Les entrées des étapes de flux et les paramètres de jobs acceptent le même mot-clé, avec <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> pour prendre un paramètre du fournisseur dans une autre entrée du formulaire.</li>
 </ul>
 <h3 id="hints">Autres indications sur un réglage</h3>
 <p>La définition d’un réglage peut aussi porter <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (sous une section <em>Avancé</em> repliée), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (un réglage masqué n’est pas obligatoire et garde sa valeur enregistrée) et, sur un réglage <code ngNonBindable>json</code>, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (modifié sous forme de lignes). Une Console qui ne connaît pas une indication l’ignore.</p>

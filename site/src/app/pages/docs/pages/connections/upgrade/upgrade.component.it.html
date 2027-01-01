@@ -1,12 +1,12 @@
 <!-- source: 7a52155bcf734c02 -->
-<h1>Cosa succede all'aggiornamento</h1>
-<p>Un server che già esegue plugin con una stringa di connessione propria non perde nulla quando passa alle connessioni. <strong>Ogni plugin continua a usare l'archivio che usava prima</strong>, e nulla viene spostato o creato alle tue spalle in modo che un plugin inizi a usarlo da sé.</p>
+<h1>Cosa succede all’aggiornamento</h1>
+<p>Un server che già esegue plugin con una stringa di connessione propria non perde nulla quando passa alle connessioni. <strong>Ogni plugin continua a usare l’archivio che usava prima</strong>, e nulla viene spostato o creato alle tue spalle in modo che un plugin inizi a usarlo da sé.</p>
 <h2 id="short">In breve</h2>
 <ol>
-    <li>Fai prima un backup della cartella dei dati. Un server più vecchio di questa release non sa leggere le impostazioni passate nel caveau. I file di cui fare il backup sono <code ngNonBindable>connections.json</code> (<code ngNonBindable>QD_CONNECTIONS_FILE</code> lo sposta), <code ngNonBindable>data-explorer/sources.json</code>, <code ngNonBindable>secrets.json</code>, <code ngNonBindable>secrets.key</code>, <code ngNonBindable>secret-mounts.json</code> e <code ngNonBindable>secrets-usage.json</code>; uno store delle impostazioni condiviso contiene da sé gli stessi record.</li>
-    <li>Aggiorna il server e avvialo. Ogni plugin che aveva una stringa di connessione viene convertito <strong>una sola volta</strong>, quando si carica: la sua stringa di connessione diventa una connessione, la sua password passa nel caveau, e l'impostazione del plugin ora nomina quella connessione.</li>
-    <li>Apri <strong>Sistema &gt; Connessioni</strong>: le connessioni create dall'aggiornamento sono lì, con il nome del plugin (o dell'origine, per un provider dell'esploratore dati).</li>
-    <li>Non c'è nulla da fare. Cambia un'impostazione su un'altra connessione quando vuoi.</li>
+    <li>Fai prima un backup della cartella dei dati. Un server più vecchio di questa release non sa leggere le impostazioni passate nel vault. I file di cui fare il backup sono <code ngNonBindable>connections.json</code> (<code ngNonBindable>QD_CONNECTIONS_FILE</code> lo sposta), <code ngNonBindable>data-explorer/sources.json</code>, <code ngNonBindable>secrets.json</code>, <code ngNonBindable>secrets.key</code>, <code ngNonBindable>secret-mounts.json</code> e <code ngNonBindable>secrets-usage.json</code>; uno store delle impostazioni condiviso contiene da sé gli stessi record.</li>
+    <li>Aggiorna il server e avvialo. Ogni plugin che aveva una stringa di connessione viene convertito <strong>una sola volta</strong>, quando si carica: la sua stringa di connessione diventa una connessione, la sua password passa nel vault, e l’impostazione del plugin ora nomina quella connessione.</li>
+    <li>Apri <strong>Sistema &gt; Connessioni</strong>: le connessioni create dall’aggiornamento sono lì, con il nome del plugin (o dell’origine, per un provider dell’esploratore dati).</li>
+    <li>Non c’è nulla da fare. Cambia un’impostazione su un’altra connessione quando vuoi.</li>
 </ol>
 <h2 id="converted">Cosa viene convertito</h2>
 <table>
@@ -14,29 +14,29 @@
         <tr><th>Prima</th><th>Dopo</th></tr>
     </thead>
     <tbody>
-        <tr><td>La stringa di connessione del plugin <code ngNonBindable>databases</code></td><td>Una connessione con il nome dell'impostazione <code ngNonBindable>name</code> (predefinito <code ngNonBindable>main</code>), del tipo del dialetto</td></tr>
-        <tr><td>Le impostazioni di un provider dell'esploratore dati (un'origine)</td><td>Una connessione e un'<strong>origine salvata</strong> con lo stesso nome, con la sua descrizione, la sola lettura, il timeout e il limite di righe</td></tr>
-        <tr><td>L'URL di <code ngNonBindable>cache-redis</code> e <code ngNonBindable>events-rabbitmq</code>, la stringa di connessione di <code ngNonBindable>users-postgres</code></td><td>Una connessione con il nome del plugin, e l'impostazione <code ngNonBindable>connection</code> del plugin la nomina</td></tr>
+        <tr><td>La stringa di connessione del plugin <code ngNonBindable>databases</code></td><td>Una connessione con il nome dell’impostazione <code ngNonBindable>name</code> (predefinito <code ngNonBindable>main</code>), del tipo del dialetto</td></tr>
+        <tr><td>Le impostazioni di un provider dell’esploratore dati (un’origine)</td><td>Una connessione e un'<strong>origine salvata</strong> con lo stesso nome, con la sua descrizione, la sola lettura, il timeout e il limite di righe</td></tr>
+        <tr><td>L’URL di <code ngNonBindable>cache-redis</code> e <code ngNonBindable>events-rabbitmq</code>, la stringa di connessione di <code ngNonBindable>users-postgres</code></td><td>Una connessione con il nome del plugin, e l’impostazione <code ngNonBindable>connection</code> del plugin la nomina</td></tr>
         <tr><td>Le stringhe di connessione dei plugin .NET <code ngNonBindable>*-efcore</code> e dei plugin driver</td><td>Una connessione ciascuna; stringhe identiche dello stesso tipo condividono una connessione</td></tr>
-        <tr><td>Un'impostazione che conteneva già il nome di un database</td><td>Lasciata com'è</td></tr>
+        <tr><td>Un’impostazione che conteneva già il nome di un database</td><td>Lasciata com’è</td></tr>
     </tbody>
 </table>
-<p>I valori segreti (password, stringhe di connessione) vanno nel caveau come segreti gestiti delle nuove connessioni, e la vecchia impostazione viene cancellata. Le altre impostazioni segrete in chiaro aspettano che premi <strong>Sposta nel caveau</strong> nella scheda Segreti (o che esegui <code ngNonBindable>secrets migrate</code>).</p>
+<p>I valori segreti (password, stringhe di connessione) vanno nel vault come segreti gestiti delle nuove connessioni, e la vecchia impostazione viene cancellata. Le altre impostazioni segrete in chiaro aspettano che premi <strong>Sposta nel vault</strong> nella scheda Segreti (o che esegui <code ngNonBindable>secrets migrate</code>).</p>
 <h2 id="nothing-moves">Perché nulla si sposta</h2>
-<p>Un'impostazione <code ngNonBindable>connection</code> vuota significa «la predefinita del suo genere». Su un server aggiornato, questo farebbe usare un database, di colpo, a un plugin che teneva i dati in memoria, appena esistesse una connessione. Perciò l'aggiornamento scrive un <strong>valore esplicito</strong> in ogni impostazione di connessione di ogni plugin già esistente:</p>
+<p>Un’impostazione <code ngNonBindable>connection</code> vuota significa «la predefinita del suo genere». Su un server aggiornato, questo farebbe usare un database, di colpo, a un plugin che teneva i dati in memoria, appena esistesse una connessione. Perciò l’aggiornamento scrive un <strong>valore esplicito</strong> in ogni impostazione di connessione di ogni plugin già esistente:</p>
 <ul>
     <li>il nome della connessione in cui è diventato il suo vecchio valore; oppure</li>
-    <li>il nome che conteneva già, lasciato com'è; oppure</li>
-    <li>nulla, quando l'host dà il valore nel codice (l'opzione nel codice continua a vincere); oppure</li>
+    <li>il nome che conteneva già, lasciato com’è; oppure</li>
+    <li>nulla, quando l’host dà il valore nel codice (l’opzione nel codice continua a vincere); oppure</li>
     <li><strong>Nessuna</strong>, che significa <em>ciò che il plugin faceva prima</em>: i suoi dati restano in memoria o in un suo file, oppure continua ad avere bisogno di configurazione. <code ngNonBindable>events-database</code> mantiene la sua vecchia predefinita, scritta come nome esplicito <code ngNonBindable>main</code>.</li>
 </ul>
-<p>Le connessioni create dall'aggiornamento vengono create <strong>senza diventare la predefinita</strong>. Quando tutti i plugin di quell'avvio sono stati aggiornati, ogni genere che ha connessioni salvate e nessuna predefinita ottiene come predefinita la prima creata. A quel punto ogni plugin esistente ha un valore esplicito, quindi quella predefinita serve solo ai plugin che installi <strong>in seguito</strong> e ai server nuovi, dove un'impostazione lasciata vuota significa la predefinita.</p>
-<p>Nel selettore di un plugin, <strong>Predefinita (name)</strong> segue qualunque connessione sia la predefinita del genere (cambia la predefinita e il plugin la segue), e <strong>Nessuna</strong> significa nessuna connessione, quindi il plugin continua a fare ciò che faceva prima. Un plugin installato dopo l'aggiornamento parte su <strong>Predefinita</strong>.</p>
+<p>Le connessioni create dall’aggiornamento vengono create <strong>senza diventare la predefinita</strong>. Quando tutti i plugin di quell’avvio sono stati aggiornati, ogni genere che ha connessioni salvate e nessuna predefinita ottiene come predefinita la prima creata. A quel punto ogni plugin esistente ha un valore esplicito, quindi quella predefinita serve solo ai plugin che installi <strong>in seguito</strong> e ai server nuovi, dove un’impostazione lasciata vuota significa la predefinita.</p>
+<p>Nel selettore di un plugin, <strong>Predefinita (name)</strong> segue qualunque connessione sia la predefinita del genere (cambia la predefinita e il plugin la segue), e <strong>Nessuna</strong> significa nessuna connessione, quindi il plugin continua a fare ciò che faceva prima. Un plugin installato dopo l’aggiornamento parte su <strong>Predefinita</strong>.</p>
 <p>Un database dichiarato nel codice continua a risolversi su sé stesso anche se in seguito crei una connessione salvata con lo stesso nome (crearne una con quel nome viene rifiutato).</p>
 <h2 id="know">Da sapere</h2>
 <ul>
-    <li><strong>Una volta per plugin.</strong> La conversione viene registrata per plugin e non viene più eseguita per quel plugin. Un plugin installato dopo l'aggiornamento non ha nulla da convertire e viene solo registrato.</li>
-    <li><strong>Una versione più vecchia di un plugin</strong> che non conosce le connessioni mantiene le proprie impostazioni, e ciò che registra (un'origine dell'esploratore dati, un database) è elencato come proveniente da un plugin, in sola lettura. La conversione avviene quando lo aggiorni a una versione che dichiara le nuove impostazioni.</li>
+    <li><strong>Una volta per plugin.</strong> La conversione viene registrata per plugin e non viene più eseguita per quel plugin. Un plugin installato dopo l’aggiornamento non ha nulla da convertire e viene solo registrato.</li>
+    <li><strong>Una versione più vecchia di un plugin</strong> che non conosce le connessioni mantiene le proprie impostazioni, e ciò che registra (un’origine dell’esploratore dati, un database) è elencato come proveniente da un plugin, in sola lettura. La conversione avviene quando lo aggiorni a una versione che dichiara le nuove impostazioni.</li>
     <li><strong>Un errore lascia le vecchie impostazioni al loro posto.</strong> Se la conversione di un plugin fallisce, le sue vecchie impostazioni continuano a essere usate, il plugin non viene registrato e al prossimo avvio si riprova. Il server parte comunque.</li>
     <li><strong>I dati non si spostano.</strong> Vengono scritte solo impostazioni e connessioni. Se un plugin usava un file JSON o la memoria, continua a farlo finché non scegli una connessione per lui.</li>
     <li><strong>Le opzioni nel codice</strong> con le vecchie chiavi (<code ngNonBindable>connectionString</code> e <code ngNonBindable>dialect</code> per un database, <code ngNonBindable>url</code> per <code ngNonBindable>cache-redis</code>) continuano a funzionare per questa release: il plugin le trasforma in una connessione dichiarata nel codice e registra una sola volta un avviso di deprecazione.</li>

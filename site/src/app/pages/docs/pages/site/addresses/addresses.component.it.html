@@ -12,17 +12,17 @@
     <thead><tr><th>Scelta</th><th>Che cosa significa</th></tr></thead>
     <tbody>
         <tr><td><strong>Sotto un percorso di questo server</strong></td><td>Il sito si trova, per esempio, su <code ngNonBindable>https://your-server/garden-studio</code>. Un percorso è formato da una a tre parti di lettere minuscole, cifre e trattini, ciascuna di al massimo 63 caratteri (<code ngNonBindable>/docs</code> o <code ngNonBindable>/docs/v2</code>). Le parole <code ngNonBindable>api</code>, <code ngNonBindable>ws</code> e <code ngNonBindable>qd</code> non possono iniziare un percorso.</td></tr>
-        <tr><td><strong>Alla radice di questo server</strong></td><td>Il sito risponde su <code ngNonBindable>/</code>. La Console e l'API mantengono i loro percorsi (<code ngNonBindable>/qd</code>, <code ngNonBindable>/api</code> e <code ngNonBindable>/ws</code>), quindi continuano a funzionare.</td></tr>
+        <tr><td><strong>Alla radice di questo server</strong></td><td>Il sito risponde su <code ngNonBindable>/</code>. La Console e l’API mantengono i loro percorsi (<code ngNonBindable>/qd</code>, <code ngNonBindable>/api</code> e <code ngNonBindable>/ws</code>), quindi continuano a funzionare.</td></tr>
         <tr><td><strong>Su un dominio proprio</strong></td><td>Elenchi fino a 20 nomi di dominio, per esempio <code ngNonBindable>www.example.com</code>. Il sito risponde a quei nomi, con un percorso facoltativo.</td></tr>
     </tbody>
 </table>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/site-address.webp" alt="La sezione Indirizzo di un sito: dove va servito il sito, le tre scelte, un nome di dominio e l'indirizzo che avrà il sito" loading="lazy" />
+    <img src="assets/console/site-address.webp" alt="La sezione Indirizzo di un sito: dove va servito il sito, le tre scelte, un nome di dominio e l’indirizzo che avrà il sito" loading="lazy" />
     <figcaption>La sezione Indirizzo</figcaption>
 </figure>
 <p>
-    La Console controlla l'indirizzo mentre scrivi. Dice <em>Servito</em>, oppure che un altro sito lo usa già, oppure che questo server non
-    accetta ancora quel nome host. Mostra anche <em>Il tuo sito sarà all’indirizzo:</em> con l'indirizzo completo.
+    La Console controlla l’indirizzo mentre scrivi. Dice <em>Servito</em>, oppure che un altro sito lo usa già, oppure che questo server non
+    accetta ancora quel nome host. Mostra anche <em>Il tuo sito sarà all’indirizzo:</em> con l’indirizzo completo.
 </p>
 
 <h2 id="which-site-answers">Quale sito risponde</h2>
@@ -30,13 +30,13 @@
     <li>Due siti sono in conflitto quando i loro percorsi sono uguali e uno dei due non ha nomi di dominio, oppure condividono un nome. La Console e il server rifiutano il secondo.</li>
     <li>Quando più siti corrispondono a una richiesta, vince un sito che elenca il dominio della richiesta rispetto a uno che non ne ha, poi vince il percorso più lungo.</li>
     <li>Se nessun sito corrisponde, la richiesta prosegue verso il resto del server.</li>
-    <li>Una barra finale viene reindirizzata all'indirizzo senza di essa.</li>
+    <li>Una barra finale viene reindirizzata all’indirizzo senza di essa.</li>
 </ul>
 
-<h2 id="public-address">L'indirizzo pubblico</h2>
+<h2 id="public-address">L’indirizzo pubblico</h2>
 <p>
     L'<em>indirizzo pubblico</em> (<code ngNonBindable>baseUrl</code>, come <code ngNonBindable>https://example.com/blog</code>) serve solo per i link assoluti: i link canonici e la sitemap.
-    La Console ne propone uno: il primo dominio proprio del sito con lo schema e la porta con cui hai aperto la Console oppure, senza dominio, l'indirizzo della Console stessa più il percorso. Segnala quando l'indirizzo è solo una supposizione.
+    La Console ne propone uno: il primo dominio proprio del sito con lo schema e la porta con cui hai aperto la Console oppure, senza dominio, l’indirizzo della Console stessa più il percorso. Segnala quando l’indirizzo è solo una supposizione.
     Controllalo, perché lo schema e la porta dipendono da come si raggiunge il server.
 </p>
 
@@ -46,18 +46,18 @@
     <code ngNonBindable>allowedHosts</code> o <code ngNonBindable>QD_ALLOWED_HOSTS</code>, altrimenti il sito risponde 403. Un server con accesso con credenziali non è interessato.
 </p>
 <p>
-    Vuoi servire un sito su <code ngNonBindable>/</code>? Un sito online su <code ngNonBindable>/</code> ha la precedenza sull'impostazione <code ngNonBindable>redirectRoot</code> del plugin di amministrazione, che manda <code ngNonBindable>/</code> alla Console, e la Console resta su <code ngNonBindable>/qd/admin</code>. Il controllo dell'indirizzo ti avvisa finché <code ngNonBindable>redirectRoot</code> è attivo.
+    Vuoi servire un sito su <code ngNonBindable>/</code>? Un sito online su <code ngNonBindable>/</code> ha la precedenza sull’impostazione <code ngNonBindable>redirectRoot</code> del plugin di amministrazione, che manda <code ngNonBindable>/</code> alla Console, e la Console resta su <code ngNonBindable>/qd/admin</code>. Il controllo dell’indirizzo ti avvisa finché <code ngNonBindable>redirectRoot</code> è attivo.
     Vedi <a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">Accesso e sicurezza</a>.
 </p>
 
-<h2 id="isolate-host">Tenere la Console fuori dall'indirizzo di un sito</h2>
+<h2 id="isolate-host">Tenere la Console fuori dall’indirizzo di un sito</h2>
 <p>
-    Gli script nelle pagine di un sito girano sull'origine dell'indirizzo da cui sono serviti. Quando un sito e la Console rispondono allo stesso indirizzo, uno script del sito potrebbe agire
+    Gli script nelle pagine di un sito girano sull’origine dell’indirizzo da cui sono serviti. Quando un sito e la Console rispondono allo stesso indirizzo, uno script del sito potrebbe agire
     come amministratore. Per evitarlo, dai al sito un dominio suo e attiva <strong>Tieni la Console fuori da questo indirizzo</strong>
     (<code ngNonBindable>isolateHost</code>). Da quel momento i domini del sito rispondono solo al sito: niente Console, API o socket.
 </p>
 <ol>
-    <li>Apri il sito, poi <em>Indirizzo</em>, e scegli <em>Su un dominio proprio</em>. L'interruttore è disattivato finché il sito non ha un dominio.</li>
+    <li>Apri il sito, poi <em>Indirizzo</em>, e scegli <em>Su un dominio proprio</em>. L’interruttore è disattivato finché il sito non ha un dominio.</li>
     <li>Apri la Console sull'<em>altro</em> indirizzo del server. Se stai usando la Console dal dominio del sito, la Console ti dice di farlo prima, così non resti chiuso fuori.</li>
     <li>Attiva <em>Tieni la Console fuori da questo indirizzo</em> e salva.</li>
 </ol>
@@ -71,11 +71,11 @@
 
 <h2 id="proxy">Dietro un reverse proxy</h2>
 <p>
-    Alcuni limiti pubblici (invii di moduli, pressioni di pulsanti) contano l'indirizzo del visitatore così come lo vede il server. Dietro un proxy è l'indirizzo del proxy,
-    a meno che il server si fidi del proxy: <code ngNonBindable>trust proxy</code> su Node (l'impostazione di Express, o l'opzione di <code ngNonBindable>createQdServer</code>), <code ngNonBindable>trust_proxy</code> su Python, <code ngNonBindable>ForwardedHeadersOptions</code> su .NET. Senza di esso tutti i visitatori condividono un solo limite e pochi lo esauriscono.
+    Alcuni limiti pubblici (invii di moduli, pressioni di pulsanti) contano l’indirizzo del visitatore così come lo vede il server. Dietro un proxy è l’indirizzo del proxy,
+    a meno che il server si fidi del proxy: <code ngNonBindable>trust proxy</code> su Node (l’impostazione di Express, o l’opzione di <code ngNonBindable>createQdServer</code>), <code ngNonBindable>trust_proxy</code> su Python, <code ngNonBindable>ForwardedHeadersOptions</code> su .NET. Senza di esso tutti i visitatori condividono un solo limite e pochi lo esauriscono.
 </p>
 
-<h2 id="next">Avanti</h2>
+<h2 id="next">Per continuare</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/site/publishing">
         <span class="next-step-icon" aria-hidden="true">&#8593;</span>

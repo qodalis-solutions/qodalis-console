@@ -1,12 +1,12 @@
 <!-- source: 19cbd559381128ab -->
 <h1>Chi sottoscrive cosa</h1>
-<p>Il Catalogo dice chi <em>pubblica</em> un tipo. Questa pagina riguarda l'altro lato: chi <em>reagisce</em>. Una richiesta, una scheda della Console e un comando rispondono per tutto il server.</p>
+<p>Il Catalogo dice chi <em>pubblica</em> un tipo. Questa pagina riguarda l’altro lato: chi <em>reagisce</em>. Una richiesta, una scheda della Console e un comando rispondono per tutto il server.</p>
 <h2 id="map">Il disegno</h2>
 <figure class="diagram">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Publisher, tipi di evento e sottoscrittori (scorre in orizzontale su uno schermo stretto)">
         <svg viewBox="0 0 780 462" role="img" aria-labelledby="ev-map-t ev-map-d" style="min-width: 640px">
             <title id="ev-map-t">Publisher, tipi di evento e sottoscrittori</title>
-            <desc id="ev-map-d">Quattro publisher (core, jobs, un plugin billing, il plugin cache Redis) pubblicano sei tipi di evento. I sottoscrittori reagiscono: un flusso su user:created, un job su job:failed, un gestore su invoice:*, tre sottoscrittori di sistema e una socket degli eventi su ogni evento. Il tipo invoice:refunded è raggiunto solo dal gestore con pattern.</desc>
+            <desc id="ev-map-d">Quattro publisher (core, jobs, un plugin billing, il plugin cache Redis) pubblicano sei tipi di evento. I sottoscrittori reagiscono: un flusso su user:created, un job su job:failed, un gestore su invoice:*, tre sottoscrittori di sistema e un socket degli eventi su ogni evento. Il tipo invoice:refunded è raggiunto solo dal gestore con pattern.</desc>
             <defs><marker id="ev-map-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <text x="70" y="12" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">Publisher</tspan></text>
             <text x="385" y="12" text-anchor="middle"><tspan x="385" dy="0" class="dg-b">Tipi di evento</tspan></text>
@@ -48,7 +48,7 @@
             <rect x="560" y="196" width="220" height="44" rx="6" class="dg-box "/>
             <text x="670" y="214.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">gestore · invoice:*</tspan><tspan x="670" dy="16" class="dg-b">Conta le fatture</tspan></text>
             <rect x="560" y="262" width="220" height="44" rx="6" class="dg-box dg-system"/>
-            <text x="670" y="280.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">sistema · cache:invalidated</tspan><tspan x="670" dy="16" class="dg-b">Scarta voci di un'altra copia</tspan></text>
+            <text x="670" y="280.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">sistema · cache:invalidated</tspan><tspan x="670" dy="16" class="dg-b">Scarta voci di un’altra copia</tspan></text>
             <rect x="560" y="322" width="220" height="44" rx="6" class="dg-box dg-system"/>
             <text x="670" y="340.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">sistema · events:types-changed</tspan><tspan x="670" dy="16" class="dg-b">Ricarica i tipi personalizzati</tspan></text>
             <rect x="560" y="386" width="220" height="44" rx="6" class="dg-box "/>
@@ -64,26 +64,26 @@
             <text x="385" y="452" text-anchor="middle" class="dg-muted"><tspan x="385" dy="0" class="dg-s">invoice:refunded: reagisce solo il gestore con pattern</tspan></text>
         </svg>
     </div>
-    <figcaption>L'idea della scheda Mappa in un disegno: i publisher a sinistra, i tipi al centro, i sottoscrittori a destra. I contorni tratteggiati sono sottoscrittori di sistema.</figcaption>
+    <figcaption>L’idea della scheda Mappa in un disegno: i publisher a sinistra, i tipi al centro, i sottoscrittori a destra. I contorni tratteggiati sono sottoscrittori di sistema.</figcaption>
 </figure>
 <p>I publisher sono a sinistra, i tipi di evento al centro, i sottoscrittori a destra. Una linea da un tipo a un sottoscrittore significa che il pattern del sottoscrittore corrisponde al tipo. Un pattern come <code ngNonBindable>invoice:*</code> è disegnato una volta sola e collegato a ogni tipo che corrisponde. Un sottoscrittore di <code ngNonBindable>*</code> reagisce a tutto, quindi è collegato a un unico segno «ogni evento» invece che a ciascun tipo.</p>
 <h2 id="kinds">I cinque tipi di sottoscrittore</h2>
 <table>
     <thead>
-        <tr><th>Tipo</th><th>Che cos'è</th><th>Da dove viene</th></tr>
+        <tr><th>Tipo</th><th>Che cos’è</th><th>Da dove viene</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>flow</code></td><td>un flusso attivo e pubblicato con un trigger su evento</td><td>il plugin flows</td></tr>
         <tr><td><code ngNonBindable>flow-wait</code></td><td>esecuzioni di un flusso in attesa di un tipo di evento (<code ngNonBindable>count</code> = esecuzioni in attesa; al massimo 200 voci)</td><td>il plugin flows</td></tr>
         <tr><td><code ngNonBindable>job</code></td><td>un job attivo che parte da un evento</td><td>il plugin jobs</td></tr>
         <tr><td><code ngNonBindable>handler</code></td><td>codice nel core o in un plugin, con il suo gruppo se ne ha uno</td><td>il bus</td></tr>
-        <tr><td><code ngNonBindable>socket</code></td><td>le socket degli eventi di <strong>questa copia</strong>, una voce per pattern, <code ngNonBindable>count</code> = connessioni; mai chi sono</td><td>le socket</td></tr>
+        <tr><td><code ngNonBindable>socket</code></td><td>i socket degli eventi di <strong>questa copia</strong>, una voce per pattern, <code ngNonBindable>count</code> = connessioni; mai chi sono</td><td>i socket</td></tr>
     </tbody>
 </table>
-<p>I sottoscrittori contrassegnati come <strong>sistema</strong> sono le reazioni proprie del server (la cache degli accessi, le socket, lo store di cache). Sono mostrati per impostazione predefinita; nascondili con il filtro <strong>Mostra sottoscrittori e tipi di sistema</strong>. <code ngNonBindable>system</code> viene rispettato solo per il core e per i <strong>plugin ufficiali</strong>. Chi è ufficiale lo stabilisce un elenco fisso di id di plugin tenuto in ogni server (gli stessi id su tutti e tre, per i plugin che un server ha): non è un prefisso del nome, uno scope o un nome di assembly, quindi un plugin che si chiama come uno ufficiale non è ufficiale. Un altro plugin non può rivendicare il contrassegno; il suo titolo resta.</p>
+<p>I sottoscrittori contrassegnati come <strong>sistema</strong> sono le reazioni proprie del server (la cache degli accessi, i socket, lo store di cache). Sono mostrati per impostazione predefinita; nascondili con il filtro <strong>Mostra sottoscrittori e tipi di sistema</strong>. <code ngNonBindable>system</code> viene rispettato solo per il core e per i <strong>plugin ufficiali</strong>. Chi è ufficiale lo stabilisce un elenco fisso di id di plugin tenuto in ogni server (gli stessi id su tutti e tre, per i plugin che un server ha): non è un prefisso del nome, uno scope o un nome di assembly, quindi un plugin che si chiama come uno ufficiale non è ufficiale. Un altro plugin non può rivendicare il contrassegno; il suo titolo resta.</p>
 <h2 id="where">Dove vederlo</h2>
 <ul>
-    <li><strong>Console, Eventi, Mappa</strong> (richiede <code ngNonBindable>events:admin</code>). Punta o metti a fuoco un nodo per illuminare le sue linee e attenuare il resto; selezionalo per mantenerlo. I filtri sono nell'indirizzo: ricerca, publisher, tipo, «Solo i tipi a cui qualcuno reagisce» (attivo per impostazione predefinita quando i tipi sono più di 40) e sottoscrittori di sistema. I tipi a cui nessuno reagisce, e i sottoscrittori il cui pattern non corrisponde a nessun tipo dichiarato, sono disegnati attenuati, perché sono ciò che una persona cerca. Disegna al massimo 500 tipi e 500 sottoscrittori e oltre chiede un filtro. Sotto i 640 px di larghezza il disegno lascia il posto a un elenco con lo stesso contenuto, e «Mostra come elenco» lo dà a qualsiasi larghezza.</li>
+    <li><strong>Console, Eventi, Mappa</strong> (richiede <code ngNonBindable>events:admin</code>). Punta o metti a fuoco un nodo per illuminare le sue linee e attenuare il resto; selezionalo per mantenerlo. I filtri sono nell’indirizzo: ricerca, publisher, tipo, «Solo i tipi a cui qualcuno reagisce» (attivo per impostazione predefinita quando i tipi sono più di 40) e sottoscrittori di sistema. I tipi a cui nessuno reagisce, e i sottoscrittori il cui pattern non corrisponde a nessun tipo dichiarato, sono disegnati attenuati, perché sono ciò che una persona cerca. Disegna al massimo 500 tipi e 500 sottoscrittori e oltre chiede un filtro. Sotto i 640 px di larghezza il disegno lascia il posto a un elenco con lo stesso contenuto, e «Mostra come elenco» lo dà a qualsiasi larghezza.</li>
     <li><strong>Console, Eventi, Catalogo.</strong> La parte <strong>Chi reagisce</strong> di un tipo elenca i suoi sottoscrittori: tipo, titolo come link, origine.</li>
     <li><strong>API.</strong> <code ngNonBindable>GET /api/v1/qd/events/subscribers?type=&amp;kind=&amp;q=&amp;page=&amp;size=</code>, permesso <code ngNonBindable>events:admin</code>. <code ngNonBindable>size</code> va da 1 a 500, predefinito 20; una pagina o una dimensione errata dà 400.</li>
     <li><strong>Terminale.</strong> <code ngNonBindable>events subscribers [--type &lt;type&gt;] [--kind &lt;kind&gt;]</code>, lo stesso permesso.</li>
@@ -105,24 +105,24 @@
 <ul>
     <li><code ngNonBindable>type</code> tiene i sottoscrittori il cui pattern corrisponde a quel tipo di evento; <code ngNonBindable>kind</code> un solo tipo; <code ngNonBindable>q</code> cerca in pattern, titolo, id, origine e gruppo. Ordine: tipo (flow, flow-wait, job, handler, socket), poi pattern, poi titolo.</li>
     <li><code ngNonBindable>source</code> è il nome che il bus imprime sugli eventi (<code ngNonBindable>core</code>, <code ngNonBindable>cache</code>, il nome del pacchetto di un plugin). Lo imposta il server, mai il plugin. La Console accorcia il nome di un plugin ufficiale.</li>
-    <li><code ngNonBindable>key</code> è un nome stabile e sicuro per gli URL: il nome del gruppo per un handler con un gruppo, altrimenti <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>; <code ngNonBindable>flow~&lt;id&gt;</code>, <code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>, <code ngNonBindable>job~&lt;id&gt;</code>, <code ngNonBindable>socket~&lt;pattern&gt;</code>. Gli handler che condividono una chiave sono una sola voce con <code ngNonBindable>count</code>. È la chiave che usano i numeri (<a routerLink="/docs/events/monitoring">vedere cosa succede</a>).</li>
+    <li><code ngNonBindable>key</code> è un nome stabile e sicuro per gli URL: il nome del gruppo per un gestore con un gruppo, altrimenti <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>; <code ngNonBindable>flow~&lt;id&gt;</code>, <code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>, <code ngNonBindable>job~&lt;id&gt;</code>, <code ngNonBindable>socket~&lt;pattern&gt;</code>. I gestori che condividono una chiave sono una sola voce con <code ngNonBindable>count</code>. È la chiave che usano i numeri (<a routerLink="/docs/events/monitoring">vedere cosa succede</a>).</li>
     <li>Un flusso o un job che chi chiama non può leggere (<code ngNonBindable>flows:read</code>, <code ngNonBindable>jobs:read</code>) è elencato senza <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>link</code> e <code ngNonBindable>key</code>. Questi vengono rimossi <em>prima</em> di filtrare e ordinare, così nessuno può trovare o ordinare in base a ciò che non vede.</li>
-    <li><code ngNonBindable>incomplete: true</code> significa che un plugin non ha risposto entro 2 secondi o ha lanciato un errore, oppure che ha dato una voce malformata (senza pattern, con un pattern che non è testo, con un tipo sconosciuto). Quelle voci vengono lasciate fuori e l'errore viene registrato nel log; la route stessa non fallisce mai per questo.</li>
+    <li><code ngNonBindable>incomplete: true</code> significa che un plugin non ha risposto entro 2 secondi o ha lanciato un errore, oppure che ha dato una voce malformata (senza pattern, con un pattern che non è testo, con un tipo sconosciuto). Quelle voci vengono lasciate fuori e l’errore viene registrato nel log; la route stessa non fallisce mai per questo.</li>
     <li><code ngNonBindable>link</code> è un percorso dentro la Console. I server codificano in percentuale gli id che mettono in un link (<code ngNonBindable>/jobs/def%3Aon-fail</code>) e la Console segue un link solo se è un percorso di questo tipo: comincia con una sola <code ngNonBindable>/</code> (non <code ngNonBindable>//</code> o <code ngNonBindable>/\</code>), non ha uno schema come <code ngNonBindable>https:</code> o <code ngNonBindable>javascript:</code> e non ha caratteri di controllo. Tutto il resto è mostrato come testo semplice.</li>
     <li>Un flusso o un job che chi chiama non può leggere è nascosto anche nei numeri: le route delle statistiche e della cronologia rispondono per esso esattamente come per uno che non esiste (404 <code ngNonBindable>unknown_subscriber</code>).</li>
-    <li>Flussi e job vengono dallo store condiviso, quindi ogni copia risponde allo stesso modo per loro. Gli handler sono lo stesso codice su ogni copia. Le voci <code ngNonBindable>socket</code> sono quelle della copia che risponde.</li>
+    <li>Flussi e job vengono dallo store condiviso, quindi ogni copia risponde allo stesso modo per loro. I gestori sono lo stesso codice su ogni copia. Le voci <code ngNonBindable>socket</code> sono quelle della copia che risponde.</li>
 </ul>
 <h2 id="providers">Come un plugin descrive le sue sottoscrizioni</h2>
 <figure class="diagram">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Da dove GET /events/subscribers prende le sue voci (scorre in orizzontale su uno schermo stretto)">
         <svg viewBox="0 0 740 260" role="img" aria-labelledby="ev-sources-t ev-sources-d" style="min-width: 640px">
             <title id="ev-sources-t">Da dove GET /events/subscribers prende le sue voci</title>
-            <desc id="ev-sources-d">I provider dei plugin (flows, jobs) rispondono a ogni richiesta. Il bus aggiunge ogni altra sottoscrizione con la sua origine, il titolo e il contrassegno di sistema. Le socket degli eventi sono aggiunte per pattern con un conteggio delle connessioni. I tre elenchi vengono uniti, i campi nascosti vengono rimossi per chi non ha il permesso di lettura e l'elenco viene filtrato e ordinato.</desc>
+            <desc id="ev-sources-d">I provider dei plugin (flows, jobs) rispondono a ogni richiesta. Il bus aggiunge ogni altra sottoscrizione con la sua origine, il titolo e il contrassegno di sistema. I socket degli eventi sono aggiunti per pattern con un conteggio delle connessioni. I tre elenchi vengono uniti, i campi nascosti vengono rimossi per chi non ha il permesso di lettura e l’elenco viene filtrato e ordinato.</desc>
             <defs><marker id="ev-sources-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="0" width="250" height="66" rx="6" class="dg-box "/>
             <text x="125" y="21.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Provider dei plugin</tspan><tspan x="125" dy="16" class="dg-s">flows: flow, flow-wait · jobs: job</tspan><tspan x="125" dy="16" class="dg-s">limite di 2 s ciascuno</tspan></text>
             <rect x="0" y="84" width="250" height="66" rx="6" class="dg-box "/>
-            <text x="125" y="105.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Il bus</tspan><tspan x="125" dy="16" class="dg-s">ogni altra sottoscrizione:</tspan><tspan x="125" dy="16" class="dg-s">handler, con origine e titolo</tspan></text>
+            <text x="125" y="105.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Il bus</tspan><tspan x="125" dy="16" class="dg-s">ogni altra sottoscrizione:</tspan><tspan x="125" dy="16" class="dg-s">gestore, con origine e titolo</tspan></text>
             <rect x="0" y="168" width="250" height="66" rx="6" class="dg-box "/>
             <text x="125" y="189.5" text-anchor="middle"><tspan x="125" dy="0" class="dg-b">Socket degli eventi</tspan><tspan x="125" dy="16" class="dg-s">una voce per pattern</tspan><tspan x="125" dy="16" class="dg-s">count = connessioni</tspan></text>
             <rect x="330" y="40" width="190" height="150" rx="6" class="dg-box dg-key"/>
@@ -135,11 +135,11 @@
             <path d="M520,115 L588,115" class="dg-line  " marker-end="url(#ev-sources-a)"/>
         </svg>
     </div>
-    <figcaption>L'elenco viene costruito a ogni richiesta. Niente viene tenuto in cache più a lungo della richiesta.</figcaption>
+    <figcaption>L’elenco viene costruito a ogni richiesta. Niente viene tenuto in cache più a lungo della richiesta.</figcaption>
 </figure>
 <p>Ci sono due modi, e di solito basta il primo.</p>
 <h3>1. Dai un nome alla sottoscrizione</h3>
-<p>Dai un <code ngNonBindable>title</code> a una sottoscrizione. Tutto ciò a cui un plugin si sottoscrive tramite il bus è elencato con l'origine del plugin. Un titolo dice in poche parole che cosa fa la reazione.</p>
+<p>Dai un <code ngNonBindable>title</code> a una sottoscrizione. Tutto ciò a cui un plugin si sottoscrive tramite il bus è elencato con l’origine del plugin. Un titolo dice in poche parole che cosa fa la reazione.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>eventBus.subscribe('invoice:paid', async (e) =&gt; ledger.record(e.id, e.data), &#123;
@@ -165,7 +165,7 @@ event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(
 &#125;);</code></pre>
 </div>
 <h3>2. Descrivi un gruppo catch-all</h3>
-<p>Alcuni plugin tengono un solo gruppo su <code ngNonBindable>*</code> e decidono al loro interno quale flusso o job parte per un evento. Dal bus sembra un unico sottoscrittore, che non dice nulla. Un plugin così registra un <strong>provider</strong>: una funzione che il server chiama a ogni richiesta e che restituisce i veri sottoscrittori. Un provider che indica un <code ngNonBindable>group</code> sostituisce la voce <code ngNonBindable>handler</code> di quel gruppo. Un provider dice quale permesso consente a chi chiama di vedere id, titolo e link della voce (<code ngNonBindable>readPermission</code>); l'origine la aggiunge il server. Il plugin flows lo fa per i suoi trigger:</p>
+<p>Alcuni plugin tengono un solo gruppo su <code ngNonBindable>*</code> e decidono al loro interno quale flusso o job parte per un evento. Dal bus sembra un unico sottoscrittore, che non dice nulla. Un plugin così registra un <strong>provider</strong>: una funzione che il server chiama a ogni richiesta e che restituisce i veri sottoscrittori. Un provider che indica un <code ngNonBindable>group</code> sostituisce la voce <code ngNonBindable>handler</code> di quel gruppo. Un provider dice quale permesso consente a chi chiama di vedere id, titolo e link della voce (<code ngNonBindable>readPermission</code>); l’origine la aggiunge il server. Il plugin flows lo fa per i suoi trigger:</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>// plugin.setEventSubscribers(registrar), or context.eventSubscribers in a loader plugin
@@ -213,7 +213,7 @@ registrar.Register(FlowTriggers.Group, async ct =&gt;
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>GET /events/subscribers</code>, <code ngNonBindable>events subscribers</code>, la scheda Mappa</td><td><code ngNonBindable>events:admin</code></td></tr>
-        <tr><td>Vedere nell'elenco id, titolo, link e chiave di un flusso o di un job</td><td><code ngNonBindable>flows:read</code> / <code ngNonBindable>jobs:read</code></td></tr>
+        <tr><td>Vedere nell’elenco id, titolo, link e chiave di un flusso o di un job</td><td><code ngNonBindable>flows:read</code> / <code ngNonBindable>jobs:read</code></td></tr>
         <tr><td>«Chi reagisce» del Catalogo senza la route (server più vecchio, o senza <code ngNonBindable>events:admin</code>)</td><td>ripiega sui gruppi del trasporto</td></tr>
     </tbody>
 </table>

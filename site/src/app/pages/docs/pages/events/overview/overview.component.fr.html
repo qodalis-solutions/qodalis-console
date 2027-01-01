@@ -1,4 +1,4 @@
-<!-- source: 936346286ee0e84c -->
+<!-- source: b1d9c85d2de66031 -->
 <h1>Vue d’ensemble des événements</h1>
 <p>Le serveur a un seul <strong>bus d’événements</strong>. Tout ce qui change quelque chose l’y annonce : un job s’est exécuté, un utilisateur a été créé, l’exécution d’un flux a échoué, un plugin a modifié ses paramètres. D’autres parties écoutent : le <strong>socket d’événements</strong> envoie les événements à la Console et à vos propres pages, un <strong>flux</strong> ou un <strong>job</strong> peut démarrer à partir d’un événement, et votre code peut réagir en quelques lignes. Cette section explique comment fonctionnent les événements, qui reçoit quel événement, comment écouter et publier dans le code, ce qui tourne en dessous (le transport) et comment tout voir dans la Console.</p>
 <h2 id="pieces">Les éléments</h2>
@@ -80,15 +80,15 @@ result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.dat
 # 3. Publish
 await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
 </div>
-<p class="note">Exemples .NET : à venir quand ce portage sera terminé. Les serveurs Python et Node publient et déclarent les mêmes événements et ont la même API ; seul le code que vous écrivez pour le bus diffère.</p>
+<p class="note">Les trois serveurs publient et déclarent les mêmes événements et ont la même API ; seul le code que vous écrivez pour le bus diffère.</p>
 <h2 id="next">Pour aller plus loin</h2>
 <ul>
     <li><a routerLink="/docs/events/how-it-works">Comment fonctionnent les événements, en image</a> : le chemin d’un événement, les groupes, les abonnés système</li>
     <li><a routerLink="/docs/events/declaring">Déclarer des événements</a> : audiences, champs, propriété, types personnalisés</li>
     <li><a routerLink="/docs/events/sockets">Sockets</a> : le protocole v2 trame par trame, v1, tickets, origine, limites</li>
-    <li><a routerLink="/docs/events/subscribing">S’abonner dans le code</a> : broadcast, groupes, groupes par lots, nouvelles tentatives, dead letters</li>
+    <li><a routerLink="/docs/events/subscribing">S’abonner dans le code</a> : broadcast, groupes, groupes par lots, nouvelles tentatives, messages morts</li>
     <li><a routerLink="/docs/events/transports">Transports</a> : mémoire, base de données, RabbitMQ et ce que chacun garantit</li>
-    <li><a routerLink="/docs/events/subscribers">Qui s'abonne à quoi</a>, <a routerLink="/docs/events/monitoring">voir ce qui se passe</a>, <a routerLink="/docs/events/queues">les groupes sont les files</a>, <a routerLink="/docs/events/copies">plusieurs copies</a></li>
+    <li><a routerLink="/docs/events/subscribers">Qui s’abonne à quoi</a>, <a routerLink="/docs/events/monitoring">voir ce qui se passe</a>, <a routerLink="/docs/events/queues">les groupes sont les files</a>, <a routerLink="/docs/events/copies">plusieurs copies</a></li>
     <li><a routerLink="/docs/events/outbox">L’outbox</a> : écrire un événement dans la même transaction que le changement</li>
     <li><a routerLink="/docs/events/api-and-commands">API et commandes</a> et <a routerLink="/docs/events/console">la page Événements</a></li>
     <li><a href="https://cli.qodalis.com/docs/security-and-deployment">Sécurité et déploiement</a> : plusieurs copies, hôtes, tickets</li>

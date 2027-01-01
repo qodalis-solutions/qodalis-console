@@ -63,7 +63,7 @@ curl -H "Authorization: Bearer $TOKEN" -OJ \
 <p>Instale <code ngNonBindable>reports-xlsx</code> (Node: <a href="https://github.com/exceljs/exceljs" target="_blank" rel="noopener">exceljs</a>, Python: openpyxl, .NET: ClosedXML). Ele adiciona o formato <code ngNonBindable>xlsx</code>; não há nada a configurar.</p>
 <ul>
     <li>números são números, datas são datas, todo o resto é texto; inteiros acima de 2^53 que chegam como texto continuam texto;</li>
-    <li>as células <code ngNonBindable>percent</code> guardam o valor do relatório (25 para 25 %) com o formato <code ngNonBindable>#,##0.0"%"</code>; a variação de um indicador é uma fração exibida como <code ngNonBindable>0.0%</code>;</li>
+    <li>as células <code ngNonBindable>percent</code> guardam o valor do relatório (25 para 25%) com o formato <code ngNonBindable>#,##0.0"%"</code>; a variação de um indicador é uma fração exibida como <code ngNonBindable>0.0%</code>;</li>
     <li>os datetimes são a hora local do fuso da execução; as durações são uma fração de dia com <code ngNonBindable>[h]:mm:ss</code>.</li>
 </ul>
 <h2 id="pdf-and-png-chromium">PDF e PNG: Chromium</h2>

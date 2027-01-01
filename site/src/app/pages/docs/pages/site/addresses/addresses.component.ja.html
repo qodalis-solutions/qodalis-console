@@ -10,9 +10,9 @@
 <table>
     <thead><tr><th>選択肢</th><th>意味</th></tr></thead>
     <tbody>
-        <tr><td><strong>このサーバー上のパスの下</strong></td><td>サイトは、たとえば <code ngNonBindable>https://your-server/garden-studio</code> に置かれます。パスは、小文字、数字、ハイフンからなる 1〜3 個の部分で、各部分は 63 文字までです (<code ngNonBindable>/docs</code> や <code ngNonBindable>/docs/v2</code>)。<code ngNonBindable>api</code>、<code ngNonBindable>ws</code>、<code ngNonBindable>qd</code> で始まるパスは使えません。</td></tr>
-        <tr><td><strong>このサーバーのルート</strong></td><td>サイトは <code ngNonBindable>/</code> で応答します。Console と API は独自のパス (<code ngNonBindable>/qd</code>、<code ngNonBindable>/api</code>、<code ngNonBindable>/ws</code>) を保つので、そのまま使えます。</td></tr>
-        <tr><td><strong>独自ドメイン</strong></td><td>ドメイン名を 20 個まで挙げます (例: <code ngNonBindable>www.example.com</code>)。サイトはそれらの名前で応答し、パスを付けることもできます。</td></tr>
+        <tr><td><strong>このサーバー上のパスの下</strong></td><td>サイトは、たとえば <code ngNonBindable>https://your-server/garden-studio</code> に置かれます。パスは、小文字、数字、ハイフンからなる 1〜3 個の部分で、各部分は 63 文字までです（<code ngNonBindable>/docs</code> や <code ngNonBindable>/docs/v2</code>）。<code ngNonBindable>api</code>、<code ngNonBindable>ws</code>、<code ngNonBindable>qd</code> で始まるパスは使えません。</td></tr>
+        <tr><td><strong>このサーバーのルート</strong></td><td>サイトは <code ngNonBindable>/</code> で応答します。Console と API は独自のパス（<code ngNonBindable>/qd</code>、<code ngNonBindable>/api</code>、<code ngNonBindable>/ws</code>） を保つので、そのまま使えます。</td></tr>
+        <tr><td><strong>独自ドメイン</strong></td><td>ドメイン名を 20 個まで挙げます（例: <code ngNonBindable>www.example.com</code>）。サイトはそれらの名前で応答し、パスを付けることもできます。</td></tr>
     </tbody>
 </table>
 <figure class="guide-shot guide-shot--wide">
@@ -33,7 +33,7 @@
 
 <h2 id="public-address">公開アドレス</h2>
 <p>
-    <em>公開アドレス</em> (<code ngNonBindable>baseUrl</code>、たとえば <code ngNonBindable>https://example.com/blog</code>) は、絶対リンク、つまり正規リンクとサイトマップにだけ使われます。
+    <em>公開アドレス</em> （<code ngNonBindable>baseUrl</code>、たとえば <code ngNonBindable>https://example.com/blog</code>） は、絶対リンク、つまり正規リンクとサイトマップにだけ使われます。
     Console が候補を提案します。サイトの最初の独自ドメインに、Console を開いたときのスキームとポートを付けたもの、ドメインがなければ、Console 自身のアドレスにパスを加えたものです。推測にすぎないときは、その旨が表示されます。
     スキームとポートはサーバーへの到達方法によって変わるので、必ず確認してください。
 </p>
@@ -69,8 +69,8 @@
 
 <h2 id="proxy">リバースプロキシの背後</h2>
 <p>
-    公開側の一部の制限 (フォームの送信、ボタンの押下) は、サーバーから見た訪問者のアドレスを数えます。プロキシの背後では、サーバーがそのプロキシを信頼していない限り、
-    それはプロキシのアドレスになります。信頼させる設定は、Node では <code ngNonBindable>trust proxy</code> (Express の設定、または <code ngNonBindable>createQdServer</code> のオプション)、Python では <code ngNonBindable>trust_proxy</code>、.NET では <code ngNonBindable>ForwardedHeadersOptions</code> です。信頼しないと、すべての訪問者が 1 つの制限を共有することになり、数人で使い切ってしまいます。
+    公開側の一部の制限（フォームの送信、ボタンの押下） は、サーバーから見た訪問者のアドレスを数えます。プロキシの背後では、サーバーがそのプロキシを信頼していない限り、
+    それはプロキシのアドレスになります。信頼させる設定は、Node では <code ngNonBindable>trust proxy</code> （Express の設定、または <code ngNonBindable>createQdServer</code> のオプション）、Python では <code ngNonBindable>trust_proxy</code>、.NET では <code ngNonBindable>ForwardedHeadersOptions</code> です。信頼しないと、すべての訪問者が 1 つの制限を共有することになり、数人で使い切ってしまいます。
 </p>
 
 <h2 id="next">次へ</h2>

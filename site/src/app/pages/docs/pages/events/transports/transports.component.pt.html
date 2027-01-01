@@ -40,7 +40,7 @@
     <li>Parar uma cópia espera até 10 segundos pelos handlers em execução.</li>
 </ul>
 <h2 id="measured">O que isso custa</h2>
-<p>Uma medição, não uma promessa. Ela inicia <strong>25.000 execuções de flow</strong> a partir de eventos (50 flows, 500 eventos, 50 etapas cada) em um notebook de desenvolvimento com o servidor de demonstração, com o armazenamento dos flows em SQLite e, nas linhas de banco de dados, as tabelas do transporte no banco indicado. A vazão é o número de execuções de flow concluídas por segundo, contando tudo o que há entre o evento e a execução concluída.</p>
+<p>Uma medição, não uma promessa. Ela inicia <strong>25.000 execuções de fluxo</strong> a partir de eventos (50 fluxos, 500 eventos, 50 etapas cada) em um notebook de desenvolvimento com o servidor de demonstração, com o armazenamento dos fluxos em SQLite e, nas linhas de banco de dados, as tabelas do transporte no banco indicado. A vazão é o número de execuções de fluxo concluídas por segundo, contando tudo o que há entre o evento e a execução concluída.</p>
 <table>
     <thead>
         <tr><th>Transporte</th><th>Tempo</th><th>Execuções por segundo</th></tr>
@@ -52,7 +52,7 @@
         <tr><td>RabbitMQ</td><td>27 segundos</td><td>cerca de 930</td></tr>
     </tbody>
 </table>
-<p>Um transporte durável custa de 10 a 25 por cento a mais que a memória neste teste. O acúmulo de eventos em espera ficou pequeno (um pico de 60 a 70 entregas) e nunca cresceu. Os seus números dependem do seu hardware, do seu banco de dados e das suas etapas: meça com os seus próprios flows. O script é <code ngNonBindable>scripts/flows-smoke.ts</code>, no servidor Node.</p>
+<p>Um transporte durável custa de 10 a 25 por cento a mais que a memória neste teste. O acúmulo de eventos em espera ficou pequeno (um pico de 60 a 70 entregas) e nunca cresceu. Os seus números dependem do seu hardware, do seu banco de dados e das suas etapas: meça com os seus próprios fluxos. O script é <code ngNonBindable>scripts/flows-smoke.ts</code>, no servidor Node.</p>
 <h2 id="guarantees">O que cada transporte promete</h2>
 <ul>
     <li>Uma publicação é armazenada (banco de dados, RabbitMQ) ou entregue (memória) <strong>antes</strong> de ser distribuída. Uma publicação nunca lança exceção; uma recusada marca o serviço como com falha.</li>

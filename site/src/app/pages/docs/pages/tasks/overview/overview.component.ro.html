@@ -1,4 +1,4 @@
-<!-- source: 9778e46becc3f2ad -->
+<!-- source: d52131a23fcdf03a -->
 <h1>Sarcini</h1>
 <p>Pluginul <strong>Tasks</strong> este gestiunea sarcinilor pentru o echipă de pe serverul tău: <strong>proiecte</strong> cu tablă și listă, <strong>sarcini</strong> cu stare, persoane, etichete, termen, comentarii și istoric, și un loc pentru fiecare persoană, <strong>Munca mea</strong>, care arată tot ce o așteaptă. Este un plugin de server construit o singură dată pentru serverele Node, .NET și Python, cu același API, aceleași reguli și aceeași pagină a Consolei pe toate trei.</p>
 <p>O sarcină are o referință ușor de citit, <code ngNonBindable>RB-42</code> (cheia proiectului și un număr), care funcționează în fiecare rută, comandă și instrument. Fiecare proiect are propriul <strong>workflow</strong>: o listă ordonată de stări, fiecare într-o categorie (<code ngNonBindable>todo</code>, <code ngNonBindable>active</code> sau <code ngNonBindable>done</code>).</p>
@@ -8,17 +8,17 @@
         <tr><th>Unde</th><th>Ce</th></tr>
     </thead>
     <tbody>
-        <tr><td>Consolă</td><td>O pagină Sarcini (grupul <em>Operations</em>): Munca mea, o tablă cu drag and drop, o listă cu filtre și modificări în masă, un sertar al sarcinii și setările proiectului. Vezi <a routerLink="/docs/tasks/console">Consola</a>.</td></tr>
+        <tr><td>Consolă</td><td>O pagină Sarcini (în secțiunea <em>Activitate</em> a meniului): Munca mea, o tablă cu drag and drop, o listă cu filtre și modificări în masă, un sertar al sarcinii și setările proiectului. Vezi <a routerLink="/docs/tasks/console">Consola</a>.</td></tr>
         <tr><td>Terminal</td><td>Comanda de server <code ngNonBindable>todo</code> (<code ngNonBindable>todo ls</code>, <code ngNonBindable>add</code>, <code ngNonBindable>move</code>, <code ngNonBindable>board</code> și altele) și pluginul web <code ngNonBindable>todo</code> în modul server. Vezi <a routerLink="/docs/tasks/terminal-and-mcp">terminal și MCP</a>.</td></tr>
         <tr><td>MCP</td><td>Opt instrumente: <code ngNonBindable>tasks_my_work</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_get</code>, <code ngNonBindable>tasks_create</code>, <code ngNonBindable>tasks_update</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>tasks_comment</code> și <code ngNonBindable>tasks_projects</code>.</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/tasks</code>. Vezi <a routerLink="/docs/tasks/api">referința API</a>.</td></tr>
         <tr><td>Notificări</td><td>Clopoțelul Consolei și canalele de mesagerie ale persoanei sunt anunțate când o sarcină este atribuită, când cineva este menționat și așa mai departe, plus un rezumat zilnic cu ce scade și ce a întârziat. Vezi <a routerLink="/docs/tasks/my-work-and-notifications">Munca mea și notificări</a>.</td></tr>
-        <tr><td>Fluxuri</td><td>Cinci pași și un declanșator pentru fluxuri (<code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> și altele), iar pașii de așteptare ai pluginului Flows apar ca <em>Aprobări</em> în Munca mea. Vezi <a routerLink="/docs/tasks/flows-and-tasks">Flows și sarcini</a>.</td></tr>
+        <tr><td>Fluxuri</td><td>Cinci pași și un declanșator pentru fluxuri (<code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> și altele), iar pașii de așteptare ai pluginului Flows apar ca <em>Aprobări</em> în Munca mea. Vezi <a routerLink="/docs/tasks/flows-and-tasks">Fluxuri și sarcini</a>.</td></tr>
         <tr><td>Evenimente</td><td><code ngNonBindable>task:created</code>, <code ngNonBindable>task:updated</code>, <code ngNonBindable>task:moved</code>, <code ngNonBindable>task:deleted</code>, <code ngNonBindable>task:commented</code> și altele, pe magistrala de evenimente a serverului, arătate doar persoanelor care văd proiectul. Vezi <a routerLink="/docs/tasks/api" fragment="events">evenimente</a>.</td></tr>
     </tbody>
 </table>
 <h2 id="install">Instalare</h2>
-<p>Tasks este un plugin de server. Un server fără el nu are pagina Sarcini, nici comanda de server <code ngNonBindable>todo</code>, nici rutele <code ngNonBindable>/tasks</code>. Instalează-l din Plugin store (pagina Pluginuri a Consolei, tabul <em>Store</em>) sau din cod.</p>
+<p>Tasks este un plugin de server. Un server fără el nu are pagina Sarcini, nici comanda de server <code ngNonBindable>todo</code>, nici rutele <code ngNonBindable>/tasks</code>. Instalează-l din magazinul de pluginuri (pagina Pluginuri a Consolei, fila <em>Magazin</em>) sau din cod.</p>
 <table>
     <thead>
         <tr><th>Pachet</th><th>Node</th><th>Python</th><th>.NET</th></tr>
@@ -82,7 +82,7 @@ result.mount_plugin(
     cli.AddTasksEfCore(o =&gt; o.UseSqlite("Data Source=tasks.db"));   // Qodalis.Server.Plugin.Tasks.EfCore: a database
 &#125;);</code></pre>
 </div>
-<p>Ca intrare de plugin (pachetul instalat din Plugin store), aceleași lucruri sunt opțiuni. În Python intrarea este <code ngNonBindable>tasks</code>, cu opțiunea <code ngNonBindable>database</code>; în .NET este <code ngNonBindable>cli.AddPlugin&lt;TasksPluginEntry&gt;()</code>, cu <code ngNonBindable>TasksEfCorePluginEntry</code> pentru baza de date (setările ei sunt <code ngNonBindable>dialect</code>, <code ngNonBindable>connection</code> și un prefix de tabel).</p>
+<p>Ca intrare de plugin (pachetul instalat din magazinul de pluginuri), aceleași lucruri sunt opțiuni. În Python intrarea este <code ngNonBindable>tasks</code>, cu opțiunea <code ngNonBindable>database</code>; în .NET este <code ngNonBindable>cli.AddPlugin&lt;TasksPluginEntry&gt;()</code>, cu <code ngNonBindable>TasksEfCorePluginEntry</code> pentru baza de date (setările ei sunt <code ngNonBindable>dialect</code>, <code ngNonBindable>connection</code> și un prefix de tabel).</p>
 <h2 id="storage">Unde sunt păstrate sarcinile</h2>
 <p>Fără o bază de date, sarcinile stau <strong>în memorie și se pierd la repornire</strong>; serverul arată o notificare în acest sens. Este suficient ca să încerci pluginul. Pentru uz real, dă-i o bază de date.</p>
 <table>
@@ -109,23 +109,23 @@ result.mount_plugin(
         <tr><td><code ngNonBindable>deletedTaskDays</code></td><td>30</td><td>Zilele cât este păstrată o sarcină ștearsă, înainte ca la curățare să fie eliminată definitiv</td></tr>
         <tr><td><code ngNonBindable>defaultStatuses</code></td><td>Backlog, To do, In progress, Review, Done, Cancelled</td><td>Workflow-ul unui proiect nou: o listă JSON de <code ngNonBindable>&#123; name, category, color? &#125;</code></td></tr>
         <tr><td><code ngNonBindable>flowTasksPerRun</code>, <code ngNonBindable>flowTasksPerHour</code></td><td>100, 1.000</td><td>Câte sarcini poate crea un flux într-o rulare și într-o oră (<code ngNonBindable>0</code>: fără limită). Vezi <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">limite</a></td></tr>
-        <tr><td><code ngNonBindable>notifyAssigned</code>, <code ngNonBindable>notifyMentioned</code>, <code ngNonBindable>notifyComments</code>, <code ngNonBindable>notifyStatus</code>, <code ngNonBindable>notifyDue</code>, <code ngNonBindable>notifyOverdue</code></td><td>toate active</td><td>Dacă fiecare fel de notificare este trimis, pentru toată lumea. Vezi <a routerLink="/docs/tasks/my-work-and-notifications" fragment="notifications">notificări</a></td></tr>
+        <tr><td><code ngNonBindable>notifyAssigned</code>, <code ngNonBindable>notifyMentioned</code>, <code ngNonBindable>notifyComments</code>, <code ngNonBindable>notifyStatus</code>, <code ngNonBindable>notifyDue</code>, <code ngNonBindable>notifyOverdue</code></td><td>toate active</td><td>Dacă fiecare tip de notificare este trimis, pentru toată lumea. Vezi <a routerLink="/docs/tasks/my-work-and-notifications" fragment="notifications">notificări</a></td></tr>
     </tbody>
 </table>
 <h2 id="the-console-page">Pagina din Consolă</h2>
-<p>Pachetul conține pagina Consolei și o înregistrează (modulul <code ngNonBindable>tasks</code>, grupul <em>Operations</em>, permisiunea <code ngNonBindable>tasks:use</code>); serverul o servește la <code ngNonBindable>/qd/modules/tasks</code>. Fiecare server poate omite pagina sau o poate îndrepta spre alt build: <code ngNonBindable>setConsoleDir(false)</code> sau <code ngNonBindable>setConsoleDir(dir)</code> în Node, <code ngNonBindable>set_console_dir(False)</code> sau <code ngNonBindable>set_console_dir(dir)</code> în Python, <code ngNonBindable>t.SetConsolePage(false)</code> sau <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> în .NET.</p>
+<p>Pachetul conține pagina Consolei și o înregistrează (modulul <code ngNonBindable>tasks</code>, grupul <code ngNonBindable>operations</code>, pe care Consola îl arată în secțiunea <em>Activitate</em>, permisiunea <code ngNonBindable>tasks:use</code>); serverul o servește la <code ngNonBindable>/qd/modules/tasks</code>. Fiecare server poate omite pagina sau o poate îndrepta spre alt build: <code ngNonBindable>setConsoleDir(false)</code> sau <code ngNonBindable>setConsoleDir(dir)</code> în Node, <code ngNonBindable>set_console_dir(False)</code> sau <code ngNonBindable>set_console_dir(dir)</code> în Python, <code ngNonBindable>t.SetConsolePage(false)</code> sau <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> în .NET.</p>
 <h2 id="limits">Ce nu include</h2>
 <p>Această versiune nu are sprinturi și burndown, urmărirea timpului, sarcini recurente, șabloane, liste de verificare, atașamente, legături între sarcini (blochează și se leagă de), culoare pe linii de tablă (swimlanes), limite WIP, vederi de calendar sau cronologie, vederi salvate, rapoarte, import și export, legături GitHub, e-mail către sarcină sau o foaie de parcurs publică. Atașamentele, urmărirea timpului, sprinturile și câmpurile proprii nu sunt planificate. Nici următoarele nu există încă:</p>
 <ul>
-    <li><strong>comutatoare de notificări pentru fiecare persoană</strong> și texte de notificare în cele 11 limbi ale Consolei: textele sunt în engleză, iar fiecare fel de notificare este activ sau oprit pentru toată lumea;</li>
+    <li><strong>comutatoare de notificări pentru fiecare persoană</strong> și texte de notificare în cele 11 limbi ale Consolei: textele sunt în engleză, iar fiecare tip de notificare este activ sau oprit pentru toată lumea;</li>
     <li>un depozit comun pentru notificări: acestea sunt păstrate separat pentru fiecare copie a serverului.</li>
 </ul>
-<p><strong>Flows nu depinde de Tasks, iar Tasks nu depinde de Flows.</strong> Fiecare îl găsește pe celălalt la pornirea serverului și nu face nimic când acesta lipsește; vezi <a routerLink="/docs/tasks/flows-and-tasks">Flows și sarcini</a>.</p>
+<p><strong>Flows nu depinde de Tasks, iar Tasks nu depinde de Flows.</strong> Fiecare îl găsește pe celălalt la pornirea serverului și nu face nimic când acesta lipsește; vezi <a routerLink="/docs/tasks/flows-and-tasks">Fluxuri și sarcini</a>.</p>
 <h2 id="where-to-go-next">Mai departe</h2>
 <ul>
     <li><a routerLink="/docs/tasks/permissions">Permisiuni</a>: cine ce vede, rolurile de proiect, proiectele private.</li>
     <li><a routerLink="/docs/tasks/projects-and-tasks">Proiecte și sarcini</a>: modelul, termenele și fusul orar, numele stărilor.</li>
     <li><a routerLink="/docs/tasks/my-work-and-notifications">Munca mea și notificări</a>: inbox-ul, notificările și rezumatul zilnic.</li>
-    <li><a routerLink="/docs/tasks/flows-and-tasks">Flows și sarcini</a>: pașii și declanșatorul, un flux ca membru al proiectului, limite, aprobări.</li>
+    <li><a routerLink="/docs/tasks/flows-and-tasks">Fluxuri și sarcini</a>: pașii și declanșatorul, un flux ca membru al proiectului, limite, aprobări.</li>
     <li><a routerLink="/docs/tasks/api">Referință API</a>, <a routerLink="/docs/tasks/terminal-and-mcp">terminal și MCP</a> și <a routerLink="/docs/tasks/console">Consola</a>.</li>
 </ul>

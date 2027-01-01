@@ -1,5 +1,5 @@
 <!-- source: 766a579d34bddf0f -->
-<h1>Flows와 작업</h1>
+<h1>플로우와 작업</h1>
 <p>서버에 <a routerLink="/docs/flows/overview">Flows</a> 플러그인과 Tasks 플러그인이 모두 있으면, 플로우가 <strong>프로젝트 작업을 다룰</strong> 수 있습니다. 다섯 개의 단계가 작업을 만들고, 바꾸고, 옮기고, 댓글을 달고, 기다리며, 트리거가 작업이 만들어지거나 이동하거나 댓글이 달릴 때 플로우를 시작합니다. 또한 Flows는 사람을 기다리는 단계를 <a href="#approvals">내 작업</a>에 추가합니다.</p>
 <p>어느 플러그인도 상대에 의존하지 않습니다. 각각 서버가 시작될 때 마운트 순서와 관계없이 상대의 공유 서비스를 찾고, 상대가 없으면 아무것도 하지 않습니다. Tasks가 없으면 Flows 플러그인에는 <em>Tasks</em> 단계가 없고 전과 똑같이 동작하며, Flows가 없으면 Tasks 플러그인에는 플로우 단계도 <code ngNonBindable>approval</code> 종류도 없습니다. 같은 단계, 트리거, 규칙이 Node, Python, .NET 서버에 모두 있습니다.</p>
 <table>
@@ -11,7 +11,7 @@
         <tr><td>Flows(Tasks가 있을 때)</td><td>내 작업 제공자, <code ngNonBindable>source: flows</code>, 종류 <code ngNonBindable>approval</code></td></tr>
     </tbody>
 </table>
-<p>이것은 사람에게 결정을 요청하는 Flows 플러그인의 대기 단계인 <a routerLink="/docs/flows/people">사람과 작업</a>과는 다릅니다. 그쪽은 <em>플로우 작업</em>이고, Tasks 플러그인의 작업은 <em>프로젝트 작업</em>입니다. 플로우 작업은 내 작업에 <strong>승인</strong>으로 표시됩니다.</p>
+<p>이것은 Flows 플러그인의 대기 단계, 곧 사람에게 결정을 요청하는 단계(<a routerLink="/docs/flows/people">사람과 작업</a> 참고)와는 다릅니다. 그쪽은 <em>플로우 작업</em>이고, Tasks 플러그인의 작업은 <em>프로젝트 작업</em>입니다. 플로우 작업은 내 작업에 <strong>승인</strong>으로 표시됩니다.</p>
 <h2 id="set-up">플로우가 작업을 다루게 하기</h2>
 <p>플로우는 시작한 사람으로서 동작하지 않습니다. <strong>플로우 자신</strong>으로서 동작하며, 플러그인마다 하나씩 두 가지를 부여해야 합니다.</p>
 <ol>
@@ -40,7 +40,7 @@
     <li><strong>표시되는 모습.</strong> 단계가 만든 작업의 보고자, 그 댓글의 작성자, 기록의 행위자가 <strong>플로우: &lt;이름&gt;</strong>으로 표시됩니다. 이미 없어진 플로우는 <em>플로우(삭제됨)</em>으로 표시됩니다. 단계가 만든 작업에는 <code ngNonBindable>source: flows</code>가 있고, 작업 서랍에서 그 작업을 만든 실행으로 연결됩니다. 단계가 일으킨 이벤트에는 <code ngNonBindable>actor: &#123; id, name, flowId, runId &#125;</code>가 담깁니다.</li>
     <li><strong>단계의 사람.</strong> <code ngNonBindable>assignees</code>, <code ngNonBindable>addAssignees</code>, <code ngNonBindable>removeAssignees</code>의 각 항목은 계정 id나 사용자 이름입니다(앞의 <code ngNonBindable>&#64;</code>는 제거하고 대소문자는 무시). 프로젝트를 볼 수 없거나 존재하지 않는 사람은 <code ngNonBindable>invalid_field</code>입니다.</li>
     <li><strong>삭제된 플로우</strong>는 모든 프로젝트에서 즉시 제거되고(<code ngNonBindable>flow:deleted</code> 이벤트), 보류 중인 대기는 끝납니다. Tasks 플러그인이 듣고 있지 않을 때 삭제된 플로우의 멤버십은 <strong>정리됩니다</strong>. 시작한 뒤 한 번, Flows 플러그인이 준비되었다고 알리자마자, 그리고 매일 하는 정리에서 다시 정리합니다. 멤버십은 Flows 플러그인이 응답했고 그 플로우를 나열하지 않았을 때만 제거되며, 플러그인이 없거나 30초 안에 준비되지 않거나 실패하면 아무것도 제거하지 않고 다음 정리에서 다시 시도합니다.</li>
-    <li><strong>플로우 신원은 Flows 엔진만 만들 수 있습니다.</strong> 요청, 호스트 자체의 인증 어댑터, 호출자의 복사본은 평범한 계정이며 플로우가 될 수 없습니다.</li>
+    <li><strong>플로우 신원은 Flows 엔진만 만들 수 있습니다.</strong> 요청, 호스트 자체의 인증 어댑터, 호출자의 사본은 평범한 계정이며 플로우가 될 수 없습니다.</li>
 </ul>
 <h2 id="steps">단계</h2>
 <p>다섯 단계 모두 <em>Tasks</em> 그룹에 있고, 플로우의 권한에 <code ngNonBindable>tasks:use</code>가 필요하며, 모든 텍스트 설정에서 템플릿을 받습니다. 상태, 레이블, 사람의 이름은 명령이 일치시키는 방식 그대로 일치시킵니다(<a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">상태 이름</a>). <code ngNonBindable>due</code>와 <code ngNonBindable>start</code>는 <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes"><code ngNonBindable>dueAt</code>의 단어와 날짜</a>를 받습니다. YAML에서는 설정이 <code ngNonBindable>with</code> 아래에 들어갑니다.</p>
@@ -83,7 +83,7 @@
 </table>
 <p><code ngNonBindable>tasks.update</code>와 <code ngNonBindable>tasks.move</code>는 작업의 <strong>현재 버전</strong>으로 쓰며 버전 충돌이 나면 한 번 더 시도합니다. <code ngNonBindable>tasks.move</code>는 보드 이동이므로 마지막 이동이 이깁니다.</p>
 <h3 id="wait">tasks.wait</h3>
-<p>이 단계는 <strong>폴링하지 않습니다</strong>. Flows 플러그인의 이벤트 대기를 사용해 작업의 이벤트(<code ngNonBindable>task:moved</code>, <code ngNonBindable>task:updated</code>, <code ngNonBindable>task:deleted</code>)를 기다립니다. 이벤트 대기는 Flows 저장소의 행이므로 재시작 후에도 남아 있고 서버의 어느 복사본이든 이벤트를 전달할 수 있습니다. 이벤트가 올 때마다 플로우로서 작업을 다시 읽습니다.</p>
+<p>이 단계는 <strong>폴링하지 않습니다</strong>. Flows 플러그인의 이벤트 대기를 사용해 작업의 이벤트(<code ngNonBindable>task:moved</code>, <code ngNonBindable>task:updated</code>, <code ngNonBindable>task:deleted</code>)를 기다립니다. 이벤트 대기는 Flows 저장소의 행이므로 재시작 후에도 남아 있고 서버의 어느 사본이든 이벤트를 전달할 수 있습니다. 이벤트가 올 때마다 플로우로서 작업을 다시 읽습니다.</p>
 <table>
     <thead>
         <tr><th>포트</th><th>시점</th></tr>
@@ -135,8 +135,8 @@
 <h3 id="last-trigger-error">트리거가 플로우를 시작하지 못했을 때</h3>
 <p>거부된 트리거가 다른 플로우를 막는 일은 없습니다. 이벤트는 다른 플로우로 계속 전달되고, 이 플로우만 아무것도 시작하지 않습니다. 플로우는 이 거부를 <strong>마지막 트리거 오류</strong>로 기억합니다. <code ngNonBindable>GET /flows/&#123;id&#125;</code>와 <code ngNonBindable>GET /flows</code>의 모든 행에 <code ngNonBindable>lastTriggerError: &#123; message, at, code? &#125;</code>로 나옵니다. Console은 목록에서 그 플로우에 경고 표시를 하고 플로우 페이지에 패널을 보여 줍니다.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/flows-trigger-warning-list.webp" alt="'warn'으로 거른 Flows 목록: 작업 트리거가 있는 플로우 두 개가 상태 Enabled 옆에 경고 표시와 함께 나옴" loading="lazy" />
-    <figcaption>Flows 목록의 경고 표시</figcaption>
+    <img src="assets/console/flows-trigger-warning-list.webp" alt="'warn'으로 거른 플로우 목록: 작업 트리거가 있는 플로우 두 개가 상태 Enabled 옆에 경고 표시와 함께 나옴" loading="lazy" />
+    <figcaption>플로우 목록의 경고 표시</figcaption>
 </figure>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/flows-trigger-error.webp" alt="플로우 페이지: 플로우에 tasks:use가 부여되지 않아 트리거가 플로우를 시작하지 못했다는 패널과 흔한 원인 두 가지" loading="lazy" />
@@ -152,12 +152,12 @@
         <tr><td><code ngNonBindable>not_member</code></td><td>the flow is not a member of the project KEY</td><td>플로우를 프로젝트의 멤버로 추가합니다</td></tr>
     </tbody>
 </table>
-<p>권한을 먼저 판단하며, 키는 플로우 자체의 설정에 있는 값이고 이벤트에서 가져오는 일은 없습니다. 어느 플러그인의 트리거든 <code ngNonBindable>error</code>(<code ngNonBindable>accept</code>가 예외를 던짐)나, 듣고 있는 이벤트에 대한 권한 거부(<em>the flow is not granted &lt;permission&gt;</em>)를 기록할 수 있습니다. 오류는 분당 최대 한 번 기록되고(메시지가 바뀐 경우도 기다립니다), 트리거가 실행을 시작할 때와 버전을 게시할 때 지워지며, <strong>플로우와 함께 저장되므로</strong> 재시작해도 남고 서버의 모든 복사본이 이를 보여 줍니다. 오류를 기록해도 플로우는 편집되지 않습니다(초안, 버전, 리비전은 그대로입니다). 중복 실행, 대기열, 속도, 깊이로 인한 거부와, 단순히 일치하지 않은 트리거는 오류가 아닙니다.</p>
+<p>권한을 먼저 판단하며, 키는 플로우 자체의 설정에 있는 값이고 이벤트에서 가져오는 일은 없습니다. 어느 플러그인의 트리거든 <code ngNonBindable>error</code>(<code ngNonBindable>accept</code>가 예외를 던짐)나, 듣고 있는 이벤트에 대한 권한 거부(<em>the flow is not granted &lt;permission&gt;</em>)를 기록할 수 있습니다. 오류는 분당 최대 한 번 기록되고(메시지가 바뀐 경우도 기다립니다), 트리거가 실행을 시작할 때와 버전을 게시할 때 지워지며, <strong>플로우와 함께 저장되므로</strong> 재시작해도 남고 서버의 모든 사본이 이를 보여 줍니다. 오류를 기록해도 플로우는 편집되지 않습니다(초안, 버전, 리비전은 그대로입니다). 중복 실행, 대기열, 속도, 깊이로 인한 거부와, 단순히 일치하지 않은 트리거는 오류가 아닙니다.</p>
 <p>검증은 첫 이벤트 전에 경고합니다. <code ngNonBindable>trigger.task</code>나 <code ngNonBindable>tasks.*</code> 노드가 있는데 <code ngNonBindable>tasks:use</code>가 부여되지 않았으면 <code ngNonBindable>tasks_use_missing</code>, 플로우가 저장되어 있고 노드가 지정한 프로젝트(리터럴 프로젝트나 리터럴 참조의 프로젝트이며 템플릿은 건너뜀)의 멤버가 아니면 <code ngNonBindable>not_a_member</code>입니다. 이 경고들은 생성, 초안 저장, 복원, 복제, <code ngNonBindable>GET /flows/&#123;id&#125;</code>, 검증, 게시(<code ngNonBindable>&#123; version, issues &#125;</code>), 가져오기, YAML 검사의 <code ngNonBindable>issues</code>로 돌아옵니다(<a routerLink="/docs/flows/api">Flows API</a>).</p>
 <h2 id="limits">제한, 재시도, 중복</h2>
 <ul>
-    <li><strong>제한.</strong> 플로우는 한 번 실행에서 최대 <code ngNonBindable>flowTasksPerRun</code>개(기본 <strong>100</strong>), 한 시간에 <code ngNonBindable>flowTasksPerHour</code>개(기본 <strong>1,000</strong>)의 작업을 만들 수 있으며, <code ngNonBindable>0</code>은 제한 없음입니다. 둘 다 Tasks 플러그인의 설정입니다. 그다음 <code ngNonBindable>tasks.create</code>는 <code ngNonBindable>limit_reached</code>(429)로 실패합니다. 개수는 저장소에서 읽으므로 서버의 복사본이 여러 개여도 정확하고, 그 뒤에 삭제된 작업도 셉니다. 재시도되어 자신의 작업을 찾은 단계는 거부되지 않습니다.</li>
-    <li><strong>재시도해도 중복되지 않습니다.</strong> <code ngNonBindable>tasks.create</code>가 만든 작업은 단계의 멱등성 키인 <code ngNonBindable>sourceRef</code> <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>를 받습니다. 생성은 이 키를 트랜잭션 안에서(프로젝트 행을 잠근 뒤) 조회하고, 이미 만든 작업이 있으면 이벤트도 알림도 없이 그 작업을 응답하므로, 재시도, 재개된 실행, 같은 단계를 재시도하는 서버 복사본 두 개가 있어도 작업은 하나만 만들어집니다. 단계가 만든 댓글에도 같은 키가 있습니다. <code ngNonBindable>tasks.update</code>, <code ngNonBindable>tasks.move</code>, <code ngNonBindable>tasks.wait</code>는 내용 기준으로 반복해도 안전합니다. 작업 서랍은 첫 번째 <code ngNonBindable>:</code> 앞의 텍스트를 실행 id로 읽습니다.</li>
+    <li><strong>제한.</strong> 플로우는 한 번 실행에서 최대 <code ngNonBindable>flowTasksPerRun</code>개(기본 <strong>100</strong>), 한 시간에 <code ngNonBindable>flowTasksPerHour</code>개(기본 <strong>1,000</strong>)의 작업을 만들 수 있으며, <code ngNonBindable>0</code>은 제한 없음입니다. 둘 다 Tasks 플러그인의 설정입니다. 그다음 <code ngNonBindable>tasks.create</code>는 <code ngNonBindable>limit_reached</code>(429)로 실패합니다. 개수는 저장소에서 읽으므로 서버의 사본이 여러 개여도 정확하고, 그 뒤에 삭제된 작업도 셉니다. 재시도되어 자신의 작업을 찾은 단계는 거부되지 않습니다.</li>
+    <li><strong>재시도해도 중복되지 않습니다.</strong> <code ngNonBindable>tasks.create</code>가 만든 작업은 단계의 멱등성 키인 <code ngNonBindable>sourceRef</code> <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>를 받습니다. 생성은 이 키를 트랜잭션 안에서(프로젝트 행을 잠근 뒤) 조회하고, 이미 만든 작업이 있으면 이벤트도 알림도 없이 그 작업을 응답하므로, 재시도, 재개된 실행, 같은 단계를 재시도하는 서버 사본 두 개가 있어도 작업은 하나만 만들어집니다. 단계가 만든 댓글에도 같은 키가 있습니다. <code ngNonBindable>tasks.update</code>, <code ngNonBindable>tasks.move</code>, <code ngNonBindable>tasks.wait</code>는 내용 기준으로 반복해도 안전합니다. 작업 서랍은 첫 번째 <code ngNonBindable>:</code> 앞의 텍스트를 실행 id로 읽습니다.</li>
     <li><strong>단계 자체의 생성만 중복을 제거합니다.</strong> 단계가 실행하는 명령이나 도구가 만든 작업에는 <code ngNonBindable>source: flows</code>와 <code ngNonBindable>sourceRef: &lt;runId&gt;</code>가 붙지만 조회하지는 않으므로, 한 번 실행에서 <code ngNonBindable>todo add</code>를 두 번 하면 작업이 두 개 만들어집니다.</li>
     <li><strong>명령과 도구는 플로우로서 동작합니다.</strong> 실행의 단계가 수행하는 <code ngNonBindable>todo ...</code> 명령이나 MCP 도구는 플로우를 호출자로 씁니다. <code ngNonBindable>tasks.*</code> 단계와 마찬가지로 플로우의 멤버십, <em>플로우: &lt;이름&gt;</em>, 이벤트 깊이 한 단계 추가가 적용됩니다. 플로우가 자기 토큰으로 HTTP(<code ngNonBindable>action.http</code>)를 통해 하는 호출은 <strong>그 토큰의 계정</strong>이며 플로우로 추적되지 않습니다.</li>
 </ul>
@@ -178,7 +178,7 @@
     <li><strong>볼 수 있는 사람:</strong> 플로우가 멤버인 모든 비공개 프로젝트를 볼 수 있는 사람, 그리고 <code ngNonBindable>tasks:admin</code>이 있는 모든 사람. <strong><code ngNonBindable>flows:admin</code>은 이 제한을 우회하지 못합니다.</strong> 시스템(잡, 호스트 자체의 코드)은 제한을 받지 않습니다.</li>
 </ul>
 <h2 id="approvals">내 작업의 승인</h2>
-<p>두 플러그인이 모두 있으면 Flows 플러그인이 내 작업 제공자를 등록합니다. 사람이 처리할 수 있는 플로우 작업, 곧 플로우가 그 사람의 결정을 기다리는 작업은 종류 <code ngNonBindable>approval</code>의 항목이 됩니다(<strong>승인</strong>으로 표시되며 목록의 맨 위). <code ngNonBindable>id</code>는 플로우 작업의 id, <code ngNonBindable>title</code>은 그 제목, <code ngNonBindable>subtitle</code>은 플로우의 이름, <code ngNonBindable>url</code>은 그 작업의 Flows 페이지, <code ngNonBindable>dueAt</code>은 기한이 있으면 그 기한, <code ngNonBindable>state</code>는 <code ngNonBindable>open</code> 또는 <code ngNonBindable>claimed</code>, <code ngNonBindable>source: flows</code>입니다. <code ngNonBindable>flows:tasks</code>를 가지고 있고 그 작업을 처리할 수 있는 사람에게만 보이며, 다른 사람이 담당한 작업은 다른 사람의 목록에서 사라집니다. 개수는 <code ngNonBindable>totals.approval</code>과 <code ngNonBindable>total</code>에 들어 있으므로 메뉴 배지에 반영되고, 플로우 작업이 열리거나, 담당되거나, 닫히면 <code ngNonBindable>GET /my-work/count</code>가 캐시된 응답을 버립니다. 작업을 처리하는 일(담당, 완료)은 이전과 같이 Flows 페이지와 경로에서 합니다. <code ngNonBindable>kind=approval</code>로 목록을 거를 수 있습니다. <a routerLink="/docs/tasks/my-work-and-notifications" fragment="providers">제공자</a>를 참고하세요.</p>
+<p>두 플러그인이 모두 있으면 Flows 플러그인이 내 작업 제공자를 등록합니다. 사람이 처리할 수 있는 플로우 작업, 곧 플로우가 그 사람의 결정을 기다리는 작업은 종류 <code ngNonBindable>approval</code>의 항목이 됩니다(<strong>승인</strong>으로 표시되며 목록의 맨 위). <code ngNonBindable>id</code>는 플로우 작업의 id, <code ngNonBindable>title</code>은 그 제목, <code ngNonBindable>subtitle</code>은 플로우의 이름, <code ngNonBindable>url</code>은 그 작업의 플로우 페이지, <code ngNonBindable>dueAt</code>은 기한이 있으면 그 기한, <code ngNonBindable>state</code>는 <code ngNonBindable>open</code> 또는 <code ngNonBindable>claimed</code>, <code ngNonBindable>source: flows</code>입니다. <code ngNonBindable>flows:tasks</code>를 가지고 있고 그 작업을 처리할 수 있는 사람에게만 보이며, 다른 사람이 담당한 작업은 다른 사람의 목록에서 사라집니다. 개수는 <code ngNonBindable>totals.approval</code>과 <code ngNonBindable>total</code>에 들어 있으므로 메뉴 배지에 반영되고, 플로우 작업이 열리거나, 담당되거나, 닫히면 <code ngNonBindable>GET /my-work/count</code>가 캐시된 응답을 버립니다. 작업을 처리하는 일(담당, 완료)은 이전과 같이 플로우 페이지와 경로에서 합니다. <code ngNonBindable>kind=approval</code>로 목록을 거를 수 있습니다. <a routerLink="/docs/tasks/my-work-and-notifications" fragment="providers">제공자</a>를 참고하세요.</p>
 <h2 id="example">예제: 다른 프로젝트의 후속 작업</h2>
 <p><strong>프로젝트 WEB에 작업이 만들어지면 프로젝트 QA에 후속 작업을 만들고, 첫 작업에 댓글을 달고, 후속 작업이 완료될 때까지 기다린 뒤, 첫 작업을 Done으로 옮깁니다.</strong> 실행하기 전에 플로우의 권한에 <code ngNonBindable>tasks:use</code>가 있어야 하고, WEB과 QA 모두에서 역할 <code ngNonBindable>member</code>의 <strong>멤버</strong>여야 합니다.</p>
 <h3 id="example-builder">빌더에서</h3>
@@ -195,7 +195,7 @@
         <tr><td><code ngNonBindable>gave_up</code></td><td>Fail</td><td>message <code ngNonBindable>the follow-up did not finish</code></td><td></td></tr>
     </tbody>
 </table>
-<p>플로우의 권한을 <code ngNonBindable>tasks:use</code>로 설정하고(<em>Who the flow runs as</em>), 저장하고 게시한 다음, WEB과 QA의 멤버 목록에 플로우를 추가하세요.</p>
+<p>플로우의 권한을 <code ngNonBindable>tasks:use</code>로 설정하고(<em>플로우가 실행되는 신원</em>), 저장하고 게시한 다음, WEB과 QA의 멤버 목록에 플로우를 추가하세요.</p>
 <h3 id="example-yaml">YAML로</h3>
 <p>같은 플로우입니다. Console에서, <code ngNonBindable>flows import</code>로, 또는 <code ngNonBindable>POST /flows/import</code>로 가져오세요. <code ngNonBindable>POST /flows/yaml/check</code>는 두 플러그인이 모두 있는 서버에서 이 YAML을 오류도 경고도 없이 읽습니다.</p>
 <docs-flow-example file="task-follow-up.flow.yaml"></docs-flow-example>

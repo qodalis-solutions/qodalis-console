@@ -1,4 +1,4 @@
-<!-- source: 8b6f9f14013412ba -->
+<!-- source: 46d64f3d290131e8 -->
 <h1>Permissions et sécurité</h1>
 <h2 id="the-five-permissions">Les cinq permissions</h2>
 <p>Le plugin ajoute cinq permissions au catalogue de permissions du serveur (accordez-les à des groupes dans le plugin des utilisateurs ou sur la page Utilisateurs de la Console). Un serveur sans connexion traite chaque appelant comme du code de confiance qui peut tout faire.</p>
@@ -11,10 +11,10 @@
         <tr><td><code ngNonBindable>reports:run</code></td><td>Exécuter un rapport, l’exporter et créer un lien de téléchargement signé</td></tr>
         <tr><td><code ngNonBindable>reports:write</code></td><td>Créer, modifier, dupliquer, importer et supprimer des rapports faits dans la Console ; prévisualiser, compiler, et lister les fournisseurs, les sources et les schémas pour le constructeur</td></tr>
         <tr><td><code ngNonBindable>reports:schedule</code></td><td>Créer, modifier, activer, désactiver, supprimer et exécuter des planifications</td></tr>
-        <tr><td><code ngNonBindable>reports:admin</code></td><td>Les réglages du plugin, la suppression de n’importe quelle exécution, et **l’écriture de rapports sur les sources de données <code ngNonBindable>code</code>** (handlers)</td></tr>
+        <tr><td><code ngNonBindable>reports:admin</code></td><td>Les réglages du plugin, la suppression de n’importe quelle exécution, et <strong>l’écriture de rapports sur les sources de données <code ngNonBindable>code</code></strong> (gestionnaires)</td></tr>
     </tbody>
 </table>
-<p>En plus de celles-ci, un rapport peut définir une **<code ngNonBindable>requiredPermission</code>** (par exemple <code ngNonBindable>billing.view</code>) : la personne a aussi besoin de cette permission pour ouvrir ou exécuter ce rapport précis. Un utilisateur qui ne l’a pas ne le voit pas dans la liste. Le constructeur propose le catalogue de permissions du serveur sous forme de liste (groupée, avec libellé et nom) ; un nom hors du catalogue n’est accepté que par l’option de terminal <code ngNonBindable>--required-permission</code>.</p>
+<p>En plus de celles-ci, un rapport peut définir une <strong><code ngNonBindable>requiredPermission</code></strong> (par exemple <code ngNonBindable>billing.view</code>) : la personne a aussi besoin de cette permission pour ouvrir ou exécuter ce rapport précis. Un utilisateur qui ne l’a pas ne le voit pas dans la liste. Le constructeur propose le catalogue de permissions du serveur sous forme de liste (groupée, avec libellé et nom) ; un nom hors du catalogue n’est accepté que par l’option de terminal <code ngNonBindable>--required-permission</code>.</p>
 <h2 id="who-can-see-what-running-is-not-querying">Qui voit quoi : exécuter n’est pas interroger</h2>
 <p>Une exécution lit ses sources avec <strong>l’accès propre du plugin</strong>, pas celui de la personne qui regarde. Une personne avec <code ngNonBindable>reports:run</code> voit donc ce que montre le rapport sans avoir le moindre droit d’interroger la source qui se trouve derrière : c’est tout l’intérêt d’un rapport (un propriétaire partage « Revenue by month » sans donner la base de données à personne). La conséquence est que <strong>l’écriture</strong> de rapports est restreinte :</p>
 <ul>

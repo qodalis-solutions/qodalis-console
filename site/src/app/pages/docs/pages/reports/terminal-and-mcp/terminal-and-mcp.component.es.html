@@ -1,4 +1,4 @@
-<!-- source: 51ba0ad2323c5097 -->
+<!-- source: 3266c9aeb88551cb -->
 <h1>Terminal y MCP</h1>
 <p>Los informes los sirve un <strong>comando de servidor</strong>, <code ngNonBindable>reports</code>, que registra el plugin. Funciona en el terminal web de cualquier cliente (la página Terminal de la Console, la CLI web, la aplicación móvil) y no necesita ningún paquete de web-cli. Todo lo que hace el generador de la Console se puede hacer con comandos, y las mismas herramientas se ofrecen a los clientes de IA mediante MCP.</p>
 <h2 id="reading">Lectura</h2>
@@ -31,10 +31,8 @@ reports export sales --format csv --dataset daily</code></pre>
 <ol>
     <li><strong>Detalles</strong>: id, título, categoría (elige una existente o una nueva), descripción y el permiso requerido (una selección del catálogo de permisos del servidor; un nombre que no esté en él solo con <code ngNonBindable>--required-permission</code>).</li>
     <li><strong>Parámetros</strong>: añade tantos como quieras (<code ngNonBindable>key</code>, tipo, valor por defecto; opciones para <code ngNonBindable>enum</code> y <code ngNonBindable>multiEnum</code>).</li>
-    <li><strong>Conjuntos de datos</strong>: añade uno o más. Elige el proveedor, después el origen (agrupado por proveedor) y luego lo que el origen permite: - <strong>visual</strong>: elige una tabla del esquema, las columnas, para cada columna un agregado o un agrupamiento, condiciones como <code ngNonBindable>column op value</code> o <code ngNonBindable>column op &#64;param</code>, orden y límite; - <strong>consulta</strong>: una línea, o varias líneas terminadas por una línea vacía (o <code ngNonBindable>--query-file &lt;path&gt;</code> desde el almacenamiento de archivos del servidor); - nada para un origen de código.</li>
-</ol>
-<p>   Después de cada conjunto de datos muestra las primeras 10 filas (<code ngNonBindable>--no-preview</code> lo omite).</p>
-<ol>
+    <li><strong>Conjuntos de datos</strong>: añade uno o más. Elige el proveedor, después el origen (agrupado por proveedor) y luego lo que el origen permite:<ul><li><strong>visual</strong>: elige una tabla del esquema, las columnas, para cada columna un agregado o un agrupamiento, condiciones como <code ngNonBindable>column op value</code> o <code ngNonBindable>column op &#64;param</code>, orden y límite.</li><li><strong>consulta</strong>: una línea, o varias líneas terminadas por una línea vacía (o <code ngNonBindable>--query-file &lt;path&gt;</code> desde el almacenamiento de archivos del servidor).</li><li>Nada para un origen de código.</li></ul>
+<p>Después de cada conjunto de datos muestra las primeras 10 filas (<code ngNonBindable>--no-preview</code> lo omite).</p></li>
     <li><strong>Bloques</strong>: sugeridos a partir de los conjuntos de datos (una tabla para cada uno, un gráfico de líneas o de barras cuando hay una columna de fecha o de categoría y un número, una estadística para un valor único). Acepta, edita, sustituye u omite cada uno.</li>
     <li><strong>Resumen</strong> y una confirmación; después guarda e imprime el id y <code ngNonBindable>reports run &lt;id&gt;</code>.</li>
 </ol>

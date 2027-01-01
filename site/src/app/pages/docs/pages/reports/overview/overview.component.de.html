@@ -1,4 +1,4 @@
-<!-- source: 43cfe90e6958fed6 -->
+<!-- source: 14954bdf69a17658 -->
 <h1>Berichte</h1>
 <p>Ein <strong>Bericht</strong> wird einmal definiert (woher seine Daten kommen, welche Parameter er hat, wie er angezeigt wird) und dann in der Qodalis Console angesehen, in mehreren Formaten heruntergeladen und nach Zeitplan versendet. Berichte stammen aus <strong>Code</strong> (einer Host-App oder einem anderen Plugin) oder aus der <strong>Console</strong> (ein Admin baut sie, ohne Deployment). Das Reports-Plugin wird einmal gebaut und arbeitet auf den Servern für Node, .NET und Python gleich.</p>
 <figure class="guide-shot guide-shot--wide">
@@ -18,7 +18,7 @@
         <tr><th>Wo</th><th>Was</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Eine Seite „Berichte“ (Gruppe <em>Insights</em>): Liste, Ansicht, ein visueller Builder und ein SQL-Builder, Zeitpläne, Anheftungen an die Übersicht. Siehe <a routerLink="/docs/reports/console">Berichte in der Console</a>.</td></tr>
+        <tr><td>Console</td><td>Eine Seite „Berichte“ (im Bereich <em>Daten</em> des Menüs): Liste, Ansicht, ein visueller Builder und ein SQL-Builder, Zeitpläne, Anheftungen an die Übersicht. Siehe <a routerLink="/docs/reports/console">Berichte in der Console</a>.</td></tr>
         <tr><td>Downloads</td><td>CSV, JSON, HTML und SVG sind eingebaut; XLSX mit <code ngNonBindable>reports-xlsx</code>; PDF und PNG mit <code ngNonBindable>reports-pdf</code>. Siehe <a routerLink="/docs/reports/exports">Exporte und Downloads</a>.</td></tr>
         <tr><td>Zeitpläne</td><td>Cron mit Zeitzone, zugestellt über deinen eigenen Hook oder das Messaging-Plugin, als Anhänge oder signierte Links. Siehe <a routerLink="/docs/reports/schedules">Zeitpläne und Zustellung</a>.</td></tr>
         <tr><td>Terminal</td><td><code ngNonBindable>reports list</code>, <code ngNonBindable>run</code>, <code ngNonBindable>export</code> und <code ngNonBindable>reports create</code>, um einen Bericht über einen Assistenten oder über Flags anzulegen. Siehe <a routerLink="/docs/reports/terminal-and-mcp">Terminal und MCP</a>.</td></tr>
@@ -56,7 +56,7 @@ dotnet add package Qodalis.Server.Plugin.Reports.Xlsx
 dotnet add package Qodalis.Server.Plugin.Reports.Pdf
 dotnet add package Qodalis.Server.Plugin.Reports.EfCore   # reports kept in a database</code></pre>
 </div>
-<p>Das Plugin nimmt sich vom Server die weiteren Dienste, die es nutzen kann, und funktioniert auch ohne sie: Das <strong>jobs</strong>-Plugin führt Zeitpläne aus, das <strong>messaging</strong>-Plugin stellt sie zu, der <strong>Data Explorer</strong> (immer vorhanden, mit oder ohne Quellen) liefert die Daten für SQL-Datensätze, und das <strong>databases</strong>-Plugin kann Berichte speichern. Ohne Datenbank liegen in der Console angelegte Berichte, Läufe und Zeitpläne im Arbeitsspeicher und gehen bei einem Neustart verloren.</p>
+<p>Das Plugin nimmt sich vom Server die weiteren Dienste, die es nutzen kann, und funktioniert auch ohne sie: Das <strong>jobs</strong>-Plugin führt Zeitpläne aus, das <strong>messaging</strong>-Plugin stellt sie zu, der <strong>Data Explorer</strong> (immer vorhanden, mit oder ohne Quellen) liefert die Daten für SQL-Datensätze, und das <strong>databases</strong>-Plugin kann Berichte speichern. Ohne Datenbank liegen in der Console angelegte Berichte, Ausführungen und Zeitpläne im Arbeitsspeicher und gehen bei einem Neustart verloren.</p>
 <h2 id="your-first-report-in-five-minutes">Dein erster Bericht in fünf Minuten</h2>
 <p>Dieser Bericht zählt die Bestellungen pro Tag aus einer SQL-Quelle des Data Explorers (hier <code ngNonBindable>main</code> genannt). Er hat einen Parameter, einen Zeitraum, und einen Datensatz, eine Kennzahl und ein Diagramm.</p>
 <div class="code-block">

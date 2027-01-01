@@ -15,9 +15,9 @@
         <tr><td>свой</td><td>id, который вы зададите</td><td>где угодно</td><td>ваш сигнал <code ngNonBindable>watch</code></td></tr>
     </tbody>
 </table>
-<p><code ngNonBindable>code</code> and <code ngNonBindable>plugins</code> тоже есть в списке источников: это отчёты, добавленные через <code ngNonBindable>addReport</code>, и отчёты, которые поставляют другие плагины (jobs, audit, users). Их нельзя перезагрузить.</p>
+<p><code ngNonBindable>code</code> и <code ngNonBindable>plugins</code> тоже есть в списке источников: это отчёты, добавленные через <code ngNonBindable>addReport</code>, и отчёты, которые поставляют другие плагины (jobs, audit, users). Их нельзя перезагрузить.</p>
 <h2 id="content">Что содержит файл, URL или значение конфигурации</h2>
-<p>Одно определение (объект), список определений (массив) или собственные обёртки экспорта <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code> and <code ngNonBindable>&#123; "definitions": [...] &#125;</code>. Файлы — JSON в UTF-8 (метка порядка байтов допустима). Файл <code ngNonBindable>.json</code>, который не является определением, считается ошибкой; файлы с другими расширениями игнорируются.</p>
+<p>Одно определение (объект), список определений (массив) или собственные обёртки экспорта <code ngNonBindable>&#123; "definition": &#123;...&#125; &#125;</code> и <code ngNonBindable>&#123; "definitions": [...] &#125;</code>. Файлы — JSON в UTF-8 (метка порядка байтов допустима). Файл <code ngNonBindable>.json</code>, который не является определением, считается ошибкой; файлы с другими расширениями игнорируются.</p>
 <div class="code-block">
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123;
@@ -232,5 +232,5 @@ cli.AddReports(r =&gt; r.AddDefinitionSource&lt;MyStoreSource&gt;());   // or se
         <tr><td>GET</td><td><code ngNonBindable>/api/v1/qd/reports?origin=&lt;code|ui|source id&gt;</code></td><td><code ngNonBindable>reports:read</code></td><td>в элементах есть <code ngNonBindable>originSource</code>, <code ngNonBindable>originTitle</code> (название источника, его можно прочитать и без <code ngNonBindable>reports:admin</code>) и <code ngNonBindable>originDetail</code></td></tr>
     </tbody>
 </table>
-<p><code ngNonBindable>definition-sources</code> — зарезервированный id отчёта. Терминал: <code ngNonBindable>reports origins [--json]</code> and <code ngNonBindable>reports origins reload &lt;id&gt;</code>. MCP: <code ngNonBindable>reports_origins</code> (только чтение, <code ngNonBindable>reports:admin</code>), а <code ngNonBindable>reports_list</code> принимает необязательный <code ngNonBindable>origin</code>.</p>
+<p><code ngNonBindable>definition-sources</code> — зарезервированный id отчёта. Терминал: <code ngNonBindable>reports origins [--json]</code> и <code ngNonBindable>reports origins reload &lt;id&gt;</code>. MCP: <code ngNonBindable>reports_origins</code> (только чтение, <code ngNonBindable>reports:admin</code>), а <code ngNonBindable>reports_list</code> принимает необязательный <code ngNonBindable>origin</code>.</p>
 <p>Дальше: <a routerLink="/docs/reports/exports" fragment="api-and-worker">Экспорт через API и worker</a>.</p>

@@ -1,6 +1,6 @@
-<!-- source: fe60a8d340d57294 -->
+<!-- source: b1c344acd33a480e -->
 <h1>Console의 작업</h1>
-<p>tasks 플러그인은 <a routerLink="/docs/console">Qodalis Console</a>용 페이지를 함께 제공합니다. 왼쪽 메뉴의 <em>Operations</em> 그룹에 있는 <strong>작업</strong> 페이지이며, <code ngNonBindable>tasks:use</code> 권한이 있는 모든 사람에게 표시됩니다. 이 권한이 없는 계정에는 "접근 권한 없음" 화면이 나옵니다. 페이지에서 할 수 있는 일은 프로젝트에서의 역할(<code ngNonBindable>viewer</code>, <code ngNonBindable>member</code>, <code ngNonBindable>admin</code>, <a routerLink="/docs/tasks/permissions">권한</a> 참고)에 따라 달라집니다. 조회자는 바꿀 수 있는 것이 없고, 멤버는 삭제와 프로젝트 설정을 쓸 수 없습니다. 이 페이지는 휴대폰에서도 동작합니다.</p>
+<p>tasks 플러그인은 <a routerLink="/docs/console">Qodalis Console</a>용 페이지를 함께 제공합니다. 왼쪽 메뉴의 <em>활동</em> 섹션에 있는 <strong>작업</strong> 페이지이며, <code ngNonBindable>tasks:use</code> 권한이 있는 모든 사람에게 표시됩니다. 이 권한이 없는 계정에는 "접근 권한 없음" 화면이 나옵니다. 페이지에서 할 수 있는 일은 프로젝트에서의 역할(<code ngNonBindable>viewer</code>, <code ngNonBindable>member</code>, <code ngNonBindable>admin</code>, <a routerLink="/docs/tasks/permissions">권한</a> 참고)에 따라 달라집니다. 조회자는 바꿀 수 있는 것이 없고, 멤버는 삭제와 프로젝트 설정을 쓸 수 없습니다. 이 페이지는 휴대폰에서도 동작합니다.</p>
 <p><strong>메뉴 항목에는 숫자가 붙습니다.</strong> 사이드바와 휴대폰 메뉴의 <em>작업</em> 옆에 작은 숫자가 나타나 나를 기다리는 항목의 수를 알려 줍니다. 승인과 멘션을 포함한 내 작업의 전체 개수이며, 99를 넘으면 <code ngNonBindable>99+</code>로 표시됩니다. 이 숫자는 <code ngNonBindable>task:*</code>와 <code ngNonBindable>flow:task-*</code> 이벤트를 따라 바뀌고, 30초마다 다시 조회하며, <code ngNonBindable>tasks:use</code> 권한이 없는 사람에게는 조회하지 않습니다. Console의 <a routerLink="/docs/extensions" fragment="a-count-next-to-the-menu-entry">메뉴 배지</a> 훅입니다.</p>
 <p>페이지에는 <strong>내 작업</strong>, <strong>보드</strong>, <strong>목록</strong>, <strong>프로젝트</strong>의 네 탭과 <strong>새 작업</strong> 버튼이 있습니다. 탭, 프로젝트, 필터, 정렬, 페이지는 모두 <code ngNonBindable>/x/tasks</code> 아래 URL에 저장되므로, 링크를 열면 같은 화면이 나옵니다.</p>
 <h2 id="my-work">내 작업</h2>
@@ -8,7 +8,7 @@
     <img src="assets/console/tasks-my-work.webp" alt="내 작업 탭: 내게 할당됨, 곧 마감, 구독 중이 각각 작업과 함께 표시되고, 마감일은 오늘로 표시됨" loading="lazy" />
     <figcaption>탭과 메뉴 항목에 숫자가 표시된 내 작업</figcaption>
 </figure>
-<p>첫 번째 탭은 <code ngNonBindable>GET /my-work</code>의 항목을 종류별로 묶어 개수와 함께 보여 줍니다. 종류는 <em>승인</em>(서버에 Flows 플러그인이 있으면 맨 위에 나오며, 내가 처리할 수 있는 플로우의 대기 중인 단계를 플로우 이름, 기한, Flows 페이지의 해당 작업으로 가는 링크와 함께 표시), <em>내게 할당됨</em>, <em>멘션</em>, <em>곧 마감</em>, <em>구독 중</em>, 그리고 제공자를 등록한 다른 플러그인의 종류입니다. <strong>읽음으로 표시</strong>를 누르면 멘션이 지워집니다. 응답하지 않은 제공자는 작은 안내 문구에 이름이 표시됩니다. 탭의 숫자는 <code ngNonBindable>GET /my-work/count</code>가 돌려주는 개수입니다. 마감일은 <em>오늘</em>, <em>어제</em>, <em>3일 후</em>처럼 일 단위로 표시됩니다. <a routerLink="/docs/tasks/my-work-and-notifications">내 작업과 알림</a>을 참고하세요.</p>
+<p>첫 번째 탭은 <code ngNonBindable>GET /my-work</code>의 항목을 종류별로 묶어 개수와 함께 보여 줍니다. 종류는 <em>승인</em>(서버에 Flows 플러그인이 있으면 맨 위에 나오며, 내가 처리할 수 있는 플로우의 대기 중인 단계를 플로우 이름, 기한, 플로우 페이지의 해당 작업으로 가는 링크와 함께 표시), <em>내게 할당됨</em>, <em>멘션</em>, <em>곧 마감</em>, <em>구독 중</em>, 그리고 제공자를 등록한 다른 플러그인의 종류입니다. <strong>읽음으로 표시</strong>를 누르면 멘션이 지워집니다. 응답하지 않은 제공자는 작은 안내 문구에 이름이 표시됩니다. 탭의 숫자는 <code ngNonBindable>GET /my-work/count</code>가 돌려주는 개수입니다. 마감일은 <em>오늘</em>, <em>어제</em>, <em>3일 후</em>처럼 일 단위로 표시됩니다. <a routerLink="/docs/tasks/my-work-and-notifications">내 작업과 알림</a>을 참고하세요.</p>
 <h2 id="board">보드</h2>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/tasks-board.webp" alt="보드 탭: 상태별 열과 작업 수, 그리고 키, 제목, 우선순위, 담당자, 오늘이나 3일 후 같은 마감일이 있는 카드" loading="lazy" />
@@ -23,7 +23,7 @@
     <li>보드는 <code ngNonBindable>task:*</code> 이벤트를 따라가며 바뀐 카드를 다시 읽습니다. 카드를 집고 있는 동안에는 아무것도 교체되지 않습니다.</li>
 </ul>
 <h2 id="list">목록</h2>
-<p>목록에는 <code ngNonBindable>GET /tasks</code>의 모든 필터(프로젝트, 상태, 담당자, 우선순위, 마감, 레이블, 텍스트 검색)와 정렬할 수 있는 열, 페이지 이동이 있습니다. 행을 선택하면 <strong>일괄 작업 바</strong>에 <em>변경…</em>이 나타납니다. 이 대화상자에서 선택한 모든 작업의 상태와 우선순위를 정하고, 담당자와 레이블을 추가하거나 제거하고, 마감일을 설정하거나 지울 수 있으며, 건드리지 않은 항목은 그대로 유지됩니다. 결과는 작업마다 표시되므로, 변경하지 못한 작업은 그 이유를 알려 줍니다.</p>
+<p>목록에는 <code ngNonBindable>GET /tasks</code>의 모든 필터(프로젝트, 상태, 담당자, 우선순위, 마감, 레이블, 텍스트 검색)와 정렬할 수 있는 열, 페이지 이동이 있습니다. 행을 선택하면 <strong>일괄 작업 바</strong>에 <em>변경…</em>이 나타납니다. 이 대화 상자에서 선택한 모든 작업의 상태와 우선순위를 정하고, 담당자와 레이블을 추가하거나 제거하고, 마감일을 설정하거나 지울 수 있으며, 건드리지 않은 항목은 그대로 유지됩니다. 결과는 작업마다 표시되므로, 변경하지 못한 작업은 그 이유를 알려 줍니다.</p>
 <h2 id="drawer">작업 서랍</h2>
 <p>보드, 목록, 내 작업에서 작업을 엽니다(고유한 URL <code ngNonBindable>?task=KEY-12</code>가 있어 링크로 공유할 수 있으며, 휴대폰에서는 전체 화면으로 열립니다). 서랍에는 다음이 있습니다.</p>
 <ul>
@@ -53,10 +53,10 @@
 <p><strong>설정</strong>은 프로젝트를 엽니다(프로젝트 관리자용).</p>
 <ul>
     <li><strong>일반</strong>: 이름, 설명, <em>비공개</em>, <em>프로젝트 보관</em>(보관된 프로젝트는 보관을 해제할 때까지 고정됩니다), <em>프로젝트 삭제</em>(키를 입력해야 하며 <code ngNonBindable>tasks:admin</code> 권한이 필요합니다).</li>
-    <li><strong>멤버</strong>: 사용자, 그룹, <strong>플로우</strong>와 각각의 역할. <em>멤버 추가</em>에는 유형(<em>사용자</em>, <em>그룹</em>, <em>플로우</em>)이 있고, 플로우 목록은 내가 읽을 수 있는 플로우(<code ngNonBindable>flows:read</code>)입니다. 플로우는 플로우 아이콘과 <em>플로우</em> 라벨로 표시됩니다. 제거하기 전에 먼저 확인을 묻는데, 이 프로젝트에서 동작하는 플로우의 단계가 다시 추가될 때까지 실패하기 때문입니다.</li>
+    <li><strong>멤버</strong>: 사용자, 그룹, <strong>플로우</strong>와 각각의 역할. <em>멤버 추가</em>에는 유형(<em>사용자</em>, <em>그룹</em>, <em>플로우</em>)이 있고, 플로우 목록은 내가 읽을 수 있는 플로우(<code ngNonBindable>flows:read</code>)입니다. 플로우는 플로우 아이콘과 <em>플로우</em> 레이블로 표시됩니다. 제거하기 전에 먼저 확인을 묻는데, 이 프로젝트에서 동작하는 플로우의 단계가 다시 추가될 때까지 실패하기 때문입니다.</li>
     <li><strong>상태</strong>: 추가, 이름 변경, 카테고리(<em>할 일</em>, <em>진행 중</em>, <em>완료</em>) 지정, 핸들을 끌거나 화살표로 순서 변경, 그리고 <em>작업을 옮길 상태</em>를 정해 삭제.</li>
     <li><strong>레이블</strong>: 추가, 이름 변경, 삭제.</li>
 </ul>
 <p>모든 양식은 입력이 올바르지 않은 동안 <strong>저장</strong>을 비활성화하고, 모든 목록에는 URL에 저장되는 페이지 이동이 있습니다.</p>
 <h2 id="where-it-comes-from">페이지는 어디서 오는가</h2>
-<p>이 페이지는 Console 키트로 만든 Console 모듈 <code ngNonBindable>&#64;qodalis/console-module-tasks</code>입니다. 각 서버의 tasks 패키지가 이 빌드를 내장하고 등록하며(모듈 <code ngNonBindable>tasks</code>, 그룹 <code ngNonBindable>operations</code>, 순서 25, 권한 <code ngNonBindable>tasks:use</code>), 서버는 이를 <code ngNonBindable>/qd/modules/tasks</code>에서 제공합니다. 서버는 이 페이지를 빼거나 다른 빌드를 쓸 수 있습니다. <a routerLink="/docs/tasks/overview" fragment="the-console-page">설치</a>를 참고하세요.</p>
+<p>이 페이지는 Console 키트로 만든 Console 모듈 <code ngNonBindable>&#64;qodalis/console-module-tasks</code>입니다. 각 서버의 tasks 패키지가 이 빌드를 내장하고 등록하며(모듈 <code ngNonBindable>tasks</code>, 그룹 <code ngNonBindable>operations</code>, Console에서는 <em>활동</em> 섹션에 표시되며, 순서 25, 권한 <code ngNonBindable>tasks:use</code>), 서버는 이를 <code ngNonBindable>/qd/modules/tasks</code>에서 제공합니다. 서버는 이 페이지를 빼거나 다른 빌드를 쓸 수 있습니다. <a routerLink="/docs/tasks/overview" fragment="the-console-page">설치</a>를 참고하세요.</p>

@@ -1,4 +1,4 @@
-<!-- source: 9778e46becc3f2ad -->
+<!-- source: d52131a23fcdf03a -->
 <h1>任务</h1>
 <p><strong>任务</strong>插件为你服务器上的团队提供任务管理：带看板和列表的<strong>项目</strong>，带有状态、负责人、标签、截止日期、评论和历史的<strong>任务</strong>，以及每个人专属的一处视图——<strong>我的工作</strong>，集中显示所有等待他处理的事项。它是一个为 Node、.NET 和 Python 服务器一次构建的服务器插件，三者的 API、规则和 Console 页面都相同。</p>
 <p>每个任务都有一个易读的编号，如 <code ngNonBindable>RB-42</code>（项目标识加一个数字），在每个路由、命令和工具中都通用。每个项目有自己的<strong>工作流</strong>：一份有序的状态列表，每个状态属于一个类别（<code ngNonBindable>todo</code>、<code ngNonBindable>active</code> 或 <code ngNonBindable>done</code>）。</p>
@@ -8,12 +8,12 @@
         <tr><th>位置</th><th>内容</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>一个“任务”页面（位于“活动”组）：我的工作、可拖放的看板、带筛选和批量更改的列表、任务抽屉，以及项目设置。见 <a routerLink="/docs/tasks/console">Console</a>。</td></tr>
+        <tr><td>Console</td><td>一个“任务”页面（位于菜单的“活动”分组）：我的工作、可拖放的看板、带筛选和批量更改的列表、任务抽屉，以及项目设置。见 <a routerLink="/docs/tasks/console">Console</a>。</td></tr>
         <tr><td>终端</td><td>服务器命令 <code ngNonBindable>todo</code>（<code ngNonBindable>todo ls</code>、<code ngNonBindable>add</code>、<code ngNonBindable>move</code>、<code ngNonBindable>board</code> 等），以及服务器模式下的 <code ngNonBindable>todo</code> Web 插件。见<a routerLink="/docs/tasks/terminal-and-mcp">终端与 MCP</a>。</td></tr>
         <tr><td>MCP</td><td>八个工具：<code ngNonBindable>tasks_my_work</code>、<code ngNonBindable>tasks_list</code>、<code ngNonBindable>tasks_get</code>、<code ngNonBindable>tasks_create</code>、<code ngNonBindable>tasks_update</code>、<code ngNonBindable>tasks_move</code>、<code ngNonBindable>tasks_comment</code> 和 <code ngNonBindable>tasks_projects</code>。</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/tasks</code>。见 <a routerLink="/docs/tasks/api">API 参考</a>。</td></tr>
         <tr><td>通知</td><td>任务被分配、有人被提及等情况发生时，会通知 Console 的铃铛和相关人员的消息渠道，另有一份每日摘要，列出到期和已逾期的事项。见<a routerLink="/docs/tasks/my-work-and-notifications">我的工作与通知</a>。</td></tr>
-        <tr><td>Flows</td><td>为流程提供的五个步骤和一个触发器（<code ngNonBindable>tasks.create</code>、<code ngNonBindable>tasks.wait</code>、<code ngNonBindable>trigger.task</code> 等），以及把 Flows 插件的等待步骤作为“我的工作”中的<em>审批</em>。见 <a routerLink="/docs/tasks/flows-and-tasks">Flows 与任务</a>。</td></tr>
+        <tr><td>流程</td><td>为流程提供的五个步骤和一个触发器（<code ngNonBindable>tasks.create</code>、<code ngNonBindable>tasks.wait</code>、<code ngNonBindable>trigger.task</code> 等），以及把 flows 插件的等待步骤作为“我的工作”中的<em>审批</em>。见 <a routerLink="/docs/tasks/flows-and-tasks">流程与任务</a>。</td></tr>
         <tr><td>事件</td><td>服务器事件总线上的 <code ngNonBindable>task:created</code>、<code ngNonBindable>task:updated</code>、<code ngNonBindable>task:moved</code>、<code ngNonBindable>task:deleted</code>、<code ngNonBindable>task:commented</code> 等，只对能看到该项目的人显示。见<a routerLink="/docs/tasks/api" fragment="events">事件</a>。</td></tr>
     </tbody>
 </table>
@@ -108,24 +108,24 @@ result.mount_plugin(
         <tr><td><code ngNonBindable>allowProjectCreation</code></td><td><code ngNonBindable>everyone</code></td><td><code ngNonBindable>everyone</code>（每个拥有 <code ngNonBindable>tasks:use</code> 的人）或 <code ngNonBindable>admins</code>（只有 <code ngNonBindable>tasks:admin</code>）</td></tr>
         <tr><td><code ngNonBindable>deletedTaskDays</code></td><td>30</td><td>已删除的任务在清理将其彻底删除之前保留的天数</td></tr>
         <tr><td><code ngNonBindable>defaultStatuses</code></td><td>Backlog, To do, In progress, Review, Done, Cancelled</td><td>新项目的工作流：一个由 <code ngNonBindable>&#123; name, category, color? &#125;</code> 组成的 JSON 列表</td></tr>
-        <tr><td><code ngNonBindable>flowTasksPerRun</code>, <code ngNonBindable>flowTasksPerHour</code></td><td>100, 1,000</td><td>一个流程在一次运行中和一小时内最多可以创建多少任务（<code ngNonBindable>0</code>：不限制）。见<a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">限制</a></td></tr>
-        <tr><td><code ngNonBindable>notifyAssigned</code>, <code ngNonBindable>notifyMentioned</code>, <code ngNonBindable>notifyComments</code>, <code ngNonBindable>notifyStatus</code>, <code ngNonBindable>notifyDue</code>, <code ngNonBindable>notifyOverdue</code></td><td>全部开启</td><td>是否对所有人发送各类通知。见<a routerLink="/docs/tasks/my-work-and-notifications" fragment="notifications">通知</a></td></tr>
+        <tr><td><code ngNonBindable>flowTasksPerRun</code>、<code ngNonBindable>flowTasksPerHour</code></td><td>100, 1,000</td><td>一个流程在一次运行中和一小时内最多可以创建多少任务（<code ngNonBindable>0</code>：不限制）。见<a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">限制</a></td></tr>
+        <tr><td><code ngNonBindable>notifyAssigned</code>、<code ngNonBindable>notifyMentioned</code>、<code ngNonBindable>notifyComments</code>、<code ngNonBindable>notifyStatus</code>、<code ngNonBindable>notifyDue</code>、<code ngNonBindable>notifyOverdue</code></td><td>全部开启</td><td>是否对所有人发送各类通知。见<a routerLink="/docs/tasks/my-work-and-notifications" fragment="notifications">通知</a></td></tr>
     </tbody>
 </table>
 <h2 id="the-console-page">Console 页面</h2>
-<p>软件包自带 Console 页面并注册它（模块 <code ngNonBindable>tasks</code>，分组“活动”，权限 <code ngNonBindable>tasks:use</code>）；服务器在 <code ngNonBindable>/qd/modules/tasks</code> 提供它。每个服务器都可以不带这个页面，或指向另一个构建：Node 上用 <code ngNonBindable>setConsoleDir(false)</code> 或 <code ngNonBindable>setConsoleDir(dir)</code>，Python 上用 <code ngNonBindable>set_console_dir(False)</code> 或 <code ngNonBindable>set_console_dir(dir)</code>，.NET 上用 <code ngNonBindable>t.SetConsolePage(false)</code> 或 <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code>。</p>
+<p>软件包自带 Console 页面并注册它（模块 <code ngNonBindable>tasks</code>，分组 <code ngNonBindable>operations</code>，Console 把它显示在“活动”分组中，权限 <code ngNonBindable>tasks:use</code>）；服务器在 <code ngNonBindable>/qd/modules/tasks</code> 提供它。每个服务器都可以不带这个页面，或指向另一个构建：Node 上用 <code ngNonBindable>setConsoleDir(false)</code> 或 <code ngNonBindable>setConsoleDir(dir)</code>，Python 上用 <code ngNonBindable>set_console_dir(False)</code> 或 <code ngNonBindable>set_console_dir(dir)</code>，.NET 上用 <code ngNonBindable>t.SetConsolePage(false)</code> 或 <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code>。</p>
 <h2 id="limits">没有包含的内容</h2>
 <p>此版本没有冲刺和燃尽图、工时跟踪、重复任务、模板、检查清单、附件、任务关联（阻塞和相关）、泳道、在制品上限、日历或时间线视图、保存的视图、报表、导入和导出、GitHub 链接、邮件转任务，也没有公开路线图。附件、工时跟踪、冲刺和自定义字段不在计划之内。另外，尚未包含：</p>
 <ul>
     <li><strong>按人设置的通知开关</strong>，以及 Console 11 种语言的通知文本：文本目前是英文，每种通知对所有人要么开要么关；</li>
     <li>通知的共享存储：通知按服务器的每个副本分别保存。</li>
 </ul>
-<p><strong>Flows 不依赖任务，任务也不依赖 Flows。</strong>两者在服务器启动时各自查找对方，对方不存在时就什么也不做；见 <a routerLink="/docs/tasks/flows-and-tasks">Flows 与任务</a>。</p>
+<p><strong>流程不依赖任务，任务也不依赖流程。</strong>两者在服务器启动时各自查找对方，对方不存在时就什么也不做；见 <a routerLink="/docs/tasks/flows-and-tasks">流程与任务</a>。</p>
 <h2 id="where-to-go-next">接下来读什么</h2>
 <ul>
     <li><a routerLink="/docs/tasks/permissions">权限</a>：谁能看到什么、项目角色、私有项目。</li>
     <li><a routerLink="/docs/tasks/projects-and-tasks">项目与任务</a>：数据模型、截止日期和时区、状态名称。</li>
     <li><a routerLink="/docs/tasks/my-work-and-notifications">我的工作与通知</a>：收件箱、通知和每日摘要。</li>
-    <li><a routerLink="/docs/tasks/flows-and-tasks">Flows 与任务</a>：步骤和触发器、作为项目成员的流程、限制、审批。</li>
+    <li><a routerLink="/docs/tasks/flows-and-tasks">流程与任务</a>：步骤和触发器、作为项目成员的流程、限制、审批。</li>
     <li><a routerLink="/docs/tasks/api">API 参考</a>、<a routerLink="/docs/tasks/terminal-and-mcp">终端与 MCP</a>和 <a routerLink="/docs/tasks/console">Console</a>。</li>
 </ul>

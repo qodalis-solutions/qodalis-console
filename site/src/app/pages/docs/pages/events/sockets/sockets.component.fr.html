@@ -1,4 +1,4 @@
-<!-- source: a0e791e139123420 -->
+<!-- source: 6a400663e94e2947 -->
 <h1>Sockets</h1>
 <p>Le socket d’événements envoie à un navigateur, à la Console ou à tout client WebSocket les événements qu’une personne a le droit de voir. Il utilise l’audience de chaque type d’événement (<a routerLink="/docs/events/declaring">déclarer des événements</a>) et les permissions de l’utilisateur connecté, revérifiées tant que le socket est ouvert.</p>
 <h2 id="paths">Chemins</h2>
@@ -60,7 +60,7 @@ const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123
         <tr><td>trames entrantes</td><td>20 par 10 secondes</td><td>fermé avec le code <code ngNonBindable>4408</code></td></tr>
     </tbody>
 </table>
-<p>Les envois ne bloquent jamais l’éditeur ni les autres sockets. Un socket dont la session est terminée est fermé avec <code ngNonBindable>4401</code> et la raison <code ngNonBindable>session ended</code>.</p>
+<p>Les envois ne bloquent jamais l’émetteur ni les autres sockets. Un socket dont la session est terminée est fermé avec <code ngNonBindable>4401</code> et la raison <code ngNonBindable>session ended</code>.</p>
 <h2 id="console">Console et <code ngNonBindable>/ws/clients</code></h2>
 <p>La liste des sockets connectés (utilisateur, adresse, protocole, abonnements, envoyés, abandonnés) est <code ngNonBindable>GET /api/v1/qd/events/connections</code> et l’onglet <strong>Connexions</strong> de la page Événements. Elle demande <code ngNonBindable>events:admin</code>, tout comme le <code ngNonBindable>/ws/clients</code> du plugin d’administration.</p>
 <h2 id="python">Exemple Python</h2>
@@ -73,4 +73,4 @@ async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=
     await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
     print(await ws.recv())</code></pre>
 </div>
-<p class="note">Exemples .NET : à venir quand ce portage sera terminé. Les chemins, les trames et les limites sont les mêmes sur les trois serveurs ; un fichier de test partagé les vérifie.</p>
+<p class="note">Les chemins, les trames et les limites sont les mêmes sur les trois serveurs ; un fichier de test partagé les vérifie.</p>

@@ -4,7 +4,7 @@
 <p class="note">이 섹션은 Node.js 서버를 기준으로 작성되었습니다. Python과 .NET 서버도 같은 라우트, JSON, 명령, 규칙을 따르며, 코드(빌더 멤버, 패키지 이름)만 각 플랫폼에 맞는 이름을 씁니다.</p>
 <h2 id="why">연결을 쓰는 이유</h2>
 <ul>
-    <li><strong>한곳에서.</strong> 비밀번호는 여러 플러그인 폼에 흩어지지 않고 <a routerLink="/docs/secrets/overview">시크릿 볼트</a>의 한 목록에 있습니다.</li>
+    <li><strong>한곳에서.</strong> 비밀번호는 여러 플러그인 양식에 흩어지지 않고 <a routerLink="/docs/secrets/overview">시크릿 볼트</a>의 한 목록에 있습니다.</li>
     <li><strong>추측이 아니라 선택.</strong> 데이터베이스가 필요한 플러그인의 설정은 존재하는 데이터베이스를 고르는 선택 상자이며, 각 항목 옆에 마지막 테스트 결과가 표시됩니다.</li>
     <li><strong>기본값.</strong> 연결 종류마다 기본값이 하나 있습니다. 나중에 설치하는 플러그인은 연결 설정을 비워 두면 이 기본값을 씁니다.</li>
     <li><strong>같은 것을 여러 개.</strong> 데이터 탐색기 소스 여러 개, 리포트 데이터베이스 여러 개, 읽기 쓰기 사용자와 나란히 둔 읽기 전용 사용자. 각각이 자기 이름을 가진 연결입니다.</li>
@@ -19,7 +19,7 @@
         <tr><td><strong>이름</strong></td><td>문자, 숫자, <code ngNonBindable>_</code>, <code ngNonBindable>.</code>, <code ngNonBindable>-</code>을 쓸 수 있고, 최대 64자이며, 문자나 숫자로 시작합니다. 모든 유형을 통틀어 고유합니다. 설정과 데이터 소스가 이름으로 참조하므로 나중에 <strong>바꿀 수 없습니다</strong>. <code ngNonBindable>none</code>과 <code ngNonBindable>default</code>는 쓸 수 없습니다.</td></tr>
         <tr><td><strong>유형</strong></td><td>무엇에 연결하는가: <code ngNonBindable>postgres</code>, <code ngNonBindable>mysql</code>, <code ngNonBindable>mssql</code>, <code ngNonBindable>sqlite</code>, <code ngNonBindable>mongodb</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>elasticsearch</code>, <code ngNonBindable>rabbitmq</code>. 플러그인이 유형을 더 추가할 수 있습니다.</td></tr>
         <tr><td><strong>종류</strong></td><td>유형이 속한 계열: <code ngNonBindable>sql</code>(PostgreSQL, MySQL, SQL Server, SQLite), <code ngNonBindable>mongodb</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>elasticsearch</code>, <code ngNonBindable>rabbitmq</code>. 종류마다 기본값이 하나 있으며, 설정은 종류를 요청합니다("SQL 연결").</td></tr>
-        <tr><td><strong>필드</strong></td><td>유형의 폼: 호스트, 포트, 데이터베이스, 사용자 이름, 비밀번호, SSL 등. 비밀번호와 API 키는 <strong>비밀 필드</strong>입니다. 볼트에 <code ngNonBindable>connection:&lt;name&gt;:&lt;field&gt;</code>라는 이름의 관리되는 시크릿으로 저장되며, 서버의 어떤 응답에도 담기지 않습니다.</td></tr>
+        <tr><td><strong>필드</strong></td><td>유형의 양식: 호스트, 포트, 데이터베이스, 사용자 이름, 비밀번호, SSL 등. 비밀번호와 API 키는 <strong>비밀 필드</strong>입니다. 볼트에 <code ngNonBindable>connection:&lt;name&gt;:&lt;field&gt;</code>라는 이름의 관리되는 시크릿으로 저장되며, 서버의 어떤 응답에도 담기지 않습니다.</td></tr>
         <tr><td><strong>출처</strong></td><td><code ngNonBindable>stored</code>(Console, 터미널, API에서 만든 것), <code ngNonBindable>code</code>(서버 코드가 선언한 것), <code ngNonBindable>plugin</code>(플러그인이 등록한 것). 뒤의 두 가지는 목록에 나오고 테스트할 수 있지만, Console에서 편집하거나 삭제할 수 없습니다.</td></tr>
     </tbody>
 </table>
@@ -39,7 +39,7 @@
         <tr><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>rabbitmq</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (5672), <code ngNonBindable>vhost</code> (<code ngNonBindable>/</code>), <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>tls</code>, <code ngNonBindable>connectionString</code>*</td></tr>
     </tbody>
 </table>
-<p>유형에 <code ngNonBindable>connectionString</code> 필드가 있으면 그것은 <strong>덮어쓰기</strong>입니다. 값이 설정되면 다른 필드는 필수가 아니며 무시되고, 문자열이 쓰인 그대로 드라이버에 전달됩니다. 폼이 다루지 않는 옵션을 위한 것입니다. 여기에 <code ngNonBindable>user:password&#64;</code>가 들어 있는 URL을 붙여넣으면 저장할 때 분리됩니다. 사용자 이름과 비밀번호가 각자의 필드로 옮겨지므로 자격 증명이 일반 필드에 남는 일은 없습니다.</p>
+<p>유형에 <code ngNonBindable>connectionString</code> 필드가 있으면 그것은 <strong>덮어쓰기</strong>입니다. 값이 설정되면 다른 필드는 필수가 아니며 무시되고, 문자열이 쓰인 그대로 드라이버에 전달됩니다. 양식이 다루지 않는 옵션을 위한 것입니다. 여기에 <code ngNonBindable>user:password&#64;</code>가 들어 있는 URL을 붙여넣으면 저장할 때 분리됩니다. 사용자 이름과 비밀번호가 각자의 필드로 옮겨지므로 자격 증명이 일반 필드에 남는 일은 없습니다.</p>
 <h2 id="where">관리하는 곳</h2>
 <ul>
     <li><strong>Console:</strong> <strong>시스템</strong> 페이지의 <strong>연결</strong> 탭(보려면 <code ngNonBindable>connections:read</code>, 바꾸려면 <code ngNonBindable>connections:write</code>가 필요합니다). <a routerLink="/docs/connections/add-and-use">연결 추가 및 사용</a>을 참고하세요.</li>
@@ -49,7 +49,7 @@
 </ul>
 <h2 id="next">다음 페이지</h2>
 <ul>
-    <li><a routerLink="/docs/connections/add-and-use">연결 추가 및 사용</a>: 대화상자, 테스트, 기본값과 없음, 삭제.</li>
+    <li><a routerLink="/docs/connections/add-and-use">연결 추가 및 사용</a>: 대화 상자, 테스트, 기본값과 없음, 삭제.</li>
     <li><a routerLink="/docs/connections/upgrade">업그레이드 시 동작</a>: 플러그인이 각자 연결 문자열을 이미 가지고 있던 서버.</li>
     <li><a routerLink="/docs/connections/data-sources">데이터 탐색기 소스</a>: 연결 하나에 소스 여러 개, 서버가 실행되는 동안 추가.</li>
     <li><a routerLink="/docs/connections/for-plugin-authors">플러그인 작성자용</a>: <code ngNonBindable>connection</code> 설정, 유형, 테스터, 소스 유형.</li>

@@ -16,8 +16,7 @@
 
 <h2 id="try-it">用 Docker 试一试</h2>
 <p>
-    Node 服务器带有一个演示，已经挂载了 Console、users 插件和许多其他插件，你可以先看看，再去改自己的服务器。它在服务器的仓库中运行：
-    已发布的镜像 <code>ghcr.io/qodalis-solutions/server-node</code> 运行的是独立服务器，不带 Console。
+    Node 服务器带有一个演示，已经挂载了 Console、users 插件和许多其他插件，你可以先看看，再去改自己的服务器。它在服务器的仓库中运行：已发布的镜像 <code>ghcr.io/qodalis-solutions/server-node</code> 运行的是独立服务器，不带 Console。
 </p>
 <ol>
     <li>
@@ -37,8 +36,7 @@ docker compose up --build</code></pre>
 
 <h2 id="add-plugins">把 Console 添加到你自己的服务器</h2>
 <p>
-    Console 由两个插件组成。<strong>admin</strong> 插件负责提供 Console。<strong>users</strong> 插件为它提供账户、用户组和权限；
-    没有它时，admin 插件只有一个自己的账户，在它的选项中设置。先构建 users 插件，再把它交给 admin 插件（Node 中用 <code ngNonBindable>setAuthProvider(users.serverAuth)</code>，Python 中用 <code ngNonBindable>set_users_plugin</code>）；.NET 会自动把两者连起来。
+    Console 由两个插件组成。<strong>admin</strong> 插件负责提供 Console。<strong>users</strong> 插件为它提供账户、用户组和权限；没有它时，admin 插件只有一个自己的账户，在它的选项中设置。先构建 users 插件，再把它交给 admin 插件（Node 中用 <code ngNonBindable>setAuthProvider(users.serverAuth)</code>，Python 中用 <code ngNonBindable>set_users_plugin</code>）；.NET 会自动把两者连起来。
 </p>
 <div class="code-block">
     <span class="code-label">Node</span>
@@ -119,23 +117,19 @@ result.mount_plugin(admin_plugin)
     <figcaption>当旧密码由管理员设置时，Console 会要求设置新密码</figcaption>
 </figure>
 <p>
-    你会看到：<strong>概览</strong>显示服务器的健康状态（运行时间、已注册的处理器、连接数，以及内存和 CPU 随时间的变化）和一份<em>需要关注</em>列表。
-    侧边栏列出你可以打开的页面。只装了这两个插件的新服务器页面不多；之后每添加一个插件，就会多出它自己的页面。
+    你会看到：<strong>概览</strong>显示服务器的健康状态（运行时间、已注册的处理器、连接数，以及内存和 CPU 随时间的变化）和一份<em>需要关注</em>列表。侧边栏列出你可以打开的页面。只装了这两个插件的新服务器页面不多；之后每添加一个插件，就会多出它自己的页面。
 </p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/overview.webp" alt="Console 的“概览”页：运行时间、已注册的处理器、连接、活动作业和数据库卡片，以及服务器信息和资源图表" loading="lazy" />
     <figcaption>装有 users、jobs 和 databases 插件的 Node 服务器的“概览”页</figcaption>
 </figure>
 <p>
-    在其他设备能访问服务器之前，先修改 <code ngNonBindable>root</code> 的密码：打开侧边栏底部的账户菜单，选择<strong>账户</strong>。
-    如果由你自己的应用负责用户登录，Console 就没有密码表单：它会把人引到你的登录页面，并接收你传回的令牌
-    （<code ngNonBindable>#token=</code>）。详见<a routerLink="/docs/using/sign-in-and-security">登录与安全</a>。
+    在其他设备能访问服务器之前，先修改 <code ngNonBindable>root</code> 的密码：打开侧边栏底部的账户菜单，选择<strong>账户</strong>。如果由你自己的应用负责用户登录，Console 就没有密码表单：它会把人引到你的登录页面，并接收你传回的令牌（<code ngNonBindable>#token=</code>）。详见<a routerLink="/docs/using/sign-in-and-security">登录与安全</a>。
 </p>
 
 <h2 id="add-pages">添加你的第一个插件页面</h2>
 <p>
-    页面随拥有其 API 的服务器插件一起提供。添加 jobs 插件，就会出现<strong>作业</strong>页面。
-    不需要再安装别的东西：页面的文件就在插件的包里。
+    页面随拥有其 API 的服务器插件一起提供。添加 jobs 插件，就会出现<strong>作业</strong>页面。不需要再安装别的东西：页面的文件就在插件的包里。
 </p>
 <ol>
     <li>
@@ -161,8 +155,7 @@ await jobs.scheduler.start();</code></pre>
     <li>打开它，你会看到这个作业及其计划，首次运行后还会看到它的历史。</li>
 </ol>
 <p>
-    每个插件都是如此。<a routerLink="/docs/console">Console 导览</a>列出了各个页面以及它们需要的插件。
-    如果想不改代码就获得插件，请使用<a routerLink="/docs/using/plugins">“插件”页面和 Plugin store</a>。
+    每个插件都是如此。<a routerLink="/docs/console">Console 导览</a>列出了各个页面以及它们需要的插件。如果想不改代码就获得插件，请使用<a routerLink="/docs/using/plugins">“插件”页面和 插件商店</a>。
 </p>
 
 <h2 id="troubleshooting">出问题时</h2>
@@ -202,7 +195,7 @@ await jobs.scheduler.start();</code></pre>
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">插件与 Plugin store</span>
+        <span class="next-step-title">插件与 插件商店</span>
     </a>
     <a class="next-step-card" routerLink="/docs/extensions">
         <span class="next-step-icon" aria-hidden="true">&#9998;</span>

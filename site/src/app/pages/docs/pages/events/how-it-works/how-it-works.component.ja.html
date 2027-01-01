@@ -4,15 +4,15 @@
 <p>別個のキュー製品は、あえて<strong>用意していません</strong>。永続トランスポート上の<em>コンシューマーグループ</em>がキューです。詳しくは<a routerLink="/docs/events/queues">グループがキュー</a>をご覧ください。</p>
 <h2 id="path">イベントの経路</h2>
 <figure class="diagram">
-    <div class="diagram-scroll" tabindex="0" role="group" aria-label="発行からすべての受信者までのイベントの経路（画面が狭いと横にスクロールします）">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="発行からすべての対象者までのイベントの経路（画面が狭いと横にスクロールします）">
         <svg viewBox="0 0 740 440" role="img" aria-labelledby="ev-path-t ev-path-d" style="min-width: 640px">
-            <title id="ev-path-t">発行からすべての受信者までのイベントの経路</title>
+            <title id="ev-path-t">発行からすべての対象者までのイベントの経路</title>
             <desc id="ev-path-d">発行元がイベントをバスへ送ります。バスはイベントを検査し、このコピーのブロードキャスト購読者、イベントソケット、履歴、そしてトランスポートへ渡します。トランスポートは、各コンシューマーグループのハンドラーひとつと、ほかのコピーへ渡します。ほかのコピーのバスも同じことを行います。</desc>
             <defs><marker id="ev-path-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="150" width="150" height="150" rx="6" class="dg-box "/>
             <text x="75" y="178.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">発行元</tspan><tspan x="75" dy="17" class="dg-s">サーバーのコア</tspan><tspan x="75" dy="17" class="dg-s">プラグイン</tspan><tspan x="75" dy="17" class="dg-s">フローのステップ、ジョブ</tspan><tspan x="75" dy="17" class="dg-s">events publish</tspan><tspan x="75" dy="17" class="dg-s">POST /events/publish</tspan><tspan x="75" dy="17" class="dg-s">アウトボックスのリレー</tspan></text>
             <rect x="205" y="175" width="130" height="100" rx="6" class="dg-box dg-key"/>
-            <text x="270" y="205.5" text-anchor="middle"><tspan x="270" dy="0" class="dg-b">イベントバス</tspan><tspan x="270" dy="16" class="dg-s">型、サイズ、発行権限、</tspan><tspan x="270" dy="16" class="dg-s">16 ホップの上限を</tspan><tspan x="270" dy="16" class="dg-s">検査</tspan></text>
+            <text x="270" y="205.5" text-anchor="middle"><tspan x="270" dy="0" class="dg-b">イベントバス</tspan><tspan x="270" dy="16" class="dg-s">種類、サイズ、発行権限、</tspan><tspan x="270" dy="16" class="dg-s">16 ホップの上限を</tspan><tspan x="270" dy="16" class="dg-s">検査</tspan></text>
             <path d="M150,225 L203,225" class="dg-line  " marker-end="url(#ev-path-a)"/>
             <rect x="440" y="0" width="300" height="56" rx="6" class="dg-box "/>
             <text x="590" y="24.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-b">ブロードキャスト購読者</tspan><tspan x="590" dy="16" class="dg-s">すべてのイベント、このコピーのみ</tspan></text>
@@ -44,8 +44,8 @@
     <figcaption>イベントの経路。トランスポートより左は、発行したコピーで起きます。ほかのコピーは同じ右側を実行します。</figcaption>
 </figure>
 <ol>
-    <li><strong>発行。</strong>サーバー、プラグイン、フローのステップ、ジョブ、<code ngNonBindable>events publish</code>、<code ngNonBindable>POST /api/v1/qd/events/publish</code>、アウトボックスのリレーのいずれかが、イベントをバスへ渡します。発行時に未来の時刻を指定することもできます。その場合、イベントはまずスケジュールストアで待ち、後で解放されるときは、<em>そのとき</em>の型が持つ対象者で届きます（<a routerLink="/docs/events/queues" fragment="delay">遅延イベント</a>）。<em>ローカル</em>として発行されたイベント（ログ行など）はこのプロセスの中にとどまり、トラフィックとして数えられません。</li>
-    <li><strong>バスが検査します。</strong><code ngNonBindable>type</code> は最大 200 文字、<code ngNonBindable>data</code> は最大 256 KB、発行元にその型を発行する権限があること、チェーンの長さが最大 16 イベントであることを確かめます。<code ngNonBindable>publish</code> は例外を投げません。拒否されたイベントはログに記録され、サービス <code ngNonBindable>events</code> が失敗として報告されます（ルート、コマンド、<code ngNonBindable>publish_event</code> ステップは、拒否を呼び出し元に知らせる検査つきの発行を使います）。</li>
+    <li><strong>発行。</strong>サーバー、プラグイン、フローのステップ、ジョブ、<code ngNonBindable>events publish</code>、<code ngNonBindable>POST /api/v1/qd/events/publish</code>、アウトボックスのリレーのいずれかが、イベントをバスへ渡します。発行時に未来の時刻を指定することもできます。その場合、イベントはまずスケジュールストアで待ち、後で解放されるときは、<em>そのとき</em>の種類が持つ対象者で届きます（<a routerLink="/docs/events/queues" fragment="delay">遅延イベント</a>）。<em>ローカル</em>として発行されたイベント（ログ行など）はこのプロセスの中にとどまり、トラフィックとして数えられません。</li>
+    <li><strong>バスが検査します。</strong><code ngNonBindable>type</code> は最大 200 文字、<code ngNonBindable>data</code> は最大 256 KB、発行元にその種類を発行する権限があること、チェーンの長さが最大 16 イベントであることを確かめます。<code ngNonBindable>publish</code> は例外を投げません。拒否されたイベントはログに記録され、サービス <code ngNonBindable>events</code> が失敗として報告されます（ルート、コマンド、<code ngNonBindable>publish_event</code> ステップは、拒否を呼び出し元に知らせる検査つきの発行を使います）。</li>
     <li><strong>このコピーはすぐに反応します。</strong>ブロードキャスト購読者が実行され、ソケットは権限のある人にイベントを送り、履歴がイベントを保持します。履歴には、このコピーが見た直近 1,000 件のイベントがメモリ上に保たれます。</li>
     <li><strong>トランスポートが残りへ運びます。</strong>各コンシューマーグループのハンドラー 1 つと、ほかのコピーへイベントを渡します。ほかのコピーのバスは、自分の購読者とソケットのために、手順 3 と 4 をもう一度行います。</li>
 </ol>
@@ -91,7 +91,7 @@
     </thead>
     <tbody>
         <tr><td>イベントを受け取るもの</td><td>すべてのコピー</td><td>1 つのコピーのハンドラー 1 つ</td></tr>
-        <tr><td>失敗したとき</td><td>ログに記録され、リトライされず、発行元を止めない</td><td>リトライされ、その後デッドレターになる（<a routerLink="/docs/events/queues" fragment="life">配信の一生</a>）</td></tr>
+        <tr><td>失敗したとき</td><td>ログに記録され、再試行されず、発行元を止めない</td><td>再試行され、その後デッドレターになる（<a routerLink="/docs/events/queues" fragment="life">配信の一生</a>）</td></tr>
         <tr><td>バックログ</td><td>なし</td><td>保留中、処理中、デッドの件数を確認でき、一時停止やパージもできる</td></tr>
         <tr><td>向いている用途</td><td>このコピー自身のビューやキャッシュを最新に保つ</td><td>1 回だけ行う本来の処理: 送信、書き込み、呼び出し</td></tr>
     </tbody>
@@ -102,9 +102,9 @@
         <tr><th>トランスポート</th><th>コピー同士が見える</th><th>再起動後も残るもの</th></tr>
     </thead>
     <tbody>
-        <tr><td>メモリ（デフォルト）</td><td>いいえ（1 プロセス）</td><td>何も残らない: イベント、リトライ、デッドレター、一時停止、遅延イベントは失われる</td></tr>
-        <tr><td>データベース</td><td>はい</td><td>リトライ、デッドレター、一時停止、遅延イベント</td></tr>
-        <tr><td>RabbitMQ</td><td>yes</td><td>リトライ、デッドレター、一時停止（一時停止はブローカー内のマーカーキュー）。遅延イベントにはデータベースが必要（設定 <code ngNonBindable>scheduleDatabase</code>）</td></tr>
+        <tr><td>メモリ（既定）</td><td>いいえ（1 プロセス）</td><td>何も残らない: イベント、再試行、デッドレター、一時停止、遅延イベントは失われる</td></tr>
+        <tr><td>データベース</td><td>はい</td><td>再試行、デッドレター、一時停止、遅延イベント</td></tr>
+        <tr><td>RabbitMQ</td><td>yes</td><td>再試行、デッドレター、一時停止（一時停止はブローカー内のマーカーキュー）。遅延イベントにはデータベースが必要（設定 <code ngNonBindable>scheduleDatabase</code>）</td></tr>
     </tbody>
 </table>
 <p class="note"><strong>注意:</strong> メモリトランスポートでは、再起動するとすべてのグループのバックログ、デッドレター、遅延イベントが失われ、一時停止も忘れられます。一時停止中またはレート制限中のグループがそこで満杯（待機イベント 100,000 件）になっても、発行は失敗しません。新しいイベントを受け取れないのはそのグループだけで、サーバーは 1 分に 1 回警告をログに記録します。再計算できないものには、データベースか RabbitMQ のトランスポートを使ってください。詳細と、それぞれのコストは<a routerLink="/docs/events/transports">トランスポート</a>にあります。</p>
@@ -143,16 +143,16 @@
     <figcaption>システム購読者は、イベントに対するサーバー自身の反応です。どれもマップに「システム」の印つきで表示されます。</figcaption>
 </figure>
 <ul>
-    <li><strong>サインインキャッシュ。</strong>users プラグインは、セッションやトークンが誰のものかを <code ngNonBindable>principalCacheSeconds</code>（0〜60、デフォルト 10）秒のあいだ記憶します。ユーザー、グループ、トークン、セッションが変わると、そのエントリを忘れます。コピーが複数あり<em>メモリ</em>トランスポートを使っていると、ほかのコピーは、サインアウト済みのセッション、削除済みのトークン、取り消された権限を、最大でその時間だけ有効なものとして扱い続けます。</li>
+    <li><strong>サインインキャッシュ。</strong>users プラグインは、セッションやトークンが誰のものかを <code ngNonBindable>principalCacheSeconds</code>（0〜60、既定 10）秒のあいだ記憶します。ユーザー、グループ、トークン、セッションが変わると、そのエントリを忘れます。コピーが複数あり<em>メモリ</em>トランスポートを使っていると、ほかのコピーは、サインアウト済みのセッション、削除済みのトークン、取り消された権限を、最大でその時間だけ有効なものとして扱い続けます。</li>
     <li><strong>ソケット。</strong>同じイベントを受けて、ソケットは各接続の持ち主をもう一度確認します。</li>
     <li><strong>Redis キャッシュストア。</strong>ハイブリッドストアは <code ngNonBindable>cache:invalidated</code> を通知し、ほかのコピーがメモリ上のエントリを捨てられるようにします。</li>
-    <li><strong>そのほか:</strong> カスタムイベント型（<code ngNonBindable>events:types-changed</code>）、再起動の通知、レポートのスケジュール、<code ngNonBindable>user:deleted</code> を受ける identity プラグイン。</li>
+    <li><strong>そのほか:</strong> カスタムイベントの種類（<code ngNonBindable>events:types-changed</code>）、再起動の通知、レポートのスケジュール、<code ngNonBindable>user:deleted</code> を受ける identity プラグイン。</li>
 </ul>
 <p>一覧に載らないのは、すべてのイベントをソケットへ配る単一の分配処理と、<code ngNonBindable>events tail</code> の短い購読だけです。</p>
 <h2 id="next">次に読むページ</h2>
 <ul>
     <li><a routerLink="/docs/events/subscribers">誰が何を購読するか</a>: マップ、一覧、プラグインが購読を説明する方法</li>
-    <li><a routerLink="/docs/events/monitoring">何が起きているかを見る</a>: 型ごと・購読者ごとの数値</li>
+    <li><a routerLink="/docs/events/monitoring">何が起きているかを見る</a>: 種類ごと・購読者ごとの数値</li>
     <li><a routerLink="/docs/events/queues">グループがキュー</a>: 遅延、レート、一時停止、パージ</li>
     <li><a routerLink="/docs/events/copies">複数のコピーで動かす</a></li>
     <li><a routerLink="/docs/events/overview">概要</a>: コードでの最初のイベント</li>

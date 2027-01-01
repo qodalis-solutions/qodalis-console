@@ -36,7 +36,7 @@
         <tr><td><code ngNonBindable>completedAt</code></td><td><code ngNonBindable>done</code> 상태에 들어간 시각, 또는 null</td></tr>
     </tbody>
 </table>
-<p>작업에는 <code ngNonBindable>source</code>와 <code ngNonBindable>sourceRef</code>도 있으며, 사람이 아닌 것이 만들었을 때 무엇이 만들었는지 알려 줍니다. 플로우가 만든 작업은 <code ngNonBindable>source: flows</code>를 가지며, <code ngNonBindable>tasks.create</code> 단계는 <code ngNonBindable>sourceRef</code>를 <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>로 설정하고, 단계가 실행하는 명령이나 도구는 실행 id를 설정합니다(<a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows와 작업</a> 참고). 요청 본문의 <code ngNonBindable>source</code>는 무시됩니다. 이 값들은 실행으로 가는 링크로 표시되며, 누가 작업을 보거나 바꿀 수 있는지를 결정하지는 않습니다.</p>
+<p>작업에는 <code ngNonBindable>source</code>와 <code ngNonBindable>sourceRef</code>도 있으며, 사람이 아닌 것이 만들었을 때 무엇이 만들었는지 알려 줍니다. 플로우가 만든 작업은 <code ngNonBindable>source: flows</code>를 가지며, <code ngNonBindable>tasks.create</code> 단계는 <code ngNonBindable>sourceRef</code>를 <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>로 설정하고, 단계가 실행하는 명령이나 도구는 실행 id를 설정합니다(<a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">플로우와 작업</a> 참고). 요청 본문의 <code ngNonBindable>source</code>는 무시됩니다. 이 값들은 실행으로 가는 링크로 표시되며, 누가 작업을 보거나 바꿀 수 있는지를 결정하지는 않습니다.</p>
 <p><strong>작업 삭제는 소프트 삭제입니다.</strong> 작업은 <code ngNonBindable>deletedTaskDays</code>(기본 30일) 동안 보관되었다가 매일 도는 정리 잡이 제거합니다.</p>
 <h3 id="comments">댓글, 멘션, 기록, 구독자</h3>
 <ul>
@@ -80,7 +80,7 @@
     <li>내 작업의 <code ngNonBindable>due</code> 종류는 오늘부터 3일 뒤까지 마감인, 나에게 할당된 모든 열린 작업이며 기한이 지난 것도 포함합니다.</li>
     <li><code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code> 등의 단어는 이 날짜에서 세고, 알림 잡은 이 시간대의 08:00에 실행됩니다.</li>
 </ul>
-<p><code ngNonBindable>GET /my-work/count</code>는 <code ngNonBindable>timeZone</code>과 <code ngNonBindable>today</code>를 응답하므로, 클라이언트는 서버가 세는 방식 그대로 날짜에 "오늘", "기한 초과" 같은 라벨을 붙일 수 있습니다.</p>
+<p><code ngNonBindable>GET /my-work/count</code>는 <code ngNonBindable>timeZone</code>과 <code ngNonBindable>today</code>를 응답하므로, 클라이언트는 서버가 세는 방식 그대로 날짜에 "오늘", "기한 초과" 같은 레이블을 붙일 수 있습니다.</p>
 <h2 id="status-names">상태 이름</h2>
 <p>필터, 명령, 도구에서 상태는 이름이나 id이며, 어디서나 같은 규칙으로 일치시킵니다. 대소문자는 무시하고, 공백, 대시, 밑줄은 같은 구분자로 보며(연속해도 하나로 셉니다), <code ngNonBindable>in-progress</code>, <code ngNonBindable>IN_PROGRESS</code>, <code ngNonBindable>in  progress</code>는 모두 "In progress"이지만 <code ngNonBindable>inprogress</code>는 아닙니다. 한 프로젝트에서도, 여러 프로젝트에 걸쳐서도(여러 프로젝트에 같은 이름이 있으면 모두 찾습니다), 메모리에서도 모든 데이터베이스에서도 동작합니다. id는 정확히 일치해야 합니다. <code ngNonBindable>GET /tasks?status=</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>todo ls --status</code>, <code ngNonBindable>todo move</code>가 모두 같게 동작합니다.</p>
 <h2 id="limits">제한</h2>
@@ -101,4 +101,4 @@
 </table>
 <p>제한을 넘는 값은 필드 이름과 함께 400 <code ngNonBindable>invalid_field</code>입니다. 하위 작업은 같은 프로젝트 안에서 한 단계까지만 가능합니다.</p>
 <h2 id="cache">캐시</h2>
-<p>보드와 목록은 서버 캐시를 10초 동안 거치며, 태그는 <code ngNonBindable>tasks:project:&lt;id&gt;</code>(여러 프로젝트에 걸친 목록은 <code ngNonBindable>tasks:lists</code>)이고, 키에는 요청한 계정이 포함됩니다. 플러그인 자신의 쓰기와 <code ngNonBindable>task:*</code> 이벤트가 이 캐시를 지웁니다. 사용자 디렉터리(이름, 그룹, 권한)는 서버 복사본마다 30초 동안 캐시를 거쳐 읽고 사용자나 그룹이 바뀌면 지워지므로, 작업 200개의 일괄 변경도 한 번만 읽습니다. <a routerLink="/docs/cache/overview">캐시</a>를 참고하세요. .NET 캐시 네임스페이스 <code ngNonBindable>tasks</code>는 비공개입니다. 캐시 페이지에는 키와 크기만 나열되고, 비공개 프로젝트의 제목이 들어 있는 캐시된 목록은 표시되지 않습니다.</p>
+<p>보드와 목록은 서버 캐시를 10초 동안 거치며, 태그는 <code ngNonBindable>tasks:project:&lt;id&gt;</code>(여러 프로젝트에 걸친 목록은 <code ngNonBindable>tasks:lists</code>)이고, 키에는 요청한 계정이 포함됩니다. 플러그인 자신의 쓰기와 <code ngNonBindable>task:*</code> 이벤트가 이 캐시를 지웁니다. 사용자 디렉터리(이름, 그룹, 권한)는 서버 사본마다 30초 동안 캐시를 거쳐 읽고 사용자나 그룹이 바뀌면 지워지므로, 작업 200개의 일괄 변경도 한 번만 읽습니다. <a routerLink="/docs/cache/overview">캐시</a>를 참고하세요. .NET 캐시 네임스페이스 <code ngNonBindable>tasks</code>는 비공개입니다. 캐시 페이지에는 키와 크기만 나열되고, 비공개 프로젝트의 제목이 들어 있는 캐시된 목록은 표시되지 않습니다.</p>

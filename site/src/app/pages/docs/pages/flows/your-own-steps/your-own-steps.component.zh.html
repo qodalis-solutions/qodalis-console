@@ -1,4 +1,4 @@
-<!-- source: 688748651f9177fc -->
+<!-- source: 2775e03bad267676 -->
 <h1>自定义步骤</h1>
 <p>内置步骤涵盖命令、HTTP 调用、事件、通知、等待和分支。当流程需要你自己的东西，比如调用内部系统或掷骰子时，你就添加一种<strong>步骤类型</strong>：一条小小的记录，说明这个步骤叫什么、接受哪些设置，以及运行到它时做什么。之后它会像其他步骤一样出现在构建器的面板和 YAML 中。</p>
 <h2 id="where-steps-come-from">步骤从哪里来</h2>
@@ -7,8 +7,8 @@
         <tr><th>来源</th><th>类型名称</th><th>用途</th></tr>
     </thead>
     <tbody>
-        <tr><td>内置</td><td><code ngNonBindable>trigger.*</code>、<code ngNonBindable>control.*</code>、<code ngNonBindable>action.*</code></td><td>Flows 插件自带的内容</td></tr>
-        <tr><td>插件</td><td><code ngNonBindable>&lt;pluginId&gt;.&lt;name&gt;</code></td><td>你从插件提供的步骤，不依赖 Flows 软件包。<code ngNonBindable>messaging.send</code> 和 <code ngNonBindable>jobs.trigger</code> 就是这样做出来的</td></tr>
+        <tr><td>内置</td><td><code ngNonBindable>trigger.*</code>、<code ngNonBindable>control.*</code>、<code ngNonBindable>action.*</code></td><td>flows 插件自带的内容</td></tr>
+        <tr><td>插件</td><td><code ngNonBindable>&lt;pluginId&gt;.&lt;name&gt;</code></td><td>你从插件提供的步骤，不依赖 flows 软件包。<code ngNonBindable>messaging.send</code> 和 <code ngNonBindable>jobs.trigger</code> 就是这样做出来的</td></tr>
         <tr><td>宿主</td><td><code ngNonBindable>&lt;prefix&gt;.&lt;name&gt;</code></td><td>你的应用自己的代码：构建器上的 <code ngNonBindable>addStep</code></td></tr>
         <tr><td>自定义动作</td><td><code ngNonBindable>custom.&lt;name&gt;</code></td><td>由人在 Console 中定义，不需要代码。见<a routerLink="/docs/flows/custom-actions">自定义动作</a></td></tr>
     </tbody>
@@ -62,7 +62,7 @@
 </table>
 <p>要让步骤失败，就抛出 <code ngNonBindable>new FlowStepError(code, message, output?)</code>。其他任何异常都会变成错误码 <code ngNonBindable>step_error</code>。可选的 <code ngNonBindable>output</code> 在错误分支上依然可读，就像 <code ngNonBindable>action.http</code> 的 HTTP 应答一样。错误码 <code ngNonBindable>config_error</code>、<code ngNonBindable>permission_denied</code> 和 <code ngNonBindable>step_unavailable</code> 永远不会重试；其他失败遵循步骤的 <code ngNonBindable>retry</code> 和 <code ngNonBindable>on_error</code>。</p>
 <h2 id="add-a-step-to-the-host">给宿主添加步骤</h2>
-<p>宿主在代码中用 Flows 构建器上的 <code ngNonBindable>addStep</code> 添加步骤。除保留前缀外，任何前缀都可以用。演示服务器使用 <code ngNonBindable>demo.</code>。</p>
+<p>宿主在代码中用流程构建器上的 <code ngNonBindable>addStep</code> 添加步骤。除保留前缀外，任何前缀都可以用。演示服务器使用 <code ngNonBindable>demo.</code>。</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
     <pre ngNonBindable><code>import &#123; FlowStepError, type FlowStepType &#125; from '&#64;qodalis/server-abstractions';
@@ -94,7 +94,6 @@ mountPlugin(
 </div>
 <p>在流程中写作 <code ngNonBindable>type: demo.roll_dice</code>，设置放在 <code ngNonBindable>with</code> 下面，下一个步骤读取 <code ngNonBindable>steps.&lt;id&gt;.output.value</code>。</p>
 <docs-flow-example file="roll-dice.flow.yaml"></docs-flow-example>
-<p class="docs-pending"><em>Python 和 .NET：正在从 Node 参考实现移植；这些代码片段按规范编写，尚未验证。</em></p>
 <div class="code-block">
     <span class="code-label">python Python</span>
     <pre ngNonBindable><code>class RollDice:
@@ -113,11 +112,11 @@ flows.add_step(RollDice())</code></pre>
 </div>
 <div class="code-block">
     <span class="code-label">csharp .NET</span>
-    <pre ngNonBindable><code>// a class that implements the step contract (type, title, ports, configSchema, execute)
-services.AddFlowStep&lt;RollDiceStep&gt;();   // constructed through DI</code></pre>
+    <pre ngNonBindable><code>// a FlowStepType (type, title, ports, configSchema, execute)
+cli.AddFlows(f =&gt; f.AddStep(rollDice));   // a step type of the host</code></pre>
 </div>
 <h2 id="ship-steps-from-a-plugin">从插件提供步骤</h2>
-<p>插件把自己的步骤作为插件服务 <code ngNonBindable>flows.steps:&lt;pluginId&gt;</code> 共享出来，可以是一个列表，也可以是返回列表的函数。插件只需要 abstractions 包，不需要 Flows 包。Flows 会在挂载时收集它们，并且在插件变化时（<code ngNonBindable>server:plugins-changed</code>）再收集一次，所以插件一安装，它的步骤就会出现。</p>
+<p>插件把自己的步骤作为插件服务 <code ngNonBindable>flows.steps:&lt;pluginId&gt;</code> 共享出来，可以是一个列表，也可以是返回列表的函数。插件只需要 abstractions 包，不需要 flows 包。流程会在挂载时收集它们，并且在插件变化时（<code ngNonBindable>server:plugins-changed</code>）再收集一次，所以插件一安装，它的步骤就会出现。</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
     <pre ngNonBindable><code>// in a plugin entry
@@ -129,9 +128,8 @@ mountPlugin(&#123; /* ... */ flowSteps: &#123; plugin: 'acme', steps: [shout] &#
 <ul>
     <li>每个类型都必须以插件的 id 开头：插件 <code ngNonBindable>acme</code> 可以共享 <code ngNonBindable>acme.shout</code>，但不能共享 <code ngNonBindable>other.shout</code>。名称错误会在挂载时报错，并指出是哪个插件。</li>
     <li>插件之后被移除时，它的步骤仍留在目录中，带有 <code ngNonBindable>available: false</code> 和原因（<em>the plugin acme is not installed</em>）。使用它们的流程仍然可读；发布这样的流程会以 <code ngNonBindable>unknown_type</code> 失败；正在进行的运行会使该步骤以 <code ngNonBindable>step_unavailable</code> 失败。</li>
-    <li>没有某个服务就无法工作的步骤（没有通知，没有作业插件），可以让 <code ngNonBindable>available</code> 返回 false，并在 <code ngNonBindable>unavailableReason</code> 中说明原因。</li>
+    <li>没有某个服务就无法工作的步骤（没有通知，没有 jobs 插件），可以让 <code ngNonBindable>available</code> 返回 false，并在 <code ngNonBindable>unavailableReason</code> 中说明原因。</li>
 </ul>
-<p class="docs-pending"><em>Python 和 .NET：正在从 Node 参考实现移植；这些代码片段按规范编写，尚未验证。</em></p>
 <div class="code-block">
     <span class="code-label">python Python</span>
     <pre ngNonBindable><code># a plugin shares its steps as the plugin service "flows.steps:acme"
@@ -143,7 +141,7 @@ context.services.set("flows.steps:acme", [Shout()])</code></pre>
 services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
 </div>
 <h2 id="plugin-extension-points">插件的扩展点</h2>
-<p>除了普通步骤，插件还可以让步骤<strong>等待事件</strong>，添加<strong>触发器类型</strong>，在校验流程时检查步骤的设置，为运行的数据和发布添加<strong>守卫</strong>，并让步骤所运行的命令和工具带上<strong>流程的身份</strong>。tasks 插件把这些全部用上了（<code ngNonBindable>tasks.wait</code>、<code ngNonBindable>trigger.task</code>，以及 <a routerLink="/docs/tasks/flows-and-tasks">Flows 与任务</a>中的规则）。每一项都是通用的：Flows 插件不点名任何插件，插件也只需要 abstractions 包。两种挂载顺序下都能工作，因为挂载了其他插件时，Flows 会再看一遍。下面的细节针对 Node；末尾的表格给出了 Python 和 .NET 上的名称。</p>
+<p>除了普通步骤，插件还可以让步骤<strong>等待事件</strong>，添加<strong>触发器类型</strong>，在校验流程时检查步骤的设置，为运行的数据和发布添加<strong>守卫</strong>，并让步骤所运行的命令和工具带上<strong>流程的身份</strong>。tasks 插件把这些全部用上了（<code ngNonBindable>tasks.wait</code>、<code ngNonBindable>trigger.task</code>，以及 <a routerLink="/docs/tasks/flows-and-tasks">流程与任务</a>中的规则）。每一项都是通用的：flows 插件不点名任何插件，插件也只需要 abstractions 包。两种挂载顺序下都能工作，因为挂载了其他插件时，流程会再看一遍。下面的细节针对 Node；末尾的表格给出了 Python 和 .NET 上的名称。</p>
 <h3 id="steps-that-wait-for-events">等待事件的步骤</h3>
 <p>步骤可以让它的运行停在事件上。设置 <code ngNonBindable>parksOnEvents: true</code>，在 <code ngNonBindable>execute</code> 中用 <code ngNonBindable>ctx.events</code> 注册等待，并在 <code ngNonBindable>resolveWait</code> 中判断每个事件。</p>
 <div class="code-block">
@@ -235,7 +233,7 @@ services.AddSingleton&lt;IFlowStepProvider, AcmeFlowSteps&gt;();</code></pre>
         <tr><th>Node</th><th>Python</th><th>.NET</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>parksOnEvents</code>, <code ngNonBindable>ctx.events.wait</code>, <code ngNonBindable>resolveWait</code></td><td><code ngNonBindable>parks_on_events=True</code>, <code ngNonBindable>events.wait(specs, until=..., data=...)</code>, <code ngNonBindable>resolve_wait(event, parked)</code></td><td><code ngNonBindable>ParksOnEvents = true</code>, <code ngNonBindable>Events.WaitAsync(specs, until, data)</code>, <code ngNonBindable>ResolveWait(event, parked)</code></td></tr>
+        <tr><td><code ngNonBindable>parksOnEvents</code>、<code ngNonBindable>ctx.events.wait</code>、<code ngNonBindable>resolveWait</code></td><td><code ngNonBindable>parks_on_events=True</code>、<code ngNonBindable>events.wait(specs, until=..., data=...)</code>、<code ngNonBindable>resolve_wait(event, parked)</code></td><td><code ngNonBindable>ParksOnEvents = true</code>、<code ngNonBindable>Events.WaitAsync(specs, until, data)</code>、<code ngNonBindable>ResolveWait(event, parked)</code></td></tr>
         <tr><td><code ngNonBindable>eventTrigger: &#123; events, maxHops, matches, accept &#125;</code></td><td><code ngNonBindable>event_trigger=FlowEventTriggerSpec(events=..., max_hops=..., matches=..., accept=...)</code></td><td><code ngNonBindable>EventTrigger = new FlowEventTriggerSpec &#123; Events, MaxHops, Matches?, Accept &#125;</code>；<code ngNonBindable>Accept</code> 返回 <code ngNonBindable>FlowTriggerStart(input)</code> 或 <code ngNonBindable>null</code></td></tr>
         <tr><td><code ngNonBindable>checkConfig</code></td><td><code ngNonBindable>check_config</code></td><td><code ngNonBindable>CheckConfig</code></td></tr>
         <tr><td>服务 <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>：<code ngNonBindable>canSeeRunData</code>、<code ngNonBindable>restrictsRunData</code>、<code ngNonBindable>canPublish</code>、<code ngNonBindable>validate</code></td><td>带 <code ngNonBindable>FlowGuards</code> 的服务 <code ngNonBindable>flows.guards:&lt;pluginId&gt;</code>：<code ngNonBindable>can_see_run_data</code>、<code ngNonBindable>restricts_run_data</code>、<code ngNonBindable>can_publish</code>、<code ngNonBindable>validate</code></td><td>在 DI 中注册的 <code ngNonBindable>IFlowGuards</code>：<code ngNonBindable>CanSeeRunDataAsync</code>、<code ngNonBindable>RestrictsRunDataAsync</code>、<code ngNonBindable>CanPublishAsync</code>、<code ngNonBindable>ValidateAsync</code></td></tr>

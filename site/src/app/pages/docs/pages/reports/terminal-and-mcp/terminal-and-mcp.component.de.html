@@ -1,4 +1,4 @@
-<!-- source: 51ba0ad2323c5097 -->
+<!-- source: 3266c9aeb88551cb -->
 <h1>Terminal und MCP</h1>
 <p>Berichte werden von einem <strong>Server-Befehl</strong> bereitgestellt, <code ngNonBindable>reports</code>, den das Plugin registriert. Er funktioniert im Web-Terminal jedes Clients (der Seite „Terminal“ der Console, der Web-CLI, der Mobile-App) und braucht kein web-cli-Paket. Alles, was der Builder der Console kann, lässt sich auch mit Befehlen erledigen, und dieselben Tools stehen KI-Clients über MCP zur Verfügung.</p>
 <h2 id="reading">Lesen</h2>
@@ -11,9 +11,9 @@
         <tr><td><code ngNonBindable>reports show &lt;id&gt; [--json]</code></td><td>Parameter, Datasets und Blöcke</td></tr>
         <tr><td><code ngNonBindable>reports run &lt;id&gt; [--param key=value]... [--tz &lt;zone&gt;] [--json]</code></td><td>führt ihn aus: Kennzahlen, Tabellen und Diagramme (Output v2; Diagramme als Diagrammausgabe des Terminals, Tabellen seitenweise)</td></tr>
         <tr><td><code ngNonBindable>reports export &lt;id&gt; --format &lt;f&gt; [--param ...] [--dataset &lt;id&gt;] [--block &lt;id&gt;]</code></td><td>antwortet mit einem signierten Download-Link zur Datei; das Web-Terminal öffnet ihn</td></tr>
-        <tr><td><code ngNonBindable>reports runs &lt;id&gt;</code></td><td>der Laufverlauf</td></tr>
+        <tr><td><code ngNonBindable>reports runs &lt;id&gt;</code></td><td>der Ausführungsverlauf</td></tr>
         <tr><td><code ngNonBindable>reports schedules &lt;id&gt;</code></td><td>die Zeitpläne und ihr letzter Status</td></tr>
-        <tr><td><code ngNonBindable>reports schedules run &lt;schedule-id&gt;</code> or <code ngNonBindable>reports schedule run &lt;report-id&gt; &lt;schedule-id&gt;</code></td><td>führt einen Zeitplan sofort aus</td></tr>
+        <tr><td><code ngNonBindable>reports schedules run &lt;schedule-id&gt;</code> oder <code ngNonBindable>reports schedule run &lt;report-id&gt; &lt;schedule-id&gt;</code></td><td>führt einen Zeitplan sofort aus</td></tr>
     </tbody>
 </table>
 <p><code ngNonBindable>--param</code> lässt sich wiederholen, und ein Datumsbereich nimmt eine Voreinstellung oder den Text <code ngNonBindable>from..to</code>:</p>
@@ -31,10 +31,8 @@ reports export sales --format csv --dataset daily</code></pre>
 <ol>
     <li><strong>Details</strong>: ID, Titel, Kategorie (eine vorhandene oder eine neue), Beschreibung und die erforderliche Berechtigung (eine Auswahl aus dem Berechtigungskatalog des Servers; ein Name außerhalb davon nur über <code ngNonBindable>--required-permission</code>).</li>
     <li><strong>Parameter</strong>: so viele, wie du willst (<code ngNonBindable>key</code>, Typ, Standardwert; Optionen für <code ngNonBindable>enum</code> und <code ngNonBindable>multiEnum</code>).</li>
-    <li><strong>Datasets</strong>: eines oder mehrere. Wähle den Anbieter, dann die Quelle (nach Anbieter gruppiert), dann das, was die Quelle erlaubt: - <strong>visuell</strong>: eine Tabelle aus dem Schema, die Spalten, pro Spalte ein Aggregat oder einen Bucket, Bedingungen als <code ngNonBindable>column op value</code> oder <code ngNonBindable>column op &#64;param</code>, Sortierung und Limit; - <strong>Abfrage</strong>: eine Zeile oder mehrere Zeilen, beendet durch eine leere Zeile (oder <code ngNonBindable>--query-file &lt;path&gt;</code> aus dem Dateispeicher des Servers); - bei einer Code-Quelle nichts davon.</li>
-</ol>
-<p>   Nach jedem Dataset zeigt er die ersten 10 Zeilen (<code ngNonBindable>--no-preview</code> überspringt das).</p>
-<ol>
+    <li><strong>Datasets</strong>: eines oder mehrere. Wähle den Anbieter, dann die Quelle (nach Anbieter gruppiert), dann das, was die Quelle erlaubt:<ul><li><strong>visuell</strong>: eine Tabelle aus dem Schema, die Spalten, pro Spalte ein Aggregat oder einen Bucket, Bedingungen als <code ngNonBindable>column op value</code> oder <code ngNonBindable>column op &#64;param</code>, Sortierung und Limit.</li><li><strong>Abfrage</strong>: eine Zeile oder mehrere Zeilen, beendet durch eine leere Zeile (oder <code ngNonBindable>--query-file &lt;path&gt;</code> aus dem Dateispeicher des Servers).</li><li>Bei einer Code-Quelle nichts davon.</li></ul>
+<p>Nach jedem Dataset zeigt er die ersten 10 Zeilen (<code ngNonBindable>--no-preview</code> überspringt das).</p></li>
     <li><strong>Blöcke</strong>: aus den Datasets vorgeschlagen (je eine Tabelle, ein Linien- oder Balkendiagramm, wenn es eine Datums- oder Kategoriespalte und eine Zahl gibt, eine Kennzahl für einen einzelnen Wert). Übernimm, bearbeite, ersetze oder überspringe jeden.</li>
     <li><strong>Zusammenfassung</strong> und eine Bestätigung, dann speichert er und gibt die ID und <code ngNonBindable>reports run &lt;id&gt;</code> aus.</li>
 </ol>
@@ -119,8 +117,8 @@ reports datasets rm sales raw</code></pre>
         <tr><td><code ngNonBindable>reports import --url &lt;https url&gt;</code></td><td>lädt eine (nur https; kein localhost und keine privaten Adressen; 15 Sekunden; höchstens 1 MB)</td></tr>
         <tr><td><code ngNonBindable>reports import --file &lt;path&gt;</code></td><td>liest sie aus dem Dateispeicher des Servers (.NET; ohne das Plugin „filesystem“ abgelehnt)</td></tr>
         <tr><td><code ngNonBindable>reports duplicate &lt;id&gt; [--id &lt;new&gt;] [--title &lt;t&gt;]</code></td><td>eine Kopie als UI-Bericht (auch für Code-Berichte)</td></tr>
-        <tr><td><code ngNonBindable>reports rm &lt;id&gt; [--yes]</code></td><td>löscht einen UI-Bericht mit seinen Läufen und Zeitplänen (fragt vorher nach)</td></tr>
-        <tr><td><code ngNonBindable>reports preview &lt;id&gt; [--param ...] [--tz ...]</code></td><td>führt die aktuelle Definition aus, ohne den Lauf zu speichern</td></tr>
+        <tr><td><code ngNonBindable>reports rm &lt;id&gt; [--yes]</code></td><td>löscht einen UI-Bericht mit seinen Ausführungen und Zeitplänen (fragt vorher nach)</td></tr>
+        <tr><td><code ngNonBindable>reports preview &lt;id&gt; [--param ...] [--tz ...]</code></td><td>führt die aktuelle Definition aus, ohne die Ausführung zu speichern</td></tr>
     </tbody>
 </table>
 <p><code ngNonBindable>reports import</code> nimmt <code ngNonBindable>--overwrite</code>, um einen vorhandenen Bericht zu ersetzen. <strong>Ein Bericht als Datei in deinem Repository</strong>: <code ngNonBindable>reports definition sales &gt; sales.json</code> in einem Terminal, das speichern kann, committe die Datei, und führe auf einem anderen Server <code ngNonBindable>reports import --url https://raw.githubusercontent.com/.../sales.json --overwrite</code> (oder <em>JSON importieren</em> der Console) aus.</p>

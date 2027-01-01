@@ -35,14 +35,14 @@
     <li><strong>テーマを適用</strong>を選びます。何も公開されず、ページ、メニュー、フォーム、ファイルはそのままです。新しい見た目は、次の公開で反映されます。Console には<strong>元に戻す</strong>が表示されます。</li>
 </ol>
 <p>
-    テーマの用意されたページとセクションだけをサイトに追加することもできます (空いているアドレスで、下書きとして追加されます)。また、新しいサイトのダイアログで、テーマから新しいサイトを始めることもできます。ターミナルでは:
+    テーマの用意されたページとセクションだけをサイトに追加することもできます（空いているアドレスで、下書きとして追加されます）。また、新しいサイトのダイアログで、テーマから新しいサイトを始めることもできます。ターミナルでは:
     <code ngNonBindable>site themes apply</code>, <code ngNonBindable>site themes add</code> and <code ngNonBindable>site themes preview</code>.
 </p>
 
 <h2 id="more-themes">テーマをさらにインストールする</h2>
 <p><code ngNonBindable>site:themes</code> が必要です。</p>
 <ul>
-    <li><strong>Plugin store から。</strong> テーマ画面の<em>ストア</em>タブに、テーマが一覧表示され、インストールと新しいバージョンへの更新ができます。インストールの前に、ストアがそのテーマのスクリプトを審査したかどうかが表示されます。</li>
+    <li><strong>プラグインストアから。</strong> テーマ画面の<em>ストア</em>タブに、テーマが一覧表示され、インストールと新しいバージョンへの更新ができます。インストールの前に、ストアがそのテーマのスクリプトを審査したかどうかが表示されます。</li>
     <li><strong>zip から。</strong> テーマのパッケージをアップロードします。サーバーが先に検査し、問題があれば知らせます。パッケージは、圧縮後で 20 MB、400 ファイルまでです。</li>
     <li><strong>自分のサイトから。</strong> サイトをテーマとしてエクスポートできます。含めるページとセクションを選び、名前、バージョン、作者を付けると、サーバーにインストールされます。</li>
 </ul>
@@ -53,14 +53,14 @@
     ほとんどのテーマはスタイルだけですが、テーマがスクリプトを含むこともあります。テーマのスクリプトが、公開されたページでサンドボックスなしで実行されるのは、次のいずれかの場合です。
 </p>
 <ul>
-    <li>テーマがプラグインに付属している (上の 10 種類)。付属のテーマは常に信頼されます。</li>
-    <li>管理者がテーマ画面でそのテーマを<strong>信頼</strong>した (Console には、誰が信頼したかと、信頼が適用されるバージョンが正確に表示されます)。</li>
-    <li>テーマが Plugin store のもので、モデレーターがそのバージョンを承認した。スクリプトを含むストアのテーマは、どのバージョンもこの承認が必要で、Qodalis Solutions が公開するものも例外ではありません。</li>
+    <li>テーマがプラグインに付属している（上の 10 種類）。付属のテーマは常に信頼されます。</li>
+    <li>管理者がテーマ画面でそのテーマを<strong>信頼</strong>した（Console には、誰が信頼したかと、信頼が適用されるバージョンが正確に表示されます）。</li>
+    <li>テーマがプラグインストアのもので、モデレーターがそのバージョンを承認した。スクリプトを含むストアのテーマは、どのバージョンもこの承認が必要で、Qodalis Solutions が公開するものも例外ではありません。</li>
 </ul>
 <p>
     それ以外の場合、テーマはインストールされ、そのスクリプトはサンドボックス内で実行されます。サイト自身のスクリプトもあるページでは、まったく実行されません。
     サーバーの設定 <code ngNonBindable>themeScripts</code> がポリシーを決めます。
-    <code ngNonBindable>allow</code> (既定)、<code ngNonBindable>official</code>、<code ngNonBindable>deny</code> のいずれかで、スクリプトが許可されないときは、スクリプトなしでページがビルドされます。
+    <code ngNonBindable>allow</code> （既定）、<code ngNonBindable>official</code>、<code ngNonBindable>deny</code> のいずれかで、スクリプトが許可されないときは、スクリプトなしでページがビルドされます。
     サイトと Console が同じアドレスで応答していると、サイトのスクリプトが管理者として操作できてしまいます。
     <a routerLink="/docs/site/addresses" fragment="isolate-host">サイトのアドレスから Console を切り離す</a>を参照してください。
 </p>
@@ -70,7 +70,7 @@
 
 <h2 id="own-theme">テーマを作る</h2>
 <p>
-    テーマは、<code ngNonBindable>theme.json</code> (ID、名前、バージョン、色、フォント) と、必要に応じてページ、セクション、ブロック、スタイル、スクリプトを入れたフォルダーです。
+    テーマは、<code ngNonBindable>theme.json</code> （ID、名前、バージョン、色、フォント） と、必要に応じてページ、セクション、ブロック、スタイル、スクリプトを入れたフォルダーです。
     <code ngNonBindable>site-engine</code> コマンドラインで検査できます: <code ngNonBindable>npx &#64;qodalis/site-engine theme check &lt;dir&gt;</code>。
     付属の 10 種類のテーマが、見本になります。
 </p>
@@ -87,6 +87,6 @@
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">プラグインと Plugin store</span>
+        <span class="next-step-title">プラグインとプラグインストア</span>
     </a>
 </div>

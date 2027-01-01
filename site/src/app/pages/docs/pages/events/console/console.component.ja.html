@@ -2,25 +2,25 @@
 <h1>イベントページ</h1>
 <p><strong>イベント</strong>ページは、<a routerLink="/docs/console">Qodalis Console</a> がサーバーの発信内容を表示するページです。<code ngNonBindable>events:read</code> が必要です。タブとフィルターはアドレスに保持されるので、リンクをそのまま共有できます。プロトコル v2 より古いサーバーでは、従来のページが表示されます。</p>
 <h2 id="live">ライブ</h2>
-<p>監視する対象を選びます。チップとして入力する型のパターン（<code ngNonBindable>job:*</code>）か、プラグインごとにまとめられたカタログから選んだ型です。<strong>選ぶまでは何も監視されません。</strong>Console は、最後の選択をブラウザーに記憶します。フィルタリングはサーバーが行うので、ページが要求していないものを受け取ることはありません。各行には、時刻、型、発行元、概要が表示されます。行を開くと、エンベロープ、データ、<strong>JSON としてコピー</strong>、そして<strong>関連イベント</strong>が表示されます。関連イベントは、同じ相関 ID を持つイベントを、原因ごとのチェーンとして描いたものです。チェーンがフローの実行やジョブの実行である場合は、そこへのリンクがあります。一時停止、クリア、そしてブラウザーの処理が追いつかず破棄されたイベント数のカウンターも使えます。</p>
+<p>監視する対象を選びます。チップとして入力する種類のパターン（<code ngNonBindable>job:*</code>）か、プラグインごとにまとめられたカタログから選んだ種類です。<strong>選ぶまでは何も監視されません。</strong>Console は、最後の選択をブラウザーに記憶します。フィルタリングはサーバーが行うので、ページが要求していないものを受け取ることはありません。各行には、時刻、種類、発行元、概要が表示されます。行を開くと、エンベロープ、データ、<strong>JSON としてコピー</strong>、そして<strong>関連イベント</strong>が表示されます。関連イベントは、同じ相関 ID を持つイベントを、原因ごとのチェーンとして描いたものです。チェーンがフローの実行やジョブの実行である場合は、そこへのリンクがあります。一時停止、クリア、そしてブラウザーの処理が追いつかず破棄されたイベント数のカウンターも使えます。</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/events-live-picker.webp" alt="カタログから監視する型を選んでいる画面" loading="lazy" />
-    <figcaption>ライブ: パターンを入力するか、カタログから型を選ぶ</figcaption>
+    <img src="assets/guide/events-live-picker.webp" alt="カタログから監視する種類を選んでいる画面" loading="lazy" />
+    <figcaption>ライブ: パターンを入力するか、カタログから種類を選ぶ</figcaption>
 </figure>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-detail.webp" alt="イベントの詳細" loading="lazy" />
     <figcaption>イベント: エンベロープ、データ、関連イベント</figcaption>
 </figure>
 <h2 id="history">履歴</h2>
-<p><strong>サーバーのこのコピー</strong>の直近 1,000 件のイベントを、型のパターン、テキスト、相関 ID のフィルターつきで、ページ分割して表示します。詳細は同じです。これは人が見るためのビューで、ログではありません。メモリ上に保持され、あなたの対象者の範囲に絞られます。</p>
+<p><strong>サーバーのこのコピー</strong>の直近 1,000 件のイベントを、種類のパターン、テキスト、相関 ID のフィルターつきで、ページ分割して表示します。詳細は同じです。これは人が見るためのビューで、ログではありません。メモリ上に保持され、あなたの対象者の範囲に絞られます。</p>
 <h2 id="catalog">カタログ</h2>
-<p>すべての型を、プラグインごとにまとめて、検索できる形で表示します。説明、誰が見られるか（「サインイン済みのユーザー」、「jobs:read を持つユーザー」、「対象のユーザーのみ」、「サーバー内のみ」）、バッジ（ローカル、発行可能、自動化を起動しません、カスタム）、フィールド、サンプル、そして<strong>反応するもの</strong>（パターンが一致する配信グループと、そのプラグイン）が見られます。<code ngNonBindable>events:publish</code> があれば、発行可能な型に<strong>テストイベントを発行</strong>が表示されます。型のフィールドから作られたフォームで、結果はライブに表示されます。<code ngNonBindable>events:admin</code> があれば、<strong>新しいイベントの種類</strong>と、カスタム型の編集・削除が使えます。</p>
+<p>すべての種類を、プラグインごとにまとめて、検索できる形で表示します。説明、誰が見られるか（「サインイン済みのユーザー」、「jobs:read を持つユーザー」、「対象のユーザーのみ」、「サーバー内のみ」）、バッジ（ローカル、発行可能、自動化を起動しません、カスタム）、フィールド、サンプル、そして<strong>反応するもの</strong>（パターンが一致する配信グループと、そのプラグイン）が見られます。<code ngNonBindable>events:publish</code> があれば、発行可能な種類に<strong>テストイベントを発行</strong>が表示されます。種類のフィールドから作られたフォームで、結果はライブに表示されます。<code ngNonBindable>events:admin</code> があれば、<strong>新しいイベントの種類</strong>と、カスタムの種類の編集・削除が使えます。</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-catalog.webp" alt="イベントの種類のカタログ" loading="lazy" />
-    <figcaption>カタログ: 型、言葉で表した対象者、バッジ</figcaption>
+    <figcaption>カタログ: 種類、言葉で表した対象者、バッジ</figcaption>
 </figure>
 <h2 id="delivery">キュー</h2>
-<p>トランスポート（名前、永続かどうか、このコピーの id、分かっている場合はコピー数）と、グループの表（グループ、パターン、プラグイン、保留中、処理中、デッドレター、最終配信）が表示されます。デッドレターのあるグループでは、それを開けます（<code ngNonBindable>events:admin</code>）。ページ分割され、型、時刻、試行回数、エラー、データが表示されます。<code ngNonBindable>events:operate</code> を持つ人は、選択した分またはグループ全体に対して<strong>再実行</strong>と<strong>破棄</strong>を行えます。どちらも確認が必要です（システムグループでは、グループ名の入力を求められます）。永続でないトランスポートでは、再起動するとグループとデッドレターが失われるという注記が表示されます。</p>
+<p>トランスポート（名前、永続かどうか、このコピーの id、分かっている場合はコピー数）と、グループの表（グループ、パターン、プラグイン、保留中、処理中、デッドレター、最終配信）が表示されます。デッドレターのあるグループでは、それを開けます（<code ngNonBindable>events:admin</code>）。ページ分割され、種類、時刻、試行回数、エラー、データが表示されます。<code ngNonBindable>events:operate</code> を持つ人は、選択した分またはグループ全体に対して<strong>再実行</strong>と<strong>破棄</strong>を行えます。どちらも確認が必要です（システムグループでは、グループ名の入力を求められます）。永続でないトランスポートでは、再起動するとグループとデッドレターが失われるという注記が表示されます。</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-dead-letters.webp" alt="グループのデッドレター" loading="lazy" />
     <figcaption>グループのデッドレターと、再実行・破棄</figcaption>

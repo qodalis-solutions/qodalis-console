@@ -37,7 +37,7 @@
     <li><strong>mocked</strong>: 단계를 모의 결과로 건너뛰었는지 여부(아래 참고)</li>
     <li><strong>events</strong>: 엔진이 한 일: 시작, 재시도 예약, 보류, 재개, 시간 초과, 중단, 모의 처리</li>
 </ul>
-<p>비밀 값은 가려지며, 추적은 64KB에서 잘립니다.</p>
+<p>시크릿은 가려지며, 추적은 64KB에서 잘립니다.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-debug-run-detail.webp" alt="추적이 있는 디버그 실행의 상세 화면" loading="lazy" />
     <figcaption>디버그 실행: 단계와, 각 단계가 무엇을 보고 무엇을 판단했는지</figcaption>
@@ -65,7 +65,7 @@
         <tr><td><code ngNonBindable>stop</code></td><td>실행을 취소합니다</td></tr>
     </tbody>
 </table>
-<p>일시 정지는 다른 대기와 똑같은 대기입니다. 서버를 다시 시작해도 유지되고, 서버가 여러 복사본으로 실행될 때도 동작합니다. <strong>한 시간</strong>이 지나면 저절로 끝나며, 실행은 <code ngNonBindable>debug_timeout</code> 오류와 함께 취소됩니다. 일시 정지에 응답하는 같은 호출에서 <code ngNonBindable>breakpoints</code>와 <code ngNonBindable>mocks</code>를 바꿀 수 있습니다.</p>
+<p>일시 정지는 다른 대기와 똑같은 대기입니다. 서버를 다시 시작해도 유지되고, 서버가 여러 사본으로 실행될 때도 동작합니다. <strong>한 시간</strong>이 지나면 저절로 끝나며, 실행은 <code ngNonBindable>debug_timeout</code> 오류와 함께 취소됩니다. 일시 정지에 응답하는 같은 호출에서 <code ngNonBindable>breakpoints</code>와 <code ngNonBindable>mocks</code>를 바꿀 수 있습니다.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-debug-paused-first.webp" alt="첫 단계 전에 일시 정지된 디버그 실행" loading="lazy" />
     <figcaption>첫 단계 전에 일시 정지됨: 단계 실행, 계속, 중지, 다시 시작</figcaption>

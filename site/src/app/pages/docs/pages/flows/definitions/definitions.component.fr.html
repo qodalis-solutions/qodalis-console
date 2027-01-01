@@ -1,5 +1,5 @@
 <!-- source: 085a0b1dbe1f5553 -->
-<h1>Définitions de flows</h1>
+<h1>Définitions de flux</h1>
 <p>Un seul modèle pour la Console, l’API, le YAML et le code. Un <strong>flux</strong> est un enregistrement (un nom, un titre, une description, son état activé ou non, son origine) qui contient une <strong>définition brouillon</strong> que vous modifiez et des <strong>versions publiées</strong> qui s’exécutent. La <strong>définition</strong> est le graphe : le déclencheur, les étapes, les fils qui les relient et les réglages du flux dans son ensemble. Le serveur la stocke en JSON sous une seule forme canonique. Le <a routerLink="/docs/flows/yaml">YAML</a> est la façon de l’écrire à la main ; il se lit dans cette même forme et s’écrit à partir d’elle.</p>
 <p>Cette page explique les éléments. Pour les types d’étapes et leurs réglages, voir <a routerLink="/docs/flows/steps">Étapes</a> ; pour les déclencheurs, <a routerLink="/docs/flows/triggers">Déclencheurs</a>.</p>
 <h2 id="the-flow-record">L’enregistrement du flux</h2>
@@ -11,7 +11,7 @@
         <tr><td><code ngNonBindable>name</code></td><td>L’identité, unique. Minuscules, chiffres et <code ngNonBindable>-</code>, en commençant par une lettre, 60 caractères au plus : <code ngNonBindable>^[a-z][a-z0-9-]&#123;0,59&#125;$</code>. Ce ne peut pas être <code ngNonBindable>steps</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>schema</code>, <code ngNonBindable>yaml</code>, <code ngNonBindable>import</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>actions</code>, <code ngNonBindable>tasks</code>, <code ngNonBindable>hooks</code> ni <code ngNonBindable>validate</code>, qui sont des routes de l’API. L’API accepte le nom partout où elle accepte un identifiant.</td></tr>
         <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code></td><td>Affichés dans les listes. 200 et 2000 caractères au plus. Ils ne sont pas versionnés : changer seulement le titre ne laisse rien à publier.</td></tr>
         <tr><td><code ngNonBindable>enabled</code></td><td>Indique si les déclencheurs <em>automatiques</em> (événement, horaire, webhook) démarrent des exécutions. Un flux a besoin d’une version publiée avant de pouvoir être activé. Une exécution manuelle n’en a pas besoin.</td></tr>
-        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>ui</code> pour un flux créé dans la Console, par l’API ou par import ; <code ngNonBindable>code</code> pour un flux qui appartient à un fichier, un dossier, un paquet ou du code (en lecture seule, voir <a routerLink="/docs/flows/files-and-code">Flows depuis des fichiers et du code</a>).</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>ui</code> pour un flux créé dans la Console, par l’API ou par import ; <code ngNonBindable>code</code> pour un flux qui appartient à un fichier, un dossier, un paquet ou du code (en lecture seule, voir <a routerLink="/docs/flows/files-and-code">Flux définis dans des fichiers et dans le code</a>).</td></tr>
         <tr><td><code ngNonBindable>draft</code>, <code ngNonBindable>draftRevision</code></td><td>La définition que vous modifiez et un compteur qui augmente à chaque enregistrement (voir « Brouillon, versions et publication » plus bas).</td></tr>
         <tr><td><code ngNonBindable>publishedVersion</code></td><td>Le numéro de la version qui s’exécute, ou aucun.</td></tr>
     </tbody>
@@ -95,7 +95,7 @@
     <li>Chaque nom doit exister dans le catalogue de permissions du serveur, sinon le problème est <code ngNonBindable>unknown_permission</code>.</li>
     <li><strong>La publication est protégée.</strong> Vous ne pouvez publier (ou importer avec <code ngNonBindable>enabled: true</code>) qu’un flux dont <em>vous</em> détenez les permissions listées ; sinon l’erreur 403 <code ngNonBindable>permission_escalation</code> nomme celles qui vous manquent. Vous ne pouvez pas donner à un flux plus de pouvoir que vous n’en avez. Un flux qui vient d’un fichier ou du code est la configuration propre à l’hôte et n’est pas vérifié.</li>
 </ul>
-<p>Voir <a routerLink="/docs/flows/permissions">Autorisations</a> pour les permissions <code ngNonBindable>flows:*</code> des personnes qui utilisent les flux.</p>
+<p>Voir <a routerLink="/docs/flows/permissions">Permissions</a> pour les permissions <code ngNonBindable>flows:*</code> des personnes qui utilisent les flux.</p>
 <h2 id="runners">Exécutants</h2>
 <p><code ngNonBindable>runners</code> limite qui peut démarrer le flux <em>à la main</em> : un objet avec <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> et/ou une <code ngNonBindable>permission</code>. Vide, il signifie toute personne qui détient <code ngNonBindable>flows:run</code>, et <code ngNonBindable>flows:admin</code> peut toujours le démarrer. Les déclencheurs (événements, horaires, webhooks) ne sont pas vérifiés. Un job de type <code ngNonBindable>flow</code>, une action personnalisée et une étape <code ngNonBindable>run_flow</code> sont vérifiés <em>à leur enregistrement</em> (la personne qui enregistre doit pouvoir démarrer le flux cible), pas à leur exécution. L’API répond <code ngNonBindable>canRun</code> pour l’appelant, afin qu’un écran puisse masquer le bouton Exécuter.</p>
 <h2 id="limits">Limites</h2>
@@ -170,7 +170,7 @@
 <p>Les étapes de certains types ajoutent leurs propres vérifications, signalées sous les mêmes codes : les acteurs et le formulaire d’une tâche, un déclencheur manuel qui a à la fois <code ngNonBindable>params</code> et <code ngNonBindable>inputSchema</code>, le <code ngNonBindable>as</code> d’une boucle, une échéance d’attente ou de tâche plus longue que <code ngNonBindable>maxRunDays</code>. Quand une définition vient du YAML, chaque erreur est affichée avec une ligne et une colonne. Voir <a routerLink="/docs/flows/yaml">les erreurs en YAML</a>.</p>
 <h2 id="where-to-go-next">Pour aller plus loin</h2>
 <ul>
-    <li><a routerLink="/docs/flows/yaml">Flows en YAML</a> : la même définition, écrite à la main.</li>
+    <li><a routerLink="/docs/flows/yaml">Flux en YAML</a> : la même définition, écrite à la main.</li>
     <li><a routerLink="/docs/flows/steps">Étapes</a> et <a routerLink="/docs/flows/triggers">Déclencheurs</a> : ce qui va dans <code ngNonBindable>config</code>.</li>
     <li><a routerLink="/docs/flows/runs">Exécutions</a> : ce qui se passe après le démarrage d’un flux.</li>
 </ul>

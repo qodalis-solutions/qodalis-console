@@ -1,23 +1,23 @@
 <!-- source: 483806af9c97968e -->
-<h1>Die Events-Seite</h1>
+<h1>Die Ereignisseite</h1>
 <p>Die Seite <strong>Ereignisse</strong> der <a routerLink="/docs/console">Qodalis Console</a> zeigt, was der Server bekannt gibt. Sie braucht <code ngNonBindable>events:read</code>. Der Tab und die Filter stehen in der Adresse, sodass du einen Link verschicken kannst. Ein Server, der älter als Protokoll v2 ist, bekommt die alte Seite.</p>
 <h2 id="live">Live</h2>
-<p>Wähle, was du beobachten willst: Typmuster als Chips (<code ngNonBindable>job:*</code>) oder aus dem Katalog gewählte Typen, nach Plugin gruppiert. <strong>Nichts wird beobachtet, bis du wählst.</strong> Die Console merkt sich deine letzte Wahl im Browser. Der Server filtert, die Seite erhält also nie, was du nicht angefordert hast. Eine Zeile zeigt die Zeit, den Typ, die Quelle und eine Zusammenfassung. Öffne sie für den Umschlag, die Daten, <strong>Als JSON kopieren</strong> und <strong>Zugehörige Ereignisse</strong>: die Events mit derselben Korrelations-ID, als Kette nach Ursache gezeichnet. Ist die Kette ein Flow-Lauf oder ein Job-Lauf, gibt es einen Link dorthin. Du kannst pausieren, leeren und einen Zähler der Events sehen, die verworfen wurden, weil der Browser zu langsam war.</p>
+<p>Wähle, was du beobachten willst: Typmuster als Chips (<code ngNonBindable>job:*</code>) oder aus dem Katalog gewählte Typen, nach Plugin gruppiert. <strong>Nichts wird beobachtet, bis du wählst.</strong> Die Console merkt sich deine letzte Wahl im Browser. Der Server filtert, die Seite erhält also nie, was du nicht angefordert hast. Eine Zeile zeigt die Zeit, den Typ, die Quelle und eine Zusammenfassung. Öffne sie für den Umschlag, die Daten, <strong>Als JSON kopieren</strong> und <strong>Zugehörige Ereignisse</strong>: die Ereignisse mit derselben Korrelations-ID, als Kette nach Ursache gezeichnet. Ist die Kette eine Flow-Ausführung oder eine Jobausführung, gibt es einen Link dorthin. Du kannst pausieren, leeren und einen Zähler der Ereignisse sehen, die verworfen wurden, weil der Browser zu langsam war.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-live-picker.webp" alt="Die zu beobachtenden Typen aus dem Katalog wählen" loading="lazy" />
     <figcaption>Live: Muster wählen oder Typen aus dem Katalog aussuchen</figcaption>
 </figure>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/events-detail.webp" alt="Die Details eines Events" loading="lazy" />
-    <figcaption>Ein Event: der Umschlag, die Daten und die zugehörigen Events</figcaption>
+    <img src="assets/guide/events-detail.webp" alt="Die Details eines Ereignisses" loading="lazy" />
+    <figcaption>Ein Ereignis: der Umschlag, die Daten und die zugehörigen Ereignisse</figcaption>
 </figure>
 <h2 id="history">Verlauf</h2>
-<p>Die letzten 1.000 Events <strong>dieser Kopie des Servers</strong>, mit Filtern für Typmuster, Text und Korrelations-ID, seitenweise. Die Details sind dieselben. Es ist eine Ansicht für Menschen, kein Protokoll: Sie liegt im Arbeitsspeicher und wird nach deinem Publikum eingeschränkt.</p>
+<p>Die letzten 1.000 Ereignisse <strong>dieser Kopie des Servers</strong>, mit Filtern für Typmuster, Text und Korrelations-ID, seitenweise. Die Details sind dieselben. Es ist eine Ansicht für Menschen, kein Protokoll: Sie liegt im Arbeitsspeicher und wird nach deiner Zielgruppe eingeschränkt.</p>
 <h2 id="catalog">Katalog</h2>
 <p>Jeder Typ, nach Plugin gruppiert und durchsuchbar: die Beschreibung, wer ihn sehen darf in Worten („Angemeldete Benutzer“, „Personen mit jobs:read“, „Nur der betroffene Benutzer“, „Nur der Server“), Abzeichen (lokal, veröffentlichbar, startet keine Flows oder Jobs, eigen), die Felder, ein Beispiel und <strong>wer darauf reagiert</strong> (die Zustellgruppen, deren Muster passt, mit ihrem Plugin). Mit <code ngNonBindable>events:publish</code> hat ein veröffentlichbarer Typ <strong>Testereignis veröffentlichen</strong>: ein Formular, das aus seinen Feldern gebaut wird; das Ergebnis erscheint unter Live. Mit <code ngNonBindable>events:admin</code> gibt es <strong>Neuer Ereignistyp</strong> sowie Bearbeiten und Löschen für eigene Typen.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/events-catalog.webp" alt="Der Katalog der Event-Typen" loading="lazy" />
-    <figcaption>Der Katalog: Typen, Publikum in Worten und Abzeichen</figcaption>
+    <img src="assets/guide/events-catalog.webp" alt="Der Katalog der Ereignistypen" loading="lazy" />
+    <figcaption>Der Katalog: Typen, Zielgruppe in Worten und Abzeichen</figcaption>
 </figure>
 <h2 id="delivery">Warteschlangen</h2>
 <p>Der Transport (sein Name, ob er dauerhaft ist, die id dieser Kopie und, wenn bekannt, die Anzahl der Kopien) und die Tabelle der Gruppen: Gruppe, Muster, Plugin, wartend, in Bearbeitung, Dead Letters und letzte Zustellung. Eine Gruppe mit Dead Letters öffnet sie (<code ngNonBindable>events:admin</code>): seitenweise, mit Typ, Zeit, Versuchen, Fehler und Daten und, für eine Person mit <code ngNonBindable>events:operate</code>, <strong>Wiederholen</strong> und <strong>Verwerfen</strong> für die Auswahl oder für die ganze Gruppe, jeweils hinter einer Bestätigung (bei einer Systemgruppe musst du ihren Namen eintippen). Bei einem Transport, der nicht dauerhaft ist, weist ein Hinweis darauf hin, dass Gruppen und Dead Letters beim Neustart verloren gehen.</p>

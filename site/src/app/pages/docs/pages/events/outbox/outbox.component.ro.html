@@ -1,4 +1,4 @@
-<!-- source: 8d931936a1af0a1a -->
+<!-- source: 81c8795971738548 -->
 <h1>Outbox-ul</h1>
 <p>Uneori modifici date și anunți asta. Dacă modificarea este confirmată, dar anunțul se pierde (procesul s-a oprit între ele), celelalte părți nu află niciodată de ea. Dacă anunți întâi și modificarea eșuează apoi, ele află despre ceva ce nu s-a întâmplat. <strong>Outbox-ul</strong> le rezolvă pe amândouă: scrii evenimentul <strong>în aceeași tranzacție</strong> cu modificarea, iar serverul îl publică după aceea.</p>
 <h2 id="how">Cum funcționează</h2>
@@ -32,4 +32,3 @@ async with connection.session() as db:
     await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
     await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
 </div>
-<p class="note">Exemplele pentru .NET vor fi adăugate când este gata portul. </p>

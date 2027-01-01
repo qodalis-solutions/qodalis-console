@@ -1,6 +1,6 @@
-<!-- source: a0e791e139123420 -->
+<!-- source: 6a400663e94e2947 -->
 <h1>소켓</h1>
-<p>이벤트 소켓은 사용자가 볼 수 있는 이벤트를 브라우저, Console, 또는 어떤 WebSocket 클라이언트로든 보냅니다. 이벤트 타입마다 정해진 대상(<a routerLink="/docs/events/declaring">이벤트 선언</a>)과 로그인한 사용자의 권한을 기준으로 하며, 소켓이 열려 있는 동안에도 권한을 다시 확인합니다.</p>
+<p>이벤트 소켓은 사용자가 볼 수 있는 이벤트를 브라우저, Console, 또는 어떤 WebSocket 클라이언트로든 보냅니다. 이벤트 유형마다 정해진 대상(<a routerLink="/docs/events/declaring">이벤트 선언</a>)과 로그인한 사용자의 권한을 기준으로 하며, 소켓이 열려 있는 동안에도 권한을 다시 확인합니다.</p>
 <h2 id="paths">경로</h2>
 <table>
     <thead>
@@ -36,7 +36,7 @@ const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123
         <tr><td>서버</td><td><code ngNonBindable>&#123; op: 'error', code &#125;</code></td><td><code ngNonBindable>bad_frame</code>, <code ngNonBindable>bad_pattern</code>, <code ngNonBindable>too_many_subscriptions</code> 중 하나</td></tr>
     </tbody>
 </table>
-<p>소켓은 구독하기 전까지 <strong>아무것도</strong> 받지 못합니다. 패턴은 정확한 타입(<code ngNonBindable>job:failed</code>), 네임스페이스(<code ngNonBindable>job:*</code>), 또는 <code ngNonBindable>*</code>입니다. 구독은 최대 32개이고 구독마다 패턴은 최대 16개입니다. 서버가 필터링합니다. 대상에 내가 포함된 이벤트만, 스키마에 있는 필드만 받습니다.</p>
+<p>소켓은 구독하기 전까지 <strong>아무것도</strong> 받지 못합니다. 패턴은 정확한 유형(<code ngNonBindable>job:failed</code>), 네임스페이스(<code ngNonBindable>job:*</code>), 또는 <code ngNonBindable>*</code>입니다. 구독은 최대 32개이고 구독마다 패턴은 최대 16개입니다. 서버가 필터링합니다. 대상에 내가 포함된 이벤트만, 스키마에 있는 필드만 받습니다.</p>
 <div class="code-block">
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123; "op": "subscribe", "id": "s1", "patterns": ["job:*", "flow:run-failed"] &#125;
@@ -73,4 +73,4 @@ async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=
     await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
     print(await ws.recv())</code></pre>
 </div>
-<p class="note">.NET 예제는 해당 포트가 끝나면 추가할 예정입니다. 경로, 프레임, 제한은 세 서버 모두 같으며, 공유 테스트 파일이 이를 검사합니다.</p>
+<p class="note">경로, 프레임, 제한은 세 서버 모두 같으며, 공유 테스트 파일이 이를 검사합니다.</p>

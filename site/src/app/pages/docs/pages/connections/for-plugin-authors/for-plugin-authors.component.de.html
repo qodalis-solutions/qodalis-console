@@ -65,7 +65,7 @@ builder.addConnection?.('reporting', &#123;
 &#125;</code></pre>
 </div>
 <ul>
-    <li>Ein mit <code ngNonBindable>endpoint: true</code> markiertes Feld entscheidet, wohin Zugangsdaten gesendet werden (Host, Port, Region, Adresse, TLS und Vertrauen). Ändert es sich bei einer gespeicherten Verbindung, werden die gespeicherten Secrets nicht wiederverwendet und müssen erneut eingegeben werden.</li>
+    <li>Ein mit <code ngNonBindable>endpoint: true</code> markiertes Feld entscheidet, wohin Zugangsdaten gesendet werden (Host, Port, Region, Adresse, TLS und Vertrauen). Ändert es sich bei einer gespeicherten Verbindung, werden die gespeicherten Geheimnisse nicht wiederverwendet und müssen erneut eingegeben werden.</li>
     <li>Ein Tester verbindet sich, fragt die Version des Servers ab, schließt die Verbindung und gibt <code ngNonBindable>&#123; ok, message?, serverVersion? &#125;</code> zurück. Die Meldung darf nie Zugangsdaten enthalten. Ohne Tester prüft der Kern nur, ob der Host antwortet.</li>
     <li><code ngNonBindable>addConnection</code> deklariert eine Verbindung im Code (Herkunft <code ngNonBindable>code</code>, in der Console schreibgeschützt). <code ngNonBindable>default: true</code> legt den Standard seiner Art fest, angezeigt als <em>Standard im Code festgelegt</em>. Eine Verbindung mit <code ngNonBindable>opaque: true</code> ist ein lebendes Objekt, das ein Host registriert hat, ohne Felder.</li>
     <li>Um <code ngNonBindable>endpoint</code>, <code ngNonBindable>group</code> oder <code ngNonBindable>visibleWhen</code> zu bereits vorhandenen Definitionen hinzuzufügen, setzt <code ngNonBindable>addConfigHints(settings, &#123; host: &#123; endpoint: true &#125; &#125;)</code> sie nach Schlüssel und wirft eine Ausnahme bei einem Schlüssel, den die Einstellungen nicht haben.</li>
@@ -96,4 +96,4 @@ export async function createPlugin(context: QdPluginContext): Promise&lt;QdPlugi
 &#125;</code></pre>
 </div>
 <p><code ngNonBindable>create</code> erhält die aufgelöste Verbindung und den Datensatz der Quelle und gibt den Provider zurück; es öffnet nichts, bis er benutzt wird. Ein Provider implementiert <code ngNonBindable>disposeAsync()</code>, um Pools zu schließen, was die Registry aufruft, wenn eine Quelle ersetzt oder entfernt wird. Wie eine Person das nutzt, steht unter <a routerLink="/docs/connections/data-sources">Data-Explorer-Quellen</a>.</p>
-<p>Weiter: <a routerLink="/docs/secrets/for-plugin-authors">Secrets für Plugin-Autoren</a>, <a routerLink="/docs/connections/choices">Auswahlanbieter</a>.</p>
+<p>Weiter: <a routerLink="/docs/secrets/for-plugin-authors">Geheimnisse für Plugin-Autoren</a>, <a routerLink="/docs/connections/choices">Auswahlanbieter</a>.</p>

@@ -82,7 +82,7 @@ builder.add_data_source(
     &#125;));</code></pre>
 </div>
 <ul>
-    <li>Обработчик возвращает строки как массивы (вместе с <code ngNonBindable>columns</code>) или как объекты (колонки берутся из ключей первого объекта). Если вывода типов недостаточно, опишите колонки подробнее (<code ngNonBindable>&#123; key, type, label, format &#125;</code>).</li>
+    <li>Обработчик возвращает строки как массивы (вместе с <code ngNonBindable>columns</code>) или как объекты (столбцы берутся из ключей первого объекта). Если вывода типов недостаточно, опишите столбцы подробнее (<code ngNonBindable>&#123; key, type, label, format &#125;</code>).</li>
     <li>Объявленные <code ngNonBindable>params</code> предлагаются в конструкторе Console («добавить эти параметры в отчёт» в один щелчок). Они описывают обработчик, но не ограничивают то, что он получает.</li>
     <li>В <code ngNonBindable>ctx</code> есть вошедший пользователь, сигнал отмены (прекратите работу, когда у запуска истекло время или его отменили), <code ngNonBindable>maxRows</code>, <code ngNonBindable>timeZone</code> запуска и службы сервера.</li>
     <li>Чтобы написать отчёт на источнике <code ngNonBindable>code</code>, нужно <code ngNonBindable>reports:admin</code>, потому что обработчик — произвольный код с доступом сервера. Чтобы <strong>запустить</strong> такой отчёт, достаточно <code ngNonBindable>reports:run</code>.</li>
@@ -99,7 +99,7 @@ builder.add_data_source(
         <tr><td><code ngNonBindable>sources(caller?)</code></td><td>да</td><td>источники, которые этот вызывающий может использовать при <strong>написании</strong> отчётов (без вызывающего — все). У каждого есть <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, необязательное <code ngNonBindable>description</code>, <code ngNonBindable>language</code> (язык редактора: <code ngNonBindable>sql</code>, <code ngNonBindable>json</code>, <code ngNonBindable>promql</code>, <code ngNonBindable>text</code>), <code ngNonBindable>dialect</code> и <code ngNonBindable>capabilities</code></td></tr>
         <tr><td><code ngNonBindable>canUse(caller, source)</code></td><td>да</td><td>может ли этот вызывающий писать отчёты на этом источнике (иначе <code ngNonBindable>source_forbidden</code>)</td></tr>
         <tr><td><code ngNonBindable>execute(request)</code></td><td>да</td><td>читает данные</td></tr>
-        <tr><td><code ngNonBindable>schema(source, caller?)</code></td><td>нет</td><td>таблицы и колонки с типами, для конструктора и выбора колонок</td></tr>
+        <tr><td><code ngNonBindable>schema(source, caller?)</code></td><td>нет</td><td>таблицы и столбцы с типами, для конструктора и выбора столбцов</td></tr>
         <tr><td><code ngNonBindable>compile(source, model, params, &#123; lenient &#125;)</code></td><td>нет</td><td>превращает модель конструктора в запрос на вашем языке; без этого метода модель отклоняется (<code ngNonBindable>builder_unsupported</code>)</td></tr>
         <tr><td><code ngNonBindable>validate(dataset, caller?)</code></td><td>нет</td><td>проверяет <code ngNonBindable>query</code> и <code ngNonBindable>options</code> набора данных при сохранении отчёта; выбрасывает <code ngNonBindable>ReportError</code></td></tr>
     </tbody>
@@ -119,9 +119,9 @@ builder.add_data_source(
         <tr><td><code ngNonBindable>services</code>, <code ngNonBindable>origin</code></td><td>службы сервера; <code ngNonBindable>origin</code> всегда равен <code ngNonBindable>reports</code></td></tr>
     </tbody>
 </table>
-<p>Метод возвращает <code ngNonBindable>&#123; columns?, rows, truncated? &#125;</code>: строки как массивы или объекты, колонки как ключи или <code ngNonBindable>&#123; key, type, label, format &#125;</code>. Возвращайте не больше <code ngNonBindable>maxRows</code> строк и устанавливайте <code ngNonBindable>truncated</code>, если остановились раньше.</p>
+<p>Метод возвращает <code ngNonBindable>&#123; columns?, rows, truncated? &#125;</code>: строки как массивы или объекты, столбцы как ключи или <code ngNonBindable>&#123; key, type, label, format &#125;</code>. Возвращайте не больше <code ngNonBindable>maxRows</code> строк и устанавливайте <code ngNonBindable>truncated</code>, если остановились раньше.</p>
 <h3 id="complete-example-a-rest-json-provider">Полный пример: поставщик REST/JSON</h3>
-<p>Поставщик <code ngNonBindable>rest</code> читает JSON из HTTP-эндпоинтов. <strong>Источники</strong> настраивает приложение-хозяин (имя, URL, где в ответе лежат строки, поля, какие параметры отчёта становятся значениями строки запроса). Набор данных может переопределить, где лежат строки, через <code ngNonBindable>options.rows</code>. Поставщик объявляет свои параметры, отдаёт схему для выбора колонок и проверяет <code ngNonBindable>options</code> при сохранении отчёта. Чтобы написать отчёт на его основе, нужно <code ngNonBindable>reports:admin</code>.</p>
+<p>Поставщик <code ngNonBindable>rest</code> читает JSON из HTTP-эндпоинтов. <strong>Источники</strong> настраивает приложение-хозяин (имя, URL, где в ответе лежат строки, поля, какие параметры отчёта становятся значениями строки запроса). Набор данных может переопределить, где лежат строки, через <code ngNonBindable>options.rows</code>. Поставщик объявляет свои параметры, отдаёт схему для выбора столбцов и проверяет <code ngNonBindable>options</code> при сохранении отчёта. Чтобы написать отчёт на его основе, нужно <code ngNonBindable>reports:admin</code>.</p>
 <p>Набор данных, который его использует, после регистрации:</p>
 <div class="code-block">
     <span class="code-label">json</span>
@@ -410,7 +410,7 @@ cli.Services.AddSingleton&lt;IReportDataProvider&gt;(sp =&gt; new RestJsonProvid
     <li><strong>Ошибки.</strong> Выбрасывайте <code ngNonBindable>ReportError</code> (в .NET <code ngNonBindable>ReportException</code>) с кодом; сбой в <code ngNonBindable>execute</code> проваливает только этот набор данных (запуск получает статус <code ngNonBindable>partial</code>), а сообщение показывается в его блоках. Ваш собственный код показывается как есть; без кода это <code ngNonBindable>dataset_failed</code>.</li>
     <li><strong>Время и отмена.</strong> <code ngNonBindable>timeoutMs</code> — оставшееся время запуска (все наборы данных делят один <code ngNonBindable>timeoutSeconds</code>); учитывайте <code ngNonBindable>signal</code>, чтобы запуск, у которого истекло время, прерывал запрос.</li>
     <li><strong>Секреты.</strong> Храните токены в собственной конфигурации поставщика (или в переменной окружения), но никогда не в определении отчёта и не в <code ngNonBindable>options</code>: определения видны всем, кто может читать отчёты.</li>
-    <li><strong>Схема</strong> нужна, чтобы выбор колонок в Console работал для источника без запроса и без конструктора.</li>
+    <li><strong>Схема</strong> нужна, чтобы выбор столбцов в Console работал для источника без запроса и без конструктора.</li>
     <li><strong>Регистрация.</strong> Вызовите <code ngNonBindable>addDataProvider</code> у конструктора (<code ngNonBindable>add_data_provider</code>, <code ngNonBindable>AddDataProvider</code>), у общей службы <code ngNonBindable>reports</code> из другого плагина, который загружается после reports, а для плагина, который загружается <strong>до</strong> reports, опубликуйте на сервере <code ngNonBindable>reports.providers:&lt;id&gt;</code> (поставщика или функцию, которая принимает службу и возвращает поставщика). Если id поставщика зарегистрирован дважды, более поздний заменяет более ранний, и это пишется в журнал.</li>
 </ul>
 <h3 id="a-provider-with-a-query-language-or-a-builder">Поставщик с языком запросов или конструктором</h3>

@@ -105,7 +105,7 @@
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="遅延配信（狭い画面では横にスクロールします）">
         <svg viewBox="0 0 760 270" role="img" aria-labelledby="ev-delay-t ev-delay-d" style="min-width: 640px">
             <title id="ev-delay-t">遅延配信</title>
-            <desc id="ev-delay-d">notBefore または delaySeconds を指定した発行は、トランスポートではなく予約ストアに保存されます。5 秒ごとの走査で、いずれか 1 つのコピーが、期限の来た行を 20 件ずつのページで 60 秒間確保します。その行は、同じ id、解放時刻を時刻とし、要求時刻を requestedAt に持ち、その時点でその種類が持つ受信者を宛先とする通常のイベントとして解放され、そのあと削除されます。それまでの間、管理者は予約済みイベントを一覧し、取り消すことができます。</desc>
+            <desc id="ev-delay-d">notBefore または delaySeconds を指定した発行は、トランスポートではなく予約ストアに保存されます。5 秒ごとの走査で、いずれか 1 つのコピーが、期限の来た行を 20 件ずつのページで 60 秒間確保します。その行は、同じ id、解放時刻を時刻とし、要求時刻を requestedAt に持ち、その時点でその種類が持つ対象者を宛先とする通常のイベントとして解放され、そのあと削除されます。それまでの間、管理者は予約済みイベントを一覧し、取り消すことができます。</desc>
             <defs><marker id="ev-delay-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="40" width="160" height="80" rx="6" class="dg-box dg-key"/>
             <text x="80" y="60.5" text-anchor="middle"><tspan x="80" dy="0" class="dg-b">リクエスト</tspan><tspan x="80" dy="16" class="dg-s">notBefore または</tspan><tspan x="80" dy="16" class="dg-s">delaySeconds</tspan><tspan x="80" dy="16" class="dg-s">最大 7 日先まで</tspan></text>
@@ -119,13 +119,13 @@
             <rect x="660" y="40" width="100" height="80" rx="6" class="dg-box "/>
             <text x="710" y="76.5" text-anchor="middle"><tspan x="710" dy="0" class="dg-b">イベントバス</tspan><tspan x="710" dy="16" class="dg-s">通常どおり</tspan></text>
             <path d="M630,80 L658,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
-            <text x="500" y="172" text-anchor="start" class="dg-muted"><tspan x="500" dy="0" class="dg-s">解放されるイベント: 同じ id、</tspan><tspan x="500" dy="16" class="dg-s">timestamp = 解放時刻、</tspan><tspan x="500" dy="16" class="dg-s">requestedAt = 要求時刻、</tspan><tspan x="500" dy="16" class="dg-s">受信者 = その種類の現在の設定</tspan></text>
+            <text x="500" y="172" text-anchor="start" class="dg-muted"><tspan x="500" dy="0" class="dg-s">解放されるイベント: 同じ id、</tspan><tspan x="500" dy="16" class="dg-s">timestamp = 解放時刻、</tspan><tspan x="500" dy="16" class="dg-s">requestedAt = 要求時刻、</tspan><tspan x="500" dy="16" class="dg-s">対象者 = その種類の現在の設定</tspan></text>
             <rect x="0" y="190" width="430" height="64" rx="6" class="dg-box dg-ghost"/>
             <text x="215" y="218.5" text-anchor="middle"><tspan x="215" dy="0" class="dg-s">それまでの間: GET /events/scheduled で一覧（events:admin）、</tspan><tspan x="215" dy="16" class="dg-s">DELETE /events/scheduled/&lt;id&gt; で取り消し（events:operate）</tspan></text>
             <path d="M330,140 L330,188" class="dg-line dg-dash "/>
         </svg>
     </div>
-    <figcaption>遅延イベントは、期限が来るまでトランスポート上にありません。解放されると、同じ id で、その時点でその種類が持つ受信者を宛先とする通常のイベントになります。</figcaption>
+    <figcaption>遅延イベントは、期限が来るまでトランスポート上にありません。解放されると、同じ id で、その時点でその種類が持つ対象者を宛先とする通常のイベントになります。</figcaption>
 </figure>
 <p>時刻を指定して発行すると、イベントは<strong>予約ストア</strong>で待機します。トランスポート上にはないため、早まって配信やブロードキャストされることはありません。</p>
 <div class="code-block">
@@ -149,7 +149,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 <ul>
     <li><code ngNonBindable>notBefore</code> は、タイムゾーン付きの実在する日時で、最大 <strong>7 日</strong>先までです。現在以前の時刻はすぐに発行されます。タイムゾーンがない場合や、<code ngNonBindable>2026-02-30</code> のような日付は 400 <code ngNonBindable>invalid_event</code> です。<code ngNonBindable>delaySeconds</code> には小数を指定でき、0 はすぐに発行します。</li>
     <li>データは UTF-8 のバイト数で最大 <strong>16 KB</strong> です（400 <code ngNonBindable>invalid_event</code>）。サインインしている 1 人のユーザーまたは 1 つのトークンが保持できる予約イベントは最大 <strong>500</strong> 件です（429 <code ngNonBindable>too_many_scheduled</code>）。予約を行うコード（プラグインやフローのステップ）は、ストア自身の上限にしか縛られません。メモリストアが保持するデータも最大 16 MB です。上限はすべて、先に数えるのではなく挿入そのものがチェックするため、2 つのコピーが同時にすり抜けることはありません（PostgreSQL では、ちょうどそのとき挿入しているコピーの数だけ上限を超えることがあります。上限は安全のための境界であり、厳密なクォータではありません）。</li>
-    <li>解放されるイベントの <strong>id は同じ</strong>です。その <code ngNonBindable>timestamp</code> は解放時刻、<code ngNonBindable>requestedAt</code> は要求された時刻です（CloudEvents では <code ngNonBindable>qdrequestedat</code>）。受信者は、その種類を今すぐ発行した場合の受信者で、<em>解放の時点</em>のものです。予約したあとにその種類が変更または削除されていても同様です（存在しなくなった種類は、宣言されていない種類と同じように、サーバー上のコード向けにだけ解放されます）。</li>
+    <li>解放されるイベントの <strong>id は同じ</strong>です。その <code ngNonBindable>timestamp</code> は解放時刻、<code ngNonBindable>requestedAt</code> は要求された時刻です（CloudEvents では <code ngNonBindable>qdrequestedat</code>）。対象者は、その種類を今すぐ発行した場合の対象者で、<em>解放の時点</em>のものです。予約したあとにその種類が変更または削除されていても同様です（存在しなくなった種類は、宣言されていない種類と同じように、サーバー上のコード向けにだけ解放されます）。</li>
     <li><strong>アウトボックスを使う場合、</strong>トランスポートが保持できない遅延（16 KB を超えるデータ、または <code ngNonBindable>scheduleDatabase</code> のない RabbitMQ）は、イベントをキューに入れる時点で拒否され、あとからではありません。トランスポートが恒久的に拒否した行は削除され、後ろの行は処理が続きます。ストアが満杯（429）の場合は、その行だけがしばらく先送りされ、後ろの行は処理が続きます。</li>
     <li>走査は 5 秒ごとに実行されます。1 つのコピーが期限の来た行を 20 件ずつのページで 60 秒間確保し、トランスポートがイベントを受け取った時点で行を削除します。失敗した発行は残り、次の走査で再試行されます。データベースストアは「期限」をデータベースの時計で判断するため、時計のずれたコピーどうしでも判断が一致します。</li>
 </ul>
@@ -164,7 +164,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
     </tbody>
 </table>
 <p class="note"><strong>警告:</strong> メモリトランスポートでは、サーバーを再起動すると遅延イベントは失われます。</p>
-<p>待機中のものを確認するには、<code ngNonBindable>GET /events/scheduled?type=&amp;page=&amp;size=</code> と <code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code> を使います。<strong>どちらも <code ngNonBindable>events:admin</code> が必要です</strong>（<code ngNonBindable>events:read</code> だけでは 403）。管理者はデータと <code ngNonBindable>requestedBy</code> を含むすべての予約イベントを見られるため、受信者による絞り込みは行われません。一覧は期限の近い順で、ページ分割されます。取り消すには <code ngNonBindable>DELETE /events/scheduled/&lt;id&gt;</code> または <code ngNonBindable>events cancel &lt;id&gt;</code>（<code ngNonBindable>events:operate</code>）を使います。成功すると 204、すでに解放済み、または見えない場合は 404 <code ngNonBindable>unknown_scheduled</code> です。Console には、概要ページの<strong>予約済み</strong>タイル、キューの下の<strong>予約済みイベント</strong>一覧（キャンセルボタンは <code ngNonBindable>events:admin</code> がある場合だけ表示され、キャンセルには <code ngNonBindable>events:operate</code> が必要です）、発行ダイアログの「後で配信」の選択肢があります。</p>
+<p>待機中のものを確認するには、<code ngNonBindable>GET /events/scheduled?type=&amp;page=&amp;size=</code> と <code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code> を使います。<strong>どちらも <code ngNonBindable>events:admin</code> が必要です</strong>（<code ngNonBindable>events:read</code> だけでは 403）。管理者はデータと <code ngNonBindable>requestedBy</code> を含むすべての予約イベントを見られるため、対象者による絞り込みは行われません。一覧は期限の近い順で、ページ分割されます。取り消すには <code ngNonBindable>DELETE /events/scheduled/&lt;id&gt;</code> または <code ngNonBindable>events cancel &lt;id&gt;</code>（<code ngNonBindable>events:operate</code>）を使います。成功すると 204、すでに解放済み、または見えない場合は 404 <code ngNonBindable>unknown_scheduled</code> です。Console には、概要ページの<strong>予約済み</strong>タイル、キューの下の<strong>予約済みイベント</strong>一覧（キャンセルボタンは <code ngNonBindable>events:admin</code> がある場合だけ表示され、キャンセルには <code ngNonBindable>events:operate</code> が必要です）、発行ダイアログの「後で配信」の選択肢があります。</p>
 <h2 id="rate">レート制限と並列数</h2>
 <p>購読に 2 つの設定があり、グループが動く速さを制限します。どちらも<strong>コピーごと</strong>の設定です。</p>
 <div class="code-block">
@@ -325,7 +325,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
 <p><code ngNonBindable>POST /events/dead-letters/replay</code> と <code ngNonBindable>/discard</code>（本文 <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code>）、およびコマンド <code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code> と <code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes</code> は、グループの操作と同じルールに従います。</p>
 <ul>
     <li><code ngNonBindable>events:operate</code> が必要です（<code ngNonBindable>events:admin</code> だけでは不足です）。サインインのないサーバーは匿名の呼び出し元を拒否します。</li>
-    <li>システムグループのレターには <code ngNonBindable>confirm=&lt;group&gt;</code> が必要です（409 <code ngNonBindable>confirm_required</code>）。</li>
+    <li>システムグループのデッドレターには <code ngNonBindable>confirm=&lt;group&gt;</code> が必要です（409 <code ngNonBindable>confirm_required</code>）。</li>
     <li>1 回の呼び出しで最大 <strong>500 件の id</strong> です。それを超えると 400 <code ngNonBindable>too_many_ids</code> になります（黙って切り捨てることはありません）。</li>
     <li>すべての試行が監査されます（<code ngNonBindable>events.replay</code>、<code ngNonBindable>events.discard</code>）。拒否された場合や失敗した場合も同じです。</li>
     <li>id を指定しない場合は、グループのすべて再実行 / すべて破棄になり、<code ngNonBindable>&#123; replayed|discarded, more, before &#125;</code> を返します。グループの操作と同じように、<code ngNonBindable>before</code> を付けて繰り返します。</li>

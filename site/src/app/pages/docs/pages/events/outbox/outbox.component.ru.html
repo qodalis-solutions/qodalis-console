@@ -1,4 +1,4 @@
-<!-- source: 8d931936a1af0a1a -->
+<!-- source: 81c8795971738548 -->
 <h1>Outbox</h1>
 <p>Иногда вы меняете данные и сообщаете об этом. Если изменение зафиксировано, а сообщение потерялось (процесс умер между этими шагами), остальные части о нём так и не узнают. Если сначала сообщить, а изменение потом не удалось, они узнают о том, чего не было. <strong>Outbox</strong> решает обе проблемы: вы записываете событие <strong>в той же транзакции</strong>, что и изменение, а сервер публикует его позже.</p>
 <h2 id="how">Как это работает</h2>
@@ -32,4 +32,3 @@ async with connection.session() as db:
     await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
     await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
 </div>
-<p class="note">Примеры для .NET появятся, когда будет готов этот порт. </p>

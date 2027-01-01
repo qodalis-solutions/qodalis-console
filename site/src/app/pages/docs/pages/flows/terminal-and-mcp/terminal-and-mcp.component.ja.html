@@ -1,4 +1,4 @@
-<!-- source: 3f859e087a4267b8 -->
+<!-- source: 25c17fe4e79fd99a -->
 <h1>ターミナルと MCP</h1>
 <p>フローは、プラグインが登録する<strong>サーバーコマンド</strong> <code ngNonBindable>flows</code> で操作できます。どのクライアントの Web ターミナル（Console のターミナルページ、Web CLI、モバイルアプリ）でも動き、web-cli のパッケージは必要ありません。Console のビルダーでできることは、すべてコマンドからも行えます。同じ操作は MCP を通じて AI クライアントにも提供されます。</p>
 <p>2 つの <code ngNonBindable>delete</code> コマンドを除くすべてのサブコマンドは <code ngNonBindable>--json</code> を受け付け、<a routerLink="/docs/flows/api">API</a> が返すとおりの応答をそのまま出力します。一覧は <code ngNonBindable>--skip</code> と <code ngNonBindable>--take</code> を受け付けます（1 ページ最大 100 行）。各サブコマンドは必要な権限を宣言しています（表の最後の列）。サービスはさらに細かいルールを改めて確認するので、<code ngNonBindable>flows:run</code> だけを持つ人は、フローを実行できても編集はできません。権限については<a routerLink="/docs/flows/permissions">権限のページ</a>で説明しています。</p>

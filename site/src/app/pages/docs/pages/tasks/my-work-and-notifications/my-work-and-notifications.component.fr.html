@@ -12,7 +12,7 @@
         <tr><td><code ngNonBindable>due</code></td><td>Vos tâches ouvertes assignées dont l’échéance va jusqu’à 3 jours après aujourd’hui, et toutes celles en retard (les jours sont comptés dans le <a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">fuseau horaire des tâches</a>)</td></tr>
         <tr><td><code ngNonBindable>mentioned</code></td><td>Les tâches où vous avez une mention non lue</td></tr>
         <tr><td><code ngNonBindable>watching</code></td><td>Les tâches que vous suivez</td></tr>
-        <tr><td><code ngNonBindable>approval</code></td><td>Ajouté par le plugin Flows quand les deux sont présents : les tâches de flow (étapes en attente) sur lesquelles une personne peut agir, affichées comme <strong>Approbations</strong>. Voir <a routerLink="/docs/tasks/flows-and-tasks" fragment="approvals">Flows et tâches</a></td></tr>
+        <tr><td><code ngNonBindable>approval</code></td><td>Ajouté par le plugin Flows quand les deux sont présents : les tâches de flux (étapes en attente) sur lesquelles une personne peut agir, affichées comme <strong>Approbations</strong>. Voir <a routerLink="/docs/tasks/flows-and-tasks" fragment="approvals">Flux et tâches</a></td></tr>
         <tr><td>autres</td><td>Les types qu’ajoutent d’autres plugins, voir <a href="#providers">fournisseurs</a></td></tr>
     </tbody>
 </table>
@@ -37,7 +37,7 @@ service.my_work.register(&#123;"source": ..., "kinds": [...], "list": ..., "coun
     <pre ngNonBindable><code>// the shared service "tasks" (context.Provide("tasks", ...)), or TasksService from the container
 TasksService.MyWork.Register(provider);</code></pre>
 </div>
-<p>Un fournisseur qui échoue, ou qui met plus de <strong>2 secondes</strong>, est écarté de cette réponse et nommé dans <code ngNonBindable>unavailable</code> ; le reste répond quand même. La Console le nomme dans une note discrète. Le plugin Flows en enregistre un quand les deux plugins sont là (type <code ngNonBindable>approval</code>, <code ngNonBindable>source: flows</code>), quel que soit l’ordre de montage. Un fournisseur peut aussi nommer <code ngNonBindable>invalidateOn</code>, des types d’événements qui changent ses compteurs : le compteur en cache est invalidé quand l’un d’eux est publié (le fournisseur Flows nomme les événements qui ouvrent, prennent en charge et ferment une tâche de flow).</p>
+<p>Un fournisseur qui échoue, ou qui met plus de <strong>2 secondes</strong>, est écarté de cette réponse et nommé dans <code ngNonBindable>unavailable</code> ; le reste répond quand même. La Console le nomme dans une note discrète. Le plugin Flows en enregistre un quand les deux plugins sont là (type <code ngNonBindable>approval</code>, <code ngNonBindable>source: flows</code>), quel que soit l’ordre de montage. Un fournisseur peut aussi nommer <code ngNonBindable>invalidateOn</code>, des types d’événements qui changent ses compteurs : le compteur en cache est invalidé quand l’un d’eux est publié (le fournisseur Flows nomme les événements qui ouvrent, prennent et ferment une tâche de flux).</p>
 <h2 id="notifications">Notifications</h2>
 <p>Les notifications passent par le service de notifications du serveur (la cloche de la Console et les canaux de messagerie de la personne) jusqu’à la personne nommée, avec un lien vers la tâche (<code ngNonBindable>/x/tasks?task=RB-42</code>). Chaque situation est une notification à part, identifiée par le type, la tâche, la personne et ce qui s’est passé (la version de la tâche, le commentaire) : dire deux fois la même chose ne change donc rien.</p>
 <table>

@@ -1,4 +1,4 @@
-<!-- source: 3f859e087a4267b8 -->
+<!-- source: 25c17fe4e79fd99a -->
 <h1>Terminal și MCP</h1>
 <p>Fluxurile sunt servite de o <strong>comandă de server</strong>, <code ngNonBindable>flows</code>, înregistrată de plugin. Funcționează în terminalul web al oricărui client (pagina Terminal a Consolei, CLI-ul web, aplicația mobilă) și nu cere niciun pachet web-cli. Tot ce face editorul Consolei se poate face din comenzi, iar aceleași operații sunt oferite clienților AI prin MCP.</p>
 <p>Fiecare subcomandă acceptă <code ngNonBindable>--json</code>, cu excepția celor două comenzi <code ngNonBindable>delete</code>, care afișează răspunsul așa cum îl dă <a routerLink="/docs/flows/api">API-ul</a>. Listele acceptă <code ngNonBindable>--skip</code> și <code ngNonBindable>--take</code> (cel mult 100 de rânduri pe pagină). Fiecare subcomandă declară permisiunea de care are nevoie (vezi ultima coloană a tabelelor); serviciul verifică din nou regulile mai fine, așa că cine are doar <code ngNonBindable>flows:run</code> poate rula un flux, dar nu îl poate edita. Permisiunile sunt explicate pe <a routerLink="/docs/flows/permissions">pagina de permisiuni</a>.</p>

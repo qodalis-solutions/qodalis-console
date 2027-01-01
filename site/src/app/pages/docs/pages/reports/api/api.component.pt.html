@@ -120,7 +120,7 @@ curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources
     "capabilities": &#123; "query": true, "builder": true, "schema": true, "parameters": true &#125; &#125; ]</code></pre>
 </div>
 <p><code ngNonBindable>GET /sources/&#123;provider&#125;/&#123;source&#125;/schema</code> responde <code ngNonBindable>&#123; "tables": [&#123; "schema": "public", "name": "orders", "columns": [&#123; "name": "id", "type": "integer" &#125;] &#125;] &#125;</code> (400 <code ngNonBindable>schema_unsupported</code> para uma fonte sem esquema). Só são listados os provedores e as fontes que quem chama pode usar.</p>
-<p><code ngNonBindable>POST /compile</code> transforma um modelo do construtor em uma consulta (o que <em>Show SQL</em> mostra):</p>
+<p><code ngNonBindable>POST /compile</code> transforma um modelo do construtor em uma consulta (o que <em>Mostrar consulta</em> mostra):</p>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \

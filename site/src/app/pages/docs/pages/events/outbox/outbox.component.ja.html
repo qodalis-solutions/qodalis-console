@@ -1,4 +1,4 @@
-<!-- source: 8d931936a1af0a1a -->
+<!-- source: 81c8795971738548 -->
 <h1>アウトボックス</h1>
 <p>データを変更して、それを知らせたい場面があります。変更はコミットされたのに、知らせが失われると（途中でプロセスが落ちた場合など）、ほかの部分は変更を知ることができません。先に知らせてから変更が失敗すると、起きていないことをほかの部分が知ってしまいます。<strong>アウトボックス</strong>は、この両方を解決します。変更と<strong>同じトランザクションで</strong>イベントを書き込み、サーバーが後からそれを発行します。</p>
 <h2 id="how">しくみ</h2>
@@ -17,7 +17,7 @@ await connection.session(async (db) =&gt; &#123;
 </div>
 <p><code ngNonBindable>enqueue(session, type, data?, audience?, options?)</code>: <code ngNonBindable>options</code> はエンベロープのフィールドです（<code ngNonBindable>source</code>, <code ngNonBindable>id</code>, <code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code>, <code ngNonBindable>hops</code>, <code ngNonBindable>local</code>）。</p>
 <h2 id="source">イベントの発行元</h2>
-<p>プラグインが受け取るハンドルは、行に<strong>そのプラグインの id を刻印</strong>します。<code ngNonBindable>options</code> に何を入れても、プラグインがほかの発行元を名乗ることはできません。ホスト自身のハンドルは、発行元を指定できます。リレーは、各行を刻印された発行元で発行し、ほかの発行と同じように<strong>所有者</strong>を確認します。<code ngNonBindable>store</code> が刻印され、<code ngNonBindable>store</code> が宣言した型を持つ行は、送り出されます。<code ngNonBindable>store</code> が刻印され、型が <code ngNonBindable>user:deleted</code>（users プラグインが宣言した、発行不可の型）の行は、<strong>拒否されます</strong>。ログに記録され、リレーを止めないように削除され、件数に数えられます。プラグインがアウトボックスを使って、ほかのプラグインの型を発行することはできません。</p>
+<p>プラグインが受け取るハンドルは、行に<strong>そのプラグインの id を刻印</strong>します。<code ngNonBindable>options</code> に何を入れても、プラグインがほかの発行元を名乗ることはできません。ホスト自身のハンドルは、発行元を指定できます。リレーは、各行を刻印された発行元で発行し、ほかの発行と同じように<strong>所有者</strong>を確認します。<code ngNonBindable>store</code> が刻印され、<code ngNonBindable>store</code> が宣言した種類を持つ行は、送り出されます。<code ngNonBindable>store</code> が刻印され、種類が <code ngNonBindable>user:deleted</code>（users プラグインが宣言した、発行不可の種類）の行は、<strong>拒否されます</strong>。ログに記録され、リレーを止めないように削除され、件数に数えられます。プラグインがアウトボックスを使って、ほかのプラグインの種類を発行することはできません。</p>
 <h2 id="when">使いどころ</h2>
 <p>知らせが失われるとバグになる場面で使います。たとえば、支払いが記録されたのでフローを開始しなければならない、ユーザーが作成されたのでウェルカムメッセージを送らなければならない、といった場合です。単なるヒントにすぎないイベント（キャッシュを更新する、画面を再読み込みする）なら、普通の <code ngNonBindable>publish</code> で十分です。</p>
 <h2 id="python">Python のサンプル</h2>
@@ -32,4 +32,3 @@ async with connection.session() as db:
     await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
     await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
 </div>
-<p class="note">.NET のサンプルは、そのポートが完成した時点で追加します。</p>

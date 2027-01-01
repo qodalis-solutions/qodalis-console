@@ -30,7 +30,7 @@ cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);   // returns an IDi
 <ul>
     <li>handles e clientes ativos (uma conexão, um socket, um agendador);</li>
     <li>segredos;</li>
-    <li>caminhos síncronos e muito usados, em que esperar por um armazenamento não é uma opção (grafos de flows compilados, expressões já analisadas);</li>
+    <li>caminhos síncronos e muito usados, em que esperar por um armazenamento não é uma opção (grafos de fluxos compilados, expressões já analisadas);</li>
     <li>estado que não deriva de nada e, por isso, não pode ser recalculado (índices de gatilhos, bloqueios, limites de taxa);</li>
     <li>alternativas duráveis (a última cópia boa de um arquivo);</li>
     <li>tudo o que está dentro da maquinaria de eventos (transportes, o barramento, a lista de assinantes, os números dos eventos). <strong>O código de eventos nunca usa o cache</strong>, porque o cache avisa as outras cópias por meio de eventos: um cache de que os eventos dependessem ficaria esperando por si mesmo.</li>
@@ -75,7 +75,7 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
     <li>Os do próprio servidor: <code ngNonBindable>flows.compiled-graphs</code>, <code ngNonBindable>flows.expressions</code>, <code ngNonBindable>events-database.groups</code> (só estatísticas: o plugin passa a função, o código de eventos nunca chama o cache) e <code ngNonBindable>docker.folder-checks</code>.</li>
 </ul>
 <h2 id="private">Namespaces privados</h2>
-<p>Um namespace pode ser declarado <strong>privado</strong>, e todo namespace dentro dele também. A API (<code ngNonBindable>GET /cache/entry</code>), o comando <code ngNonBindable>cache get</code>, o MCP e a Console passam então a mostrar a chave, o tamanho, a expiração e as etiquetas de suas entradas, <strong>nunca o valor</strong>: a resposta traz <code ngNonBindable>private: true</code> e a Console diz "Este valor não é mostrado". Use para o que só o plugin deve ler, como os resultados guardados das etapas de flows.</p>
+<p>Um namespace pode ser declarado <strong>privado</strong>, e todo namespace dentro dele também. A API (<code ngNonBindable>GET /cache/entry</code>), o comando <code ngNonBindable>cache get</code>, o MCP e a Console passam então a mostrar a chave, o tamanho, a expiração e as etiquetas de suas entradas, <strong>nunca o valor</strong>: a resposta traz <code ngNonBindable>private: true</code> e a Console diz "Este valor não é mostrado". Use para o que só o plugin deve ler, como os resultados guardados das etapas de fluxos.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>context.cache.namespace('vault', &#123; private: true &#125;);            // Node.js</code></pre>
@@ -123,7 +123,7 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
     <figcaption>Um salvamento ou uma limpeza na cópia A é anunciado uma vez; as cópias B e C o aplicam. Um anúncio perdido é reparado pela comparação de 5 minutos.</figcaption>
 </figure>
 <h3 id="settings">Configurações</h3>
-<p>A configuração guardada do servidor e as configurações dos plugins da Console, do plugin de administração, ouvem o evento interno <code ngNonBindable>config:changed</code> (uma assinatura do sistema chamada "Reloads changed settings"). Ele carrega o <strong>nome da seção e o id da cópia que publicou, nunca os valores</strong>. Uma cópia que o recebe de outra lê essa seção de novo no armazenamento e a aplica como um salvamento local; um evento que esta própria cópia publicou é ignorado.</p>
+<p>A configuração guardada do servidor e as configurações de plugins da Console guardadas pelo plugin de administração ouvem o evento interno <code ngNonBindable>config:changed</code> (uma assinatura do sistema chamada "Reloads changed settings"). Ele carrega o <strong>nome da seção e o id da cópia que publicou, nunca os valores</strong>. Uma cópia que o recebe de outra lê essa seção de novo no armazenamento e a aplica como um salvamento local; um evento que esta própria cópia publicou é ignorado.</p>
 <ul>
     <li><strong>Um recarregamento nunca deixa um valor antigo no lugar.</strong> Recarregamentos e salvamentos de uma seção rodam um de cada vez, e um recarregamento lê o armazenamento quando chega a sua vez. Ele é aplicado quando a versão lida é <em>diferente</em> da que esta cópia tem, não apenas quando é maior: um armazenamento que perdeu uma seção e volta a contar a partir de 1 (um Redis sem persistência, um arquivo restaurado) não deixa as outras cópias com o valor antigo.</li>
     <li><strong>Um recarregamento que falha mantém o valor antigo</strong>, registra um aviso no log e é tentado de novo após 5 segundos, depois após o dobro do tempo, até 5 minutos, até funcionar. Enquanto uma seção está atrasada, a entrada de saúde <code ngNonBindable>config:reload</code> ("Settings reload") fica com falha; veja <a routerLink="/docs/system/health">Saúde</a>.</li>
@@ -135,7 +135,7 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
 <ul>
     <li>No máximo 100 chaves viajam em um evento; mais do que isso vira <code ngNonBindable>all</code> do namespace.</li>
     <li>Uma cópia ignora os próprios anúncios, e aplicar um nunca é anunciado de novo.</li>
-    <li>O tipo é declarado pelo núcleo do servidor: interno, fora do histórico, e nenhum gatilho pode iniciar um flow ou um job a partir dele.</li>
+    <li>O tipo é declarado pelo núcleo do servidor: interno, fora do histórico, e nenhum gatilho pode iniciar um fluxo ou um job a partir dele.</li>
     <li>No modo de dois níveis (<code ngNonBindable>hybrid</code>), a memória na frente do Redis é anunciada com o mesmo evento, e assim cada cópia descarta o seu nível de memória. Com o transporte de eventos em memória há uma só cópia e nada a avisar.</li>
     <li><code ngNonBindable>invalidateOn</code> funciona como antes: cada cópia descarta as etiquetas quando o evento de mudança chega.</li>
     <li>Por isso, o <code ngNonBindable>?refresh=1</code> da Loja de plugins e a atualização do explorador de dados limpam todas as cópias.</li>
@@ -149,9 +149,9 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
     <tbody>
         <tr><td>A última verificação de atualização da Console e do servidor</td><td>namespace <code ngNonBindable>admin</code>, chave <code ngNonBindable>updates</code>, o dobro do intervalo de verificação. Uma cópia verifica (antes ela pega o bloqueio <code ngNonBindable>admin:updates</code> do cache) e as outras leem. Uma verificação que falhou não é guardada</td></tr>
         <tr><td>A lista de atenção, a verificação da versão do docker compose</td><td><code ngNonBindable>cache.local</code>: elas dizem respeito a esta máquina</td></tr>
-        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>10 segundos por intervalo, etiqueta <code ngNonBindable>flows:stats</code>; veja <a routerLink="/docs/flows/stats">a visão geral dos Flows</a></td></tr>
-        <tr><td>Resultados de etapas de flows em cache</td><td>o namespace privado <code ngNonBindable>flows.steps</code>; veja <a routerLink="/docs/flows/caching">Os flows e o cache</a></td></tr>
-        <tr><td>Ações de flows personalizadas e provedores de mensagens</td><td>não é o cache: os eventos <code ngNonBindable>flows:actions-changed</code> e <code ngNonBindable>messaging:providers-changed</code> os recarregam em todas as cópias de uma vez; as antigas consultas periódicas de 30 e 60 segundos continuam como rede de segurança</td></tr>
+        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>10 segundos por intervalo, etiqueta <code ngNonBindable>flows:stats</code>; veja <a routerLink="/docs/flows/stats">a visão geral dos Fluxos</a></td></tr>
+        <tr><td>Resultados de etapas de fluxos em cache</td><td>o namespace privado <code ngNonBindable>flows.steps</code>; veja <a routerLink="/docs/flows/caching">Os fluxos e o cache</a></td></tr>
+        <tr><td>Ações de fluxos personalizadas e provedores de mensagens</td><td>não é o cache: os eventos <code ngNonBindable>flows:actions-changed</code> e <code ngNonBindable>messaging:providers-changed</code> os recarregam em todas as cópias de uma vez; as antigas consultas periódicas de 30 e 60 segundos continuam como rede de segurança</td></tr>
     </tbody>
 </table>
 <h2 id="cache-tab">O que um administrador vê: Sistema, Cache</h2>
@@ -162,7 +162,7 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
     <li><strong>Mantido neste processo.</strong> Um grupo "Valores que uma funcionalidade guarda na memória deste servidor, fora do armazenamento de cache. Os números são desta cópia." Ele lista todo cache registrado com nome, título, plugin, entradas, tamanho e taxa de acertos, e <strong>Limpar</strong> quando o cache deu um meio de limpá-lo. O diálogo diz que a limpeza afeta <em>apenas esta cópia</em>, e a página responde "Limpo em &lt;copy&gt;" com o nome que a cópia usa em seus heartbeats. Um cache cujos números não puderam ser lidos mostra "Indisponível". Não há seletor de cópia para eles: os números são sempre os da cópia que respondeu.</li>
     <li><strong>Chaves.</strong> Uma lista filtrada por espaço de nomes e busca, paginada; uma linha abre a entrada. Um selo <strong>Privada</strong> marca as entradas cujo valor nunca é mostrado; a página delas diz "Este valor não é mostrado" e informa a chave, o tamanho, a expiração e as etiquetas.</li>
     <li><strong>Falhas de anúncio.</strong> Quando <code ngNonBindable>announceFailures</code> não é zero, a página mostra um aviso como "2 limpezas de cache não puderam ser anunciadas às outras cópias": as outras cópias ainda podem guardar o que foi limpo aqui. Limpe-o nelas também, ou veja a entrada de saúde do transporte de eventos.</li>
-    <li><strong>Os botões.</strong> <strong>Atualizar</strong>, <strong>Limpar por etiqueta</strong> e <strong>Limpar tudo</strong>, cada um com uma confirmação (<code ngNonBindable>cache:manage</code>). Limpar tudo também remove os resultados guardados das etapas de flows em cache e a chave que os nomeia (uma nova chave é criada no primeiro uso; só os resultados salvos são perdidos).</li>
+    <li><strong>Os botões.</strong> <strong>Atualizar</strong>, <strong>Limpar por etiqueta</strong> e <strong>Limpar tudo</strong>, cada um com uma confirmação (<code ngNonBindable>cache:manage</code>). Limpar tudo também remove os resultados guardados das etapas de fluxos em cache e a chave que os nomeia (uma nova chave é criada no primeiro uso; só os resultados salvos são perdidos).</li>
 </ul>
 <h3 id="api">API e comandos</h3>
 <ul>

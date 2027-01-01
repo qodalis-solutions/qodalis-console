@@ -1,13 +1,13 @@
 <!-- source: 6171165c35a890c7 -->
 <h1>Parámetros</h1>
-<p>Todo lo que una persona puede iniciar pide sus valores de la misma manera: una <strong>lista de parámetros</strong>. El disparador manual de un flujo, una acción propia, el formulario de una tarea y un trabajo definido en tiempo de ejecución declaran la misma lista, el servidor comprueba los valores con ella usando el mismo código y la Console dibuja el mismo formulario a partir de ella.</p>
+<p>Todo lo que una persona puede iniciar pide sus valores de la misma manera: una <strong>lista de parámetros</strong>. El disparador manual de un flujo, una acción personalizada, el formulario de una tarea y un trabajo definido en tiempo de ejecución declaran la misma lista, el servidor comprueba los valores con ella usando el mismo código y la Console dibuja el mismo formulario a partir de ella.</p>
 <table>
     <thead>
         <tr><th>Dónde</th><th>Clave</th><th>Los valores llegan como</th></tr>
     </thead>
     <tbody>
         <tr><td>Disparador manual de un flujo</td><td><code ngNonBindable>params</code> (YAML <code ngNonBindable>trigger.params</code>)</td><td><code ngNonBindable>trigger.input</code></td></tr>
-        <tr><td>Acción propia</td><td><code ngNonBindable>inputs</code></td><td>los ajustes del paso; el <code ngNonBindable>run</code> de la acción lee <code ngNonBindable>input.&lt;name&gt;</code></td></tr>
+        <tr><td>Acción personalizada</td><td><code ngNonBindable>inputs</code></td><td>los ajustes del paso; el <code ngNonBindable>run</code> de la acción lee <code ngNonBindable>input.&lt;name&gt;</code></td></tr>
         <tr><td>Formulario de una tarea (<code ngNonBindable>human.task</code>)</td><td><code ngNonBindable>form</code></td><td>el <code ngNonBindable>values</code> de la salida del paso, que se lee como <code ngNonBindable>steps.&lt;id&gt;.output.values</code></td></tr>
         <tr><td>Trabajo definido en tiempo de ejecución</td><td><code ngNonBindable>params</code></td><td><code ngNonBindable>params.&lt;name&gt;</code> en las plantillas del trabajo</td></tr>
     </tbody>
@@ -121,7 +121,7 @@
     </tbody>
 </table>
 <h2 id="validate">Comprobación de una lista al guardarla</h2>
-<p>Una lista se comprueba cuando se guarda o se importa un flujo, una acción o un trabajo. Se informa de cada problema, cada uno con un <code ngNonBindable>code</code> y la ruta del <code ngNonBindable>field</code> (<code ngNonBindable>params.1.name</code> es el nombre del segundo parámetro; una acción propia dice <code ngNonBindable>inputs</code> y una tarea <code ngNonBindable>form</code>). Existen dos códigos: <code ngNonBindable>invalid_field</code> para un valor incorrecto y <code ngNonBindable>missing_field</code> para uno que hace falta. Los problemas de las opciones de un select (ninguna, una lista vacía, un duplicado, un texto vacío, un valor que no es un texto) son todos <code ngNonBindable>missing_field</code> en <code ngNonBindable>options</code>.</p>
+<p>Una lista se comprueba cuando se guarda o se importa un flujo, una acción o un trabajo. Se informa de cada problema, cada uno con un <code ngNonBindable>code</code> y la ruta del <code ngNonBindable>field</code> (<code ngNonBindable>params.1.name</code> es el nombre del segundo parámetro; una acción personalizada dice <code ngNonBindable>inputs</code> y una tarea <code ngNonBindable>form</code>). Existen dos códigos: <code ngNonBindable>invalid_field</code> para un valor incorrecto y <code ngNonBindable>missing_field</code> para uno que hace falta. Los problemas de las opciones de un select (ninguna, una lista vacía, un duplicado, un texto vacío, un valor que no es un texto) son todos <code ngNonBindable>missing_field</code> en <code ngNonBindable>options</code>.</p>
 <table>
     <thead>
         <tr><th>La lista</th><th>Problemas</th></tr>
@@ -154,7 +154,7 @@
     </tbody>
 </table>
 <p>Más de 30 parámetros es <code ngNonBindable>invalid_field</code> en la propia lista; 30 están bien. Un título o una descripción que supere su límite es <code ngNonBindable>invalid_field</code> en esa clave.</p>
-<p>Hay dos lugares que añaden comprobaciones. Una acción propia comprueba además que el texto del valor por defecto de un <code ngNonBindable>string</code> o un <code ngNonBindable>text</code> sea una plantilla válida. Un trabajo con una programación, un intervalo o un inicio por evento rechaza un parámetro obligatorio sin valor por defecto, porque no hay nadie para rellenarlo.</p>
+<p>Hay dos lugares que añaden comprobaciones. Una acción personalizada comprueba además que el texto del valor por defecto de un <code ngNonBindable>string</code> o un <code ngNonBindable>text</code> sea una plantilla válida. Un trabajo con una programación, un intervalo o un inicio por evento rechaza un parámetro obligatorio sin valor por defecto, porque no hay nadie para rellenarlo.</p>
 <h2 id="canonical">La forma canónica y el JSON Schema</h2>
 <p>Cuando una lista se guarda o se exporta, se escribe en una forma canónica: se eliminan los miembros vacíos, <code ngNonBindable>required</code> aparece solo cuando es verdadero, y los miembros van en el orden <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code>, <code ngNonBindable>required</code>, <code ngNonBindable>default</code>, <code ngNonBindable>options</code>. Estos dos casos compartidos lo muestran:</p>
 <div class="code-block">
@@ -297,7 +297,7 @@ result:     [&#123;"name":"a","title":"t","description":"d","type":"select","req
 <p>El disparador manual acepta <code ngNonBindable>params</code>, o un <code ngNonBindable>input_schema</code> escrito a mano, nunca ambos. El detalle del flujo responde <code ngNonBindable>inputSchema</code> (construido a partir de <code ngNonBindable>params</code>, o el escrito a mano), y el diálogo de ejecución de la Console se dibuja a partir de él. La entrada de una ejecución se comprueba con la lista (se aplican los valores por defecto, 400 <code ngNonBindable>invalid_input</code> con el <code ngNonBindable>field</code>) y llega como <code ngNonBindable>trigger.input</code>; los pasos la leen con <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>. Un flujo iniciado por un paso <code ngNonBindable>run_flow</code> pasa por la misma comprobación.</p>
 <h3 id="using-tasks">En una tarea</h3>
 <p>El <code ngNonBindable>form</code> de un <code ngNonBindable>human.task</code> es una lista. La persona lo rellena al completar la tarea; las respuestas se comprueban de la misma manera y se convierten en <code ngNonBindable>values</code> en la salida del paso.</p>
-<h3 id="using-actions">En una acción propia</h3>
-<p>Los <code ngNonBindable>inputs</code> de una acción propia son la lista. Se convierten en los ajustes del paso <code ngNonBindable>custom.&lt;name&gt;</code> en el editor de pasos; el <code ngNonBindable>run</code> de la acción los lee como <code ngNonBindable>input.&lt;name&gt;</code>, y un valor ausente toma el valor por defecto. Consulta las <a routerLink="/docs/flows/custom-actions">acciones propias</a>.</p>
+<h3 id="using-actions">En una acción personalizada</h3>
+<p>Los <code ngNonBindable>inputs</code> de una acción personalizada son la lista. Se convierten en los ajustes del paso <code ngNonBindable>custom.&lt;name&gt;</code> en el editor de pasos; el <code ngNonBindable>run</code> de la acción los lee como <code ngNonBindable>input.&lt;name&gt;</code>, y un valor ausente toma el valor por defecto. Consulta las <a routerLink="/docs/flows/custom-actions">acciones personalizadas</a>.</p>
 <h3 id="using-jobs">En un trabajo definido en tiempo de ejecución</h3>
 <p>Una definición de trabajo tiene <code ngNonBindable>params</code>. Sus plantillas leen <code ngNonBindable>params.&lt;name&gt;</code>. Inícialo con valores desde el terminal (<code ngNonBindable>jobs trigger &lt;id&gt; --params '&#123;"name":"Ana"&#125;'</code>), la API (<code ngNonBindable>POST /jobs/&#123;id&#125;/trigger</code> con <code ngNonBindable>&#123; "params": &#123; ... &#125; &#125;</code>) o la Console; un valor incorrecto da 400 <code ngNonBindable>invalid_input</code>. Una ejecución programada o iniciada por un evento no tiene a nadie a quien preguntar y usa los valores por defecto. El paso <code ngNonBindable>jobs.trigger</code> acepta <code ngNonBindable>params</code> para el trabajo que inicia.</p>

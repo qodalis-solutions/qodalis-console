@@ -65,7 +65,7 @@
 <docs-flow-example file="employee-onboarding.flow.yaml" step="account"></docs-flow-example>
 <p>フローの YAML では、カスタムアクションはプラグインのステップと同じように書きます。<code ngNonBindable>type: custom.create_account</code> とし、入力は <code ngNonBindable>with</code> の下に置きます。実行時ジョブでも、ジョブの種類に <code ngNonBindable>custom.&lt;name&gt;</code> を指定できます。</p>
 <h2 id="permissions">権限</h2>
-<p>アクションは<strong>独自の ID を持ちません</strong>。それを使うフロー（またはジョブ）として実行されます。ただし、<strong>独自の権限リスト</strong> <code ngNonBindable>permissions</code> を持ちます（既定は空で、YAML では <code ngNonBindable>permissions: [http:request]</code> のように書きます）。アクションの中で権限が有効になるのは、フロー<strong>と</strong>アクション自身のリストの両方がその権限を持っているときだけです。したがって、リストが空のアクションは、権限が必要な処理を何も実行できず、カスタムアクションがフローより多くのことや、それを書いた人より多くのことを行うことはありません。</p>
+<p>アクションは<strong>独自の実行ユーザーを持ちません</strong>。それを使うフロー（またはジョブ）として実行されます。ただし、<strong>独自の権限リスト</strong> <code ngNonBindable>permissions</code> を持ちます（既定は空で、YAML では <code ngNonBindable>permissions: [http:request]</code> のように書きます）。アクションの中で権限が有効になるのは、フロー<strong>と</strong>アクション自身のリストの両方がその権限を持っているときだけです。したがって、リストが空のアクションは、権限が必要な処理を何も実行できず、カスタムアクションがフローより多くのことや、それを書いた人より多くのことを行うことはありません。</p>
 <ul>
     <li>アクションの<strong>作成や更新</strong>には、アクションが挙げているすべての権限が必要です（足りない場合は <code ngNonBindable>403 permission_escalation</code>）。そのため、アクションを編集して、編集者にできる以上のことをさせることはできません。</li>
 </ul>
@@ -84,7 +84,7 @@
     <li>フローは、このサーバーにアクションが保存される前から、そのアクションを使えます。アクションが存在するまで、そのステップのタイプは <code ngNonBindable>unknown_type</code> になります。</li>
     <li>フロー（下書きと、公開済みのすべてのバージョン）が使っているアクションの削除は、409 <code ngNonBindable>in_use</code> で拒否され、<code ngNonBindable>details.flows</code> にフローの名前が入ります。それでも削除する（<code ngNonBindable>force=true</code>）と削除されますが、そのようなフローを公開すると <code ngNonBindable>unknown_type</code> で失敗し、実行ではステップが <code ngNonBindable>step_unavailable</code> で失敗します。</li>
     <li>保存済みのアクションが検証を通らなくなった場合は、パレットから外れ、サーバーのログに警告が出ます。</li>
-    <li>サーバーのほかのインスタンスには、30 秒以内に変更が反映されます。</li>
+    <li>サーバーのほかのコピーには、30 秒以内に変更が反映されます。</li>
 </ul>
 <h2 id="the-api">API、ターミナル、MCP</h2>
 <p>パスは <code ngNonBindable>/api/v1/qd/flows/actions</code> の下です。本文には、定義を <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code> の形で含めます。</p>

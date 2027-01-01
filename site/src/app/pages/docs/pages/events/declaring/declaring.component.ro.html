@@ -1,4 +1,4 @@
-<!-- source: 2657f5cd053aaca5 -->
+<!-- source: 3254f66be2675e0b -->
 <h1>Declararea evenimentelor</h1>
 <p>Un plugin <strong>declară</strong> fiecare tip de eveniment pe care îl publică. Declarația este singurul lucru care hotărăște cine primește evenimentul și ce câmpuri părăsesc serverul. Un tip pe care nu l-a declarat nimeni este <strong>intern</strong>: codul din server îl aude, niciun socket nu.</p>
 <h2 id="audience">Cine primește un eveniment</h2>
@@ -52,7 +52,7 @@
 </ul>
 <p>Pentru partea de flux, vezi <a routerLink="/docs/flows/triggers" fragment="event">declanșatoarele</a>.</p>
 <h2 id="custom">Tipuri proprii</h2>
-<p>Un administrator (<code ngNonBindable>events:admin</code>) poate declara la rulare tipuri proprii, fără cod. Ele se numesc <code ngNonBindable>app:...</code>, cel mult 200, și sunt păstrate în stocul de configurație, deci fiecare copie a serverului le vede (o copie le reîncarcă în fiecare minut și imediat când se schimbă unul). Un tip propriu are o listă de câmpuri și un public. Este <code ngNonBindable>publishable</code>, deci o persoană sau un flux îl poate publica. Așa ajung în Consolă evenimentele proprii ale unui flux. În Consolă: <strong>Evenimente</strong>, <strong>Catalog</strong>, <strong>Tip nou de eveniment</strong>. În terminal: <code ngNonBindable>events types add</code>. În API: <code ngNonBindable>POST /api/v1/qd/events/types</code>.</p>
+<p>Un administrator (<code ngNonBindable>events:admin</code>) poate declara la rulare tipuri proprii, fără cod. Ele se numesc <code ngNonBindable>app:...</code>, cel mult 200, și sunt păstrate în depozitul de configurație, deci fiecare copie a serverului le vede (o copie le reîncarcă în fiecare minut și imediat când se schimbă unul). Un tip propriu are o listă de câmpuri și un public. Este <code ngNonBindable>publishable</code>, deci o persoană sau un flux îl poate publica. Așa ajung în Consolă evenimentele proprii ale unui flux. În Consolă: <strong>Evenimente</strong>, <strong>Catalog</strong>, <strong>Tip nou de eveniment</strong>. În terminal: <code ngNonBindable>events types add</code>. În API: <code ngNonBindable>POST /api/v1/qd/events/types</code>.</p>
 <h2 id="catalog">Catalogul</h2>
 <p>Catalogul listează fiecare tip declarat: tipul, descrierea, grupul, pluginul din care vine, publicul și, dacă apelantul are voie să le vadă, schema și un exemplu. Un apelant care nu face parte din publicul unui tip primește tipul fără <code ngNonBindable>schema</code> și <code ngNonBindable>sample</code>. În cod este serviciul de plugin <code ngNonBindable>events.catalog</code>: <code ngNonBindable>add(source, entries)</code>, <code ngNonBindable>all()</code>, <code ngNonBindable>find(type)</code>. Nucleul și pluginurile jobs, users, audit, admin, messaging, reports, flows, docker și databases își declară tipurile. Pluginul flows declară <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code> și <code ngNonBindable>flow:source-error</code>.</p>
 <h2 id="python">Exemplu în Python</h2>
@@ -71,4 +71,4 @@ QdEventDeclaration(
 )</code></pre>
 </div>
 <p>Lista <code ngNonBindable>events</code> din rezultatul unui plugin conține declarațiile; gazda le adaugă pe ale ei cu <code ngNonBindable>plugin_services.get("events.catalog").add(source, entries)</code>.</p>
-<p class="note">Exemplele pentru .NET vor fi adăugate când este gata portul. Declarația are aceleași câmpuri pe toate cele trei servere.</p>
+<p class="note">Declarația are aceleași câmpuri pe toate cele trei servere.</p>

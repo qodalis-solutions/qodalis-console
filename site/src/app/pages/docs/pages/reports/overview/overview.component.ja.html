@@ -1,4 +1,4 @@
-<!-- source: 43cfe90e6958fed6 -->
+<!-- source: 14954bdf69a17658 -->
 <h1>レポート</h1>
 <p><strong>レポート</strong>は、データの取得元、パラメーター、表示方法を一度定義すれば、Qodalis Console で表示し、複数の形式でダウンロードし、スケジュールで送信できます。レポートは<strong>コード</strong>（ホストアプリや別のプラグイン）から、または <strong>Console</strong> から（管理者が作成。デプロイ不要）用意できます。Reports プラグインは一度ビルドすれば、Node、.NET、Python のどのサーバーでも同じように動きます。</p>
 <figure class="guide-shot guide-shot--wide">
@@ -18,7 +18,7 @@
         <tr><th>場所</th><th>内容</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>レポートページ（グループ <em>Insights</em>）: 一覧、ビューアー、ビジュアルビルダーと SQL ビルダー、スケジュール、概要への固定。<a routerLink="/docs/reports/console">Console のレポート</a>をご覧ください。</td></tr>
+        <tr><td>Console</td><td>レポートページ（メニューの<em>データ</em>セクション）: 一覧、ビューアー、ビジュアルビルダーと SQL ビルダー、スケジュール、概要への固定。<a routerLink="/docs/reports/console">Console のレポート</a>をご覧ください。</td></tr>
         <tr><td>ダウンロード</td><td>CSV、JSON、HTML、SVG は標準で対応。XLSX は <code ngNonBindable>reports-xlsx</code>、PDF と PNG は <code ngNonBindable>reports-pdf</code> で対応します。<a routerLink="/docs/reports/exports">エクスポート</a>をご覧ください。</td></tr>
         <tr><td>スケジュール</td><td>タイムゾーン付きの cron。独自の hook またはメッセージングプラグインで、添付ファイルまたは署名付きリンクとして配信します。<a routerLink="/docs/reports/schedules">スケジュール</a>をご覧ください。</td></tr>
         <tr><td>ターミナル</td><td><code ngNonBindable>reports list</code>、<code ngNonBindable>run</code>、<code ngNonBindable>export</code>、そしてウィザードまたはフラグでレポートを作成する <code ngNonBindable>reports create</code>。<a routerLink="/docs/reports/terminal-and-mcp">ターミナルと MCP</a>をご覧ください。</td></tr>
@@ -39,7 +39,7 @@
         <tr><td>データベースへの保存</td><td><code ngNonBindable>database</code> 設定</td><td><code ngNonBindable>qodalis-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.EfCore</code></td></tr>
     </tbody>
 </table>
-<p>プラグインストア（Console のプラグインページ、<em>Store</em> タブ）で <code ngNonBindable>reports</code> を選び、その形式が必要なら <code ngNonBindable>reports-xlsx</code> と <code ngNonBindable>reports-pdf</code> も選びます。コードからは次のとおりです。</p>
+<p>プラグインストア（Console の<em>プラグイン</em>ページ、<em>ストア</em>タブ）で <code ngNonBindable>reports</code> を選び、その形式が必要なら <code ngNonBindable>reports-xlsx</code> と <code ngNonBindable>reports-pdf</code> も選びます。コードからは次のとおりです。</p>
 <div class="code-block">
     <span class="code-label">bash Node</span>
     <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-reports &#64;qodalis/server-plugin-reports-xlsx &#64;qodalis/server-plugin-reports-pdf</code></pre>

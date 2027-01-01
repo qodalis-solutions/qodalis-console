@@ -1,4 +1,4 @@
-<!-- source: bcb912efef02d2e0 -->
+<!-- source: ba2c8e4d89861572 -->
 <h1>Eine Verbindung hinzufügen und verwenden</h1>
 <p>Diese Seite richtet sich an die Person, die den Server betreibt. Du fügst eine Verbindung einmal in der Console hinzu und wählst sie dann in den Einstellungen der Plugins aus, die sie brauchen.</p>
 <h2 id="add">Eine Verbindung hinzufügen</h2>
@@ -44,20 +44,20 @@
 <h2 id="manage">Testen, bearbeiten, löschen</h2>
 <ul>
     <li><strong>Teste</strong> eine gespeicherte Verbindung über ihre Zeile. Das letzte Ergebnis steht in der Tabelle (<em>Bestanden</em>, <em>Fehlgeschlagen</em> oder <em>Nie getestet</em>) und in den Auswahlfeldern. Tests sind auf 10 pro Minute und Person und auf je 10 Sekunden begrenzt.</li>
-    <li><strong>Bearbeiten</strong> ändert die Felder. Ein Secret-Feld, das du nicht anfasst, behält seinen Wert; gib einen neuen Wert ein, um ihn zu ersetzen, oder leere es. <strong>Änderst du, worauf die Verbindung zeigt</strong> (den Host, den Port, SSL oder TLS, Vertrauenseinstellungen), werden die gespeicherten Passwörter <em>nicht</em> wiederverwendet: Du musst sie erneut eingeben, damit eine geänderte Adresse nie das alte Passwort erhält. Das Formular sagt es: „Die Adresse hat sich geändert, geben Sie dies bitte erneut ein.“</li>
+    <li><strong>Bearbeiten</strong> ändert die Felder. Ein Geheimnisfeld, das du nicht anfasst, behält seinen Wert; gib einen neuen Wert ein, um ihn zu ersetzen, oder leere es. <strong>Änderst du, worauf die Verbindung zeigt</strong> (den Host, den Port, SSL oder TLS, Vertrauenseinstellungen), werden die gespeicherten Passwörter <em>nicht</em> wiederverwendet: Du musst sie erneut eingeben, damit eine geänderte Adresse nie das alte Passwort erhält. Das Formular sagt es: „Die Adresse hat sich geändert, geben Sie dies bitte erneut ein.“</li>
     <li>Eine Verbindung aus dem Code oder von einem Plugin lässt sich nicht bearbeiten, nur testen.</li>
     <li>Nach dem Speichern nennt ein Hinweis die Plugins, die ihre Verbindung nur beim Start lesen („Starten Sie den Server neu, damit sie die Änderung verwenden“).</li>
     <li><strong>Löschen</strong> führt auf, was die Verbindung noch verwendet (Einstellungen, Datenquellen des Data Explorers, Plugins), und bittet um Bestätigung; <em>Trotzdem löschen</em> entfernt sie, und diese Dinge funktionieren nicht mehr, bis du sie auf eine andere Verbindung umstellst. Eine Einstellung, die leer bleibt und nur als Standard auf diese Verbindung zurückfällt, zählt nicht als Verwendung.</li>
 </ul>
-<h2 id="secret">Ein gespeichertes Secret als Passwort verwenden</h2>
-<p>Ein Secret-Feld im Dialog ist ein Passwortfeld mit <strong>Gespeichertes Geheimnis verwenden</strong>: Statt das Passwort einzutippen, wählst du ein Secret, das schon im <a routerLink="/docs/secrets/overview">Tresor</a> existiert. Die Verbindung behält dann einen Verweis, und das Rotieren des Secrets ändert das Passwort der Verbindung sofort. Du brauchst das Recht, dieses Secret zu <strong>verwenden</strong>; fehlt es dir, antwortet der Server, dass das Secret nicht existiert oder du es nicht verwenden darfst, was auch immer zutrifft.</p>
+<h2 id="secret">Ein gespeichertes Geheimnis als Passwort verwenden</h2>
+<p>Ein Geheimnisfeld im Dialog ist ein Passwortfeld mit <strong>Gespeichertes Geheimnis verwenden</strong>: Statt das Passwort einzutippen, wählst du ein Geheimnis, das schon im <a routerLink="/docs/secrets/overview">Tresor</a> existiert. Die Verbindung behält dann einen Verweis, und das Rotieren des Geheimnisses ändert das Passwort der Verbindung sofort. Du brauchst das Recht, dieses Geheimnis zu <strong>verwenden</strong>; fehlt es dir, antwortet der Server, dass das Geheimnis nicht existiert oder du es nicht verwenden darfst, was auch immer zutrifft.</p>
 <h2 id="permissions">Wer was darf</h2>
 <table>
     <thead>
         <tr><th>Berechtigung</th><th>Erlaubt einer Person</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>connections:read</code></td><td>Die Liste, die Typen und die Verbindungen sehen (nie ein Secret)</td></tr>
+        <tr><td><code ngNonBindable>connections:read</code></td><td>Die Liste, die Typen und die Verbindungen sehen (nie ein Geheimnis)</td></tr>
         <tr><td><code ngNonBindable>connections:write</code></td><td>Erstellen, ändern, löschen, zum Standard machen und <strong>testen</strong> (ein Test lässt den Server eine Netzwerkverbindung zu einem Host öffnen, den die Person gewählt hat)</td></tr>
         <tr><td><code ngNonBindable>config:read</code>, <code ngNonBindable>data:admin</code></td><td>Die Liste der Namen für ein Auswahlfeld lesen</td></tr>
     </tbody>

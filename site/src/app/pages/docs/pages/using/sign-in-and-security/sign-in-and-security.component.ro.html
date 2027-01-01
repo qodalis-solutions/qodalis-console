@@ -29,7 +29,7 @@
     <figcaption>Pagina Utilizatori</figcaption>
 </figure>
 <p>
-    Tabul <strong>Sesiuni</strong> arată cine este autentificat, din ce client și de când, și poate deconecta o sesiune. Acolo unde aplicația ta gestionează utilizatorii, pagina doar îi arată.
+    Fila <strong>Sesiuni</strong> arată cine este autentificat, din ce client și de când, și poate deconecta o sesiune. Acolo unde aplicația ta gestionează utilizatorii, pagina doar îi arată.
 </p>
 
 <h2 id="account">Propriul tău cont</h2>
@@ -52,7 +52,7 @@
 <p>
     O persoană poate lega un cont de la un furnizor de un cont existent pe pagina <strong>Cont</strong> (<em>Metode de conectare</em>) și îl poate dezlega din nou.
     Administratorii văd și elimină legăturile unei persoane pe pagina Utilizatori. Rutele pluginului sunt sub <code ngNonBindable>/api/v1/qd/identity</code>.
-    Chiar Plugin store își autentifică autorii în acest fel.
+    Magazinul de pluginuri însuși își autentifică autorii în acest fel.
 </p>
 <figure class="guide-shot">
     <img src="assets/console/sign-in-github.webp" alt="Pagina de autentificare a Consolei, cu formularul de parolă și un buton Continuă cu GitHub" loading="lazy" />
@@ -77,7 +77,7 @@
 </p>
 <p>
     Aplicația ta autentifică persoana deschizând Consola cu tokenul în fragmentul adresei: <code ngNonBindable>/qd/admin/#token=&lt;token&gt;</code>. Un fragment nu este trimis niciodată unui server și nici scris într-un jurnal.
-    Consola preia tokenul în tăcere când ea însăși a trimis persoana să se autentifice (un nonce aleator de unică folosință, valabil 10 minute) sau la o încărcare completă a paginii deschisă de la propria origine sau de la originea paginii tale de autentificare. Altfel întreabă o dată: <em>Te autentifici dintr-un link?</em>
+    Consola preia tokenul fără să întrebe când ea însăși a trimis persoana să se autentifice (un nonce aleator de unică folosință, valabil 10 minute) sau la o încărcare completă a paginii deschisă de la propria origine sau de la originea paginii tale de autentificare. Altfel întreabă o dată: <em>Te autentifici dintr-un link?</em>
     Deschide Consola de la propria origine fără <code ngNonBindable>rel="noreferrer"</code>, ca Consola să poată avea încredere în pagina care a deschis-o.
 </p>
 
@@ -92,7 +92,7 @@
     <li><strong>Deconectarea încheie sesiunea.</strong> Revocarea unei sesiuni în altă parte sau dezactivarea utilizatorului deconectează Consola la următoarea cerere.</li>
     <li><strong>WebSocket-urile nu poartă niciodată tokenul în adresă</strong> pe un server protejat: fiecare conexiune primește mai întâi un tichet de unică folosință.</li>
     <li><strong>Fără CORS.</strong> Consola este servită de la propria origine a serverului.</li>
-    <li><strong>O politică strictă de conținut.</strong> Pagina Consolei permite cereri doar către propria origine a serverului, plus gazdele de pachete, doar pentru citire, pe care le folosește <code ngNonBindable>pkg add</code> din terminal (Plugin store, registrul npm, unpkg și jsDelivr). De aceea o pictogramă de branding trebuie să vină de la server, să fie o adresă <code ngNonBindable>data:</code> sau să vină de la jsDelivr.</li>
+    <li><strong>O politică strictă de conținut.</strong> Pagina Consolei permite cereri doar către propria origine a serverului, plus gazdele de pachete, doar pentru citire, pe care le folosește <code ngNonBindable>pkg add</code> din terminal (magazinul de pluginuri, registrul npm, unpkg și jsDelivr). De aceea o pictogramă de branding trebuie să vină de la server, să fie o adresă <code ngNonBindable>data:</code> sau să vină de la jsDelivr.</li>
     <li><strong>Instalarea unui plugin Console este o decizie de administrator deplin.</strong> Codul lui rulează în pagina Consolei cu sesiunea ta și poate apela orice API pe care ai voie să-l apelezi. Instalează pluginuri doar de la editori în care ai încredere. Cere <code ngNonBindable>console:install</code>.</li>
 </ul>
 
@@ -100,7 +100,7 @@
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Pluginuri și Plugin store</span>
+        <span class="next-step-title">Pluginuri și magazinul de pluginuri</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/appearance">
         <span class="next-step-icon" aria-hidden="true">&#9728;</span>

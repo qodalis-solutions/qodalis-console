@@ -41,5 +41,5 @@ cache clear (--key &lt;k&gt; | --tag &lt;t&gt; | --namespace &lt;n&gt; | --all |
 # every command also takes --store main|memory|local</code></pre>
 </div>
 <p>这些命令也通过命令提供程序成为 MCP 工具，权限相同。</p>
-<h2 id="console">“缓存”选项卡</h2>
-<p>Console 的<strong>系统</strong>页面有一个<strong>缓存</strong>选项卡（<code ngNonBindable>/system/cache</code>，需要 <code ngNonBindable>cache:read</code>）：显示后端以及它是否共享；条目、大小和命中率的卡片；一张命名空间表，列出条目、大小、命中、未命中、命中率和驱逐；每个命名空间的<strong>清除</strong>；一个键列表（可按命名空间筛选、搜索、分页），点击一行可打开该条目并可删除它（<code ngNonBindable>cache:manage</code>）；以及<strong>按标签清除</strong>和<strong>全部清除</strong>，两者都要先确认。一个开关用来选择存储（<strong>主存储</strong>、两级模式下此副本的内存、<strong>本地（此进程）</strong>）。<strong>保留在此进程中</strong>一组列出插件保存在自己内存中的内容；当清除未能通知到其他副本时，会出现一条提示。所有这些在<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">一种缓存机制</a>中都有说明。该选项卡提供 Console 的十一种语言。</p>
+<h2 id="console">“缓存”标签页</h2>
+<p>Console 的<strong>系统</strong>页面有一个<strong>缓存</strong>标签页（<code ngNonBindable>/system/cache</code>，需要 <code ngNonBindable>cache:read</code>）：显示后端以及它是否共享；条目、大小和命中率的卡片；一张命名空间表，列出条目、大小、命中、未命中、命中率和驱逐；每个命名空间的<strong>清除</strong>；一个键列表（可按命名空间筛选、搜索、分页），点击一行可打开该条目并可删除它（<code ngNonBindable>cache:manage</code>）；以及<strong>按标签清除</strong>和<strong>全部清除</strong>，两者都要先确认。一个开关用来选择存储（<strong>主存储</strong>、两级模式下此副本的内存、<strong>本地（此进程）</strong>）。<strong>保留在此进程中</strong>一组列出插件保存在自己内存中的内容；当清除未能通知到其他副本时，会出现一条提示。所有这些在<a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">一种缓存机制</a>中都有说明。该标签页提供 Console 的十一种语言。</p>

@@ -1,6 +1,6 @@
 <!-- source: 6f1d384a56ebc9ae -->
 <h1>Receitas</h1>
-<p>Relatórios completos para copiar. Cada um é um JSON que você pode colar no <em>Import</em> da Console ou em <code ngNonBindable>reports import --json</code>, ou passar a <code ngNonBindable>addReport</code> no código. Os nomes de tabelas e fontes (<code ngNonBindable>main</code>, <code ngNonBindable>users</code>, <code ngNonBindable>orders</code>, <code ngNonBindable>job_runs</code>) são exemplos: troque-os pelos seus. Confira o nome de uma fonte SQL na página do explorador de dados da Console.</p>
+<p>Relatórios completos para copiar. Cada um é um JSON que você pode colar em <em>Importar JSON</em> na Console ou em <code ngNonBindable>reports import --json</code>, ou passar a <code ngNonBindable>addReport</code> no código. Os nomes de tabelas e fontes (<code ngNonBindable>main</code>, <code ngNonBindable>users</code>, <code ngNonBindable>orders</code>, <code ngNonBindable>job_runs</code>) são exemplos: troque-os pelos seus. Confira o nome de uma fonte SQL na página do explorador de dados da Console.</p>
 <h2 id="sign-ups-per-week">Cadastros por semana</h2>
 <p>Quantas contas foram criadas, por semana.</p>
 <p><strong>Como JSON, com o construtor visual</strong> (funciona em qualquer fonte SQL com um dialeto, sem escrever SQL):</p>
@@ -252,7 +252,7 @@
   ]
 &#125;</code></pre>
 </div>
-<p>Fixe os três indicadores na Visão geral da Console com o botão <em>Pin</em> do bloco para vê-los ao lado dos cartões do servidor. Os indicadores leem um conjunto de dados de uma linha, então não têm sparkline; um indicador que lê um conjunto de dados com uma coluna de data pode acrescentar <code ngNonBindable>"sparkline": &#123; "x": "day", "bucket": "day" &#125;</code>.</p>
+<p>Fixe os três indicadores na Visão geral da Console com o botão <em>Fixar na Visão geral</em> do bloco para vê-los ao lado dos cartões do servidor. Os indicadores leem um conjunto de dados de uma linha, então não têm sparkline; um indicador que lê um conjunto de dados com uma coluna de data pode acrescentar <code ngNonBindable>"sparkline": &#123; "x": "day", "bucket": "day" &#125;</code>.</p>
 <h2 id="a-weekly-pdf-by-email">Um PDF semanal por e-mail</h2>
 <p>Pegue o relatório Sales da <a routerLink="/docs/reports/definitions" fragment="a-complete-definition">página de definições</a> e envie-o toda segunda-feira às 08:00 ao responsável. Você precisa do pacote <code ngNonBindable>reports-pdf</code> com o Chromium, do plugin <strong>jobs</strong> e do plugin <strong>messaging</strong> com um provedor de e-mail configurado. Defina <code ngNonBindable>publicBaseUrl</code> se quiser links em vez de anexos.</p>
 <div class="code-block">

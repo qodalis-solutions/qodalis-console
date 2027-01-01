@@ -11,7 +11,7 @@
         <tr><td>必要なもの</td><td>なし</td><td>databases プラグイン（SQLite、PostgreSQL、MySQL、SQL Server）</td><td>RabbitMQ ブローカー、署名用のシークレット</td></tr>
         <tr><td>コピー同士が見える</td><td>いいえ（1 プロセス）</td><td>はい</td><td>はい</td></tr>
         <tr><td>グループがコピーをまたいで 1 回だけ動く</td><td>いいえ</td><td>はい</td><td>はい</td></tr>
-        <tr><td>リトライとデッドレターが再起動後も残る</td><td>いいえ</td><td>はい</td><td>はい</td></tr>
+        <tr><td>再試行とデッドレターが再起動後も残る</td><td>いいえ</td><td>はい</td><td>はい</td></tr>
         <tr><td>永続</td><td>いいえ</td><td>はい</td><td>はい（永続メッセージ）</td></tr>
     </tbody>
 </table>
@@ -26,17 +26,17 @@
 <p>イベント、グループ、配信は、データベースの行として保存されます（プラグイン <code ngNonBindable>events-database</code>）。ひとつのトランザクションが、イベントと、パターンが一致するすべてのグループ、およびほかの稼働中のすべてのコピー向けの配信を挿入します。コピーは、購読しているグループをポーリングします。<strong>120 秒のリース</strong>つきで最大 200 件の配信を取得し、取得は 1 回の試行として数えられます。そのため、ハンドラーの途中で落ちたコピーの配信は、永遠に繰り返されることなく、<code ngNonBindable>maxAttempts</code> に達したところでデッドレターになります。</p>
 <ul>
     <li><strong>コピー</strong>は、20 秒ごとに稼働中であることを知らせます。2 分間確認できなかったコピーは、その配信とともに削除されます。止まっているあいだに削除されたコピーは、次のハートビートでそれに気づき、もう一度登録します。</li>
-    <li><strong>失敗とリトライ</strong>には、<a routerLink="/docs/events/subscribing" fragment="delivery">コードでの購読</a>にある間隔が使われます。デッドになった配信は、再実行または破棄されるまで、イベントとともに保持されます。</li>
+    <li><strong>失敗と再試行</strong>には、<a routerLink="/docs/events/subscribing" fragment="delivery">コードでの購読</a>にある間隔が使われます。デッドになった配信は、再実行または破棄されるまで、イベントとともに保持されます。</li>
     <li><strong>バッチ</strong>: 一緒に届いたものは 1 つのトランザクションにまとめられ、最大 100 イベントです。バッチが失敗した場合は、イベントを 1 件ずつ書き込み直し、失敗したものだけが拒否されます。</li>
 </ul>
 <p>databases プラグインが必要です。テーブルは、そのマイグレーションで作成されます。</p>
 <h2 id="rabbit">RabbitMQ</h2>
-<p>トピックエクスチェンジが 1 つ、グループごとにキューが 1 つ（リトライ用キューとデッドキューつき）、そして各コピーにブロードキャスト用の専用キューがあります。メッセージは<strong>CloudEvents</strong>（<code ngNonBindable>application/cloudevents+json</code>）で、永続的であり、<strong>署名</strong>されています。ヘッダー <code ngNonBindable>x-qd-signature</code> は、あなたのシークレット（32 文字以上）を使った HMAC-SHA256 です。コピーは、検証できたメッセージだけを処理します。</p>
+<p>トピックエクスチェンジが 1 つ、グループごとにキューが 1 つ（再試行用キューとデッドキューつき）、そして各コピーにブロードキャスト用の専用キューがあります。メッセージは<strong>CloudEvents</strong>（<code ngNonBindable>application/cloudevents+json</code>）で、永続的であり、<strong>署名</strong>されています。ヘッダー <code ngNonBindable>x-qd-signature</code> は、あなたのシークレット（32 文字以上）を使った HMAC-SHA256 です。コピーは、検証できたメッセージだけを処理します。</p>
 <ul>
     <li>署名が不正なメッセージや、CloudEvents のドキュメントではないメッセージは、グループのデッドキューへ送られます（<code ngNonBindable>bad signature</code>、<code ngNonBindable>not a CloudEvents message</code>）。署名が不正な<strong>ブロードキャスト</strong>メッセージは、破棄されて数えられます。</li>
     <li>署名つきでも、<strong>5 分</strong>より古いブロードキャストメッセージは破棄されます。メッセージを盗み取った人が、後から再送することはできません。</li>
     <li><code ngNonBindable>publish</code> は、ブローカーの確認を待ちます（最大 10 秒）。接続が切れると、1 秒から 30 秒のバックオフを置いて再接続し、キューを宣言し直します。切断中は <code ngNonBindable>publish</code> が拒否され、サービス <code ngNonBindable>events</code> は失敗の状態になります。</li>
-    <li>設定: <code ngNonBindable>url</code>（<code ngNonBindable>QD_RABBITMQ_URL</code> でも指定可）、<code ngNonBindable>secret</code>（<code ngNonBindable>QD_EVENTS_SECRET</code> でも指定可）、エクスチェンジ（デフォルトは <code ngNonBindable>qd.events.&lt;id&gt;</code>、デプロイ id が未設定のときは <code ngNonBindable>default</code>）、プリフェッチ。複数のデプロイが 1 つのブローカーを共有する場合は、<strong>デプロイごとに別々の</strong> <code ngNonBindable>QD_DEPLOYMENT_ID</code> を設定してください。</li>
+    <li>設定: <code ngNonBindable>url</code>（<code ngNonBindable>QD_RABBITMQ_URL</code> でも指定可）、<code ngNonBindable>secret</code>（<code ngNonBindable>QD_EVENTS_SECRET</code> でも指定可）、エクスチェンジ（既定は <code ngNonBindable>qd.events.&lt;id&gt;</code>、デプロイ id が未設定のときは <code ngNonBindable>default</code>）、プリフェッチ。複数のデプロイが 1 つのブローカーを共有する場合は、<strong>デプロイごとに別々の</strong> <code ngNonBindable>QD_DEPLOYMENT_ID</code> を設定してください。</li>
     <li>コピーを停止するときは、実行中のハンドラーを最大 10 秒待ちます。</li>
 </ul>
 <h2 id="measured">コストの目安</h2>

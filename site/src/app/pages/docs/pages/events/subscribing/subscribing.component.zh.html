@@ -1,15 +1,15 @@
-<!-- source: 5dde3d27bc57f7eb -->
+<!-- source: c2393d7238430333 -->
 <h1>在代码中订阅</h1>
 <p>服务器中的代码通过总线对事件作出响应。订阅者有三种，当服务器运行多个副本时，它们的区别就很重要。</p>
-<h2 id="kinds">广播、组和批量组</h2>
+<h2 id="kinds">广播、消费组和批量消费组</h2>
 <table>
     <thead>
         <tr><th>类型</th><th>你收到的</th><th>适用于</th></tr>
     </thead>
     <tbody>
         <tr><td><strong>广播</strong></td><td><strong>本副本</strong>发布的每个匹配事件</td><td>保持视图最新、记录日志，以及每个副本都必须各自完成的事</td></tr>
-        <tr><td><strong>组</strong></td><td>每个匹配事件在<strong>一个</strong>副本上至少处理一次，并带重试</td><td>实际工作：发邮件、写记录、调用服务</td></tr>
-        <tr><td><strong>批量组</strong></td><td>一批已就绪的事件，每个副本一次只调用一个，整批一起成功或失败</td><td>批量处理更划算的工作：flows 插件就用它</td></tr>
+        <tr><td><strong>消费组</strong></td><td>每个匹配事件在<strong>一个</strong>副本上至少处理一次，并带重试</td><td>实际工作：发邮件、写记录、调用服务</td></tr>
+        <tr><td><strong>批量消费组</strong></td><td>一批已就绪的事件，每个副本一次只调用一个，整批一起成功或失败</td><td>批量处理更划算的工作：flows 插件就用它</td></tr>
     </tbody>
 </table>
 <div class="code-block">
@@ -26,11 +26,11 @@ eventBus.subscribe('invoice:paid', async (event) =&gt; ledger.record(event.id, e
 // Batch group: a list, 1 to 200 events (default 50)
 eventBus.subscribeBatch('order:*', async (events) =&gt; store.insertMany(events), &#123; group: 'billing.orders', maxBatch: 100 &#125;);</code></pre>
 </div>
-<p>组名的格式是 <code ngNonBindable>&lt;plugin&gt;.&lt;purpose&gt;</code>。每个进程中每个组有一个处理器。</p>
-<h2 id="delivery">组处理器何时算成功？</h2>
-<p>处理器在工作完成时<strong>返回</strong>，在失败时<strong>抛出异常</strong>。如果它抛出异常、运行超过 60 秒或所在副本崩溃，事件会在 <strong>5 秒、30 秒、3 分钟、18 分钟</strong>后重试，之后再隔 18 分钟重试一次。超过 <code ngNonBindable>maxAttempts</code>（默认 5）次后，它会成为该组的<strong>死信</strong>。由于投递是<em>至少一次</em>，请让处理器可以安全地运行两次：用事件的 <code ngNonBindable>id</code> 作为键（<code ngNonBindable>ledger.record(event.id, ...)</code>）。flows 插件就是这样做的：它的运行带有去重键，所以重复投递不会启动两次。jobs 插件把作业交给调度器后再确认，所以在两者之间崩溃的话，作业可能会启动两次。组的 <code ngNonBindable>parallel</code> 选项（1 到 100，默认 10）表示在数据库或 RabbitMQ 传输层上，一个副本同时处理该组的多少个投递。</p>
+<p>消费组名的格式是 <code ngNonBindable>&lt;plugin&gt;.&lt;purpose&gt;</code>。每个进程中每个消费组有一个处理器。</p>
+<h2 id="delivery">消费组处理器何时算成功？</h2>
+<p>处理器在工作完成时<strong>返回</strong>，在失败时<strong>抛出异常</strong>。如果它抛出异常、运行超过 60 秒或所在副本崩溃，事件会在 <strong>5 秒、30 秒、3 分钟、18 分钟</strong>后重试，之后再隔 18 分钟重试一次。超过 <code ngNonBindable>maxAttempts</code>（默认 5）次后，它会成为该消费组的<strong>死信</strong>。由于投递是<em>至少一次</em>，请让处理器可以安全地运行两次：用事件的 <code ngNonBindable>id</code> 作为键（<code ngNonBindable>ledger.record(event.id, ...)</code>）。flows 插件就是这样做的：它的运行带有去重键，所以重复投递不会启动两次。jobs 插件把作业交给调度器后再确认，所以在两者之间崩溃的话，作业可能会启动两次。消费组的 <code ngNonBindable>parallel</code> 选项（1 到 100，默认 10）表示在数据库或 RabbitMQ 传输层上，一个副本同时处理该消费组的多少个投递。</p>
 <h2 id="dead">死信</h2>
-<p>死信会保存事件、组、尝试次数和最后一次错误。先列出它们，再重放或丢弃：</p>
+<p>死信会保存事件、消费组、尝试次数和最后一次错误。先列出它们，再重放或丢弃：</p>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>events dead-letters --group billing.ledger
@@ -69,4 +69,4 @@ event_bus.subscribe_batch("order:*", store.insert_many, QdEventSubscribeOptions(
 # Publishing; name the user for a &#123;"user": True&#125; audience
 await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, QdEventAudience(user_id="ann"))</code></pre>
 </div>
-<p class="note">.NET 示例：该移植完成后补充。投递规则、重试间隔和组名都相同；共享的测试文件 <code ngNonBindable>events-cache-vectors.json</code> 会检查它们。</p>
+<p class="note">投递规则、重试间隔和消费组名都相同；共享的测试文件 <code ngNonBindable>events-cache-vectors.json</code> 会检查它们。</p>

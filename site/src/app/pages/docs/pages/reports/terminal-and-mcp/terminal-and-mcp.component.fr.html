@@ -1,4 +1,4 @@
-<!-- source: 51ba0ad2323c5097 -->
+<!-- source: 3266c9aeb88551cb -->
 <h1>Terminal et MCP</h1>
 <p>Les rapports sont servis par une <strong>commande serveur</strong>, <code ngNonBindable>reports</code>, enregistrée par le plugin. Elle fonctionne dans le terminal web de n’importe quel client (la page Terminal de la Console, le CLI web, l’application mobile) et n’exige aucun paquet web-cli. Tout ce que fait le constructeur de la Console peut se faire par des commandes, et les mêmes outils sont proposés aux clients d’IA par MCP.</p>
 <h2 id="reading">Lire</h2>
@@ -31,10 +31,8 @@ reports export sales --format csv --dataset daily</code></pre>
 <ol>
     <li><strong>Détails</strong> : id, titre, catégorie (une existante ou une nouvelle), description, et la permission requise (une sélection dans le catalogue de permissions du serveur ; un nom hors catalogue seulement par <code ngNonBindable>--required-permission</code>).</li>
     <li><strong>Paramètres</strong> : ajoutez-en autant que vous voulez (<code ngNonBindable>key</code>, type, valeur par défaut ; options pour <code ngNonBindable>enum</code> et <code ngNonBindable>multiEnum</code>).</li>
-    <li><strong>Jeux de données</strong> : ajoutez-en un ou plusieurs. Choisissez le fournisseur, puis la source (groupée par fournisseur), puis ce que la source permet : - <strong>visuel</strong> : choisissez une table du schéma, les colonnes, pour chaque colonne un agrégat ou un regroupement, des conditions sous la forme <code ngNonBindable>column op value</code> ou <code ngNonBindable>column op &#64;param</code>, l’ordre et la limite ; - <strong>requête</strong> : une ligne, ou plusieurs lignes terminées par une ligne vide (ou <code ngNonBindable>--query-file &lt;path&gt;</code> depuis le stockage de fichiers du serveur) ; - rien pour une source de code.</li>
-</ol>
-<p>   Après chaque jeu de données, il montre les 10 premières lignes (<code ngNonBindable>--no-preview</code> l’omet).</p>
-<ol>
+    <li><strong>Jeux de données</strong> : ajoutez-en un ou plusieurs. Choisissez le fournisseur, puis la source (groupée par fournisseur), puis ce que la source permet :<ul><li><strong>visuel</strong> : choisissez une table du schéma, les colonnes, pour chaque colonne un agrégat ou un regroupement, des conditions sous la forme <code ngNonBindable>column op value</code> ou <code ngNonBindable>column op &#64;param</code>, l’ordre et la limite.</li><li><strong>requête</strong> : une ligne, ou plusieurs lignes terminées par une ligne vide (ou <code ngNonBindable>--query-file &lt;path&gt;</code> depuis le stockage de fichiers du serveur).</li><li>Rien pour une source de code.</li></ul>
+<p>Après chaque jeu de données, il montre les 10 premières lignes (<code ngNonBindable>--no-preview</code> l’omet).</p></li>
     <li><strong>Blocs</strong> : suggérés à partir des jeux de données (un tableau pour chacun, un graphique en courbes ou en barres quand il y a une colonne de date ou de catégorie et un nombre, une statistique pour une valeur unique). Acceptez, modifiez, remplacez ou ignorez chacun.</li>
     <li><strong>Récapitulatif</strong> et une confirmation, puis il enregistre et affiche l’id et <code ngNonBindable>reports run &lt;id&gt;</code>.</li>
 </ol>

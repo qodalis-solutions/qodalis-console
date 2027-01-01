@@ -7,7 +7,7 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>data-explorer</code></td><td>todas las fuentes del explorador de datos del servidor: SQL (PostgreSQL, SQL Server, MySQL, SQLite), Mongo, Elasticsearch, Redis, ...</td><td>sí, en el lenguaje de la fuente</td><td>fuentes SQL con un dialecto conocido</td></tr>
-        <tr><td><code ngNonBindable>code</code></td><td>una función manejadora que registras en código</td><td>no</td><td>no</td></tr>
+        <tr><td><code ngNonBindable>code</code></td><td>un handler (una función) que registras en código</td><td>no</td><td>no</td></tr>
         <tr><td>el tuyo</td><td>lo que sea: una API REST, Prometheus, una hoja de cálculo, la salida de un comando</td><td>si lo admites</td><td>si puedes compilar el modelo</td></tr>
     </tbody>
 </table>
@@ -29,7 +29,7 @@
 </figure>
 <p><strong>Quién puede usar una fuente.</strong> Escribir un informe sobre una fuente requiere el derecho del explorador de datos a consultarla (<code ngNonBindable>source_forbidden</code> en caso contrario); ejecutar un informe guardado no lo requiere (consulta <a routerLink="/docs/reports/permissions">permisos</a>).</p>
 <h2 id="the-code-provider">El proveedor <code ngNonBindable>code</code></h2>
-<p>Un manejador registrado en código. El informe dice entonces <code ngNonBindable>source: &#123; provider: "code", source: "&lt;id&gt;" &#125;</code> y no lleva consulta.</p>
+<p>Un handler registrado en código. El informe dice entonces <code ngNonBindable>source: &#123; provider: "code", source: "&lt;id&gt;" &#125;</code> y no lleva consulta.</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
 <pre ngNonBindable><code>const builder = new QdReportsBuilder()
@@ -82,10 +82,10 @@ builder.add_data_source(
     &#125;));</code></pre>
 </div>
 <ul>
-    <li>Un manejador devuelve las filas como matrices (con <code ngNonBindable>columns</code>) o como objetos (las columnas salen de las claves del primer objeto). Declara columnas más completas (<code ngNonBindable>&#123; key, type, label, format &#125;</code>) cuando la deducción no baste.</li>
-    <li>Los <code ngNonBindable>params</code> declarados se ofrecen en el constructor de la Console («añadir estos parámetros al informe» con un clic). Documentan el manejador; no limitan lo que recibe.</li>
+    <li>Un handler devuelve las filas como matrices (con <code ngNonBindable>columns</code>) o como objetos (las columnas salen de las claves del primer objeto). Declara columnas más completas (<code ngNonBindable>&#123; key, type, label, format &#125;</code>) cuando la deducción no baste.</li>
+    <li>Los <code ngNonBindable>params</code> declarados se ofrecen en el constructor de la Console («añadir estos parámetros al informe» con un clic). Documentan el handler; no limitan lo que recibe.</li>
     <li>El <code ngNonBindable>ctx</code> contiene la persona que ha iniciado sesión, una señal de cancelación (detén el trabajo cuando la ejecución agote el tiempo o se cancele), <code ngNonBindable>maxRows</code>, el <code ngNonBindable>timeZone</code> de la ejecución y los servicios del servidor.</li>
-    <li>Escribir un informe sobre una fuente <code ngNonBindable>code</code> requiere <code ngNonBindable>reports:admin</code>, porque el manejador es código arbitrario con el acceso del servidor. <strong>Ejecutar</strong> un informe creado con él solo requiere <code ngNonBindable>reports:run</code>.</li>
+    <li>Escribir un informe sobre una fuente <code ngNonBindable>code</code> requiere <code ngNonBindable>reports:admin</code>, porque el handler es código arbitrario con el acceso del servidor. <strong>Ejecutar</strong> un informe creado con él solo requiere <code ngNonBindable>reports:run</code>.</li>
 </ul>
 <h2 id="writing-your-own-provider">Escribir tu propio proveedor</h2>
 <p>Un proveedor es un objeto (una clase en Python y .NET) con:</p>
@@ -104,7 +104,7 @@ builder.add_data_source(
         <tr><td><code ngNonBindable>validate(dataset, caller?)</code></td><td>no</td><td>comprueba el <code ngNonBindable>query</code> y las <code ngNonBindable>options</code> de un conjunto de datos al guardar un informe; lanza un <code ngNonBindable>ReportError</code></td></tr>
     </tbody>
 </table>
-<p><code ngNonBindable>capabilities</code> indica a la Console qué ofrecer: <code ngNonBindable>query</code> (la pestaña Consulta, con un editor en <code ngNonBindable>language</code>), <code ngNonBindable>builder</code> (la pestaña Visual), <code ngNonBindable>schema</code>, <code ngNonBindable>parameters</code> (la fuente admite parámetros del informe) y <code ngNonBindable>params</code> (parámetros que declara la fuente, como un manejador de código). Una fuente sin consulta ni constructor muestra solo sus parámetros declarados. Un proveedor sin <code ngNonBindable>capabilities.query</code> rechaza una consulta (<code ngNonBindable>query_unsupported</code>).</p>
+<p><code ngNonBindable>capabilities</code> indica a la Console qué ofrecer: <code ngNonBindable>query</code> (la pestaña Consulta, con un editor en <code ngNonBindable>language</code>), <code ngNonBindable>builder</code> (la pestaña Visual), <code ngNonBindable>schema</code>, <code ngNonBindable>parameters</code> (la fuente admite parámetros del informe) y <code ngNonBindable>params</code> (parámetros que declara la fuente, como un handler de código). Una fuente sin consulta ni constructor muestra solo sus parámetros declarados. Un proveedor sin <code ngNonBindable>capabilities.query</code> rechaza una consulta (<code ngNonBindable>query_unsupported</code>).</p>
 <p>Lo que recibe <code ngNonBindable>execute</code>:</p>
 <table>
     <thead>

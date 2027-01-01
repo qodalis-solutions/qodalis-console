@@ -13,7 +13,7 @@
             <text x="180" y="26" text-anchor="middle"><tspan x="180" dy="0" class="dg-b">実行がステップに到達</tspan><tspan x="180" dy="17" class="dg-s">キャッシュオプション付きの http GET またはコマンド</tspan></text>
             <path d="M360,32 L418,32" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
             <rect x="420" y="0" width="360" height="64" rx="6" class="dg-box "/>
-            <text x="600" y="26" text-anchor="middle"><tspan x="600" dy="0" class="dg-b">エントリのキー</tspan><tspan x="600" dy="17" class="dg-s">フロー id : バージョン : ステップ id : (キー + リクエスト) のキー付きハッシュ</tspan></text>
+            <text x="600" y="26" text-anchor="middle"><tspan x="600" dy="0" class="dg-b">エントリのキー</tspan><tspan x="600" dy="17" class="dg-s">フロー id : バージョン : ステップ id : （キー + リクエスト） のキー付きハッシュ</tspan></text>
             <path d="M600,64 L600,84 L390,84 L390,98" class="dg-line dg-accent" marker-end="url(#fc-hit-a)"/>
             <rect x="210" y="100" width="360" height="48" rx="6" class="dg-box dg-key"/>
             <text x="390" y="121" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">flows.steps にあり、期限切れではないか?</tspan><tspan x="390" dy="17" class="dg-s">キャッシュの非公開の名前空間</tspan></text>
@@ -106,7 +106,7 @@ steps:
 </div>
 <h3 id="permission">権限と設定</h3>
 <ul>
-    <li><strong><code ngNonBindable>flows:cache</code></strong> （グループ Flows）: フローがキャッシュエントリを削除できるようにします。フローは、これを <code ngNonBindable>permissions</code> に挙げ、フローが実行時に持つほかの権限と同じく、<strong>フローを公開する人もこの権限を持っている必要があります</strong>。<a routerLink="/docs/flows/permissions">権限</a>をご覧ください。</li>
+    <li><strong><code ngNonBindable>flows:cache</code></strong> （グループ フロー）: フローがキャッシュエントリを削除できるようにします。フローは、これを <code ngNonBindable>permissions</code> に挙げ、フローが実行時に持つほかの権限と同じく、<strong>フローを公開する人もこの権限を持っている必要があります</strong>。<a routerLink="/docs/flows/permissions">権限</a>をご覧ください。</li>
     <li><strong><code ngNonBindable>cacheNamespaces</code></strong>: flows プラグインの設定（リスト。既定は空）で、<code ngNonBindable>flows.steps</code> のほかに、このステップが指定してよい名前空間です。既定のままでは、フローがクリアできるのは、flows が保存したものだけです。プラグインが自分用に保持している名前空間は、リストに加えない限り、フローがクリアすることはありません。</li>
 </ul>
 <p>キャッシュオプションもこのステップも使わなければ、flows プラグインがキャッシュに触れることはありません。Webhook のトークン、定義、トリガーのインデックスは、キャッシュされません。</p>

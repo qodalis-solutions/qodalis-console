@@ -1,7 +1,7 @@
-<!-- source: dc000ec1077b0ca2 -->
+<!-- source: 495723903b458aba -->
 <h1>Fluxuri</h1>
-<p>Un <strong>flux</strong> (flow) este o mică automatizare pe care o definești o dată și pe care serverul o rulează pentru tine: <em>când se întâmplă ceva, sau la o anumită oră, fă aceste lucruri, în funcție de situație</em>. Un flux are un singur <strong>declanșator</strong> (ce îl pornește) și o listă de <strong>pași</strong> (ce face). Pașii execută comenzi, apelează API-uri HTTP, publică evenimente, trimit notificări, așteaptă o oră sau un eveniment, cer oamenilor să decidă și se ramifică după condiții. De fiecare dată când un flux pornește, serverul înregistrează o <strong>rulare</strong>: starea acelei execuții și istoricul fiecărui pas.</p>
-<p>Fluxurile vin din <strong>Qodalis Console</strong> (un administrator le construiește, fără deploy), din <strong>fișiere YAML</strong> de lângă aplicația ta sau din <strong>cod</strong> (o aplicație gazdă sau alt plugin). Pluginul Flows este un plugin de server, instalat din Magazinul de pluginuri ca oricare altul. Serverul Node este implementarea de referință; serverele Python și .NET sunt portate după el.</p>
+<p>Un <strong>flux</strong> este o mică automatizare pe care o definești o dată și pe care serverul o rulează pentru tine: <em>când se întâmplă ceva, sau la o anumită oră, fă aceste lucruri, în funcție de situație</em>. Un flux are un singur <strong>declanșator</strong> (ce îl pornește) și o listă de <strong>pași</strong> (ce face). Pașii execută comenzi, apelează API-uri HTTP, publică evenimente, trimit notificări, așteaptă o oră sau un eveniment, cer oamenilor să decidă și se ramifică după condiții. De fiecare dată când un flux pornește, serverul înregistrează o <strong>rulare</strong>: starea acelei execuții și istoricul fiecărui pas.</p>
+<p>Fluxurile vin din <strong>Qodalis Console</strong> (un administrator le construiește, fără deploy), din <strong>fișiere YAML</strong> de lângă aplicația ta sau din <strong>cod</strong> (o aplicație gazdă sau alt plugin). Pluginul Flows este un plugin de server, instalat din magazinul de pluginuri ca oricare altul. Serverul Node este implementarea de referință; serverele Python și .NET sunt portate după el.</p>
 <h2 id="the-picture">Imaginea de ansamblu: declanșator, pași, rulare</h2>
 <p>Un flux este un graf. Pe scurt:</p>
 <ul>
@@ -36,7 +36,7 @@
         <tr><th>Unde</th><th>Ce</th></tr>
     </thead>
     <tbody>
-        <tr><td>Consolă</td><td>O pagină Flows (grupul <em>Operations</em>): o prezentare a felului în care se descurcă fluxurile, o listă cu căutare și insigne de origine, un constructor vizual, o vedere de cod, versiuni, rulări cu drumul parcurs de fiecare, sarcini pentru oameni, import și export și sursele de definiții. Vezi <a routerLink="/docs/flows/console">Flow-uri în Consolă</a>.</td></tr>
+        <tr><td>Consolă</td><td>O pagină Fluxuri (în secțiunea <em>Activitate</em> a meniului): o prezentare a felului în care se descurcă fluxurile, o listă cu căutare și insigne de origine, un editor vizual, o vedere de cod, versiuni, rulări cu drumul parcurs de fiecare, sarcini pentru oameni, import și export și sursele de definiții. Vezi <a routerLink="/docs/flows/console">Fluxuri în Consolă</a>.</td></tr>
         <tr><td>Terminal</td><td>Comanda <code ngNonBindable>flows</code>: list, show, check, import, export, publish, run, runs, tasks. Vezi <a routerLink="/docs/flows/terminal-and-mcp">terminal și MCP</a>.</td></tr>
         <tr><td>MCP</td><td>Instrumente cu care un client AI citește, verifică, importă, rulează și repară fluxuri (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code> și altele).</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. Vezi <a routerLink="/docs/flows/api">referința API</a>.</td></tr>
@@ -46,14 +46,14 @@
     </tbody>
 </table>
 <h2 id="install">Instalare</h2>
-<p>Flows este un plugin de server. Un server fără el nu are pagina Flows, nici comanda <code ngNonBindable>flows</code>, nici rutele <code ngNonBindable>/flows</code>. Instalează-l din Magazinul de pluginuri (pagina Plugins a Consolei, fila <em>Store</em>) sau din cod. Pașii pentru Node, Python și .NET sunt în <a routerLink="/docs/flows/quick-start">pornirea rapidă</a>.</p>
+<p>Flows este un plugin de server. Un server fără el nu are pagina Fluxuri, nici comanda <code ngNonBindable>flows</code>, nici rutele <code ngNonBindable>/flows</code>. Instalează-l din magazinul de pluginuri (pagina Pluginuri a Consolei, fila <em>Magazin</em>) sau din cod. Pașii pentru Node, Python și .NET sunt în <a routerLink="/docs/flows/quick-start">pornirea rapidă</a>.</p>
 <h2 id="where-to-go-next">Mai departe</h2>
 <ul>
     <li><a routerLink="/docs/flows/quick-start">Pornire rapidă</a>: instalează, construiește primul flux, rulează-l.</li>
-    <li><a routerLink="/docs/flows/definitions">Definiții de flow</a>: pași, porturi, variabile, permisiuni, limite, versiuni și validare.</li>
-    <li><a routerLink="/docs/flows/yaml">Flow-uri în YAML</a>: formatul, regulile și erorile lui.</li>
-    <li><a routerLink="/docs/flows/files-and-code">Flow-uri din fișiere și cod</a>: ține fluxurile lângă aplicația ta.</li>
-    <li><a routerLink="/docs/flows/caching">Flow-urile și cache-ul</a>: păstrează rezultatul unui pas lent și șterge-l când e învechit.</li>
-    <li><a routerLink="/docs/flows/stats">Cum stau flow-urile</a>: sănătate, încărcare și eșecuri dintr-o privire.</li>
+    <li><a routerLink="/docs/flows/definitions">Definiții de flux</a>: pași, porturi, variabile, permisiuni, limite, versiuni și validare.</li>
+    <li><a routerLink="/docs/flows/yaml">Fluxuri în YAML</a>: formatul, regulile și erorile lui.</li>
+    <li><a routerLink="/docs/flows/files-and-code">Fluxuri din fișiere și cod</a>: ține fluxurile lângă aplicația ta.</li>
+    <li><a routerLink="/docs/flows/caching">Fluxurile și cache-ul</a>: păstrează rezultatul unui pas lent și șterge-l când e învechit.</li>
+    <li><a routerLink="/docs/flows/stats">Cum stau fluxurile</a>: stare, încărcare și eșecuri dintr-o privire.</li>
     <li><a routerLink="/docs/flows/examples">Exemple</a>: fluxuri complete de copiat.</li>
 </ul>

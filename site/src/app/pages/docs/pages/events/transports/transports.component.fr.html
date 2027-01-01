@@ -1,4 +1,4 @@
-<!-- source: 6fa8d3ba46bf4b82 -->
+<!-- source: ac25b7aeb0404ca9 -->
 <h1>Transports</h1>
 <p>Le transport porte les événements entre les copies d’un serveur et garde ce qu’un groupe n’a pas terminé. Vous le choisissez une fois. Le code qui publie et s’abonne ne change pas.</p>
 <h2 id="which">Quel transport choisir</h2>
@@ -11,19 +11,19 @@
         <tr><td>Demande</td><td>rien</td><td>le plugin databases (SQLite, PostgreSQL, MySQL ou SQL Server)</td><td>un broker RabbitMQ, un secret de signature</td></tr>
         <tr><td>Les copies se voient</td><td>non (un seul processus)</td><td>oui</td><td>oui</td></tr>
         <tr><td>Un groupe n’agit qu’une fois, toutes copies confondues</td><td>non</td><td>oui</td><td>oui</td></tr>
-        <tr><td>Les nouvelles tentatives et les dead letters survivent à un redémarrage</td><td>non</td><td>oui</td><td>oui</td></tr>
+        <tr><td>Les nouvelles tentatives et les messages morts survivent à un redémarrage</td><td>non</td><td>oui</td><td>oui</td></tr>
         <tr><td>Durable</td><td>non</td><td>oui</td><td>oui (messages persistants)</td></tr>
     </tbody>
 </table>
 <p>Choisissez la <strong>mémoire</strong> pour un seul serveur et pour le développement. Choisissez la <strong>base de données</strong> quand vous exécutez plusieurs copies et avez déjà une base : elle n’exige rien de nouveau. Choisissez <strong>RabbitMQ</strong> quand vous exploitez déjà un broker, ou quand le débit d’événements ne doit pas charger votre base. Réglez-le avec le plugin, ou avec <code ngNonBindable>QD_EVENTS_TRANSPORT</code>. La Console montre le transport actif sous <strong>Événements</strong>, <strong>Files</strong>.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-delivery.webp" alt="L’onglet Files de la page Événements" loading="lazy" />
-    <figcaption>L’onglet Files : le transport, l’id de cette copie et les groupes avec leurs événements en attente, en cours et leurs dead letters</figcaption>
+    <figcaption>L’onglet Files : le transport, l’id de cette copie et les groupes avec leurs événements en attente, en cours et leurs messages morts</figcaption>
 </figure>
 <h2 id="memory">Mémoire</h2>
-<p>Un seul processus. Un abonné broadcast reçoit chaque événement du processus. Un gestionnaire de groupe s’exécute dans le même processus. Le transport termine un gestionnaire synchrone avant que <code ngNonBindable>publish</code> ne se résolve ; un gestionnaire asynchrone continue en arrière-plan. Les groupes et les dead letters (1 000 au plus par groupe) sont perdus au redémarrage du serveur. Utilisez-la quand il n’y a qu’une copie.</p>
+<p>Un seul processus. Un abonné à la diffusion reçoit chaque événement du processus. Un gestionnaire de groupe s’exécute dans le même processus. Le transport termine un gestionnaire synchrone avant que <code ngNonBindable>publish</code> ne se résolve ; un gestionnaire asynchrone continue en arrière-plan. Les groupes et les messages morts (1 000 au plus par groupe) sont perdus au redémarrage du serveur. Utilisez-la quand il n’y a qu’une copie.</p>
 <h2 id="database">Le transport base de données</h2>
-<p>Les événements, les groupes et les livraisons sont des lignes de la base de données (le plugin <code ngNonBindable>events-database</code>). Une transaction insère l’événement et une livraison pour chaque groupe dont le motif correspond, et pour chaque autre copie active. Une copie interroge les groupes auxquels elle est abonnée : elle prend jusqu’à 200 livraisons sous un <strong>bail de 120 secondes</strong>, et une prise compte comme une tentative ; une copie qui meurt au milieu d’un gestionnaire finit donc en dead letter après <code ngNonBindable>maxAttempts</code> au lieu de se répéter indéfiniment.</p>
+<p>Les événements, les groupes et les livraisons sont des lignes de la base de données (le plugin <code ngNonBindable>events-database</code>). Une transaction insère l’événement et une livraison pour chaque groupe dont le motif correspond, et pour chaque autre copie active. Une copie interroge les groupes auxquels elle est abonnée : elle prend jusqu’à 200 livraisons sous un <strong>bail de 120 secondes</strong>, et une prise compte comme une tentative ; une copie qui meurt au milieu d’un gestionnaire finit donc en message mort après <code ngNonBindable>maxAttempts</code> au lieu de se répéter indéfiniment.</p>
 <ul>
     <li><strong>Les copies</strong> signalent qu’elles sont vivantes toutes les 20 secondes. Une copie qu’on n’a pas vue depuis 2 minutes est retirée avec ses livraisons. Une copie retirée pendant qu’elle était bloquée s’en aperçoit à son prochain signal de vie et s’enregistre de nouveau.</li>
     <li><strong>L’échec et la nouvelle tentative</strong> utilisent les délais de <a routerLink="/docs/events/subscribing" fragment="delivery">s’abonner dans le code</a>. Une livraison morte est gardée avec son événement jusqu’à ce qu’elle soit rejouée ou écartée.</li>
@@ -34,7 +34,7 @@
 <p>Un exchange de type topic, une file par groupe avec une file de nouvelle tentative et une file morte, et pour chaque copie une file exclusive pour le broadcast. Les messages sont des <strong>CloudEvents</strong> (<code ngNonBindable>application/cloudevents+json</code>), persistants et <strong>signés</strong> : l’en-tête <code ngNonBindable>x-qd-signature</code> est un HMAC-SHA256 avec votre secret (32 caractères ou plus). Une copie n’agit que sur les messages qu’elle peut vérifier.</p>
 <ul>
     <li>Un message dont la signature est mauvaise, ou qui n’est pas un document CloudEvents, va dans la file morte du groupe (<code ngNonBindable>bad signature</code>, <code ngNonBindable>not a CloudEvents message</code>). Un message <strong>broadcast</strong> dont la signature est mauvaise est abandonné et compté.</li>
-    <li>Un message broadcast signé de plus de <strong>5 minutes</strong> est abandonné : quelqu’un qui en a capturé un ne peut pas le rejouer plus tard.</li>
+    <li>Un message de diffusion signé de plus de <strong>5 minutes</strong> est abandonné : quelqu’un qui en a capturé un ne peut pas le rejouer plus tard.</li>
     <li><code ngNonBindable>publish</code> attend la confirmation du broker (10 secondes au plus). La connexion se rétablit avec un délai croissant de 1 à 30 secondes et déclare de nouveau ses files. Tant qu’elle est coupée, <code ngNonBindable>publish</code> rejette et le service <code ngNonBindable>events</code> est en échec.</li>
     <li>Paramètres : <code ngNonBindable>url</code> (aussi <code ngNonBindable>QD_RABBITMQ_URL</code>), <code ngNonBindable>secret</code> (aussi <code ngNonBindable>QD_EVENTS_SECRET</code>), l’exchange (par défaut <code ngNonBindable>qd.events.&lt;id&gt;</code>, l’id de déploiement vaut <code ngNonBindable>default</code> s’il n’est pas défini) et un prefetch. Donnez à <strong>chaque déploiement son propre</strong> <code ngNonBindable>QD_DEPLOYMENT_ID</code> si plusieurs partagent un même broker.</li>
     <li>L’arrêt d’une copie attend jusqu’à 10 secondes les gestionnaires en cours.</li>

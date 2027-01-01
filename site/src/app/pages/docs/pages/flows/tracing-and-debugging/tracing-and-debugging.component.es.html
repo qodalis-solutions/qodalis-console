@@ -12,9 +12,9 @@
         <tr><td><code ngNonBindable>event</code></td><td>un evento del tipo que nombra un paso <code ngNonBindable>wait_for_event</code></td></tr>
         <tr><td><code ngNonBindable>timer</code></td><td>el final de un <code ngNonBindable>wait</code>, o una fecha</td></tr>
         <tr><td><code ngNonBindable>retry</code></td><td>el siguiente intento de un paso que falló (el detalle indica el intento y el error)</td></tr>
-        <tr><td><code ngNonBindable>subflow</code></td><td>a que termine una ejecución hija (el detalle indica el flow y la ejecución hija)</td></tr>
+        <tr><td><code ngNonBindable>subflow</code></td><td>a que termine una ejecución hija (el detalle indica el flujo y la ejecución hija)</td></tr>
         <tr><td><code ngNonBindable>debugger</code></td><td>a una persona, en una ejecución de depuración que se pausó</td></tr>
-        <tr><td><code ngNonBindable>queue</code></td><td>un hueco libre: el flow ya tiene <code ngNonBindable>max_concurrent_runs</code> ejecuciones en marcha</td></tr>
+        <tr><td><code ngNonBindable>queue</code></td><td>un hueco libre: el flujo ya tiene <code ngNonBindable>max_concurrent_runs</code> ejecuciones en marcha</td></tr>
         <tr><td><code ngNonBindable>worker</code></td><td>un worker: la ejecución lleva más de 10 segundos en cola sin otro motivo</td></tr>
     </tbody>
 </table>
@@ -29,7 +29,7 @@
 </figure>
 <p>Úsalo para encontrar las ejecuciones atascadas: <code ngNonBindable>waitingOver=1h</code> con <code ngNonBindable>waitingFor=event</code> da la lista de ejecuciones que esperan un evento que nunca llegó.</p>
 <h2 id="debug-runs">Ejecuciones de depuración y la traza</h2>
-<p>Una <strong>ejecución de depuración</strong> es una ejecución normal que registra una <strong>traza</strong> de cada paso. Se inicia con <code ngNonBindable>debug: true</code> (API), <code ngNonBindable>--debug</code> (terminal) o <strong>Depurar</strong> en el constructor (Console). Requiere <code ngNonBindable>flows:edit</code> además de <code ngNonBindable>flows:run</code>, porque una traza muestra los datos de la ejecución. Una ejecución normal no registra traza. La traza de un paso contiene:</p>
+<p>Una <strong>ejecución de depuración</strong> es una ejecución normal que registra una <strong>traza</strong> de cada paso. Se inicia con <code ngNonBindable>debug: true</code> (API), <code ngNonBindable>--debug</code> (terminal) o <strong>Depurar</strong> en el editor (Console). Requiere <code ngNonBindable>flows:edit</code> además de <code ngNonBindable>flows:run</code>, porque una traza muestra los datos de la ejecución. Una ejecución normal no registra traza. La traza de un paso contiene:</p>
 <ul>
     <li><strong>evaluations</strong>: cada plantilla y expresión de los ajustes del paso, con el valor que dio (como máximo 50 por paso)</li>
     <li><strong>vars</strong>: las variables de la ejecución tal como las dejó el paso</li>
@@ -46,7 +46,7 @@
     <img src="assets/guide/flows-step-trace.webp" alt="La entrada y la salida de un paso" loading="lazy" />
     <figcaption>Abre un paso para ver su entrada, su salida y su traza</figcaption>
 </figure>
-<p>El flow de esta página es <code ngNonBindable>debug-me</code>, el ejemplo que viene con la demo de Node. Establece dos variables, se bifurca según el importe y después espera o notifica.</p>
+<p>El flujo de esta página es <code ngNonBindable>debug-me</code>, el ejemplo que viene con la demo de Node. Establece dos variables, se bifurca según el importe y después espera o notifica.</p>
 <docs-flow-example file="debug-me.flow.yaml"></docs-flow-example>
 <h2 id="pause">Pausa, paso a paso y puntos de interrupción</h2>
 <p>Una ejecución de depuración puede detenerse antes de un paso. El inicio acepta:</p>
@@ -86,7 +86,7 @@
 </div>
 <p>Un mock de un id de paso que no existe, o de un puerto que el paso no tiene, da un <code ngNonBindable>400 invalid_request</code>. Un disparador, <code ngNonBindable>end</code> y <code ngNonBindable>fail</code> no se pueden simular. Un paso simulado se marca como <code ngNonBindable>mocked</code> en la traza.</p>
 <h2 id="again">Ejecutar de nuevo con la misma entrada</h2>
-<p>Dos formas de probar de nuevo un flow con los datos de una ejecución anterior:</p>
+<p>Dos formas de probar de nuevo un flujo con los datos de una ejecución anterior:</p>
 <ul>
     <li><code ngNonBindable>fromRun</code> en el inicio toma la entrada y los datos del disparador de otra ejecución. También sirve con ejecuciones normales.</li>
     <li><strong>Ejecutar de nuevo con esta entrada</strong>, en una ejecución de la Console, hace lo mismo y pregunta si se ejecuta el borrador en lugar de la versión publicada, y si será una ejecución de depuración.</li>
@@ -97,10 +97,10 @@
 </figure>
 <p>Ejecutar el borrador requiere todos los permisos que declara el borrador, igual que publicarlo.</p>
 <h2 id="console">En la Console</h2>
-<p>Abre el constructor del flow y pulsa <strong>Depurar</strong>. El constructor muestra la ejecución en el lienzo: los pasos terminados están en verde, el paso que espera tiene un contorno y los pasos que no se ejecutaron aparecen atenuados. Una barra sobre el lienzo dice qué está haciendo la ejecución y tiene <strong>Paso</strong>, <strong>Continuar</strong>, <strong>Detener</strong>, <strong>Reiniciar</strong> y <strong>Cerrar la depuración</strong>. Haz clic en un paso para ver a la derecha su entrada, su salida y su traza. Haz clic en el marcador de la esquina de un paso para poner o quitar un punto de interrupción; se muestra como un punto rojo. Mientras hay abierta una ejecución de depuración del flow, el flow es de solo lectura. Así lo que depuras es igual a lo que ves.</p>
+<p>Abre el editor del flujo y pulsa <strong>Depurar</strong>. El editor muestra la ejecución en el lienzo: los pasos terminados están en verde, el paso que espera tiene un contorno y los pasos que no se ejecutaron aparecen atenuados. Una barra sobre el lienzo dice qué está haciendo la ejecución y tiene <strong>Paso</strong>, <strong>Continuar</strong>, <strong>Detener</strong>, <strong>Reiniciar</strong> y <strong>Cerrar la depuración</strong>. Haz clic en un paso para ver a la derecha su entrada, su salida y su traza. Haz clic en el marcador de la esquina de un paso para poner o quitar un punto de interrupción; se muestra como un punto rojo. Mientras hay abierta una ejecución de depuración del flujo, el flujo es de solo lectura. Así lo que depuras es igual a lo que ves.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/flows-debug-dialog.webp" alt="El constructor con el botón Depurar" loading="lazy" />
-    <figcaption>El botón Depurar está en la barra de herramientas del constructor</figcaption>
+    <img src="assets/guide/flows-debug-dialog.webp" alt="El editor con el botón Depurar" loading="lazy" />
+    <figcaption>El botón Depurar está en la barra de herramientas del editor</figcaption>
 </figure>
 <h2 id="terminal">Terminal y MCP</h2>
 <div class="code-block">

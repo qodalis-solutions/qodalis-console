@@ -12,7 +12,7 @@
         <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>quelque chose appelle l’adresse propre du flux</td></tr>
     </tbody>
 </table>
-<p>Un plugin peut ajouter une sorte de déclencheur. Le plugin tasks ajoute <code ngNonBindable>trigger.task</code> : une tâche est créée, déplacée ou commentée. Voir <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flows et tâches</a>, et <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">les points d’extension</a> pour ajouter le vôtre.</p>
+<p>Un plugin peut ajouter une sorte de déclencheur. Le plugin tasks ajoute <code ngNonBindable>trigger.task</code> : une tâche est créée, déplacée ou commentée. Voir <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flux et tâches</a>, et <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">les points d’extension</a> pour ajouter le vôtre.</p>
 <p>Les noms complets sont <code ngNonBindable>trigger.manual</code>, <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.schedule</code> et <code ngNonBindable>trigger.webhook</code> ; le lecteur YAML accepte les deux formes et l’écriture produit la forme courte.</p>
 <h2 id="when-a-trigger-acts">Quand un déclencheur agit</h2>
 <ul>
@@ -86,8 +86,8 @@
 <h3 id="event-permissions">Quels événements peuvent lancer un flux</h3>
 <p>Un flux ne démarre qu’à partir d’un événement qu’il a le droit de <strong>voir</strong>, et seulement d’un événement destiné à lancer des choses.</p>
 <ul>
-    <li>Un type déclaré avec <code ngNonBindable>triggers: false</code>, et un type dont le public est un seul utilisateur, <strong>ne peut pas lancer un flux</strong>. L’enregistrement d’un tel flux est refusé avec <code ngNonBindable>event_not_triggerable</code>, et une exécution qui en rencontre un est ignorée.</li>
-    <li>Un type dont le public est une <strong>permission</strong> (par exemple <code ngNonBindable>job:failed</code> demande <code ngNonBindable>jobs:read</code>) ne lance qu’un flux qui détient cette permission dans sa liste <strong>Identité d’exécution du flux</strong>. Sinon l’enregistrement est refusé avec <code ngNonBindable>event_permission</code>, et un démarrage est ignoré.</li>
+    <li>Un type déclaré avec <code ngNonBindable>triggers: false</code>, et un type dont l’audience est un seul utilisateur, <strong>ne peut pas lancer un flux</strong>. L’enregistrement d’un tel flux est refusé avec <code ngNonBindable>event_not_triggerable</code>, et une exécution qui en rencontre un est ignorée.</li>
+    <li>Un type dont l’audience est une <strong>permission</strong> (par exemple <code ngNonBindable>job:failed</code> demande <code ngNonBindable>jobs:read</code>) ne lance qu’un flux qui détient cette permission dans sa liste <strong>Identité d’exécution du flux</strong>. Sinon l’enregistrement est refusé avec <code ngNonBindable>event_permission</code>, et un démarrage est ignoré.</li>
     <li>L’attente d’une étape <code ngNonBindable>wait_for_event</code> suit les mêmes règles, et nomme <strong>un seul type d’événement</strong>, pas un motif.</li>
 </ul>
 <p>La déclaration de chaque type dit lequel il est : voir <a routerLink="/docs/events/declaring" fragment="triggers">déclarer des événements</a>.</p>

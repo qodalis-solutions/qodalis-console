@@ -13,7 +13,7 @@
         <tr><td><code ngNonBindable>permission</code></td><td>Одно имя разрешения. Исполнителем становится каждый, у кого оно есть</td></tr>
     </tbody>
 </table>
-<p>Человек — исполнитель, если подходит хотя бы под один из трёх списков. Каждый текст может быть шаблоном, так что исполнителя можно взять из запуска: <code ngNonBindable>users: ["&#123;&#123; trigger.input.manager &#125;&#125;"]</code>. Шаблоны подставляются в момент создания задачи. Если у задачи исполнители превращаются в пустоту, шаг падает.</p>
+<p>Человек — исполнитель, если подходит хотя бы под один из трёх списков. Каждый текст может быть шаблоном, так что исполнителя можно взять из запуска: <code ngNonBindable>users: ["&#123;&#123; trigger.input.manager &#125;&#125;"]</code>. Шаблоны подставляются в момент создания задачи. Если после подстановки список исполнителей пуст, шаг завершается ошибкой.</p>
 <p>Каждому, кто работает с задачей, нужно ещё и разрешение <code ngNonBindable>flows:tasks</code>. Тот, у кого <code ngNonBindable>flows:admin</code>, видит все задачи и может переназначить или отменить любую, но не выполняет задачу, если не входит в число её исполнителей.</p>
 <h2 id="the-task-step">Шаг задачи</h2>
 <table>
@@ -34,9 +34,9 @@
 <docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
 <p>Этот шаг просит группу <code ngNonBindable>admin</code> одобрить возврат. <code ngNonBindable>approve</code>, <code ngNonBindable>reject</code> и <code ngNonBindable>timeout</code> называют по шагу, который идёт следом. Если за два дня никто не ответил, задача истекает, и запуск выходит через <code ngNonBindable>timeout</code>. Через день группа получает напоминание.</p>
 <h3 id="outcomes-and-wiring">Исходы и связи</h3>
-<p>Со своими исходами каждый исход несёт в <code ngNonBindable>next</code> шаг, к которому он ведёт (идентификатор шага или <code ngNonBindable>end</code>). Ветка <code ngNonBindable>timeout</code> остаётся ключом шага.</p>
+<p>Если исходы заданы списком, каждый исход указывает в <code ngNonBindable>next</code> шаг, к которому он ведёт (идентификатор шага или <code ngNonBindable>end</code>). Ветка <code ngNonBindable>timeout</code> остаётся ключом шага.</p>
 <docs-flow-example file="employee-onboarding.flow.yaml" step="equipment"></docs-flow-example>
-<p>Здесь задача адресована одному пользователю, который назван во входных данных запуска. Оба исхода ведут к следующему шагу. Читатель принимает имя исхода и как ключ шага (<code ngNonBindable>approve: pay</code>), если имя не совпадает с другим ключом шага.</p>
+<p>Здесь задача адресована одному пользователю, который назван во входных данных запуска. Оба исхода ведут к следующему шагу. При чтении YAML имя исхода принимается и как ключ шага (<code ngNonBindable>approve: pay</code>), если имя не совпадает с другим ключом шага.</p>
 <h3 id="what-the-step-gives-back">Что шаг возвращает</h3>
 <p>Результат выполненной задачи следующие шаги читают как <code ngNonBindable>steps.&lt;id&gt;.output</code>:</p>
 <table>

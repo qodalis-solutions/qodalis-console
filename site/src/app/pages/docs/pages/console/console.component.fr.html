@@ -3,7 +3,7 @@
 <p>{{ 'docs.console.intro' | translate }}</p>
 <p>
     Cette visite s’adresse aux personnes qui exploitent un serveur Qodalis : elle dit à quoi sert chaque page de la Console, quel plugin
-    l’ajoute et qui peut l’ouvrir. Pour installer la Console, commencez par <a routerLink="/docs/getting-started">Premiers Pas</a>.
+    l’ajoute et qui peut l’ouvrir. Pour installer la Console, commencez par <a routerLink="/docs/getting-started">Premiers pas</a>.
     Pour créer votre propre page, voir <a routerLink="/docs/extensions">Écrire une page de la Console</a>.
 </p>
 <figure class="guide-shot guide-shot--wide">
@@ -31,7 +31,7 @@
         <tr><td><a routerLink="/docs/using/terminal-and-commands">Commandes</a></td><td>Chaque commande enregistrée avec ses paramètres, avec une recherche.</td></tr>
         <tr><td><a routerLink="/docs/using/terminal-and-commands">Terminal</a></td><td>Qodalis CLI dans le navigateur, connecté comme vous, avec les commandes du serveur.</td></tr>
         <tr><td><a routerLink="/docs/using/plugins">Plugins</a></td><td>Les plugins serveur et les modules de commandes installés, la boutique de plugins, les mises à jour et ce dont chaque plugin a besoin.</td></tr>
-        <tr><td><a routerLink="/docs/events/console">Événements</a></td><td>Les événements du serveur dans jusqu’à sept onglets : Vue d'ensemble, En direct, Historique, Catalogue, Carte, Files et Connexions.</td></tr>
+        <tr><td><a routerLink="/docs/events/console">Événements</a></td><td>Les événements du serveur dans jusqu’à sept onglets : Vue d’ensemble, En direct, Historique, Catalogue, Carte, Files et Connexions.</td></tr>
         <tr><td><a routerLink="/docs/using/logs-and-audit">Journaux</a></td><td>Le journal du serveur, en direct, filtré par niveau, texte et période.</td></tr>
         <tr><td><a routerLink="/docs/using/notifications">Notifications</a></td><td>Ce que le serveur et ses plugins veulent vous montrer.</td></tr>
         <tr><td><a routerLink="/docs/system/overview">Système</a></td><td>Le serveur lui-même, dans les onglets ci-dessous.</td></tr>
@@ -50,7 +50,7 @@
         <tr><td>Connexions</td><td>Les connexions du serveur par type, avec un test. Voir <a routerLink="/docs/connections/overview">Connexions</a>.</td></tr>
         <tr><td>Secrets</td><td>Le coffre. Voir <a routerLink="/docs/secrets/overview">Secrets</a>.</td></tr>
         <tr><td>Jetons d’API</td><td>Des jetons pour les clients MCP, la CI et les scripts, chacun limité aux permissions que vous choisissez.</td></tr>
-        <tr><td>Santé</td><td>Ce dont dépend le serveur et si chaque élément fonctionne. Voir <a routerLink="/docs/system/health">État de santé</a>.</td></tr>
+        <tr><td>Santé</td><td>Ce dont dépend le serveur et si chaque élément fonctionne. Voir <a routerLink="/docs/system/health">Santé</a>.</td></tr>
         <tr><td>Cache</td><td>Ce que le serveur garde pour plus tard. Voir <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">Un seul mécanisme, plusieurs copies</a>.</td></tr>
         <tr><td>Pages d’erreur</td><td>Les pages que le serveur affiche dans un navigateur pour une erreur 404, 403, 500 ou la maintenance (503), et l’interrupteur du mode maintenance.</td></tr>
     </tbody>
@@ -86,8 +86,8 @@
 
 <h2 id="add-pages">Ajouter les pages dont vous avez besoin</h2>
 <p>
-    Ajoutez le plugin et sa page apparaît. <a routerLink="/docs/getting-started" fragment="add-pages">Premiers Pas</a>
-    montre le plugin Jobs. Deux autres exemples suivent ; le README de chaque plugin a son propre code. Les paquets des plugins Python ne sont pas encore sur PyPI : voir <a routerLink="/docs/getting-started" fragment="add-plugins">Premiers Pas</a> pour savoir comment les installer.
+    Ajoutez le plugin et sa page apparaît. <a routerLink="/docs/getting-started" fragment="add-pages">Premiers pas</a>
+    montre le plugin Jobs. Deux autres exemples suivent ; le README de chaque plugin a son propre code. Les paquets des plugins Python ne sont pas encore sur PyPI : voir <a routerLink="/docs/getting-started" fragment="add-plugins">Premiers pas</a> pour savoir comment les installer.
 </p>
 <h3 id="add-databases">Bases de données</h3>
 <p>Chaque base avec sa taille, sa charge et ses plus grandes tables, et ses migrations, appliquées ou annulées depuis la page.</p>
@@ -198,7 +198,7 @@ QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Plugins et le Plugin store</span>
+        <span class="next-step-title">Plugins et la boutique de plugins</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/appearance">
         <span class="next-step-icon" aria-hidden="true">&#9728;</span>

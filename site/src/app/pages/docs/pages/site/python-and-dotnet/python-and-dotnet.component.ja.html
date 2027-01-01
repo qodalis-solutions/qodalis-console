@@ -19,10 +19,10 @@
 <h2 id="publish-from-console">Console から公開する</h2>
 <ol>
     <li><strong>サイトを公開…</strong>を選び、確定します。</li>
-    <li>Console は、サイトのコンテンツをスタンプ (そのコンテンツのチェックサム) とともにサーバーから取得し、ページをビルドして、同じスタンプつきでファイルをアップロードします。</li>
-    <li><em>バージョン N が公開されました</em>と表示されます。その間に誰かがサイトを変更していた場合、サーバーはアップロードを拒否するので (409、古いスタンプ)、もう一度公開します。</li>
+    <li>Console は、サイトのコンテンツをスタンプ（そのコンテンツのチェックサム） とともにサーバーから取得し、ページをビルドして、同じスタンプつきでファイルをアップロードします。</li>
+    <li><em>バージョン N が公開されました</em>と表示されます。その間に誰かがサイトを変更していた場合、サーバーはアップロードを拒否するので（409、古いスタンプ）、もう一度公開します。</li>
 </ol>
-<p>公開中のバージョンをビルドしたあとにサイトのコンテンツが変わった場合 (たとえばテーマの変更後)、Console は「公開中のページが古くなっています。サイトを再ビルドする必要があります」と表示します。</p>
+<p>公開中のバージョンをビルドしたあとにサイトのコンテンツが変わった場合（たとえばテーマの変更後）、Console は「公開中のページが古くなっています。サイトを再ビルドする必要があります」と表示します。</p>
 
 <h2 id="publish-from-script">スクリプトから公開する</h2>
 <ol>
@@ -38,13 +38,13 @@
     </li>
 </ol>
 <p>
-    サーバーは <code ngNonBindable>https</code> である必要があります (<code ngNonBindable>http</code> が使えるのは <code ngNonBindable>localhost</code> だけです)。トークンは <code ngNonBindable>--token-file</code> から読み込むこともでき、<code ngNonBindable>--server</code> は
+    サーバーは <code ngNonBindable>https</code> である必要があります（<code ngNonBindable>http</code> が使えるのは <code ngNonBindable>localhost</code> だけです）。トークンは <code ngNonBindable>--token-file</code> から読み込むこともでき、<code ngNonBindable>--server</code> は
     <code ngNonBindable>QD_URL</code> から取得することもできます。<code ngNonBindable>--publish</code> と <code ngNonBindable>--unpublish</code> には、カンマ区切りのページ ID を渡します。
     <code ngNonBindable>site-engine build bundle.json --out ./site</code> は、アップロードせずに、ファイルをフォルダーに書き出します。
 </p>
 
 <h2 id="what-the-server-checks">サーバーが検査すること</h2>
-<p>アップロードされたビルドは、次の条件をすべて満たさない限り拒否されます (400 <code ngNonBindable>invalid_build</code>)。</p>
+<p>アップロードされたビルドは、次の条件をすべて満たさない限り拒否されます（400 <code ngNonBindable>invalid_build</code>）。</p>
 <ul>
     <li>内容が補完され、ページのポリシーが付くのは、<code ngNonBindable>text/html</code> のファイルだけであること。</li>
     <li>XML ファイルは <code ngNonBindable>/sitemap.xml</code> だけであること。</li>

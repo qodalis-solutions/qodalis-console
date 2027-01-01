@@ -1,4 +1,4 @@
-<!-- source: 43cfe90e6958fed6 -->
+<!-- source: 14954bdf69a17658 -->
 <h1>Rapoarte</h1>
 <p>Un <strong>raport</strong> se definește o singură dată (de unde vin datele, ce parametri are, cum se afișează), apoi se vede în Qodalis Console, se descarcă în mai multe formate și se trimite după un program. Rapoartele vin din <strong>cod</strong> (o aplicație gazdă sau un alt plugin) sau din <strong>Consolă</strong> (le construiește un administrator, fără deploy). Pluginul Reports este construit o singură dată și funcționează la fel pe serverele Node, .NET și Python.</p>
 <figure class="guide-shot guide-shot--wide">
@@ -18,7 +18,7 @@
         <tr><th>Unde</th><th>Ce</th></tr>
     </thead>
     <tbody>
-        <tr><td>Consolă</td><td>O pagină Rapoarte (grupul <em>Insights</em>): listă, vizualizare, un constructor vizual și unul SQL, programări, fixări în Prezentare generală. Vezi <a routerLink="/docs/reports/console">Rapoarte în Consolă</a>.</td></tr>
+        <tr><td>Consolă</td><td>O pagină Rapoarte (în secțiunea <em>Date</em> a meniului): listă, vizualizare, un editor vizual și unul SQL, programări, fixări în Prezentare generală. Vezi <a routerLink="/docs/reports/console">Rapoarte în Consolă</a>.</td></tr>
         <tr><td>Descărcări</td><td>CSV, JSON, HTML și SVG sunt incluse; XLSX cu <code ngNonBindable>reports-xlsx</code>; PDF și PNG cu <code ngNonBindable>reports-pdf</code>. Vezi <a routerLink="/docs/reports/exports">exporturi</a>.</td></tr>
         <tr><td>Programări</td><td>Cron cu fus orar, livrate de propriul tău hook sau de pluginul de mesagerie, ca atașamente sau linkuri semnate. Vezi <a routerLink="/docs/reports/schedules">programări</a>.</td></tr>
         <tr><td>Terminal</td><td><code ngNonBindable>reports list</code>, <code ngNonBindable>run</code>, <code ngNonBindable>export</code> și <code ngNonBindable>reports create</code> pentru a crea un raport dintr-un asistent sau din parametri. Vezi <a routerLink="/docs/reports/terminal-and-mcp">terminal și MCP</a>.</td></tr>
@@ -27,7 +27,7 @@
     </tbody>
 </table>
 <h2 id="install">Instalare</h2>
-<p>Reports este un plugin de server, instalat din Magazinul de pluginuri ca oricare altul. Un server fără el nu are pagina Rapoarte, nici comanda <code ngNonBindable>reports</code>, nici rutele <code ngNonBindable>/reports</code>.</p>
+<p>Reports este un plugin de server, instalat din magazinul de pluginuri ca oricare altul. Un server fără el nu are pagina Rapoarte, nici comanda <code ngNonBindable>reports</code>, nici rutele <code ngNonBindable>/reports</code>.</p>
 <table>
     <thead>
         <tr><th>Pachet</th><th>Node</th><th>Python</th><th>.NET</th></tr>
@@ -39,7 +39,7 @@
         <tr><td>Stocare în baza de date</td><td>setarea <code ngNonBindable>database</code></td><td><code ngNonBindable>qodalis-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.EfCore</code></td></tr>
     </tbody>
 </table>
-<p>Din Magazinul de pluginuri (pagina Pluginuri a Consolei, fila <em>Store</em>), alege <code ngNonBindable>reports</code>, apoi <code ngNonBindable>reports-xlsx</code> și <code ngNonBindable>reports-pdf</code> dacă vrei aceste formate. Din cod:</p>
+<p>Din magazinul de pluginuri (pagina Pluginuri a Consolei, fila <em>Magazin</em>), alege <code ngNonBindable>reports</code>, apoi <code ngNonBindable>reports-xlsx</code> și <code ngNonBindable>reports-pdf</code> dacă vrei aceste formate. Din cod:</p>
 <div class="code-block">
     <span class="code-label">bash Node</span>
     <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-reports &#64;qodalis/server-plugin-reports-xlsx &#64;qodalis/server-plugin-reports-pdf</code></pre>

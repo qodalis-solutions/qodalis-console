@@ -1,5 +1,5 @@
 <!-- source: 94549da02a52137d -->
-<h1>Plugins et le Plugin store</h1>
+<h1>Plugins et la boutique de plugins</h1>
 <p>
     La page Plugins montre de quoi le serveur est fait et permet à un administrateur d’ajouter, de mettre à jour et de supprimer des plugins sans
     modifier de code. Cette page s’adresse aux administrateurs. Il existe deux sortes de plugins : les <strong>plugins serveur</strong> exécutent du code dans le serveur
@@ -14,14 +14,14 @@
 <table>
     <thead><tr><th>Onglet</th><th>Ce qu’il montre</th></tr></thead>
     <tbody>
-        <tr><td>Installés</td><td>Les plugins serveur installés sur le serveur, les modules de commandes, ainsi que les plugins de la Console et les plugins serveur installés depuis le Plugin store, avec leur état. Ouvrez un plugin pour voir ses commandes, ses pages de la Console et ses paramètres, et pour afficher ou masquer sa page dans le menu de gauche.</td></tr>
-        <tr><td>Boutique</td><td>Le Plugin store sur <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>. Un sélecteur choisit <em>Plugins de la Console</em> ou <em>Plugins serveur</em> ; vous pouvez chercher, filtrer par installé ou non et, pour les plugins serveur, par plateforme.</td></tr>
+        <tr><td>Installés</td><td>Les plugins serveur installés sur le serveur, les modules de commandes, ainsi que les plugins de la Console et les plugins serveur installés depuis la boutique de plugins, avec leur état. Ouvrez un plugin pour voir ses commandes, ses pages de la Console et ses paramètres, et pour afficher ou masquer sa page dans le menu de gauche.</td></tr>
+        <tr><td>Boutique</td><td>La boutique de plugins sur <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>. Un sélecteur choisit <em>Plugins de la Console</em> ou <em>Plugins serveur</em> ; vous pouvez chercher, filtrer par installé ou non et, pour les plugins serveur, par plateforme.</td></tr>
         <tr><td>Mises à jour</td><td>La version du serveur et les plugins installés depuis la boutique qui ont une version plus récente, avec <strong>Vérifier maintenant</strong> et <strong>Tout mettre à jour</strong>. Le serveur vérifie toutes les 6 heures. Les plugins ajoutés dans le code du serveur sont listés avec la commande pour les y mettre à jour.</td></tr>
         <tr><td>Dépendances</td><td>Un graphe de ce que chaque plugin requiert et de ce qui le requiert, coloré selon l’état (OK, Manquant, Incompatible, Non chargé, Cycle).</td></tr>
     </tbody>
 </table>
 
-<h2 id="install">Installer un plugin depuis le Plugin store</h2>
+<h2 id="install">Installer un plugin depuis la boutique de plugins</h2>
 <p>Installer un plugin serveur demande la permission <code ngNonBindable>plugins:install</code> ; installer un plugin de la Console demande <code ngNonBindable>console:install</code>. L’installation peut être désactivée sur un serveur ; vous pouvez alors seulement parcourir.</p>
 <ol>
     <li>Ouvrez <strong>Plugins</strong>, onglet <strong>Boutique</strong>, et choisissez <em>Plugins serveur</em> ou <em>Plugins de la Console</em>.</li>

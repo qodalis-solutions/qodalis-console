@@ -9,9 +9,7 @@
     Console 由服务器自己的源提供，因此不需要配置 CORS。它通过 WebSocket 跟踪服务器的事件和日志（事件套接字、日志套接字，以及“终端”页面用的 shell 套接字）。
 </p>
 <p>
-    Console 自带几个页面（概览、命令、插件、终端、事件、日志、通知和系统）。其余每个页面都属于某个<strong>服务器插件</strong>：
-    插件提供 API 路由，用 Console 工具包构建的<em>模块</em>提供页面。模块的文件嵌入在插件的包中，由 <code>/qd/modules/&lt;id&gt;</code> 提供。
-    插件还可以添加<strong>命令</strong>，所以页面能做的事，在终端里也能做：Console 内含 Qodalis CLI，见<a href="#terminal">终端</a>。
+    Console 自带几个页面（概览、命令、插件、终端、事件、日志、通知和系统）。其余每个页面都属于某个<strong>服务器插件</strong>：插件提供 API 路由，用 Console 工具包构建的<em>模块</em>提供页面。模块的文件嵌入在插件的包中，由 <code>/qd/modules/&lt;id&gt;</code> 提供。插件还可以添加<strong>命令</strong>，所以页面能做的事，在终端里也能做：Console 内含 Qodalis CLI，见<a href="#terminal">终端</a>。
 </p>
 <figure class="diagram" id="arch-parts">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="浏览器、服务器及其插件（窄屏上可横向滚动）">
@@ -70,13 +68,10 @@
 <ul>
     <li>
         <strong>服务器提供它。</strong>终端、作业、文件和审计只有在服务器具备时才会出现：
-        shell 由 <code>GET /api/v1/qd/capabilities</code> 得知（<code>shell: true</code>），作业、文件和审计由 admin 状态
-        （<code>enabledFeatures</code>）得知；如果服务器的状态里没有 <code>enabledFeatures</code>，则由插件列表得知。
-        直接打开一个未启用页面的链接，会显示“此页面不可用”。其他插件的页面来自扩展列表（见下文）。
+        shell 由 <code>GET /api/v1/qd/capabilities</code> 得知（<code>shell: true</code>），作业、文件和审计由 admin 状态（<code>enabledFeatures</code>）得知；如果服务器的状态里没有 <code>enabledFeatures</code>，则由插件列表得知。直接打开一个未启用页面的链接，会显示“此页面不可用”。其他插件的页面来自扩展列表（见下文）。
     </li>
     <li>
-        <strong>当前用户有权打开它。</strong>页面可以指定一个权限；Console 只向拥有该权限的人显示它（支持通配符）。
-        服务器对插件的 API 执行同样的权限检查，所以隐藏页面只是出于方便，并不起保护作用。
+        <strong>当前用户有权打开它。</strong>页面可以指定一个权限；Console 只向拥有该权限的人显示它（支持通配符）。服务器对插件的 API 执行同样的权限检查，所以隐藏页面只是出于方便，并不起保护作用。
     </li>
 </ul>
 <p>
@@ -88,8 +83,7 @@
 <p>
     插件在服务器构建器上把自己的页面注册为 <em>Console 扩展</em>（Node.js 用 <code>addConsoleExtension</code>，.NET 用
     <code>AddConsoleExtension</code>，Python 用 <code>add_console_extension</code>）。admin 插件在
-    <code>GET /api/v1/qd/console/extensions</code> 列出所有扩展。Console 读取这份列表，按当前用户的权限过滤，添加菜单项；
-    第一次在 <code>/x/&lt;id&gt;</code> 打开页面时，加载该扩展的样式表并导入它的 ES 模块。模块的 <code>mount</code> 函数把页面绘制到 Console
+    <code>GET /api/v1/qd/console/extensions</code> 列出所有扩展。Console 读取这份列表，按当前用户的权限过滤，添加菜单项；第一次在 <code>/x/&lt;id&gt;</code> 打开页面时，加载该扩展的样式表并导入它的 ES 模块。模块的 <code>mount</code> 函数把页面绘制到 Console
     提供的元素中，并收到一个上下文：API 基础地址、带有 Console 会话的 <code>fetch</code>、已登录的用户及其权限、主题和语言，以及服务器事件。
 </p>
 <figure class="diagram" id="arch-page">
@@ -134,9 +128,7 @@
     </tbody>
 </table>
 <p>
-    如果服务器列出了身份提供方（<code>GET /api/v1/qd/identity/providers</code>），登录页面还会为每个提供方显示一个“使用 … 继续”按钮。
-    在受保护的服务器上，WebSocket 连接从不把令牌放进 URL：每个连接先从 <code>POST /api/v1/qd/sessions/ws-ticket</code> 获得一张一次性票据。
-    退出登录会结束会话（<code>DELETE /api/v1/qd/sessions/current</code>）。构建出的 <code>index.html</code> 带有严格的
+    如果服务器列出了身份提供方（<code>GET /api/v1/qd/identity/providers</code>），登录页面还会为每个提供方显示一个“使用 … 继续”按钮。在受保护的服务器上，WebSocket 连接从不把令牌放进 URL：每个连接先从 <code>POST /api/v1/qd/sessions/ws-ticket</code> 获得一张一次性票据。退出登录会结束会话（<code>DELETE /api/v1/qd/sessions/current</code>）。构建出的 <code>index.html</code> 带有严格的
     Content-Security-Policy，因此插件的页面可以使用会话，但不能向其他源发送数据。
 </p>
 <p>
@@ -146,15 +138,13 @@
 
 <h2 id="live">实时更新</h2>
 <p>
-    Console 在整个会话中只保持一个事件 WebSocket，而不是每个页面一个。页面跟踪服务器事件，并在一阵事件过后约 1.5 秒重新加载所显示的内容。
-    套接字断开后，它会在 1 秒、2 秒、4 秒……直到最长 30 秒后重新连接；连接保持 10 秒之后，等待时间重新从头计算。事件携带的内容见
+    Console 在整个会话中只保持一个事件 WebSocket，而不是每个页面一个。页面跟踪服务器事件，并在一阵事件过后约 1.5 秒重新加载所显示的内容。套接字断开后，它会在 1 秒、2 秒、4 秒……直到最长 30 秒后重新连接；连接保持 10 秒之后，等待时间重新从头计算。事件携带的内容见
     <a routerLink="/docs/events/how-it-works">事件</a>。
 </p>
 
 <h2 id="terminal">终端：Console 内的 Qodalis CLI</h2>
 <p>
-    “终端”页面和 CLI 面板（每个其他页面底部的一个小标签，第一次打开时才启动）都是在浏览器中运行的 Qodalis CLI。它们使用 CLI 的包：
-    通过 React 封装 <code>&#64;qodalis/react-cli</code> 使用引擎 <code>&#64;qodalis/cli</code>，并搭配 <code>&#64;qodalis/cli-core</code>, <code>&#64;qodalis/cli-panel</code>,
+    “终端”页面和 CLI 面板（每个其他页面底部的一个小标签，第一次打开时才启动）都是在浏览器中运行的 Qodalis CLI。它们使用 CLI 的包：通过 React 封装 <code>&#64;qodalis/react-cli</code> 使用引擎 <code>&#64;qodalis/cli</code>，并搭配 <code>&#64;qodalis/cli-core</code>、<code>&#64;qodalis/cli-panel</code>,
     <code>&#64;qodalis/cli-users</code>、语言包和完整预设（<code>&#64;qodalis/cli-preset-full</code>）。
 </p>
 <ul>
@@ -163,21 +153,17 @@
         <code>htop</code>、<code>json</code>、<code>ping</code> 等），在首次使用时加载。
     </li>
     <li>
-        <strong>在服务器上运行的部分：</strong>服务器自己的命令和它的插件提供的命令。终端连接到提供该 Console 的服务器。
-        它用 <code>GET /api/v1/qd/commands</code> 列出命令，用 <code>POST /api/v1/qd/execute</code> 运行命令
-        （<code>/execute/stream</code> 以流的形式返回输出）。服务器启用 shell 时，交互式会话通过 <code>/ws/v1/qd/shell</code> 进行。
+        <strong>在服务器上运行的部分：</strong>服务器自己的命令和它的插件提供的命令。终端连接到提供该 Console 的服务器。它用 <code>GET /api/v1/qd/commands</code> 列出命令，用 <code>POST /api/v1/qd/execute</code> 运行命令（<code>/execute/stream</code> 以流的形式返回输出）。服务器启用 shell 时，交互式会话通过 <code>/ws/v1/qd/shell</code> 进行。
     </li>
     <li>
         <strong>以你的身份登录：</strong>终端在每个请求中带上 Console 的令牌，并为它的 WebSocket 获取一次性票据，因此命令以你的权限运行。
     </li>
     <li>
-        <strong>插件：</strong>终端可以用 <code>pkg add</code> 加载 CLI 插件（Console 的策略允许它所需的软件包主机）。
-        为 CLI 2 构建的终端插件会被拒绝，直到其作者发布适用于 CLI 3 的版本。
+        <strong>插件：</strong>终端可以用 <code>pkg add</code> 加载 CLI 插件（Console 的策略允许它所需的软件包主机）。为 CLI 2 构建的终端插件会被拒绝，直到其作者发布适用于 CLI 3 的版本。
     </li>
 </ul>
 <p>
-    由于每个服务器插件除了 API 路由和 Console 页面，还可以提供命令，页面能做的任何事也都能用命令完成。同样的命令可以从嵌入任何其他应用的终端访问，
-    在启用 MCP 的服务器上也可以由 MCP 客户端访问。终端本身的构建方式见 Qodalis CLI 网站：
+    由于每个服务器插件除了 API 路由和 Console 页面，还可以提供命令，页面能做的任何事也都能用命令完成。同样的命令可以从嵌入任何其他应用的终端访问，在启用 MCP 的服务器上也可以由 MCP 客户端访问。终端本身的构建方式见 Qodalis CLI 网站：
     <a href="https://cli.qodalis.com/docs/architecture" target="_blank" rel="noopener">Qodalis CLI 的架构</a>。
 </p>
 
@@ -201,9 +187,7 @@
     </tbody>
 </table>
 <p>
-    每个 admin 插件在构建时复制 Console：优先使用 Console 仓库旁边的同级检出，否则使用已发布的 npm 包，模块的构建也以同样的方式查找。
-    在 Node.js 上，这些文件最终位于插件的 <code>console/</code> 文件夹；在 Python 包中位于 <code>qodalis_server_admin/console/</code>；
-    在 .NET 上则嵌入插件的程序集。服务器的 Docker 镜像安装的是 npm 包，因此带的是已发布的版本。每当推送 Console 仓库的 <code>main</code> 分支，这些软件包就会发布到 npm。
+    每个 admin 插件在构建时复制 Console：优先使用 Console 仓库旁边的同级检出，否则使用已发布的 npm 包，模块的构建也以同样的方式查找。在 Node.js 上，这些文件最终位于插件的 <code>console/</code> 文件夹；在 Python 包中位于 <code>qodalis_server_admin/console/</code>；在 .NET 上则嵌入插件的程序集。服务器的 Docker 镜像安装的是 npm 包，因此带的是已发布的版本。每当推送 Console 仓库的 <code>main</code> 分支，这些软件包就会发布到 npm。
 </p>
 
 <h2 id="next">下一步</h2>

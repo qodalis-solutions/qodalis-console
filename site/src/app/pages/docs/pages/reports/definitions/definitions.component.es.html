@@ -89,7 +89,7 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
 <ul>
     <li><code ngNonBindable>query</code>: una consulta en el lenguaje del proveedor (SQL para el explorador de datos);</li>
     <li><code ngNonBindable>model</code>: el <a href="#visual-builder-model" target="_blank" rel="noopener">modelo del constructor visual</a>, que compila el proveedor;</li>
-    <li>ninguno, para las fuentes que no necesitan ninguno (un manejador de código);</li>
+    <li>ninguno, para las fuentes que no necesitan ninguno (un handler de código);</li>
 </ul>
 <p>más <code ngNonBindable>options</code>, ajustes libres que solo entiende el proveedor. El resultado de un conjunto de datos tiene un tope de <code ngNonBindable>maxRows</code> (50 000 por defecto) y se marca como <code ngNonBindable>truncated</code> si lo supera. Los conjuntos de datos se ejecutan en paralelo (como máximo 4 a la vez), cada uno con su propio error: cuando algunos fallan, la ejecución queda <code ngNonBindable>partial</code> y los bloques de los conjuntos fallidos muestran el error. Los resultados y todas las exportaciones siguen el <strong>orden de la definición</strong>.</p>
 <h3 id="columns">Columnas</h3>

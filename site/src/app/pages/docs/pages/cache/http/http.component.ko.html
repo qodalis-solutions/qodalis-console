@@ -19,14 +19,14 @@
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>qdSendCached(req, res, &#123; etag: qdEtag(body), cacheControl: QdCacheControl.revalidate &#125;, () =&gt; res.json(data));</code></pre>
 </div>
-<p>Console의 정적 파일, 플로와 잡의 스키마 라우트, 공개 콘텐츠 API가 이 헬퍼를 사용합니다. <code ngNonBindable>/qd/admin/assets/</code> 아래의 파일(해시가 붙은 이름)과 <code ngNonBindable>?v=</code> 해시로 요청한 Console 모듈은 <code ngNonBindable>immutable</code>이며, <code ngNonBindable>index.html</code>은 재검증 없이 캐시되지 않습니다.</p>
+<p>Console의 정적 파일, 플로우와 잡의 스키마 라우트, 공개 콘텐츠 API가 이 헬퍼를 사용합니다. <code ngNonBindable>/qd/admin/assets/</code> 아래의 파일(해시가 붙은 이름)과 <code ngNonBindable>?v=</code> 해시로 요청한 Console 모듈은 <code ngNonBindable>immutable</code>이며, <code ngNonBindable>index.html</code>은 재검증 없이 캐시되지 않습니다.</p>
 <h2 id="response">응답 캐시</h2>
 <p><code ngNonBindable>qdResponseCache(&#123; cache, ttl, tags &#125;)</code>는 <strong>GET</strong> 또는 HEAD 라우트의 응답 전체를 저장하고, 만료되거나 태그가 삭제될 때까지 그대로 다시 내보냅니다.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>router.get('/articles', qdResponseCache(&#123; cache, ttl: 60, tags: ['content:articles'] &#125;), handler);</code></pre>
 </div>
-<p>캐시 적중 시에는 저장된 상태, 타입, 본문, <code ngNonBindable>ETag</code>, <code ngNonBindable>Cache-Control</code>, <code ngNonBindable>Vary</code>, <code ngNonBindable>Age</code>, <code ngNonBindable>X-Cache: HIT</code>로 응답하고, 조건이 일치하는 조건부 요청에는 <code ngNonBindable>304</code>로 응답합니다. 미스일 때는 <code ngNonBindable>X-Cache: MISS</code>로 응답합니다. 키는 <code ngNonBindable>http:GET:&lt;path&gt;?&lt;query sorted by name then value&gt;|&lt;values of the vary headers&gt;</code>입니다. <code ngNonBindable>Accept-Language</code>는 키를 달라지게 하지만, <code ngNonBindable>Accept-Encoding</code>은 절대 그렇지 않습니다(본문은 압축하지 않은 상태로 저장됩니다).</p>
+<p>캐시 적중 시에는 저장된 상태, 유형, 본문, <code ngNonBindable>ETag</code>, <code ngNonBindable>Cache-Control</code>, <code ngNonBindable>Vary</code>, <code ngNonBindable>Age</code>, <code ngNonBindable>X-Cache: HIT</code>로 응답하고, 조건이 일치하는 조건부 요청에는 <code ngNonBindable>304</code>로 응답합니다. 미스일 때는 <code ngNonBindable>X-Cache: MISS</code>로 응답합니다. 키는 <code ngNonBindable>http:GET:&lt;path&gt;?&lt;query sorted by name then value&gt;|&lt;values of the vary headers&gt;</code>입니다. <code ngNonBindable>Accept-Language</code>는 키를 달라지게 하지만, <code ngNonBindable>Accept-Encoding</code>은 절대 그렇지 않습니다(본문은 압축하지 않은 상태로 저장됩니다).</p>
 <h2 id="never">캐시하지 않는 것</h2>
 <p>한 사람의 응답이 다른 사람에게 전달되는 일을 막는 규칙입니다.</p>
 <ul>

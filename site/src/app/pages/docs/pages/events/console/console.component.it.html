@@ -1,8 +1,8 @@
 <!-- source: 483806af9c97968e -->
 <h1>La pagina Eventi</h1>
-<p>La pagina <strong>Eventi</strong> di <a routerLink="/docs/console">Qodalis Console</a> mostra ciò che il server annuncia. Richiede <code ngNonBindable>events:read</code>. La scheda e i filtri sono mantenuti nell'indirizzo, quindi puoi inviare un link. Un server più vecchio del protocollo v2 mostra la vecchia pagina.</p>
+<p>La pagina <strong>Eventi</strong> di <a routerLink="/docs/console">Qodalis Console</a> mostra ciò che il server annuncia. Richiede <code ngNonBindable>events:read</code>. La scheda e i filtri sono mantenuti nell’indirizzo, quindi puoi inviare un link. Un server più vecchio del protocollo v2 mostra la vecchia pagina.</p>
 <h2 id="live">Dal vivo</h2>
-<p>Scegli che cosa osservare: pattern di tipo come chip (<code ngNonBindable>job:*</code>), oppure tipi scelti dal catalogo, raggruppati per plugin. <strong>Non si osserva nulla finché non scegli.</strong> La Console ricorda nel browser la tua ultima scelta. Il filtro lo fa il server, quindi la pagina non riceve mai ciò che non hai chiesto. Una riga ha l'ora, il tipo, l'origine e un riepilogo. Aprila per vedere la busta, i dati, <strong>Copia come JSON</strong> ed <strong>Eventi correlati</strong>: gli eventi con lo stesso correlation id, disegnati come la catena per causa. Quando la catena è l'esecuzione di un flusso o di un job, c'è un link per aprirla. Puoi mettere in pausa, svuotare e vedere un contatore degli eventi scartati perché il browser era troppo lento.</p>
+<p>Scegli che cosa osservare: pattern di tipo come chip (<code ngNonBindable>job:*</code>), oppure tipi scelti dal catalogo, raggruppati per plugin. <strong>Non si osserva nulla finché non scegli.</strong> La Console ricorda nel browser la tua ultima scelta. Il filtro lo fa il server, quindi la pagina non riceve mai ciò che non hai chiesto. Una riga ha l’ora, il tipo, l’origine e un riepilogo. Aprila per vedere la busta, i dati, <strong>Copia come JSON</strong> ed <strong>Eventi correlati</strong>: gli eventi con lo stesso correlation id, disegnati come la catena per causa. Quando la catena è l’esecuzione di un flusso o di un job, c’è un link per aprirla. Puoi mettere in pausa, svuotare e vedere un contatore degli eventi scartati perché il browser era troppo lento.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-live-picker.webp" alt="Scegliere dal catalogo i tipi da osservare" loading="lazy" />
     <figcaption>Dal vivo: scegli i pattern o i tipi dal catalogo</figcaption>
@@ -14,13 +14,13 @@
 <h2 id="history">Cronologia</h2>
 <p>Gli ultimi 1.000 eventi <strong>di questa copia del server</strong>, con filtri per il pattern del tipo, il testo e il correlation id, in pagine. Il dettaglio è lo stesso. È una vista per le persone, non un log: è tenuta in memoria e limitata al tuo pubblico.</p>
 <h2 id="catalog">Catalogo</h2>
-<p>Ogni tipo, raggruppato per plugin e ricercabile: la descrizione, chi può vederlo a parole («Utenti connessi», «Persone con jobs:read», «Solo l'utente interessato», «Solo il server»), i badge (locale, pubblicabile, non avvia flussi o job, personalizzato), i campi, un esempio e <strong>chi reagisce</strong> (i gruppi di consegna il cui pattern corrisponde, con il loro plugin). Con <code ngNonBindable>events:publish</code>, un tipo pubblicabile ha <strong>Pubblica un evento di prova</strong>: un modulo costruito dai suoi campi; il risultato compare in Dal vivo. Con <code ngNonBindable>events:admin</code> c'è <strong>Nuovo tipo di evento</strong>, e la modifica e l'eliminazione per i tipi personalizzati.</p>
+<p>Ogni tipo, raggruppato per plugin e ricercabile: la descrizione, chi può vederlo a parole («Utenti connessi», «Persone con jobs:read», «Solo l’utente interessato», «Solo il server»), i badge (locale, pubblicabile, non avvia flussi o job, personalizzato), i campi, un esempio e <strong>chi reagisce</strong> (i gruppi di consegna il cui pattern corrisponde, con il loro plugin). Con <code ngNonBindable>events:publish</code>, un tipo pubblicabile ha <strong>Pubblica un evento di prova</strong>: un modulo costruito dai suoi campi; il risultato compare in Dal vivo. Con <code ngNonBindable>events:admin</code> c’è <strong>Nuovo tipo di evento</strong>, e la modifica e l’eliminazione per i tipi personalizzati.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-catalog.webp" alt="Il catalogo dei tipi di evento" loading="lazy" />
     <figcaption>Il catalogo: tipi, pubblico a parole e badge</figcaption>
 </figure>
 <h2 id="delivery">Code</h2>
-<p>Il trasporto (il suo nome, se è durevole, l'id di questa copia e il numero di copie quando è noto) e la tabella dei gruppi: gruppo, pattern, plugin, in attesa, in corso, dead letter e ultima consegna. Un gruppo con dead letter le apre (<code ngNonBindable>events:admin</code>): in pagine, con tipo, ora, tentativi, errore e dati e, per chi ha <code ngNonBindable>events:operate</code>, <strong>Riesegui</strong> e <strong>Scarta</strong> per la selezione o per l'intero gruppo, ciascuno dietro una conferma (un gruppo di sistema chiede di digitare il suo nome). Su un trasporto non durevole, una nota avverte che gruppi e dead letter si perdono al riavvio.</p>
+<p>Il trasporto (il suo nome, se è durevole, l’id di questa copia e il numero di copie quando è noto) e la tabella dei gruppi: gruppo, pattern, plugin, in attesa, in corso, dead letter e ultima consegna. Un gruppo con dead letter le apre (<code ngNonBindable>events:admin</code>): in pagine, con tipo, ora, tentativi, errore e dati e, per chi ha <code ngNonBindable>events:operate</code>, <strong>Riesegui</strong> e <strong>Scarta</strong> per la selezione o per l’intero gruppo, ciascuno dietro una conferma (un gruppo di sistema chiede di digitare il suo nome). Su un trasporto non durevole, una nota avverte che gruppi e dead letter si perdono al riavvio.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-dead-letters.webp" alt="Le dead letter di un gruppo" loading="lazy" />
     <figcaption>Le dead letter di un gruppo, con Riesegui e Scarta</figcaption>
@@ -29,6 +29,6 @@
 <p>Chi è connesso (<code ngNonBindable>events:admin</code>): utente, da quando, indirizzo, protocollo, sottoscrizioni, inviati e scartati, in pagine.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-connections.webp" alt="La scheda Connessioni" loading="lazy" />
-    <figcaption>Connessioni: ogni socket aperta</figcaption>
+    <figcaption>Connessioni: ogni socket aperto</figcaption>
 </figure>
 <p>La pagina è nelle undici lingue della Console, i suoi elenchi sono in pagine e ogni scheda ha il suo error boundary.</p>

@@ -1,6 +1,6 @@
-<!-- source: 51ba0ad2323c5097 -->
+<!-- source: 3266c9aeb88551cb -->
 <h1>Terminal și MCP</h1>
-<p>Rapoartele sunt servite de o <strong>comandă de server</strong>, <code ngNonBindable>reports</code>, înregistrată de plugin. Funcționează în terminalul web al oricărui client (pagina Terminal a Consolei, CLI-ul web, aplicația mobilă) și nu cere niciun pachet web-cli. Tot ce face constructorul Consolei se poate face din comenzi, iar aceleași instrumente sunt oferite clienților AI prin MCP.</p>
+<p>Rapoartele sunt servite de o <strong>comandă de server</strong>, <code ngNonBindable>reports</code>, înregistrată de plugin. Funcționează în terminalul web al oricărui client (pagina Terminal a Consolei, CLI-ul web, aplicația mobilă) și nu cere niciun pachet web-cli. Tot ce face editorul Consolei se poate face din comenzi, iar aceleași instrumente sunt oferite clienților AI prin MCP.</p>
 <h2 id="reading">Citirea</h2>
 <table>
     <thead>
@@ -31,10 +31,8 @@ reports export sales --format csv --dataset daily</code></pre>
 <ol>
     <li><strong>Detalii</strong>: id, titlu, categorie (una existentă sau una nouă), descriere și permisiunea necesară (o selecție din catalogul de permisiuni al serverului; un nume din afara lui doar prin <code ngNonBindable>--required-permission</code>).</li>
     <li><strong>Parametri</strong>: adaugă câți vrei (<code ngNonBindable>key</code>, tip, valoare implicită; opțiuni pentru <code ngNonBindable>enum</code> și <code ngNonBindable>multiEnum</code>).</li>
-    <li><strong>Seturi de date</strong>: adaugă unul sau mai multe. Alege furnizorul, apoi sursa (grupată pe furnizori), apoi ce permite sursa: - <strong>vizual</strong>: alege un tabel din schemă, coloanele, pentru fiecare coloană o agregare sau o grupare, condițiile ca <code ngNonBindable>column op value</code> sau <code ngNonBindable>column op &#64;param</code>, ordinea și limita; - <strong>interogare</strong>: o linie sau mai multe linii încheiate cu o linie goală (sau <code ngNonBindable>--query-file &lt;path&gt;</code> din stocarea de fișiere a serverului); - nimic pentru o sursă din cod.</li>
-</ol>
-<p>   După fiecare set de date arată primele 10 rânduri (<code ngNonBindable>--no-preview</code> omite acest pas).</p>
-<ol>
+    <li><strong>Seturi de date</strong>: adaugă unul sau mai multe. Alege furnizorul, apoi sursa (grupată pe furnizori), apoi ce permite sursa:<ul><li><strong>vizual</strong>: alege un tabel din schemă, coloanele, pentru fiecare coloană o agregare sau o grupare, condițiile ca <code ngNonBindable>column op value</code> sau <code ngNonBindable>column op &#64;param</code>, ordinea și limita.</li><li><strong>interogare</strong>: o linie sau mai multe linii încheiate cu o linie goală (sau <code ngNonBindable>--query-file &lt;path&gt;</code> din stocarea de fișiere a serverului).</li><li>Nimic pentru o sursă din cod.</li></ul>
+<p>După fiecare set de date arată primele 10 rânduri (<code ngNonBindable>--no-preview</code> omite acest pas).</p></li>
     <li><strong>Blocuri</strong>: propuse pornind de la seturile de date (un tabel pentru fiecare, un grafic cu linii sau cu bare când există o coloană de dată sau de categorie și un număr, un indicator pentru o valoare singură). Acceptă, editează, înlocuiește sau omite fiecare bloc.</li>
     <li><strong>Rezumat</strong> și o confirmare, apoi salvează și afișează id-ul și <code ngNonBindable>reports run &lt;id&gt;</code>.</li>
 </ol>
@@ -47,7 +45,7 @@ reports export sales --format csv --dataset daily</code></pre>
     <tbody>
         <tr><td>Detalii</td><td><code ngNonBindable>--id --title --category --description --icon --required-permission</code></td></tr>
         <tr><td>Parametru</td><td><code ngNonBindable>--param-def key[*]:type[:default]</code> (se repetă; <code ngNonBindable>key*</code> este obligatoriu), <code ngNonBindable>--param-options key=a,b=Label</code> pentru <code ngNonBindable>enum</code> și <code ngNonBindable>multiEnum</code></td></tr>
-        <tr><td>Set de date</td><td><code ngNonBindable>--provider --source</code>, apoi <code ngNonBindable>--query</code> sau <code ngNonBindable>--query-file &lt;path&gt;</code>, ori constructorul vizual: <code ngNonBindable>--table &lt;schema.table&gt; --column column[:aggregate|bucket][:name]</code> (se repetă) <code ngNonBindable>--where "column op value|&#64;param"</code> (se repetă) <code ngNonBindable>--order column[:desc] --limit N</code>; și <code ngNonBindable>--map queryParam=reportParam</code></td></tr>
+        <tr><td>Set de date</td><td><code ngNonBindable>--provider --source</code>, apoi <code ngNonBindable>--query</code> sau <code ngNonBindable>--query-file &lt;path&gt;</code>, ori editorul vizual: <code ngNonBindable>--table &lt;schema.table&gt; --column column[:aggregate|bucket][:name]</code> (se repetă) <code ngNonBindable>--where "column op value|&#64;param"</code> (se repetă) <code ngNonBindable>--order column[:desc] --limit N</code>; și <code ngNonBindable>--map queryParam=reportParam</code></td></tr>
         <tr><td>Bloc</td><td><code ngNonBindable>--type stat|table|chart|text --on &lt;dataset&gt; --block-title &lt;t&gt; --width &lt;1-12&gt;</code></td></tr>
         <tr><td>Indicator</td><td><code ngNonBindable>--value &lt;column&gt; --aggregate &lt;a&gt; --label &lt;l&gt; --format &lt;f&gt; --compare previous-period</code></td></tr>
         <tr><td>Tabel</td><td><code ngNonBindable>--columns a,b --sort &lt;column&gt;</code></td></tr>
@@ -123,7 +121,7 @@ reports datasets rm sales raw</code></pre>
         <tr><td><code ngNonBindable>reports preview &lt;id&gt; [--param ...] [--tz ...]</code></td><td>rulează definiția curentă fără să stocheze rularea</td></tr>
     </tbody>
 </table>
-<p><code ngNonBindable>reports import</code> primește <code ngNonBindable>--overwrite</code> pentru a înlocui un raport existent. <strong>Un raport ca fișier în depozitul tău</strong>: <code ngNonBindable>reports definition sales &gt; sales.json</code> într-un terminal care poate salva, îl faci commit, apoi <code ngNonBindable>reports import --url https://raw.githubusercontent.com/.../sales.json --overwrite</code> (sau <em>Importă JSON</em> din Consolă) pe alt server.</p>
+<p><code ngNonBindable>reports import</code> primește <code ngNonBindable>--overwrite</code> pentru a înlocui un raport existent. <strong>Un raport ca fișier în repository-ul tău</strong>: <code ngNonBindable>reports definition sales &gt; sales.json</code> într-un terminal care poate salva, îl faci commit, apoi <code ngNonBindable>reports import --url https://raw.githubusercontent.com/.../sales.json --overwrite</code> (sau <em>Importă JSON</em> din Consolă) pe alt server.</p>
 <h2 id="scheduling">Programarea</h2>
 <div class="code-block">
     <span class="code-label">Terminal</span>

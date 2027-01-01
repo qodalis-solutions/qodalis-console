@@ -1,7 +1,7 @@
-<!-- source: dc000ec1077b0ca2 -->
+<!-- source: 495723903b458aba -->
 <h1>Flujos</h1>
 <p>Un <strong>flujo</strong> es una pequeña automatización que defines una vez y que el servidor ejecuta por ti: <em>cuando ocurra esto, o a esta hora, haz estas cosas, según aquello</em>. Un flujo tiene un <strong>disparador</strong> (lo que lo inicia) y una lista de <strong>pasos</strong> (lo que hace). Los pasos ejecutan comandos, llaman a APIs HTTP, publican eventos, envían notificaciones, esperan un momento o un evento, piden a las personas que decidan y se bifurcan según condiciones. Cada vez que un flujo se inicia, el servidor registra una <strong>ejecución</strong>: el estado de esa ejecución concreta y el historial de cada paso.</p>
-<p>Los flujos vienen de la <strong>Qodalis Console</strong> (un administrador los crea, sin desplegar nada), de <strong>archivos YAML</strong> junto a tu aplicación o de <strong>código</strong> (una aplicación anfitriona u otro plugin). El plugin Flows es un plugin de servidor, que se instala desde la Tienda de plugins como cualquier otro. El servidor Node es la implementación de referencia; los servidores Python y .NET se están portando a partir de él.</p>
+<p>Los flujos vienen de la <strong>Qodalis Console</strong> (un administrador los crea, sin desplegar nada), de <strong>archivos YAML</strong> junto a tu aplicación o de <strong>código</strong> (una aplicación anfitriona u otro plugin). El plugin flows es un plugin de servidor, que se instala desde la tienda de plugins como cualquier otro. El servidor Node es la implementación de referencia; los servidores Python y .NET tienen el mismo plugin.</p>
 <h2 id="the-picture">El panorama: disparador, pasos, ejecución</h2>
 <p>Un flujo es un grafo. Dicho con palabras:</p>
 <ul>
@@ -36,7 +36,7 @@
         <tr><th>Dónde</th><th>Qué</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Una página Flujos (grupo <em>Operations</em>): un resumen de cómo van los flujos, una lista con búsqueda e insignias de origen, un editor visual, una vista de código, versiones, ejecuciones con el camino que siguió cada una, tareas para personas, importación y exportación, y las fuentes de definiciones. Consulta <a routerLink="/docs/flows/console">la Console</a>.</td></tr>
+        <tr><td>Console</td><td>Una página Flujos (en la sección <em>Actividad</em> del menú): un resumen de cómo van los flujos, una lista con búsqueda e insignias de origen, un editor visual, una vista de código, versiones, ejecuciones con el camino que siguió cada una, tareas para personas, importación y exportación, y las fuentes de definiciones. Consulta <a routerLink="/docs/flows/console">la Console</a>.</td></tr>
         <tr><td>Terminal</td><td>El comando <code ngNonBindable>flows</code>: list, show, check, import, export, publish, run, runs, tasks. Consulta <a routerLink="/docs/flows/terminal-and-mcp">terminal y MCP</a>.</td></tr>
         <tr><td>MCP</td><td>Herramientas que un cliente de IA usa para leer, comprobar, importar, ejecutar y corregir flujos (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code> y más).</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. Consulta <a routerLink="/docs/flows/api">la referencia de la API</a>.</td></tr>
@@ -46,14 +46,14 @@
     </tbody>
 </table>
 <h2 id="install">Instalación</h2>
-<p>Flows es un plugin de servidor. Un servidor que no lo tiene no muestra la página Flujos, ni el comando <code ngNonBindable>flows</code>, ni las rutas <code ngNonBindable>/flows</code>. Instálalo desde la Tienda de plugins (la página Plugins de la Console, pestaña <em>Tienda</em>) o desde código. Los pasos para Node, Python y .NET están en <a routerLink="/docs/flows/quick-start">el inicio rápido</a>.</p>
+<p>Flows es un plugin de servidor. Un servidor que no lo tiene no muestra la página Flujos, ni el comando <code ngNonBindable>flows</code>, ni las rutas <code ngNonBindable>/flows</code>. Instálalo desde la tienda de plugins (la página Plugins de la Console, pestaña <em>Tienda</em>) o desde código. Los pasos para Node, Python y .NET están en <a routerLink="/docs/flows/quick-start">el inicio rápido</a>.</p>
 <h2 id="where-to-go-next">Siguientes pasos</h2>
 <ul>
     <li><a routerLink="/docs/flows/quick-start">Inicio rápido</a>: instala, crea el primer flujo y ejecútalo.</li>
-    <li><a routerLink="/docs/flows/definitions">Definiciones de flows</a>: pasos, puertos, variables, permisos, límites, versiones y validación.</li>
-    <li><a routerLink="/docs/flows/yaml">Flows como YAML</a>: el formato, sus reglas y sus errores.</li>
-    <li><a routerLink="/docs/flows/files-and-code">Flows desde archivos y código</a>: guarda los flujos junto a tu aplicación.</li>
-    <li><a routerLink="/docs/flows/caching">Los flows y la caché</a>: conserva el resultado de un paso lento y bórralo cuando caduque.</li>
-    <li><a routerLink="/docs/flows/stats">Cómo van los flows</a>: salud, carga y fallos de un vistazo.</li>
+    <li><a routerLink="/docs/flows/definitions">Definiciones de flujos</a>: pasos, puertos, variables, permisos, límites, versiones y validación.</li>
+    <li><a routerLink="/docs/flows/yaml">Flujos como YAML</a>: el formato, sus reglas y sus errores.</li>
+    <li><a routerLink="/docs/flows/files-and-code">Flujos desde archivos y código</a>: guarda los flujos junto a tu aplicación.</li>
+    <li><a routerLink="/docs/flows/caching">Los flujos y la caché</a>: conserva el resultado de un paso lento y bórralo cuando caduque.</li>
+    <li><a routerLink="/docs/flows/stats">Cómo van los flujos</a>: salud, carga y fallos de un vistazo.</li>
     <li><a routerLink="/docs/flows/examples">Ejemplos</a>: flujos completos para copiar.</li>
 </ul>

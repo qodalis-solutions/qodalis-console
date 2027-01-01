@@ -1,4 +1,4 @@
-<!-- source: 51ba0ad2323c5097 -->
+<!-- source: 3266c9aeb88551cb -->
 <h1>Terminal e MCP</h1>
 <p>Os relatórios são servidos por um <strong>comando de servidor</strong>, <code ngNonBindable>reports</code>, registrado pelo plugin. Ele funciona no terminal web de qualquer cliente (a página Terminal da Console, o CLI web, o app móvel) e não precisa de nenhum pacote do web-cli. Tudo o que o construtor da Console faz pode ser feito por comandos, e as mesmas ferramentas são oferecidas a clientes de IA por MCP.</p>
 <h2 id="reading">Leitura</h2>
@@ -31,10 +31,8 @@ reports export sales --format csv --dataset daily</code></pre>
 <ol>
     <li><strong>Detalhes</strong>: id, título, categoria (escolha uma existente ou uma nova), descrição e a permissão exigida (uma seleção do catálogo de permissões do servidor; um nome fora dele só pela opção <code ngNonBindable>--required-permission</code>).</li>
     <li><strong>Parâmetros</strong>: adicione quantos quiser (<code ngNonBindable>key</code>, tipo, padrão; opções para <code ngNonBindable>enum</code> e <code ngNonBindable>multiEnum</code>).</li>
-    <li><strong>Conjuntos de dados</strong>: adicione um ou mais. Escolha o provedor, depois a fonte (agrupada por provedor) e então o que a fonte permite: - <strong>visual</strong>: escolha uma tabela do esquema, as colunas, por coluna uma agregação ou um agrupamento, condições como <code ngNonBindable>column op value</code> ou <code ngNonBindable>column op &#64;param</code>, ordem e limite; - <strong>consulta</strong>: uma linha, ou várias linhas terminadas por uma linha vazia (ou <code ngNonBindable>--query-file &lt;path&gt;</code> a partir do armazenamento de arquivos do servidor); - nada para uma fonte de código.</li>
-</ol>
-<p>   Depois de cada conjunto de dados, ele mostra as 10 primeiras linhas (<code ngNonBindable>--no-preview</code> pula isso).</p>
-<ol>
+    <li><strong>Conjuntos de dados</strong>: adicione um ou mais. Escolha o provedor, depois a fonte (agrupada por provedor) e então o que a fonte permite:<ul><li><strong>visual</strong>: escolha uma tabela do esquema, as colunas, por coluna uma agregação ou um agrupamento, condições como <code ngNonBindable>column op value</code> ou <code ngNonBindable>column op &#64;param</code>, ordem e limite.</li><li><strong>consulta</strong>: uma linha, ou várias linhas terminadas por uma linha vazia (ou <code ngNonBindable>--query-file &lt;path&gt;</code> a partir do armazenamento de arquivos do servidor).</li><li>Nada para uma fonte de código.</li></ul>
+<p>Depois de cada conjunto de dados, ele mostra as 10 primeiras linhas (<code ngNonBindable>--no-preview</code> pula isso).</p></li>
     <li><strong>Blocos</strong>: sugeridos a partir dos conjuntos de dados (uma tabela para cada um, um gráfico de linhas ou de barras quando há uma coluna de data ou categoria e um número, um indicador para um valor único). Aceite, edite, substitua ou pule cada um.</li>
     <li><strong>Resumo</strong> e uma confirmação; depois ele salva e imprime o id e <code ngNonBindable>reports run &lt;id&gt;</code>.</li>
 </ol>
@@ -123,7 +121,7 @@ reports datasets rm sales raw</code></pre>
         <tr><td><code ngNonBindable>reports preview &lt;id&gt; [--param ...] [--tz ...]</code></td><td>executa a definição atual sem guardar a execução</td></tr>
     </tbody>
 </table>
-<p><code ngNonBindable>reports import</code> aceita <code ngNonBindable>--overwrite</code> para substituir um relatório que já existe. <strong>Um relatório como arquivo no seu repositório</strong>: <code ngNonBindable>reports definition sales &gt; sales.json</code> em um terminal que consegue salvar, faça o commit dele e use <code ngNonBindable>reports import --url https://raw.githubusercontent.com/.../sales.json --overwrite</code> (ou o <em>Import</em> da Console) em outro servidor.</p>
+<p><code ngNonBindable>reports import</code> aceita <code ngNonBindable>--overwrite</code> para substituir um relatório que já existe. <strong>Um relatório como arquivo no seu repositório</strong>: <code ngNonBindable>reports definition sales &gt; sales.json</code> em um terminal que consegue salvar, faça o commit dele e use <code ngNonBindable>reports import --url https://raw.githubusercontent.com/.../sales.json --overwrite</code> (ou <em>Importar JSON</em> na Console) em outro servidor.</p>
 <h2 id="scheduling">Agendamento</h2>
 <div class="code-block">
     <span class="code-label">Terminal</span>

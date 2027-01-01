@@ -1,4 +1,4 @@
-<!-- source: 3d9ad6634c6894de -->
+<!-- source: c2393d7238430333 -->
 <h1>S’abonner dans le code</h1>
 <p>Le code du serveur réagit aux événements grâce au bus. Il existe trois sortes d’abonnés, et la différence compte quand le serveur tourne en plusieurs copies.</p>
 <h2 id="kinds">Broadcast, groupe et groupe par lots</h2>
@@ -8,7 +8,7 @@
     </thead>
     <tbody>
         <tr><td><strong>Broadcast</strong></td><td>chaque événement correspondant publié par <strong>cette copie</strong></td><td>garder une vue à jour, journaliser, tout ce que chaque copie doit faire elle-même</td></tr>
-        <tr><td><strong>Groupe</strong></td><td>chaque événement correspondant sur <strong>une seule</strong> copie, au moins une fois, avec des nouvelles tentatives</td><td>le vrai travail : envoyer l’e-mail, écrire l’enregistrement, appeler le service</td></tr>
+        <tr><td><strong>Groupe</strong></td><td>chaque événement correspondant sur <strong>une seule</strong> copie, au moins une fois, avec de nouvelles tentatives</td><td>le vrai travail : envoyer l’e-mail, écrire l’enregistrement, appeler le service</td></tr>
         <tr><td><strong>Groupe par lots</strong></td><td>une liste de ce qui est prêt, un appel à la fois par copie, qui réussit ou échoue en bloc</td><td>le travail moins coûteux en masse : le plugin flows l’utilise</td></tr>
     </tbody>
 </table>
@@ -28,9 +28,9 @@ eventBus.subscribeBatch('order:*', async (events) =&gt; store.insertMany(events)
 </div>
 <p>Le nom d’un groupe est <code ngNonBindable>&lt;plugin&gt;.&lt;purpose&gt;</code>. Il y a un gestionnaire par groupe dans chaque processus.</p>
 <h2 id="delivery">Quand un gestionnaire de groupe réussit-il ?</h2>
-<p>Un gestionnaire <strong>retourne</strong> quand son travail est fait et <strong>lève une exception</strong> quand il a échoué. S’il lève une exception, dépasse 60 secondes ou si sa copie meurt, l’événement est retenté après <strong>5 secondes, 30 secondes, 3 minutes, 18 minutes et encore 18 minutes</strong>. Après <code ngNonBindable>maxAttempts</code> (5 par défaut), il devient une <strong>dead letter</strong> du groupe. Comme la livraison est *au moins une fois*, rendez un gestionnaire sûr à exécuter deux fois : utilisez l’<code ngNonBindable>id</code> de l’événement comme clé (<code ngNonBindable>ledger.record(event.id, ...)</code>). Le plugin flows le fait : ses exécutions portent une clé de déduplication, donc une répétition ne démarre rien deux fois. Le plugin jobs remet le job au planificateur puis confirme : après un plantage entre les deux, un job peut donc démarrer deux fois. L’option <code ngNonBindable>parallel</code> d’un groupe (de 1 à 100, 10 par défaut) est le nombre de ses livraisons qu’une copie exécute en même temps sur un transport base de données ou RabbitMQ.</p>
-<h2 id="dead">Dead letters</h2>
-<p>Une dead letter garde l’événement, le groupe, les tentatives et la dernière erreur. Listez-les, puis rejouez-les ou écartez-les :</p>
+<p>Un gestionnaire <strong>rend la main</strong> quand son travail est fait et <strong>lève une exception</strong> quand il a échoué. S’il lève une exception, dépasse 60 secondes ou si sa copie meurt, l’événement est retenté après <strong>5 secondes, 30 secondes, 3 minutes, 18 minutes et encore 18 minutes</strong>. Après <code ngNonBindable>maxAttempts</code> (5 par défaut), il devient un <strong>message mort</strong> du groupe. Comme la livraison est <em>au moins une fois</em>, rendez un gestionnaire sûr à exécuter deux fois : utilisez l’<code ngNonBindable>id</code> de l’événement comme clé (<code ngNonBindable>ledger.record(event.id, ...)</code>). Le plugin flows le fait : ses exécutions portent une clé de déduplication, donc une répétition ne démarre rien deux fois. Le plugin jobs remet le job au planificateur puis confirme : après un plantage entre les deux, un job peut donc démarrer deux fois. L’option <code ngNonBindable>parallel</code> d’un groupe (de 1 à 100, 10 par défaut) est le nombre de ses livraisons qu’une copie exécute en même temps sur un transport base de données ou RabbitMQ.</p>
+<h2 id="dead">Messages morts</h2>
+<p>Un message mort garde l’événement, le groupe, les tentatives et la dernière erreur. Listez-les, puis rejouez-les ou écartez-les :</p>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>events dead-letters --group billing.ledger
@@ -46,9 +46,9 @@ events discard --group billing.ledger --id &lt;event id&gt; --yes</code></pre>
 // Name the user for a &#123; user: true &#125; audience, or continue a chain
 await eventBus.publish('invoice:paid', &#123; invoiceId: 'inv-42' &#125;, &#123; userId: 'ann' &#125;);</code></pre>
 </div>
-<p><code ngNonBindable>publish</code> ne rejette pas. Si le transport refuse l’événement, le service <code ngNonBindable>events</code> est signalé en échec, et l’événement atteint quand même les abonnés broadcast de cette copie. Les événements publiés avant la fin du démarrage du serveur sont retenus (10 000 au plus) et envoyés dans l’ordre au démarrage. Dans un gestionnaire, un événement que vous publiez prolonge la chaîne tout seul. Depuis un plugin, vous obtenez un bus qui marque votre plugin comme <code ngNonBindable>source</code>. Voir <a routerLink="/docs/events/declaring" fragment="ownership">déclarer des événements</a>.</p>
+<p><code ngNonBindable>publish</code> ne rejette pas. Si le transport refuse l’événement, le service <code ngNonBindable>events</code> est signalé en échec, et l’événement atteint quand même les abonnés à la diffusion de cette copie. Les événements publiés avant la fin du démarrage du serveur sont retenus (10 000 au plus) et envoyés dans l’ordre au démarrage. Dans un gestionnaire, un événement que vous publiez prolonge la chaîne tout seul. Depuis un plugin, vous obtenez un bus qui marque votre plugin comme <code ngNonBindable>source</code>. Voir <a routerLink="/docs/events/declaring" fragment="ownership">déclarer des événements</a>.</p>
 <h2 id="cache">Réagir aux changements du cache</h2>
-<p><code ngNonBindable>cache.invalidateOn(pattern, tags)</code> est un abonné broadcast qui supprime des tags du cache à l’arrivée d’un événement. Voir <a routerLink="/docs/cache/api">l’API du cache</a>.</p>
+<p><code ngNonBindable>cache.invalidateOn(pattern, tags)</code> est un abonné à la diffusion qui supprime des étiquettes du cache à l’arrivée d’un événement. Voir <a routerLink="/docs/cache/api">l’API du cache</a>.</p>
 <h2 id="python">Exemple Python</h2>
 <div class="code-block">
     <span class="code-label">python</span>
@@ -69,4 +69,4 @@ event_bus.subscribe_batch("order:*", store.insert_many, QdEventSubscribeOptions(
 # Publishing; name the user for a &#123;"user": True&#125; audience
 await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, QdEventAudience(user_id="ann"))</code></pre>
 </div>
-<p class="note">Exemples .NET : à venir quand ce portage sera terminé. Les règles de livraison, les délais de nouvelle tentative et les noms de groupe sont les mêmes ; le fichier de test partagé <code ngNonBindable>events-cache-vectors.json</code> les vérifie.</p>
+<p class="note">Les règles de livraison, les délais de nouvelle tentative et les noms de groupe sont les mêmes ; le fichier de test partagé <code ngNonBindable>events-cache-vectors.json</code> les vérifie.</p>

@@ -1,14 +1,14 @@
-<!-- source: 0b6987a797fca8c9 -->
+<!-- source: 1f9f13ab5a256db2 -->
 <h1>Быстрый старт</h1>
-<p>На этой странице вы установите плагин Flows, соберёте первый flow в Qodalis Console, увидите его же в виде YAML и запустите из Console, из терминала и через API. Это займёт около пяти минут. Что такое flow, сначала прочитайте в <a routerLink="/docs/flows/overview">обзоре</a>.</p>
+<p>На этой странице вы установите плагин потоков, соберёте первый поток в Qodalis Console, увидите его же в виде YAML и запустите из Console, из терминала и через API. Это займёт около пяти минут. Что такое поток, сначала прочитайте в <a routerLink="/docs/flows/overview">обзоре</a>.</p>
 <h2 id="install">Установка</h2>
-<p>Из магазина плагинов: откройте в Console страницу «Плагины», вкладку <em>Магазин</em>, и установите <code ngNonBindable>flows</code>. Страница Flows появится в меню (группа <em>Operations</em>). В коде для каждого сервера:</p>
+<p>Из магазина плагинов: откройте в Console страницу «Плагины», вкладку <em>Магазин</em>, и установите <code ngNonBindable>flows</code>. Страница «Потоки» появится в меню (раздел <em>Активность</em>). В коде для каждого сервера:</p>
 <table>
     <thead>
         <tr><th>Пакет</th><th>Node</th><th>Python</th><th>.NET</th></tr>
     </thead>
     <tbody>
-        <tr><td>Flows (обязателен)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-flows</code></td><td><code ngNonBindable>qodalis-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows</code></td></tr>
+        <tr><td>Плагин потоков (обязателен)</td><td><code ngNonBindable>&#64;qodalis/server-plugin-flows</code></td><td><code ngNonBindable>qodalis-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows</code></td></tr>
         <tr><td>Хранение в базе данных</td><td>настройка <code ngNonBindable>database</code> (база плагина databases)</td><td>настройка <code ngNonBindable>database</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows.EfCore</code> (SQLite, PostgreSQL, SQL Server)</td></tr>
     </tbody>
 </table>
@@ -32,12 +32,10 @@ mountPlugin(
 // or as a plugin entry, the same package installed from the Plugin store:
 // builder.addPlugin(flowsEntry, &#123; database: 'main' &#125;);</code></pre>
 </div>
-<p class="docs-pending"><em>Python и .NET: переносятся с эталонной реализации на Node; фрагменты написаны по спецификации и пока не проверены.</em></p>
 <div class="code-block">
     <span class="code-label">bash Python</span>
     <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
 </div>
-<p class="docs-pending"><em>Python и .NET: переносятся с эталонной реализации на Node; фрагменты написаны по спецификации и пока не проверены.</em></p>
 <div class="code-block">
     <span class="code-label">bash .NET</span>
     <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows
@@ -52,14 +50,14 @@ dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in
 </div>
 <p>Два момента про хранение и соседние плагины:</p>
 <ul>
-    <li><strong>Память или база данных.</strong> Если настройка <code ngNonBindable>database</code> пуста (а в коде вызван <code ngNonBindable>useMemory()</code>), flow и запуски живут в памяти и пропадают при перезапуске; Console сообщает об этом. Чтобы сохранять их, укажите в <code ngNonBindable>database</code> имя базы плагина databases (таблицы <code ngNonBindable>QdFlow*</code>). Ожидания, повторы и история переживают перезапуск только с базой данных.</li>
-    <li><strong>Другие плагины.</strong> Flows использует то, что находит, и работает без остального. Плагин <strong>jobs</strong> (добавьте его до flows) запускает триггеры по расписанию и ежедневно удаляет старые запуски. Плагин <strong>messaging</strong> добавляет шаг <code ngNonBindable>messaging.send</code>.</li>
+    <li><strong>Память или база данных.</strong> Если настройка <code ngNonBindable>database</code> пуста (а в коде вызван <code ngNonBindable>useMemory()</code>), поток и запуски живут в памяти и пропадают при перезапуске; Console сообщает об этом. Чтобы сохранять их, укажите в <code ngNonBindable>database</code> имя базы плагина databases (таблицы <code ngNonBindable>QdFlow*</code>). Ожидания, повторы и история переживают перезапуск только с базой данных.</li>
+    <li><strong>Другие плагины.</strong> Плагин потоков использует то, что находит, и работает без остального. Плагин <strong>jobs</strong> (добавьте его до потоков) запускает триггеры по расписанию и ежедневно удаляет старые запуски. Плагин <strong>messaging</strong> добавляет шаг <code ngNonBindable>messaging.send</code>.</li>
 </ul>
-<p>Вашей учётной записи нужно право <code ngNonBindable>flows:read</code>, чтобы видеть страницу, <code ngNonBindable>flows:edit</code>, чтобы собирать flow, <code ngNonBindable>flows:publish</code>, чтобы публиковать, и <code ngNonBindable>flows:run</code>, чтобы запускать. См. <a routerLink="/docs/flows/permissions">разрешения</a>.</p>
-<h2 id="build-a-flow-in-the-console">Соберите flow в Console</h2>
+<p>Вашей учётной записи нужно право <code ngNonBindable>flows:read</code>, чтобы видеть страницу, <code ngNonBindable>flows:edit</code>, чтобы собирать поток, <code ngNonBindable>flows:publish</code>, чтобы публиковать, и <code ngNonBindable>flows:run</code>, чтобы запускать. См. <a routerLink="/docs/flows/permissions">разрешения</a>.</p>
+<h2 id="build-a-flow-in-the-console">Соберите поток в Console</h2>
 <p>Соберём <code ngNonBindable>hello</code>: вы запускаете его с именем, он составляет приветствие, отправляет уведомление и завершается, отдавая приветствие как результат.</p>
 <ol>
-    <li>Откройте <strong>Flows</strong> и нажмите <strong>Новый поток</strong>. В диалоге введите имя и название: <code ngNonBindable>hello</code> (строчные буквы, цифры и <code ngNonBindable>-</code>, первой идёт буква) и <em>Say hello</em>.</li>
+    <li>Откройте <strong>Потоки</strong> и нажмите <strong>Новый поток</strong>. В диалоге введите имя и название: <code ngNonBindable>hello</code> (строчные буквы, цифры и <code ngNonBindable>-</code>, первой идёт буква) и <em>Say hello</em>.</li>
     <li>Конструктор открывается в виде <strong>Визуальный</strong>, на холсте уже есть триггер. Триггер <em>ручной</em>: в его настройках добавьте один параметр, <code ngNonBindable>name</code>, тип string, значение по умолчанию <code ngNonBindable>world</code>. (В YAML ниже тот же вход описан через <code ngNonBindable>input_schema</code>; список параметров проще, см. <a routerLink="/docs/flows/parameters">параметры</a>.)</li>
     <li>Из палитры <strong>Шаги</strong> добавьте шаг <em>Задать переменные</em> (<code ngNonBindable>control.set</code>) и задайте значение <code ngNonBindable>text</code> = <code ngNonBindable>Hello, &#123;&#123; coalesce(trigger.input.name, 'world') &#125;&#125;!</code>. Поля, принимающие выражения, подсказывают данные, доступные на этом шаге.</li>
     <li>Добавьте шаг <em>Уведомить</em> (<code ngNonBindable>action.notify</code>) с заголовком <em>Flows demo</em> и сообщением <code ngNonBindable>&#123;&#123; vars.text &#125;&#125;</code>.</li>
@@ -67,14 +65,14 @@ dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in
     <li>Протяните связь от порта <code ngNonBindable>out</code> каждого шага к следующему: от триггера к set, от set к notify, от notify к end.</li>
     <li>Нажмите <strong>Проверить</strong>. Появится сообщение <em>Проблем не найдено</em> или список того, что нужно исправить, а узлы будут отмечены. Затем нажмите <strong>Сохранить</strong> и <strong>Опубликовать</strong> (примечание необязательно). Публикация создаёт версию 1.</li>
 </ol>
-<p>Пока какая-то настройка неверна, кнопка «Сохранить» недоступна. «Сохранить» сохраняет черновик, «Опубликовать» создаёт версию, которая может выполняться. Для ручного запуска нужна опубликованная версия, но flow не обязан быть <em>включён</em>: включение важно только для автоматических триггеров (событий, расписаний, webhook).</p>
-<h2 id="the-same-flow-in-yaml">Тот же flow в YAML</h2>
-<p>Переключите конструктор на вид <strong>Код</strong>, и вы увидите flow в виде YAML. Это тот же черновик: при возврате к визуальному виду текст применяется, а пока в нём есть ошибки, возврат невозможен. Вот этот flow как канонический файл-пример:</p>
+<p>Пока какая-то настройка неверна, кнопка «Сохранить» недоступна. «Сохранить» сохраняет черновик, «Опубликовать» создаёт версию, которая может выполняться. Для ручного запуска нужна опубликованная версия, но поток не обязан быть <em>включён</em>: включение важно только для автоматических триггеров (событий, расписаний, webhook).</p>
+<h2 id="the-same-flow-in-yaml">Тот же поток в YAML</h2>
+<p>Переключите конструктор на вид <strong>Код</strong>, и вы увидите поток в виде YAML. Это тот же черновик: при возврате к визуальному виду текст применяется, а пока в нём есть ошибки, возврат невозможен. Вот этот поток как канонический файл-пример:</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
-<p>Читайте сверху вниз. <code ngNonBindable>name</code> и <code ngNonBindable>title</code> определяют flow. <code ngNonBindable>trigger</code> — ручной, и он описывает свой вход. У каждой записи в <code ngNonBindable>steps</code> есть <code ngNonBindable>id</code> и <code ngNonBindable>type</code>. Связей нет: шаг без <code ngNonBindable>next</code> передаёт управление шагу ниже, а <code ngNonBindable>end</code> завершает запуск. Подробнее в разделе <a routerLink="/docs/flows/yaml">flow в YAML</a>.</p>
+<p>Читайте сверху вниз. <code ngNonBindable>name</code> и <code ngNonBindable>title</code> определяют поток. <code ngNonBindable>trigger</code> — ручной, и он описывает свой вход. У каждой записи в <code ngNonBindable>steps</code> есть <code ngNonBindable>id</code> и <code ngNonBindable>type</code>. Связей нет: шаг без <code ngNonBindable>next</code> передаёт управление шагу ниже, а <code ngNonBindable>end</code> завершает запуск. Подробнее в разделе <a routerLink="/docs/flows/yaml">потоки в YAML</a>.</p>
 <p>Можно начать и с файла: в Console нажмите <strong>Импорт</strong> и вставьте его, через API проверьте и импортируйте его (ниже) или храните в папке, которую читает сервер (<a routerLink="/docs/flows/files-and-code">файлы и код</a>).</p>
 <h2 id="run-it">Запуск</h2>
-<p><strong>Из Console.</strong> Откройте flow и нажмите <strong>Запустить</strong>. Диалог строится по параметрам триггера: введите имя и запустите. Запуск появится на вкладке <em>Запуски</em> этого flow и обновляется, пока идёт.</p>
+<p><strong>Из Console.</strong> Откройте поток и нажмите <strong>Запустить</strong>. Диалог строится по параметрам триггера: введите имя и запустите. Запуск появится на вкладке <em>Запуски</em> этого потока и обновляется, пока идёт.</p>
 <p><strong>Из терминала</strong> (в Qodalis CLI, подключённом к серверу). <code ngNonBindable>--wait</code> дожидается итогового статуса и завершается с кодом 1, если запуск не завершился успешно:</p>
 <div class="code-block">
     <span class="code-label">Terminal</span>
@@ -82,7 +80,7 @@ dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in
 flows runs --flow hello
 flows runs show &lt;run-id&gt;</code></pre>
 </div>
-<p><strong>Через API.</strong> Базовый адрес — <code ngNonBindable>/api/v1/qd/flows</code>. На защищённом сервере добавьте <code ngNonBindable>-H "Authorization: Bearer $TOKEN"</code> с API-токеном, у которого есть нужные права. Команды ниже создают flow из YAML-файла (YAML в команде не набирают: <code ngNonBindable>jq</code> оборачивает файл в JSON-тело), публикуют его и запускают:</p>
+<p><strong>Через API.</strong> Базовый адрес — <code ngNonBindable>/api/v1/qd/flows</code>. На защищённом сервере добавьте <code ngNonBindable>-H "Authorization: Bearer $TOKEN"</code> с API-токеном, у которого есть нужные права. Команды ниже создают поток из YAML-файла (YAML в команде не набирают: <code ngNonBindable>jq</code> оборачивает файл в JSON-тело), публикуют его и запускают:</p>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>BASE=http://localhost:8047/api/v1/qd/flows
@@ -107,15 +105,15 @@ curl -s $BASE/runs/&lt;runId&gt;/steps</code></pre>
 <p>Ошибки приходят в виде <code ngNonBindable>&#123; "error": "&lt;code&gt;", "message": "...", "field"?: "..." &#125;</code>. Списки — в виде <code ngNonBindable>&#123; items, total &#125;</code>. См. <a routerLink="/docs/flows/api">справочник API</a>.</p>
 <h2 id="what-to-look-at-in-the-run">На что смотреть в запуске</h2>
 <ul>
-    <li><strong>Статус.</strong> Для этого flow — <code ngNonBindable>completed</code>. Другие flow могут завершиться как <code ngNonBindable>failed</code> (шаг упал, а ветви ошибки нет), <code ngNonBindable>cancelled</code> или <code ngNonBindable>timed_out</code> либо оставаться в состоянии <code ngNonBindable>waiting</code>.</li>
+    <li><strong>Статус.</strong> Для этого потока — <code ngNonBindable>completed</code>. Другие потоки могут завершиться как <code ngNonBindable>failed</code> (шаг упал, а ветви ошибки нет), <code ngNonBindable>cancelled</code> или <code ngNonBindable>timed_out</code> либо оставаться в состоянии <code ngNonBindable>waiting</code>.</li>
     <li><strong>Результат.</strong> <code ngNonBindable>output</code> запуска — то, что записал шаг <code ngNonBindable>end</code>: <code ngNonBindable>&#123; "greeting": "Hello, Ana!" &#125;</code>.</li>
     <li><strong>Шаги.</strong> По строке на каждый заход в шаг: его статус, <em>подставленный</em> вход (настройки после заполнения шаблонов), результат, порт, через который он вышел, число попыток и ошибка. У триггера строки нет: его данные хранятся в самом запуске. В Console граф запуска окрашивает выполнившиеся узлы и показывает пройденный путь.</li>
     <li><strong>Уведомление.</strong> Шаг <code ngNonBindable>notify</code> отправил <em>Flows demo: Hello, Ana!</em> тем, кому разрешено его видеть, в уведомления Console.</li>
-    <li><strong>Версия.</strong> Запуск относится к версии 1. Если вы отредактируете flow и опубликуете снова, новые запуски пойдут по версии 2, а уже идущие останутся на версии 1.</li>
+    <li><strong>Версия.</strong> Запуск относится к версии 1. Если вы отредактируете поток и опубликуете снова, новые запуски пойдут по версии 2, а уже идущие останутся на версии 1.</li>
 </ul>
 <h2 id="where-to-go-next">Что читать дальше</h2>
 <ul>
     <li><a routerLink="/docs/flows/definitions">Определения</a>: что такое черновик, версия, разрешение и лимит.</li>
-    <li><a routerLink="/docs/flows/triggers">Триггеры</a>: запускайте flow по событию или по расписанию.</li>
-    <li><a routerLink="/docs/flows/examples">Примеры</a>: более крупные flow с участием людей, циклами и обработкой ошибок.</li>
+    <li><a routerLink="/docs/flows/triggers">Триггеры</a>: запускайте поток по событию или по расписанию.</li>
+    <li><a routerLink="/docs/flows/examples">Примеры</a>: более крупные потоки с участием людей, циклами и обработкой ошибок.</li>
 </ul>

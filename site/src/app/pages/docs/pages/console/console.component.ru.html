@@ -3,7 +3,7 @@
 <p>{{ 'docs.console.intro' | translate }}</p>
 <p>
     Этот обзор для тех, кто управляет сервером Qodalis: в нём сказано, для чего нужна каждая страница Console, какой плагин
-    её добавляет и кто может её открыть. Чтобы установить Console, начните с раздела <a routerLink="/docs/getting-started">«Начало Работы»</a>.
+    её добавляет и кто может её открыть. Чтобы установить Console, начните с раздела <a routerLink="/docs/getting-started">«Начало работы»</a>.
     Чтобы создать собственную страницу, см. <a routerLink="/docs/extensions">«Написание страницы Console»</a>.
 </p>
 <figure class="guide-shot guide-shot--wide">
@@ -30,7 +30,7 @@
         <tr><td><a routerLink="/docs/using/overview">Обзор</a></td><td>Состояние сервера с первого взгляда: время работы, зарегистрированные процессоры, подключения, память и нагрузка на процессор во времени, внешние службы и список <em>«Требует внимания»</em>. Плагины добавляют свои карточки.</td></tr>
         <tr><td><a routerLink="/docs/using/terminal-and-commands">Команды</a></td><td>Все зарегистрированные команды с их параметрами, с поиском.</td></tr>
         <tr><td><a routerLink="/docs/using/terminal-and-commands">Терминал</a></td><td>Qodalis CLI в браузере: вход от вашего имени и команды сервера.</td></tr>
-        <tr><td><a routerLink="/docs/using/plugins">Плагины</a></td><td>Установленные серверные плагины и модули команд, Plugin store, обновления и то, что нужно каждому плагину.</td></tr>
+        <tr><td><a routerLink="/docs/using/plugins">Плагины</a></td><td>Установленные серверные плагины и модули команд, магазин плагинов, обновления и то, что нужно каждому плагину.</td></tr>
         <tr><td><a routerLink="/docs/events/console">События</a></td><td>События сервера на вкладках (их до семи): «Обзор», «В реальном времени», «История», «Каталог», «Карта», «Очереди» и «Подключения».</td></tr>
         <tr><td><a routerLink="/docs/using/logs-and-audit">Журналы</a></td><td>Журнал сервера в реальном времени с фильтрами по уровню, тексту и времени.</td></tr>
         <tr><td><a routerLink="/docs/using/notifications">Уведомления</a></td><td>То, что сервер и его плагины хотят вам показать.</td></tr>
@@ -79,15 +79,15 @@
         <tr><td><a routerLink="/docs/site/overview">Сайт</a></td><td>site</td><td><code>site:read</code></td><td>Сайты, которые создаются в Console.</td></tr>
         <tr><td>Погода</td><td>weather</td><td>нет (любая учётная запись, которая может открыть Console)</td><td>Текущая погода и прогноз для выбранных вами мест.</td></tr>
         <tr><td><a routerLink="/docs/using/logs-and-audit" fragment="audit">Аудит</a></td><td>audit (его добавляет плагин users)</td><td><code>audit:read</code></td><td>Журнал аудита с фильтрами.</td></tr>
-        <tr><td><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Пользователи</a></td><td>users</td><td><code>users:read</code></td><td>Пользователи, группы и их права, сессии вошедших (<code>sessions:read</code>).</td></tr>
+        <tr><td><a routerLink="/docs/using/sign-in-and-security" fragment="give-access">Пользователи</a></td><td>users</td><td><code>users:read</code></td><td>Пользователи, группы и их права, сеансы вошедших (<code>sessions:read</code>).</td></tr>
         <tr><td>Учётная запись</td><td>users</td><td>нет</td><td>В меню учётной записи: ваш профиль, пароль, способ входа и то, что вам разрешено.</td></tr>
     </tbody>
 </table>
 
 <h2 id="add-pages">Добавьте нужные страницы</h2>
 <p>
-    Добавьте плагин — и появится его страница. В разделе <a routerLink="/docs/getting-started" fragment="add-pages">«Начало Работы»</a>
-    показан плагин jobs. Ниже ещё два примера; в README каждого плагина есть его собственный код. Пакетов плагинов для Python в PyPI пока нет: как их установить, см. <a routerLink="/docs/getting-started" fragment="add-plugins">«Начало Работы»</a>.
+    Добавьте плагин — и появится его страница. В разделе <a routerLink="/docs/getting-started" fragment="add-pages">«Начало работы»</a>
+    показан плагин jobs. Ниже ещё два примера; в README каждого плагина есть его собственный код. Пакетов плагинов для Python в PyPI пока нет: как их установить, см. <a routerLink="/docs/getting-started" fragment="add-plugins">«Начало работы»</a>.
 </p>
 <h3 id="add-databases">Базы данных</h3>
 <p>Каждая база с её размером, нагрузкой и самыми большими таблицами и её миграции, которые применяют и откатывают прямо на странице.</p>
@@ -198,7 +198,7 @@ QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Плагины и Plugin store</span>
+        <span class="next-step-title">Плагины и магазин плагинов</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/appearance">
         <span class="next-step-icon" aria-hidden="true">&#9728;</span>

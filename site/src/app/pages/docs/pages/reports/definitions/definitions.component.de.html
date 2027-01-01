@@ -1,4 +1,4 @@
-<!-- source: 7e3e06d9efbbe8c3 -->
+<!-- source: bdcf2010be0cbc7b -->
 <h1>Berichtsdefinitionen</h1>
 <p>Ein Modell für Code und Console. Eine Definition ist JSON (in Python ein Dict, in .NET eine <code ngNonBindable>ReportDefinition</code> mit denselben Eigenschaftsnamen in PascalCase). Der Server prüft sie beim Speichern, Importieren und in der Vorschau: Ein Fehler nennt den <code ngNonBindable>path</code> des Feldes, das du korrigieren musst (<code ngNonBindable>datasets[1].source.source: ...</code>).</p>
 <div class="code-block">
@@ -54,10 +54,10 @@
 </div>
 <p>Ein optionaler Parameter ohne Wert ist <code ngNonBindable>null</code>. Ein falscher Wert beantwortet der Server mit 400 <code ngNonBindable>invalid_parameter</code> und dem <code ngNonBindable>parameter</code>.</p>
 <h3 id="date-ranges">Zeiträume</h3>
-<p>Ein <code ngNonBindable>dateRange</code> wird in der <strong>Zeitzone des Laufs</strong> zu <code ngNonBindable>&#123; from, to &#125;</code> als ISO-Zeitpunkte aufgelöst, <code ngNonBindable>from</code> eingeschlossen und <code ngNonBindable>to</code> <strong>ausgeschlossen</strong>. Der Name einer Voreinstellung funktioniert als <code ngNonBindable>default</code> und als Wert:</p>
+<p>Ein <code ngNonBindable>dateRange</code> wird in der <strong>Zeitzone der Ausführung</strong> zu <code ngNonBindable>&#123; from, to &#125;</code> als ISO-Zeitpunkte aufgelöst, <code ngNonBindable>from</code> eingeschlossen und <code ngNonBindable>to</code> <strong>ausgeschlossen</strong>. Der Name einer Voreinstellung funktioniert als <code ngNonBindable>default</code> und als Wert:</p>
 <p><code ngNonBindable>today</code>, <code ngNonBindable>yesterday</code>, <code ngNonBindable>last-7-days</code>, <code ngNonBindable>last-30-days</code>, <code ngNonBindable>last-90-days</code>, <code ngNonBindable>this-week</code>, <code ngNonBindable>last-week</code>, <code ngNonBindable>this-month</code>, <code ngNonBindable>last-month</code>, <code ngNonBindable>this-quarter</code>, <code ngNonBindable>this-year</code>, <code ngNonBindable>last-year</code></p>
 <p><code ngNonBindable>last-N-days</code> schließt den heutigen Tag ein (<code ngNonBindable>from</code> ist der Beginn des heutigen Tages minus N-1 Tage, <code ngNonBindable>to</code> der Beginn des morgigen Tages). Wochen beginnen am Montag; ein Quartal beginnt im Januar, April, Juli oder Oktober.</p>
-<p>Ein Zeitraum wird als Voreinstellung akzeptiert, als <code ngNonBindable>&#123; "from": "2026-01-01", "to": "2026-02-01" &#125;</code>, als JSON-String oder als Text **<code ngNonBindable>from..to</code>**, den man im Terminal und in geteilten Links eintippt:</p>
+<p>Ein Zeitraum wird als Voreinstellung akzeptiert, als <code ngNonBindable>&#123; "from": "2026-01-01", "to": "2026-02-01" &#125;</code>, als JSON-String oder als Text <strong><code ngNonBindable>from..to</code></strong>, den man im Terminal und in geteilten Links eintippt:</p>
 <div class="code-block">
     <span class="code-label">Terminal</span>
     <pre ngNonBindable><code>reports run sales --param range=last-30-days
@@ -66,7 +66,7 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
 </div>
 <p>In der Textform ist ein <code ngNonBindable>to</code> nur mit Datum der <strong>letzte Tag, eingeschlossen</strong> (der Zeitraum endet zu Beginn des nächsten Tages), sodass <code ngNonBindable>2026-01-01..2026-01-31</code> den ganzen Januar abdeckt. Ein <code ngNonBindable>to</code> mit Uhrzeit bleibt ausgeschlossen. Ein <code ngNonBindable>from</code> nach <code ngNonBindable>to</code> ergibt <code ngNonBindable>invalid_parameter</code>.</p>
 <h3 id="using-a-parameter-in-a-dataset">Einen Parameter in einem Datensatz verwenden</h3>
-<p>Ein Parameter <code ngNonBindable>status</code> wird als <code ngNonBindable>&#64;status</code> an eine Abfrage gebunden. Ein Zeitraum <code ngNonBindable>range</code> wird als **<code ngNonBindable>&#64;range_from</code><strong> und </strong><code ngNonBindable>&#64;range_to</code>** gebunden, weil ein Platzhalter keinen Punkt enthalten kann. Im visuellen Builder und in Zuordnungen heißt es <code ngNonBindable>range.from</code> und <code ngNonBindable>range.to</code>. Die <code ngNonBindable>params</code> eines Datensatzes ordnen die eigenen Namen einer Abfrage den Berichtsparametern zu, wenn sie sich unterscheiden:</p>
+<p>Ein Parameter <code ngNonBindable>status</code> wird als <code ngNonBindable>&#64;status</code> an eine Abfrage gebunden. Ein Zeitraum <code ngNonBindable>range</code> wird als <strong><code ngNonBindable>&#64;range_from</code> und <code ngNonBindable>&#64;range_to</code></strong> gebunden, weil ein Platzhalter keinen Punkt enthalten kann. Im visuellen Builder und in Zuordnungen heißt es <code ngNonBindable>range.from</code> und <code ngNonBindable>range.to</code>. Die <code ngNonBindable>params</code> eines Datensatzes ordnen die eigenen Namen einer Abfrage den Berichtsparametern zu, wenn sie sich unterscheiden:</p>
 <div class="code-block">
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123; "id": "daily",
@@ -85,13 +85,13 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
   "columns": [ &#123; "key": "day", "type": "date", "label": "Day" &#125; ]
 &#125;</code></pre>
 </div>
-<p><code ngNonBindable>id</code> is <code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>. <code ngNonBindable>source</code> enthält die ID des <strong>Anbieters</strong>, die <strong>Quelle</strong> innerhalb dieses Anbieters und höchstens eines von:</p>
+<p><code ngNonBindable>id</code> ist <code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_]&#123;0,63&#125;$</code>. <code ngNonBindable>source</code> enthält die ID des <strong>Anbieters</strong>, die <strong>Quelle</strong> innerhalb dieses Anbieters und höchstens eines von:</p>
 <ul>
     <li><code ngNonBindable>query</code>: eine Abfrage in der Sprache des Anbieters (SQL für den Data Explorer);</li>
     <li><code ngNonBindable>model</code>: das <a href="#visual-builder-model" target="_blank" rel="noopener">Modell des visuellen Builders</a>, vom Anbieter kompiliert;</li>
     <li>keines von beiden, für Quellen, die keines brauchen (ein Code-Handler);</li>
 </ul>
-<p>dazu <code ngNonBindable>options</code>, freie Einstellungen, die nur der Anbieter versteht. Das Ergebnis eines Datensatzes ist auf <code ngNonBindable>maxRows</code> begrenzt (Standard 50.000) und wird darüber hinaus als <code ngNonBindable>truncated</code> markiert. Datensätze laufen parallel (höchstens 4 gleichzeitig), jeder mit eigenem Fehler: Schlagen einige fehl, ist der Lauf <code ngNonBindable>partial</code>, und die Blöcke der fehlgeschlagenen Datensätze zeigen den Fehler. Ergebnisse und jeder Export folgen der <strong>Reihenfolge der Definition</strong>.</p>
+<p>dazu <code ngNonBindable>options</code>, freie Einstellungen, die nur der Anbieter versteht. Das Ergebnis eines Datensatzes ist auf <code ngNonBindable>maxRows</code> begrenzt (Standard 50.000) und wird darüber hinaus als <code ngNonBindable>truncated</code> markiert. Datensätze laufen parallel (höchstens 4 gleichzeitig), jeder mit eigenem Fehler: Schlagen einige fehl, ist die Ausführung <code ngNonBindable>partial</code>, und die Blöcke der fehlgeschlagenen Datensätze zeigen den Fehler. Ergebnisse und jeder Export folgen der <strong>Reihenfolge der Definition</strong>.</p>
 <h3 id="columns">Spalten</h3>
 <p>Spalten sind optional: Fehlen sie oder sind sie unvollständig, werden sie aus den Spaltentypen der Quelle abgeleitet, sonst aus den ersten 100 Werten ungleich null (number, integer, boolean, ISO-Datum oder -Datum mit Uhrzeit, sonst string). Deklariere sie, um Beschriftungen, Formate und Typen festzulegen.</p>
 <table>
@@ -142,7 +142,7 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
     <li><strong>Group by</strong> ergibt sich von selbst: jede nicht aggregierte Spalte, sobald irgendeine Spalte aggregiert wird.</li>
     <li>Die Bedingungen in <code ngNonBindable>where</code> werden mit AND verknüpft. Operatoren: <code ngNonBindable>=</code>, <code ngNonBindable>!=</code>, <code ngNonBindable>&lt;</code>, <code ngNonBindable>&lt;=</code>, <code ngNonBindable>&gt;</code>, <code ngNonBindable>&gt;=</code>, <code ngNonBindable>in</code>, <code ngNonBindable>notIn</code>, <code ngNonBindable>contains</code>, <code ngNonBindable>startsWith</code>, <code ngNonBindable>endsWith</code>, <code ngNonBindable>isNull</code>, <code ngNonBindable>isNotNull</code>, <code ngNonBindable>between</code> (Wert <code ngNonBindable>[low, high]</code>), <code ngNonBindable>inRange</code> (Wert <code ngNonBindable>&#123; "param": "range" &#125;</code> eines Zeitraums: <code ngNonBindable>column &gt;= from AND column &lt; to</code>). Ein Wert ist ein Literal oder <code ngNonBindable>&#123; "param": "name" &#125;</code> (<code ngNonBindable>range.from</code> für ein Ende eines Zeitraums).</li>
     <li><code ngNonBindable>contains</code>, <code ngNonBindable>startsWith</code> und <code ngNonBindable>endsWith</code> sind <code ngNonBindable>LIKE</code> ohne Beachtung der Groß-/Kleinschreibung, wobei <code ngNonBindable>%</code>, <code ngNonBindable>_</code> und <code ngNonBindable>\</code> maskiert werden.</li>
-    <li>In der Console zeigt <em>Show SQL</em>, zu welchem SQL das Modell kompiliert wird, und <em>In Abfrage umwandeln</em> macht den Datensatz zu einem Abfrage-Datensatz (nur in diese Richtung).</li>
+    <li>In der Console zeigt <em>Abfrage anzeigen</em>, zu welchem SQL das Modell kompiliert wird, und <em>In Abfrage umwandeln</em> macht den Datensatz zu einem Abfrage-Datensatz (nur in diese Richtung).</li>
 </ul>
 <h2 id="blocks">Blöcke</h2>
 <p>Blöcke werden der Reihe nach auf einem Raster mit 12 Spalten angezeigt (<code ngNonBindable>width</code> 1 bis 12, Standard 12; auf dem Smartphone eine Spalte). Jeder Block hat eine <code ngNonBindable>id</code> (<code ngNonBindable>^[a-zA-Z][a-zA-Z0-9_-]&#123;0,63&#125;$</code>), einen optionalen <code ngNonBindable>title</code> und eine optionale <code ngNonBindable>width</code>.</p>
@@ -157,7 +157,7 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
 <ul>
     <li><code ngNonBindable>aggregate</code>: <code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>count</code> (Werte ungleich null), <code ngNonBindable>min</code>, <code ngNonBindable>max</code>, <code ngNonBindable>first</code> (Standard), <code ngNonBindable>last</code>.</li>
     <li><code ngNonBindable>format</code> hat Vorrang vor dem Format der Spalte; Nachkommastellen und Währung kommen aus der Spalte.</li>
-    <li><code ngNonBindable>compare: "previous-period"</code> braucht <strong>genau einen</strong> <code ngNonBindable>dateRange</code>-Parameter. Der Datensatz läuft ein zweites Mal mit dem um die eigene Länge zurückverschobenen Zeitraum, und die Kennzahl zeigt den vorherigen Wert und die Änderung (ein Bruch; <code ngNonBindable>null</code>, wenn der vorherige Wert 0 ist, und <code ngNonBindable>previous</code> ist <code ngNonBindable>null</code>, wenn dieser Lauf fehlgeschlagen ist).</li>
+    <li><code ngNonBindable>compare: "previous-period"</code> braucht <strong>genau einen</strong> <code ngNonBindable>dateRange</code>-Parameter. Der Datensatz läuft ein zweites Mal mit dem um die eigene Länge zurückverschobenen Zeitraum, und die Kennzahl zeigt den vorherigen Wert und die Änderung (ein Bruch; <code ngNonBindable>null</code>, wenn der vorherige Wert 0 ist, und <code ngNonBindable>previous</code> ist <code ngNonBindable>null</code>, wenn diese Ausführung fehlgeschlagen ist).</li>
     <li><code ngNonBindable>sparkline</code> zeichnet den Wert je Gruppe von <code ngNonBindable>x</code> (Lücken sind 0).</li>
 </ul>
 <h3 id="table">table</h3>
@@ -185,7 +185,7 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
         <tr><td><code ngNonBindable>x</code></td><td>die Kategorie-, Datums- oder Zahlenspalte</td></tr>
         <tr><td><code ngNonBindable>series[]</code></td><td><code ngNonBindable>column</code>, <code ngNonBindable>label</code>, <code ngNonBindable>aggregate</code> (<code ngNonBindable>sum</code>, <code ngNonBindable>avg</code>, <code ngNonBindable>count</code>, <code ngNonBindable>min</code>, <code ngNonBindable>max</code>) und für <code ngNonBindable>combo</code> <code ngNonBindable>kind</code> (<code ngNonBindable>bar</code> oder <code ngNonBindable>line</code>) und <code ngNonBindable>axis</code> (<code ngNonBindable>left</code> oder <code ngNonBindable>right</code>)</td></tr>
         <tr><td><code ngNonBindable>splitBy</code></td><td>eine Reihe je Wert dieser Spalte: die obersten 8 nach Summe, der Rest zusammengefasst als <code ngNonBindable>Other</code></td></tr>
-        <tr><td><code ngNonBindable>bucket</code></td><td><code ngNonBindable>x</code> ist ein Datum: Gruppierung nach <code ngNonBindable>hour</code>, <code ngNonBindable>day</code>, <code ngNonBindable>week</code>, <code ngNonBindable>month</code>, <code ngNonBindable>quarter</code> oder <code ngNonBindable>year</code> in der Zeitzone des Laufs. Leere Gruppen innerhalb des Zeitraums werden aufgefüllt: <code ngNonBindable>null</code> bei Linien, 0 bei Balken</td></tr>
+        <tr><td><code ngNonBindable>bucket</code></td><td><code ngNonBindable>x</code> ist ein Datum: Gruppierung nach <code ngNonBindable>hour</code>, <code ngNonBindable>day</code>, <code ngNonBindable>week</code>, <code ngNonBindable>month</code>, <code ngNonBindable>quarter</code> oder <code ngNonBindable>year</code> in der Zeitzone der Ausführung. Leere Gruppen innerhalb des Zeitraums werden aufgefüllt: <code ngNonBindable>null</code> bei Linien, 0 bei Balken</td></tr>
         <tr><td><code ngNonBindable>stacked</code>, <code ngNonBindable>horizontal</code>, <code ngNonBindable>percent</code></td><td>Layout von Balken und Flächen; <code ngNonBindable>percent</code> zeigt den Anteil an der Kategorie (Balken, Fläche) oder an der Gesamtsumme (Donut)</td></tr>
         <tr><td><code ngNonBindable>yFormat</code>, <code ngNonBindable>y2Format</code></td><td>ein Spaltenformat für die Achsen</td></tr>
         <tr><td><code ngNonBindable>limit</code></td><td>Balken und Donut: die obersten N Kategorien nach der ersten Reihe, der Rest als <code ngNonBindable>Other</code></td></tr>
@@ -209,7 +209,7 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
     <pre ngNonBindable><code>&#123; "id": "note", "type": "text",
   "markdown": "**&#123;&#123; datasets.daily.rowCount &#125;&#125;** days with sales. Run on &#123;&#123; run.date &#125;&#125; (&#123;&#123; run.timeZone &#125;&#125;) by &#123;&#123; run.user &#125;&#125;, started &#123;&#123; run.startedAt | date:'yyyy-MM-dd HH:mm' &#125;&#125;." &#125;</code></pre>
 </div>
-<p>Syntax: <code ngNonBindable>&#123;&#123; name &#125;&#125;</code>, <code ngNonBindable>&#123;&#123; a.b &#125;&#125;</code>, <code ngNonBindable>&#123;&#123;&#123; raw &#125;&#125;&#125;</code>, <code ngNonBindable>&#123;&#123;#if x&#125;&#125;...&#123;&#123;else&#125;&#125;...&#123;&#123;/if&#125;&#125;</code>, <code ngNonBindable>&#123;&#123;#each xs&#125;&#125;&#123;&#123; this.y &#125;&#125;&#123;&#123;/each&#125;&#125;</code> und die Filter <code ngNonBindable>number:2</code>, <code ngNonBindable>date:'yyyy-MM-dd'</code>, <code ngNonBindable>upper</code>, <code ngNonBindable>lower</code>. Es ist der Renderer des Messaging-Plugins: Es wird kein Code ausgeführt. Der Filter <code ngNonBindable>date</code> verwendet die <strong>Zeitzone des Laufs</strong>, sodass ein Zeitraum, der um lokale Mitternacht in Europe/Chisinau beginnt, diesen lokalen Tag zeigt. Ein Vorlagenfehler wird als <code ngNonBindable>[template error: ...]</code> ausgegeben und lässt den Lauf nicht fehlschlagen.</p>
+<p>Syntax: <code ngNonBindable>&#123;&#123; name &#125;&#125;</code>, <code ngNonBindable>&#123;&#123; a.b &#125;&#125;</code>, <code ngNonBindable>&#123;&#123;&#123; raw &#125;&#125;&#125;</code>, <code ngNonBindable>&#123;&#123;#if x&#125;&#125;...&#123;&#123;else&#125;&#125;...&#123;&#123;/if&#125;&#125;</code>, <code ngNonBindable>&#123;&#123;#each xs&#125;&#125;&#123;&#123; this.y &#125;&#125;&#123;&#123;/each&#125;&#125;</code> und die Filter <code ngNonBindable>number:2</code>, <code ngNonBindable>date:'yyyy-MM-dd'</code>, <code ngNonBindable>upper</code>, <code ngNonBindable>lower</code>. Es ist der Renderer des Messaging-Plugins: Es wird kein Code ausgeführt. Der Filter <code ngNonBindable>date</code> verwendet die <strong>Zeitzone der Ausführung</strong>, sodass ein Zeitraum, der um lokale Mitternacht in Europe/Chisinau beginnt, diesen lokalen Tag zeigt. Ein Vorlagenfehler wird als <code ngNonBindable>[template error: ...]</code> ausgegeben und lässt die Ausführung nicht fehlschlagen.</p>
 <h2 id="a-complete-definition">Eine vollständige Definition</h2>
 <div class="code-block">
     <span class="code-label">json Sales</span>
@@ -249,8 +249,8 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
   ]
 &#125;</code></pre>
 </div>
-<h2 id="runs">Läufe</h2>
-<p><code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/run</code> mit <code ngNonBindable>&#123; "params": &#123; ... &#125;, "timeZone": "Europe/Chisinau" &#125;</code> (IANA-Zone, Standard <code ngNonBindable>UTC</code>) liefert einen <strong>Lauf</strong>:</p>
+<h2 id="runs">Ausführungen</h2>
+<p><code ngNonBindable>POST /api/v1/qd/reports/&#123;id&#125;/run</code> mit <code ngNonBindable>&#123; "params": &#123; ... &#125;, "timeZone": "Europe/Chisinau" &#125;</code> (IANA-Zone, Standard <code ngNonBindable>UTC</code>) liefert eine <strong>Ausführung</strong>:</p>
 <table>
     <thead>
         <tr><th>Field</th><th>Meaning</th></tr>
@@ -260,7 +260,7 @@ reports run sales --param range=2026-01-01T00:00..2026-01-31T12:00</code></pre>
         <tr><td><code ngNonBindable>params</code></td><td>die aufgelösten Werte (eine Voreinstellung wurde zu <code ngNonBindable>&#123; from, to &#125;</code>)</td></tr>
         <tr><td><code ngNonBindable>datasets</code></td><td>je Datensatz <code ngNonBindable>columns</code>, <code ngNonBindable>rows</code>, <code ngNonBindable>rowCount</code>, <code ngNonBindable>truncated</code>, <code ngNonBindable>error</code></td></tr>
         <tr><td><code ngNonBindable>charts</code>, <code ngNonBindable>stats</code>, <code ngNonBindable>texts</code></td><td>die berechneten Daten je Block-ID</td></tr>
-        <tr><td><code ngNonBindable>files</code></td><td>aus diesem Lauf erzeugte Exporte</td></tr>
+        <tr><td><code ngNonBindable>files</code></td><td>aus dieser Ausführung erzeugte Exporte</td></tr>
     </tbody>
 </table>
-<p>Jeder Lauf wird <strong>ohne Zeilen</strong> gespeichert; Zeilen und Dateien bleiben nur bei Läufen erhalten, die exportiert oder geplant wurden, damit ein Download-Link und der Laufverlauf sie wieder öffnen können. Gespeicherte Läufe und ihre Dateien werden nach <code ngNonBindable>runRetentionDays</code> gelöscht (Standard 30).</p>
+<p>Jede Ausführung wird <strong>ohne Zeilen</strong> gespeichert; Zeilen und Dateien bleiben nur bei Ausführungen erhalten, die exportiert oder geplant wurden, damit ein Download-Link und der Ausführungsverlauf sie wieder öffnen können. Gespeicherte Ausführungen und ihre Dateien werden nach <code ngNonBindable>runRetentionDays</code> gelöscht (Standard 30).</p>

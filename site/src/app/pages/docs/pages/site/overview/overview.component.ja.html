@@ -10,8 +10,8 @@
 
 <h2 id="what-you-get">できること</h2>
 <ul>
-    <li><strong>ブロックのページ。</strong> 用意されたブロック (ヒーロー、特長、フォーム、ギャラリー) でページを組み立て、ライブプレビューを見ながら、ページ上で直接テキストを編集します。<a routerLink="/docs/site/pages-and-blocks">ページとブロック</a>を参照してください。</li>
-    <li><strong>テーマ。</strong> プラグインには 10 種類のテーマが付属し、ほかにも Plugin store や zip から追加できます。<a routerLink="/docs/site/themes">テーマ</a>を参照してください。</li>
+    <li><strong>ブロックのページ。</strong> 用意されたブロック（ヒーロー、特長、フォーム、ギャラリー） でページを組み立て、ライブプレビューを見ながら、ページ上で直接テキストを編集します。<a routerLink="/docs/site/pages-and-blocks">ページとブロック</a>を参照してください。</li>
+    <li><strong>テーマ。</strong> プラグインには 10 種類のテーマが付属し、ほかにもプラグインストアや zip から追加できます。<a routerLink="/docs/site/themes">テーマ</a>を参照してください。</li>
     <li><strong>フォーム。</strong> ページのフォームが送信内容を集め、Console で読めます。<a routerLink="/docs/site/forms">フォームと送信内容</a>を参照してください。</li>
     <li><strong>メニュー、リダイレクト、メディア。</strong> メニューがページをつなぎ、リダイレクトが古いアドレスを使えるまま保ち、画像はファイルページのファイルへのリンクです。<a routerLink="/docs/site/menus-redirects-languages">メニュー、リダイレクト、言語</a>を参照してください。</li>
     <li><strong>バージョン。</strong> 公開すると、サイト全体がビルドされ、1 つのバージョンとして公開されます。問題のあるバージョンは、古いバージョンを再び公開してロールバックします。<a routerLink="/docs/site/publishing">公開とバージョン</a>を参照してください。</li>
@@ -22,14 +22,14 @@
 <ul>
     <li>サーバープラグイン <code ngNonBindable>site</code>: <code ngNonBindable>&#64;qodalis/server-plugin-site</code> (Node), <code ngNonBindable>qodalis-server-plugin-site</code> (Python), <code ngNonBindable>Qodalis.Server.Plugin.Site</code> (.NET).</li>
     <li>filesystem プラグイン。サイトの画像やドキュメントは<a routerLink="/docs/using/files">ファイル</a>ページのファイルで、コピーではありません。</li>
-    <li>永続的な保存には、SQL 接続が必要です。既定ではサーバーの既定の SQL 接続 (または databases プラグインのデータベース) を使います。接続がない場合や、設定 <code ngNonBindable>database</code> を <code ngNonBindable>none</code> にした場合、サイトはメモリ上にだけ存在し、再起動すると失われます。</li>
+    <li>永続的な保存には、SQL 接続が必要です。既定ではサーバーの既定の SQL 接続（または databases プラグインのデータベース） を使います。接続がない場合や、設定 <code ngNonBindable>database</code> を <code ngNonBindable>none</code> にした場合、サイトはメモリ上にだけ存在し、再起動すると失われます。</li>
     <li>権限。操作ごとに権限があります。下の表を参照してください。</li>
 </ul>
 
 <h2 id="who-renders">ページを作るのは誰か</h2>
 <p>
-    Node のサーバーは、ページを自分でビルドします。Python と .NET のサーバーはビルドしません。代わりに Console (または
-    <code ngNonBindable>site-engine</code> コマンドライン) がビルドして、結果をアップロードします。3 つのどのサーバーでも、同じ公開ボタンを使います。
+    Node のサーバーは、ページを自分でビルドします。Python と .NET のサーバーはビルドしません。代わりに Console （または
+    <code ngNonBindable>site-engine</code> コマンドライン） がビルドして、結果をアップロードします。3 つのどのサーバーでも、同じ公開ボタンを使います。
     <a routerLink="/docs/site/python-and-dotnet">Python と .NET のサーバー</a>を参照してください。
 </p>
 

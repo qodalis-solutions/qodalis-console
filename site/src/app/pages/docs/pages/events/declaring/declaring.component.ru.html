@@ -1,4 +1,4 @@
-<!-- source: 2657f5cd053aaca5 -->
+<!-- source: 3254f66be2675e0b -->
 <h1>Объявление событий</h1>
 <p>Плагин <strong>объявляет</strong> каждый тип события, который публикует. Объявление — единственное, что решает, кто получит событие и какие поля покинут сервер. Тип, который никто не объявил, <strong>внутренний</strong>: его слышит код на сервере, но ни один сокет.</p>
 <h2 id="audience">Кто получает событие</h2>
@@ -54,7 +54,7 @@
 <h2 id="custom">Собственные типы</h2>
 <p>Администратор (<code ngNonBindable>events:admin</code>) может объявлять собственные типы во время работы, без кода. Их имена начинаются с <code ngNonBindable>app:...</code> и не длиннее 200 символов, а хранятся они в хранилище конфигурации, поэтому их видит каждая копия сервера (копия перезагружает их раз в минуту, а при изменении — сразу). У собственного типа есть список полей и аудитория. Он <code ngNonBindable>publishable</code>, так что публиковать его может человек или поток. Именно так события самого потока попадают в Console. В Console: <strong>События</strong>, <strong>Каталог</strong>, <strong>Новый тип события</strong>. В терминале: <code ngNonBindable>events types add</code>. В API: <code ngNonBindable>POST /api/v1/qd/events/types</code>.</p>
 <h2 id="catalog">Каталог</h2>
-<p>Каталог перечисляет все объявленные типы: тип, описание, группу, плагин-источник, аудиторию и, если вызывающему это разрешено, схему и пример. Вызывающий, которого нет в аудитории типа, получает тип без <code ngNonBindable>schema</code> и <code ngNonBindable>sample</code>. В коде это сервис плагинов <code ngNonBindable>events.catalog</code>: <code ngNonBindable>add(source, entries)</code>, <code ngNonBindable>all()</code>, <code ngNonBindable>find(type)</code>. Свои типы объявляют ядро и плагины jobs, users, audit, admin, messaging, reports, flows, docker и databases. Плагин flows объявляет <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code> и <code ngNonBindable>flow:source-error</code>.</p>
+<p>Каталог перечисляет все объявленные типы: тип, описание, группу, плагин-источник, аудиторию и, если вызывающему это разрешено, схему и пример. Вызывающий, которого нет в аудитории типа, получает тип без <code ngNonBindable>schema</code> и <code ngNonBindable>sample</code>. В коде это сервис плагинов <code ngNonBindable>events.catalog</code>: <code ngNonBindable>add(source, entries)</code>, <code ngNonBindable>all()</code>, <code ngNonBindable>find(type)</code>. Свои типы объявляют ядро и плагины jobs, users, audit, admin, messaging, reports, flows, docker и databases. Плагин потоков объявляет <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:updated</code>, <code ngNonBindable>flow:deleted</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:enabled</code>, <code ngNonBindable>flow:disabled</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-waiting</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code>, <code ngNonBindable>flow:run-cancelled</code> и <code ngNonBindable>flow:source-error</code>.</p>
 <h2 id="python">Пример на Python</h2>
 <div class="code-block">
     <span class="code-label">python</span>
@@ -71,4 +71,4 @@ QdEventDeclaration(
 )</code></pre>
 </div>
 <p>Список <code ngNonBindable>events</code> в результате плагина содержит объявления; хост добавляет свои через <code ngNonBindable>plugin_services.get("events.catalog").add(source, entries)</code>.</p>
-<p class="note">Примеры для .NET появятся, когда будет готов этот порт. У объявления одни и те же поля на всех трёх серверах.</p>
+<p class="note">У объявления одни и те же поля на всех трёх серверах.</p>

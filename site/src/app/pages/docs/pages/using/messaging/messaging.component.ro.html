@@ -5,7 +5,7 @@
     Citirea cere <code ngNonBindable>messaging:read</code>; trimiterea, gestionarea și starea furnizorilor au propriile permisiuni.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/messaging.webp" alt="Pagina Mesagerie, tabul Jurnal: mesajele trimise, cu canal, destinatar, stare și oră" loading="lazy" />
+    <img src="assets/console/messaging.webp" alt="Pagina Mesagerie, fila Jurnal: mesajele trimise, cu canal, destinatar, stare și oră" loading="lazy" />
     <figcaption>Pagina Mesagerie</figcaption>
 </figure>
 
@@ -15,9 +15,9 @@
     Furnizorii sunt pachete separate (SMTP, Resend, FCM, Telegram). Fiecare destinatar are o limită de rată, iar respingerile și reclamațiile alimentează o listă de suprimare, ca să nu scrii unei adrese care te respinge.
 </p>
 
-<h2 id="tabs">Taburile</h2>
+<h2 id="tabs">Filele</h2>
 <table>
-    <thead><tr><th>Tab</th><th>La ce servește</th></tr></thead>
+    <thead><tr><th>Filă</th><th>La ce servește</th></tr></thead>
     <tbody>
         <tr><td>Jurnal</td><td>Jurnalul livrărilor: fiecare mesaj cu starea lui. Filtrează după stare, canal, destinatar, șablon și etichetă. Deschide unul pentru detalii.</td></tr>
         <tr><td>Șabloane</td><td>Șabloanele pe tip, canal și limbă. Editează unul și vezi-l randat.</td></tr>
@@ -38,18 +38,18 @@
 </div>
 <p>
     Cheia de idempotență oprește trimiterea de două ori a aceluiași mesaj. Pentru builder, furnizori și linkurile de dezabonare din e-mailurile de marketing, vezi README-ul pluginului.
-    Dintr-un <a routerLink="/docs/flows/overview">flow</a>, pasul <code ngNonBindable>messaging.send</code> trimite un mesaj.
+    Dintr-un <a routerLink="/docs/flows/overview">flux</a>, pasul <code ngNonBindable>messaging.send</code> trimite un mesaj.
 </p>
 
 <h2 id="next">Mai departe</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/flows/overview">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Flows</span>
+        <span class="next-step-title">Fluxuri</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Pluginuri și Plugin store</span>
+        <span class="next-step-title">Pluginuri și magazinul de pluginuri</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
         <span class="next-step-icon" aria-hidden="true">&#9776;</span>

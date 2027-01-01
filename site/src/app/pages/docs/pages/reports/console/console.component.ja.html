@@ -1,6 +1,6 @@
-<!-- source: 0859367f073572b1 -->
+<!-- source: f8762a3ab8bc6003 -->
 <h1>Console のレポート</h1>
-<p>Reports プラグインは、<a routerLink="/docs/console">Qodalis Console</a> 用の専用ページを提供します。左メニューの <em>Insights</em> グループにある<strong>レポート</strong>で、<code ngNonBindable>reports:read</code> を持つ全員に表示されます。Console の 11 言語に対応しています。このページはプラグインのパッケージに含まれているため、プラグインがないサーバー（またはパッケージに Console のビルドが入っていないサーバー）には、レポートページはありません。</p>
+<p>Reports プラグインは、<a routerLink="/docs/console">Qodalis Console</a> 用の専用ページを提供します。左メニューの<em>データ</em>セクションにある<strong>レポート</strong>で、<code ngNonBindable>reports:read</code> を持つ全員に表示されます。Console の 11 言語に対応しています。このページはプラグインのパッケージに含まれているため、プラグインがないサーバー（またはパッケージに Console のビルドが入っていないサーバー）には、レポートページはありません。</p>
 <h2 id="the-list">一覧</h2>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/reports-list.webp" alt="レポートの一覧" loading="lazy" />
@@ -30,7 +30,7 @@
 <ol>
     <li><strong>詳細</strong>: id、タイトル、カテゴリ、アイコン、説明、そして<strong>必要な権限</strong>（入力ではなく、サーバーの権限リストから選びます）。</li>
     <li><strong>パラメーター</strong>: パラメーターを追加し、その種類、既定値、<code ngNonBindable>required</code>、制限、選択肢（固定、またはデータセットから）を設定します。</li>
-    <li><strong>データセット</strong>: <strong>プロバイダー</strong>と<strong>ソース</strong>を選び（選択ではソースがプロバイダーごとにまとめられます）、ソースが対応するモードを使います。 - <strong>ビジュアル</strong>: 方言が分かる SQL ソース向け。テーブルを選び（ソースのスキーマから）、結合を追加し（テーブル、種類、一致する列）、集計または日付のバケットを付けて列を選び、条件を追加し（列、演算子、値またはレポートのパラメーター、日付範囲なら<em>期間内</em>）、並び順と上限を設定します。<strong>クエリを表示</strong>はモデルをコンパイルしてクエリを表示し、<strong>クエリに変換</strong>はそれをクエリのデータセットに変えます（元には戻せません）。 - <strong>クエリ</strong>: Console の SQL エディター（データエクスプローラーと同じもの）で、<code ngNonBindable>&#64;parameter</code> の補完が使えます。 - <strong>code</strong> ソースにはどちらもありません。宣言されたパラメーターを、ワンクリックでレポートに追加できます。</li>
+    <li><strong>データセット</strong>: <strong>プロバイダー</strong>と<strong>ソース</strong>を選び（選択ではソースがプロバイダーごとにまとめられます）、ソースが対応するモードを使います。<ul><li><strong>ビジュアル</strong>: 方言が分かる SQL ソース向け。テーブルを選び（ソースのスキーマから）、結合を追加し（テーブル、種類、一致する列）、集計または日付のバケットを付けて列を選び、条件を追加し（列、演算子、値またはレポートのパラメーター、日付範囲なら<em>期間内</em>）、並び順と上限を設定します。<strong>クエリを表示</strong>はモデルをコンパイルしてクエリを表示し、<strong>クエリに変換</strong>はそれをクエリのデータセットに変えます（元には戻せません）。</li><li><strong>クエリ</strong>: Console の SQL エディター（データエクスプローラーと同じもの）で、<code ngNonBindable>&#64;parameter</code> の補完が使えます。</li><li><strong>code</strong> ソースにはどちらもありません。宣言されたパラメーターを、ワンクリックでレポートに追加できます。</li></ul></li>
     <li><strong>ブロック</strong>: 種類とデータセットを選びます。グラフのフォームには、プレビューの列が反映されます（種類、x、系列、分割、バケット、積み上げ、形式）。<code ngNonBindable>width</code> を設定し、ブロックを上下に移動します。</li>
     <li><strong>プレビュー</strong>: どのデータセットにも先頭 200 行のプレビューがあり、レポート全体にもライブプレビューがあります。</li>
 </ol>

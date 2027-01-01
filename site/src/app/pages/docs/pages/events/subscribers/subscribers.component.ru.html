@@ -165,7 +165,7 @@ event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(
 &#125;);</code></pre>
 </div>
 <h3>2. Опишите универсальную группу</h3>
-<p>Некоторые плагины держат одну группу на <code ngNonBindable>*</code> и уже внутри решают, какой поток или задание запускает событие. Для шины это выглядит как один подписчик, который ничего не говорит. Такой плагин регистрирует <strong>поставщика</strong>: функцию, которую сервер вызывает при каждом запросе и которая возвращает настоящих подписчиков. Поставщик, указавший <code ngNonBindable>group</code>, заменяет запись <code ngNonBindable>handler</code> этой группы. Поставщик сообщает, какое право позволяет вызывающему видеть id, название и ссылку записи (<code ngNonBindable>readPermission</code>); источник добавляет сервер. Так плагин flows описывает свои триггеры:</p>
+<p>Некоторые плагины держат одну группу на <code ngNonBindable>*</code> и уже внутри решают, какой поток или задание запускает событие. Для шины это выглядит как один подписчик, который ничего не говорит. Такой плагин регистрирует <strong>поставщика</strong>: функцию, которую сервер вызывает при каждом запросе и которая возвращает настоящих подписчиков. Поставщик, указавший <code ngNonBindable>group</code>, заменяет запись <code ngNonBindable>handler</code> этой группы. Поставщик сообщает, какое право позволяет вызывающему видеть id, название и ссылку записи (<code ngNonBindable>readPermission</code>); источник добавляет сервер. Так плагин потоков описывает свои триггеры:</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>// plugin.setEventSubscribers(registrar), or context.eventSubscribers in a loader plugin
@@ -205,7 +205,7 @@ registrar.Register(FlowTriggers.Group, async ct =&gt;
             $"/flows/&#123;row.Id&#125;", ReadPermission: "flows:read"))]);</code></pre>
 </div>
 <p class="note">Поставщика спрашивают при каждом запросе, и его ответ никогда не кэшируется дольше самого запроса. Поставщик, который выбросил исключение или отвечал дольше 2 секунд, пропускается, как и неверно оформленная запись; в ответе будет <code ngNonBindable>incomplete</code>.</p>
-<p>Примеры поставщиков — это настоящий код плагина flows на каждом сервере. Поставщики и <code ngNonBindable>title</code> есть на серверах Node.js, Python и .NET и отвечают одинаково.</p>
+<p>Примеры поставщиков — это настоящий код плагина потоков на каждом сервере. Поставщики и <code ngNonBindable>title</code> есть на серверах Node.js, Python и .NET и отвечают одинаково.</p>
 <h2 id="permissions">Права</h2>
 <table>
     <thead>

@@ -12,33 +12,33 @@
 <h2 id="sources">ソース</h2>
 <p>
     ソースとは、サーバーが読み取れるデータベースまたはストアのことです。SQLite、PostgreSQL、MySQL、SQL Server、MongoDB、Redis、Elasticsearch、またはプラグインが追加するものが対象です。ソースはサーバー側で設定します
-    (<a routerLink="/docs/connections/data-sources">データエクスプローラーのソース</a>)。ソースの選択では、各ソースの言語と読み取り専用かどうかが表示されます。1 行の要約には、接続の動作が示されます。
-    たとえば <em>Connects as app_ro · reads some · no writes</em> のようになります。マスキングルールのあるソースにはバッジが付きます (<em>マスキング: 厳格</em>、<em>マスキング: 結果のみ</em>、<em>マスキングなし</em>)。
+    （<a routerLink="/docs/connections/data-sources">データエクスプローラーのソース</a>）。ソースの選択では、各ソースの言語と読み取り専用かどうかが表示されます。1 行の要約には、接続の動作が示されます。
+    たとえば <em>Connects as app_ro · reads some · no writes</em> のようになります。マスキングルールのあるソースにはバッジが付きます（<em>マスキング: 厳格</em>、<em>マスキング: 結果のみ</em>、<em>マスキングなし</em>）。
 </p>
 
 <h2 id="first-query">最初のクエリを実行する</h2>
 <ol>
-    <li><strong>データエクスプローラー</strong>を開いてソースを選びます。オブジェクトツリーにテーブルが並びます (コレクション、キー、インデックスなど、ソースごとの呼び方で表示されます)。</li>
+    <li><strong>データエクスプローラー</strong>を開いてソースを選びます。オブジェクトツリーにテーブルが並びます（コレクション、キー、インデックスなど、ソースごとの呼び方で表示されます）。</li>
     <li>テーブルの「...」メニューを開いて<strong>クエリ</strong>を選ぶか、<strong>Alt+N</strong> で新しいタブを開いてクエリを入力します。エディターはスキーマに基づいて構文を強調し、補完します。</li>
-    <li><strong>Ctrl+Enter</strong> (Mac では Cmd+Enter) を押します。エディターの下のグリッドに結果が表示されます。</li>
+    <li><strong>Ctrl+Enter</strong> （Mac では Cmd+Enter） を押します。エディターの下のグリッドに結果が表示されます。</li>
 </ol>
 <p>
-    実行できるのは、選択範囲、テキスト全体、またはカーソル位置の文です (<strong>Ctrl+Shift+Enter</strong>)。<em>キャンセル</em>で実行を止められます。ソース側で止められない場合、ボタンは<em>待機をやめる</em>になります。
+    実行できるのは、選択範囲、テキスト全体、またはカーソル位置の文です（<strong>Ctrl+Shift+Enter</strong>）。<em>キャンセル</em>で実行を止められます。ソース側で止められない場合、ボタンは<em>待機をやめる</em>になります。
     <em>実行計画</em>はクエリプランを表示し、<em>整形</em>は文字列、引用符付きの名前、コメントには手を加えずに SQL を整えます。
 </p>
 
 <h2 id="parameters">パラメーター</h2>
 <p>
-    クエリに <code ngNonBindable>@name</code> (または <code ngNonBindable>:name</code>) と書くと、パラメーターパネルにその行が追加されます。型付きの<em>フォーム</em>、<em>Raw</em> の JSON のどちらでも入力でき、<em>プレビュー</em>で実際に送られる文をそのまま確認することもできます。
+    クエリに <code ngNonBindable>@name</code> （または <code ngNonBindable>:name</code>） と書くと、パラメーターパネルにその行が追加されます。型付きの<em>フォーム</em>、<em>Raw</em> の JSON のどちらでも入力でき、<em>プレビュー</em>で実際に送られる文をそのまま確認することもできます。
     値が足りないあいだは、実行してもサーバーは呼び出されず、足りない値が示されます。
 </p>
 
 <h2 id="results">結果</h2>
 <ul>
-    <li>結果セットごとにサブタブが 1 つ作られ、メッセージと実行計画のタブもあります。ワンクリックでグラフ (棒、折れ線、ドーナツ) にできます。</li>
+    <li>結果セットごとにサブタブが 1 つ作られ、メッセージと実行計画のタブもあります。ワンクリックでグラフ（棒、折れ線、ドーナツ） にできます。</li>
     <li>グリッドでは、列の絞り込み、並べ替え、幅の変更ができ、64 ビット整数、小数、日付、バイト列、JSON を正確に表示します。1 行分のレコードパネルもあります。</li>
     <li>セル、行、ページ、読み込み済みのすべての行を、TSV、CSV、JSON、INSERT 文のいずれかでコピーできます。CSV、JSON、NDJSON はサーバーからエクスポートします。行数の上限は表示され、サーバーがクエリのテキストをもう一度実行するため、副作用のある読み取りは 2 回実行されます。</li>
-    <li>拒否された場合 (権限、レート制限、読み取り専用、マスクされた列、タイムアウト) は、その理由が文章で説明されます。</li>
+    <li>拒否された場合（権限、レート制限、読み取り専用、マスクされた列、タイムアウト） は、その理由が文章で説明されます。</li>
 </ul>
 
 <h2 id="writes">書き込みは先に確認される</h2>
@@ -48,22 +48,22 @@
 
 <h2 id="saved-queries">保存済みクエリと履歴</h2>
 <ul>
-    <li><strong>保存済みクエリ</strong>は、サーバーにストアがあればサーバー側に保存されます (非公開、または <code ngNonBindable>data:manage</code> による共有)。ない場合はこのブラウザに残ります。保存、開く、名前の変更、編集、削除、共有ができます。</li>
+    <li><strong>保存済みクエリ</strong>は、サーバーにストアがあればサーバー側に保存されます（非公開、または <code ngNonBindable>data:manage</code> による共有）。ない場合はこのブラウザに残ります。保存、開く、名前の変更、編集、削除、共有ができます。</li>
     <li><strong>履歴</strong>には、各ソースの直近 200 回の実行が残り、開く、挿入、もう一度実行、コピー、削除ができます。</li>
-    <li><strong>タブ</strong> (最大 20 個) は、再読み込みしても保たれます。ダブルクリックまたは F2 で名前を変更し、中クリックで閉じます。</li>
+    <li><strong>タブ</strong> （最大 20 個） は、再読み込みしても保たれます。ダブルクリックまたは F2 で名前を変更し、中クリックで閉じます。</li>
 </ul>
 
 <h2 id="diagram-and-access">ダイアグラムとアクセスのタブ</h2>
 <ul>
     <li><strong>ダイアグラム</strong> (Alt+G) は、テーブルとそのキー、テーブル間のリレーションを描きます。パン、ズーム、ボックスのドラッグ、検索、スキーマによる絞り込み、SVG または PNG へのエクスポートができ、同じリレーションの<em>リスト</em>表示に切り替えることもできます。大きなデータベースでは「first 200 of N」と表示されます。</li>
-    <li><strong>アクセス</strong> (Alt+A) は、接続先のデータベースアカウントに何が許されているかを示します。Read、Write、DDL、Admin のバッジ、ロールと権限付与 (<code ngNonBindable>data:manage</code> があれば表示)、オブジェクトごとの権限です。</li>
+    <li><strong>アクセス</strong> (Alt+A) は、接続先のデータベースアカウントに何が許されているかを示します。Read、Write、DDL、Admin のバッジ、ロールと権限付与（<code ngNonBindable>data:manage</code> があれば表示）、オブジェクトごとの権限です。</li>
 </ul>
 
 <h2 id="shortcuts">ショートカットとスマートフォン</h2>
 <p>
     <strong>?</strong> を押すと、すべてのショートカットが一覧表示されます。エディターにフォーカスがあるあいだは Alt のショートカットは無効です。Mac のキー配列によっては Option キーで文字が入力されるためです。スマートフォンでは、ページはオブジェクト、クエリ、結果の 3 つのタブになります。
 </p>
-<p>リンクでソース、タブ、テキスト、オブジェクトを開けます (<code ngNonBindable>?source=</code>、<code ngNonBindable>tab</code>、<code ngNonBindable>query</code>、<code ngNonBindable>object</code>)。リンクがクエリを実行することはありません。</p>
+<p>リンクでソース、タブ、テキスト、オブジェクトを開けます（<code ngNonBindable>?source=</code>、<code ngNonBindable>tab</code>、<code ngNonBindable>query</code>、<code ngNonBindable>object</code>）。リンクがクエリを実行することはありません。</p>
 
 <h2 id="next">次のステップ</h2>
 <div class="next-steps-grid">

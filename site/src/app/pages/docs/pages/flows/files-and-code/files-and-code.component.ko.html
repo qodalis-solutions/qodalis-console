@@ -1,8 +1,8 @@
-<!-- source: f74d1cc553e616cd -->
-<h1>파일과 코드에서 가져오는 플로</h1>
+<!-- source: 37822c5d34ca2693 -->
+<h1>파일과 코드에서 가져오는 플로우</h1>
 <p>플로우를 꼭 Console에서 만들 필요는 없습니다. <strong>파일</strong>, <strong>폴더</strong>, <strong>패키지</strong>, 또는 <strong>코드</strong>에 두고 그 플로우가 필요한 앱 옆에서 관리할 수 있습니다. 풀 리퀘스트로 검토하고, 앱과 함께 버전을 관리하며, 어느 서버에서나 똑같습니다. 플로우가 오는 곳을 <strong>정의 소스</strong>라고 합니다. 소스는 플러그인에 플로우 묶음을 제공하고, 플러그인은 서버의 플로우를 그 묶음과 같게 유지합니다.</p>
 <p>소스가 소유한 플로우는 <code ngNonBindable>origin: code</code>를 가집니다. 소스가 소유하므로 Console은 이를 <strong>읽기 전용</strong>으로 표시합니다. 수정, 게시, 삭제하거나 그 위에 가져오기를 하면 409 <code ngNonBindable>code_flow</code>로 응답합니다. <em>복제</em>는 새 이름의 편집 가능한 사본을 만듭니다. 실행, 활성화, 비활성화는 가능합니다(아래 참고).</p>
-<p>파일 형식은 <a routerLink="/docs/flows/yaml">YAML로 작성하는 플로</a>의 YAML이므로, Console에서 만든 플로우를 내보내 소스에 그대로 넣을 수 있습니다.</p>
+<p>파일 형식은 <a routerLink="/docs/flows/yaml">YAML로 작성하는 플로우</a>의 YAML이므로, Console에서 만든 플로우를 내보내 소스에 그대로 넣을 수 있습니다.</p>
 <h2 id="sources">소스의 종류</h2>
 <table>
     <thead>
@@ -52,8 +52,8 @@
 <h2 id="errors">문제가 생겼을 때</h2>
 <p><strong>잘못된 파일 하나가 플러그인을 멈추게 하지는 않습니다.</strong> 읽을 수 없거나, 검증에 실패하거나, 이름이 중복되는 것은 그 파일의 문제입니다. 소스의 다른 파일은 불러오고, 문제가 있는 파일은 <strong>마지막으로 정상 로드했을 때의 정의를 유지하며</strong>, 워커와 트리거는 시작됩니다. 시작할 때, 다시 불러올 때, 파일이 바뀔 때 모두 마찬가지입니다.</p>
 <ul>
-    <li><strong>문제는 여러 곳에 보고됩니다.</strong> <code ngNonBindable>GET /flows/sources</code>의 소스 <code ngNonBindable>error</code>(다른 문제 항목의 개수 포함)와 <code ngNonBindable>faults</code>, Console 개요의 확인 필요 항목(종류 <code ngNonBindable>flows.source</code>), <code ngNonBindable>flows:admin</code> 권한이 있는 사람에게 가는 키 <code ngNonBindable>flows:source:&lt;id&gt;</code>의 알림(다음에 정상 로드되면 해결됨), 그리고 이벤트 <code ngNonBindable>flow:source-error</code>입니다. 메시지에는 파일과 위치가 나옵니다: <code ngNonBindable>Flows: source &lt;id&gt;: &lt;file&gt;: line &lt;n&gt;, column &lt;m&gt;: &lt;message&gt;</code>. 오류 내용은 <a routerLink="/docs/flows/yaml">YAML로 작성하는 플로</a>의 오류입니다.</li>
-    <li><strong><code ngNonBindable>failOnError</code></strong>는 <em>전혀</em> 불러올 수 없는 소스를 위한 것입니다. 이름을 지정한 파일이 없거나 디렉터리를 읽을 수 없는 경우입니다. 시작할 때 이런 소스는 <code ngNonBindable>failOnError: false</code>로 지정하지 않으면 서버를 멈춥니다(플러그인의 <code ngNonBindable>ready</code>가 거부됩니다). 플러그인 설정으로 만든 소스는 항상 이렇게 설정되어 있으므로, 잘못된 경로 때문에 스토어에서 설치한 서버가 시작되지 못하는 일은 없습니다.</li>
+    <li><strong>문제는 여러 곳에 보고됩니다.</strong> <code ngNonBindable>GET /flows/sources</code>의 소스 <code ngNonBindable>error</code>(다른 문제 항목의 개수 포함)와 <code ngNonBindable>faults</code>, Console 개요의 확인 필요 항목(종류 <code ngNonBindable>flows.source</code>), <code ngNonBindable>flows:admin</code> 권한이 있는 사람에게 가는 키 <code ngNonBindable>flows:source:&lt;id&gt;</code>의 알림(다음에 정상 로드되면 해결됨), 그리고 이벤트 <code ngNonBindable>flow:source-error</code>입니다. 메시지에는 파일과 위치가 나옵니다: <code ngNonBindable>Flows: source &lt;id&gt;: &lt;file&gt;: line &lt;n&gt;, column &lt;m&gt;: &lt;message&gt;</code>. 오류 내용은 <a routerLink="/docs/flows/yaml">YAML로 작성하는 플로우</a>의 오류입니다.</li>
+    <li><strong><code ngNonBindable>failOnError</code></strong>는 <em>전혀</em> 불러올 수 없는 소스를 위한 것입니다. 이름을 지정한 파일이 없거나 디렉터리를 읽을 수 없는 경우입니다. 시작할 때 이런 소스는 <code ngNonBindable>failOnError: false</code>로 지정하지 않으면 서버를 멈춥니다(플러그인의 <code ngNonBindable>ready</code>가 거부됩니다). 플러그인 설정으로 만든 소스는 항상 이렇게 설정되어 있으므로, 잘못된 경로 때문에 플러그인 스토어에서 설치한 서버가 시작되지 못하는 일은 없습니다.</li>
     <li><strong>두 번 쓰인 이름</strong>(코드 소스 둘, 또는 코드 소스와 Console의 플로우)은 두 번째로 온 파일의 문제입니다. 먼저 추가된 소스가 우선합니다.</li>
 </ul>
 <p>지금 다시 불러와 결과를 보려면:</p>
@@ -62,9 +62,9 @@
         <tr><th>위치</th><th>방법(<code ngNonBindable>flows:admin</code>)</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Flows 페이지의 <em>소스</em> 버튼은 각 소스의 종류, 모드, 플로우 수, 마지막 로드, 상태와 <em>다시 불러오기</em> 버튼을 보여 줍니다.</td></tr>
+        <tr><td>Console</td><td>플로우 페이지의 <em>소스</em> 버튼은 각 소스의 종류, 모드, 플로우 수, 마지막 로드, 상태와 <em>다시 불러오기</em> 버튼을 보여 줍니다.</td></tr>
         <tr><td>API</td><td><code ngNonBindable>GET /flows/sources</code>는 <code ngNonBindable>&#123; id, title, kind, mode, flows, lastLoadedAt, error, reloadable &#125;</code> 행을 돌려줍니다. <code ngNonBindable>POST /flows/sources/&#123;id&#125;/reload</code>는 해당 행을 돌려줍니다. 알 수 없는 소스는 404, <code ngNonBindable>code</code>는 409 <code ngNonBindable>not_reloadable</code>, 불러오기가 실패하면 422 <code ngNonBindable>source_error</code>(<code ngNonBindable>source</code> 포함)이며, 이 경우 이전 플로우가 그대로 유지됩니다.</td></tr>
-        <tr><td>터미널</td><td><code ngNonBindable>flows sources</code> and <code ngNonBindable>flows sources reload &lt;id&gt;</code></td></tr>
+        <tr><td>터미널</td><td><code ngNonBindable>flows sources</code>와 <code ngNonBindable>flows sources reload &lt;id&gt;</code></td></tr>
         <tr><td>MCP</td><td><code ngNonBindable>flows_sources</code></td></tr>
     </tbody>
 </table>
@@ -105,7 +105,6 @@ new QdFlowsBuilder()
 </ul>
 <p>같은 플로우를 파일로 둘 수도 있습니다. 데모 서버가 폴더에서 읽는 예제 전체가 이것입니다.</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
-<p class="docs-pending"><em>Python과 .NET: Node 레퍼런스에서 이식하는 중이며, 코드 조각은 명세를 바탕으로 썼고 아직 검증되지 않았습니다.</em></p>
 <div class="code-block">
     <span class="code-label">python Python</span>
     <pre ngNonBindable><code>builder.add_flow(hello_from_code)                  # a dict or YAML text
@@ -128,7 +127,7 @@ cli.AddFlows(f =&gt; f.AddEmbeddedFlows(typeof(Program).Assembly));</code></pre>
 </ul>
 <h2 id="where-to-go-next">다음 단계</h2>
 <ul>
-    <li><a routerLink="/docs/flows/yaml">YAML로 작성하는 플로</a>: 파일 형식과 그 오류.</li>
-    <li><a routerLink="/docs/flows/definitions">플로 정의</a>: 버전, 권한, 제한.</li>
+    <li><a routerLink="/docs/flows/yaml">YAML로 작성하는 플로우</a>: 파일 형식과 그 오류.</li>
+    <li><a routerLink="/docs/flows/definitions">플로우 정의</a>: 버전, 권한, 제한.</li>
     <li><a routerLink="/docs/flows/your-own-steps">직접 만드는 단계</a>와 <a routerLink="/docs/flows/custom-actions">사용자 지정 액션</a>: 파일 속 플로우가 호출할 수 있는 것을 추가합니다.</li>
 </ul>

@@ -19,7 +19,7 @@
         <tr><td><a routerLink="/docs/flows/examples" fragment="incident-response">incident-response</a></td><td>이벤트 대기, 결과가 셋인 작업, 재시도하는 잡, 하위 플로우</td></tr>
     </tbody>
 </table>
-<p><strong>단계</strong>, <strong>포트</strong>, <strong>결과</strong>라는 용어와 표현식 <code ngNonBindable>trigger.input</code>, <code ngNonBindable>steps.&lt;id&gt;.output</code>, <code ngNonBindable>vars.&lt;name&gt;</code>은 <a routerLink="/docs/flows/definitions">플로 정의</a>와 <a routerLink="/docs/flows/expressions">표현식</a>에서 설명합니다. YAML에서 <code ngNonBindable>next</code>가 없는 단계는 목록에서 바로 아래 단계로 가고, 마지막 단계는 플로우를 끝냅니다.</p>
+<p><strong>단계</strong>, <strong>포트</strong>, <strong>결과</strong>라는 용어와 표현식 <code ngNonBindable>trigger.input</code>, <code ngNonBindable>steps.&lt;id&gt;.output</code>, <code ngNonBindable>vars.&lt;name&gt;</code>은 <a routerLink="/docs/flows/definitions">플로우 정의</a>와 <a routerLink="/docs/flows/expressions">표현식</a>에서 설명합니다. YAML에서 <code ngNonBindable>next</code>가 없는 단계는 목록에서 바로 아래 단계로 가고, 마지막 단계는 플로우를 끝냅니다.</p>
 <h2 id="hello">hello</h2>
 <p>가장 작은 플로우입니다. 알림으로 인사합니다.</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
@@ -92,7 +92,7 @@
 <p>다른 플로우가 당직자에게 연락하려고 (<code ngNonBindable>run_flow</code>로) 호출하는 플로우입니다.</p>
 <docs-flow-example file="notify-on-call.flow.yaml"></docs-flow-example>
 <ol>
-    <li><strong>트리거</strong>: 공통 매개변수 목록 <code ngNonBindable>params</code>가 있는 <code ngNonBindable>manual</code>: <code ngNonBindable>message</code>(타입 text, 필수)와 <code ngNonBindable>source</code>(타입 string, 기본값 <code ngNonBindable>a flow</code>). 실행의 입력은 이 목록으로 검사하고 기본값을 채우며, <code ngNonBindable>message</code>가 없으면 400 <code ngNonBindable>invalid_input</code>입니다. Console은 이것으로 양식을 만듭니다.</li>
+    <li><strong>트리거</strong>: 공통 매개변수 목록 <code ngNonBindable>params</code>가 있는 <code ngNonBindable>manual</code>: <code ngNonBindable>message</code>(유형 text, 필수)와 <code ngNonBindable>source</code>(유형 string, 기본값 <code ngNonBindable>a flow</code>). 실행의 입력은 이 목록으로 검사하고 기본값을 채우며, <code ngNonBindable>message</code>가 없으면 400 <code ngNonBindable>invalid_input</code>입니다. Console은 이것으로 양식을 만듭니다.</li>
     <li><strong>page</strong>(<code ngNonBindable>notify</code>): 메시지가 있는 오류 알림 "On call: &lt;source&gt;". <code ngNonBindable>lane: Operations</code>는 단계를 맡은 역할의 이름이며 편집기가 플로우를 그리는 방식만 바꿉니다. <code ngNonBindable>required_permission: jobs:read</code>는 알림을 볼 수 있는 사람을 제한합니다.</li>
     <li><strong>sent</strong>(<code ngNonBindable>end</code>): 출력 <code ngNonBindable>&#123; "sent": true, "source": "..." &#125;</code>이며, 호출하는 플로우는 이를 <code ngNonBindable>steps.&lt;id&gt;.output</code>으로 읽을 수 있습니다.</li>
 </ol>

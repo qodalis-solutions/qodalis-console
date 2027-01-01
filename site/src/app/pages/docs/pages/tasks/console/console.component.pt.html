@@ -1,6 +1,6 @@
-<!-- source: fe60a8d340d57294 -->
+<!-- source: b1c344acd33a480e -->
 <h1>Tarefas na Console</h1>
-<p>O plugin de tarefas traz a sua própria página para o <a routerLink="/docs/console">Qodalis Console</a>: <strong>Tarefas</strong>, no grupo <em>Operações</em> do menu à esquerda, exibida para todos que têm <code ngNonBindable>tasks:use</code>. Uma conta sem essa permissão vê um estado de "sem acesso". O que você pode fazer na página depende da sua função no projeto (<code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> ou <code ngNonBindable>admin</code>, veja as <a routerLink="/docs/tasks/permissions">permissões</a>): um leitor não tem nada para alterar, e um membro não pode excluir nem acessar as configurações do projeto. A página também funciona no celular.</p>
+<p>O plugin de tarefas traz a sua própria página para a <a routerLink="/docs/console">Qodalis Console</a>: <strong>Tarefas</strong>, na seção <em>Atividade</em> do menu à esquerda, exibida para todos que têm <code ngNonBindable>tasks:use</code>. Uma conta sem essa permissão vê um estado de "sem acesso". O que você pode fazer na página depende da sua função no projeto (<code ngNonBindable>viewer</code>, <code ngNonBindable>member</code> ou <code ngNonBindable>admin</code>, veja as <a routerLink="/docs/tasks/permissions">permissões</a>): um leitor não tem nada para alterar, e um membro não pode excluir nem acessar as configurações do projeto. A página também funciona no celular.</p>
 <p><strong>A entrada do menu tem um contador.</strong> Ao lado de <em>Tarefas</em>, na barra lateral e no menu do celular, um pequeno número mostra o que espera por você: o total de Meu trabalho, aprovações e menções incluídas (<code ngNonBindable>99+</code> acima de 99). Ele acompanha os eventos <code ngNonBindable>task:*</code> e <code ngNonBindable>flow:task-*</code>, é consultado de novo a cada 30 segundos e não é consultado para quem não tem <code ngNonBindable>tasks:use</code>. É o gancho de <a routerLink="/docs/extensions" fragment="a-count-next-to-the-menu-entry">contador no menu</a> da Console.</p>
 <p>A página tem quatro abas, <strong>Meu trabalho</strong>, <strong>Quadro</strong>, <strong>Lista</strong> e <strong>Projetos</strong>, e um botão <strong>Nova tarefa</strong>. A aba, o projeto, os filtros, a ordenação e a página ficam na URL, em <code ngNonBindable>/x/tasks</code>, então um link abre a mesma visão.</p>
 <h2 id="my-work">Meu trabalho</h2>
@@ -8,7 +8,7 @@
     <img src="assets/console/tasks-my-work.webp" alt="A aba Meu trabalho: Atribuídas a mim, Vencem em breve e Acompanhando, cada uma com as suas tarefas, com os prazos lidos como hoje" loading="lazy" />
     <figcaption>Meu trabalho, com o contador na aba e na entrada do menu</figcaption>
 </figure>
-<p>A primeira aba agrupa por tipo os itens de <code ngNonBindable>GET /my-work</code>, com as suas contagens: <em>Aprovações</em> (em primeiro lugar, quando o plugin Flows está no servidor: as etapas em espera de flows em que você pode agir, cada uma com o nome do flow, o seu prazo e um link para essa tarefa na página Flows), <em>Atribuídas a mim</em>, <em>Menções</em>, <em>Vencem em breve</em>, <em>Acompanhando</em> e os tipos de qualquer plugin que registrou um provedor. <strong>Marcar como lido</strong> limpa as suas menções. Um provedor que não respondeu é citado em uma nota discreta. O número na aba é a contagem de <code ngNonBindable>GET /my-work/count</code>. Os prazos aparecem como dias: <em>hoje</em>, <em>ontem</em>, <em>em 3 dias</em>. Veja <a routerLink="/docs/tasks/my-work-and-notifications">Meu trabalho e notificações</a>.</p>
+<p>A primeira aba agrupa por tipo os itens de <code ngNonBindable>GET /my-work</code>, com as suas contagens: <em>Aprovações</em> (em primeiro lugar, quando o plugin Flows está no servidor: as etapas em espera de fluxos em que você pode agir, cada uma com o nome do fluxo, o seu prazo e um link para essa tarefa na página Fluxos), <em>Atribuídas a mim</em>, <em>Menções</em>, <em>Vencem em breve</em>, <em>Acompanhando</em> e os tipos de qualquer plugin que registrou um provedor. <strong>Marcar como lido</strong> limpa as suas menções. Um provedor que não respondeu é citado em uma nota discreta. O número na aba é a contagem de <code ngNonBindable>GET /my-work/count</code>. Os prazos aparecem como dias: <em>hoje</em>, <em>ontem</em>, <em>em 3 dias</em>. Veja <a routerLink="/docs/tasks/my-work-and-notifications">Meu trabalho e notificações</a>.</p>
 <h2 id="board">Quadro</h2>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/tasks-board.webp" alt="A aba Quadro: uma coluna por status com a sua contagem e cartões com uma referência, um título, uma prioridade, um responsável e um prazo como hoje ou em 3 dias" loading="lazy" />
@@ -31,14 +31,14 @@
     <li>os campos à direita: status, prioridade, responsáveis, etiquetas, prazo, relator, criação e atualização;</li>
     <li>as <strong>subtarefas</strong>, com um campo para adicionar uma;</li>
     <li>as abas <strong>Comentários</strong> (adicionar, editar, excluir, com menções) e <strong>Histórico</strong>;</li>
-    <li><strong>Acompanhar</strong>, <strong>Excluir</strong> (para um administrador do projeto) e, para uma tarefa criada por um flow, <em>Criada por um fluxo</em>, um link para a execução.</li>
+    <li><strong>Acompanhar</strong>, <strong>Excluir</strong> (para um administrador do projeto) e, para uma tarefa criada por um fluxo, <em>Criada por um fluxo</em>, um link para a execução.</li>
 </ul>
 <p>Abrir o painel marca como lidas as menções dessa tarefa.</p>
-<h3 id="flow-actors">Flows no histórico e nos comentários</h3>
-<p>Quando uma etapa de um flow altera uma tarefa ou escreve um comentário, o autor aparece como <strong>Fluxo: &lt;nome&gt;</strong> com um ícone de flow, nos comentários e no histórico, e o nome leva ao flow. Um flow que não existe mais aparece como <em>Fluxo (excluído)</em>.</p>
+<h3 id="flow-actors">Fluxos no histórico e nos comentários</h3>
+<p>Quando uma etapa de um fluxo altera uma tarefa ou escreve um comentário, o autor aparece como <strong>Fluxo: &lt;nome&gt;</strong> com um ícone de fluxo, nos comentários e no histórico, e o nome leva ao fluxo. Um fluxo que não existe mais aparece como <em>Fluxo (excluído)</em>.</p>
 <figure class="guide-shot">
     <img src="assets/console/tasks-drawer-flow-comment.webp" alt="O painel de uma tarefa com um comentário cujo autor é Fluxo: demo-comment-on-done" loading="lazy" />
-    <figcaption>Um comentário escrito por um flow</figcaption>
+    <figcaption>Um comentário escrito por um fluxo</figcaption>
 </figure>
 <h2 id="projects">Projetos</h2>
 <figure class="guide-shot guide-shot--wide">
@@ -53,10 +53,10 @@
 <p><strong>Configurações</strong> abre o projeto (para um administrador do projeto):</p>
 <ul>
     <li><strong>Geral</strong>: nome, descrição, <em>Privado</em>, <em>Arquivar projeto</em> (um projeto arquivado fica congelado até ser desarquivado) e <em>Excluir projeto</em> (que pede a chave e exige <code ngNonBindable>tasks:admin</code>).</li>
-    <li><strong>Membros</strong>: pessoas, grupos e <strong>flows</strong>, cada um com uma função. <em>Adicionar um membro</em> tem um tipo (<em>Pessoa</em>, <em>Grupo</em> ou <em>Fluxo</em>); a lista de flows são os flows que você pode ler (<code ngNonBindable>flows:read</code>). Um flow aparece com um ícone de flow e o rótulo <em>Fluxo</em>. Remover um pede confirmação antes, porque as etapas dele que trabalham no projeto falham até que ele seja adicionado de novo.</li>
+    <li><strong>Membros</strong>: pessoas, grupos e <strong>fluxos</strong>, cada um com uma função. <em>Adicionar um membro</em> tem um tipo (<em>Pessoa</em>, <em>Grupo</em> ou <em>Fluxo</em>); a lista de fluxos são os fluxos que você pode ler (<code ngNonBindable>flows:read</code>). Um fluxo aparece com um ícone de fluxo e o rótulo <em>Fluxo</em>. Remover um pede confirmação antes, porque as etapas dele que trabalham no projeto falham até que ele seja adicionado de novo.</li>
     <li><strong>Status</strong>: adicione, renomeie, defina a categoria (<em>A fazer</em>, <em>Em andamento</em> ou <em>Concluído</em>), arraste a alça ou use as setas para reordenar e exclua com <em>mover as tarefas dele para</em>.</li>
     <li><strong>Etiquetas</strong>: adicione, renomeie e exclua.</li>
 </ul>
 <p>Todo formulário desativa <strong>Salvar</strong> enquanto é inválido, e toda lista tem um paginador que fica na URL.</p>
 <h2 id="where-it-comes-from">De onde vem a página</h2>
-<p>A página é o módulo da Console <code ngNonBindable>&#64;qodalis/console-module-tasks</code>, criado com o kit da Console. O pacote de tarefas de cada servidor embute a sua build e a registra (módulo <code ngNonBindable>tasks</code>, grupo <code ngNonBindable>operations</code>, ordem 25, permissão <code ngNonBindable>tasks:use</code>); o servidor a serve em <code ngNonBindable>/qd/modules/tasks</code>. Um servidor pode deixar a página de fora ou usar outra build: veja a <a routerLink="/docs/tasks/overview" fragment="the-console-page">instalação</a>.</p>
+<p>A página é o módulo da Console <code ngNonBindable>&#64;qodalis/console-module-tasks</code>, criado com o kit da Console. O pacote de tarefas de cada servidor embute a sua build e a registra (módulo <code ngNonBindable>tasks</code>, grupo <code ngNonBindable>operations</code>, que a Console mostra na seção <em>Atividade</em>, ordem 25, permissão <code ngNonBindable>tasks:use</code>); o servidor a serve em <code ngNonBindable>/qd/modules/tasks</code>. Um servidor pode deixar a página de fora ou usar outra build: veja a <a routerLink="/docs/tasks/overview" fragment="the-console-page">instalação</a>.</p>

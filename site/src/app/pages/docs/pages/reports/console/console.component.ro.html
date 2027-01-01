@@ -1,6 +1,6 @@
-<!-- source: 0859367f073572b1 -->
+<!-- source: f8762a3ab8bc6003 -->
 <h1>Rapoarte în Consolă</h1>
-<p>Pluginul reports vine cu propria pagină pentru <a routerLink="/docs/console">Qodalis Console</a>: <strong>Rapoarte</strong>, în grupul <em>Insights</em> din meniul din stânga, vizibilă pentru oricine are <code ngNonBindable>reports:read</code>. Este disponibilă în cele unsprezece limbi ale Consolei. Pagina face parte din pachetul pluginului; un server fără plugin (sau fără build-ul Consolei din pachet) nu are pagina Rapoarte.</p>
+<p>Pluginul reports vine cu propria pagină pentru <a routerLink="/docs/console">Qodalis Console</a>: <strong>Rapoarte</strong>, în secțiunea <em>Date</em> a meniului din stânga, vizibilă pentru oricine are <code ngNonBindable>reports:read</code>. Este disponibilă în cele unsprezece limbi ale Consolei. Pagina face parte din pachetul pluginului; un server fără plugin (sau fără build-ul Consolei din pachet) nu are pagina Rapoarte.</p>
 <h2 id="the-list">Lista</h2>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/reports-list.webp" alt="Lista de rapoarte" loading="lazy" />
@@ -9,7 +9,7 @@
 <ul>
     <li><strong>Căutarea</strong> se potrivește cu id-ul, titlul și descrierea; filtrul pe <strong>categorie</strong> și steaua <strong>favorite</strong> restrâng lista; lista este paginată, iar pagina se păstrează în URL.</li>
     <li>Un raport făcut în cod are insigna <strong>Din cod</strong>. Nu poate fi editat sau șters, doar duplicat într-un raport al tău.</li>
-    <li><strong>Raport nou</strong> deschide constructorul, iar <strong>Importă JSON</strong> primește un fișier de definiție (JSON) și te întreabă înainte să suprascrie un raport cu același id. Terminalul face la fel: vezi <a routerLink="/docs/reports/terminal-and-mcp" fragment="import-export-duplicate">terminal și MCP</a>.</li>
+    <li><strong>Raport nou</strong> deschide editorul, iar <strong>Importă JSON</strong> primește un fișier de definiție (JSON) și te întreabă înainte să suprascrie un raport cu același id. Terminalul face la fel: vezi <a routerLink="/docs/reports/terminal-and-mcp" fragment="import-export-duplicate">terminal și MCP</a>.</li>
 </ul>
 <h2 id="the-viewer">Vizualizarea</h2>
 <figure class="guide-shot guide-shot--wide">
@@ -25,20 +25,20 @@
     <li><strong>Duplică</strong> și <strong>Editează</strong> pentru rapoartele făcute în Consolă;</li>
     <li>filele <strong>Rulări</strong> (istoricul, fiecare rulare cu starea, durata, utilizatorul și declanșatorul ei; o rulare exportată sau programată poate fi redeschisă cu rândurile ei, iar fișierele ei pot fi descărcate din nou) și <strong>Programări</strong>.</li>
 </ul>
-<h2 id="the-builder">Constructorul</h2>
-<p><em>Raport nou</em> sau <em>Editează</em> deschide constructorul. Acesta validează pe măsură ce scrii, iar <strong>Salvează este dezactivat cât timp formularul este invalid</strong> (o eroare numește câmpul).</p>
+<h2 id="the-builder">Editorul</h2>
+<p><em>Raport nou</em> sau <em>Editează</em> deschide editorul. Acesta validează pe măsură ce scrii, iar <strong>Salvează este dezactivat cât timp formularul este invalid</strong> (o eroare numește câmpul).</p>
 <ol>
     <li><strong>Detalii</strong>: id, titlu, categorie, pictogramă, descriere și <strong>permisiunea necesară</strong>, aleasă din lista de permisiuni a serverului (nu scrisă de mână).</li>
     <li><strong>Parametri</strong>: adaugi un parametru, tipul lui, valoarea implicită, <code ngNonBindable>required</code>, limitele și opțiunile (statice sau dintr-un set de date).</li>
-    <li><strong>Seturi de date</strong>: alegi <strong>furnizorul</strong> și <strong>sursa</strong> (selectorul grupează sursele pe furnizor), apoi folosești modul pe care îl permite sursa: - <strong>Vizual</strong>, pentru sursele SQL cu dialect cunoscut: alegi un tabel (din schema sursei), adaugi join-uri (tabelul, tipul, coloanele care se potrivesc), alegi coloanele cu o agregare sau o grupare pe date, adaugi condiții (coloana, operatorul, o valoare sau un parametru al raportului, ori <em>este în intervalul de date</em> pentru un interval de date), ordinea și limita. <strong>Arată interogarea</strong> compilează modelul și afișează interogarea; <strong>Convertește în interogare</strong> o transformă într-un set de date de tip interogare, într-un singur sens; - <strong>Interogare</strong>: editorul SQL al Consolei (același ca în exploratorul de date) cu completare pentru <code ngNonBindable>&#64;parameter</code>; - pentru o sursă din <strong>cod</strong> niciunul dintre ele: parametrii ei declarați pot fi adăugați la raport dintr-un singur clic.</li>
+    <li><strong>Seturi de date</strong>: alegi <strong>furnizorul</strong> și <strong>sursa</strong> (selectorul grupează sursele pe furnizor), apoi folosești modul pe care îl permite sursa:<ul><li><strong>Vizual</strong>, pentru sursele SQL cu dialect cunoscut: alegi un tabel (din schema sursei), adaugi join-uri (tabelul, tipul, coloanele care se potrivesc), alegi coloanele cu o agregare sau o grupare pe date, adaugi condiții (coloana, operatorul, o valoare sau un parametru al raportului, ori <em>este în intervalul de date</em> pentru un interval de date), ordinea și limita. <strong>Arată interogarea</strong> compilează modelul și afișează interogarea; <strong>Convertește în interogare</strong> o transformă într-un set de date de tip interogare, într-un singur sens.</li><li><strong>Interogare</strong>: editorul SQL al Consolei (același ca în exploratorul de date) cu completare pentru <code ngNonBindable>&#64;parameter</code>.</li><li>Pentru o sursă din <strong>cod</strong> niciunul dintre ele: parametrii ei declarați pot fi adăugați la raport dintr-un singur clic.</li></ul></li>
     <li><strong>Blocuri</strong>: alegi tipul și setul de date; formularul graficului este alimentat de coloanele din previzualizare (tip, x, serii, împărțire, grupare, suprapuse, formate). Setezi <code ngNonBindable>width</code> și muți blocurile în sus și în jos.</li>
     <li><strong>Previzualizare</strong>: fiecare set de date are o previzualizare a primelor 200 de rânduri, iar raportul întreg are o previzualizare live.</li>
 </ol>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/reports-visual-builder.webp" alt="Constructorul vizual de interogări" loading="lazy" />
-    <figcaption>Constructorul vizual: tabel, join-uri, coloane cu agregare și grupare, condiții, ordine și limită</figcaption>
+    <img src="assets/console/reports-visual-builder.webp" alt="Editorul vizual de interogări" loading="lazy" />
+    <figcaption>Editorul vizual: tabel, join-uri, coloane cu agregare și grupare, condiții, ordine și limită</figcaption>
 </figure>
-<p>Constructorul exportă definiția și ca JSON și poate importa una, așa se mută rapoartele între servere sau se păstrează într-un depozit de cod (terminalul are <code ngNonBindable>reports definition</code> și <code ngNonBindable>reports import</code> pentru același lucru).</p>
+<p>Editorul exportă definiția și ca JSON și poate importa una, așa se mută rapoartele între servere sau se păstrează într-un depozit de cod (terminalul are <code ngNonBindable>reports definition</code> și <code ngNonBindable>reports import</code> pentru același lucru).</p>
 <p>Salvarea unui raport cere <code ngNonBindable>reports:write</code> <strong>și</strong> dreptul de a interoga fiecare sursă folosită (verificarea proprie a exploratorului de date); un set de date cu handler (<code ngNonBindable>code</code>) cere <code ngNonBindable>reports:admin</code>. Dacă între timp altcineva a salvat o versiune mai nouă, salvarea este refuzată (<code ngNonBindable>stale_version</code>): reîncarcă, îmbină, salvează din nou. Vezi <a routerLink="/docs/reports/permissions">permisiuni</a>.</p>
 <h2 id="schedules">Programări</h2>
 <p>Fila <strong>Programări</strong> a unui raport (afișată când pluginul jobs este prezent) îi listează programările cu ultima rulare și starea ei și permite să adaugi, să editezi, să activezi, să dezactivezi, să ștergi și să <strong>rulezi acum</strong> o programare. O programare are un nume, o expresie cron (cu presetări pentru zilnic, săptămânal și lunar), un fus orar, valorile parametrilor (o presetare precum <em>ultimele 7 zile</em> se calculează la rularea programării), formatele și livrarea: niciuna, hook-ul aplicației tale sau un canal de mesagerie (e-mail, SMS, push, chat) cu destinatarii și opțiunea <em>atașează fișierele</em>. Vezi <a routerLink="/docs/reports/schedules">programări și livrare</a>.</p>

@@ -1,6 +1,6 @@
-<!-- source: fe60a8d340d57294 -->
+<!-- source: b1c344acd33a480e -->
 <h1>Console 中的任务</h1>
-<p>任务插件为 <a routerLink="/docs/console">Qodalis Console</a> 提供了自己的页面：<strong>任务</strong>，位于左侧菜单的“活动”组，每个拥有 <code ngNonBindable>tasks:use</code> 的人都能看到。没有该权限的账户会看到“无权访问”的提示。你在页面上能做什么，取决于你在项目中的角色（<code ngNonBindable>viewer</code>、<code ngNonBindable>member</code> 或 <code ngNonBindable>admin</code>，见<a routerLink="/docs/tasks/permissions">权限</a>）：查看者没有任何可更改的内容，成员不能删除，也不能改项目设置。该页面在手机上同样可用。</p>
+<p>tasks 插件为 <a routerLink="/docs/console">Qodalis Console</a> 提供了自己的页面：<strong>任务</strong>，位于左侧菜单的“活动”分组，每个拥有 <code ngNonBindable>tasks:use</code> 的人都能看到。没有该权限的账户会看到“无权访问”的提示。你在页面上能做什么，取决于你在项目中的角色（<code ngNonBindable>viewer</code>、<code ngNonBindable>member</code> 或 <code ngNonBindable>admin</code>，见<a routerLink="/docs/tasks/permissions">权限</a>）：查看者没有任何可更改的内容，成员不能删除，也不能改项目设置。该页面在手机上同样可用。</p>
 <p><strong>菜单项带有数字。</strong>侧边栏和手机菜单中“任务”旁的小数字表示有多少事项在等你处理：即“我的工作”的总数，包括审批和提及（超过 99 时显示 <code ngNonBindable>99+</code>）。它跟随 <code ngNonBindable>task:*</code> 和 <code ngNonBindable>flow:task-*</code> 事件更新，每 30 秒重新请求一次，对没有 <code ngNonBindable>tasks:use</code> 的人则不会请求。它使用的是 Console 的<a routerLink="/docs/extensions" fragment="a-count-next-to-the-menu-entry">菜单徽章</a>钩子。</p>
 <p>页面有四个标签页：<strong>我的工作</strong>、<strong>看板</strong>、<strong>列表</strong>和<strong>项目</strong>，还有一个<strong>新建任务</strong>按钮。标签页、项目、筛选条件、排序和页码都保存在 <code ngNonBindable>/x/tasks</code> 下的 URL 中，所以一个链接就能打开相同的视图。</p>
 <h2 id="my-work">我的工作</h2>
@@ -8,7 +8,7 @@
     <img src="assets/console/tasks-my-work.webp" alt="“我的工作”标签页：分配给我、即将到期和关注中，各自列出任务，到期日期显示为“今天”" loading="lazy" />
     <figcaption>“我的工作”，标签页和菜单项上都带有数字</figcaption>
 </figure>
-<p>第一个标签页把 <code ngNonBindable>GET /my-work</code> 返回的条目按类型分组，并显示各组数量：<em>审批</em>（排在最前，服务器装有 Flows 插件时才有：你有权处理的、流程中处于等待的步骤，每项带有流程名称、截止时间，以及指向 Flows 页面中该任务的链接）、<em>分配给我</em>、<em>提及</em>、<em>即将到期</em>、<em>关注中</em>，以及任何注册了提供程序的插件的类型。<strong>标为已读</strong>会清除你的提及。没有响应的提供程序会在一条不显眼的提示中点名。标签页上的数字来自 <code ngNonBindable>GET /my-work/count</code>。到期日期按天显示：<em>今天</em>、<em>昨天</em>、<em>3 天后</em>。详见<a routerLink="/docs/tasks/my-work-and-notifications">我的工作与通知</a>。</p>
+<p>第一个标签页把 <code ngNonBindable>GET /my-work</code> 返回的条目按类型分组，并显示各组数量：<em>审批</em>（排在最前，服务器装有 flows 插件时才有：你有权处理的、流程中处于等待的步骤，每项带有流程名称、截止时间，以及指向流程页面中该任务的链接）、<em>分配给我</em>、<em>提及</em>、<em>即将到期</em>、<em>关注中</em>，以及任何注册了提供程序的插件的类型。<strong>标为已读</strong>会清除你的提及。没有响应的提供程序会在一条不显眼的提示中点名。标签页上的数字来自 <code ngNonBindable>GET /my-work/count</code>。到期日期按天显示：<em>今天</em>、<em>昨天</em>、<em>3 天后</em>。详见<a routerLink="/docs/tasks/my-work-and-notifications">我的工作与通知</a>。</p>
 <h2 id="board">看板</h2>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/tasks-board.webp" alt="“看板”标签页：每个状态一列并显示任务数量，卡片上有编号、标题、优先级、负责人和“今天”或“3 天后”这样的到期日期" loading="lazy" />
@@ -59,4 +59,4 @@
 </ul>
 <p>每个表单在无效时都会禁用<strong>保存</strong>，每个列表都有保存在 URL 中的分页器。</p>
 <h2 id="where-it-comes-from">页面从哪里来</h2>
-<p>该页面是用 Console 工具包构建的 Console 模块 <code ngNonBindable>&#64;qodalis/console-module-tasks</code>。每个服务器的 tasks 包都内嵌了它的构建产物并注册它（模块 <code ngNonBindable>tasks</code>，分组 <code ngNonBindable>operations</code>，顺序 25，权限 <code ngNonBindable>tasks:use</code>）；服务器在 <code ngNonBindable>/qd/modules/tasks</code> 提供它。服务器可以不带这个页面，或使用另一个构建：见<a routerLink="/docs/tasks/overview" fragment="the-console-page">安装</a>。</p>
+<p>该页面是用 Console 工具包构建的 Console 模块 <code ngNonBindable>&#64;qodalis/console-module-tasks</code>。每个服务器的 tasks 包都内嵌了它的构建产物并注册它（模块 <code ngNonBindable>tasks</code>，分组 <code ngNonBindable>operations</code>，Console 把它显示在“活动”分组中，顺序 25，权限 <code ngNonBindable>tasks:use</code>）；服务器在 <code ngNonBindable>/qd/modules/tasks</code> 提供它。服务器可以不带这个页面，或使用另一个构建：见<a routerLink="/docs/tasks/overview" fragment="the-console-page">安装</a>。</p>

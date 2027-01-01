@@ -14,7 +14,7 @@
             <text x="250" y="164.5" text-anchor="middle"><tspan x="250" dy="0" class="dg-b">Event bus</tspan></text>
             <path d="M130,160 L188,160" class="dg-line  " marker-end="url(#ev-numbers-a)"/>
             <rect x="390" y="0" width="350" height="70" rx="6" class="dg-box dg-key"/>
-            <text x="565" y="23.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Broadcast e handler di gruppo</tspan><tspan x="565" dy="16" class="dg-s">per sottoscrittore: consegnati, falliti, ritentati,</tspan><tspan x="565" dy="16" class="dg-s">in dead letter · per tipo: consegnati</tspan></text>
+            <text x="565" y="23.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Broadcast e gestore di gruppo</tspan><tspan x="565" dy="16" class="dg-s">per sottoscrittore: consegnati, falliti, ritentati,</tspan><tspan x="565" dy="16" class="dg-s">in dead letter · per tipo: consegnati</tspan></text>
             <rect x="390" y="100" width="350" height="70" rx="6" class="dg-box "/>
             <text x="565" y="123.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Gruppi del trasporto</tspan><tspan x="565" dy="16" class="dg-s">in attesa, in corso, dead letter, pianificati</tspan><tspan x="565" dy="16" class="dg-s">letti dal trasporto, non contati</tspan></text>
             <rect x="390" y="200" width="350" height="56" rx="6" class="dg-box dg-key"/>
@@ -51,8 +51,8 @@
     </thead>
     <tbody>
         <tr><td><strong>published</strong> (per tipo)</td><td>gli eventi che il bus ha accettato, su questa copia. <strong>Gli eventi locali non vengono contati</strong>: un evento pubblicato come <code ngNonBindable>local</code> non esce mai dal processo e non è traffico del deployment. Il più noto è <code ngNonBindable>log:entry</code>, uno per ogni riga di log catturata; nei numeri non è né pubblicato né consegnato. <code ngNonBindable>server:heartbeat</code> e <code ngNonBindable>log:remote</code> sono eventi veri e vengono contati (come tipi interni)</td></tr>
-        <tr><td><strong>delivered</strong></td><td>per sottoscrittore: le chiamate di un handler broadcast elencato che sono terminate, e le consegne di gruppo riuscite. Per tipo: la stessa somma per quel tipo. Un flusso o un job conta <em>avviato</em> e <em>ripreso</em> come consegnato. La diffusione ai socket non è un sottoscrittore; i suoi frame sono in <em>socket inviati</em></td></tr>
-        <tr><td><strong>failed</strong></td><td>ogni tentativo fallito, ritentativi compresi: un handler che ha generato un errore o è andato in timeout. Un flusso o un job che non è riuscito ad avviarsi o a riprendere</td></tr>
+        <tr><td><strong>delivered</strong></td><td>per sottoscrittore: le chiamate di un gestore broadcast elencato che sono terminate, e le consegne di gruppo riuscite. Per tipo: la stessa somma per quel tipo. Un flusso o un job conta <em>avviato</em> e <em>ripreso</em> come consegnato. La diffusione ai socket non è un sottoscrittore; i suoi frame sono in <em>socket inviati</em></td></tr>
+        <tr><td><strong>failed</strong></td><td>ogni tentativo fallito, nuovi tentativi compresi: un gestore che ha generato un errore o è andato in timeout. Un flusso o un job che non è riuscito ad avviarsi o a riprendere</td></tr>
         <tr><td><strong>retried</strong>, <strong>dead-lettered</strong></td><td>i tentativi che sono stati pianificati di nuovo; le consegne diventate una dead letter</td></tr>
         <tr><td><strong>pending</strong>, <strong>in flight</strong>, <strong>dead</strong></td><td>la vista del trasporto su un gruppo, in questo momento (non contata dalla copia; condivisa tra le copie su un trasporto durevole)</td></tr>
         <tr><td><strong>scheduled</strong></td><td>gli eventi ritardati in attesa, nei totali e per tipo</td></tr>
@@ -102,7 +102,7 @@
 &#125;</code></pre>
 </div>
 <h2 id="off">Disattivare i numeri</h2>
-<p>Contare costa una lettura dell’orologio, una ricerca in una mappa e qualche incremento di interi per ogni pubblicazione e per ogni chiamata di handler. Per fermarlo, insieme al campionatore, imposta l’opzione <code ngNonBindable>eventStats: false</code> (Node.js), <code ngNonBindable>event_stats=False</code> (Python) o <code ngNonBindable>EventStats = false</code> (.NET), oppure la variabile d’ambiente <code ngNonBindable>QD_EVENT_STATS=0</code>. Le route rispondono allora <code ngNonBindable>&#123; "enabled": false &#125;</code>.</p>
+<p>Contare costa una lettura dell’orologio, una ricerca in una mappa e qualche incremento di interi per ogni pubblicazione e per ogni chiamata di gestore. Per fermarlo, insieme al campionatore, imposta l’opzione <code ngNonBindable>eventStats: false</code> (Node.js), <code ngNonBindable>event_stats=False</code> (Python) o <code ngNonBindable>EventStats = false</code> (.NET), oppure la variabile d’ambiente <code ngNonBindable>QD_EVENT_STATS=0</code>. Le route rispondono allora <code ngNonBindable>&#123; "enabled": false &#125;</code>.</p>
 <h2 id="debugging">Quando qualcosa non succede</h2>
 <ol>
     <li>Apri la pagina del tipo. <strong>Pubblicati 0</strong>: nessuno lo ha pubblicato su nessuna delle copie che stai guardando; controlla chi pubblica, la <a routerLink="/docs/events/declaring">dichiarazione</a> e <code ngNonBindable>events publish</code>.</li>

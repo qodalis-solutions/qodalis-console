@@ -14,7 +14,7 @@
     </tbody>
 </table>
 <p>一个人只要符合这三项中的任何一项，就是处理人。每段文字都可以是模板，所以处理人可以来自运行：<code ngNonBindable>users: ["&#123;&#123; trigger.input.manager &#125;&#125;"]</code>。模板在创建任务时渲染。处理人渲染后为空的任务会使该步骤失败。</p>
-<p>处理任务的每个人还需要权限 <code ngNonBindable>flows:tasks</code>。<code ngNonBindable>flows:admin</code> 能看到所有任务，可以重新分配或取消，但除非他是其中一名处理人，否则不能完成任务。</p>
+<p>处理任务的每个人还需要权限 <code ngNonBindable>flows:tasks</code>。<code ngNonBindable>flows:admin</code> 能看到所有任务，可以重新分配或取消，但除非本人也是处理人之一，否则不能完成任务。</p>
 <h2 id="the-task-step">任务步骤</h2>
 <table>
     <thead>

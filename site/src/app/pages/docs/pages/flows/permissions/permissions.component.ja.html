@@ -1,7 +1,7 @@
-<!-- source: 010759e8f1e9b7bb -->
+<!-- source: 9afaa5633982ba17 -->
 <h1>権限</h1>
-<h2 id="the-permissions">Flows の 7 つの権限</h2>
-<p>プラグインは、サーバーの権限カタログに、グループ <strong>Flows</strong> の 7 つの権限を追加します（users プラグイン、または Console のユーザーページで、グループに付与します）。サインインのないサーバーでは、すべての呼び出し元が、何でもできる信頼されたコードとして扱われます。</p>
+<h2 id="the-permissions">フローの 7 つの権限</h2>
+<p>プラグインは、サーバーの権限カタログに、グループ <strong>フロー</strong>の 7 つの権限を追加します（users プラグイン、または Console のユーザーページで、グループに付与します）。サインインのないサーバーでは、すべての呼び出し元が、何でもできる信頼されたコードとして扱われます。</p>
 <table>
     <thead>
         <tr><th>権限</th><th>できること</th></tr>
@@ -74,7 +74,7 @@
 </ul>
 <h2 id="who-may-start">フローを手動で開始できる人: runners</h2>
 <p>フローは、定義の中で <strong>runners</strong>（ユーザー、グループ、または権限）を指定できます。runners がなければ、<code ngNonBindable>flows:run</code> を持つ全員が開始できます。runners がある場合は、当てはまる人だけが開始でき、<code ngNonBindable>flows:run</code> と <code ngNonBindable>flows:admin</code> の両方を持つ人は常に開始できます。当てはまらない人には 403 <code ngNonBindable>not_runner</code> が返ります。フローの一覧とフロー自体が、呼び出した人について <code ngNonBindable>canRun</code> を返すので、Console は実行ボタンを非表示にできます。</p>
-<p>runners は人のためのものです。自動のトリガー（スケジュール、イベント、webhook）が runners で確認されることはありません。<strong>種類 <code ngNonBindable>flow</code> のジョブ、種類 <code ngNonBindable>flow</code> のカスタムアクション、<code ngNonBindable>run_flow</code> ステップ<strong>も、実行時には確認されません。そのため、確認は、それらが<strong>保存</strong>されるときに移ります</strong>。ジョブやアクションを保存する人、またはフローを公開する人は、対象のフローを開始できる必要があります（明記された名前の場合。テンプレートは対象外）。できない場合は 403 <code ngNonBindable>permission_escalation</code> になり、<code ngNonBindable>details.flow</code> にそのフローの名前が入ります（「フロー X を開始できないため、それを開始するものは保存できません」）。これにより、runners の制限がジョブ経由で回避されることを防ぎます。</p>
+<p>runners は人のためのものです。自動のトリガー（スケジュール、イベント、webhook）が runners で確認されることはありません。<strong>種類 <code ngNonBindable>flow</code> のジョブ、種類 <code ngNonBindable>flow</code> のカスタムアクション、<code ngNonBindable>run_flow</code> ステップ</strong>も、実行時には確認されません。そのため、確認は、それらが<strong>保存</strong>されるときに移ります。ジョブやアクションを保存する人、またはフローを公開する人は、対象のフローを開始できる必要があります（明記された名前の場合。テンプレートは対象外）。できない場合は 403 <code ngNonBindable>permission_escalation</code> になり、<code ngNonBindable>details.flow</code> にそのフローの名前が入ります（「フロー X を開始できないため、それを開始するものは保存できません」）。これにより、runners の制限がジョブ経由で回避されることを防ぎます。</p>
 <p>プラグインは、これらの上に独自のガードを追加できます（<a routerLink="/docs/flows/your-own-steps" fragment="guards">ガード</a>を参照）。tasks プラグインがそうです。プロジェクトのメンバーであるフローは、そのプロジェクトでの自分のロールを持つ人だけが公開、有効化、下書きの実行をでき、非公開プロジェクトのフローの実行は、<code ngNonBindable>flows:admin</code> を含め、そのプロジェクトが見えない人にはデータが隠されます。<a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">フローとタスク</a>を参照してください。</p>
 <h2 id="jobs-permissions">実行時に定義するジョブの権限</h2>
 <p>フローと、実行時に定義するジョブは、同じサーバーの 2 つの機能で、フローがジョブを、ジョブがフローを開始することもできます。ジョブの権限は次のとおりです。</p>

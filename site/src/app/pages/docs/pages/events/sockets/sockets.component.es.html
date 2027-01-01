@@ -1,4 +1,4 @@
-<!-- source: a0e791e139123420 -->
+<!-- source: 6a400663e94e2947 -->
 <h1>Sockets</h1>
 <p>El socket de eventos envía a un navegador, a la Console o a cualquier cliente WebSocket los eventos que una persona puede ver. Usa la audiencia de cada tipo de evento (<a routerLink="/docs/events/declaring">declarar eventos</a>) y los permisos del usuario con sesión iniciada, que se comprueban de nuevo mientras el socket sigue abierto.</p>
 <h2 id="paths">Rutas</h2>
@@ -62,7 +62,7 @@ const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123
 </table>
 <p>Los envíos nunca bloquean al publicador ni a otros sockets. Un socket cuya sesión terminó se cierra con <code ngNonBindable>4401</code> y el motivo <code ngNonBindable>session ended</code>.</p>
 <h2 id="console">La Console y <code ngNonBindable>/ws/clients</code></h2>
-<p>La lista de sockets conectados (usuario, dirección, protocolo, suscripciones, enviados, descartados) es <code ngNonBindable>GET /api/v1/qd/events/connections</code> y la pestaña <strong>Conexiones</strong> de la página Eventos. Requiere <code ngNonBindable>events:admin</code>, igual que el <code ngNonBindable>/ws/clients</code> del plugin de administración.</p>
+<p>La lista de sockets conectados (usuario, dirección, protocolo, suscripciones, enviados, descartados) es <code ngNonBindable>GET /api/v1/qd/events/connections</code> y la pestaña <strong>Conexiones</strong> de la página Eventos. Requiere <code ngNonBindable>events:admin</code>, igual que el <code ngNonBindable>/ws/clients</code> del plugin admin.</p>
 <h2 id="python">Ejemplo en Python</h2>
 <div class="code-block">
     <span class="code-label">python</span>
@@ -73,4 +73,4 @@ async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=
     await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
     print(await ws.recv())</code></pre>
 </div>
-<p class="note">Ejemplos de .NET: se añadirán cuando esté hecho ese port. Las rutas, las tramas y los límites son los mismos en los tres servidores; un archivo de pruebas compartido los comprueba.</p>
+<p class="note">Las rutas, las tramas y los límites son los mismos en los tres servidores; un archivo de pruebas compartido los comprueba.</p>

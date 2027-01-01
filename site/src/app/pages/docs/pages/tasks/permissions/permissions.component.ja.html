@@ -2,7 +2,7 @@
 <h1>権限とプロジェクトのロール</h1>
 <p>タスクのアクセス制御は 2 層です。アカウントがプラグインを使えるかどうかを決める 2 つの<strong>権限</strong>と、各プロジェクトで何ができるかを決める<strong>プロジェクトごとのロール</strong>です。サインインのないサーバーでは、すべての呼び出し元が、何でもできる信頼されたコードとして扱われます。</p>
 <h2 id="the-permissions">2 つの権限</h2>
-<p>プラグインは、サーバーの権限カタログに <strong>Tasks</strong> グループとして 2 つの権限を追加します（users プラグイン、または Console のユーザーページでグループに付与します）。</p>
+<p>プラグインは、サーバーの権限カタログに <strong>タスク</strong> グループとして 2 つの権限を追加します（users プラグイン、または Console のユーザーページでグループに付与します）。</p>
 <table>
     <thead>
         <tr><th>権限</th><th>できること</th></tr>
@@ -29,7 +29,7 @@
 <h3 id="role-and-member">応答の role と member</h3>
 <p>応答に含まれるプロジェクトにはすべて、<code ngNonBindable>role</code>（呼び出し元がそこでできること）と <code ngNonBindable>member</code>（アカウント、またはそのグループのいずれかがプロジェクトのメンバー一覧に含まれていれば <code ngNonBindable>true</code>）が付きます。ロールが一覧に由来しない場合、この 2 つは食い違います。<code ngNonBindable>tasks:admin</code> はどこでも管理者であり、<code ngNonBindable>tasks:use</code> を持つ人は非公開でないプロジェクトの閲覧者だからです。クライアントが「自分のプロジェクト」を知りたいときは、<code ngNonBindable>member: true</code> かつ <code ngNonBindable>role: 'admin'</code> を確認します。ターミナルの <code ngNonBindable>todo push</code> もそうしているため、プラグインの管理者であっても、他の人のプロジェクトが自分のものになることはありません。</p>
 <h2 id="private-projects">非公開プロジェクト</h2>
-<p>プロジェクトは<strong>非公開</strong>にすることができます（プロジェクトの設定で、初期値はオフ）。</p>
+<p>プロジェクトは<strong>非公開</strong>にすることができます（プロジェクトの設定で、既定はオフ）。</p>
 <ul>
     <li><strong>非公開でない</strong>プロジェクトは、<code ngNonBindable>tasks:use</code> を持つ全員が読めます（ロールは閲覧者）。書き込めるのはメンバーだけです。</li>
     <li><strong>非公開</strong>のプロジェクトを見られるのは、そのメンバー（人とグループ）と <code ngNonBindable>tasks:admin</code> だけで、それ以外の人には見えません。</li>
@@ -41,6 +41,6 @@
 <p>タスクの担当者やメンションの対象になる人は、そのプロジェクトを見られなければなりません。見られない人を指定すると 400 <code ngNonBindable>invalid_field</code> になります。<code ngNonBindable>GET /people?project=</code> は、指定できる人を返します。非公開でないプロジェクトでは、<code ngNonBindable>tasks:use</code> または <code ngNonBindable>tasks:admin</code> を持つ有効なアカウントすべて、非公開のプロジェクトでは、そのメンバー（ユーザーとグループ）と <code ngNonBindable>tasks:admin</code> を持つアカウントです。</p>
 <p>メンションは<strong>追加する時点で</strong>検査されます。すでにテキストにあるメンションは、その人が後でアクセス権を失っても有効のままです（ただし、それ以降その人には通知されません）。</p>
 <h2 id="flows-as-members">メンバーとしてのフロー</h2>
-<p>プロジェクトのメンバーには<strong>フロー</strong>も指定できます（メンバーの種類は <code ngNonBindable>flow</code>、対象はフローの id、ロールは <code ngNonBindable>viewer</code>、<code ngNonBindable>member</code>、<code ngNonBindable>admin</code> のいずれか）。フローがプロジェクトを見られるのは、メンバーになっているときだけで、非公開でないプロジェクトでも、フローには開放されて<em>いません</em>。フローには、付与された権限の中に <code ngNonBindable>tasks:use</code> も必要です。プロジェクトの管理者は、メンバー一覧でフローを追加・削除できます。追加するには、そのフローが存在し、追加する人が <code ngNonBindable>flows:read</code> を持っている必要があります。フローを削除すると、そのメンバーシップも削除されます。<code ngNonBindable>GET /people</code> がフローを返すことはありません。規則と、プロジェクトのメンバーであるフローを公開できる人については、<a routerLink="/docs/tasks/flows-and-tasks">Flows とタスク</a>を参照してください。</p>
+<p>プロジェクトのメンバーには<strong>フロー</strong>も指定できます（メンバーの種類は <code ngNonBindable>flow</code>、対象はフローの id、ロールは <code ngNonBindable>viewer</code>、<code ngNonBindable>member</code>、<code ngNonBindable>admin</code> のいずれか）。フローがプロジェクトを見られるのは、メンバーになっているときだけで、非公開でないプロジェクトでも、フローには開放されて<em>いません</em>。フローには、付与された権限の中に <code ngNonBindable>tasks:use</code> も必要です。プロジェクトの管理者は、メンバー一覧でフローを追加・削除できます。追加するには、そのフローが存在し、追加する人が <code ngNonBindable>flows:read</code> を持っている必要があります。フローを削除すると、そのメンバーシップも削除されます。<code ngNonBindable>GET /people</code> がフローを返すことはありません。規則と、プロジェクトのメンバーであるフローを公開できる人については、<a routerLink="/docs/tasks/flows-and-tasks">フローとタスク</a>を参照してください。</p>
 <h2 id="commands-without-a-person">人を介さずに実行されるコマンド</h2>
 <p>コマンドやツールは、ルートと同じサービスのメソッドを通るため、権限とロールもルートと同じです。.NET では、HTTP リクエストの外（ジョブやその他のバックグラウンド処理）で実行されるコマンドにはサインイン中のアカウントがなく、システムとして動作します。つまり、他のプラグインのコマンドと同様に、すべてのプロジェクトで管理者として扱われます。</p>

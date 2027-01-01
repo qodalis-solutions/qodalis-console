@@ -1,4 +1,4 @@
-<!-- source: f74d1cc553e616cd -->
+<!-- source: 37822c5d34ca2693 -->
 <h1>Flows aus Dateien und Code</h1>
 <p>Ein Flow muss nicht in der Console gebaut werden. Er kann in einer <strong>Datei</strong>, in einem <strong>Ordner</strong>, in einem <strong>Paket</strong> oder in deinem <strong>Code</strong> liegen, neben der App, die ihn braucht: in einem Pull Request geprüft, mit der App versioniert und auf jedem Server derselbe. Der Ort, aus dem die Flows kommen, ist eine <strong>Definitionsquelle</strong>. Eine Quelle gibt dem Plugin eine Menge von Flows; das Plugin hält die Flows des Servers gleich dieser Menge.</p>
 <p>Ein Flow, der einer Quelle gehört, hat <code ngNonBindable>origin: code</code>. Die Quelle besitzt ihn, daher zeigt die Console ihn <strong>schreibgeschützt</strong>: Bearbeiten, Veröffentlichen, Löschen oder Darüberimportieren ergibt 409 <code ngNonBindable>code_flow</code>. <em>Duplizieren</em> erzeugt eine bearbeitbare Kopie mit neuem Namen. Ausführen, Aktivieren und Deaktivieren funktionieren (siehe unten).</p>
@@ -34,8 +34,8 @@
     <tbody>
         <tr><td>Idee</td><td>Die Datei ist die Wahrheit.</td><td>Die Datei ist ein Ausgangspunkt.</td></tr>
         <tr><td>Ein neuer Flow</td><td>Wird angelegt, <strong>veröffentlicht und aktiviert</strong> (aktiviert, außer das Dokument sagt <code ngNonBindable>enabled: false</code>).</td><td>Wird einmal als normaler, bearbeitbarer Console-Flow importiert: als <strong>Entwurf</strong>, nur veröffentlicht und aktiviert, wenn das Dokument <code ngNonBindable>enabled: true</code> sagt.</td></tr>
-        <tr><td>Spätere Änderungen der Datei</td><td>Ein geänderter Flow (Titel, Beschreibung, Definition oder <code ngNonBindable>enabled</code>) wird als <strong>neue Version</strong> mit der Notiz <code ngNonBindable>from &lt;file&gt;</code> veröffentlicht. Ein unveränderter tut nichts. Ein laufender Lauf behält die Version, mit der er gestartet ist.</td><td>Werden ignoriert.</td></tr>
-        <tr><td>Ein Flow, den die Datei nicht mehr hat</td><td>Wird deaktiviert und als <strong>fehlend</strong> markiert. Seine Versionen und Läufe bleiben, und er kommt zurück, wenn die Datei zurückkommt.</td><td>Nichts: Er ist jetzt dein Flow. Ein per Seed angelegter Flow, den du gelöscht hast, wird <em>nicht</em> erneut angelegt (die Namen werden gemerkt).</td></tr>
+        <tr><td>Spätere Änderungen der Datei</td><td>Ein geänderter Flow (Titel, Beschreibung, Definition oder <code ngNonBindable>enabled</code>) wird als <strong>neue Version</strong> mit der Notiz <code ngNonBindable>from &lt;file&gt;</code> veröffentlicht. Ein unveränderter tut nichts. Eine laufende Ausführung behält die Version, mit der sie gestartet ist.</td><td>Werden ignoriert.</td></tr>
+        <tr><td>Ein Flow, den die Datei nicht mehr hat</td><td>Wird deaktiviert und als <strong>fehlend</strong> markiert. Seine Versionen und Ausführungen bleiben, und er kommt zurück, wenn die Datei zurückkommt.</td><td>Nichts: Er ist jetzt dein Flow. Ein per Seed angelegter Flow, den du gelöscht hast, wird <em>nicht</em> erneut angelegt (die Namen werden gemerkt).</td></tr>
         <tr><td>In der Console</td><td>Schreibgeschützt, mit einem Herkunfts-Badge.</td><td>Ein normaler Flow.</td></tr>
         <tr><td>Dafür gedacht</td><td>Flows, die Teil der App sind und auf jedem Server gleich sein müssen.</td><td>Start-Flows, die jeder Server danach ändern darf.</td></tr>
     </tbody>
@@ -64,7 +64,7 @@
     <tbody>
         <tr><td>Console</td><td>Die Schaltfläche <em>Quellen</em> auf der Seite „Flows“ listet jede Quelle mit Art, Modus, Anzahl der Flows, letztem Laden und Status auf, dazu eine Schaltfläche <em>Neu laden</em>.</td></tr>
         <tr><td>API</td><td><code ngNonBindable>GET /flows/sources</code> antwortet mit Zeilen aus <code ngNonBindable>&#123; id, title, kind, mode, flows, lastLoadedAt, error, reloadable &#125;</code>. <code ngNonBindable>POST /flows/sources/&#123;id&#125;/reload</code> antwortet mit der Zeile; 404 bei einer unbekannten Quelle, 409 <code ngNonBindable>not_reloadable</code> bei <code ngNonBindable>code</code>, 422 <code ngNonBindable>source_error</code> (mit der <code ngNonBindable>source</code>), wenn das Laden fehlschlägt; in dem Fall bleiben die bisherigen Flows.</td></tr>
-        <tr><td>Terminal</td><td><code ngNonBindable>flows sources</code> and <code ngNonBindable>flows sources reload &lt;id&gt;</code></td></tr>
+        <tr><td>Terminal</td><td><code ngNonBindable>flows sources</code> und <code ngNonBindable>flows sources reload &lt;id&gt;</code></td></tr>
         <tr><td>MCP</td><td><code ngNonBindable>flows_sources</code></td></tr>
     </tbody>
 </table>
@@ -105,7 +105,6 @@ new QdFlowsBuilder()
 </ul>
 <p>Derselbe Flow kann stattdessen eine Datei sein: Das ist das ganze Beispiel, das die Demo-Server aus einem Ordner lesen.</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
-<p class="docs-pending"><em>Python und .NET: werden gerade von der Node-Referenz portiert; die Snippets sind nach der Spezifikation geschrieben und noch nicht geprüft.</em></p>
 <div class="code-block">
     <span class="code-label">python Python</span>
     <pre ngNonBindable><code>builder.add_flow(hello_from_code)                  # a dict or YAML text

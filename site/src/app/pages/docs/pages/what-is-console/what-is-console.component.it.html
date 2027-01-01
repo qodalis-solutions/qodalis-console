@@ -4,7 +4,7 @@
 <p>
     La Console è una single-page app React, pubblicata come pacchetto npm
     <code>&#64;qodalis/console</code>. Non la esegui da sola: il plugin di amministrazione di ogni server Qodalis ne copia i file
-    e li serve accanto all'API del server, su <code>/qd/admin</code>. È tradotta in undici lingue e
+    e li serve accanto all’API del server, su <code>/qd/admin</code>. È tradotta in undici lingue e
     funziona con il tema chiaro o scuro, sia sul desktop sia sul telefono.
 </p>
 <figure class="guide-shot guide-shot--wide">
@@ -31,21 +31,21 @@
     <div class="part">
         <h3>Flussi e attività</h3>
         <p>Automazioni create in un builder visuale o in YAML, con esecuzioni che puoi tracciare ed eseguire in debug, e progetti con una bacheca.</p>
-        <p><a routerLink="/docs/flows/overview">Flows</a> · <a routerLink="/docs/tasks/overview">Attività</a></p>
+        <p><a routerLink="/docs/flows/overview">Flussi</a> · <a routerLink="/docs/tasks/overview">Attività</a></p>
     </div>
     <div class="part">
         <h3>Job</h3>
         <p>Job pianificati con le loro esecuzioni, statistiche e cronologia, e job definiti a runtime.</p>
-        <p><a routerLink="/docs/jobs/runtime">Jobs</a></p>
+        <p><a routerLink="/docs/jobs/runtime">Job</a></p>
     </div>
     <div class="part">
         <h3>Eventi e cache</h3>
-        <p>Il flusso di eventi in tempo reale, la consegna e i dead letter, e le cache del server.</p>
+        <p>Il flusso di eventi in tempo reale, la consegna e le dead letter, e le cache del server.</p>
         <p><a routerLink="/docs/events/how-it-works">Eventi</a> · <a routerLink="/docs/cache/overview">Cache</a></p>
     </div>
     <div class="part">
         <h3>Connessioni e dati</h3>
-        <p>Le connessioni che usa il tuo server e un data explorer per SQL, MongoDB, Redis e altre fonti.</p>
+        <p>Le connessioni che usa il tuo server e un esploratore dati per SQL, MongoDB, Redis e altre fonti.</p>
         <p><a routerLink="/docs/connections/overview">Connessioni</a></p>
     </div>
     <div class="part">
@@ -61,18 +61,18 @@
     <div class="part">
         <h3>Sistema</h3>
         <p>Lo stato di salute e la configurazione del server, i suoi log, plugin, terminale e file.</p>
-        <p><a routerLink="/docs/system/health">Stato di salute</a> · <a routerLink="/docs/console" fragment="pages">Tutte le pagine</a></p>
+        <p><a routerLink="/docs/system/health">Salute</a> · <a routerLink="/docs/console" fragment="pages">Tutte le pagine</a></p>
     </div>
     <div class="part">
-        <h3>Plugin store</h3>
-        <p>Installa pagine della Console e plugin del server dal Plugin store e guarda di cosa ha bisogno ciascuno.</p>
+        <h3>Store dei plugin</h3>
+        <p>Installa pagine della Console e plugin del server dallo store dei plugin e guarda di cosa ha bisogno ciascuno.</p>
         <p><a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a></p>
     </div>
 </div>
 
 <h2 id="how-it-fits">Come si inserisce</h2>
 <p>
-    Apri la Console in un browser e lei parla con l'API REST e con i WebSocket del server. Tutto gira sulle tue
+    Apri la Console in un browser che comunica con l’API REST e con i WebSocket del server. Tutto gira sulle tue
     macchine: on premise, nel tuo account cloud o in un container accanto alla tua applicazione.
 </p>
 <div class="diagram" role="img" aria-label="La Console gira nel browser e parla con un server Qodalis, i cui plugin forniscono le sue pagine">
@@ -90,7 +90,7 @@
     </div>
 </div>
 <p>
-    Qodalis CLI è l'altra metà: il terminale che puoi integrare nella tua web app, dove ogni funzione del server è anche un
+    Qodalis CLI è l’altra metà: il terminale che puoi integrare nella tua web app, dove ogni funzione del server è anche un
     comando. La Console ne ha perfino uno integrato, nella pagina Terminale. Vedi la
     <a href="https://cli.qodalis.com/docs/what-is-qodalis-cli" target="_blank" rel="noopener">documentazione di Qodalis CLI</a>.
 </p>
@@ -99,7 +99,7 @@
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/getting-started">
         <span class="next-step-icon" aria-hidden="true">&#9654;</span>
-        <span class="next-step-title">Per Iniziare</span>
+        <span class="next-step-title">Per iniziare</span>
     </a>
     <a class="next-step-card" routerLink="/docs/console">
         <span class="next-step-icon" aria-hidden="true">&#9638;</span>

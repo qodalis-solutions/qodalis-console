@@ -19,7 +19,7 @@
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>qdSendCached(req, res, &#123; etag: qdEtag(body), cacheControl: QdCacheControl.revalidate &#125;, () =&gt; res.json(data));</code></pre>
 </div>
-<p>Os arquivos estáticos da Console, as rotas de esquema de flows e jobs e a API pública de conteúdo os usam. Os arquivos em <code ngNonBindable>/qd/admin/assets/</code> (nomes com hash) e um módulo da Console pedido com seu hash <code ngNonBindable>?v=</code> são <code ngNonBindable>immutable</code>; o <code ngNonBindable>index.html</code> não fica em cache sem revalidação.</p>
+<p>Os arquivos estáticos da Console, as rotas de esquema de fluxos e jobs e a API pública de conteúdo os usam. Os arquivos em <code ngNonBindable>/qd/admin/assets/</code> (nomes com hash) e um módulo da Console pedido com seu hash <code ngNonBindable>?v=</code> são <code ngNonBindable>immutable</code>; o <code ngNonBindable>index.html</code> não fica em cache sem revalidação.</p>
 <h2 id="response">O cache de respostas</h2>
 <p><code ngNonBindable>qdResponseCache(&#123; cache, ttl, tags &#125;)</code> guarda a resposta inteira de uma rota <strong>GET</strong> ou HEAD e a serve de novo até ela expirar ou uma etiqueta ser excluída.</p>
 <div class="code-block">

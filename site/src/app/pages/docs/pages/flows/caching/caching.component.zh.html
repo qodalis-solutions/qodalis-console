@@ -26,7 +26,7 @@
             <rect x="410" y="190" width="370" height="104" rx="6" class="dg-box "/>
             <text x="595" y="214" text-anchor="middle"><tspan x="595" dy="0" class="dg-b">缓存未命中</tspan><tspan x="595" dy="19" class="dg-s">步骤运行并调用 API 或命令。</tspan><tspan x="595" dy="16" class="dg-s">成功的结果连同有效期和标签 flow:&lt;id&gt; 保存。</tspan><tspan x="595" dy="16" class="dg-s">不保存：失败、null、超过 256 KB、调试运行。</tspan></text>
             <rect x="0" y="322" width="780" height="62" rx="6" class="dg-box dg-ghost"/>
-            <text x="14" y="344" text-anchor="start"><tspan x="14" dy="0" class="dg-b">已保存的结果在以下情况被丢弃</tspan><tspan x="14" dy="17" class="dg-s">有效期结束  .  发布了新版本，或流程被禁用或删除（标签 flow:&lt;id&gt;）</tspan><tspan x="14" dy="16" class="dg-s">“使缓存失效”步骤指明了它  .  有人在“缓存”选项卡中清除了它</tspan></text>
+            <text x="14" y="344" text-anchor="start"><tspan x="14" dy="0" class="dg-b">已保存的结果在以下情况被丢弃</tspan><tspan x="14" dy="17" class="dg-s">有效期结束  .  发布了新版本，或流程被禁用或删除（标签 flow:&lt;id&gt;）</tspan><tspan x="14" dy="16" class="dg-s">“使缓存失效”步骤指明了它  .  有人在“缓存”标签页中清除了它</tspan></text>
         </svg>
     </div>
     <figcaption>命中时从不调用 API；未命中时才调用，之后使用相同键和请求的运行都会命中，直到条目被丢弃。</figcaption>
@@ -67,19 +67,19 @@
 <h3 id="key">条目键包含什么</h3>
 <p>条目键是 <code ngNonBindable>&lt;flowId&gt;:&lt;version&gt;:&lt;nodeId&gt;:&lt;HMAC&gt;</code>。前三部分说明结果属于哪里：流程、<strong>运行所执行的流程版本</strong>（草稿为 0）和步骤。最后一部分是对<strong>渲染后的键</strong>和步骤即将发出的<strong>请求</strong>摘要（在模板和密钥填入之后）做的带密钥哈希（HMAC-SHA-256）：对 <code ngNonBindable>action.http</code> 是方法、URL、请求头名称（小写、已排序）、请求头的值和请求体；对 <code ngNonBindable>action.command</code> 是命令、它的参数和它的输入。</p>
 <p>所以结果永远不会被另一个请求读到：不同的 URL、轮换过的密钥、编辑过的草稿、流程的另一个版本或另一个键，都会产生另一个条目。</p>
-<p>哈希带有密钥，是为了让任何人都无法针对它做猜测验证。哈希的密钥是<strong>一个随机值</strong>（32 字节），由 flows 插件在第一次需要时创建，保存在私有缓存命名空间 <code ngNonBindable>flows.steps-key</code> 中，永不过期。共用一个存储的多个副本使用同一个值；使用非共享存储的副本有自己的值和自己的条目。没有任何路由、命令或页面会显示它。它在每个进程中只读取一次；当这个条目丢失（存储被清空、条目被逐出）时，会生成一个新的，之前的结果不会再被命中，只会按各自的有效期过期。缓存选项卡中的<strong>全部清除</strong>就会这样做，对话框中也有说明。</p>
+<p>哈希带有密钥，是为了让任何人都无法针对它做猜测验证。哈希的密钥是<strong>一个随机值</strong>（32 字节），由 flows 插件在第一次需要时创建，保存在私有缓存命名空间 <code ngNonBindable>flows.steps-key</code> 中，永不过期。共用一个存储的多个副本使用同一个值；使用非共享存储的副本有自己的值和自己的条目。没有任何路由、命令或页面会显示它。它在每个进程中只读取一次；当这个条目丢失（存储被清空、条目被逐出）时，会生成一个新的，之前的结果不会再被命中，只会按各自的有效期过期。缓存标签页中的<strong>全部清除</strong>就会这样做，对话框中也有说明。</p>
 <h2 id="dropped">已保存的结果何时被丢弃</h2>
 <ul>
     <li>有效期结束。</li>
     <li>发布了流程的<strong>新版本</strong>，或流程被<strong>禁用</strong>或<strong>删除</strong>：插件会删除标签 <code ngNonBindable>flow:&lt;flowId&gt;</code>，在共用存储上，或通过<a routerLink="/docs/cache/one-mechanism" fragment="clears">通告</a>，每个副本都会丢弃它们。</li>
     <li>有<strong>使缓存失效</strong>步骤指明了标签或键（见下文）。</li>
-    <li>有人在“缓存”选项卡中，或用 <code ngNonBindable>cache clear</code>，清除了命名空间、标签或全部内容。</li>
+    <li>有人在“缓存”标签页中，或用 <code ngNonBindable>cache clear</code>，清除了命名空间、标签或全部内容。</li>
 </ul>
 <h2 id="run">在运行中：“来自缓存”</h2>
 <p>由缓存应答的步骤，输出中有 <code ngNonBindable>cached: true</code>，调试运行的追踪会写着“from cache”，运行页面会用<strong>来自缓存</strong>标记该步骤。这个标记需要两个条件同时满足：输出中有 <code ngNonBindable>cached: true</code> <em>并且</em>步骤上有 <code ngNonBindable>cache</code> 选项，所以仅仅输出 <code ngNonBindable>cached: true</code> 的步骤不会被标记。</p>
 <h2 id="privacy">隐私：保存了什么，谁能看到</h2>
 <ul>
-    <li><code ngNonBindable>flows.steps</code> 是一个<a routerLink="/docs/cache/one-mechanism" fragment="private">私有命名空间</a>。“缓存”选项卡、<code ngNonBindable>GET /cache/entry</code>、<code ngNonBindable>cache get</code> 和 MCP 会显示条目的键、大小、过期时间和标签，<strong>但从不显示结果</strong>（“不显示此值”）。</li>
+    <li><code ngNonBindable>flows.steps</code> 是一个<a routerLink="/docs/cache/one-mechanism" fragment="private">私有命名空间</a>。“缓存”标签页、<code ngNonBindable>GET /cache/entry</code>、<code ngNonBindable>cache get</code> 和 MCP 会显示条目的键、大小、过期时间和标签，<strong>但从不显示结果</strong>（“不显示此值”）。</li>
     <li>结果<strong>按步骤产生的原样</strong>保存。它不会被遮蔽，因为被遮蔽的值会破坏使用它的步骤。这包括 API 或命令返回的一切内容。</li>
     <li>使用 Redis 存储时，结果和任何缓存的应答一样，是<strong>静态保存在 Redis 中</strong>的。请把这个 Redis 放在只有你的服务器能访问的地方，并且不要缓存那些应答不得离开服务器自身内存或数据库的步骤。</li>
 </ul>

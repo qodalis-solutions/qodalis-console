@@ -17,7 +17,7 @@
         <tr><td>Installiert</td><td>Die auf dem Server installierten Server-Plugins, die Befehlsmodule sowie die aus dem Plugin-Store installierten Console- und Server-Plugins mit ihrem Status. Öffne ein Plugin, um seine Befehle, seine Console-Seiten und seine Einstellungen zu sehen und um seine Seite im linken Menü ein- oder auszublenden.</td></tr>
         <tr><td>Store</td><td>Der Plugin-Store unter <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>. Ein Schalter wählt <em>Console-Plugins</em> oder <em>Server-Plugins</em>; du kannst suchen, nach installiert oder nicht filtern und bei Server-Plugins nach Plattform.</td></tr>
         <tr><td>Updates</td><td>Die Version des Servers und die aus dem Store installierten Plugins, für die es eine neuere Version gibt, mit <strong>Jetzt prüfen</strong> und <strong>Alle aktualisieren</strong>. Der Server prüft alle 6 Stunden. Im Code des Servers hinzugefügte Plugins stehen mit dem Befehl da, mit dem du sie dort aktualisierst.</td></tr>
-        <tr><td>Abhängigkeiten</td><td>Ein Graph dessen, was jedes Plugin benötigt und was es benötigt, gefärbt nach Status (OK, Fehlt, Inkompatibel, Nicht geladen, Zyklus).</td></tr>
+        <tr><td>Abhängigkeiten</td><td>Ein Graph, der zeigt, was jedes Plugin voraussetzt und welche Plugins es voraussetzen, gefärbt nach Status (OK, Fehlt, Inkompatibel, Nicht geladen, Zyklus).</td></tr>
     </tbody>
 </table>
 
@@ -45,7 +45,7 @@
 <p>Ein Server-Plugin, das Einstellungen braucht, öffnet direkt nach der Installation einen Assistenten (seit 3.2). Die Schritte ergeben sich aus den Einstellungen, die das Plugin deklariert.</p>
 <ol>
     <li><strong>Verbindungen</strong>: Wähle die Verbindung, die jede Einstellung nutzt, oder lass den Standard ihrer Art.</li>
-    <li><strong>Geheimnisse</strong>: Tippe einen Wert ein oder wähle ein gespeichertes Secret. Werte kommen in den Secrets-Tresor und werden nie wieder angezeigt.</li>
+    <li><strong>Geheimnisse</strong>: Tippe einen Wert ein oder wähle ein gespeichertes Geheimnis. Werte kommen in den Tresor und werden nie wieder angezeigt.</li>
     <li><strong>Einstellungen</strong>: die übrigen Einstellungen; erweiterte stehen hinter <em>Erweiterte anzeigen</em>.</li>
     <li><strong>Berechtigungen</strong>: Wähle die Gruppen, die jede vom Plugin hinzugefügte Berechtigung erhalten.</li>
     <li><strong>Fertig</strong>: Der Schritt listet auf, was gesetzt wurde und was noch fehlt, und hat <strong>Server neu starten</strong>.</li>

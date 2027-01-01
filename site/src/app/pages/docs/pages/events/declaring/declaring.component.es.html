@@ -1,4 +1,4 @@
-<!-- source: 2657f5cd053aaca5 -->
+<!-- source: 3254f66be2675e0b -->
 <h1>Declarar eventos</h1>
 <p>Un plugin <strong>declara</strong> cada tipo de evento que publica. La declaración es lo único que decide quién recibe el evento y qué campos salen del servidor. Un tipo que nadie declaró es <strong>interno</strong>: el código del servidor lo oye, ningún socket lo recibe.</p>
 <h2 id="audience">Quién recibe un evento</h2>
@@ -71,4 +71,4 @@ QdEventDeclaration(
 )</code></pre>
 </div>
 <p>La lista <code ngNonBindable>events</code> del resultado de un plugin contiene las declaraciones; el host añade las suyas con <code ngNonBindable>plugin_services.get("events.catalog").add(source, entries)</code>.</p>
-<p class="note">Ejemplos de .NET: se añadirán cuando esté hecho ese port. La declaración tiene los mismos campos en los tres servidores.</p>
+<p class="note">La declaración tiene los mismos campos en los tres servidores.</p>

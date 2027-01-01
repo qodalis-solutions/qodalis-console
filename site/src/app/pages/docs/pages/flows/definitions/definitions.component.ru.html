@@ -1,8 +1,8 @@
 <!-- source: 085a0b1dbe1f5553 -->
-<h1>Определения flow</h1>
-<p>Одна модель для Console, API, YAML и кода. <strong>Flow</strong> — это запись (имя, название, описание, признак «включён» и источник), которая хранит <strong>черновик определения</strong>, который вы редактируете, и <strong>опубликованные версии</strong>, которые выполняются. <strong>Определение</strong> — это граф: триггер, шаги, связи между ними и настройки flow в целом. Сервер хранит его как JSON в одной канонической форме. <a routerLink="/docs/flows/yaml">YAML</a> — способ написать его вручную; он читается в ту же структуру и записывается из неё обратно.</p>
+<h1>Определения потоков</h1>
+<p>Одна модель для Console, API, YAML и кода. <strong>Поток</strong> — это запись (имя, название, описание, признак «включён» и источник), которая хранит <strong>черновик определения</strong>, который вы редактируете, и <strong>опубликованные версии</strong>, которые выполняются. <strong>Определение</strong> — это граф: триггер, шаги, связи между ними и настройки потока в целом. Сервер хранит его как JSON в одной канонической форме. <a routerLink="/docs/flows/yaml">YAML</a> — способ написать его вручную; он читается в ту же структуру и записывается из неё обратно.</p>
 <p>На этой странице разобраны части определения. О типах шагов и их настройках читайте в разделе <a routerLink="/docs/flows/steps">шаги</a>, о триггерах — в разделе <a routerLink="/docs/flows/triggers">триггеры</a>.</p>
-<h2 id="the-flow-record">Запись flow</h2>
+<h2 id="the-flow-record">Запись потока</h2>
 <table>
     <thead>
         <tr><th>Поле</th><th>Значение</th></tr>
@@ -10,14 +10,14 @@
     <tbody>
         <tr><td><code ngNonBindable>name</code></td><td>Идентификатор, уникальный. Строчные буквы, цифры и <code ngNonBindable>-</code>, первой идёт буква, не более 60 символов: <code ngNonBindable>^[a-z][a-z0-9-]&#123;0,59&#125;$</code>. Имя не должно совпадать ни с одним из <code ngNonBindable>steps</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>schema</code>, <code ngNonBindable>yaml</code>, <code ngNonBindable>import</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>actions</code>, <code ngNonBindable>tasks</code>, <code ngNonBindable>hooks</code> или <code ngNonBindable>validate</code>: это маршруты API. Везде, где API принимает id, можно передать имя.</td></tr>
         <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code></td><td>Показываются в списках. Не более 200 и 2000 символов. Они не входят в версии: если изменить только название, публиковать будет нечего.</td></tr>
-        <tr><td><code ngNonBindable>enabled</code></td><td>Запускают ли <em>автоматические</em> триггеры (событие, расписание, webhook) запуски. Чтобы включить flow, нужна опубликованная версия. Для ручного запуска включение не нужно.</td></tr>
-        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>ui</code> — flow, созданный в Console, через API или импортом; <code ngNonBindable>code</code> — flow, которым владеет файл, папка, пакет или код (только для чтения, см. <a routerLink="/docs/flows/files-and-code">файлы и код</a>).</td></tr>
+        <tr><td><code ngNonBindable>enabled</code></td><td>Запускают ли <em>автоматические</em> триггеры (событие, расписание, webhook) запуски. Чтобы включить поток, нужна опубликованная версия. Для ручного запуска включение не нужно.</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>ui</code> — поток, созданный в Console, через API или импортом; <code ngNonBindable>code</code> — поток, которым владеет файл, папка, пакет или код (только для чтения, см. <a routerLink="/docs/flows/files-and-code">файлы и код</a>).</td></tr>
         <tr><td><code ngNonBindable>draft</code>, <code ngNonBindable>draftRevision</code></td><td>Определение, которое вы редактируете, и счётчик, растущий при каждом сохранении (см. ниже «Черновик, версии и публикация»).</td></tr>
         <tr><td><code ngNonBindable>publishedVersion</code></td><td>Номер версии, которая выполняется, или пусто.</td></tr>
     </tbody>
 </table>
 <h2 id="the-shape">Структура определения</h2>
-<p>Хранимая форма (schema 1). Именно её API отдаёт и принимает в поле <code ngNonBindable>definition</code>, именно её содержит версия, и именно её вы передаёте коду, который строит flow из объекта:</p>
+<p>Хранимая форма (schema 1). Именно её API отдаёт и принимает в поле <code ngNonBindable>definition</code>, именно её содержит версия, и именно её вы передаёте коду, который строит поток из объекта:</p>
 <div class="code-block">
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123;
@@ -44,8 +44,8 @@
         <tr><td><code ngNonBindable>nodes</code></td><td>Триггер и шаги. У каждого узла есть <code ngNonBindable>id</code>, <code ngNonBindable>type</code> и <code ngNonBindable>config</code> (всегда присутствует, <code ngNonBindable>&#123;&#125;</code>, если пуст), а также, по желанию, отображаемое <code ngNonBindable>name</code>, <code ngNonBindable>position</code> на холсте, <code ngNonBindable>lane</code> и <code ngNonBindable>policy</code>.</td></tr>
         <tr><td><code ngNonBindable>edges</code></td><td>Связи (всегда присутствуют, <code ngNonBindable>[]</code>, если их нет): <code ngNonBindable>id</code>, <code ngNonBindable>from</code> (id узла), <code ngNonBindable>port</code> (порт этого узла), <code ngNonBindable>to</code> (id узла).</td></tr>
         <tr><td><code ngNonBindable>variables</code></td><td>Объект: начальное значение <code ngNonBindable>vars</code> в каждом запуске.</td></tr>
-        <tr><td><code ngNonBindable>permissions</code></td><td>Разрешения, с которыми выполняется flow.</td></tr>
-        <tr><td><code ngNonBindable>runners</code></td><td>Кто может запускать flow вручную.</td></tr>
+        <tr><td><code ngNonBindable>permissions</code></td><td>Разрешения, с которыми выполняется поток.</td></tr>
+        <tr><td><code ngNonBindable>runners</code></td><td>Кто может запускать поток вручную.</td></tr>
         <tr><td><code ngNonBindable>limits</code></td><td>Сколько запусков может идти одновременно и стоять в очереди.</td></tr>
     </tbody>
 </table>
@@ -53,7 +53,7 @@
 <h2 id="steps">Шаги</h2>
 <p><strong>Шаг</strong> — это узел, который не является триггером. Его <code ngNonBindable>type</code> называет то, что он делает (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>, <code ngNonBindable>human.task</code>, <code ngNonBindable>messaging.send</code>, ...), а <code ngNonBindable>config</code> хранит настройки этого типа. Текстовые настройки могут содержать <code ngNonBindable>&#123;&#123; expressions &#125;&#125;</code>, которые сервер подставляет, когда шаг выполняется. Список типов — это <strong>реестр</strong>, который пополняют плагины: Console строит палитру и формы из того, что сервер ответил (<code ngNonBindable>GET /steps</code>) в этот момент. См. <a routerLink="/docs/flows/steps">шаги</a>.</p>
 <ul>
-    <li><strong>Id узла.</strong> Уникален в пределах flow; строчные буквы, цифры и <code ngNonBindable>_</code>, первой идёт буква, не более 40 символов: <code ngNonBindable>^[a-z][a-z0-9_]&#123;0,39&#125;$</code>. Id триггера всегда <code ngNonBindable>trigger</code>, и ни один другой узел не может его использовать. В Console id узла можно менять, пока flow не сохранён в первый раз.</li>
+    <li><strong>Id узла.</strong> Уникален в пределах потока; строчные буквы, цифры и <code ngNonBindable>_</code>, первой идёт буква, не более 40 символов: <code ngNonBindable>^[a-z][a-z0-9_]&#123;0,39&#125;$</code>. Id триггера всегда <code ngNonBindable>trigger</code>, и ни один другой узел не может его использовать. В Console id узла можно менять, пока поток не сохранён в первый раз.</li>
     <li><strong>Имя.</strong> Необязательное отображаемое имя, не более 80 символов.</li>
     <li><strong>Дорожка (lane).</strong> Необязательный короткий текст (от 1 до 40 символов) с названием роли, которая выполняет шаг, например <em>Finance</em>. Console рисует узлы одной дорожки на одной полосе. На запуск дорожка не влияет.</li>
     <li><strong>Положение.</strong> Необязательное <code ngNonBindable>&#123; x, y &#125;</code>. Определение без положений конструктор раскладывает автоматически.</li>
@@ -66,7 +66,7 @@
     <li>Не более <strong>одного ребра на порт</strong>. Ни одно ребро не может входить в триггер. Ребро не может ссылаться на несуществующий узел или порт.</li>
     <li>Порт <strong>без ребра завершает запуск</strong> (запуск завершается, когда его последнему токену некуда идти).</li>
     <li>Через порт <code ngNonBindable>error</code> уходит упавший шаг, если его политика говорит <code ngNonBindable>branch</code>. См. ниже «Политика».</li>
-    <li><strong>Цикл</strong> (путь, который возвращается к уже пройденному шагу) допустим, только если проходит через ожидание, задачу, ожидание события или цикл. Цикл (loop) — единственный, которому ожидание не нужно. Иначе проверка сообщит <code ngNonBindable>cycle_without_wait</code>, потому что такой flow крутился бы вхолостую.</li>
+    <li><strong>Цикл</strong> (путь, который возвращается к уже пройденному шагу) допустим, только если проходит через ожидание, задачу, ожидание события или цикл. Цикл (loop) — единственный, которому ожидание не нужно. Иначе проверка сообщит <code ngNonBindable>cycle_without_wait</code>, потому что такой поток крутился бы вхолостую.</li>
 </ul>
 <p>В YAML связи не записывают списком: они определяются по <code ngNonBindable>next</code>, <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>cases</code> и <code ngNonBindable>on_error</code> и по порядку шагов. См. <a routerLink="/docs/flows/yaml">связи в YAML</a>.</p>
 <h2 id="policy">Политика: повторы, тайм-аут и ошибки</h2>
@@ -87,31 +87,31 @@
 <p>Если шаг упал и у него остались повторы, запуск ждёт и пробует его снова с тем же <em>ключом идемпотентности</em> (так шаг, который вызывает сервис, не сделает работу дважды). Пауза равна задержке <em>d</em> при <code ngNonBindable>fixed</code>, <em>d</em>, умноженной на номер попытки, при <code ngNonBindable>linear</code>, и <em>d</em>, умноженной на 2 в степени (номер попытки минус 1), при <code ngNonBindable>exponential</code>, но не более одного часа. Шаг с неверной конфигурацией (<code ngNonBindable>config_error</code>), без разрешения (<code ngNonBindable>permission_denied</code>) или с исчезнувшим плагином (<code ngNonBindable>step_unavailable</code>) никогда не повторяется. Когда повторы исчерпаны, решает <code ngNonBindable>onError</code>: <code ngNonBindable>fail</code> завершает запуск со статусом <code ngNonBindable>failed</code> и ошибкой шага, <code ngNonBindable>continue</code> идёт дальше через <code ngNonBindable>out</code>, а <code ngNonBindable>branch</code> — через <code ngNonBindable>error</code>. В ветви ошибки выражение <code ngNonBindable>run.error</code> содержит <code ngNonBindable>&#123; step, code, message &#125;</code> этого сбоя.</p>
 <h2 id="variables">Переменные</h2>
 <p><code ngNonBindable>variables</code> — это JSON-объект. Каждый запуск начинается с его копии под именем <code ngNonBindable>vars</code>; шаги меняют её (шаг <code ngNonBindable>set</code>, курсор цикла), а последующие шаги читают через <code ngNonBindable>&#123;&#123; vars.name &#125;&#125;</code>. Переменная локальна для запуска. См. <a routerLink="/docs/flows/expressions">выражения</a>.</p>
-<h2 id="permissions">Разрешения, которые перечисляет flow</h2>
-<p>Flow выполняется не от имени того, кто его запустил. Он работает как собственная учётная запись, <code ngNonBindable>flow:&lt;name&gt;</code>, у которой есть ровно те разрешения, что указаны в списке <code ngNonBindable>permissions</code> определения, и никаких других.</p>
+<h2 id="permissions">Разрешения, которые перечисляет поток</h2>
+<p>Поток выполняется не от имени того, кто его запустил. Он работает как собственная учётная запись, <code ngNonBindable>flow:&lt;name&gt;</code>, у которой есть ровно те разрешения, что указаны в списке <code ngNonBindable>permissions</code> определения, и никаких других.</p>
 <ul>
-    <li>Каждый <strong>тип шага</strong> объявляет нужные ему разрешения (<code ngNonBindable>http:request</code> для HTTP-вызова, <code ngNonBindable>messaging:send</code> для <code ngNonBindable>messaging.send</code>, <code ngNonBindable>jobs:manage</code> для <code ngNonBindable>jobs.trigger</code>, ...). Flow обязан их перечислить: если разрешение шага не покрыто, возникает проблема <code ngNonBindable>missing_permission</code> с перечнем всех недостающих разрешений.</li>
+    <li>Каждый <strong>тип шага</strong> объявляет нужные ему разрешения (<code ngNonBindable>http:request</code> для HTTP-вызова, <code ngNonBindable>messaging:send</code> для <code ngNonBindable>messaging.send</code>, <code ngNonBindable>jobs:manage</code> для <code ngNonBindable>jobs.trigger</code>, ...). Поток обязан их перечислить: если разрешение шага не покрыто, возникает проблема <code ngNonBindable>missing_permission</code> с перечнем всех недостающих разрешений.</li>
     <li>Шаг <strong>command</strong> тоже проверяется по списку: помимо <code ngNonBindable>commands:execute</code> нужны собственные разрешения самой команды (они известны при проверке, если в тексте команды нет <code ngNonBindable>&#123;&#123; &#125;&#125;</code>, и проверяются ещё раз при выполнении).</li>
     <li>Каждое имя должно быть в каталоге разрешений сервера, иначе возникает проблема <code ngNonBindable>unknown_permission</code>.</li>
-    <li><strong>Публикация защищена.</strong> Опубликовать (или импортировать с <code ngNonBindable>enabled: true</code>) можно только flow, все перечисленные разрешения которого есть <em>у вас</em>; иначе ответ 403 <code ngNonBindable>permission_escalation</code> назовёт те, которых вам не хватает. Нельзя дать flow больше полномочий, чем у вас самих. Flow из файла или кода — это собственная конфигурация хоста, и он не проверяется.</li>
+    <li><strong>Публикация защищена.</strong> Опубликовать (или импортировать с <code ngNonBindable>enabled: true</code>) можно только поток, все перечисленные разрешения которого есть <em>у вас</em>; иначе ответ 403 <code ngNonBindable>permission_escalation</code> назовёт те, которых вам не хватает. Нельзя дать поток больше полномочий, чем у вас самих. Поток из файла или кода — это собственная конфигурация хоста, и он не проверяется.</li>
 </ul>
-<p>О разрешениях <code ngNonBindable>flows:*</code> людей, работающих с flow, читайте в разделе <a routerLink="/docs/flows/permissions">разрешения</a>.</p>
+<p>О разрешениях <code ngNonBindable>flows:*</code> людей, работающих с потоком, читайте в разделе <a routerLink="/docs/flows/permissions">разрешения</a>.</p>
 <h2 id="runners">Кто может запускать</h2>
-<p><code ngNonBindable>runners</code> ограничивает, кто может запускать flow <em>вручную</em>: объект с <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> и/или <code ngNonBindable>permission</code>. Пусто — значит любой, у кого есть <code ngNonBindable>flows:run</code>; а <code ngNonBindable>flows:admin</code> может запускать всегда. Триггеры (события, расписания, webhook) не проверяются. Задания вида <code ngNonBindable>flow</code>, собственное действие и шаг <code ngNonBindable>run_flow</code> проверяются <em>при сохранении</em> (тот, кто сохраняет, должен иметь право запускать целевой flow), а не при выполнении. API возвращает для вызывающего <code ngNonBindable>canRun</code>, чтобы экран мог скрыть кнопку «Запустить».</p>
+<p><code ngNonBindable>runners</code> ограничивает, кто может запускать поток <em>вручную</em>: объект с <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> и/или <code ngNonBindable>permission</code>. Пусто — значит любой, у кого есть <code ngNonBindable>flows:run</code>; а <code ngNonBindable>flows:admin</code> может запускать всегда. Триггеры (события, расписания, webhook) не проверяются. Задания вида <code ngNonBindable>flow</code>, собственное действие и шаг <code ngNonBindable>run_flow</code> проверяются <em>при сохранении</em> (тот, кто сохраняет, должен иметь право запускать целевой поток), а не при выполнении. API возвращает для вызывающего <code ngNonBindable>canRun</code>, чтобы экран мог скрыть кнопку «Запустить».</p>
 <h2 id="limits">Лимиты</h2>
-<p><code ngNonBindable>limits</code> защищает сервер и сам flow от лавины запусков, например от события, которое срабатывает сто раз в секунду.</p>
+<p><code ngNonBindable>limits</code> защищает сервер и сам поток от лавины запусков, например от события, которое срабатывает сто раз в секунду.</p>
 <table>
     <thead>
         <tr><th>Ключ (YAML)</th><th>Значения</th><th>По умолчанию</th><th>Значение</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>maxConcurrentRuns</code> (<code ngNonBindable>max_concurrent_runs</code>)</td><td>от 1 до 100</td><td>10</td><td>Сколько запусков этого flow идёт одновременно.</td></tr>
+        <tr><td><code ngNonBindable>maxConcurrentRuns</code> (<code ngNonBindable>max_concurrent_runs</code>)</td><td>от 1 до 100</td><td>10</td><td>Сколько запусков этого потока идёт одновременно.</td></tr>
         <tr><td><code ngNonBindable>overlap</code></td><td><code ngNonBindable>queue</code>, <code ngNonBindable>skip</code></td><td><code ngNonBindable>queue</code></td><td>Что происходит с новым запуском, когда уже идёт <code ngNonBindable>maxConcurrentRuns</code> запусков. <code ngNonBindable>queue</code>: запуск ждёт своей очереди (<code ngNonBindable>queued</code>). <code ngNonBindable>skip</code>: запуск отбрасывается; на ручной запуск приходит ответ 409 <code ngNonBindable>flow_busy</code>.</td></tr>
-        <tr><td><code ngNonBindable>maxQueued</code> (<code ngNonBindable>max_queued</code>)</td><td>от 1 до 100000</td><td>1000</td><td>Если в очереди уже столько запусков этого flow, новый запуск отбрасывается (на ручной приходит ответ <code ngNonBindable>flow_busy</code>).</td></tr>
+        <tr><td><code ngNonBindable>maxQueued</code> (<code ngNonBindable>max_queued</code>)</td><td>от 1 до 100000</td><td>1000</td><td>Если в очереди уже столько запусков этого потока, новый запуск отбрасывается (на ручной приходит ответ <code ngNonBindable>flow_busy</code>).</td></tr>
     </tbody>
 </table>
-<p>Отброшенные запуски считаются по каждому flow и показываются в Console одним пунктом в разделе внимания (например, «big-orders dropped 1,240 starts in the last hour»), а не отдельной строкой журнала на каждый. В одном процессе счёт точный, а при нескольких экземплярах сервера приблизительный.</p>
-<p>У сервера есть и настройки, ограничивающие каждый flow: <code ngNonBindable>maxRunSeconds</code> (запуск, который был <em>активен</em> дольше этого времени, завершается как <code ngNonBindable>timed_out</code>; ожидание его не расходует), <code ngNonBindable>maxRunDays</code> (запуск старше этого срока, считая ожидания, завершается как <code ngNonBindable>timed_out</code>), <code ngNonBindable>maxRunSteps</code> и <code ngNonBindable>runRetentionDays</code>. См. <a routerLink="/docs/flows/runs">запуски</a>.</p>
+<p>Отброшенные запуски считаются по каждому потоку и показываются в Console одним пунктом в разделе внимания (например, «big-orders dropped 1,240 starts in the last hour»), а не отдельной строкой журнала на каждый. В одном процессе счёт точный, а при нескольких копиях сервера приблизительный.</p>
+<p>У сервера есть и настройки, ограничивающие каждый поток: <code ngNonBindable>maxRunSeconds</code> (запуск, который был <em>активен</em> дольше этого времени, завершается как <code ngNonBindable>timed_out</code>; ожидание его не расходует), <code ngNonBindable>maxRunDays</code> (запуск старше этого срока, считая ожидания, завершается как <code ngNonBindable>timed_out</code>), <code ngNonBindable>maxRunSteps</code> и <code ngNonBindable>runRetentionDays</code>. См. <a routerLink="/docs/flows/runs">запуски</a>.</p>
 <h2 id="size-limits">Ограничения размера</h2>
 <table>
     <thead>
@@ -134,7 +134,7 @@
     <li><strong>Версии закреплены.</strong> Запуск выполняет ту версию, с которой начался. Публикация никогда не меняет идущий запуск. <em>Вернуть в черновик</em> копирует старую версию в черновик (новая ревизия); затем вы публикуете её как новую версию.</li>
     <li><strong>Запуск черновика.</strong> Ручной запуск может использовать черновик (<code ngNonBindable>--draft</code>, <em>Запустить черновик</em>, <code ngNonBindable>"version": "draft"</code>), чтобы проверить изменение до публикации; нужно право <code ngNonBindable>flows:edit</code>. Запуск хранит копию черновика и записывается как версия 0.</li>
     <li><strong><code ngNonBindable>hasDraftChanges</code>.</strong> True, если канонический черновик отличается от опубликованного определения (или ничего не опубликовано).</li>
-    <li><strong>Включение и выключение.</strong> Это отдельно от публикации: опубликованный flow не запускается своими триггерами, пока не включён. Попытка включить неопубликованный flow даёт 400 <code ngNonBindable>not_published</code>.</li>
+    <li><strong>Включение и выключение.</strong> Это отдельно от публикации: опубликованный поток не запускается своими триггерами, пока не включён. Попытка включить неопубликованный поток даёт 400 <code ngNonBindable>not_published</code>.</li>
 </ul>
 <h2 id="validation">Проверка</h2>
 <p>Сервер проверяет определение, когда вы нажимаете «Проверить», публикуете, импортируете или отправляете YAML на проверку. <code ngNonBindable>POST /flows/&#123;id&#125;/validate</code>, <code ngNonBindable>flows validate &lt;name&gt;</code> и MCP-инструмент <code ngNonBindable>flows_validate</code> отвечают <code ngNonBindable>&#123; valid, issues &#125;</code>. <strong>Проблема</strong> (issue) выглядит так:</p>
@@ -143,7 +143,7 @@
     <pre ngNonBindable><code>&#123; "nodeId": "tell", "field": "policy.retries", "code": "invalid_field",
   "message": "policy.retries must be a whole number from 0 to 10", "severity": "error" &#125;</code></pre>
 </div>
-<p><code ngNonBindable>nodeId</code> или <code ngNonBindable>edgeId</code> указывают, где проблема; <code ngNonBindable>field</code> называет настройку с ошибкой (путь через точку ниже верхнего уровня, например <code ngNonBindable>values.text</code> или <code ngNonBindable>headers.Accept</code>, либо <code ngNonBindable>policy.retries</code>, <code ngNonBindable>policy.retryDelay</code>, <code ngNonBindable>policy.retryStrategy</code>, <code ngNonBindable>policy.timeout</code>, <code ngNonBindable>policy.onError</code>); у проблемы самого flow нет узла, а поле — <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code>, <code ngNonBindable>limits.maxConcurrentRuns</code>, <code ngNonBindable>limits.overlap</code> или <code ngNonBindable>limits.maxQueued</code>. Определение <strong>корректно</strong>, если в нём нет проблем уровня <code ngNonBindable>error</code>; <code ngNonBindable>warning</code> ничего не блокирует.</p>
+<p><code ngNonBindable>nodeId</code> или <code ngNonBindable>edgeId</code> указывают, где проблема; <code ngNonBindable>field</code> называет настройку с ошибкой (путь через точку ниже верхнего уровня, например <code ngNonBindable>values.text</code> или <code ngNonBindable>headers.Accept</code>, либо <code ngNonBindable>policy.retries</code>, <code ngNonBindable>policy.retryDelay</code>, <code ngNonBindable>policy.retryStrategy</code>, <code ngNonBindable>policy.timeout</code>, <code ngNonBindable>policy.onError</code>); у проблемы самого потока нет узла, а поле — <code ngNonBindable>permissions</code>, <code ngNonBindable>variables</code>, <code ngNonBindable>limits.maxConcurrentRuns</code>, <code ngNonBindable>limits.overlap</code> или <code ngNonBindable>limits.maxQueued</code>. Определение <strong>корректно</strong>, если в нём нет проблем уровня <code ngNonBindable>error</code>; <code ngNonBindable>warning</code> ничего не блокирует.</p>
 <table>
     <thead>
         <tr><th>Код</th><th>Уровень</th><th>Когда</th></tr>
@@ -162,7 +162,7 @@
         <tr><td><code ngNonBindable>no_error_branch</code></td><td>error</td><td><code ngNonBindable>onError</code> равен <code ngNonBindable>branch</code>, но из порта <code ngNonBindable>error</code> ничего не выходит.</td></tr>
         <tr><td><code ngNonBindable>cycle_without_wait</code></td><td>error</td><td>Цикл не проходит ни через ожидание, ни через задачу, ни через ожидание события, ни через цикл (сообщается один раз на группу, по её первому узлу).</td></tr>
         <tr><td><code ngNonBindable>unknown_permission</code></td><td>error</td><td>Запись в <code ngNonBindable>permissions</code> отсутствует в каталоге разрешений (одна проблема на каждое имя).</td></tr>
-        <tr><td><code ngNonBindable>missing_permission</code></td><td>error</td><td>Шагу нужно разрешение, которого нет в списке flow. Одна проблема на узел, с перечнем всех недостающих разрешений.</td></tr>
+        <tr><td><code ngNonBindable>missing_permission</code></td><td>error</td><td>Шагу нужно разрешение, которого нет в списке потока. Одна проблема на узел, с перечнем всех недостающих разрешений.</td></tr>
         <tr><td><code ngNonBindable>too_large</code></td><td>error</td><td>Превышен предел размера; больше ничего не проверяется.</td></tr>
         <tr><td><code ngNonBindable>unreachable</code></td><td>warning</td><td>От триггера до узла нет пути.</td></tr>
     </tbody>
@@ -170,7 +170,7 @@
 <p>Шаги некоторых типов добавляют собственные проверки, о которых сообщается под теми же кодами: исполнители и форма задачи, ручной триггер, у которого есть и <code ngNonBindable>params</code>, и <code ngNonBindable>inputSchema</code>, <code ngNonBindable>as</code> цикла, срок ожидания или задачи больше <code ngNonBindable>maxRunDays</code>. Если определение пришло из YAML, каждая ошибка показывается со строкой и столбцом. См. <a routerLink="/docs/flows/yaml">ошибки в YAML</a>.</p>
 <h2 id="where-to-go-next">Что читать дальше</h2>
 <ul>
-    <li><a routerLink="/docs/flows/yaml">Flow в YAML</a>: то же определение, написанное вручную.</li>
+    <li><a routerLink="/docs/flows/yaml">Потоки в YAML</a>: то же определение, написанное вручную.</li>
     <li><a routerLink="/docs/flows/steps">Шаги</a> и <a routerLink="/docs/flows/triggers">триггеры</a>: что записывается в <code ngNonBindable>config</code>.</li>
-    <li><a routerLink="/docs/flows/runs">Запуски</a>: что происходит после старта flow.</li>
+    <li><a routerLink="/docs/flows/runs">Запуски</a>: что происходит после старта потока.</li>
 </ul>

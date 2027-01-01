@@ -19,7 +19,7 @@
 </figure>
 
 <p>
-    Eine Veröffentlichung baut immer die <strong>ganze Website</strong> neu, sodass eine Änderung an einem Menü, einem Theme oder einem geteilten Text damit live geht.
+    Eine Veröffentlichung baut immer die <strong>ganze Website</strong> neu, sodass eine Änderung an einem Menü, einem Design oder einem geteilten Text damit live geht.
     Um nach einer solchen Änderung neu zu bauen, öffne <strong>Website veröffentlichen…</strong> ohne gewählte Seite und hake <em>Ganze Website neu bauen</em> an. Das Kästchen ist schon angehakt, wenn die Console <em>Die Live-Seiten sind veraltet: Die Website muss neu gebaut werden</em> meldet. Hat der Build Warnungen (ein Link auf eine Seite, die es nicht gibt, ein fehlendes Bild), listet der Dialog sie auf, und die Version behält sie.
 </p>
 <p>Um eine Seite von der Website zu nehmen, <strong>nimm ihre Veröffentlichung zurück</strong>: Das erzeugt eine neue Version ohne die Seite.</p>
@@ -54,7 +54,7 @@
 
 <h2 id="what-visitors-get">Was Besucher bekommen</h2>
 <ul>
-    <li>Seiten sind reines HTML. Die Seiten führen kein eigenes Skript aus: Der Server sendet eine Richtlinie, die Skripte und Inline-Stile verbietet, außer den kleinen eigenen Skripten der Engine für Formulare und das Einwilligungsbanner, den Skripten eines vertrauenswürdigen Themes, eines Blockpakets und den Skripten des Eigentümers (zum Beispiel Analytics), die du unter <em>Einstellungen</em>, <em>Skripte</em> mit <code ngNonBindable>site:scripts</code> hinzufügst. Das Skript eines nicht vertrauenswürdigen Themes läuft nur in einer Sandbox.</li>
+    <li>Seiten sind reines HTML. Die Seiten führen kein eigenes Skript aus: Der Server sendet eine Richtlinie, die Skripte und Inline-Stile verbietet, außer den kleinen eigenen Skripten der Engine für Formulare und das Einwilligungsbanner, den Skripten eines vertrauenswürdigen Designs, eines Blockpakets und den Skripten des Eigentümers (zum Beispiel Analytics), die du unter <em>Einstellungen</em>, <em>Skripte</em> mit <code ngNonBindable>site:scripts</code> hinzufügst. Das Skript eines nicht vertrauenswürdigen Designs läuft nur in einer Sandbox.</li>
     <li>Seiten werden 60 Sekunden zwischengespeichert (die Einstellung <code ngNonBindable>cacheSeconds</code>); Dateien unter <code ngNonBindable>/assets/</code> ein Jahr lang, und ihre Namen ändern sich, wenn sich ihr Inhalt ändert.</li>
     <li>Eine Adresse, die es nicht gibt, beantwortet die 404-Seite der Website. Eine Website an der Wurzel des Servers ohne Domain lässt solche Anfragen an den Rest des Servers weitergehen.</li>
 </ul>

@@ -1,5 +1,5 @@
 <!-- source: 95f3d0c3de9848d4 -->
-<h1>Les flows et le cache</h1>
+<h1>Les flux et le cache</h1>
 <p>Un flux qui s’exécute souvent peut finir par poser sans cesse la même question : la même API pour le même code, la même commande pour la même entrée. Une étape peut <strong>mettre son résultat en cache</strong>, si bien que l’exécution suivante avec la même clé saute l’appel. Le résultat est gardé dans le <a routerLink="/docs/cache/one-mechanism">cache</a> du serveur, donc avec plusieurs copies sur un magasin partagé chaque copie le voit, et une seconde étape, <strong>Invalider le cache</strong>, supprime des entrées à dessein.</p>
 <p class="note">Pareil sur les serveurs Node.js, Python et .NET. Rien n’est mis en cache quand le serveur n’a pas de service de cache (le plugin utilisé seul).</p>
 <h2 id="picture">Le schéma</h2>
@@ -32,7 +32,7 @@
     <figcaption>Un succès n’appelle jamais l’API ; un échec l’appelle, et l’exécution suivante avec la même clé et la même requête est un succès jusqu’à la suppression de l’entrée.</figcaption>
 </figure>
 <h2 id="option">L’option <code ngNonBindable>cache</code> d’une étape</h2>
-<p>Deux étapes la prennent : <a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a> et <a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a>. Dans le créateur, c’est le groupe <strong>Mettre le résultat en cache</strong> dans les réglages de l’étape, avec <strong>Clé</strong> et <strong>Durée de vie (secondes)</strong>.</p>
+<p>Deux étapes la prennent : <a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a> et <a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a>. Dans le éditeur, c’est le groupe <strong>Mettre le résultat en cache</strong> dans les réglages de l’étape, avec <strong>Clé</strong> et <strong>Durée de vie (secondes)</strong>.</p>
 <table>
     <thead>
         <tr><th>Réglage</th><th>YAML</th><th>Signification</th></tr>
@@ -42,7 +42,7 @@
         <tr><td><code ngNonBindable>cache.ttlSeconds</code></td><td><code ngNonBindable>ttl_seconds</code></td><td>Combien de temps vit un résultat stocké, de 1 à 86 400 secondes (un jour)</td></tr>
     </tbody>
 </table>
-<p>Sur <code ngNonBindable>action.http</code>, l’option ne vaut que pour la méthode <code ngNonBindable>GET</code> (écrite <code ngNonBindable>GET</code> ou omise) : une autre méthode est <code ngNonBindable>invalid_field</code> sur <code ngNonBindable>cache</code>, et le créateur dit « Seules les requêtes GET peuvent être mises en cache : retirez le réglage de cache ou utilisez GET. »</p>
+<p>Sur <code ngNonBindable>action.http</code>, l’option ne vaut que pour la méthode <code ngNonBindable>GET</code> (écrite <code ngNonBindable>GET</code> ou omise) : une autre méthode est <code ngNonBindable>invalid_field</code> sur <code ngNonBindable>cache</code>, et le éditeur dit « Seules les requêtes GET peuvent être mises en cache : retirez le réglage de cache ou utilisez GET. »</p>
 <div class="code-block">
     <span class="code-label">yaml</span>
     <pre ngNonBindable><code>steps:
@@ -107,6 +107,6 @@ steps:
 <h3 id="permission">La permission et le réglage</h3>
 <ul>
     <li><strong><code ngNonBindable>flows:cache</code></strong> (groupe Flows) : un flux peut supprimer des entrées de cache. Le flux la liste dans ses <code ngNonBindable>permissions</code> et <strong>la personne qui publie le flux doit la détenir</strong>, comme toute permission avec laquelle un flux s’exécute. Voir <a routerLink="/docs/flows/permissions">les autorisations</a>.</li>
-    <li><strong><code ngNonBindable>cacheNamespaces</code></strong>, un réglage du plugin flows (une liste, vide par défaut) : les espaces de noms, en plus de <code ngNonBindable>flows.steps</code>, que l’étape peut nommer. Avec la valeur par défaut, un flux ne peut vider que ce que flows a stocké. Un espace de noms qu’un plugin garde pour lui n’est pas à vider par les flux, sauf si vous le listez.</li>
+    <li><strong><code ngNonBindable>cacheNamespaces</code></strong>, un réglage du plugin flows (une liste, vide par défaut) : les espaces de noms, en plus de <code ngNonBindable>flows.steps</code>, que l’étape peut nommer. Avec la valeur par défaut, un flux ne peut vider que ce que flux a stocké. Un espace de noms qu’un plugin garde pour lui n’est pas à vider par les flux, sauf si vous le listez.</li>
 </ul>
 <p>Sans l’option de cache ni l’étape, le plugin flows ne touche jamais au cache. Les jetons de webhook, les définitions et l’index des déclencheurs ne sont pas mis en cache.</p>

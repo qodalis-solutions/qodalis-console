@@ -1,4 +1,4 @@
-<!-- source: 8d931936a1af0a1a -->
+<!-- source: 81c8795971738548 -->
 <h1>发件箱</h1>
 <p>有时你修改了数据，并要把这件事通知出去。如果修改已提交而通知丢了（进程在两者之间崩溃），其他部分就永远不会知道。如果先通知、修改随后失败，它们得知的就是一件没有发生的事。<strong>发件箱</strong>同时解决了这两个问题：你把事件和修改写在<strong>同一个事务</strong>里，之后由服务器发布它。</p>
 <h2 id="how">工作原理</h2>
@@ -32,4 +32,3 @@ async with connection.session() as db:
     await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
     await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
 </div>
-<p class="note">.NET 示例：该移植完成后补充。</p>

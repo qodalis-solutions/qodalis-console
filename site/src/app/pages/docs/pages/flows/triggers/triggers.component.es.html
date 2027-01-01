@@ -12,7 +12,7 @@
         <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>algo llama a la dirección propia del flujo</td></tr>
     </tbody>
 </table>
-<p>Un plugin puede añadir un tipo de disparador. El plugin de tareas añade <code ngNonBindable>trigger.task</code>: se crea, se mueve o se comenta una tarea. Consulta <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flows y tareas</a> y <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">los puntos de extensión</a> para añadir el tuyo.</p>
+<p>Un plugin puede añadir un tipo de disparador. El plugin de tareas añade <code ngNonBindable>trigger.task</code>: se crea, se mueve o se comenta una tarea. Consulta <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flujos y tareas</a> y <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">los puntos de extensión</a> para añadir el tuyo.</p>
 <p>Los nombres completos son <code ngNonBindable>trigger.manual</code>, <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.schedule</code> y <code ngNonBindable>trigger.webhook</code>; el lector de YAML acepta ambas formas y el escritor escribe la corta.</p>
 <h2 id="when-a-trigger-acts">Cuándo actúa un disparador</h2>
 <ul>
@@ -40,7 +40,7 @@
     <li>Console: el botón <strong>Ejecutar</strong> del flujo (solo aparece cuando puedes ejecutarlo: <code ngNonBindable>flows:run</code> y, si el flujo los tiene, sus <code ngNonBindable>runners</code>).</li>
     <li>Terminal: <code ngNonBindable>flows run &lt;name&gt; --input '&#123;"name":"Ana"&#125;' [--draft] [--wait]</code>.</li>
     <li>API: <code ngNonBindable>POST /api/v1/qd/flows/&#123;id&#125;/run</code> con <code ngNonBindable>&#123; "input": &#123; ... &#125; &#125;</code> (opcionalmente <code ngNonBindable>version</code>, un número o <code ngNonBindable>"draft"</code>); responde 202 <code ngNonBindable>&#123; "runId": ... &#125;</code>.</li>
-    <li>Un trabajo de tipo <code ngNonBindable>flow</code> o una acción propia de tipo <code ngNonBindable>flow</code>, y el paso <code ngNonBindable>run_flow</code>: inician el flujo con la misma comprobación de la entrada. Un flujo iniciado por <code ngNonBindable>run_flow</code> ve <code ngNonBindable>trigger.kind</code> igual a <code ngNonBindable>flow</code>.</li>
+    <li>Un trabajo de tipo <code ngNonBindable>flow</code> o una acción personalizada de tipo <code ngNonBindable>flow</code>, y el paso <code ngNonBindable>run_flow</code>: inician el flujo con la misma comprobación de la entrada. Un flujo iniciado por <code ngNonBindable>run_flow</code> ve <code ngNonBindable>trigger.kind</code> igual a <code ngNonBindable>flow</code>.</li>
 </ul>
 <h2 id="event">Evento</h2>
 <p>Se ejecuta cuando se publica un evento en el bus de eventos del servidor y su tipo coincide. Los eventos son lo que anuncian el servidor y sus plugins: <code ngNonBindable>job:failed</code>, <code ngNonBindable>job:completed</code>, <code ngNonBindable>user:created</code>, los eventos <code ngNonBindable>flow:*</code> de este plugin y cualquier evento que un flujo publique con el paso <code ngNonBindable>publish_event</code>. La Console y el terminal (<code ngNonBindable>events catalog</code>) listan los tipos que declara un servidor.</p>

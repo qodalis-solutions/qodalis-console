@@ -7,9 +7,9 @@
         <tr><th>ルート</th><th>権限</th><th>応答</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>GET /catalog?q&amp;source&amp;page&amp;size</code></td><td><code ngNonBindable>events:read</code></td><td>宣言の一覧。呼び出し元が対象者に含まれない型は、<code ngNonBindable>schema</code> と <code ngNonBindable>sample</code> なしで返ります</td></tr>
-        <tr><td><code ngNonBindable>POST /publish</code> <code ngNonBindable>&#123; type, data?, delaySeconds?, notBefore? &#125;</code></td><td><code ngNonBindable>events:publish</code></td><td><code ngNonBindable>201 &#123; id, type &#125;</code>. <code ngNonBindable>403 reserved_event_type</code>（ほかのプラグインが所有する型の場合）、<code ngNonBindable>400 invalid_data</code>、上限を超えた場合は <code ngNonBindable>400 invalid_event</code></td></tr>
-        <tr><td><code ngNonBindable>GET /types</code>, <code ngNonBindable>POST /types</code>, <code ngNonBindable>PUT /types/&#123;type&#125;</code>, <code ngNonBindable>DELETE /types/&#123;type&#125;</code></td><td>一覧表示は <code ngNonBindable>events:read</code>、変更は <code ngNonBindable>events:admin</code></td><td>カスタムの <code ngNonBindable>app:...</code> 型（最大 200 件）。設定ストアに保存されます</td></tr>
+        <tr><td><code ngNonBindable>GET /catalog?q&amp;source&amp;page&amp;size</code></td><td><code ngNonBindable>events:read</code></td><td>宣言の一覧。呼び出し元が対象者に含まれない種類は、<code ngNonBindable>schema</code> と <code ngNonBindable>sample</code> なしで返ります</td></tr>
+        <tr><td><code ngNonBindable>POST /publish</code> <code ngNonBindable>&#123; type, data?, delaySeconds?, notBefore? &#125;</code></td><td><code ngNonBindable>events:publish</code></td><td><code ngNonBindable>201 &#123; id, type &#125;</code>. <code ngNonBindable>403 reserved_event_type</code>（ほかのプラグインが所有する種類の場合）、<code ngNonBindable>400 invalid_data</code>、上限を超えた場合は <code ngNonBindable>400 invalid_event</code></td></tr>
+        <tr><td><code ngNonBindable>GET /types</code>, <code ngNonBindable>POST /types</code>, <code ngNonBindable>PUT /types/&#123;type&#125;</code>, <code ngNonBindable>DELETE /types/&#123;type&#125;</code></td><td>一覧表示は <code ngNonBindable>events:read</code>、変更は <code ngNonBindable>events:admin</code></td><td>カスタムの <code ngNonBindable>app:...</code> 種類（最大 200 件）。設定ストアに保存されます</td></tr>
         <tr><td><code ngNonBindable>GET /transport</code></td><td><code ngNonBindable>events:read</code></td><td><code ngNonBindable>&#123; name, durable, instanceId, groups &#125;</code></td></tr>
         <tr><td><code ngNonBindable>GET /history?type&amp;q&amp;correlationId</code></td><td><code ngNonBindable>events:read</code></td><td><strong>このコピー</strong>が見た直近 1,000 件のイベントを新しい順に返します。呼び出し元の対象者とスキーマの範囲に絞られます。<code ngNonBindable>events:admin</code> は、すべてのデータを含めてすべてを見られます</td></tr>
         <tr><td><code ngNonBindable>GET /connections</code></td><td><code ngNonBindable>events:admin</code></td><td>開いているソケット: プロトコル、ユーザー、アドレス、購読、送信、破棄</td></tr>
@@ -18,7 +18,7 @@
         <tr><td><code ngNonBindable>GET /scheduled</code>, <code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td>一覧表示は <code ngNonBindable>events:admin</code>、キャンセルは <code ngNonBindable>events:operate</code></td><td>待機中の遅延イベント。<a routerLink="/docs/events/queues" fragment="delay">遅延配信</a>をご覧ください</td></tr>
     </tbody>
 </table>
-<p><code ngNonBindable>POST /publish</code>、<code ngNonBindable>events publish</code>、<code ngNonBindable>publish_event</code> ステップで発行されたイベントは、発行元が <code ngNonBindable>manual</code> になり、常に<strong>サーバーの時刻</strong>が使われます。送信した <code ngNonBindable>data.timestamp</code> でイベントの時刻が変わることはありません。受信者は、宣言の対象者で決まります。</p>
+<p><code ngNonBindable>POST /publish</code>、<code ngNonBindable>events publish</code>、<code ngNonBindable>publish_event</code> ステップで発行されたイベントは、発行元が <code ngNonBindable>manual</code> になり、常に<strong>サーバーの時刻</strong>が使われます。送信した <code ngNonBindable>data.timestamp</code> でイベントの時刻が変わることはありません。対象者は、宣言の対象者で決まります。</p>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>curl -X POST https://server.example.com/api/v1/qd/events/publish \
@@ -31,13 +31,13 @@
         <tr><th>コマンド</th><th>権限</th><th>動作</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>events catalog [--q text] [--page n] [--size n] [--json]</code></td><td><code ngNonBindable>events:read</code></td><td>宣言された型を一覧表示します</td></tr>
+        <tr><td><code ngNonBindable>events catalog [--q text] [--page n] [--size n] [--json]</code></td><td><code ngNonBindable>events:read</code></td><td>宣言された種類を一覧表示します</td></tr>
         <tr><td><code ngNonBindable>events publish &lt;type&gt; [--data '&lt;json&gt;']</code></td><td><code ngNonBindable>events:publish</code></td><td>発行元 <code ngNonBindable>manual</code> で発行します（JSON は単一引用符で囲みます）</td></tr>
         <tr><td><code ngNonBindable>events list</code></td><td><code ngNonBindable>events:read</code></td><td>このコピーの履歴。<code ngNonBindable>--json</code> では対象者は出力されません</td></tr>
         <tr><td><code ngNonBindable>events tail [pattern...]</code></td><td><code ngNonBindable>events:read</code></td><td>イベントをライブで追跡します。<strong>開始した時点の</strong>呼び出し元の対象者が使われます</td></tr>
         <tr><td><code ngNonBindable>events transport</code></td><td><code ngNonBindable>events:read</code></td><td>トランスポートとそのグループ</td></tr>
         <tr><td><code ngNonBindable>events connections</code></td><td><code ngNonBindable>events:admin</code></td><td>開いているソケット</td></tr>
-        <tr><td><code ngNonBindable>events types [add|update|remove]</code></td><td><code ngNonBindable>events:read</code> / <code ngNonBindable>events:admin</code></td><td>カスタム型</td></tr>
+        <tr><td><code ngNonBindable>events types [add|update|remove]</code></td><td><code ngNonBindable>events:read</code> / <code ngNonBindable>events:admin</code></td><td>カスタムの種類</td></tr>
         <tr><td><code ngNonBindable>events dead-letters --group &lt;g&gt;</code></td><td><code ngNonBindable>events:admin</code></td><td>グループのデッドレター</td></tr>
         <tr><td><code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>デッドレターを戻します（<code ngNonBindable>--all</code>: 1 回の呼び出しで最大 500 件）</td></tr>
         <tr><td><code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code></td><td><code ngNonBindable>events:operate</code></td><td>デッドレターを削除します</td></tr>
@@ -45,7 +45,7 @@
     </tbody>
 </table>
 <h2 id="permissions">権限</h2>
-<p><code ngNonBindable>events:read</code>（カタログ、履歴、トランスポート、見てよいカスタム型）、<code ngNonBindable>events:publish</code>（<code ngNonBindable>publishable</code> な型の発行）、<code ngNonBindable>events:admin</code>（カスタム型、接続、デッドレター、スケジュール一覧、履歴のすべて）、<code ngNonBindable>events:operate</code>（デッドレターの再実行と破棄、一時停止、パージ、予約済みイベントのキャンセル。管理者だけが持ちます）。Console のページには <code ngNonBindable>events:read</code> が必要です。</p>
+<p><code ngNonBindable>events:read</code>（カタログ、履歴、トランスポート、見てよいカスタムの種類）、<code ngNonBindable>events:publish</code>（<code ngNonBindable>publishable</code> な種類の発行）、<code ngNonBindable>events:admin</code>（カスタムの種類、接続、デッドレター、スケジュール一覧、履歴のすべて）、<code ngNonBindable>events:operate</code>（デッドレターの再実行と破棄、一時停止、パージ、予約済みイベントのキャンセル。管理者だけが持ちます）。Console のページには <code ngNonBindable>events:read</code> が必要です。</p>
 <h2 id="mcp">MCP</h2>
 <p>MCP を有効にすると、上のコマンドはコマンドプロバイダー経由でツールになり、権限も同じです。</p>
 <p class="note">Python と .NET でも、ルート、コマンド、権限は同じです。共有のテストベクターのファイルが、通信フォーマットを確認します。</p>

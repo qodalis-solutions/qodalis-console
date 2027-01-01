@@ -1,6 +1,6 @@
-<!-- source: 010759e8f1e9b7bb -->
+<!-- source: 9afaa5633982ba17 -->
 <h1>权限</h1>
-<h2 id="the-permissions">Flows 的七个权限</h2>
+<h2 id="the-permissions">流程的七个权限</h2>
 <p>该插件向服务器的权限目录添加了七个权限，位于分组 <strong>Flows</strong> 中（在 users 插件或 Console 的“用户”页面把它们授予用户组）。没有登录功能的服务器会把每个调用者都当作可信代码，可以做任何事。</p>
 <table>
     <thead>
@@ -57,7 +57,7 @@
         <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>，类型 <code ngNonBindable>http</code></td><td><code ngNonBindable>http:request</code></td></tr>
         <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>，类型 <code ngNonBindable>flow</code></td><td><code ngNonBindable>flows:run</code></td></tr>
         <tr><td><code ngNonBindable>custom.&lt;name&gt;</code>，类型 <code ngNonBindable>command</code></td><td><code ngNonBindable>commands:execute</code> 以及命令自己的权限，两者都在步骤运行时检查（发布时不要求流程列出它们）</td></tr>
-        <tr><td><code ngNonBindable>set</code>, <code ngNonBindable>if</code>, <code ngNonBindable>switch</code>, <code ngNonBindable>wait</code>, <code ngNonBindable>wait_for_event</code>, <code ngNonBindable>loop</code>, <code ngNonBindable>check</code>, <code ngNonBindable>log</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>, <code ngNonBindable>fail</code>, <code ngNonBindable>task</code></td><td>无</td></tr>
+        <tr><td><code ngNonBindable>set</code>、<code ngNonBindable>if</code>、<code ngNonBindable>switch</code>、<code ngNonBindable>wait</code>、<code ngNonBindable>wait_for_event</code>、<code ngNonBindable>loop</code>、<code ngNonBindable>check</code>、<code ngNonBindable>log</code>、<code ngNonBindable>notify</code>、<code ngNonBindable>end</code>、<code ngNonBindable>fail</code>、<code ngNonBindable>task</code></td><td>无</td></tr>
     </tbody>
 </table>
 <p><code ngNonBindable>flows steps</code>（或 Console 的步骤面板）会显示你服务器上每个步骤的权限，包括插件添加的步骤。其他插件的步骤类型，例如 <code ngNonBindable>databases.query</code>，只有在安装了该插件时才会列出；见<a routerLink="/docs/flows/steps">步骤</a>。</p>
@@ -74,10 +74,10 @@
 </ul>
 <h2 id="who-may-start">谁可以手动启动流程：运行者</h2>
 <p>流程可以在定义中指定<strong>运行者</strong>（用户、用户组或一个权限）。没有运行者时，拥有 <code ngNonBindable>flows:run</code> 的任何人都可以启动它；有运行者时，只有匹配的人才可以，而同时持有 <code ngNonBindable>flows:run</code> 和 <code ngNonBindable>flows:admin</code> 的人始终可以。不匹配的人会得到 403 <code ngNonBindable>not_runner</code>。流程列表和流程本身会针对调用者返回 <code ngNonBindable>canRun</code>，所以 Console 可以隐藏“运行”按钮。</p>
-<p>运行者针对的是人。自动触发器（计划、事件、webhook）从不按它们检查。<strong>类型为 <code ngNonBindable>flow</code> 的作业、类型为 <code ngNonBindable>flow</code> 的自定义动作和 <code ngNonBindable>run_flow</code> 步骤<strong>在运行时同样不受检查，所以检查移到了它们被</strong>保存</strong>的时刻：保存作业或动作、或发布流程的人，必须被允许启动目标流程（写出的名称，而不是模板）。否则就是 403 <code ngNonBindable>permission_escalation</code>，<code ngNonBindable>details.flow</code> 会指出该流程（“you may not start the flow X, so you cannot save something that starts it”）。这样就避免了通过作业绕过运行者限制。</p>
-<p>插件可以在这些之上再加一道防护（见<a routerLink="/docs/flows/your-own-steps" fragment="guards">防护</a>）。tasks 插件就是这样：属于若干项目的流程，只有在这些项目中拥有相应角色的人才能发布、启用或以草稿运行它；私有项目中流程的运行，会向看不到该项目的人（包括 <code ngNonBindable>flows:admin</code>）隐藏数据。见<a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">Flows 与任务</a>。</p>
+<p>运行者针对的是人。自动触发器（计划、事件、webhook）从不按它们检查。<strong>类型为 <code ngNonBindable>flow</code> 的作业、类型为 <code ngNonBindable>flow</code> 的自定义动作和 <code ngNonBindable>run_flow</code> 步骤</strong>在运行时同样不受检查，所以检查移到了它们被<strong>保存</strong>的时刻：保存作业或动作、或发布流程的人，必须被允许启动目标流程（写出的名称，而不是模板）。否则就是 403 <code ngNonBindable>permission_escalation</code>，<code ngNonBindable>details.flow</code> 会指出该流程（“you may not start the flow X, so you cannot save something that starts it”）。这样就避免了通过作业绕过运行者限制。</p>
+<p>插件可以在这些之上再加一道防护（见<a routerLink="/docs/flows/your-own-steps" fragment="guards">防护</a>）。tasks 插件就是这样：属于若干项目的流程，只有在这些项目中拥有相应角色的人才能发布、启用或以草稿运行它；私有项目中流程的运行，会向看不到该项目的人（包括 <code ngNonBindable>flows:admin</code>）隐藏数据。见<a routerLink="/docs/tasks/flows-and-tasks" fragment="publishing">流程与任务</a>。</p>
 <h2 id="jobs-permissions">运行时定义的作业的权限</h2>
-<p>Flows 和运行时定义的作业是同一台服务器的两个功能，流程可以启动作业，作业也可以启动流程。作业的权限是：</p>
+<p>流程和运行时定义的作业是同一台服务器的两个功能，流程可以启动作业，作业也可以启动流程。作业的权限是：</p>
 <table>
     <thead>
         <tr><th>权限</th><th>允许</th></tr>
@@ -126,16 +126,16 @@
         <tr><th>事件</th><th>何时</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>flows.create</code>, <code ngNonBindable>flows.update</code>, <code ngNonBindable>flows.delete</code></td><td>创建或复制流程、保存草稿、删除流程（会记录 <code ngNonBindable>force</code>）</td></tr>
-        <tr><td><code ngNonBindable>flows.import</code>, <code ngNonBindable>flows.restore</code></td><td>导入 YAML、把某个版本恢复到草稿</td></tr>
-        <tr><td><code ngNonBindable>flows.publish</code>, <code ngNonBindable>flows.enable</code>, <code ngNonBindable>flows.disable</code></td><td>发布版本、启用或停用流程</td></tr>
+        <tr><td><code ngNonBindable>flows.create</code>、<code ngNonBindable>flows.update</code>、<code ngNonBindable>flows.delete</code></td><td>创建或复制流程、保存草稿、删除流程（会记录 <code ngNonBindable>force</code>）</td></tr>
+        <tr><td><code ngNonBindable>flows.import</code>、<code ngNonBindable>flows.restore</code></td><td>导入 YAML、把某个版本恢复到草稿</td></tr>
+        <tr><td><code ngNonBindable>flows.publish</code>、<code ngNonBindable>flows.enable</code>、<code ngNonBindable>flows.disable</code></td><td>发布版本、启用或停用流程</td></tr>
         <tr><td><code ngNonBindable>flows.run</code></td><td>手动（Console、API、终端或 MCP）或由另一个流程、作业或自定义动作启动运行；由触发器启动的运行不会逐一审计</td></tr>
-        <tr><td><code ngNonBindable>flows.run.cancel</code>, <code ngNonBindable>flows.run.retry</code></td><td>取消或重试运行</td></tr>
+        <tr><td><code ngNonBindable>flows.run.cancel</code>、<code ngNonBindable>flows.run.retry</code></td><td>取消或重试运行</td></tr>
         <tr><td><code ngNonBindable>flows.runs.prune</code></td><td>手动清理已结束的运行</td></tr>
         <tr><td><code ngNonBindable>flows.trigger.refused</code></td><td>事件触发器拒绝了一个事件，因为它来自过深的事件链（流程发布一个事件，启动另一个流程，该流程又发布……）；每个流程每分钟最多一条记录</td></tr>
         <tr><td><code ngNonBindable>flows.source.reload</code></td><td>手动重新加载定义来源</td></tr>
-        <tr><td><code ngNonBindable>flows.action.create</code>, <code ngNonBindable>.update</code>, <code ngNonBindable>.delete</code>, <code ngNonBindable>.test</code></td><td>自定义动作</td></tr>
-        <tr><td><code ngNonBindable>flows.task.claim</code>, <code ngNonBindable>.release</code>, <code ngNonBindable>.complete</code>, <code ngNonBindable>.reassign</code>, <code ngNonBindable>.cancel</code></td><td>任务</td></tr>
+        <tr><td><code ngNonBindable>flows.action.create</code>、<code ngNonBindable>.update</code>、<code ngNonBindable>.delete</code>、<code ngNonBindable>.test</code></td><td>自定义动作</td></tr>
+        <tr><td><code ngNonBindable>flows.task.claim</code>、<code ngNonBindable>.release</code>、<code ngNonBindable>.complete</code>、<code ngNonBindable>.reassign</code>、<code ngNonBindable>.cancel</code></td><td>任务</td></tr>
     </tbody>
 </table>
 <p>作业自己的更改会被审计为 <code ngNonBindable>jobs.definition.create</code>、<code ngNonBindable>update</code>、<code ngNonBindable>delete</code>、<code ngNonBindable>restore</code>、<code ngNonBindable>import</code> 和 <code ngNonBindable>test</code>。</p>

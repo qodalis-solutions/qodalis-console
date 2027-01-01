@@ -2,7 +2,7 @@
 <h1>{{ 'docs.getting-started.title' | translate }}</h1>
 <p>{{ 'docs.getting-started.intro' | translate }}</p>
 <p>
-    Questa pagina è per chi non ha mai aperto la Console. Ti porta da zero a una Console con l'accesso effettuato e una
+    Questa pagina è per chi non ha mai aperto la Console. Ti porta da zero a una Console con l’accesso effettuato e una
     pagina di plugin, e si chiude con cosa controllare quando qualcosa non funziona.
 </p>
 
@@ -18,7 +18,7 @@
 <h2 id="try-it">Provala con Docker</h2>
 <p>
     Il server Node ha una demo che include già la Console, il plugin users e molti altri plugin, così puoi dare
-    un'occhiata prima di modificare il tuo server. Si avvia dal repository del server: l'immagine pubblicata
+    un’occhiata prima di modificare il tuo server. Si avvia dal repository del server: l’immagine pubblicata
     <code>ghcr.io/qodalis-solutions/server-node</code> esegue il server standalone, che non ha la Console.
 </p>
 <ol>
@@ -104,7 +104,7 @@ result.mount_plugin(admin_plugin)
 </div>
 <p class="note">
     I pacchetti dei plugin Python non sono ancora su PyPI: ci sono solo <code ngNonBindable>qodalis-server</code> e <code ngNonBindable>qodalis-server-abstractions</code>, quindi il blocco Python installa i plugin da un clone di server-python.
-    La Console è servita dall'indirizzo del server stesso, quindi non servono impostazioni CORS. Ogni plugin che aggiungi
+    La Console è servita dall’indirizzo del server stesso, quindi non servono impostazioni CORS. Ogni plugin che aggiungi
     in seguito porta con sé la sua pagina.
 </p>
 
@@ -113,7 +113,7 @@ result.mount_plugin(admin_plugin)
     <li>Avvia il server e apri <code ngNonBindable>http://your-server/qd/admin</code>. Vedi un modulo di accesso.</li>
     <li>
         Accedi come <code ngNonBindable>root</code>. Se non hai impostato una password con
-        <code ngNonBindable>setDefaultAdminPassword</code> (Node), <code ngNonBindable>DefaultAdminPassword</code> (.NET) or
+        <code ngNonBindable>setDefaultAdminPassword</code> (Node), <code ngNonBindable>DefaultAdminPassword</code> (.NET) o
         <code ngNonBindable>set_default_admin_password</code> (Python), il server ne genera una e la mostra una sola volta al primo avvio (sullo standard error per Node e .NET, nel log per Python), e <code ngNonBindable>root</code> deve cambiarla al primo accesso.
     </li>
     <li>Se la Console chiede una nuova password, scegline una tua. Arrivi poi alla Panoramica.</li>
@@ -141,7 +141,7 @@ result.mount_plugin(admin_plugin)
 <h2 id="add-pages">Aggiungi la tua prima pagina di plugin</h2>
 <p>
     Una pagina arriva con il plugin del server che possiede la sua API. Aggiungi il plugin jobs e compare una pagina <strong>Job</strong>.
-    Non c'è nient'altro da installare: i file della pagina sono dentro il pacchetto del plugin.
+    Non c’è nient’altro da installare: i file della pagina sono dentro il pacchetto del plugin.
 </p>
 <ol>
     <li>
@@ -160,7 +160,7 @@ cli.mountPlugin(jobs);
 await jobs.scheduler.start();</code></pre>
         </div>
         Lo stesso codice per .NET e Python è nei README dei plugin jobs:
-        <a href="https://github.com/qodalis-solutions/server-dotnet/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">.NET</a> and
+        <a href="https://github.com/qodalis-solutions/server-dotnet/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">.NET</a> e
         <a href="https://github.com/qodalis-solutions/server-python/blob/main/plugins/jobs/README.md" target="_blank" rel="noopener">Python</a>.
     </li>
     <li>Riavvia il server e ricarica la Console. Vedi <strong>Job</strong> nella barra laterale, per gli account che hanno <code ngNonBindable>jobs:read</code>.</li>
@@ -169,7 +169,7 @@ await jobs.scheduler.start();</code></pre>
 <p>
     Lo stesso vale per ogni plugin. Il <a routerLink="/docs/console">giro guidato della Console</a> elenca le pagine e il plugin
     che ciascuna richiede. Per ottenere un plugin senza modificare il codice, usa la
-    <a routerLink="/docs/using/plugins">pagina Plugin e il Plugin store</a>.
+    <a routerLink="/docs/using/plugins">pagina Plugin e lo store dei plugin</a>.
 </p>
 
 <h2 id="troubleshooting">Quando qualcosa non funziona</h2>
@@ -181,17 +181,17 @@ await jobs.scheduler.start();</code></pre>
 </ul>
 <h3 id="password">Non riesci ad accedere come root</h3>
 <ul>
-    <li>Usa la password che hai impostato con <code ngNonBindable>setDefaultAdminPassword</code>. Se non ne hai impostata una, leggi l'output del primo avvio del server: la password generata è mostrata lì una sola volta (standard error per Node e .NET, il log per Python).</li>
+    <li>Usa la password che hai impostato con <code ngNonBindable>setDefaultAdminPassword</code>. Se non ne hai impostata una, leggi l’output del primo avvio del server: la password generata è mostrata lì una sola volta (standard error per Node e .NET, il log per Python).</li>
     <li>La demo Docker usa <code ngNonBindable>root</code> come password.</li>
-    <li>Dopo l'aggiornamento alla 3.1 le vecchie sessioni terminano: accedi di nuovo.</li>
+    <li>Dopo l’aggiornamento alla 3.1 le vecchie sessioni terminano: accedi di nuovo.</li>
 </ul>
 <h3 id="proxy">Funziona direttamente ma non dietro un proxy</h3>
 <ul>
     <li>La Console segue eventi e log tramite WebSocket sotto <code ngNonBindable>/ws/v1/qd</code>. Il proxy deve lasciar passare gli upgrade WebSocket su quel percorso.</li>
-    <li>La Console e l'API condividono un indirizzo, quindi tienile entrambe su un solo nome host dietro il proxy.</li>
-    <li>Un server senza accesso rifiuta un nome host che non conosce con <code ngNonBindable>403 host_not_allowed</code>: elenca il nome in <code ngNonBindable>QD_ALLOWED_HOSTS</code>. Una pagina servita da un'altra origine richiede <code ngNonBindable>QD_ALLOWED_ORIGINS</code>.</li>
+    <li>La Console e l’API condividono un indirizzo, quindi tienile entrambe su un solo nome host dietro il proxy.</li>
+    <li>Un server senza accesso rifiuta un nome host che non conosce con <code ngNonBindable>403 host_not_allowed</code>: elenca il nome in <code ngNonBindable>QD_ALLOWED_HOSTS</code>. Una pagina servita da un’altra origine richiede <code ngNonBindable>QD_ALLOWED_ORIGINS</code>.</li>
 </ul>
-<h3 id="missing-page">Una pagina che mi aspettavo non c'è nella barra laterale</h3>
+<h3 id="missing-page">Una pagina che mi aspettavo non c’è nella barra laterale</h3>
 <ul>
     <li>Il server non ha il plugin. Aggiungilo oppure installalo dalla pagina Plugin.</li>
     <li>Al tuo account manca il permesso della pagina. Chiedi a un amministratore di aggiungerlo a uno dei tuoi gruppi.</li>
@@ -209,7 +209,7 @@ await jobs.scheduler.start();</code></pre>
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Plugin e il Plugin store</span>
+        <span class="next-step-title">Plugin e lo store dei plugin</span>
     </a>
     <a class="next-step-card" routerLink="/docs/extensions">
         <span class="next-step-icon" aria-hidden="true">&#9998;</span>

@@ -1,4 +1,4 @@
-<!-- source: 51ba0ad2323c5097 -->
+<!-- source: 3266c9aeb88551cb -->
 <h1>Терминал и MCP</h1>
 <p>Отчётами занимается <strong>серверная команда</strong> <code ngNonBindable>reports</code>, которую регистрирует плагин. Она работает в веб-терминале любого клиента (на странице «Терминал» в Console, в веб-CLI, в мобильном приложении) и не требует пакета web-cli. Всё, что делает конструктор в Console, можно сделать командами, а те же инструменты по MCP доступны ИИ-клиентам.</p>
 <h2 id="reading">Чтение</h2>
@@ -13,7 +13,7 @@
         <tr><td><code ngNonBindable>reports export &lt;id&gt; --format &lt;f&gt; [--param ...] [--dataset &lt;id&gt;] [--block &lt;id&gt;]</code></td><td>отвечает подписанной ссылкой для скачивания файла; веб-терминал открывает её</td></tr>
         <tr><td><code ngNonBindable>reports runs &lt;id&gt;</code></td><td>история запусков</td></tr>
         <tr><td><code ngNonBindable>reports schedules &lt;id&gt;</code></td><td>расписания и их последний статус</td></tr>
-        <tr><td><code ngNonBindable>reports schedules run &lt;schedule-id&gt;</code> or <code ngNonBindable>reports schedule run &lt;report-id&gt; &lt;schedule-id&gt;</code></td><td>запускает расписание сейчас</td></tr>
+        <tr><td><code ngNonBindable>reports schedules run &lt;schedule-id&gt;</code> или <code ngNonBindable>reports schedule run &lt;report-id&gt; &lt;schedule-id&gt;</code></td><td>запускает расписание сейчас</td></tr>
     </tbody>
 </table>
 <p><code ngNonBindable>--param</code> можно повторять, а период дат принимает пресет или текст <code ngNonBindable>from..to</code>:</p>
@@ -26,15 +26,13 @@ reports export sales --format csv --dataset daily</code></pre>
 </div>
 <p>Для чтения нужно <code ngNonBindable>reports:read</code> (для <code ngNonBindable>run</code> и <code ngNonBindable>export</code> — <code ngNonBindable>reports:run</code>).</p>
 <h2 id="creating-a-report">Создание отчёта</h2>
-<p><code ngNonBindable>reports create</code> в веб-терминале — это <strong>мастер</strong>. Каждый шаг — вопрос с флагом того же имени, поэтому та же команда работает и без человека (в скриптах, джобах, MCP): обязательное значение, которое не передано и о котором нельзя спросить, даёт одну ошибку с названием флага. Подтверждения принимают <code ngNonBindable>--yes</code>. Любой выбор из известного списка — это <strong>выбор из списка</strong>, который предоставляет сервер (поставщики, источники, таблицы, столбцы, агрегаты, интервалы группировки, операторы, виды графиков, форматы, часовые пояса, каналы, права), а не свободный текст.</p>
+<p><code ngNonBindable>reports create</code> в веб-терминале — это <strong>мастер</strong>. Каждый шаг — вопрос с флагом того же имени, поэтому та же команда работает и без человека (в скриптах, заданиях, MCP): обязательное значение, которое не передано и о котором нельзя спросить, даёт одну ошибку с названием флага. Подтверждения принимают <code ngNonBindable>--yes</code>. Любой выбор из известного списка — это <strong>выбор из списка</strong>, который предоставляет сервер (поставщики, источники, таблицы, столбцы, агрегаты, интервалы группировки, операторы, виды графиков, форматы, часовые пояса, каналы, права), а не свободный текст.</p>
 <p>Мастер спрашивает по порядку:</p>
 <ol>
     <li><strong>Основное</strong>: id, заголовок, категория (существующая или новая), описание и требуемое право (выбор из каталога прав сервера; имя вне каталога — только через <code ngNonBindable>--required-permission</code>).</li>
     <li><strong>Параметры</strong>: добавьте сколько угодно (<code ngNonBindable>key</code>, тип, значение по умолчанию; варианты для <code ngNonBindable>enum</code> и <code ngNonBindable>multiEnum</code>).</li>
-    <li><strong>Наборы данных</strong>: добавьте один или несколько. Выберите поставщика, затем источник (сгруппированы по поставщикам), а затем то, что позволяет источник: - <strong>visual</strong>: выберите таблицу из схемы, столбцы, для каждого столбца — агрегат или интервал группировки, условия вида <code ngNonBindable>column op value</code> или <code ngNonBindable>column op &#64;param</code>, порядок и лимит; - <strong>query</strong>: одна строка или несколько строк, завершённых пустой строкой (или <code ngNonBindable>--query-file &lt;path&gt;</code> из файлового хранилища сервера); - для источника из кода ничего не нужно.</li>
-</ol>
-<p>   После каждого набора данных он показывает первые 10 строк (<code ngNonBindable>--no-preview</code> пропускает этот шаг).</p>
-<ol>
+    <li><strong>Наборы данных</strong>: добавьте один или несколько. Выберите поставщика, затем источник (сгруппированы по поставщикам), а затем то, что позволяет источник:<ul><li><strong>visual</strong>: выберите таблицу из схемы, столбцы, для каждого столбца — агрегат или интервал группировки, условия вида <code ngNonBindable>column op value</code> или <code ngNonBindable>column op &#64;param</code>, порядок и лимит.</li><li><strong>query</strong>: одна строка или несколько строк, завершённых пустой строкой (или <code ngNonBindable>--query-file &lt;path&gt;</code> из файлового хранилища сервера).</li><li>Для источника из кода ничего не нужно.</li></ul>
+<p>После каждого набора данных он показывает первые 10 строк (<code ngNonBindable>--no-preview</code> пропускает этот шаг).</p></li>
     <li><strong>Блоки</strong>: предлагаются по наборам данных (таблица для каждого, линейный или столбчатый график, если есть столбец с датой или категорией и число, показатель для единственного значения). Каждый можно принять, изменить, заменить или пропустить.</li>
     <li><strong>Итог</strong> и подтверждение, после чего мастер сохраняет отчёт и выводит id и <code ngNonBindable>reports run &lt;id&gt;</code>.</li>
 </ol>
@@ -159,7 +157,7 @@ reports schedules rm &lt;schedule-id&gt; --yes</code></pre>
 </table>
 <p>Инструменты записи <strong>не предлагаются в режиме только для чтения</strong> (опция сервера MCP read-only). Неудачный вызов возвращает результат-ошибку с сообщением (при ошибке в определении перед ним стоит <code ngNonBindable>path</code> поля) и структурированным содержимым <code ngNonBindable>&#123; error, code, path? &#125;</code>, чтобы модель могла исправить определение и повторить вызов.</p>
 <h3 id="an-ai-client-building-a-report">ИИ-клиент создаёт отчёт</h3>
-<p>Вы просите: «Сделай отчёт о неудачных запусках по джобам за последние 30 дней, с графиком». Клиент действует так:</p>
+<p>Вы просите: «Сделай отчёт о неудачных запусках по заданиям за последние 30 дней, с графиком». Клиент действует так:</p>
 <div class="code-block">
     <pre ngNonBindable><code>reports_providers                          -&gt; data-explorer, code
 reports_sources &#123; provider: "data-explorer" &#125;

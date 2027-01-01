@@ -1,4 +1,4 @@
-<!-- source: bcb912efef02d2e0 -->
+<!-- source: ba2c8e4d89861572 -->
 <h1>Adăugarea și folosirea unei conexiuni</h1>
 <p>Pagina aceasta este pentru cine administrează serverul. Adaugi o conexiune o singură dată în Consolă, apoi o alegi în setările pluginurilor care au nevoie de ea.</p>
 <h2 id="add">Adaugă o conexiune</h2>
@@ -14,14 +14,14 @@
 <p class="note">Folosește valori de probă cât timp încerci, de exemplu o bază de date <code ngNonBindable>app</code> pe <code ngNonBindable>db.example.com</code>, cu utilizatorul <code ngNonBindable>app</code>.</p>
 <h2 id="default">Conexiunea implicită</h2>
 <ul>
-    <li>Există <strong>o conexiune implicită pentru fiecare fel</strong> (una pentru <code ngNonBindable>sql</code>, una pentru <code ngNonBindable>redis</code> și așa mai departe), ținută în stocul de conexiuni.</li>
+    <li>Există <strong>o conexiune implicită pentru fiecare fel</strong> (una pentru <code ngNonBindable>sql</code>, una pentru <code ngNonBindable>redis</code> și așa mai departe), ținută în depozitul de conexiuni.</li>
     <li>Un fel nu are <strong>nicio conexiune implicită</strong> până nu există prima lui conexiune. Nimic nu se creează pe ascuns și nu există o bază de date încorporată.</li>
     <li>Dacă ștergi conexiunea implicită, <strong>cea mai veche</strong> dintre cele rămase de acel fel devine implicită; dacă nu mai rămâne niciuna, felul nu mai are conexiune implicită.</li>
     <li>O gazdă poate fixa în cod conexiunea implicită a unui fel. Consola spune atunci <strong>Implicita este stabilită în cod</strong>, în loc să ofere <em>Setează ca implicită</em>.</li>
     <li>Meniul rândului are <strong>Setează ca implicită</strong> pentru orice altă conexiune stocată.</li>
 </ul>
 <h2 id="pick">Alege o conexiune în setările unui plugin</h2>
-<p>Un plugin care are nevoie de o bază de date, de un cache sau de un broker are o setare care este o <strong>listă de conexiuni</strong> (în setările pluginului din Consolă sau în dialogul de instalare din Magazinul de pluginuri). Ea oferă, în această ordine:</p>
+<p>Un plugin care are nevoie de o bază de date, de un cache sau de un broker are o setare care este o <strong>listă de conexiuni</strong> (în setările pluginului din Consolă sau în dialogul de instalare din magazinul de pluginuri). Ea oferă, în această ordine:</p>
 <ul>
     <li><strong>Implicită (main)</strong>: setarea rămâne goală, iar pluginul folosește conexiunea implicită a felului său. Când felul nu are încă nicio conexiune, scrie <strong>Implicită: încă niciuna</strong>.</li>
     <li><strong>Niciuna</strong>, pentru un plugin care funcționează și fără conexiune. Ce înseamnă <em>Niciuna</em> este regula pluginului însuși, iar textul o spune, de exemplu <em>Niciuna (cache-ul rămâne în memorie)</em>.</li>

@@ -8,7 +8,7 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>queued</code></td><td>開始済みで、空きの枠（<a href="#concurrency">同時実行</a>を参照）とワーカーによる取得を待っている</td></tr>
-        <tr><td><code ngNonBindable>running</code></td><td>サーバーのインスタンスが処理を進めている</td></tr>
+        <tr><td><code ngNonBindable>running</code></td><td>サーバーのコピーが処理を進めている</td></tr>
         <tr><td><code ngNonBindable>waiting</code></td><td>保留中: 再試行の間隔、<code ngNonBindable>wait</code>、イベント、タスク、サブフローのいずれかを待っている</td></tr>
         <tr><td><code ngNonBindable>completed</code></td><td>終了。<code ngNonBindable>output</code> に結果が入る</td></tr>
         <tr><td><code ngNonBindable>failed</code></td><td>ステップが失敗して誰も処理しなかった、フローの制限を超えた、または <code ngNonBindable>fail</code> に到達した。理由は <code ngNonBindable>error</code> に入る</td></tr>
@@ -95,7 +95,7 @@
         <tr><td><code ngNonBindable>maxQueued</code></td><td>1000（1〜100000）</td><td><code ngNonBindable>queued</code> で待機できる実行の数。これを超える開始は拒否される</td></tr>
     </tbody>
 </table>
-<p>拒否された開始は、人には 409 <code ngNonBindable>flow_busy</code> として返ります。トリガーは黙って破棄し、フローの概要には、そのフローが過去 1 時間に開始を取りこぼしたという警告が表示されます。積み重なってはいけないスケジュールには、<code ngNonBindable>overlap: skip</code> を使います。サーバー全体の処理量を制限する設定が 2 つあります。<code ngNonBindable>maxParallelRuns</code>（既定 10、1〜100）は 1 つのサーバーインスタンスが同時に進める実行の数、<code ngNonBindable>workerIntervalMs</code>（既定 2000）は実行すべき実行を探す間隔です。</p>
+<p>拒否された開始は、人には 409 <code ngNonBindable>flow_busy</code> として返ります。トリガーは黙って破棄し、フローの概要には、そのフローが過去 1 時間に開始を取りこぼしたという警告が表示されます。積み重なってはいけないスケジュールには、<code ngNonBindable>overlap: skip</code> を使います。サーバー全体の処理量を制限する設定が 2 つあります。<code ngNonBindable>maxParallelRuns</code>（既定 10、1〜100）は 1 つのサーバーコピーが同時に進める実行の数、<code ngNonBindable>workerIntervalMs</code>（既定 2000）は実行すべき実行を探す間隔です。</p>
 <h2 id="waiting">待機と再開</h2>
 <p>いま終えられないステップは、実行を保留にします。実行は <code ngNonBindable>waiting</code> として保存され、どのサーバーもそれにかかりきりにならず、理由が終わるとワーカーが再開します。理由は 4 つあります。</p>
 <table>
@@ -105,14 +105,14 @@
     <tbody>
         <tr><td>時間</td><td><code ngNonBindable>wait</code>: <code ngNonBindable>duration</code> または <code ngNonBindable>until</code>（ISO 形式の時刻）。最大 30 日。過去の時刻ならすぐに続行します</td><td>その時刻になったとき。出力は <code ngNonBindable>&#123; resumedAt &#125;</code></td></tr>
         <tr><td>イベント</td><td><code ngNonBindable>wait_for_event</code>: <code ngNonBindable>event</code> の種類、<code ngNonBindable>match</code> と <code ngNonBindable>filter</code>、<code ngNonBindable>timeout</code>（最大 30 日）</td><td>最初に一致するイベントが届いたとき（<code ngNonBindable>&#123; event &#125;</code> とともに <code ngNonBindable>out</code> から出る）、またはタイムアウトを過ぎたとき（<code ngNonBindable>timeout</code> から出る）</td></tr>
-        <tr><td>人</td><td><code ngNonBindable>task</code>。<a routerLink="/docs/flows/people">人とタスク</a>を参照</td><td>誰かがタスクを完了したとき（決定に応じたポートから出る）、または期限が切れたとき（<code ngNonBindable>timeout</code>）</td></tr>
+        <tr><td>人</td><td><code ngNonBindable>task</code>。<a routerLink="/docs/flows/people">人とタスク</a>を参照</td><td>誰かがタスクを完了したとき（結果に応じたポートから出る）、または期限が切れたとき（<code ngNonBindable>timeout</code>）</td></tr>
         <tr><td>別のフロー</td><td><code ngNonBindable>wait</code>（既定）を使った <code ngNonBindable>run_flow</code></td><td>開始したフローが終わったとき。出力はそのフローの出力です。完了しなかった場合、ステップは <code ngNonBindable>subflow_failed</code> で失敗します。親が先に終わると、子はキャンセルされます</td></tr>
     </tbody>
 </table>
 <p>独自のステップも、<code ngNonBindable>&#123; wait: &#123; until &#125; &#125;</code> または <code ngNonBindable>&#123; wait: &#123; signal: true &#125; &#125;</code> の形の結果で、実行を保留にできます。<a routerLink="/docs/flows/your-own-steps">独自のステップ</a>を参照してください。<strong>シグナル</strong>は、タスクのステップ、サブフローのステップ、プラグインのコードが、自分を待っている実行を起こす仕組みです。結果には、ステップが出るポートの名前を指定します。シグナルは内部のもので、送るための API ルートはありません。ステップがまだ実行中のうちに届いたシグナル（実行が保留になる前にタスクへの回答、子の終了、イベントの到着があった場合）は、実行とともに保持され、保留になるときにステップへ渡されるので、2 つの順序は問題になりません。すでに終了した、キャンセルされた、またはそのステップをすでに過ぎた実行へのシグナルは無視されます。</p>
 <docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
 <p>このステップは、ジョブが再び完了するのを 10 分間待ちます。イベントが届くと、実行は <code ngNonBindable>next</code> から出ます。10 分が過ぎると <code ngNonBindable>on_timeout</code> から出ます。</p>
-<p>待機中の実行は再起動を乗り越えます。イベントは、起動時に待機中の行から作り直されるインデックスで照合されます。実行を進めている最中にサーバーが止まった場合、実行の取得権は 1 分後に切れ、別のインスタンス（または再起動した同じインスタンス）が引き継ぎます。実行されたものの結果が保存されなかったステップは、同じ冪等キーでもう一度実行されます。</p>
+<p>待機中の実行は再起動を乗り越えます。イベントは、起動時に待機中の行から作り直されるインデックスで照合されます。実行を進めている最中にサーバーが止まった場合、実行の取得権は 1 分後に切れ、別のコピー（または再起動した同じコピー）が引き継ぎます。実行されたものの結果が保存されなかったステップは、同じ冪等キーでもう一度実行されます。</p>
 <h2 id="from-cache">キャッシュから返されるステップ</h2>
 <p><code ngNonBindable>cache</code> オプションを持つステップは、実行せずに答えが返ることがあります。その場合、出力は保存されている値に <code ngNonBindable>cached: true</code> を加えたもので、実行のページではそのステップに<strong>キャッシュから</strong>と表示されます。ステップの結果が保存されるのは、成功したときだけです。<a routerLink="/docs/flows/caching">フローとキャッシュ</a>を参照してください。</p>
 <h2 id="how-long-runs-are-kept">実行の保存期間</h2>

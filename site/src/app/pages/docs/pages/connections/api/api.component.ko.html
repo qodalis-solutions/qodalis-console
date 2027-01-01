@@ -7,7 +7,7 @@
         <tr><th>라우트</th><th>권한</th><th>설명</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>GET /types</code></td><td><code ngNonBindable>connections:read</code></td><td>유형과 필드. <code ngNonBindable>testable</code>은 테스터가 설치되어 있다는 뜻입니다. 필드가 주소의 일부이면 <code ngNonBindable>endpoint: true</code>가 붙으며, 하나가 바뀌면 폼이 비밀 필드를 다시 요청합니다</td></tr>
+        <tr><td><code ngNonBindable>GET /types</code></td><td><code ngNonBindable>connections:read</code></td><td>유형과 필드. <code ngNonBindable>testable</code>은 테스터가 설치되어 있다는 뜻입니다. 필드가 주소의 일부이면 <code ngNonBindable>endpoint: true</code>가 붙으며, 하나가 바뀌면 양식이 비밀 필드를 다시 요청합니다</td></tr>
         <tr><td><code ngNonBindable>GET /</code></td><td><code ngNonBindable>connections:read</code></td><td>페이지로 나눈 <code ngNonBindable>&#123; items, total &#125;</code>(<code ngNonBindable>page</code>, <code ngNonBindable>size</code>, <code ngNonBindable>q</code>, <code ngNonBindable>kind</code>, <code ngNonBindable>type</code>). 각 항목에는 <code ngNonBindable>usedBy: &#123; total, settings, sources &#125;</code>가 들어 있습니다</td></tr>
         <tr><td><code ngNonBindable>GET /choices?kind=&amp;types=</code></td><td><code ngNonBindable>connections:read</code>, <code ngNonBindable>config:read</code>, <code ngNonBindable>data:admin</code></td><td>선택 상자용 이름: <code ngNonBindable>[&#123; name, type, kind, description?, isDefault, lastTest? &#125;]</code></td></tr>
         <tr><td><code ngNonBindable>GET /&#123;name&#125;</code></td><td><code ngNonBindable>connections:read</code></td><td>레코드, <code ngNonBindable>usedBy</code>, <code ngNonBindable>defaultInCode</code></td></tr>

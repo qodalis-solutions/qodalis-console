@@ -12,7 +12,7 @@
         <tr><td>웹훅</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>누군가 플로우 고유의 주소를 호출할 때</td></tr>
     </tbody>
 </table>
-<p>플러그인이 트리거 종류를 추가할 수 있습니다. tasks 플러그인은 <code ngNonBindable>trigger.task</code>를 추가합니다. 작업이 만들어지거나, 이동하거나, 댓글이 달릴 때 시작됩니다. <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flows와 작업</a>과, 직접 추가하는 방법인 <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">확장 지점</a>을 참고하세요.</p>
+<p>플러그인이 트리거 종류를 추가할 수 있습니다. tasks 플러그인은 <code ngNonBindable>trigger.task</code>를 추가합니다. 작업이 만들어지거나, 이동하거나, 댓글이 달릴 때 시작됩니다. <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">플로우와 작업</a>과, 직접 추가하는 방법인 <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">확장 지점</a>을 참고하세요.</p>
 <p>전체 이름은 <code ngNonBindable>trigger.manual</code>, <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.schedule</code>, <code ngNonBindable>trigger.webhook</code>입니다. YAML 리더는 두 형태를 모두 받고, 라이터는 짧은 형태로 씁니다.</p>
 <h2 id="when-a-trigger-acts">트리거가 동작하는 때</h2>
 <ul>
@@ -29,7 +29,7 @@
         <tr><th>설정</th><th>의미</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>params</code></td><td>실행할 때 요청하는 값의 목록입니다. <a routerLink="/docs/flows/parameters">매개변수</a>를 참고하세요. Console은 이 목록으로 실행 대화상자를 만듭니다.</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>실행할 때 요청하는 값의 목록입니다. <a routerLink="/docs/flows/parameters">매개변수</a>를 참고하세요. Console은 이 목록으로 실행 대화 상자를 만듭니다.</td></tr>
         <tr><td><code ngNonBindable>input_schema</code> (JSON에서는 <code ngNonBindable>inputSchema</code>)</td><td>입력을 검사하는 JSON Schema(작은 부분집합)입니다. 목록 대신 직접 만든 스키마를 쓰고 싶을 때 사용합니다. 트리거에는 <code ngNonBindable>params</code> 또는 <code ngNonBindable>input_schema</code> 중 하나만 쓸 수 있고, 둘 다 쓰면 플로우를 저장할 때 문제로 표시됩니다.</td></tr>
     </tbody>
 </table>

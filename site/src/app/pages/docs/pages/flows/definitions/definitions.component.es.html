@@ -1,5 +1,5 @@
 <!-- source: 085a0b1dbe1f5553 -->
-<h1>Definiciones de flows</h1>
+<h1>Definiciones de flujos</h1>
 <p>Un solo modelo para la Console, la API, YAML y el código. Un <strong>flujo</strong> es un registro (un nombre, un título, una descripción, si está activado y de dónde viene) que contiene una <strong>definición en borrador</strong> que editas y <strong>versiones publicadas</strong> que se ejecutan. La <strong>definición</strong> es el grafo: el disparador, los pasos, los cables entre ellos y los ajustes del flujo en conjunto. El servidor la guarda como JSON en una única forma canónica. <a routerLink="/docs/flows/yaml">YAML</a> es la manera de escribirla a mano; se lee con esta misma forma y se vuelve a escribir a partir de ella.</p>
 <p>Esta página explica las partes. Para los tipos de paso y sus ajustes, consulta los <a routerLink="/docs/flows/steps">pasos</a>; para los disparadores, <a routerLink="/docs/flows/triggers">disparadores</a>.</p>
 <h2 id="the-flow-record">El registro del flujo</h2>
@@ -97,7 +97,7 @@
 </ul>
 <p>Consulta los <a routerLink="/docs/flows/permissions">permisos</a> para ver los permisos <code ngNonBindable>flows:*</code> de las personas que usan los flujos.</p>
 <h2 id="runners">Ejecutores</h2>
-<p><code ngNonBindable>runners</code> limita quién puede iniciar el flujo <em>a mano</em>: un objeto con <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> y/o un <code ngNonBindable>permission</code>. Vacío significa cualquiera con <code ngNonBindable>flows:run</code>, y <code ngNonBindable>flows:admin</code> siempre puede iniciarlo. Los disparadores (eventos, programaciones, webhooks) no se comprueban. Un trabajo de tipo <code ngNonBindable>flow</code>, una acción propia y un paso <code ngNonBindable>run_flow</code> se comprueban <em>al guardarlos</em> (la persona que guarda debe poder iniciar el flujo de destino), no al ejecutarse. La API responde <code ngNonBindable>canRun</code> para quien la llama, de modo que una pantalla pueda ocultar el botón Ejecutar.</p>
+<p><code ngNonBindable>runners</code> limita quién puede iniciar el flujo <em>a mano</em>: un objeto con <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> y/o un <code ngNonBindable>permission</code>. Vacío significa cualquiera con <code ngNonBindable>flows:run</code>, y <code ngNonBindable>flows:admin</code> siempre puede iniciarlo. Los disparadores (eventos, programaciones, webhooks) no se comprueban. Un trabajo de tipo <code ngNonBindable>flow</code>, una acción personalizada y un paso <code ngNonBindable>run_flow</code> se comprueban <em>al guardarlos</em> (la persona que guarda debe poder iniciar el flujo de destino), no al ejecutarse. La API responde <code ngNonBindable>canRun</code> para quien la llama, de modo que una pantalla pueda ocultar el botón Ejecutar.</p>
 <h2 id="limits">Límites</h2>
 <p><code ngNonBindable>limits</code> protege el servidor y el flujo de una avalancha de inicios, por ejemplo un evento que se dispara cien veces por segundo.</p>
 <table>
@@ -170,7 +170,7 @@
 <p>Los pasos de algunos tipos añaden comprobaciones propias, que se informan con los mismos códigos: los participantes y el formulario de una tarea, un disparador manual que tiene a la vez <code ngNonBindable>params</code> e <code ngNonBindable>inputSchema</code>, el <code ngNonBindable>as</code> de un bucle, o el plazo de una espera o una tarea que supera <code ngNonBindable>maxRunDays</code>. Cuando una definición viene de YAML, cada error se muestra con su línea y su columna. Consulta los <a routerLink="/docs/flows/yaml">errores en YAML</a>.</p>
 <h2 id="where-to-go-next">Siguientes pasos</h2>
 <ul>
-    <li><a routerLink="/docs/flows/yaml">Flows como YAML</a>: la misma definición, escrita a mano.</li>
+    <li><a routerLink="/docs/flows/yaml">Flujos como YAML</a>: la misma definición, escrita a mano.</li>
     <li><a routerLink="/docs/flows/steps">Pasos</a> y <a routerLink="/docs/flows/triggers">disparadores</a>: qué va en <code ngNonBindable>config</code>.</li>
     <li><a routerLink="/docs/flows/runs">Ejecuciones</a>: qué ocurre después de que se inicia un flujo.</li>
 </ul>
