@@ -3,6 +3,16 @@
 This document records all notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 This project adheres to [Semantic Versioning](https://semver.org/). Each version has a `## <version>` section; when the version reaches `main`, its section becomes the GitHub release notes (`tools/release-notes.js`).
 
+## 3.6.1
+
+- **Different words in seven languages, after you update.** The interface text of the Console was reviewed by a native-level editor per language, and a few words people already know changed. **Jobs and Tasks** used one word in seven languages (Spanish, Korean, French, Portuguese, Chinese, Russian and Italian); each now has its own word, so a job and a task are no longer mixed up. **Portuguese** is Brazilian Portuguese throughout (the last European forms are gone). **Russian** says «Задание» for a job, and the dead letters carry the same name on both tabs of Events. **Spanish** dead letters are «Mensajes muertos» everywhere. **German** flows pages say "Flow", as the steps and statistics already did. **Portuguese** flow steps are «etapa»; **Italian** says «passo» for a step and «vault» for a vault; **Korean** uses one wording for the passphrase, the queue actions and the other terms; **French** job statuses agree with «job». If you use the Console in one of these languages, you will see different words on the Jobs, Tasks, Flows and Events pages.
+- **Jobs page.** The English labels are in sentence case.
+- **Menu.** The Reports page sits in the **Data** section of the menu; it was under Settings.
+- **Docs site (console.qodalis.com).** Every page is now also in the ten other languages (111 pages in each, after the plugin sections, the guides, Upgrading and the AI assistant pages), each read by a native-level editor who settled one word per term and used the Console's own labels; diagram labels fit their boxes in every language. The English pages are corrected: menu sections, notes about the Python and .NET ports that were out of date, a wrong .NET snippet, leftover Markdown markers and escaped links, headings that showed a stray `{#id}`, and corrupted characters in a quoted Console message. The Docker guide has its picture again. The site build needs a 10 GB heap, because the translated pages no longer fit in the default.
+- **Released together with the Qodalis CLI 3.6.1 packages and the servers 3.6.1.** Every Qodalis package keeps one version, so the Console, the kit, the modules and the portal move to 3.6.1 as well.
+- **Embedded terminal.** The terminal of the Console is the web CLI 3.6.1.
+- **Action needed:** none. No setting, API or data changes; only the words above differ after the update.
+
 ## 3.6.0
 
 - **Assistant panel and page, a better look.** Header with icon buttons and the full title, an empty state with starter questions, tool rows named by the tool with the arguments as a list, one approval card per waiting call (tool name and class, "Run anyway" for destructive calls, the reason on request), a working indicator, copy on answers, scrolling that follows the end only while you read it, a composer that grows with its text; the page is now **Assistant activity** with state badges. A panel opened by the person takes the focus under React StrictMode too, and Retry no longer moves it.
