@@ -41,6 +41,7 @@
     "@qodalis/console-kit": "3.7.0"
   },
   "qodalis": {
+    "consoleApi": 2,
     "serverPackages": {
       "node": "@qodalis/server-plugin-data-explorer",
       "python": "qodalis-server-plugin-data-explorer",
