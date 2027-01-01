@@ -67,6 +67,9 @@ function Panel({ onReserve }: { onReserve: (reserve: PanelReserve) => void }) {
           hideable: true,
           closable: false,
           resizable: true,
+          // Tabs (titles, order, the active one) come back after a reload, kept in this browser under `console`
+          persistTabs: true,
+          panelId: 'console',
           // The Console's light/dark scheme, followed live (a theme chosen with the CLI's `theme` command still wins)
           theme: scheme,
         }}

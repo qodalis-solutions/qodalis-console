@@ -1,7 +1,8 @@
 /** How the viewer left the panel (shown or hidden, collapsed, size, side), kept in this browser. */
 export const CLI_PANEL_STATE_KEY = 'qd_admin_cli_panel_state';
 
-export type CliPanelSide = 'bottom' | 'top' | 'left' | 'right';
+/** `floating` is a free window (3.7): it covers the page and takes no room from it. */
+export type CliPanelSide = 'bottom' | 'top' | 'left' | 'right' | 'floating';
 
 export interface CliPanelState {
   /** The first visit leaves the panel hidden: only its small tab shows. */
@@ -14,7 +15,7 @@ export interface CliPanelState {
 
 export const DEFAULT_CLI_PANEL_STATE: CliPanelState = { hidden: true, collapsed: false, height: 360, width: 480, position: 'bottom' };
 
-const SIDES: readonly CliPanelSide[] = ['bottom', 'top', 'left', 'right'];
+const SIDES: readonly CliPanelSide[] = ['bottom', 'top', 'left', 'right', 'floating'];
 const size = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback);
 
 /** The saved state; anything missing or malformed (and blocked storage) falls back to the defaults. */
@@ -48,12 +49,13 @@ export function saveCliPanelState(change: Partial<CliPanelState>): void {
 export const CLI_PANEL_HEADER_PX = 48;
 
 export interface PanelReserve {
-  side: CliPanelSide;
+  side: Exclude<CliPanelSide, 'floating'>;
   px: number;
 }
 
 /** The room a panel in `state` takes from the page (nothing while only its tab shows). */
 export function panelReserve(state: CliPanelState): PanelReserve {
+  if (state.position === 'floating') return { side: 'bottom', px: 0 };
   const horizontal = state.position === 'left' || state.position === 'right';
   const px = state.hidden ? 0 : state.collapsed ? CLI_PANEL_HEADER_PX : horizontal ? state.width : state.height;
   return { side: state.position, px };
