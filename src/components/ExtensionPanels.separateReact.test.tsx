@@ -13,7 +13,7 @@ import { ExtensionsProvider } from '../context/ExtensionsContext';
 import { I18nProvider } from '../i18n';
 import { setToken } from '../api/client';
 
-/** The fixture module built the way every module is (modules/vite.module.ts): one file with its own React, react-dom and kit. */
+/** The fixture module built the old way (Console API 1, see the fixture config): one file with its own React, react-dom and kit. */
 async function builtModule(): Promise<NonNullable<typeof loaded>> {
   // Inside the project: the test runner loads files only from there
   const cache = resolve('node_modules/.cache');
