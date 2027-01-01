@@ -12,7 +12,7 @@
     "screenshots": "node tools/screenshots.mjs",
     "check-i18n": "node tools/check-i18n.mjs",
     "prebuild": "node tools/check-i18n.mjs && node tools/build-page-translations.mjs && node tools/build-search-index.mjs && node tools/build-flows-examples.js",
-    "build": "ng build --configuration production && node scripts/generate-static-routes.mjs dist --site=https://console.qodalis.com"
+    "build": "node --max-old-space-size=10240 node_modules/@angular/cli/bin/ng.js build --configuration production && node scripts/generate-static-routes.mjs dist --site=https://console.qodalis.com"
   },
   "dependencies": {
     "@angular/animations": "^22.3.4",
