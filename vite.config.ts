@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { cspPlugin } from './csp';
+import { messagesPlugin } from './tools/vite-messages';
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
@@ -11,7 +12,7 @@ const proxyTarget = process.env.VITE_PROXY_TARGET || 'http://localhost:8047';
 
 export default defineConfig({
   // The Content-Security-Policy of the built index.html (csp.ts; not in dev, where Vite needs inline scripts and HMR)
-  plugins: [react(), cspPlugin()],
+  plugins: [react(), cspPlugin(), messagesPlugin()],
   // Given to extensions (context.dashboardVersion)
   define: { __CONSOLE_VERSION__: JSON.stringify(version), __QD_KIT_VERSION__: JSON.stringify(version) },
   resolve: {
