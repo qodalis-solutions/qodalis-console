@@ -15,7 +15,7 @@ import type { Plugin } from 'vite';
  * export default defineConfig({ plugins: [react(), qodalisConsoleRuntime({ ids: ['weather'] })], ... });
  * ```
  *
- * The module needs a Console at least as new as the kit it was built with, and a Console with the runtime (3.7.0): on
+ * The module needs a Console at least as new as the kit it was built with, and a Console with the runtime (3.8.0): on
  * an older one it says so, on the page, instead of failing in a way nobody can read.
  */
 
@@ -100,7 +100,7 @@ const runtime = globalThis[Symbol.for('qodalis.console.runtime')];
 const builtWith = ${JSON.stringify(builtWith)};
 const parts = (v) => String(v).split(/[-+]/)[0].split('.').map((p) => Number.parseInt(p, 10) || 0);
 const older = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d !== 0) return d < 0; } return false; };
-if (!runtime || typeof runtime.api !== 'number' || runtime.api < 2) throw new Error('This page needs Qodalis Console 3.7.0 or newer.');
+if (!runtime || typeof runtime.api !== 'number' || runtime.api < 2) throw new Error('This page needs Qodalis Console 3.8.0 or newer.');
 if (older(runtime.kitVersion, builtWith)) throw new Error('This page needs Qodalis Console ' + builtWith + ' or newer (this one is ' + runtime.kitVersion + ').');
 export const modules = runtime.modules;
 `;

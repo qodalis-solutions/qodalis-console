@@ -41,7 +41,7 @@ export function provideConsoleRuntime(modules: Record<RuntimeSpecifier, Record<s
     return true;
 }
 
-/** The runtime the Console provides, if any (a Console before 3.7.0 gives none; a module opened outside a Console has none). */
+/** The runtime the Console provides, if any (a Console before 3.8.0 gives none; a module opened outside a Console has none). */
 export function consoleRuntime(): ConsoleRuntime | undefined {
     return (globalThis as Record<symbol, unknown>)[KEY] as ConsoleRuntime | undefined;
 }
@@ -63,12 +63,12 @@ export function isOlderVersion(a: string, b: string): boolean {
 
 /**
  * What a module built for the runtime says when the Console cannot serve it, or `null` when it can: no runtime or an
- * `api` below 2 (a Console before 3.7.0), or a Console older than the kit the module was built with. It is shown to
+ * `api` below 2 (a Console before 3.8.0), or a Console older than the kit the module was built with. It is shown to
  * the person as it is (not translated).
  */
 export function needsRuntimeMessage(builtWith: string, runtime: ConsoleRuntime | null | undefined = consoleRuntime()): string | null {
     if (!runtime || typeof runtime.api !== 'number' || runtime.api < CONSOLE_RUNTIME_API) {
-        return 'This page needs Qodalis Console 3.7.0 or newer.';
+        return 'This page needs Qodalis Console 3.8.0 or newer.';
     }
     if (isOlderVersion(runtime.kitVersion, builtWith)) {
         return `This page needs Qodalis Console ${builtWith} or newer (this one is ${runtime.kitVersion}).`;

@@ -620,7 +620,7 @@ holds the classes the kit's components use, for pages that do not run Tailwind.
 
 ## Build
 
-A module is built for the Console's **shared runtime** (Console API 2, Console 3.7.0): the Console provides React, React
+A module is built for the Console's **shared runtime** (Console API 2, Console 3.8.0): the Console provides React, React
 DOM and this kit once, and every module it loads uses them, so `dist/extension.js` holds only your own code and your own
 libraries (the weather page is 28 kB instead of 257 kB).
 
@@ -648,8 +648,8 @@ are not React or the kit stay in your bundle. Set `"qodalis": { "consoleApi": 2 
 this way, so a server or the plugin store only offers it to a Console that has the runtime.
 
 **Compatibility.** A module needs a Console **at least as new as the kit it was built with** (the kit's API may have
-grown since the Console's copy): on an older Console, or on one before the runtime (before 3.7.0), the page says *"This
-page needs Qodalis Console 3.7.0 or newer."* or *"This page needs Qodalis Console X or newer (this one is Y)."* instead
+grown since the Console's copy): on an older Console, or on one before the runtime (before 3.8.0), the page says *"This
+page needs Qodalis Console 3.8.0 or newer."* or *"This page needs Qodalis Console X or newer (this one is Y)."* instead
 of failing in a way nobody can read. The reverse always works: a newer Console runs every module built for an older
 kit, and **a module built the old way keeps working**: one that bundles its own React and kit (drop the plugin, alias or
 depend on the kit as before, with the `define`s above and below) never reads the runtime and runs in the same Console

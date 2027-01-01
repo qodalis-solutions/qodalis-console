@@ -12,10 +12,10 @@ describe('the Console runtime registry', () => {
 
     it('is provided once: frozen copies, read-only and not enumerable, and not replaceable', () => {
         const original = modules();
-        expect(provideConsoleRuntime(original, '3.7.0')).toBe(true);
+        expect(provideConsoleRuntime(original, '3.8.0')).toBe(true);
         const found = consoleRuntime()!;
         expect(found.api).toBe(CONSOLE_RUNTIME_API);
-        expect(found.kitVersion).toBe('3.7.0');
+        expect(found.kitVersion).toBe('3.8.0');
         expect(Object.keys(found.modules)).toEqual([...RUNTIME_SPECIFIERS]);
         expect(found.modules.react).not.toBe(original.react);
         expect(found.modules.react).toEqual({ marker: 'react' });
@@ -30,7 +30,7 @@ describe('the Console runtime registry', () => {
 
         // a second provider (a module loaded later) cannot take it over
         expect(provideConsoleRuntime(modules(), '9.9.9')).toBe(false);
-        expect(consoleRuntime()!.kitVersion).toBe('3.7.0');
+        expect(consoleRuntime()!.kitVersion).toBe('3.8.0');
         expect(() => {
             'use strict';
             (globalThis as Record<symbol, unknown>)[Symbol.for('qodalis.console.runtime')] = {};
@@ -40,15 +40,15 @@ describe('the Console runtime registry', () => {
 
 describe('what a module built for the runtime says', () => {
     it('needs a Console with the runtime', () => {
-        expect(needsRuntimeMessage('3.7.0', null)).toBe('This page needs Qodalis Console 3.7.0 or newer.');
-        expect(needsRuntimeMessage('3.7.0', runtime(1, '3.6.1'))).toBe('This page needs Qodalis Console 3.7.0 or newer.');
+        expect(needsRuntimeMessage('3.8.0', null)).toBe('This page needs Qodalis Console 3.8.0 or newer.');
+        expect(needsRuntimeMessage('3.8.0', runtime(1, '3.6.1'))).toBe('This page needs Qodalis Console 3.8.0 or newer.');
     });
 
     it('needs a Console at least as new as the kit it was built with', () => {
-        expect(needsRuntimeMessage('3.8.0', runtime(2, '3.7.2'))).toBe('This page needs Qodalis Console 3.8.0 or newer (this one is 3.7.2).');
-        expect(needsRuntimeMessage('3.7.0', runtime(2, '3.7.0'))).toBeNull();
-        expect(needsRuntimeMessage('3.7.0', runtime(2, '3.10.1'))).toBeNull();
-        expect(needsRuntimeMessage('3.7.0', runtime(3, '4.0.0'))).toBeNull();
+        expect(needsRuntimeMessage('3.9.0', runtime(2, '3.8.2'))).toBe('This page needs Qodalis Console 3.9.0 or newer (this one is 3.8.2).');
+        expect(needsRuntimeMessage('3.8.0', runtime(2, '3.8.0'))).toBeNull();
+        expect(needsRuntimeMessage('3.8.0', runtime(2, '3.10.1'))).toBeNull();
+        expect(needsRuntimeMessage('3.8.0', runtime(3, '4.0.0'))).toBeNull();
     });
 
     it('compares versions by number, not by text', () => {

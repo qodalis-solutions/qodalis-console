@@ -46,7 +46,7 @@ describe('a module built for the runtime', () => {
     expect(consoleRuntime()).toBeUndefined();
     const file = join(dir, 'early.mjs');
     writeFileSync(file, code);
-    await expect(import(/* @vite-ignore */ `${pathToFileURL(file).href}`)).rejects.toThrow('This page needs Qodalis Console 3.7.0 or newer.');
+    await expect(import(/* @vite-ignore */ `${pathToFileURL(file).href}`)).rejects.toThrow('This page needs Qodalis Console 3.8.0 or newer.');
   });
 
   it('runs on the Console\'s React and kit once the shell provided them, in its own style scope', async () => {
