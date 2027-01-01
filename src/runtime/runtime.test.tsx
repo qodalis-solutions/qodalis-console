@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { cleanup, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
 import { consoleRuntime, type ConsoleExtension } from '@qodalis/console-kit';
 import { fakeConsole, mountExtension } from '@qodalis/console-kit/testing';
 import { provideRuntime } from './provide';
@@ -65,5 +65,35 @@ describe('a module built for the runtime', () => {
     expect(scope?.getAttribute('data-qd-ext')).toBe('fixture');
     expect(scope?.parentElement).toBe(document.body);
     unmount();
+  });
+
+  it('runs next to a module built the old way (its own React and kit), each in its own React root and style scope', async () => {
+    // the old-way module: the panel fixture of ExtensionPanels.separateReact.test.tsx, built by the same config
+    const legacyOut = join(dir, 'legacy');
+    execFileSync(process.execPath, [join(process.cwd(), 'node_modules/vite/bin/vite.js'), 'build', '-c', join(process.cwd(), 'src/test/fixtures/vite.panelModule.config.ts'), '--logLevel', 'silent'], {
+      cwd: process.cwd(),
+      stdio: 'pipe',
+      env: { ...process.env, NODE_ENV: 'production', QD_TEST_OUT: legacyOut },
+    });
+    const legacy = (await import(/* @vite-ignore */ pathToFileURL(join(legacyOut, 'extension.js')).href)) as { default: ConsoleExtension };
+    const file = join(dir, 'both.mjs');
+    writeFileSync(file, code);
+    const modern = ((await import(/* @vite-ignore */ pathToFileURL(file).href)) as { default: ConsoleExtension }).default;
+
+    const page = document.createElement('div');
+    const panel = document.createElement('div');
+    document.body.append(page, panel);
+    const { context } = fakeConsole('ai', { server: () => new Response('{}') });
+    const closePage = await act(async () => modern.mount(page, context));
+    const closePanel = await act(async () => legacy.default.panel!.mount(panel, context, () => {}));
+    expect(page.getAttribute('data-qd-ext')).toBe('fixture');
+    expect(panel.getAttribute('data-qd-ext')).toBe('ai');
+    expect(screen.getByText(/^Hello /)).toBeTruthy();
+    expect(screen.getByTestId('module-panel')).toBeTruthy();
+    // the runtime module's modal is in the runtime module's overlay root only
+    const roots = [...document.body.querySelectorAll(':scope > .qd-extension[data-qd-overlays]')];
+    expect(roots.map(root => root.getAttribute('data-qd-ext'))).toEqual(['fixture']);
+    (closePage as unknown as () => void)?.();
+    (closePanel as unknown as () => void)?.();
   });
 });
