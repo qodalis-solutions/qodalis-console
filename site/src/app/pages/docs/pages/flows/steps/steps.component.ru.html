@@ -6,7 +6,7 @@
     <li><strong>Настройки — это шаблоны.</strong> Перед выполнением шага каждый текст в его настройках обрабатывается с подстановкой <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (см. <a routerLink="/docs/flows/expressions">выражения</a>), кроме настроек, которые сами являются выражениями (<code ngNonBindable>condition</code>, <code ngNonBindable>items</code>, <code ngNonBindable>value</code> и фильтр триггера-события): их пишут без фигурных скобок. После подстановки настройки ещё раз проверяются по схеме шага; сбой проверки — это ошибка шага <code ngNonBindable>config_error</code>.</li>
     <li><strong>Порты.</strong> Шаг завершается через один порт. У каждого шага, кроме триггеров, <code ngNonBindable>end</code> и <code ngNonBindable>fail</code>, есть и порт <code ngNonBindable>error</code>: если шаг упал, а его <code ngNonBindable>on_error</code> называет шаг, запуск уходит туда через этот порт, а <code ngNonBindable>run.error</code> содержит <code ngNonBindable>&#123; step, code, message &#125;</code>. <code ngNonBindable>on_error: continue</code> продолжает, как будто ничего не случилось; <code ngNonBindable>on_error: fail</code> (по умолчанию) завершает запуск.</li>
     <li><strong>Результат.</strong> То, что создаёт шаг, сохраняется как <code ngNonBindable>steps.&lt;id&gt;.output</code>. У упавшего шага сохраняется <code ngNonBindable>steps.&lt;id&gt;.error</code> (<code ngNonBindable>&#123; code, message &#125;</code>), а результат, который он принёс (HTTP-ответ с неожиданным статусом, команда, завершившаяся с ненулевым кодом), остаётся в <code ngNonBindable>steps.&lt;id&gt;.output</code>.</li>
-    <li><strong>Разрешения.</strong> Шаг, которому нужно разрешение (последний столбец ниже), отклоняется, если в <code ngNonBindable>permissions</code> поток его нет (<code ngNonBindable>missing_permission</code> при сохранении поток). Запуск использует учётную запись самого потока, а не того, кто его запустил.</li>
+    <li><strong>Разрешения.</strong> Шаг, которому нужно разрешение (последний столбец ниже), отклоняется, если в <code ngNonBindable>permissions</code> потока его нет (<code ngNonBindable>missing_permission</code> при сохранении потока). Запуск использует учётную запись самого потока, а не того, кто его запустил.</li>
     <li><strong>У любого шага</strong> есть также <code ngNonBindable>name</code> и <code ngNonBindable>lane</code> (метка), а у любого шага, кроме триггера, — <code ngNonBindable>retry</code>, <code ngNonBindable>timeout</code> и <code ngNonBindable>on_error</code>; см. <a routerLink="/docs/flows/definitions">определения</a> и <a routerLink="/docs/flows/yaml">YAML</a>.</li>
     <li>Шаг, принадлежащий плагину, который больше не установлен, остаётся в списке как недоступный, а запуск, дошедший до него, завершает шаг ошибкой <code ngNonBindable>step_unavailable</code>.</li>
 </ul>
@@ -19,7 +19,7 @@
     </thead>
     <tbody>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-event"><code ngNonBindable>trigger.event</code></a></td><td><code ngNonBindable>event</code></td><td>Запускается, когда публикуется подходящее событие и фильтр истинен.</td><td><code ngNonBindable>out</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-manual"><code ngNonBindable>trigger.manual</code></a></td><td><code ngNonBindable>manual</code></td><td>Запускается, когда кто-то запускает поток: из Console, командой <code ngNonBindable>flows run</code>, через API, MCP или заданию.</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-manual"><code ngNonBindable>trigger.manual</code></a></td><td><code ngNonBindable>manual</code></td><td>Запускается, когда кто-то запускает поток: из Console, командой <code ngNonBindable>flows run</code>, через API, MCP или заданием.</td><td><code ngNonBindable>out</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-schedule"><code ngNonBindable>trigger.schedule</code></a></td><td><code ngNonBindable>schedule</code></td><td>Запускается, когда наступает время (нужен плагин jobs).</td><td><code ngNonBindable>out</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></a></td><td><code ngNonBindable>webhook</code></td><td>Запускается, когда вызывают <code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> (токен служит учётными данными; <code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> показывает его тем, кто может редактировать).</td><td><code ngNonBindable>out</code></td><td></td></tr>
     </tbody>
@@ -40,7 +40,7 @@
 <p><strong>Результат:</strong> Нет.</p>
 <docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
 <h3 id="step-trigger-manual"><code ngNonBindable>trigger.manual</code></h3>
-<p>Запускается, когда кто-то запускает поток: из Console, командой <code ngNonBindable>flows run</code>, через API, MCP или заданию.</p>
+<p>Запускается, когда кто-то запускает поток: из Console, командой <code ngNonBindable>flows run</code>, через API, MCP или заданием.</p>
 <p>YAML: <code ngNonBindable>type: manual</code>.</p>
 <table>
     <thead>

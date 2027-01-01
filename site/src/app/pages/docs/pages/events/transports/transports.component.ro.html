@@ -11,17 +11,17 @@
         <tr><td>Are nevoie de</td><td>nimic</td><td>pluginul databases (SQLite, PostgreSQL, MySQL sau SQL Server)</td><td>un broker RabbitMQ, un secret de semnare</td></tr>
         <tr><td>Copiile se văd între ele</td><td>nu (un singur proces)</td><td>da</td><td>da</td></tr>
         <tr><td>Un grup acționează o singură dată în toate copiile</td><td>nu</td><td>da</td><td>da</td></tr>
-        <tr><td>Reîncercările și mesaje moarte supraviețuiesc unei reporniri</td><td>nu</td><td>da</td><td>da</td></tr>
+        <tr><td>Reîncercările și mesajele moarte supraviețuiesc unei reporniri</td><td>nu</td><td>da</td><td>da</td></tr>
         <tr><td>Durabil</td><td>nu</td><td>da</td><td>da (mesaje persistente)</td></tr>
     </tbody>
 </table>
 <p>Alege <strong>memoria</strong> pentru un singur server și pentru dezvoltare. Alege <strong>baza de date</strong> când rulezi mai multe copii și ai deja o bază de date: nu cere nimic nou. Alege <strong>RabbitMQ</strong> când rulezi deja un broker sau când ritmul evenimentelor nu ar trebui să încarce baza ta de date. Îl setezi cu pluginul sau cu <code ngNonBindable>QD_EVENTS_TRANSPORT</code>. Consola arată transportul activ la <strong>Evenimente</strong>, <strong>Cozi</strong>.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-delivery.webp" alt="Fila Cozi a paginii Evenimente" loading="lazy" />
-    <figcaption>Fila Cozi: transportul, id-ul acestei copii și grupurile, cu livrările în așteptare, în curs și mesaje moarte</figcaption>
+    <figcaption>Fila Cozi: transportul, id-ul acestei copii și grupurile, cu livrările în așteptare și în curs și cu mesajele moarte</figcaption>
 </figure>
 <h2 id="memory">Memorie</h2>
-<p>Un singur proces. Un abonat de tip broadcast primește fiecare eveniment al procesului. Un handler de grup rulează în același proces. Transportul termină un handler sincron înainte ca <code ngNonBindable>publish</code> să se rezolve; unul asincron continuă în fundal. Grupurile și mesaje moarte (cel mult 1.000 pe grup) se pierd la repornirea serverului. Folosește-l când există o singură copie.</p>
+<p>Un singur proces. Un abonat de tip broadcast primește fiecare eveniment al procesului. Un handler de grup rulează în același proces. Transportul termină un handler sincron înainte ca <code ngNonBindable>publish</code> să se rezolve; unul asincron continuă în fundal. Grupurile și mesajele moarte (cel mult 1.000 pe grup) se pierd la repornirea serverului. Folosește-l când există o singură copie.</p>
 <h2 id="database">Transportul pe bază de date</h2>
 <p>Evenimentele, grupurile și livrările sunt rânduri în baza de date (pluginul <code ngNonBindable>events-database</code>). O tranzacție inserează evenimentul și câte o livrare pentru fiecare grup al cărui model se potrivește și pentru fiecare altă copie vie. O copie interoghează periodic grupurile la care este abonată: ia până la 200 de livrări pe un <strong>leasing de 120 de secunde</strong>, iar o preluare se numără ca încercare, deci o copie care se oprește în mijlocul unui handler ajunge mesaj mort după <code ngNonBindable>maxAttempts</code>, în loc să se repete la nesfârșit.</p>
 <ul>

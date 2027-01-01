@@ -19,7 +19,7 @@
     <li><strong>Членство.</strong> Добавьте поток в каждый проект, где он работает, как <strong>участника типа <code ngNonBindable>flow</code></strong> с ролью. В Console это <em>Проекты, проект, Участники, Добавить участника, Поток</em>; через API это <code ngNonBindable>PUT /projects/&#123;key&#125;/members</code> с записью <code ngNonBindable>&#123; "kind": "flow", "subjectId": "&lt;flow id&gt;", "role": "member" &#125;</code>. Это делает администратор проекта; для потока, которого ещё нет в списке, ему нужно <code ngNonBindable>flows:read</code> (выбор идёт через <code ngNonBindable>GET /api/v1/qd/flows?q=</code>, то есть среди потоков, которые человек может читать). В проекте остаётся хотя бы один администратор — человек или группа.</li>
 </ol>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/tasks-members-flow.webp" alt="Вкладка «Участники» проекта: в списке участников указан flow с ролью «Участник»" loading="lazy" />
+    <img src="assets/console/tasks-members-flow.webp" alt="Вкладка «Участники» проекта: в списке участников указан поток с ролью «Участник»" loading="lazy" />
     <figcaption>Поток в списке участников проекта</figcaption>
 </figure>
 <h2 id="acts-as-itself">Поток действует от своего имени</h2>
@@ -45,7 +45,7 @@
 <h2 id="steps">Шаги</h2>
 <p>Все пять входят в группу <em>Tasks</em>, требуют <code ngNonBindable>tasks:use</code> среди прав потока и принимают шаблоны в любой текстовой настройке. Названия статусов, меток и людей сопоставляются так же, как в командах (<a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">названия статусов</a>); <code ngNonBindable>due</code> и <code ngNonBindable>start</code> принимают <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes">слова и дни, которые принимает <code ngNonBindable>dueAt</code></a>. В YAML настройки пишутся под <code ngNonBindable>with</code>.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/flows-tasks-palette.webp" alt="Конструктор flow со списком шагов, прокрученным до группы Tasks: Comment on a task, Create a task, Move a task, Update a task, Wait for a task" loading="lazy" />
+    <img src="assets/console/flows-tasks-palette.webp" alt="Конструктор потока со списком шагов, прокрученным до группы Tasks: Comment on a task, Create a task, Move a task, Update a task, Wait for a task" loading="lazy" />
     <figcaption>Конструктор показывает шаги Tasks, когда на сервере есть оба плагина</figcaption>
 </figure>
 <table>
@@ -135,11 +135,11 @@
 <h3 id="last-trigger-error">Если триггер не смог запустить поток</h3>
 <p>Отклонённый триггер никогда не останавливает другие потоки: событие идёт к ним дальше, а этот поток ничего не запускает. Поток запоминает отказ как свою <strong>последнюю ошибку триггера</strong>: <code ngNonBindable>lastTriggerError: &#123; message, at, code? &#125;</code> в <code ngNonBindable>GET /flows/&#123;id&#125;</code> и в каждой строке <code ngNonBindable>GET /flows</code>. Console помечает такой поток в списке знаком предупреждения и показывает панель на странице потока.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/flows-trigger-warning-list.webp" alt="Список Flows, отфильтрованный по «warn»: два flow с триггером задач и знак предупреждения рядом с состоянием «Включён»" loading="lazy" />
+    <img src="assets/console/flows-trigger-warning-list.webp" alt="Список потоков, отфильтрованный по «warn»: два потока с триггером задач и знак предупреждения рядом с состоянием «Включён»" loading="lazy" />
     <figcaption>Знак предупреждения в списке потоков</figcaption>
 </figure>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/flows-trigger-error.webp" alt="Страница flow: панель сообщает, что триггер не смог запустить flow, потому что ему не выдано tasks:use, и перечисляет две обычные причины" loading="lazy" />
+    <img src="assets/console/flows-trigger-error.webp" alt="Страница потока: панель сообщает, что триггер не смог запустить поток, потому что ему не выдано tasks:use, и перечисляет две обычные причины" loading="lazy" />
     <figcaption>Страница потока называет причину</figcaption>
 </figure>
 <p>Обычно причин <strong>две</strong>, и у ошибок такие коды:</p>
@@ -212,7 +212,7 @@
     <li>Если через 7 дней этого не произошло или если <code ngNonBindable>QA-3</code> удалена, запуск заканчивается в <code ngNonBindable>gave_up</code>.</li>
 </ol>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="Задача в панели с комментарием, автор которого — Поток: demo-comment-on-done, со значком flow" loading="lazy" />
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="Задача в панели с комментарием, автор которого — Поток: demo-comment-on-done, со значком потока" loading="lazy" />
     <figcaption>Комментарий, который написал поток. Его название ведёт на поток</figcaption>
 </figure>
 <h2 id="more">См. также</h2>

@@ -30,7 +30,7 @@
             <path d="M230,204 C230,235 255,240 255,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <text x="268" y="236" text-anchor="middle" class="dg-label"><tspan x="268" dy="0" class="dg-s">nein</tspan></text>
             <rect x="430" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
-            <text x="510" y="298.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">Group handler</tspan><tspan x="510" dy="16" class="dg-s">einmal, mindestens</tspan><tspan x="510" dy="16" class="dg-s">einmal, Wiederholungen, Dead Letters</tspan></text>
+            <text x="510" y="298.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">Gruppen-Handler</tspan><tspan x="510" dy="16" class="dg-s">einmal, mindestens</tspan><tspan x="510" dy="16" class="dg-s">einmal, Wiederholungen, Dead Letters</tspan></text>
             <rect x="600" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
             <text x="680" y="298.5" text-anchor="middle"><tspan x="680" dy="0" class="dg-b">Broadcast-Abonnent</tspan><tspan x="680" dy="16" class="dg-s">jede Kopie, für</tspan><tspan x="680" dy="16" class="dg-s">ihren eigenen Zustand</tspan></text>
             <path d="M560,204 C560,235 510,240 510,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
@@ -49,7 +49,7 @@
         <tr><td>eine Arbeit nach Zeitplan ausführen oder einen Befehl starten, wenn ein Ereignis eintritt, und einen Ausführungsverlauf behalten, den ich stoppen kann</td><td>einen <strong>Job</strong> mit Ereignisauslöser</td></tr>
         <tr><td>mehrere Schritte ausführen, auf eine Person oder ein anderes Ereignis warten, verzweigen und jede Ausführung debuggen</td><td>einen <strong>Flow</strong>, den ein Ereignis startet</td></tr>
         <tr><td>Code schreiben, der pro Ereignis eine Sache einmal tut, mit Wiederholungen und Dead Letters</td><td>einen <strong>Gruppen-Handler</strong> in einem Server-Plugin (<a routerLink="/docs/events/subscribing">In Code abonnieren</a>)</td></tr>
-        <tr><td>den eigenen Cache oder die eigene Sicht jeder Kopie aktuell halten</td><td>einen <strong>Broadcast-Abonnent</strong></td></tr>
+        <tr><td>den eigenen Cache oder die eigene Sicht jeder Kopie aktuell halten</td><td>einen <strong>Broadcast-Abonnenten</strong></td></tr>
         <tr><td>die Arbeit später senden</td><td>ein <a href="#delay">verzögertes Ereignis</a></td></tr>
         <tr><td>einen Verbraucher drosseln, um zu schützen, was er aufruft</td><td>ein <a href="#rate">Ratenlimit</a> für die Gruppe</td></tr>
         <tr><td>einen Verbraucher für eine Weile anhalten</td><td>eine <a href="#pause">Pause</a></td></tr>
@@ -352,7 +352,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
         <tr><td>500</td><td><code ngNonBindable>action_failed</code></td><td>die Aktion hat eine Ausnahme geworfen; sie steht im Audit-Protokoll</td></tr>
     </tbody>
 </table>
-<p>Jeder Versuch kommt ins Audit-Protokoll: <code ngNonBindable>events.group.pause|resume|purge|replay-all|discard-all</code> (und <code ngNonBindable>events.replay</code> / <code ngNonBindable>events.discard</code> bei den älteren Routen) mit der Gruppe und dem alten und neuen Zustand oder der Anzahl, und <code ngNonBindable>refused &lt;code&gt;</code> oder <code ngNonBindable>failed &lt;message&gt;</code> bei einer Ablehnung oder einem Fehler. Das Abbrechen eines geplanten Ereignisse ist <code ngNonBindable>events.scheduled.cancel</code>; das Veröffentlichen ist <code ngNonBindable>events.publish</code>, bei Verzögerung mit <code ngNonBindable>notBefore=</code>. Text, den ein Aufrufer liefert, verliert Steuer- und bidirektionale Zeichen und wird gekürzt, bevor er ins Audit-Protokoll geschrieben wird.</p>
+<p>Jeder Versuch kommt ins Audit-Protokoll: <code ngNonBindable>events.group.pause|resume|purge|replay-all|discard-all</code> (und <code ngNonBindable>events.replay</code> / <code ngNonBindable>events.discard</code> bei den älteren Routen) mit der Gruppe und dem alten und neuen Zustand oder der Anzahl, und <code ngNonBindable>refused &lt;code&gt;</code> oder <code ngNonBindable>failed &lt;message&gt;</code> bei einer Ablehnung oder einem Fehler. Das Abbrechen eines geplanten Ereignisses ist <code ngNonBindable>events.scheduled.cancel</code>; das Veröffentlichen ist <code ngNonBindable>events.publish</code>, bei Verzögerung mit <code ngNonBindable>notBefore=</code>. Text, den ein Aufrufer liefert, verliert Steuer- und bidirektionale Zeichen und wird gekürzt, bevor er ins Audit-Protokoll geschrieben wird.</p>
 <h2 id="console">Der Tab Warteschlangen</h2>
 <ul>
     <li><strong>Ereignisse, Warteschlangen</strong> (der frühere Tab Zustellung; seine alte Adresse funktioniert weiter). Eine Zeile pro Gruppe: Name (ein Link), Titel oder Muster, ein Abzeichen <strong>System</strong>, <strong>Läuft</strong> oder <strong>Pausiert</strong>, wartend, in Zustellung, tot (mit Warnabzeichen), Rate, Limits und Verbraucher. Suche und Seitenzahl stehen in der Adresse.</li>

@@ -1,13 +1,13 @@
 <!-- source: 7ce289a7df58e5c5 -->
-<h1>Задания, созданные во время работы, зсозданные во время работы</h1>
-<p><strong>Задание</strong> (job) — это работа, которую сервер выполняет сам: по cron, раз в несколько минут, при наступлении события или когда кто-то её запускает. Плагин заданий всегда умел выполнять задания, написанные в коде. Кроме них, он хранит <strong>задания, зсозданные во время работы</strong>: вы создаёте их в Qodalis Console, через API, из терминала, по MCP или в виде файлов <code ngNonBindable>*.job.yaml</code>. Без развёртывания и без кода. Они используют тот же планировщик, историю запусков, повторы, события и страницу Console, что и задания в коде.</p>
+<h1>Задания, созданные во время работы</h1>
+<p><strong>Задание</strong> (job) — это работа, которую сервер выполняет сам: по cron, раз в несколько минут, при наступлении события или когда кто-то её запускает. Плагин заданий всегда умел выполнять задания, написанные в коде. Кроме них, он хранит <strong>задания, созданные во время работы</strong>: вы создаёте их в Qodalis Console, через API, из терминала, по MCP или в виде файлов <code ngNonBindable>*.job.yaml</code>. Без развёртывания и без кода. Они используют тот же планировщик, историю запусков, повторы, события и страницу Console, что и задания в коде.</p>
 <p>Каждое такое задание регистрируется в планировщике как <code ngNonBindable>def:&lt;name&gt;</code> и имеет <strong>источник</strong> (origin):</p>
 <table>
     <thead>
         <tr><th>Источник</th><th>Откуда он берётся</th><th>Можно ли редактировать</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>code</code></td><td>код хоста или другой плагин</td><td>Только расписание и параметры (на странице задания). Это не задание, зсозданное во время работы.</td></tr>
+        <tr><td><code ngNonBindable>code</code></td><td>код хоста или другой плагин</td><td>Только расписание и параметры (на странице задания). Это не задание, созданное во время работы.</td></tr>
         <tr><td><code ngNonBindable>ui</code></td><td>Console, API, терминал, MCP или импорт</td><td>Да, с правом <code ngNonBindable>jobs:edit</code></td></tr>
         <tr><td><code ngNonBindable>file</code></td><td>файл <code ngNonBindable>*.job.yaml</code></td><td>Нет. Оно только для чтения и следует за своим файлом.</td></tr>
     </tbody>
@@ -62,25 +62,25 @@ jobs definitions test greet --params '&#123;"name":"Ana"&#125;'</code></pre>
 </table>
 <p>Остальные ключи управляют самим запуском:</p>
 <ul>
-    <li><code ngNonBindable>retry</code>: <code ngNonBindable>times</code> (по умолчанию 0, так что задание, зсозданное во время работы, не повторяется, если вы не попросите), <code ngNonBindable>delay</code> и <code ngNonBindable>strategy</code> (<code ngNonBindable>fixed</code>, <code ngNonBindable>linear</code> или <code ngNonBindable>exponential</code>).</li>
+    <li><code ngNonBindable>retry</code>: <code ngNonBindable>times</code> (по умолчанию 0, так что задание, созданное во время работы, не повторяется, если вы не попросите), <code ngNonBindable>delay</code> и <code ngNonBindable>strategy</code> (<code ngNonBindable>fixed</code>, <code ngNonBindable>linear</code> или <code ngNonBindable>exponential</code>).</li>
     <li><code ngNonBindable>timeout</code>: у такого задания он есть всегда. По умолчанию <code ngNonBindable>5m</code>, максимум <code ngNonBindable>24h</code>.</li>
     <li><code ngNonBindable>overlap</code>: что происходит, когда подходит время запуска, а предыдущий ещё идёт. <code ngNonBindable>skip</code> (по умолчанию) отбрасывает новый, <code ngNonBindable>queue</code> оставляет один в ожидании, <code ngNonBindable>cancel</code> отменяет идущий.</li>
     <li><code ngNonBindable>notify_on_failure</code>: если не удалась <em>последняя</em> попытка, создаёт системное уведомление уровня «ошибка» (ключ <code ngNonBindable>jobs:failed:&lt;name&gt;</code>). Следующий успешный запуск его закрывает.</li>
     <li><code ngNonBindable>group</code> и <code ngNonBindable>tags</code>: метки, по которым фильтрует страница заданий.</li>
 </ul>
 <h2 id="identity-and-permissions">От чьего имени и с какими разрешениями</h2>
-<p>Задание, зсозданное во время работы, выполняется не от имени того, кто его сохранил. Оно выполняется как <code ngNonBindable>job:&lt;name&gt;</code> ровно с теми правами, что указаны в его списке <code ngNonBindable>permissions</code>, и больше ни с какими. Человек, который сохраняет задание, не может дать ему право, которого нет у него самого: это 403 <code ngNonBindable>permission_escalation</code>. Задания из файлов и системные задания считаются доверенными и так не проверяются.</p>
+<p>Задание, созданное во время работы, выполняется не от имени того, кто его сохранил. Оно выполняется как <code ngNonBindable>job:&lt;name&gt;</code> ровно с теми правами, что указаны в его списке <code ngNonBindable>permissions</code>, и больше ни с какими. Человек, который сохраняет задание, не может дать ему право, которого нет у него самого: это 403 <code ngNonBindable>permission_escalation</code>. Задания из файлов и системные задания считаются доверенными и так не проверяются.</p>
 <table>
     <thead>
         <tr><th>Право</th><th>Что разрешает</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>jobs:read</code></td><td>Видеть задания, определения, версии и схему; проверять YAML; экспортировать YAML</td></tr>
-        <tr><td><code ngNonBindable>jobs:edit</code></td><td>Создавать, изменять, удалять и восстанавливать задания, зсозданные во время работы, и импортировать их (API, терминал, MCP и кнопки Console)</td></tr>
+        <tr><td><code ngNonBindable>jobs:edit</code></td><td>Создавать, изменять, удалять и восстанавливать задания, созданные во время работы, и импортировать их (API, терминал, MCP и кнопки Console)</td></tr>
         <tr><td><code ngNonBindable>jobs:manage</code></td><td>Запускать, приостанавливать, возобновлять, останавливать и отменять любое задание, менять его расписание и выполнять пробный запуск определения</td></tr>
     </tbody>
 </table>
-<p><strong>Для уже существующей установки:</strong> <code ngNonBindable>jobs:edit</code> — новое право. Группа или API-токен, у которых до обновления было <code ngNonBindable>jobs:manage</code>, само по себе его не получают, поэтому эти люди по-прежнему могут запускать и останавливать задания, но больше не могут создавать и менять задания, зсозданные во время работы, пока вы не дадите их группе <code ngNonBindable>jobs:edit</code>. На сервере без входа любой вызывающий считается доверенным, и ничего не меняется.</p>
+<p><strong>Для уже существующей установки:</strong> <code ngNonBindable>jobs:edit</code> — новое право. Группа или API-токен, у которых до обновления было <code ngNonBindable>jobs:manage</code>, само по себе его не получают, поэтому эти люди по-прежнему могут запускать и останавливать задания, но больше не могут создавать и менять задания, созданные во время работы, пока вы не дадите их группе <code ngNonBindable>jobs:edit</code>. На сервере без входа любой вызывающий считается доверенным, и ничего не меняется.</p>
 <h2 id="yaml">YAML</h2>
 <p>Любое задание можно увидеть и записать в виде YAML. В Console есть вид <em>Код</em>, который проверяет текст по мере ввода и показывает каждую проблему с номером строки и столбца. <code ngNonBindable>POST /yaml/check</code> делает ту же проверку без сохранения, а <code ngNonBindable>POST /yaml</code> превращает определение в YAML. Для обоих нужно только <code ngNonBindable>jobs:read</code>, и они ничего не меняют. Проверка сообщает обо всех проблемах сразу, у каждой есть код, поле и сообщение.</p>
 <h2 id="files">Файлы</h2>

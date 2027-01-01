@@ -64,7 +64,7 @@ jobs definitions test greet --params '&#123;"name":"Ana"&#125;'</code></pre>
 <ul>
     <li><code ngNonBindable>retry</code>: <code ngNonBindable>times</code> (Standard 0, ein Laufzeit-Job wiederholt also nur, wenn du es verlangst), <code ngNonBindable>delay</code> und <code ngNonBindable>strategy</code> (<code ngNonBindable>fixed</code>, <code ngNonBindable>linear</code> oder <code ngNonBindable>exponential</code>).</li>
     <li><code ngNonBindable>timeout</code>: Ein Laufzeit-Job hat immer eines. Der Standard ist <code ngNonBindable>5m</code>, das Maximum <code ngNonBindable>24h</code>.</li>
-    <li><code ngNonBindable>overlap</code>: was passiert, wenn eine Ausführung fällig wird, während eine läuft. <code ngNonBindable>skip</code> (Standard) verwirft sie, <code ngNonBindable>queue</code> hält eine wartend, <code ngNonBindable>cancel</code> bricht den laufenden ab.</li>
+    <li><code ngNonBindable>overlap</code>: was passiert, wenn eine Ausführung fällig wird, während eine läuft. <code ngNonBindable>skip</code> (Standard) verwirft sie, <code ngNonBindable>queue</code> hält eine wartend, <code ngNonBindable>cancel</code> bricht die laufende ab.</li>
     <li><code ngNonBindable>notify_on_failure</code>: löst, nachdem der <em>letzte</em> Versuch fehlgeschlagen ist, eine Systembenachrichtigung der Schwere Fehler aus (Schlüssel <code ngNonBindable>jobs:failed:&lt;name&gt;</code>). Die nächste erfolgreiche Ausführung löst sie auf.</li>
     <li><code ngNonBindable>group</code> und <code ngNonBindable>tags</code>: Bezeichnungen, nach denen die Jobs-Seite filtert.</li>
 </ul>

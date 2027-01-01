@@ -50,7 +50,7 @@ dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in
 </div>
 <p>Два момента про хранение и соседние плагины:</p>
 <ul>
-    <li><strong>Память или база данных.</strong> Если настройка <code ngNonBindable>database</code> пуста (а в коде вызван <code ngNonBindable>useMemory()</code>), поток и запуски живут в памяти и пропадают при перезапуске; Console сообщает об этом. Чтобы сохранять их, укажите в <code ngNonBindable>database</code> имя базы плагина databases (таблицы <code ngNonBindable>QdFlow*</code>). Ожидания, повторы и история переживают перезапуск только с базой данных.</li>
+    <li><strong>Память или база данных.</strong> Если настройка <code ngNonBindable>database</code> пуста (а в коде вызван <code ngNonBindable>useMemory()</code>), потоки и запуски живут в памяти и пропадают при перезапуске; Console сообщает об этом. Чтобы сохранять их, укажите в <code ngNonBindable>database</code> имя базы плагина databases (таблицы <code ngNonBindable>QdFlow*</code>). Ожидания, повторы и история переживают перезапуск только с базой данных.</li>
     <li><strong>Другие плагины.</strong> Плагин потоков использует то, что находит, и работает без остального. Плагин <strong>jobs</strong> (добавьте его до потоков) запускает триггеры по расписанию и ежедневно удаляет старые запуски. Плагин <strong>messaging</strong> добавляет шаг <code ngNonBindable>messaging.send</code>.</li>
 </ul>
 <p>Вашей учётной записи нужно право <code ngNonBindable>flows:read</code>, чтобы видеть страницу, <code ngNonBindable>flows:edit</code>, чтобы собирать поток, <code ngNonBindable>flows:publish</code>, чтобы публиковать, и <code ngNonBindable>flows:run</code>, чтобы запускать. См. <a routerLink="/docs/flows/permissions">разрешения</a>.</p>

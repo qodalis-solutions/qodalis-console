@@ -1,7 +1,7 @@
 <!-- source: 766a579d34bddf0f -->
 <h1>Fluxos e tarefas</h1>
-<p>Quando o plugin <a routerLink="/docs/flows/overview">Fluxos</a> e o plugin Tarefas estão no mesmo servidor, um fluxo pode <strong>trabalhar com tarefas de projetos</strong>: cinco etapas criam, alteram, movem, comentam e esperam tarefas, e um gatilho inicia um fluxo quando uma tarefa é criada, movida ou comentada. O Fluxos também adiciona as suas etapas de espera por pessoas a <a href="#approvals">Meu trabalho</a>.</p>
-<p>Nenhum dos plugins depende do outro. Cada um encontra o serviço compartilhado do outro quando o servidor inicia, em qualquer ordem de montagem, e não faz nada na ausência dele: sem Tarefas, o plugin Flows não tem as etapas de <em>Tarefas</em> e se comporta como antes; sem Fluxos, o plugin Tarefas não tem etapas de fluxo nem o tipo <code ngNonBindable>approval</code>. As mesmas etapas, o mesmo gatilho e as mesmas regras estão nos servidores Node, Python e .NET.</p>
+<p>Quando o plugin <a routerLink="/docs/flows/overview">Flows</a> e o plugin Tarefas estão no mesmo servidor, um fluxo pode <strong>trabalhar com tarefas de projetos</strong>: cinco etapas criam, alteram, movem, comentam e esperam tarefas, e um gatilho inicia um fluxo quando uma tarefa é criada, movida ou comentada. O Flows também adiciona as suas etapas de espera por pessoas a <a href="#approvals">Meu trabalho</a>.</p>
+<p>Nenhum dos plugins depende do outro. Cada um encontra o serviço compartilhado do outro quando o servidor inicia, em qualquer ordem de montagem, e não faz nada na ausência dele: sem Tarefas, o plugin Flows não tem as etapas de <em>Tarefas</em> e se comporta como antes; sem Flows, o plugin Tarefas não tem etapas de fluxo nem o tipo <code ngNonBindable>approval</code>. As mesmas etapas, o mesmo gatilho e as mesmas regras estão nos servidores Node, Python e .NET.</p>
 <table>
     <thead>
         <tr><th>Quem registra</th><th>O quê</th></tr>
@@ -19,7 +19,7 @@
     <li><strong>A participação.</strong> Adicione o fluxo a cada projeto em que ele trabalha, como <strong>membro do tipo <code ngNonBindable>flow</code></strong> com uma função. Na Console, isso é <em>Projetos, o projeto, Membros, Adicionar um membro, Fluxo</em>; pela API, é <code ngNonBindable>PUT /projects/&#123;key&#125;/members</code> com uma entrada <code ngNonBindable>&#123; "kind": "flow", "subjectId": "&lt;flow id&gt;", "role": "member" &#125;</code>. Quem faz isso é um administrador do projeto, que precisa de <code ngNonBindable>flows:read</code> para um fluxo que ainda não está na lista (o seletor é <code ngNonBindable>GET /api/v1/qd/flows?q=</code>, os fluxos que a pessoa pode ler). Um projeto mantém pelo menos um administrador que é uma pessoa ou um grupo.</li>
 </ol>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/tasks-members-flow.webp" alt="A aba Membros de um projeto, com um flow listado como membro com a função Membro" loading="lazy" />
+    <img src="assets/console/tasks-members-flow.webp" alt="A aba Membros de um projeto, com um fluxo listado como membro com a função Membro" loading="lazy" />
     <figcaption>Um fluxo na lista de membros de um projeto</figcaption>
 </figure>
 <h2 id="acts-as-itself">Um fluxo age como ele mesmo</h2>
@@ -45,7 +45,7 @@
 <h2 id="steps">As etapas</h2>
 <p>As cinco estão no grupo <em>Tasks</em>, exigem <code ngNonBindable>tasks:use</code> nas permissões do fluxo e aceitam modelos em toda configuração de texto. Os nomes de status, de etiquetas e de pessoas são comparados como os comandos os comparam (<a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">nomes de status</a>); <code ngNonBindable>due</code> e <code ngNonBindable>start</code> aceitam as <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes">palavras e os dias do <code ngNonBindable>dueAt</code></a>. No YAML, as configurações ficam sob <code ngNonBindable>with</code>.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/flows-tasks-palette.webp" alt="O construtor de flows com a lista de etapas rolada até o grupo Tasks: Comment on a task, Create a task, Move a task, Update a task, Wait for a task" loading="lazy" />
+    <img src="assets/console/flows-tasks-palette.webp" alt="O construtor de fluxos com a lista de etapas rolada até o grupo Tasks: Comment on a task, Create a task, Move a task, Update a task, Wait for a task" loading="lazy" />
     <figcaption>O construtor lista as etapas de Tarefas quando os dois plugins estão no servidor</figcaption>
 </figure>
 <table>
@@ -135,11 +135,11 @@
 <h3 id="last-trigger-error">Quando o gatilho não conseguiu iniciar o fluxo</h3>
 <p>Um gatilho que é recusado nunca impede os outros fluxos: o evento segue para eles, e este fluxo não inicia nada. O fluxo guarda a recusa como o seu <strong>último erro de gatilho</strong>: <code ngNonBindable>lastTriggerError: &#123; message, at, code? &#125;</code> em <code ngNonBindable>GET /flows/&#123;id&#125;</code> e em cada linha de <code ngNonBindable>GET /flows</code>. A Console marca o fluxo na lista com um sinal de aviso e mostra um painel na página do fluxo.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/flows-trigger-warning-list.webp" alt="A lista de Flows filtrada por 'warn': dois flows com um gatilho de tarefa e um sinal de aviso ao lado do estado Ativado" loading="lazy" />
+    <img src="assets/console/flows-trigger-warning-list.webp" alt="A lista de Fluxos filtrada por 'warn': dois fluxos com um gatilho de tarefa e um sinal de aviso ao lado do estado Ativado" loading="lazy" />
     <figcaption>O sinal de aviso na lista de Fluxos</figcaption>
 </figure>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/flows-trigger-error.webp" alt="A página de um flow: um painel diz que o gatilho não pôde iniciar o flow porque ele não recebeu tasks:use, e lista duas causas comuns" loading="lazy" />
+    <img src="assets/console/flows-trigger-error.webp" alt="A página de um fluxo: um painel diz que o gatilho não pôde iniciar o fluxo porque ele não recebeu tasks:use, e lista duas causas comuns" loading="lazy" />
     <figcaption>A página do fluxo nomeia a causa</figcaption>
 </figure>
 <p>Há <strong>duas causas comuns</strong>, com os códigos do erro:</p>
@@ -212,7 +212,7 @@
     <li>Depois de 7 dias sem isso, ou se <code ngNonBindable>QA-3</code> for excluída, a execução termina em <code ngNonBindable>gave_up</code>.</li>
 </ol>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="Uma tarefa no painel com um comentário cujo autor é Fluxo: demo-comment-on-done, exibido com um ícone de flow" loading="lazy" />
+    <img src="assets/console/tasks-drawer-flow-comment.webp" alt="Uma tarefa no painel com um comentário cujo autor é Fluxo: demo-comment-on-done, exibido com um ícone de fluxo" loading="lazy" />
     <figcaption>Um comentário escrito por um fluxo. O nome dele leva ao fluxo</figcaption>
 </figure>
 <h2 id="more">Veja também</h2>

@@ -46,7 +46,7 @@ TasksService.MyWork.Register(provider);</code></pre>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>tasks.assigned</code></td><td>A las personas recién asignadas</td><td>Se crea una tarea con asignados, o una actualización, un cambio en bloque o un comando añade alguno</td></tr>
-        <tr><td><code ngNonBindable>tasks.mentioned</code></td><td>A las personas recién mencionadas</td><td>Una descripción o un comentario nombra a <code ngNonBindable>&#64;alguien</code> (al editar, las menciones que ya estaban no avisan de nuevo). La mención también queda sin leer en Mi trabajo hasta que se marque como leída</td></tr>
+        <tr><td><code ngNonBindable>tasks.mentioned</code></td><td>A las personas recién mencionadas</td><td>Una descripción o un comentario nombra a <code ngNonBindable>&#64;them</code> (al editar, las menciones que ya estaban no avisan de nuevo). La mención también queda sin leer en Mi trabajo hasta que se marque como leída</td></tr>
         <tr><td><code ngNonBindable>tasks.comment</code></td><td>A los asignados y seguidores de la tarea</td><td>Se añade un comentario. No a su autor, ni a quien menciona (esa persona recibe <code ngNonBindable>tasks.mentioned</code>)</td></tr>
         <tr><td><code ngNonBindable>tasks.status</code></td><td>A los seguidores de la tarea</td><td>Cambia su estado (la ruta de mover, un <code ngNonBindable>PUT</code>, un cambio en bloque, <code ngNonBindable>todo done</code>)</td></tr>
         <tr><td><code ngNonBindable>tasks.reminders</code></td><td>A los asignados de tareas abiertas</td><td>Un resumen por persona y día, del trabajo diario; consulta más abajo</td></tr>

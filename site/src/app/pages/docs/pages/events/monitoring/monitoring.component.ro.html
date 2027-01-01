@@ -42,7 +42,7 @@
 <h2 id="pages">O pagină pentru un tip, o pagină pentru un abonat</h2>
 <ul>
     <li><strong><code ngNonBindable>/events/types/&lt;type&gt;</code></strong>: publicate, livrate, rată, ultima publicare; un grafic; abonații legați de el; evenimente recente; evenimentele programate ale tipului; și <strong>Publică un eveniment de test</strong> (<code ngNonBindable>events:publish</code>; dezactivat, cu motivul, când tipul nu poate fi publicat). Se deschide dintr-un rând din Catalog, din Hartă, din fila Live și din dialogul evenimentului. O persoană fără <code ngNonBindable>events:admin</code> primește totuși pagina, fără cifre și fără legături, și pagina spune asta.</li>
-    <li><strong><code ngNonBindable>/events/subscribers/&lt;key&gt;</code></strong>: livrate, eșuate, reîncercate, trimise la mesaje moarte, rată, ultima livrare, ultimul eșec și eroarea lui (cel mult 300 de caractere, niciodată o stivă); grafice; tipurile cărora le corespunde; evenimente recente; pentru un grup, mesaje moarte ale lui și <a routerLink="/docs/events/queues" fragment="console">acțiunile</a> lui. O cheie pe care lista nu o are (de exemplu <code ngNonBindable>flows.triggers</code>, pe care lista o înlocuiește cu câte o intrare pe flux) arată doar cifre.</li>
+    <li><strong><code ngNonBindable>/events/subscribers/&lt;key&gt;</code></strong>: livrate, eșuate, reîncercate, trimise la mesaje moarte, rată, ultima livrare, ultimul eșec și eroarea lui (cel mult 300 de caractere, niciodată o stivă); grafice; tipurile cărora le corespunde; evenimente recente; pentru un grup, mesajele moarte ale lui și <a routerLink="/docs/events/queues" fragment="console">acțiunile</a> lui. O cheie pe care lista nu o are (de exemplu <code ngNonBindable>flows.triggers</code>, pe care lista o înlocuiește cu câte o intrare pe flux) arată doar cifre.</li>
 </ul>
 <h2 id="meaning">Ce înseamnă cifrele</h2>
 <table>
@@ -107,6 +107,6 @@
 <ol>
     <li>Deschide pagina tipului. <strong>Publicate 0</strong>: nimic nu l-a publicat pe vreo copie la care te uiți; verifică cel care publică, <a routerLink="/docs/events/declaring">declarația</a> și <code ngNonBindable>events publish</code>.</li>
     <li>Publicat, dar niciun abonat nu este legat: modelul niciunuia nu se potrivește. <a routerLink="/docs/events/subscribers">Harta</a> arată tipurile fără nicio reacție.</li>
-    <li>Un abonat legat cu <strong>failed</strong> peste 0: citește <em>ultima eroare</em>, apoi mesaje moarte ale grupului lui.</li>
+    <li>Un abonat legat cu <strong>failed</strong> peste 0: citește <em>ultima eroare</em>, apoi mesajele moarte ale grupului lui.</li>
     <li><strong>pending</strong> crește și <strong>in flight</strong> este 0: grupul este pe pauză, are rata limitată sau nicio copie nu îl consumă. Vezi <a routerLink="/docs/events/queues">Grupurile sunt cozile</a> și <a routerLink="/docs/events/copies">Mai multe copii</a>.</li>
 </ol>

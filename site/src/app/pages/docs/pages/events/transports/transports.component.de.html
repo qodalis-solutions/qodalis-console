@@ -15,7 +15,7 @@
         <tr><td>Dauerhaft</td><td>nein</td><td>ja</td><td>ja (persistente Nachrichten)</td></tr>
     </tbody>
 </table>
-<p>Wähle <strong>Arbeitsspeicher</strong> für einen einzelnen Server und für die Entwicklung. Wähle <strong>Datenbank</strong>, wenn du mehrere Kopien betreibst und schon eine Datenbank hast: Sie braucht nichts Neues. Wähle <strong>RabbitMQ</strong>, wenn du bereits einen Broker betreibst oder wenn die Ereignisrate deine Datenbank nicht belasten soll. Lege ihn mit dem Plugin fest oder mit <code ngNonBindable>QD_EVENTS_TRANSPORT</code>. Die Console zeigt den aktiven unter <strong>Ereignisse</strong>, <strong>Delivery</strong>.</p>
+<p>Wähle <strong>Arbeitsspeicher</strong> für einen einzelnen Server und für die Entwicklung. Wähle <strong>Datenbank</strong>, wenn du mehrere Kopien betreibst und schon eine Datenbank hast: Sie braucht nichts Neues. Wähle <strong>RabbitMQ</strong>, wenn du bereits einen Broker betreibst oder wenn die Ereignisrate deine Datenbank nicht belasten soll. Lege ihn mit dem Plugin fest oder mit <code ngNonBindable>QD_EVENTS_TRANSPORT</code>. Die Console zeigt den aktiven unter <strong>Ereignisse</strong>, <strong>Warteschlangen</strong>.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-delivery.webp" alt="Der Tab „Warteschlangen“ der Seite Ereignisse" loading="lazy" />
     <figcaption>Der Tab „Warteschlangen“: der Transport, die id dieser Kopie und die Gruppen mit wartenden, laufenden und toten Zustellungen</figcaption>
@@ -27,7 +27,7 @@
 <ul>
     <li><strong>Kopien</strong> melden alle 20 Sekunden, dass sie leben. Eine Kopie, die 2 Minuten nicht gesehen wurde, wird samt ihren Zustellungen entfernt. Eine Kopie, die während eines Stillstands entfernt wurde, merkt das bei ihrem nächsten Herzschlag und meldet sich neu an.</li>
     <li><strong>Fehler und Wiederholung</strong> nutzen die Abstände aus <a routerLink="/docs/events/subscribing" fragment="delivery">In Code abonnieren</a>. Eine tote Zustellung bleibt mit ihrem Ereignis erhalten, bis sie wiederholt oder verworfen wird.</li>
-    <li><strong>Stapel</strong>: Was zusammen eintrifft, ist eine Transaktion mit höchstens 100 Ereignisse. Scheitert ein Stapel, werden seine Ereignisse einzeln geschrieben, und nur die, die scheitern, werden abgelehnt.</li>
+    <li><strong>Stapel</strong>: Was zusammen eintrifft, ist eine Transaktion mit höchstens 100 Ereignissen. Scheitert ein Stapel, werden seine Ereignisse einzeln geschrieben, und nur die, die scheitern, werden abgelehnt.</li>
 </ul>
 <p>Braucht das Plugin databases; die Tabellen legen dessen Migrationen an.</p>
 <h2 id="rabbit">RabbitMQ</h2>

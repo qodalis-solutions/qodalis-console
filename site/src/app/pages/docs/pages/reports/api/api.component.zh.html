@@ -98,7 +98,7 @@
   "files":  []
 &#125;</code></pre>
 </div>
-<p>失败的数据集带有 <code ngNonBindable>error: &#123; "code": "...", "message": "..." &#125;</code>，这次运行为 <code ngNonBindable>partial</code>（全部失败时为 <code ngNonBindable>failed</code>）。无论哪种情况，HTTP 调用的状态码都是 200：请查看响应体中的 <code ngNonBindable>status</code>。请求本身的错误返回 400 <code ngNonBindable>invalid_parameter</code>（带有 <code ngNonBindable>parameter</code>）。超过 <code ngNonBindable>timeoutSeconds</code> 的运行为 <code ngNonBindable>timeout</code>。</p>
+<p>失败的数据集带有 <code ngNonBindable>error: &#123; "code": "...", "message": "..." &#125;</code>，这次运行为 <code ngNonBindable>partial</code>（全部失败时为 <code ngNonBindable>failed</code>）。无论哪种情况，HTTP 调用的状态码（<code ngNonBindable>status</code>）都是 200：请查看响应体中的 <code ngNonBindable>status</code>。请求本身的错误返回 400 <code ngNonBindable>invalid_parameter</code>（带有 <code ngNonBindable>parameter</code>）。超过 <code ngNonBindable>timeoutSeconds</code> 的运行为 <code ngNonBindable>timeout</code>。</p>
 <p><code ngNonBindable>GET /&#123;id&#125;/runs</code> 列出已存储的运行（不含数据集、图表和文本，含 <code ngNonBindable>stats</code>）；<code ngNonBindable>GET /&#123;id&#125;/runs/&#123;runId&#125;</code> 重新打开其中一条。如果没有保留它的行数据，响应中会有 <code ngNonBindable>rows: []</code> 和 <code ngNonBindable>rowsKept: false</code>。</p>
 <h2 id="export-and-links">导出与链接</h2>
 <p><code ngNonBindable>GET /&#123;id&#125;/export?format=csv&amp;params=&lt;json&gt;&amp;timeZone=&amp;dataset=&amp;block=&amp;separator=</code> 返回文件；所有选项参见<a routerLink="/docs/reports/exports">导出</a>。<code ngNonBindable>POST /&#123;id&#125;/runs/&#123;runId&#125;/link</code> 接受 <code ngNonBindable>&#123; "format": "pdf", "expiresInHours": 24 &#125;</code>，并返回 201：</p>

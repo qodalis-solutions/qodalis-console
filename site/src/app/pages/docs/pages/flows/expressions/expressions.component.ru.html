@@ -1,6 +1,6 @@
 <!-- source: 4017c04d18e0d8ad -->
 <h1>Выражения</h1>
-<p>В потоке для условий, значений и текста используется один небольшой язык. Он одинаков на серверах Node, Python и .NET и закреплён общими тестовыми случаями, поэтому поток везде ведёт себя одинаково. Он написан вручную: за ним нет ни <code ngNonBindable>eval</code>, ни какой-либо библиотеки, поэтому выполнить через него код во потоке нельзя.</p>
+<p>В потоке для условий, значений и текста используется один небольшой язык. Он одинаков на серверах Node, Python и .NET и закреплён общими тестовыми случаями, поэтому поток везде ведёт себя одинаково. Он написан вручную: за ним нет ни <code ngNonBindable>eval</code>, ни какой-либо библиотеки, поэтому выполнить через него код в потоке нельзя.</p>
 <p>Каждый пример на этой странице — один из этих тестовых случаев: выражение, контекст, который оно читает, и результат приведены так, как записаны в общем файле.</p>
 <p>Всё держится на двух правилах:</p>
 <ul>
@@ -17,7 +17,7 @@
         <tr><td><code ngNonBindable>condition</code> в <code ngNonBindable>if</code> и <code ngNonBindable>check</code>, <code ngNonBindable>value</code> в <code ngNonBindable>switch</code>, <code ngNonBindable>items</code> в <code ngNonBindable>loop</code></td><td><strong>выражение</strong> без скобок</td></tr>
         <tr><td><code ngNonBindable>filter</code> триггера по событию и шага <code ngNonBindable>wait_for_event</code></td><td><strong>выражение</strong> без скобок</td></tr>
         <tr><td><code ngNonBindable>run</code> и <code ngNonBindable>output</code> собственного действия</td><td>шаблоны (<code ngNonBindable>output</code> может быть и одним выражением)</td></tr>
-        <tr><td><code ngNonBindable>run</code> задания, созданого во время работы</td><td>шаблоны, которые читают <code ngNonBindable>params</code>, см. <a routerLink="/docs/flows/parameters">параметры</a></td></tr>
+        <tr><td><code ngNonBindable>run</code> задания, созданного во время работы</td><td>шаблоны, которые читают <code ngNonBindable>params</code>, см. <a routerLink="/docs/flows/parameters">параметры</a></td></tr>
     </tbody>
 </table>
 <docs-flow-example file="hello.flow.yaml" step="greeting"></docs-flow-example>
@@ -39,7 +39,7 @@
         <tr><td><code ngNonBindable>event</code>, <code ngNonBindable>data</code></td><td><code ngNonBindable>event</code> — объект (<code ngNonBindable>event.type</code>, <code ngNonBindable>event.id</code>, <code ngNonBindable>event.data</code>, <code ngNonBindable>event.timestamp</code>, <code ngNonBindable>event.source</code>); <code ngNonBindable>data</code> — это <code ngNonBindable>event.data</code>; <code ngNonBindable>id</code>, <code ngNonBindable>timestamp</code> и <code ngNonBindable>source</code> тоже есть</td><td><code ngNonBindable>filter</code> шага <code ngNonBindable>wait_for_event</code></td></tr>
         <tr><td><code ngNonBindable>input</code>, <code ngNonBindable>secrets</code>, <code ngNonBindable>run</code>, <code ngNonBindable>flow</code></td><td>входные данные действия и запуск</td><td><code ngNonBindable>run</code> собственного действия</td></tr>
         <tr><td><code ngNonBindable>input</code>, <code ngNonBindable>result</code></td><td>входные данные действия и то, что вернул его <code ngNonBindable>run</code></td><td><code ngNonBindable>output</code> собственного действия</td></tr>
-        <tr><td><code ngNonBindable>params</code>, <code ngNonBindable>job</code>, <code ngNonBindable>run</code>, <code ngNonBindable>event</code>, <code ngNonBindable>secrets</code></td><td>значения параметров задания, <code ngNonBindable>&#123; id, name &#125;</code>, <code ngNonBindable>&#123; id &#125;</code>; <code ngNonBindable>event</code> только у задания, запускаемого по событию; <code ngNonBindable>secrets</code> только при установленном плагине потоков</td><td><code ngNonBindable>run</code> задания, созданого во время работы</td></tr>
+        <tr><td><code ngNonBindable>params</code>, <code ngNonBindable>job</code>, <code ngNonBindable>run</code>, <code ngNonBindable>event</code>, <code ngNonBindable>secrets</code></td><td>значения параметров задания, <code ngNonBindable>&#123; id, name &#125;</code>, <code ngNonBindable>&#123; id &#125;</code>; <code ngNonBindable>event</code> только у задания, запускаемого по событию; <code ngNonBindable>secrets</code> только при установленном плагине потоков</td><td><code ngNonBindable>run</code> задания, созданного во время работы</td></tr>
     </tbody>
 </table>
 <p>Шаблон, который читает триггер запуска:</p>
