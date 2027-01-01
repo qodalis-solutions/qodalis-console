@@ -109,7 +109,7 @@ node tools/screenshots.mjs --prepare      # once on a fresh demo, before its res
 
 It needs Playwright (found next to the Console checkout, or `PLAYWRIGHT_PATH=<folder>`) and uses the system Chrome when no Playwright
 browser is downloaded. `QD_SHOT_DEBUG=<folder>` writes a screenshot of the page of a picture that failed. The Docker page needs a Docker
-daemon the demo does not have, so `console/docker.webp` is taken by hand.
+daemon the demo does not have, so `console/docker.webp` is taken with `ONLY=docker` (start the demo with `QD_DOCKER_ENDPOINT=unix:///var/run/docker.sock` and two containers named `garden-web` and `garden-cache`; skipped when no daemon is reachable).
 
 ### Start the demo (no Docker)
 

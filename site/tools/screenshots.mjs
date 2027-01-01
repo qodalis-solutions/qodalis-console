@@ -214,6 +214,25 @@ add('console/files', {
     },
 });
 
+// The Docker page needs a Docker daemon and the server's docker plugin (QD_DOCKER_ENDPOINT on the Node demo). The picture shows
+// the containers named garden-* (start them: `docker run -d --name garden-web nginx:alpine`, `docker run -d --name garden-cache redis:alpine`),
+// found through the page's search box so other containers of the machine stay out of it. Skipped when the daemon is not reachable.
+add('console/docker', {
+    skip: async (h) => {
+        const res = await fetch(`${h.server}/api/v1/qd/docker/containers`, { headers: { Authorization: `Bearer ${h.token}` } }).catch(() => null);
+        if (!res?.ok) return `the server has no reachable Docker daemon (${res ? res.status : 'no answer'}); start the demo with QD_DOCKER_ENDPOINT and Docker running`;
+        const list = await res.json().catch(() => null);
+        const items = Array.isArray(list) ? list : list?.containers ?? [];
+        return items.some((c) => JSON.stringify(c).includes('garden-')) ? null : 'no garden-* containers are running (docker run -d --name garden-web nginx:alpine; docker run -d --name garden-cache redis:alpine)';
+    },
+    act: async (p, h) => {
+        await go(p, h, 'x/docker');
+        await clickText(p, 'Containers', { wait: 800 });
+        await p.getByPlaceholder('Search containers').first().fill('garden-');
+        await p.waitForTimeout(1000);
+    },
+});
+
 add('console/logs', {
     prepare: async (s) => { await s.failingJob(); await s.logError(); },
     act: async (p, h) => {
@@ -1062,6 +1081,8 @@ const failed = [];
 try {
     for (const shot of todo) {
         try {
+            const why = shot.skip ? await shot.skip({ server, token }) : null;
+            if (why) { console.log(`SKIPPED ${shot.name}: ${why}`); continue; }
             await takeShot(shot);
         } catch (e) {
             failed.push({ name: shot.name, error: e.message.split('\n')[0] });
