@@ -51,7 +51,7 @@ dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in
 <p>Duas coisas a saber sobre o armazenamento e os plugins vizinhos:</p>
 <ul>
     <li><strong>Memória ou banco de dados.</strong> Com a configuração <code ngNonBindable>database</code> vazia (e <code ngNonBindable>useMemory()</code> no código), os fluxos e as execuções ficam na memória e se perdem em uma reinicialização; a Console avisa isso. Defina <code ngNonBindable>database</code> com o nome de um banco do plugin databases para guardá-los (tabelas <code ngNonBindable>QdFlow*</code>). Esperas, novas tentativas e histórico só sobrevivem a uma reinicialização com um banco de dados.</li>
-    <li><strong>Outros plugins.</strong> O Flows aproveita o que encontra e funciona sem o resto. O plugin <strong>jobs</strong> (adicione-o antes do fluxos) executa os gatilhos de agendamento e a limpeza diária das execuções antigas. O plugin <strong>messaging</strong> adiciona a etapa <code ngNonBindable>messaging.send</code>.</li>
+    <li><strong>Outros plugins.</strong> O Flows aproveita o que encontra e funciona sem o resto. O plugin <strong>jobs</strong> (adicione-o antes do flows) executa os gatilhos de agendamento e a limpeza diária das execuções antigas. O plugin <strong>messaging</strong> adiciona a etapa <code ngNonBindable>messaging.send</code>.</li>
 </ul>
 <p>Sua conta precisa de <code ngNonBindable>flows:read</code> para ver a página, <code ngNonBindable>flows:edit</code> para criar, <code ngNonBindable>flows:publish</code> para publicar e <code ngNonBindable>flows:run</code> para executar. Veja <a routerLink="/docs/flows/permissions">permissões</a>.</p>
 <h2 id="build-a-flow-in-the-console">Criar um fluxo na Console</h2>

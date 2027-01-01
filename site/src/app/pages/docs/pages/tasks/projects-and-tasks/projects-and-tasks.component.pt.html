@@ -40,7 +40,7 @@
 <p><strong>Excluir uma tarefa é uma exclusão lógica.</strong> Ela é mantida por <code ngNonBindable>deletedTaskDays</code> (30 por padrão) e depois removida pelo job diário de limpeza.</p>
 <h3 id="comments">Comentários, menções, histórico e acompanhantes</h3>
 <ul>
-    <li>Os <strong>comentários</strong> são markdown, de até 50.000 caracteres. Um fluxo também pode escrevê-los: o autor aparece então como <em>Fluxo: &lt;nome&gt;</em>. <code ngNonBindable>&#64;nome</code> menciona pessoas; cada menção é verificada quando é adicionada (veja as <a routerLink="/docs/tasks/permissions" fragment="people">permissões</a>) e aparece em Meu trabalho dessa pessoa até que ela a leia. O autor edita e exclui o próprio comentário; um administrador do projeto exclui o de qualquer pessoa.</li>
+    <li>Os <strong>comentários</strong> são markdown, de até 50.000 caracteres. Um fluxo também pode escrevê-los: o autor aparece então como <em>Fluxo: &lt;nome&gt;</em>. <code ngNonBindable>&#64;name</code> menciona pessoas; cada menção é verificada quando é adicionada (veja as <a routerLink="/docs/tasks/permissions" fragment="people">permissões</a>) e aparece em Meu trabalho dessa pessoa até que ela a leia. O autor edita e exclui o próprio comentário; um administrador do projeto exclui o de qualquer pessoa.</li>
     <li>O <strong>histórico</strong> tem uma linha por alteração de campo: quem, quando, o campo, o valor antigo e o novo.</li>
     <li>Os <strong>acompanhantes</strong> são avisados quando o status muda ou um comentário é adicionado. O relator e os responsáveis acompanham automaticamente; quem pode ver a tarefa pode acompanhá-la ou deixar de acompanhá-la.</li>
 </ul>

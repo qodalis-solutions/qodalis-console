@@ -102,9 +102,9 @@
         <tr><th>Transport</th><th>Copiile se văd între ele</th><th>Supraviețuiește unei reporniri</th></tr>
     </thead>
     <tbody>
-        <tr><td>Memorie (implicit)</td><td>nu, un singur proces</td><td>nimic: evenimentele, reîncercările, mesaje moarte, o pauză și evenimentele amânate se pierd</td></tr>
-        <tr><td>Bază de date</td><td>da</td><td>reîncercările, mesaje moarte, o pauză și evenimentele amânate</td></tr>
-        <tr><td>RabbitMQ</td><td>da</td><td>reîncercările, mesaje moarte și o pauză (pauza este o coadă-marcaj din broker); evenimentele amânate au nevoie de o bază de date (setarea <code ngNonBindable>scheduleDatabase</code>)</td></tr>
+        <tr><td>Memorie (implicit)</td><td>nu, un singur proces</td><td>nimic: evenimentele, reîncercările, mesajele moarte, o pauză și evenimentele amânate se pierd</td></tr>
+        <tr><td>Bază de date</td><td>da</td><td>reîncercările, mesajele moarte, o pauză și evenimentele amânate</td></tr>
+        <tr><td>RabbitMQ</td><td>da</td><td>reîncercările, mesajele moarte și o pauză (pauza este o coadă-marcaj din broker); evenimentele amânate au nevoie de o bază de date (setarea <code ngNonBindable>scheduleDatabase</code>)</td></tr>
     </tbody>
 </table>
 <p class="note"><strong>Avertisment:</strong> cu transportul în memorie, o repornire pierde fiecare restanță de grup, mesaj mort și eveniment amânat, iar o pauză este uitată. Un grup oprit sau limitat ca ritm care se umple acolo (100.000 de evenimente în așteptare) nu face publicarea să eșueze: doar acel grup pierde evenimentele noi, iar serverul consemnează un avertisment o dată pe minut. Folosește un transport pe bază de date sau RabbitMQ pentru tot ce nu poți recalcula. <a routerLink="/docs/events/transports">Transporturi</a> are detaliile și ce costă fiecare.</p>

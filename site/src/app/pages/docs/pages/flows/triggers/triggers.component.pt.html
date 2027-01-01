@@ -100,7 +100,7 @@
         <tr><th>Configuração</th><th>Significado</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>cron</code></td><td>Obrigatório. Cinco campos: minuto (0-59), hora (0-23), dia do mês (1-31), mês (1-12), dia da semana (0-7). Cada campo é <code ngNonBindable>*</code>, um número, um intervalo (<code ngNonBindable>1-5</code>), uma lista (<code ngNonBindable>1,15</code>) ou uma etapa (<code ngNonBindable>*/10</code>, <code ngNonBindable>0-30/5</code>); só dígitos. Sem nomes de mês ou de dia, sem segundos, sem <code ngNonBindable>L</code>, <code ngNonBindable>W</code>, <code ngNonBindable>#</code> ou <code ngNonBindable>?</code>. Uma expressão inválida é recusada ao salvar o fluxo.</td></tr>
+        <tr><td><code ngNonBindable>cron</code></td><td>Obrigatório. Cinco campos: minuto (0-59), hora (0-23), dia do mês (1-31), mês (1-12), dia da semana (0-7). Cada campo é <code ngNonBindable>*</code>, um número, um intervalo (<code ngNonBindable>1-5</code>), uma lista (<code ngNonBindable>1,15</code>) ou um passo (<code ngNonBindable>*/10</code>, <code ngNonBindable>0-30/5</code>); só dígitos. Sem nomes de mês ou de dia, sem segundos, sem <code ngNonBindable>L</code>, <code ngNonBindable>W</code>, <code ngNonBindable>#</code> ou <code ngNonBindable>?</code>. Uma expressão inválida é recusada ao salvar o fluxo.</td></tr>
         <tr><td><code ngNonBindable>time_zone</code> (<code ngNonBindable>timeZone</code> em JSON)</td><td>Um fuso horário IANA, como <code ngNonBindable>Europe/Chisinau</code>. UTC quando omitido. Um fuso desconhecido é recusado ao salvar o fluxo.</td></tr>
         <tr><td><code ngNonBindable>input</code></td><td>Um objeto de valores fixos passado a toda execução.</td></tr>
     </tbody>

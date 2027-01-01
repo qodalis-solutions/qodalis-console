@@ -46,7 +46,7 @@ TasksService.MyWork.Register(provider);</code></pre>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>tasks.assigned</code></td><td>As pessoas recém-atribuídas</td><td>Uma tarefa é criada com responsáveis, ou uma atualização, uma alteração em lote ou um comando adiciona alguns</td></tr>
-        <tr><td><code ngNonBindable>tasks.mentioned</code></td><td>As pessoas recém-mencionadas</td><td>Uma descrição ou um comentário cita <code ngNonBindable>&#64;alguém</code> (editar não gera aviso para as menções que já estavam lá). A menção também fica não lida em Meu trabalho até ser marcada como lida</td></tr>
+        <tr><td><code ngNonBindable>tasks.mentioned</code></td><td>As pessoas recém-mencionadas</td><td>Uma descrição ou um comentário cita <code ngNonBindable>&#64;them</code> (editar não gera aviso para as menções que já estavam lá). A menção também fica não lida em Meu trabalho até ser marcada como lida</td></tr>
         <tr><td><code ngNonBindable>tasks.comment</code></td><td>Os responsáveis e os acompanhantes da tarefa</td><td>Um comentário é adicionado. Não o autor dele, nem quem ele menciona (essas pessoas recebem <code ngNonBindable>tasks.mentioned</code>)</td></tr>
         <tr><td><code ngNonBindable>tasks.status</code></td><td>Os acompanhantes da tarefa</td><td>O status dela muda (a rota de mover, um <code ngNonBindable>PUT</code>, uma alteração em lote, <code ngNonBindable>todo done</code>)</td></tr>
         <tr><td><code ngNonBindable>tasks.reminders</code></td><td>Os responsáveis por tarefas abertas</td><td>Um resumo por pessoa por dia, vindo do job diário, veja abaixo</td></tr>

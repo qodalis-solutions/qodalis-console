@@ -1,6 +1,6 @@
 <!-- source: 98c69bac47b5b197 -->
 <h1>Schritte</h1>
-<p>Ein Flow besteht aus einem Auslöser und Schritten. Jeder Schritt hat einen <strong>Typ</strong> (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>), den YAML als Kurznamen schreibt (<code ngNonBindable>if</code>, <code ngNonBindable>http</code>), einige <strong>Einstellungen</strong> und einen oder mehrere <strong>Ausgänge</strong>: die Ausgänge, über die ein Schritt verlassen werden kann. Diese Seite listet jeden Schritt, den ein Server mitbringt, und jeden Schritt, den Plugins hinzufügen. Die Liste des Servers selbst ist <code ngNonBindable>GET /api/v1/qd/flows/steps</code> (und die Schrittauswahl der Console); sie zeigt auch die Schritte der Plugins, die auf diesem Server installiert sind.</p>
+<p>Ein Flow besteht aus einem Auslöser und Schritten. Jeder Schritt hat einen <strong>Typ</strong> (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>), den YAML als Kurznamen schreibt (<code ngNonBindable>if</code>, <code ngNonBindable>http</code>), einige <strong>Einstellungen</strong> und einen oder mehrere <strong>Ausgänge</strong>, über die ein Schritt verlassen werden kann. Diese Seite listet jeden Schritt, den ein Server mitbringt, und jeden Schritt, den Plugins hinzufügen. Die Liste des Servers selbst ist <code ngNonBindable>GET /api/v1/qd/flows/steps</code> (und die Schrittauswahl der Console); sie zeigt auch die Schritte der Plugins, die auf diesem Server installiert sind.</p>
 <h2 id="how-a-step-runs">Wie ein Schritt läuft</h2>
 <ul>
     <li><strong>Einstellungen sind Vorlagen.</strong> Bevor ein Schritt läuft, wird jeder Text in seinen Einstellungen mit <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> aufgelöst (siehe <a routerLink="/docs/flows/expressions">Ausdrücke</a>), außer bei einer Einstellung, die selbst ein Ausdruck ist (<code ngNonBindable>condition</code>, <code ngNonBindable>items</code>, <code ngNonBindable>value</code> und der Filter eines Ereignis-Auslösers): Diese werden ohne geschweifte Klammern geschrieben. Nach dem Auflösen werden die Einstellungen erneut gegen das Schema des Schritts geprüft; ein Fehlschlag ist der Schrittfehler <code ngNonBindable>config_error</code>.</li>
@@ -530,7 +530,7 @@
     <tbody>
         <tr><td><code ngNonBindable>job</code></td><td>string (job)</td><td></td><td>ja</td><td>Die ID oder der Name eines Jobs.</td></tr>
         <tr><td><code ngNonBindable>params</code></td><td>object</td><td></td><td></td><td>Die Werte der Parameter des Jobs; Vorlagen werden aufgelöst. Die Standardwerte füllen den Rest.</td></tr>
-        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>Mit <code ngNonBindable>true</code> endet der Schritt, wenn die Jobausführung beendet ist, und schlägt fehl, wenn dieser fehlschlägt.</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>Mit <code ngNonBindable>true</code> endet der Schritt, wenn die Jobausführung beendet ist, und schlägt fehl, wenn diese fehlschlägt.</td></tr>
     </tbody>
 </table>
 <p><strong>Ausgänge:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>

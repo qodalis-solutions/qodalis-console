@@ -3,7 +3,7 @@
 <p>O Qodalis não tem um produto de filas. Um <strong>grupo de consumidores</strong> de eventos em um transporte durável já é uma fila: guarda o que está esperando, entrega cada item a um único handler, tenta de novo, guarda o que falhou e pode ser desacelerado, pausado e esvaziado. Fluxos, jobs, os links de login e os seus próprios handlers usam grupos, então um só conjunto de ferramentas cobre todos eles.</p>
 <h2 id="choose">O que usar para quê</h2>
 <figure class="diagram">
-    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Como escolher entre um job, um flow e um handler de grupo (rola para o lado em telas estreitas)">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Como escolher entre um job, um fluxo e um handler de grupo (rola para o lado em telas estreitas)">
         <svg viewBox="0 0 760 370" role="img" aria-labelledby="ev-choose-t ev-choose-d" style="min-width: 640px">
             <title id="ev-choose-t">Como escolher entre um job, um fluxo e um handler de grupo</title>
             <desc id="ev-choose-d">Parta do que deve acontecer em um evento. Se você escreve código em um plugin de servidor e ele precisa rodar uma vez entre todas as cópias, com novas tentativas, use um handler de grupo; se cada cópia precisa fazê-lo por si mesma, use um assinante de broadcast. Se você não escreve código de plugin: várias etapas, esperas ou ramificações pedem um fluxo; um único comando ou tarefa pede um job.</desc>
@@ -144,7 +144,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
     notBefore: new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString(),
 &#125;);</code></pre>
 </div>
-<p>A etapa <code ngNonBindable>publish_event</code> de um fluxo aceita <code ngNonBindable>delaySeconds</code> (a saída dele recebe <code ngNonBindable>notBefore</code>), e a outbox também. A resposta da rota HTTP é 201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code>.</p>
+<p>A etapa <code ngNonBindable>publish_event</code> de um fluxo aceita <code ngNonBindable>delaySeconds</code> (a saída dela recebe <code ngNonBindable>notBefore</code>), e a outbox também. A resposta da rota HTTP é 201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code>.</p>
 <h3>Regras e limites</h3>
 <ul>
     <li><code ngNonBindable>notBefore</code> precisa ser um horário de calendário real, com fuso, no máximo <strong>7 dias</strong> adiante. Um horário que não é posterior a agora é publicado imediatamente. Sem fuso, ou algo como <code ngNonBindable>2026-02-30</code>, dá 400 <code ngNonBindable>invalid_event</code>. <code ngNonBindable>delaySeconds</code> pode ser fracionário; 0 significa imediatamente.</li>

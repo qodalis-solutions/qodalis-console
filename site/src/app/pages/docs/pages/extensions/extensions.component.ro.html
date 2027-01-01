@@ -325,7 +325,7 @@ export default &#123;
 </ul>
 <h3 id="server-plugins-from-the-plugin-store">Pluginurile de server din magazinul de pluginuri</h3>
 <p>
-    Fila Magazin a paginii Pluginuri comută între <strong>Pluginuri Console</strong> și <strong>Pluginuri de server</strong>, ținut în URL (<code>/plugins?tab=marketplace&amp;kind=server</code>). Pluginurile de server vin din <code>/api/v1/qd/server/marketplace</code> al pluginului admin (<code>GET /</code> cu <code>platform</code> al acestui server, <code>GET /plugins</code>, <code>GET /plugins/&#123;name&#125;</code>, <code>GET /installed</code>, <code>POST /installed</code>, <code>PUT</code>/<code>DELETE /installed/&#123;name&#125;</code>, 202 cu <code>restartRequired</code>):
+    Fila Magazin a paginii Pluginuri comută între <strong>Pluginuri Console</strong> și <strong>Pluginuri de server</strong>, ținută în URL (<code>/plugins?tab=marketplace&amp;kind=server</code>). Pluginurile de server vin din <code>/api/v1/qd/server/marketplace</code> al pluginului admin (<code>GET /</code> cu <code>platform</code> al acestui server, <code>GET /plugins</code>, <code>GET /plugins/&#123;name&#125;</code>, <code>GET /installed</code>, <code>POST /installed</code>, <code>PUT</code>/<code>DELETE /installed/&#123;name&#125;</code>, 202 cu <code>restartRequired</code>):
 </p>
 <ul>
     <li><strong>Carduri</strong>: insigne Node, Python și .NET, cu platforma acestui server evidențiată (din <code>GET /</code>, altfel platforma al cărei pachet este cel propriu al pluginului), versiunea instalată și o actualizare disponibilă, „Indisponibil pentru &lt;platformă&gt;” când nu există pachet pentru acest server, „Incompatibil” cu motivul dat de magazinul de pluginuri, „Necesită configurare în cod” (<code>autoInstall: false</code>) cu motivul ei și un link către pagina de pornire, repository sau pagina din magazinul de pluginuri.</li>
@@ -459,7 +459,7 @@ export default &#123;
     <li>Autentifică-te în magazinul de pluginuri cu GitHub. Un cont nou intră în grupul <code ngNonBindable>publishers</code>, care poate doar să publice.</li>
     <li>Revendică scope-ul npm sau pachetul cu un cod de revendicare: pune codul în câmpul <code ngNonBindable>qodalis.publisher</code> al pachetului.</li>
     <li>Pe calculatorul tău, rulează <code ngNonBindable>qd login</code>, apoi <code ngNonBindable>qd publish</code> în folderul proiectului. Token-ul pe care îl păstrează <code ngNonBindable>qd login</code> poate doar să publice.</li>
-    <li>Îți vezi pluginurile în magazin la <code ngNonBindable>/me/plugins</code>. Oamenii le găsesc pe ale tale în fila <em>Magazin</em> al paginii lor Pluginuri.</li>
+    <li>Îți vezi pluginurile în magazin la <code ngNonBindable>/me/plugins</code>. Oamenii le găsesc pe ale tale în fila <em>Magazin</em> a paginii lor Pluginuri.</li>
 </ol>
 <p>
     Unealta mai are <code ngNonBindable>qd whoami</code>, <code ngNonBindable>qd logout</code>, <code ngNonBindable>qd token</code>, <code ngNonBindable>qd owner</code>,

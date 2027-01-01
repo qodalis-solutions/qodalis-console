@@ -13,18 +13,18 @@
         <tr><td><code ngNonBindable>timer</code></td><td>das Ende eines <code ngNonBindable>wait</code> oder ein Datum</td></tr>
         <tr><td><code ngNonBindable>retry</code></td><td>den nächsten Versuch eines fehlgeschlagenen Schritts (das Detail nennt den Versuch und den Fehler)</td></tr>
         <tr><td><code ngNonBindable>subflow</code></td><td>das Ende einer untergeordneten Ausführung (das Detail nennt den Flow und die untergeordnete Ausführung)</td></tr>
-        <tr><td><code ngNonBindable>debugger</code></td><td>eine Person, in einer Debug-Ausführung, der pausiert hat</td></tr>
+        <tr><td><code ngNonBindable>debugger</code></td><td>eine Person, in einer Debug-Ausführung, die pausiert hat</td></tr>
         <tr><td><code ngNonBindable>queue</code></td><td>einen freien Platz: Beim Flow laufen schon <code ngNonBindable>max_concurrent_runs</code> Ausführungen</td></tr>
         <tr><td><code ngNonBindable>worker</code></td><td>einen Worker: Die Ausführung steht seit mehr als 10 Sekunden ohne anderen Grund in der Warteschlange</td></tr>
     </tbody>
 </table>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/flows-waiting-texts.webp" alt="Die Spalte „Wartet auf“ der Laufliste" loading="lazy" />
+    <img src="assets/guide/flows-waiting-texts.webp" alt="Die Spalte „Wartet auf“ der Ausführungsliste" loading="lazy" />
     <figcaption>Die Ausführungsliste sagt in Worten, worauf jede wartende Ausführung wartet</figcaption>
 </figure>
 <p>Die Ausführungsliste filtert danach: <code ngNonBindable>waitingFor</code> nimmt eine oder mehrere Arten, <code ngNonBindable>waitingOver</code> nimmt eine Zeit (<code ngNonBindable>1h</code>) und zeigt nur Ausführungen, die länger warten, und <code ngNonBindable>sort=waiting</code> stellt die längste Wartezeit an den Anfang. In der Console sind das die Filter <strong>Wartet auf</strong> und <strong>Wartet länger als</strong> unter <strong>Alle Ausführungen</strong>.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/flows-runs-waiting-filter.webp" alt="Der geöffnete Filter „Wartet auf“ in der Laufliste" loading="lazy" />
+    <img src="assets/guide/flows-runs-waiting-filter.webp" alt="Der geöffnete Filter „Wartet auf“ in der Ausführungsliste" loading="lazy" />
     <figcaption>Filtere die Ausführungen danach, worauf sie warten</figcaption>
 </figure>
 <p>Damit findest du die festhängenden Ausführungen: <code ngNonBindable>waitingOver=1h</code> zusammen mit <code ngNonBindable>waitingFor=event</code> ergibt eine Liste von Ausführungen, die auf ein Ereignis warten, das nie kam.</p>
@@ -39,7 +39,7 @@
 </ul>
 <p>Geheime Werte werden maskiert, und eine Ablaufverfolgung wird bei 64 KB abgeschnitten.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/flows-debug-run-detail.webp" alt="Die Details eines Debug-Laufs mit der Ablaufverfolgung" loading="lazy" />
+    <img src="assets/guide/flows-debug-run-detail.webp" alt="Die Details einer Debug-Ausführung mit der Ablaufverfolgung" loading="lazy" />
     <figcaption>Eine Debug-Ausführung: die Schritte und zu jedem, was er gesehen und entschieden hat</figcaption>
 </figure>
 <figure class="guide-shot guide-shot--wide">
@@ -67,11 +67,11 @@
 </table>
 <p>Die Pause ist eine Wartestelle wie jede andere. Sie übersteht einen Neustart des Servers und funktioniert auch, wenn der Server in mehreren Kopien läuft. Sie endet von selbst nach <strong>einer Stunde</strong>: Die Ausführung wird dann mit dem Fehler <code ngNonBindable>debug_timeout</code> abgebrochen. <code ngNonBindable>breakpoints</code> und <code ngNonBindable>mocks</code> kannst du im selben Aufruf ändern, der die Pause beantwortet.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/flows-debug-paused-first.webp" alt="Ein Debug-Lauf, pausiert vor seinem ersten Schritt" loading="lazy" />
+    <img src="assets/guide/flows-debug-paused-first.webp" alt="Eine Debug-Ausführung, pausiert vor ihrem ersten Schritt" loading="lazy" />
     <figcaption>Pausiert vor dem ersten Schritt: Einzelschritt, Fortsetzen, Stoppen und Neu starten</figcaption>
 </figure>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/flows-debug-breakpoint.webp" alt="Ein Debug-Lauf, pausiert an einem Haltepunkt" loading="lazy" />
+    <img src="assets/guide/flows-debug-breakpoint.webp" alt="Eine Debug-Ausführung, pausiert an einem Haltepunkt" loading="lazy" />
     <figcaption>Ein Haltepunkt am Schritt „pause“: Die Schritte davor sind fertig, der Schritt selbst ist noch nicht gelaufen</figcaption>
 </figure>
 <figure class="guide-shot guide-shot--wide">

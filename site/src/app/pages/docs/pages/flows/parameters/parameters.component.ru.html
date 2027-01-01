@@ -12,7 +12,7 @@
         <tr><td>Задание, создаваемое во время работы</td><td><code ngNonBindable>params</code></td><td><code ngNonBindable>params.&lt;name&gt;</code> в шаблонах задания</td></tr>
     </tbody>
 </table>
-<p>У отчётов собственные, более богатые параметры (диапазоны дат, списки, читаемые из набора данных): см. <a routerLink="/docs/reports/definitions" fragment="parameters">определения отчётов</a>. Эта страница — об общем списке для потока, действий, задач и заданий.</p>
+<p>У отчётов собственные, более богатые параметры (диапазоны дат, списки, читаемые из набора данных): см. <a routerLink="/docs/reports/definitions" fragment="parameters">определения отчётов</a>. Эта страница — об общем списке для потоков, действий, задач и заданий.</p>
 <docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
 <docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
 <docs-flow-example file="greet.job.yaml"></docs-flow-example>
@@ -154,7 +154,7 @@
     </tbody>
 </table>
 <p>Больше 30 параметров — это <code ngNonBindable>invalid_field</code> для самого списка; 30 допустимо. Название или описание сверх предела — <code ngNonBindable>invalid_field</code> для соответствующего ключа.</p>
-<p>В двух местах проверка шире. Собственное действие дополнительно проверяет, что текст значения по умолчанию у <code ngNonBindable>string</code> или <code ngNonBindable>text</code> — допустимый шаблон. Задания с запуском по расписанию, по интервалу или по событию отклоняет обязательный параметр без значения по умолчанию, потому что заполнить его некому.</p>
+<p>В двух местах проверка шире. Собственное действие дополнительно проверяет, что текст значения по умолчанию у <code ngNonBindable>string</code> или <code ngNonBindable>text</code> — допустимый шаблон. Задание с запуском по расписанию, по интервалу или по событию отклоняет обязательный параметр без значения по умолчанию, потому что заполнить его некому.</p>
 <h2 id="canonical">Каноническая форма и JSON Schema</h2>
 <p>Когда список сохраняется или экспортируется, он записывается в канонической форме: пустые поля отбрасываются, <code ngNonBindable>required</code> появляется только при true, а поля идут в порядке <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code>, <code ngNonBindable>required</code>, <code ngNonBindable>default</code>, <code ngNonBindable>options</code>. Это показывают два общих примера:</p>
 <div class="code-block">

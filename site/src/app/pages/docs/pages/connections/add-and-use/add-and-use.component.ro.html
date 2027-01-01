@@ -14,7 +14,7 @@
 <p class="note">Folosește valori de probă cât timp încerci, de exemplu o bază de date <code ngNonBindable>app</code> pe <code ngNonBindable>db.example.com</code>, cu utilizatorul <code ngNonBindable>app</code>.</p>
 <h2 id="default">Conexiunea implicită</h2>
 <ul>
-    <li>Există <strong>o conexiune implicită pentru fiecare fel</strong> (una pentru <code ngNonBindable>sql</code>, una pentru <code ngNonBindable>redis</code> și așa mai departe), ținută în depozitul de conexiuni.</li>
+    <li>Există <strong>o conexiune implicită pentru fiecare tip</strong> (una pentru <code ngNonBindable>sql</code>, una pentru <code ngNonBindable>redis</code> și așa mai departe), ținută în depozitul de conexiuni.</li>
     <li>Un fel nu are <strong>nicio conexiune implicită</strong> până nu există prima lui conexiune. Nimic nu se creează pe ascuns și nu există o bază de date încorporată.</li>
     <li>Dacă ștergi conexiunea implicită, <strong>cea mai veche</strong> dintre cele rămase de acel fel devine implicită; dacă nu mai rămâne niciuna, felul nu mai are conexiune implicită.</li>
     <li>O gazdă poate fixa în cod conexiunea implicită a unui fel. Consola spune atunci <strong>Implicita este stabilită în cod</strong>, în loc să ofere <em>Setează ca implicită</em>.</li>
