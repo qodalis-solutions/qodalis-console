@@ -3,6 +3,14 @@
 This document records all notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 This project adheres to [Semantic Versioning](https://semver.org/). Each version has a `## <version>` section; when the version reaches `main`, its section becomes the GitHub release notes (`tools/release-notes.js`).
 
+## 3.7.0
+
+- **Terminal with the new look of Qodalis CLI 3.7.0.** The terminal page and the panel beside every page now run Qodalis CLI 3.7.0: new colours for the default and light themes, a one-line welcome banner, the prompt `path ❯`, the new output view and the new input controls. A theme you chose with the `theme` command is kept.
+- **Panel tabs come back after a reload.** The tabs of the terminal panel (their names, order, the active one and the pane layout) are restored, per browser, and the panel has the new tab features: reorder the tabs, reopen the last closed one, and the shortcuts Alt+1…9, Alt+T, Alt+W, Alt+Shift+T and Alt+Shift+←/→ while focus is in the panel. Running commands and the scrollback are not kept.
+- **Floating panel.** The panel can also be a free window (choose it in the panel's position menu). The Console remembers that choice like the other sides; a floating panel covers the page instead of taking room from it.
+- **Released with Qodalis CLI 3.7.0.** This release carries that version of the CLI packages; the Console, the kit, the modules and the portal move to 3.7.0.
+- **Action needed:** none. No setting, API or data changes.
+
 ## 3.6.1
 
 - **Different words in seven languages, after you update.** The interface text of the Console was reviewed by a native-level editor per language, and a few words people already know changed. **Jobs and Tasks** used one word in seven languages (Spanish, Korean, French, Portuguese, Chinese, Russian and Italian); each now has its own word, so a job and a task are no longer mixed up. **Portuguese** is Brazilian Portuguese throughout (the last European forms are gone). **Russian** says «Задание» for a job, and the dead letters carry the same name on both tabs of Events. **Spanish** dead letters are «Mensajes muertos» everywhere. **German** flows pages say "Flow", as the steps and statistics already did. **Portuguese** flow steps are «etapa»; **Italian** says «passo» for a step and «vault» for a vault; **Korean** uses one wording for the passphrase, the queue actions and the other terms; **French** job statuses agree with «job». If you use the Console in one of these languages, you will see different words on the Jobs, Tasks, Flows and Events pages.
