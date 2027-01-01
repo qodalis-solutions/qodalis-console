@@ -56,10 +56,11 @@ export function builtExtensionIds(): readonly string[] {
 /**
  * The value of `data-qd-ext` for a mount under `hostId` (the id the host registered the module under): the id the
  * stylesheet was built for, so the attribute and the selector cannot disagree. When the build lists several (users and
- * account), the host's id if it is one of them, else the first. A bundle without a build id keeps the host's.
+ * account), the host's id if it is one of them, else the first. A bundle without a build id keeps the host's. `ids` are
+ * given by a module built on the Console's shared runtime (its kit is the Console's, with no ids of its own).
  */
-export function scopeIdFor(hostId?: string | null): string | null {
-  const built = builtExtensionIds();
+export function scopeIdFor(hostId?: string | null, ids?: readonly string[]): string | null {
+  const built = ids && ids.length > 0 ? ids : builtExtensionIds();
   if (built.length === 0) return hostId ?? null;
   return hostId && built.includes(hostId) ? hostId : built[0];
 }

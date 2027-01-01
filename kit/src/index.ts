@@ -195,6 +195,8 @@ export { EXTENSION_ID_ATTRIBUTE, extensionScope } from './extensionScope';
 export {
     EXTENSION_SCOPE,
     overlayRoot,
+    useOverlayRoot,
+    OverlayScopeContext,
     scopeOverlays,
     usePopoverPosition,
     useDismiss,
@@ -272,3 +274,6 @@ export type { ServerEvent, ServerEventSubscribe, LiveReloadOptions } from './hoo
 
 // Sign-in with a provider (Identity plugin): shared by the sign-in page, the account page and the users page
 export * from './identity';
+
+export { CONSOLE_RUNTIME_API, RUNTIME_SPECIFIERS, provideConsoleRuntime, consoleRuntime, needsRuntimeMessage, KIT_VERSION } from './runtime';
+export type { ConsoleRuntime, RuntimeSpecifier } from './runtime';

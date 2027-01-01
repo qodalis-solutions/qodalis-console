@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { firstEnabled, lastEnabled, useDismiss, usePopoverPosition, overlayRoot } from './overlay';
+import { firstEnabled, lastEnabled, useDismiss, usePopoverPosition, useOverlayRoot } from './overlay';
 import MenuPanel, { MENU_SEPARATOR, type DropdownMenuItem, type MenuEntry } from './MenuPanel';
 
 export type { DropdownMenuItem, MenuEntry } from './MenuPanel';
@@ -29,6 +29,7 @@ interface Props {
  * close it; so do a press outside it and scrolling the page. Focus returns to the button.
  */
 export default function DropdownMenu({ items, children, label, align = 'start', buttonClassName = '', header, disabled: off = false }: Props) {
+  const overlay = useOverlayRoot();
   const menuId = useId();
   const [openState, setOpen] = useState(false);
   // A menu whose button becomes disabled while it is open closes (it must not stay open and usable, nor open again when re-enabled)
@@ -89,7 +90,7 @@ export default function DropdownMenu({ items, children, label, align = 'start', 
           onRun={item => { close(); item.onSelect(); }}
           onClose={() => close()}
         />,
-        overlayRoot(),
+        overlay,
       )}
     </>
   );

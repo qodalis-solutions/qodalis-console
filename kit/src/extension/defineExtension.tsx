@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { KitProvider } from '../i18n/text';
-import { EXTENSION_SCOPE, scopeOverlays } from '../components/overlay';
+import { OverlayScopeContext } from '../components/overlay';
 import { EXTENSION_ID_ATTRIBUTE, scopeIdFor } from '../extensionScope';
 import { useLiveReloadFrom, type LiveReloadOptions } from '../hooks/liveReload';
 import { responseErrorText } from '../components/errorText';
@@ -26,31 +26,36 @@ import type {
 export const ExtensionContext = createContext<ConsoleExtensionContext | null>(null);
 
 /**
- * Marks the element the Console gave this module and its overlays with the id this bundle's CSS is scoped to, so the
- * attribute and the stylesheet's selector agree whatever id the host registered the module under.
+ * Marks the element the Console gave this module with the id its CSS is scoped to, so the attribute and the
+ * stylesheet's selector agree whatever id the host registered the module under. `ids` are the ids the stylesheet was
+ * built for: given by the module's build (a module on the Console's shared runtime, see `@qodalis/console-kit/vite`),
+ * else put into this bundle at build time (`__QD_EXTENSION_IDS__`). Returns the scope its overlays (modals, menus)
+ * render in, for the React tree to carry.
  */
-function scopeTo(element: HTMLElement, context: ConsoleExtensionContext): void {
-    const id = scopeIdFor(context.extension?.id);
+function scopeTo(element: HTMLElement, context: ConsoleExtensionContext, ids?: readonly string[]): { id: string | null } {
+    const id = scopeIdFor(context.extension?.id, ids);
     if (id) element.setAttribute(EXTENSION_ID_ATTRIBUTE, id);
-    scopeOverlays(EXTENSION_SCOPE, context.extension?.id);
+    return { id };
 }
 
 /**
  * Mounts a React root holding `App` with the Console's context and the kit's language; re-renders on theme, language,
  * path and settings changes.
  */
-function mountReact(App: ComponentType): ConsoleMount {
+function mountReact(App: ComponentType, ids?: readonly string[]): ConsoleMount {
     return (element, context) => {
-        scopeTo(element, context);
+        const scope = scopeTo(element, context, ids);
         const root = createRoot(element);
         let current: ConsoleExtensionContext = { ...context };
         const render = () =>
             root.render(
-                <ExtensionContext.Provider value={current}>
-                    <KitProvider locale={current.language}>
-                        <App />
-                    </KitProvider>
-                </ExtensionContext.Provider>,
+                <OverlayScopeContext.Provider value={scope}>
+                    <ExtensionContext.Provider value={current}>
+                        <KitProvider locale={current.language}>
+                            <App />
+                        </KitProvider>
+                    </ExtensionContext.Provider>
+                </OverlayScopeContext.Provider>,
             );
         const update = (patch: Partial<ConsoleExtensionContext>) => {
             current = { ...current, ...patch };
@@ -76,16 +81,16 @@ function mountReact(App: ComponentType): ConsoleMount {
  * the module itself), with the Console's context and the kit's language; it follows the language and the theme while it
  * is open.
  */
-function mountPanel(Body: ConsolePanel['component']): ConsolePanelMount['mount'] {
+function mountPanel(Body: ConsolePanel['component'], ids?: readonly string[]): ConsolePanelMount['mount'] {
     return (element, context, onClose) => {
-        scopeTo(element, context);
+        const scope = scopeTo(element, context, ids);
         const root = createRoot(element);
         let language = context.language;
         let theme = context.theme;
         const render = () =>
             // The Console's context keeps live getters (`path`, `config`): the panel's view inherits them and overrides what it follows
             root.render(
-                <PanelRoot Body={Body} context={Object.create(context, { language: { value: language, enumerable: true }, theme: { value: theme, enumerable: true } })} onClose={onClose} />,
+                <PanelRoot Body={Body} scope={scope} context={Object.create(context, { language: { value: language, enumerable: true }, theme: { value: theme, enumerable: true } })} onClose={onClose} />,
             );
         const off: Array<() => void> = [];
         try {
@@ -117,18 +122,20 @@ function mountPanel(Body: ConsolePanel['component']): ConsolePanelMount['mount']
     };
 }
 
-function PanelRoot({ Body, context, onClose }: { Body: ConsolePanel['component']; context: ConsoleExtensionContext; onClose(): void }) {
+function PanelRoot({ Body, context, scope, onClose }: { Body: ConsolePanel['component']; context: ConsoleExtensionContext; scope: { id: string | null }; onClose(): void }) {
     return (
-        <ExtensionContext.Provider value={context}>
-            <KitProvider locale={context.language}>
-                <Body context={context} onClose={onClose} />
-            </KitProvider>
-        </ExtensionContext.Provider>
+        <OverlayScopeContext.Provider value={scope}>
+            <ExtensionContext.Provider value={context}>
+                <KitProvider locale={context.language}>
+                    <Body context={context} onClose={onClose} />
+                </KitProvider>
+            </ExtensionContext.Provider>
+        </OverlayScopeContext.Provider>
     );
 }
 
-function toPanelMount({ component, ...panel }: ConsolePanel): ConsolePanelMount {
-    return { ...panel, mount: mountPanel(component) };
+function toPanelMount({ component, ...panel }: ConsolePanel, ids?: readonly string[]): ConsolePanelMount {
+    return { ...panel, mount: mountPanel(component, ids) };
 }
 
 /** An Overview card as a React component (rendered with `useConsole()` available). */
@@ -162,20 +169,28 @@ export interface ExtensionOptions {
     serverPlugin?: ServerPluginRequirement;
     /** A panel beside the pages (register the module with `widgets: ["panel"]`). */
     panel?: ConsolePanel;
+    /**
+     * The ids the module's stylesheet is scoped to (`data-qd-ext`), for a module built on the Console's shared runtime,
+     * whose build cannot put them into the kit. The module's build (`@qodalis/console-kit/vite`) passes them; a module
+     * does not set this itself.
+     */
+    scopeIds?: readonly string[];
 }
 
 /** A React config editor as a {@link ConfigEditorMount}: one root per entry, rendered again on every update. */
-export function mountConfigEditor(Editor: ComponentType<ConfigEditorProps>): ConfigEditorMount {
+export function mountConfigEditor(Editor: ComponentType<ConfigEditorProps>, ids?: readonly string[]): ConfigEditorMount {
     return (element, props, context) => {
-        scopeTo(element, context);
+        const scope = scopeTo(element, context, ids);
         const root = createRoot(element);
         const render = (current: ConfigEditorProps) =>
             root.render(
-                <ExtensionContext.Provider value={context}>
-                    <KitProvider locale={context.language}>
-                        <Editor {...current} />
-                    </KitProvider>
-                </ExtensionContext.Provider>,
+                <OverlayScopeContext.Provider value={scope}>
+                    <ExtensionContext.Provider value={context}>
+                        <KitProvider locale={context.language}>
+                            <Editor {...current} />
+                        </KitProvider>
+                    </ExtensionContext.Provider>
+                </OverlayScopeContext.Provider>,
             );
         render(props);
         return { update: render, unmount: () => root.unmount() };
@@ -198,8 +213,7 @@ export function mountConfigEditor(Editor: ComponentType<ConfigEditorProps>): Con
  * ```
  */
 export function defineExtension(App: ComponentType, options: ExtensionOptions = {}): ConsoleExtension {
-    // This bundle's modals and menus render inside the extension's style scope (see EXTENSION_SCOPE)
-    scopeOverlays(EXTENSION_SCOPE);
+    const ids = options.scopeIds;
     const overview = options.overview;
     const requirement = options.serverPlugin;
     const Page: ComponentType = requirement
@@ -219,20 +233,20 @@ export function defineExtension(App: ComponentType, options: ExtensionOptions = 
           }
         : App;
     return {
-        mount: mountReact(Page),
+        mount: mountReact(Page, ids),
         ...(overview
             ? {
                   overview: {
-                      cards: (overview.cards ?? []).map((card) => ({ id: card.id, size: card.size, mount: mountReact(card.component) })),
+                      cards: (overview.cards ?? []).map((card) => ({ id: card.id, size: card.size, mount: mountReact(card.component, ids) })),
                       ...(overview.attention ? { attention: overview.attention } : {}),
                   },
               }
             : {}),
         ...(options.palette ? { palette: options.palette } : {}),
         ...(options.menuBadge ? { menuBadge: options.menuBadge, ...(options.menuBadgeEvents ? { menuBadgeEvents: options.menuBadgeEvents } : {}) } : {}),
-        ...(options.panel ? { panel: toPanelMount(options.panel) } : {}),
+        ...(options.panel ? { panel: toPanelMount(options.panel, ids) } : {}),
         ...(options.configEditors
-            ? { configEditors: Object.fromEntries(Object.entries(options.configEditors).map(([hint, Editor]) => [hint, mountConfigEditor(Editor)])) }
+            ? { configEditors: Object.fromEntries(Object.entries(options.configEditors).map(([hint, Editor]) => [hint, mountConfigEditor(Editor, ids)])) }
             : {}),
     };
 }

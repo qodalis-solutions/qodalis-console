@@ -5,7 +5,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useComponentText } from '../componentText';
 import {
-  firstEnabled, isTypeaheadKey, lastEnabled, nextEnabled, overlayRoot, useBodyScrollLock, useDismiss, usePopoverPosition, useTypeahead,
+  firstEnabled, isTypeaheadKey, lastEnabled, nextEnabled, useOverlayRoot, useBodyScrollLock, useDismiss, usePopoverPosition, useTypeahead,
 } from '../overlay';
 import Spinner from '../Spinner';
 import { CreateRow, OptionRow } from './OptionRow';
@@ -69,6 +69,7 @@ export function Listbox<V extends string>({
   multiple, selected, onSelect, onSelectMany, onClear, maxChips = 2, max, splitOnPaste,
   loading = false, onSearch, onCreate, isCreatable, invalid, 'aria-invalid': ariaInvalid, 'aria-describedby': describedBy, name, onBlur, required,
 }: ListboxProps<V>) {
+  const overlay = useOverlayRoot();
   const text = useComponentText();
   const phone = useIsPhone();
   const baseId = useId();
@@ -594,7 +595,7 @@ export function Listbox<V extends string>({
             {panelBody}
           </div>
         </>,
-        overlayRoot(),
+        overlay,
       )}
     </>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { focusableIn, isSwipeLeft, overlayRoot, trapFocusTarget, useBodyScrollLock } from '@qodalis/console-kit';
+import { focusableIn, isSwipeLeft, useOverlayRoot, trapFocusTarget, useBodyScrollLock } from '@qodalis/console-kit';
 import { useI18n } from './i18n';
 
 /**
@@ -9,6 +9,7 @@ import { useI18n } from './i18n';
  * inside it answers Escape and Tab first (they call preventDefault).
  */
 export default function Drawer({ title, onClose, children, label }: { title: ReactNode; onClose: () => void; children: ReactNode; label: string }) {
+  const overlay = useOverlayRoot();
   const { t } = useI18n();
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -78,6 +79,6 @@ export default function Drawer({ title, onClose, children, label }: { title: Rea
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>,
-    overlayRoot(),
+    overlay,
   );
 }
