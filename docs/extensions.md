@@ -369,7 +369,7 @@ components from it, so built-in pages and extensions look the same.
 
 ### The shared runtime (Console API 2)
 
-Since 3.7.0 the Console gives React, React DOM and the kit to the modules it loads, once, instead of every module
+Since 3.8.0 the Console gives React, React DOM and the kit to the modules it loads, once, instead of every module
 bundling its own copy (weather was 257 kB of which 20 kB its own code). The Console builds the registry lazily in its own
 chunk and provides it before the first module's `import()` (`src/runtime/`, awaited by `loadExtension`, which every
 load of a module's entry goes through: pages, panels, Overview cards, palette entries, menu badges, Config editors):
@@ -377,7 +377,7 @@ load of a module's entry goes through: pages, panels, Overview cards, palette en
 ```ts
 globalThis[Symbol.for('qodalis.console.runtime')] = Object.freeze({   // defined once: not writable, not configurable, not enumerable
     api: 2,
-    kitVersion: '3.7.0',                                               // the Console's (and its kit's) version
+    kitVersion: '3.8.0',                                               // the Console's (and its kit's) version
     modules: { 'react': {…}, 'react/jsx-runtime': {…}, 'react-dom': {…}, 'react-dom/client': {…}, '@qodalis/console-kit': {…} },  // frozen shallow copies of the namespaces
 });
 ```
@@ -385,7 +385,7 @@ globalThis[Symbol.for('qodalis.console.runtime')] = Object.freeze({   // defined
 A module is built for it with the kit's Vite plugin (`qodalisConsoleRuntime` of `@qodalis/console-kit/vite`, see the kit
 README), which turns those five imports into shims reading the registry; the module's package.json says
 `"qodalis": { "consoleApi": 2 }`. The shims check the registry when the module is loaded: no registry or `api` < 2 is
-*"This page needs Qodalis Console 3.7.0 or newer."*, a Console older than the kit the module was built with is *"This
+*"This page needs Qodalis Console 3.8.0 or newer."*, a Console older than the kit the module was built with is *"This
 page needs Qodalis Console <built with> or newer (this one is <kitVersion>)."*; the extension page shows the message as
 it is (not translated). The rule: **a module needs a Console at least as new as its kit**; a newer Console runs older
 modules. Modules built the old way (their own React and kit, no plugin) keep loading unchanged, with the hosted code

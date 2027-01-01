@@ -56,23 +56,23 @@ describe('the runtime plugin: what the kit shim re-exports', () => {
 });
 
 describe('the runtime plugin: the guard every shim starts with', () => {
-    it('throws the "needs Qodalis Console 3.7.0" message without a registry or with api 1', () => {
-        expect(runGuard(undefined, '3.7.0').error).toBe('This page needs Qodalis Console 3.7.0 or newer.');
-        expect(runGuard(runtime(1, '3.6.1'), '3.7.0').error).toBe('This page needs Qodalis Console 3.7.0 or newer.');
+    it('throws the "needs Qodalis Console 3.8.0" message without a registry or with api 1', () => {
+        expect(runGuard(undefined, '3.8.0').error).toBe('This page needs Qodalis Console 3.8.0 or newer.');
+        expect(runGuard(runtime(1, '3.6.1'), '3.8.0').error).toBe('This page needs Qodalis Console 3.8.0 or newer.');
     });
 
     it('throws the "needs Qodalis Console <built with>" message when the Console is older than the kit the module was built with', () => {
-        expect(runGuard(runtime(2, '3.7.2'), '3.8.0').error).toBe('This page needs Qodalis Console 3.8.0 or newer (this one is 3.7.2).');
+        expect(runGuard(runtime(2, '3.8.2'), '3.9.0').error).toBe('This page needs Qodalis Console 3.9.0 or newer (this one is 3.8.2).');
     });
 
     it('passes a Console that is as new or newer', () => {
-        expect(runGuard(runtime(2, '3.7.0'), '3.7.0')).toEqual({});
+        expect(runGuard(runtime(2, '3.8.0'), '3.8.0')).toEqual({});
         expect(runGuard(runtime(2, '3.10.0'), '3.9.5')).toEqual({});
     });
 
     it('says what the kit\'s own check (needsRuntimeMessage) says, for every case', () => {
         const cases: Array<[ConsoleRuntime | undefined, string]> = [
-            [undefined, '3.7.0'], [runtime(1, '3.6.1'), '3.7.0'], [runtime(2, '3.7.2'), '3.8.0'], [runtime(2, '3.8.0'), '3.8.0'], [runtime(3, '3.7.2'), '3.7.0'],
+            [undefined, '3.8.0'], [runtime(1, '3.6.1'), '3.8.0'], [runtime(2, '3.8.2'), '3.9.0'], [runtime(2, '3.9.0'), '3.9.0'], [runtime(3, '3.8.2'), '3.8.0'],
         ];
         for (const [found, builtWith] of cases) {
             expect(runGuard(found, builtWith).error ?? null).toBe(needsRuntimeMessage(builtWith, found ?? null));

@@ -37,8 +37,8 @@ describe('loadExtension', () => {
 
   it('shows the module\'s own failure (a Console too old for it) as the error', async () => {
     vi.mocked(ensureRuntime).mockResolvedValue();
-    await expect(loadExtension(moduleUrl('throw new Error("This page needs Qodalis Console 3.7.0 or newer.");'))).rejects.toThrow(
-      'This page needs Qodalis Console 3.7.0 or newer.',
+    await expect(loadExtension(moduleUrl('throw new Error("This page needs Qodalis Console 3.8.0 or newer.");'))).rejects.toThrow(
+      'This page needs Qodalis Console 3.8.0 or newer.',
     );
   });
 
