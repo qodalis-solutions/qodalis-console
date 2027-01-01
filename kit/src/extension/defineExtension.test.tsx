@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { defineExtension, useConsole, useExtensionConfig } from './defineExtension';
 import Modal from '../components/Modal';
 import { scopeOverlays } from '../components/overlay';
@@ -133,5 +133,54 @@ describe('defineExtension: the id its build put in the CSS', () => {
     it('falls back to the host id when the build carries no id (a module built without it)', async () => {
         const host = await mountUnder('flows');
         expect(host.getAttribute('data-qd-ext')).toBe('flows');
+    });
+});
+
+describe('defineExtension: one kit serving several mounts (the Console\'s shared runtime)', () => {
+    const app = (title: string) => () => <Modal open onClose={() => {}} title={title}>x</Modal>;
+
+    it('puts each mount\'s overlays in its own scope, the ids given by the module\'s build', async () => {
+        const a = document.createElement('div');
+        const b = document.createElement('div');
+        document.body.append(a, b);
+        // two modules built for the runtime: the kit has no ids of its own, each build passes its own
+        const first = defineExtension(app('First'), { scopeIds: ['alpha'] });
+        const second = defineExtension(app('Second'), { scopeIds: ['beta', 'gamma'] });
+        await act(async () => {
+            await first.mount(a, fakeConsole('alpha', { server }).context);
+            await second.mount(b, fakeConsole('gamma', { server }).context);
+        });
+        expect(a.getAttribute('data-qd-ext')).toBe('alpha');
+        expect(b.getAttribute('data-qd-ext')).toBe('gamma');
+        const dialogs = screen.getAllByRole('dialog');
+        const scopes = dialogs.map((d) => d.closest('.qd-extension')?.getAttribute('data-qd-ext'));
+        expect(scopes.sort()).toEqual(['alpha', 'gamma']);
+        // a module is never mounted into the other's overlay root
+        const roots = [...document.body.querySelectorAll(':scope > .qd-extension[data-qd-overlays]')];
+        expect(roots).toHaveLength(2);
+        expect(roots.every((root) => root.querySelectorAll('[role="dialog"]').length === 1)).toBe(true);
+    });
+
+    it('leaves the Console\'s own pages alone: a modal outside an extension goes to the body, whatever was mounted before', async () => {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        await act(async () => {
+            await defineExtension(app('Module'), { scopeIds: ['alpha'] }).mount(host, fakeConsole('alpha', { server }).context);
+        });
+        render(<Modal open onClose={() => {}} title="Shell">y</Modal>);
+        const shell = screen.getByRole('dialog', { name: 'Shell' });
+        expect(shell.closest('.qd-extension')).toBeNull();
+        expect(shell.closest('[data-qd-overlays]')).toBeNull();
+    });
+
+    it('keeps a module on the Console\'s language, not the kit copy\'s', async () => {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        const { context } = fakeConsole('alpha', { server });
+        await act(async () => {
+            await defineExtension(() => <Modal open onClose={() => {}} title="T">x</Modal>, { scopeIds: ['alpha'] }).mount(host, { ...context, language: 'de' });
+        });
+        // the dialog's close button is in the language of this mount
+        expect(screen.getByRole('button', { name: /schlie/i })).toBeTruthy();
     });
 });
