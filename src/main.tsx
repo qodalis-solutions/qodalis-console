@@ -1,3 +1,4 @@
+import { languageReady } from './i18n/preload';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
@@ -30,12 +31,12 @@ guardRestoredPages();
 // options) before the first render, so the page never paints in the wrong colors or under the
 // wrong name. Done here, not in an inline script in index.html, so a host's CSP cannot block it.
 applyConsoleTheme(DEFAULT_THEME);
-fetchThemeDocument(`${import.meta.env.BASE_URL}theme.json`)
-  .then(doc => {
-    applyConsoleTheme(resolveTheme(doc));
-    applyBranding(resolveBranding(doc));
-  })
-  .finally(render);
+const theme = fetchThemeDocument(`${import.meta.env.BASE_URL}theme.json`).then(doc => {
+  applyConsoleTheme(resolveTheme(doc));
+  applyBranding(resolveBranding(doc));
+});
+// A language that fails to load leaves the Console in English (the provider picks a loaded language)
+Promise.allSettled([theme, languageReady]).then(render);
 
 function render() {
   createRoot(document.getElementById('root')!).render(
