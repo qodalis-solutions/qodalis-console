@@ -6,7 +6,7 @@
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Elegir entre un trabajo, un flujo y un handler de grupo (se desplaza en horizontal en una pantalla estrecha)">
         <svg viewBox="0 0 760 370" role="img" aria-labelledby="ev-choose-t ev-choose-d" style="min-width: 640px">
             <title id="ev-choose-t">Elegir entre un trabajo, un flujo y un handler de grupo</title>
-            <desc id="ev-choose-d">Parte de lo que debe ocurrir con un evento. Si escribes código en un plugin de servidor y debe ejecutarse una sola vez entre todas las copias y con reintentos, usa un handler de grupo; si cada copia debe hacerlo por sí misma, usa un suscriptor de broadcast. Si no escribes código de plugin: varios pasos, esperas o ramas piden un flujo; un solo comando o una sola tarea piden un trabajo.</desc>
+            <desc id="ev-choose-d">Parte de lo que debe ocurrir con un evento. Si escribes código en un plugin de servidor y debe ejecutarse una sola vez entre todas las copias y con reintentos, usa un handler de grupo; si cada copia debe hacerlo por sí misma, usa un suscriptor de difusión. Si no escribes código de plugin: varios pasos, esperas o ramas piden un flujo; un solo comando o una sola acción piden un trabajo.</desc>
             <defs><marker id="ev-choose-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="215" y="0" width="330" height="40" rx="6" class="dg-box dg-key"/>
             <text x="380" y="24.5" text-anchor="middle"><tspan x="380" dy="0" class="dg-b">Algo debe ocurrir cuando pasa un evento</tspan></text>
@@ -24,7 +24,7 @@
             <rect x="0" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
             <text x="75" y="298.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Flujo</tspan><tspan x="75" dy="16" class="dg-s">pasos, esperas, reintentos</tspan><tspan x="75" dy="16" class="dg-s">y depuración por ejecución</tspan></text>
             <rect x="180" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
-            <text x="255" y="298.5" text-anchor="middle"><tspan x="255" dy="0" class="dg-b">Trabajo</tspan><tspan x="255" dy="16" class="dg-s">un comando o tarea,</tspan><tspan x="255" dy="16" class="dg-s">historial, parada</tspan></text>
+            <text x="255" y="298.5" text-anchor="middle"><tspan x="255" dy="0" class="dg-b">Trabajo</tspan><tspan x="255" dy="16" class="dg-s">un comando o una acción,</tspan><tspan x="255" dy="16" class="dg-s">historial, parada</tspan></text>
             <path d="M90,204 C90,235 75,240 75,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <text x="40" y="236" text-anchor="middle" class="dg-label"><tspan x="40" dy="0" class="dg-s">sí</tspan></text>
             <path d="M230,204 C230,235 255,240 255,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
@@ -32,7 +32,7 @@
             <rect x="430" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
             <text x="510" y="298.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">Handler de grupo</tspan><tspan x="510" dy="16" class="dg-s">una vez, al menos una,</tspan><tspan x="510" dy="16" class="dg-s">reintentos, mensajes muertos</tspan></text>
             <rect x="600" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
-            <text x="680" y="298.5" text-anchor="middle"><tspan x="680" dy="0" class="dg-b">Suscriptor de broadcast</tspan><tspan x="680" dy="16" class="dg-s">todas las copias, para su</tspan><tspan x="680" dy="16" class="dg-s">propio estado</tspan></text>
+            <text x="680" y="298.5" text-anchor="middle"><tspan x="680" dy="0" class="dg-b">Suscriptor de difusión</tspan><tspan x="680" dy="16" class="dg-s">todas las copias, para su</tspan><tspan x="680" dy="16" class="dg-s">propio estado</tspan></text>
             <path d="M560,204 C560,235 510,240 510,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <text x="520" y="236" text-anchor="middle" class="dg-label"><tspan x="520" dy="0" class="dg-s">sí</tspan></text>
             <path d="M650,204 C650,235 680,240 680,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
@@ -46,10 +46,10 @@
         <tr><th>Quiero…</th><th>Uso</th></tr>
     </thead>
     <tbody>
-        <tr><td>ejecutar una tarea con una programación, o iniciar un comando cuando ocurre un evento, y conservar un historial de ejecuciones que pueda detener</td><td>un <strong>trabajo</strong> con un disparador de evento</td></tr>
+        <tr><td>ejecutar un trabajo con una programación, o iniciar un comando cuando ocurre un evento, y conservar un historial de ejecuciones que pueda detener</td><td>un <strong>trabajo</strong> con un disparador de evento</td></tr>
         <tr><td>hacer varios pasos, esperar a una persona o a otro evento, bifurcar y depurar cada ejecución</td><td>un <strong>flujo</strong> iniciado por un evento</td></tr>
         <tr><td>escribir código que haga una cosa una sola vez por evento, con reintentos y mensajes muertos</td><td>un <strong>handler de grupo</strong> en un plugin de servidor (<a routerLink="/docs/events/subscribing">suscribirse en código</a>)</td></tr>
-        <tr><td>mantener al día la caché o la vista propia de cada copia</td><td>un <strong>suscriptor de broadcast</strong></td></tr>
+        <tr><td>mantener al día la caché o la vista propia de cada copia</td><td>un <strong>suscriptor de difusión</strong></td></tr>
         <tr><td>enviar el trabajo más tarde</td><td>un <a href="#delay">evento diferido</a></td></tr>
         <tr><td>frenar a un consumidor para proteger algo a lo que llama</td><td>un <a href="#rate">límite de ritmo</a> en el grupo</td></tr>
         <tr><td>detener a un consumidor durante un tiempo</td><td>una <a href="#pause">pausa</a></td></tr>
@@ -222,7 +222,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
 <p class="note"><strong>Advertencia:</strong> una pausa en el transporte en memoria se olvida en un reinicio; la respuesta de la pausa lo indica en <code ngNonBindable>durable</code>, y la Console muestra «no se guarda al reiniciar». En RabbitMQ no se guarda nada fuera del broker: ni almacén de configuración ni archivo de ajustes, así que una pausa es la misma para todas las copias de todos los hosts y no hay que compartir ningún ajuste para ello. Dos pausas de grupos distintos no pueden pisarse. Una copia que no puede leer el estado de un grupo (el broker no es alcanzable) no consume nada de ese grupo hasta que pueda. <code ngNonBindable>durable: false</code> existe solo para el transporte en memoria.</p>
 <p>El nombre de un grupo <strong>no puede empezar por <code ngNonBindable>paused.</code></strong>: en RabbitMQ su cola sería la cola marcadora de otro grupo. Los tres servidores rechazan suscribir un grupo con un nombre así.</p>
 <h3>Cuando el transporte en memoria se llena</h3>
-<p>Un grupo en pausa o con límite de ritmo en el transporte en memoria guarda sus eventos en espera en la memoria, como máximo 100.000. Cuando se llena, <strong>la publicación no falla</strong>: solo ese grupo pierde los eventos nuevos, todos los demás grupos y todos los suscriptores de broadcast los siguen recibiendo, y quien publica no recibe ningún error (un error haría que la outbox reintentara y entregara el evento dos veces a los demás). El servidor registra un aviso por minuto para ese grupo y lo muestra en los números del grupo. Reanuda el grupo, o usa un transporte de base de datos o de RabbitMQ para el trabajo que no debe perderse.</p>
+<p>Un grupo en pausa o con límite de ritmo en el transporte en memoria guarda sus eventos en espera en la memoria, como máximo 100.000. Cuando se llena, <strong>la publicación no falla</strong>: solo ese grupo pierde los eventos nuevos, todos los demás grupos y todos los suscriptores de difusión los siguen recibiendo, y quien publica no recibe ningún error (un error haría que la outbox reintentara y entregara el evento dos veces a los demás). El servidor registra un aviso por minuto para ese grupo y lo muestra en los números del grupo. Reanuda el grupo, o usa un transporte de base de datos o de RabbitMQ para el trabajo que no debe perderse.</p>
 <h3>Qué hace una pausa a los grupos del sistema</h3>
 <p>Cada grupo oficial declara en una frase qué hace pausarlo al resto del servidor (<code ngNonBindable>pauseEffect</code>). La Console la muestra antes de que confirmes, por ejemplo «Ningún flujo se inicia por un evento mientras esto esté en pausa».</p>
 <table>
@@ -330,7 +330,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
     <li>cada intento se audita (<code ngNonBindable>events.replay</code>, <code ngNonBindable>events.discard</code>), también cuando se rechaza o falla;</li>
     <li>sin ids son el reproducir todos / descartar todos del grupo y responden <code ngNonBindable>&#123; replayed|discarded, more, before &#125;</code>, que se repite con <code ngNonBindable>before</code> como las acciones de grupo.</li>
 </ul>
-<p><code ngNonBindable>consumers</code> es el número de copias cuyo latido incluye el grupo (en un servidor que envía latidos, véase <a routerLink="/docs/events/copies">copias</a>) y, sin ellos, 1 si esta copia lo consume y 0 si no. El grupo de broadcast propio de una copia (<code ngNonBindable>instance.*</code>) nunca aparece en la lista, y toda acción sobre él es un 404 <code ngNonBindable>unknown_group</code>.</p>
+<p><code ngNonBindable>consumers</code> es el número de copias cuyo latido incluye el grupo (en un servidor que envía latidos, véase <a routerLink="/docs/events/copies">copias</a>) y, sin ellos, 1 si esta copia lo consume y 0 si no. El grupo de difusión propio de una copia (<code ngNonBindable>instance.*</code>) nunca aparece en la lista, y toda acción sobre él es un 404 <code ngNonBindable>unknown_group</code>.</p>
 <h3>Los grupos del sistema piden confirmación</h3>
 <p>Un grupo del sistema requiere <code ngNonBindable>confirm=&lt;group name&gt;</code> (en la consulta o en el cuerpo JSON) al pausar, reanudar, vaciar, reproducir todos y descartar todos. Es un reconocimiento, no un control de acceso. En la Console escribes el nombre del grupo.</p>
 <h3>Todos los códigos de error</h3>
@@ -355,7 +355,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
 <p>Cada intento se audita: <code ngNonBindable>events.group.pause|resume|purge|replay-all|discard-all</code> (y <code ngNonBindable>events.replay</code> / <code ngNonBindable>events.discard</code> para las rutas antiguas) con el grupo y el estado anterior y el nuevo, o el recuento, y <code ngNonBindable>refused &lt;code&gt;</code> o <code ngNonBindable>failed &lt;message&gt;</code> para un rechazo o un fallo. Cancelar un evento programado es <code ngNonBindable>events.scheduled.cancel</code>; publicar es <code ngNonBindable>events.publish</code>, con <code ngNonBindable>notBefore=</code> cuando se difiere. El texto que aporta quien llama pierde los caracteres de control y bidireccionales y se recorta antes de escribirse en la auditoría.</p>
 <h2 id="console">La pestaña Colas</h2>
 <ul>
-    <li><strong>Eventos, Colas</strong> (la antigua pestaña Entrega; su dirección antigua sigue funcionando). Una fila por grupo: nombre (un enlace), título o patrón, una insignia <strong>Sistema</strong>, <strong>En marcha</strong> o <strong>En pausa</strong>, pendientes, en curso, muertos (con una insignia de aviso), ritmo, límites y consumidores. La búsqueda y la paginación van en la dirección.</li>
+    <li><strong>Eventos, Colas</strong> (la antigua pestaña Transporte; su dirección antigua sigue funcionando). Una fila por grupo: nombre (un enlace), título o patrón, una insignia <strong>Sistema</strong>, <strong>En marcha</strong> o <strong>En pausa</strong>, pendientes, en curso, muertos (con una insignia de aviso), ritmo, límites y consumidores. La búsqueda y la paginación van en la dirección.</li>
     <li><strong>La página de un grupo</strong> es la página del suscriptor más <strong>Acciones</strong>: Pausar o Reanudar, Vaciar, Reproducir todos, Descartar todos. Un grupo en pausa muestra un banner con su <code ngNonBindable>pauseEffect</code>. Un botón aparece desactivado, con su motivo, cuando no puede funcionar (no hay mensajes muertos, <code ngNonBindable>purge: false</code>, nada pendiente). Sin <code ngNonBindable>events:operate</code> no hay botones y una frase dice quién puede.</li>
     <li>Reproducir y Descartar (para los mensajes muertos seleccionados y para todos) solo se muestran con <code ngNonBindable>events:operate</code>; sin él la lista es de solo lectura. Para un grupo del sistema la Console te pide escribir su nombre (<code ngNonBindable>confirm</code>). La lista de programados requiere <code ngNonBindable>events:admin</code>: sin él la Console no envía ninguna petición y lo dice.</li>
     <li>En un servidor más antiguo sin <code ngNonBindable>/groups</code> la pestaña vuelve al contenido antiguo.</li>

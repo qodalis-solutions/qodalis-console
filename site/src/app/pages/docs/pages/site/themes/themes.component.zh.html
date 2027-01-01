@@ -1,8 +1,7 @@
 <!-- source: 74f43185ed3e921b -->
 <h1>主题</h1>
 <p>
-    主题决定站点的外观：配色、字体、页眉和页脚、可以直接使用的页面和部分，有时还带有自己的区块、样式和脚本。本页面向决定站点外观的人，
-    以及决定服务器提供和信任哪些主题的管理员。
+    主题决定站点的外观：配色、字体、页眉和页脚、可以直接使用的页面和部分，有时还带有自己的区块、样式和脚本。本页面向决定站点外观的人，以及决定服务器提供和信任哪些主题的管理员。
 </p>
 
 <h2 id="shipped">自带的十个主题</h2>
@@ -36,15 +35,14 @@
     <li>选择<strong>应用主题</strong>。不会发布任何内容，你的页面、菜单、表单和文件都保持原样。新外观会在下次发布时上线。Console 提供<strong>撤销</strong>。</li>
 </ol>
 <p>
-    你也可以只把主题中现成的页面和部分添加到站点中（它们以草稿形式加入，使用空闲的地址），
-    还可以在“新建站点”对话框中从某个主题开始创建新站点。在终端中：
-    <code ngNonBindable>site themes apply</code>, <code ngNonBindable>site themes add</code> and <code ngNonBindable>site themes preview</code>.
+    你也可以只把主题中现成的页面和部分添加到站点中（它们以草稿形式加入，使用空闲的地址），还可以在“新建站点”对话框中从某个主题开始创建新站点。在终端中：
+    <code ngNonBindable>site themes apply</code>、<code ngNonBindable>site themes add</code> and <code ngNonBindable>site themes preview</code>.
 </p>
 
 <h2 id="more-themes">安装更多主题</h2>
 <p>你需要 <code ngNonBindable>site:themes</code>。</p>
 <ul>
-    <li><strong>从 Plugin store。</strong>“主题”界面的<em>商店</em>标签页列出主题，可以安装，也可以更新到较新的版本。安装之前，它会说明 Plugin store 是否审核过该主题的脚本。</li>
+    <li><strong>从 插件商店。</strong>“主题”界面的<em>商店</em>标签页列出主题，可以安装，也可以更新到较新的版本。安装之前，它会说明 插件商店 是否审核过该主题的脚本。</li>
     <li><strong>从 zip 文件。</strong>上传主题包。服务器会先检查它，并告诉你有什么问题。主题包压缩后最大 20 MB，最多 400 个文件。</li>
     <li><strong>从你自己的站点。</strong>站点可以导出为主题：选择要包含哪些页面和部分，给它起名称、版本和作者，它就会安装到服务器上。</li>
 </ul>
@@ -57,13 +55,11 @@
 <ul>
     <li>主题随插件一起提供（上面的十个主题）：自带的主题始终受信任；</li>
     <li>管理员在“主题”界面中<strong>信任</strong>了该主题（Console 会显示是谁给予的信任，以及它适用的确切版本）；或</li>
-    <li>主题来自 Plugin store，并且审核员批准了该确切版本。带脚本的商店主题，每个版本都需要这项批准，包括 Qodalis Solutions 自己发布的主题。</li>
+    <li>主题来自 插件商店，并且审核员批准了该确切版本。带脚本的商店主题，每个版本都需要这项批准，包括 Qodalis Solutions 自己发布的主题。</li>
 </ul>
 <p>
-    否则，主题仍会安装，但它的脚本在沙箱中运行。在同时带有站点自己脚本的页面上，它根本不会运行。
-    服务器设置 <code ngNonBindable>themeScripts</code> 决定这项策略：
-    <code ngNonBindable>allow</code>（默认）、<code ngNonBindable>official</code> 或 <code ngNonBindable>deny</code>；不允许脚本时，构建页面时不会包含它们。
-    当站点和 Console 在同一个地址上提供访问时，站点上的脚本可能以管理员的身份执行操作：参见
+    否则，主题仍会安装，但它的脚本在沙箱中运行。在同时带有站点自己脚本的页面上，它根本不会运行。服务器设置 <code ngNonBindable>themeScripts</code> 决定这项策略：
+    <code ngNonBindable>allow</code>（默认）、<code ngNonBindable>official</code> 或 <code ngNonBindable>deny</code>；不允许脚本时，构建页面时不会包含它们。当站点和 Console 在同一个地址上提供访问时，站点上的脚本可能以管理员的身份执行操作：参见
     <a routerLink="/docs/site/addresses" fragment="isolate-host">让 Console 不使用站点的地址</a>。
 </p>
 <p class="note">
@@ -73,8 +69,7 @@
 <h2 id="own-theme">编写主题</h2>
 <p>
     主题是一个包含 <code ngNonBindable>theme.json</code>（ID、名称、版本、配色、字体）的文件夹，另外可以有页面、部分、区块、样式和脚本。
-    <code ngNonBindable>site-engine</code> 命令行可以检查主题：<code ngNonBindable>npx &#64;qodalis/site-engine theme check &lt;dir&gt;</code>。
-    自带的十个主题就是示例。
+    <code ngNonBindable>site-engine</code> 命令行可以检查主题：<code ngNonBindable>npx &#64;qodalis/site-engine theme check &lt;dir&gt;</code>。自带的十个主题就是示例。
 </p>
 
 <h2 id="next">下一步</h2>
@@ -89,6 +84,6 @@
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">插件与 Plugin store</span>
+        <span class="next-step-title">插件与 插件商店</span>
     </a>
 </div>

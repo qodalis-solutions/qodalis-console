@@ -1,4 +1,4 @@
-<!-- source: 06db102871717f7b -->
+<!-- source: 1505fe8598c6e9c4 -->
 <h1>Furnizori de opțiuni</h1>
 <p>O setare a cărei valoare numește ceva ce există pe server (o conexiune, o permisiune, un fus orar, un proiect) este o <strong>listă de alegere</strong> alimentată de un <strong>furnizor de opțiuni</strong>, ca o persoană să aleagă dintr-o listă în loc să scrie.</p>
 <h2 id="admin">Ce vede un administrator</h2>
@@ -19,7 +19,7 @@
         <tr><td><code ngNonBindable>data-sources</code></td><td>Sursele exploratorului de date</td></tr>
     </tbody>
 </table>
-<p>Pluginurile adaugă propriii furnizori (grupuri, utilizatori, gazde și containere Docker, flow-uri, joburi, rapoarte, șabloane de mesagerie, proiecte de sarcini și altele).</p>
+<p>Pluginurile adaugă propriii furnizori (grupuri, utilizatori, gazde și containere Docker, fluxuri, joburi, rapoarte, șabloane de mesagerie, proiecte de sarcini și altele).</p>
 <h2 id="route">Ruta</h2>
 <p><code ngNonBindable>GET /api/v1/qd/choices/&#123;provider&#125;?q=&amp;&lt;params&gt;</code> răspunde <code ngNonBindable>&#123; items, total &#125;</code> oricărui apelant autentificat; <code ngNonBindable>GET /api/v1/qd/config/choices/&#123;provider&#125;</code> (<code ngNonBindable>config:read</code>) este aliasul mai vechi. Un răspuns conține cel mult <strong>50</strong> de opțiuni, iar <code ngNonBindable>total</code> este câte s-au potrivit. Un furnizor necunoscut dă 404 <code ngNonBindable>unknown_choice_provider</code>. O opțiune este <code ngNonBindable>&#123; value, label?, description?, group?, badge?, disabled? &#125;</code>.</p>
 <h2 id="authors">Pentru autorii de pluginuri</h2>
@@ -41,7 +41,7 @@ export const settings: QdConfigSettingDefinition[] = [
     <li><code ngNonBindable>choices: &#123; provider, params?, allowCustom? &#125;</code> funcționează pe <code ngNonBindable>string</code> (o valoare) și pe <code ngNonBindable>string[]</code> (mai multe). La scriere, serverul verifică fiecare valoare la furnizor, în afară de cazul în care <code ngNonBindable>allowCustom</code> este setat.</li>
     <li><code ngNonBindable>addChoiceProvider(id, provider, &#123; permission?, has?, replace? &#125;)</code>: un id este format din litere mici, cifre, <code ngNonBindable>_</code>, <code ngNonBindable>-</code> și <code ngNonBindable>.</code>; a doua înregistrare a unui id aruncă o eroare, în afară de cazul în care este dat <code ngNonBindable>replace</code>. Fără <code ngNonBindable>permission</code> a apelantului, răspunsul este o listă goală. <code ngNonBindable>has(value, request)</code> spune dacă furnizorul oferă exact acea valoare, pentru furnizorii al căror răspuns este tăiat de <code ngNonBindable>q</code>.</li>
     <li>Un furnizor răspunde pentru apelant (<code ngNonBindable>request.caller</code>): o listă nu arată niciodată ce apelantul nu are voie să vadă sau să acorde.</li>
-    <li>Intrările pașilor din flow-uri și parametrii joburilor primesc același cuvânt-cheie, cu <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> pentru a lua un parametru al furnizorului din altă intrare a formularului.</li>
+    <li>Intrările pașilor din fluxuri și parametrii joburilor primesc același cuvânt-cheie, cu <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> pentru a lua un parametru al furnizorului din altă intrare a formularului.</li>
 </ul>
 <h3 id="hints">Alte indicii pentru o setare</h3>
 <p>O definiție de setare poate purta și <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (sub o secțiune <em>Avansat</em> restrânsă), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (o setare ascunsă nu este obligatorie și își păstrează valoarea stocată) și, pe o setare <code ngNonBindable>json</code>, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (editată ca rânduri). O Consolă care nu cunoaște un indiciu îl ignoră.</p>

@@ -7,7 +7,7 @@
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="多个副本、心跳、共享存储和报告的问题（窄屏上可横向滚动）">
         <svg viewBox="0 0 780 492" role="img" aria-labelledby="ev-copies-t ev-copies-d" style="min-width: 640px">
             <title id="ev-copies-t">多个副本、心跳、共享存储和报告的问题</title>
-            <desc id="ev-copies-d">服务器的三个副本每 15 秒在共享传输层上发布一次心跳。每个副本把所有副本的最近一次心跳保留 2 分钟。这些副本共享一个数据库或消息代理（RabbitMQ 上某个组的暂停保存在代理中）、一个配置存储和一个缓存。凡是能写入代理或数据库的人，都像副本一样被信任：他们的凭据就是安全边界。根据心跳，副本会报告：某个组有积压而没有副本消费它时的 no_consumer；某个已挂载的插件在任何副本上都没有运行时的 jobs_not_run、flows_not_run 和 outbox_not_run；版本不一致时的 versions；插件列表不一致时的 plugin_sets。</desc>
+            <desc id="ev-copies-d">服务器的三个副本每 15 秒在共享传输层上发布一次心跳。每个副本把所有副本的最近一次心跳保留 2 分钟。这些副本共享一个数据库或消息代理（RabbitMQ 上某个消费组的暂停保存在代理中）、一个配置存储和一个缓存。凡是能写入代理或数据库的人，都像副本一样被信任：他们的凭据就是安全边界。根据心跳，副本会报告：某个消费组有积压而没有副本消费它时的 no_consumer；某个已挂载的插件在任何副本上都没有运行时的 jobs_not_run、flows_not_run 和 outbox_not_run；版本不一致时的 versions；插件列表不一致时的 plugin_sets。</desc>
             <defs><marker id="ev-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
             <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">共享传输层，像副本一样被信任：事件、每 15 秒的 server:heartbeat、log:remote（警告和错误）</tspan></text>
@@ -15,7 +15,7 @@
             <text x="120" y="127.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">副本 A</tspan><tspan x="120" dy="16" class="dg-s">版本 3.4.0</tspan><tspan x="120" dy="16" class="dg-s">插件：a、b、c</tspan><tspan x="120" dy="16" class="dg-s">运行：作业、流程</tspan><tspan x="120" dy="16" class="dg-s">状态：cpu、cores、memory</tspan></text>
             <path d="M120,90 L120,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
             <rect x="270" y="90" width="240" height="130" rx="6" class="dg-box "/>
-            <text x="390" y="127.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">副本 B</tspan><tspan x="390" dy="16" class="dg-s">版本 3.4.0</tspan><tspan x="390" dy="16" class="dg-s">插件：a、b、c</tspan><tspan x="390" dy="16" class="dg-s">运行：作业、组 x、y</tspan><tspan x="390" dy="16" class="dg-s">状态：cpu、cores、memory</tspan></text>
+            <text x="390" y="127.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">副本 B</tspan><tspan x="390" dy="16" class="dg-s">版本 3.4.0</tspan><tspan x="390" dy="16" class="dg-s">插件：a、b、c</tspan><tspan x="390" dy="16" class="dg-s">运行：作业、消费组 x、y</tspan><tspan x="390" dy="16" class="dg-s">状态：cpu、cores、memory</tspan></text>
             <path d="M390,90 L390,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
             <rect x="540" y="90" width="240" height="130" rx="6" class="dg-box "/>
             <text x="660" y="127.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">副本 C</tspan><tspan x="660" dy="16" class="dg-s">版本 3.3.0</tspan><tspan x="660" dy="16" class="dg-s">插件：a、b</tspan><tspan x="660" dy="16" class="dg-s">运行：无额外工作</tspan><tspan x="660" dy="16" class="dg-s">状态：cpu、cores、memory</tspan></text>
@@ -34,7 +34,7 @@
             <rect x="0" y="370" width="780" height="112" rx="6" class="dg-box dg-ghost"/>
             <text x="14" y="392" text-anchor="start"><tspan x="14" dy="0" class="dg-b">根据心跳报告的问题</tspan></text>
             <text x="14" y="418" text-anchor="start"><tspan x="14" dy="0" class="dg-b">no_consumer:&lt;group&gt;</tspan></text>
-            <text x="330" y="418" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">某个组有积压，而没有副本消费它（错误）</tspan></text>
+            <text x="330" y="418" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">某个消费组有积压，而没有副本消费它（错误）</tspan></text>
             <text x="14" y="440" text-anchor="start"><tspan x="14" dy="0" class="dg-b">jobs_not_run · flows_not_run · outbox_not_run</tspan></text>
             <text x="330" y="440" text-anchor="start" class="dg-muted"><tspan x="330" dy="0" class="dg-s">插件已挂载在某个副本上，但没有副本运行它</tspan></text>
             <text x="14" y="462" text-anchor="start"><tspan x="14" dy="0" class="dg-b">versions · plugin_sets</tspan></text>
@@ -101,11 +101,11 @@ services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
         <tr><th>字段</th><th>含义</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>instanceId</code>, <code ngNonBindable>host</code>, <code ngNonBindable>version</code>, <code ngNonBindable>startedAt</code>, <code ngNonBindable>role</code></td><td>是哪个副本、在哪里、什么版本（给出了应用版本就是应用的，否则是包的版本）、从何时起</td></tr>
+        <tr><td><code ngNonBindable>instanceId</code>、<code ngNonBindable>host</code>、<code ngNonBindable>version</code>、<code ngNonBindable>startedAt</code>、<code ngNonBindable>role</code></td><td>是哪个副本、在哪里、什么版本（给出了应用版本就是应用的，否则是包的版本）、从何时起</td></tr>
         <tr><td><code ngNonBindable>plugins</code></td><td>已挂载的插件，格式为 <code ngNonBindable>id@version</code></td></tr>
-        <tr><td><code ngNonBindable>runs</code></td><td><code ngNonBindable>jobs</code>、<code ngNonBindable>flows</code>、<code ngNonBindable>outbox</code>：<code ngNonBindable>true</code>（此副本在运行它）、<code ngNonBindable>false</code>（已挂载，但没有运行）、<code ngNonBindable>null</code>（此处没有挂载）；以及此副本消费的组</td></tr>
-        <tr><td><code ngNonBindable>health</code>, <code ngNonBindable>status</code></td><td>失败的健康条目；<code ngNonBindable>status</code> 是 <code ngNonBindable>&#123; cpu, cores, memory &#125;</code>：<code ngNonBindable>cpu</code> 是上一个间隔内<strong>一个核心</strong>的百分比（用到两个核心的进程读数为 200，所以可以超过 100），<code ngNonBindable>cores</code> 是它可以使用的核心数，<code ngNonBindable>memory</code> 是在用的内存，单位为 MB</td></tr>
-        <tr><td><code ngNonBindable>events</code></td><td>已发布、已投递和失败的总数；每个组的已投递、失败、重试和死信数；最繁忙的 50 种类型的已发布数</td></tr>
+        <tr><td><code ngNonBindable>runs</code></td><td><code ngNonBindable>jobs</code>、<code ngNonBindable>flows</code>、<code ngNonBindable>outbox</code>：<code ngNonBindable>true</code>（此副本在运行它）、<code ngNonBindable>false</code>（已挂载，但没有运行）、<code ngNonBindable>null</code>（此处没有挂载）；以及此副本消费的消费组</td></tr>
+        <tr><td><code ngNonBindable>health</code>、<code ngNonBindable>status</code></td><td>失败的健康条目；<code ngNonBindable>status</code> 是 <code ngNonBindable>&#123; cpu, cores, memory &#125;</code>：<code ngNonBindable>cpu</code> 是上一个间隔内<strong>一个核心</strong>的百分比（用到两个核心的进程读数为 200，所以可以超过 100），<code ngNonBindable>cores</code> 是它可以使用的核心数，<code ngNonBindable>memory</code> 是在用的内存，单位为 MB</td></tr>
+        <tr><td><code ngNonBindable>events</code></td><td>已发布、已投递和失败的总数；每个消费组的已投递、失败、重试和死信数；最繁忙的 50 种类型的已发布数</td></tr>
     </tbody>
 </table>
 <p>心跳来自另一台机器，所以它被当作数据对待：超过 64 KB 或格式错误的心跳会被丢弃并计数（<code ngNonBindable>droppedHeartbeats</code>），文本会被清理并截断，列表有上限，最多记住 200 个副本（记满后，沉默最久的那个会被替换）。副本的存活时间按接收方的时钟计算，所以时钟不一致也没有关系。声称自己是本副本 id 的心跳会被丢弃。CPU 每次心跳只测量一次并保存：请求列表时从不测量。</p>
@@ -123,11 +123,11 @@ services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
 <h2 id="list">副本列表</h2>
 <ul>
     <li><strong>API。</strong><code ngNonBindable>GET /api/v1/qd/status/copies</code>（<code ngNonBindable>admin:access</code>）返回 <code ngNonBindable>&#123; instanceId, transport, heartbeatSeconds, keptSeconds, droppedHeartbeats, items, problems &#125;</code>。每个条目有 <code ngNonBindable>self</code>、<code ngNonBindable>role</code>、<code ngNonBindable>version</code>、<code ngNonBindable>startedAt</code>、<code ngNonBindable>host</code>、<code ngNonBindable>heartbeatAge</code>、<code ngNonBindable>plugins</code>、<code ngNonBindable>runs</code>、<code ngNonBindable>health</code>、<code ngNonBindable>status</code>。</li>
-    <li><strong>Console，System，Server。</strong>一个<strong>服务器的副本</strong>区块：标出此副本，并列出角色、版本、主机、id、启动时间、最近心跳、它运行什么、它消费的组、CPU、内存和失败的条目。CPU 显示为“x % of N cores”。沉默的副本会带上“无心跳”徽章，直到它从列表中消失。副本以主机名命名；同一主机上的两个副本显示为 <code ngNonBindable>host · id</code>。</li>
-    <li><strong>Health 标签页。</strong>其他副本的失败条目，标为“在 &lt;copy&gt; 中”。该标签页及其条目见 <a routerLink="/docs/system/health">Health</a> 一页。</li>
+    <li><strong>Console 的“系统”页面，“服务器”标签页。</strong>一个<strong>服务器的副本</strong>区块：标出此副本，并列出角色、版本、主机、id、启动时间、最近心跳、它运行什么、它消费的消费组、CPU、内存和失败的条目。CPU 显示为“N 核中的 x %”。沉默的副本会带上“无心跳”徽章，直到它从列表中消失。副本以主机名命名；同一主机上的两个副本显示为 <code ngNonBindable>host · id</code>。</li>
+    <li><strong>“健康状态”标签页。</strong>其他副本的失败条目，标为“在 &lt;copy&gt; 中”。该标签页及其条目见<a routerLink="/docs/system/health">健康状态</a>一页。</li>
 </ul>
 <h2 id="summed">数字会汇总</h2>
-<p><code ngNonBindable>GET /events/stats</code> 会把其他副本的数字加到本副本的数字上：总数、每个组的已投递、失败、重试和死信数，以及最繁忙类型的已发布数。响应会说明统计了多少个 <code ngNonBindable>copies</code>。<code ngNonBindable>?copy=&lt;instanceId&gt;</code> 从某个副本的心跳读取它自己的数字（404 <code ngNonBindable>unknown_copy</code>；用你自己的 id 会得到本地数字）。Overview 有一个选择器，写着“数字为 N 个副本的总和”，当你选的副本已经消失时，它会回到所有副本，并给出提示。有两个细节：汇总响应的 <code ngNonBindable>since</code> 是响应副本的启动时间，图表是服务器整体的，不按副本区分。<code ngNonBindable>events stats</code> 命令没有 <code ngNonBindable>--copy</code> 选项。<code ngNonBindable>GET /events/groups</code> 的 <code ngNonBindable>consumers</code> 是心跳中列出该组的副本数量。</p>
+<p><code ngNonBindable>GET /events/stats</code> 会把其他副本的数字加到本副本的数字上：总数、每个消费组的已投递、失败、重试和死信数，以及最繁忙类型的已发布数。响应会说明统计了多少个 <code ngNonBindable>copies</code>。<code ngNonBindable>?copy=&lt;instanceId&gt;</code> 从某个副本的心跳读取它自己的数字（404 <code ngNonBindable>unknown_copy</code>；用你自己的 id 会得到本地数字）。“概览”有一个选择器，写着“数字为 N 个副本的总和”，当你选的副本已经消失时，它会回到所有副本，并给出提示。有两个细节：汇总响应的 <code ngNonBindable>since</code> 是响应副本的启动时间，图表是服务器整体的，不按副本区分。<code ngNonBindable>events stats</code> 命令没有 <code ngNonBindable>--copy</code> 选项。<code ngNonBindable>GET /events/groups</code> 的 <code ngNonBindable>consumers</code> 是心跳中列出该消费组的副本数量。</p>
 <h2 id="problems">服务器报告的问题</h2>
 <p>只有问题连续 <strong>60 秒</strong>没有中断时才会被报告；本副本启动后的前 60 秒内从不报告；事件服务出错或传输层没有响应时也不报告（此时心跳的缺口并不表示副本缺失）。每个问题都会成为一个健康条目 <code ngNonBindable>copies:&lt;key&gt;</code>，并成为“需要关注”中的一项，路径为 <code ngNonBindable>/events</code>。</p>
 <table>
@@ -135,9 +135,9 @@ services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
         <tr><th>类型</th><th>严重程度</th><th>含义</th><th>怎么办</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>no_consumer:&lt;group&gt;</code></td><td>错误</td><td>某个组有积压，而没有副本消费它</td><td>启动一个挂载了该组所属插件的副本，或修复已停止消费的副本；检查该组是否被暂停</td></tr>
-        <tr><td><code ngNonBindable>jobs_not_run</code></td><td>警告</td><td>作业插件已挂载在某个副本上，而没有副本运行调度器</td><td>查看各副本的 <strong>runs</strong>；在其中一个上启动调度器</td></tr>
-        <tr><td><code ngNonBindable>flows_not_run</code></td><td>警告</td><td>流程插件已挂载，而没有副本运行它的 worker</td><td>同上</td></tr>
+        <tr><td><code ngNonBindable>no_consumer:&lt;group&gt;</code></td><td>错误</td><td>某个消费组有积压，而没有副本消费它</td><td>启动一个挂载了该消费组所属插件的副本，或修复已停止消费的副本；检查该消费组是否被暂停</td></tr>
+        <tr><td><code ngNonBindable>jobs_not_run</code></td><td>警告</td><td>jobs 插件已挂载在某个副本上，而没有副本运行调度器</td><td>查看各副本的 <strong>runs</strong>；在其中一个上启动调度器</td></tr>
+        <tr><td><code ngNonBindable>flows_not_run</code></td><td>警告</td><td>flows 插件已挂载，而没有副本运行它的 worker</td><td>同上</td></tr>
         <tr><td><code ngNonBindable>outbox_not_run</code></td><td>警告</td><td>数据库插件的发件箱已挂载，而没有副本运行转发器</td><td>同上</td></tr>
         <tr><td><code ngNonBindable>versions</code></td><td>警告</td><td>各副本运行的版本不同</td><td>完成滚动发布；发布期间出现这种情况是正常的</td></tr>
         <tr><td><code ngNonBindable>plugin_sets</code></td><td>警告</td><td>各副本挂载的插件不同</td><td>让每个副本使用相同的插件和设置</td></tr>
@@ -154,7 +154,7 @@ services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
         <tr><td><code ngNonBindable>GET</code> 或 <code ngNonBindable>HEAD /api/v1/qd/status/ready</code></td><td>服务器启动完成后返回 200：存储、事件传输层、缓存和各插件的启动钩子都已就绪。在此之前，以及某个插件启动失败期间，返回 503 且没有响应体</td><td>就绪探针</td></tr>
     </tbody>
 </table>
-<p>它们回答的是服务器是否已经启动完成，而不是每个依赖此刻是否正常：后者是 <a routerLink="/docs/system/health">Health</a> 列表的事，需要 <code ngNonBindable>admin:access</code>。这两个路由在每种服务器上、在每种组合下（没有插件、只有登录、只有 admin 插件，或两者都有）都是<strong>公开</strong>的：不需要凭据，能通过没有登录的服务器的主机名检查，也不泄露任何信息。<code ngNonBindable>/status/copies</code> 和 <code ngNonBindable>/status</code> 不是公开的；它们需要 <code ngNonBindable>admin:access</code>。在 Node.js 上，<em>就绪</em>还要等每个已挂载插件的 <code ngNonBindable>ready</code> promise；在 .NET 上要等每个 <code ngNonBindable>IQdReadyProbe</code> 和应用启动结束；在 Python 上要等 lifespan 结束（插件没有各自的 promise）。</p>
+<p>它们回答的是服务器是否已经启动完成，而不是每个依赖此刻是否正常：后者是 <a routerLink="/docs/system/health">健康状态</a>列表的事，需要 <code ngNonBindable>admin:access</code>。这两个路由在每种服务器上、在每种组合下（没有插件、只有登录、只有 admin 插件，或两者都有）都是<strong>公开</strong>的：不需要凭据，能通过没有登录的服务器的主机名检查，也不泄露任何信息。<code ngNonBindable>/status/copies</code> 和 <code ngNonBindable>/status</code> 不是公开的；它们需要 <code ngNonBindable>admin:access</code>。在 Node.js 上，<em>就绪</em>还要等每个已挂载插件的 <code ngNonBindable>ready</code> promise；在 .NET 上要等每个 <code ngNonBindable>IQdReadyProbe</code> 和应用启动结束；在 Python 上要等 lifespan 结束（插件没有各自的 promise）。</p>
 <div class="code-block">
     <span class="code-label">yaml</span>
     <pre ngNonBindable><code>livenessProbe:
@@ -163,16 +163,16 @@ readinessProbe:
   httpGet: &#123; path: /api/v1/qd/status/ready, port: 8047 &#125;</code></pre>
 </div>
 <h2 id="logs">来自其他副本的日志</h2>
-<p>副本的警告和错误（WARN 及以上级别）会作为内部广播 <code ngNonBindable>log:remote</code> 转发，每个副本每秒最多 20 条（接收方同样会限制），并连同该副本的主机和实例 id 一起加入接收副本的日志缓冲区。Logs 页面会在这些行上显示“host · id”徽章。转发过的行不会再次转发，在内存传输层上也不会发送任何内容。</p>
+<p>副本的警告和错误（WARN 及以上级别）会作为内部广播 <code ngNonBindable>log:remote</code> 转发，每个副本每秒最多 20 条（接收方同样会限制），并连同该副本的主机和实例 id 一起加入接收副本的日志缓冲区。“日志”页面会在这些行上显示“host · id”徽章。转发过的行不会再次转发，在内存传输层上也不会发送任何内容。</p>
 <h2 id="shared">哪些必须共享</h2>
 <table>
     <thead>
         <tr><th>内容</th><th>原因</th></tr>
     </thead>
     <tbody>
-        <tr><td><strong>持久的事件传输层</strong>（数据库或 RabbitMQ）</td><td>副本能看到彼此的事件和心跳；一个组在各副本之间只会执行一次；组的暂停是共享的，重启后仍然有效</td></tr>
+        <tr><td><strong>持久的事件传输层</strong>（数据库或 RabbitMQ）</td><td>副本能看到彼此的事件和心跳；一个消费组在各副本之间只会执行一次；消费组的暂停是共享的，重启后仍然有效</td></tr>
         <tr><td>你的插件所用的<strong>数据库</strong></td><td>流程、作业和用户的状态都保存在那里；数据库传输层的队列和计划事件也一样</td></tr>
-        <tr><td>所有副本都读取的<strong>配置存储</strong></td><td>插件设置（设置文件是每台主机各一份，所以分布在多台机器上的副本需要共享存储，例如 config-redis 插件）。组的暂停不在其中：在 RabbitMQ 上它保存在代理中，在数据库传输层上保存在数据库中</td></tr>
+        <tr><td>所有副本都读取的<strong>配置存储</strong></td><td>插件设置（设置文件是每台主机各一份，所以分布在多台机器上的副本需要共享存储，例如 config-redis 插件）。消费组的暂停不在其中：在 RabbitMQ 上它保存在代理中，在数据库传输层上保存在数据库中</td></tr>
         <tr><td><code ngNonBindable>redis</code> 或 <code ngNonBindable>hybrid</code> 模式的<strong>缓存</strong></td><td>副本共享条目，并一起清除它们（<a routerLink="/docs/cache/stores">存储</a>）</td></tr>
         <tr><td><strong><code ngNonBindable>QD_DEPLOYMENT_ID</code></strong>，每个部署各不相同</td><td>共用同一个代理或 Redis 的部署，不能混用事件或键</td></tr>
     </tbody>

@@ -13,9 +13,9 @@
         <tr><td><code ngNonBindable>event</code></td><td>um evento do tipo que uma etapa <code ngNonBindable>wait_for_event</code> indica</td></tr>
         <tr><td><code ngNonBindable>timer</code></td><td>o fim de um <code ngNonBindable>wait</code>, ou uma data</td></tr>
         <tr><td><code ngNonBindable>retry</code></td><td>a próxima tentativa de uma etapa que falhou (o detalhe traz a tentativa e o erro)</td></tr>
-        <tr><td><code ngNonBindable>subflow</code></td><td>o fim de uma execução filha (o detalhe traz o flow e a execução filha)</td></tr>
+        <tr><td><code ngNonBindable>subflow</code></td><td>o fim de uma execução filha (o detalhe traz o fluxo e a execução filha)</td></tr>
         <tr><td><code ngNonBindable>debugger</code></td><td>uma pessoa, em uma execução de depuração que entrou em pausa</td></tr>
-        <tr><td><code ngNonBindable>queue</code></td><td>uma vaga livre: o flow já tem <code ngNonBindable>max_concurrent_runs</code> execuções em andamento</td></tr>
+        <tr><td><code ngNonBindable>queue</code></td><td>uma vaga livre: o fluxo já tem <code ngNonBindable>max_concurrent_runs</code> execuções em andamento</td></tr>
         <tr><td><code ngNonBindable>worker</code></td><td>um worker: a execução está na fila há mais de 10 segundos sem outro motivo</td></tr>
     </tbody>
 </table>
@@ -47,7 +47,7 @@
     <img src="assets/guide/flows-step-trace.webp" alt="A entrada e a saída de uma etapa" loading="lazy" />
     <figcaption>Abra uma etapa para ver a entrada, a saída e o rastreamento dela</figcaption>
 </figure>
-<p>O flow usado nesta página é <code ngNonBindable>debug-me</code>, o exemplo que acompanha a demonstração em Node. Ele define duas variáveis, ramifica pelo valor e depois espera ou notifica.</p>
+<p>O fluxo usado nesta página é <code ngNonBindable>debug-me</code>, o exemplo que acompanha a demonstração em Node. Ele define duas variáveis, ramifica pelo valor e depois espera ou notifica.</p>
 <docs-flow-example file="debug-me.flow.yaml"></docs-flow-example>
 <h2 id="pause">Pausa, passo a passo e pontos de interrupção</h2>
 <p>Uma execução de depuração pode parar antes de uma etapa. O início aceita:</p>
@@ -87,7 +87,7 @@
 </div>
 <p>Um mock de um id de etapa que não existe, ou de uma porta que a etapa não tem, resulta em <code ngNonBindable>400 invalid_request</code>. Um gatilho, <code ngNonBindable>end</code> e <code ngNonBindable>fail</code> não podem receber mock. Uma etapa com mock aparece marcada como <code ngNonBindable>mocked</code> no rastreamento.</p>
 <h2 id="again">Executar de novo com a mesma entrada</h2>
-<p>Há duas formas de testar um flow de novo com os dados de uma execução anterior:</p>
+<p>Há duas formas de testar um fluxo de novo com os dados de uma execução anterior:</p>
 <ul>
     <li><code ngNonBindable>fromRun</code> no início usa a entrada e os dados do gatilho de outra execução. Também funciona com execuções comuns.</li>
     <li><strong>Executar novamente com esta entrada</strong>, em uma execução na Console, faz o mesmo e pergunta se você quer executar o rascunho em vez da versão publicada e se quer que seja uma execução de depuração.</li>
@@ -98,7 +98,7 @@
 </figure>
 <p>Executar o rascunho exige todas as permissões que o rascunho declara, como acontece ao publicar.</p>
 <h2 id="console">Na Console</h2>
-<p>Abra o construtor do flow e clique em <strong>Depurar</strong>. O construtor mostra a execução no canvas: as etapas concluídas ficam verdes, a etapa em espera tem um contorno, e as etapas que não foram executadas ficam esmaecidas. Uma barra acima do canvas diz o que a execução está fazendo e tem <strong>Passo</strong>, <strong>Continuar</strong>, <strong>Parar</strong>, <strong>Reiniciar</strong> e <strong>Fechar a depuração</strong>. Clique em uma etapa para ver a entrada, a saída e o rastreamento dela à direita. Clique no marcador no canto de uma etapa para definir ou remover um ponto de interrupção; ele aparece como um ponto vermelho. Enquanto uma execução de depuração do flow estiver aberta, o flow fica somente leitura. Assim, o que você depura continua igual ao que você vê.</p>
+<p>Abra o construtor do fluxo e clique em <strong>Depurar</strong>. O construtor mostra a execução no canvas: as etapas concluídas ficam verdes, a etapa em espera tem um contorno, e as etapas que não foram executadas ficam esmaecidas. Uma barra acima do canvas diz o que a execução está fazendo e tem <strong>Passo</strong>, <strong>Continuar</strong>, <strong>Parar</strong>, <strong>Reiniciar</strong> e <strong>Fechar a depuração</strong>. Clique em uma etapa para ver a entrada, a saída e o rastreamento dela à direita. Clique no marcador no canto de uma etapa para definir ou remover um ponto de interrupção; ele aparece como um ponto vermelho. Enquanto uma execução de depuração do fluxo estiver aberta, o fluxo fica somente leitura. Assim, o que você depura continua igual ao que você vê.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-debug-dialog.webp" alt="O construtor com o botão Depurar" loading="lazy" />
     <figcaption>O botão Depurar fica na barra de ferramentas do construtor</figcaption>

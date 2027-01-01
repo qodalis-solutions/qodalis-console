@@ -1,8 +1,7 @@
 <!-- source: 9795b8ec782b3cf9 -->
 <h1>数据浏览器</h1>
 <p>
-    数据浏览器是 Console 内置的数据库工作台：无需离开浏览器，就能浏览数据库的表、运行查询并查看结果。
-    本页面向需要查看数据的管理员和开发者。它需要权限 <code ngNonBindable>data:query</code>；与他人共享已保存的查询需要 <code ngNonBindable>data:manage</code>。
+    数据浏览器是 Console 内置的数据库工作台：无需离开浏览器，就能浏览数据库的表、运行查询并查看结果。本页面向需要查看数据的管理员和开发者。它需要权限 <code ngNonBindable>data:query</code>；与他人共享已保存的查询需要 <code ngNonBindable>data:manage</code>。
 </p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/data-explorer-workbench.webp" alt="数据浏览器：数据源选择器、左侧的对象树，以及带编辑器的查询标签页和下方的结果网格" loading="lazy" />
@@ -11,9 +10,7 @@
 
 <h2 id="sources">数据源</h2>
 <p>
-    数据源是服务器可以读取的一个数据库或存储：SQLite、PostgreSQL、MySQL、SQL Server、MongoDB、Redis、Elasticsearch，或插件添加的任何其他数据源。数据源在服务器中设置
-    （<a routerLink="/docs/connections/data-sources">数据资源管理器数据源</a>）。数据源选择器会显示每个数据源的语言以及它是否只读；一行摘要说明连接的行为，
-    例如 <em>Connects as app_ro · reads some · no writes</em>。带有掩码规则的数据源会有一个徽章（<em>掩码：严格</em>、<em>掩码：仅结果</em>或<em>掩码已关闭</em>）。
+    数据源是服务器可以读取的一个数据库或存储：SQLite、PostgreSQL、MySQL、SQL Server、MongoDB、Redis、Elasticsearch，或插件添加的任何其他数据源。数据源在服务器中设置（<a routerLink="/docs/connections/data-sources">数据浏览器数据源</a>）。数据源选择器会显示每个数据源的语言以及它是否只读；一行摘要说明连接的行为，例如 <em>Connects as app_ro · reads some · no writes</em>。带有掩码规则的数据源会有一个徽章（<em>掩码：严格</em>、<em>掩码：仅结果</em>或<em>掩码已关闭</em>）。
 </p>
 
 <h2 id="first-query">运行你的第一个查询</h2>
@@ -29,8 +26,7 @@
 
 <h2 id="parameters">参数</h2>
 <p>
-    在查询中写 <code ngNonBindable>@name</code>（或 <code ngNonBindable>:name</code>），参数面板就会为它添加一行。可以用带类型的<em>表单</em>填写，也可以用<em>原始</em> JSON，或勾选<em>预览</em>查看实际发送的语句。
-    某个值缺失时，“运行”不会调用服务器，并会指出缺了哪个。
+    在查询中写 <code ngNonBindable>@name</code>（或 <code ngNonBindable>:name</code>），参数面板就会为它添加一行。可以用带类型的<em>表单</em>填写，也可以用<em>原始</em> JSON，或勾选<em>预览</em>查看实际发送的语句。某个值缺失时，“运行”不会调用服务器，并会指出缺了哪个。
 </p>
 
 <h2 id="results">结果</h2>
@@ -69,7 +65,7 @@
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/connections/data-sources">
         <span class="next-step-icon" aria-hidden="true">&#9783;</span>
-        <span class="next-step-title">数据资源管理器数据源</span>
+        <span class="next-step-title">数据浏览器数据源</span>
     </a>
     <a class="next-step-card" routerLink="/docs/connections/overview">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>

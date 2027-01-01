@@ -31,18 +31,18 @@
         <tr><td><a routerLink="/docs/using/terminal-and-commands">Comenzi</a></td><td>Fiecare comandă înregistrată, cu parametrii ei, cu căutare.</td></tr>
         <tr><td><a routerLink="/docs/using/terminal-and-commands">Terminal</a></td><td>Qodalis CLI în browser, autentificat ca tine, cu comenzile serverului.</td></tr>
         <tr><td><a routerLink="/docs/using/plugins">Pluginuri</a></td><td>Pluginurile de server și modulele de comenzi instalate, magazinul de pluginuri, actualizările și ce cere fiecare plugin.</td></tr>
-        <tr><td><a routerLink="/docs/events/console">Evenimente</a></td><td>Evenimentele serverului în până la șapte taburi: Prezentare, Live, Istoric, Catalog, Hartă, Cozi și Conexiuni.</td></tr>
+        <tr><td><a routerLink="/docs/events/console">Evenimente</a></td><td>Evenimentele serverului în până la șapte file: Prezentare, Live, Istoric, Catalog, Hartă, Cozi și Conexiuni.</td></tr>
         <tr><td><a routerLink="/docs/using/logs-and-audit">Jurnale</a></td><td>Jurnalul serverului, filtrat după nivel, text și timp, în direct.</td></tr>
         <tr><td><a routerLink="/docs/using/notifications">Notificări</a></td><td>Ce vor serverul și pluginurile lui să vezi.</td></tr>
-        <tr><td><a routerLink="/docs/system/overview">Sistem</a></td><td>Serverul însuși, în taburile de mai jos.</td></tr>
+        <tr><td><a routerLink="/docs/system/overview">Sistem</a></td><td>Serverul însuși, în filele de mai jos.</td></tr>
     </tbody>
 </table>
 
-<h2 id="system-tabs">Taburile paginii Sistem</h2>
-<p>Fiecare tab este arătat doar celui care îl poate folosi. Tabul se vede în adresă: <code>/system/&lt;tab&gt;</code>.</p>
+<h2 id="system-tabs">Filele paginii Sistem</h2>
+<p>Fiecare filă este arătată doar celui care îl poate folosi. Fila se vede în adresă: <code>/system/&lt;tab&gt;</code>.</p>
 <table>
     <thead>
-        <tr><th>Tab</th><th>La ce servește</th></tr>
+        <tr><th>Filă</th><th>La ce servește</th></tr>
     </thead>
     <tbody>
         <tr><td>Server</td><td>Ce este serverul și copiile care rulează. Vezi <a routerLink="/docs/events/copies">Mai multe copii</a>.</td></tr>
@@ -50,14 +50,14 @@
         <tr><td>Conexiuni</td><td>Conexiunile serverului pe tipuri, cu un test. Vezi <a routerLink="/docs/connections/overview">Conexiuni</a>.</td></tr>
         <tr><td>Secrete</td><td>Seiful. Vezi <a routerLink="/docs/secrets/overview">Secrete</a>.</td></tr>
         <tr><td>Token-uri API</td><td>Token-uri pentru clienți MCP, CI și scripturi, fiecare limitat la permisiunile pe care le alegi.</td></tr>
-        <tr><td>Stare</td><td>De ce depinde serverul și dacă fiecare parte funcționează. Vezi <a routerLink="/docs/system/health">Sănătate</a>.</td></tr>
+        <tr><td>Stare</td><td>De ce depinde serverul și dacă fiecare parte funcționează. Vezi <a routerLink="/docs/system/health">Stare</a>.</td></tr>
         <tr><td>Cache</td><td>Ce păstrează serverul pentru mai târziu. Vezi <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">un singur mecanism de cache</a>.</td></tr>
         <tr><td>Pagini de eroare</td><td>Paginile pe care serverul le arată în browser pentru un 404, 403, 500 sau mentenanță (503) și comutatorul Mod mentenanță.</td></tr>
     </tbody>
 </table>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/console-system-config.webp" alt="Pagina Sistem, tabul Configurare: o listă de furnizori în stânga și setările celui selectat în dreapta" loading="lazy" />
-    <figcaption>Configurarea este un tab al paginii Sistem, la <code>/system/config</code></figcaption>
+    <img src="assets/console/console-system-config.webp" alt="Pagina Sistem, fila Configurare: o listă de furnizori în stânga și setările celui selectat în dreapta" loading="lazy" />
+    <figcaption>Configurarea este o filă a paginii Sistem, la <code>/system/config</code></figcaption>
 </figure>
 
 <h2 id="plugin-pages">Paginile pe care le adaugă pluginurile</h2>
@@ -165,7 +165,7 @@ result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
 </figure>
 <h2 id="leave-out">Omite o pagină sau servește altă versiune</h2>
 <p>
-    Pagina unui plugin este un modul construit în depozitul Consoleii (<code>qodalis-console</code>) (<code>&#64;qodalis/console-module-&lt;name&gt;</code>)
+    Pagina unui plugin este un modul construit în repository-ul Consolei (<code>qodalis-console</code>) (<code>&#64;qodalis/console-module-&lt;name&gt;</code>)
     și încorporat în pachetul pluginului; serverul îi servește fișierele la <code>/qd/modules/&lt;id&gt;</code>. Ca să servești
     altă versiune a unei pagini sau ca s-o omiți:
 </p>
@@ -198,7 +198,7 @@ QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Pluginuri și Plugin store</span>
+        <span class="next-step-title">Pluginuri și magazinul de pluginuri</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/appearance">
         <span class="next-step-icon" aria-hidden="true">&#9728;</span>

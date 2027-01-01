@@ -14,16 +14,16 @@
 <h2 id="history">历史</h2>
 <p><strong>本服务器副本</strong>最近的 1,000 个事件，可按类型模式、文本和关联 ID 筛选，并分页显示。详情与上面相同。它是给人看的视图，不是日志：它保存在内存中，并按你的受众裁剪。</p>
 <h2 id="catalog">目录</h2>
-<p>每个类型，按插件分组，可搜索：描述、用文字说明谁可以看到它（“已登录用户”“拥有 jobs:read 的人”“仅相关用户”“仅服务器”）、徽标（本地、可发布、不触发流程或作业、自定义）、字段、示例，以及<strong>谁会响应它</strong>（模式匹配的投递组，带它们所属的插件）。拥有 <code ngNonBindable>events:publish</code> 时，可发布的类型有<strong>发布测试事件</strong>：一个根据其字段生成的表单；结果会显示在“实时”中。拥有 <code ngNonBindable>events:admin</code> 时，有<strong>新建事件类型</strong>，并可编辑和删除自定义类型。</p>
+<p>每个类型，按插件分组，可搜索：描述、用文字说明谁可以看到它（“已登录用户”“拥有 jobs:read 的人”“仅相关用户”“仅服务器”）、徽标（本地、可发布、不触发流程或作业、自定义）、字段、示例，以及<strong>谁会响应它</strong>（模式匹配的投递消费组，带它们所属的插件）。拥有 <code ngNonBindable>events:publish</code> 时，可发布的类型有<strong>发布测试事件</strong>：一个根据其字段生成的表单；结果会显示在“实时”中。拥有 <code ngNonBindable>events:admin</code> 时，有<strong>新建事件类型</strong>，并可编辑和删除自定义类型。</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-catalog.webp" alt="事件类型目录" loading="lazy" />
     <figcaption>目录：类型、用文字说明的受众，以及徽标</figcaption>
 </figure>
 <h2 id="delivery">队列</h2>
-<p>传输层（名称、是否持久、本副本的 id，以及已知时的副本数）和组的表格：组、模式、插件、待处理、处理中、死信和最近投递。点击有死信的组可以打开它们（<code ngNonBindable>events:admin</code>）：分页显示，带有类型、时间、尝试次数、错误和数据；对拥有 <code ngNonBindable>events:operate</code> 的人，还可以对所选项或整个组执行<strong>重放</strong>和<strong>丢弃</strong>，每一步都需要确认（系统组会要求你输入它的名称）。在非持久的传输层上，会有一条提示说明组和死信在重启时会丢失。</p>
+<p>传输层（名称、是否持久、本副本的 id，以及已知时的副本数）和消费组的表格：分组、模式、插件、待处理、处理中、死信和最近投递。点击有死信的消费组可以打开它们（<code ngNonBindable>events:admin</code>）：分页显示，带有类型、时间、尝试次数、错误和数据；对拥有 <code ngNonBindable>events:operate</code> 的人，还可以对所选项或整个消费组执行<strong>重放</strong>和<strong>丢弃</strong>，每一步都需要确认（系统消费组会要求你输入它的名称）。在非持久的传输层上，会有一条提示说明消费组和死信在重启时会丢失。</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/events-dead-letters.webp" alt="某个组的死信" loading="lazy" />
-    <figcaption>某个组的死信，带有“重放”和“丢弃”</figcaption>
+    <img src="assets/guide/events-dead-letters.webp" alt="某个消费组的死信" loading="lazy" />
+    <figcaption>某个消费组的死信，带有“重放”和“丢弃”</figcaption>
 </figure>
 <h2 id="connections">连接</h2>
 <p>谁已连接（<code ngNonBindable>events:admin</code>）：用户、连接时间、地址、协议、订阅、已发送和已丢弃，分页显示。</p>

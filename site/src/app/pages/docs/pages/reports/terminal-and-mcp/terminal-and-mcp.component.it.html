@@ -1,6 +1,6 @@
-<!-- source: 51ba0ad2323c5097 -->
+<!-- source: 3266c9aeb88551cb -->
 <h1>Terminale e MCP</h1>
-<p>I report sono serviti da un <strong>comando del server</strong>, <code ngNonBindable>reports</code>, registrato dal plugin. Funziona nel terminale web di qualsiasi client (la pagina Terminale della Console, la CLI web, l'app mobile) e non richiede nessun pacchetto web-cli. Tutto ciò che fa il builder della Console si può fare con i comandi, e gli stessi strumenti sono offerti ai client AI tramite MCP.</p>
+<p>I report sono serviti da un <strong>comando del server</strong>, <code ngNonBindable>reports</code>, registrato dal plugin. Funziona nel terminale web di qualsiasi client (la pagina Terminale della Console, la CLI web, l’app mobile) e non richiede nessun pacchetto web-cli. Tutto ciò che fa il builder della Console si può fare con i comandi, e gli stessi strumenti sono offerti ai client AI tramite MCP.</p>
 <h2 id="reading">Leggere</h2>
 <table>
     <thead>
@@ -31,15 +31,13 @@ reports export sales --format csv --dataset daily</code></pre>
 <ol>
     <li><strong>Dettagli</strong>: id, titolo, categoria (una esistente o una nuova), descrizione e il permesso richiesto (una selezione dal catalogo dei permessi del server; un nome fuori dal catalogo solo con <code ngNonBindable>--required-permission</code>).</li>
     <li><strong>Parametri</strong>: aggiungine quanti vuoi (<code ngNonBindable>key</code>, tipo, valore predefinito; opzioni per <code ngNonBindable>enum</code> e <code ngNonBindable>multiEnum</code>).</li>
-    <li><strong>Dataset</strong>: aggiungine uno o più. Scegli il provider, poi la fonte (raggruppata per provider), poi ciò che la fonte consente: - <strong>visuale</strong>: scegli una tabella dallo schema, le colonne, per colonna un'aggregazione o un raggruppamento, le condizioni come <code ngNonBindable>column op value</code> o <code ngNonBindable>column op &#64;param</code>, ordine e limite; - <strong>query</strong>: una riga, oppure più righe terminate da una riga vuota (o <code ngNonBindable>--query-file &lt;path&gt;</code> dall'archivio file del server); - niente per una fonte da codice.</li>
-</ol>
-<p>   Dopo ogni dataset mostra le prime 10 righe (<code ngNonBindable>--no-preview</code> lo salta).</p>
-<ol>
-    <li><strong>Blocchi</strong>: suggeriti a partire dai dataset (una tabella per ciascuno, un grafico a linee o a barre quando c'è una colonna di date o di categorie e un numero, una statistica per un valore singolo). Accettane, modificane, sostituiscine o salta ciascuno.</li>
-    <li><strong>Riepilogo</strong> e una conferma, poi salva e stampa l'id e <code ngNonBindable>reports run &lt;id&gt;</code>.</li>
+    <li><strong>Dataset</strong>: aggiungine uno o più. Scegli il provider, poi la fonte (raggruppata per provider), poi ciò che la fonte consente:<ul><li><strong>visuale</strong>: scegli una tabella dallo schema, le colonne, per colonna un’aggregazione o un raggruppamento, le condizioni come <code ngNonBindable>column op value</code> o <code ngNonBindable>column op &#64;param</code>, ordine e limite.</li><li><strong>query</strong>: una riga, oppure più righe terminate da una riga vuota (o <code ngNonBindable>--query-file &lt;path&gt;</code> dall’archivio file del server).</li><li>Niente per una fonte da codice.</li></ul>
+<p>Dopo ogni dataset mostra le prime 10 righe (<code ngNonBindable>--no-preview</code> lo salta).</p></li>
+    <li><strong>Blocchi</strong>: suggeriti a partire dai dataset (una tabella per ciascuno, un grafico a linee o a barre quando c’è una colonna di date o di categorie e un numero, una statistica per un valore singolo). Accettane, modificane, sostituiscine o salta ciascuno.</li>
+    <li><strong>Riepilogo</strong> e una conferma, poi salva e stampa l’id e <code ngNonBindable>reports run &lt;id&gt;</code>.</li>
 </ol>
 <h3 id="scripted-the-flags">In script: i flag</h3>
-<p>I flag sono raggruppati. <code ngNonBindable>--dataset &lt;id&gt;</code> avvia un dataset e i flag che seguono gli appartengono (ripetilo per altri; i flag prima del primo <code ngNonBindable>--dataset</code> formano un dataset); <code ngNonBindable>--block &lt;id&gt;</code> avvia un blocco allo stesso modo. <strong>L'ordine dei flag conta.</strong></p>
+<p>I flag sono raggruppati. <code ngNonBindable>--dataset &lt;id&gt;</code> avvia un dataset e i flag che seguono gli appartengono (ripetilo per altri; i flag prima del primo <code ngNonBindable>--dataset</code> formano un dataset); <code ngNonBindable>--block &lt;id&gt;</code> avvia un blocco allo stesso modo. <strong>L’ordine dei flag conta.</strong></p>
 <table>
     <thead>
         <tr><th>Gruppo</th><th>Flag</th></tr>
@@ -91,7 +89,7 @@ reports export sales --format csv --dataset daily</code></pre>
         <tr><td><code ngNonBindable>reports params add &lt;id&gt; --param-def key:type[:default]</code></td><td>Aggiunge un parametro (<code ngNonBindable>--param-options</code> per le opzioni di un enum)</td></tr>
         <tr><td><code ngNonBindable>reports params rm &lt;id&gt; &lt;key&gt;</code></td><td>Ne rimuove uno</td></tr>
         <tr><td><code ngNonBindable>reports datasets add &lt;id&gt; --dataset &lt;id&gt; ...</code></td><td>Aggiunge un dataset (i flag sopra)</td></tr>
-        <tr><td><code ngNonBindable>reports datasets edit &lt;id&gt; &lt;dataset-id&gt; [flags]</code></td><td>Modifica un dataset; ciò che non nomini resta com'è</td></tr>
+        <tr><td><code ngNonBindable>reports datasets edit &lt;id&gt; &lt;dataset-id&gt; [flags]</code></td><td>Modifica un dataset; ciò che non nomini resta com’è</td></tr>
         <tr><td><code ngNonBindable>reports datasets rm &lt;id&gt; &lt;dataset-id&gt;</code></td><td>Ne rimuove uno</td></tr>
         <tr><td><code ngNonBindable>reports blocks add &lt;id&gt; --block &lt;id&gt; ...</code></td><td>Aggiunge un blocco</td></tr>
         <tr><td><code ngNonBindable>reports blocks edit &lt;id&gt; &lt;block-id&gt; [flags]</code></td><td>Modifica un blocco</td></tr>
@@ -117,10 +115,10 @@ reports datasets rm sales raw</code></pre>
         <tr><td><code ngNonBindable>reports definition &lt;id&gt;</code></td><td>stampa la definizione come JSON, da copiare o salvare</td></tr>
         <tr><td><code ngNonBindable>reports import --json '&lt;definition&gt;'</code></td><td>importa una definizione</td></tr>
         <tr><td><code ngNonBindable>reports import --url &lt;https url&gt;</code></td><td>ne scarica una (solo https; niente localhost né indirizzi privati; 15 secondi; al massimo 1 MB)</td></tr>
-        <tr><td><code ngNonBindable>reports import --file &lt;path&gt;</code></td><td>la legge dall'archivio file del server (.NET; rifiutato senza il plugin filesystem)</td></tr>
+        <tr><td><code ngNonBindable>reports import --file &lt;path&gt;</code></td><td>la legge dall’archivio file del server (.NET; rifiutato senza il plugin filesystem)</td></tr>
         <tr><td><code ngNonBindable>reports duplicate &lt;id&gt; [--id &lt;new&gt;] [--title &lt;t&gt;]</code></td><td>una copia come report UI (anche per i report da codice)</td></tr>
         <tr><td><code ngNonBindable>reports rm &lt;id&gt; [--yes]</code></td><td>elimina un report UI con le sue esecuzioni e pianificazioni (chiede prima)</td></tr>
-        <tr><td><code ngNonBindable>reports preview &lt;id&gt; [--param ...] [--tz ...]</code></td><td>esegue la definizione attuale senza salvare l'esecuzione</td></tr>
+        <tr><td><code ngNonBindable>reports preview &lt;id&gt; [--param ...] [--tz ...]</code></td><td>esegue la definizione attuale senza salvare l’esecuzione</td></tr>
     </tbody>
 </table>
 <p><code ngNonBindable>reports import</code> accetta <code ngNonBindable>--overwrite</code> per sostituire un report esistente. <strong>Un report come file nel tuo repository</strong>: <code ngNonBindable>reports definition sales &gt; sales.json</code> in un terminale che può salvare, fai il commit, e poi <code ngNonBindable>reports import --url https://raw.githubusercontent.com/.../sales.json --overwrite</code> (oppure <em>Importa JSON</em> della Console) su un altro server.</p>
@@ -136,7 +134,7 @@ reports schedules rm &lt;schedule-id&gt; --yes</code></pre>
 </div>
 <p><code ngNonBindable>reports schedules add &lt;id&gt;</code> come procedura guidata chiede il cron (preset per giornaliero, settimanale, mensile), il fuso orario (una selezione), i parametri, i formati (selezione multipla), il canale di consegna e i destinatari, e se allegare i file. Flag: <code ngNonBindable>--name --cron --tz --param k=v --formats --channel email|sms|push|chat|none --to --attach --disabled</code>. Tutti i comandi sulle pianificazioni richiedono <code ngNonBindable>reports:schedule</code>; vedi le <a routerLink="/docs/reports/schedules">pianificazioni</a>.</p>
 <h2 id="mcp">MCP</h2>
-<p>Il plugin aggiunge strumenti all'endpoint MCP del server (<code ngNonBindable>/api/qd/mcp</code>, da attivare: <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code> su Node, <code ngNonBindable>QdServerOptions(mcp=True)</code> su Python, <code ngNonBindable>cli.AddMcp()</code> su .NET), così Claude Code (tramite <code ngNonBindable>&#64;qodalis/mcp-cli</code>) o qualsiasi client MCP può leggere, eseguire e <strong>costruire</strong> report con la stessa validazione della Console. I permessi sono gli stessi dell'API.</p>
+<p>Il plugin aggiunge strumenti all’endpoint MCP del server (<code ngNonBindable>/api/qd/mcp</code>, da attivare: <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code> su Node, <code ngNonBindable>QdServerOptions(mcp=True)</code> su Python, <code ngNonBindable>cli.AddMcp()</code> su .NET), così Claude Code (tramite <code ngNonBindable>&#64;qodalis/mcp-cli</code>) o qualsiasi client MCP può leggere, eseguire e <strong>costruire</strong> report con la stessa validazione della Console. I permessi sono gli stessi dell’API.</p>
 <table>
     <thead>
         <tr><th>Strumento</th><th>Cosa fa</th><th>Permesso</th></tr>
@@ -153,11 +151,11 @@ reports schedules rm &lt;schedule-id&gt; --yes</code></pre>
         <tr><td><code ngNonBindable>reports_update</code></td><td>sostituisce un report: <code ngNonBindable>id</code> e una <code ngNonBindable>definition</code> che porta la sua <code ngNonBindable>version</code> attuale</td><td><code ngNonBindable>reports:write</code></td></tr>
         <tr><td><code ngNonBindable>reports_delete</code></td><td>elimina un report UI</td><td><code ngNonBindable>reports:write</code></td></tr>
         <tr><td><code ngNonBindable>reports_preview</code></td><td>esegue una <code ngNonBindable>definition</code> non salvata (<code ngNonBindable>params</code>, <code ngNonBindable>timeZone</code>, <code ngNonBindable>maxRows</code>) per verificarla</td><td><code ngNonBindable>reports:write</code></td></tr>
-        <tr><td><code ngNonBindable>reports_compile</code></td><td>compila un <code ngNonBindable>model</code> visuale per un <code ngNonBindable>provider</code> e una <code ngNonBindable>source</code> (mostra l'SQL)</td><td><code ngNonBindable>reports:write</code></td></tr>
+        <tr><td><code ngNonBindable>reports_compile</code></td><td>compila un <code ngNonBindable>model</code> visuale per un <code ngNonBindable>provider</code> e una <code ngNonBindable>source</code> (mostra l’SQL)</td><td><code ngNonBindable>reports:write</code></td></tr>
         <tr><td><code ngNonBindable>reports_schedule_create</code>, <code ngNonBindable>_update</code>, <code ngNonBindable>_delete</code></td><td>pianificazioni</td><td><code ngNonBindable>reports:schedule</code></td></tr>
     </tbody>
 </table>
-<p>Gli strumenti di scrittura <strong>non sono offerti in modalità di sola lettura</strong> (l'opzione di sola lettura dell'MCP del server). Una chiamata fallita è un risultato di errore con il messaggio, preceduto dal <code ngNonBindable>path</code> del campo per un errore di definizione, e con contenuto strutturato <code ngNonBindable>&#123; error, code, path? &#125;</code>, così un modello può correggere la sua definizione e riprovare.</p>
+<p>Gli strumenti di scrittura <strong>non sono offerti in modalità di sola lettura</strong> (l’opzione di sola lettura dell’MCP del server). Una chiamata fallita è un risultato di errore con il messaggio, preceduto dal <code ngNonBindable>path</code> del campo per un errore di definizione, e con contenuto strutturato <code ngNonBindable>&#123; error, code, path? &#125;</code>, così un modello può correggere la sua definizione e riprovare.</p>
 <h3 id="an-ai-client-building-a-report">Un client AI che costruisce un report</h3>
 <p>Chiedi: «Fammi un report dei job falliti per job negli ultimi 30 giorni, con un grafico». Il client lavora così:</p>
 <div class="code-block">

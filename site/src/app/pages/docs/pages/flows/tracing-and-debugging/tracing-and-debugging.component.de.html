@@ -1,38 +1,38 @@
 <!-- source: 4f0a784d2e8d7262 -->
 <h1>Nachverfolgen und Debuggen</h1>
-<p>Wenn ein Lauf nicht fertig wird oder das Falsche tut, brauchst du zwei Antworten: <strong>worauf wartet er</strong> und <strong>was hat jeder Schritt gesehen und entschieden</strong>. Die erste Antwort liefert jeder Lauf. Die zweite liefert ein <strong>Debug-Lauf</strong>: Er lässt dich vor einem Schritt anhalten, Schritt für Schritt vorgehen und einen Schritt mit einem erfundenen Ergebnis überspringen.</p>
-<h2 id="waiting">Worauf ein Lauf wartet</h2>
-<p>Ein Lauf mit dem Status <code ngNonBindable>queued</code> oder <code ngNonBindable>waiting</code> sagt, warum. Der Lauf trägt <code ngNonBindable>waitingFor</code>: die Art, den Schritt, an dem er steht, seit wann, bis wann (falls es ein Ende gibt) und ein kurzes Detail.</p>
+<p>Wenn eine Ausführung nicht fertig wird oder das Falsche tut, brauchst du zwei Antworten: <strong>worauf wartet sie</strong> und <strong>was hat jeder Schritt gesehen und entschieden</strong>. Die erste Antwort liefert jede Ausführung. Die zweite liefert eine <strong>Debug-Ausführung</strong>: Sie lässt dich vor einem Schritt anhalten, Schritt für Schritt vorgehen und einen Schritt mit einem erfundenen Ergebnis überspringen.</p>
+<h2 id="waiting">Worauf eine Ausführung wartet</h2>
+<p>Eine Ausführung mit dem Status <code ngNonBindable>queued</code> oder <code ngNonBindable>waiting</code> sagt, warum. Die Ausführung trägt <code ngNonBindable>waitingFor</code>: die Art, den Schritt, an dem sie steht, seit wann, bis wann (falls es ein Ende gibt) und ein kurzes Detail.</p>
 <table>
     <thead>
-        <tr><th>Art</th><th>Der Lauf wartet auf</th></tr>
+        <tr><th>Art</th><th>Die Ausführung wartet auf</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>task</code></td><td>eine Person, die eine Aufgabe erledigt (das Detail nennt die Aufgabe und wer sie übernehmen darf)</td></tr>
         <tr><td><code ngNonBindable>event</code></td><td>ein Ereignis des Typs, den ein <code ngNonBindable>wait_for_event</code>-Schritt nennt</td></tr>
         <tr><td><code ngNonBindable>timer</code></td><td>das Ende eines <code ngNonBindable>wait</code> oder ein Datum</td></tr>
         <tr><td><code ngNonBindable>retry</code></td><td>den nächsten Versuch eines fehlgeschlagenen Schritts (das Detail nennt den Versuch und den Fehler)</td></tr>
-        <tr><td><code ngNonBindable>subflow</code></td><td>das Ende eines untergeordneten Laufs (das Detail nennt den Flow und den untergeordneten Lauf)</td></tr>
-        <tr><td><code ngNonBindable>debugger</code></td><td>eine Person, in einem Debug-Lauf, der pausiert hat</td></tr>
-        <tr><td><code ngNonBindable>queue</code></td><td>einen freien Platz: Beim Flow laufen schon <code ngNonBindable>max_concurrent_runs</code> Läufe</td></tr>
-        <tr><td><code ngNonBindable>worker</code></td><td>einen Worker: Der Lauf steht seit mehr als 10 Sekunden ohne anderen Grund in der Warteschlange</td></tr>
+        <tr><td><code ngNonBindable>subflow</code></td><td>das Ende einer untergeordneten Ausführung (das Detail nennt den Flow und die untergeordnete Ausführung)</td></tr>
+        <tr><td><code ngNonBindable>debugger</code></td><td>eine Person, in einer Debug-Ausführung, der pausiert hat</td></tr>
+        <tr><td><code ngNonBindable>queue</code></td><td>einen freien Platz: Beim Flow laufen schon <code ngNonBindable>max_concurrent_runs</code> Ausführungen</td></tr>
+        <tr><td><code ngNonBindable>worker</code></td><td>einen Worker: Die Ausführung steht seit mehr als 10 Sekunden ohne anderen Grund in der Warteschlange</td></tr>
     </tbody>
 </table>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-waiting-texts.webp" alt="Die Spalte „Wartet auf“ der Laufliste" loading="lazy" />
-    <figcaption>Die Laufliste sagt in Worten, worauf jeder wartende Lauf wartet</figcaption>
+    <figcaption>Die Ausführungsliste sagt in Worten, worauf jede wartende Ausführung wartet</figcaption>
 </figure>
-<p>Die Laufliste filtert danach: <code ngNonBindable>waitingFor</code> nimmt eine oder mehrere Arten, <code ngNonBindable>waitingOver</code> nimmt eine Zeit (<code ngNonBindable>1h</code>) und zeigt nur Läufe, die länger warten, und <code ngNonBindable>sort=waiting</code> stellt die längste Wartezeit an den Anfang. In der Console sind das die Filter <strong>Wartet auf</strong> und <strong>Wartet länger als</strong> unter <strong>Alle Ausführungen</strong>.</p>
+<p>Die Ausführungsliste filtert danach: <code ngNonBindable>waitingFor</code> nimmt eine oder mehrere Arten, <code ngNonBindable>waitingOver</code> nimmt eine Zeit (<code ngNonBindable>1h</code>) und zeigt nur Ausführungen, die länger warten, und <code ngNonBindable>sort=waiting</code> stellt die längste Wartezeit an den Anfang. In der Console sind das die Filter <strong>Wartet auf</strong> und <strong>Wartet länger als</strong> unter <strong>Alle Ausführungen</strong>.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-runs-waiting-filter.webp" alt="Der geöffnete Filter „Wartet auf“ in der Laufliste" loading="lazy" />
-    <figcaption>Filtere die Läufe danach, worauf sie warten</figcaption>
+    <figcaption>Filtere die Ausführungen danach, worauf sie warten</figcaption>
 </figure>
-<p>Damit findest du die festhängenden Läufe: <code ngNonBindable>waitingOver=1h</code> zusammen mit <code ngNonBindable>waitingFor=event</code> ergibt eine Liste von Läufen, die auf ein Ereignis warten, das nie kam.</p>
-<h2 id="debug-runs">Debug-Läufe und die Ablaufverfolgung</h2>
-<p>Ein <strong>Debug-Lauf</strong> ist ein normaler Lauf, der für jeden Schritt eine <strong>Ablaufverfolgung</strong> aufzeichnet. Starte ihn mit <code ngNonBindable>debug: true</code> (API), <code ngNonBindable>--debug</code> (Terminal) oder <strong>Debuggen</strong> im Builder (Console). Er braucht <code ngNonBindable>flows:edit</code> und <code ngNonBindable>flows:run</code>, weil eine Ablaufverfolgung die Daten des Laufs zeigt. Ein gewöhnlicher Lauf zeichnet nichts auf. Die Ablaufverfolgung eines Schritts enthält:</p>
+<p>Damit findest du die festhängenden Ausführungen: <code ngNonBindable>waitingOver=1h</code> zusammen mit <code ngNonBindable>waitingFor=event</code> ergibt eine Liste von Ausführungen, die auf ein Ereignis warten, das nie kam.</p>
+<h2 id="debug-runs">Debug-Ausführungen und die Ablaufverfolgung</h2>
+<p>Eine <strong>Debug-Ausführung</strong> ist eine normale Ausführung, die für jeden Schritt eine <strong>Ablaufverfolgung</strong> aufzeichnet. Starte sie mit <code ngNonBindable>debug: true</code> (API), <code ngNonBindable>--debug</code> (Terminal) oder <strong>Debuggen</strong> im Builder (Console). Sie braucht <code ngNonBindable>flows:edit</code> und <code ngNonBindable>flows:run</code>, weil eine Ablaufverfolgung die Daten der Ausführung zeigt. Eine gewöhnliche Ausführung zeichnet nichts auf. Die Ablaufverfolgung eines Schritts enthält:</p>
 <ul>
     <li><strong>evaluations</strong>: jede Vorlage und jeden Ausdruck in den Einstellungen des Schritts, mit dem Wert, den sie ergeben haben (höchstens 50 pro Schritt)</li>
-    <li><strong>vars</strong>: die Variablen des Laufs, so wie der Schritt sie hinterlassen hat</li>
+    <li><strong>vars</strong>: die Variablen der Ausführung, so wie der Schritt sie hinterlassen hat</li>
     <li><strong>decision</strong>: was ein <code ngNonBindable>if</code>, ein <code ngNonBindable>switch</code>, ein <code ngNonBindable>loop</code> oder eine Aufgabe entschieden hat</li>
     <li><strong>mocked</strong>: ob der Schritt mit einem Mock übersprungen wurde (siehe unten)</li>
     <li><strong>events</strong>: was die Engine getan hat: gestartet, Wiederholung geplant, geparkt, fortgesetzt, Zeitlimit erreicht, abgebrochen, gemockt</li>
@@ -40,7 +40,7 @@
 <p>Geheime Werte werden maskiert, und eine Ablaufverfolgung wird bei 64 KB abgeschnitten.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-debug-run-detail.webp" alt="Die Details eines Debug-Laufs mit der Ablaufverfolgung" loading="lazy" />
-    <figcaption>Ein Debug-Lauf: die Schritte und zu jedem, was er gesehen und entschieden hat</figcaption>
+    <figcaption>Eine Debug-Ausführung: die Schritte und zu jedem, was er gesehen und entschieden hat</figcaption>
 </figure>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-step-trace.webp" alt="Eingabe und Ausgabe eines Schritts" loading="lazy" />
@@ -49,12 +49,12 @@
 <p>Der Flow auf dieser Seite heißt <code ngNonBindable>debug-me</code>, das Beispiel aus der Node-Demo. Er setzt zwei Variablen, verzweigt nach dem Betrag und wartet dann oder benachrichtigt.</p>
 <docs-flow-example file="debug-me.flow.yaml"></docs-flow-example>
 <h2 id="pause">Pause, Einzelschritt und Haltepunkte</h2>
-<p>Ein Debug-Lauf kann vor einem Schritt anhalten. Der Start nimmt dafür:</p>
+<p>Eine Debug-Ausführung kann vor einem Schritt anhalten. Der Start nimmt dafür:</p>
 <ul>
     <li><code ngNonBindable>pause</code>: <code ngNonBindable>first</code> hält vor dem ersten Schritt an, <code ngNonBindable>each</code> vor jedem Schritt</li>
     <li><code ngNonBindable>breakpoints</code>: eine Liste von Schritt-IDs, vor denen angehalten wird</li>
 </ul>
-<p>Ein pausierter Lauf ist <code ngNonBindable>waiting</code> mit <code ngNonBindable>waitingFor.kind</code> <code ngNonBindable>debugger</code>. <strong>Vom Schritt ist noch nichts gelaufen</strong>, du kannst dir also die Variablen und die bisherige Ablaufverfolgung ansehen. Dann antwortest du mit einer von drei Aktionen:</p>
+<p>Eine pausierte Ausführung ist <code ngNonBindable>waiting</code> mit <code ngNonBindable>waitingFor.kind</code> <code ngNonBindable>debugger</code>. <strong>Vom Schritt ist noch nichts gelaufen</strong>, du kannst dir also die Variablen und die bisherige Ablaufverfolgung ansehen. Dann antwortest du mit einer von drei Aktionen:</p>
 <table>
     <thead>
         <tr><th>Aktion</th><th>Was passiert</th></tr>
@@ -62,10 +62,10 @@
     <tbody>
         <tr><td><code ngNonBindable>step</code></td><td>führt den Schritt aus und pausiert dann vor dem nächsten</td></tr>
         <tr><td><code ngNonBindable>continue</code></td><td>läuft bis zum nächsten Haltepunkt, zur nächsten Wartestelle oder zum Ende</td></tr>
-        <tr><td><code ngNonBindable>stop</code></td><td>bricht den Lauf ab</td></tr>
+        <tr><td><code ngNonBindable>stop</code></td><td>bricht die Ausführung ab</td></tr>
     </tbody>
 </table>
-<p>Die Pause ist eine Wartestelle wie jede andere. Sie übersteht einen Neustart des Servers und funktioniert auch, wenn der Server in mehreren Kopien läuft. Sie endet von selbst nach <strong>einer Stunde</strong>: Der Lauf wird dann mit dem Fehler <code ngNonBindable>debug_timeout</code> abgebrochen. <code ngNonBindable>breakpoints</code> und <code ngNonBindable>mocks</code> kannst du im selben Aufruf ändern, der die Pause beantwortet.</p>
+<p>Die Pause ist eine Wartestelle wie jede andere. Sie übersteht einen Neustart des Servers und funktioniert auch, wenn der Server in mehreren Kopien läuft. Sie endet von selbst nach <strong>einer Stunde</strong>: Die Ausführung wird dann mit dem Fehler <code ngNonBindable>debug_timeout</code> abgebrochen. <code ngNonBindable>breakpoints</code> und <code ngNonBindable>mocks</code> kannst du im selben Aufruf ändern, der die Pause beantwortet.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-debug-paused-first.webp" alt="Ein Debug-Lauf, pausiert vor seinem ersten Schritt" loading="lazy" />
     <figcaption>Pausiert vor dem ersten Schritt: Einzelschritt, Fortsetzen, Stoppen und Neu starten</figcaption>
@@ -76,20 +76,20 @@
 </figure>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-debug-panel.webp" alt="Der Debug-Bereich mit ausgewähltem Schritt" loading="lazy" />
-    <figcaption>Der Bereich rechts zeigt die Variablen des Laufs und den ausgewählten Schritt</figcaption>
+    <figcaption>Der Bereich rechts zeigt die Variablen der Ausführung und den ausgewählten Schritt</figcaption>
 </figure>
 <h2 id="mocks">Mocks</h2>
-<p>Ein <strong>Mock</strong> überspringt einen Schritt. Der Schritt wird nicht ausgeführt. Er endet über den Port, den du nennst, mit der Ausgabe, die du vorgibst. Damit kommst du an einem Schritt vorbei, der eine E-Mail sendet, einen ausgefallenen Dienst aufruft oder einen Tag lang warten würde.</p>
+<p>Ein <strong>Mock</strong> überspringt einen Schritt. Der Schritt wird nicht ausgeführt. Er endet über den Ausgang, den du nennst, mit der Ausgabe, die du vorgibst. Damit kommst du an einem Schritt vorbei, der eine E-Mail sendet, einen ausgefallenen Dienst aufruft oder einen Tag lang warten würde.</p>
 <div class="code-block">
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123; "quote": &#123; "port": "out", "output": &#123; "fee": 0 &#125; &#125; &#125;</code></pre>
 </div>
-<p>Ein Mock für eine Schritt-ID, die es nicht gibt, oder für einen Port, den der Schritt nicht hat, ergibt <code ngNonBindable>400 invalid_request</code>. Ein Auslöser, <code ngNonBindable>end</code> und <code ngNonBindable>fail</code> lassen sich nicht mocken. Ein gemockter Schritt ist in der Ablaufverfolgung mit <code ngNonBindable>mocked</code> markiert.</p>
+<p>Ein Mock für eine Schritt-ID, die es nicht gibt, oder für einen Ausgang, den der Schritt nicht hat, ergibt <code ngNonBindable>400 invalid_request</code>. Ein Auslöser, <code ngNonBindable>end</code> und <code ngNonBindable>fail</code> lassen sich nicht mocken. Ein gemockter Schritt ist in der Ablaufverfolgung mit <code ngNonBindable>mocked</code> markiert.</p>
 <h2 id="again">Mit derselben Eingabe erneut ausführen</h2>
-<p>Zwei Wege, einen Flow mit den Daten eines früheren Laufs noch einmal zu versuchen:</p>
+<p>Zwei Wege, einen Flow mit den Daten einer früheren Ausführung noch einmal zu versuchen:</p>
 <ul>
-    <li><code ngNonBindable>fromRun</code> beim Start übernimmt die Eingabe und die Auslöserdaten eines anderen Laufs. Das funktioniert auch bei gewöhnlichen Läufen.</li>
-    <li><strong>Mit dieser Eingabe erneut ausführen</strong> an einem Lauf in der Console macht dasselbe und fragt, ob statt der veröffentlichten Version der Entwurf laufen soll und ob daraus ein Debug-Lauf werden soll.</li>
+    <li><code ngNonBindable>fromRun</code> beim Start übernimmt die Eingabe und die Auslöserdaten einer anderen Ausführung. Das funktioniert auch bei gewöhnlichen Ausführungen.</li>
+    <li><strong>Mit dieser Eingabe erneut ausführen</strong> an einer Ausführung in der Console macht dasselbe und fragt, ob statt der veröffentlichten Version der Entwurf laufen soll und ob daraus eine Debug-Ausführung werden soll.</li>
 </ul>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-run-again.webp" alt="Der Dialog „Mit dieser Eingabe erneut ausführen“" loading="lazy" />
@@ -97,7 +97,7 @@
 </figure>
 <p>Den Entwurf auszuführen braucht alle Berechtigungen, die der Entwurf deklariert, genau wie beim Veröffentlichen.</p>
 <h2 id="console">In der Console</h2>
-<p>Öffne den Builder des Flows und drücke <strong>Debuggen</strong>. Der Builder zeigt den Lauf auf der Arbeitsfläche: Fertige Schritte sind grün, der wartende Schritt ist umrandet, Schritte, die nicht gelaufen sind, sind ausgeblendet. Eine Leiste über der Arbeitsfläche sagt, was der Lauf gerade tut, und hat <strong>Einzelschritt</strong>, <strong>Fortsetzen</strong>, <strong>Stoppen</strong>, <strong>Neu starten</strong> und <strong>Debugging schließen</strong>. Klicke einen Schritt an, um rechts seine Eingabe, Ausgabe und Ablaufverfolgung zu sehen. Klicke die Markierung an der Ecke eines Schritts an, um einen Haltepunkt zu setzen oder zu entfernen; er erscheint als roter Punkt. Solange ein Debug-Lauf des Flows offen ist, ist der Flow schreibgeschützt. So bleibt das, was du debuggst, identisch mit dem, was du siehst.</p>
+<p>Öffne den Builder des Flows und drücke <strong>Debuggen</strong>. Der Builder zeigt die Ausführung auf der Arbeitsfläche: Fertige Schritte sind grün, der wartende Schritt ist umrandet, Schritte, die nicht gelaufen sind, sind ausgeblendet. Eine Leiste über der Arbeitsfläche sagt, was die Ausführung gerade tut, und hat <strong>Einzelschritt</strong>, <strong>Fortsetzen</strong>, <strong>Stoppen</strong>, <strong>Neu starten</strong> und <strong>Debugging schließen</strong>. Klicke einen Schritt an, um rechts seine Eingabe, Ausgabe und Ablaufverfolgung zu sehen. Klicke die Markierung an der Ecke eines Schritts an, um einen Haltepunkt zu setzen oder zu entfernen; er erscheint als roter Punkt. Solange eine Debug-Ausführung des Flows offen ist, ist der Flow schreibgeschützt. So bleibt das, was du debuggst, identisch mit dem, was du siehst.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/flows-debug-dialog.webp" alt="Der Builder mit der Schaltfläche „Debuggen“" loading="lazy" />
     <figcaption>Die Schaltfläche „Debuggen“ sitzt in der Werkzeugleiste des Builders</figcaption>
@@ -115,11 +115,11 @@ flows run debug-me --debug --break big --mock 'quote=out:&#123;"fee":0&#125;'
 flows run debug-me --from-run &lt;run id&gt;    # same input as an earlier run
 flows runs --waiting-for event --waiting-over 1h</code></pre>
 </div>
-<p>Jeder Befehl nimmt <code ngNonBindable>--json</code>. Das MCP-Werkzeug <code ngNonBindable>flows_run_explain</code> beantwortet „Warum ist dieser Lauf fehlgeschlagen, oder wo hängt er“: Es liest den Lauf, seine Schritte, worauf er wartet und den Fehler und gibt eine kurze Erklärung zurück, mit der ein Assistent arbeiten kann. <code ngNonBindable>flows_run_get</code> gibt den Lauf mit seinen ersten 100 Schritten zurück.</p>
+<p>Jeder Befehl nimmt <code ngNonBindable>--json</code>. Das MCP-Werkzeug <code ngNonBindable>flows_run_explain</code> beantwortet „Warum ist diese Ausführung fehlgeschlagen, oder wo hängt sie“: Es liest die Ausführung, ihre Schritte, worauf sie wartet und den Fehler und gibt eine kurze Erklärung zurück, mit der ein Assistent arbeiten kann. <code ngNonBindable>flows_run_get</code> gibt die Ausführung mit ihren ersten 100 Schritten zurück.</p>
 <h2 id="permissions">Wer was darf</h2>
 <ul>
-    <li>Einen Lauf und das, worauf er wartet, zu lesen braucht <code ngNonBindable>flows:read</code>.</li>
-    <li>Einen Debug-Lauf zu starten, eine Pause zu beantworten und eine Ablaufverfolgung zu lesen braucht <code ngNonBindable>flows:edit</code> und <code ngNonBindable>flows:run</code>.</li>
+    <li>Eine Ausführung und das, worauf sie wartet, zu lesen braucht <code ngNonBindable>flows:read</code>.</li>
+    <li>Eine Debug-Ausführung zu starten, eine Pause zu beantworten und eine Ablaufverfolgung zu lesen braucht <code ngNonBindable>flows:edit</code> und <code ngNonBindable>flows:run</code>.</li>
     <li>Einen Entwurf auszuführen braucht alle Berechtigungen, die der Entwurf deklariert (sonst <code ngNonBindable>403 permission_escalation</code>).</li>
 </ul>
-<p>Die ganze Tabelle steht auf der Seite <a routerLink="/docs/flows/permissions">Berechtigungen</a>, die Status findest du unter <a routerLink="/docs/flows/runs">Läufe</a>.</p>
+<p>Die ganze Tabelle steht auf der Seite <a routerLink="/docs/flows/permissions">Berechtigungen</a>, die Status findest du unter <a routerLink="/docs/flows/runs">Ausführungen</a>.</p>

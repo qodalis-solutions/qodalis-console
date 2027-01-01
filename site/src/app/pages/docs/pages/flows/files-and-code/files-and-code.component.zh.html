@@ -1,4 +1,4 @@
-<!-- source: f74d1cc553e616cd -->
+<!-- source: 37822c5d34ca2693 -->
 <h1>来自文件和代码的流程</h1>
 <p>流程不一定要在 Console 中构建。它可以放在<strong>文件</strong>、<strong>文件夹</strong>、<strong>软件包</strong>或你的<strong>代码</strong>里，紧挨着需要它的应用：在拉取请求中审查，随应用一起做版本管理，在每台服务器上都一样。流程的来源叫做<strong>定义来源</strong>。来源给插件提供一组流程；插件让服务器上的流程与这组流程保持一致。</p>
 <p>归某个来源所有的流程带有 <code ngNonBindable>origin: code</code>。流程由来源拥有，所以 Console 以<strong>只读</strong>方式显示它：编辑、发布、删除或导入覆盖它，都会返回 409 <code ngNonBindable>code_flow</code>。<em>复制</em>会用新名称创建一份可编辑的副本。运行、启用和禁用仍然可用（见下文）。</p>
@@ -53,7 +53,7 @@
 <p><strong>一个坏文件永远不会让插件停下来。</strong>无法读取、校验不通过或名称重复的文件，问题只出在这个文件上。来源中的其他文件照常加载，出错的文件<strong>保留上一次成功加载时定义的内容</strong>，工作进程和触发器照常启动。这一点在启动时、重新加载时和文件更改时都成立。</p>
 <ul>
     <li><strong>故障会在多处报告：</strong><code ngNonBindable>GET /flows/sources</code> 中来源的 <code ngNonBindable>error</code>（附带其他出错项的数量）和它的 <code ngNonBindable>faults</code>；Console 概览上的一个关注项（类型为 <code ngNonBindable>flows.source</code>）；发给拥有 <code ngNonBindable>flows:admin</code> 的人的通知，键为 <code ngNonBindable>flows:source:&lt;id&gt;</code>（下一次成功加载后自动解决）；以及事件 <code ngNonBindable>flow:source-error</code>。消息会指出文件和位置：<code ngNonBindable>Flows: source &lt;id&gt;: &lt;file&gt;: line &lt;n&gt;, column &lt;m&gt;: &lt;message&gt;</code>，其中的错误即<a routerLink="/docs/flows/yaml">用 YAML 编写流程</a>中的错误。</li>
-    <li><strong><code ngNonBindable>failOnError</code></strong> 针对<em>完全无法</em>加载的来源：指定的文件不存在，或目录无法读取。启动时，这样的来源会让服务器停止（插件的 <code ngNonBindable>ready</code> 被拒绝），除非它设置了 <code ngNonBindable>failOnError: false</code>。由插件设置生成的来源始终设置了它，所以错误的路径不会让从插件商店安装的实例无法启动。</li>
+    <li><strong><code ngNonBindable>failOnError</code></strong> 针对<em>完全无法</em>加载的来源：指定的文件不存在，或目录无法读取。启动时，这样的来源会让服务器停止（插件的 <code ngNonBindable>ready</code> 被拒绝），除非它设置了 <code ngNonBindable>failOnError: false</code>。由插件设置生成的来源始终设置了它，所以错误的路径不会让从插件商店安装的服务器无法启动。</li>
     <li><strong>名称重复使用</strong>（两个 code 来源，或一个 code 来源和 Console 中的流程）是后出现的那个文件的问题。先添加的来源优先。</li>
 </ul>
 <p>要立即重新加载并查看结果：</p>
@@ -97,15 +97,14 @@ new QdFlowsBuilder()
 </div>
 <ul>
     <li><code ngNonBindable>addFlow</code>（来源 <code ngNonBindable>code</code>）：流程在插件启动时读取。其中有错误会导致启动失败。</li>
-    <li><code ngNonBindable>addFlowFiles(patterns, options)</code>, <code ngNonBindable>addFlowDirectory(dir, options)</code> 和 <code ngNonBindable>addPackageFlows(packageOrDir, options)</code> 接受 <code ngNonBindable>id</code>、<code ngNonBindable>title</code>、<code ngNonBindable>mode</code>（<code ngNonBindable>code</code> 或 <code ngNonBindable>seed</code>）、<code ngNonBindable>failOnError</code> 和 <code ngNonBindable>baseDir</code>；文件夹来源还接受 <code ngNonBindable>recursive</code>，软件包来源还接受 <code ngNonBindable>folder</code>（默认 <code ngNonBindable>flows</code>）。软件包从工作目录开始查找；目录路径在有 <code ngNonBindable>flows</code> 子文件夹时使用该子文件夹。</li>
+    <li><code ngNonBindable>addFlowFiles(patterns, options)</code>、<code ngNonBindable>addFlowDirectory(dir, options)</code> 和 <code ngNonBindable>addPackageFlows(packageOrDir, options)</code> 接受 <code ngNonBindable>id</code>、<code ngNonBindable>title</code>、<code ngNonBindable>mode</code>（<code ngNonBindable>code</code> 或 <code ngNonBindable>seed</code>）、<code ngNonBindable>failOnError</code> 和 <code ngNonBindable>baseDir</code>；文件夹来源还接受 <code ngNonBindable>recursive</code>，软件包来源还接受 <code ngNonBindable>folder</code>（默认 <code ngNonBindable>flows</code>）。软件包从工作目录开始查找；目录路径在有 <code ngNonBindable>flows</code> 子文件夹时使用该子文件夹。</li>
     <li><code ngNonBindable>addDefinitionSource(source)</code>：<code ngNonBindable>load()</code> 返回 <code ngNonBindable>&#123; text, detail &#125;</code>（YAML 或 JSON 文本）或 <code ngNonBindable>&#123; definition, detail &#125;</code>（对象）形式的项；<code ngNonBindable>detail</code> 说明这一项来自哪里，会显示在 Console 和错误消息中。<code ngNonBindable>watch(onChange)</code> 返回一个用来停止监视的函数。</li>
-    <li><strong>其他插件</strong>可以把来源作为插件服务 <code ngNonBindable>flows.definitionSources:&lt;plugin id&gt;</code> 共享出来（一个来源、一个列表，或返回其中之一的函数）。Flows 在启动时以及插件变化时获取它；插件消失时则移除它，并把它的流程标记为缺失。</li>
+    <li><strong>其他插件</strong>可以把来源作为插件服务 <code ngNonBindable>flows.definitionSources:&lt;plugin id&gt;</code> 共享出来（一个来源、一个列表，或返回其中之一的函数）。流程在启动时以及插件变化时获取它；插件消失时则移除它，并把它的流程标记为缺失。</li>
     <li><strong>作为插件入口</strong>（从插件商店安装的软件包）时，同样的内容作为选项传入：<code ngNonBindable>builder.addPlugin(flowsEntry, &#123; flows: [helloFromCode], definitionSources: [mySource] &#125;)</code>。</li>
     <li>如果宿主需要知道每个来源都已加载（并且没有设置 <code ngNonBindable>failOnError</code> 的来源失败），请等待结果的 <code ngNonBindable>ready</code>。</li>
 </ul>
 <p>同样的流程也可以改成文件：下面就是演示服务器从文件夹读取的完整示例。</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
-<p class="docs-pending"><em>Python 和 .NET：正在从 Node 参考实现移植；这些代码片段按规范编写，尚未验证。</em></p>
 <div class="code-block">
     <span class="code-label">python Python</span>
     <pre ngNonBindable><code>builder.add_flow(hello_from_code)                  # a dict or YAML text

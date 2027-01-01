@@ -1,4 +1,4 @@
-<!-- source: 5dde3d27bc57f7eb -->
+<!-- source: c2393d7238430333 -->
 <h1>Assinar no código</h1>
 <p>O código do servidor reage aos eventos por meio do barramento. Há três tipos de assinante, e a diferença importa quando o servidor roda em várias cópias.</p>
 <h2 id="kinds">Broadcast, grupo e grupo em lote</h2>
@@ -69,4 +69,4 @@ event_bus.subscribe_batch("order:*", store.insert_many, QdEventSubscribeOptions(
 # Publishing; name the user for a &#123;"user": True&#125; audience
 await event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42"&#125;, QdEventAudience(user_id="ann"))</code></pre>
 </div>
-<p class="note">Exemplos em .NET: serão acrescentados quando essa versão estiver pronta. As regras de entrega, os atrasos entre tentativas e os nomes dos grupos são os mesmos; o arquivo de teste compartilhado <code ngNonBindable>events-cache-vectors.json</code> os confere.</p>
+<p class="note">As regras de entrega, os atrasos entre tentativas e os nomes dos grupos são os mesmos; o arquivo de teste compartilhado <code ngNonBindable>events-cache-vectors.json</code> os confere.</p>

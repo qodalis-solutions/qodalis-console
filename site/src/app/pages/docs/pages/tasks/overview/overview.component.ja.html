@@ -1,6 +1,6 @@
-<!-- source: 9778e46becc3f2ad -->
+<!-- source: d52131a23fcdf03a -->
 <h1>タスク</h1>
-<p><strong>Tasks</strong> プラグインは、サーバー上のチームのためのタスク管理です。ボードとリストを持つ<strong>プロジェクト</strong>、ステータス・担当者・ラベル・期限・コメント・履歴を持つ<strong>タスク</strong>、そして自分を待っているものをすべて表示する、一人ひとりのための場所<strong>自分の作業</strong>があります。Node、.NET、Python の各サーバー向けに一度作られたサーバープラグインで、3 つとも API、規則、Console ページが同じです。</p>
+<p><strong>タスク</strong> プラグインは、サーバー上のチームのためのタスク管理です。ボードとリストを持つ<strong>プロジェクト</strong>、ステータス・担当者・ラベル・期限・コメント・履歴を持つ<strong>タスク</strong>、そして自分を待っているものをすべて表示する、一人ひとりのための場所<strong>自分の作業</strong>があります。Node、.NET、Python の各サーバー向けに一度作られたサーバープラグインで、3 つとも API、規則、Console ページが同じです。</p>
 <p>タスクには <code ngNonBindable>RB-42</code>（プロジェクトのキーと番号）のような読みやすい参照名が付き、すべてのルート、コマンド、ツールで使えます。プロジェクトごとに独自の<strong>ワークフロー</strong>があります。これはステータスを順に並べたもので、各ステータスはカテゴリ（<code ngNonBindable>todo</code>、<code ngNonBindable>active</code>、<code ngNonBindable>done</code>）のいずれかに属します。</p>
 <h2 id="what-you-get">できること</h2>
 <table>
@@ -8,23 +8,23 @@
         <tr><th>場所</th><th>内容</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>タスクページ（グループ <em>Operations</em>）: 自分の作業、ドラッグ＆ドロップのボード、フィルターと一括変更のあるリスト、タスクドロワー、プロジェクト設定。<a routerLink="/docs/tasks/console">Console</a>を参照してください。</td></tr>
+        <tr><td>Console</td><td>タスクページ（メニューの<em>アクティビティ</em>セクション）: 自分の作業、ドラッグ＆ドロップのボード、フィルターと一括変更のあるリスト、タスクドロワー、プロジェクト設定。<a routerLink="/docs/tasks/console">Console</a>を参照してください。</td></tr>
         <tr><td>ターミナル</td><td>サーバーコマンド <code ngNonBindable>todo</code>（<code ngNonBindable>todo ls</code>、<code ngNonBindable>add</code>、<code ngNonBindable>move</code>、<code ngNonBindable>board</code> など）と、サーバーモードの Web プラグイン <code ngNonBindable>todo</code>。<a routerLink="/docs/tasks/terminal-and-mcp">ターミナルと MCP</a>を参照してください。</td></tr>
         <tr><td>MCP</td><td>8 つのツール: <code ngNonBindable>tasks_my_work</code>、<code ngNonBindable>tasks_list</code>、<code ngNonBindable>tasks_get</code>、<code ngNonBindable>tasks_create</code>、<code ngNonBindable>tasks_update</code>、<code ngNonBindable>tasks_move</code>、<code ngNonBindable>tasks_comment</code>、<code ngNonBindable>tasks_projects</code>。</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/tasks</code>。<a routerLink="/docs/tasks/api">API リファレンス</a>を参照してください。</td></tr>
-        <tr><td>通知</td><td>タスクが割り当てられたとき、メンションされたときなどに、Console のベルと本人のメッセージングチャンネルへ通知されます。そのほかに、期限が近いものと期限超過のものの毎日のダイジェストもあります。<a routerLink="/docs/tasks/my-work-and-notifications">マイワークと通知</a>を参照してください。</td></tr>
-        <tr><td>フロー</td><td>フロー用の 5 つのステップと 1 つのトリガー（<code ngNonBindable>tasks.create</code>、<code ngNonBindable>tasks.wait</code>、<code ngNonBindable>trigger.task</code> など）と、Flows プラグインの待機中のステップを「自分の作業」の<em>承認</em>として表示する機能。<a routerLink="/docs/tasks/flows-and-tasks">Flows とタスク</a>を参照してください。</td></tr>
+        <tr><td>通知</td><td>タスクが割り当てられたとき、メンションされたときなどに、Console のベルと本人のメッセージングチャンネルへ通知されます。そのほかに、期限が近いものと期限超過のものの毎日のダイジェストもあります。<a routerLink="/docs/tasks/my-work-and-notifications">自分の作業と通知</a>を参照してください。</td></tr>
+        <tr><td>フロー</td><td>フロー用の 5 つのステップと 1 つのトリガー（<code ngNonBindable>tasks.create</code>、<code ngNonBindable>tasks.wait</code>、<code ngNonBindable>trigger.task</code> など）と、Flows プラグインの待機中のステップを「自分の作業」の<em>承認</em>として表示する機能。<a routerLink="/docs/tasks/flows-and-tasks">フローとタスク</a>を参照してください。</td></tr>
         <tr><td>イベント</td><td><code ngNonBindable>task:created</code>、<code ngNonBindable>task:updated</code>、<code ngNonBindable>task:moved</code>、<code ngNonBindable>task:deleted</code>、<code ngNonBindable>task:commented</code> など。サーバーのイベントバスに流れ、プロジェクトを見られる人にだけ表示されます。<a routerLink="/docs/tasks/api" fragment="events">イベント</a>を参照してください。</td></tr>
     </tbody>
 </table>
 <h2 id="install">インストール</h2>
-<p>Tasks はサーバープラグインです。入れていないサーバーには、タスクページも、サーバーコマンド <code ngNonBindable>todo</code> も、<code ngNonBindable>/tasks</code> のルートもありません。プラグインストア（Console のプラグインページの<em>ストア</em>タブ）から、またはコードでインストールします。</p>
+<p>タスクはサーバープラグインです。入れていないサーバーには、タスクページも、サーバーコマンド <code ngNonBindable>todo</code> も、<code ngNonBindable>/tasks</code> のルートもありません。プラグインストア（Console のプラグインページの<em>ストア</em>タブ）から、またはコードでインストールします。</p>
 <table>
     <thead>
         <tr><th>パッケージ</th><th>Node</th><th>Python</th><th>.NET</th></tr>
     </thead>
     <tbody>
-        <tr><td>Tasks（必須）</td><td><code ngNonBindable>&#64;qodalis/server-plugin-tasks</code></td><td><code ngNonBindable>qodalis-server-plugin-tasks</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Tasks</code></td></tr>
+        <tr><td>タスク（必須）</td><td><code ngNonBindable>&#64;qodalis/server-plugin-tasks</code></td><td><code ngNonBindable>qodalis-server-plugin-tasks</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Tasks</code></td></tr>
         <tr><td>データベースへの保存</td><td><code ngNonBindable>database</code> 設定（databases プラグイン）</td><td><code ngNonBindable>qodalis-server-plugin-tasks[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Tasks.EfCore</code></td></tr>
     </tbody>
 </table>
@@ -100,7 +100,7 @@ result.mount_plugin(
 <p>オプションはプラグインの設定で、Console のプラグインのページに表示され、エントリのオプションとして渡されます。<strong>タイムゾーン</strong>と<strong>データベース</strong>はサーバーの起動時に読み込まれ、それ以外はすぐに反映されます。</p>
 <table>
     <thead>
-        <tr><th>キー</th><th>初期値</th><th>内容</th></tr>
+        <tr><th>キー</th><th>既定</th><th>内容</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>database</code></td><td>空</td><td>タスクを保存する databases プラグインのデータベース。空の場合はメモリ上。Node と Python のみ。.NET ではコードでデータベースを選びます（<code ngNonBindable>AddTasksEfCore</code>）</td></tr>
@@ -113,19 +113,19 @@ result.mount_plugin(
     </tbody>
 </table>
 <h2 id="the-console-page">Console のページ</h2>
-<p>パッケージは Console のページを同梱して登録します（モジュール <code ngNonBindable>tasks</code>、グループ <em>Operations</em>、権限 <code ngNonBindable>tasks:use</code>）。サーバーはそれを <code ngNonBindable>/qd/modules/tasks</code> で配信します。サーバーごとに、ページを外したり別のビルドを指定したりできます。Node では <code ngNonBindable>setConsoleDir(false)</code> または <code ngNonBindable>setConsoleDir(dir)</code>、Python では <code ngNonBindable>set_console_dir(False)</code> または <code ngNonBindable>set_console_dir(dir)</code>、.NET では <code ngNonBindable>t.SetConsolePage(false)</code> または <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> です。</p>
+<p>パッケージは Console のページを同梱して登録します（モジュール <code ngNonBindable>tasks</code>、グループ <code ngNonBindable>operations</code>（Console では<em>アクティビティ</em>セクションに表示されます）、権限 <code ngNonBindable>tasks:use</code>）。サーバーはそれを <code ngNonBindable>/qd/modules/tasks</code> で配信します。サーバーごとに、ページを外したり別のビルドを指定したりできます。Node では <code ngNonBindable>setConsoleDir(false)</code> または <code ngNonBindable>setConsoleDir(dir)</code>、Python では <code ngNonBindable>set_console_dir(False)</code> または <code ngNonBindable>set_console_dir(dir)</code>、.NET では <code ngNonBindable>t.SetConsolePage(false)</code> または <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> です。</p>
 <h2 id="limits">含まれないもの</h2>
 <p>このバージョンには、スプリントとバーンダウン、時間の記録、繰り返しタスク、テンプレート、チェックリスト、添付ファイル、タスク間のリンク（blocks や relates）、スイムレーン、WIP 制限、カレンダーやタイムラインのビュー、保存したビュー、レポート、インポートとエクスポート、GitHub 連携、メールからのタスク作成、公開ロードマップはありません。添付ファイル、時間の記録、スプリント、カスタムフィールドは予定していません。まだ含まれないものは、ほかに次のとおりです。</p>
 <ul>
     <li><strong>人ごとの通知スイッチ</strong>と、Console の 11 言語での通知テキスト。テキストは英語で、各種類の通知は全員に対してオンかオフかのどちらかです。</li>
     <li>通知の共有ストア。通知はサーバーのコピーごとに保持されます。</li>
 </ul>
-<p><strong>Flows は Tasks に依存せず、Tasks も Flows に依存しません。</strong>それぞれサーバーの起動時にもう一方を見つけ、いなければ何もしません。<a routerLink="/docs/tasks/flows-and-tasks">Flows とタスク</a>を参照してください。</p>
+<p><strong>フローはタスクに依存せず、タスクもフローに依存しません。</strong>それぞれサーバーの起動時にもう一方を見つけ、いなければ何もしません。<a routerLink="/docs/tasks/flows-and-tasks">フローとタスク</a>を参照してください。</p>
 <h2 id="where-to-go-next">次に読むもの</h2>
 <ul>
     <li><a routerLink="/docs/tasks/permissions">権限</a>: 誰が何を見られるか、プロジェクトのロール、非公開プロジェクト。</li>
     <li><a routerLink="/docs/tasks/projects-and-tasks">プロジェクトとタスク</a>: モデル、期限とタイムゾーン、ステータス名。</li>
-    <li><a routerLink="/docs/tasks/my-work-and-notifications">マイワークと通知</a>: 受信箱、通知、毎日のダイジェスト。</li>
-    <li><a routerLink="/docs/tasks/flows-and-tasks">Flows とタスク</a>: ステップとトリガー、プロジェクトメンバーとしてのフロー、制限、承認。</li>
+    <li><a routerLink="/docs/tasks/my-work-and-notifications">自分の作業と通知</a>: 受信箱、通知、毎日のダイジェスト。</li>
+    <li><a routerLink="/docs/tasks/flows-and-tasks">フローとタスク</a>: ステップとトリガー、プロジェクトメンバーとしてのフロー、制限、承認。</li>
     <li><a routerLink="/docs/tasks/api">API リファレンス</a>、<a routerLink="/docs/tasks/terminal-and-mcp">ターミナルと MCP</a>、<a routerLink="/docs/tasks/console">Console</a>。</li>
 </ul>

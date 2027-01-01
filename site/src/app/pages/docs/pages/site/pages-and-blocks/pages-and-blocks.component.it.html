@@ -2,15 +2,15 @@
 <h1>Pagine e blocchi</h1>
 <p>
     Una pagina è un elenco di blocchi. Questa pagina spiega come sono organizzate le pagine, quali blocchi esistono, come funziona il salvataggio e che cosa sono
-    l'intestazione e il piè di pagina. È pensata per i redattori che costruiscono e modificano i contenuti di un sito.
+    l’intestazione e il piè di pagina. È pensata per i redattori che costruiscono e modificano i contenuti di un sito.
 </p>
 
 <h2 id="pages">Pagine</h2>
 <ul>
     <li>Un sito ha una <strong>home page</strong>. Viene creata insieme al sito e non può essere eliminata né spostata.</li>
-    <li>Le altre pagine formano un <strong>albero</strong> profondo al massimo quattro livelli, con al massimo 2.000 pagine. L'indirizzo di una pagina è quello della pagina madre più il suo <em>slug</em>.</li>
+    <li>Le altre pagine formano un <strong>albero</strong> profondo al massimo quattro livelli, con al massimo 2.000 pagine. L’indirizzo di una pagina è quello della pagina madre più il suo <em>slug</em>.</li>
     <li>Uno <strong>slug</strong> è fatto di lettere minuscole, cifre e trattini. Se non ne dai uno, viene ricavato dal titolo, con <code ngNonBindable>-2</code>, <code ngNonBindable>-3</code> in caso di conflitto. Le parole <code ngNonBindable>api</code>, <code ngNonBindable>ws</code>, <code ngNonBindable>qd</code>, <code ngNonBindable>assets</code> e <code ngNonBindable>404</code> sono rifiutate al livello più alto.</li>
-    <li>Una pagina è in <strong>bozza</strong> (mai pubblicata), <strong>pubblicata</strong> o <strong>modificata</strong> (salvata dopo l'ultima pubblicazione).</li>
+    <li>Una pagina è in <strong>bozza</strong> (mai pubblicata), <strong>pubblicata</strong> o <strong>modificata</strong> (salvata dopo l’ultima pubblicazione).</li>
 </ul>
 
 <h2 id="blocks">Blocchi</h2>
@@ -26,19 +26,19 @@
     </tbody>
 </table>
 <p>
-    Un blocco può essere nascosto su mobile, tablet o desktop. I video si incorporano solo da YouTube (l'indirizzo senza cookie) e da Vimeo;
+    Un blocco può essere nascosto su mobile, tablet o desktop. I video si incorporano solo da YouTube (l’indirizzo senza cookie) e da Vimeo;
     qualsiasi altro indirizzo video viene mostrato come link. Un tema può portare blocchi propri e un plugin del server può aggiungere un
     pacchetto di blocchi (il plugin weather aggiunge un blocco di previsioni).
 </p>
 
 <h2 id="editing">Modificare</h2>
 <ol>
-    <li>Apri <strong>Pagine</strong>, poi una pagina. L'editor mostra la struttura dei blocchi, un'anteprima e le impostazioni del blocco selezionato.</li>
-    <li>Fai clic su un testo nell'anteprima per cambiarlo direttamente lì, oppure usa le impostazioni.</li>
+    <li>Apri <strong>Pagine</strong>, poi una pagina. L’editor mostra la struttura dei blocchi, un’anteprima e le impostazioni del blocco selezionato.</li>
+    <li>Fai clic su un testo nell’anteprima per cambiarlo direttamente lì, oppure usa le impostazioni.</li>
     <li>Usa il selettore dei blocchi per aggiungere un blocco.</li>
     <li>Salva. Un salvataggio che trova la pagina modificata nel frattempo da qualcun altro viene rifiutato con un conflitto: ricarica e applica di nuovo la tua modifica.</li>
 </ol>
-<p>L'editor non esegue alcuno script della pagina mentre modifichi; gli script di cui un blocco ha bisogno girano solo sul sito pubblicato.</p>
+<p>L’editor non esegue alcuno script della pagina mentre modifichi; gli script di cui un blocco ha bisogno girano solo sul sito pubblicato.</p>
 <figure class="guide-shot">
     <img src="assets/console/site-block-picker.webp" alt="Il selettore dei blocchi aperto su una pagina, raggruppato in Layout, Marketing, Contenuto, Media e Modulo" loading="lazy" />
     <figcaption>Aggiungere un blocco</figcaption>
@@ -52,17 +52,17 @@
 
 <h2 id="header-footer">Intestazione, piè di pagina e parti riutilizzabili</h2>
 <p>
-    L'intestazione e il piè di pagina sono documenti fatti degli stessi blocchi; il sito ne sceglie uno predefinito e una pagina può usarne un altro
+    L’intestazione e il piè di pagina sono documenti fatti degli stessi blocchi; il sito ne sceglie uno predefinito e una pagina può usarne un altro
     o nessuno. I <strong>blocchi riutilizzabili</strong> sono sezioni condivise: ne modifichi una volta uno e ogni pagina che lo mostra lo segue alla
     pubblicazione successiva. I <strong>modelli di pagina</strong> sono pagine salvate da cui parti per crearne di nuove. Il gruppo Design della
-    navigazione del sito li elenca (<em>Intestazione e piè di pagina</em>, <em>Blocchi riutilizzabili</em>, <em>Modelli di pagina</em>); cambiare l'intestazione
+    navigazione del sito li elenca (<em>Intestazione e piè di pagina</em>, <em>Blocchi riutilizzabili</em>, <em>Modelli di pagina</em>); cambiare l’intestazione
     o il piè di pagina richiede <code ngNonBindable>site:design</code>. Una parte in uso non si può eliminare: la Console elenca dove viene usata.
 </p>
 
 <h2 id="data">Blocchi che mostrano dati</h2>
 <p>
     I blocchi <em>data-list</em>, <em>data-text</em> e <em>data-image</em> mostrano le righe di una <strong>raccolta</strong>: gli articoli del
-    <a routerLink="/docs/using/content">plugin dei contenuti</a>, un insieme di dati (una query salvata dell'esplora dati), gli invii approvati di un modulo,
+    <a routerLink="/docs/using/content">plugin dei contenuti</a>, un insieme di dati (una query salvata dell’esplora dati), gli invii approvati di un modulo,
     o qualsiasi cosa condivida un altro plugin. Un amministratore indica le raccolte che un sito può usare nella sua sezione <em>Dati</em>.
     Una <em>pagina elemento</em> serve una riga a <code ngNonBindable>&lt;parent path&gt;/&lt;key&gt;</code>, per esempio <code ngNonBindable>/blog/&lt;slug&gt;</code>.
 </p>
@@ -74,7 +74,7 @@
     <a routerLink="/docs/extensions" fragment="more-components">Scrivere una pagina della Console</a> per <code ngNonBindable>registerSiteBuilderExtension</code>.
 </p>
 
-<h2 id="next">Avanti</h2>
+<h2 id="next">Per continuare</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/site/themes">
         <span class="next-step-icon" aria-hidden="true">&#9728;</span>

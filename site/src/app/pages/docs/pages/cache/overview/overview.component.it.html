@@ -1,14 +1,14 @@
 <!-- source: 130cc9bc0436dc2f -->
 <h1>Panoramica della cache</h1>
 <p>Il server ha <strong>una sola cache</strong>. Plugin, il tuo codice e il livello HTTP la usano per non ripetere lavoro lento: una chiamata a un altro servizio, una query lunga, una risposta già costruita. Ha una piccola API, tag per eliminare gruppi di voci, una protezione contro molti chiamanti che fanno lo stesso lavoro nello stesso momento, e può stare in memoria o in Redis, così più copie del server la condividono.</p>
-<h2 id="shape">Com'è fatta la cache</h2>
+<h2 id="shape">Com’è fatta la cache</h2>
 <ul>
     <li>I valori sono <strong>JSON</strong>. Vengono serializzati alla scrittura e analizzati a ogni lettura, quindi due lettori non condividono mai un oggetto.</li>
-    <li>Una chiave ha da 1 a 512 caratteri, senza caratteri di controllo. Il suo <strong>namespace</strong> è il testo prima del primo <code ngNonBindable>:</code> (<code ngNonBindable>default</code> se non ce n'è).</li>
+    <li>Una chiave ha da 1 a 512 caratteri, senza caratteri di controllo. Il suo <strong>namespace</strong> è il testo prima del primo <code ngNonBindable>:</code> (<code ngNonBindable>default</code> se non ce n’è).</li>
     <li>Ogni voce ha un tempo di vita. Il valore predefinito è 300 secondi (<code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>).</li>
     <li>Una voce oltre 1 MB non viene salvata (e viene contata come <code ngNonBindable>rejected</code>).</li>
-    <li><code ngNonBindable>undefined</code> significa «non c'è». <code ngNonBindable>null</code> è un valore.</li>
-    <li>Se lo store non funziona, la cache risponde «non c'è» e segnala che il servizio <code ngNonBindable>cache</code> è in errore. La cache non lancia mai un errore perché il backend è fallito.</li>
+    <li><code ngNonBindable>undefined</code> significa «non c’è». <code ngNonBindable>null</code> è un valore.</li>
+    <li>Se lo store non funziona, la cache risponde «non c’è» e segnala che il servizio <code ngNonBindable>cache</code> è in errore. La cache non lancia mai un errore perché il backend è fallito.</li>
 </ul>
 <div class="code-block">
     <span class="code-label">ts</span>
@@ -18,32 +18,32 @@ const hit = await cache.get&lt;Rates&gt;('rates:EUR');
 const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600 &#125;);
 await cache.deleteByTag('rates');</code></pre>
 </div>
-<p>Le pagine successive: <a routerLink="/docs/cache/api">l'API</a>, <a routerLink="/docs/cache/one-mechanism">un solo meccanismo per ogni funzione</a> (la regola per chi scrive plugin, cosa arriva a ogni copia, la scheda Cache), <a routerLink="/docs/cache/stores">store</a>, <a routerLink="/docs/cache/http">cache HTTP</a>, <a routerLink="/docs/cache/configuration">configurazione, API e comandi</a>.</p>
+<p>Le pagine successive: <a routerLink="/docs/cache/api">l’API</a>, <a routerLink="/docs/cache/one-mechanism">un solo meccanismo per ogni funzione</a> (la regola per chi scrive plugin, cosa arriva a ogni copia, la scheda Cache), <a routerLink="/docs/cache/stores">store</a>, <a routerLink="/docs/cache/http">cache HTTP</a>, <a routerLink="/docs/cache/configuration">configurazione, API e comandi</a>.</p>
 <h2 id="safe">Cosa è sicuro mettere in cache, e cosa no</h2>
-<p>Metti in cache ciò che è uguale per chiunque possa chiederlo e che costa poco sbagliare di qualche secondo: tassi di cambio, un elenco di plugin dallo store dei plugin, lo schema di un'origine dati, una pagina pubblica. <strong>Non</strong> mettere in cache:</p>
+<p>Metti in cache ciò che è uguale per chiunque possa chiederlo e che costa poco sbagliare di qualche secondo: tassi di cambio, un elenco di plugin dallo store dei plugin, lo schema di un’origine dati, una pagina pubblica. <strong>Non</strong> mettere in cache:</p>
 <ul>
     <li><strong>Chi è qualcuno.</strong> Non mettere mai una sessione, un token API o i permessi di un chiamante in uno store <strong>condiviso</strong> (Redis). Un Redis condiviso da più deployment, o su cui qualcuno può scrivere, non deve poter fare entrare un chiamante. Il plugin users lo tiene su <code ngNonBindable>cache.local</code> (sotto), nella memoria del processo.</li>
     <li><strong>Risposte che dipendono da chi chiede</strong>, a meno che la chiave dica chi chiede. La <a routerLink="/docs/cache/http" fragment="response">cache delle risposte</a> rifiuta una richiesta con <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> o <code ngNonBindable>X-Api-Key</code>, o di un chiamante autenticato.</li>
-    <li><strong>Tutto ciò che non puoi permetterti di avere in ritardo</strong>: un saldo, una giacenza, l'esito di un pagamento.</li>
+    <li><strong>Tutto ciò che non puoi permetterti di avere in ritardo</strong>: un saldo, una giacenza, l’esito di un pagamento.</li>
     <li><strong>I segreti.</strong> Uno store condiviso è un dato a riposo altrove.</li>
 </ul>
 <h2 id="local"><code ngNonBindable>cache.local</code></h2>
-<p><code ngNonBindable>cache.local</code> è una seconda cache che ogni server ha. È <strong>sempre la memoria di questo processo</strong>, qualunque store sia montato, con 5.000 voci e 16 MB. È elencata come lo store <code ngNonBindable>local</code> (la scheda Cache della Console la chiama «Locale (questo processo)»), e una voce privata non mostra mai il suo valore. Mettici ciò che non deve venire da uno store condiviso. Il plugin users la usa per il <strong>principal</strong>: chi è una sessione o un token e cosa può fare, sotto <code ngNonBindable>users:principal:&lt;token hash&gt;</code>. Contiene ciò che i gestori delle richieste hanno sempre ricevuto (l'utente con i suoi campi pubblici, i permessi effettivi, la riga della sessione o del token), mai un hash di password, un hash di token o un segreto. L'impostazione <code ngNonBindable>principalCacheSeconds</code> (da 0 a 60, predefinito 10) controlla per quanto tempo. Una modifica che chiude o altera l'accesso (una sessione chiusa o espulsa, un token eliminato, un utente, un gruppo, una password o un permesso cambiati) elimina i principal in cache <strong>subito sulla copia che l'ha fatta</strong>. Sulle altre copie arriva tramite gli eventi <code ngNonBindable>user:*</code>, <code ngNonBindable>group:*</code>, <code ngNonBindable>session:*</code> e <code ngNonBindable>token:*</code>. Con più copie e il transport in memoria, un'altra copia può continuare a rispettare una sessione revocata per al massimo <code ngNonBindable>principalCacheSeconds</code>; usa un transport su database o RabbitMQ, oppure imposta 0. Vedi <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">sicurezza e deployment</a>.</p>
+<p><code ngNonBindable>cache.local</code> è una seconda cache che ogni server ha. È <strong>sempre la memoria di questo processo</strong>, qualunque store sia montato, con 5.000 voci e 16 MB. È elencata come lo store <code ngNonBindable>local</code> (la scheda Cache della Console la chiama «Locale (questo processo)»), e una voce privata non mostra mai il suo valore. Mettici ciò che non deve venire da uno store condiviso. Il plugin users la usa per il <strong>principal</strong>: chi è una sessione o un token e cosa può fare, sotto <code ngNonBindable>users:principal:&lt;token hash&gt;</code>. Contiene ciò che i gestori delle richieste hanno sempre ricevuto (l’utente con i suoi campi pubblici, i permessi effettivi, la riga della sessione o del token), mai un hash di password, un hash di token o un segreto. L’impostazione <code ngNonBindable>principalCacheSeconds</code> (da 0 a 60, predefinito 10) controlla per quanto tempo. Una modifica che chiude o altera l’accesso (una sessione chiusa o espulsa, un token eliminato, un utente, un gruppo, una password o un permesso cambiati) elimina i principal in cache <strong>subito sulla copia che l’ha fatta</strong>. Sulle altre copie arriva tramite gli eventi <code ngNonBindable>user:*</code>, <code ngNonBindable>group:*</code>, <code ngNonBindable>session:*</code> e <code ngNonBindable>token:*</code>. Con più copie e il trasporto in memoria, un’altra copia può continuare a rispettare una sessione revocata per al massimo <code ngNonBindable>principalCacheSeconds</code>; usa un trasporto su database o RabbitMQ, oppure imposta 0. Vedi <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">sicurezza e deployment</a>.</p>
 <h2 id="used">Dove la usa il server</h2>
 <ul>
     <li>gli elenchi e i dettagli dello <strong>store dei plugin</strong> nel plugin admin (300 secondi; <code ngNonBindable>?refresh=1</code> interroga di nuovo lo store, al massimo una volta ogni 10 secondi per ogni elenco o dettaglio)</li>
-    <li>lo <strong>schema di un'origine dati</strong> (600 secondi; la chiave contiene un hash degli oggetti consentiti e delle colonne escluse; <code ngNonBindable>?refresh=1</code> al massimo una volta ogni 10 secondi per origine)</li>
+    <li>lo <strong>schema di un’origine dati</strong> (600 secondi; la chiave contiene un hash degli oggetti consentiti e delle colonne escluse; <code ngNonBindable>?refresh=1</code> al massimo una volta ogni 10 secondi per origine)</li>
     <li>le risposte del <strong>meteo</strong> (10 minuti)</li>
-    <li>l'ultimo <strong>controllo degli aggiornamenti</strong> della Console e del server (una copia controlla, le altre lo leggono), e <code ngNonBindable>GET /flows/stats</code> (10 secondi)</li>
-    <li>i risultati dei passi di flusso che lo chiedono (<a routerLink="/docs/flows/caching">I flow e la cache</a>), in un namespace privato</li>
-    <li>i file statici della Console e le route dello schema di flussi e job (cache HTTP), e l'API pubblica dei contenuti (cache delle risposte)</li>
+    <li>l’ultimo <strong>controllo degli aggiornamenti</strong> della Console e del server (una copia controlla, le altre lo leggono), e <code ngNonBindable>GET /flows/stats</code> (10 secondi)</li>
+    <li>i risultati dei passi di flusso che lo chiedono (<a routerLink="/docs/flows/caching">I flussi e la cache</a>), in un namespace privato</li>
+    <li>i file statici della Console e le route dello schema di flussi e job (cache HTTP), e l’API pubblica dei contenuti (cache delle risposte)</li>
 </ul>
 
-<h2 id="next">Avanti</h2>
+<h2 id="next">Per continuare</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/cache/api">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">L'API della cache</span>
+        <span class="next-step-title">L’API della cache</span>
     </a>
     <a class="next-step-card" routerLink="/docs/cache/one-mechanism">
         <span class="next-step-icon" aria-hidden="true">&#9783;</span>

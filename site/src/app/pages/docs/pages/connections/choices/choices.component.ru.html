@@ -1,4 +1,4 @@
-<!-- source: 06db102871717f7b -->
+<!-- source: 1505fe8598c6e9c4 -->
 <h1>Поставщики вариантов</h1>
 <p>Настройка, значение которой называет что-то существующее на сервере (подключение, право, часовой пояс, проект), — это <strong>список выбора</strong>, который наполняет <strong>поставщик вариантов</strong>, так что человек выбирает из списка, а не вводит значение вручную.</p>
 <h2 id="admin">Что видит администратор</h2>
@@ -13,13 +13,13 @@
         <tr><td><code ngNonBindable>secrets</code></td><td>Секреты, которые человек может использовать</td></tr>
         <tr><td><code ngNonBindable>permissions</code></td><td>Права, которые есть у вызывающего</td></tr>
         <tr><td><code ngNonBindable>mcp-tools</code></td><td>Инструменты MCP сервера</td></tr>
-        <tr><td><code ngNonBindable>cache-namespaces</code></td><td>Пространства имён кеша</td></tr>
+        <tr><td><code ngNonBindable>cache-namespaces</code></td><td>Пространства имён кэша</td></tr>
         <tr><td><code ngNonBindable>time-zones</code></td><td>Часовые пояса IANA</td></tr>
         <tr><td><code ngNonBindable>event-types</code></td><td>Объявленные типы событий</td></tr>
         <tr><td><code ngNonBindable>data-sources</code></td><td>Источники обозревателя данных</td></tr>
     </tbody>
 </table>
-<p>Плагины добавляют свои (группы, пользователи, хосты и контейнеры Docker, flow, джобы, отчёты, шаблоны сообщений, проекты задач и другие).</p>
+<p>Плагины добавляют свои (группы, пользователи, хосты и контейнеры Docker, потоки, задания, отчёты, шаблоны сообщений, проекты задач и другие).</p>
 <h2 id="route">Маршрут</h2>
 <p><code ngNonBindable>GET /api/v1/qd/choices/&#123;provider&#125;?q=&amp;&lt;params&gt;</code> отвечает <code ngNonBindable>&#123; items, total &#125;</code> любому вошедшему в систему пользователю; <code ngNonBindable>GET /api/v1/qd/config/choices/&#123;provider&#125;</code> (<code ngNonBindable>config:read</code>) — прежний псевдоним. В ответе не больше <strong>50</strong> вариантов, а <code ngNonBindable>total</code> — сколько подошло. Неизвестный поставщик даёт 404 <code ngNonBindable>unknown_choice_provider</code>. Вариант выглядит так: <code ngNonBindable>&#123; value, label?, description?, group?, badge?, disabled? &#125;</code>.</p>
 <h2 id="authors">Для авторов плагинов</h2>
@@ -41,7 +41,7 @@ export const settings: QdConfigSettingDefinition[] = [
     <li><code ngNonBindable>choices: &#123; provider, params?, allowCustom? &#125;</code> работает с <code ngNonBindable>string</code> (одно значение) и <code ngNonBindable>string[]</code> (несколько). При записи сервер сверяет каждое значение с поставщиком, если не задано <code ngNonBindable>allowCustom</code>.</li>
     <li><code ngNonBindable>addChoiceProvider(id, provider, &#123; permission?, has?, replace? &#125;)</code>: id состоит из строчных букв, цифр, <code ngNonBindable>_</code>, <code ngNonBindable>-</code> и <code ngNonBindable>.</code>; повторная регистрация id выбрасывает исключение, если не указано <code ngNonBindable>replace</code>. Если у вызывающего нет <code ngNonBindable>permission</code>, ответ — пустой список. <code ngNonBindable>has(value, request)</code> сообщает, предлагает ли поставщик именно это значение, для поставщиков, ответ которых обрезается по <code ngNonBindable>q</code>.</li>
     <li>Поставщик отвечает для вызывающего (<code ngNonBindable>request.caller</code>): список никогда не показывает того, что вызывающему нельзя видеть или выдавать.</li>
-    <li>Входные данные шагов flow и параметры джобов принимают то же ключевое слово, а <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> берёт параметр поставщика из другого поля формы.</li>
+    <li>Входные данные шагов потока и параметры заданий принимают то же ключевое слово, а <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> берёт параметр поставщика из другого поля формы.</li>
 </ul>
 <h3 id="hints">Другие подсказки в настройке</h3>
 <p>Определение настройки может также содержать <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (под свёрнутым разделом <em>Дополнительно</em>), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (скрытая настройка не обязательна и сохраняет сохранённое значение) и, у настройки типа <code ngNonBindable>json</code>, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (редактируется строками). Console, которая не знает подсказку, игнорирует её.</p>

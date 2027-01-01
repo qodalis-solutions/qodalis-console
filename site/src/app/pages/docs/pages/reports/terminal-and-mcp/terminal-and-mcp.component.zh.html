@@ -1,4 +1,4 @@
-<!-- source: 51ba0ad2323c5097 -->
+<!-- source: 3266c9aeb88551cb -->
 <h1>终端与 MCP</h1>
 <p>报表由插件注册的<strong>服务器命令</strong> <code ngNonBindable>reports</code> 提供。它可以在任何客户端的网页终端中使用（Console 的终端页面、网页 CLI、移动应用），不需要任何 web-cli 软件包。Console 构建器能做的一切都可以通过命令完成，同样的工具也通过 MCP 提供给 AI 客户端。</p>
 <h2 id="reading">读取</h2>
@@ -31,10 +31,8 @@ reports export sales --format csv --dataset daily</code></pre>
 <ol>
     <li><strong>详情</strong>：id、标题、分类（选择已有分类或新建）、描述，以及所需权限（从服务器的权限目录中选择；目录之外的名称只能通过 <code ngNonBindable>--required-permission</code> 设置）。</li>
     <li><strong>参数</strong>：想加多少就加多少（<code ngNonBindable>key</code>、类型、默认值；<code ngNonBindable>enum</code> 和 <code ngNonBindable>multiEnum</code> 还有选项）。</li>
-    <li><strong>数据集</strong>：添加一个或多个。先选择提供程序，再选择数据源（按提供程序分组），然后是数据源允许的方式： - <strong>可视化</strong>：从结构中选择一张表、列，为每列选择聚合或分桶，条件写成 <code ngNonBindable>column op value</code> 或 <code ngNonBindable>column op &#64;param</code>，再设置排序和限制； - <strong>查询</strong>：一行，或以空行结束的多行（或使用来自服务器文件存储的 <code ngNonBindable>--query-file &lt;path&gt;</code>）； - 代码数据源则不需要这些。</li>
-</ol>
-<p>   每个数据集之后，它会显示前 10 行（<code ngNonBindable>--no-preview</code> 可跳过）。</p>
-<ol>
+    <li><strong>数据集</strong>：添加一个或多个。先选择提供程序，再选择数据源（按提供程序分组），然后是数据源允许的方式：<ul><li><strong>可视化</strong>：从结构中选择一张表、列，为每列选择聚合或分桶，条件写成 <code ngNonBindable>column op value</code> 或 <code ngNonBindable>column op &#64;param</code>，再设置排序和限制。</li><li><strong>查询</strong>：一行，或以空行结束的多行（或使用来自服务器文件存储的 <code ngNonBindable>--query-file &lt;path&gt;</code>）。</li><li>代码数据源则不需要这些。</li></ul>
+<p>每个数据集之后，它会显示前 10 行（<code ngNonBindable>--no-preview</code> 可跳过）。</p></li>
     <li><strong>区块</strong>：根据数据集给出建议（每个数据集一个表格；有日期或分类列并有数字时给出折线图或柱状图；单个值则给出统计数据）。可以逐个接受、编辑、替换或跳过。</li>
     <li><strong>摘要</strong>和确认，然后保存，并输出 id 和 <code ngNonBindable>reports run &lt;id&gt;</code>。</li>
 </ol>

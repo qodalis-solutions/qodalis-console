@@ -1,4 +1,4 @@
-<!-- source: 9778e46becc3f2ad -->
+<!-- source: d52131a23fcdf03a -->
 <h1>작업</h1>
 <p><strong>Tasks</strong> 플러그인은 서버를 쓰는 팀을 위한 작업 관리입니다. 보드와 목록이 있는 <strong>프로젝트</strong>, 상태, 담당자, 레이블, 마감일, 댓글, 기록을 가진 <strong>작업</strong>, 그리고 나를 기다리는 모든 것을 한곳에 모아 보여 주는 사람별 화면 <strong>내 작업</strong>으로 이루어집니다. Node, .NET, Python 서버용으로 한 번 만든 서버 플러그인이며, 세 서버에서 API, 규칙, Console 페이지가 모두 같습니다.</p>
 <p>작업에는 프로젝트 키와 번호로 이루어진 읽기 쉬운 참조 <code ngNonBindable>RB-42</code>가 있고, 모든 경로, 명령, 도구에서 이 참조를 쓸 수 있습니다. 프로젝트마다 자체 <strong>워크플로</strong>가 있습니다. 순서가 있는 상태 목록이며, 각 상태는 카테고리(<code ngNonBindable>todo</code>, <code ngNonBindable>active</code>, <code ngNonBindable>done</code>) 중 하나에 속합니다.</p>
@@ -8,12 +8,12 @@
         <tr><th>위치</th><th>내용</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>작업 페이지(<em>Operations</em> 그룹): 내 작업, 끌어서 놓는 보드, 필터와 일괄 변경이 있는 목록, 작업 서랍, 프로젝트 설정. <a routerLink="/docs/tasks/console">Console의 작업</a>을 참고하세요.</td></tr>
+        <tr><td>Console</td><td>작업 페이지(메뉴의 <em>활동</em> 섹션): 내 작업, 끌어서 놓는 보드, 필터와 일괄 변경이 있는 목록, 작업 서랍, 프로젝트 설정. <a routerLink="/docs/tasks/console">Console의 작업</a>을 참고하세요.</td></tr>
         <tr><td>터미널</td><td>서버 명령 <code ngNonBindable>todo</code>(<code ngNonBindable>todo ls</code>, <code ngNonBindable>add</code>, <code ngNonBindable>move</code>, <code ngNonBindable>board</code> 등)와 서버 모드의 <code ngNonBindable>todo</code> 웹 플러그인. <a routerLink="/docs/tasks/terminal-and-mcp">터미널과 MCP</a>를 참고하세요.</td></tr>
         <tr><td>MCP</td><td>도구 여덟 개: <code ngNonBindable>tasks_my_work</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_get</code>, <code ngNonBindable>tasks_create</code>, <code ngNonBindable>tasks_update</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>tasks_comment</code>, <code ngNonBindable>tasks_projects</code>.</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/tasks</code>. <a routerLink="/docs/tasks/api">API 레퍼런스</a>를 참고하세요.</td></tr>
         <tr><td>알림</td><td>작업이 할당되거나 누군가 멘션되는 등의 일이 생기면 Console의 벨과 사용자의 메시징 채널로 알려 주며, 마감이 임박했거나 지난 항목의 일일 요약도 보냅니다. <a routerLink="/docs/tasks/my-work-and-notifications">내 작업과 알림</a>을 참고하세요.</td></tr>
-        <tr><td>Flows</td><td>플로우용 단계 다섯 개와 트리거 하나(<code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> 등), 그리고 Flows 플러그인의 대기 중인 단계가 내 작업에 <em>승인</em>으로 표시됩니다. <a routerLink="/docs/tasks/flows-and-tasks">Flows와 작업</a>을 참고하세요.</td></tr>
+        <tr><td>Flows</td><td>플로우용 단계 다섯 개와 트리거 하나(<code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> 등), 그리고 Flows 플러그인의 대기 중인 단계가 내 작업에 <em>승인</em>으로 표시됩니다. <a routerLink="/docs/tasks/flows-and-tasks">플로우와 작업</a>을 참고하세요.</td></tr>
         <tr><td>이벤트</td><td>서버 이벤트 버스의 <code ngNonBindable>task:created</code>, <code ngNonBindable>task:updated</code>, <code ngNonBindable>task:moved</code>, <code ngNonBindable>task:deleted</code>, <code ngNonBindable>task:commented</code> 등이며, 프로젝트를 볼 수 있는 사람에게만 표시됩니다. <a routerLink="/docs/tasks/api" fragment="events">이벤트</a>를 참고하세요.</td></tr>
     </tbody>
 </table>
@@ -113,19 +113,19 @@ result.mount_plugin(
     </tbody>
 </table>
 <h2 id="the-console-page">Console 페이지</h2>
-<p>패키지에 Console 페이지가 들어 있어 이를 등록하며(모듈 <code ngNonBindable>tasks</code>, 그룹 <em>Operations</em>, 권한 <code ngNonBindable>tasks:use</code>), 서버는 이를 <code ngNonBindable>/qd/modules/tasks</code>에서 제공합니다. 서버마다 이 페이지를 빼거나 다른 빌드를 가리키도록 할 수 있습니다. Node에서는 <code ngNonBindable>setConsoleDir(false)</code> 또는 <code ngNonBindable>setConsoleDir(dir)</code>, Python에서는 <code ngNonBindable>set_console_dir(False)</code> 또는 <code ngNonBindable>set_console_dir(dir)</code>, .NET에서는 <code ngNonBindable>t.SetConsolePage(false)</code> 또는 <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code>입니다.</p>
+<p>패키지에 Console 페이지가 들어 있어 이를 등록하며(모듈 <code ngNonBindable>tasks</code>, 그룹 <code ngNonBindable>operations</code>, Console에서는 <em>활동</em> 섹션에 표시되며, 권한 <code ngNonBindable>tasks:use</code>), 서버는 이를 <code ngNonBindable>/qd/modules/tasks</code>에서 제공합니다. 서버마다 이 페이지를 빼거나 다른 빌드를 가리키도록 할 수 있습니다. Node에서는 <code ngNonBindable>setConsoleDir(false)</code> 또는 <code ngNonBindable>setConsoleDir(dir)</code>, Python에서는 <code ngNonBindable>set_console_dir(False)</code> 또는 <code ngNonBindable>set_console_dir(dir)</code>, .NET에서는 <code ngNonBindable>t.SetConsolePage(false)</code> 또는 <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code>입니다.</p>
 <h2 id="limits">포함되지 않은 것</h2>
 <p>이 버전에는 스프린트와 번다운, 시간 추적, 반복 작업, 템플릿, 체크리스트, 첨부 파일, 작업 간 링크(차단과 관련), 스윔레인, WIP 제한, 캘린더나 타임라인 보기, 저장된 보기, 리포트, 가져오기와 내보내기, GitHub 연동, 이메일로 작업 만들기, 공개 로드맵이 없습니다. 첨부 파일, 시간 추적, 스프린트, 사용자 정의 필드는 계획에도 없습니다. 아직 없는 것은 다음과 같습니다.</p>
 <ul>
     <li><strong>사람별 알림 스위치</strong>와 Console의 11개 언어로 된 알림 문구: 문구는 영어이고, 알림 종류별로 모든 사람에게 켜거나 끕니다.</li>
-    <li>알림을 위한 공유 저장소: 알림은 서버의 복사본마다 따로 보관됩니다.</li>
+    <li>알림을 위한 공유 저장소: 알림은 서버의 사본마다 따로 보관됩니다.</li>
 </ul>
-<p><strong>Flows는 Tasks에 의존하지 않고 Tasks도 Flows에 의존하지 않습니다.</strong> 각각 서버가 시작될 때 상대를 찾고, 상대가 없으면 아무것도 하지 않습니다. <a routerLink="/docs/tasks/flows-and-tasks">Flows와 작업</a>을 참고하세요.</p>
+<p><strong>Flows는 Tasks에 의존하지 않고 Tasks도 Flows에 의존하지 않습니다.</strong> 각각 서버가 시작될 때 상대를 찾고, 상대가 없으면 아무것도 하지 않습니다. <a routerLink="/docs/tasks/flows-and-tasks">플로우와 작업</a>을 참고하세요.</p>
 <h2 id="where-to-go-next">다음 단계</h2>
 <ul>
     <li><a routerLink="/docs/tasks/permissions">권한</a>: 누가 무엇을 보는지, 프로젝트 역할, 비공개 프로젝트.</li>
     <li><a routerLink="/docs/tasks/projects-and-tasks">프로젝트와 작업</a>: 모델, 마감일과 시간대, 상태 이름.</li>
     <li><a routerLink="/docs/tasks/my-work-and-notifications">내 작업과 알림</a>: 받은 항목, 알림, 일일 요약.</li>
-    <li><a routerLink="/docs/tasks/flows-and-tasks">Flows와 작업</a>: 단계와 트리거, 프로젝트 멤버로서의 플로우, 제한, 승인.</li>
+    <li><a routerLink="/docs/tasks/flows-and-tasks">플로우와 작업</a>: 단계와 트리거, 프로젝트 멤버로서의 플로우, 제한, 승인.</li>
     <li><a routerLink="/docs/tasks/api">API 레퍼런스</a>, <a routerLink="/docs/tasks/terminal-and-mcp">터미널과 MCP</a>, <a routerLink="/docs/tasks/console">Console의 작업</a>.</li>
 </ul>

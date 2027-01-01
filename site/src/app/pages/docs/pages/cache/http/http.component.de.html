@@ -50,7 +50,7 @@ cli.app.get('/v1/rates', publicApi.guard('rates:read'), publicApi.cached(&#123; 
     <li>Ein Guard, der nach dem Cache läuft, verhindert das Speichern.</li>
 </ul>
 <h2 id="invalidate">Invalidierung</h2>
-<p>Versieh die Einträge mit Tags und lösche das Tag, wenn sich die Daten ändern: <code ngNonBindable>cache.deleteByTag('content:articles')</code>, oder lass ein Event das mit <code ngNonBindable>invalidateOn</code> erledigen. Das Content-Plugin versieht seine öffentlichen Endpunkte mit den Tags <code ngNonBindable>content:articles</code> und <code ngNonBindable>content:article:&lt;slug&gt;</code> und verwirft sie bei jeder Änderung am Inhalt.</p>
+<p>Versieh die Einträge mit Tags und lösche das Tag, wenn sich die Daten ändern: <code ngNonBindable>cache.deleteByTag('content:articles')</code>, oder lass ein Ereignis das mit <code ngNonBindable>invalidateOn</code> erledigen. Das Content-Plugin versieht seine öffentlichen Endpunkte mit den Tags <code ngNonBindable>content:articles</code> und <code ngNonBindable>content:article:&lt;slug&gt;</code> und verwirft sie bei jeder Änderung am Inhalt.</p>
 <h2 id="python">Python-Beispiel</h2>
 <div class="code-block">
     <span class="code-label">python</span>

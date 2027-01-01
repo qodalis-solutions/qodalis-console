@@ -1,4 +1,4 @@
-<!-- source: a0e791e139123420 -->
+<!-- source: 6a400663e94e2947 -->
 <h1>套接字</h1>
 <p>事件套接字会把某人有权查看的事件发送给浏览器、Console 或任何 WebSocket 客户端。它使用每个事件类型的受众（<a routerLink="/docs/events/declaring">声明事件</a>）以及已登录用户的权限，并且在套接字保持打开期间会重新检查。</p>
 <h2 id="paths">路径</h2>
@@ -73,4 +73,4 @@ async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=
     await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
     print(await ws.recv())</code></pre>
 </div>
-<p class="note">.NET 示例：该移植完成后补充。三种服务器上的路径、帧和限制都相同；有一个共享的测试文件负责检查。</p>
+<p class="note">三种服务器上的路径、帧和限制都相同；有一个共享的测试文件负责检查。</p>

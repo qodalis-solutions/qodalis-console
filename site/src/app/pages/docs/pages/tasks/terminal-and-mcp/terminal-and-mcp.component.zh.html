@@ -14,7 +14,7 @@
         <tr><td><code ngNonBindable>todo done &lt;ref&gt;</code></td><td>移到项目的第一个 <code ngNonBindable>done</code> 状态</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
         <tr><td><code ngNonBindable>todo toggle &lt;ref&gt;</code></td><td>已完成的任务移到第一个 <code ngNonBindable>todo</code> 状态，其他任务移到第一个 <code ngNonBindable>done</code> 状态</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
         <tr><td><code ngNonBindable>todo rm &lt;ref&gt; --yes</code></td><td>删除任务（项目角色为 admin）</td><td><code ngNonBindable>DELETE /tasks/&#123;ref&#125;</code></td></tr>
-        <tr><td><code ngNonBindable>todo show &lt;ref&gt;</code></td><td>任务、它的描述和前 20 条评论。它不会读取你的提及</td><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code>, <code ngNonBindable>.../comments</code></td></tr>
+        <tr><td><code ngNonBindable>todo show &lt;ref&gt;</code></td><td>任务、它的描述和前 20 条评论。它不会读取你的提及</td><td><code ngNonBindable>GET /tasks/&#123;ref&#125;</code>、<code ngNonBindable>.../comments</code></td></tr>
         <tr><td><code ngNonBindable>todo move &lt;ref&gt; &lt;status&gt;</code></td><td>用名称（<code ngNonBindable>in-progress</code>、<code ngNonBindable>"In progress"</code>）或 id 指定项目的某个状态</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/move</code></td></tr>
         <tr><td><code ngNonBindable>todo assign &lt;ref&gt; &#64;user ...</code></td><td>添加负责人；<code ngNonBindable>--only</code> 使他们成为唯一的负责人</td><td><code ngNonBindable>PUT /tasks/&#123;ref&#125;</code></td></tr>
         <tr><td><code ngNonBindable>todo comment &lt;ref&gt; "text"</code></td><td>发表评论；<code ngNonBindable>&#64;name</code> 用于提及他人</td><td><code ngNonBindable>POST /tasks/&#123;ref&#125;/comments</code></td></tr>
@@ -41,7 +41,7 @@ todo comment DEMO-12 "Looks good &#64;ann"</code></pre>
 </ul>
 <p>在 Web 终端中，单独的名称 <code ngNonBindable>todo</code> 属于终端自带的 todo 插件（本地命令优先于服务器的命令），所以请用 <code ngNonBindable>&lt;server-name&gt;:todo ...</code> 或 <code ngNonBindable>server exec ... todo ...</code> 来运行服务器的命令，或者按下文把插件切换到服务器模式。</p>
 <h2 id="server-mode">服务器模式下的 todo 插件</h2>
-<p>Web 插件 <a href="https://cli.qodalis.com/docs/plugins/todo"><code ngNonBindable>&#64;qodalis/cli-todo</code></a> 把一份本地列表保存在浏览器中。它也可以作用于已连接服务器上的任务插件，命令相同：这需要一台装有任务插件的已连接服务器，以及一个拥有 <code ngNonBindable>tasks:use</code> 的账户。是否切换始终由你决定：</p>
+<p>Web 插件 <a href="https://cli.qodalis.com/docs/plugins/todo"><code ngNonBindable>&#64;qodalis/cli-todo</code></a> 把一份本地列表保存在浏览器中。它也可以作用于已连接服务器上的 tasks 插件，命令相同：这需要一台装有 tasks 插件的已连接服务器，以及一个拥有 <code ngNonBindable>tasks:use</code> 的账户。是否切换始终由你决定：</p>
 <div class="code-block">
     <span class="code-label">Terminal</span>
     <pre ngNonBindable><code>todo use              # prints the mode
@@ -76,5 +76,5 @@ todo use local</code></pre>
     <li>人员、标签和状态都<strong>按名称</strong>写入。日期可以是 <code ngNonBindable>YYYY-MM-DD</code>、ISO 日期时间（取其日期部分）、<code ngNonBindable>today</code>、<code ngNonBindable>tomorrow</code>、星期几或 <code ngNonBindable>+3d</code>，按任务时区计算。模式（schema）中带有各项限制（标题 300、描述和评论 50,000、负责人 20、标签 10、每页 1 到 100）。</li>
     <li><code ngNonBindable>todo</code> 命令<strong>不会</strong>与这些工具并列作为 MCP 工具提供，所以通过 MCP 无法删除。</li>
 </ul>
-<p><strong>在流程内部。</strong>由某次运行的步骤执行的 <code ngNonBindable>todo ...</code> 命令或 MCP 工具，以该流程的身份执行：使用它的项目成员身份，在历史中显示为<em>流程：&lt;名称&gt;</em>，并且事件深度再加一层。见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows 与任务</a>。</p>
+<p><strong>在流程内部。</strong>由某次运行的步骤执行的 <code ngNonBindable>todo ...</code> 命令或 MCP 工具，以该流程的身份执行：使用它的项目成员身份，在历史中显示为<em>流程：&lt;名称&gt;</em>，并且事件深度再加一层。见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">流程与任务</a>。</p>
 <p>本地的<a href="https://cli.qodalis.com/docs/ai-plugin-development">用于插件开发的 MCP 服务器</a>在获得服务器地址和令牌时，也会代理服务器的 MCP 工具，包括这些工具。</p>

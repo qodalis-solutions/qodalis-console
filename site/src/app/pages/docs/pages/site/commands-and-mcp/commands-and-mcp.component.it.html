@@ -17,9 +17,9 @@
     <li>Un sito si indica con il suo id, il suo nome o il suo indirizzo. Una pagina è <code ngNonBindable>&lt;site&gt;:&lt;path&gt;</code> oppure il suo id. Una versione è <code ngNonBindable>&lt;site&gt;:&lt;number&gt;</code>. Un nome che ne corrisponde a più di uno dà un errore che elenca i candidati.</li>
     <li>I valori semplici sono parole <code ngNonBindable>key=value</code>: <code ngNonBindable>site sites set shop name="Shop" language=de</code>.</li>
     <li>I valori strutturati (il documento di una pagina, le voci di un menu, i campi di un modulo) arrivano come <code ngNonBindable>--json '&lt;text&gt;'</code> oppure <code ngNonBindable>--file &lt;path in Files&gt;</code>. <code ngNonBindable>show --json</code> stampa esattamente ciò che <code ngNonBindable>set --json</code> accetta.</li>
-    <li>Gli elenchi sono paginati: <code ngNonBindable>--page</code> e <code ngNonBindable>--size</code> (da 1 a 100, predefinito 20). <code ngNonBindable>--json</code> stampa il JSON della route dell'API corrispondente.</li>
+    <li>Gli elenchi sono paginati: <code ngNonBindable>--page</code> e <code ngNonBindable>--size</code> (da 1 a 100, predefinito 20). <code ngNonBindable>--json</code> stampa il JSON della route dell’API corrispondente.</li>
     <li>Un comando che elimina o sostituisce contenuti online chiede <code ngNonBindable>--yes</code>. Senza, stampa che cosa farebbe e termina con codice di uscita 1.</li>
-    <li><code ngNonBindable>--revision &lt;n&gt;</code> fa fallire una modifica quando nel frattempo l'elemento è cambiato.</li>
+    <li><code ngNonBindable>--revision &lt;n&gt;</code> fa fallire una modifica quando nel frattempo l’elemento è cambiato.</li>
 </ul>
 
 <h2 id="groups">I gruppi</h2>
@@ -31,10 +31,10 @@
         <tr><td><code ngNonBindable>site pages ...</code></td><td>Elencare, mostrare, creare, impostare, spostare, copiare, rimuovere, pubblicare, rimuovere dalla pubblicazione, revisioni, ripristinare, e il documento di una pagina.</td></tr>
         <tr><td><code ngNonBindable>site parts ...</code>, <code ngNonBindable>site menus ...</code></td><td>Intestazioni, piè di pagina, sezioni condivise e menu.</td></tr>
         <tr><td><code ngNonBindable>site media ...</code></td><td>Collegare al sito file di File. Un terminale non può caricare: metti il file in File, poi collegalo.</td></tr>
-        <tr><td><code ngNonBindable>site forms ...</code></td><td>Moduli, i loro invii e un'esportazione CSV.</td></tr>
+        <tr><td><code ngNonBindable>site forms ...</code></td><td>Moduli, i loro invii e un’esportazione CSV.</td></tr>
         <tr><td><code ngNonBindable>site texts ...</code>, <code ngNonBindable>site blocks list</code></td><td>I testi condivisi del sito e i pacchetti di blocchi registrati dai plugin.</td></tr>
         <tr><td><code ngNonBindable>site data ...</code></td><td>Le raccolte che un sito può mostrare, righe di esempio, insiemi di dati.</td></tr>
-        <tr><td><code ngNonBindable>site theme ...</code>, <code ngNonBindable>site themes ...</code></td><td>Il tema di un sito, i temi installati, il Plugin store, attendibilità, applicare, aggiungere, anteprima, esportare.</td></tr>
+        <tr><td><code ngNonBindable>site theme ...</code>, <code ngNonBindable>site themes ...</code></td><td>Il tema di un sito, i temi installati, lo store dei plugin, attendibilità, applicare, aggiungere, anteprima, esportare.</td></tr>
         <tr><td><code ngNonBindable>site publish</code>, <code ngNonBindable>site versions ...</code>, <code ngNonBindable>site redirects ...</code>, <code ngNonBindable>site export</code></td><td>Pubblicare, elencare le versioni, tornare indietro, reindirizzamenti, esportare.</td></tr>
         <tr><td><code ngNonBindable>site maintenance &lt;site&gt; [on|off]</code></td><td>Mostrare o impostare la modalità manutenzione.</td></tr>
         <tr><td><code ngNonBindable>site actions ...</code>, <code ngNonBindable>site automations ...</code>, <code ngNonBindable>site flows list</code></td><td>Pulsanti che avviano un flusso e ciò che un sito fa da solo.</td></tr>
@@ -44,7 +44,7 @@
 
 <h2 id="mcp">Strumenti MCP</h2>
 <p>
-    Un client AI collegato all'endpoint MCP del server (vedi <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI</a> e
+    Un client AI collegato all’endpoint MCP del server (vedi <a href="https://cli.qodalis.com/docs" target="_blank" rel="noopener">Qodalis CLI</a> e
     <code ngNonBindable>&#64;qodalis/mcp-cli</code>) può usare questi strumenti. Seguono i permessi del token con cui accede.
 </p>
 <table>
@@ -55,7 +55,7 @@
     </tbody>
 </table>
 
-<h2 id="next">Avanti</h2>
+<h2 id="next">Per continuare</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/site/overview">
         <span class="next-step-icon" aria-hidden="true">&#9654;</span>

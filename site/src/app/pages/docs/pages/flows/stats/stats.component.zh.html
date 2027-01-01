@@ -19,7 +19,7 @@
 <p>在流程列表上，按钮<strong>概览</strong>（按钮行中的第一个）会打开 <code ngNonBindable>/x/flows/overview</code>，标题为<strong>流程概览</strong>；链接<strong>流程</strong>会回到列表。该页面面向拥有 <code ngNonBindable>flows:read</code> 的人。</p>
 <ul>
     <li><strong>时间范围。</strong>一个开关：<strong>1 小时</strong>、<strong>24 小时</strong>（默认）和 <strong>7 天</strong>，保存在地址的 <code ngNonBindable>range</code> 中，所以一个链接就能打开同样的视图。<strong>更新于</strong>显示页面收到最近一次响应的时间。</li>
-    <li><strong>磁贴。</strong>
+    <li><strong>卡片。</strong>
         <ul>
             <li><strong>已启用的流程</strong>（“共 23 个”中的 23 是总数）；它会打开筛选后的列表。</li>
             <li><strong>正在运行</strong>和<strong>正在等待</strong>，后者带有“最早的自 ...”；它们会打开按状态筛选的运行。</li>
@@ -61,7 +61,7 @@
         <tr><th>字段</th><th>含义</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>range</code>, <code ngNonBindable>from</code>, <code ngNonBindable>to</code></td><td>所请求的范围，以及它覆盖的窗口：<code ngNonBindable>to</code> 是现在<strong>向上</strong>取整到下一个时间段边界（UTC；当现在正好在边界上时，取其后的边界），<code ngNonBindable>from</code> 是 <code ngNonBindable>to</code> 减去该范围</td></tr>
+        <tr><td><code ngNonBindable>range</code>、<code ngNonBindable>from</code>、<code ngNonBindable>to</code></td><td>所请求的范围，以及它覆盖的窗口：<code ngNonBindable>to</code> 是现在<strong>向上</strong>取整到下一个时间段边界（UTC；当现在正好在边界上时，取其后的边界），<code ngNonBindable>from</code> 是 <code ngNonBindable>to</code> 减去该范围</td></tr>
         <tr><td><code ngNonBindable>bucketSeconds</code></td><td>图表中一个时间段的宽度</td></tr>
         <tr><td><code ngNonBindable>flows</code></td><td>流程的 <code ngNonBindable>total</code> 和 <code ngNonBindable>enabled</code></td></tr>
         <tr><td><code ngNonBindable>now</code></td><td><strong>此刻</strong>处于各个活动状态的运行数，与范围无关：<code ngNonBindable>running</code>、<code ngNonBindable>waiting</code>、<code ngNonBindable>queued</code>。<code ngNonBindable>waitingSince</code> 是等待中的运行已经等待的最早时间，没有等待时为 <code ngNonBindable>null</code></td></tr>

@@ -95,5 +95,5 @@ export async function createPlugin(context: QdPluginContext): Promise&lt;QdPlugi
     await context.settings(&#123; title: 'Data explorer: PostgreSQL', description: 'A PostgreSQL source type', settings: [] &#125;);
 &#125;</code></pre>
 </div>
-<p><code ngNonBindable>create</code> recebe a conexão resolvida e o registro da fonte e retorna o provedor; ele não abre nada até ser usado. Um provedor implementa <code ngNonBindable>disposeAsync()</code> para fechar os pools, o que o registro chama quando uma fonte é substituída ou removida. Veja <a routerLink="/docs/connections/data-sources">Origens do explorador de dados</a> para saber como uma pessoa o usa.</p>
+<p><code ngNonBindable>create</code> recebe a conexão resolvida e o registro da fonte e retorna o provedor; ele não abre nada até ser usado. Um provedor implementa <code ngNonBindable>disposeAsync()</code> para fechar os pools, o que o registro chama quando uma fonte é substituída ou removida. Veja <a routerLink="/docs/connections/data-sources">Fontes do explorador de dados</a> para saber como uma pessoa o usa.</p>
 <p>Em seguida: <a routerLink="/docs/secrets/for-plugin-authors">Segredos para autores de plugins</a>, <a routerLink="/docs/connections/choices">Provedores de opções</a>.</p>

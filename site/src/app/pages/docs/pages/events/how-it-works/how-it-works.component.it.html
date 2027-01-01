@@ -1,16 +1,16 @@
 <!-- source: 1d1dceb25dd32efc -->
 <h1>Come funzionano gli eventi, in un disegno</h1>
-<p>Gli eventi sono una funzione di sistema. Flussi, job, la cache, la cache degli accessi e le socket della Console sono tutti costruiti su di essi. Questa pagina mostra dove va un evento, chi lo riceve e che cosa conserva ogni parte. Le altre pagine di questa sezione approfondiscono una parte ciascuna.</p>
+<p>Gli eventi sono una funzione di sistema. Flussi, job, la cache, la cache degli accessi e i socket della Console sono tutti costruiti su di essi. Questa pagina mostra dove va un evento, chi lo riceve e che cosa conserva ogni parte. Le altre pagine di questa sezione approfondiscono una parte ciascuna.</p>
 <p>Di proposito <strong>non esiste un prodotto di code separato</strong>. Un <em>gruppo di consumatori</em> su un trasporto durevole è la coda: vedi <a routerLink="/docs/events/queues">I gruppi sono le code</a>.</p>
 <h2 id="path">Il percorso di un evento</h2>
 <figure class="diagram">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Il percorso di un evento dalla pubblicazione a ogni destinatario (scorre in orizzontale su uno schermo stretto)">
         <svg viewBox="0 0 740 440" role="img" aria-labelledby="ev-path-t ev-path-d" style="min-width: 640px">
             <title id="ev-path-t">Il percorso di un evento dalla pubblicazione a ogni destinatario</title>
-            <desc id="ev-path-d">I publisher inviano un evento al bus. Il bus lo controlla e lo passa ai sottoscrittori broadcast di questa copia, alle socket degli eventi e alla cronologia, e al trasporto. Il trasporto lo dà a un gestore di ogni gruppo di consumatori e alle altre copie, il cui bus fa lo stesso.</desc>
+            <desc id="ev-path-d">I publisher inviano un evento al bus. Il bus lo controlla e lo passa ai sottoscrittori broadcast di questa copia, ai socket degli eventi e alla cronologia, e al trasporto. Il trasporto lo dà a un gestore di ogni gruppo di consumatori e alle altre copie, il cui bus fa lo stesso.</desc>
             <defs><marker id="ev-path-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="150" width="150" height="150" rx="6" class="dg-box "/>
-            <text x="75" y="178.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Publisher</tspan><tspan x="75" dy="17" class="dg-s">core del server</tspan><tspan x="75" dy="17" class="dg-s">plugin</tspan><tspan x="75" dy="17" class="dg-s">passo di flusso, job</tspan><tspan x="75" dy="17" class="dg-s">events publish</tspan><tspan x="75" dy="17" class="dg-s">POST /events/publish</tspan><tspan x="75" dy="17" class="dg-s">il relay dell'outbox</tspan></text>
+            <text x="75" y="178.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Publisher</tspan><tspan x="75" dy="17" class="dg-s">core del server</tspan><tspan x="75" dy="17" class="dg-s">plugin</tspan><tspan x="75" dy="17" class="dg-s">passo di flusso, job</tspan><tspan x="75" dy="17" class="dg-s">events publish</tspan><tspan x="75" dy="17" class="dg-s">POST /events/publish</tspan><tspan x="75" dy="17" class="dg-s">il relay dell’outbox</tspan></text>
             <rect x="205" y="175" width="130" height="100" rx="6" class="dg-box dg-key"/>
             <text x="270" y="205.5" text-anchor="middle"><tspan x="270" dy="0" class="dg-b">Bus di eventi</tspan><tspan x="270" dy="16" class="dg-s">controlla tipo, peso,</tspan><tspan x="270" dy="16" class="dg-s">chi può pubblicare,</tspan><tspan x="270" dy="16" class="dg-s">il limite di 16 salti</tspan></text>
             <path d="M150,225 L203,225" class="dg-line  " marker-end="url(#ev-path-a)"/>
@@ -44,10 +44,10 @@
     <figcaption>Il percorso di un evento. Tutto ciò che sta a sinistra del trasporto avviene sulla copia che ha pubblicato; le altre copie eseguono la stessa parte a destra.</figcaption>
 </figure>
 <ol>
-    <li><strong>Pubblicazione.</strong> Il server, un plugin, un passo di flusso, un job, <code ngNonBindable>events publish</code>, <code ngNonBindable>POST /api/v1/qd/events/publish</code> o il relay dell'outbox consegna un evento al bus. Una pubblicazione può indicare un momento futuro: l'evento aspetta allora prima nello store pianificato e viene rilasciato più tardi con il pubblico che il suo tipo ha <em>in quel momento</em> (<a routerLink="/docs/events/queues" fragment="delay">eventi ritardati</a>). Un evento pubblicato come <em>locale</em> (come le righe di log) resta in questo processo e non conta come traffico.</li>
+    <li><strong>Pubblicazione.</strong> Il server, un plugin, un passo di flusso, un job, <code ngNonBindable>events publish</code>, <code ngNonBindable>POST /api/v1/qd/events/publish</code> o il relay dell’outbox consegna un evento al bus. Una pubblicazione può indicare un momento futuro: l’evento aspetta allora prima nello store pianificato e viene rilasciato più tardi con il pubblico che il suo tipo ha <em>in quel momento</em> (<a routerLink="/docs/events/queues" fragment="delay">eventi ritardati</a>). Un evento pubblicato come <em>locale</em> (come le righe di log) resta in questo processo e non conta come traffico.</li>
     <li><strong>Il bus lo controlla.</strong> <code ngNonBindable>type</code> al massimo 200 caratteri, <code ngNonBindable>data</code> al massimo 256 KB, il publisher può pubblicare quel tipo e la catena è lunga al massimo 16 eventi. <code ngNonBindable>publish</code> non lancia errori: un evento rifiutato viene registrato nel log e il servizio <code ngNonBindable>events</code> risulta in errore (la route, il comando e il passo <code ngNonBindable>publish_event</code> usano una pubblicazione controllata che comunica il rifiuto a chi chiama).</li>
-    <li><strong>Questa copia reagisce subito.</strong> I sottoscrittori broadcast vengono eseguiti, le socket inviano l'evento alle persone i cui permessi lo consentono e la cronologia lo conserva. La cronologia tiene in memoria gli ultimi 1.000 eventi visti da questa copia.</li>
-    <li><strong>Il trasporto lo porta agli altri.</strong> Dà l'evento a un gestore di ogni gruppo di consumatori e alle altre copie. Il loro bus rifà i passi 3 e 4 per l'evento, per i propri sottoscrittori e le proprie socket.</li>
+    <li><strong>Questa copia reagisce subito.</strong> I sottoscrittori broadcast vengono eseguiti, i socket inviano l’evento alle persone i cui permessi lo consentono e la cronologia lo conserva. La cronologia tiene in memoria gli ultimi 1.000 eventi visti da questa copia.</li>
+    <li><strong>Il trasporto lo porta agli altri.</strong> Dà l’evento a un gestore di ogni gruppo di consumatori e alle altre copie. Il loro bus rifà i passi 3 e 4 per l’evento, per i propri sottoscrittori e i propri socket.</li>
 </ol>
 <h2 id="kinds">Sottoscrittori broadcast e gruppi di consumatori</h2>
 <figure class="diagram">
@@ -90,7 +90,7 @@
         <tr><th></th><th>Sottoscrittore broadcast</th><th>Gruppo di consumatori</th></tr>
     </thead>
     <tbody>
-        <tr><td>Chi riceve l'evento</td><td>ogni copia</td><td>un gestore su una copia</td></tr>
+        <tr><td>Chi riceve l’evento</td><td>ogni copia</td><td>un gestore su una copia</td></tr>
         <tr><td>Errore</td><td>registrato nel log, mai ritentato, non blocca mai chi pubblica</td><td>ritentato, poi dead letter (<a routerLink="/docs/events/queues" fragment="life">la vita di una consegna</a>)</td></tr>
         <tr><td>Arretrato</td><td>nessuno</td><td>conteggi di in attesa, in corso e morti che puoi vedere, mettere in pausa, svuotare</td></tr>
         <tr><td>Usalo per</td><td>tenere aggiornata la vista o la cache di questa copia</td><td>lavoro vero fatto una volta sola: inviare, scrivere, chiamare</td></tr>
@@ -108,15 +108,15 @@
     </tbody>
 </table>
 <p class="note"><strong>Attenzione:</strong> con il trasporto in memoria, un riavvio fa perdere ogni arretrato di gruppo, dead letter ed evento ritardato, e una pausa viene dimenticata. Un gruppo in pausa o con limite di velocità che lì si riempie (100.000 eventi in attesa) non fa fallire la pubblicazione: solo quel gruppo perde i nuovi eventi e il server scrive un avviso nel log una volta al minuto. Per tutto ciò che non puoi ricalcolare usa un trasporto database o RabbitMQ. <a routerLink="/docs/events/transports">Trasporti</a> ha i dettagli e il costo di ciascuno.</p>
-<h2 id="outbox">L'outbox</h2>
-<p>Un evento pubblicato nel mezzo di una modifica al database può andare perso se la modifica viene annullata o se il server si ferma prima dell'invio. L'<a routerLink="/docs/events/outbox">outbox</a> scrive l'evento nella stessa transazione della modifica; un relay poi pubblica le righe in ordine, da una copia alla volta.</p>
+<h2 id="outbox">L’outbox</h2>
+<p>Un evento pubblicato nel mezzo di una modifica al database può andare perso se la modifica viene annullata o se il server si ferma prima dell’invio. L'<a routerLink="/docs/events/outbox">outbox</a> scrive l’evento nella stessa transazione della modifica; un relay poi pubblica le righe in ordine, da una copia alla volta.</p>
 <h2 id="system">Sottoscrittori di sistema: perché il server dipende dagli eventi</h2>
-<p>Il server si sottoscrive ai propri eventi. Questi <strong>sottoscrittori di sistema</strong> sono sottoscrittori normali con un contrassegno, e la Mappa e l'elenco li mostrano (<a routerLink="/docs/events/subscribers">chi sottoscrive cosa</a>). Solo il core e un elenco fisso di plugin ufficiali possono portare il contrassegno: un tuo plugin non può darselo da solo.</p>
+<p>Il server si sottoscrive ai propri eventi. Questi <strong>sottoscrittori di sistema</strong> sono sottoscrittori normali con un contrassegno, e la Mappa e l’elenco li mostrano (<a routerLink="/docs/events/subscribers">chi sottoscrive cosa</a>). Solo il core e un elenco fisso di plugin ufficiali possono portare il contrassegno: un tuo plugin non può darselo da solo.</p>
 <figure class="diagram">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Che cosa dipende dagli eventi dentro il server (scorre in orizzontale su uno schermo stretto)">
         <svg viewBox="0 0 740 250" role="img" aria-labelledby="ev-system-t ev-system-d" style="min-width: 640px">
             <title id="ev-system-t">Che cosa dipende dagli eventi dentro il server</title>
-            <desc id="ev-system-d">Un evento come user:updated raggiunge i sottoscrittori di sistema: la cache dei principal dimentica gli accessi in cache, le socket degli eventi ricontrollano a chi appartengono e lo store di cache Redis scarta le voci che un'altra copia ha invalidato. Se gli eventi si fermano, questi tengono dati vecchi.</desc>
+            <desc id="ev-system-d">Un evento come user:updated raggiunge i sottoscrittori di sistema: la cache dei principal dimentica gli accessi in cache, i socket degli eventi ricontrollano a chi appartengono e lo store di cache Redis scarta le voci che un’altra copia ha invalidato. Se gli eventi si fermano, questi tengono dati vecchi.</desc>
             <defs><marker id="ev-system-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="70" width="170" height="90" rx="6" class="dg-box dg-key"/>
             <text x="85" y="95.5" text-anchor="middle"><tspan x="85" dy="0" class="dg-b">Eventi</tspan><tspan x="85" dy="16" class="dg-s">user:*, group:*,</tspan><tspan x="85" dy="16" class="dg-s">token:*, session:*,</tspan><tspan x="85" dy="16" class="dg-s">cache:invalidated</tspan></text>
@@ -130,7 +130,7 @@
             <text x="390" y="112.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Socket degli eventi</tspan><tspan x="390" dy="16" class="dg-s">Ricontrollano a chi appartengono</tspan></text>
             <path d="M170,115 C225,115 225,116 278,116" class="dg-line  " marker-end="url(#ev-system-a)"/>
             <rect x="560" y="88" width="180" height="56" rx="6" class="dg-box dg-warn"/>
-            <text x="650" y="112.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">una socket tiene gli eventi</tspan><tspan x="650" dy="16" class="dg-s">se gli eventi si fermano</tspan></text>
+            <text x="650" y="112.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">un socket tiene gli eventi</tspan><tspan x="650" dy="16" class="dg-s">se gli eventi si fermano</tspan></text>
             <path d="M500,116 L558,116" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
             <rect x="280" y="166" width="220" height="56" rx="6" class="dg-box dg-system"/>
             <text x="390" y="190.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Store di cache Redis</tspan><tspan x="390" dy="16" class="dg-s">Scarta ciò che altri invalidano</tspan></text>
@@ -143,15 +143,15 @@
     <figcaption>I sottoscrittori di sistema sono le reazioni del server ai propri eventi. Ognuno è elencato nella Mappa con il contrassegno «Sistema».</figcaption>
 </figure>
 <ul>
-    <li><strong>Cache degli accessi.</strong> Il plugin users ricorda per chi è una sessione o un token per <code ngNonBindable>principalCacheSeconds</code> (da 0 a 60, predefinito 10). A ogni modifica di un utente, gruppo, token o sessione scarta la voce. Con più copie e il trasporto <em>in memoria</em>, un'altra copia continua a rispettare una sessione chiusa, un token eliminato o un permesso tolto per tutto quel tempo.</li>
-    <li><strong>Socket.</strong> Su questi stessi eventi le socket ricontrollano a chi appartiene ogni connessione.</li>
+    <li><strong>Cache degli accessi.</strong> Il plugin users ricorda per chi è una sessione o un token per <code ngNonBindable>principalCacheSeconds</code> (da 0 a 60, predefinito 10). A ogni modifica di un utente, gruppo, token o sessione scarta la voce. Con più copie e il trasporto <em>in memoria</em>, un’altra copia continua a rispettare una sessione chiusa, un token eliminato o un permesso tolto per tutto quel tempo.</li>
+    <li><strong>Socket.</strong> Su questi stessi eventi i socket ricontrollano a chi appartiene ogni connessione.</li>
     <li><strong>Lo store di cache Redis.</strong> Lo store ibrido annuncia <code ngNonBindable>cache:invalidated</code> perché le altre copie scartino la loro voce in memoria.</li>
-    <li><strong>Altri:</strong> i tipi di evento personalizzati (<code ngNonBindable>events:types-changed</code>), l'avviso di riavvio, le pianificazioni dei report, il plugin identity su <code ngNonBindable>user:deleted</code>.</li>
+    <li><strong>Altri:</strong> i tipi di evento personalizzati (<code ngNonBindable>events:types-changed</code>), l’avviso di riavvio, le pianificazioni dei report, il plugin identity su <code ngNonBindable>user:deleted</code>.</li>
 </ul>
-<p>Solo il singolo smistamento di ogni evento verso le socket e le brevi sottoscrizioni di <code ngNonBindable>events tail</code> non sono elencati.</p>
+<p>Solo il singolo smistamento di ogni evento verso i socket e le brevi sottoscrizioni di <code ngNonBindable>events tail</code> non sono elencati.</p>
 <h2 id="next">Che cosa leggere dopo</h2>
 <ul>
-    <li><a routerLink="/docs/events/subscribers">Chi sottoscrive cosa</a>: la Mappa, l'elenco e come un plugin descrive le sue sottoscrizioni</li>
+    <li><a routerLink="/docs/events/subscribers">Chi sottoscrive cosa</a>: la Mappa, l’elenco e come un plugin descrive le sue sottoscrizioni</li>
     <li><a routerLink="/docs/events/monitoring">Vedere cosa succede</a>: numeri per tipo e per sottoscrittore</li>
     <li><a routerLink="/docs/events/queues">I gruppi sono le code</a>: ritardo, velocità, pausa, svuotamento</li>
     <li><a routerLink="/docs/events/copies">Più copie</a></li>

@@ -1,18 +1,18 @@
 <!-- source: 6171165c35a890c7 -->
 <h1>Parâmetros</h1>
-<p>Tudo o que uma pessoa pode iniciar pede os seus valores do mesmo jeito: uma <strong>lista de parâmetros</strong>. O gatilho manual de um flow, uma ação personalizada, o formulário de uma tarefa e um job definido em tempo de execução declaram a mesma lista, o servidor verifica os valores contra ela com o mesmo código e a Console desenha o mesmo formulário a partir dela.</p>
+<p>Tudo o que uma pessoa pode iniciar pede os seus valores do mesmo jeito: uma <strong>lista de parâmetros</strong>. O gatilho manual de um fluxo, uma ação personalizada, o formulário de uma tarefa e um job definido em tempo de execução declaram a mesma lista, o servidor verifica os valores contra ela com o mesmo código e a Console desenha o mesmo formulário a partir dela.</p>
 <table>
     <thead>
         <tr><th>Onde</th><th>Chave</th><th>Os valores chegam como</th></tr>
     </thead>
     <tbody>
-        <tr><td>Gatilho manual de um flow</td><td><code ngNonBindable>params</code> (YAML <code ngNonBindable>trigger.params</code>)</td><td><code ngNonBindable>trigger.input</code></td></tr>
+        <tr><td>Gatilho manual de um fluxo</td><td><code ngNonBindable>params</code> (YAML <code ngNonBindable>trigger.params</code>)</td><td><code ngNonBindable>trigger.input</code></td></tr>
         <tr><td>Ação personalizada</td><td><code ngNonBindable>inputs</code></td><td>as configurações da etapa; o <code ngNonBindable>run</code> da ação lê <code ngNonBindable>input.&lt;name&gt;</code></td></tr>
         <tr><td>Formulário de tarefa (<code ngNonBindable>human.task</code>)</td><td><code ngNonBindable>form</code></td><td>o <code ngNonBindable>values</code> do resultado da etapa, lido como <code ngNonBindable>steps.&lt;id&gt;.output.values</code></td></tr>
         <tr><td>Job em tempo de execução</td><td><code ngNonBindable>params</code></td><td><code ngNonBindable>params.&lt;name&gt;</code> nos modelos do job</td></tr>
     </tbody>
 </table>
-<p>Os relatórios têm parâmetros próprios, mais ricos (intervalos de datas, listas lidas de um conjunto de dados): veja <a routerLink="/docs/reports/definitions" fragment="parameters">definições de relatórios</a>. Esta página trata da lista compartilhada por flows, ações, tarefas e jobs.</p>
+<p>Os relatórios têm parâmetros próprios, mais ricos (intervalos de datas, listas lidas de um conjunto de dados): veja <a routerLink="/docs/reports/definitions" fragment="parameters">definições de relatórios</a>. Esta página trata da lista compartilhada por fluxos, ações, tarefas e jobs.</p>
 <docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
 <docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
 <docs-flow-example file="greet.job.yaml"></docs-flow-example>
@@ -54,7 +54,7 @@
     <li><strong>`false` e `0` são valores</strong>, não ausência.</li>
     <li><strong>Sem conversão.</strong> Um <code ngNonBindable>number</code> informado como <code ngNonBindable>"5"</code>, um <code ngNonBindable>boolean</code> informado como <code ngNonBindable>"true"</code> e um <code ngNonBindable>string</code> informado como <code ngNonBindable>5</code> são recusados. Um <code ngNonBindable>select</code> fora das suas opções é recusado.</li>
     <li><strong>`json`</strong> aceita objetos e listas, do jeito que vêm.</li>
-    <li><strong>Sem uma lista</strong>, só uma entrada vazia passa nesta verificação. Um flow manual cujo gatilho não tem <code ngNonBindable>params</code> nem <code ngNonBindable>inputSchema</code> aceita qualquer entrada sem verificá-la.</li>
+    <li><strong>Sem uma lista</strong>, só uma entrada vazia passa nesta verificação. Um fluxo manual cujo gatilho não tem <code ngNonBindable>params</code> nem <code ngNonBindable>inputSchema</code> aceita qualquer entrada sem verificá-la.</li>
 </ul>
 <p>Os casos abaixo usam esta lista, chamada de <strong>lista L</strong>:</p>
 <div class="code-block">
@@ -121,7 +121,7 @@
     </tbody>
 </table>
 <h2 id="validate">Verificação de uma lista ao salvá-la</h2>
-<p>Uma lista é verificada quando um flow, uma ação ou um job é salvo ou importado. Todos os problemas são informados, cada um com um <code ngNonBindable>code</code> e o caminho do <code ngNonBindable>field</code> (<code ngNonBindable>params.1.name</code> é o nome do segundo parâmetro; uma ação personalizada diz <code ngNonBindable>inputs</code>, uma tarefa diz <code ngNonBindable>form</code>). Existem dois códigos: <code ngNonBindable>invalid_field</code> para um valor errado e <code ngNonBindable>missing_field</code> para um valor que falta. Os problemas das opções de um select (nenhuma, uma lista vazia, uma duplicata, um texto vazio, um valor que não é texto) são todos <code ngNonBindable>missing_field</code> em <code ngNonBindable>options</code>.</p>
+<p>Uma lista é verificada quando um fluxo, uma ação ou um job é salvo ou importado. Todos os problemas são informados, cada um com um <code ngNonBindable>code</code> e o caminho do <code ngNonBindable>field</code> (<code ngNonBindable>params.1.name</code> é o nome do segundo parâmetro; uma ação personalizada diz <code ngNonBindable>inputs</code>, uma tarefa diz <code ngNonBindable>form</code>). Existem dois códigos: <code ngNonBindable>invalid_field</code> para um valor errado e <code ngNonBindable>missing_field</code> para um valor que falta. Os problemas das opções de um select (nenhuma, uma lista vazia, uma duplicata, um texto vazio, um valor que não é texto) são todos <code ngNonBindable>missing_field</code> em <code ngNonBindable>options</code>.</p>
 <table>
     <thead>
         <tr><th>A lista</th><th>Problemas</th></tr>
@@ -167,7 +167,7 @@ result:     [&#123;"name":"a","type":"string"&#125;]</code></pre>
     <pre ngNonBindable><code>parameters: [&#123;"options":["x","y"],"default":"x","required":true,"type":"select","description":"d","title":"t","name":"a"&#125;]
 result:     [&#123;"name":"a","title":"t","description":"d","type":"select","required":true,"default":"x","options":["x","y"]&#125;]</code></pre>
 </div>
-<p>O formulário da Console, e tudo o que lê o <code ngNonBindable>inputSchema</code> de um flow, recebe um JSON Schema construído a partir da lista. <code ngNonBindable>required</code> lista só o que não tem padrão, um text é <code ngNonBindable>format: multiline</code>, um select é um <code ngNonBindable>enum</code> e um parâmetro <code ngNonBindable>json</code> não tem <code ngNonBindable>type</code>:</p>
+<p>O formulário da Console, e tudo o que lê o <code ngNonBindable>inputSchema</code> de um fluxo, recebe um JSON Schema construído a partir da lista. <code ngNonBindable>required</code> lista só o que não tem padrão, um text é <code ngNonBindable>format: multiline</code>, um select é um <code ngNonBindable>enum</code> e um parâmetro <code ngNonBindable>json</code> não tem <code ngNonBindable>type</code>:</p>
 <div class="code-block">
     <span class="code-label">json parameters</span>
     <pre ngNonBindable><code>[
@@ -293,8 +293,8 @@ result:     [&#123;"name":"a","title":"t","description":"d","type":"select","req
 &#125;</code></pre>
 </div>
 <h2 id="using">Como usá-los</h2>
-<h3 id="using-flows">Em um flow</h3>
-<p>O gatilho manual aceita <code ngNonBindable>params</code> ou um <code ngNonBindable>input_schema</code> escrito à mão, nunca os dois. O detalhe do flow responde <code ngNonBindable>inputSchema</code> (construído a partir de <code ngNonBindable>params</code> ou o que foi escrito), e a caixa de diálogo de execução da Console é desenhada a partir dele. A entrada de uma execução é verificada contra a lista (padrões aplicados, 400 <code ngNonBindable>invalid_input</code> com o <code ngNonBindable>field</code>) e chega como <code ngNonBindable>trigger.input</code>; as etapas a leem com <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>. Um flow iniciado por uma etapa <code ngNonBindable>run_flow</code> passa pela mesma verificação.</p>
+<h3 id="using-flows">Em um fluxo</h3>
+<p>O gatilho manual aceita <code ngNonBindable>params</code> ou um <code ngNonBindable>input_schema</code> escrito à mão, nunca os dois. O detalhe do fluxo responde <code ngNonBindable>inputSchema</code> (construído a partir de <code ngNonBindable>params</code> ou o que foi escrito), e a caixa de diálogo de execução da Console é desenhada a partir dele. A entrada de uma execução é verificada contra a lista (padrões aplicados, 400 <code ngNonBindable>invalid_input</code> com o <code ngNonBindable>field</code>) e chega como <code ngNonBindable>trigger.input</code>; as etapas a leem com <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>. Um fluxo iniciado por uma etapa <code ngNonBindable>run_flow</code> passa pela mesma verificação.</p>
 <h3 id="using-tasks">Em uma tarefa</h3>
 <p>O <code ngNonBindable>form</code> de um <code ngNonBindable>human.task</code> é uma lista. A pessoa o preenche ao concluir a tarefa; as respostas são verificadas do mesmo modo e viram <code ngNonBindable>values</code> no resultado da etapa.</p>
 <h3 id="using-actions">Em uma ação personalizada</h3>

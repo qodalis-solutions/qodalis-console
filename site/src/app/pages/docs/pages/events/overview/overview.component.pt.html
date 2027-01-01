@@ -1,6 +1,6 @@
-<!-- source: 936346286ee0e84c -->
+<!-- source: b1d9c85d2de66031 -->
 <h1>Visão geral dos eventos</h1>
-<p>O servidor tem um único <strong>barramento de eventos</strong>. Tudo o que muda alguma coisa o anuncia ali: um job rodou, um usuário foi criado, a execução de um flow falhou, um plugin alterou suas configurações. Outras partes escutam: o <strong>socket de eventos</strong> envia os eventos para a Console e para as suas próprias páginas, um <strong>flow</strong> ou um <strong>job</strong> pode começar a partir de um evento, e o seu código pode reagir em poucas linhas. Esta seção explica como os eventos funcionam, quem recebe cada evento, como escutar e publicar no código, o que roda por baixo (o transporte) e como ver tudo isso na Console.</p>
+<p>O servidor tem um único <strong>barramento de eventos</strong>. Tudo o que muda alguma coisa o anuncia ali: um job rodou, um usuário foi criado, a execução de um fluxo falhou, um plugin alterou suas configurações. Outras partes escutam: o <strong>socket de eventos</strong> envia os eventos para a Console e para as suas próprias páginas, um <strong>fluxo</strong> ou um <strong>job</strong> pode começar a partir de um evento, e o seu código pode reagir em poucas linhas. Esta seção explica como os eventos funcionam, quem recebe cada evento, como escutar e publicar no código, o que roda por baixo (o transporte) e como ver tudo isso na Console.</p>
 <h2 id="pieces">As peças</h2>
 <table>
     <thead>
@@ -27,7 +27,7 @@
     <li><code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code> e <code ngNonBindable>hops</code>: a cadeia (abaixo)</li>
 </ul>
 <h2 id="chains">Cadeias e o limite de saltos</h2>
-<p>Quando um handler publica um evento enquanto trata outro, o novo evento toma o primeiro como causa: o mesmo <code ngNonBindable>correlationId</code>, o <code ngNonBindable>causationId</code> igual ao id do primeiro evento e o <code ngNonBindable>hops</code> um número acima. A Console usa esses campos para desenhar o que levou a quê. Uma cadeia com mais de <strong>16 eventos</strong> é descartada e registrada no log uma vez por tipo por minuto. Isso impede que dois flows ou dois jobs que se disparam mutuamente rodem para sempre. Um job que começa com o <code ngNonBindable>job:completed</code> de outro job, e esse outro com o deste, para depois de 16 voltas.</p>
+<p>Quando um handler publica um evento enquanto trata outro, o novo evento toma o primeiro como causa: o mesmo <code ngNonBindable>correlationId</code>, o <code ngNonBindable>causationId</code> igual ao id do primeiro evento e o <code ngNonBindable>hops</code> um número acima. A Console usa esses campos para desenhar o que levou a quê. Uma cadeia com mais de <strong>16 eventos</strong> é descartada e registrada no log uma vez por tipo por minuto. Isso impede que dois fluxos ou dois jobs que se disparam mutuamente rodem para sempre. Um job que começa com o <code ngNonBindable>job:completed</code> de outro job, e esse outro com o deste, para depois de 16 voltas.</p>
 <h2 id="quick">Um primeiro evento</h2>
 <p>O servidor Node, em poucas linhas. Primeiro declare o tipo, depois reaja, depois publique.</p>
 <div class="code-block">
@@ -80,7 +80,7 @@ result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.dat
 # 3. Publish
 await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
 </div>
-<p class="note">Exemplos em .NET: serão acrescentados quando essa versão estiver pronta. Os servidores Python e Node publicam e declaram os mesmos eventos e têm a mesma API; só muda o código que você escreve contra o barramento.</p>
+<p class="note">Os três servidores publicam e declaram os mesmos eventos e têm a mesma API; só muda o código que você escreve contra o barramento.</p>
 <h2 id="next">Para ler em seguida</h2>
 <ul>
     <li><a routerLink="/docs/events/how-it-works">Como os eventos funcionam, em imagem</a>: o caminho de um evento, grupos, assinantes do sistema</li>

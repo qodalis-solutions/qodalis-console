@@ -29,8 +29,7 @@
     <li>对较早的版本选择<strong>启用</strong>。它会立即成为上线版本。</li>
 </ol>
 <p>
-    启用某个版本会改变访问者看到的内容，但不会改变编辑器中的页面，所以你最新的草稿仍然保留。
-    会恢复某个脚本的版本，只有可以管理脚本的人才能启用。
+    启用某个版本会改变访问者看到的内容，但不会改变编辑器中的页面，所以你最新的草稿仍然保留。会恢复某个脚本的版本，只有可以管理脚本的人才能启用。
 </p>
 <figure class="guide-shot">
     <img src="assets/console/site-versions.webp" alt="站点的“版本”部分：标出了上线版本，较早的版本带有备注和“启用”操作" loading="lazy" />
@@ -39,15 +38,12 @@
 
 <h2 id="export">导出</h2>
 <p>
-    版本可以导出为 zip：首页为 <code ngNonBindable>index.html</code>，其他每个页面各在自己的文件夹中，另外还有 404 页面、
-    资源文件和页面用到的图片。管理员（<code ngNonBindable>site:admin</code>）可以执行此操作。在终端中：<code ngNonBindable>site versions export &lt;version&gt;</code>.
+    版本可以导出为 zip：首页为 <code ngNonBindable>index.html</code>，其他每个页面各在自己的文件夹中，另外还有 404 页面、资源文件和页面用到的图片。管理员（<code ngNonBindable>site:admin</code>）可以执行此操作。在终端中：<code ngNonBindable>site versions export &lt;version&gt;</code>.
 </p>
 
 <h2 id="maintenance">维护模式</h2>
 <p>
-    重建站点期间，你可以向访问者显示一个简短的维护页面。在“设置”组中打开<em>常规</em>，找到<em>维护模式</em>，输入一条消息，
-    然后开启。站点的每个地址都会返回 503，附带这条消息和重试提示，站点的表单和按钮会被拒绝。服务器的其余部分
-    继续正常工作。只有站点管理员才能开启或关闭它。关闭也在同一个位置进行。
+    重建站点期间，你可以向访问者显示一个简短的维护页面。在“设置”组中打开<em>常规</em>，找到<em>维护模式</em>，输入一条消息，然后开启。站点的每个地址都会返回 503，附带这条消息和重试提示，站点的表单和按钮会被拒绝。服务器的其余部分继续正常工作。只有站点管理员才能开启或关闭它。关闭也在同一个位置进行。
 </p>
 
 <h2 id="what-visitors-get">访问者得到什么</h2>

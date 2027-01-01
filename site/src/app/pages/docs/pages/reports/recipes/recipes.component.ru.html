@@ -151,8 +151,8 @@
 &#125;</code></pre>
 </div>
 <p>Если период — <code ngNonBindable>last-year</code>, показатели сравниваются с предыдущим годом: набор данных выполняется второй раз, а период сдвигается назад на собственную длину. <code ngNonBindable>change</code> — это доля (0,12 означает +12 %); если предыдущее значение равно 0, поле пустое.</p>
-<h2 id="failed-jobs-by-job">Неудачные джобы по джобам</h2>
-<p>Какие плановые джобы завершаются ошибкой, по таблице джобов в вашей базе данных. (Плагин jobs поставляется со своим отчётом <em>Failed runs by job</em>; здесь та же идея для любой таблицы.)</p>
+<h2 id="failed-jobs-by-job">Неудачные задания по заданиям</h2>
+<p>Какие плановые задания завершаются ошибкой, по таблице заданий в вашей базе данных. (Плагин заданий поставляется со своим отчётом <em>Failed runs by job</em>; здесь та же идея для любой таблицы.)</p>
 <div class="code-block">
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123;
@@ -254,7 +254,7 @@
 </div>
 <p>Закрепите три показателя на странице «Обзор» в Console кнопкой <em>Закрепить на обзоре</em> у блока, чтобы видеть их рядом с карточками сервера. Показатели читают набор данных из одной строки, поэтому мини-графика у них нет; показатель, который читает набор данных со столбцом дат, может добавить <code ngNonBindable>"sparkline": &#123; "x": "day", "bucket": "day" &#125;</code>.</p>
 <h2 id="a-weekly-pdf-by-email">Еженедельный PDF по электронной почте</h2>
-<p>Возьмите отчёт «Продажи» со <a routerLink="/docs/reports/definitions" fragment="a-complete-definition">страницы «Определения»</a> и отправляйте его владельцу каждый понедельник в 08:00. Вам понадобятся пакет <code ngNonBindable>reports-pdf</code> с Chromium, плагин <strong>jobs</strong> и плагин <strong>messaging</strong> с настроенным email-провайдером. Если нужны ссылки, а не вложения, задайте <code ngNonBindable>publicBaseUrl</code>.</p>
+<p>Возьмите отчёт «Продажи» со <a routerLink="/docs/reports/definitions" fragment="a-complete-definition">страницы «Определения»</a> и отправляйте его владельцу каждый понедельник в 08:00. Вам понадобятся пакет <code ngNonBindable>reports-pdf</code> с Chromium, плагин <strong>заданий</strong> и плагин <strong>messaging</strong> с настроенным email-провайдером. Если нужны ссылки, а не вложения, задайте <code ngNonBindable>publicBaseUrl</code>.</p>
 <div class="code-block">
     <span class="code-label">Terminal</span>
     <pre ngNonBindable><code>reports schedules add sales --name "Weekly sales" --cron "0 8 * * 1" --tz Europe/Chisinau \

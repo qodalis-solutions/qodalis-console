@@ -1,7 +1,7 @@
 <!-- source: 2f51b7c42bdbd90a -->
 <h1>Anmeldung und Sicherheit</h1>
 <p>
-    Die Seite richtet sich an die Administratorin oder den Administrator, die oder der entscheidet, wer die Console öffnen darf und wie sich die Personen ausweisen. Sie behandelt
+    Diese Seite richtet sich an alle, die als Administrator entscheiden, wer die Console öffnen darf und wie sich die Personen ausweisen. Sie behandelt
     die Anmeldung, das Vergeben von Zugriff, die Anmeldung mit GitHub, das Aussperren eines Kontos vom Server, das Einbetten der Console in
     eine andere Anwendung und was die Console tut, um sicher zu bleiben.
 </p>
@@ -21,7 +21,7 @@
 <ol>
     <li>Öffne <strong>Benutzer</strong> (Berechtigung <code ngNonBindable>users:read</code> zum Ansehen, mehr zum Ändern). Du siehst die Konten mit ihren Gruppen und der letzten Anmeldung.</li>
     <li>Lege ein Konto an und setze ein erstes Passwort. Es ist standardmäßig vorläufig: Die Person wählt bei der ersten Anmeldung ein eigenes.</li>
-    <li>Nimm das Konto in Gruppen auf. Eine Gruppe hält Berechtigungen, und eine Person hat die Berechtigungen aller ihrer Gruppen.</li>
+    <li>Nimm das Konto in Gruppen auf. Eine Gruppe bündelt Berechtigungen, und eine Person hat die Berechtigungen aller ihrer Gruppen.</li>
     <li>Damit eine Gruppe die Console öffnen darf, gib ihr <code ngNonBindable>admin:access</code>. Jede Seite braucht ihre eigene Berechtigung, aufgelistet in <a routerLink="/docs/console" fragment="plugin-pages">der Tour</a>. Platzhalter funktionieren: <code ngNonBindable>jobs:*</code> ist jede Jobs-Berechtigung und <code ngNonBindable>*</code> ist alles.</li>
 </ol>
 <figure class="guide-shot guide-shot--wide">
@@ -41,13 +41,13 @@
 <h2 id="identity">Mit GitHub anmelden</h2>
 <p>
     Die Identity-Plugins lassen Personen sich mit einem externen Anbieter anmelden. Das Kern-Plugin liefert keinen Anbieter mit: Jeder Anbieter ist ein eigenes Plugin, und GitHub ist das erste. Hat der Server
-    einen, zeigt die Anmeldeseite neben dem Passwortformular <strong>Continue with GitHub</strong>.
+    einen, zeigt die Anmeldeseite neben dem Passwortformular <strong>Weiter mit GitHub</strong>.
 </p>
 <ol>
     <li>Erstelle auf GitHub eine OAuth-App. Setze ihre Callback-Adresse auf <code ngNonBindable>&lt;your server&gt;/api/v1/qd/identity/github/callback</code>.</li>
-    <li>Füge die Plugins <code ngNonBindable>identity</code> und <code ngNonBindable>identity-github</code> neben dem Benutzer-Plugin hinzu und gib dem GitHub-Plugin die Client-ID und das Secret der App. In Node: <code ngNonBindable>gitHubIdentityProvider(&#123; clientId, clientSecret &#125;)</code>, hinzugefügt mit <code ngNonBindable>addProvider(...)</code> auf <code ngNonBindable>QdIdentityBuilder</code>; setze die öffentliche Adresse des Servers mit <code ngNonBindable>setPublicUrl</code>.</li>
+    <li>Füge die Plugins <code ngNonBindable>identity</code> und <code ngNonBindable>identity-github</code> neben dem Benutzer-Plugin hinzu und gib dem GitHub-Plugin die Client-ID und das Client-Secret der App. In Node: <code ngNonBindable>gitHubIdentityProvider(&#123; clientId, clientSecret &#125;)</code>, hinzugefügt mit <code ngNonBindable>addProvider(...)</code> auf <code ngNonBindable>QdIdentityBuilder</code>; setze die öffentliche Adresse des Servers mit <code ngNonBindable>setPublicUrl</code>.</li>
     <li>Entscheide, ob Fremde ein Konto anlegen dürfen: <code ngNonBindable>allowSignUp(&#123; groups &#125;)</code> lässt eine neue Person sich registrieren und nimmt sie in die Gruppen auf, die du nennst. Ohne das können nur bestehende Konten den Anbieter nutzen.</li>
-    <li>Öffne die Anmeldeseite. Du siehst die Schaltfläche <em>Continue with GitHub</em>. Nachdem du auf GitHub zugestimmt hast, landest du in der Console.</li>
+    <li>Öffne die Anmeldeseite. Du siehst die Schaltfläche <em>Weiter mit GitHub</em>. Nachdem du auf GitHub zugestimmt hast, landest du in der Console.</li>
 </ol>
 <p>
     Eine Person kann auf der Seite <strong>Konto</strong> (<em>Anmeldemethoden</em>) ein Anbieterkonto mit einem bestehenden Konto verknüpfen und die Verknüpfung wieder lösen.
@@ -55,7 +55,7 @@
     Der Plugin-Store selbst meldet Autoren auf diese Weise an.
 </p>
 <figure class="guide-shot">
-    <img src="assets/console/sign-in-github.webp" alt="Die Anmeldeseite der Console mit dem Passwortformular und einer Schaltfläche „Continue with GitHub“" loading="lazy" />
+    <img src="assets/console/sign-in-github.webp" alt="Die Anmeldeseite der Console mit dem Passwortformular und einer Schaltfläche „Weiter mit GitHub“" loading="lazy" />
     <figcaption>Anmeldung mit einem Anbieter</figcaption>
 </figure>
 

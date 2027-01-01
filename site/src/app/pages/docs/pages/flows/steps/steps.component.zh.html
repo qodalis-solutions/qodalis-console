@@ -91,16 +91,16 @@
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-assert"><code ngNonBindable>control.assert</code></a></td><td><code ngNonBindable>check</code></td><td>条件为真时继续；否则让步骤以 <code ngNonBindable>check_failed</code> 失败（由错误分支或运行决定后续）。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-assert"><code ngNonBindable>control.assert</code></a></td><td><code ngNonBindable>check</code></td><td>条件为真时继续；否则让步骤以 <code ngNonBindable>check_failed</code> 失败（由错误分支或运行决定后续）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-end"><code ngNonBindable>control.end</code></a></td><td><code ngNonBindable>end</code></td><td>以此输出完成运行。</td><td>无</td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-fail"><code ngNonBindable>control.fail</code></a></td><td><code ngNonBindable>fail</code></td><td>让运行以 <code ngNonBindable>&#123; code: "failed", message &#125;</code> 失败。</td><td>无</td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-if"><code ngNonBindable>control.if</code></a></td><td><code ngNonBindable>if</code></td><td>根据条件的真假走 <code ngNonBindable>true</code> 或 <code ngNonBindable>false</code>。</td><td><code ngNonBindable>true</code>, <code ngNonBindable>false</code>, <code ngNonBindable>error</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-loop"><code ngNonBindable>control.loop</code></a></td><td><code ngNonBindable>loop</code></td><td>逐项遍历一个列表：先从 <code ngNonBindable>each</code> 离开，并设置好 <code ngNonBindable>vars.&lt;as&gt;</code> 和 <code ngNonBindable>vars.&lt;as&gt;_index</code>（把循环体接回这个步骤），然后带着 <code ngNonBindable>&#123; count &#125;</code> 从 <code ngNonBindable>done</code> 离开。</td><td><code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>error</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-set"><code ngNonBindable>control.set</code></a></td><td><code ngNonBindable>set</code></td><td>设置变量：渲染后的值会合并进 <code ngNonBindable>vars</code>。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-subflow"><code ngNonBindable>control.subflow</code></a></td><td><code ngNonBindable>run_flow</code></td><td>以此输入启动另一个流程。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-if"><code ngNonBindable>control.if</code></a></td><td><code ngNonBindable>if</code></td><td>根据条件的真假走 <code ngNonBindable>true</code> 或 <code ngNonBindable>false</code>。</td><td><code ngNonBindable>true</code>、<code ngNonBindable>false</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-loop"><code ngNonBindable>control.loop</code></a></td><td><code ngNonBindable>loop</code></td><td>逐项遍历一个列表：先从 <code ngNonBindable>each</code> 离开，并设置好 <code ngNonBindable>vars.&lt;as&gt;</code> 和 <code ngNonBindable>vars.&lt;as&gt;_index</code>（把循环体接回这个步骤），然后带着 <code ngNonBindable>&#123; count &#125;</code> 从 <code ngNonBindable>done</code> 离开。</td><td><code ngNonBindable>each</code>、<code ngNonBindable>done</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-set"><code ngNonBindable>control.set</code></a></td><td><code ngNonBindable>set</code></td><td>设置变量：渲染后的值会合并进 <code ngNonBindable>vars</code>。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-subflow"><code ngNonBindable>control.subflow</code></a></td><td><code ngNonBindable>run_flow</code></td><td>以此输入启动另一个流程。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>flows:run</code></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-switch"><code ngNonBindable>control.switch</code></a></td><td><code ngNonBindable>switch</code></td><td>走与取值文本相等的分支，否则走 <code ngNonBindable>default</code>。</td><td>每个分支一个 <code ngNonBindable>case:&lt;text&gt;</code>，外加 <code ngNonBindable>default</code>。另有 <code ngNonBindable>error</code>。</td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait"><code ngNonBindable>control.wait</code></a></td><td><code ngNonBindable>wait</code></td><td>等待一段时长，或等到某个时间点（最长 30 天）；二者恰好选其一。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait-for-event"><code ngNonBindable>control.waitForEvent</code></a></td><td><code ngNonBindable>wait_for_event</code></td><td>一直等到有事件匹配（一个确切的类型、<code ngNonBindable>match</code> 的各个值以及过滤条件，即基于 <code ngNonBindable>event</code> 的表达式），最长等 <code ngNonBindable>timeout</code>（最多 30 天）；然后带着 <code ngNonBindable>&#123; event &#125;</code> 从 <code ngNonBindable>out</code> 离开，或从 <code ngNonBindable>timeout</code> 离开。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait"><code ngNonBindable>control.wait</code></a></td><td><code ngNonBindable>wait</code></td><td>等待一段时长，或等到某个时间点（最长 30 天）；二者恰好选其一。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait-for-event"><code ngNonBindable>control.waitForEvent</code></a></td><td><code ngNonBindable>wait_for_event</code></td><td>一直等到有事件匹配（一个确切的类型、<code ngNonBindable>match</code> 的各个值以及过滤条件，即基于 <code ngNonBindable>event</code> 的表达式），最长等 <code ngNonBindable>timeout</code>（最多 30 天）；然后带着 <code ngNonBindable>&#123; event &#125;</code> 从 <code ngNonBindable>out</code> 离开，或从 <code ngNonBindable>timeout</code> 离开。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>error</code></td><td></td></tr>
     </tbody>
 </table>
 <h3 id="step-control-assert"><code ngNonBindable>control.assert</code></h3>
@@ -115,7 +115,7 @@
         <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td></td><td><code ngNonBindable>check_failed</code> 错误的文本（默认为 "the check failed"）。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; result: boolean &#125;</code></p>
 <docs-flow-example file="nightly-report.flow.yaml" step="verify"></docs-flow-example>
 <h3 id="step-control-end"><code ngNonBindable>control.end</code></h3>
@@ -157,7 +157,7 @@
         <tr><td><code ngNonBindable>condition</code></td><td>string (expression)</td><td></td><td>是</td><td>一个表达式。为真的值从 <code ngNonBindable>true</code> 离开，其他情况从 <code ngNonBindable>false</code> 离开。不写花括号。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>true</code>, <code ngNonBindable>false</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>true</code>、<code ngNonBindable>false</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; result: boolean &#125;</code></p>
 <docs-flow-example file="failed-job-alert.flow.yaml" step="has_reason"></docs-flow-example>
 <h3 id="step-control-loop"><code ngNonBindable>control.loop</code></h3>
@@ -172,7 +172,7 @@
         <tr><td><code ngNonBindable>as</code></td><td>string</td><td><code ngNonBindable>"item"</code></td><td></td><td>保存当前项的变量名。<code ngNonBindable>vars.&lt;as&gt;_index</code> 保存它的位置，从 0 开始。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>each</code>、<code ngNonBindable>done</code>、<code ngNonBindable>error</code></p>
 <p><code ngNonBindable>each</code> 的<strong>输出：</strong><code ngNonBindable>&#123; index: integer, count: integer &#125;</code>；<code ngNonBindable>done</code> 的输出：<code ngNonBindable>&#123; count: integer &#125;</code></p>
 <docs-flow-example file="nightly-report.flow.yaml" step="each_name"></docs-flow-example>
 <h3 id="step-control-set"><code ngNonBindable>control.set</code></h3>
@@ -186,7 +186,7 @@
         <tr><td><code ngNonBindable>values</code></td><td>object</td><td></td><td>是</td><td>名称对应值；字符串是模板。渲染后的值会合并进 <code ngNonBindable>vars</code>。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong>渲染后的值，即合并进 <code ngNonBindable>vars</code> 的同一个对象。</p>
 <docs-flow-example file="hello.flow.yaml" step="greeting"></docs-flow-example>
 <h3 id="step-control-subflow"><code ngNonBindable>control.subflow</code></h3>
@@ -202,7 +202,7 @@
         <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>true</code></td><td></td><td>为 <code ngNonBindable>true</code> 时，步骤会等待子流程，并以它的输出结束，或以 <code ngNonBindable>subflow_failed</code> 失败。为 <code ngNonBindable>false</code> 时，步骤立即以 <code ngNonBindable>&#123; runId &#125;</code> 结束。取消本次运行会取消子流程。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong>使用 <code ngNonBindable>wait</code> 时：另一次运行的输出。不使用时：<code ngNonBindable>&#123; runId &#125;</code>。</p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>flows:run</code>。</p>
 <docs-flow-example file="nightly-report.flow.yaml" step="greet"></docs-flow-example>
@@ -233,7 +233,7 @@
         <tr><td><code ngNonBindable>until</code></td><td>string</td><td></td><td></td><td>得出 ISO 8601 时间的模板。过去的时间会立即继续。最多往后 30 天。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; resumedAt: string &#125;</code></p>
 <docs-flow-example file="welcome-user.flow.yaml" step="settle"></docs-flow-example>
 <h3 id="step-control-wait-for-event"><code ngNonBindable>control.waitForEvent</code></h3>
@@ -250,7 +250,7 @@
         <tr><td><code ngNonBindable>timeout</code></td><td>string (duration)</td><td></td><td>是</td><td>等待多久，例如 <code ngNonBindable>10m</code> 或 <code ngNonBindable>2d</code>；最长 30 天。到时间后，运行从 <code ngNonBindable>timeout</code> 离开。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; event: object &#125;</code></p>
 <docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
 <h2 id="group-action">动作</h2>
@@ -260,11 +260,11 @@
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a></td><td><code ngNonBindable>command</code></td><td>以流程的身份运行一条终端命令；非零退出码就是错误 <code ngNonBindable>command_failed</code>。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>commands:execute</code></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a></td><td><code ngNonBindable>http</code></td><td>调用 HTTP API（仅限公共主机；<code ngNonBindable>httpAllowedHosts</code> 可以进一步缩小范围）。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>http:request</code></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-log"><code ngNonBindable>action.log</code></a></td><td><code ngNonBindable>log</code></td><td>向服务器日志（来源为 flows）和运行的步骤行写入一行。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-notify"><code ngNonBindable>action.notify</code></a></td><td><code ngNonBindable>notify</code></td><td>创建一条系统通知，键为 <code ngNonBindable>flows:&lt;flowId&gt;:&lt;nodeId&gt;</code>。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-publish-event"><code ngNonBindable>action.publishEvent</code></a></td><td><code ngNonBindable>publish_event</code></td><td>在服务器的总线上发布一个事件（来源为 <code ngNonBindable>flows</code>）。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>events:publish</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a></td><td><code ngNonBindable>command</code></td><td>以流程的身份运行一条终端命令；非零退出码就是错误 <code ngNonBindable>command_failed</code>。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>commands:execute</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a></td><td><code ngNonBindable>http</code></td><td>调用 HTTP API（仅限公共主机；<code ngNonBindable>httpAllowedHosts</code> 可以进一步缩小范围）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>http:request</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-log"><code ngNonBindable>action.log</code></a></td><td><code ngNonBindable>log</code></td><td>向服务器日志（来源为 flows）和运行的步骤行写入一行。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-notify"><code ngNonBindable>action.notify</code></a></td><td><code ngNonBindable>notify</code></td><td>创建一条系统通知，键为 <code ngNonBindable>flows:&lt;flowId&gt;:&lt;nodeId&gt;</code>。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-publish-event"><code ngNonBindable>action.publishEvent</code></a></td><td><code ngNonBindable>publish_event</code></td><td>在服务器的总线上发布一个事件（来源为 <code ngNonBindable>flows</code>）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>events:publish</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-action-command"><code ngNonBindable>action.command</code></h3>
@@ -279,7 +279,7 @@
         <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>YAML 中的 <code ngNonBindable>cache:</code>，含 <code ngNonBindable>key</code>（模板，每次运行时求值）和 <code ngNonBindable>ttl_seconds</code>（1 到 86,400）。把成功的结果保存在服务器的缓存中，下一次使用相同键和相同请求的运行直接从缓存应答，输出中带有 <code ngNonBindable>cached: true</code>。见<a routerLink="/docs/flows/caching">流程与缓存</a>。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>exitCode</code>、<code ngNonBindable>outputs</code>、<code ngNonBindable>text</code>。非零退出码会让步骤以 <code ngNonBindable>command_failed</code> 失败，并把这份输出保留在 <code ngNonBindable>steps.&lt;id&gt;.output</code> 中。</p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>commands:execute</code>。</p>
 <docs-flow-example file="welcome-user.flow.yaml" step="greet"></docs-flow-example>
@@ -299,7 +299,7 @@
         <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>YAML 中的 <code ngNonBindable>cache:</code>，含 <code ngNonBindable>key</code>（模板，每次运行时求值）和 <code ngNonBindable>ttl_seconds</code>（1 到 86,400）。仅用于 <code ngNonBindable>GET</code> 方法：其他方法会在 <code ngNonBindable>cache</code> 上报 <code ngNonBindable>invalid_field</code>。把成功的结果保存在服务器的缓存中，下一次使用相同键和相同请求的运行直接从缓存应答，输出中带有 <code ngNonBindable>cached: true</code>。见<a routerLink="/docs/flows/caching">流程与缓存</a>。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>status</code>、<code ngNonBindable>headers</code>、<code ngNonBindable>body</code>（响应为 JSON 时会被解析；最多保留前 256 KB，超出时 <code ngNonBindable>truncated</code> 为 true）。</p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>http:request</code>。</p>
 <docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
@@ -316,7 +316,7 @@
         <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>写在消息之后的值；字符串是模板。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>level</code>、<code ngNonBindable>message</code>，以及给出时的 <code ngNonBindable>data</code>。</p>
 <docs-flow-example file="incident-response.flow.yaml" step="note_failure"></docs-flow-example>
 <h3 id="step-action-notify"><code ngNonBindable>action.notify</code></h3>
@@ -334,7 +334,7 @@
         <tr><td><code ngNonBindable>requiredPermission</code></td><td>string (permission)</td><td></td><td></td><td>YAML 中为 <code ngNonBindable>required_permission</code>。只有拥有该权限的人才能看到这条通知。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>key</code>：<code ngNonBindable>flows:&lt;flowId&gt;:&lt;stepId&gt;</code>，因此第二次运行会更新这条通知，而不是再添加一条。</p>
 <docs-flow-example file="hello.flow.yaml" step="tell"></docs-flow-example>
 <h3 id="step-action-publish-event"><code ngNonBindable>action.publishEvent</code></h3>
@@ -349,7 +349,7 @@
         <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>事件的数据。字符串是模板。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; id: string &#125;</code></p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>events:publish</code>。</p>
 <docs-flow-example file="welcome-user.flow.yaml" step="announce"></docs-flow-example>
@@ -360,7 +360,7 @@
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></a></td><td><code ngNonBindable>invalidate_cache</code></td><td>按标签和键删除某个命名空间的缓存条目。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:cache</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></a></td><td><code ngNonBindable>invalidate_cache</code></td><td>按标签和键删除某个命名空间的缓存条目。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>flows:cache</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></h3>
@@ -376,7 +376,7 @@
         <tr><td><code ngNonBindable>keys</code></td><td>array of strings</td><td></td><td><code ngNonBindable>tags</code> 和 <code ngNonBindable>keys</code> 二选一</td><td>最多 50 个。带有这些键的条目会被删除，键按该命名空间的插件所写的形式给出。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>namespace</code> 和 <code ngNonBindable>deleted</code>（删除了多少条）。</p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>flows:cache</code>，而且发布流程的人也必须拥有它。</p>
 <h2 id="group-people">人员</h2>
@@ -416,7 +416,7 @@
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-databases-query"><code ngNonBindable>databases.query</code></a></td><td><code ngNonBindable>databases.query</code></td><td>在 databases 插件的某个数据库上运行一条 SQL 语句。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>databases:query</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-databases-query"><code ngNonBindable>databases.query</code></a></td><td><code ngNonBindable>databases.query</code></td><td>在 databases 插件的某个数据库上运行一条 SQL 语句。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>databases:query</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-databases-query"><code ngNonBindable>databases.query</code></h3>
@@ -434,7 +434,7 @@
         <tr><td><code ngNonBindable>write</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>允许执行任意类型的一条语句。还需要 <code ngNonBindable>databases:migrate</code>。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>rows</code>、<code ngNonBindable>rowCount</code>、<code ngNonBindable>truncated</code>。</p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>databases:query</code>。</p>
 <p>没有标准示例流程使用这个步骤。它的设置见上表。</p>
@@ -445,7 +445,7 @@
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-docker-container"><code ngNonBindable>docker.container</code></a></td><td><code ngNonBindable>docker.container</code></td><td>启动、停止或重启一个容器。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-docker-container"><code ngNonBindable>docker.container</code></a></td><td><code ngNonBindable>docker.container</code></td><td>启动、停止或重启一个容器。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-docker-container"><code ngNonBindable>docker.container</code></h3>
@@ -461,7 +461,7 @@
         <tr><td><code ngNonBindable>host</code></td><td>string</td><td></td><td></td><td>Docker 插件中的一个主机；不写则为本机。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; state: string &#125;</code></p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>docker:manage</code>。</p>
 <p>没有标准示例流程使用这个步骤。它的设置见上表。</p>
@@ -472,8 +472,8 @@
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-read"><code ngNonBindable>filesystem.read</code></a></td><td><code ngNonBindable>filesystem.read</code></td><td>读取服务器文件存储中的一个文件（最大 1 MB）。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>files:read</code></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-write"><code ngNonBindable>filesystem.write</code></a></td><td><code ngNonBindable>filesystem.write</code></td><td>向服务器的文件存储写入一个文件；已有的文件会保留，除非开启 <code ngNonBindable>overwrite</code>。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>files:write</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-read"><code ngNonBindable>filesystem.read</code></a></td><td><code ngNonBindable>filesystem.read</code></td><td>读取服务器文件存储中的一个文件（最大 1 MB）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>files:read</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-write"><code ngNonBindable>filesystem.write</code></a></td><td><code ngNonBindable>filesystem.write</code></td><td>向服务器的文件存储写入一个文件；已有的文件会保留，除非开启 <code ngNonBindable>overwrite</code>。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>files:write</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-filesystem-read"><code ngNonBindable>filesystem.read</code></h3>
@@ -488,7 +488,7 @@
         <tr><td><code ngNonBindable>encoding</code></td><td>string: utf8, base64</td><td><code ngNonBindable>"utf8"</code></td><td></td><td>二进制文件用 <code ngNonBindable>base64</code>。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; content: string, size: integer &#125;</code></p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>files:read</code>。</p>
 <p>没有标准示例流程使用这个步骤。它的设置见上表。</p>
@@ -506,7 +506,7 @@
         <tr><td><code ngNonBindable>overwrite</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>文件已存在时步骤会失败，除非它为 true。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; size: integer &#125;</code></p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>files:write</code>。</p>
 <p>没有标准示例流程使用这个步骤。它的设置见上表。</p>
@@ -517,7 +517,7 @@
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></a></td><td><code ngNonBindable>jobs.trigger</code></td><td>立即启动 jobs 插件的一个作业。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></a></td><td><code ngNonBindable>jobs.trigger</code></td><td>立即启动 jobs 插件的一个作业。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></h3>
@@ -533,7 +533,7 @@
         <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>为 <code ngNonBindable>true</code> 时，步骤在作业运行结束时结束，作业失败时步骤也失败。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; runId &#125;</code>；使用 <code ngNonBindable>wait</code> 时还有 <code ngNonBindable>status</code>。当作业只是排在正在运行的作业之后、且 <code ngNonBindable>wait</code> 关闭时：<code ngNonBindable>&#123; runId: null, queued: true &#125;</code>。</p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>jobs:manage</code>。</p>
 <docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
@@ -544,7 +544,7 @@
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-messaging-send"><code ngNonBindable>messaging.send</code></a></td><td><code ngNonBindable>messaging.send</code></td><td>通过 messaging 插件发送电子邮件、短信、推送或聊天消息（进入队列；投递日志会显示结果）。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-messaging-send"><code ngNonBindable>messaging.send</code></a></td><td><code ngNonBindable>messaging.send</code></td><td>通过 messaging 插件发送电子邮件、短信、推送或聊天消息（进入队列；投递日志会显示结果）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-messaging-send"><code ngNonBindable>messaging.send</code></h3>
@@ -563,7 +563,7 @@
         <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>模板的取值。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; messageId: string &#125;</code></p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>messaging:send</code>。</p>
 <docs-flow-example file="order-fulfilment.flow.yaml" step="tell_customer"></docs-flow-example>
@@ -574,7 +574,7 @@
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-reports-generate"><code ngNonBindable>reports.generate</code></a></td><td><code ngNonBindable>reports.generate</code></td><td>用这些参数运行一个报表。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>reports:run</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-reports-generate"><code ngNonBindable>reports.generate</code></a></td><td><code ngNonBindable>reports.generate</code></td><td>用这些参数运行一个报表。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>reports:run</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-reports-generate"><code ngNonBindable>reports.generate</code></h3>
@@ -591,22 +591,22 @@
         <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>true</code></td><td></td><td>运行总是在步骤内完成。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>runId</code>、<code ngNonBindable>status</code>，指定格式时还有 <code ngNonBindable>fileId</code> 和 <code ngNonBindable>url</code>（24 小时内有效的下载链接）。</p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>reports:run</code>。</p>
 <p>没有标准示例流程使用这个步骤。它的设置见上表。</p>
 <h2 id="group-tasks">任务（插件 <code ngNonBindable>tasks</code>）</h2>
-<p>当服务器上同时装有这两个插件时，由 tasks 插件添加。它们以流程的身份操作，因此流程需要 <code ngNonBindable>tasks:use</code>，并且是它所操作的每个项目的成员。它们的设置、输出、端口和错误见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="steps">Flows 与任务</a>。</p>
+<p>当服务器上同时装有这两个插件时，由 tasks 插件添加。它们以流程的身份操作，因此流程需要 <code ngNonBindable>tasks:use</code>，并且是它所操作的每个项目的成员。它们的设置、输出、端口和错误见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="steps">流程与任务</a>。</p>
 <table>
     <thead>
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>tasks.create</code></td><td><code ngNonBindable>tasks.create</code></td><td>在项目中创建一个任务（即使步骤重试，也只创建一次）。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
-        <tr><td><code ngNonBindable>tasks.update</code></td><td><code ngNonBindable>tasks.update</code></td><td>修改任务的字段、人员或标签。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
-        <tr><td><code ngNonBindable>tasks.move</code></td><td><code ngNonBindable>tasks.move</code></td><td>把任务移到其项目的某个状态。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
-        <tr><td><code ngNonBindable>tasks.comment</code></td><td><code ngNonBindable>tasks.comment</code></td><td>给任务添加一条评论。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
-        <tr><td><code ngNonBindable>tasks.wait</code></td><td><code ngNonBindable>tasks.wait</code></td><td>不轮询，等待任务到达某个状态或类别。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>deleted</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.create</code></td><td><code ngNonBindable>tasks.create</code></td><td>在项目中创建一个任务（即使步骤重试，也只创建一次）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.update</code></td><td><code ngNonBindable>tasks.update</code></td><td>修改任务的字段、人员或标签。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.move</code></td><td><code ngNonBindable>tasks.move</code></td><td>把任务移到其项目的某个状态。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.comment</code></td><td><code ngNonBindable>tasks.comment</code></td><td>给任务添加一条评论。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
+        <tr><td><code ngNonBindable>tasks.wait</code></td><td><code ngNonBindable>tasks.wait</code></td><td>不轮询，等待任务到达某个状态或类别。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>timeout</code>、<code ngNonBindable>deleted</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
     </tbody>
 </table>
 <h2 id="group-users">用户（插件 <code ngNonBindable>users</code>）</h2>
@@ -616,7 +616,7 @@
         <tr><th>步骤</th><th>YAML <code ngNonBindable>type</code></th><th>作用</th><th>端口</th><th>流程必须授予</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-users-notify"><code ngNonBindable>users.notify</code></a></td><td><code ngNonBindable>users.notify</code></td><td>向指定的用户、指定用户组的成员以及某项权限的持有者发送通知（在步骤运行时解析）。</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>users:read</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-users-notify"><code ngNonBindable>users.notify</code></a></td><td><code ngNonBindable>users.notify</code></td><td>向指定的用户、指定用户组的成员以及某项权限的持有者发送通知（在步骤运行时解析）。</td><td><code ngNonBindable>out</code>、<code ngNonBindable>error</code></td><td><code ngNonBindable>users:read</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-users-notify"><code ngNonBindable>users.notify</code></h3>
@@ -633,7 +633,7 @@
         <tr><td><code ngNonBindable>link</code></td><td>string</td><td></td><td></td><td>Console 路径或 http(s) 地址。</td></tr>
     </tbody>
 </table>
-<p><strong>端口：</strong><code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
+<p><strong>端口：</strong><code ngNonBindable>out</code>、<code ngNonBindable>error</code></p>
 <p><strong>输出：</strong><code ngNonBindable>&#123; count: integer &#125;</code></p>
 <p><strong>流程必须授予：</strong><code ngNonBindable>users:read</code>。</p>
 <p>没有标准示例流程使用这个步骤。它的设置见上表。</p>

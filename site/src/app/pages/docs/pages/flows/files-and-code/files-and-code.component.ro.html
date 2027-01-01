@@ -1,17 +1,17 @@
-<!-- source: f74d1cc553e616cd -->
-<h1>Flow-uri din fișiere și cod</h1>
-<p>Un flow nu trebuie construit neapărat în Consolă. Poate sta într-un <strong>fișier</strong>, într-un <strong>folder</strong>, într-un <strong>pachet</strong> sau în <strong>codul</strong> tău, lângă aplicația care are nevoie de el: revizuit într-un pull request, versionat odată cu aplicația și la fel pe fiecare server. Locul de unde vin flow-urile este o <strong>sursă de definiții</strong>. O sursă dă pluginului o mulțime de flow-uri, iar pluginul ține flow-urile serverului egale cu ea.</p>
-<p>Un flow deținut de o sursă are <code ngNonBindable>origin: code</code>. Sursa îl deține, așa că Consola îl arată <strong>doar pentru citire</strong>: editarea, publicarea, ștergerea sau importul peste el primesc 409 <code ngNonBindable>code_flow</code>. <em>Duplică</em> face o copie editabilă cu un nume nou. Rularea, activarea și dezactivarea funcționează (vezi mai jos).</p>
-<p>Formatul unui fișier este YAML-ul din <a routerLink="/docs/flows/yaml">flow-uri în YAML</a>, așa că un flow construit în Consolă poate fi exportat și pus într-o sursă.</p>
+<!-- source: 37822c5d34ca2693 -->
+<h1>Fluxuri din fișiere și cod</h1>
+<p>Un flux nu trebuie construit neapărat în Consolă. Poate sta într-un <strong>fișier</strong>, într-un <strong>folder</strong>, într-un <strong>pachet</strong> sau în <strong>codul</strong> tău, lângă aplicația care are nevoie de el: revizuit într-un pull request, versionat odată cu aplicația și la fel pe fiecare server. Locul de unde vin fluxurile este o <strong>sursă de definiții</strong>. O sursă dă pluginului o mulțime de fluxuri, iar pluginul ține fluxurile serverului egale cu ea.</p>
+<p>Un flux deținut de o sursă are <code ngNonBindable>origin: code</code>. Sursa îl deține, așa că Consola îl arată <strong>doar pentru citire</strong>: editarea, publicarea, ștergerea sau importul peste el primesc 409 <code ngNonBindable>code_flow</code>. <em>Duplică</em> face o copie editabilă cu un nume nou. Rularea, activarea și dezactivarea funcționează (vezi mai jos).</p>
+<p>Formatul unui fișier este YAML-ul din <a routerLink="/docs/flows/yaml">fluxuri în YAML</a>, așa că un flux construit în Consolă poate fi exportat și pus într-o sursă.</p>
 <h2 id="sources">Sursele</h2>
 <table>
     <thead>
-        <tr><th>Sursă</th><th>Id (implicit)</th><th>Unde sunt flow-urile</th><th>Reîncărcare</th></tr>
+        <tr><th>Sursă</th><th>Id (implicit)</th><th>Unde sunt fluxurile</th><th>Reîncărcare</th></tr>
     </thead>
     <tbody>
-        <tr><td>cod</td><td><code ngNonBindable>code</code></td><td>Flow-uri adăugate în cod cu <code ngNonBindable>addFlow</code></td><td>Nu poate fi reîncărcată (face parte din program)</td></tr>
+        <tr><td>cod</td><td><code ngNonBindable>code</code></td><td>Fluxuri adăugate în cod cu <code ngNonBindable>addFlow</code></td><td>Nu poate fi reîncărcată (face parte din program)</td></tr>
         <tr><td>fișiere</td><td><code ngNonBindable>files</code></td><td>Căi sau modele glob (<code ngNonBindable>*</code>, <code ngNonBindable>**</code>, <code ngNonBindable>?</code>)</td><td>Urmărirea fișierelor, la 500 ms după ultima modificare</td></tr>
-        <tr><td>director</td><td><code ngNonBindable>directory</code></td><td>Fiecare fișier de flow dintr-un folder și din subfolderele lui, cu <code ngNonBindable>recursive</code></td><td>Urmărirea fișierelor</td></tr>
+        <tr><td>director</td><td><code ngNonBindable>directory</code></td><td>Fiecare fișier de flux dintr-un folder și din subfolderele lui, cu <code ngNonBindable>recursive</code></td><td>Urmărirea fișierelor</td></tr>
         <tr><td>pachet</td><td><code ngNonBindable>embedded.&lt;package&gt;</code></td><td>Folderul <code ngNonBindable>flows</code> al unui pachet instalat sau al unui director</td><td>Doar la încărcare</td></tr>
         <tr><td>setări</td><td><code ngNonBindable>settings.files</code>, <code ngNonBindable>settings.directory</code></td><td>Setările pluginului <code ngNonBindable>definitionFiles</code> și <code ngNonBindable>definitionDirectory</code></td><td>Urmărirea fișierelor; se reconstruiește când o setare se schimbă</td></tr>
         <tr><td>a ta</td><td>id-ul pe care îl dai</td><td>Orice: o bază de date, un URL, un depozit</td><td>Propriul tău semnal <code ngNonBindable>watch</code></td></tr>
@@ -21,40 +21,40 @@
 <h2 id="what-a-file-holds">Ce conține un fișier</h2>
 <ul>
     <li><strong>Numele fișierelor</strong> sunt <code ngNonBindable>*.flow.yaml</code>, <code ngNonBindable>*.flow.yml</code> și <code ngNonBindable>*.flow.json</code> (cu litere mari sau mici). Celelalte fișiere sunt ignorate. Textul este UTF-8; un marcaj de ordine a octeților este în regulă.</li>
-    <li><strong>Un flow sau mai multe.</strong> Un fișier conține un flow sau mai multe, separate printr-o linie cu <code ngNonBindable>---</code> (JSON: un flow pe fișier). Un fișier care nu se citește sau un flow cu o eroare face ca întreaga sursă să nu se încarce (vezi „Când ceva nu merge”).</li>
-    <li><strong>Numele</strong> fiecărui flow este cheia lui <code ngNonBindable>name</code>. Nu trebuie să coincidă cu numele fișierului.</li>
+    <li><strong>Un flux sau mai multe.</strong> Un fișier conține un flux sau mai multe, separate printr-o linie cu <code ngNonBindable>---</code> (JSON: un flux pe fișier). Un fișier care nu se citește sau un flux cu o eroare face ca întreaga sursă să nu se încarce (vezi „Când ceva nu merge”).</li>
+    <li><strong>Numele</strong> fiecărui flux este cheia lui <code ngNonBindable>name</code>. Nu trebuie să coincidă cu numele fișierului.</li>
     <li><strong>Căi.</strong> În setările pluginului, căile relative sunt relative la <strong>directorul de date al serverului</strong>. Pentru sursele adăugate în cod, sunt relative la <code ngNonBindable>baseDir</code>, care este directorul de lucru când nu îl setezi (Node și Python) sau rădăcina de conținut (.NET). O cale fără wildcard trebuie să existe, altfel încărcarea eșuează (<em>file not found</em>); un model care nu potrivește nimic este în regulă. <code ngNonBindable>**</code> citește subfolderele; un folder nu se citește recursiv dacă nu ceri.</li>
 </ul>
 <h2 id="modes">Modul: code sau seed</h2>
-<p><strong>Modul</strong> unei surse spune cine deține flow-urile ei după aceea.</p>
+<p><strong>Modul</strong> unei surse spune cine deține fluxurile ei după aceea.</p>
 <table>
     <thead>
         <tr><th></th><th><code ngNonBindable>code</code> (implicit)</th><th><code ngNonBindable>seed</code></th></tr>
     </thead>
     <tbody>
         <tr><td>Ideea</td><td>Fișierul este adevărul.</td><td>Fișierul este un punct de pornire.</td></tr>
-        <tr><td>Un flow nou</td><td>Creat, <strong>publicat și activat</strong> (activat, afară de cazul în care documentul spune <code ngNonBindable>enabled: false</code>).</td><td>Importat o singură dată ca un flow obișnuit, editabil în Consolă: o <strong>ciornă</strong>, publicată și activată doar dacă documentul spune <code ngNonBindable>enabled: true</code>.</td></tr>
-        <tr><td>Modificări ulterioare ale fișierului</td><td>Un flow modificat (titlu, descriere, definiție sau <code ngNonBindable>enabled</code>) este publicat ca o <strong>versiune nouă</strong>, cu nota <code ngNonBindable>from &lt;file&gt;</code>. Unul nemodificat nu face nimic. O rulare în curs păstrează versiunea cu care a pornit.</td><td>Ignorate.</td></tr>
-        <tr><td>Un flow pe care fișierul nu îl mai are</td><td>Dezactivat și marcat <strong>lipsă</strong>. Versiunile și rulările lui rămân, iar el revine când revine fișierul.</td><td>Nimic: este flow-ul tău acum. Un flow însămânțat pe care l-ai șters <em>nu</em> se mai creează din nou (numele se rețin).</td></tr>
-        <tr><td>În Consolă</td><td>Doar pentru citire, cu o insignă de origine.</td><td>Un flow obișnuit.</td></tr>
-        <tr><td>Folosește-l pentru</td><td>Flow-uri care fac parte din aplicație și trebuie să fie la fel pe fiecare server.</td><td>Flow-uri de pornire pe care fiecare server le poate schimba apoi.</td></tr>
+        <tr><td>Un flux nou</td><td>Creat, <strong>publicat și activat</strong> (activat, afară de cazul în care documentul spune <code ngNonBindable>enabled: false</code>).</td><td>Importat o singură dată ca un flux obișnuit, editabil în Consolă: o <strong>ciornă</strong>, publicată și activată doar dacă documentul spune <code ngNonBindable>enabled: true</code>.</td></tr>
+        <tr><td>Modificări ulterioare ale fișierului</td><td>Un flux modificat (titlu, descriere, definiție sau <code ngNonBindable>enabled</code>) este publicat ca o <strong>versiune nouă</strong>, cu nota <code ngNonBindable>from &lt;file&gt;</code>. Unul nemodificat nu face nimic. O rulare în curs păstrează versiunea cu care a pornit.</td><td>Ignorate.</td></tr>
+        <tr><td>Un flux pe care fișierul nu îl mai are</td><td>Dezactivat și marcat <strong>lipsă</strong>. Versiunile și rulările lui rămân, iar el revine când revine fișierul.</td><td>Nimic: este fluxul tău acum. Un flux însămânțat pe care l-ai șters <em>nu</em> se mai creează din nou (numele se rețin).</td></tr>
+        <tr><td>În Consolă</td><td>Doar pentru citire, cu o insignă de origine.</td><td>Un flux obișnuit.</td></tr>
+        <tr><td>Folosește-l pentru</td><td>Fluxuri care fac parte din aplicație și trebuie să fie la fel pe fiecare server.</td><td>Fluxuri de pornire pe care fiecare server le poate schimba apoi.</td></tr>
     </tbody>
 </table>
-<p>Numele însămânțate dintr-o sursă se rețin pentru fiecare sursă în <code ngNonBindable>seeded.json</code>, în directorul de stare al pluginului, când flow-urile sunt ținute într-o bază de date, și pe durata procesului, cu stocul în memorie.</p>
-<p><strong>Cheia <code ngNonBindable>enabled</code> în modul <code ngNonBindable>code</code>.</strong> Un document <em>cu</em> cheia <code ngNonBindable>enabled</code> hotărăște starea: Consola nu poate activa sau dezactiva acel flow (409 <code ngNonBindable>code_flow</code>). Un document <em>fără</em> ea lasă starea în seama Consolei: este activat când se creează prima dată, iar o persoană îl poate dezactiva apoi; iar un flow care revine după ce fișierul lui a lipsit este activat.</p>
+<p>Numele însămânțate dintr-o sursă se rețin pentru fiecare sursă în <code ngNonBindable>seeded.json</code>, în directorul de stare al pluginului, când fluxurile sunt ținute într-o bază de date, și pe durata procesului, cu depozitul în memorie.</p>
+<p><strong>Cheia <code ngNonBindable>enabled</code> în modul <code ngNonBindable>code</code>.</strong> Un document <em>cu</em> cheia <code ngNonBindable>enabled</code> hotărăște starea: Consola nu poate activa sau dezactiva acel flux (409 <code ngNonBindable>code_flow</code>). Un document <em>fără</em> ea lasă starea în seama Consolei: este activat când se creează prima dată, iar o persoană îl poate dezactiva apoi; iar un flux care revine după ce fișierul lui a lipsit este activat.</p>
 <p>Modul surselor din setări este setarea <code ngNonBindable>definitionMode</code>. Fișierele pe care le adaugi în cod primesc <code ngNonBindable>mode</code> în opțiunile lor.</p>
 <h2 id="when-something-changes">Când un fișier se schimbă, dispare sau intră în conflict</h2>
 <ul>
     <li><strong>Modificare.</strong> Fișierele și folderele sunt urmărite; o modificare este preluată la 500 ms după ultima scriere, așa că salvarea unui fișier de mai multe ori la rând încarcă o singură dată. Hash-ul care hotărăște „s-a schimbat” acoperă definiția, titlul, descrierea și <code ngNonBindable>enabled</code>; o modificare a unui comentariu sau a ordinii cheilor nu este o schimbare.</li>
-    <li><strong>Ștergere.</strong> Un flow care dispare dintr-o sursă <code ngNonBindable>code</code> este dezactivat și marcat lipsă (Consola îi listează starea ca <em>Lipsă</em>). O sursă care nu mai este deloc configurată face același lucru flow-urilor ei la următoarea pornire.</li>
-    <li><strong>Conflict.</strong> Numele unui flow trebuie să fie unic. Două surse code care definesc același nume, sau o sursă code și un flow făcut în Consolă, cu același nume, sunt o eroare de sursă, spusă în cuvinte (<em>the name "x" is also defined by source one (one/a.flow.yaml)</em>, <em>... by code</em>, <em>... is also used by a flow of the Console</em>). În modul <code ngNonBindable>seed</code>, un nume care există deja este pur și simplu sărit.</li>
+    <li><strong>Ștergere.</strong> Un flux care dispare dintr-o sursă <code ngNonBindable>code</code> este dezactivat și marcat lipsă (Consola îi listează starea ca <em>Lipsă</em>). O sursă care nu mai este deloc configurată face același lucru fluxurilor ei la următoarea pornire.</li>
+    <li><strong>Conflict.</strong> Numele unui flux trebuie să fie unic. Două surse code care definesc același nume, sau o sursă code și un flux făcut în Consolă, cu același nume, sunt o eroare de sursă, spusă în cuvinte (<em>the name "x" is also defined by source one (one/a.flux.yaml)</em>, <em>... by code</em>, <em>... is also used by a flux of the Console</em>). În modul <code ngNonBindable>seed</code>, un nume care există deja este pur și simplu sărit.</li>
 </ul>
 <h2 id="errors">Când ceva nu merge</h2>
 <p><strong>Un fișier greșit nu oprește niciodată pluginul.</strong> Un fișier care nu poate fi citit, nu se validează sau repetă un nume este vina acelui fișier. Celelalte fișiere ale sursei se încarcă, fișierul cu probleme <strong>păstrează ce a definit la ultima încărcare bună</strong>, iar worker-ul și declanșatoarele pornesc. Asta se întâmplă la pornire, la o reîncărcare și când un fișier se schimbă.</p>
 <ul>
-    <li><strong>Greșeala este raportată</strong> în mai multe locuri: <code ngNonBindable>error</code> al sursei (cu numărul celorlalte elemente cu probleme) și <code ngNonBindable>faults</code> ale ei în <code ngNonBindable>GET /flows/sources</code>, un element de atenție (felul <code ngNonBindable>flows.source</code>) în Prezentarea generală a Consolei, o notificare cu cheia <code ngNonBindable>flows:source:&lt;id&gt;</code> pentru cei cu <code ngNonBindable>flows:admin</code> (rezolvată de următoarea încărcare bună) și evenimentul <code ngNonBindable>flow:source-error</code>. Mesajul numește fișierul și poziția: <code ngNonBindable>Flows: source &lt;id&gt;: &lt;file&gt;: line &lt;n&gt;, column &lt;m&gt;: &lt;message&gt;</code>, cu eroarea din <a routerLink="/docs/flows/yaml">flow-uri în YAML</a>.</li>
+    <li><strong>Greșeala este raportată</strong> în mai multe locuri: <code ngNonBindable>error</code> al sursei (cu numărul celorlalte elemente cu probleme) și <code ngNonBindable>faults</code> ale ei în <code ngNonBindable>GET /flows/sources</code>, un element de atenție (tipul <code ngNonBindable>flows.source</code>) în Prezentarea generală a Consolei, o notificare cu cheia <code ngNonBindable>flows:source:&lt;id&gt;</code> pentru cei cu <code ngNonBindable>flows:admin</code> (rezolvată de următoarea încărcare bună) și evenimentul <code ngNonBindable>flow:source-error</code>. Mesajul numește fișierul și poziția: <code ngNonBindable>Flows: source &lt;id&gt;: &lt;file&gt;: line &lt;n&gt;, column &lt;m&gt;: &lt;message&gt;</code>, cu eroarea din <a routerLink="/docs/flows/yaml">fluxuri în YAML</a>.</li>
     <li><strong><code ngNonBindable>failOnError</code></strong> este pentru o sursă care nu poate fi încărcată <em>deloc</em>: un fișier numit care nu există sau un director care nu poate fi citit. La pornire, o asemenea sursă oprește serverul (<code ngNonBindable>ready</code> al pluginului este respins), afară de cazul în care are <code ngNonBindable>failOnError: false</code>. Sursele făcute din setările pluginului îl au mereu, așa că o cale greșită nu împiedică niciodată pornirea unei instalări din magazin.</li>
-    <li><strong>Un nume folosit de două ori</strong> (două surse code sau o sursă code și un flow din Consolă) este vina fișierului venit al doilea. Câștigă prima sursă adăugată.</li>
+    <li><strong>Un nume folosit de două ori</strong> (două surse code sau o sursă code și un flux din Consolă) este vina fișierului venit al doilea. Câștigă prima sursă adăugată.</li>
 </ul>
 <p>Ca să reîncarci acum și să vezi rezultatul:</p>
 <table>
@@ -62,14 +62,14 @@
         <tr><th>Unde</th><th>Cum (<code ngNonBindable>flows:admin</code>)</th></tr>
     </thead>
     <tbody>
-        <tr><td>Consola</td><td>Butonul <em>Surse</em> din pagina Flow-uri listează fiecare sursă cu felul, modul, numărul de flow-uri, ultima încărcare și starea ei, plus un buton <em>Reîncarcă</em>.</td></tr>
-        <tr><td>API</td><td><code ngNonBindable>GET /flows/sources</code> răspunde cu rânduri <code ngNonBindable>&#123; id, title, kind, mode, flows, lastLoadedAt, error, reloadable &#125;</code>. <code ngNonBindable>POST /flows/sources/&#123;id&#125;/reload</code> răspunde cu rândul; 404 pentru o sursă necunoscută, 409 <code ngNonBindable>not_reloadable</code> pentru <code ngNonBindable>code</code>, 422 <code ngNonBindable>source_error</code> (cu <code ngNonBindable>source</code>) când încărcarea eșuează, caz în care flow-urile de dinainte rămân.</td></tr>
+        <tr><td>Consola</td><td>Butonul <em>Surse</em> din pagina Fluxuri listează fiecare sursă cu tipul, modul, numărul de fluxuri, ultima încărcare și starea ei, plus un buton <em>Reîncarcă</em>.</td></tr>
+        <tr><td>API</td><td><code ngNonBindable>GET /flows/sources</code> răspunde cu rânduri <code ngNonBindable>&#123; id, title, kind, mode, flows, lastLoadedAt, error, reloadable &#125;</code>. <code ngNonBindable>POST /flows/sources/&#123;id&#125;/reload</code> răspunde cu rândul; 404 pentru o sursă necunoscută, 409 <code ngNonBindable>not_reloadable</code> pentru <code ngNonBindable>code</code>, 422 <code ngNonBindable>source_error</code> (cu <code ngNonBindable>source</code>) când încărcarea eșuează, caz în care fluxurile de dinainte rămân.</td></tr>
         <tr><td>Terminal</td><td><code ngNonBindable>flows sources</code> și <code ngNonBindable>flows sources reload &lt;id&gt;</code></td></tr>
         <tr><td>MCP</td><td><code ngNonBindable>flows_sources</code></td></tr>
     </tbody>
 </table>
-<h2 id="flows-from-code">Flow-uri din cod</h2>
-<p>O aplicație gazdă adaugă flow-uri, fișiere și surse pe constructor. Un flow este text YAML sau un obiect de aceeași formă ca documentul (<code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>trigger</code>, <code ngNonBindable>steps</code>, ...):</p>
+<h2 id="flows-from-code">Fluxuri din cod</h2>
+<p>O aplicație gazdă adaugă fluxuri, fișiere și surse pe constructor. Un flux este text YAML sau un obiect de aceeași formă ca documentul (<code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>trigger</code>, <code ngNonBindable>steps</code>, ...):</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
     <pre ngNonBindable><code>import &#123; QdFlowsBuilder &#125; from '&#64;qodalis/server-plugin-flows';
@@ -96,16 +96,15 @@ new QdFlowsBuilder()
     &#125;);</code></pre>
 </div>
 <ul>
-    <li><code ngNonBindable>addFlow</code> (sursa <code ngNonBindable>code</code>): flow-ul se citește când pornește pluginul. O greșeală în el face ca pornirea să eșueze.</li>
+    <li><code ngNonBindable>addFlow</code> (sursa <code ngNonBindable>code</code>): fluxul se citește când pornește pluginul. O greșeală în el face ca pornirea să eșueze.</li>
     <li><code ngNonBindable>addFlowFiles(patterns, options)</code>, <code ngNonBindable>addFlowDirectory(dir, options)</code> și <code ngNonBindable>addPackageFlows(packageOrDir, options)</code> primesc <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>mode</code> (<code ngNonBindable>code</code> sau <code ngNonBindable>seed</code>), <code ngNonBindable>failOnError</code> și <code ngNonBindable>baseDir</code>; sursa de folder primește și <code ngNonBindable>recursive</code>, iar cea de pachet <code ngNonBindable>folder</code> (implicit <code ngNonBindable>flows</code>). Un pachet se caută pornind de la directorul de lucru; o cale de director folosește subfolderul <code ngNonBindable>flows</code> când acesta există.</li>
     <li><code ngNonBindable>addDefinitionSource(source)</code>: <code ngNonBindable>load()</code> întoarce elemente <code ngNonBindable>&#123; text, detail &#125;</code> (text YAML sau JSON) ori <code ngNonBindable>&#123; definition, detail &#125;</code> (un obiect); <code ngNonBindable>detail</code> spune de unde vine elementul și apare în Consolă și în mesajele de eroare. <code ngNonBindable>watch(onChange)</code> întoarce o funcție care oprește urmărirea.</li>
-    <li><strong>Un alt plugin</strong> își împarte o sursă ca serviciul de plugin <code ngNonBindable>flows.definitionSources:&lt;plugin id&gt;</code> (o sursă, o listă sau o funcție care întoarce una dintre ele). Flows o preia la pornire și din nou când pluginurile se schimbă, și o elimină, marcându-i flow-urile ca lipsă, când pluginul dispare.</li>
+    <li><strong>Un alt plugin</strong> își împarte o sursă ca serviciul de plugin <code ngNonBindable>flows.definitionSources:&lt;plugin id&gt;</code> (o sursă, o listă sau o funcție care întoarce una dintre ele). Flows o preia la pornire și din nou când pluginurile se schimbă, și o elimină, marcându-i fluxurile ca lipsă, când pluginul dispare.</li>
     <li><strong>Ca intrare de plugin</strong> (pachetul instalat din magazinul de pluginuri), aceleași lucruri sunt opțiuni: <code ngNonBindable>builder.addPlugin(flowsEntry, &#123; flows: [helloFromCode], definitionSources: [mySource] &#125;)</code>.</li>
     <li>Așteaptă <code ngNonBindable>ready</code> din rezultat dacă gazda ta trebuie să știe că fiecare sursă s-a încărcat (și că niciuna cu <code ngNonBindable>failOnError</code> nu a eșuat).</li>
 </ul>
-<p>Același flow poate fi în schimb un fișier: acesta este întregul exemplu pe care serverele demo îl citesc dintr-un folder.</p>
+<p>Același flux poate fi în schimb un fișier: acesta este întregul exemplu pe care serverele demo îl citesc dintr-un folder.</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
-<p class="docs-pending"><em>Python și .NET: în curs de portare din referința Node; fragmentele sunt scrise după specificație și încă nu au fost verificate.</em></p>
 <div class="code-block">
     <span class="code-label">python Python</span>
     <pre ngNonBindable><code>builder.add_flow(hello_from_code)                  # a dict or YAML text
@@ -120,15 +119,15 @@ cli.AddFlows(f =&gt; f.AddEmbeddedFlows(typeof(Program).Assembly));</code></pre>
 <p>Pe toate cele trei servere, setările pluginului <code ngNonBindable>definitionFiles</code>, <code ngNonBindable>definitionDirectory</code> și <code ngNonBindable>definitionMode</code> fac același lucru fără niciun cod, iar pagina Pluginuri a Consolei le editează.</p>
 <h2 id="in-the-console">În Consolă</h2>
 <ul>
-    <li>Lista are o coloană <strong>Origine</strong>. Un flow dintr-o sursă arată o insignă <em>Din &lt;titlul sursei&gt;</em> (de exemplu <em>Din cod</em> pentru <code ngNonBindable>addFlow</code>, <em>From definition files</em> pentru setare); ține cursorul deasupra ca să vezi fișierul. Un flow făcut în Consolă arată <em>Consolă</em>.</li>
-    <li>Coloana de stare arată <em>Lipsă</em> pentru un flow pe care sursa lui nu îl mai are. Lista din API primește <code ngNonBindable>origin=ui</code>, <code ngNonBindable>origin=code</code> sau un id de sursă pentru a filtra după locul de unde vin flow-urile.</li>
-    <li>Un flow dintr-o sursă se deschide doar pentru citire, în vederea vizuală și în cea de cod, cu <em>Din &lt;titlul sursei&gt;: &lt;fișier&gt;</em> și un buton <em>Duplică</em>.</li>
+    <li>Lista are o coloană <strong>Origine</strong>. Un flux dintr-o sursă arată o insignă <em>Din &lt;titlul sursei&gt;</em> (de exemplu <em>Din cod</em> pentru <code ngNonBindable>addFlow</code>, <em>From definition files</em> pentru setare); ține cursorul deasupra ca să vezi fișierul. Un flux făcut în Consolă arată <em>Consolă</em>.</li>
+    <li>Coloana de stare arată <em>Lipsă</em> pentru un flux pe care sursa lui nu îl mai are. Lista din API primește <code ngNonBindable>origin=ui</code>, <code ngNonBindable>origin=code</code> sau un id de sursă pentru a filtra după locul de unde vin fluxurile.</li>
+    <li>Un flux dintr-o sursă se deschide doar pentru citire, în vederea vizuală și în cea de cod, cu <em>Din &lt;titlul sursei&gt;: &lt;fișier&gt;</em> și un buton <em>Duplică</em>.</li>
     <li>Panoul <em>Surse</em> și elementele de atenție din Prezentarea generală arată erorile de încărcare (vezi mai sus).</li>
-    <li>Importul de YAML peste un flow dintr-o sursă este refuzat (<em>Vine dintr-o sursă: nu poate fi înlocuit</em>).</li>
+    <li>Importul de YAML peste un flux dintr-o sursă este refuzat (<em>Vine dintr-o sursă: nu poate fi înlocuit</em>).</li>
 </ul>
 <h2 id="where-to-go-next">Mai departe</h2>
 <ul>
-    <li><a routerLink="/docs/flows/yaml">Flow-uri în YAML</a>: formatul fișierelor și erorile lui.</li>
-    <li><a routerLink="/docs/flows/definitions">Definiții de flow</a>: versiuni, permisiuni și limite.</li>
-    <li><a routerLink="/docs/flows/your-own-steps">Pașii tăi proprii</a> și <a routerLink="/docs/flows/custom-actions">acțiunile proprii</a>: adaugă ce pot apela flow-urile din fișierele tale.</li>
+    <li><a routerLink="/docs/flows/yaml">Fluxuri în YAML</a>: formatul fișierelor și erorile lui.</li>
+    <li><a routerLink="/docs/flows/definitions">Definiții de flux</a>: versiuni, permisiuni și limite.</li>
+    <li><a routerLink="/docs/flows/your-own-steps">Pașii tăi proprii</a> și <a routerLink="/docs/flows/custom-actions">acțiunile proprii</a>: adaugă ce pot apela fluxurile din fișierele tale.</li>
 </ul>

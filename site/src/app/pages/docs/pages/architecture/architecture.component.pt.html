@@ -4,8 +4,8 @@
 
 <h2 id="parts">As partes</h2>
 <p>
-    O Qodalis Console é um app React de página única. Você não o executa sozinho: o <strong>plugin admin</strong> de um servidor Qodalis (Node.js, .NET ou Python, com a mesma API nos três) serve seus arquivos estáticos em
-    <code>/qd/admin</code> e a API com a qual ele se comunica em <code>/api/v1/qd</code>. A Console é servida da própria origem do servidor, então não precisa de configuração de CORS. Ela acompanha os eventos e os logs do servidor por WebSockets (o socket de eventos, o de logs e, para a página Terminal, o de shell).
+    A Qodalis Console é um app React de página única. Você não a executa sozinho: o <strong>plugin admin</strong> de um servidor Qodalis (Node.js, .NET ou Python, com a mesma API nos três) serve seus arquivos estáticos em
+    <code>/qd/admin</code> e a API com a qual ela se comunica em <code>/api/v1/qd</code>. A Console é servida da própria origem do servidor, então não precisa de configuração de CORS. Ela acompanha os eventos e os logs do servidor por WebSockets (o socket de eventos, o de logs e, para a página Terminal, o de shell).
 </p>
 <p>
     A Console tem algumas páginas próprias (Visão geral, Comandos, Plugins, Terminal, Eventos, Logs, Notificações e Sistema). Todas as outras pertencem a um <strong>plugin do servidor</strong>: o plugin fornece as rotas da API e um <em>módulo</em> criado com o kit da Console fornece a página. Os arquivos do módulo ficam embutidos no pacote do plugin e são servidos em
@@ -24,7 +24,7 @@
             <text x="590.0" y="147.5" text-anchor="middle"></text>
             <text x="456" y="22" text-anchor="start" class="dg-muted"><tspan x="456" dy="0" class="dg-b">Servidor Qodalis: Node.js, .NET ou Python</tspan></text>
             <rect x="16" y="34" width="268" height="96" rx="6" class="dg-box dg-key"/>
-            <text x="150.0" y="69.75" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Páginas da Console</tspan><tspan x="150.0" dy="16.5" class="dg-s">Visão geral, Jobs, Flows, Relatórios, ...</tspan><tspan x="150.0" dy="16.5" class="dg-s">React, criadas com o kit da Console</tspan></text>
+            <text x="150.0" y="69.75" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Páginas da Console</tspan><tspan x="150.0" dy="16.5" class="dg-s">Visão geral, Jobs, Fluxos, Relatórios, ...</tspan><tspan x="150.0" dy="16.5" class="dg-s">React, criadas com o kit da Console</tspan></text>
             <rect x="16" y="150" width="268" height="106" rx="6" class="dg-box dg-key"/>
             <text x="150.0" y="182.5" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Terminal e painel da CLI</tspan><tspan x="150.0" dy="16.5" class="dg-s">Engine do Qodalis CLI</tspan><tspan x="150.0" dy="16.5" class="dg-s">&#64;qodalis/cli, react-cli, cli-core</tspan><tspan x="150.0" dy="16.5" class="dg-s">conectado como a pessoa</tspan></text>
             <rect x="456" y="34" width="268" height="42" rx="6" class="dg-box "/>
@@ -104,7 +104,7 @@
             <path d="M588,75 L606,75" class="dg-line " marker-end="url(#arch-page-a)"/>
             </svg>
     </div>
-    <figcaption>O mesmo caminho serve as páginas oficiais (jobs, flows, ...) e as que você escreve.</figcaption>
+    <figcaption>O mesmo caminho serve as páginas oficiais (jobs, fluxos, ...) e as que você escreve.</figcaption>
 </figure>
 <p>
     A Console só carrega entradas da própria origem. As extensões rodam como código na página da Console com os direitos da pessoa conectada, então o servidor carrega apenas o que os plugins do host registram. O contrato completo está em

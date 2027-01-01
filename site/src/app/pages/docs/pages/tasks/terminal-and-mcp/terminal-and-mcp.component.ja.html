@@ -76,5 +76,5 @@ todo use local</code></pre>
     <li>人、ラベル、ステータスは<strong>名前で</strong>指定します。日付は <code ngNonBindable>YYYY-MM-DD</code>、ISO の日時（日付の部分が使われます）、<code ngNonBindable>today</code>、<code ngNonBindable>tomorrow</code>、曜日、<code ngNonBindable>+3d</code> で、タスクのタイムゾーンで数えます。スキーマには制限が含まれています（タイトル 300、説明とコメント 50,000、担当者 20、ラベル 10、ページサイズ 1〜100）。</li>
     <li><code ngNonBindable>todo</code> コマンドは、これらと並べて MCP ツールとして提供<strong>されません</strong>。そのため、MCP 経由の削除はありません。</li>
 </ul>
-<p><strong>フローの中では。</strong>実行のステップが実行する <code ngNonBindable>todo ...</code> コマンドや MCP ツールは、そのフローとして動作します。つまり、フローのプロジェクトのメンバーシップが使われ、履歴には <em>フロー: &lt;名前&gt;</em> と表示され、イベントの深さがもう 1 段階増えます。<a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows とタスク</a>を参照してください。</p>
+<p><strong>フローの中では。</strong>実行のステップが実行する <code ngNonBindable>todo ...</code> コマンドや MCP ツールは、そのフローとして動作します。つまり、フローのプロジェクトのメンバーシップが使われ、履歴には <em>フロー: &lt;名前&gt;</em> と表示され、イベントの深さがもう 1 段階増えます。<a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">フローとタスク</a>を参照してください。</p>
 <p>プラグイン開発用のローカルの <a href="https://cli.qodalis.com/docs/ai-plugin-development">MCP サーバー</a>も、サーバーのアドレスとトークンを渡せば、これらを含むサーバーの MCP ツールを中継します。</p>

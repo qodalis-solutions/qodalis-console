@@ -43,13 +43,13 @@
         <tr><td><code ngNonBindable>schema</code></td><td>常に <code ngNonBindable>1</code> です。</td></tr>
         <tr><td><code ngNonBindable>nodes</code></td><td>トリガーとステップです。各ノードには <code ngNonBindable>id</code>、<code ngNonBindable>type</code>、<code ngNonBindable>config</code>（必ず存在し、空なら <code ngNonBindable>&#123;&#125;</code>）があり、必要に応じて表示用の <code ngNonBindable>name</code>、キャンバス上の <code ngNonBindable>position</code>、<code ngNonBindable>lane</code>、<code ngNonBindable>policy</code> を持てます。</td></tr>
         <tr><td><code ngNonBindable>edges</code></td><td>ワイヤーです（必ず存在し、空なら <code ngNonBindable>[]</code>）。<code ngNonBindable>id</code>、<code ngNonBindable>from</code>（ノード id）、<code ngNonBindable>port</code>（そのノードのポート）、<code ngNonBindable>to</code>（ノード id）で表します。</td></tr>
-        <tr><td><code ngNonBindable>variables</code></td><td>オブジェクトです。すべての実行で <code ngNonBindable>vars</code> の初期値になります。</td></tr>
+        <tr><td><code ngNonBindable>variables</code></td><td>オブジェクトです。すべての実行で <code ngNonBindable>vars</code> の既定になります。</td></tr>
         <tr><td><code ngNonBindable>permissions</code></td><td>フローが実行されるときの権限です。</td></tr>
         <tr><td><code ngNonBindable>runners</code></td><td>フローを手動で開始できる人です。</td></tr>
         <tr><td><code ngNonBindable>limits</code></td><td>同時に重なって実行できる数と、待ち行列に入れられる数です。</td></tr>
     </tbody>
 </table>
-<p>サーバーは保存のたびに<strong>正規形</strong>で書き出します。トリガーのノードが先頭、ほかのノードは渡された順です。エッジは、<code ngNonBindable>from</code> ノードの位置、続いてそのポートの順に並べられ、id は <code ngNonBindable>e1</code>、<code ngNonBindable>e2</code> … と振り直されます。デフォルト値は書き出されません（デフォルトと同じポリシーの項目、空の <code ngNonBindable>variables</code>、空の <code ngNonBindable>permissions</code>、デフォルトと同じ制限は省かれます）。ノードの <code ngNonBindable>config</code> の中の値は、書いたとおりに保持されます。正規形の定義を保存しても何も変わりません。オブジェクトのキーの順序は、仕様に含まれません。</p>
+<p>サーバーは保存のたびに<strong>正規形</strong>で書き出します。トリガーのノードが先頭、ほかのノードは渡された順です。エッジは、<code ngNonBindable>from</code> ノードの位置、続いてそのポートの順に並べられ、id は <code ngNonBindable>e1</code>、<code ngNonBindable>e2</code> … と振り直されます。既定値は書き出されません（既定と同じポリシーの項目、空の <code ngNonBindable>variables</code>、空の <code ngNonBindable>permissions</code>、既定と同じ制限は省かれます）。ノードの <code ngNonBindable>config</code> の中の値は、書いたとおりに保持されます。正規形の定義を保存しても何も変わりません。オブジェクトのキーの順序は、仕様に含まれません。</p>
 <h2 id="steps">ステップ</h2>
 <p><strong>ステップ</strong>は、トリガー以外のノードです。<code ngNonBindable>type</code> が何をするかを表し（<code ngNonBindable>control.if</code>、<code ngNonBindable>action.http</code>、<code ngNonBindable>human.task</code>、<code ngNonBindable>messaging.send</code> など）、<code ngNonBindable>config</code> にその種類の設定が入ります。テキストの設定には <code ngNonBindable>&#123;&#123; expressions &#125;&#125;</code> を含められ、サーバーがステップの実行時に値を埋めます。種類の一覧はプラグインが追加していく<strong>レジストリ</strong>で、Console はそのときサーバーが返す内容（<code ngNonBindable>GET /steps</code>）からパレットとフォームを作ります。<a routerLink="/docs/flows/steps">ステップ</a>を参照してください。</p>
 <ul>
@@ -69,11 +69,11 @@
     <li><strong>サイクル</strong>（すでに通ったステップに戻る経路）が許されるのは、待機、タスク、イベント待ち、ループのいずれかを通る場合だけです。待機なしで許されるサイクルはループだけです。それ以外は、検証が <code ngNonBindable>cycle_without_wait</code> を報告します。そのようなフローは空回りしてしまうからです。</li>
 </ul>
 <p>YAML ではワイヤーをリストとして書きません。<code ngNonBindable>next</code>、<code ngNonBindable>then</code>、<code ngNonBindable>else</code>、<code ngNonBindable>cases</code>、<code ngNonBindable>on_error</code> とステップの並び順から決まります。<a routerLink="/docs/flows/yaml">YAMLでの配線</a>を参照してください。</p>
-<h2 id="policy">ポリシー: リトライ、タイムアウト、エラー</h2>
+<h2 id="policy">ポリシー: 再試行、タイムアウト、エラー</h2>
 <p>トリガー以外のすべてのステップは、<code ngNonBindable>policy</code> を持てます。トリガーにポリシーを付けると、<code ngNonBindable>invalid_field</code> の問題になります。</p>
 <table>
     <thead>
-        <tr><th>キー（YAML）</th><th>値</th><th>デフォルト</th></tr>
+        <tr><th>キー（YAML）</th><th>値</th><th>既定</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>retries</code>（<code ngNonBindable>retry.times</code>）</td><td>0〜10 の整数</td><td>0</td></tr>
@@ -84,11 +84,11 @@
     </tbody>
 </table>
 <p><strong>期間</strong>は、数値と単位で表します。単位は <code ngNonBindable>ms</code>、<code ngNonBindable>s</code>、<code ngNonBindable>m</code>、<code ngNonBindable>h</code>、<code ngNonBindable>d</code> です（<code ngNonBindable>90s</code>、<code ngNonBindable>5m</code>、<code ngNonBindable>1.5h</code>）。</p>
-<p>ステップが失敗し、リトライの回数が残っている場合、実行は待機してから、同じ<em>べき等キー</em>でもう一度試します（そのため、サービスを呼び出すステップは同じ処理を二重に行わずに済みます）。待ち時間は、<code ngNonBindable>fixed</code> では遅延 <em>d</em>、<code ngNonBindable>linear</code> では <em>d</em> に試行回数を掛けた値、<code ngNonBindable>exponential</code> では <em>d</em> × 2 の（試行回数 − 1）乗で、1 時間を超えることはありません。設定が間違っているステップ（<code ngNonBindable>config_error</code>）、権限のないステップ（<code ngNonBindable>permission_denied</code>）、プラグインがなくなったステップ（<code ngNonBindable>step_unavailable</code>）は、リトライされません。リトライを使い切ると、<code ngNonBindable>onError</code> が動作を決めます。<code ngNonBindable>fail</code> は実行をそのステップのエラーとともに <code ngNonBindable>failed</code> で終わらせ、<code ngNonBindable>continue</code> は <code ngNonBindable>out</code> から先へ進み、<code ngNonBindable>branch</code> は <code ngNonBindable>error</code> から先へ進みます。エラー分岐では、式 <code ngNonBindable>run.error</code> に、失敗した内容 <code ngNonBindable>&#123; step, code, message &#125;</code> が入ります。</p>
+<p>ステップが失敗し、再試行の回数が残っている場合、実行は待機してから、同じ<em>べき等キー</em>でもう一度試します（そのため、サービスを呼び出すステップは同じ処理を二重に行わずに済みます）。待ち時間は、<code ngNonBindable>fixed</code> では遅延 <em>d</em>、<code ngNonBindable>linear</code> では <em>d</em> に試行回数を掛けた値、<code ngNonBindable>exponential</code> では <em>d</em> × 2 の（試行回数 − 1）乗で、1 時間を超えることはありません。設定が間違っているステップ（<code ngNonBindable>config_error</code>）、権限のないステップ（<code ngNonBindable>permission_denied</code>）、プラグインがなくなったステップ（<code ngNonBindable>step_unavailable</code>）は、再試行されません。再試行を使い切ると、<code ngNonBindable>onError</code> が動作を決めます。<code ngNonBindable>fail</code> は実行をそのステップのエラーとともに <code ngNonBindable>failed</code> で終わらせ、<code ngNonBindable>continue</code> は <code ngNonBindable>out</code> から先へ進み、<code ngNonBindable>branch</code> は <code ngNonBindable>error</code> から先へ進みます。エラー分岐では、式 <code ngNonBindable>run.error</code> に、失敗した内容 <code ngNonBindable>&#123; step, code, message &#125;</code> が入ります。</p>
 <h2 id="variables">変数</h2>
 <p><code ngNonBindable>variables</code> は JSON オブジェクトです。どの実行も、そのコピーを <code ngNonBindable>vars</code> として持って始まります。ステップはそれを変更でき（<code ngNonBindable>set</code> ステップ、ループのカーソル）、後のステップは <code ngNonBindable>&#123;&#123; vars.name &#125;&#125;</code> で読み取ります。変数はその実行の中だけで有効です。<a routerLink="/docs/flows/expressions">式</a>を参照してください。</p>
 <h2 id="permissions">フローが列挙する権限</h2>
-<p>フローは、開始した人として実行されるのではありません。<code ngNonBindable>flow:&lt;name&gt;</code> という自分自身の ID で実行され、その ID が持つのは、定義の <code ngNonBindable>permissions</code> リストにある権限だけです。</p>
+<p>フローは、開始した人として実行されるのではありません。<code ngNonBindable>flow:&lt;name&gt;</code> という実行ユーザー（フロー自身）で実行され、その実行ユーザーが持つのは、定義の <code ngNonBindable>permissions</code> リストにある権限だけです。</p>
 <ul>
     <li>各<strong>ステップの種類</strong>は、必要な権限を宣言しています（HTTP 呼び出しは <code ngNonBindable>http:request</code>、<code ngNonBindable>messaging.send</code> は <code ngNonBindable>messaging:send</code>、<code ngNonBindable>jobs.trigger</code> は <code ngNonBindable>jobs:manage</code> など）。フローはそれらを列挙しなければなりません。権限が足りないステップは <code ngNonBindable>missing_permission</code> の問題になり、不足しているすべての権限が示されます。</li>
     <li><strong>コマンド</strong>ステップもリストと照合されます。<code ngNonBindable>commands:execute</code> に加えて、そのコマンド自身の権限も必要です（コマンドのテキストに <code ngNonBindable>&#123;&#123; &#125;&#125;</code> がなければ検証時に分かり、実行時にもう一度確認されます）。</li>
@@ -102,7 +102,7 @@
 <p><code ngNonBindable>limits</code> は、開始の殺到からサーバーとフローを守ります。たとえば、1 秒に 100 回発火するイベントです。</p>
 <table>
     <thead>
-        <tr><th>キー（YAML）</th><th>値</th><th>デフォルト</th><th>意味</th></tr>
+        <tr><th>キー（YAML）</th><th>値</th><th>既定</th><th>意味</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>maxConcurrentRuns</code>（<code ngNonBindable>max_concurrent_runs</code>）</td><td>1〜100</td><td>10</td><td>このフローの実行を同時にいくつまで動かすか。</td></tr>
@@ -110,7 +110,7 @@
         <tr><td><code ngNonBindable>maxQueued</code>（<code ngNonBindable>max_queued</code>）</td><td>1〜100000</td><td>1000</td><td>そのフローの実行がこの数だけ待っているときの開始は、破棄されます（手動実行には <code ngNonBindable>flow_busy</code> が返ります）。</td></tr>
     </tbody>
 </table>
-<p>破棄された開始はフローごとに数えられ、Console では 1 件の要対応項目として表示されます（たとえば「big-orders は過去 1 時間に 1,240 回の開始を破棄しました」）。ログが 1 件ずつ出るわけではありません。この件数は 1 つのプロセスでは正確ですが、複数のサーバーインスタンスにまたがる場合はベストエフォートです。</p>
+<p>破棄された開始はフローごとに数えられ、Console では 1 件の要対応項目として表示されます（たとえば「big-orders は過去 1 時間に 1,240 回の開始を破棄しました」）。ログが 1 件ずつ出るわけではありません。この件数は 1 つのプロセスでは正確ですが、複数のサーバーコピーにまたがる場合はベストエフォートです。</p>
 <p>サーバーには、すべてのフローに適用される設定もあります。<code ngNonBindable>maxRunSeconds</code>（<em>アクティブ</em>な時間がこれを超えた実行は <code ngNonBindable>timed_out</code> で終わります。待機中の時間は含まれません）、<code ngNonBindable>maxRunDays</code>（待機を含め、これより古い実行は <code ngNonBindable>timed_out</code> で終わります）、<code ngNonBindable>maxRunSteps</code>、<code ngNonBindable>runRetentionDays</code> です。<a routerLink="/docs/flows/runs">実行</a>を参照してください。</p>
 <h2 id="size-limits">サイズの上限</h2>
 <table>

@@ -1,6 +1,6 @@
-<!-- source: 43cfe90e6958fed6 -->
+<!-- source: 14954bdf69a17658 -->
 <h1>报表</h1>
-<p><strong>报表</strong>只需定义一次（数据来自哪里、有哪些参数、如何呈现），之后就可以在 Qodalis Console 中查看、以多种格式下载，并按计划发送。报表可以来自<strong>代码</strong>（宿主应用或其他插件），也可以来自 <strong>Console</strong>（管理员直接构建，无需部署）。Reports 插件只构建一次，在 Node、.NET 和 Python 服务器上的行为完全一致。</p>
+<p><strong>报表</strong>只需定义一次（数据来自哪里、有哪些参数、如何呈现），之后就可以在 Qodalis Console 中查看、以多种格式下载，并按计划发送。报表可以来自<strong>代码</strong>（宿主应用或其他插件），也可以来自 <strong>Console</strong>（管理员直接构建，无需部署）。reports 插件只构建一次，在 Node、.NET 和 Python 服务器上的行为完全一致。</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/reports-list.webp" alt="Console 的“报表”页：带搜索、分类筛选、收藏和来源徽标的列表" loading="lazy" />
     <figcaption>报表列表：来自代码的报表带有“来自代码”徽标</figcaption>
@@ -18,7 +18,7 @@
         <tr><th>位置</th><th>内容</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>一个“报表”页面（属于 <em>Insights</em> 组）：列表、查看器、可视化构建器和 SQL 构建器、计划，以及固定到“概览”的区块。详见 <a routerLink="/docs/reports/console">Console 中的报表</a>。</td></tr>
+        <tr><td>Console</td><td>一个“报表”页面（位于菜单的<em>数据</em>分组）：列表、查看器、可视化构建器和 SQL 构建器、计划，以及固定到“概览”的区块。详见 <a routerLink="/docs/reports/console">Console 中的报表</a>。</td></tr>
         <tr><td>下载</td><td>内置 CSV、JSON、HTML 和 SVG；XLSX 需要 <code ngNonBindable>reports-xlsx</code>；PDF 和 PNG 需要 <code ngNonBindable>reports-pdf</code>。详见<a routerLink="/docs/reports/exports">导出与下载</a>。</td></tr>
         <tr><td>计划</td><td>带时区的 cron，通过你自己的 hook 或消息插件投递，以附件或签名链接的形式发送。详见<a routerLink="/docs/reports/schedules">计划与投递</a>。</td></tr>
         <tr><td>终端</td><td><code ngNonBindable>reports list</code>、<code ngNonBindable>run</code>、<code ngNonBindable>export</code>，以及用向导或命令行参数创作报表的 <code ngNonBindable>reports create</code>。详见<a routerLink="/docs/reports/terminal-and-mcp">终端与 MCP</a>。</td></tr>
@@ -27,7 +27,7 @@
     </tbody>
 </table>
 <h2 id="install">安装</h2>
-<p>Reports 是一个服务器插件，和其他插件一样从 Plugin store 安装。没有它的服务器就没有“报表”页面、没有 <code ngNonBindable>reports</code> 命令，也没有 <code ngNonBindable>/reports</code> 路由。</p>
+<p>Reports 是一个服务器插件，和其他插件一样从 插件商店 安装。没有它的服务器就没有“报表”页面、没有 <code ngNonBindable>reports</code> 命令，也没有 <code ngNonBindable>/reports</code> 路由。</p>
 <table>
     <thead>
         <tr><th>软件包</th><th>Node</th><th>Python</th><th>.NET</th></tr>
@@ -39,7 +39,7 @@
         <tr><td>数据库存储</td><td><code ngNonBindable>database</code> 设置</td><td><code ngNonBindable>qodalis-server-plugin-reports[database]</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Reports.EfCore</code></td></tr>
     </tbody>
 </table>
-<p>在 Plugin store（Console 的“插件”页面，<em>Store</em> 标签）中选择 <code ngNonBindable>reports</code>；如果需要那些格式，再选择 <code ngNonBindable>reports-xlsx</code> 和 <code ngNonBindable>reports-pdf</code>。用代码安装：</p>
+<p>在插件商店（Console 的“插件”页面，<em>商店</em>标签页）中选择 <code ngNonBindable>reports</code>；如果需要那些格式，再选择 <code ngNonBindable>reports-xlsx</code> 和 <code ngNonBindable>reports-pdf</code>。用代码安装：</p>
 <div class="code-block">
     <span class="code-label">bash Node</span>
     <pre ngNonBindable><code>npm install &#64;qodalis/server-plugin-reports &#64;qodalis/server-plugin-reports-xlsx &#64;qodalis/server-plugin-reports-pdf</code></pre>

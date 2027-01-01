@@ -50,10 +50,10 @@ cache.invalidateOn('rates:*', (event) =&gt; ['rates']);</code></pre>
 </div>
 <p>없는 키를 여러 호출자가 동시에 요청해도 팩토리는 <strong>한 번만</strong> 실행되고, 모두 같은 결과를 받습니다. 이것이 싱글 플라이트이며, 뒤에 있는 느린 시스템을 요청 폭주로부터 보호합니다. 세부 사항은 다음과 같습니다.</p>
 <ul>
-    <li>공유 스토어(Redis)를 쓰면 첫 호출자는 스토어에 락도 잡으며, 최대 10초 동안 유지합니다. 락을 기다린 호출자는 자기 팩토리를 실행하기 전에 키를 다시 읽습니다.</li>
+    <li>공유 저장소(Redis)를 쓰면 첫 호출자는 저장소에 락도 잡으며, 최대 10초 동안 유지합니다. 락을 기다린 호출자는 자기 팩토리를 실행하기 전에 키를 다시 읽습니다.</li>
     <li>예외를 던진 팩토리는 <strong>아무것도</strong> 캐시하지 않습니다. 기다리던 모든 호출자가 그 오류를 받습니다.</li>
     <li><code ngNonBindable>factoryTimeout</code>(기본 30초) 안에 끝나지 않은 팩토리는 호출자에게 시간 초과로 실패를 알리고 키를 해제합니다.</li>
-    <li>같은 플라이트의 모든 호출자는 값의 <strong>각자 따로 된 복사본</strong>을 받습니다.</li>
+    <li>같은 플라이트의 모든 호출자는 값의 <strong>각자 따로 된 사본</strong>을 받습니다.</li>
     <li><code ngNonBindable>staleWhileRevalidate</code>를 쓰면, 그 구간 안의 호출자는 이전 값을 즉시 받고 새로 고침은 백그라운드에서 한 번 실행됩니다. 새로 고침이 실패하면 구간이 끝날 때까지 이전 값을 유지하며, 30초 동안은 다시 시도하지 않습니다.</li>
 </ul>
 <h2 id="stale">삭제 후에는 오래된 응답을 저장하지 않습니다</h2>
@@ -94,4 +94,4 @@ await cache.DeleteByTagAsync("rates");                       // also DeleteByPre
 // Delete the "rates" tag whenever a rates event arrives
 cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);</code></pre>
 </div>
-<p>옵션은 <code ngNonBindable>Ttl</code>, <code ngNonBindable>SlidingTtl</code>, <code ngNonBindable>Tags</code>와 stale-while-revalidate 구간입니다. 같은 배포의 다른 복사본들은 모든 언어에서 <a routerLink="/docs/cache/one-mechanism">하나의 메커니즘</a>을 통해 캐시를 받습니다.</p>
+<p>옵션은 <code ngNonBindable>Ttl</code>, <code ngNonBindable>SlidingTtl</code>, <code ngNonBindable>Tags</code>와 stale-while-revalidate 구간입니다. 같은 배포의 다른 사본들은 모든 언어에서 <a routerLink="/docs/cache/one-mechanism">하나의 메커니즘</a>을 통해 캐시를 받습니다.</p>

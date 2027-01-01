@@ -1,4 +1,4 @@
-<!-- source: 3f859e087a4267b8 -->
+<!-- source: 25c17fe4e79fd99a -->
 <h1>터미널과 MCP</h1>
 <p>Flows는 플러그인이 등록하는 <strong>서버 명령</strong> <code ngNonBindable>flows</code>로 사용합니다. 어떤 클라이언트의 웹 터미널(Console의 터미널 페이지, 웹 CLI, 모바일 앱)에서도 동작하며 web-cli 패키지가 필요 없습니다. Console의 빌더로 할 수 있는 일은 모두 명령으로도 할 수 있고, 같은 작업을 MCP로 AI 클라이언트에도 제공합니다.</p>
 <p>두 개의 <code ngNonBindable>delete</code> 명령을 제외한 모든 하위 명령은 <code ngNonBindable>--json</code>을 지원하며, 이때 <a routerLink="/docs/flows/api">API</a>가 주는 응답을 그대로 출력합니다. 목록 명령은 <code ngNonBindable>--skip</code>과 <code ngNonBindable>--take</code>를 받습니다(페이지당 최대 100행). 각 하위 명령은 필요한 권한을 선언합니다(표의 마지막 열). 서비스는 더 세부적인 규칙을 다시 검사하므로, <code ngNonBindable>flows:run</code>만 가진 사람은 플로우를 실행할 수 있어도 편집할 수는 없습니다. 권한은 <a routerLink="/docs/flows/permissions">권한 페이지</a>에서 설명합니다.</p>
@@ -74,10 +74,10 @@ flows runs prune --older 30d --yes</code></pre>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>flows tasks [--all] [--status &lt;s&gt;] [--skip n] [--take n]</code></td><td>내 열린 작업(나에게 배정된 것과 내가 맡은 것). <code ngNonBindable>--status</code>는 <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>expired</code>입니다(쉼표로 구분한 목록도 됩니다). <code ngNonBindable>--all</code>은 모든 플로우의 모든 작업을 나열하며 <code ngNonBindable>flows:admin</code>이 필요합니다</td></tr>
-        <tr><td><code ngNonBindable>flows tasks show &lt;id&gt;</code></td><td>제목, 플로우와 실행, 상태, 처리할 수 있는 사람, 결과(outcome), 맡은 사람, 기한, 설명, 폼</td></tr>
+        <tr><td><code ngNonBindable>flows tasks show &lt;id&gt;</code></td><td>제목, 플로우와 실행, 상태, 처리할 수 있는 사람, 결과(outcome), 맡은 사람, 기한, 설명, 양식</td></tr>
         <tr><td><code ngNonBindable>flows tasks claim &lt;id&gt;</code></td><td>작업을 맡습니다. 내가 놓을 때까지 다른 사람은 완료할 수 없습니다</td></tr>
         <tr><td><code ngNonBindable>flows tasks release &lt;id&gt;</code></td><td>맡은 작업을 놓습니다</td></tr>
-        <tr><td><code ngNonBindable>flows tasks complete &lt;id&gt; --outcome &lt;name&gt; [--values '&lt;json&gt;'] [--comment &lt;text&gt;]</code></td><td>작업의 결과 중 하나로 작업을 완료합니다. 실행은 그 결과를 따라 이어집니다. 값은 작업의 폼에 맞는지 검사합니다</td></tr>
+        <tr><td><code ngNonBindable>flows tasks complete &lt;id&gt; --outcome &lt;name&gt; [--values '&lt;json&gt;'] [--comment &lt;text&gt;]</code></td><td>작업의 결과 중 하나로 작업을 완료합니다. 실행은 그 결과를 따라 이어집니다. 값은 작업의 양식에 맞는지 검사합니다</td></tr>
     </tbody>
 </table>
 <div class="code-block">
@@ -134,7 +134,7 @@ flows tasks --all --status open,expired</code></pre>
         <tr><td><code ngNonBindable>flows_action_delete</code></td><td>사용자 지정 액션을 삭제합니다. <code ngNonBindable>force</code>가 true가 아니면 409 <code ngNonBindable>in_use</code></td><td><code ngNonBindable>flows:edit</code></td></tr>
         <tr><td><code ngNonBindable>flows_action_test</code></td><td><code ngNonBindable>input</code>으로 사용자 지정 액션을 호출한 사람으로서 한 번 실행합니다. 저장하지 않습니다</td><td><code ngNonBindable>flows:run</code>과 액션 자체의 권한</td></tr>
         <tr><td><code ngNonBindable>flows_tasks</code></td><td>내 열린 작업. <code ngNonBindable>status</code>, <code ngNonBindable>flow</code>, <code ngNonBindable>scope: "all"</code>(<code ngNonBindable>flows:admin</code> 필요)</td><td><code ngNonBindable>flows:tasks</code></td></tr>
-        <tr><td><code ngNonBindable>flows_task_get</code></td><td>작업 하나: 설명, 폼, 결과, 처리하는 사람, 상태</td><td><code ngNonBindable>flows:tasks</code></td></tr>
+        <tr><td><code ngNonBindable>flows_task_get</code></td><td>작업 하나: 설명, 양식, 결과, 처리하는 사람, 상태</td><td><code ngNonBindable>flows:tasks</code></td></tr>
         <tr><td><code ngNonBindable>flows_task_complete</code></td><td>내가 처리할 수 있는 작업을 <code ngNonBindable>outcome</code>으로 완료합니다. <code ngNonBindable>values</code>와 <code ngNonBindable>comment</code>는 선택 사항입니다</td><td><code ngNonBindable>flows:tasks</code></td></tr>
     </tbody>
 </table>

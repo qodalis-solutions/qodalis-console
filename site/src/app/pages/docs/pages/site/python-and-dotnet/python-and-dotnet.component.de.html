@@ -1,7 +1,7 @@
 <!-- source: 8890ffba5ebf3278 -->
 <h1>Python- und .NET-Server</h1>
 <p>
-    Der Website-Baukasten funktioniert auf den Node-, Python- und .NET-Servern mit denselben Seiten, Themes, Formularen und Adressregeln. Der wichtigste
+    Der Website-Baukasten funktioniert auf den Node-, Python- und .NET-Servern mit denselben Seiten, Designs, Formularen und Adressregeln. Der wichtigste
     Unterschied ist, wer die Seiten baut. Diese Seite richtet sich an Administratoren eines Python- oder .NET-Servers und an alle, die
     aus einem Skript veröffentlichen.
 </p>
@@ -24,7 +24,7 @@
     <li>Die Console holt den Inhalt der Website vom Server zusammen mit einem Stempel (einer Prüfsumme dieses Inhalts), baut die Seiten und lädt die Dateien mit demselben Stempel hoch.</li>
     <li>Du siehst <em>Version N ist live</em>. Hat zwischendurch jemand die Website geändert, lehnt der Server den Upload ab (409, ein veralteter Stempel), und du veröffentlichst erneut.</li>
 </ol>
-<p>Die Console meldet <em>Die Live-Seiten sind veraltet: Die Website muss neu gebaut werden</em>, wenn sich der Inhalt der Website nach dem Bau der live geschalteten Version geändert hat, zum Beispiel nach einem Theme-Wechsel.</p>
+<p>Die Console meldet <em>Die Live-Seiten sind veraltet: Die Website muss neu gebaut werden</em>, wenn sich der Inhalt der Website nach dem Bau der live geschalteten Version geändert hat, zum Beispiel nach einem Design-Wechsel.</p>
 
 <h2 id="publish-from-script">Aus einem Skript veröffentlichen</h2>
 <ol>
@@ -57,7 +57,7 @@
 <p>Diese Prüfungen verhindern, dass ein Upload ein eigenes Skript oder eine eigene Seite dort platziert, wo der Server ihr vertrauen würde.</p>
 
 <h2 id="terminal">Terminal und Vorschauen auf diesen Servern</h2>
-<p>Die Veröffentlichungsbefehle des Befehls <code ngNonBindable>site</code> enden mit dem Exit-Code 1 und sagen dir, dass du aus der Console oder mit <code ngNonBindable>site-engine publish</code> veröffentlichen sollst. Das MCP-Tool <code ngNonBindable>site_publish</code> antwortet mit einem Fehler. Auf diesen Servern zeichnet die Console auch die Theme-Vorschauen: <code ngNonBindable>site themes preview</code> und die Vorschau-Routen antworten <code ngNonBindable>render_on_client</code>, und die Flow-Schritte, die veröffentlichen, schlagen auf dieselbe Weise fehl.</p>
+<p>Die Veröffentlichungsbefehle des Befehls <code ngNonBindable>site</code> enden mit dem Exit-Code 1 und sagen dir, dass du aus der Console oder mit <code ngNonBindable>site-engine publish</code> veröffentlichen sollst. Das MCP-Tool <code ngNonBindable>site_publish</code> antwortet mit einem Fehler. Auf diesen Servern zeichnet die Console auch die Design-Vorschauen: <code ngNonBindable>site themes preview</code> und die Vorschau-Routen antworten <code ngNonBindable>render_on_client</code>, und die Flow-Schritte, die veröffentlichen, schlagen auf dieselbe Weise fehl.</p>
 
 <h2 id="next">Weiter</h2>
 <div class="next-steps-grid">

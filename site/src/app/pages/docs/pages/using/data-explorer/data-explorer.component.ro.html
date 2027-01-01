@@ -5,7 +5,7 @@
     Pagina este pentru administratorii și dezvoltatorii care trebuie să vadă date. Cere permisiunea <code ngNonBindable>data:query</code>; interogările salvate și partajate cu alții cer <code ngNonBindable>data:manage</code>.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/data-explorer-workbench.webp" alt="Exploratorul de date: selectorul de surse, arborele de obiecte în stânga, un tab de interogare cu editorul și o grilă de rezultate dedesubt" loading="lazy" />
+    <img src="assets/console/data-explorer-workbench.webp" alt="Exploratorul de date: selectorul de surse, arborele de obiecte în stânga, o filă de interogare cu editorul și o grilă de rezultate dedesubt" loading="lazy" />
     <figcaption>Exploratorul de date</figcaption>
 </figure>
 
@@ -19,7 +19,7 @@
 <h2 id="first-query">Rulează prima interogare</h2>
 <ol>
     <li>Deschide <strong>Explorator de date</strong> și alege o sursă. Arborele de obiecte îi listează tabelele (colecțiile, cheile sau indecșii, numiți după cum le spune sursa).</li>
-    <li>Deschide meniul „...” al unui tabel și alege <strong>Interoghează</strong>, sau deschide un tab nou cu <strong>Alt+N</strong> și scrie o interogare. Editorul evidențiază sintaxa și completează pe baza schemei.</li>
+    <li>Deschide meniul „...” al unui tabel și alege <strong>Interoghează</strong>, sau deschide o filă nouă cu <strong>Alt+N</strong> și scrie o interogare. Editorul evidențiază sintaxa și completează pe baza schemei.</li>
     <li>Apasă <strong>Ctrl+Enter</strong> (Cmd+Enter pe Mac). Vezi rezultatele într-o grilă sub editor.</li>
 </ol>
 <p>
@@ -35,7 +35,7 @@
 
 <h2 id="results">Rezultate</h2>
 <ul>
-    <li>Un sub-tab pentru fiecare set de rezultate, plus mesajele și planul. Un grafic (bare, linie sau inel) este la un clic distanță.</li>
+    <li>O sub-filă pentru fiecare set de rezultate, plus mesajele și planul. Un grafic (bare, linie sau inel) este la un clic distanță.</li>
     <li>Grila filtrează, sortează și redimensionează coloanele, arată exact întregii pe 64 de biți, zecimalele, datele, octeții și JSON-ul și are un panou de înregistrare pentru un singur rând.</li>
     <li>Copiază o celulă, un rând, o pagină sau toate rândurile încărcate ca TSV, CSV, JSON sau instrucțiuni INSERT. Exportă CSV, JSON sau NDJSON de la server; limita de rânduri este afișată, iar serverul rulează textul din nou, așa că o citire cu efecte secundare rulează de două ori.</li>
     <li>O refuzare (permisiune, limită de rată, doar citire, coloană mascată, timeout) este explicată în cuvinte.</li>
@@ -50,10 +50,10 @@
 <ul>
     <li><strong>Interogările salvate</strong> vin de la server când acesta are un depozit (private sau partajate cu <code ngNonBindable>data:manage</code>); altfel rămân în acest browser. Le poți salva, deschide, redenumi, edita, șterge și partaja.</li>
     <li><strong>Istoricul</strong> păstrează ultimele 200 de rulări ale fiecărei surse, cu Deschide, Inserează în editor, Rulează din nou, Copiază și Elimină.</li>
-    <li><strong>Taburile</strong> (cel mult 20) îți sunt păstrate după reîncărcări; dublu clic sau F2 pentru redenumire, clic cu rotița pentru închidere.</li>
+    <li><strong>Filele</strong> (cel mult 20) îți sunt păstrate după reîncărcări; dublu clic sau F2 pentru redenumire, clic cu rotița pentru închidere.</li>
 </ul>
 
-<h2 id="diagram-and-access">Taburile Diagramă și Acces</h2>
+<h2 id="diagram-and-access">Filele Diagramă și Acces</h2>
 <ul>
     <li><strong>Diagramă</strong> (Alt+G) desenează tabelele cu cheile lor și relațiile dintre ele. Poți deplasa, mări, trage casetele, căuta, filtra după schemă, exporta ca SVG sau PNG sau trece la o <em>Listă</em> a acelorași relații. O bază de date mare spune „primele 200 din N”.</li>
     <li><strong>Acces</strong> (Alt+A) îți spune ce are voie să facă contul de bază de date al conexiunii: insignele Read, Write, DDL și Admin, rolurile și drepturile acordate (afișate cu <code ngNonBindable>data:manage</code>) și privilegiile pe obiect.</li>
@@ -61,9 +61,9 @@
 
 <h2 id="shortcuts">Comenzi rapide și telefoane</h2>
 <p>
-    Apasă <strong>?</strong> ca să vezi lista tuturor comenzilor rapide. Cele cu Alt sunt oprite cât timp un editor are focusul, pentru că tasta Option scrie caractere pe unele tastaturi de Mac. Pe telefon, pagina are trei taburi: Obiecte, Interogare și Rezultate.
+    Apasă <strong>?</strong> ca să vezi lista tuturor comenzilor rapide. Cele cu Alt sunt oprite cât timp un editor are focusul, pentru că tasta Option scrie caractere pe unele tastaturi de Mac. Pe telefon, pagina are trei file: Obiecte, Interogare și Rezultate.
 </p>
-<p>Un link poate deschide o sursă, un tab, un text sau un obiect (<code ngNonBindable>?source=</code>, <code ngNonBindable>tab</code>, <code ngNonBindable>query</code>, <code ngNonBindable>object</code>). Un link nu rulează niciodată o interogare.</p>
+<p>Un link poate deschide o sursă, o filă, un text sau un obiect (<code ngNonBindable>?source=</code>, <code ngNonBindable>tab</code>, <code ngNonBindable>query</code>, <code ngNonBindable>object</code>). Un link nu rulează niciodată o interogare.</p>
 
 <h2 id="next">Mai departe</h2>
 <div class="next-steps-grid">

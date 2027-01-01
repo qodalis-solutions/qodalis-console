@@ -11,7 +11,7 @@
 
 <h2 id="what-you-see">Was du siehst</h2>
 <ul>
-    <li><strong>Karten</strong> für Laufzeit, registrierte Prozessoren (Befehle), aktive Verbindungen und WS-Clients. Plugins fügen eigene Karten hinzu: Jobs ergänzen aktive Jobs und ihre Läufe der letzten 24 Stunden, Datenbanken eine Anzahl und Docker seine laufenden Container.</li>
+    <li><strong>Karten</strong> für Laufzeit, registrierte Prozessoren (Befehle), aktive Verbindungen und WS-Clients. Plugins fügen eigene Karten hinzu: Jobs ergänzen aktive Jobs und ihre Ausführungen der letzten 24 Stunden, Datenbanken eine Anzahl und Docker seine laufenden Container.</li>
     <li><strong>Serverinformationen</strong>: das Betriebssystem, die Plattform, die Shell, die Versionen des Servers und der Console, der Arbeitsspeicher (gemessen an der Maschine oder am Container-Limit) und die Zahl der Shell-Sitzungen.</li>
     <li><strong>Serverressourcen</strong>: CPU und Arbeitsspeicher im Zeitverlauf. Der Server misst sie alle 15 Sekunden und führt einen Verlauf.</li>
     <li><strong>Externe Dienste</strong>: was der Server außerhalb seines eigenen Prozesses erreicht (eine Datenbank, ein Broker, Docker), jeweils <em>Funktioniert</em>, <em>Fehlerhaft</em> oder <em>Noch keine Meldung</em>, mit dem Zeitpunkt des letzten Erfolgs und den Fehlern der letzten 24 Stunden.</li>
@@ -22,7 +22,7 @@
 <h2 id="when-something-is-wrong">Wenn etwas nicht stimmt</h2>
 <ol>
     <li>Sieh dir <strong>Erfordert Aufmerksamkeit</strong> an. Jeder Eintrag verlinkt auf die Seite, auf der du das Problem behebst.</li>
-    <li>Fällt ein externer Dienst aus, öffne <strong>System</strong>, Tab <strong>Zustand</strong>: Er listet alles auf, wovon der Server abhängt, mit dem Fehler jedes Teils. Siehe <a routerLink="/docs/system/health">Gesundheit</a>.</li>
+    <li>Fällt ein externer Dienst aus, öffne <strong>System</strong>, Tab <strong>Zustand</strong>: Er listet alles auf, wovon der Server abhängt, mit dem Fehler jedes Teils. Siehe <a routerLink="/docs/system/health">Zustand</a>.</li>
     <li>Bei einem Fehler im eigenen Protokoll des Servers öffne <a routerLink="/docs/using/logs-and-audit">Protokolle</a> und filtere nach Stufe.</li>
     <li>Bei einem fehlerhaften Job öffne <a routerLink="/docs/jobs/console">Jobs</a>.</li>
 </ol>
@@ -32,7 +32,7 @@
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/system/health">
         <span class="next-step-icon" aria-hidden="true">&#9829;</span>
-        <span class="next-step-title">Gesundheit</span>
+        <span class="next-step-title">Zustand</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
         <span class="next-step-icon" aria-hidden="true">&#9776;</span>

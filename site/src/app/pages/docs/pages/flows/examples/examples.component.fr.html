@@ -98,7 +98,7 @@
 </ol>
 <p><a routerLink="/docs/flows/examples" fragment="incident-response">incident-response</a> appelle ce flux.</p>
 <h2 id="refund-approval">refund-approval</h2>
-<p>Une personne décide. L’exécution attend à la tâche jusqu’à ce que quelqu’un du groupe <code ngNonBindable>admin</code> approuve ou rejette, ou que deux jours passent.</p>
+<p>Une personne décide. L’exécution attend la tâche jusqu’à ce que quelqu’un du groupe <code ngNonBindable>admin</code> approuve ou rejette, ou que deux jours passent.</p>
 <docs-flow-example file="refund-approval.flow.yaml"></docs-flow-example>
 <ol>
     <li><strong>Déclencheur</strong> : <code ngNonBindable>manual</code> avec trois paramètres : <code ngNonBindable>amount</code> (nombre, obligatoire), <code ngNonBindable>order</code> (string, obligatoire) et <code ngNonBindable>customer</code> (valeur par défaut <code ngNonBindable>a customer</code>).</li>
@@ -152,4 +152,4 @@
     <li><strong>fine</strong>, <strong>fixed</strong>, <strong>ignored</strong> (<code ngNonBindable>log</code>) : une ligne chacune, puis un <code ngNonBindable>end</code> avec le résultat <code ngNonBindable>recovered</code>, <code ngNonBindable>retried</code> ou <code ngNonBindable>ignored</code>. <code ngNonBindable>ignored</code> lit qui a décidé : <code ngNonBindable>steps.ask.output.completedBy.name</code>.</li>
 </ol>
 <h2 id="jobs">Exemples de jobs</h2>
-<p>Quatre autres fichiers canoniques sont des jobs définis à l’exécution, pas des flux : <code ngNonBindable>daily-hello.job.yaml</code> (un job qui lance le flux hello selon une planification), <code ngNonBindable>greet.job.yaml</code> (un job de commande avec un paramètre), <code ngNonBindable>ping-site.job.yaml</code> (un job HTTP qui notifie en cas d’échec) et <code ngNonBindable>prune-flow-runs.job.yaml</code> (un job de commande qui élague les anciennes exécutions de flux). Ils sont montrés et expliqués sur la <a routerLink="/docs/jobs/runtime">page des jobs d’exécution</a>, et <code ngNonBindable>pack-order.job.yaml</code>, le job d’entrepôt de order-fulfilment, est celui nommé dans l’exemple ci-dessus et sur la même page.</p>
+<p>Quatre autres fichiers canoniques sont des jobs définis à l’exécution, pas des flux : <code ngNonBindable>daily-hello.job.yaml</code> (un job qui lance le flux hello selon une planification), <code ngNonBindable>greet.job.yaml</code> (un job de commande avec un paramètre), <code ngNonBindable>ping-site.job.yaml</code> (un job HTTP qui notifie en cas d’échec) et <code ngNonBindable>prune-flow-runs.job.yaml</code> (un job de commande qui élague les anciennes exécutions de flux). Ils sont montrés et expliqués sur la <a routerLink="/docs/jobs/runtime">page des jobs définis à l’exécution</a>, et <code ngNonBindable>pack-order.job.yaml</code>, le job d’entrepôt de order-fulfilment, est celui nommé dans l’exemple ci-dessus et sur la même page.</p>

@@ -1,4 +1,4 @@
-<!-- source: 3f859e087a4267b8 -->
+<!-- source: 25c17fe4e79fd99a -->
 <h1>终端与 MCP</h1>
 <p>流程由插件注册的一条<strong>服务器命令</strong> <code ngNonBindable>flows</code> 提供。它可在任何客户端的网页终端中使用（Console 的终端页面、网页版 CLI、手机应用），不需要任何 web-cli 软件包。Console 的构建器能做的一切，都可以用命令完成，同样的操作也通过 MCP 提供给 AI 客户端。</p>
 <p>除两个 <code ngNonBindable>delete</code> 命令外，每个子命令都接受 <code ngNonBindable>--json</code>，它会按 <a routerLink="/docs/flows/api">API</a> 给出的原样输出结果。列表接受 <code ngNonBindable>--skip</code> 和 <code ngNonBindable>--take</code>（每页最多 100 行）。每个子命令都声明了它需要的权限（见表格的最后一列）；服务会再次检查更细的规则，所以只有 <code ngNonBindable>flows:run</code> 的人可以运行流程，但不能编辑它。权限的说明见<a routerLink="/docs/flows/permissions">权限页面</a>。</p>

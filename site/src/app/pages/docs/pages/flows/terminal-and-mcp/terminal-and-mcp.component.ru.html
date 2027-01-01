@@ -1,21 +1,21 @@
-<!-- source: 3f859e087a4267b8 -->
+<!-- source: 25c17fe4e79fd99a -->
 <h1>Терминал и MCP</h1>
-<p>С flow работает <strong>серверная команда</strong> <code ngNonBindable>flows</code>, которую регистрирует плагин. Она работает в веб-терминале любого клиента (на странице «Терминал» в Console, в веб-CLI, в мобильном приложении) и не требует пакета web-cli. Всё, что делает конструктор Console, можно сделать командами, а те же операции предлагаются ИИ-клиентам по MCP.</p>
-<p>Каждая подкоманда принимает <code ngNonBindable>--json</code>, кроме двух команд <code ngNonBindable>delete</code>; с этим флагом ответ выводится в том виде, в каком его отдаёт <a routerLink="/docs/flows/api">API</a>. Списки принимают <code ngNonBindable>--skip</code> и <code ngNonBindable>--take</code> (не больше 100 строк на страницу). Каждая подкоманда объявляет разрешение, которое ей нужно (см. последний столбец таблиц); сервис дополнительно проверяет более тонкие правила, поэтому человек, у которого есть только <code ngNonBindable>flows:run</code>, может запустить flow, но не может его изменить. Разрешения описаны на <a routerLink="/docs/flows/permissions">странице разрешений</a>.</p>
-<h2 id="flows-and-versions">Flow</h2>
+<p>С потоком работает <strong>серверная команда</strong> <code ngNonBindable>flows</code>, которую регистрирует плагин. Она работает в веб-терминале любого клиента (на странице «Терминал» в Console, в веб-CLI, в мобильном приложении) и не требует пакета web-cli. Всё, что делает конструктор Console, можно сделать командами, а те же операции предлагаются ИИ-клиентам по MCP.</p>
+<p>Каждая подкоманда, кроме двух команд <code ngNonBindable>delete</code>, принимает <code ngNonBindable>--json</code>; с этим флагом ответ выводится в том виде, в каком его отдаёт <a routerLink="/docs/flows/api">API</a>. Списки принимают <code ngNonBindable>--skip</code> и <code ngNonBindable>--take</code> (не больше 100 строк на страницу). Каждая подкоманда объявляет разрешение, которое ей нужно (см. последний столбец таблиц); сервис дополнительно проверяет более тонкие правила, поэтому человек, у которого есть только <code ngNonBindable>flows:run</code>, может запустить поток, но не может его изменить. Разрешения описаны на <a routerLink="/docs/flows/permissions">странице разрешений</a>.</p>
+<h2 id="flows-and-versions">Поток</h2>
 <table>
     <thead>
         <tr><th>Команда</th><th>Что делает</th><th>Разрешение</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>flows list [--q &lt;text&gt;] [--enabled true|false] [--skip n] [--take n] [--json]</code></td><td>flow: имя, заголовок, состояние, опубликованная версия (<code ngNonBindable>*</code> после неё значит, что в черновике есть изменения), триггер и последний запуск. Одна команда <code ngNonBindable>flows</code> делает то же самое</td><td><code ngNonBindable>flows:read</code></td></tr>
-        <tr><td><code ngNonBindable>flows show &lt;name&gt; [--yaml] [--json]</code></td><td>состояние, опубликованная версия, триггер, источник, ревизия черновика, шаги с тем, куда ведёт каждый, и проблемы черновика. С <code ngNonBindable>--yaml</code> вместо этого выводится flow в виде YAML</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows list [--q &lt;text&gt;] [--enabled true|false] [--skip n] [--take n] [--json]</code></td><td>потоки: имя, заголовок, состояние, опубликованная версия (<code ngNonBindable>*</code> после неё значит, что в черновике есть изменения), триггер и последний запуск. Одна команда <code ngNonBindable>flows</code> делает то же самое</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows show &lt;name&gt; [--yaml] [--json]</code></td><td>состояние, опубликованная версия, триггер, источник, ревизия черновика, шаги с тем, куда ведёт каждый, и проблемы черновика. С <code ngNonBindable>--yaml</code> вместо этого выводится поток в виде YAML</td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows validate &lt;name&gt; [--json]</code></td><td>проверяет черновик и перечисляет проблемы; код выхода 1, если он недопустим</td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows steps [--json]</code></td><td>каталог шагов: тип, группа, заголовок, доступность и разрешения, которые нужны каждому шагу</td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows publish &lt;name&gt; [--note &lt;text&gt;]</code></td><td>публикует черновик как новую версию</td><td><code ngNonBindable>flows:publish</code></td></tr>
-        <tr><td><code ngNonBindable>flows enable &lt;name&gt;</code>, <code ngNonBindable>flows disable &lt;name&gt;</code></td><td>включает или выключает автоматические триггеры flow. Для включения нужна опубликованная версия</td><td><code ngNonBindable>flows:publish</code></td></tr>
-        <tr><td><code ngNonBindable>flows duplicate &lt;name&gt; --as &lt;new-name&gt;</code></td><td>копирует черновик под новым именем (также flow, пришедший из кода)</td><td><code ngNonBindable>flows:edit</code></td></tr>
-        <tr><td><code ngNonBindable>flows delete &lt;name&gt; --yes [--force]</code></td><td>удаляет flow, его версии и запуски. <code ngNonBindable>--force</code> нужен, когда есть активные запуски (они отменяются). Без <code ngNonBindable>--yes</code> команда отказывается</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows enable &lt;name&gt;</code>, <code ngNonBindable>flows disable &lt;name&gt;</code></td><td>включает или выключает автоматические триггеры потока. Для включения нужна опубликованная версия</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows duplicate &lt;name&gt; --as &lt;new-name&gt;</code></td><td>копирует черновик под новым именем (также поток, пришедший из кода)</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows delete &lt;name&gt; --yes [--force]</code></td><td>удаляет поток, его версии и запуски. <code ngNonBindable>--force</code> нужен, когда есть активные запуски (они отменяются). Без <code ngNonBindable>--yes</code> команда отказывается</td><td><code ngNonBindable>flows:edit</code></td></tr>
     </tbody>
 </table>
 <h2 id="running">Запуск и наблюдение</h2>
@@ -25,8 +25,8 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>flows run &lt;name&gt; --debug [--pause first|each] [--break &lt;step&gt;] [--mock '&lt;step&gt;=&lt;port&gt;[:&lt;json&gt;]'] [--from-run &lt;id&gt;]</code>, <code ngNonBindable>flows run trace &lt;id&gt; [--step &lt;id&gt;]</code>, <code ngNonBindable>flows run debug &lt;id&gt; step|continue|stop</code></td><td>отладочные запуски: см. <a routerLink="/docs/flows/tracing-and-debugging">трассировку и отладку</a> </td><td><code ngNonBindable>flows:edit</code> и <code ngNonBindable>flows:run</code></td></tr>
-        <tr><td><code ngNonBindable>flows run &lt;name&gt; [--input '&lt;json&gt;'] [--draft] [--wait]</code></td><td>запускает flow. <code ngNonBindable>--input</code> — входные данные ручного триггера, <code ngNonBindable>--draft</code> запускает черновик вместо опубликованной версии (для этого нужно ещё <code ngNonBindable>flows:edit</code>), <code ngNonBindable>--wait</code> ждёт завершения, выводит статус, результат или ошибку и завершается с кодом 1, если запуск не завершился успешно</td><td><code ngNonBindable>flows:run</code></td></tr>
-        <tr><td><code ngNonBindable>flows stats [--range 1h|24h|7d]</code></td><td>обзор из <code ngNonBindable>GET /stats</code> в виде текста: flow, что происходит сейчас, запуски, длительности, затем самые загруженные и самые сбойные flow в виде таблиц. <code ngNonBindable>--json</code> выводит сам ответ. См. <a routerLink="/docs/flows/stats">обзор Flows</a></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows run &lt;name&gt; [--input '&lt;json&gt;'] [--draft] [--wait]</code></td><td>запускает поток. <code ngNonBindable>--input</code> — входные данные ручного триггера, <code ngNonBindable>--draft</code> запускает черновик вместо опубликованной версии (для этого нужно ещё <code ngNonBindable>flows:edit</code>), <code ngNonBindable>--wait</code> ждёт завершения, выводит статус, результат или ошибку и завершается с кодом 1, если запуск не завершился успешно</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows stats [--range 1h|24h|7d]</code></td><td>обзор из <code ngNonBindable>GET /stats</code> в виде текста: потоки, то, что происходит сейчас, запуски, длительности, затем самые загруженные и самые сбойные потоки в виде таблиц. <code ngNonBindable>--json</code> выводит сам ответ. См. <a routerLink="/docs/flows/stats">обзор потоков</a></td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows runs [--flow &lt;name&gt;] [--status &lt;s&gt;] [--skip n] [--take n]</code></td><td>запуски, сначала новые. <code ngNonBindable>--status</code> — один статус или список через запятую из <code ngNonBindable>queued</code>, <code ngNonBindable>running</code>, <code ngNonBindable>waiting</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>failed</code>, <code ngNonBindable>cancelled</code>, <code ngNonBindable>timed_out</code>. <code ngNonBindable>flows runs list</code> делает то же самое</td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows runs show &lt;id&gt;</code></td><td>один запуск с его первыми 100 шагами</td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows runs cancel &lt;id&gt;</code></td><td>отменяет незавершённый запуск (выполняющийся шаг получает сигнал прерывания)</td><td><code ngNonBindable>flows:run</code></td></tr>
@@ -42,7 +42,7 @@ flows runs --flow refund-approval --status waiting
 flows runs show 3f2c9d4e-0b1a-4c55-9a52-1f6d2e0f7a10
 flows runs prune --older 30d --yes</code></pre>
 </div>
-<p>Первый пример — flow <a routerLink="/docs/flows/examples" fragment="hello">hello</a>: с <code ngNonBindable>--wait</code> терминал заканчивает строкой <code ngNonBindable>Run &lt;id&gt;: completed</code> и результатом <code ngNonBindable>&#123;"greeting":"Hello, Ana!"&#125;</code>.</p>
+<p>Первый пример — поток <a routerLink="/docs/flows/examples" fragment="hello">hello</a>: с <code ngNonBindable>--wait</code> терминал заканчивает строкой <code ngNonBindable>Run &lt;id&gt;: completed</code> и результатом <code ngNonBindable>&#123;"greeting":"Hello, Ana!"&#125;</code>.</p>
 <h2 id="yaml">YAML: проверка, экспорт, импорт</h2>
 <table>
     <thead>
@@ -50,19 +50,19 @@ flows runs prune --older 30d --yes</code></pre>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>flows check --definition '&lt;yaml&gt;' [--json]</code></td><td>читает текст и перечисляет проблемы в виде <code ngNonBindable>line:column code message</code>; ничего не сохраняется; код выхода 1, если есть проблемы</td><td><code ngNonBindable>flows:read</code></td></tr>
-        <tr><td><code ngNonBindable>flows export &lt;name&gt; [--json]</code></td><td>выводит flow в виде YAML (с <code ngNonBindable>--json</code>: <code ngNonBindable>&#123; yaml &#125;</code>)</td><td><code ngNonBindable>flows:read</code></td></tr>
-        <tr><td><code ngNonBindable>flows import --definition '&lt;yaml or json&gt;' [--overwrite] [--json]</code></td><td>импортирует flow из текста как черновики, все или ни одного. <code ngNonBindable>--overwrite</code> заменяет черновик flow из Console с тем же именем. Документ с <code ngNonBindable>enabled: true</code> публикуется и включается, для чего нужны ещё <code ngNonBindable>flows:publish</code> и все разрешения, которые перечислены во flow</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows export &lt;name&gt; [--json]</code></td><td>выводит поток в виде YAML (с <code ngNonBindable>--json</code>: <code ngNonBindable>&#123; yaml &#125;</code>)</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows import --definition '&lt;yaml or json&gt;' [--overwrite] [--json]</code></td><td>импортирует поток из текста как черновики, все или ни одного. <code ngNonBindable>--overwrite</code> заменяет черновик потока из Console с тем же именем. Документ с <code ngNonBindable>enabled: true</code> публикуется и включается, для чего нужны ещё <code ngNonBindable>flows:publish</code> и все разрешения, которые перечислены в потоке</td><td><code ngNonBindable>flows:edit</code></td></tr>
     </tbody>
 </table>
-<p>Формат описан в разделе <a routerLink="/docs/flows/yaml">YAML</a>. Flow, пришедший из файла или кода, никогда не перезаписывается.</p>
+<p>Формат описан в разделе <a routerLink="/docs/flows/yaml">YAML</a>. Поток, пришедший из файла или кода, никогда не перезаписывается.</p>
 <h2 id="sources">Источники определений</h2>
 <table>
     <thead>
         <tr><th>Команда</th><th>Что делает</th><th>Разрешение</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>flows sources [--json]</code></td><td>источники определений (код, файлы, каталоги, пакеты, плагины) с видом, режимом, числом flow, временем каждой загрузки и её ошибкой</td><td><code ngNonBindable>flows:admin</code></td></tr>
-        <tr><td><code ngNonBindable>flows sources reload &lt;id&gt;</code></td><td>сразу перезагружает один источник; при сбое прежние flow остаются, а команда завершается с кодом 1</td><td><code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td><code ngNonBindable>flows sources [--json]</code></td><td>источники определений (код, файлы, каталоги, пакеты, плагины) с видом, режимом, числом потоков, временем каждой загрузки и её ошибкой</td><td><code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td><code ngNonBindable>flows sources reload &lt;id&gt;</code></td><td>сразу перезагружает один источник; при сбое прежние потоки остаются, а команда завершается с кодом 1</td><td><code ngNonBindable>flows:admin</code></td></tr>
     </tbody>
 </table>
 <p>Источники описаны в разделе <a routerLink="/docs/flows/files-and-code">файлы и код</a>.</p>
@@ -73,8 +73,8 @@ flows runs prune --older 30d --yes</code></pre>
         <tr><th>Команда</th><th>Что делает</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>flows tasks [--all] [--status &lt;s&gt;] [--skip n] [--take n]</code></td><td>ваши открытые задачи (предназначенные вам и взятые вами). <code ngNonBindable>--status</code> — это <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code> или <code ngNonBindable>expired</code> (можно списком через запятую). <code ngNonBindable>--all</code> показывает все задачи всех flow и требует <code ngNonBindable>flows:admin</code></td></tr>
-        <tr><td><code ngNonBindable>flows tasks show &lt;id&gt;</code></td><td>заголовок, flow и запуск, статус, кто может действовать, исходы, кто взял задачу, срок, описание и форму</td></tr>
+        <tr><td><code ngNonBindable>flows tasks [--all] [--status &lt;s&gt;] [--skip n] [--take n]</code></td><td>ваши открытые задачи (предназначенные вам и взятые вами). <code ngNonBindable>--status</code> — это <code ngNonBindable>open</code>, <code ngNonBindable>completed</code>, <code ngNonBindable>cancelled</code> или <code ngNonBindable>expired</code> (можно списком через запятую). <code ngNonBindable>--all</code> показывает все задачи всех потоков и требует <code ngNonBindable>flows:admin</code></td></tr>
+        <tr><td><code ngNonBindable>flows tasks show &lt;id&gt;</code></td><td>заголовок, поток и запуск, статус, кто может действовать, исходы, кто взял задачу, срок, описание и форму</td></tr>
         <tr><td><code ngNonBindable>flows tasks claim &lt;id&gt;</code></td><td>берёт задачу: никто другой не сможет её выполнить, пока вы её не вернёте</td></tr>
         <tr><td><code ngNonBindable>flows tasks release &lt;id&gt;</code></td><td>отказывается от взятой задачи</td></tr>
         <tr><td><code ngNonBindable>flows tasks complete &lt;id&gt; --outcome &lt;name&gt; [--values '&lt;json&gt;'] [--comment &lt;text&gt;]</code></td><td>выполняет задачу с одним из её исходов; запуск продолжается по этому исходу. Значения проверяются по форме задачи</td></tr>
@@ -99,30 +99,30 @@ flows tasks --all --status open,expired</code></pre>
         <tr><td><code ngNonBindable>flows actions show &lt;name&gt;</code></td><td>тип шага, заголовок, группа, источник, ревизия и определение</td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows actions create --definition '&lt;yaml or json&gt;'</code></td><td>создаёт действие; если в определении есть проблемы, они перечисляются и ничего не сохраняется</td><td><code ngNonBindable>flows:edit</code></td></tr>
         <tr><td><code ngNonBindable>flows actions update &lt;name&gt; --definition '&lt;yaml or json&gt;'</code></td><td>заменяет определение (имя менять нельзя)</td><td><code ngNonBindable>flows:edit</code></td></tr>
-        <tr><td><code ngNonBindable>flows actions delete &lt;name&gt; --yes [--force]</code></td><td>удаляет действие; <code ngNonBindable>--force</code> нужен, когда его используют flow</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows actions delete &lt;name&gt; --yes [--force]</code></td><td>удаляет действие; <code ngNonBindable>--force</code> нужен, когда его используют потоки</td><td><code ngNonBindable>flows:edit</code></td></tr>
         <tr><td><code ngNonBindable>flows actions test &lt;name&gt; [--input '&lt;json&gt;']</code></td><td>выполняет действие один раз от вашего имени; ничего не сохраняется; код выхода 1 при сбое</td><td><code ngNonBindable>flows:run</code> и разрешение для вида действия</td></tr>
     </tbody>
 </table>
 <h2 id="mcp">MCP</h2>
-<p>Плагин добавляет инструменты к MCP-эндпоинту сервера (<code ngNonBindable>/api/qd/mcp</code>, включается по желанию: <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code> в Node, <code ngNonBindable>QdServerOptions(mcp=True)</code> в Python, <code ngNonBindable>cli.AddMcp()</code> в .NET), так что Claude Code (через <code ngNonBindable>&#64;qodalis/mcp-cli</code>) или любой клиент MCP может читать, создавать, запускать и отслеживать flow с той же проверкой, что и в Console. Разрешения те же, что у соответствующих маршрутов API. Инструмента, который удаляет flow, нет.</p>
+<p>Плагин добавляет инструменты к MCP-эндпоинту сервера (<code ngNonBindable>/api/qd/mcp</code>, включается по желанию: <code ngNonBindable>createQdServer(&#123; mcp: true &#125;)</code> в Node, <code ngNonBindable>QdServerOptions(mcp=True)</code> в Python, <code ngNonBindable>cli.AddMcp()</code> в .NET), так что Claude Code (через <code ngNonBindable>&#64;qodalis/mcp-cli</code>) или любой клиент MCP может читать, создавать, запускать и отслеживать поток с той же проверкой, что и в Console. Разрешения те же, что у соответствующих маршрутов API. Инструмента, который удаляет поток, нет.</p>
 <table>
     <thead>
         <tr><th>Инструмент</th><th>Что делает</th><th>Разрешение</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>flows_list</code></td><td>flow: имя, заголовок, включён ли, опубликованная версия, триггер, последний запуск. Аргументы <code ngNonBindable>q</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td><code ngNonBindable>flows:read</code></td></tr>
-        <tr><td><code ngNonBindable>flows_get</code></td><td>один flow с определением черновика, <code ngNonBindable>draftRevision</code> и проблемами черновика</td><td><code ngNonBindable>flows:read</code></td></tr>
-        <tr><td><code ngNonBindable>flows_steps</code></td><td>каталог шагов со схемой настроек, портами, группой, доступностью и разрешениями каждого типа. Прочитайте его, прежде чем писать flow</td><td><code ngNonBindable>flows:read</code></td></tr>
-        <tr><td><code ngNonBindable>flows_schema</code></td><td>JSON Schema flow, записанного как YAML, построенная по доступным сейчас типам шагов</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_list</code></td><td>потоки: имя, заголовок, включён ли, опубликованная версия, триггер, последний запуск. Аргументы <code ngNonBindable>q</code>, <code ngNonBindable>enabled</code>, <code ngNonBindable>page</code>, <code ngNonBindable>size</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_get</code></td><td>один поток с определением черновика, <code ngNonBindable>draftRevision</code> и проблемами черновика</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_steps</code></td><td>каталог шагов со схемой настроек, портами, группой, доступностью и разрешениями каждого типа. Прочитайте его, прежде чем писать поток</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_schema</code></td><td>JSON Schema потока, записанного как YAML, построенная по доступным сейчас типам шагов</td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows_check_yaml</code></td><td>проверяет YAML (или JSON) и отвечает <code ngNonBindable>&#123; flows, errors &#125;</code> со строкой, столбцом, кодом и сообщением; ничего не сохраняется</td><td><code ngNonBindable>flows:read</code></td></tr>
-        <tr><td><code ngNonBindable>flows_export</code></td><td>flow в виде текста YAML</td><td><code ngNonBindable>flows:read</code></td></tr>
-        <tr><td><code ngNonBindable>flows_validate</code></td><td>проверяет черновик flow или переданное вами <code ngNonBindable>definition</code> и отвечает <code ngNonBindable>&#123; valid, issues &#125;</code></td><td><code ngNonBindable>flows:read</code></td></tr>
-        <tr><td><code ngNonBindable>flows_import</code></td><td>импортирует flow из текста YAML как черновики, все или ни одного. <code ngNonBindable>overwrite</code> заменяет существующий черновик; документ с <code ngNonBindable>enabled: true</code> публикуется и включается</td><td><code ngNonBindable>flows:edit</code></td></tr>
-        <tr><td><code ngNonBindable>flows_save_draft</code></td><td>создаёт flow или сохраняет черновик существующего из объекта <code ngNonBindable>definition</code> или из <code ngNonBindable>yaml</code>. Для существующего flow передайте <code ngNonBindable>expectedRevision</code> (<code ngNonBindable>draftRevision</code> из <code ngNonBindable>flows_get</code>)</td><td><code ngNonBindable>flows:edit</code></td></tr>
-        <tr><td><code ngNonBindable>flows_publish</code></td><td>публикует черновик; у публикующего должны быть все разрешения, перечисленные во flow</td><td><code ngNonBindable>flows:publish</code></td></tr>
-        <tr><td><code ngNonBindable>flows_set_enabled</code></td><td>включает или выключает опубликованный flow</td><td><code ngNonBindable>flows:publish</code></td></tr>
-        <tr><td><code ngNonBindable>flows_run</code></td><td>запускает flow с необязательным <code ngNonBindable>input</code> (<code ngNonBindable>draft: true</code> запускает черновик). С <code ngNonBindable>wait: true</code> ждёт до 60 секунд и отвечает запуском и статусами его шагов, иначе отвечает id запуска</td><td><code ngNonBindable>flows:run</code></td></tr>
-        <tr><td><code ngNonBindable>flows_stats</code></td><td>обзор: flow, что выполняется сейчас, запуски по статусам, длительности, самые загруженные и самые сбойные flow. <code ngNonBindable>range</code> — <code ngNonBindable>1h</code>, <code ngNonBindable>24h</code> или <code ngNonBindable>7d</code>; <code ngNonBindable>null</code> — значение по умолчанию</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_export</code></td><td>поток в виде текста YAML</td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_validate</code></td><td>проверяет черновик потока или переданное вами <code ngNonBindable>definition</code> и отвечает <code ngNonBindable>&#123; valid, issues &#125;</code></td><td><code ngNonBindable>flows:read</code></td></tr>
+        <tr><td><code ngNonBindable>flows_import</code></td><td>импортирует поток из текста YAML как черновики, все или ни одного. <code ngNonBindable>overwrite</code> заменяет существующий черновик; документ с <code ngNonBindable>enabled: true</code> публикуется и включается</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_save_draft</code></td><td>создаёт поток или сохраняет черновик существующего из объекта <code ngNonBindable>definition</code> или из <code ngNonBindable>yaml</code>. Для существующего потока передайте <code ngNonBindable>expectedRevision</code> (<code ngNonBindable>draftRevision</code> из <code ngNonBindable>flows_get</code>)</td><td><code ngNonBindable>flows:edit</code></td></tr>
+        <tr><td><code ngNonBindable>flows_publish</code></td><td>публикует черновик; у публикующего должны быть все разрешения, перечисленные в потоке</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows_set_enabled</code></td><td>включает или выключает опубликованный поток</td><td><code ngNonBindable>flows:publish</code></td></tr>
+        <tr><td><code ngNonBindable>flows_run</code></td><td>запускает поток с необязательным <code ngNonBindable>input</code> (<code ngNonBindable>draft: true</code> запускает черновик). С <code ngNonBindable>wait: true</code> ждёт до 60 секунд и отвечает запуском и статусами его шагов, иначе отвечает id запуска</td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><code ngNonBindable>flows_stats</code></td><td>обзор: потоки, то, что выполняется сейчас, запуски по статусам, длительности, самые загруженные и самые сбойные потоки. <code ngNonBindable>range</code> — <code ngNonBindable>1h</code>, <code ngNonBindable>24h</code> или <code ngNonBindable>7d</code>; <code ngNonBindable>null</code> — значение по умолчанию</td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows_runs</code></td><td>запуски, сначала новые, с фильтром по <code ngNonBindable>flow</code> или <code ngNonBindable>status</code></td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows_run_get</code></td><td>один запуск (статус, входные данные, результат, ошибка, состояние) с первыми 100 шагами</td><td><code ngNonBindable>flows:read</code></td></tr>
         <tr><td><code ngNonBindable>flows_run_explain</code></td><td>почему запуск завершился ошибкой или где он завис: его ошибка, то, чего он ждёт, и шаги, которые к этому привели, коротким текстом</td><td><code ngNonBindable>flows:read</code></td></tr>
@@ -139,8 +139,8 @@ flows tasks --all --status open,expired</code></pre>
     </tbody>
 </table>
 <p>Когда MCP-эндпоинт сервера работает только на чтение, предлагаются только инструменты, которые читают (помеченные как read-only: все <code ngNonBindable>flows_list</code>, <code ngNonBindable>_get</code>, <code ngNonBindable>_steps</code>, <code ngNonBindable>_schema</code>, <code ngNonBindable>_check_yaml</code>, <code ngNonBindable>_export</code>, <code ngNonBindable>_validate</code>, <code ngNonBindable>_runs</code>, <code ngNonBindable>_run_get</code>, <code ngNonBindable>_sources</code>, <code ngNonBindable>_actions_list</code>, <code ngNonBindable>_action_get</code>, <code ngNonBindable>_tasks</code> и <code ngNonBindable>_task_get</code>). Неудачный вызов — это результат-ошибка с телом API <code ngNonBindable>&#123; error, message, field?, ... &#125;</code>, так что модель может исправить определение и повторить попытку.</p>
-<h3 id="an-ai-client-building-a-flow">ИИ-клиент создаёт flow</h3>
-<p>Вы просите: «Когда job завершается ошибкой, сообщи мне со ссылкой на job». Клиент действует так:</p>
+<h3 id="an-ai-client-building-a-flow">ИИ-клиент создаёт поток</h3>
+<p>Вы просите: «Когда задание завершается ошибкой, сообщи мне со ссылкой на задание». Клиент действует так:</p>
 <div class="code-block">
     <span class="code-label">MCP calls</span>
     <pre ngNonBindable><code>flows_steps                       -&gt; the catalog: trigger.event, control.if, action.notify, ...
@@ -152,10 +152,10 @@ flows_validate   &#123; name: "failed-job-alert" &#125;   -&gt; &#123; valid: tr
 flows_publish    &#123; name: "failed-job-alert", note: "first version" &#125;
 flows_set_enabled &#123; name: "failed-job-alert", enabled: true &#125;</code></pre>
 </div>
-<p>Flow, который он пишет, приведён на <a routerLink="/docs/flows/examples" fragment="failed-job-alert">странице примеров</a>. Чтобы проверить flow, не полагаясь на его триггер, вызовите <code ngNonBindable>flows_run</code> с <code ngNonBindable>wait: true</code>; в ответе перечислены статусы шагов, так что клиент видит, какой шаг упал, и может прочитать его через <code ngNonBindable>flows_run_get</code>.</p>
+<p>Поток, который он пишет, приведён на <a routerLink="/docs/flows/examples" fragment="failed-job-alert">странице примеров</a>. Чтобы проверить поток, не полагаясь на его триггер, вызовите <code ngNonBindable>flows_run</code> с <code ngNonBindable>wait: true</code>; в ответе перечислены статусы шагов, так что клиент видит, какой шаг упал, и может прочитать его через <code ngNonBindable>flows_run_get</code>.</p>
 <p>Подключите клиент так (токен создаётся командой <code ngNonBindable>token create &lt;name&gt;</code> в веб-CLI):</p>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>claude mcp add qd -e QD_URL=https://server -e QD_TOKEN=&lt;token&gt; -- npx -y &#64;qodalis/mcp-cli</code></pre>
 </div>
-<p>Токену, который создаёт flow, дайте <code ngNonBindable>flows:read</code>, <code ngNonBindable>flows:edit</code> и <code ngNonBindable>flows:publish</code>; <code ngNonBindable>flows:run</code> дайте, только если он должен запускать flow. Токену, который только наблюдает, нужно <code ngNonBindable>flows:read</code>. Всё, что flow перечисляет в своих <code ngNonBindable>permissions</code>, должно быть у токена, который его публикует, поэтому ИИ-клиент не может опубликовать flow, более мощный, чем он сам.</p>
+<p>Токену, который создаёт поток, дайте <code ngNonBindable>flows:read</code>, <code ngNonBindable>flows:edit</code> и <code ngNonBindable>flows:publish</code>; <code ngNonBindable>flows:run</code> дайте, только если он должен запускать поток. Токену, который только наблюдает, нужно <code ngNonBindable>flows:read</code>. Всё, что поток перечисляет в своих <code ngNonBindable>permissions</code>, должно быть у токена, который его публикует, поэтому ИИ-клиент не может опубликовать поток, более мощный, чем он сам.</p>

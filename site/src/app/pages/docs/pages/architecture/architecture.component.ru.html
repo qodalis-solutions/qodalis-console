@@ -51,7 +51,7 @@
             <text x="371" y="165" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">команды</tspan></text>
             <path d="M286,230 L454,230" class="dg-line " marker-end="url(#arch-parts-a)"/>
             <path d="M454,240 L286,240" class="dg-line " marker-end="url(#arch-parts-a)"/>
-            <text x="371" y="223" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">сессия оболочки</tspan></text>
+            <text x="371" y="223" text-anchor="middle" class="dg-muted"><tspan x="371" dy="0" class="dg-s">сеанс оболочки</tspan></text>
             <rect x="0" y="310" width="740" height="170" rx="6" class="dg-box dg-system"/>
             <text x="370.0" y="377.5" text-anchor="middle"></text>
             <text x="16" y="466" text-anchor="start" class="dg-muted"><tspan x="16" dy="0" class="dg-b">Серверный плагин: users, jobs, flows, tasks, reports, events, databases, ...</tspan></text>
@@ -98,7 +98,7 @@
     отдаёт список всех расширений по адресу <code>GET /api/v1/qd/console/extensions</code>. Console читает список, отбирает из него
     то, что разрешено человеку, добавляет пункты меню и при первом открытии страницы по адресу <code>/x/&lt;id&gt;</code> загружает
     таблицу стилей расширения и импортирует его ES-модуль. Функция <code>mount</code> модуля рисует страницу в
-    элементе, который предоставляет Console, и получает контекст: базовый адрес API и <code>fetch</code> с сессией Console,
+    элементе, который предоставляет Console, и получает контекст: базовый адрес API и <code>fetch</code> с сеансом Console,
     вошедшего человека и его права, тему и язык, а также события сервера.
 </p>
 <figure class="diagram" id="arch-page">
@@ -138,7 +138,7 @@
         <tr><th>Настройка сервера</th><th>Как входить</th></tr>
     </thead>
     <tbody>
-        <tr><td>С плагином users</td><td>Учётная запись сервера с правом <code>admin:access</code>. Токен Console — это сессия сервера.</td></tr>
+        <tr><td>С плагином users</td><td>Учётная запись сервера с правом <code>admin:access</code>. Токен Console — это сеанс сервера.</td></tr>
         <tr><td>Без плагина users</td><td>Собственные учётные данные плагина admin, заданные в коде или через <code>QD_ADMIN_USERNAME</code>, <code>QD_ADMIN_PASSWORD</code> и <code>QD_ADMIN_JWT_SECRET</code>.</td></tr>
         <tr><td>Плагин users с внешним адаптером входа</td><td>Собственный вход приложения-хоста: Console отправляет людей на его <code>signInUrl</code> и принимает токен, который он возвращает во фрагменте URL (<code>#token=</code>).</td></tr>
     </tbody>
@@ -146,19 +146,19 @@
 <p>
     Если сервер отдаёт список поставщиков входа (<code>GET /api/v1/qd/identity/providers</code>), на странице входа для каждого
     из них появляется кнопка «Продолжить через». На защищённом сервере соединения WebSocket никогда не передают токен в URL:
-    каждое соединение сначала получает одноразовый билет через <code>POST /api/v1/qd/sessions/ws-ticket</code>. Выход
-    завершает сессию (<code>DELETE /api/v1/qd/sessions/current</code>). В собранном <code>index.html</code> задана строгая политика
-    Content-Security-Policy, поэтому страница плагина может пользоваться сессией, но не может отправлять данные на другой источник.
+    каждое соединение сначала получает одноразовый тикет через <code>POST /api/v1/qd/sessions/ws-ticket</code>. Выход
+    завершает сеанс (<code>DELETE /api/v1/qd/sessions/current</code>). В собранном <code>index.html</code> задана строгая политика
+    Content-Security-Policy, поэтому страница плагина может пользоваться сеансом, но не может отправлять данные на другой источник.
 </p>
 <p>
-    Подробнее — в разделе <a routerLink="/docs/getting-started" fragment="sign-in">«Начало Работы»</a>, а передача токена и политика
+    Подробнее — в разделе <a routerLink="/docs/getting-started" fragment="sign-in">«Начало работы»</a>, а передача токена и политика
     целиком описаны в документе
     <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/docs/sign-in-and-security.md" target="_blank" rel="noopener">«Вход и безопасность»</a>.
 </p>
 
 <h2 id="live">Обновления в реальном времени</h2>
 <p>
-    Console держит один WebSocket событий на всю сессию, а не по одному на страницу. Страницы следят за событиями сервера и
+    Console держит один WebSocket событий на весь сеанс, а не по одному на страницу. Страницы следят за событиями сервера и
     обновляют показанное примерно через 1,5 секунды после всплеска событий. Если сокет разорвался, он переподключается через 1, 2, 4
     секунды и так далее, но не дольше 30 секунд; задержка начинается заново, когда соединение продержалось 10 секунд. Что
     несут события, описано в разделе <a routerLink="/docs/events/how-it-works">«События»</a>.
@@ -180,10 +180,10 @@
         <strong>Что работает на сервере:</strong> собственные команды сервера и команды его плагинов. Терминал связан с тем
         сервером, с которого загружена Console. Список команд он получает через <code>GET /api/v1/qd/commands</code>, а выполняет их через
         <code>POST /api/v1/qd/execute</code> (<code>/execute/stream</code> передаёт вывод потоком). Если сервер включил
-        оболочку, интерактивная сессия идёт через <code>/ws/v1/qd/shell</code>.
+        оболочку, интерактивный сеанс идёт через <code>/ws/v1/qd/shell</code>.
     </li>
     <li>
-        <strong>Вход под вашим именем:</strong> терминал отправляет токен Console с каждым запросом и получает одноразовый билет
+        <strong>Вход под вашим именем:</strong> терминал отправляет токен Console с каждым запросом и получает одноразовый тикет
         для своих WebSocket, поэтому команда выполняется с вашими правами.
     </li>
     <li>
@@ -198,13 +198,13 @@
     <a href="https://cli.qodalis.com/docs/architecture" target="_blank" rel="noopener">архитектура Qodalis CLI</a>.
 </p>
 
-<h2 id="plugin-store">Plugin store</h2>
+<h2 id="plugin-store">Магазин плагинов</h2>
 <p>
     На странице «Плагины» есть вкладка «Магазин», где перечислено то, что можно установить из
-    <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">Plugin store</a>: <strong>плагины Console</strong>
+    <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">магазин плагинов</a>: <strong>плагины Console</strong>
     (страницы) и <strong>серверные плагины</strong>. Чтобы установить плагин Console, нужно право <code>console:install</code>, для
     серверного плагина — <code>plugins:install</code>, а серверный плагин вступает в силу после перезапуска. Код плагина Console выполняется в Console
-    в сессии вошедшего администратора, поэтому устанавливайте плагины только от издателей, которым доверяете. На странице «Плагины» есть и
+    в сеансе вошедшего администратора, поэтому устанавливайте плагины только от издателей, которым доверяете. На странице «Плагины» есть и
     вкладка «Зависимости»: она показывает, что нужно каждому плагину и каким плагинам нужен он сам.
 </p>
 

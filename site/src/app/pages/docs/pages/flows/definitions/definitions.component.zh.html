@@ -110,7 +110,7 @@
         <tr><td><code ngNonBindable>maxQueued</code>（<code ngNonBindable>max_queued</code>）</td><td>1 到 100000</td><td>1000</td><td>该流程已有这么多次运行在排队时，新的启动会被丢弃（手动运行返回 <code ngNonBindable>flow_busy</code>）。</td></tr>
     </tbody>
 </table>
-<p>被丢弃的启动按流程计数，并在 Console 中显示为一条需要关注的事项（例如“big-orders 在过去一小时内丢弃了 1,240 次启动”），而不是每次一行日志。在单个进程内计数是精确的，跨多个服务器实例则是尽力而为。</p>
+<p>被丢弃的启动按流程计数，并在 Console 中显示为一条需要关注的事项（例如“big-orders 在过去一小时内丢弃了 1,240 次启动”），而不是每次一行日志。在单个进程内计数是精确的，跨多个服务器副本则是尽力而为。</p>
 <p>服务器还有一些约束所有流程的设置：<code ngNonBindable>maxRunSeconds</code>（<em>活跃</em>时间超过它的运行以 <code ngNonBindable>timed_out</code> 结束；等待不计入）、<code ngNonBindable>maxRunDays</code>（存在时间超过它的运行，包括等待在内，以 <code ngNonBindable>timed_out</code> 结束）、<code ngNonBindable>maxRunSteps</code> 和 <code ngNonBindable>runRetentionDays</code>。见<a routerLink="/docs/flows/runs">运行</a>。</p>
 <h2 id="size-limits">大小限制</h2>
 <table>

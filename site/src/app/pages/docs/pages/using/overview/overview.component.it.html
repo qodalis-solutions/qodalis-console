@@ -1,11 +1,11 @@
 <!-- source: 06ddb3c57eb66f34 -->
 <h1>Panoramica e stato</h1>
 <p>
-    La Panoramica è la prima pagina che vedi. Risponde a una sola domanda: il server sta bene e c'è qualcosa che richiede il mio intervento?
+    La Panoramica è la prima pagina che vedi. Risponde a una sola domanda: il server sta bene e c’è qualcosa che richiede il mio intervento?
     Questa pagina è per chiunque apra la Console. Spiega cosa mostra ogni parte della Panoramica e dove andare quando qualcosa non va.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/screenshots/overview-dark.webp" alt="La Panoramica della Console: schede con tempo di attività, comandi, connessioni e job attivi, grafici delle risorse e l'elenco Da controllare" loading="lazy" />
+    <img src="assets/screenshots/overview-dark.webp" alt="La Panoramica della Console: schede con tempo di attività, comandi, connessioni e job attivi, grafici delle risorse e l’elenco Da controllare" loading="lazy" />
     <figcaption>La Panoramica</figcaption>
 </figure>
 
@@ -14,17 +14,17 @@
     <li><strong>Schede</strong> per il tempo di attività, i processori registrati (comandi), le connessioni attive e i client WS. I plugin aggiungono schede proprie: i job aggiungono i job attivi e le loro esecuzioni delle ultime 24 ore, i database aggiungono un conteggio e Docker i suoi container in esecuzione.</li>
     <li><strong>Informazioni sul server</strong>: il sistema operativo, la piattaforma, la shell, le versioni del server e della Console, la memoria (rispetto alla macchina o al limite del container) e il numero di sessioni shell.</li>
     <li><strong>Risorse del server</strong>: CPU e memoria nel tempo. Il server le campiona ogni 15 secondi e ne conserva lo storico.</li>
-    <li><strong>Servizi esterni</strong>: ciò che il server raggiunge fuori dal proprio processo (un database, un broker, Docker), ciascuno <em>Funzionante</em>, <em>In errore</em> o <em>No report yet</em>, con l'ora dell'ultimo successo e gli errori delle ultime 24 ore.</li>
+    <li><strong>Servizi esterni</strong>: ciò che il server raggiunge fuori dal proprio processo (un database, un broker, Docker), ciascuno <em>Funzionante</em>, <em>In errore</em> o <em>No report yet</em>, con l’ora dell’ultimo successo e gli errori delle ultime 24 ore.</li>
     <li><strong>Eventi in tempo reale</strong>: gli ultimi eventi del server man mano che accadono.</li>
-    <li><strong>Da controllare</strong>: job con errori, errori recenti e ciò che segnalano i plugin, come una migrazione del database in sospeso o un container non sano. Quando non c'è nulla, dice <em>Tutto a posto</em>.</li>
+    <li><strong>Da controllare</strong>: job con errori, errori recenti e ciò che segnalano i plugin, come una migrazione del database in sospeso o un container non sano. Quando non c’è nulla, dice <em>Tutto a posto</em>.</li>
 </ul>
 
 <h2 id="when-something-is-wrong">Quando qualcosa non va</h2>
 <ol>
     <li>Guarda <strong>Da controllare</strong>. Ogni voce rimanda alla pagina in cui la risolvi.</li>
-    <li>Se un servizio esterno va in errore, apri <strong>Sistema</strong>, scheda <strong>Salute</strong>: elenca tutto ciò da cui dipende il server, con l'errore di ciascuno. Vedi <a routerLink="/docs/system/health">Stato di salute</a>.</li>
+    <li>Se un servizio esterno va in errore, apri <strong>Sistema</strong>, scheda <strong>Salute</strong>: elenca tutto ciò da cui dipende il server, con l’errore di ciascuno. Vedi <a routerLink="/docs/system/health">Salute</a>.</li>
     <li>Per un errore nel log del server stesso, apri <a routerLink="/docs/using/logs-and-audit">Log</a> e filtra per livello.</li>
-    <li>Per un job che fallisce, apri <a routerLink="/docs/jobs/console">Jobs</a>.</li>
+    <li>Per un job che fallisce, apri <a routerLink="/docs/jobs/console">Job</a>.</li>
 </ol>
 <p>Una scheda o un pannello che non si carica mostra il proprio errore al suo posto con <strong>Riprova</strong>; il resto della Panoramica continua a funzionare.</p>
 
@@ -32,7 +32,7 @@
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/system/health">
         <span class="next-step-icon" aria-hidden="true">&#9829;</span>
-        <span class="next-step-title">Stato di salute</span>
+        <span class="next-step-title">Salute</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/logs-and-audit">
         <span class="next-step-icon" aria-hidden="true">&#9776;</span>
@@ -40,6 +40,6 @@
     </a>
     <a class="next-step-card" routerLink="/docs/jobs/console">
         <span class="next-step-icon" aria-hidden="true">&#9201;</span>
-        <span class="next-step-title">Jobs</span>
+        <span class="next-step-title">Job</span>
     </a>
 </div>

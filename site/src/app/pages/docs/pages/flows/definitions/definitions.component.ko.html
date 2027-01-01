@@ -1,5 +1,5 @@
 <!-- source: 085a0b1dbe1f5553 -->
-<h1>플로 정의</h1>
+<h1>플로우 정의</h1>
 <p>Console, API, YAML, 코드가 모두 하나의 모델을 씁니다. <strong>플로우</strong>는 이름, 제목, 설명, 사용 여부, 출처를 가진 레코드이며, 직접 편집하는 <strong>초안 정의</strong>와 실행되는 <strong>게시된 버전</strong>을 담고 있습니다. <strong>정의</strong>는 그래프입니다. 트리거, 단계, 그 사이의 와이어, 플로우 전체의 설정으로 이루어집니다. 서버는 이를 하나의 표준 형태의 JSON으로 저장합니다. <a routerLink="/docs/flows/yaml">YAML</a>은 이를 손으로 쓰는 방법이며, 같은 구조로 읽히고 같은 구조에서 다시 쓰입니다.</p>
 <p>이 페이지에서는 각 부분을 설명합니다. 단계 유형과 설정은 <a routerLink="/docs/flows/steps">단계</a>, 트리거는 <a routerLink="/docs/flows/triggers">트리거</a>를 참고하세요.</p>
 <h2 id="the-flow-record">플로우 레코드</h2>
@@ -11,7 +11,7 @@
         <tr><td><code ngNonBindable>name</code></td><td>고유한 식별자입니다. 소문자, 숫자, <code ngNonBindable>-</code>를 쓰고 영문자로 시작하며 최대 60자입니다: <code ngNonBindable>^[a-z][a-z0-9-]&#123;0,59&#125;$</code>. 다음은 API의 경로이므로 이름으로 쓸 수 없습니다: <code ngNonBindable>steps</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>schema</code>, <code ngNonBindable>yaml</code>, <code ngNonBindable>import</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>actions</code>, <code ngNonBindable>tasks</code>, <code ngNonBindable>hooks</code>, <code ngNonBindable>validate</code>. API는 id를 받는 곳이면 어디서나 이름을 받습니다.</td></tr>
         <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code></td><td>목록에 표시됩니다. 각각 최대 200자, 2000자입니다. 버전에 포함되지 않으므로 제목만 바꾸면 게시할 것이 없습니다.</td></tr>
         <tr><td><code ngNonBindable>enabled</code></td><td><em>자동</em> 트리거(이벤트, 일정, 웹훅)가 실행을 시작하는지 여부입니다. 플로우를 사용으로 설정하려면 먼저 게시된 버전이 있어야 합니다. 수동 실행에는 필요하지 않습니다.</td></tr>
-        <tr><td><code ngNonBindable>origin</code></td><td>Console, API, 가져오기로 만든 플로우는 <code ngNonBindable>ui</code>, 파일, 폴더, 패키지 또는 코드가 소유한 플로우는 <code ngNonBindable>code</code>입니다(읽기 전용, <a routerLink="/docs/flows/files-and-code">파일과 코드에서 가져오는 플로</a> 참고).</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td>Console, API, 가져오기로 만든 플로우는 <code ngNonBindable>ui</code>, 파일, 폴더, 패키지 또는 코드가 소유한 플로우는 <code ngNonBindable>code</code>입니다(읽기 전용, <a routerLink="/docs/flows/files-and-code">파일과 코드에서 가져오는 플로우</a> 참고).</td></tr>
         <tr><td><code ngNonBindable>draft</code>, <code ngNonBindable>draftRevision</code></td><td>편집 중인 정의와 저장할 때마다 증가하는 카운터입니다(아래 "초안, 버전, 게시" 참고).</td></tr>
         <tr><td><code ngNonBindable>publishedVersion</code></td><td>실행되는 버전의 번호이며, 없을 수도 있습니다.</td></tr>
     </tbody>
@@ -51,7 +51,7 @@
 </table>
 <p>서버는 저장할 때마다 <strong>표준 형태</strong>로 기록합니다. 트리거 노드가 맨 앞에 오고 나머지 노드는 주어진 순서를 따릅니다. 엣지는 <code ngNonBindable>from</code> 노드의 위치, 그다음 포트의 순서로 정렬되며 id는 <code ngNonBindable>e1</code>, <code ngNonBindable>e2</code> 식으로 붙습니다. 기본값은 쓰지 않습니다(기본값과 같은 policy 항목, 빈 <code ngNonBindable>variables</code>, 빈 <code ngNonBindable>permissions</code>, 기본값과 같은 limits는 생략됩니다). 노드의 <code ngNonBindable>config</code> 안의 값은 쓴 그대로 유지됩니다. 표준 형태의 정의를 저장해도 아무것도 바뀌지 않습니다. 객체 키의 순서는 약속에 포함되지 않습니다.</p>
 <h2 id="steps">단계</h2>
-<p><strong>단계</strong>는 트리거가 아닌 노드입니다. <code ngNonBindable>type</code>은 단계가 하는 일을 나타내고(<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>, <code ngNonBindable>human.task</code>, <code ngNonBindable>messaging.send</code> 등), <code ngNonBindable>config</code>에는 그 유형의 설정이 들어 있습니다. 텍스트인 설정에는 단계가 실행될 때 서버가 채워 넣는 <code ngNonBindable>&#123;&#123; expressions &#125;&#125;</code>를 넣을 수 있습니다. 유형 목록은 플러그인이 항목을 추가하는 <strong>레지스트리</strong>이며, Console은 그 시점에 서버가 응답하는 내용(<code ngNonBindable>GET /steps</code>)으로 팔레트와 폼을 만듭니다. <a routerLink="/docs/flows/steps">단계</a>를 참고하세요.</p>
+<p><strong>단계</strong>는 트리거가 아닌 노드입니다. <code ngNonBindable>type</code>은 단계가 하는 일을 나타내고(<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>, <code ngNonBindable>human.task</code>, <code ngNonBindable>messaging.send</code> 등), <code ngNonBindable>config</code>에는 그 유형의 설정이 들어 있습니다. 텍스트인 설정에는 단계가 실행될 때 서버가 채워 넣는 <code ngNonBindable>&#123;&#123; expressions &#125;&#125;</code>를 넣을 수 있습니다. 유형 목록은 플러그인이 항목을 추가하는 <strong>레지스트리</strong>이며, Console은 그 시점에 서버가 응답하는 내용(<code ngNonBindable>GET /steps</code>)으로 팔레트와 양식을 만듭니다. <a routerLink="/docs/flows/steps">단계</a>를 참고하세요.</p>
 <ul>
     <li><strong>노드 id.</strong> 플로우 안에서 고유하며, 소문자, 숫자, <code ngNonBindable>_</code>를 쓰고 영문자로 시작하며 최대 40자입니다: <code ngNonBindable>^[a-z][a-z0-9_]&#123;0,39&#125;$</code>. 트리거의 id는 항상 <code ngNonBindable>trigger</code>이며 다른 노드는 이를 쓸 수 없습니다. Console에서는 플로우를 처음 저장하기 전까지 노드의 id를 바꿀 수 있습니다.</li>
     <li><strong>이름.</strong> 선택 사항인 표시 이름이며 최대 80자입니다.</li>
@@ -68,7 +68,7 @@
     <li><code ngNonBindable>error</code> 포트는 정책이 <code ngNonBindable>branch</code>일 때 실패한 단계가 가는 곳입니다. 아래 "정책"을 참고하세요.</li>
     <li><strong>순환</strong>(이미 지난 단계로 되돌아오는 경로)은 대기, 작업, 이벤트 대기, 반복 중 하나를 지날 때만 허용됩니다. 반복은 대기 없이 허용되는 유일한 순환입니다. 그렇지 않으면 그 플로우가 계속 돌기만 하므로 검증이 <code ngNonBindable>cycle_without_wait</code>를 보고합니다.</li>
 </ul>
-<p>YAML에서는 와이어를 목록으로 쓰지 않습니다. <code ngNonBindable>next</code>, <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>cases</code>, <code ngNonBindable>on_error</code>와 단계의 순서에서 와이어가 결정됩니다. <a routerLink="/docs/flows/yaml">YAML로 작성하는 플로</a>의 와이어 부분을 참고하세요.</p>
+<p>YAML에서는 와이어를 목록으로 쓰지 않습니다. <code ngNonBindable>next</code>, <code ngNonBindable>then</code>, <code ngNonBindable>else</code>, <code ngNonBindable>cases</code>, <code ngNonBindable>on_error</code>와 단계의 순서에서 와이어가 결정됩니다. <a routerLink="/docs/flows/yaml">YAML로 작성하는 플로우</a>의 와이어 부분을 참고하세요.</p>
 <h2 id="policy">정책: 재시도, 타임아웃, 오류</h2>
 <p>트리거를 제외한 모든 단계는 <code ngNonBindable>policy</code>를 가질 수 있습니다. 트리거에 policy가 있으면 <code ngNonBindable>invalid_field</code> 문제가 됩니다.</p>
 <table>
@@ -167,10 +167,10 @@
         <tr><td><code ngNonBindable>unreachable</code></td><td>warning</td><td>트리거에서 그 노드로 가는 경로가 없습니다.</td></tr>
     </tbody>
 </table>
-<p>일부 유형의 단계는 자체 검사를 추가하며 같은 코드로 보고됩니다. 작업의 담당자와 폼, <code ngNonBindable>params</code>와 <code ngNonBindable>inputSchema</code>를 모두 가진 수동 트리거, 반복의 <code ngNonBindable>as</code>, <code ngNonBindable>maxRunDays</code>보다 긴 대기나 작업 기한이 그 예입니다. 정의가 YAML에서 온 경우 모든 오류는 줄과 열 번호와 함께 표시됩니다. <a routerLink="/docs/flows/yaml">YAML로 작성하는 플로</a>의 오류 부분을 참고하세요.</p>
+<p>일부 유형의 단계는 자체 검사를 추가하며 같은 코드로 보고됩니다. 작업의 담당자와 양식, <code ngNonBindable>params</code>와 <code ngNonBindable>inputSchema</code>를 모두 가진 수동 트리거, 반복의 <code ngNonBindable>as</code>, <code ngNonBindable>maxRunDays</code>보다 긴 대기나 작업 기한이 그 예입니다. 정의가 YAML에서 온 경우 모든 오류는 줄과 열 번호와 함께 표시됩니다. <a routerLink="/docs/flows/yaml">YAML로 작성하는 플로우</a>의 오류 부분을 참고하세요.</p>
 <h2 id="where-to-go-next">다음에 볼 곳</h2>
 <ul>
-    <li><a routerLink="/docs/flows/yaml">YAML로 작성하는 플로</a>: 같은 정의를 손으로 씁니다.</li>
+    <li><a routerLink="/docs/flows/yaml">YAML로 작성하는 플로우</a>: 같은 정의를 손으로 씁니다.</li>
     <li><a routerLink="/docs/flows/steps">단계</a>와 <a routerLink="/docs/flows/triggers">트리거</a>: <code ngNonBindable>config</code>에 들어가는 내용.</li>
     <li><a routerLink="/docs/flows/runs">실행</a>: 플로우가 시작된 뒤 일어나는 일.</li>
 </ul>

@@ -1,4 +1,4 @@
-<!-- source: 9778e46becc3f2ad -->
+<!-- source: d52131a23fcdf03a -->
 <h1>Tareas</h1>
 <p>El plugin <strong>Tasks</strong> gestiona las tareas de un equipo en tu servidor: <strong>proyectos</strong> con un tablero y una lista, <strong>tareas</strong> con un estado, personas, etiquetas, una fecha límite, comentarios y un historial, y un lugar para cada persona, <strong>Mi trabajo</strong>, que reúne todo lo que la espera. Es un plugin de servidor creado una sola vez para los servidores Node, .NET y Python, con la misma API, las mismas reglas y la misma página de la Console en los tres.</p>
 <p>Una tarea tiene una referencia legible, <code ngNonBindable>RB-42</code> (la clave del proyecto y un número), que sirve en todas las rutas, comandos y herramientas. Cada proyecto tiene su propio <strong>flujo de trabajo</strong>: una lista ordenada de estados, cada uno con una categoría (<code ngNonBindable>todo</code>, <code ngNonBindable>active</code> o <code ngNonBindable>done</code>).</p>
@@ -8,17 +8,17 @@
         <tr><th>Dónde</th><th>Qué</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Una página Tareas (grupo <em>Operaciones</em>): Mi trabajo, un tablero con arrastrar y soltar, una lista con filtros y cambios en bloque, un panel de tarea y los ajustes del proyecto. Consulta <a routerLink="/docs/tasks/console">la Console</a>.</td></tr>
+        <tr><td>Console</td><td>Una página Tareas (en la sección <em>Actividad</em> del menú): Mi trabajo, un tablero con arrastrar y soltar, una lista con filtros y cambios en bloque, un panel de tarea y los ajustes del proyecto. Consulta <a routerLink="/docs/tasks/console">la Console</a>.</td></tr>
         <tr><td>Terminal</td><td>El comando de servidor <code ngNonBindable>todo</code> (<code ngNonBindable>todo ls</code>, <code ngNonBindable>add</code>, <code ngNonBindable>move</code>, <code ngNonBindable>board</code> y más) y el plugin web <code ngNonBindable>todo</code> en modo servidor. Consulta <a routerLink="/docs/tasks/terminal-and-mcp">terminal y MCP</a>.</td></tr>
         <tr><td>MCP</td><td>Ocho herramientas, <code ngNonBindable>tasks_my_work</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_get</code>, <code ngNonBindable>tasks_create</code>, <code ngNonBindable>tasks_update</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>tasks_comment</code> y <code ngNonBindable>tasks_projects</code>.</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/tasks</code>. Consulta <a routerLink="/docs/tasks/api">la referencia de la API</a>.</td></tr>
         <tr><td>Notificaciones</td><td>La campana de la Console y los canales de mensajería de la persona avisan cuando se asigna una tarea, se menciona a alguien, etc., además de un resumen diario de lo que vence y de lo vencido. Consulta <a routerLink="/docs/tasks/my-work-and-notifications">Mi trabajo y notificaciones</a>.</td></tr>
-        <tr><td>Flows</td><td>Cinco pasos y un disparador para los flujos (<code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> y más), y los pasos de espera del plugin Flows como <em>Aprobaciones</em> en Mi trabajo. Consulta <a routerLink="/docs/tasks/flows-and-tasks">Flows y tareas</a>.</td></tr>
+        <tr><td>Flujos</td><td>Cinco pasos y un disparador para los flujos (<code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> y más), y los pasos de espera del plugin flows como <em>Aprobaciones</em> en Mi trabajo. Consulta <a routerLink="/docs/tasks/flows-and-tasks">Flujos y tareas</a>.</td></tr>
         <tr><td>Eventos</td><td><code ngNonBindable>task:created</code>, <code ngNonBindable>task:updated</code>, <code ngNonBindable>task:moved</code>, <code ngNonBindable>task:deleted</code>, <code ngNonBindable>task:commented</code> y más en el bus de eventos del servidor, que solo ven las personas que pueden ver el proyecto. Consulta <a routerLink="/docs/tasks/api" fragment="events">los eventos</a>.</td></tr>
     </tbody>
 </table>
 <h2 id="install">Instalación</h2>
-<p>Tasks es un plugin de servidor. Un servidor que no lo tiene no muestra la página Tareas, ni el comando de servidor <code ngNonBindable>todo</code>, ni las rutas <code ngNonBindable>/tasks</code>. Instálalo desde la Tienda de plugins (la página Plugins de la Console, pestaña <em>Tienda</em>) o en código.</p>
+<p>Tasks es un plugin de servidor. Un servidor que no lo tiene no muestra la página Tareas, ni el comando de servidor <code ngNonBindable>todo</code>, ni las rutas <code ngNonBindable>/tasks</code>. Instálalo desde la tienda de plugins (la página Plugins de la Console, pestaña <em>Tienda</em>) o en código.</p>
 <table>
     <thead>
         <tr><th>Paquete</th><th>Node</th><th>Python</th><th>.NET</th></tr>
@@ -82,7 +82,7 @@ result.mount_plugin(
     cli.AddTasksEfCore(o =&gt; o.UseSqlite("Data Source=tasks.db"));   // Qodalis.Server.Plugin.Tasks.EfCore: a database
 &#125;);</code></pre>
 </div>
-<p>Como entrada de plugin (el paquete instalado desde la Tienda de plugins), lo mismo son opciones. En Python la entrada es <code ngNonBindable>tasks</code> con la opción <code ngNonBindable>database</code>; en .NET es <code ngNonBindable>cli.AddPlugin&lt;TasksPluginEntry&gt;()</code>, con <code ngNonBindable>TasksEfCorePluginEntry</code> para la base de datos (sus ajustes son <code ngNonBindable>dialect</code>, <code ngNonBindable>connection</code> y un prefijo de tabla).</p>
+<p>Como entrada de plugin (el paquete instalado desde la tienda de plugins), lo mismo son opciones. En Python la entrada es <code ngNonBindable>tasks</code> con la opción <code ngNonBindable>database</code>; en .NET es <code ngNonBindable>cli.AddPlugin&lt;TasksPluginEntry&gt;()</code>, con <code ngNonBindable>TasksEfCorePluginEntry</code> para la base de datos (sus ajustes son <code ngNonBindable>dialect</code>, <code ngNonBindable>connection</code> y un prefijo de tabla).</p>
 <h2 id="storage">Dónde se guardan las tareas</h2>
 <p>Sin base de datos, las tareas viven <strong>en memoria y se pierden al reiniciar</strong>; el servidor muestra un aviso que lo indica. Basta para probar el plugin. Para un uso real, dale una base de datos.</p>
 <table>
@@ -113,19 +113,19 @@ result.mount_plugin(
     </tbody>
 </table>
 <h2 id="the-console-page">La página de la Console</h2>
-<p>El paquete incluye la página de la Console y la registra (módulo <code ngNonBindable>tasks</code>, grupo <em>Operaciones</em>, permiso <code ngNonBindable>tasks:use</code>); el servidor la sirve en <code ngNonBindable>/qd/modules/tasks</code>. Cada servidor puede omitir la página o apuntar a otra compilación: <code ngNonBindable>setConsoleDir(false)</code> o <code ngNonBindable>setConsoleDir(dir)</code> en Node, <code ngNonBindable>set_console_dir(False)</code> o <code ngNonBindable>set_console_dir(dir)</code> en Python, <code ngNonBindable>t.SetConsolePage(false)</code> o <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> en .NET.</p>
+<p>El paquete incluye la página de la Console y la registra (módulo <code ngNonBindable>tasks</code>, grupo <code ngNonBindable>operations</code>, que la Console muestra en su sección <em>Actividad</em>, permiso <code ngNonBindable>tasks:use</code>); el servidor la sirve en <code ngNonBindable>/qd/modules/tasks</code>. Cada servidor puede omitir la página o apuntar a otra compilación: <code ngNonBindable>setConsoleDir(false)</code> o <code ngNonBindable>setConsoleDir(dir)</code> en Node, <code ngNonBindable>set_console_dir(False)</code> o <code ngNonBindable>set_console_dir(dir)</code> en Python, <code ngNonBindable>t.SetConsolePage(false)</code> o <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> en .NET.</p>
 <h2 id="limits">Qué no incluye</h2>
 <p>Esta versión no tiene sprints ni burndown, registro de tiempo, tareas recurrentes, plantillas, listas de comprobación, archivos adjuntos, vínculos entre tareas (bloquea y se relaciona con), carriles, límites de trabajo en curso, vistas de calendario o de cronograma, vistas guardadas, informes, importación y exportación, enlaces con GitHub, creación de tareas por correo ni hoja de ruta pública. Los archivos adjuntos, el registro de tiempo, los sprints y los campos personalizados no están previstos. Tampoco incluye todavía:</p>
 <ul>
     <li><strong>interruptores de notificación por persona</strong> ni textos de notificación en los 11 idiomas de la Console: los textos están en inglés y cada tipo está activado o desactivado para todos;</li>
     <li>un almacén compartido de notificaciones: se guardan por cada copia del servidor.</li>
 </ul>
-<p><strong>Flows no depende de Tasks y Tasks no depende de Flows.</strong> Cada uno encuentra al otro al arrancar el servidor y no hace nada si no está; consulta <a routerLink="/docs/tasks/flows-and-tasks">Flows y tareas</a>.</p>
+<p><strong>Flows no depende de Tasks y Tasks no depende de Flujos.</strong> Cada uno encuentra al otro al arrancar el servidor y no hace nada si no está; consulta <a routerLink="/docs/tasks/flows-and-tasks">Flujos y tareas</a>.</p>
 <h2 id="where-to-go-next">Siguientes pasos</h2>
 <ul>
     <li><a routerLink="/docs/tasks/permissions">Permisos y roles de proyecto</a>: quién ve qué, los roles de proyecto y los proyectos privados.</li>
     <li><a routerLink="/docs/tasks/projects-and-tasks">Proyectos y tareas</a>: el modelo, las fechas límite y la zona horaria, los nombres de estado.</li>
     <li><a routerLink="/docs/tasks/my-work-and-notifications">Mi trabajo y notificaciones</a>: la bandeja, las notificaciones y el resumen diario.</li>
-    <li><a routerLink="/docs/tasks/flows-and-tasks">Flows y tareas</a>: los pasos y el disparador, un flujo como miembro del proyecto, los límites y las aprobaciones.</li>
+    <li><a routerLink="/docs/tasks/flows-and-tasks">Flujos y tareas</a>: los pasos y el disparador, un flujo como miembro del proyecto, los límites y las aprobaciones.</li>
     <li><a routerLink="/docs/tasks/api">Referencia de la API</a>, <a routerLink="/docs/tasks/terminal-and-mcp">Terminal y MCP</a> y <a routerLink="/docs/tasks/console">Tareas en la Console</a>.</li>
 </ul>

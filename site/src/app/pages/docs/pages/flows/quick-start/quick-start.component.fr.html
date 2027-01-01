@@ -1,8 +1,8 @@
-<!-- source: 0b6987a797fca8c9 -->
+<!-- source: 1f9f13ab5a256db2 -->
 <h1>Démarrage rapide</h1>
-<p>Cette page installe le plugin Flows, construit un premier flux dans la Qodalis Console, montre le même flux en YAML et l’exécute depuis la Console, le terminal et l’API. Comptez environ cinq minutes. Pour savoir ce qu’est un flux, lisez d’abord la <a routerLink="/docs/flows/overview">Vue d’ensemble</a>.</p>
+<p>Cette page installe le plugin Flows, construit un premier flux dans Qodalis Console, montre le même flux en YAML et l’exécute depuis la Console, le terminal et l’API. Comptez environ cinq minutes. Pour savoir ce qu’est un flux, lisez d’abord la <a routerLink="/docs/flows/overview">Vue d’ensemble</a>.</p>
 <h2 id="install">Installation</h2>
-<p>Depuis la boutique de plugins : ouvrez la page Plugins de la Console, onglet <em>Boutique</em>, et installez <code ngNonBindable>flows</code>. La page Flux apparaît dans le menu (groupe <em>Operations</em>). Dans le code, selon le serveur :</p>
+<p>Depuis la boutique de plugins : ouvrez la page Plugins de la Console, onglet <em>Boutique</em>, et installez <code ngNonBindable>flows</code>. La page Flux apparaît dans le menu (section <em>Activité</em>). Dans le code, selon le serveur :</p>
 <table>
     <thead>
         <tr><th>Paquet</th><th>Node</th><th>Python</th><th>.NET</th></tr>
@@ -32,12 +32,10 @@ mountPlugin(
 // or as a plugin entry, the same package installed from the Plugin store:
 // builder.addPlugin(flowsEntry, &#123; database: 'main' &#125;);</code></pre>
 </div>
-<p class="docs-pending"><em>Python et .NET : en cours de portage depuis la référence Node ; les extraits sont écrits d’après la spécification et pas encore vérifiés.</em></p>
 <div class="code-block">
     <span class="code-label">bash Python</span>
     <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
 </div>
-<p class="docs-pending"><em>Python et .NET : en cours de portage depuis la référence Node ; les extraits sont écrits d’après la spécification et pas encore vérifiés.</em></p>
 <div class="code-block">
     <span class="code-label">bash .NET</span>
     <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows
@@ -55,7 +53,7 @@ dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in
     <li><strong>Mémoire ou base de données.</strong> Quand le réglage <code ngNonBindable>database</code> est vide (et avec <code ngNonBindable>useMemory()</code> dans le code), les flux et les exécutions vivent en mémoire et sont perdus au redémarrage ; la Console le signale. Donnez à <code ngNonBindable>database</code> le nom d’une base du plugin databases pour les conserver (tables <code ngNonBindable>QdFlow*</code>). Les attentes, les nouvelles tentatives et l’historique ne survivent à un redémarrage qu’avec une base de données.</li>
     <li><strong>Autres plugins.</strong> Flows utilise ce qu’il trouve et fonctionne sans le reste. Le plugin <strong>jobs</strong> (ajoutez-le avant flows) exécute les déclencheurs horaires et la purge quotidienne des anciennes exécutions. Le plugin <strong>messaging</strong> ajoute l’étape <code ngNonBindable>messaging.send</code>.</li>
 </ul>
-<p>Votre compte a besoin de <code ngNonBindable>flows:read</code> pour voir la page, de <code ngNonBindable>flows:edit</code> pour construire, de <code ngNonBindable>flows:publish</code> pour publier et de <code ngNonBindable>flows:run</code> pour exécuter. Voir <a routerLink="/docs/flows/permissions">Autorisations</a>.</p>
+<p>Votre compte a besoin de <code ngNonBindable>flows:read</code> pour voir la page, de <code ngNonBindable>flows:edit</code> pour construire, de <code ngNonBindable>flows:publish</code> pour publier et de <code ngNonBindable>flows:run</code> pour exécuter. Voir <a routerLink="/docs/flows/permissions">Permissions</a>.</p>
 <h2 id="build-a-flow-in-the-console">Construire un flux dans la Console</h2>
 <p>Nous allons construire <code ngNonBindable>hello</code> : vous l’exécutez avec un nom, il compose un message d’accueil, envoie une notification et se termine avec ce message comme sortie.</p>
 <ol>
@@ -71,11 +69,11 @@ dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in
 <h2 id="the-same-flow-in-yaml">Le même flux en YAML</h2>
 <p>Passez l’éditeur sur la vue <strong>Code</strong> et vous voyez le flux en YAML. C’est le même brouillon : revenir à Visuel applique le texte, et c’est refusé tant que le texte a des erreurs. Le flux, sous forme du fichier d’exemple de référence :</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
-<p>Lisez-le depuis le haut. <code ngNonBindable>name</code> et <code ngNonBindable>title</code> identifient le flux. Le <code ngNonBindable>trigger</code> est manuel et décrit son entrée. Chaque entrée de <code ngNonBindable>steps</code> a un <code ngNonBindable>id</code> et un <code ngNonBindable>type</code>. Il n’y a pas de câblage : une étape sans <code ngNonBindable>next</code> passe à l’étape située en dessous, et <code ngNonBindable>end</code> termine l’exécution. Plus de détails dans <a routerLink="/docs/flows/yaml">Flows en YAML</a>.</p>
-<p>Vous pouvez aussi partir du fichier : dans la Console, appuyez sur <strong>Importer</strong> et collez-le ; depuis l’API, vérifiez-le et importez-le (ci-dessous) ; ou gardez-le dans un dossier que le serveur lit (<a routerLink="/docs/flows/files-and-code">Flows depuis des fichiers et du code</a>).</p>
+<p>Lisez-le depuis le haut. <code ngNonBindable>name</code> et <code ngNonBindable>title</code> identifient le flux. Le <code ngNonBindable>trigger</code> est manuel et décrit son entrée. Chaque entrée de <code ngNonBindable>steps</code> a un <code ngNonBindable>id</code> et un <code ngNonBindable>type</code>. Il n’y a pas de câblage : une étape sans <code ngNonBindable>next</code> passe à l’étape située en dessous, et <code ngNonBindable>end</code> termine l’exécution. Plus de détails dans <a routerLink="/docs/flows/yaml">Flux en YAML</a>.</p>
+<p>Vous pouvez aussi partir du fichier : dans la Console, appuyez sur <strong>Importer</strong> et collez-le ; depuis l’API, vérifiez-le et importez-le (ci-dessous) ; ou gardez-le dans un dossier que le serveur lit (<a routerLink="/docs/flows/files-and-code">Flux définis dans des fichiers et dans le code</a>).</p>
 <h2 id="run-it">Exécuter le flux</h2>
 <p><strong>Depuis la Console.</strong> Ouvrez le flux et appuyez sur <strong>Exécuter</strong>. La boîte de dialogue est construite à partir des paramètres du déclencheur : saisissez un nom et lancez. L’exécution apparaît dans l’onglet <em>Exécutions</em> du flux et se met à jour pendant son déroulement.</p>
-<p><strong>Depuis le terminal</strong> (dans la Qodalis CLI connectée au serveur). <code ngNonBindable>--wait</code> attend le statut final et se termine avec le code 1 si l’exécution ne s’est pas terminée normalement :</p>
+<p><strong>Depuis le terminal</strong> (dans Qodalis CLI connectée au serveur). <code ngNonBindable>--wait</code> attend le statut final et se termine avec le code 1 si l’exécution ne s’est pas terminée normalement :</p>
 <div class="code-block">
     <span class="code-label">Terminal</span>
     <pre ngNonBindable><code>flows run hello --input '&#123;"name":"Ana"&#125;' --wait
@@ -115,7 +113,7 @@ curl -s $BASE/runs/&lt;runId&gt;/steps</code></pre>
 </ul>
 <h2 id="where-to-go-next">Pour aller plus loin</h2>
 <ul>
-    <li><a routerLink="/docs/flows/definitions">Définitions de flows</a> : ce que sont un brouillon, une version, une permission et une limite.</li>
+    <li><a routerLink="/docs/flows/definitions">Définitions de flux</a> : ce que sont un brouillon, une version, une permission et une limite.</li>
     <li><a routerLink="/docs/flows/triggers">Déclencheurs</a> : démarrer un flux sur un événement ou selon un horaire.</li>
     <li><a routerLink="/docs/flows/examples">Exemples</a> : des flux plus riches, avec des personnes, des boucles et la gestion des erreurs.</li>
 </ul>

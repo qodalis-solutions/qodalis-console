@@ -1,18 +1,18 @@
 <!-- source: 6171165c35a890c7 -->
 <h1>Параметры</h1>
-<p>Всё, что может запустить человек, запрашивает значения одним и тем же способом: через <strong>список параметров</strong>. Ручной триггер flow, собственное действие, форма задачи и джоба, создаваемая во время работы, объявляют один и тот же список, сервер проверяет значения по нему одним и тем же кодом, а Console рисует по нему одну и ту же форму.</p>
+<p>Всё, что может запустить человек, запрашивает значения одним и тем же способом: через <strong>список параметров</strong>. Ручной триггер потока, собственное действие, форма задачи и задание, создаваемое во время работы, объявляют один и тот же список, сервер проверяет значения по нему одним и тем же кодом, а Console рисует по нему одну и ту же форму.</p>
 <table>
     <thead>
         <tr><th>Где</th><th>Ключ</th><th>Значения приходят как</th></tr>
     </thead>
     <tbody>
-        <tr><td>Ручной триггер flow</td><td><code ngNonBindable>params</code> (YAML <code ngNonBindable>trigger.params</code>)</td><td><code ngNonBindable>trigger.input</code></td></tr>
+        <tr><td>Ручной триггер потока</td><td><code ngNonBindable>params</code> (YAML <code ngNonBindable>trigger.params</code>)</td><td><code ngNonBindable>trigger.input</code></td></tr>
         <tr><td>Собственное действие</td><td><code ngNonBindable>inputs</code></td><td>настройки шага; <code ngNonBindable>run</code> действия читает <code ngNonBindable>input.&lt;name&gt;</code></td></tr>
         <tr><td>Форма задачи (<code ngNonBindable>human.task</code>)</td><td><code ngNonBindable>form</code></td><td>результат шага <code ngNonBindable>values</code>, который читается как <code ngNonBindable>steps.&lt;id&gt;.output.values</code></td></tr>
-        <tr><td>Джоба, создаваемая во время работы</td><td><code ngNonBindable>params</code></td><td><code ngNonBindable>params.&lt;name&gt;</code> в шаблонах джобы</td></tr>
+        <tr><td>Задание, создаваемое во время работы</td><td><code ngNonBindable>params</code></td><td><code ngNonBindable>params.&lt;name&gt;</code> в шаблонах задания</td></tr>
     </tbody>
 </table>
-<p>У отчётов собственные, более богатые параметры (диапазоны дат, списки, читаемые из набора данных): см. <a routerLink="/docs/reports/definitions" fragment="parameters">определения отчётов</a>. Эта страница — об общем списке для flow, действий, задач и джоб.</p>
+<p>У отчётов собственные, более богатые параметры (диапазоны дат, списки, читаемые из набора данных): см. <a routerLink="/docs/reports/definitions" fragment="parameters">определения отчётов</a>. Эта страница — об общем списке для потока, действий, задач и заданий.</p>
 <docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
 <docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
 <docs-flow-example file="greet.job.yaml"></docs-flow-example>
@@ -54,7 +54,7 @@
     <li><strong>`false` и `0` — это значения</strong>, а не отсутствие значения.</li>
     <li><strong>Без преобразований.</strong> <code ngNonBindable>number</code>, переданный как <code ngNonBindable>"5"</code>, <code ngNonBindable>boolean</code>, переданный как <code ngNonBindable>"true"</code>, и <code ngNonBindable>string</code>, переданный как <code ngNonBindable>5</code>, отклоняются. <code ngNonBindable>select</code> вне своих вариантов тоже отклоняется.</li>
     <li><strong>`json`</strong> принимает объекты и списки как есть.</li>
-    <li><strong>Без списка</strong> эту проверку проходит только пустой вход. Ручной flow, у триггера которого нет ни <code ngNonBindable>params</code>, ни <code ngNonBindable>inputSchema</code>, принимает любой вход без проверки.</li>
+    <li><strong>Без списка</strong> эту проверку проходит только пустой вход. Ручной поток, у триггера которого нет ни <code ngNonBindable>params</code>, ни <code ngNonBindable>inputSchema</code>, принимает любой вход без проверки.</li>
 </ul>
 <p>В примерах ниже используется этот список, назовём его <strong>список L</strong>:</p>
 <div class="code-block">
@@ -121,7 +121,7 @@
     </tbody>
 </table>
 <h2 id="validate">Проверка списка при сохранении</h2>
-<p>Список проверяется, когда flow, действие или джоба сохраняются или импортируются. Сообщается о каждой проблеме, с <code ngNonBindable>code</code> и путём <code ngNonBindable>field</code> (<code ngNonBindable>params.1.name</code> — имя второго параметра; у собственного действия — <code ngNonBindable>inputs</code>, у задачи — <code ngNonBindable>form</code>). Кодов два: <code ngNonBindable>invalid_field</code> — значение неверно, <code ngNonBindable>missing_field</code> — нужное значение отсутствует. Проблемы с вариантами у select (их нет, пустой список, дубликат, пустой текст, значение не текст) — это всегда <code ngNonBindable>missing_field</code> для <code ngNonBindable>options</code>.</p>
+<p>Список проверяется, когда поток, действие или задание сохраняются или импортируются. Сообщается о каждой проблеме, с <code ngNonBindable>code</code> и путём <code ngNonBindable>field</code> (<code ngNonBindable>params.1.name</code> — имя второго параметра; у собственного действия — <code ngNonBindable>inputs</code>, у задачи — <code ngNonBindable>form</code>). Кодов два: <code ngNonBindable>invalid_field</code> — значение неверно, <code ngNonBindable>missing_field</code> — нужное значение отсутствует. Проблемы с вариантами у select (их нет, пустой список, дубликат, пустой текст, значение не текст) — это всегда <code ngNonBindable>missing_field</code> для <code ngNonBindable>options</code>.</p>
 <table>
     <thead>
         <tr><th>Список</th><th>Проблемы</th></tr>
@@ -154,7 +154,7 @@
     </tbody>
 </table>
 <p>Больше 30 параметров — это <code ngNonBindable>invalid_field</code> для самого списка; 30 допустимо. Название или описание сверх предела — <code ngNonBindable>invalid_field</code> для соответствующего ключа.</p>
-<p>В двух местах проверка шире. Собственное действие дополнительно проверяет, что текст значения по умолчанию у <code ngNonBindable>string</code> или <code ngNonBindable>text</code> — допустимый шаблон. Джоба с запуском по расписанию, по интервалу или по событию отклоняет обязательный параметр без значения по умолчанию, потому что заполнить его некому.</p>
+<p>В двух местах проверка шире. Собственное действие дополнительно проверяет, что текст значения по умолчанию у <code ngNonBindable>string</code> или <code ngNonBindable>text</code> — допустимый шаблон. Задания с запуском по расписанию, по интервалу или по событию отклоняет обязательный параметр без значения по умолчанию, потому что заполнить его некому.</p>
 <h2 id="canonical">Каноническая форма и JSON Schema</h2>
 <p>Когда список сохраняется или экспортируется, он записывается в канонической форме: пустые поля отбрасываются, <code ngNonBindable>required</code> появляется только при true, а поля идут в порядке <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code>, <code ngNonBindable>required</code>, <code ngNonBindable>default</code>, <code ngNonBindable>options</code>. Это показывают два общих примера:</p>
 <div class="code-block">
@@ -167,7 +167,7 @@ result:     [&#123;"name":"a","type":"string"&#125;]</code></pre>
     <pre ngNonBindable><code>parameters: [&#123;"options":["x","y"],"default":"x","required":true,"type":"select","description":"d","title":"t","name":"a"&#125;]
 result:     [&#123;"name":"a","title":"t","description":"d","type":"select","required":true,"default":"x","options":["x","y"]&#125;]</code></pre>
 </div>
-<p>Форма в Console и всё, что читает <code ngNonBindable>inputSchema</code> flow, получают JSON Schema, построенную по списку. В <code ngNonBindable>required</code> попадает только то, у чего нет значения по умолчанию, text получает <code ngNonBindable>format: multiline</code>, select — это <code ngNonBindable>enum</code>, а у параметра <code ngNonBindable>json</code> нет <code ngNonBindable>type</code>:</p>
+<p>Форма в Console и всё, что читает <code ngNonBindable>inputSchema</code> потока, получают JSON Schema, построенную по списку. В <code ngNonBindable>required</code> попадает только то, у чего нет значения по умолчанию, text получает <code ngNonBindable>format: multiline</code>, select — это <code ngNonBindable>enum</code>, а у параметра <code ngNonBindable>json</code> нет <code ngNonBindable>type</code>:</p>
 <div class="code-block">
     <span class="code-label">json parameters</span>
     <pre ngNonBindable><code>[
@@ -293,11 +293,11 @@ result:     [&#123;"name":"a","title":"t","description":"d","type":"select","req
 &#125;</code></pre>
 </div>
 <h2 id="using">Как их использовать</h2>
-<h3 id="using-flows">В flow</h3>
-<p>Ручной триггер принимает <code ngNonBindable>params</code> или написанную вручную <code ngNonBindable>input_schema</code>, но не обе сразу. В описании flow API отдаёт <code ngNonBindable>inputSchema</code> (построенную из <code ngNonBindable>params</code> или заданную явно), и по ней рисуется диалог запуска в Console. Вход запуска проверяется по списку (значения по умолчанию применяются, при ошибке — 400 <code ngNonBindable>invalid_input</code> с полем <code ngNonBindable>field</code>) и приходит как <code ngNonBindable>trigger.input</code>; шаги читают его через <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>. Flow, запущенный шагом <code ngNonBindable>run_flow</code>, проходит ту же проверку.</p>
+<h3 id="using-flows">В потоке</h3>
+<p>Ручной триггер принимает <code ngNonBindable>params</code> или написанную вручную <code ngNonBindable>input_schema</code>, но не обе сразу. В описании потока API отдаёт <code ngNonBindable>inputSchema</code> (построенную из <code ngNonBindable>params</code> или заданную явно), и по ней рисуется диалог запуска в Console. Вход запуска проверяется по списку (значения по умолчанию применяются, при ошибке — 400 <code ngNonBindable>invalid_input</code> с полем <code ngNonBindable>field</code>) и приходит как <code ngNonBindable>trigger.input</code>; шаги читают его через <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>. Поток, запущенный шагом <code ngNonBindable>run_flow</code>, проходит ту же проверку.</p>
 <h3 id="using-tasks">В задаче</h3>
 <p><code ngNonBindable>form</code> шага <code ngNonBindable>human.task</code> — это такой список. Человек заполняет его, когда выполняет задачу; ответы проверяются так же и становятся <code ngNonBindable>values</code> в результате шага.</p>
 <h3 id="using-actions">В собственном действии</h3>
 <p><code ngNonBindable>inputs</code> собственного действия — это такой список. В редакторе шага они становятся настройками шага <code ngNonBindable>custom.&lt;name&gt;</code>; <code ngNonBindable>run</code> действия читает их как <code ngNonBindable>input.&lt;name&gt;</code>, а вместо отсутствующего значения берётся значение по умолчанию. См. <a routerLink="/docs/flows/custom-actions">собственные действия</a>.</p>
-<h3 id="using-jobs">В джобе, создаваемой во время работы</h3>
-<p>У определения джобы есть <code ngNonBindable>params</code>. Её шаблоны читают <code ngNonBindable>params.&lt;name&gt;</code>. Запустить её со значениями можно из терминала (<code ngNonBindable>jobs trigger &lt;id&gt; --params '&#123;"name":"Ana"&#125;'</code>), через API (<code ngNonBindable>POST /jobs/&#123;id&#125;/trigger</code> с <code ngNonBindable>&#123; "params": &#123; ... &#125; &#125;</code>) или из Console; неверное значение даёт 400 <code ngNonBindable>invalid_input</code>. При запуске по расписанию или по событию спросить некого, поэтому используются значения по умолчанию. Шаг <code ngNonBindable>jobs.trigger</code> принимает <code ngNonBindable>params</code> для джобы, которую он запускает.</p>
+<h3 id="using-jobs">В задании, создаваемом во время работы</h3>
+<p>У определения задания есть <code ngNonBindable>params</code>. Его шаблоны читают <code ngNonBindable>params.&lt;name&gt;</code>. Запустить его со значениями можно из терминала (<code ngNonBindable>jobs trigger &lt;id&gt; --params '&#123;"name":"Ana"&#125;'</code>), через API (<code ngNonBindable>POST /jobs/&#123;id&#125;/trigger</code> с <code ngNonBindable>&#123; "params": &#123; ... &#125; &#125;</code>) или из Console; неверное значение даёт 400 <code ngNonBindable>invalid_input</code>. При запуске по расписанию или по событию спросить некого, поэтому используются значения по умолчанию. Шаг <code ngNonBindable>jobs.trigger</code> принимает <code ngNonBindable>params</code> для задания, которое он запускает.</p>

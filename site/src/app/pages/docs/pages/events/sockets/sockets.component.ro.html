@@ -1,4 +1,4 @@
-<!-- source: a0e791e139123420 -->
+<!-- source: 6a400663e94e2947 -->
 <h1>Socket-uri</h1>
 <p>Socketul de evenimente trimite unui browser, Consolei sau oricărui client WebSocket evenimentele pe care o persoană are voie să le vadă. Folosește publicul fiecărui tip de eveniment (<a routerLink="/docs/events/declaring">declararea evenimentelor</a>) și permisiunile utilizatorului autentificat, verificate din nou cât timp socketul este deschis.</p>
 <h2 id="paths">Căi</h2>
@@ -73,4 +73,4 @@ async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=
     await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
     print(await ws.recv())</code></pre>
 </div>
-<p class="note">Exemplele pentru .NET vor fi adăugate când este gata portul. Căile, cadrele și limitele sunt aceleași pe toate cele trei servere; un fișier de test comun le verifică.</p>
+<p class="note">Căile, cadrele și limitele sunt aceleași pe toate cele trei servere; un fișier de test comun le verifică.</p>

@@ -1,8 +1,8 @@
-<!-- source: 8d931936a1af0a1a -->
+<!-- source: 81c8795971738548 -->
 <h1>아웃박스</h1>
 <p>데이터를 바꾸고 그 사실을 알려야 할 때가 있습니다. 변경은 커밋되었는데 알림이 사라지면(그 사이에 프로세스가 죽은 경우) 다른 부분은 변경을 영영 모릅니다. 먼저 알렸는데 변경이 실패하면, 일어나지 않은 일을 다른 부분이 알게 됩니다. <strong>아웃박스</strong>는 둘 다 해결합니다. 변경과 <strong>같은 트랜잭션 안에</strong> 이벤트를 기록해 두면, 서버가 나중에 발행합니다.</p>
 <h2 id="how">작동 방식</h2>
-<p>1. 데이터베이스 트랜잭션 안에서 아웃박스의 <code ngNonBindable>enqueue</code>를 호출합니다. 같은 트랜잭션 안에서 행이 하나 삽입됩니다. 2. 트랜잭션이 롤백되면 행도 함께 사라지고, 커밋되면 행이 남습니다. 3. 릴레이가 데이터베이스마다 <strong>한 번에 한 복사본</strong>에서 매초 최대 100개 행을 기록된 순서대로 읽어 이벤트 트랜스포트에 넘깁니다. 행은 트랜스포트가 받은 뒤에만 삭제되고, 트랜스포트가 거부하는 동안에는 남아 있습니다. 그 사이에 서버가 멈추면 릴레이는 다음 시작 때 이어서 진행합니다. 이벤트는 <strong>최소 한 번</strong> 도착합니다.</p>
+<p>1. 데이터베이스 트랜잭션 안에서 아웃박스의 <code ngNonBindable>enqueue</code>를 호출합니다. 같은 트랜잭션 안에서 행이 하나 삽입됩니다. 2. 트랜잭션이 롤백되면 행도 함께 사라지고, 커밋되면 행이 남습니다. 3. 릴레이가 데이터베이스마다 <strong>한 번에 한 사본</strong>에서 매초 최대 100개 행을 기록된 순서대로 읽어 이벤트 트랜스포트에 넘깁니다. 행은 트랜스포트가 받은 뒤에만 삭제되고, 트랜스포트가 거부하는 동안에는 남아 있습니다. 그 사이에 서버가 멈추면 릴레이는 다음 시작 때 이어서 진행합니다. 이벤트는 <strong>최소 한 번</strong> 도착합니다.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>// in a plugin: context.outbox(databaseName); in your own server code: databases.outbox(databaseName)
@@ -17,7 +17,7 @@ await connection.session(async (db) =&gt; &#123;
 </div>
 <p><code ngNonBindable>enqueue(session, type, data?, audience?, options?)</code>: <code ngNonBindable>options</code>는 봉투 필드(<code ngNonBindable>source</code>, <code ngNonBindable>id</code>, <code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code>, <code ngNonBindable>hops</code>, <code ngNonBindable>local</code>)입니다.</p>
 <h2 id="source">이벤트의 출처</h2>
-<p>플러그인이 받는 핸들은 행에 <strong>그 플러그인의 id를 찍습니다</strong>. 플러그인은 <code ngNonBindable>options</code>에 무엇을 넣든 다른 출처를 지정할 수 없습니다. 호스트 자신의 핸들은 출처를 지정할 수 있습니다. 릴레이는 각 행을 찍힌 출처로 발행하고, 다른 발행과 똑같이 <strong>소유권</strong>을 확인합니다. <code ngNonBindable>store</code>가 찍힌 행에 <code ngNonBindable>store</code>가 선언한 타입이 있으면 나갑니다. <code ngNonBindable>store</code>가 찍힌 행에 <code ngNonBindable>user:deleted</code>(users 플러그인이 선언했고 발행 불가)가 있으면 <strong>거부됩니다</strong>. 로그에 남고, 릴레이를 막지 않도록 제거되며, 집계됩니다. 플러그인은 아웃박스로 다른 플러그인의 타입을 발행할 수 없습니다.</p>
+<p>플러그인이 받는 핸들은 행에 <strong>그 플러그인의 id를 찍습니다</strong>. 플러그인은 <code ngNonBindable>options</code>에 무엇을 넣든 다른 출처를 지정할 수 없습니다. 호스트 자신의 핸들은 출처를 지정할 수 있습니다. 릴레이는 각 행을 찍힌 출처로 발행하고, 다른 발행과 똑같이 <strong>소유권</strong>을 확인합니다. <code ngNonBindable>store</code>가 찍힌 행에 <code ngNonBindable>store</code>가 선언한 유형이 있으면 나갑니다. <code ngNonBindable>store</code>가 찍힌 행에 <code ngNonBindable>user:deleted</code>(users 플러그인이 선언했고 발행 불가)가 있으면 <strong>거부됩니다</strong>. 로그에 남고, 릴레이를 막지 않도록 제거되며, 집계됩니다. 플러그인은 아웃박스로 다른 플러그인의 유형을 발행할 수 없습니다.</p>
 <h2 id="when">언제 쓰나요</h2>
 <p>알림이 사라지면 버그가 되는 경우에 쓰세요. 결제가 기록되어 플로우를 시작해야 하거나, 사용자가 만들어져 환영 메시지를 보내야 하는 경우입니다. 단순한 힌트에 불과한 이벤트(캐시를 새로 고쳐야 한다, 화면을 다시 불러와야 한다)라면 일반 <code ngNonBindable>publish</code>로 충분합니다.</p>
 <h2 id="python">Python 예제</h2>
@@ -32,4 +32,3 @@ async with connection.session() as db:
     await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
     await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
 </div>
-<p class="note">.NET 예제는 해당 포트가 끝나면 추가할 예정입니다. </p>

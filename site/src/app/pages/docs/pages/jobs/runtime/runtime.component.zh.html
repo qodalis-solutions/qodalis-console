@@ -1,5 +1,5 @@
 <!-- source: 7ce289a7df58e5c5 -->
-<h1>运行时定义的 Jobs</h1>
+<h1>运行时定义的作业</h1>
 <p><strong>作业（job）</strong>是服务器自己运行的工作：按 cron、每隔几分钟、在事件发生时，或在有人启动它时运行。jobs 插件一直都能运行用代码编写的作业。它同时也保存<strong>运行时定义的作业</strong>：你可以在 Qodalis Console 中、通过 API、在终端中、通过 MCP，或用 <code ngNonBindable>*.job.yaml</code> 文件来创建它们。无需部署，无需代码。它们使用与代码中的作业相同的调度器、运行历史、重试、事件和 Console 页面。</p>
 <p>每个运行时作业都以 <code ngNonBindable>def:&lt;name&gt;</code> 的名字注册到调度器中，并有一个<strong>来源（origin）</strong>：</p>
 <table>
@@ -28,7 +28,7 @@
         <tr><td>任意动作</td><td>安装了 flows 插件后，作业可以运行一次任何<a routerLink="/docs/flows/steps">动作步骤</a>：<code ngNonBindable>action.notify</code>、<code ngNonBindable>action.publishEvent</code>，以及每一个插件动作、宿主动作或<a routerLink="/docs/flows/custom-actions">自定义动作</a>，例如 <code ngNonBindable>messaging.send</code>、<code ngNonBindable>jobs.trigger</code> 或 <code ngNonBindable>custom.&lt;name&gt;</code>。它的设置写在 <code ngNonBindable>with</code> 之下。</td><td><code ngNonBindable>with</code></td></tr>
     </tbody>
 </table>
-<p>只有端口为 <code ngNonBindable>out</code>，或 <code ngNonBindable>out</code> 和 <code ngNonBindable>error</code> 的步骤才算一种种类。触发器和控制步骤（条件、循环、等待）不是种类。<code ngNonBindable>action.command</code> 和 <code ngNonBindable>action.http</code> 没有单独列出，因为它们就是种类 <code ngNonBindable>command</code> 和 <code ngNonBindable>http</code>。动作失败会使作业运行失败，并附带它的代码和消息。作业的权限必须涵盖该种类所需的权限：HTTP 需要 <code ngNonBindable>http:request</code>，流程需要 <code ngNonBindable>flows:run</code>，动作需要该步骤自己的权限；否则保存会被拒绝，运行时也会再次被拒绝。命令作业的列表中不需要 <code ngNonBindable>commands:execute</code>：每条命令在运行时会检查自己的权限。</p>
+<p>只有端口为 <code ngNonBindable>out</code>，或 <code ngNonBindable>out</code> 和 <code ngNonBindable>error</code> 的步骤才能作为种类。触发器和控制步骤（条件、循环、等待）不是种类。<code ngNonBindable>action.command</code> 和 <code ngNonBindable>action.http</code> 没有单独列出，因为它们就是种类 <code ngNonBindable>command</code> 和 <code ngNonBindable>http</code>。动作失败会使作业运行失败，并附带它的代码和消息。作业的权限必须涵盖该种类所需的权限：HTTP 需要 <code ngNonBindable>http:request</code>，流程需要 <code ngNonBindable>flows:run</code>，动作需要该步骤自己的权限；否则保存会被拒绝，运行时也会再次被拒绝。命令作业的列表中不需要 <code ngNonBindable>commands:execute</code>：每条命令在运行时会检查自己的权限。</p>
 <p><code ngNonBindable>command</code> 作业就是你上面看到的那种。<code ngNonBindable>http</code> 作业如下所示：它每 15 分钟调用一个 URL，当响应不是 2xx 时失败并发出通知。</p>
 <docs-flow-example file="ping-site.job.yaml"></docs-flow-example>
 <p><code ngNonBindable>expect_status</code> 接受状态码或类别（<code ngNonBindable>200</code>、<code ngNonBindable>2xx</code>）；单个值会被当作只有一项的列表。<code ngNonBindable>flow</code> 作业是让你手动启动的流程按计划运行的最简单方式：</p>
@@ -127,11 +127,11 @@ jobs definitions test greet --params '&#123;"name":"Ana"&#125;'</code></pre>
         <tr><th>代码</th><th>状态</th><th>含义</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>invalid_definition</code>, <code ngNonBindable>invalid_field</code>, <code ngNonBindable>invalid_input</code>, <code ngNonBindable>invalid_yaml</code></td><td>400</td><td>定义、某个字段、运行的输入或 YAML 有问题（会列出这些问题）</td></tr>
+        <tr><td><code ngNonBindable>invalid_definition</code>、<code ngNonBindable>invalid_field</code>、<code ngNonBindable>invalid_input</code>、<code ngNonBindable>invalid_yaml</code></td><td>400</td><td>定义、某个字段、运行的输入或 YAML 有问题（会列出这些问题）</td></tr>
         <tr><td><code ngNonBindable>flows_required</code></td><td>400</td><td>该作业需要 flows 插件</td></tr>
-        <tr><td><code ngNonBindable>forbidden</code>, <code ngNonBindable>permission_escalation</code></td><td>403</td><td>缺少某项权限，或作业将拥有编辑者没有的权限</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code>、<code ngNonBindable>permission_escalation</code></td><td>403</td><td>缺少某项权限，或作业将拥有编辑者没有的权限</td></tr>
         <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>没有这样的作业或版本</td></tr>
-        <tr><td><code ngNonBindable>name_taken</code>, <code ngNonBindable>conflict</code>, <code ngNonBindable>code_job</code></td><td>409</td><td>名称已存在、修订版本已过时，或该作业不能在此处编辑</td></tr>
+        <tr><td><code ngNonBindable>name_taken</code>、<code ngNonBindable>conflict</code>、<code ngNonBindable>code_job</code></td><td>409</td><td>名称已存在、修订版本已过时，或该作业不能在此处编辑</td></tr>
     </tbody>
 </table>
 <p>事件 <code ngNonBindable>job:created</code>、<code ngNonBindable>job:updated</code> 和 <code ngNonBindable>job:deleted</code> 会发送给所有拥有 <code ngNonBindable>jobs:read</code> 的人；<code ngNonBindable>job:source-error</code> 会发送给所有拥有 <code ngNonBindable>jobs:manage</code> 的人。保存、删除、还原、导入和测试都会被审计，对应 <code ngNonBindable>jobs.definition.create</code>、<code ngNonBindable>update</code>、<code ngNonBindable>delete</code>、<code ngNonBindable>restore</code>、<code ngNonBindable>import</code> 和 <code ngNonBindable>test</code>。</p>
@@ -142,13 +142,13 @@ jobs definitions test greet --params '&#123;"name":"Ana"&#125;'</code></pre>
         <tr><th>命令</th><th>权限</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>jobs definitions list</code>, <code ngNonBindable>show &lt;name&gt; [--yaml]</code>, <code ngNonBindable>versions &lt;name&gt;</code>, <code ngNonBindable>check</code>, <code ngNonBindable>export</code></td><td><code ngNonBindable>jobs:read</code></td></tr>
-        <tr><td><code ngNonBindable>create --definition &lt;yaml|json&gt;</code>, <code ngNonBindable>update &lt;name&gt; --definition</code>, <code ngNonBindable>delete &lt;name&gt; --yes</code>, <code ngNonBindable>restore &lt;name&gt; &lt;n&gt;</code>, <code ngNonBindable>import [--overwrite]</code></td><td><code ngNonBindable>jobs:edit</code></td></tr>
+        <tr><td><code ngNonBindable>jobs definitions list</code>、<code ngNonBindable>show &lt;name&gt; [--yaml]</code>、<code ngNonBindable>versions &lt;name&gt;</code>、<code ngNonBindable>check</code>、<code ngNonBindable>export</code></td><td><code ngNonBindable>jobs:read</code></td></tr>
+        <tr><td><code ngNonBindable>create --definition &lt;yaml|json&gt;</code>、<code ngNonBindable>update &lt;name&gt; --definition</code>、<code ngNonBindable>delete &lt;name&gt; --yes</code>、<code ngNonBindable>restore &lt;name&gt; &lt;n&gt;</code>、<code ngNonBindable>import [--overwrite]</code></td><td><code ngNonBindable>jobs:edit</code></td></tr>
         <tr><td><code ngNonBindable>test &lt;name&gt; [--params &lt;json&gt;]</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
     </tbody>
 </table>
 <p>MCP 工具有 <code ngNonBindable>jobs_definitions_list</code>、<code ngNonBindable>_get</code>、<code ngNonBindable>_schema</code>、<code ngNonBindable>_check_yaml</code>、<code ngNonBindable>_save</code>、<code ngNonBindable>_delete</code> 和 <code ngNonBindable>_test</code>（都以 <code ngNonBindable>jobs_definitions</code> 为前缀）。AI 客户端应先读取架构，再检查它的 YAML，然后保存。</p>
-<p>另请参见：<a routerLink="/docs/flows/overview">Flows</a>、<a routerLink="/docs/flows/parameters">参数</a>和<a routerLink="/docs/flows/permissions">流程权限</a>。</p>
+<p>另请参见：<a routerLink="/docs/flows/overview">流程</a>、<a routerLink="/docs/flows/parameters">参数</a>和<a routerLink="/docs/flows/permissions">流程权限</a>。</p>
 
 <h2 id="next">下一步</h2>
 <div class="next-steps-grid">
@@ -158,7 +158,7 @@ jobs definitions test greet --params '&#123;"name":"Ana"&#125;'</code></pre>
     </a>
     <a class="next-step-card" routerLink="/docs/flows/overview">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Flows</span>
+        <span class="next-step-title">流程</span>
     </a>
     <a class="next-step-card" routerLink="/docs/events/overview">
         <span class="next-step-icon" aria-hidden="true">&#9889;</span>

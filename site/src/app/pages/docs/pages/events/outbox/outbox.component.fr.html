@@ -1,4 +1,4 @@
-<!-- source: 8d931936a1af0a1a -->
+<!-- source: 81c8795971738548 -->
 <h1>L’outbox</h1>
 <p>Il arrive que vous modifiiez des données et que vous l’annonciez. Si la modification est validée et que l’annonce est perdue (le processus est mort entre les deux), les autres parties ne l’apprennent jamais. Si vous annoncez d’abord et que la modification échoue ensuite, elles apprennent quelque chose qui n’a pas eu lieu. L’<strong>outbox</strong> règle les deux cas : vous écrivez l’événement <strong>dans la même transaction</strong> que la modification, et le serveur le publie ensuite.</p>
 <h2 id="how">Comment cela fonctionne</h2>
@@ -32,4 +32,3 @@ async with connection.session() as db:
     await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
     await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
 </div>
-<p class="note">Exemples .NET : à venir quand ce portage sera terminé. </p>

@@ -1,30 +1,30 @@
 <!-- source: 94549da02a52137d -->
-<h1>Pluginuri și Plugin store</h1>
+<h1>Pluginuri și magazinul de pluginuri</h1>
 <p>
     Pagina Pluginuri arată din ce este făcut serverul și îi permite unui administrator să adauge, să actualizeze și să elimine pluginuri fără
     să editeze cod. Pagina este pentru administratori. Există două feluri de pluginuri: <strong>pluginurile de server</strong> rulează cod în interiorul serverului
     și aduc un API, comenzi și, de obicei, o pagină; <strong>pluginurile Console</strong> sunt doar pagini.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/plugins-installed.webp" alt="Pagina Pluginuri, tabul Instalate: pluginurile de server cu pictogramele lor și modulele de comenzi" loading="lazy" />
+    <img src="assets/console/plugins-installed.webp" alt="Pagina Pluginuri, fila Instalate: pluginurile de server cu pictogramele lor și modulele de comenzi" loading="lazy" />
     <figcaption>Pagina Pluginuri</figcaption>
 </figure>
 
-<h2 id="tabs">Taburile</h2>
+<h2 id="tabs">Filele</h2>
 <table>
-    <thead><tr><th>Tab</th><th>Ce arată</th></tr></thead>
+    <thead><tr><th>Filă</th><th>Ce arată</th></tr></thead>
     <tbody>
-        <tr><td>Instalate</td><td>Pluginurile de server instalate pe server, modulele de comenzi și pluginurile Console și de server instalate din Plugin store, cu starea lor. Deschide un plugin ca să vezi comenzile, paginile Consolei și setările lui și ca să arăți sau să ascunzi pagina lui în meniul din stânga.</td></tr>
-        <tr><td>Magazin</td><td>Plugin store de la <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>. Un comutator alege <em>Pluginuri Console</em> sau <em>Pluginuri de server</em>; poți căuta, filtra după instalate sau nu și, pentru pluginurile de server, după platformă.</td></tr>
+        <tr><td>Instalate</td><td>Pluginurile de server instalate pe server, modulele de comenzi și pluginurile Console și de server instalate din magazinul de pluginuri, cu starea lor. Deschide un plugin ca să vezi comenzile, paginile Consolei și setările lui și ca să arăți sau să ascunzi pagina lui în meniul din stânga.</td></tr>
+        <tr><td>Magazin</td><td>Magazinul de pluginuri de la <a href="https://plugins.qodalis.com" target="_blank" rel="noopener">plugins.qodalis.com</a>. Un comutator alege <em>Pluginuri Console</em> sau <em>Pluginuri de server</em>; poți căuta, filtra după instalate sau nu și, pentru pluginurile de server, după platformă.</td></tr>
         <tr><td>Actualizări</td><td>Versiunea serverului și pluginurile instalate din magazin care au o versiune mai nouă, cu <strong>Verifică acum</strong> și <strong>Actualizează tot</strong>. Serverul verifică la fiecare 6 ore. Pluginurile adăugate în codul serverului sunt listate cu comanda de actualizare de acolo.</td></tr>
         <tr><td>Dependențe</td><td>Un graf cu ce necesită fiecare plugin și ce îl necesită pe el, colorat după stare (OK, Lipsește, Incompatibil, Neîncărcat, Ciclu).</td></tr>
     </tbody>
 </table>
 
-<h2 id="install">Instalează un plugin din Plugin store</h2>
+<h2 id="install">Instalează un plugin din magazinul de pluginuri</h2>
 <p>Instalarea unui plugin de server cere permisiunea <code ngNonBindable>plugins:install</code>; instalarea unui plugin Console cere <code ngNonBindable>console:install</code>. Instalarea poate fi oprită pe un server; atunci poți doar să răsfoiești.</p>
 <ol>
-    <li>Deschide <strong>Pluginuri</strong>, tabul <strong>Magazin</strong>, și alege <em>Pluginuri de server</em> sau <em>Pluginuri Console</em>.</li>
+    <li>Deschide <strong>Pluginuri</strong>, fila <strong>Magazin</strong>, și alege <em>Pluginuri de server</em> sau <em>Pluginuri Console</em>.</li>
     <li>Caută pluginul și alege <strong>Detalii</strong>. Vezi fișierul readme, versiunile, fișierele și, pentru un plugin de server, platformele pentru care are pachet.</li>
     <li>Alege <strong>Instalează</strong>. Se deschide o confirmare. Ea numește editorul (publisher) și spune ce poate face pluginul:
         un plugin Console <em>rulează în Consola ta cu permisiunile tale</em>; un plugin de server <em>rulează cod în procesul serverului, cu toate drepturile lui</em>. Începând cu 3.4, listează și ce declară că face un plugin de server (blocuri pentru constructorul de site-uri, scripturi pentru vizitatori, rute anonime, apeluri către alte servere).</li>
@@ -62,15 +62,15 @@
 
 <h2 id="update-remove">Actualizează și elimină</h2>
 <ul>
-    <li><strong>Actualizează</strong>: pe cardul unui plugin sau <em>Actualizează tot</em> în tabul Actualizări. Un plugin Console este înlocuit imediat și își păstrează setările; o valoare care nu se mai potrivește revine la cea implicită. Un plugin de server se aplică după repornire.</li>
+    <li><strong>Actualizează</strong>: pe cardul unui plugin sau <em>Actualizează tot</em> în fila Actualizări. Un plugin Console este înlocuit imediat și își păstrează setările; o valoare care nu se mai potrivește revine la cea implicită. Actualizarea unui plugin de server se aplică după repornire.</li>
     <li><strong>Elimină</strong>: pagina dispare din Consolă pentru toți utilizatorii. Un plugin de server eliminat continuă să ruleze până la repornirea serverului.</li>
     <li>Un plugin adăugat în codul serverului arată <em>Adăugat în cod</em>: actualizează-l sau elimină-l acolo.</li>
 </ul>
-<p>Setările unui plugin de server se schimbă la <strong>Sistem</strong>, tabul <strong>Configurare</strong> (tabul Instalate trimite acolo).</p>
+<p>Setările unui plugin de server se schimbă la <strong>Sistem</strong>, fila <strong>Configurare</strong> (fila Instalate trimite acolo).</p>
 
 <h2 id="dependencies">Dependențe</h2>
 <p>
-    Un plugin poate necesita alte pluginuri sau capabilități. Deschide tabul Dependențe ca să vezi graful. Înainte de o instalare, o actualizare sau o eliminare,
+    Un plugin poate necesita alte pluginuri sau capabilități. Deschide fila Dependențe ca să vezi graful. Înainte de o instalare, o actualizare sau o eliminare,
     confirmarea listează ce aduce după el sau ce strică. Un plugin care necesită ceva ce lipsește are starea <em>Necesită alte pluginuri</em>: se încarcă după ce pluginurile necesare sunt instalate și încărcate, după o repornire.
     Pentru autorii de pluginuri: <a href="https://cli.qodalis.com/docs/publishing-plugins#dependencies" target="_blank" rel="noopener">dependențele pluginurilor</a>.
 </p>

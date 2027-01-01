@@ -120,7 +120,7 @@ curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources
     "capabilities": &#123; "query": true, "builder": true, "schema": true, "parameters": true &#125; &#125; ]</code></pre>
 </div>
 <p><code ngNonBindable>GET /sources/&#123;provider&#125;/&#123;source&#125;/schema</code> răspunde <code ngNonBindable>&#123; "tables": [&#123; "schema": "public", "name": "orders", "columns": [&#123; "name": "id", "type": "integer" &#125;] &#125;] &#125;</code> (400 <code ngNonBindable>schema_unsupported</code> pentru o sursă fără schemă). Sunt listați doar furnizorii și sursele pe care apelantul are voie să le folosească.</p>
-<p><code ngNonBindable>POST /compile</code> transformă un model al constructorului într-o interogare (ce arată <em>Arată interogarea</em>):</p>
+<p><code ngNonBindable>POST /compile</code> transformă un model al editorului într-o interogare (ce arată <em>Arată interogarea</em>):</p>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code>curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
@@ -135,7 +135,7 @@ curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources
     <pre ngNonBindable><code>&#123; "query": "SELECT date_trunc('day', \"created_at\") AS \"day\", COUNT(*) AS \"count\" FROM \"orders\" WHERE \"status\" = &#64;p0 GROUP BY date_trunc('day', \"created_at\")",
   "language": "sql", "parameters": &#123; "p0": "paid" &#125; &#125;</code></pre>
 </div>
-<p>(Textul exact depinde de dialectul sursei.) <code ngNonBindable>POST /preview</code> primește <code ngNonBindable>&#123; "definition": &#123;...&#125;, "params": &#123;...&#125;, "timeZone": "UTC", "maxRows": 200 &#125;</code> (<code ngNonBindable>maxRows</code> până la 200) și răspunde cu o rulare nestocată: așa previzualizează constructorul.</p>
+<p>(Textul exact depinde de dialectul sursei.) <code ngNonBindable>POST /preview</code> primește <code ngNonBindable>&#123; "definition": &#123;...&#125;, "params": &#123;...&#125;, "timeZone": "UTC", "maxRows": 200 &#125;</code> (<code ngNonBindable>maxRows</code> până la 200) și răspunde cu o rulare nestocată: așa previzualizează editorul.</p>
 <h2 id="schedules">Programări</h2>
 <div class="code-block">
     <span class="code-label">bash</span>
@@ -166,7 +166,7 @@ curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources
         <tr><td><code ngNonBindable>not_found</code></td><td>404</td><td>raportul, rularea, programarea sau fișierul nu există (sau o rulare stocată nu are rânduri de exportat)</td></tr>
         <tr><td><code ngNonBindable>invalid_definition</code></td><td>400</td><td>definiția este greșită; <code ngNonBindable>path</code> numește câmpul</td></tr>
         <tr><td><code ngNonBindable>invalid_parameter</code></td><td>400</td><td>valoarea unui parametru este greșită; <code ngNonBindable>parameter</code> îl numește</td></tr>
-        <tr><td><code ngNonBindable>unknown_column</code></td><td>400</td><td>un model al constructorului numește un tabel sau o coloană pe care schema sursei nu le are; <code ngNonBindable>column</code></td></tr>
+        <tr><td><code ngNonBindable>unknown_column</code></td><td>400</td><td>un model al editorului numește un tabel sau o coloană pe care schema sursei nu le are; <code ngNonBindable>column</code></td></tr>
         <tr><td><code ngNonBindable>unknown_source</code></td><td>400</td><td>un furnizor sau o sursă necunoscută (la rulare eșuează doar acel set de date)</td></tr>
         <tr><td><code ngNonBindable>builder_unsupported</code></td><td>400</td><td>furnizorul sau sursa nu poate compila un model vizual</td></tr>
         <tr><td><code ngNonBindable>query_unsupported</code></td><td>400</td><td>furnizorul sau sursa nu acceptă interogări libere</td></tr>
@@ -190,4 +190,4 @@ curl -H "Authorization: Bearer $TOKEN" "https://server/api/v1/qd/reports/sources
         <tr><td><code ngNonBindable>run_failed</code>, <code ngNonBindable>delivery_failed</code></td><td>500, 502</td><td>o rulare programată sau „rulează acum”, ori livrarea ei, a eșuat</td></tr>
     </tbody>
 </table>
-<p>Cele trei servere implementează aceleași rute, coduri și corpuri; vectorii de test comuni (<code ngNonBindable>2026-12-19-reports-vectors.json</code>) fixează datele graficelor, presetările de parametri, SQL-ul constructorului pentru fiecare dialect și octeții CSV.</p>
+<p>Cele trei servere implementează aceleași rute, coduri și corpuri; vectorii de test comuni (<code ngNonBindable>2026-12-19-reports-vectors.json</code>) fixează datele graficelor, presetările de parametri, SQL-ul editorului pentru fiecare dialect și octeții CSV.</p>

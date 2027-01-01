@@ -34,7 +34,7 @@
     내 플러그인(또는 호스트 애플리케이션)도 같은 방식으로 페이지를 추가합니다. <em>Console 확장</em>을 등록하고
     ES 모듈을 제공하면 됩니다. Console은 그 권한이 있는 사용자의 탐색 메뉴에 확장을 나열하고,
     <code>/x/&lt;id&gt;</code>에서 모듈을 불러와 컨텍스트와 함께 마운트합니다. 컨텍스트에는 로그인한 사용자와 권한, 테마, 언어,
-    <code>/x/&lt;id&gt;</code> 아래의 라우팅, 알림, 확인 대화상자, 서버 이벤트, Console의 세션을 실어 보내는
+    <code>/x/&lt;id&gt;</code> 아래의 라우팅, 알림, 확인 대화 상자, 서버 이벤트, Console의 세션을 실어 보내는
     <code>fetch</code>가 들어 있습니다.
 </p>
 
@@ -152,7 +152,7 @@ export default &#123;
     Vite 설정에서 같은 id를 번들에 추가하세요:
     <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code>(여러 id로 등록되는 빌드는 모든 id를
     배열로 <code>extensionScope</code>에 넘깁니다). 이를 지정하지 않으면 키트는 Console이 모듈을 마운트하는 id를 사용하며, 그 id가
-    <code>extensionScope(...)</code>의 id와 같아야 합니다. 이전 키트로 빌드한 모듈은 계속 동작하지만, 그 모듈의 규칙은 새 키트로 빌드한 모듈의 대화상자 안에는 적용되지 않습니다.
+    <code>extensionScope(...)</code>의 id와 같아야 합니다. 이전 키트로 빌드한 모듈은 계속 동작하지만, 그 모듈의 규칙은 새 키트로 빌드한 모듈의 대화 상자 안에는 적용되지 않습니다.
 </p>
 <h3 id="own-step-3">3단계: 빌드하고 파일 제공하기</h3>
 <div class="code-block">
@@ -187,7 +187,7 @@ export default &#123;
     <tbody>
         <tr><td>레지스트리와 엔드포인트</td><td>각 서버(Node, .NET, Python)</td><td>코어 빌더의 <code>addConsoleExtension(...)</code>. admin 플러그인이 <code>GET /api/v1/qd/console/extensions</code>를 제공합니다</td></tr>
         <tr><td>확장 호스트</td><td>Console 저장소의 <code>src/</code></td><td>목록을 읽고, 탐색 항목과 라우트를 추가하고, 번들을 불러와 마운트합니다</td></tr>
-        <tr><td>키트</td><td>Console 저장소의 <code>kit/</code> 워크스페이스, npm <code>&#64;qodalis/console-kit</code></td><td>공유 컴포넌트, 테마 토큰, Tailwind 프리셋, <code>defineExtension</code>, 타입</td></tr>
+        <tr><td>키트</td><td>Console 저장소의 <code>kit/</code> 워크스페이스, npm <code>&#64;qodalis/console-kit</code></td><td>공유 컴포넌트, 테마 토큰, Tailwind 프리셋, <code>defineExtension</code>, 유형</td></tr>
         <tr><td>확장</td><td>플러그인 자체의 저장소</td><td>키트로 빌드한 ESM 번들이며, 플러그인이 제공합니다</td></tr>
     </tbody>
 </table>
@@ -314,7 +314,7 @@ export default &#123;
     플러그인 스토어의 Console 플러그인은 설정을 자기 package.json에 선언합니다(<code>qodalis.config.entries</code>, <code>secret</code>이 없는 설정 공급자의 항목 모델이며, 예제와 규칙은 <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/kit/README.md#settings-of-a-plugin-from-the-plugin-store" target="_blank" rel="noopener">kit/README.md</a>(영문)에 있습니다). admin 플러그인은 이 설정을 설정 공급자 <code>console-plugins</code>로 만들며, 설치된 플러그인마다 섹션 하나가 생깁니다(섹션 id는 확장 id이고, 항목에는 해당 버전의 기본값이 들어갑니다). 모든 설정 공급자와 마찬가지로 검증됩니다(400 <code>&#123; error: 'validation failed', errors: &#123; key: message &#125; &#125;</code>, 409 버전, 감사, <code>config:changed</code>).
 </p>
 <ul>
-    <li><strong>설치와 업데이트</strong>(플러그인 페이지, 스토어 탭): 확인 창에 해당 버전의 설정이 나열되며, 설정 탭의 입력으로 편집할 수 있고 입력하는 동안 그 검증기로 검사됩니다. 하나라도 유효하지 않으면 설치(업데이트) 버튼이 비활성화됩니다. 설치는 기본값에서, 업데이트는 현재 값(<code>GET .../installed/&#123;name&#125;/config</code>)에서 시작하며, 새 버전이 더 이상 받아들이지 않는 값은 새 기본값으로 표시됩니다. 바뀐 설정만 <code>POST /installed</code>의 <code>config</code> 또는 <code>PUT /installed/&#123;name&#125;</code>로 전송됩니다. 건드리지 않은 키는 플러그인의 기본값을 계속 따르거나(새 버전의 기본값이 적용됨) 저장된 값을 유지합니다. 서버가 키별로 반환한 오류는 해당 필드 아래에 표시되고 대화상자는 열린 채로 남습니다. 업데이트 후에는 서버가 초기화한 설정의 이름이 알림에 표시됩니다(<code>configDropped</code>). 설정을 읽을 수 없으면 대화상자가 그렇게 알리고 기본값으로 설치합니다(이 경우 업데이트에는 필드가 표시되지 않습니다).</li>
+    <li><strong>설치와 업데이트</strong>(플러그인 페이지, 스토어 탭): 확인 창에 해당 버전의 설정이 나열되며, 설정 탭의 입력으로 편집할 수 있고 입력하는 동안 그 검증기로 검사됩니다. 하나라도 유효하지 않으면 설치(업데이트) 버튼이 비활성화됩니다. 설치는 기본값에서, 업데이트는 현재 값(<code>GET .../installed/&#123;name&#125;/config</code>)에서 시작하며, 새 버전이 더 이상 받아들이지 않는 값은 새 기본값으로 표시됩니다. 바뀐 설정만 <code>POST /installed</code>의 <code>config</code> 또는 <code>PUT /installed/&#123;name&#125;</code>로 전송됩니다. 건드리지 않은 키는 플러그인의 기본값을 계속 따르거나(새 버전의 기본값이 적용됨) 저장된 값을 유지합니다. 서버가 키별로 반환한 오류는 해당 필드 아래에 표시되고 대화 상자는 열린 채로 남습니다. 업데이트 후에는 서버가 초기화한 설정의 이름이 알림에 표시됩니다(<code>configDropped</code>). 설정을 읽을 수 없으면 대화 상자가 그렇게 알리고 기본값으로 설치합니다(이 경우 업데이트에는 필드가 표시되지 않습니다).</li>
     <li><strong>상세</strong>: 최신 버전의 설정 표(키, 유형, 기본값, 규칙).</li>
     <li><strong>설치됨</strong>: 섹션이 있는 플러그인 스토어 플러그인마다 <code>/system/config?provider=console-plugins&amp;section=&lt;id&gt;</code>로 가는 링크가 있습니다(시스템 페이지의 설정 탭은 어느 id로든 그 공급자를 엽니다). 시스템의 설정 탭은 <code>section=</code>이 가리키는 섹션으로 스크롤해 윤곽선을 표시하거나, 섹션이 없다고 알려 줍니다.</li>
     <li><strong>런타임</strong>: <code>source: "marketplace"</code>인 페이지나 개요 카드를 마운트하기 전에 Console은 <code>GET /api/v1/qd/console/marketplace/installed/&#123;name&#125;/config</code>(<code>&#123; values, version &#125;</code>. <code>&#123;name&#125;</code>은 확장 목록이 함께 보내는 <code>package</code>이며 다른 조회는 없습니다)를 읽고 <code>values</code>를 <code>context.config</code>로 전달합니다. 공급자가 <code>console-plugins</code>이고 섹션이 확장의 id인 <code>config:changed</code>가 오면 설정을 다시 읽고, 바뀌었으면 <code>onConfigChange</code> 리스너를 호출합니다. 처음 읽기가 실패하면 플러그인을 <code>config: &#123;&#125;</code>와 오류 알림과 함께 마운트합니다(플러그인이 자기 기본값을 적용합니다). 이후의 읽기가 실패하면 마지막 값을 유지하고 마찬가지로 알림을 표시합니다. 기본 제공 확장은 <code>config: undefined</code>를 받으며 요청이 없습니다.</li>
@@ -332,7 +332,7 @@ export default &#123;
 </ul>
 <h3 id="setup-wizard-of-a-server-plugin">서버 플러그인의 설정 마법사</h3>
 <p>
-    설정이 필요한 서버 플러그인을 플러그인 스토어에서 설치하면 설치 직후에 <strong>설정 마법사</strong>가 열립니다. Console 플러그인에는 마법사가 없습니다. 설치 대화상자가 이미 설정을 보여 주기 때문입니다. 마법사는 플러그인의 package.json이 이미 선언한 설정(<code>qodalis.config.entries</code>)에서 만들어지므로, 게시된 모든 플러그인이 다시 게시하지 않아도 마법사를 갖게 됩니다. 다음 중 하나에 해당하면 플러그인은 <strong>설정이 필요</strong>합니다. 선언된 설정이 <code>required</code>이면서 기본값이 비어 있거나, 유형이 <code>connection</code> 또는 <code>secret</code>이거나(또는 <code>sensitive</code>), 매니페스트에 <code>intro</code> 또는 권한이 하나 이상 있는 <code>qodalis.setup</code> 블록이 있는 경우입니다. 해당하는 것이 없는 플러그인은 이전처럼 설치됩니다.
+    설정이 필요한 서버 플러그인을 플러그인 스토어에서 설치하면 설치 직후에 <strong>설정 마법사</strong>가 열립니다. Console 플러그인에는 마법사가 없습니다. 설치 대화 상자가 이미 설정을 보여 주기 때문입니다. 마법사는 플러그인의 package.json이 이미 선언한 설정(<code>qodalis.config.entries</code>)에서 만들어지므로, 게시된 모든 플러그인이 다시 게시하지 않아도 마법사를 갖게 됩니다. 다음 중 하나에 해당하면 플러그인은 <strong>설정이 필요</strong>합니다. 선언된 설정이 <code>required</code>이면서 기본값이 비어 있거나, 유형이 <code>connection</code> 또는 <code>secret</code>이거나(또는 <code>sensitive</code>), 매니페스트에 <code>intro</code> 또는 권한이 하나 이상 있는 <code>qodalis.setup</code> 블록이 있는 경우입니다. 해당하는 것이 없는 플러그인은 이전처럼 설치됩니다.
 </p>
 <pre><code>"qodalis": &#123;
   "kind": "server",
@@ -413,10 +413,10 @@ export default &#123;
     <li><code>defineExtension(App)</code>: React 컴포넌트를 위한 <code>ConsoleExtension</code>. 컨텍스트를 프로바이더에 담아 React 루트를 마운트하고, 테마, 언어, 경로가 바뀌면 다시 렌더링합니다. <code>useConsole()</code>은 컨텍스트를 반환하고, <code>useApi()</code>는 파싱된 JSON을 반환하고 <code>&#123; status, error &#125;</code>를 던지는 <code>get/post/put/patch/del</code> 헬퍼를 제공합니다. <code>useServerEvents(patterns, reload)</code>는 서버 이벤트 뒤에 <code>reload</code>를 호출하며(이벤트가 몰리면 한 번만 호출), 실시간으로 유지되는 페이지를 위한 것입니다. <code>useExtensionConfig()</code>는 플러그인 스토어 플러그인의 설정을 제공하고 설정이 바뀌면 다시 렌더링합니다. <code>useOpenSocket()</code>은 서버 경로로 티켓이 있는 WebSocket을 엽니다(키트 README 참고).</li>
     <li><code>defineExtension(App, &#123; serverPlugin &#125;)</code>: 페이지의 API를 제공하는 서버 플러그인(<code>&#123; id, title, packages: &#123; node, python, dotnet &#125;, api, codeOnly? &#125;</code>). 페이지의 <code>fetch</code>는 <code>api</code> 경로(처음 불러오는 경로)를 감시합니다. JSON <code>&#123; error &#125;</code>가 없는 404로 응답되면(Express의 "Cannot GET" 페이지, 내용이 빈 .NET 404, FastAPI의 <code>detail</code>) 페이지가 "이 페이지에는 서버 플러그인 …이(가) 필요합니다"로 바뀌고, 플러그인 → 스토어 → 서버 플러그인에서 그 플러그인을 여는 버튼(<code>/plugins?tab=marketplace&amp;kind=server&amp;q=&lt;id&gt;</code>. <code>codeOnly</code>이면 버튼 없음)과 코드에 추가할 패키지가 표시됩니다. 자체 요청은 없습니다. 모든 공식 모듈이 이것을 선언하며(<code>src/serverPlugin.ts</code>) package.json에도 같은 패키지를 선언합니다(<code>qodalis.serverPackages</code>이며 플러그인 스토어가 <code>requires</code>를 위해 읽습니다). 테스트가 둘을 같게 유지합니다.</li>
     <li>오류: <code>errorText(error)</code>는 원본 본문을 절대 그대로 보여 주지 않습니다. JSON <code>&#123; error &#125;</code>(또는 <code>message</code>, <code>detail</code>, <code>title</code>)는 그 메시지로, HTML 오류 페이지는 <code>&lt;pre&gt;</code>, <code>&lt;h1&gt;</code>, <code>&lt;title&gt;</code>의 텍스트로, 그 외에는 <code>HTTP 404 Not Found</code>로 표시합니다. <code>responseErrorText(status, statusText, body)</code>는 응답으로 만든 <code>Error</code>용입니다(<code>createApi</code>가 사용). <code>accessDenied(error)</code>는 거부(403 상태, <code>forbidden: missing permission …</code>, <code>permission denied: …</code>)와 그것이 지목하는 권한을 인식하며, 그러면 <code>ErrorState</code>가 실패 대신 <code>NoAccessState</code>("이 페이지에 접근할 수 없습니다"와 부족한 권한)를 표시하고, <code>compact</code> 상태는 그 이유로 "부족한 권한: …"을 표시합니다.</li>
-    <li>컴포넌트: Console의 공유 구성 요소(페이지 헤더, 버튼과 버튼 그룹, 배지, 카드/stat 카드, 정렬과 페이지 나누기가 있는 데이터 테이블, 모달, 확인 대화상자, 드롭다운 메뉴, 셀렉트, 탭, 입력/텍스트 영역, 빈 상태와 오류 상태, 스피너, 모노 패널 등)이며, 같은 props로 <code>src/components</code>에서 키트로 옮겨졌습니다.</li>
+    <li>컴포넌트: Console의 공유 구성 요소(페이지 헤더, 버튼과 버튼 그룹, 배지, 카드/stat 카드, 정렬과 페이지 나누기가 있는 데이터 테이블, 모달, 확인 대화 상자, 드롭다운 메뉴, 셀렉트, 탭, 입력/텍스트 영역, 빈 상태와 오류 상태, 스피너, 모노 패널 등)이며, 같은 props로 <code>src/components</code>에서 키트로 옮겨졌습니다.</li>
     <li>테마: <code>tokens</code>(CSS 변수 이름), <code>kit/tailwind-preset</code>(색상, 둥근 모서리, 글꼴을 변수에 매핑), <code>kit/styles.css</code>(컴포넌트에 필요한 기본 클래스).</li>
     <li>Console과 공유하는 훅: <code>useAsync(fetcher, deps)</code>(data, loading, error, refetch, 조용한 새로 고침), Console의 이벤트에 반응하는 <code>useLiveReload(patterns, reload, &#123; filter, paused, delay &#125;)</code>, <code>usePaging</code>, <code>useQueryPaging</code>(서버가 페이지를 나누는 목록을 위해 page와 size를 URL에 유지), <code>useClampPage</code>, <code>fetchAllPages</code>, <code>useStoredState</code>. 차트: <code>LineChart</code>, <code>ColumnChart</code>, <code>ChartCard</code>, <code>ChartLegend</code>.</li>
-    <li>타입: <code>ConsoleExtension</code>, <code>ConsoleExtensionContext</code>, <code>ConsoleExtensionInfo</code>, <code>OverviewCard</code>, <code>AttentionItem</code>, <code>PaletteEntry</code>, <code>ConsolePluginConfig</code>, <code>ConsolePluginConfigEntry</code>, <code>ConsoleExtensionConfig</code>.</li>
+    <li>유형: <code>ConsoleExtension</code>, <code>ConsoleExtensionContext</code>, <code>ConsoleExtensionInfo</code>, <code>OverviewCard</code>, <code>AttentionItem</code>, <code>PaletteEntry</code>, <code>ConsolePluginConfig</code>, <code>ConsolePluginConfigEntry</code>, <code>ConsoleExtensionConfig</code>.</li>
     <li>텍스트: 네임스페이스마다 <code>defineMessages</code>를 쓰는 <code>useTranslations(messages)</code> / <code>createTranslations(messages, language)</code>. 각 확장이 자체 메시지를 제공하며(복수형 규칙, 날짜, 숫자, 상대 시간, 영어 폴백), Console 자체의 텍스트는 Console에 남고 플러그인과 공유되지 않습니다.</li>
 </ul>
 <h3 id="forms">양식</h3>
@@ -436,7 +436,7 @@ export default &#123;
     <tbody>
         <tr><td><code ngNonBindable>CodeEditor</code></td><td>SQL, MongoDB 셸 유사 쿼리, Redis 명령, HTTP 요청, JSON, YAML, 일반 텍스트용 CodeMirror 편집기. 찾기와 바꾸기, 자동 완성, Console의 색상을 지원합니다.</td></tr>
         <tr><td><code ngNonBindable>FileEditor</code></td><td>불러오기와 저장 어댑터로 텍스트 파일 하나를 편집합니다. 저장하지 않은 변경이 있으면 나가기 전에 묻고, 그 사이에 서버의 파일이 바뀌었으면 두 버전을 나란히 보여 주며 덮어쓰기와 다시 불러오기를 제공합니다.</td></tr>
-        <tr><td><code ngNonBindable>FilePicker</code>, <code ngNonBindable>FileField</code></td><td>서버의 파일 저장소에서 파일을 고르는 대화상자와 양식 필드입니다. 플러그인이 자체 업로드를 따로 보관하지 않아도 됩니다.</td></tr>
+        <tr><td><code ngNonBindable>FilePicker</code>, <code ngNonBindable>FileField</code></td><td>서버의 파일 저장소에서 파일을 고르는 대화 상자와 양식 필드입니다. 플러그인이 자체 업로드를 따로 보관하지 않아도 됩니다.</td></tr>
         <tr><td><code ngNonBindable>SchemaForm</code></td><td>JSON 스키마가 설명하는 설정을 그립니다. 값은 호스트가 보관하며, <code ngNonBindable>validateAgainstSchema</code>가 값을 검사합니다.</td></tr>
         <tr><td><code ngNonBindable>SecretInput</code></td><td>시크릿 값을 입력하는 필드입니다. 저장된 시크릿을 고르는 선택기가 있고, 시크릿을 쓸 수 있는 사람에게는 <strong>새 시크릿…</strong>이 표시됩니다.</td></tr>
         <tr><td><code ngNonBindable>Tabs</code>, <code ngNonBindable>SplitPane</code>, <code ngNonBindable>Tree</code>, <code ngNonBindable>SidePanel</code>, <code ngNonBindable>ContextMenu</code>, <code ngNonBindable>DataGrid</code></td><td>데이터 탐색기를 구성하는 작업 공간 컴포넌트이며, 도구 같은 페이지에 씁니다. 모두 키보드로 조작할 수 있고 번역되어 있습니다.</td></tr>
@@ -503,7 +503,7 @@ export default &#123;
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">플러그인과 Plugin store</span>
+        <span class="next-step-title">플러그인과 플러그인 스토어</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/appearance">
         <span class="next-step-icon" aria-hidden="true">&#9728;</span>

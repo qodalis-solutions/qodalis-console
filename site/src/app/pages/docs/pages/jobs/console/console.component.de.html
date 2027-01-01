@@ -1,40 +1,40 @@
 <!-- source: b051fe5cdd0d3e21 -->
 <h1>Jobs in der Console</h1>
 <p>
-    Die Seite „Jobs“ zeigt die Jobs, die der Server nach Zeitplan ausführt, ihre Läufe und was schiefging, und lässt dich sie starten, pausieren und stoppen. Sie wird vom Jobs-Plugin hinzugefügt und braucht
+    Die Seite „Jobs“ zeigt die Jobs, die der Server nach Zeitplan ausführt, ihre Ausführungen und was schiefging, und lässt dich sie starten, pausieren und stoppen. Sie wird vom Jobs-Plugin hinzugefügt und braucht
     <code ngNonBindable>jobs:read</code>; zum Ändern eines Jobs braucht man stärkere Berechtigungen. Die Seite richtet sich an Administratoren. Wie du Jobs definierst, während der Server läuft, steht unter
     <a routerLink="/docs/jobs/runtime">Jobs zur Laufzeit</a>.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/jobs.webp" alt="Die Seite „Jobs“: Läufe, Erfolgsquote, fehlgeschlagene Läufe und Dauer sowie jeder Job mit Zeitplan, letzten Läufen und Aktionen" loading="lazy" />
+    <img src="assets/console/jobs.webp" alt="Die Seite „Jobs“: Ausführungen, Erfolgsquote, fehlgeschlagene Ausführungen und Dauer sowie jeder Job mit Zeitplan, letzten Ausführungen und Aktionen" loading="lazy" />
     <figcaption>Die Seite „Jobs“</figcaption>
 </figure>
 
 <h2 id="see">Sehen, was läuft</h2>
 <ol>
     <li>Öffne <strong>Jobs</strong>. Du siehst zwei Tabs, <em>Jobs</em> und <em>Letzte Ausführungen</em>. Der Tab steht in der Adresse.</li>
-    <li>Oben: die Erfolgsquote, Fehler, die durchschnittliche Dauer und das 95. Perzentil der Dauer sowie die Läufe im Zeitverlauf.</li>
+    <li>Oben: die Erfolgsquote, Fehler, die durchschnittliche Dauer und das 95. Perzentil der Dauer sowie die Ausführungen im Zeitverlauf.</li>
     <li>Filtere die Jobs nach Suche, Status, Gruppe, Zeitraum und Tags (Mehrfachauswahl; jedes Tag hat seine eigene Farbe). Die Filter klappen zusammen und zeigen, wie viele gesetzt sind.</li>
-    <li>Jeder Job zeigt seinen Zeitplan und seine letzten Läufe als kleine Balken. Fahre mit der Maus über einen Balken für Status, Dauer, Fehler und die letzten Logzeilen des Laufs; klicke darauf, um den Lauf zu öffnen.</li>
+    <li>Jeder Job zeigt seinen Zeitplan und seine letzten Ausführungen als kleine Balken. Fahre mit der Maus über einen Balken für Status, Dauer, Fehler und die letzten Logzeilen der Ausführung; klicke darauf, um die Ausführung zu öffnen.</li>
 </ol>
 
 <h2 id="control">Einen Job steuern</h2>
-<p>Jeder Job hat eine Schaltflächengruppe: auslösen, pausieren oder fortsetzen, stoppen. Jede Zeile der Tabellen für Läufe und Verlauf hat eine eigene Gruppe, mit einem „⋯“-Menü für seltenere Aktionen wie Protokolle, Details, Erneut ausführen und Löschen.</p>
+<p>Jeder Job hat eine Schaltflächengruppe: auslösen, pausieren oder fortsetzen, stoppen. Jede Zeile der Tabellen für Ausführungen und Verlauf hat eine eigene Gruppe, mit einem „⋯“-Menü für seltenere Aktionen wie Protokolle, Details, Erneut ausführen und Löschen.</p>
 <ol>
-    <li>Wähle bei einem Job <strong>Auslösen</strong>. Du siehst, wie ein neuer Lauf erscheint und läuft.</li>
-    <li>Öffne den Lauf, um seine Logs zu lesen.</li>
+    <li>Wähle bei einem Job <strong>Auslösen</strong>. Du siehst, wie eine neue Ausführung erscheint und läuft.</li>
+    <li>Öffne die Ausführung, um ihre Logs zu lesen.</li>
     <li>Wähle <strong>Pausieren</strong>, um den Zeitplan anzuhalten, ohne den Job zu verlieren, und <strong>Fortsetzen</strong>, um ihn wieder zu starten.</li>
 </ol>
 
 <h2 id="settings">Die Seite eines Jobs</h2>
 <p>
     Öffne einen Job für seine Einstellungen, seine Statistik und seinen Verlauf. Bearbeite in einem Dialog seinen Zeitplan oder sein Intervall, Wiederholungen, Zeitlimit, Überlappungsrichtlinie, Nebenläufigkeit und Tags.
-    Die <strong>Aufbewahrung des Verlaufs</strong> hält die Läufe eines Jobs bis zu einem Höchstalter und einer Höchstzahl an Läufen (getrennt für fehlgeschlagene Läufe); der Job zur Bereinigung des Verlaufs wendet sie an.
-    Läufe lassen sich einzeln, nach Ergebnis oder alle beendeten auf einmal löschen; jedes Löschen wird bestätigt und zeigt seinen Fortschritt.
+    Die <strong>Aufbewahrung des Verlaufs</strong> hält die Ausführungen eines Jobs bis zu einem Höchstalter und einer Höchstzahl an Ausführungen (getrennt für fehlgeschlagene Ausführungen); der Job zur Bereinigung des Verlaufs wendet sie an.
+    Ausführungen lassen sich einzeln, nach Ergebnis oder alle beendeten auf einmal löschen; jedes Löschen wird bestätigt und zeigt seinen Fortschritt.
 </p>
 
 <h2 id="overview">In der Übersicht</h2>
-<p>Das Jobs-Plugin fügt eine Karte mit den aktiven Jobs und den Läufen der letzten 24 Stunden hinzu und listet fehlerhafte Jobs unter <em>Erfordert Aufmerksamkeit</em>. Jobs lassen sich auch in der Befehlspalette (Strg+K) suchen.</p>
+<p>Das Jobs-Plugin fügt eine Karte mit den aktiven Jobs und den Ausführungen der letzten 24 Stunden hinzu und listet fehlerhafte Jobs unter <em>Erfordert Aufmerksamkeit</em>. Jobs lassen sich auch in der Befehlspalette (Strg+K) suchen.</p>
 
 <h2 id="next">Als Nächstes</h2>
 <div class="next-steps-grid">

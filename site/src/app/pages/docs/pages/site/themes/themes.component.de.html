@@ -1,15 +1,15 @@
 <!-- source: 74f43185ed3e921b -->
-<h1>Themes</h1>
+<h1>Designs</h1>
 <p>
-    Ein Theme gibt einer Website ihr Aussehen: Farben, Schriften, Kopf- und Fußzeile, fertige Seiten und Abschnitte als Ausgangspunkt und
+    Ein Design gibt einer Website ihr Aussehen: Farben, Schriften, Kopf- und Fußzeile, fertige Seiten und Abschnitte als Ausgangspunkt und
     manchmal eigene Blöcke, Stile und Skripte. Diese Seite richtet sich an alle, die entscheiden, wie eine Website aussieht, und an
-    den Administrator, der festlegt, welche Themes ein Server anbietet und denen er vertraut.
+    den Administrator, der festlegt, welche Designs ein Server anbietet und denen er vertraut.
 </p>
 
-<h2 id="shipped">Die zehn mitgelieferten Themes</h2>
+<h2 id="shipped">Die zehn mitgelieferten Designs</h2>
 <p>Sie werden mit dem Plugin installiert und brauchen nichts weiter.</p>
 <table>
-    <thead><tr><th>Theme</th><th>Wofür</th></tr></thead>
+    <thead><tr><th>Design</th><th>Wofür</th></tr></thead>
     <tbody>
         <tr><td>Atlas</td><td>Beratung, Finanzen, Recht und B2B-Firmen: tiefes Marineblau und warmer Stein mit einem Messing-Akzent.</td></tr>
         <tr><td>Ember</td><td>Restaurants, Cafés, Bäckereien und Bars: Anthrazit und Creme mit Glutorange, eine Karte im Stil einer gedruckten Speisekarte und ein Reservierungsstreifen.</td></tr>
@@ -23,46 +23,46 @@
         <tr><td>Verde</td><td>Praxen, Wellness und freundliche lokale Handwerker: Salbeigrün auf warmem Weiß, große Schrift.</td></tr>
     </tbody>
 </table>
-<p>Der eingebaute schlichte Auftritt ist ein Theme namens <code ngNonBindable>base</code>. Es hat keine Dateien und lässt sich nicht entfernen.</p>
+<p>Der eingebaute schlichte Auftritt ist ein Design namens <code ngNonBindable>base</code>. Es hat keine Dateien und lässt sich nicht entfernen.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/site-themes.webp" alt="Der Bildschirm Themes mit den installierten Themes und einer Vorschau zu jedem" loading="lazy" />
-    <figcaption>Der Bildschirm Themes</figcaption>
+    <img src="assets/console/site-themes.webp" alt="Der Bildschirm Designs mit den installierten Designs und einer Vorschau zu jedem" loading="lazy" />
+    <figcaption>Der Bildschirm Designs</figcaption>
 </figure>
 
-<h2 id="apply">Ein Theme auf eine Website anwenden</h2>
+<h2 id="apply">Ein Design auf eine Website anwenden</h2>
 <ol>
-    <li>Öffne die Website und wähle <strong>Theme</strong> in der Gruppe Design. Du siehst das Theme, das die Website gerade verwendet.</li>
-    <li>Wähle <strong>Theme wechseln</strong> und ein anderes Theme. Du siehst eine Vorschau der Seiten damit und seine Farbschemata.</li>
-    <li>Wähle bei <em>Farben und Schriften</em> und bei <em>Kopf- und Fußzeile</em> entweder <em>Die des Themes verwenden</em> oder <em>Meine behalten</em>. Im Terminal sind das <code ngNonBindable>--keep-tokens</code> und <code ngNonBindable>--keep-chrome</code>.</li>
-    <li>Wähle <strong>Theme anwenden</strong>. Es wird nichts veröffentlicht, und deine Seiten, Menüs, Formulare und Dateien bleiben, wie sie sind. Der neue Auftritt geht bei der nächsten Veröffentlichung live. Die Console bietet <strong>Rückgängig</strong> an.</li>
+    <li>Öffne die Website und wähle <strong>Design</strong> in der Gruppe Design. Du siehst das Design, das die Website gerade verwendet.</li>
+    <li>Wähle <strong>Design wechseln</strong> und ein anderes Design. Du siehst eine Vorschau der Seiten damit und seine Farbschemata.</li>
+    <li>Wähle bei <em>Farben und Schriften</em> und bei <em>Kopf- und Fußzeile</em> entweder <em>Die des Designs verwenden</em> oder <em>Meine behalten</em>. Im Terminal sind das <code ngNonBindable>--keep-tokens</code> und <code ngNonBindable>--keep-chrome</code>.</li>
+    <li>Wähle <strong>Design anwenden</strong>. Es wird nichts veröffentlicht, und deine Seiten, Menüs, Formulare und Dateien bleiben, wie sie sind. Der neue Auftritt geht bei der nächsten Veröffentlichung live. Die Console bietet <strong>Rückgängig</strong> an.</li>
 </ol>
 <p>
-    Du kannst einer Website auch nur die fertigen Seiten und Abschnitte eines Themes hinzufügen (sie kommen als Entwürfe, mit freien
-    Adressen), und du kannst im Dialog Neue Website eine neue Website aus einem Theme beginnen. Im Terminal:
+    Du kannst einer Website auch nur die fertigen Seiten und Abschnitte eines Designs hinzufügen (sie kommen als Entwürfe, mit freien
+    Adressen), und du kannst im Dialog Neue Website eine neue Website aus einem Design beginnen. Im Terminal:
     <code ngNonBindable>site themes apply</code>, <code ngNonBindable>site themes add</code> und <code ngNonBindable>site themes preview</code>.
 </p>
 
-<h2 id="more-themes">Weitere Themes installieren</h2>
+<h2 id="more-themes">Weitere Designs installieren</h2>
 <p>Du brauchst <code ngNonBindable>site:themes</code>.</p>
 <ul>
-    <li><strong>Aus dem Plugin-Store.</strong> Der Tab <em>Store</em> des Bildschirms Themes listet Themes mit Installieren und Aktualisieren auf eine neuere Version auf. Vor einer Installation sagt er, ob der Store die Skripte des Themes geprüft hat.</li>
-    <li><strong>Aus einer ZIP-Datei.</strong> Lade ein Theme-Paket hoch. Der Server prüft es zuerst und sagt dir, was nicht stimmt. Ein Paket ist gepackt höchstens 20 MB groß und hat höchstens 400 Dateien.</li>
-    <li><strong>Aus deiner eigenen Website.</strong> Eine Website lässt sich als Theme exportieren: Wähle, welche Seiten und Abschnitte hineinkommen, gib ihm Namen, Version und Autor, und es wird auf dem Server installiert.</li>
+    <li><strong>Aus dem Plugin-Store.</strong> Der Tab <em>Store</em> des Bildschirms Designs listet Designs mit Installieren und Aktualisieren auf eine neuere Version auf. Vor einer Installation sagt er, ob der Store die Skripte des Designs geprüft hat.</li>
+    <li><strong>Aus einer ZIP-Datei.</strong> Lade ein Design-Paket hoch. Der Server prüft es zuerst und sagt dir, was nicht stimmt. Ein Paket ist gepackt höchstens 20 MB groß und hat höchstens 400 Dateien.</li>
+    <li><strong>Aus deiner eigenen Website.</strong> Eine Website lässt sich als Design exportieren: Wähle, welche Seiten und Abschnitte hineinkommen, gib ihm Namen, Version und Autor, und es wird auf dem Server installiert.</li>
 </ul>
-<p>Der Server weigert sich, ein installiertes Theme mit derselben ID zu ersetzen oder eine ältere Version über eine neuere zu installieren, es sei denn, du sagst es ausdrücklich. Ein Theme, das eine Website verwendet, lässt sich nicht entfernen.</p>
+<p>Der Server weigert sich, ein installiertes Design mit derselben ID zu ersetzen oder eine ältere Version über eine neuere zu installieren, es sei denn, du sagst es ausdrücklich. Ein Design, das eine Website verwendet, lässt sich nicht entfernen.</p>
 
 <h2 id="scripts">Skripte und Vertrauen</h2>
 <p>
-    Die meisten Themes sind nur Stile. Ein Theme kann aber auch ein Skript mitbringen. Das Skript eines Themes läuft auf den veröffentlichten Seiten
+    Die meisten Designs sind nur Stile. Ein Design kann aber auch ein Skript mitbringen. Das Skript eines Designs läuft auf den veröffentlichten Seiten
     ohne Sandbox, wenn:
 </p>
 <ul>
-    <li>das Theme mit dem Plugin mitgeliefert wird (die zehn Themes oben): mitgelieferten Themes wird immer vertraut;</li>
-    <li>ein Administrator dem Theme im Bildschirm Themes <strong>vertraut</strong> hat (die Console zeigt, wer das Vertrauen gegeben hat und für welche genaue Version es gilt); oder</li>
-    <li>das Theme aus dem Plugin-Store kommt und ein Moderator genau diese Version freigegeben hat. Jede Version eines Store-Themes mit Skripten braucht diese Freigabe, auch die, die Qodalis Solutions veröffentlicht.</li>
+    <li>das Design mit dem Plugin mitgeliefert wird (die zehn Designs oben): mitgelieferten Designs wird immer vertraut;</li>
+    <li>ein Administrator dem Design im Bildschirm Designs <strong>vertraut</strong> hat (die Console zeigt, wer das Vertrauen gegeben hat und für welche genaue Version es gilt); oder</li>
+    <li>das Design aus dem Plugin-Store kommt und ein Moderator genau diese Version freigegeben hat. Jede Version eines Store-Designs mit Skripten braucht diese Freigabe, auch die, die Qodalis Solutions veröffentlicht.</li>
 </ul>
 <p>
-    Andernfalls wird das Theme installiert, und sein Skript läuft in einer Sandbox. Auf einer Seite, die auch die eigenen Skripte der Website hat, läuft es gar nicht.
+    Andernfalls wird das Design installiert, und sein Skript läuft in einer Sandbox. Auf einer Seite, die auch die eigenen Skripte der Website hat, läuft es gar nicht.
     Die Server-Einstellung <code ngNonBindable>themeScripts</code> legt die Richtlinie fest:
     <code ngNonBindable>allow</code> (der Standard), <code ngNonBindable>official</code> oder <code ngNonBindable>deny</code>; sind Skripte nicht erlaubt, werden Seiten ohne sie gebaut.
     Antworten eine Website und die Console unter derselben Adresse, könnte ein Skript der Website als Administrator handeln: siehe
@@ -72,11 +72,11 @@
     Die Prüfung durch den Store zählt nur über <code ngNonBindable>https</code>. Über schlichtes <code ngNonBindable>http</code>, auch auf <code ngNonBindable>localhost</code>, wird nichts aus dem Store als vertrauenswürdig behandelt.
 </p>
 
-<h2 id="own-theme">Ein Theme schreiben</h2>
+<h2 id="own-theme">Ein Design schreiben</h2>
 <p>
-    Ein Theme ist ein Ordner mit einer <code ngNonBindable>theme.json</code> (ID, Name, Version, Farben, Schriften) und optionalen Seiten, Abschnitten, Blöcken, Stilen und Skripten. Die
+    Ein Design ist ein Ordner mit einer <code ngNonBindable>theme.json</code> (ID, Name, Version, Farben, Schriften) und optionalen Seiten, Abschnitten, Blöcken, Stilen und Skripten. Die
     Befehlszeile <code ngNonBindable>site-engine</code> prüft eines: <code ngNonBindable>npx &#64;qodalis/site-engine theme check &lt;dir&gt;</code>.
-    Die zehn mitgelieferten Themes sind die Beispiele.
+    Die zehn mitgelieferten Designs sind die Beispiele.
 </p>
 
 <h2 id="next">Weiter</h2>

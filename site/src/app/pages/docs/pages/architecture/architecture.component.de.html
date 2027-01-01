@@ -8,7 +8,7 @@
     Qodalis-Servers (Node.js, .NET oder Python, auf allen dreien mit derselben API) liefert ihre statischen Dateien unter
     <code>/qd/admin</code> aus und die API, mit der sie spricht, unter <code>/api/v1/qd</code>. Die Console wird vom
     Origin des Servers selbst ausgeliefert und braucht deshalb keine CORS-Konfiguration. Sie verfolgt die Ereignisse und Logs des Servers über WebSockets (den
-    Events-Socket, den Logs-Socket und, für die Terminal-Seite, den Shell-Socket).
+    Ereignis-Socket, den Logs-Socket und, für die Terminal-Seite, den Shell-Socket).
 </p>
 <p>
     Die Console hat ein paar eigene Seiten (Übersicht, Befehle, Plugins, Terminal, Ereignisse, Protokolle, Benachrichtigungen und System). Jede andere
@@ -30,7 +30,7 @@
             <text x="590.0" y="147.5" text-anchor="middle"></text>
             <text x="456" y="22" text-anchor="start" class="dg-muted"><tspan x="456" dy="0" class="dg-b">Qodalis-Server: Node.js, .NET oder Python</tspan></text>
             <rect x="16" y="34" width="268" height="96" rx="6" class="dg-box dg-key"/>
-            <text x="150.0" y="69.75" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Console-Seiten</tspan><tspan x="150.0" dy="16.5" class="dg-s">Übersicht, Jobs, Abläufe, Berichte, ...</tspan><tspan x="150.0" dy="16.5" class="dg-s">React, gebaut mit dem Console-Kit</tspan></text>
+            <text x="150.0" y="69.75" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Console-Seiten</tspan><tspan x="150.0" dy="16.5" class="dg-s">Übersicht, Jobs, Flows, Berichte, ...</tspan><tspan x="150.0" dy="16.5" class="dg-s">React, gebaut mit dem Console-Kit</tspan></text>
             <rect x="16" y="150" width="268" height="106" rx="6" class="dg-box dg-key"/>
             <text x="150.0" y="182.5" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Terminal und CLI-Panel</tspan><tspan x="150.0" dy="16.5" class="dg-s">Qodalis CLI engine</tspan><tspan x="150.0" dy="16.5" class="dg-s">&#64;qodalis/cli, react-cli, cli-core</tspan><tspan x="150.0" dy="16.5" class="dg-s">als die Person angemeldet</tspan></text>
             <rect x="456" y="34" width="268" height="42" rx="6" class="dg-box "/>
@@ -123,7 +123,7 @@
             <path d="M588,75 L606,75" class="dg-line " marker-end="url(#arch-page-a)"/>
             </svg>
     </div>
-    <figcaption>Derselbe Weg bedient offizielle Seiten (Jobs, Abläufe, ...) und Seiten, die du selbst schreibst.</figcaption>
+    <figcaption>Derselbe Weg bedient offizielle Seiten (Jobs, Flows, ...) und Seiten, die du selbst schreibst.</figcaption>
 </figure>
 <p>
     Die Console lädt nur Einträge von ihrem eigenen Origin. Erweiterungen laufen als Code in der Seite der Console mit den Rechten der angemeldeten
@@ -158,10 +158,10 @@
 
 <h2 id="live">Live-Aktualisierungen</h2>
 <p>
-    Die Console hält einen einzigen Events-WebSocket für die ganze Sitzung, nicht einen pro Seite. Die Seiten verfolgen die Server-Ereignisse und
+    Die Console hält einen einzigen Ereignis-WebSocket für die ganze Sitzung, nicht einen pro Seite. Die Seiten verfolgen die Server-Ereignisse und
     laden, was sie zeigen, etwa 1,5 Sekunden nach einem Schwall von Ereignissen neu. Bricht der Socket ab, verbindet er sich nach 1, 2, 4
     Sekunden und so weiter bis zu 30 Sekunden neu, und die Wartezeit beginnt von vorn, sobald eine Verbindung 10 Sekunden stand. Was
-    die Ereignisse enthalten, steht unter <a routerLink="/docs/events/how-it-works">So funktionieren Events</a>.
+    die Ereignisse enthalten, steht unter <a routerLink="/docs/events/how-it-works">So funktionieren Ereignisse</a>.
 </p>
 
 <h2 id="terminal">Das Terminal: Qodalis CLI in der Console</h2>
@@ -239,6 +239,6 @@
     </a>
     <a class="next-step-card" routerLink="/docs/events/how-it-works">
         <span class="next-step-icon" aria-hidden="true">&#9638;</span>
-        <span class="next-step-title">Events</span>
+        <span class="next-step-title">Ereignisse</span>
     </a>
 </div>

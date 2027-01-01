@@ -95,7 +95,7 @@ services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
 // IQdReadyProbe has a Task Ready: /status/ready stays 503 until it completes (and while one faulted)</code></pre>
 </div>
 <h2 id="heartbeat">El latido</h2>
-<p>En un transporte compartido (base de datos o RabbitMQ) cada copia publica el broadcast interno <code ngNonBindable>server:heartbeat</code> al arrancar y cada 15 segundos. En el transporte en memoria hay una sola copia y no se envía nada. El evento se declara interno, no inicia ningún flujo y no se guarda en el historial: no llega a ningún socket. Una copia guarda durante <strong>2 minutos</strong> el último latido de cada copia; la que calla durante ese tiempo desaparece de la lista.</p>
+<p>En un transporte compartido (base de datos o RabbitMQ) cada copia publica la difusión interna <code ngNonBindable>server:heartbeat</code> al arrancar y cada 15 segundos. En el transporte en memoria hay una sola copia y no se envía nada. El evento se declara interno, no inicia ningún flujo y no se guarda en el historial: no llega a ningún socket. Una copia guarda durante <strong>2 minutos</strong> el último latido de cada copia; la que calla durante ese tiempo desaparece de la lista.</p>
 <table>
     <thead>
         <tr><th>Campo</th><th>Indica</th></tr>
@@ -154,7 +154,7 @@ services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
         <tr><td><code ngNonBindable>GET</code> o <code ngNonBindable>HEAD /api/v1/qd/status/ready</code></td><td>200 cuando el servidor ha terminado de arrancar: los almacenes, el transporte de eventos, la caché y los start hooks de los plugins. 503 sin cuerpo antes, y mientras falle el arranque de un plugin</td><td>sonda de disponibilidad (readiness)</td></tr>
     </tbody>
 </table>
-<p>Responden si el servidor ha terminado de arrancar, no si cada dependencia funciona en este momento: eso lo dice la lista de <a routerLink="/docs/system/health">Salud</a>, que exige <code ngNonBindable>admin:access</code>. Ambas son <strong>públicas</strong> en todos los servidores y en todas las composiciones (sin plugins, solo con inicio de sesión, solo con el plugin de administración, o con ambos): no piden credenciales, pasan la comprobación del nombre de host de un servidor sin inicio de sesión y no revelan nada. <code ngNonBindable>/status/copies</code> y <code ngNonBindable>/status</code> no son públicas; exigen <code ngNonBindable>admin:access</code>. En Node.js <em>ready</em> espera además la promesa <code ngNonBindable>ready</code> de cada plugin montado, en .NET cada <code ngNonBindable>IQdReadyProbe</code> y el final del arranque de la aplicación, y en Python el final del lifespan (ningún plugin tiene una promesa propia).</p>
+<p>Responden si el servidor ha terminado de arrancar, no si cada dependencia funciona en este momento: eso lo dice la lista de <a routerLink="/docs/system/health">Salud</a>, que exige <code ngNonBindable>admin:access</code>. Ambas son <strong>públicas</strong> en todos los servidores y en todas las composiciones (sin plugins, solo con inicio de sesión, solo con el plugin admin, o con ambos): no piden credenciales, pasan la comprobación del nombre de host de un servidor sin inicio de sesión y no revelan nada. <code ngNonBindable>/status/copies</code> y <code ngNonBindable>/status</code> no son públicas; exigen <code ngNonBindable>admin:access</code>. En Node.js <em>ready</em> espera además la promesa <code ngNonBindable>ready</code> de cada plugin montado, en .NET cada <code ngNonBindable>IQdReadyProbe</code> y el final del arranque de la aplicación, y en Python el final del lifespan (ningún plugin tiene una promesa propia).</p>
 <div class="code-block">
     <span class="code-label">yaml</span>
     <pre ngNonBindable><code>livenessProbe:
@@ -163,7 +163,7 @@ readinessProbe:
   httpGet: &#123; path: /api/v1/qd/status/ready, port: 8047 &#125;</code></pre>
 </div>
 <h2 id="logs">Registros de otras copias</h2>
-<p>Los avisos y errores de una copia (nivel WARN y superior) se reenvían como el broadcast interno <code ngNonBindable>log:remote</code>, a razón de 20 por segundo como máximo por copia (el receptor también lo impone), y se unen al búfer de registros de la copia receptora con el host y el id de instancia de la copia. La página Registros muestra una insignia «host · id» en esas líneas. Una línea reenviada nunca se vuelve a reenviar, y en el transporte en memoria no se envía nada.</p>
+<p>Los avisos y errores de una copia (nivel WARN y superior) se reenvían como la difusión interna <code ngNonBindable>log:remote</code>, a razón de 20 por segundo como máximo por copia (el receptor también lo impone), y se unen al búfer de registros de la copia receptora con el host y el id de instancia de la copia. La página Registros muestra una insignia «host · id» en esas líneas. Una línea reenviada nunca se vuelve a reenviar, y en el transporte en memoria no se envía nada.</p>
 <h2 id="shared">Lo que debe compartirse</h2>
 <table>
     <thead>

@@ -4,7 +4,7 @@
 <p class="note">Dieser Abschnitt ist für den Node.js-Server geschrieben. Die Server für Python und .NET folgen denselben Routen, demselben JSON, denselben Befehlen und Regeln; nur der Code (Builder-Member, Paketnamen) ist nach der jeweiligen Plattform benannt.</p>
 <h2 id="why">Warum Verbindungen</h2>
 <ul>
-    <li><strong>Ein Ort.</strong> Die Passwörter liegen in einer Liste, im <a routerLink="/docs/secrets/overview">Secrets-Tresor</a>, nicht in einem Dutzend Plugin-Formularen.</li>
+    <li><strong>Ein Ort.</strong> Die Passwörter liegen in einer Liste, im <a routerLink="/docs/secrets/overview">Tresor</a>, nicht in einem Dutzend Plugin-Formularen.</li>
     <li><strong>Eine Auswahl, kein Raten.</strong> Die Einstellung eines Plugins, das eine Datenbank braucht, ist eine Auswahl der vorhandenen Datenbanken, mit dem Ergebnis des letzten Tests neben jeder.</li>
     <li><strong>Ein Standard.</strong> Es gibt einen Standard pro Art von Verbindung. Ein Plugin, das du später installierst und dessen Verbindungseinstellung leer bleibt, verwendet ihn.</li>
     <li><strong>Mehrere von einer Sorte.</strong> Mehrere Quellen des Data Explorers, mehrere Berichtsdatenbanken, ein Benutzer mit Lesezugriff neben einem mit Schreibzugriff: Jede ist eine Verbindung mit eigenem Namen.</li>
@@ -19,14 +19,14 @@
         <tr><td><strong>Name</strong></td><td>Buchstaben, Ziffern, <code ngNonBindable>_</code>, <code ngNonBindable>.</code> und <code ngNonBindable>-</code>, höchstens 64 Zeichen, beginnend mit einem Buchstaben oder einer Ziffer. Eindeutig über alle Typen. Er <strong>lässt sich später nicht ändern</strong>, weil Einstellungen und Datenquellen ihn als Namen verwenden. <code ngNonBindable>none</code> und <code ngNonBindable>default</code> sind nicht erlaubt.</td></tr>
         <tr><td><strong>Typ</strong></td><td>Womit sie sich verbindet: <code ngNonBindable>postgres</code>, <code ngNonBindable>mysql</code>, <code ngNonBindable>mssql</code>, <code ngNonBindable>sqlite</code>, <code ngNonBindable>mongodb</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>elasticsearch</code>, <code ngNonBindable>rabbitmq</code>. Ein Plugin kann weitere Typen hinzufügen.</td></tr>
         <tr><td><strong>Art</strong></td><td>Die Familie des Typs: <code ngNonBindable>sql</code> (PostgreSQL, MySQL, SQL Server, SQLite), <code ngNonBindable>mongodb</code>, <code ngNonBindable>redis</code>, <code ngNonBindable>elasticsearch</code>, <code ngNonBindable>rabbitmq</code>. Es gibt einen Standard pro Art, und eine Einstellung verlangt eine Art („eine SQL-Verbindung“).</td></tr>
-        <tr><td><strong>Felder</strong></td><td>Das Formular des Typs: Host, Port, Datenbank, Benutzername, Passwort, SSL und so weiter. Passwörter und API-Schlüssel sind <strong>Secret-Felder</strong>: Sie werden im Tresor als verwaltete Secrets mit dem Namen <code ngNonBindable>connection:&lt;name&gt;:&lt;field&gt;</code> gespeichert, und keine Antwort des Servers enthält sie je.</td></tr>
+        <tr><td><strong>Felder</strong></td><td>Das Formular des Typs: Host, Port, Datenbank, Benutzername, Passwort, SSL und so weiter. Passwörter und API-Schlüssel sind <strong>Geheimnisfelder</strong>: Sie werden im Tresor als verwaltete Geheimnisse mit dem Namen <code ngNonBindable>connection:&lt;name&gt;:&lt;field&gt;</code> gespeichert, und keine Antwort des Servers enthält sie je.</td></tr>
         <tr><td><strong>Herkunft</strong></td><td><code ngNonBindable>stored</code> (in der Console, im Terminal oder über die API erstellt), <code ngNonBindable>code</code> (vom Code des Servers deklariert) oder <code ngNonBindable>plugin</code> (von einem Plugin registriert). Die letzten beiden werden aufgeführt, lassen sich testen und können in der Console nicht bearbeitet oder gelöscht werden.</td></tr>
     </tbody>
 </table>
 <h2 id="types">Die mitgelieferten Typen</h2>
 <table>
     <thead>
-        <tr><th>Typ</th><th>Art</th><th>Felder (ein Secret-Feld ist mit * markiert)</th></tr>
+        <tr><th>Typ</th><th>Art</th><th>Felder (ein Geheimnisfeld ist mit * markiert)</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>postgres</code></td><td><code ngNonBindable>sql</code></td><td><code ngNonBindable>host</code>, <code ngNonBindable>port</code> (5432), <code ngNonBindable>database</code>, <code ngNonBindable>username</code>, <code ngNonBindable>password</code>*, <code ngNonBindable>ssl</code> (<code ngNonBindable>off</code>, <code ngNonBindable>require</code>, <code ngNonBindable>verify-full</code>), <code ngNonBindable>connectionString</code>*</td></tr>

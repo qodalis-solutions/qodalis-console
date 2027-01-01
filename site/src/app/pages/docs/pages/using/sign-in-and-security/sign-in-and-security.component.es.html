@@ -11,8 +11,8 @@
     <thead><tr><th>Configuración del servidor</th><th>Cómo se inicia sesión</th></tr></thead>
     <tbody>
         <tr><td>Con el plugin users</td><td>Una cuenta del servidor que tenga <code ngNonBindable>admin:access</code>. Los miembros del grupo <code ngNonBindable>admin</code> lo tienen.</td></tr>
-        <tr><td>Sin el plugin users</td><td>La cuenta propia del plugin de administración, definida en el código o con <code ngNonBindable>QD_ADMIN_USERNAME</code> y <code ngNonBindable>QD_ADMIN_PASSWORD</code> (ambos son <code ngNonBindable>admin</code> por defecto: cámbialos). <code ngNonBindable>QD_ADMIN_JWT_SECRET</code> firma los tokens (aleatorio en cada arranque).</td></tr>
-        <tr><td>Plugin users con el inicio de sesión propio de tu aplicación</td><td>La Console no tiene formulario de contraseña. Envía a las personas a tu página de inicio de sesión (el <code ngNonBindable>signInUrl</code> del plugin de administración) y toma el token que le devuelves.</td></tr>
+        <tr><td>Sin el plugin users</td><td>La cuenta propia del plugin admin, definida en el código o con <code ngNonBindable>QD_ADMIN_USERNAME</code> y <code ngNonBindable>QD_ADMIN_PASSWORD</code> (ambos son <code ngNonBindable>admin</code> por defecto: cámbialos). <code ngNonBindable>QD_ADMIN_JWT_SECRET</code> firma los tokens (aleatorio en cada arranque).</td></tr>
+        <tr><td>Plugin users con el inicio de sesión propio de tu aplicación</td><td>La Console no tiene formulario de contraseña. Envía a las personas a tu página de inicio de sesión (el <code ngNonBindable>signInUrl</code> del plugin admin) y toma el token que le devuelves.</td></tr>
     </tbody>
 </table>
 <p>El servidor registra una advertencia al arrancar mientras se usen las credenciales por defecto.</p>
@@ -34,28 +34,28 @@
 
 <h2 id="account">Tu propia cuenta</h2>
 <p>
-    El menú de la cuenta, al final de la barra lateral, abre <strong>Cuenta</strong>: tu perfil y tu correo, tu contraseña, los permisos que tienes y, cuando el servidor tiene proveedores de identidad, tus <strong>Sign-in methods</strong>.
+    El menú de la cuenta, al final de la barra lateral, abre <strong>Cuenta</strong>: tu perfil y tu correo, tu contraseña, los permisos que tienes y, cuando el servidor tiene proveedores de identidad, tus <strong>Métodos de inicio de sesión</strong>.
     Cuando es tu aplicación la que inicia la sesión de los usuarios, la contraseña se cambia allí.
 </p>
 
 <h2 id="identity">Iniciar sesión con GitHub</h2>
 <p>
     Los plugins de identidad permiten a las personas iniciar sesión con un proveedor externo. El plugin principal no incluye ningún proveedor: cada proveedor es su propio plugin, y GitHub es el primero. Cuando el servidor tiene
-    uno, la página de inicio de sesión muestra <strong>Continue with GitHub</strong> junto al formulario de contraseña.
+    uno, la página de inicio de sesión muestra <strong>Continuar con GitHub</strong> junto al formulario de contraseña.
 </p>
 <ol>
     <li>En GitHub, crea una aplicación OAuth. Define su dirección de callback como <code ngNonBindable>&lt;your server&gt;/api/v1/qd/identity/github/callback</code>.</li>
     <li>Añade los plugins <code ngNonBindable>identity</code> e <code ngNonBindable>identity-github</code> junto al plugin users y dale al plugin de GitHub el client id y el secret de la aplicación. En Node: <code ngNonBindable>gitHubIdentityProvider(&#123; clientId, clientSecret &#125;)</code>, que se añade con <code ngNonBindable>addProvider(...)</code> en <code ngNonBindable>QdIdentityBuilder</code>; define la dirección pública del servidor con <code ngNonBindable>setPublicUrl</code>.</li>
     <li>Decide si personas desconocidas pueden crear una cuenta: <code ngNonBindable>allowSignUp(&#123; groups &#125;)</code> deja que una persona nueva se registre y la pone en los grupos que indiques. Sin él, solo las cuentas existentes pueden usar el proveedor.</li>
-    <li>Abre la página de inicio de sesión. Verás el botón <em>Continue with GitHub</em>. Tras aprobar en GitHub, llegas a la Console.</li>
+    <li>Abre la página de inicio de sesión. Verás el botón <em>Continuar con GitHub</em>. Tras aprobar en GitHub, llegas a la Console.</li>
 </ol>
 <p>
-    Una persona puede vincular una cuenta de un proveedor a una cuenta existente en la página <strong>Cuenta</strong> (<em>Sign-in methods</em>) y desvincularla de nuevo.
+    Una persona puede vincular una cuenta de un proveedor a una cuenta existente en la página <strong>Cuenta</strong> (<em>Métodos de inicio de sesión</em>) y desvincularla de nuevo.
     Los administradores ven y quitan los vínculos de una persona en la página Usuarios. Las rutas del plugin están bajo <code ngNonBindable>/api/v1/qd/identity</code>.
     La propia tienda de plugins inicia la sesión de los autores de esta manera.
 </p>
 <figure class="guide-shot">
-    <img src="assets/console/sign-in-github.webp" alt="La página de inicio de sesión de la Console con el formulario de contraseña y un botón Continue with GitHub" loading="lazy" />
+    <img src="assets/console/sign-in-github.webp" alt="La página de inicio de sesión de la Console con el formulario de contraseña y un botón Continuar con GitHub" loading="lazy" />
     <figcaption>Inicio de sesión con un proveedor</figcaption>
 </figure>
 
@@ -72,7 +72,7 @@
 
 <h2 id="embed">Incrustar la Console en otra aplicación</h2>
 <p>
-    Por defecto el plugin de administración prohíbe el enmarcado: envía <code ngNonBindable>Content-Security-Policy: frame-ancestors 'self'</code> y <code ngNonBindable>X-Frame-Options: SAMEORIGIN</code>.
+    Por defecto el plugin admin prohíbe el enmarcado: envía <code ngNonBindable>Content-Security-Policy: frame-ancestors 'self'</code> y <code ngNonBindable>X-Frame-Options: SAMEORIGIN</code>.
     Para mostrar la Console en un marco de tu aplicación, indica su origen con <code ngNonBindable>setAllowFraming</code> (Node; los plugins de administración de .NET y Python tienen la misma opción). Los orígenes que indiques se añaden a <code ngNonBindable>frame-ancestors</code>, y <code ngNonBindable>X-Frame-Options</code> deja de enviarse.
 </p>
 <p>
@@ -83,7 +83,7 @@
 
 <h2 id="redirect-root">Enviar la raíz del servidor a la Console</h2>
 <p>
-    El plugin de administración tiene un ajuste <code ngNonBindable>redirectRoot</code> (sección <code ngNonBindable>address</code> de los ajustes de <code ngNonBindable>console</code>; desactivado por defecto) que redirige <code ngNonBindable>/</code> a la Console.
+    El plugin admin tiene un ajuste <code ngNonBindable>redirectRoot</code> (sección <code ngNonBindable>address</code> de los ajustes de <code ngNonBindable>console</code>; desactivado por defecto) que redirige <code ngNonBindable>/</code> a la Console.
     Los builders son <code ngNonBindable>setRedirectRoot</code> (Node), <code ngNonBindable>set_redirect_root</code> (Python) y <code ngNonBindable>RedirectRoot</code> (.NET). Un sitio publicado en la raíz tiene prioridad sobre él, y la Console se queda en <code ngNonBindable>/qd/admin</code>: consulta <a routerLink="/docs/site/addresses">Direcciones y hosts</a>.
 </p>
 

@@ -29,7 +29,7 @@
         <tr><td><code ngNonBindable>copies:&lt;key&gt;</code></td><td></td><td></td><td></td><td>出现了<a routerLink="/docs/events/copies" fragment="problems">多个副本的问题</a>之一；只有那时才会列出</td></tr>
     </tbody>
 </table>
-<p>admin 插件会列出它用来检查更新的地方：<code ngNonBindable>plugin-store</code>（Plugin store）以及服务器自身软件包的注册表：Node.js 服务器上是 <code ngNonBindable>npm-registry</code>，Python 服务器上是 <code ngNonBindable>pypi-registry</code>，.NET 服务器上是 <code ngNonBindable>nuget-registry</code>。更新检查成功读取它们之后是 <code ngNonBindable>ok</code>，读取失败之后是 <code ngNonBindable>failing</code>。</p>
+<p>admin 插件会列出它用来检查更新的地方：<code ngNonBindable>plugin-store</code>（插件商店）以及服务器自身软件包的注册表：Node.js 服务器上是 <code ngNonBindable>npm-registry</code>，Python 服务器上是 <code ngNonBindable>pypi-registry</code>，.NET 服务器上是 <code ngNonBindable>nuget-registry</code>。更新检查成功读取它们之后是 <code ngNonBindable>ok</code>，读取失败之后是 <code ngNonBindable>failing</code>。</p>
 <h3 id="plugins">依赖外部服务的插件</h3>
 <table>
     <thead>
@@ -43,9 +43,9 @@
         <tr><td>identity</td><td><code ngNonBindable>identity:&lt;provider id&gt;</code></td><td>Sign-in: &lt;title&gt;</td><td>读取了一份用户资料</td><td>提供程序出错（不包括用户的拒绝）</td></tr>
     </tbody>
 </table>
-<p>作业、流程、报表、内容和用户存储，以及数据库事件传输层，都通过 <code ngNonBindable>databases:&lt;name&gt;</code> 条目访问它们的数据库；Redis 缓存和设置存储以及 RabbitMQ 传输层则是 <code ngNonBindable>cache</code>、<code ngNonBindable>config</code> 和 <code ngNonBindable>events</code>。因此，带有演示 SQLite 数据库和内存传输层的服务器会列出“Database: demo”、“Cache”、“Events”、“Settings store”、“Plugin store”、注册表，以及（在被使用之后）“Weather”。</p>
+<p>作业、流程、报表、内容和用户存储，以及数据库事件传输层，都通过 <code ngNonBindable>databases:&lt;name&gt;</code> 条目访问它们的数据库；Redis 缓存和设置存储以及 RabbitMQ 传输层则是 <code ngNonBindable>cache</code>、<code ngNonBindable>config</code> 和 <code ngNonBindable>events</code>。因此，带有演示 SQLite 数据库和内存传输层的服务器会列出“Database: demo”、“Cache”、“Events”、“Settings store”、“插件商店”、注册表，以及（在被使用之后）“Weather”。</p>
 <h3 id="not-listed">不会列出什么</h3>
-<p>没有低成本方式观察首次使用、且每次请求都使用调用者自己凭据的东西不会列出：PDF 渲染器的浏览器、S3 文件系统、AWS 命令、数据资源管理器的数据源、公共 API 和 URL 获取。如果它们失败，使用它们的那个请求会自己报告。</p>
+<p>没有低成本方式观察首次使用、且每次请求都使用调用者自己凭据的东西不会列出：PDF 渲染器的浏览器、S3 文件系统、AWS 命令、数据浏览器的数据源、公共 API 和 URL 获取。如果它们失败，使用它们的那个请求会自己报告。</p>
 <h2 id="register">插件如何注册它的依赖项</h2>
 <p>依赖于自身进程之外某项内容的插件，会在<strong>启动时</strong>注册它，在第一次真正成功（或已有的低成本检查）之后报告 <code ngNonBindable>ok</code>，在使用失败时报告失败，并在<strong>停止时注销</strong>。在第一次报告之前，条目是 <code ngNonBindable>unknown</code>。</p>
 <div class="code-block">
@@ -103,7 +103,7 @@ handle.Unregister();</code></pre>
     <li>不要为此另外添加自己的定期网络检查。条目反映的是真实使用情况；对尚未使用的东西，<code ngNonBindable>unknown</code> 是如实的状态。</li>
 </ul>
 <h2 id="api">路由</h2>
-<p><code ngNonBindable>GET /api/v1/qd/status/services</code> (<code ngNonBindable>admin:access</code>) 的响应为 <code ngNonBindable>&#123; items &#125;</code>：失败的条目在前，然后按名称排序。每一项包含 <code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>description</code>, <code ngNonBindable>state</code> (<code ngNonBindable>ok</code>, <code ngNonBindable>failing</code> or <code ngNonBindable>unknown</code>), <code ngNonBindable>lastOkAt</code>, <code ngNonBindable>lastFailureAt</code>, <code ngNonBindable>lastError</code>, <code ngNonBindable>failuresInRow</code>, <code ngNonBindable>since</code>, <code ngNonBindable>checks24h</code> and <code ngNonBindable>failures24h</code>（最近 24 小时的按小时分桶数据）。注册表保存在每个进程的内存中：重启之后历史记录会重新开始。</p>
+<p><code ngNonBindable>GET /api/v1/qd/status/services</code> (<code ngNonBindable>admin:access</code>) 的响应为 <code ngNonBindable>&#123; items &#125;</code>：失败的条目在前，然后按名称排序。每一项包含 <code ngNonBindable>id</code>、<code ngNonBindable>name</code>、<code ngNonBindable>description</code>、<code ngNonBindable>state</code> (<code ngNonBindable>ok</code>、<code ngNonBindable>failing</code> or <code ngNonBindable>unknown</code>), <code ngNonBindable>lastOkAt</code>、<code ngNonBindable>lastFailureAt</code>、<code ngNonBindable>lastError</code>、<code ngNonBindable>failuresInRow</code>、<code ngNonBindable>since</code>、<code ngNonBindable>checks24h</code> and <code ngNonBindable>failures24h</code>（最近 24 小时的按小时分桶数据）。注册表保存在每个进程的内存中：重启之后历史记录会重新开始。</p>
 <h2 id="attention">需要关注，以及公开探针</h2>
 <ul>
     <li><strong>需要关注。</strong>“概览”中的列表和服务器的关注列表<strong>只显示失败的条目</strong>。健康的服务器在那里什么也不会显示，<code ngNonBindable>unknown</code> 条目也不是问题。“健康状态”标签页是完整的列表；“需要关注”则是需要采取行动的那一部分。</li>

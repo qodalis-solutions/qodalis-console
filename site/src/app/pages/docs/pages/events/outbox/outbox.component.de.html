@@ -1,8 +1,8 @@
-<!-- source: 8d931936a1af0a1a -->
+<!-- source: 81c8795971738548 -->
 <h1>Die Outbox</h1>
-<p>Manchmal änderst du Daten und gibst das bekannt. Wird die Änderung committet und die Bekanntgabe geht verloren (der Prozess ist dazwischen gestorben), erfahren andere Teile nie davon. Gibst du zuerst bekannt und die Änderung scheitert danach, erfahren sie von etwas, das nicht geschehen ist. Die <strong>Outbox</strong> löst beides: Du schreibst das Event <strong>in derselben Transaktion</strong> wie die Änderung, und der Server veröffentlicht es danach.</p>
+<p>Manchmal änderst du Daten und gibst das bekannt. Wird die Änderung committet und die Bekanntgabe geht verloren (der Prozess ist dazwischen gestorben), erfahren andere Teile nie davon. Gibst du zuerst bekannt und die Änderung scheitert danach, erfahren sie von etwas, das nicht geschehen ist. Die <strong>Outbox</strong> löst beides: Du schreibst das Ereignis <strong>in derselben Transaktion</strong> wie die Änderung, und der Server veröffentlicht es danach.</p>
 <h2 id="how">So funktioniert es</h2>
-<p>1. In deiner Datenbanktransaktion rufst du <code ngNonBindable>enqueue</code> auf der Outbox auf. Das fügt in derselben Transaktion eine Zeile ein. 2. Wird die Transaktion zurückgerollt, verschwindet die Zeile mit ihr. Wird sie committet, bleibt die Zeile. 3. Ein Relay liest jede Sekunde bis zu 100 Zeilen in der Reihenfolge, in der sie geschrieben wurden, und zwar pro Datenbank von <strong>jeweils einer Kopie</strong>, und gibt jede an den Events-Transport. Eine Zeile wird erst gelöscht, nachdem der Transport sie angenommen hat, und bleibt, solange der Transport sie ablehnt. Stoppt der Server dazwischen, macht das Relay beim nächsten Start weiter. Das Event kommt <strong>mindestens einmal</strong> an.</p>
+<p>1. In deiner Datenbanktransaktion rufst du <code ngNonBindable>enqueue</code> auf der Outbox auf. Das fügt in derselben Transaktion eine Zeile ein. 2. Wird die Transaktion zurückgerollt, verschwindet die Zeile mit ihr. Wird sie committet, bleibt die Zeile. 3. Ein Relay liest jede Sekunde bis zu 100 Zeilen in der Reihenfolge, in der sie geschrieben wurden, und zwar pro Datenbank von <strong>jeweils einer Kopie</strong>, und gibt jede an den Ereignistransport. Eine Zeile wird erst gelöscht, nachdem der Transport sie angenommen hat, und bleibt, solange der Transport sie ablehnt. Stoppt der Server dazwischen, macht das Relay beim nächsten Start weiter. Das Ereignis kommt <strong>mindestens einmal</strong> an.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>// in a plugin: context.outbox(databaseName); in your own server code: databases.outbox(databaseName)
@@ -16,10 +16,10 @@ await connection.session(async (db) =&gt; &#123;
 &#125;);</code></pre>
 </div>
 <p><code ngNonBindable>enqueue(session, type, data?, audience?, options?)</code>: <code ngNonBindable>options</code> sind die Umschlagfelder (<code ngNonBindable>source</code>, <code ngNonBindable>id</code>, <code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code>, <code ngNonBindable>hops</code>, <code ngNonBindable>local</code>).</p>
-<h2 id="source">Von wem das Event stammt</h2>
+<h2 id="source">Von wem das Ereignis stammt</h2>
 <p>Das Handle, das ein Plugin erhält, <strong>stempelt die id dieses Plugins</strong> in die Zeile. Ein Plugin kann keine andere Quelle nennen, was auch immer es in <code ngNonBindable>options</code> setzt. Das eigene Handle des Hosts darf eine Quelle nennen. Das Relay veröffentlicht jede Zeile mit ihrer gestempelten Quelle und prüft die <strong>Zuständigkeit</strong> wie bei jedem Veröffentlichen. Eine Zeile mit dem Stempel <code ngNonBindable>store</code> und einem Typ, den <code ngNonBindable>store</code> deklariert hat, geht hinaus. Eine Zeile mit dem Stempel <code ngNonBindable>store</code> und <code ngNonBindable>user:deleted</code> (vom Plugin users deklariert, nicht veröffentlichbar) wird <strong>abgelehnt</strong>: Sie wird protokolliert, entfernt, damit sie das Relay nicht blockiert, und gezählt. Ein Plugin kann die Outbox nicht nutzen, um den Typ eines anderen Plugins zu veröffentlichen.</p>
 <h2 id="when">Wann du sie nutzt</h2>
-<p>Nutze sie, wenn der Verlust der Bekanntgabe ein Fehler wäre: Eine Zahlung wurde erfasst und ein Flow muss starten, ein Benutzer wurde angelegt und eine Willkommensnachricht muss hinausgehen. Für Events, die nur ein Hinweis sind (ein Cache soll sich aktualisieren, ein Bildschirm soll neu laden), genügt ein einfaches <code ngNonBindable>publish</code>.</p>
+<p>Nutze sie, wenn der Verlust der Bekanntgabe ein Fehler wäre: Eine Zahlung wurde erfasst und ein Flow muss starten, ein Benutzer wurde angelegt und eine Willkommensnachricht muss hinausgehen. Für Ereignisse, die nur ein Hinweis sind (ein Cache soll sich aktualisieren, ein Bildschirm soll neu laden), genügt ein einfaches <code ngNonBindable>publish</code>.</p>
 <h2 id="python">Python-Beispiel</h2>
 <div class="code-block">
     <span class="code-label">python</span>
@@ -32,4 +32,3 @@ async with connection.session() as db:
     await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
     await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
 </div>
-<p class="note">.NET-Beispiele: folgen, wenn diese Portierung fertig ist. </p>

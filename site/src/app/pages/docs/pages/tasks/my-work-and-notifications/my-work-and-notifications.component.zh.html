@@ -12,7 +12,7 @@
         <tr><td><code ngNonBindable>due</code></td><td>分配给你的未完成任务中，截止日期在今天起 3 天内的，以及所有已逾期的（天数按<a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">任务时区</a>计算）</td></tr>
         <tr><td><code ngNonBindable>mentioned</code></td><td>你有未读提及的任务</td></tr>
         <tr><td><code ngNonBindable>watching</code></td><td>你关注的任务</td></tr>
-        <tr><td><code ngNonBindable>approval</code></td><td>两个插件都存在时由 Flows 插件添加：某人有权处理的流程任务（等待中的步骤），显示为<strong>审批</strong>。见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="approvals">Flows 与任务</a></td></tr>
+        <tr><td><code ngNonBindable>approval</code></td><td>两个插件都存在时由 flows 插件添加：某人有权处理的流程任务（等待中的步骤），显示为<strong>审批</strong>。见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="approvals">流程与任务</a></td></tr>
         <tr><td>其他</td><td>其他插件添加的类型，见<a href="#providers">提供程序</a></td></tr>
     </tbody>
 </table>
@@ -37,7 +37,7 @@ service.my_work.register(&#123;"source": ..., "kinds": [...], "list": ..., "coun
     <pre ngNonBindable><code>// the shared service "tasks" (context.Provide("tasks", ...)), or TasksService from the container
 TasksService.MyWork.Register(provider);</code></pre>
 </div>
-<p>失败或耗时超过 <strong>2 秒</strong>的提供程序会被排除在该次响应之外，并列在 <code ngNonBindable>unavailable</code> 中；其余部分仍会返回。Console 会在一条不显眼的提示中点出它的名字。两个插件都存在时，Flows 插件会注册一个（类型 <code ngNonBindable>approval</code>，<code ngNonBindable>source: flows</code>），挂载顺序无关紧要。提供程序还可以指定 <code ngNonBindable>invalidateOn</code>，即会改变其数量的事件类型：发布其中任何一个时，缓存的数量就会被清除（Flows 的提供程序指定的是打开、认领和关闭流程任务的事件）。</p>
+<p>失败或耗时超过 <strong>2 秒</strong>的提供程序会被排除在该次响应之外，并列在 <code ngNonBindable>unavailable</code> 中；其余部分仍会返回。Console 会在一条不显眼的提示中点出它的名字。两个插件都存在时，flows 插件会注册一个（类型 <code ngNonBindable>approval</code>，<code ngNonBindable>source: flows</code>），挂载顺序无关紧要。提供程序还可以指定 <code ngNonBindable>invalidateOn</code>，即会改变其数量的事件类型：发布其中任何一个时，缓存的数量就会被清除（流程的提供程序指定的是打开、认领和关闭流程任务的事件）。</p>
 <h2 id="notifications">通知</h2>
 <p>通知通过服务器的通知服务（Console 的铃铛和相关人员的消息渠道）发送给被点名的人，并附带指向任务的链接（<code ngNonBindable>/x/tasks?task=RB-42</code>）。每种情形都是一条独立的通知，其键由类型、任务、人员和发生的事（任务的版本、评论）组成，所以把同一件事告知两次不会产生任何变化。</p>
 <table>

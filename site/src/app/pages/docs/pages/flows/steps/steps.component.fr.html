@@ -7,7 +7,7 @@
     <li><strong>Ports.</strong> Une étape se termine par un seul port. Toutes les étapes sauf les déclencheurs, <code ngNonBindable>end</code> et <code ngNonBindable>fail</code> ont aussi le port <code ngNonBindable>error</code> : quand l’étape échoue et que son <code ngNonBindable>on_error</code> nomme une étape, l’exécution y va par ce port, et <code ngNonBindable>run.error</code> contient <code ngNonBindable>&#123; step, code, message &#125;</code>. <code ngNonBindable>on_error: continue</code> poursuit comme si de rien n’était ; <code ngNonBindable>on_error: fail</code>, la valeur par défaut, met fin à l’exécution.</li>
     <li><strong>Sortie.</strong> Ce qu’une étape produit est conservé sous <code ngNonBindable>steps.&lt;id&gt;.output</code>. Une étape en échec conserve <code ngNonBindable>steps.&lt;id&gt;.error</code> (<code ngNonBindable>&#123; code, message &#125;</code>), et une sortie qu’elle porte (une réponse HTTP avec un statut inattendu, une commande terminée avec un code non nul) reste dans <code ngNonBindable>steps.&lt;id&gt;.output</code>.</li>
     <li><strong>Permissions.</strong> Une étape qui a besoin d’une permission (dernière colonne ci-dessous) est refusée quand les <code ngNonBindable>permissions</code> du flux ne la listent pas (<code ngNonBindable>missing_permission</code> à l’enregistrement du flux). L’exécution utilise l’identité du flux, pas celle de la personne qui l’a démarrée.</li>
-    <li><strong>Toutes les étapes</strong> acceptent aussi <code ngNonBindable>name</code> et <code ngNonBindable>lane</code> (un libellé), et toutes les étapes sauf un déclencheur acceptent <code ngNonBindable>retry</code>, <code ngNonBindable>timeout</code> et <code ngNonBindable>on_error</code> ; voir <a routerLink="/docs/flows/definitions">Définitions de flows</a> et <a routerLink="/docs/flows/yaml">Flows en YAML</a>.</li>
+    <li><strong>Toutes les étapes</strong> acceptent aussi <code ngNonBindable>name</code> et <code ngNonBindable>lane</code> (un libellé), et toutes les étapes sauf un déclencheur acceptent <code ngNonBindable>retry</code>, <code ngNonBindable>timeout</code> et <code ngNonBindable>on_error</code> ; voir <a routerLink="/docs/flows/definitions">Définitions de flux</a> et <a routerLink="/docs/flows/yaml">Flux en YAML</a>.</li>
     <li>Une étape qui appartient à un plugin qui n’est plus installé reste listée comme indisponible, et une exécution qui l’atteint fait échouer l’étape avec <code ngNonBindable>step_unavailable</code>.</li>
 </ul>
 <p>En plus de celles-ci, un serveur peut proposer des <strong>actions personnalisées</strong> (<code ngNonBindable>custom.&lt;name&gt;</code>, créées dans la Console, voir <a routerLink="/docs/flows/custom-actions">Actions personnalisées</a>) et des étapes issues de votre propre code ou de plugins (voir <a routerLink="/docs/flows/your-own-steps">Vos propres étapes</a>).</p>
@@ -173,7 +173,7 @@
     </tbody>
 </table>
 <p><strong>Ports :</strong> <code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>error</code></p>
-<p><strong>Sortie</strong> de <code ngNonBindable>each</code> : <code ngNonBindable>&#123; index: integer, count: integer &#125;</code>; de <code ngNonBindable>done</code> : <code ngNonBindable>&#123; count: integer &#125;</code></p>
+<p><strong>Sortie</strong> de <code ngNonBindable>each</code> : <code ngNonBindable>&#123; index: integer, count: integer &#125;</code> ; de <code ngNonBindable>done</code> : <code ngNonBindable>&#123; count: integer &#125;</code></p>
 <docs-flow-example file="nightly-report.flow.yaml" step="each_name"></docs-flow-example>
 <h3 id="step-control-set"><code ngNonBindable>control.set</code></h3>
 <p>Définit des variables : les valeurs rendues sont fusionnées dans <code ngNonBindable>vars</code>.</p>
@@ -230,7 +230,7 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>duration</code></td><td>string (duration)</td><td></td><td></td><td>Par exemple <code ngNonBindable>30s</code>, <code ngNonBindable>5m</code>, <code ngNonBindable>1.5h</code>, <code ngNonBindable>2d</code>. Exactement l’un de <code ngNonBindable>duration</code> et <code ngNonBindable>until</code>. 30 jours au plus.</td></tr>
-        <tr><td><code ngNonBindable>until</code></td><td>string</td><td></td><td></td><td>Un modèle qui donne une heure ISO 8601. Une heure passée continue aussitôt. 30 jours au plus dans le futur.</td></tr>
+        <tr><td><code ngNonBindable>until</code></td><td>string</td><td></td><td></td><td>Un modèle qui donne une heure ISO 8601. Si l’heure est déjà passée, l’exécution continue aussitôt. 30 jours au plus dans le futur.</td></tr>
     </tbody>
 </table>
 <p><strong>Ports :</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
@@ -244,7 +244,7 @@
         <tr><th>Réglage</th><th>Type</th><th>Par défaut</th><th>Obligatoire</th><th>Notes</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>oui</td><td>Un type d’événement exact. Un motif comme <code ngNonBindable>ns:*</code> est refusé (<code ngNonBindable>invalid_field</code>). Le type doit être un type qu’un flux peut voir et qui peut déclencher (voir <a routerLink="/docs/flows/triggers" fragment="event-permissions">quels événements peuvent démarrer un flow</a>).</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>oui</td><td>Un type d’événement exact. Un motif comme <code ngNonBindable>ns:*</code> est refusé (<code ngNonBindable>invalid_field</code>). Le type doit être un type qu’un flux peut voir et qui peut déclencher (voir <a routerLink="/docs/flows/triggers" fragment="event-permissions">quels événements peuvent démarrer un flux</a>).</td></tr>
         <tr><td><code ngNonBindable>match</code></td><td>object</td><td></td><td></td><td>Des chemins d’événement et les valeurs qu’ils doivent égaler, comme <code ngNonBindable>data.jobId</code>. Les valeurs sont des modèles rendus au début de l’attente et comparés par égalité.</td></tr>
         <tr><td><code ngNonBindable>filter</code></td><td>string (event-filter)</td><td></td><td></td><td>Une expression écrite sans accolades. Elle lit <code ngNonBindable>event</code> comme un objet (<code ngNonBindable>event.type</code>, <code ngNonBindable>event.id</code>, <code ngNonBindable>event.data</code>, <code ngNonBindable>event.timestamp</code>, <code ngNonBindable>event.source</code>) et <code ngNonBindable>data</code>.</td></tr>
         <tr><td><code ngNonBindable>timeout</code></td><td>string (duration)</td><td></td><td>oui</td><td>La durée d’attente, par exemple <code ngNonBindable>10m</code> ou <code ngNonBindable>2d</code> ; 30 jours au plus. Quand elle s’écoule, l’exécution sort par <code ngNonBindable>timeout</code>.</td></tr>
@@ -276,7 +276,7 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>command</code></td><td>string (command)</td><td></td><td>oui</td><td>Une commande de terminal, rendue comme un modèle. La ligne est découpée en mots avant l’insertion des valeurs, et chaque valeur reste dans son mot : un mot qui est une seule valeur et commence par <code ngNonBindable>-</code> fait échouer l’étape (<code ngNonBindable>config_error</code>, « a value cannot be a flag »). Le flux doit accorder <code ngNonBindable>commands:execute</code> et tout ce dont la commande elle-même a besoin.</td></tr>
-        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>YAML <code ngNonBindable>cache:</code> avec <code ngNonBindable>key</code> (un modèle, évalué à chaque exécution) et <code ngNonBindable>ttl_seconds</code> (de 1 à 86 400). Conserve un résultat réussi dans le cache du serveur et y répond à l’exécution suivante qui a la même clé et la même requête, avec <code ngNonBindable>cached: true</code> dans la sortie. Voir <a routerLink="/docs/flows/caching">Les flows et le cache</a>.</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>YAML <code ngNonBindable>cache:</code> avec <code ngNonBindable>key</code> (un modèle, évalué à chaque exécution) et <code ngNonBindable>ttl_seconds</code> (de 1 à 86 400). Conserve un résultat réussi dans le cache du serveur et y répond à l’exécution suivante qui a la même clé et la même requête, avec <code ngNonBindable>cached: true</code> dans la sortie. Voir <a routerLink="/docs/flows/caching">Les flux et le cache</a>.</td></tr>
     </tbody>
 </table>
 <p><strong>Ports :</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
@@ -296,7 +296,7 @@
         <tr><td><code ngNonBindable>headers</code></td><td>object</td><td></td><td></td><td>Noms et valeurs d’en-têtes.</td></tr>
         <tr><td><code ngNonBindable>body</code></td><td>any</td><td></td><td></td><td>Une chaîne est envoyée telle quelle, tout le reste en JSON.</td></tr>
         <tr><td><code ngNonBindable>expectStatus</code></td><td>array</td><td></td><td></td><td>YAML <code ngNonBindable>expect_status</code>. Des codes de statut ou des classes comme <code ngNonBindable>200</code> ou <code ngNonBindable>"2xx"</code>. Par défaut : n’importe quel 2xx. Un autre statut fait échouer l’étape avec <code ngNonBindable>http_status</code>, et la réponse reste dans <code ngNonBindable>steps.&lt;id&gt;.output</code>.</td></tr>
-        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>YAML <code ngNonBindable>cache:</code> avec <code ngNonBindable>key</code> (un modèle, évalué à chaque exécution) et <code ngNonBindable>ttl_seconds</code> (de 1 à 86 400). Seulement pour la méthode <code ngNonBindable>GET</code> : une autre méthode est un <code ngNonBindable>invalid_field</code> sur <code ngNonBindable>cache</code>. Conserve un résultat réussi dans le cache du serveur et y répond à l’exécution suivante qui a la même clé et la même requête, avec <code ngNonBindable>cached: true</code> dans la sortie. Voir <a routerLink="/docs/flows/caching">Les flows et le cache</a>.</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>YAML <code ngNonBindable>cache:</code> avec <code ngNonBindable>key</code> (un modèle, évalué à chaque exécution) et <code ngNonBindable>ttl_seconds</code> (de 1 à 86 400). Seulement pour la méthode <code ngNonBindable>GET</code> : une autre méthode est un <code ngNonBindable>invalid_field</code> sur <code ngNonBindable>cache</code>. Conserve un résultat réussi dans le cache du serveur et y répond à l’exécution suivante qui a la même clé et la même requête, avec <code ngNonBindable>cached: true</code> dans la sortie. Voir <a routerLink="/docs/flows/caching">Les flux et le cache</a>.</td></tr>
     </tbody>
 </table>
 <p><strong>Ports :</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
@@ -345,7 +345,7 @@
         <tr><th>Réglage</th><th>Type</th><th>Par défaut</th><th>Obligatoire</th><th>Notes</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>oui</td><td>Un type de la forme <code ngNonBindable>namespace:name</code>. Un type que le catalogue d’événements du serveur déclare prend comme public la permission de son entrée.</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>oui</td><td>Un type de la forme <code ngNonBindable>namespace:name</code>. Un type que le catalogue d’événements du serveur déclare prend comme audience la permission de son entrée.</td></tr>
         <tr><td><code ngNonBindable>data</code></td><td>object</td><td></td><td></td><td>Les données de l’événement. Les chaînes sont des modèles.</td></tr>
     </tbody>
 </table>
@@ -354,17 +354,17 @@
 <p><strong>Le flux doit accorder :</strong> <code ngNonBindable>events:publish</code>.</p>
 <docs-flow-example file="welcome-user.flow.yaml" step="announce"></docs-flow-example>
 <h2 id="group-cache">Cache</h2>
-<p>Une étape qui supprime ce que d’autres étapes ont conservé. Voir <a routerLink="/docs/flows/caching">Les flows et le cache</a>.</p>
+<p>Une étape qui supprime ce que d’autres étapes ont conservé. Voir <a routerLink="/docs/flows/caching">Les flux et le cache</a>.</p>
 <table>
     <thead>
         <tr><th>Étape</th><th><code ngNonBindable>type</code> YAML</th><th>Ce qu’elle fait</th><th>Ports</th><th>Le flux doit accorder</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></a></td><td><code ngNonBindable>invalidate_cache</code></td><td>Supprime des entrées de cache d’un espace de noms par tag et par clé.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:cache</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></a></td><td><code ngNonBindable>invalidate_cache</code></td><td>Supprime des entrées de cache d’un espace de noms par étiquette et par clé.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:cache</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></h3>
-<p>Supprime des entrées de cache d’un espace de noms par tag et par clé. Affichée comme <strong>Invalidate the cache</strong> dans la palette.</p>
+<p>Supprime des entrées de cache d’un espace de noms par étiquette et par clé. Affichée comme <strong>Invalider le cache</strong> dans la palette.</p>
 <p>YAML : <code ngNonBindable>type: invalidate_cache</code>. Clés de câblage : <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
 <table>
     <thead>
@@ -372,7 +372,7 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>namespace</code></td><td>string</td><td></td><td>oui</td><td>Écrit en toutes lettres, jamais un modèle. <code ngNonBindable>flows.steps</code>, ou un espace de noms du réglage de plugin <code ngNonBindable>cacheNamespaces</code> (vide par défaut). Un autre espace de noms est un <code ngNonBindable>invalid_field</code> à l’enregistrement du flux, et un <code ngNonBindable>namespace_not_allowed</code> si une modification du réglage le rend tel plus tard.</td></tr>
-        <tr><td><code ngNonBindable>tags</code></td><td>array of strings</td><td></td><td>l’un de <code ngNonBindable>tags</code> et <code ngNonBindable>keys</code></td><td>50 au plus. Toute entrée qui porte l’un de ces tags est supprimée. Les tags tels que le plugin de l’espace de noms les a écrits, sans l’espace de noms.</td></tr>
+        <tr><td><code ngNonBindable>tags</code></td><td>array of strings</td><td></td><td>l’un de <code ngNonBindable>tags</code> et <code ngNonBindable>keys</code></td><td>50 au plus. Toute entrée qui porte l’une de ces étiquettes est supprimée. Les étiquettes telles que le plugin de l’espace de noms les a écrits, sans l’espace de noms.</td></tr>
         <tr><td><code ngNonBindable>keys</code></td><td>array of strings</td><td></td><td>l’un de <code ngNonBindable>tags</code> et <code ngNonBindable>keys</code></td><td>50 au plus. Les entrées qui ont ces clés sont supprimées, telles que le plugin de l’espace de noms les a écrites.</td></tr>
     </tbody>
 </table>
@@ -534,7 +534,7 @@
     </tbody>
 </table>
 <p><strong>Ports :</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
-<p><strong>Sortie :</strong> <code ngNonBindable>&#123; runId &#125;</code>; avec <code ngNonBindable>wait</code>, aussi <code ngNonBindable>status</code>. Quand le job a seulement été mis en file derrière un job en cours et que <code ngNonBindable>wait</code> est désactivé : <code ngNonBindable>&#123; runId: null, queued: true &#125;</code>.</p>
+<p><strong>Sortie :</strong> <code ngNonBindable>&#123; runId &#125;</code> ; avec <code ngNonBindable>wait</code>, aussi <code ngNonBindable>status</code>. Quand le job a seulement été mis en file derrière un job en cours et que <code ngNonBindable>wait</code> est désactivé : <code ngNonBindable>&#123; runId: null, queued: true &#125;</code>.</p>
 <p><strong>Le flux doit accorder :</strong> <code ngNonBindable>jobs:manage</code>.</p>
 <docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
 <h2 id="group-messaging">Messagerie (plugin <code ngNonBindable>messaging</code>)</h2>
@@ -596,7 +596,7 @@
 <p><strong>Le flux doit accorder :</strong> <code ngNonBindable>reports:run</code>.</p>
 <p>Aucun flux d’exemple canonique n’utilise cette étape. Ses réglages sont dans le tableau ci-dessus.</p>
 <h2 id="group-tasks">Tâches (plugin <code ngNonBindable>tasks</code>)</h2>
-<p>Ajoutées par le plugin tasks, quand les deux plugins sont sur le serveur. Elles agissent sous l’identité du flux, qui a besoin de <code ngNonBindable>tasks:use</code> et d’être membre de chaque projet où il travaille. Leurs réglages, sorties, ports et erreurs sont décrits dans <a routerLink="/docs/tasks/flows-and-tasks" fragment="steps">Flows et tâches</a>.</p>
+<p>Ajoutées par le plugin tasks, quand les deux plugins sont sur le serveur. Elles agissent sous l’identité du flux, qui a besoin de <code ngNonBindable>tasks:use</code> et d’être membre de chaque projet où il travaille. Leurs réglages, sorties, ports et erreurs sont décrits dans <a routerLink="/docs/tasks/flows-and-tasks" fragment="steps">Flux et tâches</a>.</p>
 <table>
     <thead>
         <tr><th>Étape</th><th><code ngNonBindable>type</code> YAML</th><th>Ce qu’elle fait</th><th>Ports</th><th>Le flux doit accorder</th></tr>

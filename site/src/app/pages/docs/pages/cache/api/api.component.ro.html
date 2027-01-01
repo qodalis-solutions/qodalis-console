@@ -50,7 +50,7 @@ cache.invalidateOn('rates:*', (event) =&gt; ['rates']);</code></pre>
 </div>
 <p>Când mulți apelanți cer în același timp aceeași cheie lipsă, factory rulează <strong>o singură dată</strong>, iar toți primesc rezultatul. Acesta este single flight și protejează resursa lentă din spate de un val de cereri. Detalii:</p>
 <ul>
-    <li>Cu un stoc partajat (Redis), primul apelant ia și un lacăt în stoc, pentru cel mult 10 secunde. Un apelant care a așteptat lacătul citește cheia din nou înainte să-și ruleze propriul factory.</li>
+    <li>Cu un depozit partajat (Redis), primul apelant ia și un lacăt în depozit, pentru cel mult 10 secunde. Un apelant care a așteptat lacătul citește cheia din nou înainte să-și ruleze propriul factory.</li>
     <li>Un factory care aruncă o eroare nu pune <strong>nimic</strong> în cache. Fiecare apelant aflat în așteptare primește eroarea.</li>
     <li>Un factory care nu s-a încheiat după <code ngNonBindable>factoryTimeout</code> (implicit 30 de secunde) își lasă apelanții cu o eroare de timeout și eliberează cheia.</li>
     <li>Fiecare apelant al aceluiași zbor primește <strong>propria copie</strong> a valorii.</li>

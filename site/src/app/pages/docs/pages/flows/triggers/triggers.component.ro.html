@@ -1,25 +1,25 @@
 <!-- source: ca4e36f2aef5ab51 -->
 <h1>Declanșatoare</h1>
-<p>Un declanșator spune ce pornește o rulare a unui flow. Fiecare flow are exact unul, primul nod, iar id-ul lui este întotdeauna <code ngNonBindable>trigger</code>. Există patru feluri: <strong>manual</strong>, <strong>eveniment</strong>, <strong>program</strong> și <strong>webhook</strong>. Tot ce știe declanșatorul despre pornire (cine a rulat flow-ul, ce eveniment, ce oră, ce cerere) se citește în pași ca <code ngNonBindable>trigger</code>, vezi <a routerLink="/docs/flows/expressions">expresiile</a>.</p>
+<p>Un declanșator spune ce pornește o rulare a unui flux. Fiecare flux are exact unul, primul nod, iar id-ul lui este întotdeauna <code ngNonBindable>trigger</code>. Există patru tipuri: <strong>manual</strong>, <strong>eveniment</strong>, <strong>program</strong> și <strong>webhook</strong>. Tot ce știe declanșatorul despre pornire (cine a rulat fluxul, ce eveniment, ce oră, ce cerere) se citește în pași ca <code ngNonBindable>trigger</code>, vezi <a routerLink="/docs/flows/expressions">expresiile</a>.</p>
 <table>
     <thead>
-        <tr><th>Fel</th><th><code ngNonBindable>type</code> în YAML</th><th>Setări</th><th>Pornește o rulare când</th></tr>
+        <tr><th>Tip</th><th><code ngNonBindable>type</code> în YAML</th><th>Setări</th><th>Pornește o rulare când</th></tr>
     </thead>
     <tbody>
-        <tr><td>Manual</td><td><code ngNonBindable>manual</code></td><td><code ngNonBindable>params</code> sau <code ngNonBindable>input_schema</code></td><td>cineva rulează flow-ul: Consola, <code ngNonBindable>flows run</code>, API-ul, MCP, un job de tip <code ngNonBindable>flow</code> sau un pas <code ngNonBindable>run_flow</code> al altui flow</td></tr>
+        <tr><td>Manual</td><td><code ngNonBindable>manual</code></td><td><code ngNonBindable>params</code> sau <code ngNonBindable>input_schema</code></td><td>cineva rulează fluxul: Consola, <code ngNonBindable>flows run</code>, API-ul, MCP, un job de tip <code ngNonBindable>flow</code> sau un pas <code ngNonBindable>run_flow</code> al altui flux</td></tr>
         <tr><td>Eveniment</td><td><code ngNonBindable>event</code></td><td><code ngNonBindable>event</code>, <code ngNonBindable>filter</code></td><td>un eveniment de acel tip este publicat pe server, iar filtrul este adevărat</td></tr>
         <tr><td>Program</td><td><code ngNonBindable>schedule</code></td><td><code ngNonBindable>cron</code>, <code ngNonBindable>time_zone</code>, <code ngNonBindable>input</code></td><td>sosește momentul (are nevoie de pluginul jobs)</td></tr>
-        <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>cineva apelează adresa proprie a flow-ului</td></tr>
+        <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>cineva apelează adresa proprie a fluxului</td></tr>
     </tbody>
 </table>
-<p>Un plugin poate adăuga un fel de declanșator. Pluginul tasks adaugă <code ngNonBindable>trigger.task</code>: o sarcină este creată, mutată sau comentată. Vezi <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flow-uri și sarcini</a> și <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">punctele de extensie</a> ca să le adaugi pe ale tale.</p>
+<p>Un plugin poate adăuga un tip de declanșator. Pluginul tasks adaugă <code ngNonBindable>trigger.task</code>: o sarcină este creată, mutată sau comentată. Vezi <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Fluxuri și sarcini</a> și <a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">punctele de extensie</a> ca să le adaugi pe ale tale.</p>
 <p>Numele complete sunt <code ngNonBindable>trigger.manual</code>, <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.schedule</code> și <code ngNonBindable>trigger.webhook</code>; cititorul de YAML le acceptă pe amândouă, iar scriitorul o folosește pe cea scurtă.</p>
 <h2 id="when-a-trigger-acts">Când acționează un declanșator</h2>
 <ul>
-    <li>Declanșatoarele <strong>automate</strong> (eveniment, program, webhook) acționează doar pentru un flow <strong>activat</strong> care are o versiune <strong>publicată</strong>. O ciornă care nu a fost publicată niciodată sau un flow dezactivat nu pornește nimic: un webhook răspunde 404, iar un eveniment este ignorat.</li>
-    <li>O <strong>rulare manuală</strong> este mereu posibilă pentru un flow cu o versiune publicată, oricare ar fi felul declanșatorului și chiar dacă flow-ul nu este activat. Așa testezi un flow care așteaptă un eveniment sau ceasul. Rularea ciornei (<code ngNonBindable>flows run &lt;name&gt; --draft</code>) cere în plus <code ngNonBindable>flows:edit</code>.</li>
+    <li>Declanșatoarele <strong>automate</strong> (eveniment, program, webhook) acționează doar pentru un flux <strong>activat</strong> care are o versiune <strong>publicată</strong>. O ciornă care nu a fost publicată niciodată sau un flux dezactivat nu pornește nimic: un webhook răspunde 404, iar un eveniment este ignorat.</li>
+    <li>O <strong>rulare manuală</strong> este mereu posibilă pentru un flux cu o versiune publicată, oricare ar fi tipul declanșatorului și chiar dacă fluxul nu este activat. Așa testezi un flux care așteaptă un eveniment sau ceasul. Rularea ciornei (<code ngNonBindable>flows run &lt;name&gt; --draft</code>) cere în plus <code ngNonBindable>flows:edit</code>.</li>
     <li>O rulare folosește versiunea care era publicată când a început. O nouă publicare schimbă doar rulările de după.</li>
-    <li><code ngNonBindable>limits</code> ale flow-ului (<code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code>; implicit 10, <code ngNonBindable>queue</code>, 1000) se aplică oricărui fel. Cu <code ngNonBindable>overlap: skip</code>, o pornire cât timp sunt neterminate <code ngNonBindable>max_concurrent_runs</code> rulări este refuzată; cu <code ngNonBindable>queue</code>, rularea așteaptă un loc liber. O pornire refuzată este <strong>abandonată</strong> de un eveniment sau de un program (flow-ul arată avertismentul „necesită atenție”, „a abandonat N porniri în ultima oră”), primește 429 <code ngNonBindable>flow_busy</code> de la un webhook și 409 <code ngNonBindable>flow_busy</code> de la o rulare manuală.</li>
+    <li><code ngNonBindable>limits</code> ale fluxului (<code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code>, <code ngNonBindable>max_queued</code>; implicit 10, <code ngNonBindable>queue</code>, 1000) se aplică oricărui tip. Cu <code ngNonBindable>overlap: skip</code>, o pornire cât timp sunt neterminate <code ngNonBindable>max_concurrent_runs</code> rulări este refuzată; cu <code ngNonBindable>queue</code>, rularea așteaptă un loc liber. O pornire refuzată este <strong>abandonată</strong> de un eveniment sau de un program (fluxul arată avertismentul „necesită atenție”, „a abandonat N porniri în ultima oră”), primește 429 <code ngNonBindable>flow_busy</code> de la un webhook și 409 <code ngNonBindable>flow_busy</code> de la o rulare manuală.</li>
 </ul>
 <h2 id="manual">Manual</h2>
 <p>Rulează când o persoană sau un program o cere. Rularea primește o <strong>intrare</strong>: ce trimite cel care o cere, verificat și completat de parametrii declanșatorului.</p>
@@ -30,20 +30,20 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>params</code></td><td>Lista valorilor cerute la o rulare, vezi <a routerLink="/docs/flows/parameters">parametrii</a>. Consola construiește din ea dialogul de rulare.</td></tr>
-        <tr><td><code ngNonBindable>input_schema</code> (<code ngNonBindable>inputSchema</code> în JSON)</td><td>O schemă JSON (un subset mic) față de care se verifică intrarea. Folosește-o când vrei o schemă proprie în locul listei. Un declanșator primește <code ngNonBindable>params</code> sau <code ngNonBindable>input_schema</code>, niciodată ambele (o problemă la salvarea flow-ului).</td></tr>
+        <tr><td><code ngNonBindable>input_schema</code> (<code ngNonBindable>inputSchema</code> în JSON)</td><td>O schemă JSON (un subset mic) față de care se verifică intrarea. Folosește-o când vrei o schemă proprie în locul listei. Un declanșator primește <code ngNonBindable>params</code> sau <code ngNonBindable>input_schema</code>, niciodată ambele (o problemă la salvarea fluxului).</td></tr>
     </tbody>
 </table>
 <docs-flow-example file="hello.flow.yaml" part="trigger"></docs-flow-example>
 <p>Cu <code ngNonBindable>params</code>, intrarea este verificată și completată de regulile comune ale parametrilor: valorile implicite se completează, o valoare pe care lista nu o numește este refuzată. Cu <code ngNonBindable>input_schema</code>, intrarea este verificată față de schemă. O intrare greșită primește 400 <code ngNonBindable>invalid_input</code>, cu <code ngNonBindable>field</code>. O rulare fără intrare are intrarea <code ngNonBindable>&#123;&#125;</code>.</p>
 <p>Moduri de a porni o rulare manuală:</p>
 <ul>
-    <li>Consola: butonul <strong>Rulează</strong> al flow-ului (apare doar când ai voie să-l rulezi: <code ngNonBindable>flows:run</code> și <code ngNonBindable>runners</code> ale flow-ului, dacă are).</li>
+    <li>Consola: butonul <strong>Rulează</strong> al fluxului (apare doar când ai voie să-l rulezi: <code ngNonBindable>flows:run</code> și <code ngNonBindable>runners</code> ale fluxului, dacă are).</li>
     <li>Terminalul: <code ngNonBindable>flows run &lt;name&gt; --input '&#123;"name":"Ana"&#125;' [--draft] [--wait]</code>.</li>
     <li>API: <code ngNonBindable>POST /api/v1/qd/flows/&#123;id&#125;/run</code> cu <code ngNonBindable>&#123; "input": &#123; ... &#125; &#125;</code> (opțional <code ngNonBindable>version</code>, un număr sau <code ngNonBindable>"draft"</code>); răspunde 202 <code ngNonBindable>&#123; "runId": ... &#125;</code>.</li>
-    <li>Un job de tip <code ngNonBindable>flow</code> sau o acțiune proprie de tip <code ngNonBindable>flow</code>, plus pasul <code ngNonBindable>run_flow</code>: pornesc flow-ul prin aceeași verificare a intrării. Un flow pornit de <code ngNonBindable>run_flow</code> vede <code ngNonBindable>trigger.kind</code> egal cu <code ngNonBindable>flow</code>.</li>
+    <li>Un job de tip <code ngNonBindable>flow</code> sau o acțiune proprie de tip <code ngNonBindable>flow</code>, plus pasul <code ngNonBindable>run_flow</code>: pornesc fluxul prin aceeași verificare a intrării. Un flux pornit de <code ngNonBindable>run_flow</code> vede <code ngNonBindable>trigger.kind</code> egal cu <code ngNonBindable>flow</code>.</li>
 </ul>
 <h2 id="event">Eveniment</h2>
-<p>Rulează când un eveniment este publicat pe magistrala de evenimente a serverului și tipul lui se potrivește. Evenimentele sunt ce anunță serverul și pluginurile lui: <code ngNonBindable>job:failed</code>, <code ngNonBindable>job:completed</code>, <code ngNonBindable>user:created</code>, evenimentele <code ngNonBindable>flow:*</code> ale acestui plugin și orice eveniment pe care un flow îl publică cu pasul <code ngNonBindable>publish_event</code>. Consola și terminalul (<code ngNonBindable>events catalog</code>) listează tipurile pe care le declară un server.</p>
+<p>Rulează când un eveniment este publicat pe magistrala de evenimente a serverului și tipul lui se potrivește. Evenimentele sunt ce anunță serverul și pluginurile lui: <code ngNonBindable>job:failed</code>, <code ngNonBindable>job:completed</code>, <code ngNonBindable>user:created</code>, evenimentele <code ngNonBindable>flow:*</code> ale acestui plugin și orice eveniment pe care un flux îl publică cu pasul <code ngNonBindable>publish_event</code>. Consola și terminalul (<code ngNonBindable>events catalog</code>) listează tipurile pe care le declară un server.</p>
 <docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
 <table>
     <thead>
@@ -68,31 +68,31 @@
         <tr><td><code ngNonBindable>source</code></td><td>cine l-a publicat: un id de plugin, <code ngNonBindable>flows</code>, <code ngNonBindable>jobs</code> sau <code ngNonBindable>core</code></td></tr>
     </tbody>
 </table>
-<p>Un eveniment al cărui filtru este fals nu pornește nimic. Un filtru care nu poate fi analizat oprește declanșatorul până este reparat și adaugă o eroare în lista „necesită atenție” din Consolă; salvarea flow-ului îl refuză oricum dinainte.</p>
+<p>Un eveniment al cărui filtru este fals nu pornește nimic. Un filtru care nu poate fi analizat oprește declanșatorul până este reparat și adaugă o eroare în lista „necesită atenție” din Consolă; salvarea fluxului îl refuză oricum dinainte.</p>
 <h3 id="event-input">Ce văd pașii</h3>
 <p>Pașii citesc evenimentul ca <code ngNonBindable>trigger</code>: <code ngNonBindable>trigger.kind</code> este <code ngNonBindable>event</code>, iar <code ngNonBindable>trigger.event</code>, <code ngNonBindable>trigger.data</code>, <code ngNonBindable>trigger.id</code>, <code ngNonBindable>trigger.timestamp</code> și <code ngNonBindable>trigger.source</code> conțin evenimentul. Un declanșator de eveniment nu are <code ngNonBindable>trigger.input</code>: folosește <code ngNonBindable>trigger.data</code>.</p>
 <docs-flow-example file="welcome-user.flow.yaml" part="trigger"></docs-flow-example>
-<h3 id="how-events-reach-flows">Cum ajung evenimentele la flow-uri</h3>
+<h3 id="how-events-reach-flows">Cum ajung evenimentele la fluxuri</h3>
 <ul>
     <li>Pluginul flows se abonează o singură dată la <strong>toate</strong> evenimentele magistralei serverului și ține în memorie un index al declanșatoarelor de eveniment activate și publicate, după tipul exact și după spațiul de nume. Un eveniment care nu se potrivește cu nimic costă două căutări.</li>
-    <li>Indexul urmărește modificările pe loc pe serverul care le-a făcut (publicare, activare, dezactivare, actualizare, ștergere) și verifică la fiecare 15 secunde în stoc modificările făcute de o altă instanță; o reconstrucție completă rulează la fiecare 5 minute.</li>
-    <li>O potrivire nu face niciodată publicatorul să aștepte. Pornirea intră într-o coadă (până la 10.000 de porniri în așteptare), iar un scriitor din fundal salvează rulările în loturi. O pornire pe care o refuză limitele flow-ului sau care găsește coada plină este abandonată și numărată.</li>
-    <li>Rularea primește <code ngNonBindable>correlationId</code> al evenimentului (unul nou, dacă evenimentul nu are) și <code ngNonBindable>hops</code> ale lui. Cheia ei de deduplicare este <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code>, așa că un eveniment nu pornește niciodată același flow de două ori.</li>
-    <li>Un flow nu pornește niciodată din propriile evenimente <code ngNonBindable>flow:run-*</code>, deci un declanșator pe <code ngNonBindable>flow:run-failed</code> nu intră în buclă.</li>
+    <li>Indexul urmărește modificările pe loc pe serverul care le-a făcut (publicare, activare, dezactivare, actualizare, ștergere) și verifică la fiecare 15 secunde în depozit modificările făcute de o altă copie; o reconstrucție completă rulează la fiecare 5 minute.</li>
+    <li>O potrivire nu face niciodată publicatorul să aștepte. Pornirea intră într-o coadă (până la 10.000 de porniri în așteptare), iar un scriitor din fundal salvează rulările în loturi. O pornire pe care o refuză limitele fluxului sau care găsește coada plină este abandonată și numărată.</li>
+    <li>Rularea primește <code ngNonBindable>correlationId</code> al evenimentului (unul nou, dacă evenimentul nu are) și <code ngNonBindable>hops</code> ale lui. Cheia ei de deduplicare este <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code>, așa că un eveniment nu pornește niciodată același flux de două ori.</li>
+    <li>Un flux nu pornește niciodată din propriile evenimente <code ngNonBindable>flow:run-*</code>, deci un declanșator pe <code ngNonBindable>flow:run-failed</code> nu intră în buclă.</li>
 </ul>
 <h3 id="loop-protection">Protecția împotriva buclelor: hops</h3>
-<p>Două flow-uri se pot porni unul pe altul: A publică un eveniment care pornește B, iar B publică unul care pornește A. Fiecare eveniment poartă un număr, <code ngNonBindable>hops</code>: câte evenimente dintr-un lanț l-au cauzat (0 pentru un prim eveniment). O rulare pornită de un eveniment păstrează acel număr, iar pasul <code ngNonBindable>publish_event</code> publică cu <code ngNonBindable>hops</code> al rulării plus unu, așa că lanțul se numără. <strong>Un eveniment cu `hops` 8 sau mai mare nu pornește niciun flow.</strong> Refuzul este scris în jurnalul de audit ca <code ngNonBindable>flows.trigger.refused</code> (cel mult o dată pe minut pentru fiecare flow).</p>
-<p>Pasul <code ngNonBindable>run_flow</code> se numără și el: un flow poate porni alte flow-uri până la o adâncime de 7 niveluri, apoi pasul eșuează cu <code ngNonBindable>too_deep</code>. Numărul propriu al unei rulări este <code ngNonBindable>run.hops</code> în expresii.</p>
-<h3 id="event-permissions">Ce evenimente pot porni un flow</h3>
-<p>Un flow pornește doar dintr-un eveniment pe care are voie să-l <strong>vadă</strong> și doar dintr-un eveniment făcut să pornească lucruri.</p>
+<p>Două fluxuri se pot porni unul pe altul: A publică un eveniment care pornește B, iar B publică unul care pornește A. Fiecare eveniment poartă un număr, <code ngNonBindable>hops</code>: câte evenimente dintr-un lanț l-au cauzat (0 pentru un prim eveniment). O rulare pornită de un eveniment păstrează acel număr, iar pasul <code ngNonBindable>publish_event</code> publică cu <code ngNonBindable>hops</code> al rulării plus unu, așa că lanțul se numără. <strong>Un eveniment cu `hops` 8 sau mai mare nu pornește niciun flux.</strong> Refuzul este scris în jurnalul de audit ca <code ngNonBindable>flows.trigger.refused</code> (cel mult o dată pe minut pentru fiecare flux).</p>
+<p>Pasul <code ngNonBindable>run_flow</code> se numără și el: un flux poate porni alte fluxuri până la o adâncime de 7 niveluri, apoi pasul eșuează cu <code ngNonBindable>too_deep</code>. Numărul propriu al unei rulări este <code ngNonBindable>run.hops</code> în expresii.</p>
+<h3 id="event-permissions">Ce evenimente pot porni un flux</h3>
+<p>Un flux pornește doar dintr-un eveniment pe care are voie să-l <strong>vadă</strong> și doar dintr-un eveniment făcut să pornească lucruri.</p>
 <ul>
-    <li>Un tip declarat cu <code ngNonBindable>triggers: false</code> și un tip al cărui public este un singur utilizator <strong>nu pot porni un flow</strong>. Salvarea unui asemenea flow este refuzată cu <code ngNonBindable>event_not_triggerable</code>, iar o rulare care întâlnește unul este sărită.</li>
-    <li>Un tip al cărui public este o <strong>permisiune</strong> (de exemplu <code ngNonBindable>job:failed</code> cere <code ngNonBindable>jobs:read</code>) pornește doar un flow care are acea permisiune în lista <strong>Cu ce identitate rulează fluxul</strong>. Altfel salvarea este refuzată cu <code ngNonBindable>event_permission</code>, iar pornirea este sărită.</li>
+    <li>Un tip declarat cu <code ngNonBindable>triggers: false</code> și un tip al cărui public este un singur utilizator <strong>nu pot porni un flux</strong>. Salvarea unui asemenea flux este refuzată cu <code ngNonBindable>event_not_triggerable</code>, iar o rulare care întâlnește unul este sărită.</li>
+    <li>Un tip al cărui public este o <strong>permisiune</strong> (de exemplu <code ngNonBindable>job:failed</code> cere <code ngNonBindable>jobs:read</code>) pornește doar un flux care are acea permisiune în lista <strong>Cu ce identitate rulează fluxul</strong>. Altfel salvarea este refuzată cu <code ngNonBindable>event_permission</code>, iar pornirea este sărită.</li>
     <li>Așteptarea unui pas <code ngNonBindable>wait_for_event</code> urmează aceleași reguli și numește <strong>un singur tip de eveniment</strong>, nu un model.</li>
 </ul>
 <p>Declararea fiecărui tip spune care este cazul: vezi <a routerLink="/docs/events/declaring" fragment="triggers">declararea evenimentelor</a>.</p>
 <h2 id="schedule">Program</h2>
-<p>Rulează după ceas. Pluginul înregistrează un job pentru fiecare flow în planificatorul pluginului jobs (id <code ngNonBindable>flows:&lt;flowId&gt;</code>, numit <code ngNonBindable>Flows: &lt;name&gt;</code>, grupul <code ngNonBindable>flows</code>, fără reîncercări, ocurențele care se suprapun sunt sărite) și îl reînregistrează când flow-ul este publicat, activat, dezactivat sau șters. <strong>Fără pluginul jobs, declanșatorul de program nu este disponibil</strong>: pasul apare ca indisponibil, iar un flow care îl folosește arată „declanșatorul lui de program nu rulează” în lista „necesită atenție”.</p>
+<p>Rulează după ceas. Pluginul înregistrează un job pentru fiecare flux în planificatorul pluginului jobs (id <code ngNonBindable>flows:&lt;flowId&gt;</code>, numit <code ngNonBindable>Flows: &lt;name&gt;</code>, grupul <code ngNonBindable>flows</code>, fără reîncercări, ocurențele care se suprapun sunt sărite) și îl reînregistrează când fluxul este publicat, activat, dezactivat sau șters. <strong>Fără pluginul jobs, declanșatorul de program nu este disponibil</strong>: pasul apare ca indisponibil, iar un flux care îl folosește arată „declanșatorul lui de program nu rulează” în lista „necesită atenție”.</p>
 <docs-flow-example file="nightly-report.flow.yaml" part="trigger"></docs-flow-example>
 <docs-flow-example file="weather-check.flow.yaml" part="trigger"></docs-flow-example>
 <table>
@@ -100,25 +100,25 @@
         <tr><th>Setare</th><th>Înțeles</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>cron</code></td><td>Obligatoriu. Cinci câmpuri: minut (0-59), oră (0-23), ziua lunii (1-31), lună (1-12), ziua săptămânii (0-7). Fiecare câmp este <code ngNonBindable>*</code>, un număr, un interval (<code ngNonBindable>1-5</code>), o listă (<code ngNonBindable>1,15</code>) sau un pas (<code ngNonBindable>*/10</code>, <code ngNonBindable>0-30/5</code>); doar cifre. Fără nume de luni sau de zile, fără secunde, fără <code ngNonBindable>L</code>, <code ngNonBindable>W</code>, <code ngNonBindable>#</code> sau <code ngNonBindable>?</code>. O expresie greșită este refuzată la salvarea flow-ului.</td></tr>
-        <tr><td><code ngNonBindable>time_zone</code> (<code ngNonBindable>timeZone</code> în JSON)</td><td>Un fus orar IANA, precum <code ngNonBindable>Europe/Chisinau</code>. UTC dacă lipsește. Un fus necunoscut este refuzat la salvarea flow-ului.</td></tr>
+        <tr><td><code ngNonBindable>cron</code></td><td>Obligatoriu. Cinci câmpuri: minut (0-59), oră (0-23), ziua lunii (1-31), lună (1-12), ziua săptămânii (0-7). Fiecare câmp este <code ngNonBindable>*</code>, un număr, un interval (<code ngNonBindable>1-5</code>), o listă (<code ngNonBindable>1,15</code>) sau un pas (<code ngNonBindable>*/10</code>, <code ngNonBindable>0-30/5</code>); doar cifre. Fără nume de luni sau de zile, fără secunde, fără <code ngNonBindable>L</code>, <code ngNonBindable>W</code>, <code ngNonBindable>#</code> sau <code ngNonBindable>?</code>. O expresie greșită este refuzată la salvarea fluxului.</td></tr>
+        <tr><td><code ngNonBindable>time_zone</code> (<code ngNonBindable>timeZone</code> în JSON)</td><td>Un fus orar IANA, precum <code ngNonBindable>Europe/Chisinau</code>. UTC dacă lipsește. Un fus necunoscut este refuzat la salvarea fluxului.</td></tr>
         <tr><td><code ngNonBindable>input</code></td><td>Un obiect cu valori fixe, transmis fiecărei rulări.</td></tr>
     </tbody>
 </table>
-<p>Declanșatorul rulării este <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code>. <code ngNonBindable>scheduledAt</code> este ora ocurenței (ISO 8601, până la minut). <code ngNonBindable>trigger.input</code> este <code ngNonBindable>input</code> fix al tău cu <code ngNonBindable>scheduledAt</code> adăugat, deci <code ngNonBindable>trigger.input.scheduledAt</code> există mereu. Cheia de deduplicare este <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code>: când două instanțe ale serverului declanșează aceeași ocurență, se face o singură rulare.</p>
+<p>Declanșatorul rulării este <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code>. <code ngNonBindable>scheduledAt</code> este ora ocurenței (ISO 8601, până la minut). <code ngNonBindable>trigger.input</code> este <code ngNonBindable>input</code> fix al tău cu <code ngNonBindable>scheduledAt</code> adăugat, deci <code ngNonBindable>trigger.input.scheduledAt</code> există mereu. Cheia de deduplicare este <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code>: când două copii ale serverului declanșează aceeași ocurență, se face o singură rulare.</p>
 <h2 id="webhook">Webhook</h2>
-<p>Rulează când un alt sistem apelează adresa flow-ului: un furnizor de plăți, un formular, un server de build, un script. Flow-ul are propria adresă; <strong>tokenul</strong> din ea este acreditarea.</p>
+<p>Rulează când un alt sistem apelează adresa fluxului: un furnizor de plăți, un formular, un server de build, un script. Fluxul are propria adresă; <strong>tokenul</strong> din ea este acreditarea.</p>
 <docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>
 <table>
     <thead>
         <tr><th>Setare</th><th>Înțeles</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>secret</code></td><td>Opțional. Când este setat, fiecare apel trebuie să poarte o semnătură a corpului (mai jos). Scrie secretul ca <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> ca să folosești un secret pe care îl ține serverul, în loc să-l păstrezi în flow.</td></tr>
+        <tr><td><code ngNonBindable>secret</code></td><td>Opțional. Când este setat, fiecare apel trebuie să poarte o semnătură a corpului (mai jos). Scrie secretul ca <code ngNonBindable>&#123;&#123; secrets.NAME &#125;&#125;</code> ca să folosești un secret pe care îl ține serverul, în loc să-l păstrezi în flux.</td></tr>
     </tbody>
 </table>
 <h3 id="webhook-address">Adresa și tokenul</h3>
-<p>O persoană cu <code ngNonBindable>flows:edit</code> citește adresa unui flow care are declanșator webhook. Tokenul (64 de caractere hexazecimale) se creează prima dată când este cerut:</p>
+<p>O persoană cu <code ngNonBindable>flows:edit</code> citește adresa unui flux care are declanșator webhook. Tokenul (64 de caractere hexazecimale) se creează prima dată când este cerut:</p>
 <div class="code-block">
     <span class="code-label">http</span>
     <pre ngNonBindable><code>GET /api/v1/qd/flows/&#123;id&#125;/webhook
@@ -142,7 +142,7 @@
 <ul>
     <li>Corpul JSON (cel mult 256 KB) devine <code ngNonBindable>trigger.data</code> și <code ngNonBindable>trigger.input</code>. Un apel fără corp dă <code ngNonBindable>&#123;&#125;</code>.</li>
     <li>Antetele cererii devin <code ngNonBindable>trigger.headers</code>, cu numele în litere mici, fără <code ngNonBindable>authorization</code> și <code ngNonBindable>cookie</code>.</li>
-    <li>Răspunsul este <code ngNonBindable>202 &#123; "runId": ... &#125;</code> imediat ce rularea este pusă în coadă; flow-ul rulează apoi de la sine.</li>
+    <li>Răspunsul este <code ngNonBindable>202 &#123; "runId": ... &#125;</code> imediat ce rularea este pusă în coadă; fluxul rulează apoi de la sine.</li>
 </ul>
 <h3 id="webhook-signature">Verificarea semnăturii</h3>
 <p>Cu un <code ngNonBindable>secret</code>, apelantul semnează <strong>corpul brut</strong> cu HMAC-SHA256 și trimite rezultatul hexazecimal ca <code ngNonBindable>X-Signature: sha256=&lt;hex&gt;</code>. Serverul o compară în timp constant. O semnătură lipsă sau greșită primește 401 <code ngNonBindable>bad_signature</code> și nu pornește nimic. Semnătura acoperă octeții exact așa cum îi trimiți (cu tot cu spații și ordinea cheilor), oricare ar fi tipul conținutului.</p>
@@ -166,17 +166,17 @@ curl -X POST "$SERVER/api/qd/flows/hooks/$TOKEN" \
         <tr><td>202</td><td></td><td>rularea a fost pusă în coadă: <code ngNonBindable>&#123; runId &#125;</code></td></tr>
         <tr><td>401</td><td><code ngNonBindable>bad_signature</code></td><td>declanșatorul are un secret, iar <code ngNonBindable>X-Signature</code> nu se potrivește cu corpul</td></tr>
         <tr><td>400</td><td><code ngNonBindable>invalid_json</code></td><td>corpul nu este JSON (și are o semnătură validă, când declanșatorul are un secret)</td></tr>
-        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>token necunoscut, un flow dezactivat sau fără versiune publicată ori un flow al cărui declanșator nu este webhook</td></tr>
+        <tr><td>404</td><td><code ngNonBindable>not_found</code></td><td>token necunoscut, un flux dezactivat sau fără versiune publicată ori un flux al cărui declanșator nu este webhook</td></tr>
         <tr><td>413</td><td><code ngNonBindable>too_large</code></td><td>corpul depășește 256 KB</td></tr>
         <tr><td>429</td><td><code ngNonBindable>rate_limited</code></td><td>mai mult de 60 de apeluri pe minut cu același token</td></tr>
-        <tr><td>429</td><td><code ngNonBindable>flow_busy</code></td><td>limitele flow-ului refuză o altă rulare (<code ngNonBindable>overlap: skip</code> cu rulări neterminate sau <code ngNonBindable>max_queued</code> atins)</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>flow_busy</code></td><td>limitele fluxului refuză o altă rulare (<code ngNonBindable>overlap: skip</code> cu rulări neterminate sau <code ngNonBindable>max_queued</code> atins)</td></tr>
     </tbody>
 </table>
 <h2 id="trigger-input">Cum ajunge intrarea unui declanșator în <code ngNonBindable>trigger.input</code></h2>
-<p>Oricare ar fi felul, pașii citesc pornirea ca <code ngNonBindable>trigger</code>. Felul decide ce nume are:</p>
+<p>Oricare ar fi tipul, pașii citesc pornirea ca <code ngNonBindable>trigger</code>. Tipul decide ce nume are:</p>
 <table>
     <thead>
-        <tr><th>Fel</th><th><code ngNonBindable>trigger</code> conține</th><th><code ngNonBindable>trigger.input</code> este</th></tr>
+        <tr><th>Tip</th><th><code ngNonBindable>trigger</code> conține</th><th><code ngNonBindable>trigger.input</code> este</th></tr>
     </thead>
     <tbody>
         <tr><td>manual</td><td><code ngNonBindable>kind: "manual"</code>, <code ngNonBindable>input</code>, <code ngNonBindable>data</code> (la fel ca <code ngNonBindable>input</code>), <code ngNonBindable>by: &#123; userId, userName &#125;</code></td><td>intrarea rulării, verificată față de <code ngNonBindable>params</code> sau <code ngNonBindable>input_schema</code>, cu valorile implicite aplicate</td></tr>

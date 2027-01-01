@@ -1,7 +1,7 @@
-<!-- source: dc000ec1077b0ca2 -->
-<h1>Flows</h1>
+<!-- source: 495723903b458aba -->
+<h1>流程</h1>
 <p><strong>流程（flow）</strong>是一种小型自动化：你只需定义一次，之后由服务器代你运行，意思是<em>当某件事发生时，或到了某个时间，按条件做这些事</em>。一个流程有一个<strong>触发器</strong>（决定它何时启动）和一组<strong>步骤</strong>（决定它做什么）。步骤可以运行命令、调用 HTTP API、发布事件、发送通知、等待某个时间或事件、请人做决定，也可以按条件分支。流程每启动一次，服务器就会记录一次<strong>运行</strong>：这次执行的状态，以及每个步骤的历史。</p>
-<p>流程可以来自 <strong>Qodalis Console</strong>（管理员直接构建，无需部署）、应用旁边的 <strong>YAML 文件</strong>，或者<strong>代码</strong>（宿主应用或其他插件）。Flows 插件是服务器插件，和其他插件一样从插件商店安装。Node 服务器是参考实现，Python 和 .NET 服务器正在以它为蓝本移植。</p>
+<p>流程可以来自 <strong>Qodalis Console</strong>（管理员直接构建，无需部署）、应用旁边的 <strong>YAML 文件</strong>，或者<strong>代码</strong>（宿主应用或其他插件）。flows 插件是服务器插件，和其他插件一样从插件商店安装。Node 服务器是参考实现，Python 和 .NET 服务器有相同的插件。</p>
 <h2 id="the-picture">全貌：触发器、步骤、运行</h2>
 <p>流程是一张图。用文字描述如下：</p>
 <ul>
@@ -36,7 +36,7 @@
         <tr><th>位置</th><th>内容</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>一个“流程”页面（分组 <em>Operations</em>）：流程运行状况概览、带搜索和来源徽章的列表、可视化构建器、代码视图、版本、显示每次运行所走路径的运行记录、给人处理的任务、导入与导出，以及定义来源。见 <a routerLink="/docs/flows/console">Console</a>。</td></tr>
+        <tr><td>Console</td><td>一个“流程”页面（<em>活动</em>分组）：流程运行状况概览、带搜索和来源徽章的列表、可视化构建器、代码视图、版本、显示每次运行所走路径的运行记录、给人处理的任务、导入与导出，以及定义来源。见 <a routerLink="/docs/flows/console">Console</a>。</td></tr>
         <tr><td>终端</td><td><code ngNonBindable>flows</code> 命令：list、show、check、import、export、publish、run、runs、tasks。见<a routerLink="/docs/flows/terminal-and-mcp">终端与 MCP</a>。</td></tr>
         <tr><td>MCP</td><td>供 AI 客户端读取、检查、导入、运行和修复流程的工具（<code ngNonBindable>flows_list</code>、<code ngNonBindable>flows_check_yaml</code>、<code ngNonBindable>flows_run</code> 等）。</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>。见 <a routerLink="/docs/flows/api">API 参考</a>。</td></tr>
@@ -46,7 +46,7 @@
     </tbody>
 </table>
 <h2 id="install">安装</h2>
-<p>Flows 是一个服务器插件。没有它的服务器就没有“流程”页面、没有 <code ngNonBindable>flows</code> 命令，也没有 <code ngNonBindable>/flows</code> 路由。可以从插件商店安装（Console 的“插件”页面，<em>商店</em>标签），也可以在代码中安装。Node、Python 和 .NET 的步骤见<a routerLink="/docs/flows/quick-start">快速开始</a>。</p>
+<p>流程是一个服务器插件。没有它的服务器就没有“流程”页面、没有 <code ngNonBindable>flows</code> 命令，也没有 <code ngNonBindable>/flows</code> 路由。可以从插件商店安装（Console 的“插件”页面，<em>商店</em>标签），也可以在代码中安装。Node、Python 和 .NET 的步骤见<a routerLink="/docs/flows/quick-start">快速开始</a>。</p>
 <h2 id="where-to-go-next">接下来看什么</h2>
 <ul>
     <li><a routerLink="/docs/flows/quick-start">快速开始</a>：安装、构建第一个流程并运行它。</li>
@@ -54,6 +54,6 @@
     <li><a routerLink="/docs/flows/yaml">用 YAML 编写流程</a>：格式、规则和错误。</li>
     <li><a routerLink="/docs/flows/files-and-code">来自文件和代码的流程</a>：把流程放在你的应用旁边。</li>
     <li><a routerLink="/docs/flows/caching">流程与缓存</a>：保留慢速步骤的结果，并在过期时删除。</li>
-    <li><a routerLink="/docs/flows/stats">流程运行概况</a>：一眼看清健康状况、负载和失败。</li>
+    <li><a routerLink="/docs/flows/stats">流程运行概况</a>：一眼看清健康状态、负载和失败。</li>
     <li><a routerLink="/docs/flows/examples">示例</a>：可直接复制的完整流程。</li>
 </ul>

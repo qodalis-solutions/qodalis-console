@@ -1,8 +1,7 @@
 <!-- source: bf9fcb8272a2d087 -->
 <h1>终端与命令</h1>
 <p>
-    服务器的每项功能同时也是一条命令。“终端”页面是在浏览器中运行的 Qodalis CLI，以你的身份登录；“命令”页面是服务器能做的事情的目录。
-    本页面向喜欢键入命令或需要编写脚本的管理员和开发者。
+    服务器的每项功能同时也是一条命令。“终端”页面是在浏览器中运行的 Qodalis CLI，以你的身份登录；“命令”页面是服务器能做的事情的目录。本页面向喜欢键入命令或需要编写脚本的管理员和开发者。
 </p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/terminal.webp" alt="“终端”页面：CLI 提示符和 help 命令的输出" loading="lazy" />
@@ -17,9 +16,7 @@
 </ol>
 <p>
     终端启动时带有完整的 CLI 命令集，所以常用命令（<code ngNonBindable>nano</code>、<code ngNonBindable>htop</code>、<code ngNonBindable>json</code>、<code ngNonBindable>cal</code>、<code ngNonBindable>ping</code>、<code ngNonBindable>ps</code> 等）都能使用，此外还有
-    <code ngNonBindable>server</code> 和 <code ngNonBindable>ssh</code> 命令，以及与本服务器的连接。命令在首次使用时才加载，所以第一次运行某条命令可能要稍等片刻。
-    来自未安装软件包的命令会告诉你它属于哪个软件包，例如 <code ngNonBindable>pkg add guid</code>。
-    只有服务器启用时，才能使用服务器上的交互式 shell。
+    <code ngNonBindable>server</code> 和 <code ngNonBindable>ssh</code> 命令，以及与本服务器的连接。命令在首次使用时才加载，所以第一次运行某条命令可能要稍等片刻。来自未安装软件包的命令会告诉你它属于哪个软件包，例如 <code ngNonBindable>pkg add guid</code>。只有服务器启用时，才能使用服务器上的交互式 shell。
 </p>
 <p>
     插件会添加命令。例如：<code ngNonBindable>token create &lt;name&gt;</code> 创建 API 令牌，<code ngNonBindable>site ...</code> 管理站点，<code ngNonBindable>docker ...</code> 管理容器。
@@ -35,15 +32,14 @@
 
 <h2 id="tokens">从外部使用命令</h2>
 <p>
-    脚本、CI 和 MCP 客户端通过服务器的 API，使用 <strong>API 令牌</strong>（“系统”的 <em>API 令牌</em>标签页，或 <code ngNonBindable>token create</code>）调用同样的命令。令牌只拥有你所选择的权限。
-    本地 MCP 服务器 <code ngNonBindable>&#64;qodalis/mcp-cli</code> 通过 <code ngNonBindable>QD_URL</code> 和 <code ngNonBindable>QD_TOKEN</code> 连接 AI 客户端。
+    脚本、CI 和 MCP 客户端通过服务器的 API，使用 <strong>API 令牌</strong>（“系统”的 <em>API 令牌</em>标签页，或 <code ngNonBindable>token create</code>）调用同样的命令。令牌只拥有你所选择的权限。本地 MCP 服务器 <code ngNonBindable>&#64;qodalis/mcp-cli</code> 通过 <code ngNonBindable>QD_URL</code> 和 <code ngNonBindable>QD_TOKEN</code> 连接 AI 客户端。
 </p>
 
 <h2 id="next">下一步</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">插件与 Plugin store</span>
+        <span class="next-step-title">插件与 插件商店</span>
     </a>
     <a class="next-step-card" routerLink="/docs/site/commands-and-mcp">
         <span class="next-step-icon" aria-hidden="true">&#9000;</span>

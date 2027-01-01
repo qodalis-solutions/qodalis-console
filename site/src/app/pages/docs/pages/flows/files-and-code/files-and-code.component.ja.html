@@ -1,4 +1,4 @@
-<!-- source: f74d1cc553e616cd -->
+<!-- source: 37822c5d34ca2693 -->
 <h1>ファイルとコードからのフロー</h1>
 <p>フローは、Console で作らなくてもかまいません。それを必要とするアプリの隣に、<strong>ファイル</strong>、<strong>フォルダ</strong>、<strong>パッケージ</strong>、または<strong>コード</strong>として置けます。プルリクエストでレビューでき、アプリと一緒にバージョン管理でき、どのサーバーでも同じになります。フローの出どころを<strong>定義ソース</strong>と呼びます。ソースはプラグインにフローの集まりを渡し、プラグインは、サーバーのフローをその集まりと同じ状態に保ちます。</p>
 <p>ソースが所有するフローは <code ngNonBindable>origin: code</code> になります。所有しているのはソースなので、Console では<strong>読み取り専用</strong>で表示されます。編集、公開、削除、上書きのインポートは、409 <code ngNonBindable>code_flow</code> になります。<em>複製</em>を使うと、新しい名前の編集できるコピーが作られます。実行、有効化、無効化はできます（後述）。</p>
@@ -105,7 +105,6 @@ new QdFlowsBuilder()
 </ul>
 <p>同じフローは、ファイルにすることもできます。これは、デモサーバーがフォルダから読み込む例のすべてです。</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
-<p class="docs-pending"><em>Python と .NET: Node のリファレンスから移植中です。スニペットは仕様から書いたもので、まだ検証していません。</em></p>
 <div class="code-block">
     <span class="code-label">python Python</span>
     <pre ngNonBindable><code>builder.add_flow(hello_from_code)                  # a dict or YAML text

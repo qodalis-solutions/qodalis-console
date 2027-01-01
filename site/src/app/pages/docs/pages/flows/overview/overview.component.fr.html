@@ -1,7 +1,7 @@
-<!-- source: dc000ec1077b0ca2 -->
+<!-- source: 495723903b458aba -->
 <h1>Flux</h1>
 <p>Un <strong>flux</strong> est une petite automatisation que vous définissez une fois et que le serveur exécute pour vous : <em>quand ceci arrive, ou à telle heure, faire ces choses, selon cela</em>. Un flux a un <strong>déclencheur</strong> (ce qui le démarre) et une liste d’<strong>étapes</strong> (ce qu’il fait). Les étapes exécutent des commandes, appellent des API HTTP, publient des événements, envoient des notifications, attendent une heure ou un événement, demandent à des personnes de décider et se ramifient selon des conditions. Chaque fois qu’un flux démarre, le serveur enregistre une <strong>exécution</strong> : l’état de cette exécution précise et l’historique de chaque étape.</p>
-<p>Les flux viennent de la <strong>Qodalis Console</strong> (un administrateur les construit, sans déploiement), de <strong>fichiers YAML</strong> placés à côté de votre application, ou du <strong>code</strong> (une application hôte ou un autre plugin). Le plugin Flows est un plugin serveur, installé depuis la boutique de plugins comme tout autre. Le serveur Node est l’implémentation de référence ; les serveurs Python et .NET en sont portés.</p>
+<p>Les flux viennent de la <strong>Qodalis Console</strong> (un administrateur les construit, sans déploiement), de <strong>fichiers YAML</strong> placés à côté de votre application, ou du <strong>code</strong> (une application hôte ou un autre plugin). Le plugin Flows est un plugin serveur, installé depuis la boutique de plugins comme tout autre. Le serveur Node est l’implémentation de référence ; les serveurs Python et .NET ont le même plugin.</p>
 <h2 id="the-picture">Vue d’ensemble : déclencheur, étapes, exécution</h2>
 <p>Un flux est un graphe. En clair :</p>
 <ul>
@@ -10,7 +10,7 @@
     <li>Un <strong>fil</strong> (une arête) relie un port à l’étape suivante. Un port sans fil met fin à l’exécution à cet endroit.</li>
 </ul>
 <p>Quand le déclencheur se produit, le serveur crée une <strong>exécution</strong>. Une exécution passe d’étape en étape : <em>en file d’attente</em>, puis <em>en cours</em>, parfois <em>en attente</em> (d’un délai, d’un événement ou d’une personne), et enfin <em>terminée</em>, <em>échouée</em>, <em>annulée</em> ou <em>délai dépassé</em>. L’exécution garde les données du déclencheur, les variables et la sortie de chaque étape, de sorte que les étapes suivantes peuvent les utiliser avec des modèles <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (voir <a routerLink="/docs/flows/expressions">Expressions</a>). Les exécutions sont durables : les nouvelles tentatives, les attentes et l’historique survivent à un redémarrage du serveur (quand les flux sont conservés dans une base de données ; voir <a routerLink="/docs/flows/quick-start">Démarrage rapide</a>).</p>
-<p>Un flux est un <strong>brouillon</strong> que vous modifiez et des <strong>versions publiées</strong> qui s’exécutent. Publier fige le brouillon en une version numérotée ; une exécution en cours garde la version avec laquelle elle a démarré. Voir <a routerLink="/docs/flows/definitions">Définitions de flows</a>.</p>
+<p>Un flux est un <strong>brouillon</strong> que vous modifiez et des <strong>versions publiées</strong> qui s’exécutent. Publier fige le brouillon en une version numérotée ; une exécution en cours garde la version avec laquelle elle a démarré. Voir <a routerLink="/docs/flows/definitions">Définitions de flux</a>.</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
 <p>Voilà un flux complet : un déclencheur manuel, trois étapes (<code ngNonBindable>set</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>) et aucun câblage, car chaque étape passe à la suivante dans la liste.</p>
 <h2 id="flow-job-or-command">Un flux, un job ou une commande ?</h2>
@@ -36,12 +36,12 @@
         <tr><th>Où</th><th>Quoi</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Une page Flux (groupe <em>Operations</em>) : un aperçu de l’état des flux, une liste avec recherche et badges d’origine, un éditeur visuel, une vue code, les versions, les exécutions avec le chemin suivi par chacune, les tâches pour les personnes, l’import et l’export, et les sources de définitions. Voir <a routerLink="/docs/flows/console">Flows dans la Console</a>.</td></tr>
+        <tr><td>Console</td><td>Une page Flux (dans la section <em>Activité</em> du menu) : un aperçu de l’état des flux, une liste avec recherche et badges d’origine, un éditeur visuel, une vue code, les versions, les exécutions avec le chemin suivi par chacune, les tâches pour les personnes, l’import et l’export, et les sources de définitions. Voir <a routerLink="/docs/flows/console">Flux dans la Console</a>.</td></tr>
         <tr><td>Terminal</td><td>La commande <code ngNonBindable>flows</code> : list, show, check, import, export, publish, run, runs, tasks. Voir <a routerLink="/docs/flows/terminal-and-mcp">Terminal et MCP</a>.</td></tr>
         <tr><td>MCP</td><td>Des outils qu’un client IA utilise pour lire, vérifier, importer, exécuter et corriger des flux (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code>, et d’autres).</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. Voir <a routerLink="/docs/flows/api">Référence de l’API</a>.</td></tr>
-        <tr><td>YAML</td><td>Le format pour écrire les flux à la main, les relire dans une pull request et les déplacer d’un serveur à l’autre. Voir <a routerLink="/docs/flows/yaml">Flows en YAML</a>.</td></tr>
-        <tr><td>Fichiers et code</td><td>Des flux lus depuis des fichiers <code ngNonBindable>*.flow.yaml</code>, un dossier, un paquet ou votre propre source, et des flux ajoutés dans le code. Voir <a routerLink="/docs/flows/files-and-code">Flows depuis des fichiers et du code</a>.</td></tr>
+        <tr><td>YAML</td><td>Le format pour écrire les flux à la main, les relire dans une pull request et les déplacer d’un serveur à l’autre. Voir <a routerLink="/docs/flows/yaml">Flux en YAML</a>.</td></tr>
+        <tr><td>Fichiers et code</td><td>Des flux lus depuis des fichiers <code ngNonBindable>*.flow.yaml</code>, un dossier, un paquet ou votre propre source, et des flux ajoutés dans le code. Voir <a routerLink="/docs/flows/files-and-code">Flux définis dans des fichiers et dans le code</a>.</td></tr>
         <tr><td>Événements</td><td>Les flux publient <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> et d’autres, afin que d’autres flux, des jobs et des pages de la Console puissent réagir. Un flux ne démarre jamais sur les événements d’exécution de son propre flux.</td></tr>
     </tbody>
 </table>
@@ -50,10 +50,10 @@
 <h2 id="where-to-go-next">Pour aller plus loin</h2>
 <ul>
     <li><a routerLink="/docs/flows/quick-start">Démarrage rapide</a> : installer, créer le premier flux, l’exécuter.</li>
-    <li><a routerLink="/docs/flows/definitions">Définitions de flows</a> : étapes, ports, variables, permissions, limites, versions et validation.</li>
-    <li><a routerLink="/docs/flows/yaml">Flows en YAML</a> : le format, ses règles et ses erreurs.</li>
-    <li><a routerLink="/docs/flows/files-and-code">Flows depuis des fichiers et du code</a> : gardez les flux à côté de votre application.</li>
-    <li><a routerLink="/docs/flows/caching">Les flows et le cache</a> : gardez le résultat d’une étape lente et supprimez-le quand il est périmé.</li>
-    <li><a routerLink="/docs/flows/stats">Où en sont les flows</a> : santé, charge et échecs en un coup d’œil.</li>
+    <li><a routerLink="/docs/flows/definitions">Définitions de flux</a> : étapes, ports, variables, permissions, limites, versions et validation.</li>
+    <li><a routerLink="/docs/flows/yaml">Flux en YAML</a> : le format, ses règles et ses erreurs.</li>
+    <li><a routerLink="/docs/flows/files-and-code">Flux définis dans des fichiers et dans le code</a> : gardez les flux à côté de votre application.</li>
+    <li><a routerLink="/docs/flows/caching">Les flux et le cache</a> : gardez le résultat d’une étape lente et supprimez-le quand il est périmé.</li>
+    <li><a routerLink="/docs/flows/stats">Où en sont les flux</a> : santé, charge et échecs en un coup d’œil.</li>
     <li><a routerLink="/docs/flows/examples">Exemples</a> : des flux complets à copier.</li>
 </ul>

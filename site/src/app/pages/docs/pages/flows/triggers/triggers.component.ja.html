@@ -30,7 +30,7 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>params</code></td><td>実行時に求める値の一覧です。<a routerLink="/docs/flows/parameters">パラメーター</a>をご覧ください。Console はこれから実行ダイアログを作ります。</td></tr>
-        <tr><td><code ngNonBindable>input_schema</code> (<code ngNonBindable>inputSchema</code> in JSON)</td><td>入力の検証に使う JSON Schema（小さなサブセット）です。一覧ではなく独自のスキーマを使いたいときに指定します。トリガーには <code ngNonBindable>params</code> か <code ngNonBindable>input_schema</code> のどちらか一方だけを指定でき、両方は指定できません（フローの保存時に問題として報告されます）。</td></tr>
+        <tr><td><code ngNonBindable>input_schema</code> （JSON では <code ngNonBindable>inputSchema</code>）</td><td>入力の検証に使う JSON Schema（小さなサブセット）です。一覧ではなく独自のスキーマを使いたいときに指定します。トリガーには <code ngNonBindable>params</code> か <code ngNonBindable>input_schema</code> のどちらか一方だけを指定でき、両方は指定できません（フローの保存時に問題として報告されます）。</td></tr>
     </tbody>
 </table>
 <docs-flow-example file="hello.flow.yaml" part="trigger"></docs-flow-example>
@@ -75,7 +75,7 @@
 <h3 id="how-events-reach-flows">イベントがフローに届くしくみ</h3>
 <ul>
     <li>flows プラグインは、サーバーのバスの<strong>すべての</strong>イベントを 1 回だけ購読し、有効かつ公開済みのイベントトリガーを、種類そのものと名前空間ごとにメモリ上のインデックスとして保持します。どれにも一致しないイベントのコストは、2 回の検索だけです。</li>
-    <li>インデックスは、変更（公開、有効化、無効化、更新、削除）を行ったサーバーでは即座に追従します。別のインスタンスによる変更は、15 秒ごとにストアを確認して取り込みます。完全な再構築は 5 分ごとに行われます。</li>
+    <li>インデックスは、変更（公開、有効化、無効化、更新、削除）を行ったサーバーでは即座に追従します。別のコピーによる変更は、15 秒ごとにストアを確認して取り込みます。完全な再構築は 5 分ごとに行われます。</li>
     <li>一致しても、発行元は待たされません。開始はキュー（待機中の開始は最大 10,000 件）に入り、バックグラウンドの書き込み処理が実行をまとめて保存します。フローの制限で拒否された開始や、キューが満杯だった開始は、破棄されて数えられます。</li>
     <li>実行には、イベントの <code ngNonBindable>correlationId</code>（イベントになければ新しいもの）と <code ngNonBindable>hops</code> が引き継がれます。重複排除キーは <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code> なので、1 つのイベントが同じフローを 2 回開始することはありません。</li>
     <li>フローは、自分自身の <code ngNonBindable>flow:run-*</code> イベントからは開始されません。そのため <code ngNonBindable>flow:run-failed</code> を待つトリガーが、自分自身でループすることはありません。</li>
@@ -101,11 +101,11 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>cron</code></td><td>必須。5 つのフィールド: 分（0-59）、時（0-23）、日（1-31）、月（1-12）、曜日（0-7）。各フィールドには <code ngNonBindable>*</code>、数値、範囲（<code ngNonBindable>1-5</code>）、リスト（<code ngNonBindable>1,15</code>）、ステップ（<code ngNonBindable>*/10</code>、<code ngNonBindable>0-30/5</code>）のいずれかを書きます。数字のみです。月名や曜日名、秒、<code ngNonBindable>L</code>、<code ngNonBindable>W</code>、<code ngNonBindable>#</code>、<code ngNonBindable>?</code> は使えません。不正な式は、フローの保存時に拒否されます。</td></tr>
-        <tr><td><code ngNonBindable>time_zone</code> (<code ngNonBindable>timeZone</code> in JSON)</td><td><code ngNonBindable>Europe/Chisinau</code> のような IANA タイムゾーン。省略すると UTC です。不明なタイムゾーンは、フローの保存時に拒否されます。</td></tr>
+        <tr><td><code ngNonBindable>time_zone</code> （JSON では <code ngNonBindable>timeZone</code>）</td><td><code ngNonBindable>Europe/Chisinau</code> のような IANA タイムゾーン。省略すると UTC です。不明なタイムゾーンは、フローの保存時に拒否されます。</td></tr>
         <tr><td><code ngNonBindable>input</code></td><td>すべての実行に渡される、固定値のオブジェクト。</td></tr>
     </tbody>
 </table>
-<p>実行の trigger は <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code> です。<code ngNonBindable>scheduledAt</code> は、その回の時刻（ISO 8601、分単位）です。<code ngNonBindable>trigger.input</code> は、指定した固定の <code ngNonBindable>input</code> に <code ngNonBindable>scheduledAt</code> を加えたものなので、<code ngNonBindable>trigger.input.scheduledAt</code> は常にあります。重複排除キーは <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code> です。2 つのサーバーインスタンスが同じ回を起動しても、実行は 1 つだけ作られます。</p>
+<p>実行の trigger は <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code> です。<code ngNonBindable>scheduledAt</code> は、その回の時刻（ISO 8601、分単位）です。<code ngNonBindable>trigger.input</code> は、指定した固定の <code ngNonBindable>input</code> に <code ngNonBindable>scheduledAt</code> を加えたものなので、<code ngNonBindable>trigger.input.scheduledAt</code> は常にあります。重複排除キーは <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code> です。2 つのサーバーコピーが同じ回を起動しても、実行は 1 つだけ作られます。</p>
 <h2 id="webhook">Webhook</h2>
 <p>別のシステムがフローのアドレスを呼び出したときに実行されます。決済プロバイダー、フォーム、ビルドサーバー、スクリプトなどです。フローには専用のアドレスがあり、そこに含まれる<strong>トークン</strong>が認証情報になります。</p>
 <docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>

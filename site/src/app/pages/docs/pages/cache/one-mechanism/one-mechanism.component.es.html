@@ -28,9 +28,9 @@ cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);   // returns an IDi
 <h2 id="process">Lo que puede quedarse en el proceso</h2>
 <p>Algunas cosas no deben pasar por la caché. Se quedan en la memoria del proceso:</p>
 <ul>
-    <li>los manejadores y clientes en vivo (una conexión, un socket, un planificador);</li>
+    <li>los recursos abiertos y los clientes en vivo (una conexión, un socket, un planificador);</li>
     <li>los secretos;</li>
-    <li>los caminos síncronos críticos, donde esperar a un almacén no es una opción (grafos de flows compilados, expresiones analizadas);</li>
+    <li>los caminos síncronos críticos, donde esperar a un almacén no es una opción (grafos de flujos compilados, expresiones analizadas);</li>
     <li>el estado que no se deriva de nada y por tanto no se puede recalcular (índices de disparadores, bloqueos, límites de frecuencia);</li>
     <li>las copias de reserva duraderas (la última copia buena de un archivo);</li>
     <li>todo lo que hay dentro de la maquinaria de eventos (transportes, el bus, la lista de suscriptores, los números de evento). <strong>El código de eventos nunca usa la caché</strong>, porque la caché avisa a las demás copias mediante eventos: una caché de la que dependieran los eventos se esperaría a sí misma.</li>
@@ -75,7 +75,7 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
     <li>Las propias del servidor: <code ngNonBindable>flows.compiled-graphs</code>, <code ngNonBindable>flows.expressions</code>, <code ngNonBindable>events-database.groups</code> (solo estadísticas: el plugin pasa la función, el código de eventos nunca llama a la caché) y <code ngNonBindable>docker.folder-checks</code>.</li>
 </ul>
 <h2 id="private">Espacios de nombres privados</h2>
-<p>Un espacio de nombres puede declararse <strong>privado</strong>, y también todos los que contiene. La API (<code ngNonBindable>GET /cache/entry</code>), el comando <code ngNonBindable>cache get</code>, MCP y la Console muestran entonces la clave, el tamaño, la caducidad y las etiquetas de sus entradas, <strong>nunca el valor</strong>: la respuesta lleva <code ngNonBindable>private: true</code> y la Console dice «Este valor no se muestra». Úsalo para lo que solo debe leer el plugin, como los resultados guardados de los pasos de un flow.</p>
+<p>Un espacio de nombres puede declararse <strong>privado</strong>, y también todos los que contiene. La API (<code ngNonBindable>GET /cache/entry</code>), el comando <code ngNonBindable>cache get</code>, MCP y la Console muestran entonces la clave, el tamaño, la caducidad y las etiquetas de sus entradas, <strong>nunca el valor</strong>: la respuesta lleva <code ngNonBindable>private: true</code> y la Console dice «Este valor no se muestra». Úsalo para lo que solo debe leer el plugin, como los resultados guardados de los pasos de un flujo.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>context.cache.namespace('vault', &#123; private: true &#125;);            // Node.js</code></pre>
@@ -123,7 +123,7 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
     <figcaption>Un guardado o un vaciado en la copia A se anuncia una vez; las copias B y C lo aplican. Un anuncio perdido se repara con la comparación de cada 5 minutos.</figcaption>
 </figure>
 <h3 id="settings">Ajustes</h3>
-<p>La configuración guardada del servidor y los ajustes de plugins de la Console del plugin de administración escuchan el evento interno <code ngNonBindable>config:changed</code> (una suscripción del sistema titulada «Reloads changed settings»). Lleva el <strong>nombre de la sección y el id de la copia que lo publica, nunca los valores</strong>. Una copia que lo recibe de otra vuelve a leer esa sección del almacén y la aplica como lo haría un guardado local; un evento que publicó esta misma copia se ignora.</p>
+<p>La configuración guardada del servidor y los ajustes de plugins de la Console del plugin admin escuchan el evento interno <code ngNonBindable>config:changed</code> (una suscripción del sistema titulada «Reloads changed settings»). Lleva el <strong>nombre de la sección y el id de la copia que lo publica, nunca los valores</strong>. Una copia que lo recibe de otra vuelve a leer esa sección del almacén y la aplica como lo haría un guardado local; un evento que publicó esta misma copia se ignora.</p>
 <ul>
     <li><strong>Una recarga nunca deja un valor antiguo.</strong> Las recargas y los guardados de una misma sección se ejecutan uno a uno, y una recarga lee el almacén cuando le llega el turno. Se aplica cuando la versión que leyó es <em>distinta</em> de la que tiene esta copia, no solo cuando es mayor: un almacén que perdió una sección y vuelve a contar desde 1 (un Redis sin persistencia, un archivo restaurado) no deja a las demás copias con el valor antiguo.</li>
     <li><strong>Una recarga fallida conserva el valor antiguo</strong>, registra una advertencia y se reintenta a los 5 segundos, luego al doble de tiempo, hasta 5 minutos, hasta que funcione. Mientras una sección va atrasada, la entrada de salud <code ngNonBindable>config:reload</code> («Settings reload») está fallando; consulta <a routerLink="/docs/system/health">Estado de salud</a>.</li>
@@ -135,10 +135,10 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
 <ul>
     <li>En un evento viajan como máximo 100 claves; si hay más, pasan a ser <code ngNonBindable>all</code> para el espacio de nombres.</li>
     <li>Una copia ignora sus propios anuncios, y aplicar uno nunca se vuelve a anunciar.</li>
-    <li>El tipo lo declara el núcleo del servidor: es interno, no queda en el historial y ningún disparador puede iniciar con él un flow ni un trabajo.</li>
+    <li>El tipo lo declara el núcleo del servidor: es interno, no queda en el historial y ningún disparador puede iniciar con él un flujo ni un trabajo.</li>
     <li>En el modo de dos niveles (<code ngNonBindable>hybrid</code>), la memoria que hay delante de Redis se anuncia con el mismo evento, de modo que cada copia vacía su nivel de memoria. Con el transporte de eventos en memoria solo hay una copia y no hay a quién avisar.</li>
     <li><code ngNonBindable>invalidateOn</code> funciona como antes: cada copia elimina las etiquetas cuando llega el evento de cambio.</li>
-    <li>Por eso el <code ngNonBindable>?refresh=1</code> de la Tienda de plugins y la actualización del explorador de datos vacían todas las copias.</li>
+    <li>Por eso el <code ngNonBindable>?refresh=1</code> de la tienda de plugins y la actualización del explorador de datos vacían todas las copias.</li>
 </ul>
 <p><strong>Un anuncio perdido se nota.</strong> Cuando <code ngNonBindable>cache:invalidated</code> no se puede publicar, la caché registra una advertencia (como máximo una por minuto) y lo cuenta como <code ngNonBindable>announceFailures</code> en <code ngNonBindable>GET /cache/stats</code>; la pestaña Caché lo muestra (más abajo). Las copias que comparten un mismo <code ngNonBindable>QD_INSTANCE_ID</code> ignoran los anuncios de las demás: es un error de despliegue y nada lo detecta.</p>
 <h3 id="moved">Lo que el servidor guarda así</h3>
@@ -149,20 +149,20 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
     <tbody>
         <tr><td>La última comprobación de actualizaciones de la Console y del servidor</td><td>espacio de nombres <code ngNonBindable>admin</code>, clave <code ngNonBindable>updates</code>, el doble del intervalo de comprobación. Una copia comprueba (antes toma el bloqueo de la caché <code ngNonBindable>admin:updates</code>) y las demás lo leen. Una comprobación fallida no se guarda</td></tr>
         <tr><td>La lista de atención, la comprobación de la versión de docker compose</td><td><code ngNonBindable>cache.local</code>: son de esta máquina</td></tr>
-        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>10 segundos por intervalo, etiqueta <code ngNonBindable>flows:stats</code>; consulta <a routerLink="/docs/flows/stats">el resumen de Flows</a></td></tr>
-        <tr><td>Resultados de pasos de flow en caché</td><td>el espacio de nombres privado <code ngNonBindable>flows.steps</code>; consulta <a routerLink="/docs/flows/caching">Los flows y la caché</a></td></tr>
-        <tr><td>Acciones de flow propias y proveedores de mensajería</td><td>no usan la caché: los eventos <code ngNonBindable>flows:actions-changed</code> y <code ngNonBindable>messaging:providers-changed</code> los recargan a la vez en todas las copias; las antiguas consultas periódicas de 30 y 60 segundos siguen como red de seguridad</td></tr>
+        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>10 segundos por intervalo, etiqueta <code ngNonBindable>flows:stats</code>; consulta <a routerLink="/docs/flows/stats">el resumen de Flujos</a></td></tr>
+        <tr><td>Resultados de pasos de flujo en caché</td><td>el espacio de nombres privado <code ngNonBindable>flows.steps</code>; consulta <a routerLink="/docs/flows/caching">Los flujos y la caché</a></td></tr>
+        <tr><td>Acciones personalizadas de flujos y proveedores de mensajería</td><td>no usan la caché: los eventos <code ngNonBindable>flows:actions-changed</code> y <code ngNonBindable>messaging:providers-changed</code> los recargan a la vez en todas las copias; las antiguas consultas periódicas de 30 y 60 segundos siguen como red de seguridad</td></tr>
     </tbody>
 </table>
 <h2 id="cache-tab">Lo que ve un administrador: Sistema, Caché</h2>
 <p>La página <strong>Sistema</strong> de la Console tiene tres pestañas: <strong>Servidor</strong>, <strong>Estado de salud</strong> y <strong>Caché</strong>. La pestaña Caché (<code ngNonBindable>/system/cache</code>, para <code ngNonBindable>cache:read</code>) lleva el título «Lo que el servidor guarda para después: su backend, espacios de nombres y claves».</p>
 <ul>
-    <li><strong>Los almacenes.</strong> Un selector entre las cachés que tiene el servidor: <strong>Principal</strong> (el almacén montado, con su tipo entre paréntesis, por ejemplo «Principal (memory)»), en el modo de dos niveles la memoria de esta copia, y <strong>Local (este proceso)</strong>. La página indica el <strong>Backend</strong>, dice si es compartido o «Solo esta copia», y muestra los límites («10,000 entradas . 64 MB»).</li>
+    <li><strong>Los almacenes.</strong> Un selector entre las cachés que tiene el servidor: <strong>Principal</strong> (el almacén montado, con su tipo entre paréntesis, por ejemplo «Principal (memory)»), en el modo de dos niveles la memoria de esta copia, y <strong>Local (este proceso)</strong>. La página indica el <strong>Backend</strong>, dice si es compartido o «Solo esta copia», y muestra los límites («10.000 entradas · 64 MB»).</li>
     <li><strong>Las cifras.</strong> Tarjetas de <strong>Entradas</strong>, <strong>Tamaño</strong> y <strong>Tasa de aciertos</strong>, y luego una tabla de <strong>Espacios de nombres</strong> con entradas, tamaño, aciertos, fallos, tasa de aciertos, expulsiones y un botón <strong>Vaciar</strong>.</li>
     <li><strong>Guardado en este proceso.</strong> Un grupo con la nota «Valores que una función guarda en la memoria de este servidor, fuera del almacén de caché. Las cifras son de esta copia.» Enumera cada caché registrada con su nombre, título, plugin, entradas, tamaño y tasa de aciertos, y <strong>Vaciar</strong> cuando la caché dio una forma de vaciarla. El diálogo avisa de que el vaciado afecta <em>solo a esta copia</em>, y la página responde «Borrado en &lt;copia&gt;» con el nombre que la copia usa en sus latidos. Una caché cuyas cifras no se pudieron leer muestra «No disponible». Para estas no hay selector de copia: las cifras son siempre las de la copia que responde.</li>
     <li><strong>Claves.</strong> Una lista filtrada por espacio de nombres y búsqueda, con paginación; una fila abre la entrada. Una insignia <strong>Privada</strong> marca las entradas cuyo valor nunca se muestra; su página dice «Este valor no se muestra» y da la clave, el tamaño, la caducidad y las etiquetas.</li>
     <li><strong>Fallos de anuncio.</strong> Cuando <code ngNonBindable>announceFailures</code> no es cero, la página muestra un aviso como «No se pudo anunciar a las demás copias 2 borrados de caché»: las otras copias pueden conservar todavía lo que aquí se vació. Vacíalo también en ellas, o mira la entrada de salud del transporte de eventos.</li>
-    <li><strong>Los botones.</strong> <strong>Actualizar</strong>, <strong>Vaciar por etiqueta</strong> y <strong>Vaciar todo</strong>, cada uno tras una confirmación (<code ngNonBindable>cache:manage</code>). Vaciar todo también elimina los resultados guardados de los pasos de flow en caché y la clave que los nombra (se crea una nueva en el primer uso; solo se pierden los resultados guardados).</li>
+    <li><strong>Los botones.</strong> <strong>Actualizar</strong>, <strong>Vaciar por etiqueta</strong> y <strong>Vaciar todo</strong>, cada uno tras una confirmación (<code ngNonBindable>cache:manage</code>). Vaciar todo también elimina los resultados guardados de los pasos de flujo en caché y la clave que los nombra (se crea una nueva en el primer uso; solo se pierden los resultados guardados).</li>
 </ul>
 <h3 id="api">API y comandos</h3>
 <ul>

@@ -1,6 +1,6 @@
 <!-- source: c4c30760d12a71fa -->
-<h1>API кеша</h1>
-<p>В плагине кеш — это <code ngNonBindable>context.cache</code>: он уже привязан к пространству имён с id плагина. Хост получает кеш от сервера (<code ngNonBindable>createQdServer().cache</code>), а для плагинов он доступен как сервис <code ngNonBindable>cache</code>.</p>
+<h1>API кэша</h1>
+<p>В плагине кэш — это <code ngNonBindable>context.cache</code>: он уже привязан к пространству имён с id плагина. Хост получает кэш от сервера (<code ngNonBindable>createQdServer().cache</code>), а для плагинов он доступен как сервис <code ngNonBindable>cache</code>.</p>
 <h2 id="methods">Методы</h2>
 <table>
     <thead>
@@ -48,16 +48,16 @@ cache.invalidateOn('rates:*', (event) =&gt; ['rates']);</code></pre>
     staleWhileRevalidate: 60,
 &#125;);</code></pre>
 </div>
-<p>Если много вызовов одновременно просят один и тот же отсутствующий ключ, фабрика запускается <strong>один раз</strong>, а результат получают все. Это single flight: он защищает медленный источник за кешем от лавины запросов. Подробности:</p>
+<p>Если много вызовов одновременно просят один и тот же отсутствующий ключ, фабрика запускается <strong>один раз</strong>, а результат получают все. Это single flight: он защищает медленный источник за кэшем от лавины запросов. Подробности:</p>
 <ul>
     <li>С общим хранилищем (Redis) первый вызов дополнительно берёт блокировку в хранилище не дольше чем на 10 секунд. Вызов, который дождался блокировки, перечитывает ключ, прежде чем запускать свою фабрику.</li>
-    <li>Фабрика, которая выбросила исключение, <strong>ничего</strong> не кеширует. Все ожидающие вызовы получают ошибку.</li>
+    <li>Фабрика, которая выбросила исключение, <strong>ничего</strong> не кэширует. Все ожидающие вызовы получают ошибку.</li>
     <li>Фабрика, которая не завершилась за <code ngNonBindable>factoryTimeout</code> (по умолчанию 30 секунд), завершает свои вызовы ошибкой по таймауту и освобождает ключ.</li>
     <li>Каждый вызов одного single flight получает <strong>собственную копию</strong> значения.</li>
     <li>С <code ngNonBindable>staleWhileRevalidate</code> вызов внутри этого окна сразу получает старое значение, пока в фоне идёт одно обновление. Если обновление не удалось, старое значение остаётся до конца окна, а новая попытка делается не раньше чем через 30 секунд.</li>
 </ul>
 <h2 id="stale">Не сохраняйте устаревшие ответы после удаления</h2>
-<p>Значение, прочитанное до инвалидации, после неё не сохраняется. Каждый кеш считает удаления по пространствам имён, а <code ngNonBindable>getOrCreate</code> сверяет счётчик, прежде чем сохранять. Поэтому медленная фабрика, которая начала работу до <code ngNonBindable>deleteByTag</code>, не вернёт в кеш старое значение.</p>
+<p>Значение, прочитанное до инвалидации, после неё не сохраняется. Каждый кэш считает удаления по пространствам имён, а <code ngNonBindable>getOrCreate</code> сверяет счётчик, прежде чем сохранять. Поэтому медленная фабрика, которая начала работу до <code ngNonBindable>deleteByTag</code>, не вернёт в кэш старое значение.</p>
 <h2 id="counters">Счётчики</h2>
 <p>Для каждого пространства имён: <code ngNonBindable>hits</code>, <code ngNonBindable>misses</code>, <code ngNonBindable>sets</code>, <code ngNonBindable>evictions</code>, <code ngNonBindable>rejected</code>, а также число вызовов фабрики и время её работы. Счётчики ведутся отдельно в каждом процессе и сбрасываются при запуске.</p>
 <h2 id="contract">В Python и .NET</h2>
@@ -77,7 +77,7 @@ await cache.delete_by_tag("rates")                 # also delete_by_prefix("rate
 # Delete the "rates" tag whenever a rates event arrives
 cache.invalidate_on("rates:*", lambda event: ["rates"])</code></pre>
 </div>
-<p>Параметры: <code ngNonBindable>ttl</code>, <code ngNonBindable>sliding_ttl</code>, <code ngNonBindable>tags</code>, <code ngNonBindable>stale_while_revalidate</code> и <code ngNonBindable>factory_timeout</code>. Хост получает кеш из <code ngNonBindable>create_qd_server().cache</code>.</p>
+<p>Параметры: <code ngNonBindable>ttl</code>, <code ngNonBindable>sliding_ttl</code>, <code ngNonBindable>tags</code>, <code ngNonBindable>stale_while_revalidate</code> и <code ngNonBindable>factory_timeout</code>. Хост получает кэш из <code ngNonBindable>create_qd_server().cache</code>.</p>
 <h2 id="dotnet">Пример на .NET</h2>
 <div class="code-block">
     <span class="code-label">csharp</span>
@@ -94,4 +94,4 @@ await cache.DeleteByTagAsync("rates");                       // also DeleteByPre
 // Delete the "rates" tag whenever a rates event arrives
 cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);</code></pre>
 </div>
-<p>Параметры: <code ngNonBindable>Ttl</code>, <code ngNonBindable>SlidingTtl</code>, <code ngNonBindable>Tags</code> и окно stale-while-revalidate. Остальные копии того же развёртывания получают кеш на любом языке через <a routerLink="/docs/cache/one-mechanism">единый механизм</a>.</p>
+<p>Параметры: <code ngNonBindable>Ttl</code>, <code ngNonBindable>SlidingTtl</code>, <code ngNonBindable>Tags</code> и окно stale-while-revalidate. Остальные копии того же развёртывания получают кэш на любом языке через <a routerLink="/docs/cache/one-mechanism">единый механизм</a>.</p>

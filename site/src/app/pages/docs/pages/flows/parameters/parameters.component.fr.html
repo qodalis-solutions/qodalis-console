@@ -1,6 +1,6 @@
 <!-- source: 6171165c35a890c7 -->
 <h1>Paramètres</h1>
-<p>Tout ce qu’une personne peut démarrer demande ses valeurs de la même façon : une <strong>liste de paramètres</strong>. Le déclencheur manuel d’un flux, une action personnalisée, le formulaire d’une tâche et un job d’exécution déclarent tous la même liste ; le serveur vérifie les valeurs avec le même code, et la Console dessine le même formulaire à partir d’elle.</p>
+<p>Tout ce qu’une personne peut démarrer demande ses valeurs de la même façon : une <strong>liste de paramètres</strong>. Le déclencheur manuel d’un flux, une action personnalisée, le formulaire d’une tâche et un job défini à l’exécution déclarent tous la même liste ; le serveur vérifie les valeurs avec le même code, et la Console dessine le même formulaire à partir d’elle.</p>
 <table>
     <thead>
         <tr><th>Où</th><th>Clé</th><th>Les valeurs arrivent sous la forme</th></tr>
@@ -299,5 +299,5 @@ result:     [&#123;"name":"a","title":"t","description":"d","type":"select","req
 <p>Le <code ngNonBindable>form</code> d’une <code ngNonBindable>human.task</code> est une liste. La personne la remplit quand elle termine la tâche ; les réponses sont vérifiées de la même façon et deviennent <code ngNonBindable>values</code> dans la sortie de l’étape.</p>
 <h3 id="using-actions">Dans une action personnalisée</h3>
 <p>Les <code ngNonBindable>inputs</code> d’une action personnalisée forment la liste. Ils deviennent les réglages de l’étape <code ngNonBindable>custom.&lt;name&gt;</code> dans l’éditeur d’étape ; le <code ngNonBindable>run</code> de l’action les lit sous la forme <code ngNonBindable>input.&lt;name&gt;</code>, et une valeur absente prend la valeur par défaut. Voir <a routerLink="/docs/flows/custom-actions">Actions personnalisées</a>.</p>
-<h3 id="using-jobs">Dans un job d’exécution</h3>
+<h3 id="using-jobs">Dans un job défini à l’exécution</h3>
 <p>Une définition de job a des <code ngNonBindable>params</code>. Ses modèles lisent <code ngNonBindable>params.&lt;name&gt;</code>. Démarrez-le avec des valeurs depuis le terminal (<code ngNonBindable>jobs trigger &lt;id&gt; --params '&#123;"name":"Ana"&#125;'</code>), l’API (<code ngNonBindable>POST /jobs/&#123;id&#125;/trigger</code> avec <code ngNonBindable>&#123; "params": &#123; ... &#125; &#125;</code>) ou la Console ; une mauvaise valeur donne 400 <code ngNonBindable>invalid_input</code>. Une exécution planifiée ou déclenchée par un événement n’a personne à qui demander et utilise les valeurs par défaut. L’étape <code ngNonBindable>jobs.trigger</code> accepte <code ngNonBindable>params</code> pour le job qu’elle démarre.</p>

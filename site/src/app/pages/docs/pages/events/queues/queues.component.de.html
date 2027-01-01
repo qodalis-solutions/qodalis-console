@@ -1,15 +1,15 @@
 <!-- source: 2495d7a2d2878361 -->
-<h1>Gruppen sind die Queues</h1>
-<p>Qodalis hat kein eigenes Queue-Produkt. Eine <strong>Consumer-Gruppe</strong> für Events auf einem dauerhaften Transport ist bereits eine Queue: Sie hält fest, was wartet, übergibt jeden Eintrag an genau einen Handler, wiederholt, bewahrt Fehlgeschlagenes auf und lässt sich drosseln, pausieren und leeren. Flows, Jobs, die Anmelde-Verknüpfungen und deine eigenen Handler nutzen alle Gruppen, ein Satz Werkzeuge deckt also alles ab.</p>
+<h1>Gruppen sind die Warteschlangen</h1>
+<p>Qodalis hat kein eigenes Warteschlangen-Produkt. Eine <strong>Verbrauchergruppe</strong> für Ereignisse auf einem dauerhaften Transport ist bereits eine Warteschlange: Sie hält fest, was wartet, übergibt jeden Eintrag an genau einen Handler, wiederholt, bewahrt Fehlgeschlagenes auf und lässt sich drosseln, pausieren und leeren. Flows, Jobs, die Anmelde-Verknüpfungen und deine eigenen Handler nutzen alle Gruppen, ein Satz Werkzeuge deckt also alles ab.</p>
 <h2 id="choose">Was wofür</h2>
 <figure class="diagram">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Auswahl zwischen Job, Flow und Gruppen-Handler (scrollt auf einem schmalen Bildschirm seitwärts)">
         <svg viewBox="0 0 760 370" role="img" aria-labelledby="ev-choose-t ev-choose-d" style="min-width: 640px">
             <title id="ev-choose-t">Auswahl zwischen Job, Flow und Gruppen-Handler</title>
-            <desc id="ev-choose-d">Ausgangspunkt ist, was bei einem Event passieren soll. Schreibst du Code in einem Server-Plugin und er muss über alle Kopien hinweg einmal laufen, mit Wiederholungen, nutze einen Gruppen-Handler; muss jede Kopie es für sich tun, nutze einen Broadcast-Subscriber. Schreibst du keinen Plugin-Code: Mehrere Schritte, Wartezeiten oder Verzweigungen bedeuten einen Flow; ein einzelner Befehl oder eine einzelne Aufgabe bedeutet einen Job.</desc>
+            <desc id="ev-choose-d">Ausgangspunkt ist, was bei einem Ereignis passieren soll. Schreibst du Code in einem Server-Plugin und er muss über alle Kopien hinweg einmal laufen, mit Wiederholungen, nutze einen Gruppen-Handler; muss jede Kopie es für sich tun, nutze einen Broadcast-Abonnenten. Schreibst du keinen Plugin-Code: Mehrere Schritte, Wartezeiten oder Verzweigungen bedeuten einen Flow; ein einzelner Befehl oder eine einzelne Aufgabe bedeutet einen Job.</desc>
             <defs><marker id="ev-choose-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="215" y="0" width="330" height="40" rx="6" class="dg-box dg-key"/>
-            <text x="380" y="24.5" text-anchor="middle"><tspan x="380" dy="0" class="dg-b">Bei einem Event soll etwas passieren</tspan></text>
+            <text x="380" y="24.5" text-anchor="middle"><tspan x="380" dy="0" class="dg-b">Bei einem Ereignis soll etwas passieren</tspan></text>
             <rect x="215" y="70" width="330" height="40" rx="6" class="dg-box "/>
             <text x="380" y="94.5" text-anchor="middle"><tspan x="380" dy="0">Schreibst du Code in einem Server-Plugin?</tspan></text>
             <path d="M380,40 L380,68" class="dg-line  " marker-end="url(#ev-choose-a)"/>
@@ -22,7 +22,7 @@
             <path d="M545,90 C610,90 600,120 600,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <text x="630" y="112" text-anchor="middle" class="dg-label"><tspan x="630" dy="0" class="dg-s">ja</tspan></text>
             <rect x="0" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
-            <text x="75" y="298.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Flow</tspan><tspan x="75" dy="16" class="dg-s">Schritte, Warten, Retries</tspan><tspan x="75" dy="16" class="dg-s">und Debugging je Lauf</tspan></text>
+            <text x="75" y="298.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Flow</tspan><tspan x="75" dy="16" class="dg-s">Schritte, Warten, Wiederholungen</tspan><tspan x="75" dy="16" class="dg-s">und Debugging je Ausführung</tspan></text>
             <rect x="180" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
             <text x="255" y="298.5" text-anchor="middle"><tspan x="255" dy="0" class="dg-b">Job</tspan><tspan x="255" dy="16" class="dg-s">ein Befehl oder eine</tspan><tspan x="255" dy="16" class="dg-s">Aufgabe, Verlauf, Stopp</tspan></text>
             <path d="M90,204 C90,235 75,240 75,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
@@ -30,9 +30,9 @@
             <path d="M230,204 C230,235 255,240 255,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <text x="268" y="236" text-anchor="middle" class="dg-label"><tspan x="268" dy="0" class="dg-s">nein</tspan></text>
             <rect x="430" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
-            <text x="510" y="298.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">Group handler</tspan><tspan x="510" dy="16" class="dg-s">einmal, mindestens</tspan><tspan x="510" dy="16" class="dg-s">einmal, Retries, Dead Letters</tspan></text>
+            <text x="510" y="298.5" text-anchor="middle"><tspan x="510" dy="0" class="dg-b">Group handler</tspan><tspan x="510" dy="16" class="dg-s">einmal, mindestens</tspan><tspan x="510" dy="16" class="dg-s">einmal, Wiederholungen, Dead Letters</tspan></text>
             <rect x="600" y="270" width="160" height="80" rx="6" class="dg-box dg-ok"/>
-            <text x="680" y="298.5" text-anchor="middle"><tspan x="680" dy="0" class="dg-b">Broadcast-Subscriber</tspan><tspan x="680" dy="16" class="dg-s">jede Kopie, für</tspan><tspan x="680" dy="16" class="dg-s">ihren eigenen Zustand</tspan></text>
+            <text x="680" y="298.5" text-anchor="middle"><tspan x="680" dy="0" class="dg-b">Broadcast-Abonnent</tspan><tspan x="680" dy="16" class="dg-s">jede Kopie, für</tspan><tspan x="680" dy="16" class="dg-s">ihren eigenen Zustand</tspan></text>
             <path d="M560,204 C560,235 510,240 510,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <text x="520" y="236" text-anchor="middle" class="dg-label"><tspan x="520" dy="0" class="dg-s">ja</tspan></text>
             <path d="M650,204 C650,235 680,240 680,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
@@ -46,13 +46,13 @@
         <tr><th>Ich möchte …</th><th>Nutze</th></tr>
     </thead>
     <tbody>
-        <tr><td>eine Aufgabe nach Zeitplan ausführen oder einen Befehl starten, wenn ein Event eintritt, und einen Laufverlauf behalten, den ich stoppen kann</td><td>einen <strong>Job</strong> mit Event-Auslöser</td></tr>
-        <tr><td>mehrere Schritte ausführen, auf eine Person oder ein anderes Event warten, verzweigen und jeden Lauf debuggen</td><td>einen <strong>Flow</strong>, den ein Event startet</td></tr>
-        <tr><td>Code schreiben, der pro Event eine Sache einmal tut, mit Wiederholungen und Dead Letters</td><td>einen <strong>Gruppen-Handler</strong> in einem Server-Plugin (<a routerLink="/docs/events/subscribing">In Code abonnieren</a>)</td></tr>
-        <tr><td>den eigenen Cache oder die eigene Sicht jeder Kopie aktuell halten</td><td>einen <strong>Broadcast-Subscriber</strong></td></tr>
-        <tr><td>die Arbeit später senden</td><td>ein <a href="#delay">verzögertes Event</a></td></tr>
-        <tr><td>einen Consumer drosseln, um zu schützen, was er aufruft</td><td>ein <a href="#rate">Ratenlimit</a> für die Gruppe</td></tr>
-        <tr><td>einen Consumer für eine Weile anhalten</td><td>eine <a href="#pause">Pause</a></td></tr>
+        <tr><td>eine Arbeit nach Zeitplan ausführen oder einen Befehl starten, wenn ein Ereignis eintritt, und einen Ausführungsverlauf behalten, den ich stoppen kann</td><td>einen <strong>Job</strong> mit Ereignisauslöser</td></tr>
+        <tr><td>mehrere Schritte ausführen, auf eine Person oder ein anderes Ereignis warten, verzweigen und jede Ausführung debuggen</td><td>einen <strong>Flow</strong>, den ein Ereignis startet</td></tr>
+        <tr><td>Code schreiben, der pro Ereignis eine Sache einmal tut, mit Wiederholungen und Dead Letters</td><td>einen <strong>Gruppen-Handler</strong> in einem Server-Plugin (<a routerLink="/docs/events/subscribing">In Code abonnieren</a>)</td></tr>
+        <tr><td>den eigenen Cache oder die eigene Sicht jeder Kopie aktuell halten</td><td>einen <strong>Broadcast-Abonnent</strong></td></tr>
+        <tr><td>die Arbeit später senden</td><td>ein <a href="#delay">verzögertes Ereignis</a></td></tr>
+        <tr><td>einen Verbraucher drosseln, um zu schützen, was er aufruft</td><td>ein <a href="#rate">Ratenlimit</a> für die Gruppe</td></tr>
+        <tr><td>einen Verbraucher für eine Weile anhalten</td><td>eine <a href="#pause">Pause</a></td></tr>
     </tbody>
 </table>
 <h2 id="life">Das Leben einer Zustellung</h2>
@@ -73,7 +73,7 @@
             <path d="M420,48 L608,48" class="dg-line  " marker-end="url(#ev-states-a)"/>
             <text x="514" y="40" text-anchor="middle" class="dg-label"><tspan x="514" dy="0" class="dg-s">Handler kehrt zurück</tspan></text>
             <rect x="270" y="150" width="150" height="56" rx="6" class="dg-box "/>
-            <text x="345" y="174.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">Retry-Wartezeit</tspan><tspan x="345" dy="16" class="dg-s">Versuch fehlgeschlagen</tspan></text>
+            <text x="345" y="174.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">Wiederholungs-Wartezeit</tspan><tspan x="345" dy="16" class="dg-s">Versuch fehlgeschlagen</tspan></text>
             <path d="M345,76 L345,148" class="dg-line  " marker-end="url(#ev-states-a)"/>
             <text x="352" y="118" text-anchor="start" class="dg-label"><tspan x="352" dy="0" class="dg-s">Ausnahme, 60 s oder</tspan><tspan x="352" dy="16" class="dg-s">die Kopie stirbt</tspan></text>
             <path d="M270,178 C100,178 75,140 75,78" class="dg-line  " marker-end="url(#ev-states-a)"/>
@@ -96,38 +96,38 @@
 <ul>
     <li>Ein Handler <strong>kehrt zurück</strong>, wenn seine Arbeit erledigt ist, und <strong>wirft eine Ausnahme</strong>, wenn sie fehlgeschlagen ist. Auch ein Handler, der länger als 60 Sekunden läuft oder dessen Kopie stirbt, gilt als fehlgeschlagen.</li>
     <li>Nach dem n-ten fehlgeschlagenen Versuch wartet die Zustellung <strong>5 Sekunden, 30 Sekunden, 3 Minuten, 18 Minuten</strong>, danach bei jedem weiteren Versuch 18 Minuten, und geht zurück auf wartend.</li>
-    <li>Scheitert Versuch Nummer <code ngNonBindable>maxAttempts</code> (Standard 5, 1 bis 10), wird sie zum <strong>Dead Letter</strong>: Das Event, die Gruppe, die Versuche und der letzte Fehler bleiben erhalten.</li>
-    <li><strong>Wiederholen</strong> stellt einen Dead Letter ohne Versuche zurück in die Queue. <strong>Verwerfen</strong> löscht ihn.</li>
-    <li>Die Zustellung erfolgt <em>mindestens einmal</em>. Mach einen Handler sicher gegen doppelte Ausführung: Nutze die <code ngNonBindable>id</code> des Events als Schlüssel.</li>
+    <li>Scheitert Versuch Nummer <code ngNonBindable>maxAttempts</code> (Standard 5, 1 bis 10), wird sie zum <strong>Dead Letter</strong>: Das Ereignis, die Gruppe, die Versuche und der letzte Fehler bleiben erhalten.</li>
+    <li><strong>Wiederholen</strong> stellt einen Dead Letter ohne Versuche zurück in die Warteschlange. <strong>Verwerfen</strong> löscht ihn.</li>
+    <li>Die Zustellung erfolgt <em>mindestens einmal</em>. Mach einen Handler sicher gegen doppelte Ausführung: Nutze die <code ngNonBindable>id</code> des Ereignisses als Schlüssel.</li>
 </ul>
 <h2 id="delay">Verzögerte Zustellung</h2>
 <figure class="diagram">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Verzögerte Zustellung (scrollt auf einem schmalen Bildschirm seitwärts)">
         <svg viewBox="0 0 760 270" role="img" aria-labelledby="ev-delay-t ev-delay-d" style="min-width: 640px">
             <title id="ev-delay-t">Verzögerte Zustellung</title>
-            <desc id="ev-delay-d">Ein Publish mit notBefore oder delaySeconds landet im Speicher für geplante Events statt im Transport. Ein Durchlauf alle 5 Sekunden lässt eine Kopie fällige Zeilen 60 Sekunden lang übernehmen, in Seiten zu 20. Die Zeile wird als gewöhnliches Event mit derselben ID freigegeben, mit der Freigabezeit als Zeit, der Anfragezeit in requestedAt und dem Publikum, das ihr Typ in diesem Moment hat, und dann gelöscht. Ein Administrator kann die geplanten Events bis dahin auflisten und eines abbrechen.</desc>
+            <desc id="ev-delay-d">Ein Veröffentlichen mit notBefore oder delaySeconds landet im Speicher für geplante Ereignisse statt im Transport. Ein Durchlauf alle 5 Sekunden lässt eine Kopie fällige Zeilen 60 Sekunden lang übernehmen, in Seiten zu 20. Die Zeile wird als gewöhnliches Ereignis mit derselben ID freigegeben, mit der Freigabezeit als Zeit, der Anfragezeit in requestedAt und der Zielgruppe, die ihr Typ in diesem Moment hat, und dann gelöscht. Ein Administrator kann die geplanten Ereignisse bis dahin auflisten und eines abbrechen.</desc>
             <defs><marker id="ev-delay-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="40" width="160" height="80" rx="6" class="dg-box dg-key"/>
             <text x="80" y="60.5" text-anchor="middle"><tspan x="80" dy="0" class="dg-b">Anfrage</tspan><tspan x="80" dy="16" class="dg-s">notBefore oder</tspan><tspan x="80" dy="16" class="dg-s">delaySeconds</tspan><tspan x="80" dy="16" class="dg-s">bis 7 Tage im Voraus</tspan></text>
             <rect x="230" y="20" width="200" height="120" rx="6" class="dg-box "/>
-            <text x="330" y="52.5" text-anchor="middle"><tspan x="330" dy="0" class="dg-b">Speicher geplanter Events</tspan><tspan x="330" dy="16" class="dg-s">id, type, data (16 KB)</tspan><tspan x="330" dy="16" class="dg-s">notBefore, requestedAt</tspan><tspan x="330" dy="16" class="dg-s">Memory: 10.000 Zeilen, 16 MB</tspan><tspan x="330" dy="16" class="dg-s">Datenbank, RabbitMQ: 100.000 Zeilen</tspan></text>
+            <text x="330" y="52.5" text-anchor="middle"><tspan x="330" dy="0" class="dg-b">Speicher geplanter Ereignisse</tspan><tspan x="330" dy="16" class="dg-s">id, type, data (16 KB)</tspan><tspan x="330" dy="16" class="dg-s">notBefore, requestedAt</tspan><tspan x="330" dy="16" class="dg-s">Arbeitsspeicher: 10.000 Zeilen, 16 MB</tspan><tspan x="330" dy="16" class="dg-s">Datenbank, RabbitMQ: 100.000 Zeilen</tspan></text>
             <path d="M160,80 L228,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
             <rect x="500" y="40" width="130" height="80" rx="6" class="dg-box "/>
             <text x="565" y="60.5" text-anchor="middle"><tspan x="565" dy="0" class="dg-b">Durchlauf</tspan><tspan x="565" dy="16" class="dg-s">alle 5 s</tspan><tspan x="565" dy="16" class="dg-s">eine Kopie übernimmt</tspan><tspan x="565" dy="16" class="dg-s">fällige Zeilen (60 s)</tspan></text>
             <path d="M430,80 L498,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
             <text x="464" y="70" text-anchor="middle" class="dg-label"><tspan x="464" dy="0" class="dg-s">fällig</tspan></text>
             <rect x="660" y="40" width="100" height="80" rx="6" class="dg-box "/>
-            <text x="710" y="76.5" text-anchor="middle"><tspan x="710" dy="0" class="dg-b">Event-Bus</tspan><tspan x="710" dy="16" class="dg-s">wie üblich</tspan></text>
+            <text x="710" y="76.5" text-anchor="middle"><tspan x="710" dy="0" class="dg-b">Ereignisbus</tspan><tspan x="710" dy="16" class="dg-s">wie üblich</tspan></text>
             <path d="M630,80 L658,80" class="dg-line  " marker-end="url(#ev-delay-a)"/>
-            <text x="500" y="172" text-anchor="start" class="dg-muted"><tspan x="500" dy="0" class="dg-s">Freigegebenes Event: gleiche id,</tspan><tspan x="500" dy="16" class="dg-s">timestamp = Freigabezeit,</tspan><tspan x="500" dy="16" class="dg-s">requestedAt = Anfragezeit,</tspan><tspan x="500" dy="16" class="dg-s">Publikum = das heutige des Typs</tspan></text>
+            <text x="500" y="172" text-anchor="start" class="dg-muted"><tspan x="500" dy="0" class="dg-s">Freigegebenes Ereignis: gleiche id,</tspan><tspan x="500" dy="16" class="dg-s">timestamp = Freigabezeit,</tspan><tspan x="500" dy="16" class="dg-s">requestedAt = Anfragezeit,</tspan><tspan x="500" dy="16" class="dg-s">Zielgruppe = die heutige des Typs</tspan></text>
             <rect x="0" y="190" width="430" height="64" rx="6" class="dg-box dg-ghost"/>
             <text x="215" y="218.5" text-anchor="middle"><tspan x="215" dy="0" class="dg-s">Bis dahin: GET /events/scheduled listet es auf (events:admin),</tspan><tspan x="215" dy="16" class="dg-s">DELETE /events/scheduled/&lt;id&gt; bricht es ab (events:operate)</tspan></text>
             <path d="M330,140 L330,188" class="dg-line dg-dash "/>
         </svg>
     </div>
-    <figcaption>Ein verzögertes Event liegt nicht im Transport, bis es fällig ist. Bei der Freigabe ist es ein gewöhnliches Event mit derselben ID und dem Publikum, das sein Typ dann hat.</figcaption>
+    <figcaption>Ein verzögertes Ereignis liegt nicht im Transport, bis es fällig ist. Bei der Freigabe ist es ein gewöhnliches Ereignis mit derselben ID und der Zielgruppe, die sein Typ dann hat.</figcaption>
 </figure>
-<p>Veröffentliche mit einer Zeit, und das Event wartet im <strong>Speicher für geplante Events</strong>. Es liegt nicht im Transport, also wird nichts zu früh zugestellt oder gesendet.</p>
+<p>Veröffentliche mit einer Zeit, und das Ereignis wartet im <strong>Speicher für geplante Ereignisse</strong>. Es liegt nicht im Transport, also wird nichts zu früh zugestellt oder gesendet.</p>
 <div class="code-block">
     <span class="code-label">bash</span>
     <pre ngNonBindable><code># in 30 seconds
@@ -148,23 +148,23 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 <h3>Regeln und Grenzen</h3>
 <ul>
     <li><code ngNonBindable>notBefore</code> muss eine echte Kalenderzeit mit Zeitzone sein, höchstens <strong>7 Tage</strong> im Voraus. Eine Zeit, die nicht nach dem Jetzt liegt, wird sofort veröffentlicht. Ohne Zeitzone oder bei etwas wie <code ngNonBindable>2026-02-30</code> ist es 400 <code ngNonBindable>invalid_event</code>. <code ngNonBindable>delaySeconds</code> darf ein Bruchteil sein; 0 bedeutet sofort.</li>
-    <li>Daten höchstens <strong>16 KB</strong>, gezählt in UTF-8-Bytes (400 <code ngNonBindable>invalid_event</code>). Eine angemeldete Person oder ein Token hält höchstens <strong>500</strong> geplante Events (429 <code ngNonBindable>too_many_scheduled</code>); Code, der plant (ein Plugin, ein Flow-Schritt), unterliegt nur der eigenen Obergrenze des Speichers. Der Memory-Speicher hält außerdem höchstens 16 MB Daten. Jede Obergrenze prüft das Einfügen selbst, nie ein vorheriges Zählen, sodass sich nicht zwei Kopien gleichzeitig vorbeimogeln können (auf PostgreSQL kann eine Obergrenze um die Zahl der Kopien überschritten werden, die gerade einfügen; eine Obergrenze ist eine Sicherheitsgrenze, keine exakte Quote).</li>
-    <li>Die Freigabe behält dieselbe <strong>ID</strong>. Ihr <code ngNonBindable>timestamp</code> ist die Freigabezeit, und <code ngNonBindable>requestedAt</code> ist der Zeitpunkt der Anfrage (<code ngNonBindable>qdrequestedat</code> in CloudEvents). Das Publikum ist das, das ein sofortiges Publish des Typs <em>bei der Freigabe</em> hätte, auch wenn der Typ nach dem Planen geändert oder gelöscht wurde (ein Typ, den es nicht mehr gibt, wird wie ein nicht deklarierter Typ freigegeben: nur für Code auf dem Server).</li>
-    <li><strong>Mit der Outbox</strong> wird eine Verzögerung, die der Transport nicht halten kann (Daten über 16 KB oder RabbitMQ ohne <code ngNonBindable>scheduleDatabase</code>), beim Einreihen des Events abgelehnt, nicht erst später; eine Zeile, die der Transport endgültig ablehnt, wird entfernt, und die Zeilen dahinter laufen weiter; ein voller Speicher (429) stellt nur diese Zeile eine Weile zurück, während die Zeilen dahinter weiterlaufen.</li>
-    <li>Ein Durchlauf läuft alle 5 Sekunden. Eine Kopie übernimmt fällige Zeilen 60 Sekunden lang, in Seiten zu 20, und eine Zeile wird gelöscht, sobald der Transport das Event hat. Ein fehlgeschlagenes Publish bleibt und wird beim nächsten Durchlauf erneut versucht. Ein Datenbank-Speicher beurteilt „fällig“ nach der Uhr der Datenbank, sodass sich Kopien mit abweichenden Uhren einig sind.</li>
+    <li>Daten höchstens <strong>16 KB</strong>, gezählt in UTF-8-Bytes (400 <code ngNonBindable>invalid_event</code>). Eine angemeldete Person oder ein Token hält höchstens <strong>500</strong> geplante Ereignisse (429 <code ngNonBindable>too_many_scheduled</code>); Code, der plant (ein Plugin, ein Flow-Schritt), unterliegt nur der eigenen Obergrenze des Speichers. Der Arbeitsspeicher hält außerdem höchstens 16 MB Daten. Jede Obergrenze prüft das Einfügen selbst, nie ein vorheriges Zählen, sodass sich nicht zwei Kopien gleichzeitig vorbeimogeln können (auf PostgreSQL kann eine Obergrenze um die Zahl der Kopien überschritten werden, die gerade einfügen; eine Obergrenze ist eine Sicherheitsgrenze, keine exakte Quote).</li>
+    <li>Die Freigabe behält dieselbe <strong>ID</strong>. Ihr <code ngNonBindable>timestamp</code> ist die Freigabezeit, und <code ngNonBindable>requestedAt</code> ist der Zeitpunkt der Anfrage (<code ngNonBindable>qdrequestedat</code> in CloudEvents). Die Zielgruppe ist die, die ein sofortiges Veröffentlichen des Typs <em>bei der Freigabe</em> hätte, auch wenn der Typ nach dem Planen geändert oder gelöscht wurde (ein Typ, den es nicht mehr gibt, wird wie ein nicht deklarierter Typ freigegeben: nur für Code auf dem Server).</li>
+    <li><strong>Mit der Outbox</strong> wird eine Verzögerung, die der Transport nicht halten kann (Daten über 16 KB oder RabbitMQ ohne <code ngNonBindable>scheduleDatabase</code>), beim Einreihen des Ereignisses abgelehnt, nicht erst später; eine Zeile, die der Transport endgültig ablehnt, wird entfernt, und die Zeilen dahinter laufen weiter; ein voller Speicher (429) stellt nur diese Zeile eine Weile zurück, während die Zeilen dahinter weiterlaufen.</li>
+    <li>Ein Durchlauf läuft alle 5 Sekunden. Eine Kopie übernimmt fällige Zeilen 60 Sekunden lang, in Seiten zu 20, und eine Zeile wird gelöscht, sobald der Transport das Ereignis hat. Ein fehlgeschlagenes Veröffentlichen bleibt und wird beim nächsten Durchlauf erneut versucht. Ein Datenbank-Speicher beurteilt „fällig“ nach der Uhr der Datenbank, sodass sich Kopien mit abweichenden Uhren einig sind.</li>
 </ul>
 <table>
     <thead>
-        <tr><th>Transport</th><th>Wo verzögerte Events warten</th><th>Grenze</th><th>Übersteht einen Neustart</th></tr>
+        <tr><th>Transport</th><th>Wo verzögerte Ereignisse warten</th><th>Grenze</th><th>Übersteht einen Neustart</th></tr>
     </thead>
     <tbody>
-        <tr><td>Memory</td><td>im Prozess</td><td>10.000 Events und 16 MB Daten</td><td><strong>nein</strong></td></tr>
-        <tr><td>Datenbank</td><td>Tabelle <code ngNonBindable>QdScheduledEvents</code> der Events-Datenbank</td><td>100.000 Events</td><td>ja</td></tr>
-        <tr><td>RabbitMQ</td><td>eine Tabelle in einer Datenbank des Datenbank-Plugins, Einstellung <code ngNonBindable>scheduleDatabase</code> (dieselbe Tabelle wie beim Datenbank-Transport)</td><td>100.000 Events (darüber 429 <code ngNonBindable>too_many_scheduled</code>)</td><td>ja; ohne die Einstellung ist ein verzögertes Publish 409 <code ngNonBindable>delay_needs_database</code></td></tr>
+        <tr><td>Arbeitsspeicher</td><td>im Prozess</td><td>10.000 Ereignisse und 16 MB Daten</td><td><strong>nein</strong></td></tr>
+        <tr><td>Datenbank</td><td>Tabelle <code ngNonBindable>QdScheduledEvents</code> der Ereignisdatenbank</td><td>100.000 Ereignisse</td><td>ja</td></tr>
+        <tr><td>RabbitMQ</td><td>eine Tabelle in einer Datenbank des Datenbank-Plugins, Einstellung <code ngNonBindable>scheduleDatabase</code> (dieselbe Tabelle wie beim Datenbank-Transport)</td><td>100.000 Ereignisse (darüber 429 <code ngNonBindable>too_many_scheduled</code>)</td><td>ja; ohne die Einstellung ist ein verzögertes Veröffentlichen 409 <code ngNonBindable>delay_needs_database</code></td></tr>
     </tbody>
 </table>
-<p class="note"><strong>Achtung:</strong> Beim Memory-Transport gehen verzögerte Events verloren, wenn der Server neu startet.</p>
-<p>Was wartet, siehst du so: <code ngNonBindable>GET /events/scheduled?type=&amp;page=&amp;size=</code> und <code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>. <strong>Beide brauchen <code ngNonBindable>events:admin</code></strong> (403 mit <code ngNonBindable>events:read</code> allein): Ein Administrator sieht jedes geplante Event mit seinen Daten und <code ngNonBindable>requestedBy</code>, es wird also nichts nach Publikum gefiltert; die Liste zeigt Fälliges zuerst und ist seitenweise. Brich eines ab mit <code ngNonBindable>DELETE /events/scheduled/&lt;id&gt;</code> or <code ngNonBindable>events cancel &lt;id&gt;</code> (<code ngNonBindable>events:operate</code>): 204 oder 404 <code ngNonBindable>unknown_scheduled</code>, wenn es schon freigegeben wurde oder du es nicht sehen kannst. Die Console zeigt eine Kachel <strong>Geplant</strong> in der Übersicht und unter Warteschlangen eine Liste <strong>Geplante Ereignisse</strong> mit Abbrechen (nur mit <code ngNonBindable>events:admin</code>; Abbrechen braucht <code ngNonBindable>events:operate</code>) sowie die Auswahl „Später zustellen“ im Veröffentlichen-Dialog.</p>
+<p class="note"><strong>Achtung:</strong> Beim Arbeitsspeicher-Transport gehen verzögerte Ereignisse verloren, wenn der Server neu startet.</p>
+<p>Was wartet, siehst du so: <code ngNonBindable>GET /events/scheduled?type=&amp;page=&amp;size=</code> und <code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>. <strong>Beide brauchen <code ngNonBindable>events:admin</code></strong> (403 mit <code ngNonBindable>events:read</code> allein): Ein Administrator sieht jedes geplante Ereignis mit seinen Daten und <code ngNonBindable>requestedBy</code>, es wird also nichts nach Zielgruppe gefiltert; die Liste zeigt Fälliges zuerst und ist seitenweise. Brich eines ab mit <code ngNonBindable>DELETE /events/scheduled/&lt;id&gt;</code> oder <code ngNonBindable>events cancel &lt;id&gt;</code> (<code ngNonBindable>events:operate</code>): 204 oder 404 <code ngNonBindable>unknown_scheduled</code>, wenn es schon freigegeben wurde oder du es nicht sehen kannst. Die Console zeigt eine Kachel <strong>Geplant</strong> in der Übersicht und unter Warteschlangen eine Liste <strong>Geplante Ereignisse</strong> mit Abbrechen (nur mit <code ngNonBindable>events:admin</code>; Abbrechen braucht <code ngNonBindable>events:operate</code>) sowie die Auswahl „Später zustellen“ im Veröffentlichen-Dialog.</p>
 <h2 id="rate">Ratenlimit und Parallelität</h2>
 <p>Zwei Einstellungen an einem Abonnement begrenzen, wie schnell eine Gruppe arbeitet. Beide gelten <strong>pro Kopie</strong>.</p>
 <div class="code-block">
@@ -187,42 +187,42 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
 </div>
 <p class="note"><strong>Pro Kopie:</strong> Drei Kopien mit <code ngNonBindable>ratePerSecond: 5</code> starten bis zu 15 Zustellungen pro Sekunde. Teile durch die Zahl der Kopien, wenn du eine Gesamtrate brauchst.</p>
 <ul>
-    <li>Die Rate ist ein Token-Bucket. Ein Wert außerhalb von 0,1 bis 1.000 wirft beim Abonnieren eine Ausnahme. Eine Batch-Gruppe verbraucht pro Event ein Token und nimmt bis zu <code ngNonBindable>min(maxBatch, tokens)</code>.</li>
+    <li>Die Rate ist ein Token-Bucket. Ein Wert außerhalb von 0,1 bis 1.000 wirft beim Abonnieren eine Ausnahme. Eine Batch-Gruppe verbraucht pro Ereignis ein Token und nimmt bis zu <code ngNonBindable>min(maxBatch, tokens)</code>.</li>
     <li>Beim Datenbank-Transport übernimmt eine Kopie nur so viele Zustellungen, wie sie jetzt starten kann, sodass bei niedriger Rate nie eine Lease für Arbeit abläuft, die noch nicht begonnen hat. RabbitMQ begrenzt den Prefetch auf <code ngNonBindable>ceil(rate)</code>.</li>
     <li>Das Limit wird im Code gesetzt. Der Tab Warteschlangen zeigt es in der Spalte „Limits“; zur Laufzeit lässt es sich nicht über eine Einstellung ändern.</li>
 </ul>
 <h2 id="pause">Pausieren und fortsetzen</h2>
-<p>Eine pausierte Gruppe startet <strong>keine neuen Zustellungen</strong>. Was läuft, wird beendet. Zustellungen, die eine Kopie übernommen, aber nicht gestartet hatte, gehen zurück, ohne als Versuch zu zählen. Events treffen weiter ein und warten. Eine pausierte oder ratenbegrenzte Gruppe macht aus einem wartenden Event nie einen Dead Letter: Warten ist kein Versuch.</p>
+<p>Eine pausierte Gruppe startet <strong>keine neuen Zustellungen</strong>. Was läuft, wird beendet. Zustellungen, die eine Kopie übernommen, aber nicht gestartet hatte, gehen zurück, ohne als Versuch zu zählen. Ereignisse treffen weiter ein und warten. Eine pausierte oder ratenbegrenzte Gruppe macht aus einem wartenden Ereignis nie einen Dead Letter: Warten ist kein Versuch.</p>
 <figure class="diagram">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Wo die Pause einer Gruppe bei jedem Transport liegt (scrollt auf einem schmalen Bildschirm seitwärts)">
         <svg viewBox="0 0 780 250" role="img" aria-labelledby="ev-pausewhere-t ev-pausewhere-d" style="min-width: 640px">
             <title id="ev-pausewhere-t">Wo die Pause einer Gruppe bei jedem Transport liegt</title>
-            <desc id="ev-pausewhere-d">Beim Memory-Transport liegt die Pause im Speicher des einen Prozesses und geht bei einem Neustart verloren. Beim Datenbank-Transport ist sie eine Spalte der Gruppe in der Events-Datenbank; jede Kopie liest sie mit ihrem Poll, und sie übersteht einen Neustart. Bei RabbitMQ ist sie eine dauerhafte Marker-Queue im Broker, benannt nach Exchange, paused und Gruppe; jede Kopie auf jedem Host liest dieselbe Queue, und sie übersteht einen Neustart. Config-Speicher oder Einstellungsdatei sind nicht beteiligt.</desc>
+            <desc id="ev-pausewhere-d">Beim Arbeitsspeicher-Transport liegt die Pause im Speicher des einen Prozesses und geht bei einem Neustart verloren. Beim Datenbank-Transport ist sie eine Spalte der Gruppe in der Ereignisdatenbank; jede Kopie liest sie mit ihrem Poll, und sie übersteht einen Neustart. Bei RabbitMQ ist sie eine dauerhafte Markierungs-Warteschlange im Broker, benannt nach Exchange, paused und Gruppe; jede Kopie auf jedem Host liest dieselbe Warteschlange, und sie übersteht einen Neustart. Config-Speicher oder Einstellungsdatei sind nicht beteiligt.</desc>
             <rect x="0" y="0" width="240" height="150" rx="6" class="dg-box dg-warn"/>
-            <text x="120" y="28" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Memory</tspan><tspan x="120" dy="20" class="dg-s">der Speicher des Prozesses</tspan><tspan x="120" dy="18" class="dg-s">nur diese Kopie</tspan><tspan x="120" dy="18" class="dg-s">geht beim Neustart verloren</tspan><tspan x="120" dy="18" class="dg-s">durable: false</tspan></text>
+            <text x="120" y="28" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Arbeitsspeicher</tspan><tspan x="120" dy="20" class="dg-s">der Speicher des Prozesses</tspan><tspan x="120" dy="18" class="dg-s">nur diese Kopie</tspan><tspan x="120" dy="18" class="dg-s">geht beim Neustart verloren</tspan><tspan x="120" dy="18" class="dg-s">durable: false</tspan></text>
             <rect x="270" y="0" width="240" height="150" rx="6" class="dg-box dg-ok"/>
             <text x="390" y="28" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Datenbank</tspan><tspan x="390" dy="20" class="dg-s">eine Spalte der Gruppe</tspan><tspan x="390" dy="18" class="dg-s">jede Kopie liest sie mit ihrem Poll</tspan><tspan x="390" dy="18" class="dg-s">binnen 1 s, immer binnen 5 s</tspan><tspan x="390" dy="18" class="dg-s">übersteht einen Neustart</tspan></text>
             <rect x="540" y="0" width="240" height="150" rx="6" class="dg-box dg-ok"/>
-            <text x="660" y="28" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">RabbitMQ</tspan><tspan x="660" dy="20" class="dg-s">eine Marker-Queue im Broker</tspan><tspan x="660" dy="18" class="dg-s">vorhanden: pausiert, gelöscht: läuft</tspan><tspan x="660" dy="18" class="dg-s">jede Kopie auf jedem Host liest sie</tspan><tspan x="660" dy="18" class="dg-s">übersteht einen Neustart, durable: true</tspan></text>
-            <text x="14" y="176" text-anchor="start" class="dg-muted"><tspan x="14" dy="0" class="dg-s">Marker-Queue: qd.events.&lt;deployment&gt;.paused.&lt;group&gt;. Gelesen beim Start, beim Hinzufügen einer Gruppe,</tspan><tspan x="14" dy="17" class="dg-s">bei der Meldung events:group-changed und alle 60 s. Eine Kopie, die sie nicht lesen kann, verarbeitet nichts.</tspan><tspan x="14" dy="17" class="dg-s">Es ist kein Config-Speicher und keine Einstellungsdatei beteiligt, zwei Pausen können sich also nicht überschreiben.</tspan></text>
+            <text x="660" y="28" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">RabbitMQ</tspan><tspan x="660" dy="20" class="dg-s">eine Markierungs-Warteschlange im Broker</tspan><tspan x="660" dy="18" class="dg-s">vorhanden: pausiert, gelöscht: läuft</tspan><tspan x="660" dy="18" class="dg-s">jede Kopie auf jedem Host liest sie</tspan><tspan x="660" dy="18" class="dg-s">übersteht einen Neustart, durable: true</tspan></text>
+            <text x="14" y="176" text-anchor="start" class="dg-muted"><tspan x="14" dy="0" class="dg-s">Markierungs-Warteschlange: qd.events.&lt;deployment&gt;.paused.&lt;group&gt;. Gelesen beim Start, beim Hinzufügen einer Gruppe,</tspan><tspan x="14" dy="17" class="dg-s">bei der Meldung events:group-changed und alle 60 s. Eine Kopie, die sie nicht lesen kann, verarbeitet nichts.</tspan><tspan x="14" dy="17" class="dg-s">Es ist kein Config-Speicher und keine Einstellungsdatei beteiligt, zwei Pausen können sich also nicht überschreiben.</tspan></text>
         </svg>
     </div>
-    <figcaption>Wo die Pause liegt. Nur der Memory-Transport vergisst sie bei einem Neustart.</figcaption>
+    <figcaption>Wo die Pause liegt. Nur der Arbeitsspeicher-Transport vergisst sie bei einem Neustart.</figcaption>
 </figure>
 <table>
     <thead>
         <tr><th>Transport</th><th>Wo die Pause liegt</th><th>Übersteht einen Neustart</th></tr>
     </thead>
     <tbody>
-        <tr><td>Memory</td><td>nur diese Kopie</td><td><strong>nein</strong> (<code ngNonBindable>durable: false</code>)</td></tr>
+        <tr><td>Arbeitsspeicher</td><td>nur diese Kopie</td><td><strong>nein</strong> (<code ngNonBindable>durable: false</code>)</td></tr>
         <tr><td>Database</td><td>eine Spalte der Gruppe; jede Kopie sieht sie standardmäßig binnen einer Sekunde, immer binnen 5, und liest sie vor ihrer ersten Zustellung nach einem Start</td><td>ja</td></tr>
-        <tr><td>RabbitMQ</td><td>eine dauerhafte Marker-Queue <code ngNonBindable>qd.events.&lt;deployment&gt;.paused.&lt;group&gt;</code> im Broker: Sie existiert, solange die Gruppe pausiert ist, und wird beim Fortsetzen gelöscht. Jede Kopie, auf jedem Host, liest sie beim Start, beim Hinzufügen einer Gruppe, beim Event <code ngNonBindable>events:group-changed</code> und alle 60 Sekunden</td><td>ja, immer (<code ngNonBindable>durable: true</code>)</td></tr>
+        <tr><td>RabbitMQ</td><td>eine dauerhafte Markierungs-Warteschlange <code ngNonBindable>qd.events.&lt;deployment&gt;.paused.&lt;group&gt;</code> im Broker: Sie existiert, solange die Gruppe pausiert ist, und wird beim Fortsetzen gelöscht. Jede Kopie, auf jedem Host, liest sie beim Start, beim Hinzufügen einer Gruppe, beim Ereignis <code ngNonBindable>events:group-changed</code> und alle 60 Sekunden</td><td>ja, immer (<code ngNonBindable>durable: true</code>)</td></tr>
     </tbody>
 </table>
-<p class="note"><strong>Achtung:</strong> Eine Pause beim Memory-Transport wird bei einem Neustart vergessen; die Antwort auf das Pausieren sagt das in <code ngNonBindable>durable</code>, und die Console zeigt „Diese Pause wird nicht gespeichert“. Bei RabbitMQ wird nichts außerhalb des Brokers gespeichert: kein Config-Speicher, keine Einstellungsdatei, eine Pause ist also für jede Kopie auf jedem Host gleich, und dafür muss keine Einstellung geteilt werden. Zwei Pausen verschiedener Gruppen können sich nicht überschreiben. Eine Kopie, die den Zustand einer Gruppe nicht lesen kann (der Broker ist nicht erreichbar), verarbeitet für diese Gruppe nichts, bis sie ihn lesen kann. <code ngNonBindable>durable: false</code> gibt es nur beim Memory-Transport.</p>
-<p>Ein Gruppenname darf <strong>nicht mit <code ngNonBindable>paused.</code> beginnen</strong>: Bei RabbitMQ wäre seine Queue die Marker-Queue einer anderen Gruppe. Alle drei Server lehnen es ab, eine Gruppe mit so einem Namen zu abonnieren.</p>
-<h3>Wenn der Memory-Transport voll ist</h3>
-<p>Eine pausierte oder ratenbegrenzte Gruppe beim Memory-Transport hält ihre wartenden Events im Speicher, höchstens 100.000. Ist er voll, <strong>schlägt das Publish nicht fehl</strong>: Nur diese Gruppe verpasst die neuen Events, jede andere Gruppe und jeder Broadcast-Subscriber bekommt sie weiterhin, und der Veröffentlichende erhält keinen Fehler (ein Fehler würde die Outbox wiederholen lassen und das Event den anderen doppelt zustellen). Der Server schreibt für diese Gruppe einmal pro Minute eine Warnung ins Log und zeigt es in den Zahlen der Gruppe. Setze die Gruppe fort oder nimm einen Datenbank- oder RabbitMQ-Transport für Arbeit, die nicht verpasst werden darf.</p>
+<p class="note"><strong>Achtung:</strong> Eine Pause beim Arbeitsspeicher-Transport wird bei einem Neustart vergessen; die Antwort auf das Pausieren sagt das in <code ngNonBindable>durable</code>, und die Console zeigt „Diese Pause wird nicht gespeichert“. Bei RabbitMQ wird nichts außerhalb des Brokers gespeichert: kein Config-Speicher, keine Einstellungsdatei, eine Pause ist also für jede Kopie auf jedem Host gleich, und dafür muss keine Einstellung geteilt werden. Zwei Pausen verschiedener Gruppen können sich nicht überschreiben. Eine Kopie, die den Zustand einer Gruppe nicht lesen kann (der Broker ist nicht erreichbar), verarbeitet für diese Gruppe nichts, bis sie ihn lesen kann. <code ngNonBindable>durable: false</code> gibt es nur beim Arbeitsspeicher-Transport.</p>
+<p>Ein Gruppenname darf <strong>nicht mit <code ngNonBindable>paused.</code> beginnen</strong>: Bei RabbitMQ wäre seine Warteschlange die Markierungs-Warteschlange einer anderen Gruppe. Alle drei Server lehnen es ab, eine Gruppe mit so einem Namen zu abonnieren.</p>
+<h3>Wenn der Arbeitsspeicher-Transport voll ist</h3>
+<p>Eine pausierte oder ratenbegrenzte Gruppe beim Arbeitsspeicher-Transport hält ihre wartenden Ereignisse im Speicher, höchstens 100.000. Ist er voll, <strong>schlägt das Veröffentlichen nicht fehl</strong>: Nur diese Gruppe verpasst die neuen Ereignisse, jede andere Gruppe und jeder Broadcast-Abonnent bekommt sie weiterhin, und der Veröffentlichende erhält keinen Fehler (ein Fehler würde die Outbox wiederholen lassen und das Ereignis den anderen doppelt zustellen). Der Server schreibt für diese Gruppe einmal pro Minute eine Warnung ins Log und zeigt es in den Zahlen der Gruppe. Setze die Gruppe fort oder nimm einen Datenbank- oder RabbitMQ-Transport für Arbeit, die nicht verpasst werden darf.</p>
 <h3>Was eine Pause bei den Systemgruppen bewirkt</h3>
 <p>Jede offizielle Gruppe erklärt in einem Satz, was ihr Pausieren für den Rest des Servers bedeutet (<code ngNonBindable>pauseEffect</code>). Die Console zeigt ihn, bevor du bestätigst, zum Beispiel „Kein Flow wird von einem Ereignis gestartet, solange dies pausiert ist“.</p>
 <table>
@@ -230,9 +230,9 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
         <tr><th>Gruppe</th><th>Was sie trägt</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>flows.triggers</code></td><td>Events, die Flows starten</td></tr>
-        <tr><td><code ngNonBindable>flows.waits</code></td><td>Events, die Läufe fortsetzen, die auf ein Event warten</td></tr>
-        <tr><td><code ngNonBindable>jobs.events</code></td><td>Events, die Jobs starten</td></tr>
+        <tr><td><code ngNonBindable>flows.triggers</code></td><td>Ereignisse, die Flows starten</td></tr>
+        <tr><td><code ngNonBindable>flows.waits</code></td><td>Ereignisse, die Ausführungen fortsetzen, die auf ein Ereignis warten</td></tr>
+        <tr><td><code ngNonBindable>jobs.events</code></td><td>Ereignisse, die Jobs starten</td></tr>
         <tr><td><code ngNonBindable>identity.links</code></td><td>das Aufheben der Verknüpfung von Anmeldekonten eines gelöschten Benutzers (Leeren wird abgelehnt: <code ngNonBindable>purge: false</code>)</td></tr>
     </tbody>
 </table>
@@ -242,10 +242,10 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Was Pausieren, Leeren, Alle wiederholen und Alle verwerfen berühren (scrollt auf einem schmalen Bildschirm seitwärts)">
         <svg viewBox="0 0 780 330" role="img" aria-labelledby="ev-ops-t ev-ops-d" style="min-width: 640px">
             <title id="ev-ops-t">Was Pausieren, Leeren, Alle wiederholen und Alle verwerfen berühren</title>
-            <desc id="ev-ops-d">Ein Raster mit einer Zeile pro Aktion und einer Spalte pro Teil einer Gruppe. Pausieren hindert wartende Zustellungen am Start und lässt den Rest. Leeren verwirft wartende Zustellungen; wartende Retries gehen bei Memory und RabbitMQ mit, beim Datenbank-Transport nicht. Alle wiederholen schiebt Dead Letters zurück auf wartend. Alle verwerfen löscht Dead Letters. Keine Aktion berührt die Events selbst oder andere Gruppen.</desc>
+            <desc id="ev-ops-d">Ein Raster mit einer Zeile pro Aktion und einer Spalte pro Teil einer Gruppe. Pausieren hindert wartende Zustellungen am Start und lässt den Rest. Leeren verwirft wartende Zustellungen; wartende Wiederholungen gehen bei Arbeitsspeicher und RabbitMQ mit, beim Datenbank-Transport nicht. Alle wiederholen schiebt Dead Letters zurück auf wartend. Alle verwerfen löscht Dead Letters. Keine Aktion berührt die Ereignisse selbst oder andere Gruppen.</desc>
             <defs><marker id="ev-ops-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <text x="175" y="22" text-anchor="middle"><tspan x="175" dy="0" class="dg-b">Wartend</tspan></text>
-            <text x="309" y="22" text-anchor="middle"><tspan x="309" dy="0" class="dg-b">Retry wartet</tspan></text>
+            <text x="309" y="22" text-anchor="middle"><tspan x="309" dy="0" class="dg-b">Wiederholung wartet</tspan></text>
             <text x="443" y="22" text-anchor="middle"><tspan x="443" dy="0" class="dg-b">In Zustellung</tspan></text>
             <text x="577" y="22" text-anchor="middle"><tspan x="577" dy="0" class="dg-b">Dead Letters</tspan></text>
             <text x="711" y="22" text-anchor="middle"><tspan x="711" dy="0" class="dg-b">Andere Gruppen</tspan></text>
@@ -293,16 +293,16 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
             <text x="575" y="228.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">gelöscht</tspan></text>
             <rect x="646" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
             <text x="709" y="228.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">laufen weiter</tspan></text>
-            <text x="0" y="288" text-anchor="start" class="dg-muted"><tspan x="0" dy="0" class="dg-s">* verworfen bei Memory und RabbitMQ; der Datenbank-Transport behält, was auf einen Retry wartet.</tspan><tspan x="0" dy="16" class="dg-s">Eine Pause bei Memory geht beim Neustart verloren; Leeren und Verwerfen lassen sich nicht rückgängig machen.</tspan></text>
+            <text x="0" y="288" text-anchor="start" class="dg-muted"><tspan x="0" dy="0" class="dg-s">* verworfen bei Arbeitsspeicher und RabbitMQ; der Datenbank-Transport behält, was auf eine Wiederholung wartet.</tspan><tspan x="0" dy="16" class="dg-s">Eine Pause bei Arbeitsspeicher geht beim Neustart verloren; Leeren und Verwerfen lassen sich nicht rückgängig machen.</tspan></text>
         </svg>
     </div>
-    <figcaption>Hervorgehobene Zellen zeigen, was eine Aktion ändert. Nichts ändert das Event selbst oder die anderen Gruppen, die es erhalten.</figcaption>
+    <figcaption>Hervorgehobene Zellen zeigen, was eine Aktion ändert. Nichts ändert das Ereignis selbst oder die anderen Gruppen, die es erhalten.</figcaption>
 </figure>
 <ul>
-    <li><strong>Leeren</strong> verwirft die wartenden Zustellungen der Gruppe. Es berührt nie eine Zustellung in Zustellung, einen Dead Letter, das Event oder andere Gruppen, die es noch erhalten. Der Memory-Transport verwirft auch Zustellungen, die auf einen Retry warten, und zurückgehaltene Events einer Gruppe, die niemand verarbeitet; RabbitMQ leert die Queue der Gruppe und ihre vier Retry-Queues; der Datenbank-Transport lässt Zeilen unter einer gültigen Lease stehen, dazu gehören Zustellungen, die auf einen Retry warten. Eine als <code ngNonBindable>purge: false</code> deklarierte Gruppe lehnt es ab (409 <code ngNonBindable>not_purgeable</code>).</li>
-    <li><strong>Alle wiederholen</strong> und <strong>Alle verwerfen</strong> (auch die ältere Route und der Befehl ohne IDs, siehe unten) arbeiten auf Dead Letters, höchstens <strong>500 pro Aufruf</strong>. Die Antwort ist <code ngNonBindable>&#123; group, count, more, before &#125;</code>. Solange <code ngNonBindable>more</code> true ist, rufe erneut auf und sende das <code ngNonBindable>before</code> der Antwort zurück (Query oder JSON-Body; <code ngNonBindable>--before</code> im Befehl): Es werden nur Dead Letters bearbeitet, die vor Beginn des Laufs fehlgeschlagen sind, sodass ein Handler, der sofort scheitert, den Lauf nicht endlos am Leben halten kann. Die Console erledigt das für dich, mit einer Schaltfläche Stoppen.</li>
+    <li><strong>Leeren</strong> verwirft die wartenden Zustellungen der Gruppe. Es berührt nie eine laufende Zustellung, einen Dead Letter, das Ereignis oder andere Gruppen, die es noch erhalten. Der Arbeitsspeicher-Transport verwirft auch Zustellungen, die auf eine Wiederholung warten, und zurückgehaltene Ereignisse einer Gruppe, die niemand verarbeitet; RabbitMQ leert die Warteschlange der Gruppe und ihre vier Wiederholungs-Warteschlangen; der Datenbank-Transport lässt Zeilen unter einer gültigen Lease stehen, dazu gehören Zustellungen, die auf eine Wiederholung warten. Eine als <code ngNonBindable>purge: false</code> deklarierte Gruppe lehnt es ab (409 <code ngNonBindable>not_purgeable</code>).</li>
+    <li><strong>Alle wiederholen</strong> und <strong>Alle verwerfen</strong> (auch die ältere Route und der Befehl ohne IDs, siehe unten) arbeiten auf Dead Letters, höchstens <strong>500 pro Aufruf</strong>. Die Antwort ist <code ngNonBindable>&#123; group, count, more, before &#125;</code>. Solange <code ngNonBindable>more</code> true ist, rufe erneut auf und sende das <code ngNonBindable>before</code> der Antwort zurück (Query oder JSON-Body; <code ngNonBindable>--before</code> im Befehl): Es werden nur Dead Letters bearbeitet, die vor Beginn der Ausführung fehlgeschlagen sind, sodass ein Handler, der sofort scheitert, die Ausführung nicht endlos am Leben halten kann. Die Console erledigt das für dich, mit einer Schaltfläche Stoppen.</li>
 </ul>
-<p class="note"><strong>Achtung:</strong> Leeren und Verwerfen lassen sich nicht rückgängig machen. Leeren verwirft Events, die die Gruppe noch nicht bearbeitet hat; keine andere Gruppe und kein Verlauf wird geändert, aber wenn sich die verworfene Arbeit nicht neu berechnen lässt, ist sie weg.</p>
+<p class="note"><strong>Achtung:</strong> Leeren und Verwerfen lassen sich nicht rückgängig machen. Leeren verwirft Ereignisse, die die Gruppe noch nicht bearbeitet hat; keine andere Gruppe und kein Verlauf wird geändert, aber wenn sich die verworfene Arbeit nicht neu berechnen lässt, ist sie weg.</p>
 <h2 id="api">Routen, Befehle und Berechtigungen</h2>
 <p>Unter <code ngNonBindable>/api/v1/qd/events</code>. Lesen braucht <code ngNonBindable>events:admin</code>; <strong>Handeln braucht <code ngNonBindable>events:operate</code></strong>, das nur Administratoren haben (403 mit <code ngNonBindable>events:admin</code> allein). Ein Server ohne Anmeldung lehnt einen anonymen Aufrufer ab (außer <code ngNonBindable>allowAnonymousAdmin</code> ist an).</p>
 <table>
@@ -322,7 +322,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
 </table>
 <p>Befehle: <code ngNonBindable>events groups</code>, <code ngNonBindable>events group pause|resume|purge|replay-all|discard-all &lt;group&gt; [--confirm &lt;group&gt;]</code>, <code ngNonBindable>events scheduled</code> (<code ngNonBindable>events:admin</code>), <code ngNonBindable>events cancel &lt;id&gt;</code>, <code ngNonBindable>events publish &lt;type&gt; --delay &lt;seconds&gt;</code> sowie die älteren <code ngNonBindable>events replay</code> und <code ngNonBindable>events discard</code>.</p>
 <h3>Die älteren Dead-Letter-Routen und -Befehle</h3>
-<p><code ngNonBindable>POST /events/dead-letters/replay</code> und <code ngNonBindable>/discard</code> (Body <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code>) und die Befehle <code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code> and <code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes</code> folgen denselben Regeln wie die Gruppenaktionen:</p>
+<p><code ngNonBindable>POST /events/dead-letters/replay</code> und <code ngNonBindable>/discard</code> (Body <code ngNonBindable>&#123; group, ids?, confirm?, before? &#125;</code>) und die Befehle <code ngNonBindable>events replay --group &lt;g&gt; (--id &lt;id&gt; | --all) [--confirm &lt;g&gt;] [--before &lt;time&gt;]</code> und <code ngNonBindable>events discard --group &lt;g&gt; (--id &lt;id&gt; | --all) --yes</code> folgen denselben Regeln wie die Gruppenaktionen:</p>
 <ul>
     <li>sie brauchen <code ngNonBindable>events:operate</code> (nicht mehr nur <code ngNonBindable>events:admin</code>), und ein Server ohne Anmeldung lehnt einen anonymen Aufrufer ab;</li>
     <li>ein Dead Letter einer Systemgruppe braucht <code ngNonBindable>confirm=&lt;group&gt;</code> (409 <code ngNonBindable>confirm_required</code>);</li>
@@ -339,7 +339,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
         <tr><th>Status</th><th><code ngNonBindable>code</code></th><th>Wann</th></tr>
     </thead>
     <tbody>
-        <tr><td>403</td><td>(forbidden)</td><td><code ngNonBindable>events:admin</code> ohne <code ngNonBindable>events:operate</code> bei einer Aktion; <code ngNonBindable>events:read</code> ohne <code ngNonBindable>events:admin</code> bei der Liste geplanter Events; <code ngNonBindable>reserved_event_type</code> und andere beim Veröffentlichen</td></tr>
+        <tr><td>403</td><td>(forbidden)</td><td><code ngNonBindable>events:admin</code> ohne <code ngNonBindable>events:operate</code> bei einer Aktion; <code ngNonBindable>events:read</code> ohne <code ngNonBindable>events:admin</code> bei der Liste geplanter Ereignisse; <code ngNonBindable>reserved_event_type</code> und andere beim Veröffentlichen</td></tr>
         <tr><td>404</td><td><code ngNonBindable>unknown_group</code></td><td>keine solche Gruppe oder eine <code ngNonBindable>instance.*</code>-Gruppe</td></tr>
         <tr><td>404</td><td><code ngNonBindable>unknown_scheduled</code></td><td>schon freigegeben oder für dich nicht sichtbar</td></tr>
         <tr><td>409</td><td><code ngNonBindable>not_purgeable</code></td><td>die Gruppe ist als <code ngNonBindable>purge: false</code> deklariert</td></tr>
@@ -348,15 +348,15 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
         <tr><td>409</td><td><code ngNonBindable>delay_needs_database</code></td><td>RabbitMQ ohne <code ngNonBindable>scheduleDatabase</code></td></tr>
         <tr><td>400</td><td><code ngNonBindable>too_many_ids</code></td><td>mehr als 500 IDs in einem Dead-Letter-Aufruf mit IDs</td></tr>
         <tr><td>400</td><td><code ngNonBindable>invalid_event</code></td><td>ein ungültiges <code ngNonBindable>notBefore</code> oder <code ngNonBindable>delaySeconds</code> (oder beides), Daten über 16 KB, ein Typ mit Steuerzeichen oder ein ungültiger Typ</td></tr>
-        <tr><td>429</td><td><code ngNonBindable>too_many_scheduled</code></td><td>500 geplante Events schon von dieser Person oder diesem Token gehalten</td></tr>
+        <tr><td>429</td><td><code ngNonBindable>too_many_scheduled</code></td><td>500 geplante Ereignisse schon von dieser Person oder diesem Token gehalten</td></tr>
         <tr><td>500</td><td><code ngNonBindable>action_failed</code></td><td>die Aktion hat eine Ausnahme geworfen; sie steht im Audit-Protokoll</td></tr>
     </tbody>
 </table>
-<p>Jeder Versuch kommt ins Audit-Protokoll: <code ngNonBindable>events.group.pause|resume|purge|replay-all|discard-all</code> (und <code ngNonBindable>events.replay</code> / <code ngNonBindable>events.discard</code> bei den älteren Routen) mit der Gruppe und dem alten und neuen Zustand oder der Anzahl, und <code ngNonBindable>refused &lt;code&gt;</code> oder <code ngNonBindable>failed &lt;message&gt;</code> bei einer Ablehnung oder einem Fehler. Das Abbrechen eines geplanten Events ist <code ngNonBindable>events.scheduled.cancel</code>; das Veröffentlichen ist <code ngNonBindable>events.publish</code>, bei Verzögerung mit <code ngNonBindable>notBefore=</code>. Text, den ein Aufrufer liefert, verliert Steuer- und bidirektionale Zeichen und wird gekürzt, bevor er ins Audit-Protokoll geschrieben wird.</p>
+<p>Jeder Versuch kommt ins Audit-Protokoll: <code ngNonBindable>events.group.pause|resume|purge|replay-all|discard-all</code> (und <code ngNonBindable>events.replay</code> / <code ngNonBindable>events.discard</code> bei den älteren Routen) mit der Gruppe und dem alten und neuen Zustand oder der Anzahl, und <code ngNonBindable>refused &lt;code&gt;</code> oder <code ngNonBindable>failed &lt;message&gt;</code> bei einer Ablehnung oder einem Fehler. Das Abbrechen eines geplanten Ereignisse ist <code ngNonBindable>events.scheduled.cancel</code>; das Veröffentlichen ist <code ngNonBindable>events.publish</code>, bei Verzögerung mit <code ngNonBindable>notBefore=</code>. Text, den ein Aufrufer liefert, verliert Steuer- und bidirektionale Zeichen und wird gekürzt, bevor er ins Audit-Protokoll geschrieben wird.</p>
 <h2 id="console">Der Tab Warteschlangen</h2>
 <ul>
     <li><strong>Ereignisse, Warteschlangen</strong> (der frühere Tab Zustellung; seine alte Adresse funktioniert weiter). Eine Zeile pro Gruppe: Name (ein Link), Titel oder Muster, ein Abzeichen <strong>System</strong>, <strong>Läuft</strong> oder <strong>Pausiert</strong>, wartend, in Zustellung, tot (mit Warnabzeichen), Rate, Limits und Verbraucher. Suche und Seitenzahl stehen in der Adresse.</li>
-    <li><strong>Die Seite einer Gruppe</strong> ist die Subscriber-Seite plus <strong>Aktionen</strong>: Pausieren oder Fortsetzen, Leeren, Alle wiederholen, Alle verwerfen. Eine pausierte Gruppe zeigt ein Banner mit ihrem <code ngNonBindable>pauseEffect</code>. Eine Schaltfläche ist mit Begründung deaktiviert, wenn sie nicht funktionieren kann (keine Dead Letters, <code ngNonBindable>purge: false</code>, nichts wartend). Ohne <code ngNonBindable>events:operate</code> gibt es keine Schaltflächen, und ein Satz sagt, wer es darf.</li>
-    <li>Wiederholen und Verwerfen (für die ausgewählten Dead Letters und für alle) erscheinen nur mit <code ngNonBindable>events:operate</code>; ohne sie ist die Liste schreibgeschützt. Bei einer Systemgruppe bittet die Console dich, ihren Namen einzutippen (<code ngNonBindable>confirm</code>). Die Liste geplanter Events braucht <code ngNonBindable>events:admin</code>: Ohne sie sendet die Console keine Anfrage und sagt das.</li>
+    <li><strong>Die Seite einer Gruppe</strong> ist die Abonnentenseite plus <strong>Aktionen</strong>: Pausieren oder Fortsetzen, Leeren, Alle wiederholen, Alle verwerfen. Eine pausierte Gruppe zeigt ein Banner mit ihrem <code ngNonBindable>pauseEffect</code>. Eine Schaltfläche ist mit Begründung deaktiviert, wenn sie nicht funktionieren kann (keine Dead Letters, <code ngNonBindable>purge: false</code>, nichts wartend). Ohne <code ngNonBindable>events:operate</code> gibt es keine Schaltflächen, und ein Satz sagt, wer es darf.</li>
+    <li>Wiederholen und Verwerfen (für die ausgewählten Dead Letters und für alle) erscheinen nur mit <code ngNonBindable>events:operate</code>; ohne sie ist die Liste schreibgeschützt. Bei einer Systemgruppe bittet die Console dich, ihren Namen einzutippen (<code ngNonBindable>confirm</code>). Die Liste geplanter Ereignisse braucht <code ngNonBindable>events:admin</code>: Ohne sie sendet die Console keine Anfrage und sagt das.</li>
     <li>Auf einem älteren Server ohne <code ngNonBindable>/groups</code> zeigt der Tab den alten Inhalt.</li>
 </ul>

@@ -1,6 +1,6 @@
-<!-- source: 6fa8d3ba46bf4b82 -->
+<!-- source: ac25b7aeb0404ca9 -->
 <h1>Transporte</h1>
-<p>Der Transport trägt Events zwischen den Kopien eines Servers und behält, was eine Gruppe noch nicht fertig bearbeitet hat. Du wählst ihn einmal. Der Code, der veröffentlicht und abonniert, ändert sich nicht.</p>
+<p>Der Transport trägt Ereignisse zwischen den Kopien eines Servers und behält, was eine Gruppe noch nicht fertig bearbeitet hat. Du wählst ihn einmal. Der Code, der veröffentlicht und abonniert, ändert sich nicht.</p>
 <h2 id="which">Welcher Transport</h2>
 <table>
     <thead>
@@ -15,35 +15,35 @@
         <tr><td>Dauerhaft</td><td>nein</td><td>ja</td><td>ja (persistente Nachrichten)</td></tr>
     </tbody>
 </table>
-<p>Wähle <strong>Arbeitsspeicher</strong> für einen einzelnen Server und für die Entwicklung. Wähle <strong>Datenbank</strong>, wenn du mehrere Kopien betreibst und schon eine Datenbank hast: Sie braucht nichts Neues. Wähle <strong>RabbitMQ</strong>, wenn du bereits einen Broker betreibst oder wenn die Event-Rate deine Datenbank nicht belasten soll. Lege ihn mit dem Plugin fest oder mit <code ngNonBindable>QD_EVENTS_TRANSPORT</code>. Die Console zeigt den aktiven unter <strong>Ereignisse</strong>, <strong>Delivery</strong>.</p>
+<p>Wähle <strong>Arbeitsspeicher</strong> für einen einzelnen Server und für die Entwicklung. Wähle <strong>Datenbank</strong>, wenn du mehrere Kopien betreibst und schon eine Datenbank hast: Sie braucht nichts Neues. Wähle <strong>RabbitMQ</strong>, wenn du bereits einen Broker betreibst oder wenn die Ereignisrate deine Datenbank nicht belasten soll. Lege ihn mit dem Plugin fest oder mit <code ngNonBindable>QD_EVENTS_TRANSPORT</code>. Die Console zeigt den aktiven unter <strong>Ereignisse</strong>, <strong>Delivery</strong>.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-delivery.webp" alt="Der Tab „Warteschlangen“ der Seite Ereignisse" loading="lazy" />
     <figcaption>Der Tab „Warteschlangen“: der Transport, die id dieser Kopie und die Gruppen mit wartenden, laufenden und toten Zustellungen</figcaption>
 </figure>
 <h2 id="memory">Arbeitsspeicher</h2>
-<p>Ein Prozess. Ein Broadcast-Abonnent bekommt jedes Event des Prozesses. Ein Gruppen-Handler läuft im selben Prozess. Der Transport beendet einen synchronen Handler, bevor <code ngNonBindable>publish</code> abgeschlossen ist; ein asynchroner läuft im Hintergrund weiter. Gruppen und Dead Letters (höchstens 1.000 pro Gruppe) gehen beim Neustart des Servers verloren. Nutze ihn, wenn es nur eine Kopie gibt.</p>
+<p>Ein Prozess. Ein Broadcast-Abonnent bekommt jedes Ereignis des Prozesses. Ein Gruppen-Handler läuft im selben Prozess. Der Transport beendet einen synchronen Handler, bevor <code ngNonBindable>publish</code> abgeschlossen ist; ein asynchroner läuft im Hintergrund weiter. Gruppen und Dead Letters (höchstens 1.000 pro Gruppe) gehen beim Neustart des Servers verloren. Nutze ihn, wenn es nur eine Kopie gibt.</p>
 <h2 id="database">Der Datenbank-Transport</h2>
-<p>Events, Gruppen und Zustellungen sind Zeilen in der Datenbank (das Plugin <code ngNonBindable>events-database</code>). Eine Transaktion fügt das Event und je eine Zustellung für jede Gruppe ein, deren Muster passt, und für jede andere lebende Kopie. Eine Kopie fragt die Gruppen ab, die sie abonniert: Sie nimmt bis zu 200 Zustellungen unter einer <strong>Leihe von 120 Sekunden</strong>, und eine Übernahme zählt als Versuch, sodass eine Kopie, die mitten in einem Handler stirbt, nach <code ngNonBindable>maxAttempts</code> als Dead Letter endet, statt sich endlos zu wiederholen.</p>
+<p>Ereignisse, Gruppen und Zustellungen sind Zeilen in der Datenbank (das Plugin <code ngNonBindable>events-database</code>). Eine Transaktion fügt das Ereignis und je eine Zustellung für jede Gruppe ein, deren Muster passt, und für jede andere lebende Kopie. Eine Kopie fragt die Gruppen ab, die sie abonniert: Sie nimmt bis zu 200 Zustellungen unter einer <strong>Leihe von 120 Sekunden</strong>, und eine Übernahme zählt als Versuch, sodass eine Kopie, die mitten in einem Handler stirbt, nach <code ngNonBindable>maxAttempts</code> als Dead Letter endet, statt sich endlos zu wiederholen.</p>
 <ul>
     <li><strong>Kopien</strong> melden alle 20 Sekunden, dass sie leben. Eine Kopie, die 2 Minuten nicht gesehen wurde, wird samt ihren Zustellungen entfernt. Eine Kopie, die während eines Stillstands entfernt wurde, merkt das bei ihrem nächsten Herzschlag und meldet sich neu an.</li>
-    <li><strong>Fehler und Wiederholung</strong> nutzen die Abstände aus <a routerLink="/docs/events/subscribing" fragment="delivery">In Code abonnieren</a>. Eine tote Zustellung bleibt mit ihrem Event erhalten, bis sie wiederholt oder verworfen wird.</li>
-    <li><strong>Stapel</strong>: Was zusammen eintrifft, ist eine Transaktion mit höchstens 100 Events. Scheitert ein Stapel, werden seine Events einzeln geschrieben, und nur die, die scheitern, werden abgelehnt.</li>
+    <li><strong>Fehler und Wiederholung</strong> nutzen die Abstände aus <a routerLink="/docs/events/subscribing" fragment="delivery">In Code abonnieren</a>. Eine tote Zustellung bleibt mit ihrem Ereignis erhalten, bis sie wiederholt oder verworfen wird.</li>
+    <li><strong>Stapel</strong>: Was zusammen eintrifft, ist eine Transaktion mit höchstens 100 Ereignisse. Scheitert ein Stapel, werden seine Ereignisse einzeln geschrieben, und nur die, die scheitern, werden abgelehnt.</li>
 </ul>
 <p>Braucht das Plugin databases; die Tabellen legen dessen Migrationen an.</p>
 <h2 id="rabbit">RabbitMQ</h2>
-<p>Ein Topic-Exchange, pro Gruppe eine Queue mit einer Wiederholungs-Queue und einer Dead-Queue und für jede Kopie eine exklusive Queue für Broadcast. Nachrichten sind <strong>CloudEvents</strong> (<code ngNonBindable>application/cloudevents+json</code>), persistent und <strong>signiert</strong>: Der Header <code ngNonBindable>x-qd-signature</code> ist ein HMAC-SHA256 mit deinem Geheimnis (32 Zeichen oder mehr). Eine Kopie handelt nur bei Nachrichten, die sie prüfen kann.</p>
+<p>Ein Topic-Exchange, pro Gruppe eine Warteschlange mit einer Wiederholungs-Warteschlange und einer Dead-Letter-Warteschlange und für jede Kopie eine exklusive Warteschlange für Broadcast. Nachrichten sind <strong>CloudEvents</strong> (<code ngNonBindable>application/cloudevents+json</code>), persistent und <strong>signiert</strong>: Der Header <code ngNonBindable>x-qd-signature</code> ist ein HMAC-SHA256 mit deinem Geheimnis (32 Zeichen oder mehr). Eine Kopie handelt nur bei Nachrichten, die sie prüfen kann.</p>
 <ul>
-    <li>Eine Nachricht mit ungültiger Signatur oder die kein CloudEvents-Dokument ist, geht in die Dead-Queue der Gruppe (<code ngNonBindable>bad signature</code>, <code ngNonBindable>not a CloudEvents message</code>). Eine <strong>Broadcast</strong>-Nachricht mit ungültiger Signatur wird verworfen und gezählt.</li>
+    <li>Eine Nachricht mit ungültiger Signatur oder die kein CloudEvents-Dokument ist, geht in die Dead-Letter-Warteschlange der Gruppe (<code ngNonBindable>bad signature</code>, <code ngNonBindable>not a CloudEvents message</code>). Eine <strong>Broadcast</strong>-Nachricht mit ungültiger Signatur wird verworfen und gezählt.</li>
     <li>Eine signierte Broadcast-Nachricht, die älter als <strong>5 Minuten</strong> ist, wird verworfen, damit jemand, der eine abgefangen hat, sie nicht später erneut einspielen kann.</li>
-    <li><code ngNonBindable>publish</code> wartet auf die Bestätigung des Brokers (höchstens 10 Sekunden). Die Verbindung baut sich mit einem Backoff von 1 bis 30 Sekunden neu auf und deklariert ihre Queues erneut. Solange sie unterbrochen ist, lehnt <code ngNonBindable>publish</code> ab, und der Dienst <code ngNonBindable>events</code> ist fehlerhaft.</li>
+    <li><code ngNonBindable>publish</code> wartet auf die Bestätigung des Brokers (höchstens 10 Sekunden). Die Verbindung baut sich mit einem Backoff von 1 bis 30 Sekunden neu auf und deklariert ihre Warteschlangen erneut. Solange sie unterbrochen ist, lehnt <code ngNonBindable>publish</code> ab, und der Dienst <code ngNonBindable>events</code> ist fehlerhaft.</li>
     <li>Einstellungen: <code ngNonBindable>url</code> (auch <code ngNonBindable>QD_RABBITMQ_URL</code>), <code ngNonBindable>secret</code> (auch <code ngNonBindable>QD_EVENTS_SECRET</code>), der Exchange (Standard <code ngNonBindable>qd.events.&lt;id&gt;</code>, die Deployment-ID ist <code ngNonBindable>default</code>, wenn sie nicht gesetzt ist) und ein Prefetch. Gib <strong>jedem Deployment seine eigene</strong> <code ngNonBindable>QD_DEPLOYMENT_ID</code>, wenn sich mehrere einen Broker teilen.</li>
     <li>Beim Stoppen einer Kopie wird bis zu 10 Sekunden auf laufende Handler gewartet.</li>
 </ul>
 <h2 id="measured">Was es kostet</h2>
-<p>Eine Messung, kein Versprechen. Sie startet <strong>25.000 Flow-Läufe</strong> aus Events (50 Flows, 500 Events, je 50 Schritte) auf einem Entwickler-Laptop mit dem Demo-Server, mit dem Flows-Speicher auf SQLite und, bei den Datenbankzeilen, den Tabellen des Transports in der genannten Datenbank. Der Durchsatz sind fertige Flow-Läufe pro Sekunde, wobei alles zwischen dem Event und dem fertigen Lauf mitgezählt wird.</p>
+<p>Eine Messung, kein Versprechen. Sie startet <strong>25.000 Flow-Ausführungen</strong> aus Ereignissen (50 Flows, 500 Ereignisse, je 50 Schritte) auf einem Entwickler-Laptop mit dem Demo-Server, mit dem Flows-Speicher auf SQLite und, bei den Datenbankzeilen, den Tabellen des Transports in der genannten Datenbank. Der Durchsatz sind fertige Flow-Ausführungen pro Sekunde, wobei alles zwischen dem Ereignis und der fertigen Ausführung mitgezählt wird.</p>
 <table>
     <thead>
-        <tr><th>Transport</th><th>Zeit</th><th>Läufe pro Sekunde</th></tr>
+        <tr><th>Transport</th><th>Zeit</th><th>Ausführungen pro Sekunde</th></tr>
     </thead>
     <tbody>
         <tr><td>Arbeitsspeicher</td><td>21 bis 22 Sekunden</td><td>etwa 1.120 bis 1.190</td></tr>
@@ -52,12 +52,12 @@
         <tr><td>RabbitMQ</td><td>27 Sekunden</td><td>etwa 930</td></tr>
     </tbody>
 </table>
-<p>Ein dauerhafter Transport kostet in diesem Test etwa 10 bis 25 Prozent gegenüber dem Arbeitsspeicher. Der Rückstand wartender Events blieb klein (eine Spitze von 60 bis 70 Zustellungen) und wuchs nie. Deine Zahlen hängen von deiner Hardware, deiner Datenbank und deinen Schritten ab: Miss mit deinen eigenen Flows. Das Skript ist <code ngNonBindable>scripts/flows-smoke.ts</code> im Node-Server.</p>
+<p>Ein dauerhafter Transport kostet in diesem Test etwa 10 bis 25 Prozent gegenüber dem Arbeitsspeicher. Der Rückstand wartender Ereignisse blieb klein (eine Spitze von 60 bis 70 Zustellungen) und wuchs nie. Deine Zahlen hängen von deiner Hardware, deiner Datenbank und deinen Schritten ab: Miss mit deinen eigenen Flows. Das Skript ist <code ngNonBindable>scripts/flows-smoke.ts</code> im Node-Server.</p>
 <h2 id="guarantees">Was jeder Transport verspricht</h2>
 <ul>
     <li>Ein Veröffentlichen wird gespeichert (Datenbank, RabbitMQ) oder übergeben (Arbeitsspeicher), <strong>bevor</strong> es zugestellt wird. Ein Veröffentlichen wirft nie einen Fehler; ein abgelehntes markiert den Dienst als fehlerhaft.</li>
-    <li>Eine Gruppe bekommt jedes Event <strong>mindestens einmal</strong>. Schreibe Code, der Wiederholungen verträgt (<a routerLink="/docs/events/subscribing" fragment="delivery">In Code abonnieren</a>).</li>
-    <li>Eine Gruppe verspricht <strong>keine</strong> Reihenfolge über Events hinweg: Mehrere Zustellungen laufen parallel.</li>
+    <li>Eine Gruppe bekommt jedes Ereignis <strong>mindestens einmal</strong>. Schreibe Code, der Wiederholungen verträgt (<a routerLink="/docs/events/subscribing" fragment="delivery">In Code abonnieren</a>).</li>
+    <li>Eine Gruppe verspricht <strong>keine</strong> Reihenfolge über Ereignisse hinweg: Mehrere Zustellungen laufen parallel.</li>
     <li>Der Arbeitsspeicher-Transport verspricht nichts davon über einen Neustart hinweg.</li>
 </ul>
 <h2 id="python">Python</h2>

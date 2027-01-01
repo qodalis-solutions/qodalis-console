@@ -1,5 +1,5 @@
 <!-- source: 95f3d0c3de9848d4 -->
-<h1>Flows y la caché</h1>
+<h1>Flujos y la caché</h1>
 <p>Un flujo que se ejecuta a menudo puede acabar haciendo la misma pregunta una y otra vez: la misma API para el mismo código, el mismo comando para la misma entrada. Un paso puede <strong>guardar su resultado en caché</strong>, de modo que la siguiente ejecución con la misma clave se salta la llamada. El resultado se guarda en la <a routerLink="/docs/cache/one-mechanism">caché</a> del servidor, así que, con varias copias sobre un almacén compartido, todas lo ven, y un segundo paso, <strong>Invalidar la caché</strong>, elimina entradas a propósito.</p>
 <p class="note">Es igual en los servidores Node.js, Python y .NET. No se guarda nada en caché cuando el servidor no tiene servicio de caché (el plugin usado por sí solo).</p>
 <h2 id="picture">El esquema</h2>
@@ -32,7 +32,7 @@
     <figcaption>Un acierto nunca llama a la API; un fallo sí, y la siguiente ejecución con la misma clave y petición es un acierto hasta que se elimina la entrada.</figcaption>
 </figure>
 <h2 id="option">La opción <code ngNonBindable>cache</code> de un paso</h2>
-<p>La aceptan dos pasos: <a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a> y <a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a>. En el constructor es el grupo <strong>Guardar el resultado en caché</strong> de los ajustes del paso, con <strong>Clave</strong> y <strong>Duración (segundos)</strong>.</p>
+<p>La aceptan dos pasos: <a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a> y <a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a>. En el editor es el grupo <strong>Guardar el resultado en caché</strong> de los ajustes del paso, con <strong>Clave</strong> y <strong>Duración (segundos)</strong>.</p>
 <table>
     <thead>
         <tr><th>Ajuste</th><th>YAML</th><th>Significado</th></tr>
@@ -42,7 +42,7 @@
         <tr><td><code ngNonBindable>cache.ttlSeconds</code></td><td><code ngNonBindable>ttl_seconds</code></td><td>Cuánto vive un resultado guardado, de 1 a 86 400 segundos (un día)</td></tr>
     </tbody>
 </table>
-<p>En <code ngNonBindable>action.http</code>, la opción solo vale para el método <code ngNonBindable>GET</code> (escrito como <code ngNonBindable>GET</code> o sin indicar): otro método da <code ngNonBindable>invalid_field</code> en <code ngNonBindable>cache</code>, y el constructor dice «Solo las peticiones GET se pueden guardar en caché: quita el ajuste de caché o usa GET».</p>
+<p>En <code ngNonBindable>action.http</code>, la opción solo vale para el método <code ngNonBindable>GET</code> (escrito como <code ngNonBindable>GET</code> o sin indicar): otro método da <code ngNonBindable>invalid_field</code> en <code ngNonBindable>cache</code>, y el editor dice «Solo las peticiones GET se pueden guardar en caché: quita el ajuste de caché o usa GET».</p>
 <div class="code-block">
     <span class="code-label">yaml</span>
     <pre ngNonBindable><code>steps:

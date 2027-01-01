@@ -36,7 +36,7 @@
     <pre ngNonBindable><code>QD_TOKEN=qd_pat_... npx &#64;qodalis/site-engine publish --server https://example.com --site &lt;siteId&gt; --note "New prices"</code></pre>
 </div>
 
-        Stampa <code ngNonBindable>Published version &lt;n&gt;</code>, oppure l'errore del server e il codice di uscita 1.
+        Stampa <code ngNonBindable>Published version &lt;n&gt;</code>, oppure l’errore del server e il codice di uscita 1.
     </li>
 </ol>
 <p>
@@ -49,17 +49,17 @@
 <p>Una costruzione caricata viene rifiutata (400 <code ngNonBindable>invalid_build</code>) a meno che:</p>
 <ul>
     <li>solo i file di tipo <code ngNonBindable>text/html</code> vengano compilati e ricevano la policy delle pagine;</li>
-    <li>l'unico file XML sia <code ngNonBindable>/sitemap.xml</code>;</li>
-    <li>ogni file con hash sotto <code ngNonBindable>/assets/</code> abbia un nome che è l'hash dei suoi byte;</li>
+    <li>l’unico file XML sia <code ngNonBindable>/sitemap.xml</code>;</li>
+    <li>ogni file con hash sotto <code ngNonBindable>/assets/</code> abbia un nome che è l’hash dei suoi byte;</li>
     <li>ci siano al massimo 2.500 file e 20 MB, con percorsi sicuri;</li>
     <li>ogni pagina del sito abbia il suo file.</li>
 </ul>
 <p>Questi controlli impediscono che un caricamento metta un proprio script o una propria pagina dove il server si fiderebbe.</p>
 
 <h2 id="terminal">Terminale e anteprime su questi server</h2>
-<p>I comandi di pubblicazione del comando <code ngNonBindable>site</code> terminano con codice di uscita 1 e ti dicono di pubblicare dalla Console o con <code ngNonBindable>site-engine publish</code>. Lo strumento MCP <code ngNonBindable>site_publish</code> risponde con un errore. Anche le anteprime dei temi su questi server le disegna la Console: <code ngNonBindable>site themes preview</code> e le route di anteprima rispondono <code ngNonBindable>render_on_client</code>, e i passi dei flow che pubblicano falliscono allo stesso modo.</p>
+<p>I comandi di pubblicazione del comando <code ngNonBindable>site</code> terminano con codice di uscita 1 e ti dicono di pubblicare dalla Console o con <code ngNonBindable>site-engine publish</code>. Lo strumento MCP <code ngNonBindable>site_publish</code> risponde con un errore. Anche le anteprime dei temi su questi server le disegna la Console: <code ngNonBindable>site themes preview</code> e le route di anteprima rispondono <code ngNonBindable>render_on_client</code>, e i passi dei flussi che pubblicano falliscono allo stesso modo.</p>
 
-<h2 id="next">Avanti</h2>
+<h2 id="next">Per continuare</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/site/publishing">
         <span class="next-step-icon" aria-hidden="true">&#8593;</span>

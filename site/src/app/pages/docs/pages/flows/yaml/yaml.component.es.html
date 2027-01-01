@@ -1,5 +1,5 @@
 <!-- source: 5beeda48f1a30ca0 -->
-<h1>Flows como YAML</h1>
+<h1>Flujos como YAML</h1>
 <p>El servidor guarda un flujo como JSON (consulta las <a routerLink="/docs/flows/definitions">definiciones</a>). <strong>YAML es la forma de escribir flujos a mano</strong>, leerlos en una pull request, mostrarlos como código y moverlos entre servidores. El formato es del servidor: su propio lector convierte el YAML en una definición y su propio escritor la devuelve a YAML, de modo que todos los servidores escriben los mismos bytes. JSON es YAML, así que un texto JSON también se lee.</p>
 <p>Este es un flujo completo, tal como lo produciría el escritor y lo acepta el lector:</p>
 <docs-flow-example file="weather-check.flow.yaml"></docs-flow-example>
@@ -21,7 +21,7 @@
         <tr><td><code ngNonBindable>limits</code></td><td>Un mapa de <code ngNonBindable>max_concurrent_runs</code>, <code ngNonBindable>overlap</code> y <code ngNonBindable>max_queued</code>.</td></tr>
         <tr><td><code ngNonBindable>trigger</code></td><td>Obligatoria. Lo que inicia el flujo.</td></tr>
         <tr><td><code ngNonBindable>steps</code></td><td>La lista de pasos.</td></tr>
-        <tr><td><code ngNonBindable>layout</code></td><td>Posiciones opcionales para el constructor visual: un mapa de un id de nodo a <code ngNonBindable>[x, y]</code> (<code ngNonBindable>trigger</code> es el id del disparador).</td></tr>
+        <tr><td><code ngNonBindable>layout</code></td><td>Posiciones opcionales para el editor visual: un mapa de un id de nodo a <code ngNonBindable>[x, y]</code> (<code ngNonBindable>trigger</code> es el id del disparador).</td></tr>
     </tbody>
 </table>
 <p>Una clave que no está en esta lista es un error <code ngNonBindable>unknown_key</code>. Un texto puede contener <strong>varios flujos</strong>, uno por documento YAML, separados por una línea con <code ngNonBindable>---</code>. El escritor separa así los flujos exportados, y un archivo puede contener varios (consulta <a routerLink="/docs/flows/files-and-code">archivos y código</a>).</p>
@@ -106,7 +106,7 @@
     </thead>
     <tbody>
         <tr><td><strong>Comprobar</strong> un texto. No escribe nada.</td><td><code ngNonBindable>POST /yaml/check</code> con <code ngNonBindable>&#123; yaml &#125;</code> responde <code ngNonBindable>&#123; flows, errors &#125;</code> (<code ngNonBindable>flows:read</code>)</td><td><code ngNonBindable>flows check --definition '&lt;yaml&gt;'</code></td><td>La vista <em>Código</em> comprueba 400 ms después de que dejas de escribir y muestra los problemas; <em>Importar</em> comprueba mientras pegas</td></tr>
-        <tr><td><strong>Exportar</strong> flujos como YAML.</td><td><code ngNonBindable>POST /yaml</code> con <code ngNonBindable>&#123; ids: [...] &#125;</code> (flujos guardados, por id o nombre) o <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code> responde <code ngNonBindable>&#123; yaml &#125;</code> (<code ngNonBindable>flows:read</code>)</td><td><code ngNonBindable>flows export &lt;name&gt;</code> (<code ngNonBindable>--json</code> para la respuesta de la API), <code ngNonBindable>flows show &lt;name&gt; --yaml</code></td><td><em>Exportar</em> en la lista o en el constructor descarga <code ngNonBindable>&lt;name&gt;.flow.yaml</code></td></tr>
+        <tr><td><strong>Exportar</strong> flujos como YAML.</td><td><code ngNonBindable>POST /yaml</code> con <code ngNonBindable>&#123; ids: [...] &#125;</code> (flujos guardados, por id o nombre) o <code ngNonBindable>&#123; name?, title?, description?, enabled?, definition &#125;</code> responde <code ngNonBindable>&#123; yaml &#125;</code> (<code ngNonBindable>flows:read</code>)</td><td><code ngNonBindable>flows export &lt;name&gt;</code> (<code ngNonBindable>--json</code> para la respuesta de la API), <code ngNonBindable>flows show &lt;name&gt; --yaml</code></td><td><em>Exportar</em> en la lista o en el editor descarga <code ngNonBindable>&lt;name&gt;.flow.yaml</code></td></tr>
         <tr><td><strong>Importar</strong> flujos.</td><td><code ngNonBindable>POST /import</code> con <code ngNonBindable>&#123; yaml, overwrite? &#125;</code> responde <code ngNonBindable>&#123; flows: [&#123; id, name, created &#125;] &#125;</code> (<code ngNonBindable>flows:edit</code>)</td><td><code ngNonBindable>flows import --definition '&lt;yaml|json&gt;' [--overwrite]</code></td><td><em>Importar</em>: pega o elige un archivo; lista lo que se crearía o se sustituiría; el botón está desactivado mientras haya errores</td></tr>
         <tr><td>El <strong>JSON Schema</strong> de un documento.</td><td><code ngNonBindable>GET /schema</code> (<code ngNonBindable>flows:read</code>; tiene un <code ngNonBindable>ETag</code>)</td><td></td><td>El editor de código lo usa para autocompletar</td></tr>
     </tbody>

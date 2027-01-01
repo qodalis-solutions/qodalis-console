@@ -1,8 +1,8 @@
-<!-- source: 0b6987a797fca8c9 -->
+<!-- source: 1f9f13ab5a256db2 -->
 <h1>Inicio rápido</h1>
-<p>Esta página instala el plugin Flows, crea un primer flujo en la Qodalis Console, muestra ese mismo flujo como YAML y lo ejecuta desde la Console, el terminal y la API. Lleva unos cinco minutos. Para saber qué es un flujo, lee antes la <a routerLink="/docs/flows/overview">visión general</a>.</p>
+<p>Esta página instala el plugin flows, crea un primer flujo en la Qodalis Console, muestra ese mismo flujo como YAML y lo ejecuta desde la Console, el terminal y la API. Lleva unos cinco minutos. Para saber qué es un flujo, lee antes la <a routerLink="/docs/flows/overview">visión general</a>.</p>
 <h2 id="install">Instalación</h2>
-<p>Desde la Tienda de plugins: abre la página Plugins de la Console, pestaña <em>Tienda</em>, e instala <code ngNonBindable>flows</code>. La página Flujos aparece en el menú (grupo <em>Operations</em>). Desde código, según el servidor:</p>
+<p>Desde la tienda de plugins: abre la página Plugins de la Console, pestaña <em>Tienda</em>, e instala <code ngNonBindable>flows</code>. La página Flujos aparece en el menú (sección <em>Actividad</em>). Desde código, según el servidor:</p>
 <table>
     <thead>
         <tr><th>Paquete</th><th>Node</th><th>Python</th><th>.NET</th></tr>
@@ -32,12 +32,10 @@ mountPlugin(
 // or as a plugin entry, the same package installed from the Plugin store:
 // builder.addPlugin(flowsEntry, &#123; database: 'main' &#125;);</code></pre>
 </div>
-<p class="docs-pending"><em>Python y .NET: se están portando desde la referencia en Node; los fragmentos están escritos a partir de la especificación y aún no se han verificado.</em></p>
 <div class="code-block">
     <span class="code-label">bash Python</span>
     <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
 </div>
-<p class="docs-pending"><em>Python y .NET: se están portando desde la referencia en Node; los fragmentos están escritos a partir de la especificación y aún no se han verificado.</em></p>
 <div class="code-block">
     <span class="code-label">bash .NET</span>
     <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows
@@ -53,7 +51,7 @@ dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in
 <p>Dos cosas que conviene saber sobre el almacenamiento y los plugins vecinos:</p>
 <ul>
     <li><strong>Memoria o base de datos.</strong> Con el ajuste <code ngNonBindable>database</code> vacío (y <code ngNonBindable>useMemory()</code> en código), los flujos y las ejecuciones viven en memoria y se pierden al reiniciar; la Console lo avisa. Pon en <code ngNonBindable>database</code> el nombre de una base de datos del plugin de bases de datos para conservarlos (tablas <code ngNonBindable>QdFlow*</code>). Las esperas, los reintentos y el historial sobreviven a un reinicio solo con una base de datos.</li>
-    <li><strong>Otros plugins.</strong> Flows aprovecha lo que encuentra y funciona sin el resto. El plugin de <strong>trabajos</strong> (añádelo antes que flows) ejecuta los disparadores schedule y la limpieza diaria de ejecuciones antiguas. El plugin de <strong>mensajería</strong> añade el paso <code ngNonBindable>messaging.send</code>.</li>
+    <li><strong>Otros plugins.</strong> Flows aprovecha lo que encuentra y funciona sin el resto. El plugin de <strong>trabajos</strong> (añádelo antes que flujos) ejecuta los disparadores schedule y la limpieza diaria de ejecuciones antiguas. El plugin de <strong>mensajería</strong> añade el paso <code ngNonBindable>messaging.send</code>.</li>
 </ul>
 <p>Tu cuenta necesita <code ngNonBindable>flows:read</code> para ver la página, <code ngNonBindable>flows:edit</code> para crear flujos, <code ngNonBindable>flows:publish</code> para publicar y <code ngNonBindable>flows:run</code> para ejecutar. Consulta los <a routerLink="/docs/flows/permissions">permisos</a>.</p>
 <h2 id="build-a-flow-in-the-console">Crear un flujo en la Console</h2>
@@ -109,13 +107,13 @@ curl -s $BASE/runs/&lt;runId&gt;/steps</code></pre>
 <ul>
     <li><strong>Estado.</strong> <code ngNonBindable>completed</code> en este flujo. Otros flujos pueden terminar en <code ngNonBindable>failed</code> (un paso falló y no tenía rama de error), <code ngNonBindable>cancelled</code> o <code ngNonBindable>timed_out</code>, o quedar en <code ngNonBindable>waiting</code>.</li>
     <li><strong>Salida.</strong> El <code ngNonBindable>output</code> de la ejecución es lo que escribió el paso <code ngNonBindable>end</code>: <code ngNonBindable>&#123; "greeting": "Hello, Ana!" &#125;</code>.</li>
-    <li><strong>Pasos.</strong> Una fila por cada visita a un paso: su estado, la entrada <em>renderizada</em> (los ajustes una vez rellenadas las plantillas), su salida, el puerto por el que salió, cuántos intentos hizo falta y su error. El disparador no tiene fila; sus datos están en la ejecución. En la Console, el grafo de la ejecución colorea los nodos que se ejecutaron y muestra el camino seguido.</li>
+    <li><strong>Pasos.</strong> Una fila por cada visita a un paso: su estado, la entrada <em>renderizada</em> (los ajustes una vez rellenadas las plantillas), su salida, el puerto por el que salió, cuántos intentos hicieron falta y su error. El disparador no tiene fila; sus datos están en la ejecución. En la Console, el grafo de la ejecución colorea los nodos que se ejecutaron y muestra el camino seguido.</li>
     <li><strong>La notificación.</strong> El paso <code ngNonBindable>notify</code> envió <em>Flows demo: Hello, Ana!</em> a las personas que pueden verla, en las notificaciones de la Console.</li>
     <li><strong>La versión.</strong> La ejecución pertenece a la versión 1. Si editas y vuelves a publicar, las nuevas ejecuciones usan la versión 2 y las que ya están en curso conservan la versión 1.</li>
 </ul>
 <h2 id="where-to-go-next">Siguientes pasos</h2>
 <ul>
-    <li><a routerLink="/docs/flows/definitions">Definiciones de flows</a>: qué son un borrador, una versión, un permiso y un límite.</li>
+    <li><a routerLink="/docs/flows/definitions">Definiciones de flujos</a>: qué son un borrador, una versión, un permiso y un límite.</li>
     <li><a routerLink="/docs/flows/triggers">Disparadores</a>: inicia un flujo con un evento o una programación.</li>
     <li><a routerLink="/docs/flows/examples">Ejemplos</a>: flujos más grandes con personas, bucles y gestión de errores.</li>
 </ul>

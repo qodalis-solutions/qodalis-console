@@ -4,9 +4,9 @@
 <p class="note">Heartbeat-urile, lista copiilor, numerele însumate, problemele și sondele funcționează la fel pe serverele Node.js, Python și .NET: aceleași evenimente, rute, câmpuri și reguli. Rolurile sunt planificate: o copie care servește doar web-ul și una care face doar muncă de fundal (<code ngNonBindable>web</code> și <code ngNonBindable>worker</code>). Azi fiecare copie are rolul <code ngNonBindable>all</code>.</p>
 <h2 id="picture">Imaginea de ansamblu</h2>
 <figure class="diagram">
-    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Mai multe copii, heartbeat-uri, stocuri comune și problemele raportate (derulează lateral pe un ecran îngust)">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Mai multe copii, heartbeat-uri, depozite comune și problemele raportate (derulează lateral pe un ecran îngust)">
         <svg viewBox="0 0 780 492" role="img" aria-labelledby="ev-copies-t ev-copies-d" style="min-width: 640px">
-            <title id="ev-copies-t">Mai multe copii, heartbeat-uri, stocuri comune și problemele raportate</title>
+            <title id="ev-copies-t">Mai multe copii, heartbeat-uri, depozite comune și problemele raportate</title>
             <desc id="ev-copies-d">Trei copii ale serverului publică un heartbeat la fiecare 15 secunde pe transportul comun. Fiecare copie păstrează 2 minute ultimul heartbeat al fiecărei copii. Copiile folosesc în comun o bază de date sau un broker (pauza unui grup pe RabbitMQ stă în broker), un depozit de configurare și un cache. Cine poate scrie în broker sau în baza de date are încredere ca o copie: acreditările lui sunt granița de securitate. Din heartbeat-uri, o copie raportează: no_consumer când un grup are evenimente în așteptare și nicio copie nu le consumă, jobs_not_run, flows_not_run și outbox_not_run când un plugin montat nu rulează nicăieri, versions când versiunile diferă și plugin_sets când listele de pluginuri diferă.</desc>
             <defs><marker id="ev-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
@@ -22,7 +22,7 @@
             <path d="M660,90 L660,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
             <text x="130" y="78" text-anchor="middle" class="dg-label"><tspan x="130" dy="0" class="dg-s">heartbeat</tspan></text>
             <rect x="0" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
-            <text x="120" y="281.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Bază de date sau broker</tspan><tspan x="120" dy="16" class="dg-s">cozi, reîncercări, dead letters, pauze</tspan></text>
+            <text x="120" y="281.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Bază de date sau broker</tspan><tspan x="120" dy="16" class="dg-s">cozi, reîncercări, mesaje moarte, pauze</tspan></text>
             <path d="M120,220 L120,258" class="dg-line dg-dash "/>
             <rect x="270" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
             <text x="390" y="281.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Depozit de configurare</tspan><tspan x="390" dy="16" class="dg-s">setările pluginurilor</tspan></text>
@@ -30,7 +30,7 @@
             <rect x="540" y="260" width="240" height="50" rx="6" class="dg-box dg-ok"/>
             <text x="660" y="281.5" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">Cache (Redis)</tspan><tspan x="660" dy="16" class="dg-s">intrări comune</tspan></text>
             <path d="M660,220 L660,258" class="dg-line dg-dash "/>
-            <text x="390" y="330" text-anchor="middle" class="dg-muted"><tspan x="390" dy="0" class="dg-s">Fiecare copie are nevoie de aceleași stocuri. Cu transportul în memorie nu se împarte nimic și există o singură copie.</tspan><tspan x="390" dy="17" class="dg-s">Brokerul și baza de date sunt granița de încredere: cine poate scrie în ele poate vorbi în numele unei copii.</tspan></text>
+            <text x="390" y="330" text-anchor="middle" class="dg-muted"><tspan x="390" dy="0" class="dg-s">Fiecare copie are nevoie de aceleași depozite. Cu transportul în memorie nu se împarte nimic și există o singură copie.</tspan><tspan x="390" dy="17" class="dg-s">Brokerul și baza de date sunt granița de încredere: cine poate scrie în ele poate vorbi în numele unei copii.</tspan></text>
             <rect x="0" y="370" width="780" height="112" rx="6" class="dg-box dg-ghost"/>
             <text x="14" y="392" text-anchor="start"><tspan x="14" dy="0" class="dg-b">Probleme raportate din heartbeat-uri</tspan></text>
             <text x="14" y="418" text-anchor="start"><tspan x="14" dy="0" class="dg-b">no_consumer:&lt;group&gt;</tspan></text>
@@ -52,7 +52,7 @@
     <tbody>
         <tr><td>Id-ul acestei copii (implicit un UUID)</td><td><code ngNonBindable>QD_INSTANCE_ID</code>, opțiunea <code ngNonBindable>instanceId</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>, opțiunea <code ngNonBindable>instance_id</code></td><td><code ngNonBindable>QD_INSTANCE_ID</code>, opțiunea <code ngNonBindable>InstanceId</code></td></tr>
         <tr><td>Implementarea (implicit <code ngNonBindable>default</code>)</td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>deploymentId</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>deployment_id</code></td><td><code ngNonBindable>QD_DEPLOYMENT_ID</code>, <code ngNonBindable>DeploymentId</code></td></tr>
-        <tr><td>Transportul de evenimente</td><td>pluginul <code ngNonBindable>events-database</code> sau <code ngNonBindable>events-rabbitmq</code>, sau <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td>aceleași pluginuri, sau <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td><code ngNonBindable>cli.AddEventsEfCore(...)</code> or <code ngNonBindable>cli.AddEventsRabbitMq(...)</code></td></tr>
+        <tr><td>Transportul de evenimente</td><td>pluginul <code ngNonBindable>events-database</code> sau <code ngNonBindable>events-rabbitmq</code>, sau <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td>aceleași pluginuri, sau <code ngNonBindable>QD_EVENTS_TRANSPORT</code></td><td><code ngNonBindable>cli.AddEventsEfCore(...)</code> sau <code ngNonBindable>cli.AddEventsRabbitMq(...)</code></td></tr>
         <tr><td>Versiunea raportată de un heartbeat</td><td colspan="3">versiunea aplicației tale, dacă o dai, altfel versiunea pachetului serverului</td></tr>
     </tbody>
 </table>
@@ -150,8 +150,8 @@ services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
         <tr><th>Rută</th><th>Răspuns</th><th>Se folosește ca</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>GET</code> or <code ngNonBindable>HEAD /api/v1/qd/status/live</code></td><td>200 <code ngNonBindable>&#123; "status": "ok" &#125;</code> cât timp procesul servește (fără corp pentru <code ngNonBindable>HEAD</code>)</td><td>sondă de viabilitate (liveness)</td></tr>
-        <tr><td><code ngNonBindable>GET</code> or <code ngNonBindable>HEAD /api/v1/qd/status/ready</code></td><td>200 după ce serverul a terminat de pornit: stocurile, transportul de evenimente, cache-ul și cârligele de pornire ale pluginurilor. 503 fără corp înainte de asta și cât timp pornirea unui plugin a eșuat</td><td>sondă de disponibilitate (readiness)</td></tr>
+        <tr><td><code ngNonBindable>GET</code> sau <code ngNonBindable>HEAD /api/v1/qd/status/live</code></td><td>200 <code ngNonBindable>&#123; "status": "ok" &#125;</code> cât timp procesul servește (fără corp pentru <code ngNonBindable>HEAD</code>)</td><td>sondă de viabilitate (liveness)</td></tr>
+        <tr><td><code ngNonBindable>GET</code> sau <code ngNonBindable>HEAD /api/v1/qd/status/ready</code></td><td>200 după ce serverul a terminat de pornit: depozitele, transportul de evenimente, cache-ul și cârligele de pornire ale pluginurilor. 503 fără corp înainte de asta și cât timp pornirea unui plugin a eșuat</td><td>sondă de disponibilitate (readiness)</td></tr>
     </tbody>
 </table>
 <p>Ele răspund dacă serverul a terminat de pornit, nu dacă fiecare dependență funcționează în acest moment: asta arată lista <a routerLink="/docs/system/health">Stare</a>, care cere <code ngNonBindable>admin:access</code>. Ambele sunt <strong>publice</strong> pe fiecare server și în fiecare compoziție (fără pluginuri, doar cu autentificare, doar cu pluginul de administrare sau cu ambele): nu cer acreditări, trec de verificarea numelui de gazdă al unui server fără autentificare și nu dezvăluie nimic. <code ngNonBindable>/status/copies</code> și <code ngNonBindable>/status</code> nu sunt publice; cer <code ngNonBindable>admin:access</code>. Pe Node.js, <em>ready</em> așteaptă și promisiunea <code ngNonBindable>ready</code> a fiecărui plugin montat, pe .NET fiecare <code ngNonBindable>IQdReadyProbe</code> și sfârșitul pornirii aplicației, iar pe Python sfârșitul lifespan-ului (niciun plugin nu are o promisiune proprie).</p>
@@ -173,7 +173,7 @@ readinessProbe:
         <tr><td><strong>Un transport de evenimente durabil</strong> (bază de date sau RabbitMQ)</td><td>copiile își văd evenimentele și heartbeat-urile; un grup acționează o singură dată între copii; pauza unui grup este comună și supraviețuiește unei reporniri</td></tr>
         <tr><td><strong>Baza de date</strong> a pluginurilor tale</td><td>fluxurile, joburile și utilizatorii își păstrează acolo starea; la fel cozile și evenimentele programate ale transportului prin baza de date</td></tr>
         <tr><td><strong>Un depozit de configurare</strong> citit de toate copiile</td><td>setările pluginurilor (un fișier de setări este pe gazdă, deci copiile de pe mai multe mașini au nevoie de un depozit comun, de exemplu pluginul config-redis). Nu și pauza unui grup: pe RabbitMQ aceasta stă în broker, pe transportul prin baza de date în baza de date</td></tr>
-        <tr><td><strong>Cache-ul</strong> în modul <code ngNonBindable>redis</code> sau <code ngNonBindable>hybrid</code></td><td>copiile împart intrările și le elimină împreună (<a routerLink="/docs/cache/stores">stocuri</a>)</td></tr>
+        <tr><td><strong>Cache-ul</strong> în modul <code ngNonBindable>redis</code> sau <code ngNonBindable>hybrid</code></td><td>copiile împart intrările și le elimină împreună (<a routerLink="/docs/cache/stores">depozite</a>)</td></tr>
         <tr><td><strong><code ngNonBindable>QD_DEPLOYMENT_ID</code></strong>, distinct pentru fiecare implementare</td><td>implementările care împart un broker sau un Redis nu trebuie să amestece evenimentele sau cheile</td></tr>
     </tbody>
 </table>

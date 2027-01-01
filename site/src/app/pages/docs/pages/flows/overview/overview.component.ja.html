@@ -1,7 +1,7 @@
-<!-- source: dc000ec1077b0ca2 -->
+<!-- source: 495723903b458aba -->
 <h1>フロー</h1>
 <p><strong>フロー</strong>は、一度定義しておけばサーバーが実行してくれる小さな自動化です。<em>これが起きたら、またはこの時刻になったら、状況に応じてこれらを行う</em>、という形で書きます。フローには、開始のきっかけとなる<strong>トリガー</strong>が 1 つと、処理内容を並べた<strong>ステップ</strong>のリストがあります。ステップでは、コマンドの実行、HTTP API の呼び出し、イベントの発行、通知の送信、時間やイベントの待機、人への判断の依頼、条件による分岐ができます。フローが開始されるたびに、サーバーは<strong>実行</strong>を記録します。1 回の実行の状態と、各ステップの履歴です。</p>
-<p>フローは、<strong>Qodalis Console</strong>（管理者が作成し、デプロイは不要）、アプリの隣に置いた <strong>YAML ファイル</strong>、または<strong>コード</strong>（ホストアプリや別のプラグイン）から取り込めます。Flows プラグインはサーバープラグインで、ほかのプラグインと同じくプラグインストアからインストールします。リファレンス実装は Node サーバーで、Python と .NET のサーバーはそれをもとに移植中です。</p>
+<p>フローは、<strong>Qodalis Console</strong>（管理者が作成し、デプロイは不要）、アプリの隣に置いた <strong>YAML ファイル</strong>、または<strong>コード</strong>（ホストアプリや別のプラグイン）から取り込めます。Flows プラグインはサーバープラグインで、ほかのプラグインと同じくプラグインストアからインストールします。リファレンス実装は Node サーバーで、Python と .NET のサーバーにも同じプラグインがあります。</p>
 <h2 id="the-picture">全体像: トリガー、ステップ、実行</h2>
 <p>フローはグラフです。言葉で説明すると次のとおりです。</p>
 <ul>
@@ -9,7 +9,7 @@
     <li>トリガーは最初の<strong>ステップ</strong>につながります。ステップは 1 つのことを行い、<strong>ポート</strong>のどれかで終わります。ほとんどのステップのポートは <code ngNonBindable>out</code> の 1 つです。条件には 2 つ（<code ngNonBindable>true</code> と <code ngNonBindable>false</code>）、スイッチにはケースごとに 1 つあり、どのステップも <code ngNonBindable>error</code> で終わることがあります。</li>
     <li><strong>ワイヤー</strong>（エッジ）は、ポートを次のステップにつなぎます。ワイヤーのないポートに来ると、そこで実行が終わります。</li>
 </ul>
-<p>トリガーが発火すると、サーバーは<strong>実行</strong>を作成します。実行はステップからステップへ進みます。まず<em>queued</em>（待機列）、次に<em>running</em>（実行中）、ときには<em>waiting</em>（遅延、イベント、人を待っている状態）になり、最後に<em>completed</em>（完了）、<em>failed</em>（失敗）、<em>cancelled</em>（取り消し）、<em>timed out</em>（タイムアウト）のいずれかで終わります。実行はトリガーのデータ、変数、各ステップの出力を保持するので、後のステップは <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> テンプレートでそれらを使えます（<a routerLink="/docs/flows/expressions">式</a>を参照）。実行は永続的です。リトライ、待機、履歴は、サーバーを再起動しても残ります（フローをデータベースに保存している場合。<a routerLink="/docs/flows/quick-start">クイックスタート</a>を参照）。</p>
+<p>トリガーが発火すると、サーバーは<strong>実行</strong>を作成します。実行はステップからステップへ進みます。まず<em>queued</em>（待機列）、次に<em>running</em>（実行中）、ときには<em>waiting</em>（遅延、イベント、人を待っている状態）になり、最後に<em>completed</em>（完了）、<em>failed</em>（失敗）、<em>cancelled</em>（取り消し）、<em>timed out</em>（タイムアウト）のいずれかで終わります。実行はトリガーのデータ、変数、各ステップの出力を保持するので、後のステップは <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> テンプレートでそれらを使えます（<a routerLink="/docs/flows/expressions">式</a>を参照）。実行は永続的です。再試行、待機、履歴は、サーバーを再起動しても残ります（フローをデータベースに保存している場合。<a routerLink="/docs/flows/quick-start">クイックスタート</a>を参照）。</p>
 <p>フローには、編集する<strong>下書き</strong>と、実行される<strong>公開済みバージョン</strong>があります。公開すると、下書きが番号付きのバージョンとして固定されます。実行中のものは、開始時のバージョンのまま動き続けます。<a routerLink="/docs/flows/definitions">フローの定義</a>を参照してください。</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
 <p>これでフローが 1 つ完成です。手動トリガーと 3 つのステップ（<code ngNonBindable>set</code>、<code ngNonBindable>notify</code>、<code ngNonBindable>end</code>）だけで、配線はありません。各ステップはリストの次のステップへ進むからです。</p>
@@ -36,7 +36,7 @@
         <tr><th>場所</th><th>内容</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Flows ページ（グループ <em>Operations</em>）。フローの状況の概要、検索と提供元バッジのある一覧、ビジュアルビルダー、コードビュー、バージョン、各実行がたどった経路を示す実行履歴、人向けのタスク、インポートとエクスポート、定義の提供元を備えています。<a routerLink="/docs/flows/console">Console のフロー</a>を参照してください。</td></tr>
+        <tr><td>Console</td><td>フローのページ（メニューの<em>アクティビティ</em>セクション）。フローの状況の概要、検索と提供元バッジのある一覧、ビジュアルビルダー、コードビュー、バージョン、各実行がたどった経路を示す実行履歴、人向けのタスク、インポートとエクスポート、定義の提供元を備えています。<a routerLink="/docs/flows/console">Console のフロー</a>を参照してください。</td></tr>
         <tr><td>ターミナル</td><td><code ngNonBindable>flows</code> コマンド: list、show、check、import、export、publish、run、runs、tasks。<a routerLink="/docs/flows/terminal-and-mcp">ターミナルとMCP</a>を参照してください。</td></tr>
         <tr><td>MCP</td><td>AI クライアントがフローの読み取り、検証、インポート、実行、修正に使うツール（<code ngNonBindable>flows_list</code>、<code ngNonBindable>flows_check_yaml</code>、<code ngNonBindable>flows_run</code> など）。</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>。<a routerLink="/docs/flows/api">APIリファレンス</a>を参照してください。</td></tr>
@@ -46,7 +46,7 @@
     </tbody>
 </table>
 <h2 id="install">インストール</h2>
-<p>Flows はサーバープラグインです。入れていないサーバーには、Flows ページも <code ngNonBindable>flows</code> コマンドも <code ngNonBindable>/flows</code> ルートもありません。プラグインストア（Console の Plugins ページの <em>Store</em> タブ）から、またはコードでインストールします。Node、Python、.NET の手順は<a routerLink="/docs/flows/quick-start">クイックスタート</a>にあります。</p>
+<p>フローはサーバープラグインです。入れていないサーバーには、フローのページも <code ngNonBindable>flows</code> コマンドも <code ngNonBindable>/flows</code> ルートもありません。プラグインストア（Console の<em>プラグイン</em>ページの<em>ストア</em>タブ）から、またはコードでインストールします。Node、Python、.NET の手順は<a routerLink="/docs/flows/quick-start">クイックスタート</a>にあります。</p>
 <h2 id="where-to-go-next">次に読むページ</h2>
 <ul>
     <li><a routerLink="/docs/flows/quick-start">クイックスタート</a>: インストールし、最初のフローを作って実行します。</li>

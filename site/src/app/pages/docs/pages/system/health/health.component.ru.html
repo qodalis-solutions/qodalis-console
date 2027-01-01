@@ -29,21 +29,21 @@
         <tr><td><code ngNonBindable>copies:&lt;key&gt;</code></td><td></td><td></td><td></td><td>выполняется одна из <a routerLink="/docs/events/copies" fragment="problems">проблем нескольких копий</a>; перечисляется, только тогда</td></tr>
     </tbody>
 </table>
-<p>Плагин admin перечисляет места, где он проверяет обновления: <code ngNonBindable>plugin-store</code> (Plugin store) и реестр пакета самого сервера: <code ngNonBindable>npm-registry</code> на сервере Node.js, <code ngNonBindable>pypi-registry</code> на сервере Python, <code ngNonBindable>nuget-registry</code> на сервере .NET. Они <code ngNonBindable>ok</code> после того, как проверка обновлений их прочитала, и <code ngNonBindable>failing</code>, если не смогла.</p>
+<p>Плагин admin перечисляет места, где он проверяет обновления: <code ngNonBindable>plugin-store</code> (магазин плагинов) и реестр пакета самого сервера: <code ngNonBindable>npm-registry</code> на сервере Node.js, <code ngNonBindable>pypi-registry</code> на сервере Python, <code ngNonBindable>nuget-registry</code> на сервере .NET. Они <code ngNonBindable>ok</code> после того, как проверка обновлений их прочитала, и <code ngNonBindable>failing</code>, если не смогла.</p>
 <h3 id="plugins">Плагины, которые от чего-то зависят снаружи</h3>
 <table>
     <thead>
         <tr><th>Плагин</th><th>Id</th><th>Имя</th><th><code ngNonBindable>ok</code> после</th><th><code ngNonBindable>failing</code> после</th></tr>
     </thead>
     <tbody>
-        <tr><td>databases</td><td><code ngNonBindable>databases:&lt;name&gt;</code></td><td>База данных: &lt;name&gt;</td><td>на ней открыли сессию (кто угодно: хранилища джобов, flow, отчётов, контента, сообщений и пользователей, транспорт событий)</td><td>открыть сессию не удалось (подключение; запрос, который не удался внутри сессии, не считается)</td></tr>
+        <tr><td>databases</td><td><code ngNonBindable>databases:&lt;name&gt;</code></td><td>База данных: &lt;name&gt;</td><td>на ней открыли сеанс (кто угодно: хранилища заданий, потоков, отчётов, контента, сообщений и пользователей, транспорт событий)</td><td>открыть сеанс не удалось (подключение; запрос, который не удался внутри сеанса, не считается)</td></tr>
         <tr><td>messaging</td><td><code ngNonBindable>messaging:&lt;provider id&gt;</code></td><td>Сообщения: &lt;provider id&gt;</td><td>поставщик принял отправку</td><td>отправка не удалась из-за временной ошибки (постоянная — про само сообщение, а не про поставщика). Для поставщиков <code ngNonBindable>console</code> и <code ngNonBindable>capture</code> не перечисляется</td></tr>
         <tr><td>docker</td><td><code ngNonBindable>docker:&lt;host&gt;</code></td><td>Docker: &lt;host&gt;</td><td>движок ответил (с любым статусом)</td><td>до движка не удалось достучаться: подключение не удалось. Тайм-аут или обрыв на подключении, которое работало, не считается. Хост, удалённый из настроек, исчезает из списка</td></tr>
         <tr><td>weather</td><td><code ngNonBindable>weather</code></td><td>Погода</td><td>на запрос к Open-Meteo пришёл ответ</td><td>запрос не удался или ответ был 5xx</td></tr>
         <tr><td>identity</td><td><code ngNonBindable>identity:&lt;provider id&gt;</code></td><td>Вход: &lt;title&gt;</td><td>профиль прочитан</td><td>поставщик дал сбой (не отказ человека)</td></tr>
     </tbody>
 </table>
-<p>Хранилища джобов, flow, отчётов, контента и пользователей и транспорт событий на базе данных обращаются к своей базе через запись <code ngNonBindable>databases:&lt;name&gt;</code>; хранилища кэша и настроек на Redis и транспорт RabbitMQ — это <code ngNonBindable>cache</code>, <code ngNonBindable>config</code> и <code ngNonBindable>events</code>. Поэтому сервер с демо-базой SQLite и транспортом memory перечисляет «База данных: demo», «Кэш», «События», «Хранилище настроек», «Plugin store», реестр и, после использования, «Погода».</p>
+<p>Хранилища заданий, потоков, отчётов, контента и пользователей и транспорт событий на базе данных обращаются к своей базе через запись <code ngNonBindable>databases:&lt;name&gt;</code>; хранилища кэша и настроек на Redis и транспорт RabbitMQ — это <code ngNonBindable>cache</code>, <code ngNonBindable>config</code> и <code ngNonBindable>events</code>. Поэтому сервер с демо-базой SQLite и транспортом memory перечисляет «База данных: demo», «Кэш», «События», «Хранилище настроек», «Plugin store», реестр и, после использования, «Погода».</p>
 <h3 id="not-listed">Что не перечисляется</h3>
 <p>Не перечисляется то, у чего нет недорогого места, где можно увидеть первое использование и что используется при каждом запросе с учётными данными самого вызывающего: браузер генератора PDF, файловая система S3, команды AWS, источники обозревателя данных, публичный API и загрузка по URL. Если они дают сбой, об этом сообщит запрос, который их использовал.</p>
 <h2 id="register">Как плагин регистрирует свою зависимость</h2>

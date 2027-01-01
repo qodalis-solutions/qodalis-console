@@ -20,10 +20,10 @@
     <figcaption>Le catalogue : les types, l’audience en toutes lettres et les badges</figcaption>
 </figure>
 <h2 id="delivery">Files</h2>
-<p>Le transport (son nom, s’il est durable, l’id de cette copie et le nombre de copies quand il est connu) et le tableau des groupes : groupe, motif, plugin, en attente, en cours, dead letters et dernière livraison. Un groupe qui a des dead letters les ouvre (<code ngNonBindable>events:admin</code>) : paginées, avec type, heure, tentatives, erreur et données, et, pour une personne qui a <code ngNonBindable>events:operate</code>, <strong>Rejouer</strong> et <strong>Écarter</strong> pour la sélection ou pour tout le groupe, chacun derrière une confirmation (un groupe système demande de saisir son nom). Sur un transport non durable, une note indique que les groupes et les dead letters sont perdus au redémarrage.</p>
+<p>Le transport (son nom, s’il est durable, l’id de cette copie et le nombre de copies quand il est connu) et le tableau des groupes : groupe, motif, plugin, en attente, en cours, messages morts et dernière livraison. Un groupe qui a des messages morts les ouvre (<code ngNonBindable>events:admin</code>) : paginées, avec type, heure, tentatives, erreur et données, et, pour une personne qui a <code ngNonBindable>events:operate</code>, <strong>Rejouer</strong> et <strong>Écarter</strong> pour la sélection ou pour tout le groupe, chacun derrière une confirmation (un groupe système demande de saisir son nom). Sur un transport non durable, une note indique que les groupes et les messages morts sont perdus au redémarrage.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-dead-letters.webp" alt="Les dead letters d’un groupe" loading="lazy" />
-    <figcaption>Les dead letters d’un groupe, avec Rejouer et Écarter</figcaption>
+    <figcaption>Les messages morts d’un groupe, avec Rejouer et Écarter</figcaption>
 </figure>
 <h2 id="connections">Connexions</h2>
 <p>Qui est connecté (<code ngNonBindable>events:admin</code>) : utilisateur, depuis quand, adresse, protocole, abonnements, envoyés et abandonnés, paginé.</p>

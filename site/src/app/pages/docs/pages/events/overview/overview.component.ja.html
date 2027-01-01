@@ -1,4 +1,4 @@
-<!-- source: 936346286ee0e84c -->
+<!-- source: b1d9c85d2de66031 -->
 <h1>イベントの概要</h1>
 <p>サーバーには <strong>イベントバス</strong> がひとつあります。何かが変わると、そのたびにバスへ知らせが届きます。ジョブが実行された、ユーザーが作成された、フローの実行が失敗した、プラグインが設定を変えた、といった具合です。ほかの部分はその知らせを聞いています。<strong>イベントソケット</strong> は Console やあなたのページへイベントを送り、<strong>フロー</strong> や <strong>ジョブ</strong> はイベントをきっかけに開始でき、あなたのコードも数行でイベントに反応できます。このセクションでは、イベントのしくみ、誰がどのイベントを受け取るか、コードでの購読と発行の方法、その下で動くもの（トランスポート）、そして Console での確認方法を説明します。</p>
 <h2 id="pieces">構成要素</h2>
@@ -7,13 +7,13 @@
         <tr><th>要素</th><th>内容</th></tr>
     </thead>
     <tbody>
-        <tr><td>イベント</td><td>型（<code ngNonBindable>job:failed</code>）、データ、そしてエンベロープ: <code ngNonBindable>id</code>、<code ngNonBindable>time</code>、<code ngNonBindable>source</code>、下で説明するチェーンのフィールド</td></tr>
-        <tr><td>宣言</td><td>プラグインが示す内容: この型が存在すること、誰が見られるか、どのフィールドがサーバーの外へ出るか</td></tr>
+        <tr><td>イベント</td><td>種類（<code ngNonBindable>job:failed</code>）、データ、そしてエンベロープ: <code ngNonBindable>id</code>、<code ngNonBindable>time</code>、<code ngNonBindable>source</code>、下で説明するチェーンのフィールド</td></tr>
+        <tr><td>宣言</td><td>プラグインが示す内容: この種類が存在すること、誰が見られるか、どのフィールドがサーバーの外へ出るか</td></tr>
         <tr><td>バス</td><td>すべてのイベントを受け取って検査し、購読者とトランスポートへ渡す</td></tr>
         <tr><td>購読者</td><td>イベントを聞くコード。<strong>ブロードキャスト</strong>購読者はこのコピーのすべてのイベントを受け取り、<strong>グループ</strong>購読者は全コピーを通して各イベントを 1 回だけ受け取る</td></tr>
         <tr><td>トランスポート</td><td>サーバーのコピー間でイベントを運ぶもの: メモリ、データベース、RabbitMQ</td></tr>
         <tr><td>ソケット</td><td>人が見てよいイベントを送る WebSocket 接続</td></tr>
-        <tr><td>カタログ</td><td>宣言されたすべての型の一覧。対象者とフィールドつき</td></tr>
+        <tr><td>カタログ</td><td>宣言されたすべての種類の一覧。対象者とフィールドつき</td></tr>
     </tbody>
 </table>
 <h2 id="envelope">エンベロープ</h2>
@@ -27,9 +27,9 @@
     <li><code ngNonBindable>correlationId</code>、<code ngNonBindable>causationId</code>、<code ngNonBindable>hops</code>: チェーン（下記）</li>
 </ul>
 <h2 id="chains">チェーンとホップ数の上限</h2>
-<p>あるハンドラーが別のイベントを処理しているあいだにイベントを発行すると、新しいイベントは最初のイベントを原因として引き継ぎます。<code ngNonBindable>correlationId</code> は同じまま、<code ngNonBindable>causationId</code> は最初のイベントの id になり、<code ngNonBindable>hops</code> は 1 つ増えます。Console はこれを使って、何が何につながったかを描きます。<strong>16 イベント</strong>を超えるチェーンは破棄され、型ごとに 1 分に 1 回だけログに記録されます。これは、互いを開始し合う 2 つのフローや 2 つのジョブが永久に動き続けるのを防ぐための仕組みです。あるジョブが別のジョブの <code ngNonBindable>job:completed</code> で開始し、そのジョブがまたこのジョブの完了で開始する場合も、16 回で止まります。</p>
+<p>あるハンドラーが別のイベントを処理しているあいだにイベントを発行すると、新しいイベントは最初のイベントを原因として引き継ぎます。<code ngNonBindable>correlationId</code> は同じまま、<code ngNonBindable>causationId</code> は最初のイベントの id になり、<code ngNonBindable>hops</code> は 1 つ増えます。Console はこれを使って、何が何につながったかを描きます。<strong>16 イベント</strong>を超えるチェーンは破棄され、種類ごとに 1 分に 1 回だけログに記録されます。これは、互いを開始し合う 2 つのフローや 2 つのジョブが永久に動き続けるのを防ぐための仕組みです。あるジョブが別のジョブの <code ngNonBindable>job:completed</code> で開始し、そのジョブがまたこのジョブの完了で開始する場合も、16 回で止まります。</p>
 <h2 id="quick">最初のイベント</h2>
-<p>Node サーバーでの数行の例です。まず型を宣言し、次に反応し、最後に発行します。</p>
+<p>Node サーバーでの数行の例です。まず種類を宣言し、次に反応し、最後に発行します。</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>import &#123; createQdServer, eventFields &#125; from '@qodalis/server-node';
@@ -80,13 +80,13 @@ result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.dat
 # 3. Publish
 await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
 </div>
-<p class="note">.NET のサンプルは、そのポートが完成した時点で追加します。Python と Node のサーバーは同じイベントを発行・宣言し、API も同じです。違うのは、バスに対して書くコードだけです。</p>
+<p class="note">3 つのサーバーすべてが同じイベントを発行・宣言し、API も同じです。違うのは、バスに対して書くコードだけです。</p>
 <h2 id="next">次に読むページ</h2>
 <ul>
     <li><a routerLink="/docs/events/how-it-works">イベントのしくみ（図解）</a>: イベントの経路、グループ、システム購読者</li>
-    <li><a routerLink="/docs/events/declaring">イベントの宣言</a>: 対象者、フィールド、所有者、カスタム型</li>
+    <li><a routerLink="/docs/events/declaring">イベントの宣言</a>: 対象者、フィールド、所有者、カスタムの種類</li>
     <li><a routerLink="/docs/events/sockets">ソケット</a>: プロトコル v2 をフレームごとに、v1、チケット、オリジン、上限</li>
-    <li><a routerLink="/docs/events/subscribing">コードでの購読</a>: ブロードキャスト、グループ、バッチグループ、リトライ、デッドレター</li>
+    <li><a routerLink="/docs/events/subscribing">コードでの購読</a>: ブロードキャスト、グループ、バッチグループ、再試行、デッドレター</li>
     <li><a routerLink="/docs/events/transports">トランスポート</a>: メモリ、データベース、RabbitMQ と、それぞれが保証すること</li>
     <li><a routerLink="/docs/events/subscribers">誰が何を購読するか</a>、<a routerLink="/docs/events/monitoring">何が起きているかを見る</a>、<a routerLink="/docs/events/queues">グループがキュー</a>、<a routerLink="/docs/events/copies">複数のコピーで動かす</a></li>
     <li><a routerLink="/docs/events/outbox">アウトボックス</a>: 変更と同じトランザクションでイベントを書き込む</li>

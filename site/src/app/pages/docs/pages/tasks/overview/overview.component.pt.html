@@ -1,4 +1,4 @@
-<!-- source: 9778e46becc3f2ad -->
+<!-- source: d52131a23fcdf03a -->
 <h1>Tarefas</h1>
 <p>O plugin <strong>Tarefas</strong> é o gerenciamento de tarefas de uma equipe no seu servidor: <strong>projetos</strong> com um quadro e uma lista, <strong>tarefas</strong> com status, pessoas, etiquetas, prazo, comentários e histórico, e um lugar por pessoa, <strong>Meu trabalho</strong>, que mostra tudo o que está esperando por ela. É um plugin de servidor criado uma só vez para os servidores Node, .NET e Python, com a mesma API, as mesmas regras e a mesma página da Console nos três.</p>
 <p>Uma tarefa tem uma referência legível, <code ngNonBindable>RB-42</code> (a chave do projeto e um número), que funciona em toda rota, comando e ferramenta. Cada projeto tem o seu próprio <strong>fluxo de trabalho</strong>: uma lista ordenada de status, cada um em uma categoria (<code ngNonBindable>todo</code>, <code ngNonBindable>active</code> ou <code ngNonBindable>done</code>).</p>
@@ -8,12 +8,12 @@
         <tr><th>Onde</th><th>O quê</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Uma página Tarefas (grupo <em>Operações</em>): Meu trabalho, um quadro com arrastar e soltar, uma lista com filtros e alterações em lote, um painel da tarefa e as configurações do projeto. Veja <a routerLink="/docs/tasks/console">a Console</a>.</td></tr>
+        <tr><td>Console</td><td>Uma página Tarefas (seção <em>Atividade</em> do menu): Meu trabalho, um quadro com arrastar e soltar, uma lista com filtros e alterações em lote, um painel da tarefa e as configurações do projeto. Veja <a routerLink="/docs/tasks/console">a Console</a>.</td></tr>
         <tr><td>Terminal</td><td>O comando de servidor <code ngNonBindable>todo</code> (<code ngNonBindable>todo ls</code>, <code ngNonBindable>add</code>, <code ngNonBindable>move</code>, <code ngNonBindable>board</code> e outros) e o plugin web <code ngNonBindable>todo</code> no modo servidor. Veja <a routerLink="/docs/tasks/terminal-and-mcp">terminal e MCP</a>.</td></tr>
         <tr><td>MCP</td><td>Oito ferramentas, <code ngNonBindable>tasks_my_work</code>, <code ngNonBindable>tasks_list</code>, <code ngNonBindable>tasks_get</code>, <code ngNonBindable>tasks_create</code>, <code ngNonBindable>tasks_update</code>, <code ngNonBindable>tasks_move</code>, <code ngNonBindable>tasks_comment</code> e <code ngNonBindable>tasks_projects</code>.</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/tasks</code>. Veja <a routerLink="/docs/tasks/api">a referência da API</a>.</td></tr>
         <tr><td>Notificações</td><td>O sino da Console e os canais de mensagens da pessoa são avisados quando uma tarefa é atribuída, quando alguém é mencionado e assim por diante, além de um resumo diário do que vence e do que está atrasado. Veja <a routerLink="/docs/tasks/my-work-and-notifications">Meu trabalho e notificações</a>.</td></tr>
-        <tr><td>Flows</td><td>Cinco etapas e um gatilho para flows (<code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> e outros), e as etapas em espera do plugin Flows como <em>Aprovações</em> em Meu trabalho. Veja <a routerLink="/docs/tasks/flows-and-tasks">Flows e tarefas</a>.</td></tr>
+        <tr><td>Fluxos</td><td>Cinco etapas e um gatilho para fluxos (<code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.wait</code>, <code ngNonBindable>trigger.task</code> e outros), e as etapas em espera do plugin Flows como <em>Aprovações</em> em Meu trabalho. Veja <a routerLink="/docs/tasks/flows-and-tasks">Fluxos e tarefas</a>.</td></tr>
         <tr><td>Eventos</td><td><code ngNonBindable>task:created</code>, <code ngNonBindable>task:updated</code>, <code ngNonBindable>task:moved</code>, <code ngNonBindable>task:deleted</code>, <code ngNonBindable>task:commented</code> e outros no barramento de eventos do servidor, exibidos só para quem pode ver o projeto. Veja os <a routerLink="/docs/tasks/api" fragment="events">eventos</a>.</td></tr>
     </tbody>
 </table>
@@ -108,24 +108,24 @@ result.mount_plugin(
         <tr><td><code ngNonBindable>allowProjectCreation</code></td><td><code ngNonBindable>everyone</code></td><td><code ngNonBindable>everyone</code> (todos que têm <code ngNonBindable>tasks:use</code>) ou <code ngNonBindable>admins</code> (só <code ngNonBindable>tasks:admin</code>)</td></tr>
         <tr><td><code ngNonBindable>deletedTaskDays</code></td><td>30</td><td>Dias em que uma tarefa excluída é mantida antes de a limpeza removê-la em definitivo</td></tr>
         <tr><td><code ngNonBindable>defaultStatuses</code></td><td>Backlog, To do, In progress, Review, Done, Cancelled</td><td>O fluxo de trabalho de um novo projeto: uma lista JSON de <code ngNonBindable>&#123; name, category, color? &#125;</code></td></tr>
-        <tr><td><code ngNonBindable>flowTasksPerRun</code>, <code ngNonBindable>flowTasksPerHour</code></td><td>100, 1.000</td><td>Quantas tarefas um flow pode criar em uma execução e em uma hora (<code ngNonBindable>0</code>: sem limite). Veja os <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">limites</a></td></tr>
+        <tr><td><code ngNonBindable>flowTasksPerRun</code>, <code ngNonBindable>flowTasksPerHour</code></td><td>100, 1.000</td><td>Quantas tarefas um fluxo pode criar em uma execução e em uma hora (<code ngNonBindable>0</code>: sem limite). Veja os <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">limites</a></td></tr>
         <tr><td><code ngNonBindable>notifyAssigned</code>, <code ngNonBindable>notifyMentioned</code>, <code ngNonBindable>notifyComments</code>, <code ngNonBindable>notifyStatus</code>, <code ngNonBindable>notifyDue</code>, <code ngNonBindable>notifyOverdue</code></td><td>todas ativadas</td><td>Se cada tipo de notificação é enviado, para todos. Veja as <a routerLink="/docs/tasks/my-work-and-notifications" fragment="notifications">notificações</a></td></tr>
     </tbody>
 </table>
 <h2 id="the-console-page">A página da Console</h2>
-<p>O pacote traz a página da Console e a registra (módulo <code ngNonBindable>tasks</code>, grupo <em>Operações</em>, permissão <code ngNonBindable>tasks:use</code>); o servidor a serve em <code ngNonBindable>/qd/modules/tasks</code>. Cada servidor pode deixar a página de fora ou apontar para outra build: <code ngNonBindable>setConsoleDir(false)</code> ou <code ngNonBindable>setConsoleDir(dir)</code> no Node, <code ngNonBindable>set_console_dir(False)</code> ou <code ngNonBindable>set_console_dir(dir)</code> no Python, <code ngNonBindable>t.SetConsolePage(false)</code> ou <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> no .NET.</p>
+<p>O pacote traz a página da Console e a registra (módulo <code ngNonBindable>tasks</code>, grupo <code ngNonBindable>operations</code>, que a Console mostra na seção <em>Atividade</em>, permissão <code ngNonBindable>tasks:use</code>); o servidor a serve em <code ngNonBindable>/qd/modules/tasks</code>. Cada servidor pode deixar a página de fora ou apontar para outra build: <code ngNonBindable>setConsoleDir(false)</code> ou <code ngNonBindable>setConsoleDir(dir)</code> no Node, <code ngNonBindable>set_console_dir(False)</code> ou <code ngNonBindable>set_console_dir(dir)</code> no Python, <code ngNonBindable>t.SetConsolePage(false)</code> ou <code ngNonBindable>cli.ConfigureConsoleModule("tasks", files)</code> no .NET.</p>
 <h2 id="limits">O que não está incluído</h2>
 <p>Esta versão não tem sprints e burndown, controle de tempo, tarefas recorrentes, modelos, listas de verificação, anexos, vínculos entre tarefas (bloqueia e se relaciona com), raias, limites de WIP, visões de calendário ou de linha do tempo, visões salvas, relatórios, importação e exportação, vínculos com o GitHub, e-mail para tarefa nem roteiro público. Anexos, controle de tempo, sprints e campos personalizados não estão planejados. Também ainda não estão incluídos:</p>
 <ul>
     <li><strong>interruptores de notificação por pessoa</strong> e textos de notificação nos 11 idiomas da Console: os textos estão em inglês, e cada tipo fica ativado ou desativado para todos;</li>
     <li>um armazenamento compartilhado para as notificações: elas são guardadas por cópia do servidor.</li>
 </ul>
-<p><strong>Flows não depende de Tarefas e Tarefas não depende de Flows.</strong> Cada um encontra o outro quando o servidor inicia e não faz nada na ausência dele; veja <a routerLink="/docs/tasks/flows-and-tasks">Flows e tarefas</a>.</p>
+<p><strong>Fluxos não depende de Tarefas e Tarefas não depende de Fluxos.</strong> Cada um encontra o outro quando o servidor inicia e não faz nada na ausência dele; veja <a routerLink="/docs/tasks/flows-and-tasks">Fluxos e tarefas</a>.</p>
 <h2 id="where-to-go-next">Para onde ir em seguida</h2>
 <ul>
     <li><a routerLink="/docs/tasks/permissions">Permissões</a>: quem vê o quê, funções de projeto, projetos privados.</li>
     <li><a routerLink="/docs/tasks/projects-and-tasks">Projetos e tarefas</a>: o modelo, os prazos e o fuso horário, os nomes de status.</li>
     <li><a routerLink="/docs/tasks/my-work-and-notifications">Meu trabalho e notificações</a>: a caixa de entrada, as notificações e o resumo diário.</li>
-    <li><a routerLink="/docs/tasks/flows-and-tasks">Flows e tarefas</a>: as etapas e o gatilho, um flow como membro do projeto, limites, aprovações.</li>
+    <li><a routerLink="/docs/tasks/flows-and-tasks">Fluxos e tarefas</a>: as etapas e o gatilho, um fluxo como membro do projeto, limites, aprovações.</li>
     <li><a routerLink="/docs/tasks/api">Referência da API</a>, <a routerLink="/docs/tasks/terminal-and-mcp">terminal e MCP</a> e <a routerLink="/docs/tasks/console">a Console</a>.</li>
 </ul>

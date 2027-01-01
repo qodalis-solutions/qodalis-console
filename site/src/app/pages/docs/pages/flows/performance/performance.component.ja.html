@@ -1,6 +1,6 @@
 <!-- source: 635bfd2c2e23000d -->
 <h1>性能と制限</h1>
-<p>Flows はサーバーのイベントバスの上で動くため、何も一致しないときのコストはほぼゼロです。また、忙しいフローがイベントの発行側、データベース、Console を遅くしてはいけません。このページでは、そのためにプラグインが何をしているか、<strong>実測した</strong>数値、変更できる設定、ハードリミットを説明します。</p>
+<p>フローはサーバーのイベントバスの上で動くため、何も一致しないときのコストはほぼゼロです。また、忙しいフローがイベントの発行側、データベース、Console を遅くしてはいけません。このページでは、そのためにプラグインが何をしているか、<strong>実測した</strong>数値、変更できる設定、ハードリミットを説明します。</p>
 <h2 id="measured">実測したこと</h2>
 <p>これまでに実測した数値はここにあるものだけです。プラグインの変更履歴とテストに基づき、Node サーバーと SQLite のファイルストアで測っています（PostgreSQL 17 では正しさだけを確認し、速度は測っていません）。</p>
 <table>
@@ -8,7 +8,7 @@
         <tr><th>項目</th><th>結果</th></tr>
     </thead>
     <tbody>
-        <tr><td>バックログがあるとき、1 つのサーバーインスタンスが SQLite 上で完了できる実行数</td><td>毎秒約 <strong>1,000 件</strong>。以前は、バッチが満杯でもワーカーがすぐに次を取りに行かず、10 件ごとにポーリングを待っていたため、毎秒 50 件が上限でした</td></tr>
+        <tr><td>バックログがあるとき、1 つのサーバーコピーが SQLite 上で完了できる実行数</td><td>毎秒約 <strong>1,000 件</strong>。以前は、バッチが満杯でもワーカーがすぐに次を取りに行かず、10 件ごとにポーリングを待っていたため、毎秒 50 件が上限でした</td></tr>
         <tr><td><strong>副作用のない 50 ステップ</strong>の実行で発行される SQL 文の数</td><td><strong>16</strong>。ステップの行とトリガーバッチの実行を複数行の文でまとめて書き込むようにする前は 67 でした</td></tr>
         <tr><td>副作用のない 50 ステップ（set、if、switch、end、fail）の実行のトランザクション数</td><td><strong>3</strong>: 実行の開始、その取得、最後のチェックポイント 1 回。50 ステップそのものには往復が発生せず、その行は 1 回の挿入で書き込まれます</td></tr>
         <tr><td>副作用のある 10 ステップの実行のトランザクション数</td><td>10 から 23: 各ステップの前にチェックポイントが 1 回、完了時に 1 回（最後の 2 つは終了時の処理に統合されます）</td></tr>
@@ -17,12 +17,12 @@
 <p>文の数は、ストアが受け取るものを数えるテスト（<code ngNonBindable>flows-performance.test.ts</code>、<code ngNonBindable>flows-store.test.ts</code>、<code ngNonBindable>flows-engine.test.ts</code>、<code ngNonBindable>flows-triggers.test.ts</code>）で保証しています。時間は測らないので、マシンによって変わりません。プラグインのリポジトリには計測用のスクリプト <code ngNonBindable>npm run smoke:flows</code> もあります（1 つのイベントタイプで 200 のフローを有効にして 2,000 件のイベントを発行し、そのあと 50 のインラインステップを持つ 1 つのフローを 500 回実行します）。すべての実行が完了するまでの時間、毎秒の実行数、実行あたりの文の数、最大の開始キュー、メモリを出力します。ご自身のハードウェアで実行してください。毎秒あたりのイベント数はここでは公開していません。プラグインの変更履歴にもドキュメントにも記録がないためです。</p>
 <h2 id="how">負荷を抑えるしくみ</h2>
 <ul>
-    <li><strong>イベントはデータベースを呼びません。</strong>有効なイベントトリガーは、インデックス（イベントタイプからトリガーへ、名前空間 <code ngNonBindable>ns:*</code> からトリガーへ。各フィルターは 1 回だけ解析）としてメモリに保持されます。どのフローにも一致しないイベントのコストは、辞書の検索 2 回です。インデックスはローカルで変更があると即座に作り直され、変更スタンプとの照合が 15 秒ごとに行われるので、イベントがプロセスをまたがなくても、別のインスタンスの発行が反映されます。</li>
+    <li><strong>イベントはデータベースを呼びません。</strong>有効なイベントトリガーは、インデックス（イベントタイプからトリガーへ、名前空間 <code ngNonBindable>ns:*</code> からトリガーへ。各フィルターは 1 回だけ解析）としてメモリに保持されます。どのフローにも一致しないイベントのコストは、辞書の検索 2 回です。インデックスはローカルで変更があると即座に作り直され、変更スタンプとの照合が 15 秒ごとに行われるので、イベントがプロセスをまたがなくても、別のコピーの発行が反映されます。</li>
     <li><strong>発行側が待たされることはありません。</strong>一致したイベントは、保留する開始が最大 10,000 件のメモリ内キューに入り、バックグラウンドの書き込み処理が最大 100 件ずつのバッチで実行を挿入します。キューが満杯のときは、その開始を捨てて数えます。</li>
     <li><strong>捨てた開始は、1 件ずつログに出さず、数だけ数えます。</strong>開始が捨てられるのは、キューが満杯のとき、フローですでに <code ngNonBindable>maxQueued</code> 件の実行が待っているとき、<code ngNonBindable>overlap: skip</code> のときです。Console の「要確認」には 1 つの項目としてまとめて表示されます（「big-orders が直近 1 時間に 1,240 件の開始を捨てました」）。</li>
     <li><strong>副作用のないステップはメモリ内で実行されます。</strong><code ngNonBindable>set</code>、<code ngNonBindable>if</code>、<code ngNonBindable>switch</code>、<code ngNonBindable>end</code>、<code ngNonBindable>fail</code>、<code ngNonBindable>log</code>、<code ngNonBindable>check</code>、<code ngNonBindable>loop</code>（および <code ngNonBindable>inline</code> を宣言したプラグインのステップ）は、その行を次のチェックポイントとまとめて書き込みます。クラッシュのあとに再実行しても問題ありません。</li>
     <li><strong>待機にはコストがかかりません。</strong>待機中の実行、タスク、イベント待ちは、期限の時刻を持つ 1 行であり、スレッドもタイマーも <code ngNonBindable>maxParallelRuns</code> の枠も使いません。イベント待ちは、イベントタイプで引くメモリ内のインデックスを使うので、イベント 1 件のコストは検索 1 回、一致した場合はシグナル 1 回です。</li>
-    <li><strong>ポーリングは軽量です。</strong>インスタンスは <code ngNonBindable>workerIntervalMs</code> ごとに、期限の来たものをインデックス付きのクエリ 1 回で探し、空いている枠の数だけ実行を取得します（1 回につき最大 10 件。直前の取得が満杯だった間は続けてすぐに取得します）。このインスタンスが実行を作成したとき、または間隔内に期限が来る待機に達したときは、ポーリングを待たずにワーカーを直接起こします。</li>
+    <li><strong>ポーリングは軽量です。</strong>コピーは <code ngNonBindable>workerIntervalMs</code> ごとに、期限の来たものをインデックス付きのクエリ 1 回で探し、空いている枠の数だけ実行を取得します（1 回につき最大 10 件。直前の取得が満杯だった間は続けてすぐに取得します）。このコピーが実行を作成したとき、または間隔内に期限が来る待機に達したときは、ポーリングを待たずにワーカーを直接起こします。</li>
     <li><strong>コンパイルは 1 回だけです。</strong>公開済みバージョンは変わらないので、解析したグラフはフローとバージョンごとにキャッシュされます（最近使った 200 件）。</li>
     <li><strong>式の解析も 1 回だけです。</strong>式やテンプレートのテキストを解析した結果はキャッシュされます（最近使った 1,000 件）。</li>
     <li><strong>削除は少しずつ行います。</strong>古い実行は 500 件ずつ削除されるので、削除が長時間ロックを握ることはありません。</li>
@@ -43,8 +43,8 @@
         <tr><td><code ngNonBindable>maxRunDays</code></td><td>30</td><td>1 から 365</td><td>これより古い実行は、待機やタスクを含めて、<code ngNonBindable>timed_out</code> で終了します。これより長いタスクの <code ngNonBindable>due</code>、待機、イベント待ちは、フローの公開時に問題として報告されます</td></tr>
         <tr><td><code ngNonBindable>maxRunSteps</code></td><td>10000</td><td>10 から 100,000</td><td>1 つの実行が入れるステップの数（ループは 1 周ごとに数えます）。超えた実行は <code ngNonBindable>step_limit</code> で失敗します</td></tr>
         <tr><td><code ngNonBindable>runRetentionDays</code></td><td>30</td><td>1 から 3,650</td><td>これより古い完了済みの実行は、1 日 1 回削除されます（ジョブ <code ngNonBindable>flows:prune-runs</code> による。jobs プラグインが必要です。<code ngNonBindable>flows runs prune</code> で手動でも実行できます）</td></tr>
-        <tr><td><code ngNonBindable>workerIntervalMs</code></td><td>2000</td><td>200 から 60,000</td><td>インスタンスが進めるべき実行（タイマーと、ほかのインスタンスが残した実行）を探す間隔。そのインスタンス自身の作業はすぐに起こされます</td></tr>
-        <tr><td><code ngNonBindable>maxParallelRuns</code></td><td>10</td><td>1 から 100</td><td>1 つのサーバーインスタンスが同時に進める実行の数</td></tr>
+        <tr><td><code ngNonBindable>workerIntervalMs</code></td><td>2000</td><td>200 から 60,000</td><td>コピーが進めるべき実行（タイマーと、ほかのコピーが残した実行）を探す間隔。そのコピー自身の作業はすぐに起こされます</td></tr>
+        <tr><td><code ngNonBindable>maxParallelRuns</code></td><td>10</td><td>1 から 100</td><td>1 つのサーバーコピーが同時に進める実行の数</td></tr>
         <tr><td><code ngNonBindable>httpAllowedHosts</code></td><td>空</td><td>最大 100 件</td><td>HTTP ステップが呼び出せるホスト（<code ngNonBindable>*.</code> で始めることもできます）。空の場合は、公開されているすべてのホスト</td></tr>
         <tr><td><code ngNonBindable>definitionFiles</code>, <code ngNonBindable>definitionDirectory</code>, <code ngNonBindable>definitionMode</code></td><td>空、空、<code ngNonBindable>code</code></td><td></td><td><code ngNonBindable>*.flow.yaml</code> ファイルからのフロー。<a routerLink="/docs/flows/files-and-code">ファイルとコードからのフロー</a>をご覧ください</td></tr>
     </tbody>

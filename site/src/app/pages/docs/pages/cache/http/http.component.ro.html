@@ -19,7 +19,7 @@
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>qdSendCached(req, res, &#123; etag: qdEtag(body), cacheControl: QdCacheControl.revalidate &#125;, () =&gt; res.json(data));</code></pre>
 </div>
-<p>Fișierele statice ale Consolei, rutele de schemă pentru flows și jobs și API-ul public de conținut le folosesc. Fișierele din <code ngNonBindable>/qd/admin/assets/</code> (cu nume cu hash) și un modul al Consolei cerut cu hashul său <code ngNonBindable>?v=</code> sunt <code ngNonBindable>immutable</code>; <code ngNonBindable>index.html</code> nu este ținut în cache fără revalidare.</p>
+<p>Fișierele statice ale Consolei, rutele de schemă pentru fluxuri și joburi și API-ul public de conținut le folosesc. Fișierele din <code ngNonBindable>/qd/admin/assets/</code> (cu nume cu hash) și un modul al Consolei cerut cu hashul său <code ngNonBindable>?v=</code> sunt <code ngNonBindable>immutable</code>; <code ngNonBindable>index.html</code> nu este ținut în cache fără revalidare.</p>
 <h2 id="response">Cache-ul de răspunsuri</h2>
 <p><code ngNonBindable>qdResponseCache(&#123; cache, ttl, tags &#125;)</code> stochează răspunsul întreg al unei rute <strong>GET</strong> sau HEAD și îl servește din nou până expiră sau până se șterge o etichetă.</p>
 <div class="code-block">

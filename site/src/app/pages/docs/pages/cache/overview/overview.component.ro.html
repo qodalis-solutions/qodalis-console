@@ -8,7 +8,7 @@
     <li>Fiecare intrare are un timp de viață. Implicit este de 300 de secunde (<code ngNonBindable>QD_CACHE_DEFAULT_TTL</code>).</li>
     <li>O intrare de peste 1 MB nu se stochează (și se numără ca <code ngNonBindable>rejected</code>).</li>
     <li><code ngNonBindable>undefined</code> înseamnă „nu există”. <code ngNonBindable>null</code> este o valoare.</li>
-    <li>Un stoc defect face cache-ul să răspundă „nu există” și raportează serviciul <code ngNonBindable>cache</code> ca defect. Cache-ul nu aruncă niciodată o eroare din cauză că backendul a căzut.</li>
+    <li>Un depozit defect face cache-ul să răspundă „nu există” și raportează serviciul <code ngNonBindable>cache</code> ca defect. Cache-ul nu aruncă niciodată o eroare din cauză că backendul a căzut.</li>
 </ul>
 <div class="code-block">
     <span class="code-label">ts</span>
@@ -18,25 +18,25 @@ const hit = await cache.get&lt;Rates&gt;('rates:EUR');
 const value = await cache.getOrCreate('rates:EUR', () =&gt; fetchRates(), &#123; ttl: 600 &#125;);
 await cache.deleteByTag('rates');</code></pre>
 </div>
-<p>Paginile următoare: <a routerLink="/docs/cache/api">API-ul</a>, <a routerLink="/docs/cache/one-mechanism">un singur mecanism pentru fiecare funcție</a> (regula pentru autorii de pluginuri, ce ajunge la fiecare copie, fila Cache), <a routerLink="/docs/cache/stores">stocurile</a>, <a routerLink="/docs/cache/http">cache-ul HTTP</a>, <a routerLink="/docs/cache/configuration">configurare, API și comenzi</a>.</p>
+<p>Paginile următoare: <a routerLink="/docs/cache/api">API-ul</a>, <a routerLink="/docs/cache/one-mechanism">un singur mecanism pentru fiecare funcție</a> (regula pentru autorii de pluginuri, ce ajunge la fiecare copie, fila Cache), <a routerLink="/docs/cache/stores">depozitele</a>, <a routerLink="/docs/cache/http">cache-ul HTTP</a>, <a routerLink="/docs/cache/configuration">configurare, API și comenzi</a>.</p>
 <h2 id="safe">Ce se poate pune în cache și ce nu</h2>
-<p>Pune în cache ce este la fel pentru oricine are voie să întrebe și ce nu costă mult dacă e greșit câteva secunde: cursuri de schimb, o listă de pluginuri din Magazinul de pluginuri, schema unei surse de date, o pagină publică. <strong>Nu</strong> pune în cache:</p>
+<p>Pune în cache ce este la fel pentru oricine are voie să întrebe și ce nu costă mult dacă e greșit câteva secunde: cursuri de schimb, o listă de pluginuri din magazinul de pluginuri, schema unei surse de date, o pagină publică. <strong>Nu</strong> pune în cache:</p>
 <ul>
-    <li><strong>Cine este cineva.</strong> Nu pune niciodată o sesiune, un token API sau permisiunile unui apelant într-un stoc <strong>partajat</strong> (Redis). Un Redis pe care îl împart mai multe instalări sau în care poate scrie cineva nu trebuie să poată autentifica un apelant. Pluginul users ține acestea în <code ngNonBindable>cache.local</code> (mai jos), în memoria procesului.</li>
+    <li><strong>Cine este cineva.</strong> Nu pune niciodată o sesiune, un token API sau permisiunile unui apelant într-un depozit <strong>partajat</strong> (Redis). Un Redis pe care îl împart mai multe instalări sau în care poate scrie cineva nu trebuie să poată autentifica un apelant. Pluginul users ține acestea în <code ngNonBindable>cache.local</code> (mai jos), în memoria procesului.</li>
     <li><strong>Răspunsurile care depind de cine întreabă</strong>, dacă cheia nu spune cine întreabă. <a routerLink="/docs/cache/http" fragment="response">Cache-ul de răspunsuri</a> refuză o cerere cu <code ngNonBindable>Authorization</code>, <code ngNonBindable>Cookie</code> sau <code ngNonBindable>X-Api-Key</code> ori de la un apelant autentificat.</li>
     <li><strong>Orice nu îți permiți să pierzi printr-o întârziere</strong>: un sold, un stoc de marfă, rezultatul unei plăți.</li>
-    <li><strong>Secretele.</strong> Un stoc partajat înseamnă date stocate în altă parte.</li>
+    <li><strong>Secretele.</strong> Un depozit partajat înseamnă date stocate în altă parte.</li>
 </ul>
 <h2 id="local"><code ngNonBindable>cache.local</code></h2>
-<p><code ngNonBindable>cache.local</code> este un al doilea cache pe care îl are fiecare server. Este <strong>mereu memoria acestui proces</strong>, oricare ar fi stocul montat, cu 5.000 de intrări și 16 MB. Apare în listă ca stocul <code ngNonBindable>local</code> (fila Cache a Consolei îl numește „Local (acest proces)”), iar o intrare privată nu își arată niciodată valoarea. Pune aici ce nu trebuie să vină dintr-un stoc partajat. Pluginul users îl folosește pentru <strong>principal</strong>: cine este o sesiune sau un token și ce are voie să facă, sub <code ngNonBindable>users:principal:&lt;token hash&gt;</code>. Ține ce au primit dintotdeauna handlerele cererilor (utilizatorul cu câmpurile lui publice, permisiunile efective, rândul sesiunii sau al tokenului), niciodată un hash de parolă, un hash de token sau un secret. Setarea <code ngNonBindable>principalCacheSeconds</code> (de la 0 la 60, implicit 10) controlează cât timp. O schimbare care încheie sau modifică accesul (o sesiune închisă sau scoasă, un token șters, un utilizator, un grup, o parolă sau o permisiune schimbate) șterge principalii din cache <strong>imediat, pe copia care a făcut-o</strong>. Pe celelalte copii ajunge prin evenimentele <code ngNonBindable>user:*</code>, <code ngNonBindable>group:*</code>, <code ngNonBindable>session:*</code> și <code ngNonBindable>token:*</code>. Cu mai multe copii și transportul în memorie, o altă copie poate respecta încă o sesiune revocată până la <code ngNonBindable>principalCacheSeconds</code>; folosește un transport prin bază de date sau RabbitMQ ori setează 0. Vezi <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">securitate și instalare</a>.</p>
+<p><code ngNonBindable>cache.local</code> este un al doilea cache pe care îl are fiecare server. Este <strong>mereu memoria acestui proces</strong>, oricare ar fi depozitul montat, cu 5.000 de intrări și 16 MB. Apare în listă ca depozitul <code ngNonBindable>local</code> (fila Cache a Consolei îl numește „Local (acest proces)”), iar o intrare privată nu își arată niciodată valoarea. Pune aici ce nu trebuie să vină dintr-un depozit partajat. Pluginul users îl folosește pentru <strong>principal</strong>: cine este o sesiune sau un token și ce are voie să facă, sub <code ngNonBindable>users:principal:&lt;token hash&gt;</code>. Ține ce au primit dintotdeauna handlerele cererilor (utilizatorul cu câmpurile lui publice, permisiunile efective, rândul sesiunii sau al tokenului), niciodată un hash de parolă, un hash de token sau un secret. Setarea <code ngNonBindable>principalCacheSeconds</code> (de la 0 la 60, implicit 10) controlează cât timp. O schimbare care încheie sau modifică accesul (o sesiune închisă sau scoasă, un token șters, un utilizator, un grup, o parolă sau o permisiune schimbate) șterge principalii din cache <strong>imediat, pe copia care a făcut-o</strong>. Pe celelalte copii ajunge prin evenimentele <code ngNonBindable>user:*</code>, <code ngNonBindable>group:*</code>, <code ngNonBindable>session:*</code> și <code ngNonBindable>token:*</code>. Cu mai multe copii și transportul în memorie, o altă copie poate respecta încă o sesiune revocată până la <code ngNonBindable>principalCacheSeconds</code>; folosește un transport prin bază de date sau RabbitMQ ori setează 0. Vezi <a href="https://cli.qodalis.com/docs/security-and-deployment#copies">securitate și instalare</a>.</p>
 <h2 id="used">Unde îl folosește serverul</h2>
 <ul>
     <li>listele și detaliile <strong>Magazinului de pluginuri</strong> din pluginul de administrare (300 de secunde; <code ngNonBindable>?refresh=1</code> întreabă din nou magazinul, cel mult o dată la 10 secunde pentru fiecare listă sau detaliu)</li>
     <li><strong>schema unei surse de date</strong> (600 de secunde; cheia conține un hash al obiectelor permise și al coloanelor excluse; <code ngNonBindable>?refresh=1</code> cel mult o dată la 10 secunde pe sursă)</li>
     <li>răspunsurile pentru <strong>vreme</strong> (10 minute)</li>
     <li>ultima <strong>verificare de actualizări</strong> a Consolei și a serverului (o copie verifică, celelalte citesc rezultatul) și <code ngNonBindable>GET /flows/stats</code> (10 secunde)</li>
-    <li>rezultatele pașilor de flow care o cer (<a routerLink="/docs/flows/caching">Flow-urile și cache-ul</a>), într-un spațiu de nume privat</li>
-    <li>fișierele statice ale Consolei și rutele de schemă ale flow-urilor și joburilor (cache HTTP), plus API-ul public de conținut (cache de răspunsuri)</li>
+    <li>rezultatele pașilor de flux care o cer (<a routerLink="/docs/flows/caching">Fluxurile și cache-ul</a>), într-un spațiu de nume privat</li>
+    <li>fișierele statice ale Consolei și rutele de schemă ale fluxurilor și joburilor (cache HTTP), plus API-ul public de conținut (cache de răspunsuri)</li>
 </ul>
 
 <h2 id="next">Mai departe</h2>
@@ -51,6 +51,6 @@ await cache.deleteByTag('rates');</code></pre>
     </a>
     <a class="next-step-card" routerLink="/docs/cache/stores">
         <span class="next-step-icon" aria-hidden="true">&#9638;</span>
-        <span class="next-step-title">Stocuri</span>
+        <span class="next-step-title">Depozite</span>
     </a>
 </div>

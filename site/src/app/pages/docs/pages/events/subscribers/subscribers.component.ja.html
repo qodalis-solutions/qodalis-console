@@ -1,15 +1,15 @@
 <!-- source: 19cbd559381128ab -->
 <h1>誰が何を購読するか</h1>
-<p>カタログには、ある型を誰が<em>発行する</em>かが示されます。このページは、その反対側、つまり誰が<em>反応する</em>かの話です。1 回のリクエスト、Console のタブ 1 つ、コマンド 1 つで、サーバー全体の答えが得られます。</p>
+<p>カタログには、ある種類を誰が<em>発行する</em>かが示されます。このページは、その反対側、つまり誰が<em>反応する</em>かの話です。1 回のリクエスト、Console のタブ 1 つ、コマンド 1 つで、サーバー全体の答えが得られます。</p>
 <h2 id="map">全体図</h2>
 <figure class="diagram">
-    <div class="diagram-scroll" tabindex="0" role="group" aria-label="発行元、イベントの型、購読者（画面が狭いと横にスクロールします）">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="発行元、イベントの種類、購読者（画面が狭いと横にスクロールします）">
         <svg viewBox="0 0 780 462" role="img" aria-labelledby="ev-map-t ev-map-d" style="min-width: 640px">
-            <title id="ev-map-t">発行元、イベントの型、購読者</title>
-            <desc id="ev-map-d">4 つの発行元（core、jobs、billing プラグイン、Redis キャッシュプラグイン）が 6 つのイベント型を発行します。購読者が反応します。user:created にはフロー、job:failed にはジョブ、invoice:* にはハンドラー、3 つのシステム購読者、そしてすべてのイベントにイベントソケットです。invoice:refunded は、パターンのハンドラーだけが受け取ります。</desc>
+            <title id="ev-map-t">発行元、イベントの種類、購読者</title>
+            <desc id="ev-map-d">4 つの発行元（core、jobs、billing プラグイン、Redis キャッシュプラグイン）が 6 つのイベントの種類を発行します。購読者が反応します。user:created にはフロー、job:failed にはジョブ、invoice:* にはハンドラー、3 つのシステム購読者、そしてすべてのイベントにイベントソケットです。invoice:refunded は、パターンのハンドラーだけが受け取ります。</desc>
             <defs><marker id="ev-map-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <text x="70" y="12" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">発行元</tspan></text>
-            <text x="385" y="12" text-anchor="middle"><tspan x="385" dy="0" class="dg-b">イベントの型</tspan></text>
+            <text x="385" y="12" text-anchor="middle"><tspan x="385" dy="0" class="dg-b">イベントの種類</tspan></text>
             <text x="690" y="12" text-anchor="middle"><tspan x="690" dy="0" class="dg-b">購読者</tspan></text>
             <rect x="300" y="40" width="170" height="34" rx="6" class="dg-box "/>
             <text x="385" y="61.5" text-anchor="middle"><tspan x="385" dy="0">user:created</tspan></text>
@@ -50,7 +50,7 @@
             <rect x="560" y="262" width="220" height="44" rx="6" class="dg-box dg-system"/>
             <text x="670" y="280.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">システム · cache:invalidated</tspan><tspan x="670" dy="16" class="dg-b">ほかのコピーのエントリを捨てる</tspan></text>
             <rect x="560" y="322" width="220" height="44" rx="6" class="dg-box dg-system"/>
-            <text x="670" y="340.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">システム · events:types-changed</tspan><tspan x="670" dy="16" class="dg-b">カスタム型を再読み込み</tspan></text>
+            <text x="670" y="340.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">システム · events:types-changed</tspan><tspan x="670" dy="16" class="dg-b">カスタムの種類を再読み込み</tspan></text>
             <rect x="560" y="386" width="220" height="44" rx="6" class="dg-box "/>
             <text x="670" y="404.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">ソケット · *</tspan><tspan x="670" dy="16" class="dg-b">Console、接続 3 件</tspan></text>
             <path d="M470,57 C520,57 510,52 558,52" class="dg-line  " marker-end="url(#ev-map-a)"/>
@@ -64,9 +64,9 @@
             <text x="385" y="452" text-anchor="middle" class="dg-muted"><tspan x="385" dy="0" class="dg-s">invoice:refunded: 反応するのはパターンのハンドラーだけ</tspan></text>
         </svg>
     </div>
-    <figcaption>マップタブの考え方を 1 枚にまとめた図です。左が発行元、中央が型、右が購読者です。破線の枠はシステム購読者です。</figcaption>
+    <figcaption>マップタブの考え方を 1 枚にまとめた図です。左が発行元、中央が種類、右が購読者です。破線の枠はシステム購読者です。</figcaption>
 </figure>
-<p>発行元は左、イベントの型は中央、購読者は右に並びます。型から購読者へ引かれた線は、購読者のパターンがその型に一致することを表します。<code ngNonBindable>invoice:*</code> のようなパターンは 1 回だけ描かれ、一致するすべての型につながります。<code ngNonBindable>*</code> の購読者はすべてに反応するので、型ごとではなく、「すべてのイベント」の印 1 つにつながります。</p>
+<p>発行元は左、イベントの種類は中央、購読者は右に並びます。種類から購読者へ引かれた線は、購読者のパターンがその種類に一致することを表します。<code ngNonBindable>invoice:*</code> のようなパターンは 1 回だけ描かれ、一致するすべての種類につながります。<code ngNonBindable>*</code> の購読者はすべてに反応するので、種類ごとではなく、「すべてのイベント」の印 1 つにつながります。</p>
 <h2 id="kinds">購読者の 5 つの種類</h2>
 <table>
     <thead>
@@ -74,18 +74,18 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>flow</code></td><td>有効で公開済みの、イベントトリガーを持つフロー</td><td>flows プラグイン</td></tr>
-        <tr><td><code ngNonBindable>flow-wait</code></td><td>イベントの型を待っているフローの実行（<code ngNonBindable>count</code> = 待機中の実行数。最大 200 エントリ）</td><td>flows プラグイン</td></tr>
+        <tr><td><code ngNonBindable>flow-wait</code></td><td>イベントの種類を待っているフローの実行（<code ngNonBindable>count</code> = 待機中の実行数。最大 200 エントリ）</td><td>flows プラグイン</td></tr>
         <tr><td><code ngNonBindable>job</code></td><td>イベントで開始する、有効なジョブ</td><td>jobs プラグイン</td></tr>
         <tr><td><code ngNonBindable>handler</code></td><td>コアまたはプラグインのコード。グループがあればそのグループつき</td><td>バス</td></tr>
         <tr><td><code ngNonBindable>socket</code></td><td><strong>このコピー</strong>のイベントソケット。パターンごとに 1 エントリで、<code ngNonBindable>count</code> = 接続数。接続しているのが誰かは示されません</td><td>ソケット</td></tr>
     </tbody>
 </table>
-<p><strong>システム</strong>と印の付いた購読者は、サーバー自身の反応です（サインインキャッシュ、ソケット、キャッシュストア）。デフォルトで表示されます。非表示にするには、フィルターの<strong>システムの購読者と種類を表示</strong>を切り替えます。<code ngNonBindable>system</code> が有効になるのは、コアと<strong>公式プラグイン</strong>だけです。何が公式かは、各サーバーが持つ固定のプラグイン id の一覧で決まります（3 つのサーバーで同じ id で、そのサーバーにあるプラグインについてです）。名前の接頭辞、スコープ、アセンブリ名では判断されないので、公式プラグインに似た名前を付けても、公式にはなりません。ほかのプラグインが印を名乗ることはできず、そのタイトルは保持されます。</p>
+<p><strong>システム</strong>と印の付いた購読者は、サーバー自身の反応です（サインインキャッシュ、ソケット、キャッシュストア）。既定で表示されます。非表示にするには、フィルターの<strong>システムの購読者と種類を表示</strong>を切り替えます。<code ngNonBindable>system</code> が有効になるのは、コアと<strong>公式プラグイン</strong>だけです。何が公式かは、各サーバーが持つ固定のプラグイン id の一覧で決まります（3 つのサーバーで同じ id で、そのサーバーにあるプラグインについてです）。名前の接頭辞、スコープ、アセンブリ名では判断されないので、公式プラグインに似た名前を付けても、公式にはなりません。ほかのプラグインが印を名乗ることはできず、そのタイトルは保持されます。</p>
 <h2 id="where">確認できる場所</h2>
 <ul>
-    <li><strong>Console の イベント、マップ</strong>（<code ngNonBindable>events:admin</code> が必要）。ノードにポインターを合わせるかフォーカスすると、そのノードの線が強調され、ほかは薄くなります。選択すると、その状態が保たれます。フィルターはアドレスに保持されます。検索、発行元、種類、「誰かが反応する種類のみ」（型が 40 を超えるときはデフォルトでオン）、システムの購読者です。誰も反応しない型や、宣言された型に一致しないパターンの購読者は、人が探すのはまさにそれらなので、薄い色で描かれます。描画されるのは最大 500 の型と 500 の購読者で、それを超えるとフィルターの指定を求められます。幅が 640 px 未満では、図の代わりに同じ内容の一覧が表示され、「リストで表示」を選べば、どの幅でも一覧になります。</li>
-    <li><strong>Console の イベント、カタログ。</strong>型の<strong>反応するもの</strong>の部分に、その購読者が並びます。種類、リンクになったタイトル、発行元です。</li>
-    <li><strong>API。</strong><code ngNonBindable>GET /api/v1/qd/events/subscribers?type=&amp;kind=&amp;q=&amp;page=&amp;size=</code>。権限は <code ngNonBindable>events:admin</code> です。<code ngNonBindable>size</code> は 1〜500 で、デフォルトは 20 です。不正な page や size には 400 が返ります。</li>
+    <li><strong>Console の イベント、マップ</strong>（<code ngNonBindable>events:admin</code> が必要）。ノードにポインターを合わせるかフォーカスすると、そのノードの線が強調され、ほかは薄くなります。選択すると、その状態が保たれます。フィルターはアドレスに保持されます。検索、発行元、種類、「誰かが反応する種類のみ」（種類が 40 を超えるときは既定でオン）、システムの購読者です。誰も反応しない種類や、宣言された種類に一致しないパターンの購読者は、人が探すのはまさにそれらなので、薄い色で描かれます。描画されるのは最大 500 の種類と 500 の購読者で、それを超えるとフィルターの指定を求められます。幅が 640 px 未満では、図の代わりに同じ内容の一覧が表示され、「リストで表示」を選べば、どの幅でも一覧になります。</li>
+    <li><strong>Console の イベント、カタログ。</strong>種類の<strong>反応するもの</strong>の部分に、その購読者が並びます。種類、リンクになったタイトル、発行元です。</li>
+    <li><strong>API。</strong><code ngNonBindable>GET /api/v1/qd/events/subscribers?type=&amp;kind=&amp;q=&amp;page=&amp;size=</code>。権限は <code ngNonBindable>events:admin</code> です。<code ngNonBindable>size</code> は 1〜500 で、既定は 20 です。不正な page や size には 400 が返ります。</li>
     <li><strong>ターミナル。</strong><code ngNonBindable>events subscribers [--type &lt;type&gt;] [--kind &lt;kind&gt;]</code>。権限は同じです。</li>
 </ul>
 <h2 id="answer">応答</h2>
@@ -103,7 +103,7 @@
 &#125;</code></pre>
 </div>
 <ul>
-    <li><code ngNonBindable>type</code> は、パターンがそのイベント型に一致する購読者に絞ります。<code ngNonBindable>kind</code> は 1 つの種類に絞ります。<code ngNonBindable>q</code> は、パターン、タイトル、id、発行元、グループを検索します。並び順は、種類（flow、flow-wait、job、handler、socket）、次にパターン、次にタイトルです。</li>
+    <li><code ngNonBindable>type</code> は、パターンがそのイベントの種類に一致する購読者に絞ります。<code ngNonBindable>kind</code> は 1 つの種類に絞ります。<code ngNonBindable>q</code> は、パターン、タイトル、id、発行元、グループを検索します。並び順は、種類（flow、flow-wait、job、handler、socket）、次にパターン、次にタイトルです。</li>
     <li><code ngNonBindable>source</code> は、バスがイベントに刻印する名前です（<code ngNonBindable>core</code>、<code ngNonBindable>cache</code>、プラグインのパッケージ名）。サーバーが設定するもので、プラグインが決めることはありません。Console は、公式プラグインの名前を短くして表示します。</li>
     <li><code ngNonBindable>key</code> は、安定していて URL に使える名前です。グループを持つハンドラーではグループ名、それ以外は <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>。そのほかは <code ngNonBindable>flow~&lt;id&gt;</code>、<code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>、<code ngNonBindable>job~&lt;id&gt;</code>、<code ngNonBindable>socket~&lt;pattern&gt;</code> です。同じキーを持つハンドラーは、<code ngNonBindable>count</code> つきの 1 エントリになります。数値の集計でも、このキーが使われます（<a routerLink="/docs/events/monitoring">何が起きているかを見る</a>）。</li>
     <li>呼び出し元が読む権限を持たないフローやジョブ（<code ngNonBindable>flows:read</code>、<code ngNonBindable>jobs:read</code>）は、<code ngNonBindable>id</code>、<code ngNonBindable>title</code>、<code ngNonBindable>link</code>、<code ngNonBindable>key</code> なしで表示されます。これらはフィルターと並べ替えの<em>前に</em>取り除かれるので、見えないものを検索したり、それで並べ替えたりすることはできません。</li>

@@ -1,5 +1,5 @@
 <!-- source: 085a0b1dbe1f5553 -->
-<h1>Definiții de flow</h1>
+<h1>Definiții de flux</h1>
 <p>Un singur model pentru Consolă, API, YAML și cod. Un <strong>flux</strong> este o înregistrare (un nume, un titlu, o descriere, dacă este activat, de unde vine) care conține o <strong>definiție-ciornă</strong> pe care o editezi și <strong>versiuni publicate</strong> care rulează. <strong>Definiția</strong> este graful: declanșatorul, pașii, legăturile dintre ei și setările fluxului în ansamblu. Serverul o stochează ca JSON, într-o singură formă canonică. <a routerLink="/docs/flows/yaml">YAML</a> este felul de a o scrie de mână; se citește în aceeași formă și se scrie înapoi din ea.</p>
 <p>Pagina aceasta explică părțile. Pentru tipurile de pași și setările lor vezi <a routerLink="/docs/flows/steps">Pași</a>, pentru declanșatoare <a routerLink="/docs/flows/triggers">Declanșatoare</a>.</p>
 <h2 id="the-flow-record">Înregistrarea fluxului</h2>
@@ -11,7 +11,7 @@
         <tr><td><code ngNonBindable>name</code></td><td>Identitatea, unică. Litere mici, cifre și <code ngNonBindable>-</code>, începând cu o literă, cel mult 60 de caractere: <code ngNonBindable>^[a-z][a-z0-9-]&#123;0,59&#125;$</code>. Nu poate fi unul dintre <code ngNonBindable>steps</code>, <code ngNonBindable>runs</code>, <code ngNonBindable>schema</code>, <code ngNonBindable>yaml</code>, <code ngNonBindable>import</code>, <code ngNonBindable>sources</code>, <code ngNonBindable>actions</code>, <code ngNonBindable>tasks</code>, <code ngNonBindable>hooks</code> sau <code ngNonBindable>validate</code>, care sunt rute ale API-ului. API-ul primește numele oriunde primește un id.</td></tr>
         <tr><td><code ngNonBindable>title</code>, <code ngNonBindable>description</code></td><td>Apar în liste. Cel mult 200, respectiv 2000 de caractere. Nu sunt versionate: dacă schimbi doar titlul, nu rămâne nimic de publicat.</td></tr>
         <tr><td><code ngNonBindable>enabled</code></td><td>Dacă declanșatoarele <em>automate</em> (eveniment, program, webhook) pornesc rulări. Un flux are nevoie de o versiune publicată ca să poată fi activat. O rulare manuală nu are nevoie de asta.</td></tr>
-        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>ui</code> pentru un flux făcut în Consolă, în API sau prin import; <code ngNonBindable>code</code> pentru un flux pe care îl deține un fișier, un folder, un pachet sau codul (doar pentru citire, vezi <a routerLink="/docs/flows/files-and-code">Flow-uri din fișiere și cod</a>).</td></tr>
+        <tr><td><code ngNonBindable>origin</code></td><td><code ngNonBindable>ui</code> pentru un flux făcut în Consolă, în API sau prin import; <code ngNonBindable>code</code> pentru un flux pe care îl deține un fișier, un folder, un pachet sau codul (doar pentru citire, vezi <a routerLink="/docs/flows/files-and-code">Fluxuri din fișiere și cod</a>).</td></tr>
         <tr><td><code ngNonBindable>draft</code>, <code ngNonBindable>draftRevision</code></td><td>Definiția pe care o editezi și un contor care crește la fiecare salvare (vezi mai jos ciorna, versiunile și publicarea).</td></tr>
         <tr><td><code ngNonBindable>publishedVersion</code></td><td>Numărul versiunii care rulează sau niciunul.</td></tr>
     </tbody>
@@ -56,7 +56,7 @@
     <li><strong>Id-ul nodului.</strong> Unic în flux, litere mici, cifre și <code ngNonBindable>_</code>, începând cu o literă, cel mult 40 de caractere: <code ngNonBindable>^[a-z][a-z0-9_]&#123;0,39&#125;$</code>. Id-ul declanșatorului este mereu <code ngNonBindable>trigger</code>, iar niciun alt nod nu îl poate folosi. În Consolă poți schimba id-ul unui nod până la prima salvare a fluxului.</li>
     <li><strong>Numele.</strong> Un nume de afișare opțional, cel mult 80 de caractere.</li>
     <li><strong>Culoarul (lane).</strong> Un text scurt opțional (1 până la 40 de caractere) care numește rolul ce face pasul, de exemplu <em>Finance</em>. Consola desenează nodurile unui culoar pe aceeași bandă. Nu are niciun efect asupra rulării.</li>
-    <li><strong>Poziția.</strong> Opțional <code ngNonBindable>&#123; x, y &#125;</code>. O definiție fără poziții este aranjată automat în constructor.</li>
+    <li><strong>Poziția.</strong> Opțional <code ngNonBindable>&#123; x, y &#125;</code>. O definiție fără poziții este aranjată automat în editor.</li>
     <li><strong>Exact un declanșator,</strong> un nod al cărui tip face parte din grupul <code ngNonBindable>trigger</code>.</li>
 </ul>
 <h2 id="ports-and-wiring">Porturi și legături</h2>
@@ -110,7 +110,7 @@
         <tr><td><code ngNonBindable>maxQueued</code> (<code ngNonBindable>max_queued</code>)</td><td>1 până la 100000</td><td>1000</td><td>O pornire, când atâtea rulări ale fluxului așteaptă, este aruncată (o rulare manuală răspunde <code ngNonBindable>flow_busy</code>).</td></tr>
     </tbody>
 </table>
-<p>Pornirile aruncate se numără pe flux și apar în Consolă ca un singur element care cere atenție (de exemplu „big-orders a aruncat 1.240 de porniri în ultima oră”), nu câte o linie de jurnal pentru fiecare. Numărul este exact într-un singur proces și aproximativ pe mai multe instanțe de server.</p>
+<p>Pornirile aruncate se numără pe flux și apar în Consolă ca un singur element care cere atenție (de exemplu „big-orders a aruncat 1.240 de porniri în ultima oră”), nu câte o linie de jurnal pentru fiecare. Numărul este exact într-un singur proces și aproximativ pe mai multe copii ale serverului.</p>
 <p>Serverul are și setări care limitează toate fluxurile: <code ngNonBindable>maxRunSeconds</code> (o rulare care a fost <em>activă</em> mai mult de atât se încheie cu <code ngNonBindable>timed_out</code>; așteptarea nu se consumă din ea), <code ngNonBindable>maxRunDays</code> (o rulare mai veche de atât, cu tot cu așteptări, se încheie cu <code ngNonBindable>timed_out</code>), <code ngNonBindable>maxRunSteps</code> și <code ngNonBindable>runRetentionDays</code>. Vezi <a routerLink="/docs/flows/runs">Rulări</a>.</p>
 <h2 id="size-limits">Limite de mărime</h2>
 <table>
@@ -170,7 +170,7 @@
 <p>Pașii de unele tipuri adaugă verificări proprii, raportate sub aceleași coduri: actorii și formularul unei sarcini, un declanșator manual care are și <code ngNonBindable>params</code>, și <code ngNonBindable>inputSchema</code>, <code ngNonBindable>as</code> al unei bucle, un termen al unei așteptări sau al unei sarcini mai lung decât <code ngNonBindable>maxRunDays</code>. Când o definiție vine din YAML, fiecare eroare se arată cu linie și coloană. Vezi <a routerLink="/docs/flows/yaml">erorile din YAML</a>.</p>
 <h2 id="where-to-go-next">Mai departe</h2>
 <ul>
-    <li><a routerLink="/docs/flows/yaml">Flow-uri în YAML</a>: aceeași definiție, scrisă de mână.</li>
+    <li><a routerLink="/docs/flows/yaml">Fluxuri în YAML</a>: aceeași definiție, scrisă de mână.</li>
     <li><a routerLink="/docs/flows/steps">Pași</a> și <a routerLink="/docs/flows/triggers">declanșatoare</a>: ce intră în <code ngNonBindable>config</code>.</li>
     <li><a routerLink="/docs/flows/runs">Rulări</a>: ce se întâmplă după ce pornește un flux.</li>
 </ul>

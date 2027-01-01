@@ -3,7 +3,7 @@
 <p>
     Cette page s’adresse à l’administrateur qui décide qui peut ouvrir la Console et comment ces personnes prouvent leur identité. Elle couvre
     la connexion, l’octroi d’accès, la connexion avec GitHub, la façon d’écarter un compte du serveur, l’intégration de la Console dans
-    une autre application, et ce que fait la Console pour rester sûre.
+    une autre application, et ce que fait la Console pour garantir la sécurité.
 </p>
 
 <h2 id="modes">Comment les personnes se connectent</h2>
@@ -52,7 +52,7 @@
 <p>
     Une personne peut lier un compte de fournisseur à un compte existant sur la page <strong>Compte</strong> (<em>Méthodes de connexion</em>) et le délier ensuite.
     Les administrateurs voient et suppriment les liens d’une personne sur la page Utilisateurs. Les routes du plugin sont sous <code ngNonBindable>/api/v1/qd/identity</code>.
-    Le Plugin store lui-même connecte ses auteurs de cette façon.
+    La boutique de plugins elle-même connecte ses auteurs de cette façon.
 </p>
 <figure class="guide-shot">
     <img src="assets/console/sign-in-github.webp" alt="La page de connexion de la Console avec le formulaire de mot de passe et un bouton Continuer avec GitHub" loading="lazy" />
@@ -87,20 +87,20 @@
     Les builders sont <code ngNonBindable>setRedirectRoot</code> (Node), <code ngNonBindable>set_redirect_root</code> (Python) et <code ngNonBindable>RedirectRoot</code> (.NET). Un site en ligne à la racine l’emporte, et la Console reste à <code ngNonBindable>/qd/admin</code> : voir <a routerLink="/docs/site/addresses">Adresses et hôtes</a>.
 </p>
 
-<h2 id="security">Ce qui la garde sûre</h2>
+<h2 id="security">Ce qui en assure la sécurité</h2>
 <ul>
     <li><strong>Se déconnecter met fin à la session.</strong> Révoquer une session ailleurs ou désactiver l’utilisateur déconnecte la Console à sa requête suivante.</li>
     <li><strong>Les WebSockets ne portent jamais le jeton dans l’adresse</strong> sur un serveur protégé : chaque connexion obtient d’abord un ticket à usage unique.</li>
     <li><strong>Pas de CORS.</strong> La Console est servie depuis l’origine du serveur lui-même.</li>
-    <li><strong>Une politique de contenu stricte.</strong> La page de la Console n’autorise les requêtes que vers l’origine du serveur lui-même, plus les hôtes de paquets en lecture seule que la commande <code ngNonBindable>pkg add</code> du terminal utilise (le Plugin store, le registre npm, unpkg et jsDelivr). L’icône de l’habillage doit donc venir du serveur lui-même, d’une adresse <code ngNonBindable>data:</code> ou de jsDelivr.</li>
-    <li><strong>Installer un plugin de la Console est une décision d’administrateur complet.</strong> Son code s’exécute dans la page de la Console avec votre session et peut appeler toutes les API que vous pouvez appeler. N’installez que des plugins d’éditeurs de confiance. Demande <code ngNonBindable>console:install</code>.</li>
+    <li><strong>Une politique de contenu stricte.</strong> La page de la Console n’autorise les requêtes que vers l’origine du serveur lui-même, plus les hôtes de paquets en lecture seule que la commande <code ngNonBindable>pkg add</code> du terminal utilise (la boutique de plugins, le registre npm, unpkg et jsDelivr). L’icône de l’habillage doit donc venir du serveur lui-même, d’une adresse <code ngNonBindable>data:</code> ou de jsDelivr.</li>
+    <li><strong>Installer un plugin de la Console est une décision qui revient à un administrateur disposant de tous les droits.</strong> Son code s’exécute dans la page de la Console avec votre session et peut appeler toutes les API que vous pouvez appeler. N’installez que des plugins d’éditeurs de confiance. Demande <code ngNonBindable>console:install</code>.</li>
 </ul>
 
 <h2 id="next">Pour aller plus loin</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Plugins et le Plugin store</span>
+        <span class="next-step-title">Plugins et la boutique de plugins</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/appearance">
         <span class="next-step-icon" aria-hidden="true">&#9728;</span>

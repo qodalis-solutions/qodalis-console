@@ -77,14 +77,14 @@
     <li><strong>测试</strong>以调用者的身份把动作运行一次，所以需要 <code ngNonBindable>flows:run</code> 以及该类型的权限（http 需要 <code ngNonBindable>http:request</code>，flow 需要 <code ngNonBindable>flows:run</code>）。测试做不了调用者本来就不能做的事。</li>
 </ul>
 <h2 id="the-actions-page">“动作”页面</h2>
-<p>在 Console 中，Flows 页面有一个<strong>动作</strong>按钮。它列出自定义动作及其分组、类型和最近更改，并带有搜索。<strong>新建动作</strong>会打开编辑器，包含<em>常规</em>、<em>参数</em>、<em>它做什么</em>、<em>结果</em>和<em>测试</em>几个部分。测试面板根据输入生成表单，并显示结果或错误以及耗时。如果你编辑期间别人修改了这个动作，保存会被拒绝，你的编辑仍留在页面上。构建器的面板会为每个动作的 <code ngNonBindable>group</code> 设一个分组。</p>
+<p>在 Console 中，流程页面有一个<strong>动作</strong>按钮。它列出自定义动作及其分组、类型和最近更改，并带有搜索。<strong>新建动作</strong>会打开编辑器，包含<em>常规</em>、<em>参数</em>、<em>它做什么</em>、<em>结果</em>和<em>测试</em>几个部分。测试面板根据输入生成表单，并显示结果或错误以及耗时。如果你编辑期间别人修改了这个动作，保存会被拒绝，你的编辑仍留在页面上。构建器的面板会为每个动作的 <code ngNonBindable>group</code> 设一个分组。</p>
 <h2 id="changing-and-deleting">修改与删除</h2>
 <ul>
     <li>动作<strong>不随流程一起版本化</strong>。运行使用的是步骤运行那一刻的动作，所以修改动作会改变使用它的每一个流程。</li>
     <li>流程可以在动作保存到这台服务器之前就使用它。在动作存在之前，它的步骤类型是 <code ngNonBindable>unknown_type</code>。</li>
     <li>删除有流程在使用的动作（草稿和每个已发布版本）会被拒绝，返回 409 <code ngNonBindable>in_use</code>，<code ngNonBindable>details.flows</code> 列出这些流程。仍要删除（<code ngNonBindable>force=true</code>）就会删除它；之后发布这样的流程会以 <code ngNonBindable>unknown_type</code> 失败，运行则使步骤以 <code ngNonBindable>step_unavailable</code> 失败。</li>
     <li>已保存的动作如果不再通过校验，就不会出现在面板中，并在服务器日志里留下一条警告。</li>
-    <li>服务器的其他实例会在 30 秒内看到更改。</li>
+    <li>服务器的其他副本会在 30 秒内看到更改。</li>
 </ul>
 <h2 id="the-api">API、终端与 MCP</h2>
 <p>位于 <code ngNonBindable>/api/v1/qd/flows/actions</code> 之下。请求体以 <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code> 的形式包含定义。</p>

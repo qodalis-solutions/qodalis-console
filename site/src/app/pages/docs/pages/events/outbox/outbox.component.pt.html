@@ -1,4 +1,4 @@
-<!-- source: 8d931936a1af0a1a -->
+<!-- source: 81c8795971738548 -->
 <h1>A outbox</h1>
 <p>Às vezes você altera dados e o anuncia. Se a alteração é confirmada e o anúncio se perde (o processo morreu no meio), as outras partes nunca ficam sabendo. Se você anuncia primeiro e a alteração falha, elas ficam sabendo de algo que não aconteceu. A <strong>outbox</strong> resolve os dois casos: você escreve o evento <strong>na mesma transação</strong> da alteração, e o servidor o publica depois.</p>
 <h2 id="how">Como funciona</h2>
@@ -19,7 +19,7 @@ await connection.session(async (db) =&gt; &#123;
 <h2 id="source">De quem é o evento</h2>
 <p>O handle que um plugin recebe <strong>grava o id desse plugin</strong> na linha. Um plugin não pode indicar outra origem, não importa o que coloque em <code ngNonBindable>options</code>. O handle do próprio host pode indicar uma origem. O relay publica cada linha com a origem gravada e confere a <strong>propriedade</strong> como em qualquer publicação. Uma linha gravada como <code ngNonBindable>store</code> com um tipo que <code ngNonBindable>store</code> declarou é enviada. Uma linha gravada como <code ngNonBindable>store</code> com <code ngNonBindable>user:deleted</code> (declarado pelo plugin users, que não pode ser publicado) é <strong>recusada</strong>: é registrada no log, removida para não travar o relay e contada. Um plugin não pode usar a outbox para publicar o tipo de outro plugin.</p>
 <h2 id="when">Quando usar</h2>
-<p>Use-a quando perder o anúncio seria um bug: um pagamento foi registrado e um flow precisa começar, um usuário foi criado e uma mensagem de boas-vindas precisa sair. Para eventos que são só um aviso (um cache deve ser atualizado, uma tela deve ser recarregada), um <code ngNonBindable>publish</code> simples basta.</p>
+<p>Use-a quando perder o anúncio seria um bug: um pagamento foi registrado e um fluxo precisa começar, um usuário foi criado e uma mensagem de boas-vindas precisa sair. Para eventos que são só um aviso (um cache deve ser atualizado, uma tela deve ser recarregada), um <code ngNonBindable>publish</code> simples basta.</p>
 <h2 id="python">Exemplo em Python</h2>
 <div class="code-block">
     <span class="code-label">python</span>
@@ -32,4 +32,3 @@ async with connection.session() as db:
     await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
     await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
 </div>
-<p class="note">Exemplos em .NET: serão acrescentados quando essa versão estiver pronta. </p>

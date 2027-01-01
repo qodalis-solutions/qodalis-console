@@ -23,11 +23,11 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>name</code></td><td>必須です。<code ngNonBindable>^[a-z][a-zA-Z0-9_]&#123;0,39&#125;$</code>: 英小文字で始まり、続けて英字、数字、<code ngNonBindable>_</code> が使え、最大 40 文字です。リスト内で一意でなければなりません。</td></tr>
-        <tr><td><code ngNonBindable>title</code></td><td>フォームに表示されるラベルです。デフォルトは name。最大 200 文字。</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>フォームに表示されるラベルです。既定は name。最大 200 文字。</td></tr>
         <tr><td><code ngNonBindable>description</code></td><td>ヘルプテキストです。最大 2,000 文字。</td></tr>
         <tr><td><code ngNonBindable>type</code></td><td>必須です。下の 6 つの型のいずれかです。</td></tr>
-        <tr><td><code ngNonBindable>required</code></td><td><code ngNonBindable>true</code> または <code ngNonBindable>false</code>。必須のパラメーターに値もデフォルトもないと、入力は拒否されます。</td></tr>
-        <tr><td><code ngNonBindable>default</code></td><td>値が指定されなかったときに使われる値です。型に合っている必要があり、<code ngNonBindable>select</code> では選択肢のいずれかでなければなりません。<code ngNonBindable>null</code> はデフォルトなしを意味します。</td></tr>
+        <tr><td><code ngNonBindable>required</code></td><td><code ngNonBindable>true</code> または <code ngNonBindable>false</code>。必須のパラメーターに値も既定もないと、入力は拒否されます。</td></tr>
+        <tr><td><code ngNonBindable>default</code></td><td>値が指定されなかったときに使われる値です。型に合っている必要があり、<code ngNonBindable>select</code> では選択肢のいずれかでなければなりません。<code ngNonBindable>null</code> は既定なしを意味します。</td></tr>
         <tr><td><code ngNonBindable>options</code></td><td><code ngNonBindable>select</code> だけで使います。重複のない、空でないテキストのリストです。</td></tr>
     </tbody>
 </table>
@@ -47,10 +47,10 @@
     </tbody>
 </table>
 <h2 id="check">値のチェック</h2>
-<p>何かが開始されるとき、値はリストと照合されます。結果は、デフォルトが適用された値です。値もデフォルトもないパラメーターは、結果に含まれません。失敗すると <code ngNonBindable>invalid_input</code>（HTTP 400）になり、<code ngNonBindable>field</code> にはパラメーターの名前が入ります。値がオブジェクトでない場合は空です。タスクのフォームでは <code ngNonBindable>values.&lt;name&gt;</code> と報告されます。</p>
+<p>何かが開始されるとき、値はリストと照合されます。結果は、既定が適用された値です。値も既定もないパラメーターは、結果に含まれません。失敗すると <code ngNonBindable>invalid_input</code>（HTTP 400）になり、<code ngNonBindable>field</code> にはパラメーターの名前が入ります。値がオブジェクトでない場合は空です。タスクのフォームでは <code ngNonBindable>values.&lt;name&gt;</code> と報告されます。</p>
 <ul>
     <li><strong>リストにない名前は拒否されます。</strong> 名前のタイプミスが見過ごされることはありません。</li>
-    <li><strong>`null` と空のテキストは、どの型でも「値なし」として扱われます。</strong> デフォルトがあればそれが使われ、デフォルトのない必須パラメーターは未入力になります。そのため、必須の <code ngNonBindable>string</code> に空のテキストを渡すことはできません。</li>
+    <li><strong>`null` と空のテキストは、どの型でも「値なし」として扱われます。</strong> 既定があればそれが使われ、既定のない必須パラメーターは未入力になります。そのため、必須の <code ngNonBindable>string</code> に空のテキストを渡すことはできません。</li>
     <li><strong>`false` と `0` は値です。</strong> 「なし」ではありません。</li>
     <li><strong>変換は行いません。</strong> <code ngNonBindable>"5"</code> として渡された <code ngNonBindable>number</code>、<code ngNonBindable>"true"</code> として渡された <code ngNonBindable>boolean</code>、<code ngNonBindable>5</code> として渡された <code ngNonBindable>string</code> は拒否されます。選択肢にない <code ngNonBindable>select</code> の値も拒否されます。</li>
     <li><strong>`json`</strong> は、オブジェクトとリストをそのまま受け取ります。</li>
@@ -154,7 +154,7 @@
     </tbody>
 </table>
 <p>パラメーターが 31 個以上あると、リスト自体に <code ngNonBindable>invalid_field</code> が付きます。30 個までは問題ありません。タイトルや説明が上限を超えると、そのキーに <code ngNonBindable>invalid_field</code> が付きます。</p>
-<p>このチェックには、2 か所で追加の確認があります。カスタムアクションでは、<code ngNonBindable>string</code> または <code ngNonBindable>text</code> のデフォルトのテキストが、有効なテンプレートであることも確認されます。スケジュール、間隔、イベントで開始されるジョブは、デフォルトのない必須パラメーターを拒否します。入力を埋める人がいないからです。</p>
+<p>このチェックには、2 か所で追加の確認があります。カスタムアクションでは、<code ngNonBindable>string</code> または <code ngNonBindable>text</code> の既定のテキストが、有効なテンプレートであることも確認されます。スケジュール、間隔、イベントで開始されるジョブは、既定のない必須パラメーターを拒否します。入力を埋める人がいないからです。</p>
 <h2 id="canonical">正規形と JSON Schema</h2>
 <p>リストが保存またはエクスポートされるときは、正規形で書き出されます。空のメンバーは省かれ、<code ngNonBindable>required</code> は true のときだけ現れ、メンバーは <code ngNonBindable>name</code>、<code ngNonBindable>title</code>、<code ngNonBindable>description</code>、<code ngNonBindable>type</code>、<code ngNonBindable>required</code>、<code ngNonBindable>default</code>、<code ngNonBindable>options</code> の順に並びます。共通の 2 つのケースで確認できます。</p>
 <div class="code-block">
@@ -167,7 +167,7 @@ result:     [&#123;"name":"a","type":"string"&#125;]</code></pre>
     <pre ngNonBindable><code>parameters: [&#123;"options":["x","y"],"default":"x","required":true,"type":"select","description":"d","title":"t","name":"a"&#125;]
 result:     [&#123;"name":"a","title":"t","description":"d","type":"select","required":true,"default":"x","options":["x","y"]&#125;]</code></pre>
 </div>
-<p>Console のフォームや、フローの <code ngNonBindable>inputSchema</code> を読むものには、リストから作られた JSON Schema が渡されます。<code ngNonBindable>required</code> に挙がるのはデフォルトのないものだけで、text は <code ngNonBindable>format: multiline</code>、select は <code ngNonBindable>enum</code> になり、<code ngNonBindable>json</code> パラメーターには <code ngNonBindable>type</code> がありません。</p>
+<p>Console のフォームや、フローの <code ngNonBindable>inputSchema</code> を読むものには、リストから作られた JSON Schema が渡されます。<code ngNonBindable>required</code> に挙がるのは既定のないものだけで、text は <code ngNonBindable>format: multiline</code>、select は <code ngNonBindable>enum</code> になり、<code ngNonBindable>json</code> パラメーターには <code ngNonBindable>type</code> がありません。</p>
 <div class="code-block">
     <span class="code-label">json parameters</span>
     <pre ngNonBindable><code>[
@@ -294,10 +294,10 @@ result:     [&#123;"name":"a","title":"t","description":"d","type":"select","req
 </div>
 <h2 id="using">使い方</h2>
 <h3 id="using-flows">フローで</h3>
-<p>手動トリガーには <code ngNonBindable>params</code> か、手書きの <code ngNonBindable>input_schema</code> のどちらか一方を指定します。両方は指定できません。フローの詳細は <code ngNonBindable>inputSchema</code>（<code ngNonBindable>params</code> から作られたもの、または書かれたもの）を返し、Console の実行ダイアログはそこから描画されます。実行の入力はリストと照合され（デフォルトが適用され、失敗すると <code ngNonBindable>field</code> つきの 400 <code ngNonBindable>invalid_input</code>）、<code ngNonBindable>trigger.input</code> として渡されます。ステップは <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code> のように読み取ります。<code ngNonBindable>run_flow</code> ステップで開始されたフローも、同じチェックを通ります。</p>
+<p>手動トリガーには <code ngNonBindable>params</code> か、手書きの <code ngNonBindable>input_schema</code> のどちらか一方を指定します。両方は指定できません。フローの詳細は <code ngNonBindable>inputSchema</code>（<code ngNonBindable>params</code> から作られたもの、または書かれたもの）を返し、Console の実行ダイアログはそこから描画されます。実行の入力はリストと照合され（既定が適用され、失敗すると <code ngNonBindable>field</code> つきの 400 <code ngNonBindable>invalid_input</code>）、<code ngNonBindable>trigger.input</code> として渡されます。ステップは <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code> のように読み取ります。<code ngNonBindable>run_flow</code> ステップで開始されたフローも、同じチェックを通ります。</p>
 <h3 id="using-tasks">タスクで</h3>
 <p><code ngNonBindable>human.task</code> の <code ngNonBindable>form</code> はリストです。担当者はタスクを完了するときにそれを入力します。回答は同じ方法でチェックされ、ステップの出力の <code ngNonBindable>values</code> になります。</p>
 <h3 id="using-actions">カスタムアクションで</h3>
-<p>カスタムアクションの <code ngNonBindable>inputs</code> がリストです。ステップエディターでは、ステップ <code ngNonBindable>custom.&lt;name&gt;</code> の設定になります。アクションの <code ngNonBindable>run</code> はそれを <code ngNonBindable>input.&lt;name&gt;</code> として読み取り、値がなければデフォルトが使われます。<a routerLink="/docs/flows/custom-actions">カスタムアクション</a>を参照してください。</p>
+<p>カスタムアクションの <code ngNonBindable>inputs</code> がリストです。ステップエディターでは、ステップ <code ngNonBindable>custom.&lt;name&gt;</code> の設定になります。アクションの <code ngNonBindable>run</code> はそれを <code ngNonBindable>input.&lt;name&gt;</code> として読み取り、値がなければ既定が使われます。<a routerLink="/docs/flows/custom-actions">カスタムアクション</a>を参照してください。</p>
 <h3 id="using-jobs">ランタイムジョブで</h3>
-<p>ジョブの定義には <code ngNonBindable>params</code> があります。そのテンプレートは <code ngNonBindable>params.&lt;name&gt;</code> を読み取ります。値を付けて開始するには、ターミナル（<code ngNonBindable>jobs trigger &lt;id&gt; --params '&#123;"name":"Ana"&#125;'</code>）、API（<code ngNonBindable>POST /jobs/&#123;id&#125;/trigger</code> に <code ngNonBindable>&#123; "params": &#123; ... &#125; &#125;</code> を付ける）、または Console を使います。不正な値は 400 <code ngNonBindable>invalid_input</code> です。スケジュールやイベントによる実行には尋ねる相手がいないので、デフォルトが使われます。ステップ <code ngNonBindable>jobs.trigger</code> は、開始するジョブ向けの <code ngNonBindable>params</code> を受け取ります。</p>
+<p>ジョブの定義には <code ngNonBindable>params</code> があります。そのテンプレートは <code ngNonBindable>params.&lt;name&gt;</code> を読み取ります。値を付けて開始するには、ターミナル（<code ngNonBindable>jobs trigger &lt;id&gt; --params '&#123;"name":"Ana"&#125;'</code>）、API（<code ngNonBindable>POST /jobs/&#123;id&#125;/trigger</code> に <code ngNonBindable>&#123; "params": &#123; ... &#125; &#125;</code> を付ける）、または Console を使います。不正な値は 400 <code ngNonBindable>invalid_input</code> です。スケジュールやイベントによる実行には尋ねる相手がいないので、既定が使われます。ステップ <code ngNonBindable>jobs.trigger</code> は、開始するジョブ向けの <code ngNonBindable>params</code> を受け取ります。</p>

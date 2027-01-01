@@ -83,7 +83,7 @@ builder.add_data_source(
 </div>
 <ul>
     <li>핸들러는 행을 배열(<code ngNonBindable>columns</code>와 함께) 또는 객체(열은 첫 번째 객체의 키에서 가져옴)로 반환합니다. 추론만으로 부족하면 더 자세한 열(<code ngNonBindable>&#123; key, type, label, format &#125;</code>)을 선언하세요.</li>
-    <li>선언한 <code ngNonBindable>params</code>는 Console 빌더에서 제안됩니다(“이 매개변수를 보고서에 추가”를 한 번 클릭). 이는 핸들러를 설명하는 용도이며, 핸들러가 받는 값을 제한하지는 않습니다.</li>
+    <li>선언한 <code ngNonBindable>params</code>는 Console 빌더에서 제안됩니다(“이 매개변수를 리포트에 추가”를 한 번 클릭). 이는 핸들러를 설명하는 용도이며, 핸들러가 받는 값을 제한하지는 않습니다.</li>
     <li><code ngNonBindable>ctx</code>에는 로그인한 사용자, 중단 신호(실행이 타임아웃되거나 취소되면 작업을 멈추세요), <code ngNonBindable>maxRows</code>, 실행의 <code ngNonBindable>timeZone</code>, 서버의 서비스가 들어 있습니다.</li>
     <li><code ngNonBindable>code</code> 소스를 쓰는 리포트를 작성하려면 <code ngNonBindable>reports:admin</code>이 필요합니다. 핸들러는 서버 권한으로 실행되는 임의의 코드이기 때문입니다. 이렇게 만든 리포트를 <strong>실행</strong>하는 데는 <code ngNonBindable>reports:run</code>만 있으면 됩니다.</li>
 </ul>

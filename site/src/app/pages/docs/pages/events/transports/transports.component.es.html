@@ -11,7 +11,7 @@
         <tr><td>Necesita</td><td>nada</td><td>el plugin databases (SQLite, PostgreSQL, MySQL o SQL Server)</td><td>un broker RabbitMQ y un secreto de firma</td></tr>
         <tr><td>Las copias se ven entre sí</td><td>no (un solo proceso)</td><td>sí</td><td>sí</td></tr>
         <tr><td>Un grupo actúa una sola vez entre las copias</td><td>no</td><td>sí</td><td>sí</td></tr>
-        <tr><td>Los reintentos y las cartas muertas sobreviven a un reinicio</td><td>no</td><td>sí</td><td>sí</td></tr>
+        <tr><td>Los reintentos y los mensajes muertos sobreviven a un reinicio</td><td>no</td><td>sí</td><td>sí</td></tr>
         <tr><td>Duradero</td><td>no</td><td>sí</td><td>sí (mensajes persistentes)</td></tr>
     </tbody>
 </table>
@@ -21,9 +21,9 @@
     <figcaption>La pestaña Colas: el transporte, el id de esta copia y los grupos con sus cartas pendientes, en curso y muertas</figcaption>
 </figure>
 <h2 id="memory">Memoria</h2>
-<p>Un solo proceso. Un suscriptor de difusión recibe todos los eventos del proceso. Un manejador de grupo se ejecuta en el mismo proceso. El transporte termina un manejador síncrono antes de que <code ngNonBindable>publish</code> se resuelva; uno asíncrono sigue en segundo plano. Los grupos y las cartas muertas (1000 como máximo por grupo) se pierden cuando el servidor se reinicia. Úsalo cuando haya una sola copia.</p>
+<p>Un solo proceso. Un suscriptor de difusión recibe todos los eventos del proceso. Un handler de grupo se ejecuta en el mismo proceso. El transporte termina un handler síncrono antes de que <code ngNonBindable>publish</code> se resuelva; uno asíncrono sigue en segundo plano. Los grupos y los mensajes muertos (1000 como máximo por grupo) se pierden cuando el servidor se reinicia. Úsalo cuando haya una sola copia.</p>
 <h2 id="database">El transporte de base de datos</h2>
-<p>Los eventos, los grupos y las entregas son filas de la base de datos (el plugin <code ngNonBindable>events-database</code>). Una transacción inserta el evento y una entrega por cada grupo cuyo patrón coincide, y por cada otra copia activa. Una copia consulta periódicamente los grupos a los que se suscribe: toma hasta 200 entregas con un <strong>arrendamiento de 120 segundos</strong>, y cada toma cuenta como un intento, de modo que una copia que muere en mitad de un manejador acaba como carta muerta tras <code ngNonBindable>maxAttempts</code> en lugar de repetirse sin fin.</p>
+<p>Los eventos, los grupos y las entregas son filas de la base de datos (el plugin <code ngNonBindable>events-database</code>). Una transacción inserta el evento y una entrega por cada grupo cuyo patrón coincide, y por cada otra copia activa. Una copia consulta periódicamente los grupos a los que se suscribe: toma hasta 200 entregas con un <strong>arrendamiento de 120 segundos</strong>, y cada toma cuenta como un intento, de modo que una copia que muere en mitad de un handler acaba como mensaje muerto tras <code ngNonBindable>maxAttempts</code> en lugar de repetirse sin fin.</p>
 <ul>
     <li><strong>Las copias</strong> indican que siguen vivas cada 20 segundos. Una copia que no se ve en 2 minutos se elimina junto con sus entregas. Una copia que se eliminó mientras estaba bloqueada lo nota en su siguiente latido y se registra de nuevo.</li>
     <li><strong>El fallo y el reintento</strong> usan los retrasos de <a routerLink="/docs/events/subscribing" fragment="delivery">suscribirse</a>. Una entrega muerta se conserva con su evento hasta que se reintenta o se descarta.</li>
@@ -31,13 +31,13 @@
 </ul>
 <p>Necesita el plugin databases; las tablas las crean sus migraciones.</p>
 <h2 id="rabbit">RabbitMQ</h2>
-<p>Un exchange de tipo topic, una cola por grupo con una cola de reintento y una cola de cartas muertas, y para cada copia una cola exclusiva para la difusión. Los mensajes son <strong>CloudEvents</strong> (<code ngNonBindable>application/cloudevents+json</code>), persistentes y <strong>firmados</strong>: la cabecera <code ngNonBindable>x-qd-signature</code> es un HMAC-SHA256 con tu secreto (de 32 caracteres o más). Una copia solo actúa sobre los mensajes que puede verificar.</p>
+<p>Un exchange de tipo topic, una cola por grupo con una cola de reintento y una cola de mensajes muertos, y para cada copia una cola exclusiva para la difusión. Los mensajes son <strong>CloudEvents</strong> (<code ngNonBindable>application/cloudevents+json</code>), persistentes y <strong>firmados</strong>: la cabecera <code ngNonBindable>x-qd-signature</code> es un HMAC-SHA256 con tu secreto (de 32 caracteres o más). Una copia solo actúa sobre los mensajes que puede verificar.</p>
 <ul>
-    <li>Un mensaje con una firma incorrecta, o que no es un documento CloudEvents, va a la cola de cartas muertas del grupo (<code ngNonBindable>bad signature</code>, <code ngNonBindable>not a CloudEvents message</code>). Un mensaje de <strong>difusión</strong> con una firma incorrecta se descarta y se cuenta.</li>
+    <li>Un mensaje con una firma incorrecta, o que no es un documento CloudEvents, va a la cola de mensajes muertos del grupo (<code ngNonBindable>bad signature</code>, <code ngNonBindable>not a CloudEvents message</code>). Un mensaje de <strong>difusión</strong> con una firma incorrecta se descarta y se cuenta.</li>
     <li>Un mensaje de difusión firmado con más de <strong>5 minutos</strong> de antigüedad se descarta, de modo que quien capturó uno no pueda repetirlo más tarde.</li>
     <li><code ngNonBindable>publish</code> espera la confirmación del broker (10 segundos como máximo). La conexión se restablece con una espera creciente de 1 a 30 segundos y vuelve a declarar sus colas. Mientras está caída, <code ngNonBindable>publish</code> rechaza y el servicio <code ngNonBindable>events</code> falla.</li>
     <li>Ajustes: <code ngNonBindable>url</code> (también <code ngNonBindable>QD_RABBITMQ_URL</code>), <code ngNonBindable>secret</code> (también <code ngNonBindable>QD_EVENTS_SECRET</code>), el exchange (por defecto <code ngNonBindable>qd.events.&lt;id&gt;</code>; el id de despliegue es <code ngNonBindable>default</code> si no se indica) y un prefetch. Da a <strong>cada despliegue su propio</strong> <code ngNonBindable>QD_DEPLOYMENT_ID</code> si varios comparten un broker.</li>
-    <li>Detener una copia espera hasta 10 segundos a que terminen los manejadores en ejecución.</li>
+    <li>Detener una copia espera hasta 10 segundos a que terminen los handlers en ejecución.</li>
 </ul>
 <h2 id="measured">Cuánto cuesta</h2>
 <p>Una medición, no una promesa. Arranca <strong>25 000 ejecuciones de flujo</strong> a partir de eventos (50 flujos, 500 eventos, 50 pasos cada uno) en un portátil de desarrollo con el servidor de demostración, con el almacén de flujos en SQLite y, en las filas de base de datos, con las tablas del transporte en la base de datos indicada. El rendimiento son ejecuciones de flujo terminadas por segundo, contando todo lo que hay entre el evento y la ejecución terminada.</p>

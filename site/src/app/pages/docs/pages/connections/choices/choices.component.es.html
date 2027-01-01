@@ -1,4 +1,4 @@
-<!-- source: 06db102871717f7b -->
+<!-- source: 1505fe8598c6e9c4 -->
 <h1>Proveedores de opciones</h1>
 <p>Un ajuste cuyo valor nombra algo que existe en el servidor (una conexión, un permiso, una zona horaria, un proyecto) es un <strong>selector</strong> alimentado por un <strong>proveedor de opciones</strong>, de modo que la persona elige de una lista en lugar de escribir.</p>
 <h2 id="admin">Lo que ve un administrador</h2>
@@ -19,7 +19,7 @@
         <tr><td><code ngNonBindable>data-sources</code></td><td>Los orígenes del explorador de datos</td></tr>
     </tbody>
 </table>
-<p>Los plugins añaden los suyos (grupos, usuarios, hosts y contenedores de Docker, flows, trabajos, informes, plantillas de mensajería, proyectos de tareas y más).</p>
+<p>Los plugins añaden los suyos (grupos, usuarios, hosts y contenedores de Docker, flujos, trabajos, informes, plantillas de mensajería, proyectos de tareas y más).</p>
 <h2 id="route">La ruta</h2>
 <p><code ngNonBindable>GET /api/v1/qd/choices/&#123;provider&#125;?q=&amp;&lt;params&gt;</code> responde <code ngNonBindable>&#123; items, total &#125;</code> a cualquier usuario con sesión iniciada; <code ngNonBindable>GET /api/v1/qd/config/choices/&#123;provider&#125;</code> (<code ngNonBindable>config:read</code>) es el alias anterior. Una respuesta contiene como máximo <strong>50</strong> opciones, y <code ngNonBindable>total</code> es cuántas coincidieron. Un proveedor desconocido da 404 <code ngNonBindable>unknown_choice_provider</code>. Una opción es <code ngNonBindable>&#123; value, label?, description?, group?, badge?, disabled? &#125;</code>.</p>
 <h2 id="authors">Para autores de plugins</h2>
@@ -41,7 +41,7 @@ export const settings: QdConfigSettingDefinition[] = [
     <li><code ngNonBindable>choices: &#123; provider, params?, allowCustom? &#125;</code> funciona con <code ngNonBindable>string</code> (un valor) y <code ngNonBindable>string[]</code> (varios). Al escribir, el servidor comprueba cada valor con el proveedor, salvo que se indique <code ngNonBindable>allowCustom</code>.</li>
     <li><code ngNonBindable>addChoiceProvider(id, provider, &#123; permission?, has?, replace? &#125;)</code>: un id son letras minúsculas, dígitos, <code ngNonBindable>_</code>, <code ngNonBindable>-</code> y <code ngNonBindable>.</code>; un segundo registro de un mismo id lanza un error salvo con <code ngNonBindable>replace</code>. Sin el <code ngNonBindable>permission</code> de quien llama, la respuesta es una lista vacía. <code ngNonBindable>has(value, request)</code> indica si el proveedor ofrece exactamente ese valor, para los proveedores cuya respuesta se recorta con <code ngNonBindable>q</code>.</li>
     <li>Un proveedor responde para quien llama (<code ngNonBindable>request.caller</code>): una lista nunca muestra lo que quien llama no puede ver ni conceder.</li>
-    <li>Las entradas de pasos de los flows y los parámetros de trabajos usan la misma palabra clave, con <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> para tomar el parámetro de un proveedor de otra entrada del formulario.</li>
+    <li>Las entradas de pasos de los flujos y los parámetros de trabajos usan la misma palabra clave, con <code ngNonBindable>paramsFrom: &#123; project: 'project' &#125;</code> para tomar el parámetro de un proveedor de otra entrada del formulario.</li>
 </ul>
 <h3 id="hints">Otras indicaciones en un ajuste</h3>
 <p>Una definición de ajuste también puede llevar <code ngNonBindable>placeholder</code>, <code ngNonBindable>unit</code>, <code ngNonBindable>group</code>, <code ngNonBindable>advanced: true</code> (bajo una sección <em>Avanzado</em> contraída), <code ngNonBindable>visibleWhen: &#123; key, equals? | in? | notEmpty? | startsWith? | anyOf? &#125;</code> (un ajuste oculto no es obligatorio y conserva su valor guardado) y, en un ajuste <code ngNonBindable>json</code>, <code ngNonBindable>items: &#123; fields, keyField? &#125;</code> (se edita como filas). Una Console que no conoce una indicación la ignora.</p>

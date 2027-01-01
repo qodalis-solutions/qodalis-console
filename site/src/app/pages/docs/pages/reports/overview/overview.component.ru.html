@@ -1,4 +1,4 @@
-<!-- source: 43cfe90e6958fed6 -->
+<!-- source: 14954bdf69a17658 -->
 <h1>Отчёты</h1>
 <p><strong>Отчёт</strong> описывают один раз: откуда берутся данные, какие у него параметры и как он выглядит. Потом его можно смотреть в Qodalis Console, скачивать в нескольких форматах и отправлять по расписанию. Отчёты приходят из <strong>кода</strong> (приложения-хозяина или другого плагина) или из <strong>Console</strong> (их собирает администратор, без деплоя). Плагин Reports написан один раз и одинаково работает на серверах Node, .NET и Python.</p>
 <figure class="guide-shot guide-shot--wide">
@@ -18,7 +18,7 @@
         <tr><th>Где</th><th>Что</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Страница «Отчёты» (группа <em>Insights</em>): список, просмотр, визуальный и SQL-конструктор, расписания, закрепление на странице «Обзор». См. <a routerLink="/docs/reports/console">Отчёты в Console</a>.</td></tr>
+        <tr><td>Console</td><td>Страница «Отчёты» (в разделе <em>Данные</em> меню): список, просмотр, визуальный и SQL-конструктор, расписания, закрепление на странице «Обзор». См. <a routerLink="/docs/reports/console">Отчёты в Console</a>.</td></tr>
         <tr><td>Загрузки</td><td>CSV, JSON, HTML и SVG есть сразу; XLSX — с <code ngNonBindable>reports-xlsx</code>; PDF и PNG — с <code ngNonBindable>reports-pdf</code>. См. <a routerLink="/docs/reports/exports">экспорт</a>.</td></tr>
         <tr><td>Расписания</td><td>Cron с часовым поясом; доставляет ваш собственный хук или плагин messaging, вложениями или подписанными ссылками. См. <a routerLink="/docs/reports/schedules">расписания</a>.</td></tr>
         <tr><td>Терминал</td><td><code ngNonBindable>reports list</code>, <code ngNonBindable>run</code>, <code ngNonBindable>export</code> и <code ngNonBindable>reports create</code>, чтобы создать отчёт в мастере или флагами. См. <a routerLink="/docs/reports/terminal-and-mcp">терминал и MCP</a>.</td></tr>
@@ -56,7 +56,7 @@ dotnet add package Qodalis.Server.Plugin.Reports.Xlsx
 dotnet add package Qodalis.Server.Plugin.Reports.Pdf
 dotnet add package Qodalis.Server.Plugin.Reports.EfCore   # reports kept in a database</code></pre>
 </div>
-<p>Плагин сам находит на сервере другие службы, которые может использовать, и работает и без них: плагин <strong>jobs</strong> запускает расписания, плагин <strong>messaging</strong> их доставляет, <strong>обозреватель данных</strong> (он есть всегда, с источниками или без) даёт данные для SQL-наборов, а плагин <strong>databases</strong> может хранить отчёты. Без базы данных отчёты, созданные в Console, запуски и расписания живут в памяти и пропадают при перезапуске.</p>
+<p>Плагин сам находит на сервере другие службы, которые может использовать, и работает и без них: плагин <strong>заданий</strong> запускает расписания, плагин <strong>messaging</strong> их доставляет, <strong>обозреватель данных</strong> (он есть всегда, с источниками или без) даёт данные для SQL-наборов, а плагин <strong>databases</strong> может хранить отчёты. Без базы данных отчёты, созданные в Console, запуски и расписания живут в памяти и пропадают при перезапуске.</p>
 <h2 id="your-first-report-in-five-minutes">Первый отчёт за пять минут</h2>
 <p>Этот отчёт считает заказы по дням из SQL-источника обозревателя данных (здесь он называется <code ngNonBindable>main</code>). В нём один параметр, период, один набор данных, блок stat и график.</p>
 <div class="code-block">

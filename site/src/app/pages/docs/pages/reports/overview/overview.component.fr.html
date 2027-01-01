@@ -1,6 +1,6 @@
-<!-- source: 43cfe90e6958fed6 -->
+<!-- source: 14954bdf69a17658 -->
 <h1>Rapports</h1>
-<p>Un <strong>rapport</strong> se définit une seule fois (d’où viennent ses données, ses paramètres, comment il s’affiche), puis se consulte dans Qodalis Console, se télécharge dans plusieurs formats et s’envoie selon un calendrier. Les rapports viennent du <strong>code</strong> (une application hôte ou un autre plugin) ou de la <strong>Console</strong> (un administrateur les crée, sans déploiement). Le plugin Reports est écrit une seule fois et fonctionne de la même façon sur les serveurs Node, .NET et Python.</p>
+<p>Un <strong>rapport</strong> se définit une seule fois (d’où viennent ses données, ses paramètres, comment il s’affiche), puis se consulte dans Qodalis Console, se télécharge dans plusieurs formats et s’envoie selon une planification. Les rapports viennent du <strong>code</strong> (une application hôte ou un autre plugin) ou de la <strong>Console</strong> (un administrateur les crée, sans déploiement). Le plugin Reports est écrit une seule fois et fonctionne de la même façon sur les serveurs Node, .NET et Python.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/reports-list.webp" alt="La page Rapports de la Console : une liste avec recherche, filtre par catégorie, favoris et un badge d’origine" loading="lazy" />
     <figcaption>La liste des rapports : ceux qui viennent du code portent le badge Depuis le code</figcaption>
@@ -18,7 +18,7 @@
         <tr><th>Où</th><th>Quoi</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Une page Rapports (groupe <em>Insights</em>) : liste, visionneuse, constructeur visuel et constructeur SQL, planifications, blocs épinglés à l’Aperçu. Voir <a routerLink="/docs/reports/console">la Console</a>.</td></tr>
+        <tr><td>Console</td><td>Une page Rapports (dans la section <em>Données</em> du menu) : liste, visionneuse, constructeur visuel et constructeur SQL, planifications, blocs épinglés à l’Aperçu. Voir <a routerLink="/docs/reports/console">la Console</a>.</td></tr>
         <tr><td>Téléchargements</td><td>CSV, JSON, HTML et SVG sont intégrés ; XLSX avec <code ngNonBindable>reports-xlsx</code> ; PDF et PNG avec <code ngNonBindable>reports-pdf</code>. Voir <a routerLink="/docs/reports/exports">exports</a>.</td></tr>
         <tr><td>Planifications</td><td>Cron avec un fuseau horaire, livré par votre propre hook ou par le plugin de messagerie, en pièces jointes ou en liens signés. Voir <a routerLink="/docs/reports/schedules">planification</a>.</td></tr>
         <tr><td>Terminal</td><td><code ngNonBindable>reports list</code>, <code ngNonBindable>run</code>, <code ngNonBindable>export</code>, et <code ngNonBindable>reports create</code> pour écrire un rapport avec un assistant ou avec des options. Voir <a routerLink="/docs/reports/terminal-and-mcp">terminal et MCP</a>.</td></tr>

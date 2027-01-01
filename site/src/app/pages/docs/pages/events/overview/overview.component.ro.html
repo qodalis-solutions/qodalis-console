@@ -1,4 +1,4 @@
-<!-- source: 936346286ee0e84c -->
+<!-- source: b1d9c85d2de66031 -->
 <h1>Evenimente: prezentare generală</h1>
 <p>Serverul are o singură <strong>magistrală de evenimente</strong>. Tot ce schimbă ceva o anunță acolo: un job a rulat, a fost creat un utilizator, o rulare de flux a eșuat, un plugin și-a schimbat setările. Alte părți ascultă: <strong>socketul de evenimente</strong> trimite evenimentele către Consolă și către paginile tale, un <strong>flux</strong> sau un <strong>job</strong> poate porni dintr-un eveniment, iar codul tău poate reacționa în câteva rânduri. Această secțiune explică cum funcționează evenimentele, cine primește ce eveniment, cum asculți și publici în cod, ce rulează dedesubt (transportul) și cum vezi totul în Consolă.</p>
 <h2 id="pieces">Piesele</h2>
@@ -80,13 +80,13 @@ result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.dat
 # 3. Publish
 await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
 </div>
-<p class="note">Exemplele pentru .NET vor fi adăugate când este gata portul. Serverele Python și Node publică și declară aceleași evenimente și au același API; diferă doar codul pe care îl scrii pentru magistrală.</p>
+<p class="note">Toate cele trei servere publică și declară aceleași evenimente și au același API; diferă doar codul pe care îl scrii pentru magistrală.</p>
 <h2 id="next">Ce citești mai departe</h2>
 <ul>
     <li><a routerLink="/docs/events/how-it-works">Cum funcționează evenimentele, în imagini</a>: drumul unui eveniment, grupurile, abonații de sistem</li>
     <li><a routerLink="/docs/events/declaring">Declararea evenimentelor</a>: public, câmpuri, proprietate, tipuri proprii</li>
     <li><a routerLink="/docs/events/sockets">Socket-uri</a>: protocolul v2 cadru cu cadru, v1, tichete, origine, limite</li>
-    <li><a routerLink="/docs/events/subscribing">Abonarea în cod</a>: broadcast, grupuri, grupuri în lot, reîncercări, dead letters</li>
+    <li><a routerLink="/docs/events/subscribing">Abonarea în cod</a>: broadcast, grupuri, grupuri în lot, reîncercări, mesaje moarte</li>
     <li><a routerLink="/docs/events/transports">Transporturi</a>: memorie, bază de date, RabbitMQ și ce garantează fiecare</li>
     <li><a routerLink="/docs/events/subscribers">Cine se abonează la ce</a>, <a routerLink="/docs/events/monitoring">cum vezi ce se întâmplă</a>, <a routerLink="/docs/events/queues">grupurile sunt cozile</a>, <a routerLink="/docs/events/copies">mai multe copii</a></li>
     <li><a routerLink="/docs/events/outbox">Outbox-ul</a>: scrie un eveniment în aceeași tranzacție cu modificarea</li>

@@ -8,7 +8,7 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>queued</code></td><td>已启动，正在等待空闲名额（见<a href="#concurrency">并发</a>）和 worker 来接手</td></tr>
-        <tr><td><code ngNonBindable>running</code></td><td>有一个服务器实例正在推进它</td></tr>
+        <tr><td><code ngNonBindable>running</code></td><td>有一个服务器副本正在推进它</td></tr>
         <tr><td><code ngNonBindable>waiting</code></td><td>已挂起：等待重试间隔、<code ngNonBindable>wait</code>、事件、任务或子流程</td></tr>
         <tr><td><code ngNonBindable>completed</code></td><td>已结束；<code ngNonBindable>output</code> 保存结果</td></tr>
         <tr><td><code ngNonBindable>failed</code></td><td>某个步骤失败且无人处理，超出了流程限制，或走到了 <code ngNonBindable>fail</code>；<code ngNonBindable>error</code> 说明原因</td></tr>
@@ -64,7 +64,7 @@
 <docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
 <p>步骤 <code ngNonBindable>fail</code> 和带 <code ngNonBindable>on_error: fail</code> 的失败步骤总会结束运行。管理员取消的任务会使它的步骤以 <code ngNonBindable>task_cancelled</code> 失败，<code ngNonBindable>on_error</code> 会像处理其他失败一样处理它。</p>
 <h2 id="limits">限制</h2>
-<p>Flows 插件的这些服务器设置，防止运行无限期地存活或增长。它们在 Console 中插件的设置页面里设置。</p>
+<p>flows 插件的这些服务器设置，防止运行无限期地存活或增长。它们在 Console 中插件的设置页面里设置。</p>
 <table>
     <thead>
         <tr><th>设置</th><th>默认值（范围）</th><th>限制什么</th></tr>
@@ -95,7 +95,7 @@
         <tr><td><code ngNonBindable>maxQueued</code></td><td>1000（1 到 100000）</td><td>最多可以有多少个运行在 <code ngNonBindable>queued</code> 中等待。超过的启动会被拒绝</td></tr>
     </tbody>
 </table>
-<p>被拒绝的启动会向人返回 409 <code ngNonBindable>flow_busy</code>。触发器则悄悄丢弃它，流程概览会显示一条警告，说明该流程在最近一小时内丢弃了启动。不该堆积的计划需要 <code ngNonBindable>overlap: skip</code>。有两项服务器设置限制整台服务器的工作量：<code ngNonBindable>maxParallelRuns</code>（默认 10，1 到 100）是一个服务器实例同时推进的运行数，<code ngNonBindable>workerIntervalMs</code>（默认 2000）是它查找到期运行的频率。</p>
+<p>被拒绝的启动会向人返回 409 <code ngNonBindable>flow_busy</code>。触发器则悄悄丢弃它，流程概览会显示一条警告，说明该流程在最近一小时内丢弃了启动。不该堆积的计划需要 <code ngNonBindable>overlap: skip</code>。有两项服务器设置限制整台服务器的工作量：<code ngNonBindable>maxParallelRuns</code>（默认 10，1 到 100）是一个服务器副本同时推进的运行数，<code ngNonBindable>workerIntervalMs</code>（默认 2000）是它查找到期运行的频率。</p>
 <h2 id="waiting">等待与恢复</h2>
 <p>无法立即结束的步骤会使运行挂起。运行以 <code ngNonBindable>waiting</code> 保存，没有任何服务器在忙它，等原因消失后由 worker 恢复它。原因有四种。</p>
 <table>
@@ -112,8 +112,8 @@
 <p>你自己的步骤也可以使运行挂起，结果的形式是 <code ngNonBindable>&#123; wait: &#123; until &#125; &#125;</code> 或 <code ngNonBindable>&#123; wait: &#123; signal: true &#125; &#125;</code>；见<a routerLink="/docs/flows/your-own-steps">自定义步骤</a>。<strong>信号</strong>是任务步骤、子流程步骤和插件代码唤醒等待它们的运行的方式：结果会指明步骤离开所用的端口。信号是内部的，没有可以发送信号的 API 路由。如果信号在步骤仍在执行时到达（任务已被回答、子流程已结束，或事件在运行挂起之前就来了），它会随运行保存，并在步骤挂起时交给它，所以两者的先后顺序无关紧要。发给已结束、已取消或已越过该步骤的运行的信号会被忽略。</p>
 <docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
 <p>这个步骤最多等十分钟，看作业是否再次完成。事件到来时，运行从 <code ngNonBindable>next</code> 离开；十分钟过去时，从 <code ngNonBindable>on_timeout</code> 离开。</p>
-<p>等待中的运行在重启后依然存在：事件通过一个索引来匹配，该索引在启动时根据等待中的行重建。如果服务器在推进某个运行时停止，该运行的认领会在一分钟后失效，由另一个实例（或重启后的同一个）接手。已运行但结果没有保存的步骤会再运行一次，使用相同的幂等键。</p>
+<p>等待中的运行在重启后依然存在：事件通过一个索引来匹配，该索引在启动时根据等待中的行重建。如果服务器在推进某个运行时停止，该运行的认领会在一分钟后失效，由另一个副本（或重启后的同一个）接手。已运行但结果没有保存的步骤会再运行一次，使用相同的幂等键。</p>
 <h2 id="from-cache">由缓存响应的步骤</h2>
 <p>带 <code ngNonBindable>cache</code> 选项的步骤可能不经运行就得到响应：它的输出是已保存的输出再加上 <code ngNonBindable>cached: true</code>，运行页面会把该步骤标为<strong>来自缓存</strong>。步骤的结果只有在成功时才会保存。见<a routerLink="/docs/flows/caching">流程与缓存</a>。</p>
 <h2 id="how-long-runs-are-kept">运行保留多久</h2>
-<p>已结束的运行连同它们的步骤行，在超过 <code ngNonBindable>runRetentionDays</code>（默认 30，1 到 3650）时，每天删除一次。有作业插件时，清理由作业 <code ngNonBindable>flows:prune-runs</code> 执行；没有时由定时器执行。拥有 <code ngNonBindable>flows:admin</code> 的人可以立即清理：<code ngNonBindable>flows runs prune --older 30d --yes</code>（至少一分钟）。未结束的运行永远不会被清理。</p>
+<p>已结束的运行连同它们的步骤行，在超过 <code ngNonBindable>runRetentionDays</code>（默认 30，1 到 3650）时，每天删除一次。有 jobs 插件时，清理由作业 <code ngNonBindable>flows:prune-runs</code> 执行；没有时由定时器执行。拥有 <code ngNonBindable>flows:admin</code> 的人可以立即清理：<code ngNonBindable>flows runs prune --older 30d --yes</code>（至少一分钟）。未结束的运行永远不会被清理。</p>

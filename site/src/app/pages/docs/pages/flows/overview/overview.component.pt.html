@@ -1,59 +1,59 @@
-<!-- source: dc000ec1077b0ca2 -->
-<h1>Flows</h1>
-<p>Um <strong>flow</strong> é uma pequena automação que você define uma vez e o servidor executa por você: <em>quando isto acontecer, ou nesta hora, faça estas coisas, conforme aquilo</em>. Um flow tem um <strong>gatilho</strong> (o que o inicia) e uma lista de <strong>etapas</strong> (o que ele faz). As etapas executam comandos, chamam APIs HTTP, publicam eventos, enviam notificações, esperam por um horário ou por um evento, pedem a decisão de pessoas e se ramificam conforme condições. Cada vez que um flow começa, o servidor registra uma <strong>execução</strong>: o estado daquela execução e o histórico de cada etapa.</p>
-<p>Os flows vêm do <strong>Qodalis Console</strong> (um administrador os cria, sem deploy), de <strong>arquivos YAML</strong> ao lado do seu app ou do <strong>código</strong> (um app host ou outro plugin). O plugin Flows é um plugin de servidor, instalado pela Loja de plugins como qualquer outro. O servidor Node é a implementação de referência; os servidores Python e .NET estão sendo portados a partir dele.</p>
+<!-- source: 495723903b458aba -->
+<h1>Fluxos</h1>
+<p>Um <strong>fluxo</strong> é uma pequena automação que você define uma vez e o servidor executa por você: <em>quando isto acontecer, ou nesta hora, faça estas coisas, conforme aquilo</em>. Um fluxo tem um <strong>gatilho</strong> (o que o inicia) e uma lista de <strong>etapas</strong> (o que ele faz). As etapas executam comandos, chamam APIs HTTP, publicam eventos, enviam notificações, esperam por um horário ou por um evento, pedem a decisão de pessoas e se ramificam conforme condições. Cada vez que um fluxo começa, o servidor registra uma <strong>execução</strong>: o estado daquela execução e o histórico de cada etapa.</p>
+<p>Os fluxos vêm da <strong>Qodalis Console</strong> (um administrador os cria, sem deploy), de <strong>arquivos YAML</strong> ao lado do seu app ou do <strong>código</strong> (um app host ou outro plugin). O plugin Flows é um plugin de servidor, instalado pela Loja de plugins como qualquer outro. O servidor Node é a implementação de referência; os servidores Python e .NET têm o mesmo plugin.</p>
 <h2 id="the-picture">A visão geral: gatilho, etapas, execução</h2>
-<p>Um flow é um grafo. Em palavras:</p>
+<p>Um fluxo é um grafo. Em palavras:</p>
 <ul>
     <li>O <strong>gatilho</strong> é a entrada. Pode ser um início <code ngNonBindable>manual</code> (alguém clica em Executar, ou um comando ou uma chamada de API o faz), um <code ngNonBindable>event</code> (algo aconteceu no servidor, por exemplo <code ngNonBindable>job:failed</code> ou <code ngNonBindable>user:created</code>), um <code ngNonBindable>schedule</code> (um horário cron) ou um <code ngNonBindable>webhook</code> (uma chamada HTTP de fora).</li>
     <li>O gatilho leva à primeira <strong>etapa</strong>. Uma etapa faz uma só coisa e termina por uma de suas <strong>saídas</strong>. A maioria das etapas tem uma saída, <code ngNonBindable>out</code>. Uma condição tem duas (<code ngNonBindable>true</code> e <code ngNonBindable>false</code>), um switch tem uma por caso, e qualquer etapa também pode terminar por <code ngNonBindable>error</code>.</li>
     <li>Uma <strong>ligação</strong> (uma aresta) une uma saída à etapa seguinte. Uma saída sem ligação encerra a execução ali.</li>
 </ul>
-<p>Quando o gatilho dispara, o servidor cria uma <strong>execução</strong>. Uma execução passa de etapa em etapa: <em>na fila</em>, depois <em>em execução</em>, às vezes <em>aguardando</em> (um atraso, um evento ou uma pessoa) e, por fim, <em>concluída</em>, <em>com falha</em>, <em>cancelada</em> ou com <em>tempo esgotado</em>. A execução guarda os dados do gatilho, as variáveis e a saída de cada etapa, de modo que as etapas seguintes podem usá-los com modelos <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (veja <a routerLink="/docs/flows/expressions">expressões</a>). As execuções são duráveis: novas tentativas, esperas e histórico sobrevivem a uma reinicialização do servidor (quando os flows ficam em um banco de dados; veja <a routerLink="/docs/flows/quick-start">o início rápido</a>).</p>
-<p>Um flow é um <strong>rascunho</strong> que você edita e <strong>versões publicadas</strong> que são executadas. Publicar congela o rascunho como uma versão numerada; uma execução em andamento mantém a versão com que começou. Veja <a routerLink="/docs/flows/definitions">definições</a>.</p>
+<p>Quando o gatilho dispara, o servidor cria uma <strong>execução</strong>. Uma execução passa de etapa em etapa: <em>na fila</em>, depois <em>em execução</em>, às vezes <em>aguardando</em> (um atraso, um evento ou uma pessoa) e, por fim, <em>concluída</em>, <em>com falha</em>, <em>cancelada</em> ou com <em>tempo esgotado</em>. A execução guarda os dados do gatilho, as variáveis e a saída de cada etapa, de modo que as etapas seguintes podem usá-los com modelos <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (veja <a routerLink="/docs/flows/expressions">expressões</a>). As execuções são duráveis: novas tentativas, esperas e histórico sobrevivem a uma reinicialização do servidor (quando os fluxos ficam em um banco de dados; veja <a routerLink="/docs/flows/quick-start">o início rápido</a>).</p>
+<p>Um fluxo é um <strong>rascunho</strong> que você edita e <strong>versões publicadas</strong> que são executadas. Publicar congela o rascunho como uma versão numerada; uma execução em andamento mantém a versão com que começou. Veja <a routerLink="/docs/flows/definitions">definições</a>.</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
-<p>Isso é um flow completo: um gatilho manual, três etapas (<code ngNonBindable>set</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>) e nenhuma ligação, porque cada etapa vai para a seguinte da lista.</p>
-<h2 id="flow-job-or-command">Um flow, um job ou um comando?</h2>
+<p>Isso é um fluxo completo: um gatilho manual, três etapas (<code ngNonBindable>set</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>) e nenhuma ligação, porque cada etapa vai para a seguinte da lista.</p>
+<h2 id="flow-job-or-command">Um fluxo, um job ou um comando?</h2>
 <p>O servidor tem três maneiras de fazer algo acontecer. Escolha a menor que dê conta do trabalho.</p>
 <table>
     <thead>
-        <tr><th></th><th>Comando</th><th>Job</th><th>Flow</th></tr>
+        <tr><th></th><th>Comando</th><th>Job</th><th>Fluxo</th></tr>
     </thead>
     <tbody>
         <tr><td>O que é</td><td>Uma linha que uma pessoa digita no terminal (ou que uma API ou um cliente MCP envia)</td><td>Uma ação que o servidor executa em um agendamento, em um intervalo, em um evento ou à mão</td><td>Um grafo de etapas com um gatilho, ramificações, esperas e pessoas</td></tr>
         <tr><td>Começa</td><td>Quando você o envia</td><td>Cron, intervalo, evento ou sob demanda</td><td>Manual, evento, agendamento ou webhook</td></tr>
-        <tr><td>Etapas</td><td>Uma</td><td>Uma (um comando, uma chamada HTTP ou o início de um flow)</td><td>Até 200 nós (o gatilho e as etapas), em qualquer combinação</td></tr>
+        <tr><td>Etapas</td><td>Uma</td><td>Uma (um comando, uma chamada HTTP ou o início de um fluxo)</td><td>Até 200 nós (o gatilho e as etapas), em qualquer combinação</td></tr>
         <tr><td>Decide conforme o que aconteceu</td><td>Não</td><td>Só um filtro sobre o evento que o inicia</td><td>Sim: condições, switches, ramificações de erro, laços</td></tr>
         <tr><td>Espera</td><td>Não</td><td>Não</td><td>Sim: por um tempo, um evento ou a decisão de uma pessoa, por dias</td></tr>
         <tr><td>Histórico</td><td>O histórico de rolagem do terminal</td><td>As execuções do job com o seu log</td><td>Cada etapa de cada execução, com sua entrada, saída e erro</td></tr>
         <tr><td>Use quando</td><td>Você faz uma vez, agora</td><td>Uma coisa precisa acontecer em um horário (limpar dados antigos às 03:00, fazer ping em um site a cada minuto)</td><td>Várias coisas dependem umas das outras, ou uma pessoa precisa decidir</td></tr>
     </tbody>
 </table>
-<p>Os dois funcionam juntos. Um job do tipo <code ngNonBindable>flow</code> coloca em um agendamento um flow que você executaria à mão, e um flow pode executar um job com a etapa <code ngNonBindable>jobs.trigger</code>. Um flow com gatilho de agendamento faz o mesmo sem um job e ainda dá a você ramificações e um histórico de etapas. Comece com um job; passe para um flow quando se pegar querendo uma segunda etapa.</p>
+<p>Os dois funcionam juntos. Um job do tipo <code ngNonBindable>flow</code> coloca em um agendamento um fluxo que você executaria à mão, e um fluxo pode executar um job com a etapa <code ngNonBindable>jobs.trigger</code>. Um fluxo com gatilho de agendamento faz o mesmo sem um job e ainda dá a você ramificações e um histórico de etapas. Comece com um job; passe para um fluxo quando se pegar querendo uma segunda etapa.</p>
 <h2 id="what-you-get">O que você recebe</h2>
 <table>
     <thead>
         <tr><th>Onde</th><th>O quê</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Uma página Fluxos (grupo <em>Operations</em>): uma visão geral de como os flows estão indo, uma lista com busca e selos de origem, um construtor visual, uma visualização de código, versões, execuções com o caminho que cada uma seguiu, tarefas para pessoas, importação e exportação, e as fontes de definições. Veja <a routerLink="/docs/flows/console">a Console</a>.</td></tr>
+        <tr><td>Console</td><td>Uma página Fluxos (seção <em>Atividade</em> do menu): uma visão geral de como os fluxos estão indo, uma lista com busca e selos de origem, um construtor visual, uma visualização de código, versões, execuções com o caminho que cada uma seguiu, tarefas para pessoas, importação e exportação, e as fontes de definições. Veja <a routerLink="/docs/flows/console">a Console</a>.</td></tr>
         <tr><td>Terminal</td><td>O comando <code ngNonBindable>flows</code>: list, show, check, import, export, publish, run, runs, tasks. Veja <a routerLink="/docs/flows/terminal-and-mcp">terminal e MCP</a>.</td></tr>
-        <tr><td>MCP</td><td>Ferramentas que um cliente de IA usa para ler, verificar, importar, executar e corrigir flows (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code> e outras).</td></tr>
+        <tr><td>MCP</td><td>Ferramentas que um cliente de IA usa para ler, verificar, importar, executar e corrigir fluxos (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code> e outras).</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. Veja <a routerLink="/docs/flows/api">a referência da API</a>.</td></tr>
-        <tr><td>YAML</td><td>O formato para escrever flows à mão, revisá-los em um pull request e movê-los entre servidores. Veja <a routerLink="/docs/flows/yaml">flows em YAML</a>.</td></tr>
-        <tr><td>Arquivos e código</td><td>Flows lidos de arquivos <code ngNonBindable>*.flow.yaml</code>, de uma pasta, de um pacote ou do seu próprio código-fonte, e flows adicionados no código. Veja <a routerLink="/docs/flows/files-and-code">arquivos e código</a>.</td></tr>
-        <tr><td>Eventos</td><td>Os flows publicam <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> e outros, para que outros flows, jobs e páginas da Console possam reagir. Um flow nunca começa pelos eventos de execução do próprio flow.</td></tr>
+        <tr><td>YAML</td><td>O formato para escrever fluxos à mão, revisá-los em um pull request e movê-los entre servidores. Veja <a routerLink="/docs/flows/yaml">fluxos em YAML</a>.</td></tr>
+        <tr><td>Arquivos e código</td><td>Fluxos lidos de arquivos <code ngNonBindable>*.flow.yaml</code>, de uma pasta, de um pacote ou do seu próprio código-fonte, e fluxos adicionados no código. Veja <a routerLink="/docs/flows/files-and-code">arquivos e código</a>.</td></tr>
+        <tr><td>Eventos</td><td>Os fluxos publicam <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> e outros, para que outros fluxos, jobs e páginas da Console possam reagir. Um fluxo nunca começa pelos eventos de execução do próprio fluxo.</td></tr>
     </tbody>
 </table>
 <h2 id="install">Instalar</h2>
-<p>Flows é um plugin de servidor. Um servidor sem ele não tem a página Fluxos, nem o comando <code ngNonBindable>flows</code>, nem as rotas <code ngNonBindable>/flows</code>. Instale-o pela Loja de plugins (a página Plugins da Console, aba <em>Loja</em>) ou no código. Os passos para Node, Python e .NET estão no <a routerLink="/docs/flows/quick-start">início rápido</a>.</p>
+<p>Flows é um plugin de servidor. Um servidor sem ele não tem a página Fluxos, nem o comando <code ngNonBindable>flows</code>, nem as rotas <code ngNonBindable>/flows</code>. Instale-o pela Loja de plugins (a página Plugins da Console, aba <em>Loja</em>) ou no código. As etapas para Node, Python e .NET estão no <a routerLink="/docs/flows/quick-start">início rápido</a>.</p>
 <h2 id="where-to-go-next">Para onde ir em seguida</h2>
 <ul>
-    <li><a routerLink="/docs/flows/quick-start">Início rápido</a>: instalar, criar o primeiro flow, executá-lo.</li>
+    <li><a routerLink="/docs/flows/quick-start">Início rápido</a>: instalar, criar o primeiro fluxo, executá-lo.</li>
     <li><a routerLink="/docs/flows/definitions">Definições</a>: etapas, saídas, variáveis, permissões, limites, versões e validação.</li>
-    <li><a routerLink="/docs/flows/yaml">Flows em YAML</a>: o formato, suas regras e seus erros.</li>
-    <li><a routerLink="/docs/flows/files-and-code">Arquivos e código</a>: mantenha os flows ao lado do seu app.</li>
-    <li><a routerLink="/docs/flows/caching">Os flows e o cache</a>: guarde o resultado de uma etapa lenta e apague-o quando estiver desatualizado.</li>
-    <li><a routerLink="/docs/flows/stats">Como estão os flows</a>: saúde, carga e falhas num relance.</li>
-    <li><a routerLink="/docs/flows/examples">Exemplos</a>: flows completos para copiar.</li>
+    <li><a routerLink="/docs/flows/yaml">Fluxos em YAML</a>: o formato, suas regras e seus erros.</li>
+    <li><a routerLink="/docs/flows/files-and-code">Arquivos e código</a>: mantenha os fluxos ao lado do seu app.</li>
+    <li><a routerLink="/docs/flows/caching">Os fluxos e o cache</a>: guarde o resultado de uma etapa lenta e apague-o quando estiver desatualizado.</li>
+    <li><a routerLink="/docs/flows/stats">Como estão os fluxos</a>: saúde, carga e falhas num relance.</li>
+    <li><a routerLink="/docs/flows/examples">Exemplos</a>: fluxos completos para copiar.</li>
 </ul>

@@ -12,7 +12,7 @@
             <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
             <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Transporte compartilhado, confiável como uma cópia: eventos, server:heartbeat a cada 15 s, log:remote (avisos e erros)</tspan></text>
             <rect x="0" y="90" width="240" height="130" rx="6" class="dg-box "/>
-            <text x="120" y="127.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Cópia A</tspan><tspan x="120" dy="16" class="dg-s">versão 3.4.0</tspan><tspan x="120" dy="16" class="dg-s">plugins: a, b, c</tspan><tspan x="120" dy="16" class="dg-s">executa: jobs, flows</tspan><tspan x="120" dy="16" class="dg-s">status: cpu, cores, memória</tspan></text>
+            <text x="120" y="127.5" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">Cópia A</tspan><tspan x="120" dy="16" class="dg-s">versão 3.4.0</tspan><tspan x="120" dy="16" class="dg-s">plugins: a, b, c</tspan><tspan x="120" dy="16" class="dg-s">executa: jobs, fluxos</tspan><tspan x="120" dy="16" class="dg-s">status: cpu, cores, memória</tspan></text>
             <path d="M120,90 L120,42" class="dg-line  dg-accent" marker-end="url(#ev-copies-a)"/>
             <rect x="270" y="90" width="240" height="130" rx="6" class="dg-box "/>
             <text x="390" y="127.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Cópia B</tspan><tspan x="390" dy="16" class="dg-s">versão 3.4.0</tspan><tspan x="390" dy="16" class="dg-s">plugins: a, b, c</tspan><tspan x="390" dy="16" class="dg-s">executa: jobs, grupos x, y</tspan><tspan x="390" dy="16" class="dg-s">status: cpu, cores, memória</tspan></text>
@@ -95,7 +95,7 @@ services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
 // IQdReadyProbe has a Task Ready: /status/ready stays 503 until it completes (and while one faulted)</code></pre>
 </div>
 <h2 id="heartbeat">O heartbeat</h2>
-<p>Em um transporte compartilhado (banco de dados ou RabbitMQ), toda cópia publica o broadcast interno <code ngNonBindable>server:heartbeat</code> ao iniciar e a cada 15 segundos. No transporte em memória existe uma única cópia e nada é enviado. O evento é declarado como interno, não inicia nenhum flow e não é guardado no histórico: ele não chega a nenhum socket. Uma cópia guarda por <strong>2 minutos</strong> o último heartbeat de todas as cópias; a que fica em silêncio por esse tempo some da lista.</p>
+<p>Em um transporte compartilhado (banco de dados ou RabbitMQ), toda cópia publica o broadcast interno <code ngNonBindable>server:heartbeat</code> ao iniciar e a cada 15 segundos. No transporte em memória existe uma única cópia e nada é enviado. O evento é declarado como interno, não inicia nenhum fluxo e não é guardado no histórico: ele não chega a nenhum socket. Uma cópia guarda por <strong>2 minutos</strong> o último heartbeat de todas as cópias; a que fica em silêncio por esse tempo some da lista.</p>
 <table>
     <thead>
         <tr><th>Campo</th><th>Diz</th></tr>
@@ -137,8 +137,8 @@ services.AddSingleton&lt;IQdCopyRuns, JobsCopyRuns&gt;();
     <tbody>
         <tr><td><code ngNonBindable>no_consumer:&lt;group&gt;</code></td><td>erro</td><td>um grupo tem backlog e nenhuma cópia o consome</td><td>inicie uma cópia que monte o plugin dono do grupo, ou conserte uma cópia que parou de consumir; confira se o grupo não está em pausa</td></tr>
         <tr><td><code ngNonBindable>jobs_not_run</code></td><td>aviso</td><td>o plugin de jobs está montado em alguma cópia e nenhuma cópia executa o agendador</td><td>veja o <strong>runs</strong> das cópias; inicie o agendador em uma delas</td></tr>
-        <tr><td><code ngNonBindable>flows_not_run</code></td><td>aviso</td><td>o plugin de flows está montado e nenhuma cópia executa o worker dele</td><td>o mesmo</td></tr>
-        <tr><td><code ngNonBindable>outbox_not_run</code></td><td>aviso</td><td>o outbox do plugin de banco de dados está montado e nenhuma cópia executa o relay</td><td>o mesmo</td></tr>
+        <tr><td><code ngNonBindable>flows_not_run</code></td><td>aviso</td><td>o plugin de fluxos está montado e nenhuma cópia executa o worker dele</td><td>o mesmo</td></tr>
+        <tr><td><code ngNonBindable>outbox_not_run</code></td><td>aviso</td><td>a outbox do plugin de banco de dados está montada e nenhuma cópia executa o relay</td><td>o mesmo</td></tr>
         <tr><td><code ngNonBindable>versions</code></td><td>aviso</td><td>as cópias rodam versões diferentes</td><td>conclua a atualização; é normal durante uma</td></tr>
         <tr><td><code ngNonBindable>plugin_sets</code></td><td>aviso</td><td>as cópias têm plugins diferentes montados</td><td>dê a todas as cópias os mesmos plugins e configurações</td></tr>
     </tbody>
@@ -171,7 +171,7 @@ readinessProbe:
     </thead>
     <tbody>
         <tr><td><strong>Um transporte de eventos durável</strong> (banco de dados ou RabbitMQ)</td><td>as cópias veem os eventos e os heartbeats umas das outras; um grupo age uma só vez entre as cópias; a pausa de um grupo é compartilhada e sobrevive a uma reinicialização</td></tr>
-        <tr><td><strong>O banco de dados</strong> dos seus plugins</td><td>flows, jobs e usuários guardam o estado ali; as filas e os eventos agendados do transporte de banco de dados também</td></tr>
+        <tr><td><strong>O banco de dados</strong> dos seus plugins</td><td>fluxos, jobs e usuários guardam o estado ali; as filas e os eventos agendados do transporte de banco de dados também</td></tr>
         <tr><td><strong>Um armazenamento de config</strong> que todas as cópias leem</td><td>as configurações dos plugins (um arquivo de configurações é por host, então cópias em várias máquinas precisam de um armazenamento compartilhado, por exemplo o plugin config-redis). Não a pausa de um grupo: no RabbitMQ ela fica no broker, no transporte de banco de dados ela fica no banco de dados</td></tr>
         <tr><td><strong>O cache</strong> no modo <code ngNonBindable>redis</code> ou <code ngNonBindable>hybrid</code></td><td>as cópias compartilham as entradas e as descartam juntas (<a routerLink="/docs/cache/stores">armazenamentos</a>)</td></tr>
         <tr><td><strong><code ngNonBindable>QD_DEPLOYMENT_ID</code></strong>, distinto por deployment</td><td>deployments que compartilham um broker ou um Redis não podem misturar eventos nem chaves</td></tr>

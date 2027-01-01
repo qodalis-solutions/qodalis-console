@@ -76,7 +76,7 @@
         <tr><td><code ngNonBindable>flow</code></td><td>已启用且已发布、带事件触发器的流程</td><td>flows 插件</td></tr>
         <tr><td><code ngNonBindable>flow-wait</code></td><td>正在等待某个事件类型的流程运行（<code ngNonBindable>count</code> = 等待中的运行数；最多 200 条）</td><td>flows 插件</td></tr>
         <tr><td><code ngNonBindable>job</code></td><td>由事件启动的已启用作业</td><td>jobs 插件</td></tr>
-        <tr><td><code ngNonBindable>handler</code></td><td>核心或插件中的代码，如果有组则带上组</td><td>总线</td></tr>
+        <tr><td><code ngNonBindable>handler</code></td><td>核心或插件中的代码，如果有消费组则带上消费组</td><td>总线</td></tr>
         <tr><td><code ngNonBindable>socket</code></td><td><strong>本副本</strong>的事件套接字，每个模式一条，<code ngNonBindable>count</code> = 连接数；不显示是谁</td><td>套接字</td></tr>
     </tbody>
 </table>
@@ -103,9 +103,9 @@
 &#125;</code></pre>
 </div>
 <ul>
-    <li><code ngNonBindable>type</code> 保留模式匹配该事件类型的订阅者；<code ngNonBindable>kind</code> 保留某一种类型；<code ngNonBindable>q</code> 在模式、标题、id、来源和组中搜索。排序：先按类型（flow、flow-wait、job、handler、socket），再按模式，最后按标题。</li>
+    <li><code ngNonBindable>type</code> 保留模式匹配该事件类型的订阅者；<code ngNonBindable>kind</code> 保留某一种类型；<code ngNonBindable>q</code> 在模式、标题、id、来源和消费组中搜索。排序：先按类型（flow、flow-wait、job、handler、socket），再按模式，最后按标题。</li>
     <li><code ngNonBindable>source</code> 是总线盖在事件上的名称（<code ngNonBindable>core</code>、<code ngNonBindable>cache</code>、插件的包名）。它由服务器设置，绝不由插件设置。Console 会缩短官方插件的名称。</li>
-    <li><code ngNonBindable>key</code> 是稳定且适用于 URL 的名称：带组的处理器用组名，否则是 <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>；此外还有 <code ngNonBindable>flow~&lt;id&gt;</code>、<code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>、<code ngNonBindable>job~&lt;id&gt;</code>、<code ngNonBindable>socket~&lt;pattern&gt;</code>。键相同的处理器合并为一条，并带 <code ngNonBindable>count</code>。统计数字使用的就是这个键（<a routerLink="/docs/events/monitoring">查看发生了什么</a>）。</li>
+    <li><code ngNonBindable>key</code> 是稳定且适用于 URL 的名称：带消费组的处理器用消费组名，否则是 <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>；此外还有 <code ngNonBindable>flow~&lt;id&gt;</code>、<code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>、<code ngNonBindable>job~&lt;id&gt;</code>、<code ngNonBindable>socket~&lt;pattern&gt;</code>。键相同的处理器合并为一条，并带 <code ngNonBindable>count</code>。统计数字使用的就是这个键（<a routerLink="/docs/events/monitoring">查看发生了什么</a>）。</li>
     <li>调用者无权读取的流程或作业（<code ngNonBindable>flows:read</code>、<code ngNonBindable>jobs:read</code>），列出时不带 <code ngNonBindable>id</code>、<code ngNonBindable>title</code>、<code ngNonBindable>link</code> 和 <code ngNonBindable>key</code>。这些字段会在筛选和排序<em>之前</em>去掉，所以没有人能按自己看不到的内容去查找或排序。</li>
     <li><code ngNonBindable>incomplete: true</code> 表示某个插件在 2 秒内没有应答或抛出了异常，或者它给出了格式错误的条目（没有模式、模式不是文本、类型未知）。这些条目会被略去并记录错误；路由本身绝不会因此失败。</li>
     <li><code ngNonBindable>link</code> 是 Console 内部的路径。服务器会对放进链接的 id 做百分号编码（<code ngNonBindable>/jobs/def%3Aon-fail</code>），Console 只在链接是这样的路径时才会跟随：它以一个 <code ngNonBindable>/</code> 开头（不是 <code ngNonBindable>//</code> 或 <code ngNonBindable>/\</code>），没有 <code ngNonBindable>https:</code> 或 <code ngNonBindable>javascript:</code> 之类的协议，也没有控制字符。其他任何情况都按纯文本显示。</li>
@@ -164,8 +164,8 @@ event_bus.subscribe("invoice:paid", record, QdEventSubscribeOptions(
     Title = "Writes the invoice to the ledger",
 &#125;);</code></pre>
 </div>
-<h3>2. 描述一个通配组</h3>
-<p>有些插件在 <code ngNonBindable>*</code> 上持有一个组，在内部再决定事件启动哪个流程或作业。从总线看，这只是一个订阅者，什么也说明不了。这样的插件会注册一个<strong>提供者</strong>：服务器在每次请求时调用的函数，它返回真正的订阅者。指明了 <code ngNonBindable>group</code> 的提供者，会取代该组的 <code ngNonBindable>handler</code> 条目。提供者要说明哪项权限允许调用者看到该条目的 id、标题和链接（<code ngNonBindable>readPermission</code>）；来源由服务器添加。flows 插件的触发器就是这样做的：</p>
+<h3>2. 描述一个通配消费组</h3>
+<p>有些插件在 <code ngNonBindable>*</code> 上持有一个消费组，在内部再决定事件启动哪个流程或作业。从总线看，这只是一个订阅者，什么也说明不了。这样的插件会注册一个<strong>提供者</strong>：服务器在每次请求时调用的函数，它返回真正的订阅者。指明了 <code ngNonBindable>group</code> 的提供者，会取代该消费组的 <code ngNonBindable>handler</code> 条目。提供者要说明哪项权限允许调用者看到该条目的 id、标题和链接（<code ngNonBindable>readPermission</code>）；来源由服务器添加。flows 插件的触发器就是这样做的：</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>// plugin.setEventSubscribers(registrar), or context.eventSubscribers in a loader plugin
@@ -214,6 +214,6 @@ registrar.Register(FlowTriggers.Group, async ct =&gt;
     <tbody>
         <tr><td><code ngNonBindable>GET /events/subscribers</code>、<code ngNonBindable>events subscribers</code>、“地图”标签页</td><td><code ngNonBindable>events:admin</code></td></tr>
         <tr><td>在列表中看到流程或作业的 id、标题、链接和键</td><td><code ngNonBindable>flows:read</code> / <code ngNonBindable>jobs:read</code></td></tr>
-        <tr><td>没有该路由时（服务器较旧，或没有 <code ngNonBindable>events:admin</code>）目录中的“谁会响应它”</td><td>回退为显示传输层的组</td></tr>
+        <tr><td>没有该路由时（服务器较旧，或没有 <code ngNonBindable>events:admin</code>）目录中的“谁会响应它”</td><td>回退为显示传输层的消费组</td></tr>
     </tbody>
 </table>

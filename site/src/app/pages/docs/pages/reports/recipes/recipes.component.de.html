@@ -95,7 +95,7 @@
     &#125;)
     .AddReport(signupsPerWeek));   // a ReportDefinition: the JSON above with provider "code" and source "app.signups"</code></pre>
 </div>
-<p>(In .NET ist ein Bericht aus Code ein <code ngNonBindable>ReportDefinition</code>-Objekt mit denselben Feldern wie das JSON.) Der Handler liefert Tage, und das <strong>Diagramm fasst sie zu Wochen zusammen</strong> (<code ngNonBindable>bucket: "week"</code>, Wochen beginnen am Montag in der Zeitzone des Laufs).</p>
+<p>(In .NET ist ein Bericht aus Code ein <code ngNonBindable>ReportDefinition</code>-Objekt mit denselben Feldern wie das JSON.) Der Handler liefert Tage, und das <strong>Diagramm fasst sie zu Wochen zusammen</strong> (<code ngNonBindable>bucket: "week"</code>, Wochen beginnen am Montag in der Zeitzone der Ausführung).</p>
 <h2 id="sales-by-month-with-the-previous-period">Umsatz pro Monat mit dem Vorzeitraum</h2>
 <p>Umsatz pro Monat und die Summe im Vergleich zum Zeitraum davor. Das <code ngNonBindable>compare</code> einer Kennzahl braucht genau einen Parameter vom Typ Datumsbereich.</p>
 <div class="code-block">

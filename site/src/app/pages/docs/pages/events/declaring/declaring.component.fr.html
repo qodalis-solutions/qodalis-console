@@ -1,4 +1,4 @@
-<!-- source: 2657f5cd053aaca5 -->
+<!-- source: 3254f66be2675e0b -->
 <h1>Déclarer des événements</h1>
 <p>Un plugin <strong>déclare</strong> chaque type d’événement qu’il publie. La déclaration est la seule chose qui décide qui reçoit l’événement et quels champs quittent le serveur. Un type que personne n’a déclaré est <strong>interne</strong> : le code du serveur l’entend, aucun socket ne l’entend.</p>
 <h2 id="audience">Qui reçoit un événement</h2>
@@ -14,7 +14,7 @@
         <tr><td><code ngNonBindable>&#123; permission, user: true &#125;</code></td><td>cet utilisateur, <strong>ou</strong> toute personne qui a la permission</td></tr>
     </tbody>
 </table>
-<p>L’éditeur ne peut que <strong>restreindre</strong> cette liste : l’argument <code ngNonBindable>audience</code> de <code ngNonBindable>publish</code> désigne l’utilisateur (<code ngNonBindable>&#123; userId &#125;</code>), il n’ajoute jamais de destinataires. <code ngNonBindable>&#123; userId: '' &#125;</code> et <code ngNonBindable>userIds: []</code> signifient personne. Ce qu’un socket peut recevoir est vérifié <strong>maintenant</strong> par rapport aux permissions de l’utilisateur. Quand un utilisateur, un groupe ou un jeton change, et toutes les 30 secondes, le serveur les résout de nouveau : retirer une permission arrête donc aussitôt les événements.</p>
+<p>L’émetteur ne peut que <strong>restreindre</strong> cette liste : l’argument <code ngNonBindable>audience</code> de <code ngNonBindable>publish</code> désigne l’utilisateur (<code ngNonBindable>&#123; userId &#125;</code>), il n’ajoute jamais de destinataires. <code ngNonBindable>&#123; userId: '' &#125;</code> et <code ngNonBindable>userIds: []</code> signifient personne. Ce qu’un socket peut recevoir est vérifié <strong>maintenant</strong> par rapport aux permissions de l’utilisateur. Quand un utilisateur, un groupe ou un jeton change, et toutes les 30 secondes, le serveur les résout de nouveau : retirer une permission arrête donc aussitôt les événements.</p>
 <h2 id="fields">Quels champs quittent le serveur</h2>
 <p><code ngNonBindable>schema</code> est un JSON Schema de <code ngNonBindable>data</code>. <strong>Seules les propriétés de premier niveau qu’il nomme quittent le serveur.</strong> Tout le reste de <code ngNonBindable>data</code> reste à l’intérieur. Un résultat de plus de 16 Ko est envoyé sous la forme <code ngNonBindable>&#123; "truncated": true &#125;</code>. Une déclaration sans <code ngNonBindable>schema</code> reprend les champs de son <code ngNonBindable>sample</code>. <code ngNonBindable>eventFields('a', 'b')</code> est une façon courte d’écrire un schéma de deux champs.</p>
 <div class="code-block">
@@ -71,4 +71,4 @@ QdEventDeclaration(
 )</code></pre>
 </div>
 <p>La liste <code ngNonBindable>events</code> du résultat d’un plugin contient les déclarations ; l’hôte ajoute les siennes avec <code ngNonBindable>plugin_services.get("events.catalog").add(source, entries)</code>.</p>
-<p class="note">Exemples .NET : à venir quand ce portage sera terminé. La déclaration a les mêmes champs sur les trois serveurs.</p>
+<p class="note">La déclaration a les mêmes champs sur les trois serveurs.</p>

@@ -1,4 +1,4 @@
-<!-- source: 936346286ee0e84c -->
+<!-- source: b1d9c85d2de66031 -->
 <h1>事件概览</h1>
 <p>服务器只有一条<strong>事件总线</strong>。凡是有变化的地方，都会在这里发出通知：作业运行了、用户创建了、流程运行失败了、插件修改了设置。其他部分负责监听：<strong>事件套接字</strong>把事件发送给 Console 和你自己的页面，<strong>流程</strong>或<strong>作业</strong>可以由事件启动，你的代码也只需几行就能作出响应。本节说明事件如何工作、谁能收到哪些事件、如何在代码中监听和发布、底层运行的是什么（传输层），以及如何在 Console 中查看这一切。</p>
 <h2 id="pieces">组成部分</h2>
@@ -10,7 +10,7 @@
         <tr><td>事件</td><td>一个类型（<code ngNonBindable>job:failed</code>）、一些数据，以及一个信封：<code ngNonBindable>id</code>、<code ngNonBindable>time</code>、<code ngNonBindable>source</code>，还有下面的链路字段</td></tr>
         <tr><td>声明</td><td>由插件声明：这个类型存在，谁可以看到它，以及哪些字段会离开服务器</td></tr>
         <tr><td>总线</td><td>接收每个事件，检查后交给订阅者和传输层</td></tr>
-        <tr><td>订阅者</td><td>监听的代码：<strong>广播</strong>订阅者能看到本副本的每个事件；<strong>组</strong>订阅者在所有副本中每个事件只收到一次</td></tr>
+        <tr><td>订阅者</td><td>监听的代码：<strong>广播</strong>订阅者能看到本副本的每个事件；<strong>消费组</strong>订阅者在所有副本中每个事件只收到一次</td></tr>
         <tr><td>传输层</td><td>在服务器副本之间传递事件的载体：内存、数据库或 RabbitMQ</td></tr>
         <tr><td>套接字</td><td>把某人有权查看的事件发送出去的 WebSocket 连接</td></tr>
         <tr><td>目录</td><td>所有已声明类型的列表，包含各自的受众和字段</td></tr>
@@ -80,16 +80,16 @@ result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.dat
 # 3. Publish
 await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
 </div>
-<p class="note">.NET 示例：该移植完成后补充。Python 和 Node 服务器发布和声明的事件相同，API 也相同；区别只在于你针对总线编写的代码。</p>
+<p class="note">三种服务器发布和声明的事件相同，API 也相同；区别只在于你针对总线编写的代码。</p>
 <h2 id="next">接下来读什么</h2>
 <ul>
-    <li><a routerLink="/docs/events/how-it-works">事件如何工作（图解）</a>：事件的路径、组、系统订阅者</li>
+    <li><a routerLink="/docs/events/how-it-works">事件如何工作（图解）</a>：事件的路径、消费组、系统订阅者</li>
     <li><a routerLink="/docs/events/declaring">声明事件</a>：受众、字段、归属、自定义类型</li>
     <li><a routerLink="/docs/events/sockets">套接字</a>：逐帧讲解 v2 协议、v1、票据、来源、限制</li>
-    <li><a routerLink="/docs/events/subscribing">在代码中订阅</a>：广播、组、批量组、重试、死信</li>
+    <li><a routerLink="/docs/events/subscribing">在代码中订阅</a>：广播、消费组、批量消费组、重试、死信</li>
     <li><a routerLink="/docs/events/transports">传输层</a>：内存、数据库、RabbitMQ，以及各自的保证</li>
     <li><a routerLink="/docs/events/subscribers">谁订阅了什么</a>、<a routerLink="/docs/events/monitoring">查看发生了什么</a>、<a routerLink="/docs/events/queues">消费组就是队列</a>、<a routerLink="/docs/events/copies">运行多个副本</a></li>
     <li><a routerLink="/docs/events/outbox">发件箱</a>：在与数据变更相同的事务中写入事件</li>
-    <li><a routerLink="/docs/events/api-and-commands">API 与命令</a>和<a routerLink="/docs/events/console">事件页面</a></li>
+    <li><a routerLink="/docs/events/api-and-commands">API 与命令</a>，以及<a routerLink="/docs/events/console">“事件”页面</a></li>
     <li><a href="https://cli.qodalis.com/docs/security-and-deployment">安全与部署</a>：多个副本、主机、票据</li>
 </ul>

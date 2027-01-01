@@ -1,12 +1,12 @@
 <!-- source: 2495d7a2d2878361 -->
 <h1>Grupos são as filas</h1>
-<p>O Qodalis não tem um produto de filas. Um <strong>grupo de consumidores</strong> de eventos em um transporte durável já é uma fila: guarda o que está esperando, entrega cada item a um único handler, tenta de novo, guarda o que falhou e pode ser desacelerado, pausado e esvaziado. Flows, jobs, os links de login e os seus próprios handlers usam grupos, então um só conjunto de ferramentas cobre todos eles.</p>
+<p>O Qodalis não tem um produto de filas. Um <strong>grupo de consumidores</strong> de eventos em um transporte durável já é uma fila: guarda o que está esperando, entrega cada item a um único handler, tenta de novo, guarda o que falhou e pode ser desacelerado, pausado e esvaziado. Fluxos, jobs, os links de login e os seus próprios handlers usam grupos, então um só conjunto de ferramentas cobre todos eles.</p>
 <h2 id="choose">O que usar para quê</h2>
 <figure class="diagram">
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Como escolher entre um job, um flow e um handler de grupo (rola para o lado em telas estreitas)">
         <svg viewBox="0 0 760 370" role="img" aria-labelledby="ev-choose-t ev-choose-d" style="min-width: 640px">
-            <title id="ev-choose-t">Como escolher entre um job, um flow e um handler de grupo</title>
-            <desc id="ev-choose-d">Parta do que deve acontecer em um evento. Se você escreve código em um plugin de servidor e ele precisa rodar uma vez entre todas as cópias, com novas tentativas, use um handler de grupo; se cada cópia precisa fazê-lo por si mesma, use um assinante de broadcast. Se você não escreve código de plugin: vários passos, esperas ou ramificações pedem um flow; um único comando ou tarefa pede um job.</desc>
+            <title id="ev-choose-t">Como escolher entre um job, um fluxo e um handler de grupo</title>
+            <desc id="ev-choose-d">Parta do que deve acontecer em um evento. Se você escreve código em um plugin de servidor e ele precisa rodar uma vez entre todas as cópias, com novas tentativas, use um handler de grupo; se cada cópia precisa fazê-lo por si mesma, use um assinante de broadcast. Se você não escreve código de plugin: várias etapas, esperas ou ramificações pedem um fluxo; um único comando ou tarefa pede um job.</desc>
             <defs><marker id="ev-choose-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="215" y="0" width="330" height="40" rx="6" class="dg-box dg-key"/>
             <text x="380" y="24.5" text-anchor="middle"><tspan x="380" dy="0" class="dg-b">Algo deve acontecer quando um evento ocorre</tspan></text>
@@ -14,7 +14,7 @@
             <text x="380" y="94.5" text-anchor="middle"><tspan x="380" dy="0">Você escreve código em um plugin de servidor?</tspan></text>
             <path d="M380,40 L380,68" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <rect x="20" y="160" width="270" height="44" rx="6" class="dg-box "/>
-            <text x="155" y="186.5" text-anchor="middle"><tspan x="155" dy="0">Vários passos, uma espera ou uma ramificação?</tspan></text>
+            <text x="155" y="186.5" text-anchor="middle"><tspan x="155" dy="0">Várias etapas, uma espera ou uma ramificação?</tspan></text>
             <rect x="470" y="160" width="270" height="44" rx="6" class="dg-box "/>
             <text x="605" y="186.5" text-anchor="middle"><tspan x="605" dy="0">Deve rodar uma vez entre as cópias?</tspan></text>
             <path d="M215,90 C150,90 160,120 160,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
@@ -22,7 +22,7 @@
             <path d="M545,90 C610,90 600,120 600,158" class="dg-line  " marker-end="url(#ev-choose-a)"/>
             <text x="630" y="112" text-anchor="middle" class="dg-label"><tspan x="630" dy="0" class="dg-s">sim</tspan></text>
             <rect x="0" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
-            <text x="75" y="298.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Flow</tspan><tspan x="75" dy="16" class="dg-s">passos, esperas, novas</tspan><tspan x="75" dy="16" class="dg-s">tentativas e depuração</tspan></text>
+            <text x="75" y="298.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Fluxo</tspan><tspan x="75" dy="16" class="dg-s">etapas, esperas, novas</tspan><tspan x="75" dy="16" class="dg-s">tentativas e depuração</tspan></text>
             <rect x="180" y="270" width="150" height="80" rx="6" class="dg-box dg-ok"/>
             <text x="255" y="298.5" text-anchor="middle"><tspan x="255" dy="0" class="dg-b">Job</tspan><tspan x="255" dy="16" class="dg-s">um comando ou tarefa,</tspan><tspan x="255" dy="16" class="dg-s">histórico, parar</tspan></text>
             <path d="M90,204 C90,235 75,240 75,268" class="dg-line  " marker-end="url(#ev-choose-a)"/>
@@ -39,7 +39,7 @@
             <text x="690" y="236" text-anchor="middle" class="dg-label"><tspan x="690" dy="0" class="dg-s">não</tspan></text>
         </svg>
     </div>
-    <figcaption>Toda escolha parte do mesmo barramento. Um job e um flow são configurados na Console; um handler é código em um plugin de servidor.</figcaption>
+    <figcaption>Toda escolha parte do mesmo barramento. Um job e um fluxo são configurados na Console; um handler é código em um plugin de servidor.</figcaption>
 </figure>
 <table>
     <thead>
@@ -47,7 +47,7 @@
     </thead>
     <tbody>
         <tr><td>executar uma tarefa em um agendamento, ou iniciar um comando quando um evento acontece, e manter um histórico de execuções que eu possa parar</td><td>um <strong>job</strong> com um gatilho de evento</td></tr>
-        <tr><td>fazer vários passos, esperar por uma pessoa ou por outro evento, ramificar e depurar cada execução</td><td>um <strong>flow</strong> iniciado por um evento</td></tr>
+        <tr><td>fazer várias etapas, esperar por uma pessoa ou por outro evento, ramificar e depurar cada execução</td><td>um <strong>fluxo</strong> iniciado por um evento</td></tr>
         <tr><td>escrever código que faz uma coisa uma vez por evento, com novas tentativas e mensagens mortas</td><td>um <strong>handler de grupo</strong> em um plugin de servidor (<a routerLink="/docs/events/subscribing">assinar no código</a>)</td></tr>
         <tr><td>manter atualizado o cache ou a visão de cada cópia</td><td>um <strong>assinante de broadcast</strong></td></tr>
         <tr><td>enviar o trabalho mais tarde</td><td>um <a href="#delay">evento adiado</a></td></tr>
@@ -73,7 +73,7 @@
             <path d="M420,48 L608,48" class="dg-line  " marker-end="url(#ev-states-a)"/>
             <text x="514" y="40" text-anchor="middle" class="dg-label"><tspan x="514" dy="0" class="dg-s">o handler retorna</tspan></text>
             <rect x="270" y="150" width="150" height="56" rx="6" class="dg-box "/>
-            <text x="345" y="174.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">Espera de retry</tspan><tspan x="345" dy="16" class="dg-s">tentativa falhou</tspan></text>
+            <text x="345" y="174.5" text-anchor="middle"><tspan x="345" dy="0" class="dg-b">Espera da nova tentativa</tspan><tspan x="345" dy="16" class="dg-s">tentativa falhou</tspan></text>
             <path d="M345,76 L345,148" class="dg-line  " marker-end="url(#ev-states-a)"/>
             <text x="352" y="118" text-anchor="start" class="dg-label"><tspan x="352" dy="0" class="dg-s">lança exceção, 60 s ou</tspan><tspan x="352" dy="16" class="dg-s">a cópia morre</tspan></text>
             <path d="M270,178 C100,178 75,140 75,78" class="dg-line  " marker-end="url(#ev-states-a)"/>
@@ -144,13 +144,13 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
     notBefore: new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString(),
 &#125;);</code></pre>
 </div>
-<p>O passo <code ngNonBindable>publish_event</code> de um flow aceita <code ngNonBindable>delaySeconds</code> (a saída dele recebe <code ngNonBindable>notBefore</code>), e o outbox também. A resposta da rota HTTP é 201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code>.</p>
+<p>A etapa <code ngNonBindable>publish_event</code> de um fluxo aceita <code ngNonBindable>delaySeconds</code> (a saída dele recebe <code ngNonBindable>notBefore</code>), e a outbox também. A resposta da rota HTTP é 201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code>.</p>
 <h3>Regras e limites</h3>
 <ul>
-    <li><code ngNonBindable>notBefore</code> precisa ser um horário de calendário real, com fuso, no máximo <strong>7 dias</strong> adiante. Um horário que não é posterior a agora é publicado na hora. Sem fuso, ou algo como <code ngNonBindable>2026-02-30</code>, dá 400 <code ngNonBindable>invalid_event</code>. <code ngNonBindable>delaySeconds</code> pode ser fracionário; 0 significa na hora.</li>
-    <li>Os dados têm no máximo <strong>16 KB</strong>, contados em bytes UTF-8 (400 <code ngNonBindable>invalid_event</code>). Uma pessoa conectada ou token guarda no máximo <strong>500</strong> eventos agendados (429 <code ngNonBindable>too_many_scheduled</code>); o código que agenda (um plugin, um passo de flow) é limitado apenas pelo teto do próprio armazenamento. O armazenamento em memória também guarda no máximo 16 MB de dados. Cada teto é verificado pela própria inserção, nunca contando antes, então duas cópias não conseguem passar por ele ao mesmo tempo (no PostgreSQL um teto pode ser ultrapassado pelo número de cópias que inserem naquele exato instante; um teto é um limite de segurança, não uma cota exata).</li>
+    <li><code ngNonBindable>notBefore</code> precisa ser um horário de calendário real, com fuso, no máximo <strong>7 dias</strong> adiante. Um horário que não é posterior a agora é publicado imediatamente. Sem fuso, ou algo como <code ngNonBindable>2026-02-30</code>, dá 400 <code ngNonBindable>invalid_event</code>. <code ngNonBindable>delaySeconds</code> pode ser fracionário; 0 significa imediatamente.</li>
+    <li>Os dados têm no máximo <strong>16 KB</strong>, contados em bytes UTF-8 (400 <code ngNonBindable>invalid_event</code>). Uma pessoa conectada ou token guarda no máximo <strong>500</strong> eventos agendados (429 <code ngNonBindable>too_many_scheduled</code>); o código que agenda (um plugin, uma etapa de fluxo) é limitado apenas pelo teto do próprio armazenamento. O armazenamento em memória também guarda no máximo 16 MB de dados. Cada teto é verificado pela própria inserção, nunca contando antes, então duas cópias não conseguem passar por ele ao mesmo tempo (no PostgreSQL um teto pode ser ultrapassado pelo número de cópias que inserem naquele exato instante; um teto é um limite de segurança, não uma cota exata).</li>
     <li>A liberação mantém o <strong>mesmo id</strong>. O <code ngNonBindable>timestamp</code> dela é o momento da liberação e <code ngNonBindable>requestedAt</code> é quando ela foi pedida (<code ngNonBindable>qdrequestedat</code> em CloudEvents). A audiência é a que uma publicação imediata do tipo teria <em>na hora da liberação</em>, mesmo quando o tipo foi alterado ou excluído depois que você agendou o evento (um tipo que já não existe é liberado como um tipo não declarado: só para código no servidor).</li>
-    <li><strong>Com o outbox,</strong> um adiamento que o transporte não consegue guardar (dados acima de 16 KB, ou RabbitMQ sem <code ngNonBindable>scheduleDatabase</code>) é recusado quando o evento entra na fila, não depois; uma linha que o transporte recusa de vez é removida e as linhas atrás dela seguem; um armazenamento cheio (429) adia apenas aquela linha, por um tempo, enquanto as linhas atrás dela seguem.</li>
+    <li><strong>Com a outbox,</strong> um adiamento que o transporte não consegue guardar (dados acima de 16 KB, ou RabbitMQ sem <code ngNonBindable>scheduleDatabase</code>) é recusado quando o evento entra na fila, não depois; uma linha que o transporte recusa de vez é removida e as linhas atrás dela seguem; um armazenamento cheio (429) adia apenas aquela linha, por um tempo, enquanto as linhas atrás dela seguem.</li>
     <li>Uma varredura roda a cada 5 segundos. Uma cópia reserva as linhas vencidas por 60 segundos, em páginas de 20, e uma linha é excluída assim que o transporte tem o evento. Uma publicação que falhou permanece e é tentada de novo na próxima varredura. Um armazenamento em banco de dados julga "vencida" pelo relógio do banco, então cópias com relógios diferentes concordam.</li>
 </ul>
 <table>
@@ -222,15 +222,15 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
 <p class="note"><strong>Atenção:</strong> uma pausa no transporte em memória é esquecida ao reiniciar; a resposta da pausa diz isso em <code ngNonBindable>durable</code>, e a Console mostra "não é salva ao reiniciar". No RabbitMQ nada é guardado fora do broker: nem armazenamento de config, nem arquivo de configurações, então uma pausa é igual para toda cópia em todo host e nenhuma configuração precisa ser compartilhada para isso. Duas pausas de grupos diferentes não se sobrescrevem. Uma cópia que não consegue ler o estado de um grupo (o broker está inacessível) não consome nada desse grupo até conseguir. <code ngNonBindable>durable: false</code> existe só para o transporte em memória.</p>
 <p>O nome de um grupo <strong>não pode começar com <code ngNonBindable>paused.</code></strong>: no RabbitMQ a fila dele seria a fila marcadora de outro grupo. Os três servidores se recusam a assinar um grupo com esse nome.</p>
 <h3>Quando o transporte em memória está cheio</h3>
-<p>Um grupo em pausa ou com limite de taxa no transporte em memória guarda os eventos que esperam na memória, no máximo 100.000. Quando isso enche, <strong>a publicação não falha</strong>: só esse grupo perde os eventos novos, todos os outros grupos e todos os assinantes de broadcast ainda os recebem, e quem publica não recebe erro (um erro faria o outbox tentar de novo e entregar o evento duas vezes aos outros). O servidor registra um aviso por minuto para esse grupo e o mostra nos números do grupo. Retome o grupo, ou use um transporte de banco de dados ou RabbitMQ para o trabalho que não pode ser perdido.</p>
+<p>Um grupo em pausa ou com limite de taxa no transporte em memória guarda os eventos que esperam na memória, no máximo 100.000. Quando isso enche, <strong>a publicação não falha</strong>: só esse grupo perde os eventos novos, todos os outros grupos e todos os assinantes de broadcast ainda os recebem, e quem publica não recebe erro (um erro faria a outbox tentar de novo e entregar o evento duas vezes aos outros). O servidor registra um aviso por minuto para esse grupo e o mostra nos números do grupo. Retome o grupo, ou use um transporte de banco de dados ou RabbitMQ para o trabalho que não pode ser perdido.</p>
 <h3>O que uma pausa faz com os grupos do sistema</h3>
-<p>Cada grupo oficial declara em uma frase o que pausá-lo faz ao restante do servidor (<code ngNonBindable>pauseEffect</code>). A Console a mostra antes de você confirmar, por exemplo "Nenhum flow é iniciado por um evento enquanto isto estiver em pausa".</p>
+<p>Cada grupo oficial declara em uma frase o que pausá-lo faz ao restante do servidor (<code ngNonBindable>pauseEffect</code>). A Console a mostra antes de você confirmar, por exemplo, que nenhum fluxo é iniciado por um evento enquanto isto estiver em pausa.</p>
 <table>
     <thead>
         <tr><th>Grupo</th><th>O que ele leva</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>flows.triggers</code></td><td>eventos que iniciam flows</td></tr>
+        <tr><td><code ngNonBindable>flows.triggers</code></td><td>eventos que iniciam fluxos</td></tr>
         <tr><td><code ngNonBindable>flows.waits</code></td><td>eventos que retomam execuções que esperam por um evento</td></tr>
         <tr><td><code ngNonBindable>jobs.events</code></td><td>eventos que iniciam jobs</td></tr>
         <tr><td><code ngNonBindable>identity.links</code></td><td>desvincular contas de login de um usuário excluído (um esvaziamento é recusado: <code ngNonBindable>purge: false</code>)</td></tr>
@@ -245,7 +245,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
             <desc id="ev-ops-d">Uma grade com uma linha por ação e uma coluna por parte de um grupo. Pausar impede que as entregas pendentes comecem e deixa o resto. Esvaziar descarta as entregas pendentes; as novas tentativas em espera seguem na memória e no RabbitMQ, mas não no transporte de banco de dados. Reproduzir todos move as mensagens mortas de volta a pendentes. Descartar todos exclui as mensagens mortas. Nenhuma ação toca nos eventos em si nem em outros grupos.</desc>
             <defs><marker id="ev-ops-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <text x="175" y="22" text-anchor="middle"><tspan x="175" dy="0" class="dg-b">Pendentes</tspan></text>
-            <text x="309" y="22" text-anchor="middle"><tspan x="309" dy="0" class="dg-b">Retry em espera</tspan></text>
+            <text x="309" y="22" text-anchor="middle"><tspan x="309" dy="0" class="dg-b">Nova tentativa em espera</tspan></text>
             <text x="443" y="22" text-anchor="middle"><tspan x="443" dy="0" class="dg-b">Em andamento</tspan></text>
             <text x="577" y="22" text-anchor="middle"><tspan x="577" dy="0" class="dg-b">Mensagens mortas</tspan></text>
             <text x="711" y="22" text-anchor="middle"><tspan x="711" dy="0" class="dg-b">Outros grupos</tspan></text>
@@ -293,13 +293,13 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
             <text x="575" y="228.5" text-anchor="middle"><tspan x="575" dy="0" class="dg-s">excluídas</tspan></text>
             <rect x="646" y="202" width="126" height="44" rx="6" class="dg-box dg-ghost"/>
             <text x="709" y="228.5" text-anchor="middle"><tspan x="709" dy="0" class="dg-s">seguem</tspan></text>
-            <text x="0" y="288" text-anchor="start" class="dg-muted"><tspan x="0" dy="0" class="dg-s">* descartadas nos transportes em memória e RabbitMQ; o transporte de banco de dados mantém o que espera por um retry.</tspan><tspan x="0" dy="16" class="dg-s">Uma pausa em memória se perde ao reiniciar; um esvaziamento e um descarte não podem ser desfeitos.</tspan></text>
+            <text x="0" y="288" text-anchor="start" class="dg-muted"><tspan x="0" dy="0" class="dg-s">* descartadas nos transportes em memória e RabbitMQ; o transporte de banco de dados mantém o que espera por uma nova tentativa.</tspan><tspan x="0" dy="16" class="dg-s">Uma pausa em memória se perde ao reiniciar; um esvaziamento e um descarte não podem ser desfeitos.</tspan></text>
         </svg>
     </div>
     <figcaption>As células destacadas são o que uma ação altera. Nada altera o evento em si nem os outros grupos que o recebem.</figcaption>
 </figure>
 <ul>
-    <li><strong>Esvaziar</strong> descarta as entregas pendentes do grupo. Nunca toca em uma entrega em andamento, em uma mensagem morta, no evento nem em outros grupos que ainda o recebem. O transporte em memória também descarta as entregas que esperam por um retry e os eventos retidos de um grupo que ninguém consome; o RabbitMQ esvazia a fila do grupo e as suas quatro filas de retry; o transporte de banco de dados deixa as linhas sob uma reserva ativa, o que inclui as entregas que esperam por um retry. Um grupo declarado com <code ngNonBindable>purge: false</code> o recusa (409 <code ngNonBindable>not_purgeable</code>).</li>
+    <li><strong>Esvaziar</strong> descarta as entregas pendentes do grupo. Nunca toca em uma entrega em andamento, em uma mensagem morta, no evento nem em outros grupos que ainda o recebem. O transporte em memória também descarta as entregas que esperam por uma nova tentativa e os eventos retidos de um grupo que ninguém consome; o RabbitMQ esvazia a fila do grupo e as suas quatro filas de novas tentativas; o transporte de banco de dados deixa as linhas sob uma reserva ativa, o que inclui as entregas que esperam por uma nova tentativa. Um grupo declarado com <code ngNonBindable>purge: false</code> o recusa (409 <code ngNonBindable>not_purgeable</code>).</li>
     <li><strong>Reproduzir todos</strong> e <strong>Descartar todos</strong> (também a rota e o comando mais antigos sem ids, veja abaixo) agem sobre as mensagens mortas, no máximo <strong>500 por chamada</strong>. A resposta é <code ngNonBindable>&#123; group, count, more, before &#125;</code>. Enquanto <code ngNonBindable>more</code> for true, chame de novo e devolva o <code ngNonBindable>before</code> da resposta (na query ou no corpo JSON; <code ngNonBindable>--before</code> no comando): só são tratadas as mensagens mortas que falharam antes de a execução começar, então um handler que falha de imediato não consegue manter a execução para sempre. A Console faz isso por você, com um botão Parar.</li>
 </ul>
 <p class="note"><strong>Atenção:</strong> um esvaziamento e um descarte não podem ser desfeitos. Esvaziar descarta os eventos que o grupo ainda não tratou; nenhum outro grupo e nenhum histórico é alterado, mas se o trabalho descartado não puder ser recalculado, ele está perdido.</p>
@@ -355,7 +355,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
 <p>Toda tentativa é auditada: <code ngNonBindable>events.group.pause|resume|purge|replay-all|discard-all</code> (e <code ngNonBindable>events.replay</code> / <code ngNonBindable>events.discard</code> para as rotas mais antigas) com o grupo e o estado antigo e novo ou a contagem, e <code ngNonBindable>refused &lt;code&gt;</code> ou <code ngNonBindable>failed &lt;message&gt;</code> para uma recusa ou uma falha. Cancelar um evento agendado é <code ngNonBindable>events.scheduled.cancel</code>; publicar é <code ngNonBindable>events.publish</code>, com <code ngNonBindable>notBefore=</code> quando adiado. O texto que um chamador informa perde caracteres de controle e bidirecionais e é cortado antes de ser gravado na auditoria.</p>
 <h2 id="console">A aba Filas</h2>
 <ul>
-    <li><strong>Eventos, Filas</strong> (a antiga aba Entrega; o endereço antigo ainda funciona). Uma linha por grupo: nome (um link), título ou padrão, um selo <strong>Sistema</strong>, <strong>Em execução</strong> ou <strong>Em pausa</strong>, pendentes, em andamento, mortas (com um selo de aviso), taxa, limites e consumidores. A busca e a paginação ficam no endereço.</li>
+    <li><strong>Eventos, Filas</strong> (a antiga aba Entrega; o endereço antigo ainda funciona). Uma linha por grupo: nome (um link), título ou padrão, um selo <strong>Sistema</strong>, <strong>Em execução</strong> ou <strong>Em pausa</strong>, <em>Pendentes</em>, <em>Em andamento</em>, <em>Mortos</em> (com um selo de aviso), taxa, limites e consumidores. A busca e a paginação ficam no endereço.</li>
     <li><strong>A página de um grupo</strong> é a página do assinante mais <strong>Ações</strong>: Pausar ou Retomar, Esvaziar, Reproduzir todos, Descartar todos. Um grupo em pausa mostra um banner com o seu <code ngNonBindable>pauseEffect</code>. Um botão fica desativado, com o motivo, quando não pode funcionar (sem mensagens mortas, <code ngNonBindable>purge: false</code>, nada pendente). Sem <code ngNonBindable>events:operate</code> não há botões, e uma frase diz quem pode.</li>
     <li>Reproduzir e Descartar (para as mensagens mortas selecionadas e para todas) só aparecem com <code ngNonBindable>events:operate</code>; sem ele a lista é somente leitura. Para um grupo do sistema, a Console pede que você digite o nome dele (<code ngNonBindable>confirm</code>). A lista de agendados exige <code ngNonBindable>events:admin</code>: sem ele, a Console não envia nenhuma requisição e avisa isso.</li>
     <li>Em um servidor mais antigo, sem <code ngNonBindable>/groups</code>, a aba volta ao conteúdo antigo.</li>

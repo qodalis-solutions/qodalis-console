@@ -1,6 +1,6 @@
 <!-- source: ac25b7aeb0404ca9 -->
 <h1>트랜스포트</h1>
-<p>트랜스포트는 서버의 복사본 사이에 이벤트를 실어 나르고, 그룹이 아직 끝내지 못한 일을 보관합니다. 한 번 선택하면 되며, 발행하고 구독하는 코드는 바뀌지 않습니다.</p>
+<p>트랜스포트는 서버의 사본 사이에 이벤트를 실어 나르고, 그룹이 아직 끝내지 못한 일을 보관합니다. 한 번 선택하면 되며, 발행하고 구독하는 코드는 바뀌지 않습니다.</p>
 <h2 id="which">어떤 트랜스포트를 쓸까</h2>
 <table>
     <thead>
@@ -9,35 +9,35 @@
     <tbody>
         <tr><td>플러그인</td><td>내장</td><td><code ngNonBindable>events-database</code></td><td><code ngNonBindable>events-rabbitmq</code></td></tr>
         <tr><td>필요한 것</td><td>없음</td><td>databases 플러그인(SQLite, PostgreSQL, MySQL, SQL Server)</td><td>RabbitMQ 브로커, 서명용 시크릿</td></tr>
-        <tr><td>복사본이 서로 보임</td><td>아니요(프로세스 하나)</td><td>예</td><td>예</td></tr>
-        <tr><td>그룹이 복사본 전체에서 한 번만 동작</td><td>아니요</td><td>예</td><td>예</td></tr>
+        <tr><td>사본이 서로 보임</td><td>아니요(프로세스 하나)</td><td>예</td><td>예</td></tr>
+        <tr><td>그룹이 사본 전체에서 한 번만 동작</td><td>아니요</td><td>예</td><td>예</td></tr>
         <tr><td>재시도와 데드 레터가 재시작 후에도 남음</td><td>아니요</td><td>예</td><td>예</td></tr>
         <tr><td>영속</td><td>아니요</td><td>예</td><td>예(영속 메시지)</td></tr>
     </tbody>
 </table>
-<p>서버가 하나이거나 개발할 때는 <strong>메모리</strong>를 고르세요. 복사본을 여러 개 실행하고 이미 데이터베이스가 있다면 <strong>데이터베이스</strong>를 고르세요. 새로 필요한 것이 없습니다. 이미 브로커를 운영하고 있거나, 이벤트 발생량이 데이터베이스에 부담을 주면 안 된다면 <strong>RabbitMQ</strong>를 고르세요. 플러그인이나 <code ngNonBindable>QD_EVENTS_TRANSPORT</code>로 설정합니다. Console은 사용 중인 트랜스포트를 <strong>이벤트</strong>, <strong>큐</strong>에 표시합니다.</p>
+<p>서버가 하나이거나 개발할 때는 <strong>메모리</strong>를 고르세요. 사본을 여러 개 실행하고 이미 데이터베이스가 있다면 <strong>데이터베이스</strong>를 고르세요. 새로 필요한 것이 없습니다. 이미 브로커를 운영하고 있거나, 이벤트 발생량이 데이터베이스에 부담을 주면 안 된다면 <strong>RabbitMQ</strong>를 고르세요. 플러그인이나 <code ngNonBindable>QD_EVENTS_TRANSPORT</code>로 설정합니다. Console은 사용 중인 트랜스포트를 <strong>이벤트</strong>, <strong>큐</strong>에 표시합니다.</p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/guide/events-delivery.webp" alt="이벤트 페이지의 큐 탭" loading="lazy" />
-    <figcaption>큐 탭: 트랜스포트, 이 복사본의 id, 그리고 대기, 처리 중, 데드 레터 수가 있는 그룹</figcaption>
+    <figcaption>큐 탭: 트랜스포트, 이 사본의 id, 그리고 대기, 처리 중, 데드 레터 수가 있는 그룹</figcaption>
 </figure>
 <h2 id="memory">메모리</h2>
-<p>프로세스 하나입니다. 브로드캐스트 구독자는 프로세스의 모든 이벤트를 받고, 그룹 핸들러는 같은 프로세스에서 실행됩니다. 트랜스포트는 동기 핸들러를 <code ngNonBindable>publish</code>가 끝나기 전에 마치고, 비동기 핸들러는 백그라운드에서 계속 실행됩니다. 그룹과 데드 레터(그룹당 최대 1,000개)는 서버를 재시작하면 사라집니다. 복사본이 하나일 때 쓰세요.</p>
+<p>프로세스 하나입니다. 브로드캐스트 구독자는 프로세스의 모든 이벤트를 받고, 그룹 핸들러는 같은 프로세스에서 실행됩니다. 트랜스포트는 동기 핸들러를 <code ngNonBindable>publish</code>가 끝나기 전에 마치고, 비동기 핸들러는 백그라운드에서 계속 실행됩니다. 그룹과 데드 레터(그룹당 최대 1,000개)는 서버를 재시작하면 사라집니다. 사본이 하나일 때 쓰세요.</p>
 <h2 id="database">데이터베이스 트랜스포트</h2>
-<p>이벤트, 그룹, 전달은 데이터베이스의 행입니다(플러그인 <code ngNonBindable>events-database</code>). 트랜잭션 하나가 이벤트를 넣고, 패턴이 일치하는 모든 그룹과 살아 있는 다른 모든 복사본을 위한 전달도 함께 넣습니다. 복사본은 자신이 구독하는 그룹을 폴링합니다. <strong>120초의 임대</strong> 동안 최대 200개의 전달을 가져가며, 가져가는 것이 한 번의 시도로 계산됩니다. 그래서 핸들러 도중에 죽은 복사본의 전달은 끝없이 반복되지 않고 <code ngNonBindable>maxAttempts</code> 뒤에 데드 레터가 됩니다.</p>
+<p>이벤트, 그룹, 전달은 데이터베이스의 행입니다(플러그인 <code ngNonBindable>events-database</code>). 트랜잭션 하나가 이벤트를 넣고, 패턴이 일치하는 모든 그룹과 살아 있는 다른 모든 사본을 위한 전달도 함께 넣습니다. 사본은 자신이 구독하는 그룹을 폴링합니다. <strong>120초의 임대</strong> 동안 최대 200개의 전달을 가져가며, 가져가는 것이 한 번의 시도로 계산됩니다. 그래서 핸들러 도중에 죽은 사본의 전달은 끝없이 반복되지 않고 <code ngNonBindable>maxAttempts</code> 뒤에 데드 레터가 됩니다.</p>
 <ul>
-    <li><strong>복사본</strong>은 20초마다 살아 있음을 알립니다. 2분 동안 보이지 않은 복사본은 그 전달과 함께 제거됩니다. 멈춰 있는 사이에 제거된 복사본은 다음 하트비트에서 이를 알아채고 다시 등록합니다.</li>
+    <li><strong>사본</strong>은 20초마다 살아 있음을 알립니다. 2분 동안 보이지 않은 사본은 그 전달과 함께 제거됩니다. 멈춰 있는 사이에 제거된 사본은 다음 하트비트에서 이를 알아채고 다시 등록합니다.</li>
     <li><strong>실패와 재시도</strong>는 <a routerLink="/docs/events/subscribing" fragment="delivery">코드에서 구독하기</a>의 간격을 따릅니다. 데드 상태의 전달은 재실행하거나 폐기할 때까지 이벤트와 함께 보관됩니다.</li>
     <li><strong>배치</strong>: 함께 도착한 것은 하나의 트랜잭션이며 최대 100개 이벤트입니다. 배치가 실패하면 이벤트를 하나씩 쓰고, 실패한 것만 거부됩니다.</li>
 </ul>
 <p>databases 플러그인이 필요합니다. 테이블은 그 플러그인의 마이그레이션이 만듭니다.</p>
 <h2 id="rabbit">RabbitMQ</h2>
-<p>토픽 익스체인지 하나, 그룹마다 재시도 큐와 데드 큐가 딸린 큐 하나, 그리고 복사본마다 브로드캐스트용 전용 큐가 있습니다. 메시지는 <strong>CloudEvents</strong>(<code ngNonBindable>application/cloudevents+json</code>)이고 영속이며 <strong>서명</strong>됩니다. 헤더 <code ngNonBindable>x-qd-signature</code>는 시크릿(32자 이상)으로 만든 HMAC-SHA256입니다. 복사본은 검증할 수 있는 메시지에만 반응합니다.</p>
+<p>토픽 익스체인지 하나, 그룹마다 재시도 큐와 데드 큐가 딸린 큐 하나, 그리고 사본마다 브로드캐스트용 전용 큐가 있습니다. 메시지는 <strong>CloudEvents</strong>(<code ngNonBindable>application/cloudevents+json</code>)이고 영속이며 <strong>서명</strong>됩니다. 헤더 <code ngNonBindable>x-qd-signature</code>는 시크릿(32자 이상)으로 만든 HMAC-SHA256입니다. 사본은 검증할 수 있는 메시지에만 반응합니다.</p>
 <ul>
     <li>서명이 잘못되었거나 CloudEvents 문서가 아닌 메시지는 그룹의 데드 큐로 갑니다(<code ngNonBindable>bad signature</code>, <code ngNonBindable>not a CloudEvents message</code>). 서명이 잘못된 <strong>브로드캐스트</strong> 메시지는 버려지고 집계됩니다.</li>
     <li><strong>5분</strong>보다 오래된 서명된 브로드캐스트 메시지는 버려지므로, 메시지를 가로챈 사람이 나중에 재전송할 수 없습니다.</li>
     <li><code ngNonBindable>publish</code>는 브로커의 확인을 기다립니다(최대 10초). 연결은 1~30초의 백오프로 재연결하고 큐를 다시 선언합니다. 연결이 끊긴 동안에는 <code ngNonBindable>publish</code>가 거부되고 <code ngNonBindable>events</code> 서비스가 실패 상태가 됩니다.</li>
     <li>설정: <code ngNonBindable>url</code>(<code ngNonBindable>QD_RABBITMQ_URL</code>도 가능), <code ngNonBindable>secret</code>(<code ngNonBindable>QD_EVENTS_SECRET</code>도 가능), 익스체인지(기본값 <code ngNonBindable>qd.events.&lt;id&gt;</code>이며, 배포 id가 없으면 <code ngNonBindable>default</code>), 프리페치. 여러 배포가 브로커 하나를 공유한다면 <strong>배포마다 고유한</strong> <code ngNonBindable>QD_DEPLOYMENT_ID</code>를 주세요.</li>
-    <li>복사본을 중지하면 실행 중인 핸들러를 최대 10초 기다립니다.</li>
+    <li>사본을 중지하면 실행 중인 핸들러를 최대 10초 기다립니다.</li>
 </ul>
 <h2 id="measured">비용</h2>
 <p>약속이 아니라 측정값입니다. 개발용 노트북에서 데모 서버로, 이벤트에서 <strong>플로우 실행 25,000개</strong>(플로우 50개, 이벤트 500개, 각 플로우 50단계)를 시작했습니다. 플로우 저장소는 SQLite이고, 데이터베이스 행을 쓰는 경우 트랜스포트의 테이블은 표에 적힌 데이터베이스에 있습니다. 처리량은 초당 끝난 플로우 실행 수이며, 이벤트부터 실행 완료까지의 모든 과정이 포함됩니다.</p>

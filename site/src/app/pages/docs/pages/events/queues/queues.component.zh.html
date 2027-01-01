@@ -164,7 +164,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
     </tbody>
 </table>
 <p class="note"><strong>警告：</strong>在内存传输层上，服务器重启时延迟事件会丢失。</p>
-<p>查看正在等待的事件：<code ngNonBindable>GET /events/scheduled?type=&amp;page=&amp;size=</code> 和 <code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>。<strong>两者都需要 <code ngNonBindable>events:admin</code></strong>（只有 <code ngNonBindable>events:read</code> 时返回 403）：管理员能看到每个计划事件及其数据和 <code ngNonBindable>requestedBy</code>，所以不会按受众过滤；列表按到期先后排序并分页。用 <code ngNonBindable>DELETE /events/scheduled/&lt;id&gt;</code> 或 <code ngNonBindable>events cancel &lt;id&gt;</code> 取消一个（<code ngNonBindable>events:operate</code>）：返回 204；如果它已被释放或你看不到它，则返回 404 <code ngNonBindable>unknown_scheduled</code>。Console 在概览上显示一个<strong>已计划</strong>磁贴，在“队列”下显示一个<strong>计划中的事件</strong>列表，其中有“取消”（仅限 <code ngNonBindable>events:admin</code>；取消需要 <code ngNonBindable>events:operate</code>），发布对话框中还有“稍后投递”选项。</p>
+<p>查看正在等待的事件：<code ngNonBindable>GET /events/scheduled?type=&amp;page=&amp;size=</code> 和 <code ngNonBindable>events scheduled [--type &lt;pattern&gt;]</code>。<strong>两者都需要 <code ngNonBindable>events:admin</code></strong>（只有 <code ngNonBindable>events:read</code> 时返回 403）：管理员能看到每个计划事件及其数据和 <code ngNonBindable>requestedBy</code>，所以不会按受众过滤；列表按到期先后排序并分页。用 <code ngNonBindable>DELETE /events/scheduled/&lt;id&gt;</code> 或 <code ngNonBindable>events cancel &lt;id&gt;</code> 取消一个（<code ngNonBindable>events:operate</code>）：返回 204；如果它已被释放或你看不到它，则返回 404 <code ngNonBindable>unknown_scheduled</code>。Console 在“概览”标签页上显示一个<strong>已计划</strong>卡片，在“队列”下显示一个<strong>计划中的事件</strong>列表，其中有“取消”（仅限 <code ngNonBindable>events:admin</code>；取消需要 <code ngNonBindable>events:operate</code>），发布对话框中还有“稍后投递”选项。</p>
 <h2 id="rate">速率限制与并行</h2>
 <p>订阅上的两个设置限制消费组的工作速度。两者都是<strong>按副本</strong>计算的。</p>
 <div class="code-block">
@@ -311,11 +311,11 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>GET /groups?q&amp;page&amp;size</code></td><td><code ngNonBindable>events:admin</code></td><td>每个消费组：<code ngNonBindable>group, pattern, source, title?, system?, purge, pauseEffect?, state, durable, parallel, ratePerSecond?, maxAttempts, pending, inFlight, dead, consumers</code></td></tr>
-        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/pause</code>, <code ngNonBindable>/resume</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, state, previous, durable, pauseEffect? &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/pause</code>、<code ngNonBindable>/resume</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, state, previous, durable, pauseEffect? &#125;</code></td></tr>
         <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/purge</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, purged &#125;</code></td></tr>
-        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/dead-letters/replay-all</code>, <code ngNonBindable>/discard-all</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, count, more, before &#125;</code></td></tr>
+        <tr><td><code ngNonBindable>POST /groups/&lt;g&gt;/dead-letters/replay-all</code>、<code ngNonBindable>/discard-all</code></td><td><code ngNonBindable>events:operate</code></td><td><code ngNonBindable>&#123; group, count, more, before &#125;</code></td></tr>
         <tr><td><code ngNonBindable>GET /scheduled</code></td><td><code ngNonBindable>events:admin</code></td><td>见上文</td></tr>
-        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>, <code ngNonBindable>/discard</code></td><td><code ngNonBindable>events:operate</code></td><td>带 <code ngNonBindable>ids</code>：<code ngNonBindable>&#123; replayed &#125;</code> 或 <code ngNonBindable>&#123; discarded &#125;</code>；不带：<code ngNonBindable>&#123; replayed|discarded, more, before &#125;</code>（见下文）</td></tr>
+        <tr><td><code ngNonBindable>POST /dead-letters/replay</code>、<code ngNonBindable>/discard</code></td><td><code ngNonBindable>events:operate</code></td><td>带 <code ngNonBindable>ids</code>：<code ngNonBindable>&#123; replayed &#125;</code> 或 <code ngNonBindable>&#123; discarded &#125;</code>；不带：<code ngNonBindable>&#123; replayed|discarded, more, before &#125;</code>（见下文）</td></tr>
         <tr><td><code ngNonBindable>DELETE /scheduled/&lt;id&gt;</code></td><td><code ngNonBindable>events:operate</code></td><td>204</td></tr>
         <tr><td>带 <code ngNonBindable>notBefore</code> 或 <code ngNonBindable>delaySeconds</code> 的 <code ngNonBindable>POST /publish</code></td><td><code ngNonBindable>events:publish</code></td><td>201 <code ngNonBindable>&#123; id, type, notBefore? &#125;</code></td></tr>
     </tbody>
@@ -355,7 +355,7 @@ event_bus.subscribe("invoice:paid", record, options)</code></pre>
 <p>每次尝试都会审计：<code ngNonBindable>events.group.pause|resume|purge|replay-all|discard-all</code>（较早的路由则是 <code ngNonBindable>events.replay</code> / <code ngNonBindable>events.discard</code>），记录消费组以及新旧状态或数量；被拒绝或失败时记录 <code ngNonBindable>refused &lt;code&gt;</code> 或 <code ngNonBindable>failed &lt;message&gt;</code>。取消计划事件记为 <code ngNonBindable>events.scheduled.cancel</code>；发布记为 <code ngNonBindable>events.publish</code>，延迟发布时带有 <code ngNonBindable>notBefore=</code>。调用者提供的文本在写入审计之前，会去掉控制字符和双向字符并被截断。</p>
 <h2 id="console">“队列”标签页</h2>
 <ul>
-    <li><strong>事件，队列</strong>（旧的 Delivery 标签页；它原来的地址仍然有效）。每个消费组一行：名称（是链接）、标题或模式、<strong>系统</strong>徽章、<strong>运行中</strong>或<strong>已暂停</strong>、待处理、处理中、死信（带警告徽章）、速率、限制和消费者。搜索和分页都保存在地址中。</li>
+    <li><strong>“事件”页面的“队列”标签页</strong>（即旧的 Delivery 标签页；它原来的地址仍然有效）。每个消费组一行：名称（是链接）、标题或模式、<strong>系统</strong>徽章、<strong>运行中</strong>或<strong>已暂停</strong>、待处理、处理中、死信（带警告徽章）、速率、限制和消费者。搜索和分页都保存在地址中。</li>
     <li><strong>消费组的页面</strong>就是订阅者页面，再加上<strong>操作</strong>：暂停或恢复、清空、全部重放、全部丢弃。已暂停的消费组会显示一个带有 <code ngNonBindable>pauseEffect</code> 的横幅。按钮在无法工作时会被禁用并说明原因（没有死信、<code ngNonBindable>purge: false</code>、没有待处理的内容）。没有 <code ngNonBindable>events:operate</code> 时没有按钮，并有一句话说明谁可以操作。</li>
     <li>重放和丢弃（针对所选死信和针对全部死信）只在有 <code ngNonBindable>events:operate</code> 时才显示；没有它时列表是只读的。对于系统消费组，Console 会要求你输入它的名称（<code ngNonBindable>confirm</code>）。计划列表需要 <code ngNonBindable>events:admin</code>：没有它时，Console 不会发出请求，并会说明这一点。</li>
     <li>在没有 <code ngNonBindable>/groups</code> 的旧服务器上，该标签页会退回到旧的内容。</li>

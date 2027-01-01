@@ -1,4 +1,4 @@
-<!-- source: 936346286ee0e84c -->
+<!-- source: b1d9c85d2de66031 -->
 <h1>Resumen de los eventos</h1>
 <p>El servidor tiene un único <strong>bus de eventos</strong>. Todo lo que cambia algo lo anuncia ahí: se ejecutó un trabajo, se creó un usuario, falló la ejecución de un flujo, un plugin cambió su configuración. Otras partes escuchan: el <strong>socket de eventos</strong> envía los eventos a la Console y a tus propias páginas, un <strong>flujo</strong> o un <strong>trabajo</strong> puede arrancar a partir de un evento, y tu código puede reaccionar en pocas líneas. Esta sección explica cómo funcionan los eventos, quién recibe cada uno, cómo escuchar y publicar desde el código, qué hay por debajo (el transporte) y cómo verlo todo en la Console.</p>
 <h2 id="pieces">Las piezas</h2>
@@ -27,7 +27,7 @@
     <li><code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code> y <code ngNonBindable>hops</code>: la cadena (más abajo)</li>
 </ul>
 <h2 id="chains">Cadenas y el límite de saltos</h2>
-<p>Cuando un manejador publica un evento mientras procesa otro, el evento nuevo toma al primero como causa: el mismo <code ngNonBindable>correlationId</code>, un <code ngNonBindable>causationId</code> igual al id del primer evento y un <code ngNonBindable>hops</code> una unidad mayor. La Console usa estos campos para dibujar qué llevó a qué. Una cadena de más de <strong>16 eventos</strong> se descarta y se registra una sola vez por tipo y minuto. Así se evita que dos flujos o dos trabajos que se arrancan el uno al otro se ejecuten sin fin. Un trabajo que arranca con <code ngNonBindable>job:completed</code> de otro trabajo, y ese con el de este, se detiene tras 16 vueltas.</p>
+<p>Cuando un handler publica un evento mientras procesa otro, el evento nuevo toma al primero como causa: el mismo <code ngNonBindable>correlationId</code>, un <code ngNonBindable>causationId</code> igual al id del primer evento y un <code ngNonBindable>hops</code> una unidad mayor. La Console usa estos campos para dibujar qué llevó a qué. Una cadena de más de <strong>16 eventos</strong> se descarta y se registra una sola vez por tipo y minuto. Así se evita que dos flujos o dos trabajos que se arrancan el uno al otro se ejecuten sin fin. Un trabajo que arranca con <code ngNonBindable>job:completed</code> de otro trabajo, y ese con el de este, se detiene tras 16 vueltas.</p>
 <h2 id="quick">Un primer evento</h2>
 <p>El servidor Node, en pocas líneas. Primero declara el tipo, luego reacciona y por último publica.</p>
 <div class="code-block">
@@ -80,13 +80,13 @@ result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.dat
 # 3. Publish
 await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
 </div>
-<p class="note">Ejemplos de .NET: se añadirán cuando esté hecho ese port. Los servidores Python y Node publican y declaran los mismos eventos y tienen la misma API; solo cambia el código que escribes contra el bus.</p>
+<p class="note">Los tres servidores publican y declaran los mismos eventos y tienen la misma API; solo cambia el código que escribes contra el bus.</p>
 <h2 id="next">Qué leer a continuación</h2>
 <ul>
     <li><a routerLink="/docs/events/how-it-works">Cómo funcionan los eventos, en un dibujo</a>: el camino de un evento, los grupos, los suscriptores del sistema</li>
     <li><a routerLink="/docs/events/declaring">Declarar eventos</a>: audiencias, campos, propiedad, tipos propios</li>
     <li><a routerLink="/docs/events/sockets">Sockets</a>: el protocolo v2 trama a trama, v1, tickets, origen, límites</li>
-    <li><a routerLink="/docs/events/subscribing">Suscribirse en código</a>: difusión, grupos, grupos por lotes, reintentos, cartas muertas</li>
+    <li><a routerLink="/docs/events/subscribing">Suscribirse en código</a>: difusión, grupos, grupos por lotes, reintentos, mensajes muertos</li>
     <li><a routerLink="/docs/events/transports">Transportes</a>: memoria, base de datos, RabbitMQ y lo que garantiza cada uno</li>
     <li><a routerLink="/docs/events/subscribers">Quién se suscribe a qué</a>, <a routerLink="/docs/events/monitoring">ver qué está pasando</a>, <a routerLink="/docs/events/queues">los grupos son las colas</a>, <a routerLink="/docs/events/copies">varias copias</a></li>
     <li><a routerLink="/docs/events/outbox">La outbox</a>: escribe un evento en la misma transacción que el cambio</li>

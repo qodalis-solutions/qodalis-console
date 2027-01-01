@@ -6,7 +6,7 @@
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Publicadores, tipos de evento y suscriptores (se desplaza hacia los lados en una pantalla estrecha)">
         <svg viewBox="0 0 780 462" role="img" aria-labelledby="ev-map-t ev-map-d" style="min-width: 640px">
             <title id="ev-map-t">Publicadores, tipos de evento y suscriptores</title>
-            <desc id="ev-map-d">Cuatro publicadores (el núcleo, jobs, un plugin de facturación y el plugin de caché Redis) publican seis tipos de evento. Los suscriptores reaccionan: un flujo a user:created, un trabajo a job:failed, un manejador a invoice:*, tres suscriptores del sistema y un socket de eventos a todos los eventos. Al tipo invoice:refunded solo llega el manejador de patrón.</desc>
+            <desc id="ev-map-d">Cuatro publicadores (el núcleo, jobs, un plugin de facturación y el plugin de caché Redis) publican seis tipos de evento. Los suscriptores reaccionan: un flujo a user:created, un trabajo a job:failed, un handler a invoice:*, tres suscriptores del sistema y un socket de eventos a todos los eventos. Al tipo invoice:refunded solo llega el handler de patrón.</desc>
             <defs><marker id="ev-map-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <text x="70" y="12" text-anchor="middle"><tspan x="70" dy="0" class="dg-b">Publicadores</tspan></text>
             <text x="385" y="12" text-anchor="middle"><tspan x="385" dy="0" class="dg-b">Tipos de evento</tspan></text>
@@ -46,7 +46,7 @@
             <rect x="560" y="140" width="220" height="44" rx="6" class="dg-box "/>
             <text x="670" y="158.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">trabajo</tspan><tspan x="670" dy="16" class="dg-b">Avisar si falla</tspan></text>
             <rect x="560" y="196" width="220" height="44" rx="6" class="dg-box "/>
-            <text x="670" y="214.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">manejador · invoice:*</tspan><tspan x="670" dy="16" class="dg-b">Cuenta las facturas</tspan></text>
+            <text x="670" y="214.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">handler · invoice:*</tspan><tspan x="670" dy="16" class="dg-b">Cuenta las facturas</tspan></text>
             <rect x="560" y="262" width="220" height="44" rx="6" class="dg-box dg-system"/>
             <text x="670" y="280.5" text-anchor="middle"><tspan x="670" dy="0" class="dg-s">sistema · cache:invalidated</tspan><tspan x="670" dy="16" class="dg-b">Descarta entradas de otra copia</tspan></text>
             <rect x="560" y="322" width="220" height="44" rx="6" class="dg-box dg-system"/>
@@ -61,7 +61,7 @@
             <path d="M470,289 C520,289 510,284 558,284" class="dg-line  " marker-end="url(#ev-map-a)"/>
             <path d="M470,347 C520,347 510,344 558,344" class="dg-line  " marker-end="url(#ev-map-a)"/>
             <path d="M470,409 C520,409 510,408 558,408" class="dg-line  " marker-end="url(#ev-map-a)"/>
-            <text x="385" y="452" text-anchor="middle" class="dg-muted"><tspan x="385" dy="0" class="dg-s">invoice:refunded: solo reacciona el manejador de patrón</tspan></text>
+            <text x="385" y="452" text-anchor="middle" class="dg-muted"><tspan x="385" dy="0" class="dg-s">invoice:refunded: solo reacciona el handler de patrón</tspan></text>
         </svg>
     </div>
     <figcaption>La idea de la pestaña Mapa en un dibujo: los publicadores a la izquierda, los tipos en el centro y los suscriptores a la derecha. Los contornos discontinuos son suscriptores del sistema.</figcaption>
@@ -105,12 +105,12 @@
 <ul>
     <li><code ngNonBindable>type</code> conserva los suscriptores cuyo patrón coincide con ese tipo de evento; <code ngNonBindable>kind</code>, un tipo de suscriptor; <code ngNonBindable>q</code> busca en el patrón, el título, el id, el origen y el grupo. Orden: tipo (flow, flow-wait, job, handler, socket), después patrón y después título.</li>
     <li><code ngNonBindable>source</code> es el nombre que el bus estampa en los eventos (<code ngNonBindable>core</code>, <code ngNonBindable>cache</code>, el nombre del paquete de un plugin). Lo fija el servidor, nunca el plugin. La Console acorta el nombre de un plugin oficial.</li>
-    <li><code ngNonBindable>key</code> es un nombre estable y seguro para URL: el nombre del grupo para un manejador con grupo y, si no, <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>; <code ngNonBindable>flow~&lt;id&gt;</code>, <code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>, <code ngNonBindable>job~&lt;id&gt;</code>, <code ngNonBindable>socket~&lt;pattern&gt;</code>. Los manejadores que comparten una clave son una sola entrada con <code ngNonBindable>count</code>. Es la clave que usan las cifras (<a routerLink="/docs/events/monitoring">ver qué está pasando</a>).</li>
+    <li><code ngNonBindable>key</code> es un nombre estable y seguro para URL: el nombre del grupo para un handler con grupo y, si no, <code ngNonBindable>&lt;source&gt;~&lt;pattern&gt;</code>; <code ngNonBindable>flow~&lt;id&gt;</code>, <code ngNonBindable>flow-wait~&lt;flowId&gt;~&lt;type&gt;</code>, <code ngNonBindable>job~&lt;id&gt;</code>, <code ngNonBindable>socket~&lt;pattern&gt;</code>. Los handlers que comparten una clave son una sola entrada con <code ngNonBindable>count</code>. Es la clave que usan las cifras (<a routerLink="/docs/events/monitoring">ver qué está pasando</a>).</li>
     <li>Un flujo o trabajo que quien consulta no puede leer (<code ngNonBindable>flows:read</code>, <code ngNonBindable>jobs:read</code>) se lista sin <code ngNonBindable>id</code>, <code ngNonBindable>title</code>, <code ngNonBindable>link</code> ni <code ngNonBindable>key</code>. Se quitan <em>antes</em> de filtrar y ordenar, así nadie puede buscar ni ordenar por lo que no ve.</li>
     <li><code ngNonBindable>incomplete: true</code> significa que un plugin no respondió en 2 segundos o lanzó una excepción, o que dio una entrada mal formada (sin patrón, con un patrón que no es texto o con un tipo desconocido). Esas entradas se omiten y el fallo se registra; la ruta nunca falla por una de ellas.</li>
     <li><code ngNonBindable>link</code> es una ruta dentro de la Console. Los servidores codifican con porcentajes los ids que ponen en un enlace (<code ngNonBindable>/jobs/def%3Aon-fail</code>), y la Console solo sigue un enlace si es una ruta así: empieza por una sola <code ngNonBindable>/</code> (no <code ngNonBindable>//</code> ni <code ngNonBindable>/\</code>), no tiene esquema como <code ngNonBindable>https:</code> o <code ngNonBindable>javascript:</code> ni caracteres de control. Todo lo demás se muestra como texto sin más.</li>
     <li>Un flujo o trabajo que quien consulta no puede leer también se oculta en las cifras: las rutas de estadísticas e historial responden por él exactamente igual que por uno que no existe (404 <code ngNonBindable>unknown_subscriber</code>).</li>
-    <li>Los flujos y los trabajos vienen del almacén compartido, así que todas las copias responden igual para ellos. Los manejadores son el mismo código en todas las copias. Las entradas <code ngNonBindable>socket</code> son las de la propia copia que responde.</li>
+    <li>Los flujos y los trabajos vienen del almacén compartido, así que todas las copias responden igual para ellos. Los handlers son el mismo código en todas las copias. Las entradas <code ngNonBindable>socket</code> son las de la propia copia que responde.</li>
 </ul>
 <h2 id="providers">Cómo describe un plugin sus suscripciones</h2>
 <figure class="diagram">

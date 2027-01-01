@@ -48,9 +48,9 @@
         <tr><td>Server</td><td>Was der Server ist und welche Kopien laufen. Siehe <a routerLink="/docs/events/copies">Mehrere Kopien</a>.</td></tr>
         <tr><td>Konfiguration</td><td>Die Einstellungen des Servers und die seiner Plugins. Braucht <code>config:read</code>.</td></tr>
         <tr><td>Verbindungen</td><td>Die Verbindungen des Servers nach Art, mit einem Test. Siehe <a routerLink="/docs/connections/overview">Verbindungen</a>.</td></tr>
-        <tr><td>Geheimnisse</td><td>Der Tresor. Siehe <a routerLink="/docs/secrets/overview">Secrets</a>.</td></tr>
+        <tr><td>Geheimnisse</td><td>Der Tresor. Siehe <a routerLink="/docs/secrets/overview">Geheimnisse</a>.</td></tr>
         <tr><td>API-Tokens</td><td>Tokens für MCP-Clients, CI und Skripte, jedes auf Berechtigungen beschränkt, die du wählst.</td></tr>
-        <tr><td>Zustand</td><td>Wovon der Server abhängt und ob jeder Teil funktioniert. Siehe <a routerLink="/docs/system/health">Gesundheit</a>.</td></tr>
+        <tr><td>Zustand</td><td>Wovon der Server abhängt und ob jeder Teil funktioniert. Siehe <a routerLink="/docs/system/health">Zustand</a>.</td></tr>
         <tr><td>Cache</td><td>Was der Server für später aufbewahrt. Siehe <a routerLink="/docs/cache/one-mechanism" fragment="cache-tab">Ein Mechanismus, viele Kopien</a>.</td></tr>
         <tr><td>Fehlerseiten</td><td>Die Seiten, die der Server im Browser bei 404, 403, 500 oder Wartung (503) zeigt, und der Schalter für den Wartungsmodus.</td></tr>
     </tbody>
@@ -66,10 +66,10 @@
         <tr><th>Seite</th><th>Plugin</th><th>Berechtigung</th><th>Was sie tut</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/jobs/console">Jobs</a></td><td>jobs</td><td><code>jobs:read</code></td><td>Jobs mit ihren Läufen, Zeitplänen, Logs und Aktionen. Fügt der Übersicht ihre Zahlen, ein Diagramm der Läufe und fehlschlagende Jobs hinzu und der Befehlspalette die Jobs.</td></tr>
-        <tr><td><a routerLink="/docs/flows/console">Abläufe</a></td><td>flows</td><td><code>flows:read</code></td><td>Automatisierungen bauen, veröffentlichen, ausführen und debuggen.</td></tr>
+        <tr><td><a routerLink="/docs/jobs/console">Jobs</a></td><td>jobs</td><td><code>jobs:read</code></td><td>Jobs mit ihren Ausführungen, Zeitplänen, Logs und Aktionen. Fügt der Übersicht ihre Zahlen, ein Diagramm der Ausführungen und fehlschlagende Jobs hinzu und der Befehlspalette die Jobs.</td></tr>
+        <tr><td><a routerLink="/docs/flows/console">Flows</a></td><td>flows</td><td><code>flows:read</code></td><td>Automatisierungen bauen, veröffentlichen, ausführen und debuggen.</td></tr>
         <tr><td><a routerLink="/docs/tasks/console">Aufgaben</a></td><td>tasks</td><td><code>tasks:use</code></td><td>Projekte mit Board und Liste, „Meine Arbeit“ und die Aufgabenschublade, mit einer Zahl dessen, was auf dich wartet, neben dem Menüeintrag.</td></tr>
-        <tr><td><a routerLink="/docs/reports/console">Berichte</a></td><td>reports</td><td><code>reports:read</code></td><td>Definitionen, Läufe, Exporte und Zeitpläne von Berichten.</td></tr>
+        <tr><td><a routerLink="/docs/reports/console">Berichte</a></td><td>reports</td><td><code>reports:read</code></td><td>Definitionen, Ausführungen, Exporte und Zeitpläne von Berichten.</td></tr>
         <tr><td><a routerLink="/docs/using/data-explorer">Daten-Explorer</a></td><td>Server-Kern, mit Data-Explorer-Quellen</td><td><code>data:query</code></td><td>Eine Datenbank-Werkbank für SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch und andere Quellen.</td></tr>
         <tr><td>Datenbanken</td><td>databases</td><td><code>databases:read</code></td><td>Größe, Last und größte Tabellen jeder Datenbank; ihre Migrationen, von der Seite aus angewendet (<code>databases:migrate</code>). Fügt der Übersicht eine Karte sowie ausstehende oder fehlgeschlagene Migrationen hinzu.</td></tr>
         <tr><td><a routerLink="/docs/using/files">Dateien</a></td><td>Server-Kern, mit aktiviertem Dateisystem</td><td><code>files:read</code></td><td>Dateien durchsuchen, hochladen, herunterladen, bearbeiten und löschen.</td></tr>
@@ -156,11 +156,11 @@ cli.AddDataExplorerSql("Data Source=app.db", o =&gt; o.Name = "app");</code></pr
 result = create_qd_server(QdServerOptions(configure=configure))</code></pre>
 </div>
 <p>
-    Plugins fügen der Übersicht außerdem Karten hinzu und ihrer Liste <em>Erfordert Aufmerksamkeit</em> Einträge: Jobs die Läufe der letzten 24
+    Plugins fügen der Übersicht außerdem Karten hinzu und ihrer Liste <em>Erfordert Aufmerksamkeit</em> Einträge: Jobs die Ausführungen der letzten 24
     Stunden und fehlschlagende Jobs, Datenbanken ausstehende oder fehlgeschlagene Migrationen.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/overview-modules.webp" alt="Die Liste „Erfordert Aufmerksamkeit“ der Übersicht mit einer ausstehenden Migration und die Läufe der Jobs in den letzten 24 Stunden" loading="lazy" />
+    <img src="assets/console/overview-modules.webp" alt="Die Liste „Erfordert Aufmerksamkeit“ der Übersicht mit einer ausstehenden Migration und die Ausführungen der Jobs in den letzten 24 Stunden" loading="lazy" />
     <figcaption>Was die Plugins der Übersicht hinzufügen</figcaption>
 </figure>
 <h2 id="leave-out">Eine Seite weglassen oder einen anderen Build ausliefern</h2>

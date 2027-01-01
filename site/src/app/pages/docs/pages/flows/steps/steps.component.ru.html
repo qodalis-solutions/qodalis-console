@@ -1,25 +1,25 @@
 <!-- source: 98c69bac47b5b197 -->
 <h1>Шаги</h1>
-<p>Flow состоит из триггера и шагов. У каждого шага есть <strong>тип</strong> (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>), который в YAML пишется коротким именем (<code ngNonBindable>if</code>, <code ngNonBindable>http</code>), несколько <strong>настроек</strong> и один или несколько <strong>портов</strong> — выходов, через которые шаг может завершиться. На этой странице перечислены все шаги, которые поставляются с сервером, и все шаги, которые добавляют плагины. Собственный список сервера — <code ngNonBindable>GET /api/v1/qd/flows/steps</code> (и выбор шага в Console); в нём есть и шаги плагинов, установленных на этом сервере.</p>
+<p>Поток состоит из триггера и шагов. У каждого шага есть <strong>тип</strong> (<code ngNonBindable>control.if</code>, <code ngNonBindable>action.http</code>), который в YAML пишется коротким именем (<code ngNonBindable>if</code>, <code ngNonBindable>http</code>), несколько <strong>настроек</strong> и один или несколько <strong>портов</strong> — выходов, через которые шаг может завершиться. На этой странице перечислены все шаги, которые поставляются с сервером, и все шаги, которые добавляют плагины. Собственный список сервера — <code ngNonBindable>GET /api/v1/qd/flows/steps</code> (и выбор шага в Console); в нём есть и шаги плагинов, установленных на этом сервере.</p>
 <h2 id="how-a-step-runs">Как выполняется шаг</h2>
 <ul>
     <li><strong>Настройки — это шаблоны.</strong> Перед выполнением шага каждый текст в его настройках обрабатывается с подстановкой <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code> (см. <a routerLink="/docs/flows/expressions">выражения</a>), кроме настроек, которые сами являются выражениями (<code ngNonBindable>condition</code>, <code ngNonBindable>items</code>, <code ngNonBindable>value</code> и фильтр триггера-события): их пишут без фигурных скобок. После подстановки настройки ещё раз проверяются по схеме шага; сбой проверки — это ошибка шага <code ngNonBindable>config_error</code>.</li>
     <li><strong>Порты.</strong> Шаг завершается через один порт. У каждого шага, кроме триггеров, <code ngNonBindable>end</code> и <code ngNonBindable>fail</code>, есть и порт <code ngNonBindable>error</code>: если шаг упал, а его <code ngNonBindable>on_error</code> называет шаг, запуск уходит туда через этот порт, а <code ngNonBindable>run.error</code> содержит <code ngNonBindable>&#123; step, code, message &#125;</code>. <code ngNonBindable>on_error: continue</code> продолжает, как будто ничего не случилось; <code ngNonBindable>on_error: fail</code> (по умолчанию) завершает запуск.</li>
     <li><strong>Результат.</strong> То, что создаёт шаг, сохраняется как <code ngNonBindable>steps.&lt;id&gt;.output</code>. У упавшего шага сохраняется <code ngNonBindable>steps.&lt;id&gt;.error</code> (<code ngNonBindable>&#123; code, message &#125;</code>), а результат, который он принёс (HTTP-ответ с неожиданным статусом, команда, завершившаяся с ненулевым кодом), остаётся в <code ngNonBindable>steps.&lt;id&gt;.output</code>.</li>
-    <li><strong>Разрешения.</strong> Шаг, которому нужно разрешение (последний столбец ниже), отклоняется, если в <code ngNonBindable>permissions</code> flow его нет (<code ngNonBindable>missing_permission</code> при сохранении flow). Запуск использует учётную запись самого flow, а не того, кто его запустил.</li>
+    <li><strong>Разрешения.</strong> Шаг, которому нужно разрешение (последний столбец ниже), отклоняется, если в <code ngNonBindable>permissions</code> поток его нет (<code ngNonBindable>missing_permission</code> при сохранении поток). Запуск использует учётную запись самого потока, а не того, кто его запустил.</li>
     <li><strong>У любого шага</strong> есть также <code ngNonBindable>name</code> и <code ngNonBindable>lane</code> (метка), а у любого шага, кроме триггера, — <code ngNonBindable>retry</code>, <code ngNonBindable>timeout</code> и <code ngNonBindable>on_error</code>; см. <a routerLink="/docs/flows/definitions">определения</a> и <a routerLink="/docs/flows/yaml">YAML</a>.</li>
     <li>Шаг, принадлежащий плагину, который больше не установлен, остаётся в списке как недоступный, а запуск, дошедший до него, завершает шаг ошибкой <code ngNonBindable>step_unavailable</code>.</li>
 </ul>
 <p>Кроме них, сервер может предлагать <strong>собственные действия</strong> (<code ngNonBindable>custom.&lt;name&gt;</code>, их создают в Console, см. <a routerLink="/docs/flows/custom-actions">собственные действия</a>) и шаги из вашего кода или плагинов (см. <a routerLink="/docs/flows/your-own-steps">свои шаги</a>).</p>
 <h2 id="group-trigger">Триггеры</h2>
-<p>Первый узел flow. У триггера нет собственного результата: данные запуска читаются как <code ngNonBindable>trigger</code>. О том, что делает каждый из них, читайте в разделе <a routerLink="/docs/flows/triggers">триггеры</a>.</p>
+<p>Первый узел потока. У триггера нет собственного результата: данные запуска читаются как <code ngNonBindable>trigger</code>. О том, что делает каждый из них, читайте в разделе <a routerLink="/docs/flows/triggers">триггеры</a>.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-event"><code ngNonBindable>trigger.event</code></a></td><td><code ngNonBindable>event</code></td><td>Запускается, когда публикуется подходящее событие и фильтр истинен.</td><td><code ngNonBindable>out</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-manual"><code ngNonBindable>trigger.manual</code></a></td><td><code ngNonBindable>manual</code></td><td>Запускается, когда кто-то запускает flow: из Console, командой <code ngNonBindable>flows run</code>, через API, MCP или джобу.</td><td><code ngNonBindable>out</code></td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-manual"><code ngNonBindable>trigger.manual</code></a></td><td><code ngNonBindable>manual</code></td><td>Запускается, когда кто-то запускает поток: из Console, командой <code ngNonBindable>flows run</code>, через API, MCP или заданию.</td><td><code ngNonBindable>out</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-schedule"><code ngNonBindable>trigger.schedule</code></a></td><td><code ngNonBindable>schedule</code></td><td>Запускается, когда наступает время (нужен плагин jobs).</td><td><code ngNonBindable>out</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-trigger-webhook"><code ngNonBindable>trigger.webhook</code></a></td><td><code ngNonBindable>webhook</code></td><td>Запускается, когда вызывают <code ngNonBindable>POST /api/qd/flows/hooks/&lt;token&gt;</code> (токен служит учётными данными; <code ngNonBindable>GET /flows/&#123;id&#125;/webhook</code> показывает его тем, кто может редактировать).</td><td><code ngNonBindable>out</code></td><td></td></tr>
     </tbody>
@@ -40,7 +40,7 @@
 <p><strong>Результат:</strong> Нет.</p>
 <docs-flow-example file="failed-job-alert.flow.yaml" part="trigger"></docs-flow-example>
 <h3 id="step-trigger-manual"><code ngNonBindable>trigger.manual</code></h3>
-<p>Запускается, когда кто-то запускает flow: из Console, командой <code ngNonBindable>flows run</code>, через API, MCP или джобу.</p>
+<p>Запускается, когда кто-то запускает поток: из Console, командой <code ngNonBindable>flows run</code>, через API, MCP или заданию.</p>
 <p>YAML: <code ngNonBindable>type: manual</code>.</p>
 <table>
     <thead>
@@ -88,16 +88,16 @@
 <p>Шаги, которые принимают решения, повторяют, ждут и завершают. Разрешений им не нужно.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-assert"><code ngNonBindable>control.assert</code></a></td><td><code ngNonBindable>check</code></td><td>Продолжает, если условие истинно; иначе завершает шаг ошибкой <code ngNonBindable>check_failed</code> (дальше решает ветвь ошибки или запуск).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-end"><code ngNonBindable>control.end</code></a></td><td><code ngNonBindable>end</code></td><td>Завершает запуск с этим результатом.</td><td>none</td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-fail"><code ngNonBindable>control.fail</code></a></td><td><code ngNonBindable>fail</code></td><td>Завершает запуск ошибкой <code ngNonBindable>&#123; code: "failed", message &#125;</code>.</td><td>none</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-end"><code ngNonBindable>control.end</code></a></td><td><code ngNonBindable>end</code></td><td>Завершает запуск с этим результатом.</td><td>нет</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-fail"><code ngNonBindable>control.fail</code></a></td><td><code ngNonBindable>fail</code></td><td>Завершает запуск ошибкой <code ngNonBindable>&#123; code: "failed", message &#125;</code>.</td><td>нет</td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-if"><code ngNonBindable>control.if</code></a></td><td><code ngNonBindable>if</code></td><td>Идёт по <code ngNonBindable>true</code> или <code ngNonBindable>false</code> в зависимости от истинности условия.</td><td><code ngNonBindable>true</code>, <code ngNonBindable>false</code>, <code ngNonBindable>error</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-loop"><code ngNonBindable>control.loop</code></a></td><td><code ngNonBindable>loop</code></td><td>Проходит по списку по одному элементу: выходит через <code ngNonBindable>each</code>, задав <code ngNonBindable>vars.&lt;as&gt;</code> и <code ngNonBindable>vars.&lt;as&gt;_index</code> (верните тело цикла обратно к этому шагу), а затем через <code ngNonBindable>done</code> с <code ngNonBindable>&#123; count &#125;</code>.</td><td><code ngNonBindable>each</code>, <code ngNonBindable>done</code>, <code ngNonBindable>error</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-set"><code ngNonBindable>control.set</code></a></td><td><code ngNonBindable>set</code></td><td>Задаёт переменные: вычисленные значения добавляются в <code ngNonBindable>vars</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-subflow"><code ngNonBindable>control.subflow</code></a></td><td><code ngNonBindable>run_flow</code></td><td>Запускает другой flow с этим входом.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:run</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-subflow"><code ngNonBindable>control.subflow</code></a></td><td><code ngNonBindable>run_flow</code></td><td>Запускает другой поток с этим входом.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:run</code></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-switch"><code ngNonBindable>control.switch</code></a></td><td><code ngNonBindable>switch</code></td><td>Идёт по варианту, равному тексту значения, иначе по <code ngNonBindable>default</code>.</td><td><code ngNonBindable>case:&lt;text&gt;</code> для каждого варианта и <code ngNonBindable>default</code>. Плюс <code ngNonBindable>error</code>.</td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait"><code ngNonBindable>control.wait</code></a></td><td><code ngNonBindable>wait</code></td><td>Ждёт заданное время или до заданного момента (не более 30 дней); указывается ровно одно из двух.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-control-wait-for-event"><code ngNonBindable>control.waitForEvent</code></a></td><td><code ngNonBindable>wait_for_event</code></td><td>Ждёт, пока не придёт подходящее событие (один точный тип, значения <code ngNonBindable>match</code> и фильтр — выражение над <code ngNonBindable>event</code>), не дольше <code ngNonBindable>timeout</code> (не более 30 дней); затем выходит через <code ngNonBindable>out</code> с <code ngNonBindable>&#123; event &#125;</code> или через <code ngNonBindable>timeout</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>timeout</code>, <code ngNonBindable>error</code></td><td></td></tr>
@@ -129,7 +129,7 @@
         <tr><td><code ngNonBindable>output</code></td><td>any</td><td></td><td></td><td>Любое значение JSON, строки — шаблоны. Становится результатом запуска (и тем, что получает вызывающий шаг <code ngNonBindable>run_flow</code>).</td></tr>
     </tbody>
 </table>
-<p><strong>Порты:</strong> none</p>
+<p><strong>Порты:</strong> нет</p>
 <p><strong>Результат:</strong> нет. Запуск завершается.</p>
 <docs-flow-example file="hello.flow.yaml" step="done"></docs-flow-example>
 <h3 id="step-control-fail"><code ngNonBindable>control.fail</code></h3>
@@ -143,7 +143,7 @@
         <tr><td><code ngNonBindable>message</code></td><td>string</td><td></td><td>да</td><td>Запуск завершается со статусом <code ngNonBindable>failed</code> и ошибкой <code ngNonBindable>&#123; code: "failed", message &#125;</code>.</td></tr>
     </tbody>
 </table>
-<p><strong>Порты:</strong> none</p>
+<p><strong>Порты:</strong> нет</p>
 <p><strong>Результат:</strong> нет. Запуск завершается ошибкой.</p>
 <docs-flow-example file="order-fulfilment.flow.yaml" step="abandoned"></docs-flow-example>
 <h3 id="step-control-if"><code ngNonBindable>control.if</code></h3>
@@ -190,21 +190,21 @@
 <p><strong>Результат:</strong> Вычисленные значения — тот же объект, что добавлен в <code ngNonBindable>vars</code>.</p>
 <docs-flow-example file="hello.flow.yaml" step="greeting"></docs-flow-example>
 <h3 id="step-control-subflow"><code ngNonBindable>control.subflow</code></h3>
-<p>Запускает другой flow с этим входом. С <code ngNonBindable>wait</code> (по умолчанию) шаг завершается с результатом того запуска или падает с ошибкой <code ngNonBindable>subflow_failed</code>; отмена этого запуска отменяет и его. Учитывается в ограничении вложенности flow, которые запускают flow.</p>
+<p>Запускает другой поток с этим входом. С <code ngNonBindable>wait</code> (по умолчанию) шаг завершается с результатом того запуска или падает с ошибкой <code ngNonBindable>subflow_failed</code>; отмена этого запуска отменяет и его. Учитывается в ограничении вложенности потоков, которые запускают потоки.</p>
 <p>YAML: <code ngNonBindable>type: run_flow</code>. Ключи связей: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
 <table>
     <thead>
         <tr><th>Настройка</th><th>Тип</th><th>По умолчанию</th><th>Обязательна</th><th>Примечания</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>flow</code></td><td>string (flow)</td><td></td><td>да</td><td>Имя flow, который нужно запустить. В разрешениях этого flow должно быть <code ngNonBindable>flows:run</code>. Если имя записано явно (не шаблоном), тот, кто сохранил этот flow, должен иметь право запускать другой flow.</td></tr>
-        <tr><td><code ngNonBindable>input</code></td><td>object</td><td></td><td></td><td>Вход дочернего запуска. Строки — шаблоны. Проверяется как ручной вход того flow.</td></tr>
+        <tr><td><code ngNonBindable>flow</code></td><td>string (поток)</td><td></td><td>да</td><td>Имя потока, который нужно запустить. В разрешениях этого потока должно быть <code ngNonBindable>flows:run</code>. Если имя записано явно (не шаблоном), тот, кто сохранил этот поток, должен иметь право запускать другой поток.</td></tr>
+        <tr><td><code ngNonBindable>input</code></td><td>object</td><td></td><td></td><td>Вход дочернего запуска. Строки — шаблоны. Проверяется как ручной вход того потока.</td></tr>
         <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>true</code></td><td></td><td>При <code ngNonBindable>true</code> шаг ждёт дочерний запуск и завершается с его результатом или падает с ошибкой <code ngNonBindable>subflow_failed</code>. При <code ngNonBindable>false</code> он сразу завершается с <code ngNonBindable>&#123; runId &#125;</code>. Отмена этого запуска отменяет дочерний.</td></tr>
     </tbody>
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> С <code ngNonBindable>wait</code>: результат другого запуска. Без него: <code ngNonBindable>&#123; runId &#125;</code>.</p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>flows:run</code>.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>flows:run</code>.</p>
 <docs-flow-example file="nightly-report.flow.yaml" step="greet"></docs-flow-example>
 <h3 id="step-control-switch"><code ngNonBindable>control.switch</code></h3>
 <p>Идёт по варианту, равному тексту значения, иначе по <code ngNonBindable>default</code>.</p>
@@ -244,7 +244,7 @@
         <tr><th>Настройка</th><th>Тип</th><th>По умолчанию</th><th>Обязательна</th><th>Примечания</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>да</td><td>Один точный тип события. Шаблон вроде <code ngNonBindable>ns:*</code> отклоняется (<code ngNonBindable>invalid_field</code>). Тип должен быть таким, который flow может видеть и который может запускать (см. <a routerLink="/docs/flows/triggers" fragment="event-permissions">какие события могут запускать flow</a>).</td></tr>
+        <tr><td><code ngNonBindable>event</code></td><td>string (event-type)</td><td></td><td>да</td><td>Один точный тип события. Шаблон вроде <code ngNonBindable>ns:*</code> отклоняется (<code ngNonBindable>invalid_field</code>). Тип должен быть таким, который поток может видеть и который может запускать (см. <a routerLink="/docs/flows/triggers" fragment="event-permissions">какие события могут запускать поток</a>).</td></tr>
         <tr><td><code ngNonBindable>match</code></td><td>object</td><td></td><td></td><td>Пути в событии и значения, которым они должны быть равны, например <code ngNonBindable>data.jobId</code>. Значения — шаблоны, которые вычисляются, когда начинается ожидание, и сравниваются на равенство.</td></tr>
         <tr><td><code ngNonBindable>filter</code></td><td>string (event-filter)</td><td></td><td></td><td>Выражение без фигурных скобок. Читает <code ngNonBindable>event</code> как объект (<code ngNonBindable>event.type</code>, <code ngNonBindable>event.id</code>, <code ngNonBindable>event.data</code>, <code ngNonBindable>event.timestamp</code>, <code ngNonBindable>event.source</code>) и <code ngNonBindable>data</code>.</td></tr>
         <tr><td><code ngNonBindable>timeout</code></td><td>string (duration)</td><td></td><td>да</td><td>Сколько ждать, например <code ngNonBindable>10m</code> или <code ngNonBindable>2d</code>; не более 30 дней. По истечении времени запуск выходит через <code ngNonBindable>timeout</code>.</td></tr>
@@ -254,13 +254,13 @@
 <p><strong>Результат:</strong> <code ngNonBindable>&#123; event: object &#125;</code></p>
 <docs-flow-example file="incident-response.flow.yaml" step="recovered"></docs-flow-example>
 <h2 id="group-action">Действия</h2>
-<p>Шаги, которые что-то делают за пределами flow. В <code ngNonBindable>permissions</code> flow должно быть всё, что нужно шагу.</p>
+<p>Шаги, которые что-то делают за пределами потока. В <code ngNonBindable>permissions</code> потока должно быть всё, что нужно шагу.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a></td><td><code ngNonBindable>command</code></td><td>Выполняет команду терминала от имени flow; ненулевой код завершения — это ошибка <code ngNonBindable>command_failed</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>commands:execute</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-command"><code ngNonBindable>action.command</code></a></td><td><code ngNonBindable>command</code></td><td>Выполняет команду терминала от имени потока; ненулевой код завершения — это ошибка <code ngNonBindable>command_failed</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>commands:execute</code></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-http"><code ngNonBindable>action.http</code></a></td><td><code ngNonBindable>http</code></td><td>Вызывает HTTP API (только публичные хосты; <code ngNonBindable>httpAllowedHosts</code> сужает их список).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>http:request</code></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-log"><code ngNonBindable>action.log</code></a></td><td><code ngNonBindable>log</code></td><td>Записывает строку в журнал сервера (источник flows) и в строку шага запуска.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-action-notify"><code ngNonBindable>action.notify</code></a></td><td><code ngNonBindable>notify</code></td><td>Создаёт системное уведомление с ключом <code ngNonBindable>flows:&lt;flowId&gt;:&lt;nodeId&gt;</code>.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td></td></tr>
@@ -268,20 +268,20 @@
     </tbody>
 </table>
 <h3 id="step-action-command"><code ngNonBindable>action.command</code></h3>
-<p>Выполняет команду терминала от имени flow; ненулевой код завершения — это ошибка <code ngNonBindable>command_failed</code>.</p>
+<p>Выполняет команду терминала от имени потока; ненулевой код завершения — это ошибка <code ngNonBindable>command_failed</code>.</p>
 <p>YAML: <code ngNonBindable>type: command</code>. Ключи связей: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
 <table>
     <thead>
         <tr><th>Настройка</th><th>Тип</th><th>По умолчанию</th><th>Обязательна</th><th>Примечания</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>command</code></td><td>string (command)</td><td></td><td>да</td><td>Команда терминала, обрабатывается как шаблон. Строка делится на слова до подстановки значений, и каждое значение остаётся внутри своего слова: слово, которое целиком состоит из одного значения и начинается с <code ngNonBindable>-</code>, завершает шаг ошибкой (<code ngNonBindable>config_error</code>, «a value cannot be a flag»). Flow должен предоставлять <code ngNonBindable>commands:execute</code> и всё, что нужно самой команде.</td></tr>
-        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>В YAML — <code ngNonBindable>cache:</code> с полями <code ngNonBindable>key</code> (шаблон, вычисляется для каждого запуска) и <code ngNonBindable>ttl_seconds</code> (от 1 до 86 400). Сохраняет успешный результат в кеше сервера и отвечает из него следующему запуску с тем же ключом и тем же запросом, добавляя в результат <code ngNonBindable>cached: true</code>. См. <a routerLink="/docs/flows/caching">Flow и кеш</a>.</td></tr>
+        <tr><td><code ngNonBindable>command</code></td><td>string (command)</td><td></td><td>да</td><td>Команда терминала, обрабатывается как шаблон. Строка делится на слова до подстановки значений, и каждое значение остаётся внутри своего слова: слово, которое целиком состоит из одного значения и начинается с <code ngNonBindable>-</code>, завершает шаг ошибкой (<code ngNonBindable>config_error</code>, «a value cannot be a flag»). Поток должен предоставлять <code ngNonBindable>commands:execute</code> и всё, что нужно самой команде.</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>В YAML — <code ngNonBindable>cache:</code> с полями <code ngNonBindable>key</code> (шаблон, вычисляется для каждого запуска) и <code ngNonBindable>ttl_seconds</code> (от 1 до 86 400). Сохраняет успешный результат в кэше сервера и отвечает из него следующему запуску с тем же ключом и тем же запросом, добавляя в результат <code ngNonBindable>cached: true</code>. См. <a routerLink="/docs/flows/caching">Потоки и кэш</a>.</td></tr>
     </tbody>
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
-<p><strong>Результат:</strong> <code ngNonBindable>exitCode</code>, <code ngNonBindable>outputs</code>, <code ngNonBindable>text</code>. Ненулевой код завершения роняет шаг с ошибкой <code ngNonBindable>command_failed</code>, а результат остаётся в <code ngNonBindable>steps.&lt;id&gt;.output</code>.</p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>commands:execute</code>.</p>
+<p><strong>Результат:</strong> <code ngNonBindable>exitCode</code>, <code ngNonBindable>outputs</code>, <code ngNonBindable>text</code>. Ненулевой код завершения завершает шаг ошибкой <code ngNonBindable>command_failed</code>, а результат остаётся в <code ngNonBindable>steps.&lt;id&gt;.output</code>.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>commands:execute</code>.</p>
 <docs-flow-example file="welcome-user.flow.yaml" step="greet"></docs-flow-example>
 <h3 id="step-action-http"><code ngNonBindable>action.http</code></h3>
 <p>Вызывает HTTP API (только публичные хосты; <code ngNonBindable>httpAllowedHosts</code> сужает их список).</p>
@@ -295,13 +295,13 @@
         <tr><td><code ngNonBindable>url</code></td><td>string</td><td></td><td>да</td><td>Адрес <code ngNonBindable>http</code> или <code ngNonBindable>https</code>. Только публичные хосты; настройка плагина <code ngNonBindable>httpAllowedHosts</code> сужает их список.</td></tr>
         <tr><td><code ngNonBindable>headers</code></td><td>object</td><td></td><td></td><td>Имена и значения заголовков.</td></tr>
         <tr><td><code ngNonBindable>body</code></td><td>any</td><td></td><td></td><td>Строка отправляется как есть, всё остальное — как JSON.</td></tr>
-        <tr><td><code ngNonBindable>expectStatus</code></td><td>array</td><td></td><td></td><td>В YAML — <code ngNonBindable>expect_status</code>. Коды статусов или их классы, например <code ngNonBindable>200</code> или <code ngNonBindable>"2xx"</code>. По умолчанию любой 2xx. Другой статус роняет шаг с ошибкой <code ngNonBindable>http_status</code>, а ответ остаётся в <code ngNonBindable>steps.&lt;id&gt;.output</code>.</td></tr>
-        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>В YAML — <code ngNonBindable>cache:</code> с полями <code ngNonBindable>key</code> (шаблон, вычисляется для каждого запуска) и <code ngNonBindable>ttl_seconds</code> (от 1 до 86 400). Только для метода <code ngNonBindable>GET</code>: при другом методе возникает <code ngNonBindable>invalid_field</code> для <code ngNonBindable>cache</code>. Сохраняет успешный результат в кеше сервера и отвечает из него следующему запуску с тем же ключом и тем же запросом, добавляя в результат <code ngNonBindable>cached: true</code>. См. <a routerLink="/docs/flows/caching">Flow и кеш</a>.</td></tr>
+        <tr><td><code ngNonBindable>expectStatus</code></td><td>array</td><td></td><td></td><td>В YAML — <code ngNonBindable>expect_status</code>. Коды статусов или их классы, например <code ngNonBindable>200</code> или <code ngNonBindable>"2xx"</code>. По умолчанию любой 2xx. Другой статус завершает шаг ошибкой <code ngNonBindable>http_status</code>, а ответ остаётся в <code ngNonBindable>steps.&lt;id&gt;.output</code>.</td></tr>
+        <tr><td><code ngNonBindable>cache</code></td><td>object</td><td></td><td></td><td>В YAML — <code ngNonBindable>cache:</code> с полями <code ngNonBindable>key</code> (шаблон, вычисляется для каждого запуска) и <code ngNonBindable>ttl_seconds</code> (от 1 до 86 400). Только для метода <code ngNonBindable>GET</code>: при другом методе возникает <code ngNonBindable>invalid_field</code> для <code ngNonBindable>cache</code>. Сохраняет успешный результат в кэше сервера и отвечает из него следующему запуску с тем же ключом и тем же запросом, добавляя в результат <code ngNonBindable>cached: true</code>. См. <a routerLink="/docs/flows/caching">Потоки и кэш</a>.</td></tr>
     </tbody>
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> <code ngNonBindable>status</code>, <code ngNonBindable>headers</code>, <code ngNonBindable>body</code> (разбирается, если ответ — JSON; не более первых 256 КБ, после чего <code ngNonBindable>truncated</code> равно true).</p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>http:request</code>.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>http:request</code>.</p>
 <docs-flow-example file="weather-check.flow.yaml" step="forecast"></docs-flow-example>
 <h3 id="step-action-log"><code ngNonBindable>action.log</code></h3>
 <p>Записывает строку в журнал сервера (источник flows) и в строку шага запуска.</p>
@@ -351,46 +351,46 @@
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> <code ngNonBindable>&#123; id: string &#125;</code></p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>events:publish</code>.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>events:publish</code>.</p>
 <docs-flow-example file="welcome-user.flow.yaml" step="announce"></docs-flow-example>
-<h2 id="group-cache">Кеш</h2>
-<p>Шаг, который удаляет то, что сохранили другие шаги. См. <a routerLink="/docs/flows/caching">Flow и кеш</a>.</p>
+<h2 id="group-cache">Кэш</h2>
+<p>Шаг, который удаляет то, что сохранили другие шаги. См. <a routerLink="/docs/flows/caching">Потоки и кэш</a>.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></a></td><td><code ngNonBindable>invalidate_cache</code></td><td>Удаляет записи кеша из пространства имён по тегу и по ключу.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:cache</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></a></td><td><code ngNonBindable>invalidate_cache</code></td><td>Удаляет записи кэша из пространства имён по тегу и по ключу.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>flows:cache</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-cache-invalidate"><code ngNonBindable>cache.invalidate</code></h3>
-<p>Удаляет записи кеша из пространства имён по тегу и по ключу. В палитре называется <strong>Сбросить кэш</strong>.</p>
+<p>Удаляет записи кэша из пространства имён по тегу и по ключу. В палитре называется <strong>Сбросить кэш</strong>.</p>
 <p>YAML: <code ngNonBindable>type: invalidate_cache</code>. Ключи связей: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
 <table>
     <thead>
         <tr><th>Настройка</th><th>Тип</th><th>По умолчанию</th><th>Обязательна</th><th>Примечания</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>namespace</code></td><td>string</td><td></td><td>да</td><td>Записывается явно, никогда не шаблоном. <code ngNonBindable>flows.steps</code> или пространство имён из настройки плагина <code ngNonBindable>cacheNamespaces</code> (по умолчанию пуста). Любое другое пространство имён даёт <code ngNonBindable>invalid_field</code> при сохранении flow, а если оно стало недопустимым позже из-за смены настройки, — <code ngNonBindable>namespace_not_allowed</code>.</td></tr>
+        <tr><td><code ngNonBindable>namespace</code></td><td>string</td><td></td><td>да</td><td>Записывается явно, никогда не шаблоном. <code ngNonBindable>flows.steps</code> или пространство имён из настройки плагина <code ngNonBindable>cacheNamespaces</code> (по умолчанию пуста). Любое другое пространство имён даёт <code ngNonBindable>invalid_field</code> при сохранении потока, а если оно стало недопустимым позже из-за смены настройки, — <code ngNonBindable>namespace_not_allowed</code>.</td></tr>
         <tr><td><code ngNonBindable>tags</code></td><td>array of strings</td><td></td><td>одна из <code ngNonBindable>tags</code> и <code ngNonBindable>keys</code></td><td>Не более 50. Удаляется каждая запись с одним из этих тегов. Теги в том виде, в каком их записал плагин пространства имён, без самого пространства имён.</td></tr>
         <tr><td><code ngNonBindable>keys</code></td><td>array of strings</td><td></td><td>одна из <code ngNonBindable>tags</code> и <code ngNonBindable>keys</code></td><td>Не более 50. Удаляются записи с этими ключами в том виде, в каком их записал плагин пространства имён.</td></tr>
     </tbody>
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> <code ngNonBindable>namespace</code> и <code ngNonBindable>deleted</code> (сколько записей удалено).</p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>flows:cache</code>; это разрешение должно быть и у того, кто публикует flow.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>flows:cache</code>; это разрешение должно быть и у того, кто публикует поток.</p>
 <h2 id="group-people">Люди</h2>
 <p>Шаг, который обращается к человеку и ждёт. См. <a routerLink="/docs/flows/people">люди</a>.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-human-task"><code ngNonBindable>human.task</code></a></td><td><code ngNonBindable>task</code></td><td>Создаёт задачу для людей (пользователей, групп или по разрешению) и ждёт, пока один из них её выполнит; запуск выходит через порт того исхода, который он выберет.</td><td>По одному порту на каждый исход (по умолчанию <code ngNonBindable>approve</code> и <code ngNonBindable>reject</code>) и <code ngNonBindable>timeout</code>, если задан <code ngNonBindable>due</code>. Плюс <code ngNonBindable>error</code>.</td><td></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-human-task"><code ngNonBindable>human.task</code></a></td><td><code ngNonBindable>task</code></td><td>Создаёт задачу для людей (пользователей, групп или по разрешению) и ждёт, пока один из них её выполнит; запуск выходит через порт исхода, который выберет этот человек.</td><td>По одному порту на каждый исход (по умолчанию <code ngNonBindable>approve</code> и <code ngNonBindable>reject</code>) и <code ngNonBindable>timeout</code>, если задан <code ngNonBindable>due</code>. Плюс <code ngNonBindable>error</code>.</td><td></td></tr>
     </tbody>
 </table>
 <h3 id="step-human-task"><code ngNonBindable>human.task</code></h3>
-<p>Создаёт задачу для людей (пользователей, групп или по разрешению) и ждёт, пока один из них её выполнит; запуск выходит через порт того исхода, который он выберет.</p>
+<p>Создаёт задачу для людей (пользователей, групп или по разрешению) и ждёт, пока один из них её выполнит; запуск выходит через порт исхода, который выберет этот человек.</p>
 <p>YAML: <code ngNonBindable>type: task</code>. Ключи связей: по одному ключу на каждый исход (<code ngNonBindable>approve</code>, <code ngNonBindable>reject</code>), <code ngNonBindable>timeout</code>, <code ngNonBindable>on_error</code>.</p>
 <table>
     <thead>
@@ -399,7 +399,7 @@
     <tbody>
         <tr><td><code ngNonBindable>title</code></td><td>string</td><td></td><td>да</td><td>Шаблон. О чём просят человека.</td></tr>
         <tr><td><code ngNonBindable>description</code></td><td>string</td><td></td><td></td><td>Шаблон.</td></tr>
-        <tr><td><code ngNonBindable>actors</code></td><td>object</td><td></td><td>да</td><td>Обязательна (проверяется при сохранении flow). <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> и <code ngNonBindable>permission</code>; каждый текст может быть шаблоном. См. <a routerLink="/docs/flows/people">люди</a>.</td></tr>
+        <tr><td><code ngNonBindable>actors</code></td><td>object</td><td></td><td>да</td><td>Обязательна (проверяется при сохранении потока). <code ngNonBindable>users</code>, <code ngNonBindable>groups</code> и <code ngNonBindable>permission</code>; каждый текст может быть шаблоном. См. <a routerLink="/docs/flows/people">люди</a>.</td></tr>
         <tr><td><code ngNonBindable>form</code></td><td>array</td><td></td><td></td><td>Список параметров, см. <a routerLink="/docs/flows/parameters">параметры</a>. Ответы приходят в результате как <code ngNonBindable>values</code>.</td></tr>
         <tr><td><code ngNonBindable>outcomes</code></td><td>array</td><td></td><td></td><td>Кнопки: <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>style</code>. Каждое имя — порт шага. По умолчанию <code ngNonBindable>approve</code> и <code ngNonBindable>reject</code>. Имена <code ngNonBindable>timeout</code> и <code ngNonBindable>error</code> использовать нельзя.</td></tr>
         <tr><td><code ngNonBindable>due</code></td><td>string (duration)</td><td></td><td></td><td>После этого срока задача истекает, а запуск выходит через порт <code ngNonBindable>timeout</code>. Не более 30 дней.</td></tr>
@@ -413,7 +413,7 @@
 <p>Добавлены плагином databases. Показываются, только если этот плагин установлен.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-databases-query"><code ngNonBindable>databases.query</code></a></td><td><code ngNonBindable>databases.query</code></td><td>Выполняет один SQL-запрос к базе плагина databases.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>databases:query</code></td></tr>
@@ -436,13 +436,13 @@
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> <code ngNonBindable>rows</code>, <code ngNonBindable>rowCount</code>, <code ngNonBindable>truncated</code>.</p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>databases:query</code>.</p>
-<p>Канонический пример flow этот шаг не использует. Его настройки описаны в таблице выше.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>databases:query</code>.</p>
+<p>Ни один из канонических примеров потоков не использует этот шаг. Его настройки описаны в таблице выше.</p>
 <h2 id="group-docker">Docker (плагин <code ngNonBindable>docker</code>)</h2>
 <p>Добавлены плагином Docker.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-docker-container"><code ngNonBindable>docker.container</code></a></td><td><code ngNonBindable>docker.container</code></td><td>Запускает, останавливает или перезапускает контейнер.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>docker:manage</code></td></tr>
@@ -463,13 +463,13 @@
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> <code ngNonBindable>&#123; state: string &#125;</code></p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>docker:manage</code>.</p>
-<p>Канонический пример flow этот шаг не использует. Его настройки описаны в таблице выше.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>docker:manage</code>.</p>
+<p>Ни один из канонических примеров потоков не использует этот шаг. Его настройки описаны в таблице выше.</p>
 <h2 id="group-files">Файлы (плагин <code ngNonBindable>filesystem</code>)</h2>
 <p>Добавлены плагином filesystem. Они работают через файловое хранилище сервера, поэтому действуют его папки и правило «только чтение».</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-filesystem-read"><code ngNonBindable>filesystem.read</code></a></td><td><code ngNonBindable>filesystem.read</code></td><td>Читает файл из файлового хранилища сервера (не более 1 МБ).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>files:read</code></td></tr>
@@ -490,8 +490,8 @@
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> <code ngNonBindable>&#123; content: string, size: integer &#125;</code></p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>files:read</code>.</p>
-<p>Канонический пример flow этот шаг не использует. Его настройки описаны в таблице выше.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>files:read</code>.</p>
+<p>Ни один из канонических примеров потоков не использует этот шаг. Его настройки описаны в таблице выше.</p>
 <h3 id="step-filesystem-write"><code ngNonBindable>filesystem.write</code></h3>
 <p>Записывает файл в файловое хранилище сервера; существующий файл сохраняется, если не включён <code ngNonBindable>overwrite</code>. Действуют собственные правила путей хранилища.</p>
 <p>YAML: <code ngNonBindable>type: filesystem.write</code>. Ключи связей: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
@@ -508,40 +508,40 @@
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> <code ngNonBindable>&#123; size: integer &#125;</code></p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>files:write</code>.</p>
-<p>Канонический пример flow этот шаг не использует. Его настройки описаны в таблице выше.</p>
-<h2 id="group-jobs">Джобы (плагин <code ngNonBindable>jobs</code>)</h2>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>files:write</code>.</p>
+<p>Ни один из канонических примеров потоков не использует этот шаг. Его настройки описаны в таблице выше.</p>
+<h2 id="group-jobs">Задания (плагин <code ngNonBindable>jobs</code>)</h2>
 <p>Добавлены плагином jobs.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/flows/steps" fragment="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></a></td><td><code ngNonBindable>jobs.trigger</code></td><td>Запускает джобу плагина jobs прямо сейчас.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
+        <tr><td><a routerLink="/docs/flows/steps" fragment="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></a></td><td><code ngNonBindable>jobs.trigger</code></td><td>Запускает задание плагина jobs прямо сейчас.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>jobs:manage</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-jobs-trigger"><code ngNonBindable>jobs.trigger</code></h3>
-<p>Запускает джобу плагина jobs прямо сейчас. Если включено ожидание запуска, шаг завершается, когда завершается запуск джобы, и падает, если джоба упала.</p>
+<p>Запускает задание плагина jobs прямо сейчас. Если включено ожидание запуска, шаг завершается, когда завершается запуск задания, и падает, если задание упало.</p>
 <p>YAML: <code ngNonBindable>type: jobs.trigger</code>. Ключи связей: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
 <table>
     <thead>
         <tr><th>Настройка</th><th>Тип</th><th>По умолчанию</th><th>Обязательна</th><th>Примечания</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>job</code></td><td>string (job)</td><td></td><td>да</td><td>Id или имя джобы.</td></tr>
-        <tr><td><code ngNonBindable>params</code></td><td>object</td><td></td><td></td><td>Значения параметров джобы; шаблоны вычисляются. Остальное заполняется значениями по умолчанию.</td></tr>
-        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>При <code ngNonBindable>true</code> шаг завершается, когда запуск джобы закончился, и падает, если запуск упал.</td></tr>
+        <tr><td><code ngNonBindable>job</code></td><td>string (job)</td><td></td><td>да</td><td>Id или имя задания.</td></tr>
+        <tr><td><code ngNonBindable>params</code></td><td>object</td><td></td><td></td><td>Значения параметров задания; шаблоны вычисляются. Остальное заполняется значениями по умолчанию.</td></tr>
+        <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>false</code></td><td></td><td>При <code ngNonBindable>true</code> шаг завершается, когда запуск задания закончился, и падает, если запуск упал.</td></tr>
     </tbody>
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
-<p><strong>Результат:</strong> <code ngNonBindable>&#123; runId &#125;</code>; с <code ngNonBindable>wait</code> ещё и <code ngNonBindable>status</code>. Если джоба лишь встала в очередь за уже работающей, а <code ngNonBindable>wait</code> выключен: <code ngNonBindable>&#123; runId: null, queued: true &#125;</code>.</p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>jobs:manage</code>.</p>
+<p><strong>Результат:</strong> <code ngNonBindable>&#123; runId &#125;</code>; с <code ngNonBindable>wait</code> ещё и <code ngNonBindable>status</code>. Если задание лишь встало в очередь за уже работающим, а <code ngNonBindable>wait</code> выключен: <code ngNonBindable>&#123; runId: null, queued: true &#125;</code>.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>jobs:manage</code>.</p>
 <docs-flow-example file="incident-response.flow.yaml" step="retry_job"></docs-flow-example>
 <h2 id="group-messaging">Сообщения (плагин <code ngNonBindable>messaging</code>)</h2>
 <p>Добавлены плагином messaging.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-messaging-send"><code ngNonBindable>messaging.send</code></a></td><td><code ngNonBindable>messaging.send</code></td><td>Отправляет письмо, SMS, push или сообщение в чат через плагин messaging (ставится в очередь; что произошло, видно в журнале доставки).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>messaging:send</code></td></tr>
@@ -555,7 +555,7 @@
         <tr><th>Настройка</th><th>Тип</th><th>По умолчанию</th><th>Обязательна</th><th>Примечания</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>channel</code></td><td>string: email, sms, push, chat</td><td></td><td>да</td><td><code ngNonBindable>email</code>, <code ngNonBindable>sms</code>, <code ngNonBindable>push</code> or <code ngNonBindable>chat</code>.</td></tr>
+        <tr><td><code ngNonBindable>channel</code></td><td>string: email, sms, push, chat</td><td></td><td>да</td><td><code ngNonBindable>email</code>, <code ngNonBindable>sms</code>, <code ngNonBindable>push</code> или <code ngNonBindable>chat</code>.</td></tr>
         <tr><td><code ngNonBindable>to</code></td><td>string</td><td></td><td>да</td><td>Адрес, токен устройства или id чата; для нескольких получателей — список через запятую.</td></tr>
         <tr><td><code ngNonBindable>subject</code></td><td>string</td><td></td><td></td><td></td></tr>
         <tr><td><code ngNonBindable>body</code></td><td>string</td><td></td><td></td><td>Текст сообщения.</td></tr>
@@ -565,20 +565,20 @@
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> <code ngNonBindable>&#123; messageId: string &#125;</code></p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>messaging:send</code>.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>messaging:send</code>.</p>
 <docs-flow-example file="order-fulfilment.flow.yaml" step="tell_customer"></docs-flow-example>
 <h2 id="group-reports">Отчёты (плагин <code ngNonBindable>reports</code>)</h2>
 <p>Добавлены плагином reports.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-reports-generate"><code ngNonBindable>reports.generate</code></a></td><td><code ngNonBindable>reports.generate</code></td><td>Запускает отчёт с этими параметрами.</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>reports:run</code></td></tr>
     </tbody>
 </table>
 <h3 id="step-reports-generate"><code ngNonBindable>reports.generate</code></h3>
-<p>Запускает отчёт с этими параметрами. Если указан формат, шаг ещё и создаёт файл и возвращает ссылку для скачивания (действует 24 часа); формат, который может создать только worker, роняет шаг с ошибкой format_unavailable (в ней перечислены доступные форматы).</p>
+<p>Запускает отчёт с этими параметрами. Если указан формат, шаг ещё и создаёт файл и возвращает ссылку для скачивания (действует 24 часа); формат, который может создать только worker, завершает шаг ошибкой format_unavailable (в ней перечислены доступные форматы).</p>
 <p>YAML: <code ngNonBindable>type: reports.generate</code>. Ключи связей: <code ngNonBindable>next</code>, <code ngNonBindable>on_error</code>.</p>
 <table>
     <thead>
@@ -587,19 +587,19 @@
     <tbody>
         <tr><td><code ngNonBindable>report</code></td><td>string (report)</td><td></td><td>да</td><td>Id отчёта.</td></tr>
         <tr><td><code ngNonBindable>parameters</code></td><td>object</td><td></td><td></td><td>Параметры отчёта. Диапазон дат — это <code ngNonBindable>&#123; from, to &#125;</code> или готовый вариант, например <code ngNonBindable>last-7-days</code>; шаблоны вычисляются.</td></tr>
-        <tr><td><code ngNonBindable>format</code></td><td>string</td><td></td><td></td><td>Оставьте пустым, чтобы только запустить отчёт. <code ngNonBindable>csv</code> и <code ngNonBindable>xlsx</code> создаются прямо в шаге; формат, который может создать только worker, роняет шаг с ошибкой <code ngNonBindable>format_unavailable</code>.</td></tr>
+        <tr><td><code ngNonBindable>format</code></td><td>string</td><td></td><td></td><td>Оставьте пустым, чтобы только запустить отчёт. <code ngNonBindable>csv</code> и <code ngNonBindable>xlsx</code> создаются прямо в шаге; формат, который может создать только worker, завершает шаг ошибкой <code ngNonBindable>format_unavailable</code>.</td></tr>
         <tr><td><code ngNonBindable>wait</code></td><td>boolean</td><td><code ngNonBindable>true</code></td><td></td><td>Запуск всегда завершается внутри шага.</td></tr>
     </tbody>
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> <code ngNonBindable>runId</code>, <code ngNonBindable>status</code> и, если указан формат, <code ngNonBindable>fileId</code> и <code ngNonBindable>url</code> (ссылка для скачивания, действует 24 часа).</p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>reports:run</code>.</p>
-<p>Канонический пример flow этот шаг не использует. Его настройки описаны в таблице выше.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>reports:run</code>.</p>
+<p>Ни один из канонических примеров потоков не использует этот шаг. Его настройки описаны в таблице выше.</p>
 <h2 id="group-tasks">Задачи (плагин <code ngNonBindable>tasks</code>)</h2>
-<p>Добавлены плагином tasks, если на сервере есть оба плагина. Они действуют от имени flow, которому нужны <code ngNonBindable>tasks:use</code> и членство в каждом проекте, с которым он работает. Их настройки, результаты, порты и ошибки описаны на странице <a routerLink="/docs/tasks/flows-and-tasks" fragment="steps">Flows и задачи</a>.</p>
+<p>Добавлены плагином tasks, если на сервере есть оба плагина. Они действуют от имени потока, которому нужны <code ngNonBindable>tasks:use</code> и членство в каждом проекте, с которым он работает. Их настройки, результаты, порты и ошибки описаны на странице <a routerLink="/docs/tasks/flows-and-tasks" fragment="steps">Потоки и задачи</a>.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>tasks.create</code></td><td><code ngNonBindable>tasks.create</code></td><td>Создаёт задачу в проекте (один раз, даже если шаг повторяется).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>tasks:use</code></td></tr>
@@ -613,7 +613,7 @@
 <p>Добавлены плагином users.</p>
 <table>
     <thead>
-        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Flow должен предоставить</th></tr>
+        <tr><th>Шаг</th><th>YAML <code ngNonBindable>type</code></th><th>Что делает</th><th>Порты</th><th>Поток должен предоставить</th></tr>
     </thead>
     <tbody>
         <tr><td><a routerLink="/docs/flows/steps" fragment="step-users-notify"><code ngNonBindable>users.notify</code></a></td><td><code ngNonBindable>users.notify</code></td><td>Отправляет уведомление названным пользователям, участникам названных групп и обладателям разрешения (определяются, когда выполняется шаг).</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td><td><code ngNonBindable>users:read</code></td></tr>
@@ -635,5 +635,5 @@
 </table>
 <p><strong>Порты:</strong> <code ngNonBindable>out</code>, <code ngNonBindable>error</code></p>
 <p><strong>Результат:</strong> <code ngNonBindable>&#123; count: integer &#125;</code></p>
-<p><strong>Flow должен предоставить:</strong> <code ngNonBindable>users:read</code>.</p>
-<p>Канонический пример flow этот шаг не использует. Его настройки описаны в таблице выше.</p>
+<p><strong>Поток должен предоставить:</strong> <code ngNonBindable>users:read</code>.</p>
+<p>Ни один из канонических примеров потоков не использует этот шаг. Его настройки описаны в таблице выше.</p>

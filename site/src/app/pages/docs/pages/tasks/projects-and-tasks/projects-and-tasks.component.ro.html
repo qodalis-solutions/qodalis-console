@@ -36,7 +36,7 @@
         <tr><td><code ngNonBindable>completedAt</code></td><td>Când a intrat într-o stare <code ngNonBindable>done</code>, sau null</td></tr>
     </tbody>
 </table>
-<p>O sarcină păstrează și <code ngNonBindable>source</code> și <code ngNonBindable>sourceRef</code>, care spun ce a creat-o atunci când nu a fost o persoană. O sarcină făcută de un flux are <code ngNonBindable>source: flows</code>; un pas <code ngNonBindable>tasks.create</code> setează <code ngNonBindable>sourceRef</code> la <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>, iar o comandă sau un instrument rulat de un pas setează id-ul rulării (vezi <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows și sarcini</a>). <code ngNonBindable>source</code> din corpul cererii este ignorat. Sunt arătate ca un link către rulare și nu decid niciodată cine poate vedea sau modifica sarcina.</p>
+<p>O sarcină păstrează și <code ngNonBindable>source</code> și <code ngNonBindable>sourceRef</code>, care spun ce a creat-o atunci când nu a fost o persoană. O sarcină făcută de un flux are <code ngNonBindable>source: flows</code>; un pas <code ngNonBindable>tasks.create</code> setează <code ngNonBindable>sourceRef</code> la <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>, iar o comandă sau un instrument rulat de un pas setează id-ul rulării (vezi <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Fluxuri și sarcini</a>). <code ngNonBindable>source</code> din corpul cererii este ignorat. Sunt arătate ca un link către rulare și nu decid niciodată cine poate vedea sau modifica sarcina.</p>
 <p><strong>Ștergerea unei sarcini este o ștergere logică.</strong> Sarcina este păstrată <code ngNonBindable>deletedTaskDays</code> zile (implicit 30), apoi eliminată de jobul zilnic de curățare.</p>
 <h3 id="comments">Comentarii, mențiuni, istoric și urmăritori</h3>
 <ul>
@@ -77,7 +77,7 @@
 <ul>
     <li>o sarcină este <strong>întârziată</strong> când ziua ei este înainte de azi, iar starea ei nu este în categoria <code ngNonBindable>done</code>. O sarcină cu termen azi nu este întârziată;</li>
     <li><code ngNonBindable>due=today</code> este ziua egală cu azi, <code ngNonBindable>due=week</code> este de azi până la azi plus 6 zile;</li>
-    <li>felul <code ngNonBindable>due</code> din Munca mea cuprinde fiecare sarcină deschisă și atribuită cu termen până la azi plus 3 zile, cele întârziate incluse;</li>
+    <li>tipul <code ngNonBindable>due</code> din Munca mea cuprinde fiecare sarcină deschisă și atribuită cu termen până la azi plus 3 zile, cele întârziate incluse;</li>
     <li>cuvintele <code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code> și celelalte sunt numărate de la el, iar jobul de mementouri rulează în el la 08:00.</li>
 </ul>
 <p><code ngNonBindable>GET /my-work/count</code> răspunde cu <code ngNonBindable>timeZone</code> și <code ngNonBindable>today</code>, ca un client să poată denumi zilele („azi”, „întârziat”) așa cum le numără serverul.</p>

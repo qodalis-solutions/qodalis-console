@@ -1,4 +1,4 @@
-<!-- source: 2657f5cd053aaca5 -->
+<!-- source: 3254f66be2675e0b -->
 <h1>声明事件</h1>
 <p>插件要为它发布的每个事件类型做一次<strong>声明</strong>。谁能收到事件、哪些字段会离开服务器，完全由声明决定。没有人声明的类型是<strong>内部</strong>类型：服务器内部的代码能收到它，套接字收不到。</p>
 <h2 id="audience">谁会收到事件</h2>
@@ -14,7 +14,7 @@
         <tr><td><code ngNonBindable>&#123; permission, user: true &#125;</code></td><td>该用户，<strong>或</strong>任何拥有该权限的人</td></tr>
     </tbody>
 </table>
-<p>发布者只能<strong>缩小</strong>这个范围：<code ngNonBindable>publish</code> 的 <code ngNonBindable>audience</code> 参数用来指明用户（<code ngNonBindable>&#123; userId &#125;</code>），而不会增加接收者。<code ngNonBindable>&#123; userId: '' &#125;</code> 和 <code ngNonBindable>userIds: []</code> 表示没有人。套接字能收到什么，是按用户<strong>当前</strong>的权限检查的。用户、组或令牌发生变化时，以及每隔 30 秒，服务器都会重新解析它们，所以移除一项权限后，相应事件会立刻停止发送。</p>
+<p>发布者只能<strong>缩小</strong>这个范围：<code ngNonBindable>publish</code> 的 <code ngNonBindable>audience</code> 参数用来指明用户（<code ngNonBindable>&#123; userId &#125;</code>），而不会增加接收者。<code ngNonBindable>&#123; userId: '' &#125;</code> 和 <code ngNonBindable>userIds: []</code> 表示没有人。套接字能收到什么，是按用户<strong>当前</strong>的权限检查的。用户、用户组或令牌发生变化时，以及每隔 30 秒，服务器都会重新解析它们，所以移除一项权限后，相应事件会立刻停止发送。</p>
 <h2 id="fields">哪些字段会离开服务器</h2>
 <p><code ngNonBindable>schema</code> 是 <code ngNonBindable>data</code> 的 JSON Schema。<strong>只有它列出的顶层属性会离开服务器。</strong><code ngNonBindable>data</code> 中的其余内容都留在内部。结果超过 16 KB 时，会以 <code ngNonBindable>&#123; "truncated": true &#125;</code> 发送。没有 <code ngNonBindable>schema</code> 的声明，会采用它的 <code ngNonBindable>sample</code> 中的字段。<code ngNonBindable>eventFields('a', 'b')</code> 是编写含两个字段的 schema 的简便写法。</p>
 <div class="code-block">
@@ -35,7 +35,7 @@
         <tr><th>设置</th><th>含义</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>local: true</code></td><td>事件绝不离开本进程：没有组，也没有其他副本</td></tr>
+        <tr><td><code ngNonBindable>local: true</code></td><td>事件绝不离开本进程：没有消费组，也没有其他副本</td></tr>
         <tr><td><code ngNonBindable>triggers: false</code></td><td>流程或作业永远不会由它启动。受众为单个用户的类型同样不会触发</td></tr>
         <tr><td><code ngNonBindable>publishable: true</code></td><td>人或流程可以用 <code ngNonBindable>events publish</code> 或 <code ngNonBindable>publish_event</code> 步骤发布它</td></tr>
         <tr><td><code ngNonBindable>description</code>、<code ngNonBindable>group</code></td><td>供目录和 Console 显示的文字</td></tr>
@@ -71,4 +71,4 @@ QdEventDeclaration(
 )</code></pre>
 </div>
 <p>插件结果中的 <code ngNonBindable>events</code> 列表保存各项声明；宿主用 <code ngNonBindable>plugin_services.get("events.catalog").add(source, entries)</code> 添加自己的声明。</p>
-<p class="note">.NET 示例：该移植完成后补充。三种服务器上的声明字段相同。</p>
+<p class="note">三种服务器上的声明字段相同。</p>

@@ -74,7 +74,7 @@
     <li>O acțiune <code ngNonBindable>command</code> se verifică la rulare: permisiunile proprii ale fiecărei comenzi trebuie să fie în lista fluxului.</li>
     <li>Pentru salvarea unei acțiuni e nevoie de <code ngNonBindable>flows:edit</code>. Pentru listare, de <code ngNonBindable>flows:read</code>.</li>
     <li><strong>O acțiune <code ngNonBindable>flow</code> verifică cine o rulează în momentul salvării.</strong> Pornirea unui flux dintr-o acțiune nu se verifică la rulare, deci cine creează sau actualizează acțiunea trebuie să aibă voie să pornească fluxul țintă (vezi <a routerLink="/docs/flows/people" fragment="who-may-start-a-flow">cine poate porni un flux</a>). Dacă fluxul numește <code ngNonBindable>runners</code> și tu nu ești unul dintre ei, salvarea este refuzată cu 403 <code ngNonBindable>permission_escalation</code>, iar <code ngNonBindable>details.flow</code> îl numește. Un flux numit printr-un șablon nu se verifică.</li>
-    <li><strong>Testul</strong> rulează acțiunea o dată, ca apelantul, deci cere <code ngNonBindable>flows:run</code> și permisiunea tipului (<code ngNonBindable>http:request</code> pentru http, <code ngNonBindable>flows:run</code> pentru flow). Un test nu poate face ce nu are voie să facă apelantul.</li>
+    <li><strong>Testul</strong> rulează acțiunea o dată, ca apelantul, deci cere <code ngNonBindable>flows:run</code> și permisiunea tipului (<code ngNonBindable>http:request</code> pentru http, <code ngNonBindable>flows:run</code> pentru flux). Un test nu poate face ce nu are voie să facă apelantul.</li>
 </ul>
 <h2 id="the-actions-page">Pagina Acțiuni</h2>
 <p>În Consolă, pagina Fluxuri are un buton <strong>Acțiuni</strong>. Acesta listează acțiunile proprii cu grupul, tipul și ultima modificare, plus o căutare. <strong>Acțiune nouă</strong> deschide editorul, cu secțiunile <em>General</em>, <em>Parametri</em>, <em>Ce face</em>, <em>Rezultat</em> și <em>Test</em>. Panoul de test își construiește formularul din intrări și arată rezultatul sau eroarea și cât a durat. Dacă altcineva a schimbat acțiunea cât timp o editai, salvarea este refuzată, iar modificările tale rămân pe pagină. Paleta editorului are un grup pentru fiecare <code ngNonBindable>group</code> al acțiunilor.</p>
@@ -84,7 +84,7 @@
     <li>Un flux poate folosi o acțiune înainte ca ea să fie salvată pe acest server. Tipul pasului este atunci <code ngNonBindable>unknown_type</code> până când acțiunea există.</li>
     <li>Ștergerea unei acțiuni pe care o folosesc fluxuri (schițe și fiecare versiune publicată) este refuzată cu 409 <code ngNonBindable>in_use</code>, iar <code ngNonBindable>details.flows</code> le numește. Ștergerea oricum (<code ngNonBindable>force=true</code>) o elimină; publicarea unui astfel de flux eșuează apoi cu <code ngNonBindable>unknown_type</code>, iar o rulare face pasul să eșueze cu <code ngNonBindable>step_unavailable</code>.</li>
     <li>O acțiune stocată care nu mai este validă este lăsată în afara paletei, cu un avertisment în jurnalul serverului.</li>
-    <li>Celelalte instanțe ale serverului văd o modificare în cel mult 30 de secunde.</li>
+    <li>Celelalte copii ale serverului văd o modificare în cel mult 30 de secunde.</li>
 </ul>
 <h2 id="the-api">API, terminal și MCP</h2>
 <p>Sub <code ngNonBindable>/api/v1/qd/flows/actions</code>. Corpurile conțin definiția ca <code ngNonBindable>&#123; "definition": &#123; ... &#125; &#125;</code>.</p>

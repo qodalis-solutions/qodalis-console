@@ -21,7 +21,7 @@
         <tr><td>Eine Einstellung, die schon einen Datenbanknamen hielt</td><td>Bleibt, wie sie ist</td></tr>
     </tbody>
 </table>
-<p>Die Secret-Werte (Passwörter, Verbindungszeichenfolgen) gehen als verwaltete Secrets der neuen Verbindungen in den Tresor, und die alte Einstellung wird geleert. Andere Secret-Einstellungen im Klartext warten, bis du im Tab Secrets auf <strong>In den Tresor verschieben</strong> klickst (oder <code ngNonBindable>secrets migrate</code> ausführst).</p>
+<p>Die Geheimniswerte (Passwörter, Verbindungszeichenfolgen) gehen als verwaltete Geheimnisse der neuen Verbindungen in den Tresor, und die alte Einstellung wird geleert. Andere Geheimnis-Einstellungen im Klartext warten, bis du im Tab Geheimnisse auf <strong>In den Tresor verschieben</strong> klickst (oder <code ngNonBindable>secrets migrate</code> ausführst).</p>
 <h2 id="nothing-moves">Warum nichts wandert</h2>
 <p>Eine leere Einstellung <code ngNonBindable>connection</code> bedeutet „der Standard ihrer Art“. Auf einem aktualisierten Server würde das ein Plugin, das seine Daten im Arbeitsspeicher hielt, plötzlich eine Datenbank verwenden lassen, sobald es eine Verbindung gibt. Deshalb schreibt das Upgrade in jede Verbindungseinstellung jedes bereits vorhandenen Plugins einen <strong>ausdrücklichen Wert</strong>:</p>
 <ul>

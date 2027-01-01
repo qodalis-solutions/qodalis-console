@@ -28,7 +28,7 @@
             <text x="590.0" y="147.5" text-anchor="middle"></text>
             <text x="456" y="22" text-anchor="start" class="dg-muted"><tspan x="456" dy="0" class="dg-b">Qodalis 서버: Node.js, .NET 또는 Python</tspan></text>
             <rect x="16" y="34" width="268" height="96" rx="6" class="dg-box dg-key"/>
-            <text x="150.0" y="69.75" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Console 페이지</tspan><tspan x="150.0" dy="16.5" class="dg-s">개요, 잡, 플로우, 보고서, ...</tspan><tspan x="150.0" dy="16.5" class="dg-s">React, Console 키트로 제작</tspan></text>
+            <text x="150.0" y="69.75" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">Console 페이지</tspan><tspan x="150.0" dy="16.5" class="dg-s">개요, 잡, 플로우, 리포트, ...</tspan><tspan x="150.0" dy="16.5" class="dg-s">React, Console 키트로 제작</tspan></text>
             <rect x="16" y="150" width="268" height="106" rx="6" class="dg-box dg-key"/>
             <text x="150.0" y="182.5" text-anchor="middle"><tspan x="150.0" dy="0" class="dg-b">터미널과 CLI 패널</tspan><tspan x="150.0" dy="16.5" class="dg-s">Qodalis CLI 엔진</tspan><tspan x="150.0" dy="16.5" class="dg-s">&#64;qodalis/cli, react-cli, cli-core</tspan><tspan x="150.0" dy="16.5" class="dg-s">사용자 본인으로 로그인</tspan></text>
             <rect x="456" y="34" width="268" height="42" rx="6" class="dg-box "/>
@@ -136,12 +136,12 @@
     </thead>
     <tbody>
         <tr><td>users 플러그인이 있는 경우</td><td><code>admin:access</code> 권한이 있는 서버 계정. Console 토큰은 서버 세션입니다.</td></tr>
-        <tr><td>users 플러그인이 없는 경우</td><td>admin 플러그인 자체의 자격 증명. 코드에서 설정하거나 <code>QD_ADMIN_USERNAME</code>, <code>QD_ADMIN_PASSWORD</code> and <code>QD_ADMIN_JWT_SECRET</code>로 설정합니다.</td></tr>
-        <tr><td>users 플러그인과 외부 인증 어댑터</td><td>호스트 애플리케이션의 자체 로그인. Console이 사용자를 그 <code>signInUrl</code>로 보내고, 돌려받는 토큰을 URL 조각(<code>#token=</code>)으로 받습니다.</td></tr>
+        <tr><td>users 플러그인이 없는 경우</td><td>admin 플러그인 자체의 자격 증명. 코드에서 설정하거나 <code>QD_ADMIN_USERNAME</code>, <code>QD_ADMIN_PASSWORD</code>, <code>QD_ADMIN_JWT_SECRET</code>로 설정합니다.</td></tr>
+        <tr><td>users 플러그인과 외부 인증 어댑터</td><td>호스트 애플리케이션의 자체 로그인. Console이 사용자를 그 <code>signInUrl</code>로 보내고, 돌려받는 토큰을 URL 프래그먼트(<code>#token=</code>)으로 받습니다.</td></tr>
     </tbody>
 </table>
 <p>
-    서버가 ID 공급자를 나열하면(<code>GET /api/v1/qd/identity/providers</code>) 로그인 페이지에 공급자마다 "…(으)로 계속하기" 버튼이 표시됩니다.
+    서버가 ID 제공자를 나열하면(<code>GET /api/v1/qd/identity/providers</code>) 로그인 페이지에 제공자마다 "…(으)로 계속하기" 버튼이 표시됩니다.
     보호된 서버에서는 WebSocket 연결이 토큰을 URL에 넣지 않습니다. 각 연결은 먼저
     <code>POST /api/v1/qd/sessions/ws-ticket</code>에서 일회용 티켓을 받습니다. 로그아웃하면 세션이 끝납니다
     (<code>DELETE /api/v1/qd/sessions/current</code>). 빌드된 <code>index.html</code>에는 엄격한
@@ -226,7 +226,7 @@
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/console">
         <span class="next-step-icon" aria-hidden="true">&#9654;</span>
-        <span class="next-step-title">콘솔 둘러보기</span>
+        <span class="next-step-title">Console 둘러보기</span>
     </a>
     <a class="next-step-card" routerLink="/docs/extensions">
         <span class="next-step-icon" aria-hidden="true">&#9998;</span>

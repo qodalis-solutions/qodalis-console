@@ -1,23 +1,23 @@
-<!-- source: 936346286ee0e84c -->
-<h1>Events: Überblick</h1>
-<p>Der Server hat einen <strong>Event-Bus</strong>. Alles, was etwas verändert, meldet es dort: Ein Job lief, ein Benutzer wurde angelegt, ein Flow-Lauf ist fehlgeschlagen, ein Plugin hat seine Einstellungen geändert. Andere Teile hören zu: Der <strong>Events-Socket</strong> sendet Events an die Console und an deine eigenen Seiten, ein <strong>Flow</strong> oder ein <strong>Job</strong> kann durch ein Event starten, und dein Code kann mit wenigen Zeilen darauf reagieren. Dieser Abschnitt erklärt, wie Events funktionieren, wer welches Event bekommt, wie du im Code zuhörst und veröffentlichst, was darunter läuft (der Transport) und wie du alles in der Console siehst.</p>
+<!-- source: b1d9c85d2de66031 -->
+<h1>Ereignisse: Überblick</h1>
+<p>Der Server hat einen <strong>Ereignisbus</strong>. Alles, was etwas verändert, meldet es dort: Ein Job lief, ein Benutzer wurde angelegt, eine Flow-Ausführung ist fehlgeschlagen, ein Plugin hat seine Einstellungen geändert. Andere Teile hören zu: Der <strong>Ereignis-Socket</strong> sendet Ereignisse an die Console und an deine eigenen Seiten, ein <strong>Flow</strong> oder ein <strong>Job</strong> kann durch ein Ereignis starten, und dein Code kann mit wenigen Zeilen darauf reagieren. Dieser Abschnitt erklärt, wie Ereignisse funktionieren, wer welches Ereignis bekommt, wie du im Code zuhörst und veröffentlichst, was darunter läuft (der Transport) und wie du alles in der Console siehst.</p>
 <h2 id="pieces">Die Bausteine</h2>
 <table>
     <thead>
         <tr><th>Baustein</th><th>Was es ist</th></tr>
     </thead>
     <tbody>
-        <tr><td>Event</td><td>Ein Typ (<code ngNonBindable>job:failed</code>), Daten und ein Umschlag: <code ngNonBindable>id</code>, <code ngNonBindable>time</code>, <code ngNonBindable>source</code> und die Kettenfelder weiter unten</td></tr>
+        <tr><td>Ereignis</td><td>Ein Typ (<code ngNonBindable>job:failed</code>), Daten und ein Umschlag: <code ngNonBindable>id</code>, <code ngNonBindable>time</code>, <code ngNonBindable>source</code> und die Kettenfelder weiter unten</td></tr>
         <tr><td>Deklaration</td><td>Das Plugin sagt: Diesen Typ gibt es, so ist festgelegt, wer ihn sehen darf und welche Felder den Server verlassen</td></tr>
-        <tr><td>Bus</td><td>Nimmt jedes Event entgegen, prüft es und gibt es an die Abonnenten und an den Transport weiter</td></tr>
-        <tr><td>Abonnenten</td><td>Code, der zuhört: Ein <strong>Broadcast</strong>-Abonnent sieht jedes Event dieser Kopie; ein <strong>Gruppen</strong>-Abonnent bekommt jedes Event genau einmal über alle Kopien hinweg</td></tr>
-        <tr><td>Transport</td><td>Was Events zwischen den Kopien des Servers trägt: Arbeitsspeicher, eine Datenbank oder RabbitMQ</td></tr>
-        <tr><td>Sockets</td><td>WebSocket-Verbindungen, die die Events senden, die eine Person sehen darf</td></tr>
-        <tr><td>Katalog</td><td>Die Liste aller deklarierten Typen mit ihrem Publikum und ihren Feldern</td></tr>
+        <tr><td>Bus</td><td>Nimmt jedes Ereignis entgegen, prüft es und gibt es an die Abonnenten und an den Transport weiter</td></tr>
+        <tr><td>Abonnenten</td><td>Code, der zuhört: Ein <strong>Broadcast</strong>-Abonnent sieht jedes Ereignis dieser Kopie; ein <strong>Gruppen</strong>-Abonnent bekommt jedes Ereignis genau einmal über alle Kopien hinweg</td></tr>
+        <tr><td>Transport</td><td>Was Ereignisse zwischen den Kopien des Servers trägt: Arbeitsspeicher, eine Datenbank oder RabbitMQ</td></tr>
+        <tr><td>Sockets</td><td>WebSocket-Verbindungen, die die Ereignisse senden, die eine Person sehen darf</td></tr>
+        <tr><td>Katalog</td><td>Die Liste aller deklarierten Typen mit ihrer Zielgruppe und ihren Feldern</td></tr>
     </tbody>
 </table>
 <h2 id="envelope">Der Umschlag</h2>
-<p>Jedes Event hat:</p>
+<p>Jedes Ereignis hat:</p>
 <ul>
     <li><code ngNonBindable>id</code>: eine UUID</li>
     <li><code ngNonBindable>type</code>: zum Beispiel <code ngNonBindable>invoice:paid</code>, höchstens 200 Zeichen</li>
@@ -27,8 +27,8 @@
     <li><code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code> und <code ngNonBindable>hops</code>: die Kette (siehe unten)</li>
 </ul>
 <h2 id="chains">Ketten und das Hop-Limit</h2>
-<p>Veröffentlicht ein Handler ein Event, während er ein anderes verarbeitet, nimmt das neue Event das erste als Ursache: dieselbe <code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code> gesetzt auf die id des ersten Events und <code ngNonBindable>hops</code> um eins höher. Die Console zeichnet damit, was zu was geführt hat. Eine Kette mit mehr als <strong>16 Events</strong> wird verworfen und höchstens einmal pro Typ und Minute ins Protokoll geschrieben. So laufen zwei Flows oder zwei Jobs, die sich gegenseitig starten, nicht endlos weiter. Ein Job, der bei <code ngNonBindable>job:completed</code> eines anderen Jobs startet, und dieser wiederum bei dem ersten, hält nach 16 Runden an.</p>
-<h2 id="quick">Ein erstes Event</h2>
+<p>Veröffentlicht ein Handler ein Ereignis, während er ein anderes verarbeitet, nimmt das neue Ereignis das erste als Ursache: dieselbe <code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code> gesetzt auf die id des ersten Ereignisse und <code ngNonBindable>hops</code> um eins höher. Die Console zeichnet damit, was zu was geführt hat. Eine Kette mit mehr als <strong>16 Ereignisse</strong> wird verworfen und höchstens einmal pro Typ und Minute ins Protokoll geschrieben. So laufen zwei Flows oder zwei Jobs, die sich gegenseitig starten, nicht endlos weiter. Ein Job, der bei <code ngNonBindable>job:completed</code> eines anderen Jobs startet, und dieser wiederum bei dem ersten, hält nach 16 Runden an.</p>
+<h2 id="quick">Ein erstes Ereignis</h2>
 <p>Der Node-Server in wenigen Zeilen. Zuerst den Typ deklarieren, dann reagieren, dann veröffentlichen.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
@@ -80,16 +80,16 @@ result.event_bus.subscribe("invoice:paid", lambda event: print("paid", event.dat
 # 3. Publish
 await result.event_bus.publish("invoice:paid", &#123;"invoiceId": "inv-42", "actor": "alice"&#125;)</code></pre>
 </div>
-<p class="note">.NET-Beispiele: folgen, wenn diese Portierung fertig ist. Der Python- und der Node-Server veröffentlichen und deklarieren dieselben Events und haben dieselbe API; nur der Code, den du gegen den Bus schreibst, unterscheidet sich.</p>
+<p class="note">Alle drei Server veröffentlichen und deklarieren dieselben Ereignisse und haben dieselbe API; nur der Code, den du gegen den Bus schreibst, unterscheidet sich.</p>
 <h2 id="next">Wie es weitergeht</h2>
 <ul>
-    <li><a routerLink="/docs/events/how-it-works">So funktionieren Events, als Bild</a>: der Weg eines Events, Gruppen, System-Abonnenten</li>
-    <li><a routerLink="/docs/events/declaring">Events deklarieren</a>: Publikum, Felder, Zuständigkeit, eigene Typen</li>
+    <li><a routerLink="/docs/events/how-it-works">So funktionieren Ereignisse, als Bild</a>: der Weg eines Ereignisses, Gruppen, System-Abonnenten</li>
+    <li><a routerLink="/docs/events/declaring">Ereignisse deklarieren</a>: Zielgruppe, Felder, Zuständigkeit, eigene Typen</li>
     <li><a routerLink="/docs/events/sockets">Sockets</a>: Protokoll v2 Frame für Frame, v1, Tickets, Origin, Limits</li>
     <li><a routerLink="/docs/events/subscribing">In Code abonnieren</a>: Broadcast, Gruppen, Batch-Gruppen, Wiederholungen, Dead Letters</li>
     <li><a routerLink="/docs/events/transports">Transporte</a>: Arbeitsspeicher, Datenbank, RabbitMQ und was jeder garantiert</li>
-    <li><a routerLink="/docs/events/subscribers">Wer abonniert was</a>, <a routerLink="/docs/events/monitoring">sehen, was passiert</a>, <a routerLink="/docs/events/queues">Gruppen sind die Queues</a>, <a routerLink="/docs/events/copies">mehrere Kopien betreiben</a></li>
-    <li><a routerLink="/docs/events/outbox">Die Outbox</a>: ein Event in derselben Transaktion wie die Änderung schreiben</li>
-    <li><a routerLink="/docs/events/api-and-commands">API und Befehle</a> und <a routerLink="/docs/events/console">die Events-Seite</a></li>
+    <li><a routerLink="/docs/events/subscribers">Wer abonniert was</a>, <a routerLink="/docs/events/monitoring">sehen, was passiert</a>, <a routerLink="/docs/events/queues">Gruppen sind die Warteschlangen</a>, <a routerLink="/docs/events/copies">mehrere Kopien betreiben</a></li>
+    <li><a routerLink="/docs/events/outbox">Die Outbox</a>: ein Ereignis in derselben Transaktion wie die Änderung schreiben</li>
+    <li><a routerLink="/docs/events/api-and-commands">API und Befehle</a> und <a routerLink="/docs/events/console">die Ereignisseite</a></li>
     <li><a href="https://cli.qodalis.com/docs/security-and-deployment">Sicherheit und Bereitstellung</a>: mehrere Kopien, Hosts, Tickets</li>
 </ul>

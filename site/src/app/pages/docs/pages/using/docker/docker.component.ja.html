@@ -7,7 +7,7 @@
 
 <h2 id="enable">有効にする</h2>
 <ol>
-    <li>プラグイン <code ngNonBindable>&#64;qodalis/server-plugin-docker</code> (Python は <code ngNonBindable>qodalis-server-plugin-docker</code>、.NET は <code ngNonBindable>Qodalis.Server.Plugin.Docker</code>) を追加します。</li>
+    <li>プラグイン <code ngNonBindable>&#64;qodalis/server-plugin-docker</code> （Python は <code ngNonBindable>qodalis-server-plugin-docker</code>、.NET は <code ngNonBindable>Qodalis.Server.Plugin.Docker</code>） を追加します。</li>
     <li><code ngNonBindable>endpoint</code> を指定します。たとえば <code ngNonBindable>unix:///var/run/docker.sock</code>、または TLS ファイルを使う <code ngNonBindable>tcp://host:2376</code> です。endpoint がないと、プラグインは<em>設定が必要</em>な状態になり、何も登録しません。</li>
     <li>サーバーを再起動します。サイドバーに <strong>Docker</strong> が表示されます。</li>
 </ol>
@@ -24,7 +24,7 @@
         <tr><td>コンテナ</td><td>一覧表示、起動、停止、再起動、削除、ログの確認、対話形式の exec セッションの起動、フォームからのコンテナ作成。</td></tr>
         <tr><td>スタック</td><td>Compose スタックの作成、compose ファイルの編集、デプロイ、ダウン。compose ファイルは <code ngNonBindable>composeRoots</code> に挙げたフォルダからだけ読み込まれます。</td></tr>
         <tr><td>イメージ、ボリューム、ネットワーク</td><td>一覧表示、詳細の確認、プル、プルーニング、削除。</td></tr>
-        <tr><td>レジストリ</td><td>ログイン済みのレジストリ。ホストがプライベートイメージをプルできるようにするためのものです (管理者向け。パスワードは表示されません)。</td></tr>
+        <tr><td>レジストリ</td><td>ログイン済みのレジストリ。ホストがプライベートイメージをプルできるようにするためのものです（管理者向け。パスワードは表示されません）。</td></tr>
         <tr><td>システム</td><td>エンジンの情報とディスク使用量。</td></tr>
     </tbody>
 </table>
@@ -42,6 +42,6 @@
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">プラグインと Plugin store</span>
+        <span class="next-step-title">プラグインとプラグインストア</span>
     </a>
 </div>

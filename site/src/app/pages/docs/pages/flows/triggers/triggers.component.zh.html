@@ -12,7 +12,7 @@
         <tr><td>Webhook</td><td><code ngNonBindable>webhook</code></td><td><code ngNonBindable>secret</code></td><td>有东西调用该流程自己的地址</td></tr>
     </tbody>
 </table>
-<p>插件可以添加触发器类型。tasks 插件添加了 <code ngNonBindable>trigger.task</code>：任务被创建、移动或评论时触发。参见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">Flows 与任务</a>，以及<a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">扩展点</a>，了解如何添加你自己的类型。</p>
+<p>插件可以添加触发器类型。tasks 插件添加了 <code ngNonBindable>trigger.task</code>：任务被创建、移动或评论时触发。参见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="trigger">流程与任务</a>，以及<a routerLink="/docs/flows/your-own-steps" fragment="plugin-extension-points">扩展点</a>，了解如何添加你自己的类型。</p>
 <p>完整名称是 <code ngNonBindable>trigger.manual</code>、<code ngNonBindable>trigger.event</code>、<code ngNonBindable>trigger.schedule</code> 和 <code ngNonBindable>trigger.webhook</code>；YAML 读取器两种写法都接受，写入时使用短名称。</p>
 <h2 id="when-a-trigger-acts">触发器何时生效</h2>
 <ul>
@@ -75,7 +75,7 @@
 <h3 id="how-events-reach-flows">事件如何到达流程</h3>
 <ul>
     <li>flows 插件只订阅一次服务器总线上的<strong>所有</strong>事件，并在内存中维护一份已启用、已发布的事件触发器的索引，按确切类型和命名空间建立。不匹配任何触发器的事件只需两次查找。</li>
-    <li>在发生变更的服务器上，索引会立即跟进变化（发布、启用、禁用、更新、删除）；对于其他实例所做的变更，每 15 秒检查一次存储；每 5 分钟完整重建一次。</li>
+    <li>在发生变更的服务器上，索引会立即跟进变化（发布、启用、禁用、更新、删除）；对于其他副本所做的变更，每 15 秒检查一次存储；每 5 分钟完整重建一次。</li>
     <li>匹配从不会让发布者等待。启动请求进入队列（最多 10,000 个等待中的启动），由后台写入器分批保存运行。被流程限制拒绝或遇到队列已满的启动会被丢弃并计数。</li>
     <li>运行会得到事件的 <code ngNonBindable>correlationId</code>（事件没有时则新建一个）和它的 <code ngNonBindable>hops</code>。它的去重键是 <code ngNonBindable>event:&lt;flowId&gt;:&lt;eventId&gt;</code>，所以同一个事件绝不会让同一个流程启动两次。</li>
     <li>流程不会被自己的 <code ngNonBindable>flow:run-*</code> 事件启动，因此监听 <code ngNonBindable>flow:run-failed</code> 的触发器不会自己循环触发自己。</li>
@@ -105,7 +105,7 @@
         <tr><td><code ngNonBindable>input</code></td><td>由固定值组成的对象，传给每一次运行。</td></tr>
     </tbody>
 </table>
-<p>运行的触发信息是 <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code>。<code ngNonBindable>scheduledAt</code> 是该次触发的时间（ISO 8601，精确到分钟）。<code ngNonBindable>trigger.input</code> 是你设定的固定 <code ngNonBindable>input</code> 再加上 <code ngNonBindable>scheduledAt</code>，所以 <code ngNonBindable>trigger.input.scheduledAt</code> 始终存在。去重键是 <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code>：两个服务器实例触发同一时间点时，只会产生一次运行。</p>
+<p>运行的触发信息是 <code ngNonBindable>&#123; kind: "schedule", scheduledAt, input &#125;</code>。<code ngNonBindable>scheduledAt</code> 是该次触发的时间（ISO 8601，精确到分钟）。<code ngNonBindable>trigger.input</code> 是你设定的固定 <code ngNonBindable>input</code> 再加上 <code ngNonBindable>scheduledAt</code>，所以 <code ngNonBindable>trigger.input.scheduledAt</code> 始终存在。去重键是 <code ngNonBindable>schedule:&lt;flowId&gt;:&lt;scheduledAt&gt;</code>：两个服务器副本触发同一时间点时，只会产生一次运行。</p>
 <h2 id="webhook">Webhook</h2>
 <p>当其他系统调用流程的地址时运行：支付服务商、表单、构建服务器、脚本。流程有自己的地址；地址中的<strong>令牌</strong>就是凭证。</p>
 <docs-flow-example file="order-fulfilment.flow.yaml" part="trigger"></docs-flow-example>

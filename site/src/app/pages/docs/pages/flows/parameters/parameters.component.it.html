@@ -1,18 +1,18 @@
 <!-- source: 6171165c35a890c7 -->
 <h1>Parametri</h1>
-<p>Tutto ciò che una persona può avviare chiede i propri valori allo stesso modo: con un <strong>elenco di parametri</strong>. Il trigger manuale di un flow, un'azione personalizzata, il modulo di un'attività e un job a runtime dichiarano tutti lo stesso elenco, il server controlla i valori con lo stesso codice e la Console disegna lo stesso modulo.</p>
+<p>Tutto ciò che una persona può avviare chiede i propri valori allo stesso modo: con un <strong>elenco di parametri</strong>. Il trigger manuale di un flusso, un’azione personalizzata, il modulo di un’attività e un job a runtime dichiarano tutti lo stesso elenco, il server controlla i valori con lo stesso codice e la Console disegna lo stesso modulo.</p>
 <table>
     <thead>
         <tr><th>Dove</th><th>Chiave</th><th>I valori arrivano come</th></tr>
     </thead>
     <tbody>
-        <tr><td>Trigger manuale di un flow</td><td><code ngNonBindable>params</code> (YAML <code ngNonBindable>trigger.params</code>)</td><td><code ngNonBindable>trigger.input</code></td></tr>
-        <tr><td>Azione personalizzata</td><td><code ngNonBindable>inputs</code></td><td>le impostazioni del passo; il <code ngNonBindable>run</code> dell'azione legge <code ngNonBindable>input.&lt;name&gt;</code></td></tr>
-        <tr><td>Modulo di un'attività (<code ngNonBindable>human.task</code>)</td><td><code ngNonBindable>form</code></td><td>i <code ngNonBindable>values</code> nell'output del passo, letti come <code ngNonBindable>steps.&lt;id&gt;.output.values</code></td></tr>
+        <tr><td>Trigger manuale di un flusso</td><td><code ngNonBindable>params</code> (YAML <code ngNonBindable>trigger.params</code>)</td><td><code ngNonBindable>trigger.input</code></td></tr>
+        <tr><td>Azione personalizzata</td><td><code ngNonBindable>inputs</code></td><td>le impostazioni del passo; il <code ngNonBindable>run</code> dell’azione legge <code ngNonBindable>input.&lt;name&gt;</code></td></tr>
+        <tr><td>Modulo di un’attività (<code ngNonBindable>human.task</code>)</td><td><code ngNonBindable>form</code></td><td>i <code ngNonBindable>values</code> nell’output del passo, letti come <code ngNonBindable>steps.&lt;id&gt;.output.values</code></td></tr>
         <tr><td>Job a runtime</td><td><code ngNonBindable>params</code></td><td><code ngNonBindable>params.&lt;name&gt;</code> nei template del job</td></tr>
     </tbody>
 </table>
-<p>I report hanno parametri propri, più ricchi (intervalli di date, elenchi letti da un dataset): vedi le <a routerLink="/docs/reports/definitions" fragment="parameters">definizioni dei report</a>. Questa pagina riguarda l'elenco condiviso da flow, azioni, attività e job.</p>
+<p>I report hanno parametri propri, più ricchi (intervalli di date, elenchi letti da un dataset): vedi le <a routerLink="/docs/reports/definitions" fragment="parameters">definizioni dei report</a>. Questa pagina riguarda l’elenco condiviso da flussi, azioni, attività e job.</p>
 <docs-flow-example file="refund-approval.flow.yaml" part="trigger"></docs-flow-example>
 <docs-flow-example file="refund-approval.flow.yaml" step="decide"></docs-flow-example>
 <docs-flow-example file="greet.job.yaml"></docs-flow-example>
@@ -22,12 +22,12 @@
         <tr><th>Campo</th><th>Significato</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>name</code></td><td>Obbligatorio. <code ngNonBindable>^[a-z][a-zA-Z0-9_]&#123;0,39&#125;$</code>: una lettera minuscola, poi lettere, cifre e <code ngNonBindable>_</code>, al massimo 40 caratteri. Univoco nell'elenco.</td></tr>
-        <tr><td><code ngNonBindable>title</code></td><td>L'etichetta nei moduli; per default il nome. Al massimo 200 caratteri.</td></tr>
+        <tr><td><code ngNonBindable>name</code></td><td>Obbligatorio. <code ngNonBindable>^[a-z][a-zA-Z0-9_]&#123;0,39&#125;$</code>: una lettera minuscola, poi lettere, cifre e <code ngNonBindable>_</code>, al massimo 40 caratteri. Univoco nell’elenco.</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>L’etichetta nei moduli; per impostazione predefinita il nome. Al massimo 200 caratteri.</td></tr>
         <tr><td><code ngNonBindable>description</code></td><td>Testo di aiuto. Al massimo 2.000 caratteri.</td></tr>
         <tr><td><code ngNonBindable>type</code></td><td>Obbligatorio. Uno dei sei tipi qui sotto.</td></tr>
-        <tr><td><code ngNonBindable>required</code></td><td><code ngNonBindable>true</code> o <code ngNonBindable>false</code>. Un parametro obbligatorio senza valore e senza default fa rifiutare l'input.</td></tr>
-        <tr><td><code ngNonBindable>default</code></td><td>Il valore usato quando non ne viene dato nessuno. Deve essere adatto al tipo; per un <code ngNonBindable>select</code> deve essere una delle opzioni. <code ngNonBindable>null</code> significa nessun default.</td></tr>
+        <tr><td><code ngNonBindable>required</code></td><td><code ngNonBindable>true</code> o <code ngNonBindable>false</code>. Un parametro obbligatorio senza valore e senza valore predefinito fa rifiutare l’input.</td></tr>
+        <tr><td><code ngNonBindable>default</code></td><td>Il valore usato quando non ne viene dato nessuno. Deve essere adatto al tipo; per un <code ngNonBindable>select</code> deve essere una delle opzioni. <code ngNonBindable>null</code> significa nessun valore predefinito.</td></tr>
         <tr><td><code ngNonBindable>options</code></td><td>Solo per <code ngNonBindable>select</code>: un elenco di testi distinti e non vuoti.</td></tr>
     </tbody>
 </table>
@@ -47,14 +47,14 @@
     </tbody>
 </table>
 <h2 id="check">Controllo dei valori</h2>
-<p>Quando qualcosa parte, i valori vengono controllati sull'elenco. Il risultato sono i valori con i default applicati; un parametro senza valore e senza default viene omesso. Un errore è <code ngNonBindable>invalid_input</code> (HTTP 400) con il <code ngNonBindable>field</code>: il nome del parametro, oppure vuoto quando i valori non sono un oggetto. Il modulo di un'attività segnala <code ngNonBindable>values.&lt;name&gt;</code>.</p>
+<p>Quando qualcosa parte, i valori vengono controllati sull’elenco. Il risultato sono i valori con quelli predefiniti applicati; un parametro senza valore e senza valore predefinito viene omesso. Un errore è <code ngNonBindable>invalid_input</code> (HTTP 400) con il <code ngNonBindable>field</code>: il nome del parametro, oppure vuoto quando i valori non sono un oggetto. Il modulo di un’attività segnala <code ngNonBindable>values.&lt;name&gt;</code>.</p>
 <ul>
-    <li><strong>Un nome che l'elenco non ha viene rifiutato.</strong> Un refuso in un nome non passa mai inosservato.</li>
-    <li><strong>`null` e il testo vuoto contano come nessun valore</strong> per ogni tipo: si usa il default, e un parametro obbligatorio senza default risulta mancante. Quindi un <code ngNonBindable>string</code> obbligatorio non può essere dato come testo vuoto.</li>
+    <li><strong>Un nome che l’elenco non ha viene rifiutato.</strong> Un refuso in un nome non passa mai inosservato.</li>
+    <li><strong>`null` e il testo vuoto contano come nessun valore</strong> per ogni tipo: si usa il valore predefinito, e un parametro obbligatorio senza valore predefinito risulta mancante. Quindi un <code ngNonBindable>string</code> obbligatorio non può essere dato come testo vuoto.</li>
     <li><strong>`false` e `0` sono valori</strong>, non assenza.</li>
     <li><strong>Nessuna conversione.</strong> Un <code ngNonBindable>number</code> dato come <code ngNonBindable>"5"</code>, un <code ngNonBindable>boolean</code> dato come <code ngNonBindable>"true"</code> e uno <code ngNonBindable>string</code> dato come <code ngNonBindable>5</code> vengono rifiutati. Un <code ngNonBindable>select</code> fuori dalle sue opzioni viene rifiutato.</li>
     <li><strong>`json`</strong> accetta oggetti ed elenchi, così come sono.</li>
-    <li><strong>Senza un elenco</strong>, solo un input vuoto supera questo controllo. Un flow manuale il cui trigger non ha né <code ngNonBindable>params</code> né <code ngNonBindable>inputSchema</code> accetta qualsiasi input senza controllo.</li>
+    <li><strong>Senza un elenco</strong>, solo un input vuoto supera questo controllo. Un flusso manuale il cui trigger non ha né <code ngNonBindable>params</code> né <code ngNonBindable>inputSchema</code> accetta qualsiasi input senza controllo.</li>
 </ul>
 <p>I casi qui sotto usano questo elenco, chiamato <strong>elenco L</strong>:</p>
 <div class="code-block">
@@ -121,10 +121,10 @@
     </tbody>
 </table>
 <h2 id="validate">Controllo di un elenco al salvataggio</h2>
-<p>Un elenco viene controllato quando un flow, un'azione o un job viene salvato o importato. Ogni problema viene segnalato, ciascuno con un <code ngNonBindable>code</code> e il percorso del <code ngNonBindable>field</code> (<code ngNonBindable>params.1.name</code> è il nome del secondo parametro; un'azione personalizzata dice <code ngNonBindable>inputs</code>, un'attività <code ngNonBindable>form</code>). Esistono due codici: <code ngNonBindable>invalid_field</code> per un valore sbagliato e <code ngNonBindable>missing_field</code> per uno che serve. I problemi sulle opzioni di un select (nessuna, un elenco vuoto, un duplicato, un testo vuoto, un valore che non è un testo) sono tutti <code ngNonBindable>missing_field</code> su <code ngNonBindable>options</code>.</p>
+<p>Un elenco viene controllato quando un flusso, un’azione o un job viene salvato o importato. Ogni problema viene segnalato, ciascuno con un <code ngNonBindable>code</code> e il percorso del <code ngNonBindable>field</code> (<code ngNonBindable>params.1.name</code> è il nome del secondo parametro; un’azione personalizzata dice <code ngNonBindable>inputs</code>, un’attività <code ngNonBindable>form</code>). Esistono due codici: <code ngNonBindable>invalid_field</code> per un valore sbagliato e <code ngNonBindable>missing_field</code> per uno che serve. I problemi sulle opzioni di un select (nessuna, un elenco vuoto, un duplicato, un testo vuoto, un valore che non è un testo) sono tutti <code ngNonBindable>missing_field</code> su <code ngNonBindable>options</code>.</p>
 <table>
     <thead>
-        <tr><th>L'elenco</th><th>Problemi</th></tr>
+        <tr><th>L’elenco</th><th>Problemi</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>&#123;"name":"a"&#125;</code></td><td><code ngNonBindable>invalid_field at params</code></td></tr>
@@ -153,10 +153,10 @@
         <tr><td><code ngNonBindable>[&#123;"name":"a","type":"string"&#125;,&#123;"name":"B","type":"nope"&#125;,&#123;"name":"c","type":"select","options":[],"default":1&#125;]</code></td><td><code ngNonBindable>invalid_field at params.1.name; invalid_field at params.1.type; missing_field at params.2.options; invalid_field at params.2.default</code></td></tr>
     </tbody>
 </table>
-<p>Più di 30 parametri è <code ngNonBindable>invalid_field</code> sull'elenco stesso; 30 vanno bene. Un titolo o una descrizione oltre il proprio limite è <code ngNonBindable>invalid_field</code> su quella chiave.</p>
-<p>Due posti aggiungono qualcosa a questo controllo. Un'azione personalizzata controlla anche che il testo di un default <code ngNonBindable>string</code> o <code ngNonBindable>text</code> sia un template valido. Un job con una pianificazione, un intervallo o un avvio da evento rifiuta un parametro obbligatorio senza default, perché non c'è nessuno che lo compili.</p>
+<p>Più di 30 parametri è <code ngNonBindable>invalid_field</code> sull’elenco stesso; 30 vanno bene. Un titolo o una descrizione oltre il proprio limite è <code ngNonBindable>invalid_field</code> su quella chiave.</p>
+<p>Due posti aggiungono qualcosa a questo controllo. Un’azione personalizzata controlla anche che il testo di un valore predefinito <code ngNonBindable>string</code> o <code ngNonBindable>text</code> sia un template valido. Un job con una pianificazione, un intervallo o un avvio da evento rifiuta un parametro obbligatorio senza valore predefinito, perché non c’è nessuno che lo compili.</p>
 <h2 id="canonical">La forma canonica e il JSON Schema</h2>
-<p>Quando un elenco viene memorizzato o esportato, viene scritto in una forma canonica: i membri vuoti vengono eliminati, <code ngNonBindable>required</code> compare solo se è true, e i membri seguono l'ordine <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code>, <code ngNonBindable>required</code>, <code ngNonBindable>default</code>, <code ngNonBindable>options</code>. Questi due casi condivisi lo mostrano:</p>
+<p>Quando un elenco viene memorizzato o esportato, viene scritto in una forma canonica: i membri vuoti vengono eliminati, <code ngNonBindable>required</code> compare solo se è true, e i membri seguono l’ordine <code ngNonBindable>name</code>, <code ngNonBindable>title</code>, <code ngNonBindable>description</code>, <code ngNonBindable>type</code>, <code ngNonBindable>required</code>, <code ngNonBindable>default</code>, <code ngNonBindable>options</code>. Questi due casi condivisi lo mostrano:</p>
 <div class="code-block">
     <span class="code-label">json empty members are dropped, required only when true</span>
     <pre ngNonBindable><code>parameters: [&#123;"name":"a","title":"","description":"","type":"string","required":false,"default":null&#125;]
@@ -167,7 +167,7 @@ result:     [&#123;"name":"a","type":"string"&#125;]</code></pre>
     <pre ngNonBindable><code>parameters: [&#123;"options":["x","y"],"default":"x","required":true,"type":"select","description":"d","title":"t","name":"a"&#125;]
 result:     [&#123;"name":"a","title":"t","description":"d","type":"select","required":true,"default":"x","options":["x","y"]&#125;]</code></pre>
 </div>
-<p>Il modulo della Console, e tutto ciò che legge l'<code ngNonBindable>inputSchema</code> di un flow, riceve un JSON Schema costruito dall'elenco. <code ngNonBindable>required</code> elenca solo ciò che non ha un default, un text è <code ngNonBindable>format: multiline</code>, un select è un <code ngNonBindable>enum</code> e un parametro <code ngNonBindable>json</code> non ha <code ngNonBindable>type</code>:</p>
+<p>Il modulo della Console, e tutto ciò che legge l’<code ngNonBindable>inputSchema</code> di un flusso, riceve un JSON Schema costruito dall’elenco. <code ngNonBindable>required</code> elenca solo ciò che non ha un valore predefinito, un text è <code ngNonBindable>format: multiline</code>, un select è un <code ngNonBindable>enum</code> e un parametro <code ngNonBindable>json</code> non ha <code ngNonBindable>type</code>:</p>
 <div class="code-block">
     <span class="code-label">json parameters</span>
     <pre ngNonBindable><code>[
@@ -293,11 +293,11 @@ result:     [&#123;"name":"a","title":"t","description":"d","type":"select","req
 &#125;</code></pre>
 </div>
 <h2 id="using">Usarli</h2>
-<h3 id="using-flows">In un flow</h3>
-<p>Il trigger manuale accetta <code ngNonBindable>params</code>, oppure un <code ngNonBindable>input_schema</code> scritto a mano, mai entrambi. Il dettaglio del flow risponde con <code ngNonBindable>inputSchema</code> (costruito da <code ngNonBindable>params</code>, o quello scritto) e la finestra di esecuzione della Console viene disegnata da esso. L'input di un'esecuzione viene controllato sull'elenco (default applicati, 400 <code ngNonBindable>invalid_input</code> con il <code ngNonBindable>field</code>) e arriva come <code ngNonBindable>trigger.input</code>; i passi lo leggono con <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>. Un flow avviato da un passo <code ngNonBindable>run_flow</code> passa per lo stesso controllo.</p>
-<h3 id="using-tasks">In un'attività</h3>
-<p>Il <code ngNonBindable>form</code> di un <code ngNonBindable>human.task</code> è un elenco. La persona lo compila quando completa l'attività; le risposte vengono controllate allo stesso modo e diventano <code ngNonBindable>values</code> nell'output del passo.</p>
-<h3 id="using-actions">In un'azione personalizzata</h3>
-<p>Gli <code ngNonBindable>inputs</code> di un'azione personalizzata sono l'elenco. Diventano le impostazioni del passo <code ngNonBindable>custom.&lt;name&gt;</code> nell'editor dei passi; il <code ngNonBindable>run</code> dell'azione li legge come <code ngNonBindable>input.&lt;name&gt;</code> e un valore mancante prende il default. Vedi le <a routerLink="/docs/flows/custom-actions">azioni personalizzate</a>.</p>
+<h3 id="using-flows">In un flusso</h3>
+<p>Il trigger manuale accetta <code ngNonBindable>params</code>, oppure un <code ngNonBindable>input_schema</code> scritto a mano, mai entrambi. Il dettaglio del flusso risponde con <code ngNonBindable>inputSchema</code> (costruito da <code ngNonBindable>params</code>, o quello scritto) e la finestra di esecuzione della Console viene disegnata da esso. L’input di un’esecuzione viene controllato sull’elenco (valori predefiniti applicati, 400 <code ngNonBindable>invalid_input</code> con il <code ngNonBindable>field</code>) e arriva come <code ngNonBindable>trigger.input</code>; i passi lo leggono con <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>. Un flusso avviato da un passo <code ngNonBindable>run_flow</code> passa per lo stesso controllo.</p>
+<h3 id="using-tasks">In un’attività</h3>
+<p>Il <code ngNonBindable>form</code> di un <code ngNonBindable>human.task</code> è un elenco. La persona lo compila quando completa l’attività; le risposte vengono controllate allo stesso modo e diventano <code ngNonBindable>values</code> nell’output del passo.</p>
+<h3 id="using-actions">In un’azione personalizzata</h3>
+<p>Gli <code ngNonBindable>inputs</code> di un’azione personalizzata sono l’elenco. Diventano le impostazioni del passo <code ngNonBindable>custom.&lt;name&gt;</code> nell’editor dei passi; il <code ngNonBindable>run</code> dell’azione li legge come <code ngNonBindable>input.&lt;name&gt;</code> e un valore mancante prende il valore predefinito. Vedi le <a routerLink="/docs/flows/custom-actions">azioni personalizzate</a>.</p>
 <h3 id="using-jobs">In un job a runtime</h3>
-<p>La definizione di un job ha <code ngNonBindable>params</code>. I suoi template leggono <code ngNonBindable>params.&lt;name&gt;</code>. Avvialo con dei valori dal terminale (<code ngNonBindable>jobs trigger &lt;id&gt; --params '&#123;"name":"Ana"&#125;'</code>), dall'API (<code ngNonBindable>POST /jobs/&#123;id&#125;/trigger</code> con <code ngNonBindable>&#123; "params": &#123; ... &#125; &#125;</code>) o dalla Console; un valore errato dà 400 <code ngNonBindable>invalid_input</code>. Un'esecuzione pianificata o guidata da eventi non ha nessuno a cui chiedere e usa i default. Il passo <code ngNonBindable>jobs.trigger</code> accetta <code ngNonBindable>params</code> per il job che avvia.</p>
+<p>La definizione di un job ha <code ngNonBindable>params</code>. I suoi template leggono <code ngNonBindable>params.&lt;name&gt;</code>. Avvialo con dei valori dal terminale (<code ngNonBindable>jobs trigger &lt;id&gt; --params '&#123;"name":"Ana"&#125;'</code>), dall’API (<code ngNonBindable>POST /jobs/&#123;id&#125;/trigger</code> con <code ngNonBindable>&#123; "params": &#123; ... &#125; &#125;</code>) o dalla Console; un valore errato dà 400 <code ngNonBindable>invalid_input</code>. Un’esecuzione pianificata o guidata da eventi non ha nessuno a cui chiedere e usa i valori predefiniti. Il passo <code ngNonBindable>jobs.trigger</code> accetta <code ngNonBindable>params</code> per il job che avvia.</p>

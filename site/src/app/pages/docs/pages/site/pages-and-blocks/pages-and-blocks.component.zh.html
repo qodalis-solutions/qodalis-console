@@ -25,9 +25,7 @@
     </tbody>
 </table>
 <p>
-    区块可以在手机、平板或桌面上隐藏。视频只能嵌入来自 YouTube（无 Cookie 地址）和 Vimeo 的；
-    其他任何视频地址都会显示为链接。主题可以自带区块，服务器插件也可以添加区块包
-    （weather 插件会添加一个天气预报区块）。
+    区块可以在手机、平板或桌面上隐藏。视频只能嵌入来自 YouTube（无 Cookie 地址）和 Vimeo 的；其他任何视频地址都会显示为链接。主题可以自带区块，服务器插件也可以添加区块包（weather 插件会添加一个天气预报区块）。
 </p>
 
 <h2 id="editing">编辑</h2>
@@ -51,23 +49,18 @@
 
 <h2 id="header-footer">页眉、页脚和可复用部分</h2>
 <p>
-    页眉和页脚是由同样的区块组成的文档；站点会选定一个默认的，页面也可以改用另一个，或者不用。<strong>可复用区块</strong>是共享的部分：
-    只需编辑一次，显示它的每个页面都会在下次发布时跟着更新。<strong>页面模板</strong>是保存下来的页面，可以用来创建新页面。
-    站点导航的“设计”组中列出了它们（<em>页头和页脚</em>、<em>可复用区块</em>、<em>页面模板</em>）；修改页眉
-    或页脚需要 <code ngNonBindable>site:design</code>。正在使用的部分无法删除：Console 会列出它的使用位置。
+    页眉和页脚是由同样的区块组成的文档；站点会选定一个默认的，页面也可以改用另一个，或者不用。<strong>可复用区块</strong>是共享的部分：只需编辑一次，显示它的每个页面都会在下次发布时跟着更新。<strong>页面模板</strong>是保存下来的页面，可以用来创建新页面。站点导航的“设计”组中列出了它们（<em>页头和页脚</em>、<em>可复用区块</em>、<em>页面模板</em>）；修改页眉或页脚需要 <code ngNonBindable>site:design</code>。正在使用的部分无法删除：Console 会列出它的使用位置。
 </p>
 
 <h2 id="data">显示数据的区块</h2>
 <p>
-    区块 <em>data-list</em>、<em>data-text</em> 和 <em>data-image</em> 显示<strong>集合</strong>中的行：<a routerLink="/docs/using/content">content 插件</a>的文章、
-    数据集（数据资源管理器中保存的查询）、某个表单中已批准的提交，或其他插件共享的任何内容。管理员在站点的<em>数据</em>部分指定站点可以使用哪些集合。
+    区块 <em>data-list</em>、<em>data-text</em> 和 <em>data-image</em> 显示<strong>集合</strong>中的行：<a routerLink="/docs/using/content">content 插件</a>的文章、数据集（数据浏览器中保存的查询）、某个表单中已批准的提交，或其他插件共享的任何内容。管理员在站点的<em>数据</em>部分指定站点可以使用哪些集合。
     <em>条目页面</em>在 <code ngNonBindable>&lt;parent path&gt;/&lt;key&gt;</code> 处提供一行数据，例如 <code ngNonBindable>/blog/&lt;slug&gt;</code>。
 </p>
 
 <h2 id="block-packs">来自插件的区块</h2>
 <p>
-    服务器插件可以添加区块。它们显示在区块选择器的<em>来自 &lt;pack&gt;</em>之下，并且只出现在服务器装有该区块包的站点上。可以在<em>设置</em>的<em>插件区块</em>中，按站点关闭区块包。
-    如果你要编写添加区块的插件，请参见<a routerLink="/docs/extensions" fragment="more-components">编写 Console 页面</a>中的 <code ngNonBindable>registerSiteBuilderExtension</code>。
+    服务器插件可以添加区块。它们显示在区块选择器的<em>来自 &lt;pack&gt;</em>之下，并且只出现在服务器装有该区块包的站点上。可以在<em>设置</em>的<em>插件区块</em>中，按站点关闭区块包。如果你要编写添加区块的插件，请参见<a routerLink="/docs/extensions" fragment="more-components">编写 Console 页面</a>中的 <code ngNonBindable>registerSiteBuilderExtension</code>。
 </p>
 
 <h2 id="next">下一步</h2>

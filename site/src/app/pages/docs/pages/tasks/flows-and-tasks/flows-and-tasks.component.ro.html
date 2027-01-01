@@ -1,14 +1,14 @@
 <!-- source: 766a579d34bddf0f -->
-<h1>Flows și sarcini</h1>
+<h1>Fluxuri și sarcini</h1>
 <p>Când pluginul <a routerLink="/docs/flows/overview">Flows</a> și pluginul Tasks sunt amândouă pe un server, un flux poate <strong>lucra cu sarcinile proiectelor</strong>: cinci pași creează, modifică, mută, comentează și așteaptă sarcini, iar un declanșator pornește un flux când o sarcină este creată, mutată sau comentată. Flows adaugă și pașii lui de așteptare pentru oameni în <a href="#approvals">Munca mea</a>.</p>
-<p>Niciun plugin nu depinde de celălalt. Fiecare găsește serviciul comun al celuilalt la pornirea serverului, în orice ordine de montare, și nu face nimic când acesta lipsește: fără Tasks, pluginul flows nu are pașii <em>Tasks</em> și se comportă ca înainte, iar fără Flows, pluginul tasks nu are pași de flux și nici felul <code ngNonBindable>approval</code>. Aceiași pași, același declanșator și aceleași reguli sunt pe serverele Node, Python și .NET.</p>
+<p>Niciun plugin nu depinde de celălalt. Fiecare găsește serviciul comun al celuilalt la pornirea serverului, în orice ordine de montare, și nu face nimic când acesta lipsește: fără Tasks, pluginul flows nu are pașii <em>Tasks</em> și se comportă ca înainte, iar fără Flows, pluginul tasks nu are pași de flux și nici tipul <code ngNonBindable>approval</code>. Aceiași pași, același declanșator și aceleași reguli sunt pe serverele Node, Python și .NET.</p>
 <table>
     <thead>
         <tr><th>Cine înregistrează</th><th>Ce</th></tr>
     </thead>
     <tbody>
         <tr><td>Tasks, cu Flows</td><td>pașii <code ngNonBindable>tasks.create</code>, <code ngNonBindable>tasks.update</code>, <code ngNonBindable>tasks.move</code>, <code ngNonBindable>tasks.comment</code> și <code ngNonBindable>tasks.wait</code> (grupul <em>Tasks</em> în lista de pași) și tipul de declanșator <code ngNonBindable>trigger.task</code></td></tr>
-        <tr><td>Flows, cu Tasks</td><td>un furnizor pentru Munca mea, <code ngNonBindable>source: flows</code>, felul <code ngNonBindable>approval</code></td></tr>
+        <tr><td>Flows, cu Tasks</td><td>un furnizor pentru Munca mea, <code ngNonBindable>source: flows</code>, tipul <code ngNonBindable>approval</code></td></tr>
     </tbody>
 </table>
 <p>Acestea nu sunt același lucru cu pașii de așteptare ai pluginului Flows, <a routerLink="/docs/flows/people">oameni și sarcini</a>, care cer unei persoane să decidă. Acelea sunt <em>sarcini de flux</em>; sarcinile pluginului Tasks sunt <em>sarcini de proiect</em>. Sarcinile de flux apar în Munca mea ca <strong>Aprobări</strong>.</p>
@@ -45,12 +45,12 @@
 <h2 id="steps">Pașii</h2>
 <p>Toți cinci sunt în grupul <em>Tasks</em>, au nevoie de <code ngNonBindable>tasks:use</code> în permisiunile fluxului și acceptă șabloane în fiecare setare de tip text. Numele stărilor, etichetelor și persoanelor se potrivesc așa cum le potrivesc comenzile (<a routerLink="/docs/tasks/projects-and-tasks" fragment="status-names">numele stărilor</a>); <code ngNonBindable>due</code> și <code ngNonBindable>start</code> acceptă <a routerLink="/docs/tasks/projects-and-tasks" fragment="what-dueat-takes">cuvintele și zilele lui <code ngNonBindable>dueAt</code></a>. În YAML, setările merg sub <code ngNonBindable>with</code>.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/flows-tasks-palette.webp" alt="Constructorul de fluxuri cu lista de pași derulată la grupul Tasks: Comment on a task, Create a task, Move a task, Update a task, Wait for a task" loading="lazy" />
-    <figcaption>Constructorul listează pașii Tasks când ambele pluginuri sunt pe server</figcaption>
+    <img src="assets/console/flows-tasks-palette.webp" alt="Editorul de fluxuri cu lista de pași derulată la grupul Tasks: Comment on a task, Create a task, Move a task, Update a task, Wait for a task" loading="lazy" />
+    <figcaption>Editorul listează pașii Tasks când ambele pluginuri sunt pe server</figcaption>
 </figure>
 <table>
     <thead>
-        <tr><th>Pas (numele din constructor)</th><th>Setări (* obligatorii)</th><th>Ieșire</th><th>Porturi</th></tr>
+        <tr><th>Pas (numele din editor)</th><th>Setări (* obligatorii)</th><th>Ieșire</th><th>Porturi</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>tasks.create</code> (Create a task)</td><td><code ngNonBindable>project</code>*, <code ngNonBindable>title</code>*, <code ngNonBindable>description</code>, <code ngNonBindable>status</code> (un nume; prima stare <code ngNonBindable>todo</code> a proiectului când este gol), <code ngNonBindable>priority</code> (de la <code ngNonBindable>none</code> la <code ngNonBindable>urgent</code>), <code ngNonBindable>assignees</code>, <code ngNonBindable>labels</code> (nume), <code ngNonBindable>due</code>, <code ngNonBindable>start</code>, <code ngNonBindable>parent</code> (o referință)</td><td>sarcina: <code ngNonBindable>ref</code>, <code ngNonBindable>id</code>, <code ngNonBindable>projectKey</code>, <code ngNonBindable>title</code>, <code ngNonBindable>status</code> (<code ngNonBindable>id</code>, <code ngNonBindable>name</code>, <code ngNonBindable>category</code>), <code ngNonBindable>priority</code>, <code ngNonBindable>assignees</code>, <code ngNonBindable>dueAt</code>, <code ngNonBindable>version</code>, <code ngNonBindable>source</code>, <code ngNonBindable>sourceRef</code>, ...</td><td><code ngNonBindable>out</code>, <code ngNonBindable>error</code></td></tr>
@@ -62,7 +62,7 @@
 </table>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/flows-tasks-step-settings.webp" alt="Panoul de setări al pasului Comment on a task: referința sarcinii ca șablon și textul comentariului" loading="lazy" />
-    <figcaption>Setările unui pas Tasks. În constructor, setările pentru proiect, stare, persoană și etichetă sunt selectoare</figcaption>
+    <figcaption>Setările unui pas Tasks. În editor, setările pentru proiect, stare, persoană și etichetă sunt selectoare</figcaption>
 </figure>
 <h3 id="step-errors">Când un pas eșuează</h3>
 <p>Un eșec lasă pasul cu codul cauzei în eroarea lui, deci se aplică tratarea proprie a fluxului: <code ngNonBindable>retry</code>, portul <code ngNonBindable>error</code> sau <code ngNonBindable>on_error</code>. Un pas care este oprit (rularea este anulată sau expiră) eșuează cu <code ngNonBindable>aborted</code> înainte să scrie.</p>
@@ -100,7 +100,7 @@
     <li><strong>Acces pierdut în timpul așteptării.</strong> Când fluxul nu mai poate vedea sarcina (scos din membrii proiectului, <code ngNonBindable>tasks:use</code> revocat, proiectul făcut privat), pasul eșuează cu <code ngNonBindable>forbidden</code>. Eliminarea apartenenței unui flux, sau ștergerea fluxului, încheie astfel toate așteptările lui parcate, oricâte ar fi.</li>
 </ul>
 <h2 id="trigger">Declanșatorul trigger.task</h2>
-<p><code ngNonBindable>trigger.task</code> pornește un flux când se întâmplă ceva cu o sarcină. Constructorul îl listează ca <em>Task</em> printre declanșatoare. În YAML, setările lui se scriu plat sub <code ngNonBindable>trigger:</code>.</p>
+<p><code ngNonBindable>trigger.task</code> pornește un flux când se întâmplă ceva cu o sarcină. Editorul îl listează ca <em>Task</em> printre declanșatoare. În YAML, setările lui se scriu plat sub <code ngNonBindable>trigger:</code>.</p>
 <table>
     <thead>
         <tr><th>Setare</th><th>Înțeles</th></tr>
@@ -108,7 +108,7 @@
     <tbody>
         <tr><td><code ngNonBindable>on</code>*</td><td>Unul sau mai multe dintre <code ngNonBindable>created</code>, <code ngNonBindable>moved</code>, <code ngNonBindable>commented</code>. Un singur text este citit ca o listă</td></tr>
         <tr><td><code ngNonBindable>project</code>*</td><td>O cheie de proiect</td></tr>
-        <tr><td><code ngNonBindable>toStatus</code> sau <code ngNonBindable>toCategory</code></td><td>Doar cu <code ngNonBindable>moved</code> și nu amândouă: doar mutările în acea stare (un nume) sau categorie. Când sunt listate mai multe feluri, se aplică doar evenimentelor de mutare</td></tr>
+        <tr><td><code ngNonBindable>toStatus</code> sau <code ngNonBindable>toCategory</code></td><td>Doar cu <code ngNonBindable>moved</code> și nu amândouă: doar mutările în acea stare (un nume) sau categorie. Când sunt listate mai multe tipuri, se aplică doar evenimentelor de mutare</td></tr>
     </tbody>
 </table>
 <p>Un declanșator <code ngNonBindable>commented</code> pornește pentru un comentariu <strong>adăugat</strong>; un comentariu editat sau șters nu pornește nimic. O setare a declanșatorului este citită așa cum este scrisă: un șablon în ea este <code ngNonBindable>invalid_field</code>.</p>
@@ -125,13 +125,13 @@
 <p>Sarcina este sarcina <em>așa cum o vede fluxul</em>: fluxul o citește cu propria apartenență, iar o sarcină pe care nu o poate citi nu pornește nimic.</p>
 <h3 id="trigger-rules">Când pornește, în ordine</h3>
 <ol>
-    <li>Evenimentul este unul dintre felurile din <code ngNonBindable>on</code>, pentru proiectul numit.</li>
+    <li>Evenimentul este unul dintre tipurile din <code ngNonBindable>on</code>, pentru proiectul numit.</li>
     <li>Pentru <code ngNonBindable>moved</code>, starea sau categoria se potrivește (starea este rezolvată din id-ul stării în care s-a mutat sarcina).</li>
     <li><strong>Fără autodeclanșare.</strong> O schimbare făcută de un pas al acestui flux nu pornește niciodată o rulare a aceluiași flux. O schimbare făcută de <em>alt</em> flux o pornește.</li>
     <li><strong>Adâncimea 5.</strong> Fiecare eveniment poartă o adâncime (<code ngNonBindable>hops</code>); un pas publică evenimentele pe care le provoacă cu un nivel mai adânc decât rularea lui. Un lanț de fluxuri pornite de evenimente de sarcină continuă cât adâncimea este de la 0 la 4, iar a șasea verigă este abandonată, numărată în abandonările pluginului flows și auditată (<code ngNonBindable>flows.trigger.refused</code>, cel mult o dată pe minut).</li>
     <li>Fluxul deține <code ngNonBindable>tasks:use</code> (sau <code ngNonBindable>tasks:admin</code>), este <strong>membru</strong> al proiectului (<code ngNonBindable>tasks:admin</code> acordat fluxului nu ține loc de apartenență) și poate citi sarcina.</li>
 </ol>
-<p>Verificările ieftine (felul, proiectul, starea) rulează primele, înainte ca fluxul să fie numărat sau admis de limitele lui (suprapunere, rată), așa că evenimentele altor proiecte nu consumă niciodată locurile unui flux. Fluxurile cu un declanșator de sarcină sunt listate în <code ngNonBindable>GET /api/v1/qd/events/subscribers</code>, ca alte declanșatoare de evenimente.</p>
+<p>Verificările ieftine (tipul, proiectul, starea) rulează primele, înainte ca fluxul să fie numărat sau admis de limitele lui (suprapunere, rată), așa că evenimentele altor proiecte nu consumă niciodată locurile unui flux. Fluxurile cu un declanșator de sarcină sunt listate în <code ngNonBindable>GET /api/v1/qd/events/subscribers</code>, ca alte declanșatoare de evenimente.</p>
 <h3 id="last-trigger-error">Când declanșatorul nu a putut porni fluxul</h3>
 <p>Un declanșator refuzat nu oprește niciodată celelalte fluxuri: evenimentul merge mai departe la ele, iar acest flux nu pornește nimic. Fluxul ține minte refuzul ca <strong>ultima lui eroare de declanșator</strong>: <code ngNonBindable>lastTriggerError: &#123; message, at, code? &#125;</code> la <code ngNonBindable>GET /flows/&#123;id&#125;</code> și pe fiecare rând din <code ngNonBindable>GET /flows</code>. Consola marchează fluxul în listă cu un semn de avertizare și arată un panou pe pagina fluxului.</p>
 <figure class="guide-shot guide-shot--wide">
@@ -148,11 +148,11 @@
         <tr><th>Cod</th><th>Mesaj</th><th>Remediu</th></tr>
     </thead>
     <tbody>
-        <tr><td><code ngNonBindable>forbidden</code></td><td>the flow is not granted tasks:use</td><td>Acordă fluxului <code ngNonBindable>tasks:use</code> în permisiunile lui și publică</td></tr>
-        <tr><td><code ngNonBindable>not_member</code></td><td>the flow is not a member of the project KEY</td><td>Adaugă fluxul în membrii proiectului</td></tr>
+        <tr><td><code ngNonBindable>forbidden</code></td><td>the flux is not granted tasks:use</td><td>Acordă fluxului <code ngNonBindable>tasks:use</code> în permisiunile lui și publică</td></tr>
+        <tr><td><code ngNonBindable>not_member</code></td><td>the flux is not a member of the project KEY</td><td>Adaugă fluxul în membrii proiectului</td></tr>
     </tbody>
 </table>
-<p>Permisiunea este judecată prima, iar cheia este cea din setările proprii ale fluxului, niciodată luată dintr-un eveniment. Un declanșator al oricărui plugin poate înregistra și <code ngNonBindable>error</code> (<code ngNonBindable>accept</code> al lui a aruncat o eroare) sau un refuz de permisiune pentru un eveniment pe care îl ascultă (<em>the flow is not granted &lt;permission&gt;</em>). Eroarea se scrie cel mult o dată pe minut (și un mesaj schimbat așteaptă), este ștearsă când declanșatorul pornește o rulare și când se publică o versiune și este <strong>stocată împreună cu fluxul</strong>: supraviețuiește unei reporniri, iar fiecare copie a serverului o arată. Scrierea ei nu editează fluxul (ciorna, versiunile și revizia rămân neatinse). Refuzurile de suprapunere, coadă, rată și adâncime, precum și un declanșator care pur și simplu nu s-a potrivit, nu sunt erori.</p>
+<p>Permisiunea este judecată prima, iar cheia este cea din setările proprii ale fluxului, niciodată luată dintr-un eveniment. Un declanșator al oricărui plugin poate înregistra și <code ngNonBindable>error</code> (<code ngNonBindable>accept</code> al lui a aruncat o eroare) sau un refuz de permisiune pentru un eveniment pe care îl ascultă (<em>the flux is not granted &lt;permission&gt;</em>). Eroarea se scrie cel mult o dată pe minut (și un mesaj schimbat așteaptă), este ștearsă când declanșatorul pornește o rulare și când se publică o versiune și este <strong>stocată împreună cu fluxul</strong>: supraviețuiește unei reporniri, iar fiecare copie a serverului o arată. Scrierea ei nu editează fluxul (ciorna, versiunile și revizia rămân neatinse). Refuzurile de suprapunere, coadă, rată și adâncime, precum și un declanșator care pur și simplu nu s-a potrivit, nu sunt erori.</p>
 <p>Validarea avertizează înainte de primul eveniment: <code ngNonBindable>tasks_use_missing</code> când există un nod <code ngNonBindable>trigger.task</code> sau <code ngNonBindable>tasks.*</code> și <code ngNonBindable>tasks:use</code> nu este acordat, și <code ngNonBindable>not_a_member</code> când fluxul este salvat și nu este membru al proiectului pe care îl numește un nod (un proiect literal sau proiectul unei referințe literale; șabloanele sunt sărite). Revin în <code ngNonBindable>issues</code> de la creare, salvarea ciornei, restaurare, duplicare, <code ngNonBindable>GET /flows/&#123;id&#125;</code>, validare, publicare (<code ngNonBindable>&#123; version, issues &#125;</code>), import și verificarea YAML (<a routerLink="/docs/flows/api">API-ul flows</a>).</p>
 <h2 id="limits">Limite, reîncercări și duplicate</h2>
 <ul>
@@ -164,7 +164,7 @@
 <h2 id="publishing">Cine poate publica un flux care este membru al unor proiecte</h2>
 <p>Un flux face mai târziu, și fără o persoană, ce îi permit apartenențele. Așa că o persoană nu poate schimba ce face el într-un proiect în care nu ar putea face același lucru.</p>
 <ul>
-    <li>O versiune a unui astfel de flux poate fi <strong>publicată</strong>, fluxul poate fi <strong>activat</strong> sau permisiunile lui acordate pot fi schimbate doar de cineva al cărui rol în <strong>fiecare</strong> dintre proiectele lui este cel puțin rolul fluxului acolo, sau care deține <code ngNonBindable>tasks:admin</code>. Altfel este 403 <code ngNonBindable>forbidden</code>: <em>the flow acts in projects where you do not have its role: A, Z and 1 they cannot see</em> (numește proiectele pe care persoana le vede și le numără pe celelalte). Dezactivarea nu este refuzată niciodată.</li>
+    <li>O versiune a unui astfel de flux poate fi <strong>publicată</strong>, fluxul poate fi <strong>activat</strong> sau permisiunile lui acordate pot fi schimbate doar de cineva al cărui rol în <strong>fiecare</strong> dintre proiectele lui este cel puțin rolul fluxului acolo, sau care deține <code ngNonBindable>tasks:admin</code>. Altfel este 403 <code ngNonBindable>forbidden</code>: <em>the flux acts in projects where you do not have its role: A, Z and 1 they cannot see</em> (numește proiectele pe care persoana le vede și le numără pe celelalte). Dezactivarea nu este refuzată niciodată.</li>
     <li>Aceeași verificare acoperă tot ce rulează ceva care nu a fost publicat așa cum este: o rulare a <strong>ciornei</strong>, o rulare de <strong>depanare</strong>, o rulare cu mock-uri sau suprascrieri, o rulare a unei versiuni numerotate care nu este cea publicată și o reluare cu modificări. Pornirea versiunii publicate, nemodificate (manual, de un declanșator, de o programare, de un job, ca subflux) nu cere mai mult decât înainte.</li>
     <li>Importul YAML cu <code ngNonBindable>enabled: true</code> publică și activează, deci este acoperit. Restaurarea unei versiuni vechi scrie doar ciorna și nu este verificată.</li>
     <li>O definiție care acordă <code ngNonBindable>tasks:admin</code> unui flux este refuzată unui apelant care nu îl deține.</li>
@@ -175,13 +175,13 @@
 <ul>
     <li>Ascunse: <code ngNonBindable>input</code>, <code ngNonBindable>trigger</code>, <code ngNonBindable>output</code> și variabilele rulării, intrarea, ieșirea și urma fiecărui pas, mesajele de eroare (apar ca <code ngNonBindable>[hidden]</code>) și ce așteaptă o rulare în așteptare. Păstrate: starea, orele, id-urile nodurilor, tipurile de pași și codurile de eroare.</li>
     <li>Se aplică rutelor rulărilor, lui <code ngNonBindable>explain</code>, instrumentelor MCP și comenzilor <code ngNonBindable>flows runs</code>, statisticilor (<code ngNonBindable>lastError</code> este null), exporturilor, pornirii unei rulări dintr-o rulare veche și evenimentelor <code ngNonBindable>flow:run-*</code> (mesajul lor de eroare apare ca <code ngNonBindable>[hidden]</code>).</li>
-    <li><strong>Cine le vede:</strong> o persoană care vede fiecare proiect privat al cărui membru este fluxul și oricine are <code ngNonBindable>tasks:admin</code>. <strong><code ngNonBindable>flows:admin</code> nu o ocolește.</strong> Sistemul (un job, codul propriu al gazdei) nu este niciodată oprit.</li>
+    <li><strong>Cine le vede:</strong> o persoană care vede fiecare proiect privat al cărui membru este fluxul și oricine are <code ngNonBindable>tasks:admin</code>. <strong><code ngNonBindable>flows:admin</code> nu o ocolește.</strong> Sistemul (un job, codul propriu al gazdei) nu este niciodată supus acestei restricții.</li>
 </ul>
 <h2 id="approvals">Aprobări în Munca mea</h2>
-<p>Cu ambele pluginuri, pluginul Flows înregistrează un furnizor pentru Munca mea. Fiecare sarcină de flux la care o persoană poate acționa, una pe care fluxul o așteaptă ca persoana să decidă, devine un element de felul <code ngNonBindable>approval</code> (arătat ca <strong>Aprobări</strong>, primul în listă): <code ngNonBindable>id</code> este id-ul sarcinii de flux, <code ngNonBindable>title</code> titlul ei, <code ngNonBindable>subtitle</code> numele fluxului, <code ngNonBindable>url</code> pagina Fluxuri pentru acea sarcină, <code ngNonBindable>dueAt</code> termenul ei când are unul, <code ngNonBindable>state</code> <code ngNonBindable>open</code> sau <code ngNonBindable>claimed</code>, <code ngNonBindable>source: flows</code>. O văd doar persoanele care dețin <code ngNonBindable>flows:tasks</code> și pot acționa asupra ei, iar o sarcină preluată de altcineva iese din lista celorlalți. Numărul este în <code ngNonBindable>totals.approval</code> și în <code ngNonBindable>total</code>, deci apare pe insigna din meniu; <code ngNonBindable>GET /my-work/count</code> își uită răspunsul din cache când o sarcină de flux se deschide, este preluată sau se închide. A acționa asupra ei (preluare, finalizare) rămâne în pagina și rutele Flows, neschimbate. <code ngNonBindable>kind=approval</code> filtrează lista. Vezi <a routerLink="/docs/tasks/my-work-and-notifications" fragment="providers">furnizori</a>.</p>
-<h2 id="example">Exemplu lucrat: o urmărire în alt proiect</h2>
+<p>Cu ambele pluginuri, pluginul Flows înregistrează un furnizor pentru Munca mea. Fiecare sarcină de flux la care o persoană poate acționa, una pe care fluxul o așteaptă ca persoana să decidă, devine un element de tipul <code ngNonBindable>approval</code> (arătat ca <strong>Aprobări</strong>, primul în listă): <code ngNonBindable>id</code> este id-ul sarcinii de flux, <code ngNonBindable>title</code> titlul ei, <code ngNonBindable>subtitle</code> numele fluxului, <code ngNonBindable>url</code> pagina Fluxuri pentru acea sarcină, <code ngNonBindable>dueAt</code> termenul ei când are unul, <code ngNonBindable>state</code> <code ngNonBindable>open</code> sau <code ngNonBindable>claimed</code>, <code ngNonBindable>source: flows</code>. O văd doar persoanele care dețin <code ngNonBindable>flows:tasks</code> și pot acționa asupra ei, iar o sarcină preluată de altcineva iese din lista celorlalți. Numărul este în <code ngNonBindable>totals.approval</code> și în <code ngNonBindable>total</code>, deci apare pe insigna din meniu; <code ngNonBindable>GET /my-work/count</code> își uită răspunsul din cache când o sarcină de flux se deschide, este preluată sau se închide. A acționa asupra ei (preluare, finalizare) rămâne în pagina și rutele Flows, neschimbate. <code ngNonBindable>kind=approval</code> filtrează lista. Vezi <a routerLink="/docs/tasks/my-work-and-notifications" fragment="providers">furnizori</a>.</p>
+<h2 id="example">Exemplu complet: o sarcină de urmărire în alt proiect</h2>
 <p><strong>Când este creată o sarcină în proiectul WEB, creează o sarcină de urmărire în proiectul QA, comentează prima sarcină, așteaptă până când sarcina de urmărire este terminată, apoi mută prima sarcină în Done.</strong> Înainte să ruleze, fluxul are nevoie de <code ngNonBindable>tasks:use</code> în permisiunile lui și trebuie să fie <strong>membru</strong> al lui WEB și al lui QA, cu rolul <code ngNonBindable>member</code>.</p>
-<h3 id="example-builder">În constructor</h3>
+<h3 id="example-builder">În editor</h3>
 <table>
     <thead>
         <tr><th>Nod</th><th>Tip</th><th>Setări</th><th>Conectare</th></tr>

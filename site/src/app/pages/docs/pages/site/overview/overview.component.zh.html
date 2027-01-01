@@ -1,9 +1,7 @@
 <!-- source: a00d0d484c75985d -->
 <h1>站点构建器：概览</h1>
 <p>
-    站点构建器让你在 Console 中制作网站。站点是一棵由区块组成的页面树，带有共享的页眉和页脚、菜单、表单、图片，以及可以发布和回滚的版本。
-    服务器会把完成的站点发布在你选择的地址上。本页面向想在动手之前先了解构建器功能的管理员和编辑；
-    下一页会一步一步搭建第一个站点。
+    站点构建器让你在 Console 中制作网站。站点是一棵由区块组成的页面树，带有共享的页眉和页脚、菜单、表单、图片，以及可以发布和回滚的版本。服务器会把完成的站点发布在你选择的地址上。本页面向想在动手之前先了解构建器功能的管理员和编辑；下一页会一步一步搭建第一个站点。
 </p>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/site-overview.webp" alt="Console 的“站点”页面：某个站点的概览，包括它的状态和“发布”按钮" loading="lazy" />
@@ -13,7 +11,7 @@
 <h2 id="what-you-get">你能得到什么</h2>
 <ul>
     <li><strong>由区块组成的页面。</strong>你用现成的区块（主视觉、特性、表单、图库）搭建页面，并直接在页面上编辑文字，同时有实时预览。参见<a routerLink="/docs/site/pages-and-blocks">页面与区块</a>。</li>
-    <li><strong>主题。</strong>插件自带十个主题；更多主题可以来自Plugin store或 zip 文件。参见<a routerLink="/docs/site/themes">主题</a>。</li>
+    <li><strong>主题。</strong>插件自带十个主题；更多主题可以来自插件商店或 zip 文件。参见<a routerLink="/docs/site/themes">主题</a>。</li>
     <li><strong>表单。</strong>页面上的表单会收集提交内容，你可以在 Console 中阅读。参见<a routerLink="/docs/site/forms">表单与提交</a>。</li>
     <li><strong>菜单、重定向和媒体。</strong>菜单把页面串联起来，重定向让旧地址继续可用，图片则是指向“文件”中文件的链接。参见<a routerLink="/docs/site/menus-redirects-languages">菜单、重定向与语言</a>。</li>
     <li><strong>版本。</strong>发布会把整个站点构建成一个版本并上线。如果某个版本有问题，让较早的版本重新上线即可回滚。参见<a routerLink="/docs/site/publishing">发布与版本</a>。</li>
@@ -31,8 +29,7 @@
 <h2 id="who-renders">由谁构建页面</h2>
 <p>
     Node 服务器自己构建页面。Python 和 .NET 服务器不会：由 Console（或
-    <code ngNonBindable>site-engine</code> 命令行）构建页面并上传结果。三种服务器上用的是同一个“发布”按钮。
-    参见 <a routerLink="/docs/site/python-and-dotnet">Python 和 .NET 服务器</a>。
+    <code ngNonBindable>site-engine</code> 命令行）构建页面并上传结果。三种服务器上用的是同一个“发布”按钮。参见 <a routerLink="/docs/site/python-and-dotnet">Python 和 .NET 服务器</a>。
 </p>
 
 <h2 id="three-ways">三种使用方式</h2>

@@ -1,4 +1,4 @@
-<!-- source: 51ba0ad2323c5097 -->
+<!-- source: 3266c9aeb88551cb -->
 <h1>ターミナルと MCP</h1>
 <p>レポートは、プラグインが登録する<strong>サーバーコマンド</strong> <code ngNonBindable>reports</code> で扱えます。どのクライアントの Web ターミナル（Console のターミナルページ、Web CLI、モバイルアプリ）でも動き、web-cli のパッケージは不要です。Console のビルダーでできることはすべてコマンドで行え、同じツールが MCP を通じて AI クライアントにも提供されます。</p>
 <h2 id="reading">読み取り</h2>
@@ -31,10 +31,8 @@ reports export sales --format csv --dataset daily</code></pre>
 <ol>
     <li><strong>詳細</strong>: ID、タイトル、カテゴリ（既存のものか新しいものを選択）、説明、必要な権限（サーバーの権限カタログからの選択式。カタログにない名前は <code ngNonBindable>--required-permission</code> でのみ指定できます）。</li>
     <li><strong>パラメーター</strong>: 好きなだけ追加できます（<code ngNonBindable>key</code>、型、既定値。<code ngNonBindable>enum</code> と <code ngNonBindable>multiEnum</code> には選択肢）。</li>
-    <li><strong>データセット</strong>: 1 つ以上追加します。プロバイダーを選び、次にソース（プロバイダーごとにグループ分け）を選び、そのソースが許す内容を指定します。- <strong>ビジュアル</strong>: スキーマからテーブルを選び、列、列ごとの集計またはバケット、<code ngNonBindable>column op value</code> または <code ngNonBindable>column op &#64;param</code> の形の条件、並び順、行数の上限を指定します。- <strong>クエリ</strong>: 1 行、または空行で終える複数行（あるいはサーバーのファイルストレージにある <code ngNonBindable>--query-file &lt;path&gt;</code>）。- コードのソースでは指定するものはありません。</li>
-</ol>
-<p>   データセットを追加するたびに、先頭の 10 行が表示されます（<code ngNonBindable>--no-preview</code> で省略できます）。</p>
-<ol>
+    <li><strong>データセット</strong>: 1 つ以上追加します。プロバイダーを選び、次にソース（プロバイダーごとにグループ分け）を選び、そのソースが許す内容を指定します。<ul><li><strong>ビジュアル</strong>: スキーマからテーブルを選び、列、列ごとの集計またはバケット、<code ngNonBindable>column op value</code> または <code ngNonBindable>column op &#64;param</code> の形の条件、並び順、行数の上限を指定します。</li><li><strong>クエリ</strong>: 1 行、または空行で終える複数行（あるいはサーバーのファイルストレージにある <code ngNonBindable>--query-file &lt;path&gt;</code>）。</li><li>コードのソースでは指定するものはありません。</li></ul>
+<p>データセットを追加するたびに、先頭の 10 行が表示されます（<code ngNonBindable>--no-preview</code> で省略できます）。</p></li>
     <li><strong>ブロック</strong>: データセットから提案されます（それぞれに表、日付またはカテゴリの列と数値があれば折れ線グラフか棒グラフ、単一の値なら指標）。提案ごとに、受け入れる、編集する、置き換える、スキップするを選べます。</li>
     <li><strong>概要</strong>と確認のあと、保存して、ID と <code ngNonBindable>reports run &lt;id&gt;</code> を表示します。</li>
 </ol>

@@ -1,6 +1,6 @@
-<!-- source: a0e791e139123420 -->
+<!-- source: 6a400663e94e2947 -->
 <h1>ソケット</h1>
-<p>イベントソケットは、人が見てよいイベントを、ブラウザー、Console、または任意の WebSocket クライアントへ送ります。各イベント型の対象者（<a routerLink="/docs/events/declaring">イベントの宣言</a>）と、サインインしているユーザーの権限を使い、ソケットが開いているあいだも確認し直します。</p>
+<p>イベントソケットは、人が見てよいイベントを、ブラウザー、Console、または任意の WebSocket クライアントへ送ります。各イベントの種類の対象者（<a routerLink="/docs/events/declaring">イベントの宣言</a>）と、サインインしているユーザーの権限を使い、ソケットが開いているあいだも確認し直します。</p>
 <h2 id="paths">パス</h2>
 <table>
     <thead>
@@ -36,7 +36,7 @@ const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123
         <tr><td>サーバー</td><td><code ngNonBindable>&#123; op: 'error', code &#125;</code></td><td><code ngNonBindable>bad_frame</code>, <code ngNonBindable>bad_pattern</code> or <code ngNonBindable>too_many_subscriptions</code></td></tr>
     </tbody>
 </table>
-<p>ソケットは、購読するまで<strong>何も</strong>受け取りません。パターンには、正確な型（<code ngNonBindable>job:failed</code>）、名前空間（<code ngNonBindable>job:*</code>）、または <code ngNonBindable>*</code> を指定できます。購読は最大 32 件で、1 件につきパターンは最大 16 個です。フィルターはサーバーが行います。受け取れるのは、対象者にあなたが含まれるイベントだけで、フィールドもスキーマにあるものだけです。</p>
+<p>ソケットは、購読するまで<strong>何も</strong>受け取りません。パターンには、正確な種類（<code ngNonBindable>job:failed</code>）、名前空間（<code ngNonBindable>job:*</code>）、または <code ngNonBindable>*</code> を指定できます。購読は最大 32 件で、1 件につきパターンは最大 16 個です。フィルターはサーバーが行います。受け取れるのは、対象者にあなたが含まれるイベントだけで、フィールドもスキーマにあるものだけです。</p>
 <div class="code-block">
     <span class="code-label">json</span>
     <pre ngNonBindable><code>&#123; "op": "subscribe", "id": "s1", "patterns": ["job:*", "flow:run-failed"] &#125;
@@ -49,7 +49,7 @@ const ws = new WebSocket(`wss://server.example.com/ws/v2/qd/events?ticket=$&#123
 <p>サーバーのオプション <code ngNonBindable>sockets</code> で設定します。</p>
 <table>
     <thead>
-        <tr><th>上限</th><th>デフォルト</th><th>上限に達したとき</th></tr>
+        <tr><th>上限</th><th>既定</th><th>上限に達したとき</th></tr>
     </thead>
     <tbody>
         <tr><td>ユーザーあたりのソケット数</td><td>20</td><td>アップグレード時に <code ngNonBindable>429</code></td></tr>
@@ -73,4 +73,4 @@ async with websockets.connect(f"wss://server.example.com/ws/v2/qd/events?ticket=
     await ws.send('&#123;"op": "subscribe", "id": "s1", "patterns": ["job:*"]&#125;')
     print(await ws.recv())</code></pre>
 </div>
-<p class="note">.NET のサンプルは、そのポートが完成した時点で追加します。パス、フレーム、上限は 3 つのサーバーすべてで同じで、共有のテストファイルがそれを確認します。</p>
+<p class="note">パス、フレーム、上限は 3 つのサーバーすべてで同じで、共有のテストファイルがそれを確認します。</p>

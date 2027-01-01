@@ -1,8 +1,8 @@
-<!-- source: 8d931936a1af0a1a -->
-<h1>L'outbox</h1>
-<p>A volte cambi dei dati e lo annunci. Se la modifica viene confermata e l'annuncio va perso (il processo è morto nel mezzo), le altre parti non lo sapranno mai. Se annunci prima e la modifica poi fallisce, vengono a sapere di qualcosa che non è successo. L'<strong>outbox</strong> risolve entrambi i casi: scrivi l'evento <strong>nella stessa transazione</strong> della modifica e il server lo pubblica dopo.</p>
+<!-- source: 81c8795971738548 -->
+<h1>L’outbox</h1>
+<p>A volte cambi dei dati e lo annunci. Se la modifica viene confermata e l’annuncio va perso (il processo è morto nel mezzo), le altre parti non lo sapranno mai. Se annunci prima e la modifica poi fallisce, vengono a sapere di qualcosa che non è successo. L'<strong>outbox</strong> risolve entrambi i casi: scrivi l’evento <strong>nella stessa transazione</strong> della modifica e il server lo pubblica dopo.</p>
 <h2 id="how">Come funziona</h2>
-<p>1. Nella tua transazione sul database chiami <code ngNonBindable>enqueue</code> sull'outbox. Inserisce una riga nella stessa transazione. 2. Se la transazione viene annullata, la riga se ne va con essa. Se viene confermata, la riga resta. 3. Un relay legge fino a 100 righe al secondo nell'ordine in cui sono state scritte, da <strong>una copia alla volta</strong> per database, e dà ciascuna al trasporto degli eventi. Una riga viene eliminata solo dopo che il trasporto l'ha presa e resta finché il trasporto la rifiuta. Se il server si ferma nel mezzo, il relay riprende all'avvio successivo. L'evento arriva <strong>almeno una volta</strong>.</p>
+<p>1. Nella tua transazione sul database chiami <code ngNonBindable>enqueue</code> sull’outbox. Inserisce una riga nella stessa transazione. 2. Se la transazione viene annullata, la riga se ne va con essa. Se viene confermata, la riga resta. 3. Un relay legge fino a 100 righe al secondo nell’ordine in cui sono state scritte, da <strong>una copia alla volta</strong> per database, e dà ciascuna al trasporto degli eventi. Una riga viene eliminata solo dopo che il trasporto l’ha presa e resta finché il trasporto la rifiuta. Se il server si ferma nel mezzo, il relay riprende all’avvio successivo. L’evento arriva <strong>almeno una volta</strong>.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>// in a plugin: context.outbox(databaseName); in your own server code: databases.outbox(databaseName)
@@ -16,10 +16,10 @@ await connection.session(async (db) =&gt; &#123;
 &#125;);</code></pre>
 </div>
 <p><code ngNonBindable>enqueue(session, type, data?, audience?, options?)</code>: <code ngNonBindable>options</code> sono i campi della busta (<code ngNonBindable>source</code>, <code ngNonBindable>id</code>, <code ngNonBindable>correlationId</code>, <code ngNonBindable>causationId</code>, <code ngNonBindable>hops</code>, <code ngNonBindable>local</code>).</p>
-<h2 id="source">Da chi viene l'evento</h2>
-<p>L'handle che un plugin riceve <strong>imprime l'id di quel plugin</strong> nella riga. Un plugin non può indicare un'altra origine, qualunque cosa metta in <code ngNonBindable>options</code>. L'handle dell'host può indicare un'origine. Il relay pubblica ogni riga con l'origine impressa e controlla la <strong>proprietà</strong> come per qualsiasi pubblicazione. Una riga con origine <code ngNonBindable>store</code> e un tipo che <code ngNonBindable>store</code> ha dichiarato esce. Una riga con origine <code ngNonBindable>store</code> e <code ngNonBindable>user:deleted</code> (dichiarato dal plugin users, non pubblicabile) viene <strong>rifiutata</strong>: è registrata nel log, rimossa perché non blocchi il relay e contata. Un plugin non può usare l'outbox per pubblicare il tipo di un altro plugin.</p>
+<h2 id="source">Da chi viene l’evento</h2>
+<p>L’handle che un plugin riceve <strong>imprime l’id di quel plugin</strong> nella riga. Un plugin non può indicare un’altra origine, qualunque cosa metta in <code ngNonBindable>options</code>. L’handle dell’host può indicare un’origine. Il relay pubblica ogni riga con l’origine impressa e controlla la <strong>proprietà</strong> come per qualsiasi pubblicazione. Una riga con origine <code ngNonBindable>store</code> e un tipo che <code ngNonBindable>store</code> ha dichiarato esce. Una riga con origine <code ngNonBindable>store</code> e <code ngNonBindable>user:deleted</code> (dichiarato dal plugin users, non pubblicabile) viene <strong>rifiutata</strong>: è registrata nel log, rimossa perché non blocchi il relay e contata. Un plugin non può usare l’outbox per pubblicare il tipo di un altro plugin.</p>
 <h2 id="when">Quando usarla</h2>
-<p>Usala quando perdere l'annuncio sarebbe un bug: un pagamento è stato registrato e un flusso deve partire, un utente è stato creato e deve uscire un messaggio di benvenuto. Per gli eventi che sono solo un suggerimento (una cache deve aggiornarsi, una schermata deve ricaricarsi) basta un semplice <code ngNonBindable>publish</code>.</p>
+<p>Usala quando perdere l’annuncio sarebbe un bug: un pagamento è stato registrato e un flusso deve partire, un utente è stato creato e deve uscire un messaggio di benvenuto. Per gli eventi che sono solo un suggerimento (una cache deve aggiornarsi, una schermata deve ricaricarsi) basta un semplice <code ngNonBindable>publish</code>.</p>
 <h2 id="python">Esempio in Python</h2>
 <div class="code-block">
     <span class="code-label">python</span>
@@ -32,4 +32,3 @@ async with connection.session() as db:
     await outbox.enqueue(db, "order:placed", &#123;"id": order_id&#125;, QdEventAudience(permission="orders:read"))   # you own the transaction
     await db.exec("COMMIT")   # ROLLBACK on an error: the row goes with the change</code></pre>
 </div>
-<p class="note">Esempi per .NET: arriveranno quando quel port sarà pronto. </p>

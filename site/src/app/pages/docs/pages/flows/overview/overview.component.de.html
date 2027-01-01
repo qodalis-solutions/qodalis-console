@@ -1,16 +1,16 @@
-<!-- source: dc000ec1077b0ca2 -->
+<!-- source: 495723903b458aba -->
 <h1>Flows</h1>
-<p>Ein <strong>Flow</strong> ist eine kleine Automatisierung, die du einmal definierst und die der Server für dich ausführt: <em>Wenn das passiert, oder zu dieser Zeit, tu dies, abhängig von jenem</em>. Ein Flow hat einen <strong>Auslöser</strong> (was ihn startet) und eine Liste von <strong>Schritten</strong> (was er tut). Schritte führen Befehle aus, rufen HTTP-APIs auf, veröffentlichen Events, senden Benachrichtigungen, warten auf eine Zeit oder ein Event, lassen Menschen entscheiden und verzweigen nach Bedingungen. Jedes Mal, wenn ein Flow startet, legt der Server einen <strong>Lauf</strong> an: den Zustand dieser einen Ausführung und den Verlauf jedes Schritts.</p>
-<p>Flows kommen aus der <strong>Qodalis Console</strong> (eine administrierende Person baut sie, ohne Deployment), aus <strong>YAML-Dateien</strong> neben deiner App oder aus <strong>Code</strong> (eine Host-App oder ein anderes Plugin). Das Flows-Plugin ist ein Server-Plugin und wird wie jedes andere aus dem Plugin-Store installiert. Der Node-Server ist die Referenzimplementierung; die Python- und .NET-Server werden von ihr portiert.</p>
-<h2 id="the-picture">Das Bild: Auslöser, Schritte, Lauf</h2>
+<p>Ein <strong>Flow</strong> ist eine kleine Automatisierung, die du einmal definierst und die der Server für dich ausführt: <em>Wenn das passiert, oder zu dieser Zeit, tu dies, abhängig von jenem</em>. Ein Flow hat einen <strong>Auslöser</strong> (was ihn startet) und eine Liste von <strong>Schritten</strong> (was er tut). Schritte führen Befehle aus, rufen HTTP-APIs auf, veröffentlichen Ereignisse, senden Benachrichtigungen, warten auf eine Zeit oder ein Ereignis, lassen Menschen entscheiden und verzweigen nach Bedingungen. Jedes Mal, wenn ein Flow startet, legt der Server eine <strong>Ausführung</strong> an: den Zustand dieser einen Ausführung und den Verlauf jedes Schritts.</p>
+<p>Flows kommen aus der <strong>Qodalis Console</strong> (eine administrierende Person baut sie, ohne Deployment), aus <strong>YAML-Dateien</strong> neben deiner App oder aus <strong>Code</strong> (eine Host-App oder ein anderes Plugin). Das Flows-Plugin ist ein Server-Plugin und wird wie jedes andere aus dem Plugin-Store installiert. Der Node-Server ist die Referenzimplementierung; die Python- und .NET-Server haben dasselbe Plugin.</p>
+<h2 id="the-picture">Das Bild: Auslöser, Schritte, Ausführung</h2>
 <p>Ein Flow ist ein Graph. In Worten:</p>
 <ul>
     <li>Der <strong>Auslöser</strong> ist der Einstieg. Er ist ein <code ngNonBindable>manual</code>-Start (jemand drückt „Ausführen“, oder ein Befehl oder API-Aufruf tut es), ein <code ngNonBindable>event</code> (auf dem Server ist etwas passiert, zum Beispiel <code ngNonBindable>job:failed</code> oder <code ngNonBindable>user:created</code>), ein <code ngNonBindable>schedule</code> (eine Cron-Zeit) oder ein <code ngNonBindable>webhook</code> (ein HTTP-Aufruf von außen).</li>
-    <li>Der Auslöser führt zum ersten <strong>Schritt</strong>. Ein Schritt tut eine Sache und endet an einem seiner <strong>Ports</strong>. Die meisten Schritte haben einen Port, <code ngNonBindable>out</code>. Eine Bedingung hat zwei (<code ngNonBindable>true</code> und <code ngNonBindable>false</code>), ein Switch hat einen pro Fall, und jeder Schritt kann auch über <code ngNonBindable>error</code> enden.</li>
-    <li>Eine <strong>Verbindung</strong> (eine Kante) verbindet einen Port mit dem nächsten Schritt. Ein Port ohne Verbindung beendet den Lauf an dieser Stelle.</li>
+    <li>Der Auslöser führt zum ersten <strong>Schritt</strong>. Ein Schritt tut eine Sache und endet an einem seiner <strong>Ausgänge</strong>. Die meisten Schritte haben einen Ausgang, <code ngNonBindable>out</code>. Eine Bedingung hat zwei (<code ngNonBindable>true</code> und <code ngNonBindable>false</code>), ein Switch hat einen pro Fall, und jeder Schritt kann auch über <code ngNonBindable>error</code> enden.</li>
+    <li>Eine <strong>Verbindung</strong> (eine Kante) verbindet einen Ausgang mit dem nächsten Schritt. Ein Ausgang ohne Verbindung beendet die Ausführung an dieser Stelle.</li>
 </ul>
-<p>Wenn der Auslöser feuert, legt der Server einen <strong>Lauf</strong> an. Ein Lauf wandert von Schritt zu Schritt: <em>wartend in der Warteschlange</em>, dann <em>laufend</em>, manchmal <em>wartend</em> (auf eine Verzögerung, ein Event oder eine Person) und schließlich <em>abgeschlossen</em>, <em>fehlgeschlagen</em>, <em>abgebrochen</em> oder <em>mit Zeitüberschreitung beendet</em>. Der Lauf behält die Daten des Auslösers, die Variablen und die Ausgabe jedes Schritts, sodass spätere Schritte sie mit <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code>-Vorlagen nutzen können (siehe <a routerLink="/docs/flows/expressions">Ausdrücke</a>). Läufe sind dauerhaft: Wiederholungen, Wartezeiten und Verlauf überstehen einen Neustart des Servers (wenn die Flows in einer Datenbank gespeichert sind; siehe <a routerLink="/docs/flows/quick-start">den Schnellstart</a>).</p>
-<p>Ein Flow ist ein <strong>Entwurf</strong>, den du bearbeitest, und <strong>veröffentlichte Versionen</strong>, die laufen. Das Veröffentlichen friert den Entwurf als nummerierte Version ein; ein laufender Lauf behält die Version, mit der er gestartet ist. Siehe <a routerLink="/docs/flows/definitions">Flow-Definitionen</a>.</p>
+<p>Wenn der Auslöser feuert, legt der Server eine <strong>Ausführung</strong> an. Eine Ausführung wandert von Schritt zu Schritt: <em>wartend in der Warteschlange</em>, dann <em>laufend</em>, manchmal <em>wartend</em> (auf eine Verzögerung, ein Ereignis oder eine Person) und schließlich <em>abgeschlossen</em>, <em>fehlgeschlagen</em>, <em>abgebrochen</em> oder <em>mit Zeitüberschreitung beendet</em>. Die Ausführung behält die Daten des Auslösers, die Variablen und die Ausgabe jedes Schritts, sodass spätere Schritte sie mit <code ngNonBindable>&#123;&#123; ... &#125;&#125;</code>-Vorlagen nutzen können (siehe <a routerLink="/docs/flows/expressions">Ausdrücke</a>). Ausführungen sind dauerhaft: Wiederholungen, Wartezeiten und Verlauf überstehen einen Neustart des Servers (wenn die Flows in einer Datenbank gespeichert sind; siehe <a routerLink="/docs/flows/quick-start">den Schnellstart</a>).</p>
+<p>Ein Flow ist ein <strong>Entwurf</strong>, den du bearbeitest, und <strong>veröffentlichte Versionen</strong>, die laufen. Das Veröffentlichen friert den Entwurf als nummerierte Version ein; eine laufende Ausführung behält die Version, mit der sie gestartet ist. Siehe <a routerLink="/docs/flows/definitions">Flow-Definitionen</a>.</p>
 <docs-flow-example file="hello.flow.yaml"></docs-flow-example>
 <p>Das ist ein vollständiger Flow: ein manueller Auslöser, drei Schritte (<code ngNonBindable>set</code>, <code ngNonBindable>notify</code>, <code ngNonBindable>end</code>) und keine Verbindungen, weil jeder Schritt zum nächsten der Liste geht.</p>
 <h2 id="flow-job-or-command">Ein Flow, ein Job oder ein Befehl?</h2>
@@ -20,12 +20,12 @@
         <tr><th></th><th>Befehl</th><th>Job</th><th>Flow</th></tr>
     </thead>
     <tbody>
-        <tr><td>Was es ist</td><td>Eine Zeile, die eine Person im Terminal eintippt (oder ein API- oder MCP-Client sendet)</td><td>Eine Aktion, die der Server nach Zeitplan, in einem Intervall, bei einem Event oder von Hand ausführt</td><td>Ein Graph aus Schritten mit Auslöser, Verzweigungen, Wartezeiten und Menschen</td></tr>
-        <tr><td>Startet</td><td>Wenn du ihn sendest</td><td>Cron, Intervall, Event oder auf Anforderung</td><td>Manuell, Event, Zeitplan oder Webhook</td></tr>
+        <tr><td>Was es ist</td><td>Eine Zeile, die eine Person im Terminal eintippt (oder ein API- oder MCP-Client sendet)</td><td>Eine Aktion, die der Server nach Zeitplan, in einem Intervall, bei einem Ereignis oder von Hand ausführt</td><td>Ein Graph aus Schritten mit Auslöser, Verzweigungen, Wartezeiten und Menschen</td></tr>
+        <tr><td>Startet</td><td>Wenn du ihn sendest</td><td>Cron, Intervall, Ereignis oder auf Anforderung</td><td>Manuell, Ereignis, Zeitplan oder Webhook</td></tr>
         <tr><td>Schritte</td><td>Einer</td><td>Einer (ein Befehl, ein HTTP-Aufruf oder der Start eines Flows)</td><td>Bis zu 200 Knoten (der Auslöser und die Schritte), beliebig gemischt</td></tr>
-        <tr><td>Entscheidet nach dem, was passiert ist</td><td>Nein</td><td>Nur ein Filter auf das Event, das ihn startet</td><td>Ja: Bedingungen, Switches, Fehlerzweige, Schleifen</td></tr>
-        <tr><td>Wartet</td><td>Nein</td><td>Nein</td><td>Ja: auf eine Zeit, ein Event oder die Entscheidung einer Person, auch tagelang</td></tr>
-        <tr><td>Verlauf</td><td>Der Scrollback des Terminals</td><td>Läufe des Jobs mit ihrem Log</td><td>Jeder Schritt jedes Laufs, mit Eingabe, Ausgabe und Fehler</td></tr>
+        <tr><td>Entscheidet nach dem, was passiert ist</td><td>Nein</td><td>Nur ein Filter auf das Ereignis, das ihn startet</td><td>Ja: Bedingungen, Switches, Fehlerzweige, Schleifen</td></tr>
+        <tr><td>Wartet</td><td>Nein</td><td>Nein</td><td>Ja: auf eine Zeit, ein Ereignis oder die Entscheidung einer Person, auch tagelang</td></tr>
+        <tr><td>Verlauf</td><td>Der Scrollback des Terminals</td><td>Ausführungen des Jobs mit ihrem Log</td><td>Jeder Schritt jeder Ausführung, mit Eingabe, Ausgabe und Fehler</td></tr>
         <tr><td>Nimm ihn, wenn</td><td>Du es einmal tust, jetzt</td><td>Eine Sache zu einer Zeit passieren muss (alte Daten um 03:00 aufräumen, jede Minute eine Website anpingen)</td><td>Mehrere Dinge voneinander abhängen oder eine Person entscheiden muss</td></tr>
     </tbody>
 </table>
@@ -36,13 +36,13 @@
         <tr><th>Wo</th><th>Was</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console</td><td>Eine Seite Flows (Gruppe <em>Operations</em>): eine Übersicht, wie es den Flows geht, eine Liste mit Suche und Herkunftsmarken, ein visueller Builder, eine Codeansicht, Versionen, Läufe mit dem Weg, den jeder Lauf genommen hat, Aufgaben für Menschen, Import und Export sowie die Definitionsquellen. Siehe <a routerLink="/docs/flows/console">die Console</a>.</td></tr>
+        <tr><td>Console</td><td>Eine Seite Flows (im Bereich <em>Aktivität</em> des Menüs): eine Übersicht, wie es den Flows geht, eine Liste mit Suche und Herkunftsmarken, ein visueller Builder, eine Codeansicht, Versionen, Ausführungen mit dem Weg, die jeder Ausführung genommen hat, Aufgaben für Menschen, Import und Export sowie die Definitionsquellen. Siehe <a routerLink="/docs/flows/console">die Console</a>.</td></tr>
         <tr><td>Terminal</td><td>Der Befehl <code ngNonBindable>flows</code>: list, show, check, import, export, publish, run, runs, tasks. Siehe <a routerLink="/docs/flows/terminal-and-mcp">Terminal und MCP</a>.</td></tr>
         <tr><td>MCP</td><td>Tools, mit denen ein KI-Client Flows liest, prüft, importiert, ausführt und repariert (<code ngNonBindable>flows_list</code>, <code ngNonBindable>flows_check_yaml</code>, <code ngNonBindable>flows_run</code> und mehr).</td></tr>
         <tr><td>API</td><td><code ngNonBindable>/api/v1/qd/flows</code>. Siehe <a routerLink="/docs/flows/api">die API-Referenz</a>.</td></tr>
         <tr><td>YAML</td><td>Das Format, um Flows von Hand zu schreiben, sie in einem Pull Request zu prüfen und zwischen Servern zu verschieben. Siehe <a routerLink="/docs/flows/yaml">Flows als YAML</a>.</td></tr>
         <tr><td>Dateien und Code</td><td>Flows, die aus <code ngNonBindable>*.flow.yaml</code>-Dateien, einem Ordner, einem Paket oder deinem eigenen Quellcode gelesen werden, und Flows, die im Code hinzugefügt werden. Siehe <a routerLink="/docs/flows/files-and-code">Flows aus Dateien und Code</a>.</td></tr>
-        <tr><td>Events</td><td>Flows veröffentlichen <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> und mehr, damit andere Flows, Jobs und Console-Seiten reagieren können. Ein Flow startet nie durch die Lauf-Events seines eigenen Flows.</td></tr>
+        <tr><td>Ereignisse</td><td>Flows veröffentlichen <code ngNonBindable>flow:created</code>, <code ngNonBindable>flow:published</code>, <code ngNonBindable>flow:run-started</code>, <code ngNonBindable>flow:run-completed</code>, <code ngNonBindable>flow:run-failed</code> und mehr, damit andere Flows, Jobs und Console-Seiten reagieren können. Ein Flow startet nie durch die Ausführungsereignisse seines eigenen Flows.</td></tr>
     </tbody>
 </table>
 <h2 id="install">Installation</h2>
@@ -50,7 +50,7 @@
 <h2 id="where-to-go-next">Wie es weitergeht</h2>
 <ul>
     <li><a routerLink="/docs/flows/quick-start">Schnellstart</a>: installieren, den ersten Flow bauen, ihn ausführen.</li>
-    <li><a routerLink="/docs/flows/definitions">Flow-Definitionen</a>: Schritte, Ports, Variablen, Berechtigungen, Grenzen, Versionen und Validierung.</li>
+    <li><a routerLink="/docs/flows/definitions">Flow-Definitionen</a>: Schritte, Ausgänge, Variablen, Berechtigungen, Grenzen, Versionen und Validierung.</li>
     <li><a routerLink="/docs/flows/yaml">Flows als YAML</a>: das Format, seine Regeln und seine Fehler.</li>
     <li><a routerLink="/docs/flows/files-and-code">Flows aus Dateien und Code</a>: Flows neben deiner App ablegen.</li>
     <li><a routerLink="/docs/flows/caching">Flows und der Cache</a>: das Ergebnis eines langsamen Schritts behalten und löschen, wenn es veraltet ist.</li>

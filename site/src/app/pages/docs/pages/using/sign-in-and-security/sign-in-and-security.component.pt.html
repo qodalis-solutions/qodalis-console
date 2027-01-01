@@ -22,14 +22,14 @@
     <li>Abra <strong>Usuários</strong> (permissão <code ngNonBindable>users:read</code> para ver, mais para alterar). Você vê as contas com seus grupos e o último login.</li>
     <li>Crie uma conta e defina uma primeira senha. Ela é temporária por padrão: a pessoa escolhe a própria no primeiro login.</li>
     <li>Coloque a conta em grupos. Um grupo tem permissões, e a pessoa tem as de todos os seus grupos.</li>
-    <li>Para deixar um grupo abrir a Console, dê a ele <code ngNonBindable>admin:access</code>. Cada página exige a própria permissão, listada em <a routerLink="/docs/console" fragment="plugin-pages">o tour</a>. Curingas funcionam: <code ngNonBindable>jobs:*</code> é toda permissão de jobs e <code ngNonBindable>*</code> é tudo.</li>
+    <li>Para deixar um grupo abrir a Console, dê a ele <code ngNonBindable>admin:access</code>. Cada página exige a própria permissão, listada <a routerLink="/docs/console" fragment="plugin-pages">no tour</a>. Curingas funcionam: <code ngNonBindable>jobs:*</code> é toda permissão de jobs e <code ngNonBindable>*</code> é tudo.</li>
 </ol>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/users.webp" alt="A página Usuários: quatro contas com seus grupos e o último login" loading="lazy" />
     <figcaption>A página Usuários</figcaption>
 </figure>
 <p>
-    A aba <strong>Sessões</strong> mostra quem está com login feito, de qual cliente e desde quando, e encerra uma sessão. Onde o seu aplicativo gerencia os usuários, a página apenas os mostra.
+    A aba <strong>Sessões</strong> mostra quem está conectado, de qual cliente e desde quando, e encerra uma sessão. Onde o seu aplicativo gerencia os usuários, a página apenas os mostra.
 </p>
 
 <h2 id="account">Sua própria conta</h2>
@@ -77,7 +77,7 @@
 </p>
 <p>
     Seu aplicativo faz o login da pessoa abrindo a Console com o token no fragmento do endereço: <code ngNonBindable>/qd/admin/#token=&lt;token&gt;</code>. Um fragmento nunca é enviado a um servidor nem gravado em um log.
-    A Console aceita o token em silêncio quando foi ela que mandou a pessoa fazer login (um nonce aleatório de uso único, válido por 10 minutos), ou em um carregamento completo da página aberto a partir da própria origem ou da origem da sua página de login. Caso contrário, ela pergunta uma vez: <em>Fazer login a partir de um link?</em>
+    A Console aceita o token em silêncio quando foi ela que mandou a pessoa fazer login (um nonce aleatório de uso único, válido por 10 minutos), ou em um carregamento completo da página aberto a partir da própria origem ou da origem da sua página de login. Caso contrário, ela pergunta uma vez: <em>Entrar a partir de um link?</em>
     Abra a Console a partir da sua própria origem sem <code ngNonBindable>rel="noreferrer"</code>, para que a Console possa confiar em quem a abriu.
 </p>
 

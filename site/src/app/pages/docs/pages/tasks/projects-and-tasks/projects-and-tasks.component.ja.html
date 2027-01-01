@@ -36,8 +36,8 @@
         <tr><td><code ngNonBindable>completedAt</code></td><td><code ngNonBindable>done</code> のステータスに入った日時。なければ null</td></tr>
     </tbody>
 </table>
-<p>タスクは <code ngNonBindable>source</code> と <code ngNonBindable>sourceRef</code> も保持します。人以外が作成した場合に、何が作成したかを示します。フローが作ったタスクは <code ngNonBindable>source: flows</code> で、<code ngNonBindable>tasks.create</code> ステップは <code ngNonBindable>sourceRef</code> に <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code> を設定し、ステップが実行するコマンドやツールは実行 id を設定します（<a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows とタスク</a>を参照）。リクエスト本文の <code ngNonBindable>source</code> は無視されます。この 2 つは実行へのリンクとして表示されるだけで、誰がそのタスクを見られるか、変更できるかには関係しません。</p>
-<p><strong>タスクの削除は論理削除です。</strong>タスクは <code ngNonBindable>deletedTaskDays</code>（初期値 30）日間保持され、その後、毎日のクリーンアップジョブが完全に削除します。</p>
+<p>タスクは <code ngNonBindable>source</code> と <code ngNonBindable>sourceRef</code> も保持します。人以外が作成した場合に、何が作成したかを示します。フローが作ったタスクは <code ngNonBindable>source: flows</code> で、<code ngNonBindable>tasks.create</code> ステップは <code ngNonBindable>sourceRef</code> に <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code> を設定し、ステップが実行するコマンドやツールは実行 id を設定します（<a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">フローとタスク</a>を参照）。リクエスト本文の <code ngNonBindable>source</code> は無視されます。この 2 つは実行へのリンクとして表示されるだけで、誰がそのタスクを見られるか、変更できるかには関係しません。</p>
+<p><strong>タスクの削除は論理削除です。</strong>タスクは <code ngNonBindable>deletedTaskDays</code>（既定 30）日間保持され、その後、毎日のクリーンアップジョブが完全に削除します。</p>
 <h3 id="comments">コメント、メンション、履歴、ウォッチ</h3>
 <ul>
     <li><strong>コメント</strong>は Markdown で、50,000 文字までです。フローも書き込めます。その場合、作成者は <em>フロー: &lt;名前&gt;</em> と表示されます。<code ngNonBindable>&#64;name</code> で人をメンションします。メンションは追加する時点で検査され（<a routerLink="/docs/tasks/permissions" fragment="people">権限</a>を参照）、その人が読むまで「自分の作業」に表示されます。コメントの作成者は自分のコメントを編集・削除でき、プロジェクトの管理者は誰のコメントでも削除できます。</li>
@@ -73,7 +73,7 @@
 </table>
 <p>大文字小文字と前後の空白は無視されます。これ以外のテキストは、<code ngNonBindable>dueAt</code> に対する 400 <code ngNonBindable>invalid_field</code> になります。<code ngNonBindable>none</code>、<code ngNonBindable>clear</code>、<code ngNonBindable>-</code> は、コマンドラインで <code ngNonBindable>null</code> を表すための書き方にすぎず、API は拒否します。<code ngNonBindable>startAt</code> も同じ語と日数を受け付けますが、こちらは時点のままです。ISO 日時は時刻も保持され、期限の日より後の開始は拒否されます。</p>
 <h3 id="time-zone">タスクのタイムゾーン</h3>
-<p><code ngNonBindable>timeZone</code> オプション（IANA 名。初期値はサーバーのタイムゾーン）が、「今日」を決めます。プラグインが判定するすべてのことで、今日とは<strong>そのタイムゾーンでの</strong>暦の日です。</p>
+<p><code ngNonBindable>timeZone</code> オプション（IANA 名。既定はサーバーのタイムゾーン）が、「今日」を決めます。プラグインが判定するすべてのことで、今日とは<strong>そのタイムゾーンでの</strong>暦の日です。</p>
 <ul>
     <li>タスクが<strong>期限超過</strong>になるのは、その日が今日より前で、ステータスがカテゴリ <code ngNonBindable>done</code> にないときです。今日が期限のタスクは期限超過ではありません。</li>
     <li><code ngNonBindable>due=today</code> は今日と等しい日、<code ngNonBindable>due=week</code> は今日から今日 + 6 日までです。</li>
@@ -96,7 +96,7 @@
         <tr><td>タスクあたりの担当者</td><td>20</td></tr>
         <tr><td>タスクあたりのラベル</td><td>10</td></tr>
         <tr><td>一括呼び出しあたりの参照</td><td>200</td></tr>
-        <tr><td>一覧の 1 ページ</td><td>初期値 20、最大 100</td></tr>
+        <tr><td>一覧の 1 ページ</td><td>既定 20、最大 100</td></tr>
     </tbody>
 </table>
 <p>制限を超える値は、そのフィールド名を示す 400 <code ngNonBindable>invalid_field</code> になります。サブタスクは、同じプロジェクト内の 1 階層だけです。</p>

@@ -3,13 +3,13 @@
 <p>
     Ogni pacchetto Qodalis ha un solo numero di versione: la Console, il suo kit e i suoi moduli, i tre server con i loro
     plugin e i pacchetti di Qodalis CLI si muovono insieme. Questa pagina è per chi gestisce un server e vuole sapere
-    che cosa fare quando la versione cambia e che cosa ha aggiunto ogni rilascio recente. L'elenco completo delle modifiche è il
+    che cosa fare quando la versione cambia e che cosa ha aggiunto ogni rilascio recente. L’elenco completo delle modifiche è il
     <a href="https://github.com/qodalis-solutions/qodalis-console/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog su GitHub</a>.
 </p>
 
 <h2 id="before-you-upgrade">Prima di aggiornare</h2>
 <ol>
-    <li>Leggi nel changelog la sezione della versione a cui passi e, se c'è, il suo elenco «Changes that need action».</li>
+    <li>Leggi nel changelog la sezione della versione a cui passi e, se c’è, il suo elenco «Changes that need action».</li>
     <li>Per i server, leggi la stessa sezione del changelog di ogni server che esegui (Node, .NET, Python).</li>
     <li>Ferma ogni copia di un server prima del primo avvio di una versione il cui changelog dice che aggiorna i dati salvati (la 3.1 lo faceva), così due copie non scrivono mai i dati salvati in due formati.</li>
     <li>Aggiorna insieme i pacchetti del server e i plugin. Non aggiornare mai un pacchetto da solo.</li>
@@ -32,7 +32,7 @@
         Creane di nuovi, che iniziano con <code>qd_pat_</code>.
     </li>
     <li>
-        <strong>Rinomina le variabili d'ambiente.</strong> Un server in cui è ancora impostata una variabile <code>QCLI_*</code>
+        <strong>Rinomina le variabili d’ambiente.</strong> Un server in cui è ancora impostata una variabile <code>QCLI_*</code>
         si rifiuta di avviarsi. Usa <code>QD_*</code>.
     </li>
 </ol>
@@ -50,7 +50,7 @@
 
 <h2 id="the-old-dashboard-names">I vecchi nomi «dashboard»</h2>
 <p>
-    Prima della 1.0.0-beta.33 l'interfaccia di amministrazione si chiamava dashboard. È stata rinominata Qodalis Console e la 3.1 ha rimosso i
+    Prima della 1.0.0-beta.33 l’interfaccia di amministrazione si chiamava dashboard. È stata rinominata Qodalis Console e la 3.1 ha rimosso i
     vecchi nomi senza alias. Se ne trovi qualcuno, sostituiscilo:
 </p>
 <table>
@@ -66,11 +66,11 @@
     </tbody>
 </table>
 <p>
-    Il Plugin store invia ancora <code>kind: "dashboard"</code> per un plugin della Console, e la Console lo legge come
+    Lo store dei plugin invia ancora <code>kind: "dashboard"</code> per un plugin della Console, e la Console lo legge come
     <code>console</code>. Le forme di manifest <code>qodalis-dashboard-plugin</code> e <code>qodalis.dashboardApi</code> sono ancora accettate.
 </p>
 
-<h2 id="whats-new">Che cosa c'è di nuovo in ogni rilascio</h2>
+<h2 id="whats-new">Che cosa c’è di nuovo in ogni rilascio</h2>
 <h3 id="v3-4">3.4: il costruttore di siti</h3>
 <p>
     Una nuova pagina <strong>Sito</strong> costruisce siti web: pagine di blocchi, temi, moduli, menu, versioni e indirizzi.
@@ -82,9 +82,9 @@
 <p>Nessuna modifica nella Console. I server hanno ottenuto un plugin che conserva la cronologia dei log in Seq, che la pagina Log poi mostra.</p>
 <h3 id="v3-2">3.2: la procedura guidata di configurazione</h3>
 <p>
-    Un plugin del server dal Plugin store che richiede impostazioni apre una procedura guidata subito dopo l'installazione, e la sua scheda mostra
+    Un plugin del server dallo store dei plugin che richiede impostazioni apre una procedura guidata subito dopo l’installazione, e la sua scheda mostra
     <strong>Continua configurazione</strong> finché non la termini. Vedi
-    <a routerLink="/docs/using/plugins" fragment="setup-wizard">Plugin e il Plugin store</a>.
+    <a routerLink="/docs/using/plugins" fragment="setup-wizard">Plugin e lo store dei plugin</a>.
 </p>
 <h3 id="v3-1">3.1</h3>
 <p>La rinomina in <code>qd</code>: vedi la sezione qui sopra.</p>
@@ -96,11 +96,11 @@
     Un plugin del terminale compilato per CLI 2 viene rifiutato finché il suo autore non rilascia una versione per CLI 3.
 </p>
 
-<h2 id="next">Avanti</h2>
+<h2 id="next">Per continuare</h2>
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/getting-started">
         <span class="next-step-icon" aria-hidden="true">&#9654;</span>
-        <span class="next-step-title">Per Iniziare</span>
+        <span class="next-step-title">Per iniziare</span>
     </a>
     <a class="next-step-card" routerLink="/docs/extensions">
         <span class="next-step-icon" aria-hidden="true">&#9998;</span>

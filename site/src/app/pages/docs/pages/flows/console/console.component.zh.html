@@ -1,6 +1,6 @@
-<!-- source: 68f76d13ac5d4449 -->
+<!-- source: 2511b3be7a9c9c23 -->
 <h1>Console 中的流程</h1>
-<p>Flows 插件为 <a routerLink="/docs/console">Qodalis Console</a> 带来了自己的页面：<strong>流程</strong>，位于左侧菜单中（在作业旁边；手机菜单把它列在<em>活动</em>下），拥有 <code ngNonBindable>flows:read</code> 的人都能看到。它支持 Console 的十一种语言，每个页面都包在错误边界里（Console 工具包的表格和卡片也各有自己的错误边界），所以某个视图出错时，会显示一条带<em>重试</em>的消息，而不是一片空白。这个页面是插件包的一部分：没有该插件的服务器（或插件包里没有 Console 构建）就没有流程页面，连接到这样的服务器时，Console 会提示插件缺失。页面地址为 <code ngNonBindable>/x/flows</code>。下面的一切也都可以在<a routerLink="/docs/flows/terminal-and-mcp">终端</a>和 <a routerLink="/docs/flows/api">API</a> 中完成。</p>
+<p>flows 插件为 <a routerLink="/docs/console">Qodalis Console</a> 带来了自己的页面：<strong>流程</strong>，位于左侧菜单中（在作业旁边；手机菜单把它列在<em>活动</em>下），拥有 <code ngNonBindable>flows:read</code> 的人都能看到。它支持 Console 的十一种语言，每个页面都包在错误边界里（Console 工具包的表格和卡片也各有自己的错误边界），所以某个视图出错时，会显示一条带<em>重试</em>的消息，而不是一片空白。这个页面是插件包的一部分：没有该插件的服务器（或插件包里没有 Console 构建）就没有流程页面，连接到这样的服务器时，Console 会提示插件缺失。页面地址为 <code ngNonBindable>/x/flows</code>。下面的一切也都可以在<a routerLink="/docs/flows/terminal-and-mcp">终端</a>和 <a routerLink="/docs/flows/api">API</a> 中完成。</p>
 <p>你能看到什么取决于你的权限（见<a routerLink="/docs/flows/permissions">权限</a>）。没有 <code ngNonBindable>flows:read</code> 时，页面会告诉你没有访问权限。你无权使用的按钮会被隐藏或禁用。</p>
 <h2 id="the-list">列表</h2>
 <p><strong>流程</strong>打开流程列表，由服务器分页（页码和每页数量保存在 URL 中）。</p>
@@ -12,13 +12,13 @@
     <li>当 <code ngNonBindable>flow:*</code> 事件到达时，列表会自动重新加载，所以在别处启动的运行也会显示出来。</li>
 </ul>
 <h2 id="flows-overview">流程概览</h2>
-<p>列表上的<strong>概览</strong>（<code ngNonBindable>/x/flows/overview</code>，<code ngNonBindable>flows:read</code>）回答这些问题：“流程是否健康？现在在运行什么？什么在失败？什么很慢？”它有一个时间范围开关（1 小时、24 小时、7 天）；磁贴分别显示已启用的流程、当前运行中和等待中的数量、运行次数、失败占比、时长和待处理任务；还有随时间变化的运行图表、最活跃和出错的流程，以及等待最久的运行。每个数字都会打开对应的列表。它会自动重新加载。全部内容连同背后的路由，都在<a routerLink="/docs/flows/stats">流程概览</a>一页。</p>
+<p>列表上的<strong>概览</strong>（<code ngNonBindable>/x/flows/overview</code>，<code ngNonBindable>flows:read</code>）回答这些问题：“流程是否健康？现在在运行什么？什么在失败？什么很慢？”它有一个时间范围开关（1 小时、24 小时、7 天）；卡片分别显示已启用的流程、当前运行中和等待中的数量、运行次数、失败占比、时长和待处理任务；还有随时间变化的运行图表、最活跃和出错的流程，以及等待最久的运行。每个数字都会打开对应的列表。它会自动重新加载。全部内容连同背后的路由，都在<a routerLink="/docs/flows/stats">流程概览</a>一页。</p>
 <h2 id="the-builder">构建器</h2>
 <p><strong>新建流程</strong>会要求输入名称（小写字母、数字和连字符，以字母开头，最多 60 个字符），然后打开构建器。流程上的<strong>编辑</strong>会在 <code ngNonBindable>/x/flows/&lt;id&gt;/edit</code> 打开同一个构建器。来自某个来源的流程，或没有 <code ngNonBindable>flows:edit</code> 的人，看到的是只读视图（来自某个来源的流程提供<strong>复制</strong>，可得到一份可编辑的副本）。构建器对同一份草稿有两种视图，保存在地址的 <code ngNonBindable>?view=</code> 中：<strong>可视化</strong>和<strong>代码</strong>。</p>
 <h3 id="visual-view">可视化视图</h3>
 <ul>
     <li><strong>面板</strong>列出服务器报告的步骤类型（<code ngNonBindable>GET /flows/steps</code>），并分组：触发器、控制、操作，以及每个添加了步骤的插件各一组。插件缺失的步骤显示为灰色，并给出原因（“不可用：插件未安装或已关闭”）。点击步骤即可添加，也可以把它拖到画布上。选择一种触发器类型会替换原来的触发器。面板显示服务器报告的所有步骤（回答不分页）。<strong>新建动作</strong>按钮会打开自定义动作编辑器。</li>
-    <li><strong>画布</strong>把每个步骤显示为一张卡片，带有名称、类型和一行摘要，每条连线是从输出端口到下一个步骤的一根线。从控制点拖出即可连接；一个端口只通向一个步骤。<strong>删除</strong>会移除所选步骤。<strong>撤销</strong>和<strong>重做</strong>（Ctrl+Z）、<strong>整理</strong>以及缩放按钮对大型流程很有帮助。整理会把步骤按层从上到下排布，并让每条泳道各占一列；在你无权编辑的流程中，它只重排视图，不保存任何内容。卡片在每个端口下方显示端口名称，所以连线上没有标签；端口超过三个的卡片会更宽。连线沿各自的轨道走，从不穿过卡片下方；<code ngNonBindable>error</code> 端口的红色连线沿图的外侧延伸。右下角的 <em>▦</em> 按钮会打开一张小的概览图。打开较高的流程时，画布会按宽度缩放，使文字保持清晰可读，你向下滚动即可。
+    <li><strong>画布</strong>把每个步骤显示为一张卡片，带有名称、类型和一行摘要，每条连线是从输出端口到下一个步骤的一根线。从控制点拖出即可连接；一个端口只通向一个步骤。<strong>删除</strong>会移除所选步骤。<strong>撤销</strong>和<strong>重做</strong>（Ctrl+Z）、<strong>整理</strong>以及缩放按钮对大型流程很有帮助。整理会把步骤按层从上到下排布，并让每条泳道各占一列；在你无权编辑的流程中，它只重排视图，不保存任何内容。卡片在每个端口下方显示端口名称，所以连线上没有标签；端口超过三个的卡片会更宽。连线沿各自的轨道走，从不穿过卡片下方；<code ngNonBindable>error</code> 端口的红色连线沿图的外侧延伸。右下角的 <em>▦</em> 按钮会打开一张小的概览图。打开较高的流程时，画布会按宽度缩放，使文字保持清晰可读，你向下滚动即可。</li>
     <li>步骤的<strong>设置面板</strong>包含这些部分：<em>步骤</em>（它的名称和 ID；ID 在流程首次保存前可以更改，必须由小写字母、数字和下划线组成，且不能是 <code ngNonBindable>trigger</code> 或 <code ngNonBindable>end</code>）、<em>设置</em>（根据步骤类型的模式生成的表单；表达式和模板字段提供一个菜单，列出在该步骤上存在的变量：触发器的数据、可能在它之前运行的步骤的输出，以及 <code ngNonBindable>vars</code>）、<em>失败时</em>（重试次数、两次尝试之间的间隔、策略和超时，以及出错时怎么办：转到另一个步骤、继续执行，或停止运行）和<em>接下来</em>（每个端口通向哪里，这样无需拖动就能把一切接好）。面向人的步骤还有处理人、表单和结果。每个步骤都有一条<strong>泳道</strong>（负责该步骤的角色；同一泳道的步骤绘制在各自的带上，各带并排、互不重叠，对运行没有影响；把步骤拖到另一条带中就能更改它的泳道）。</li>
     <li><strong>流程设置</strong>包括标题、描述、<strong>流程以谁的身份运行</strong>（流程的步骤运行时使用的权限；发布时你也必须持有这些权限）、<strong>谁可以启动</strong>（流程的 <code ngNonBindable>runners</code>：用户、用户组或某个权限；留空表示拥有 <code ngNonBindable>flows:run</code> 的任何人，对其他人则隐藏“运行”按钮）和<strong>限制</strong>。其中<strong>变量</strong>是每次运行开始时的值，以 <code ngNonBindable>vars.&lt;name&gt;</code> 读取；此外还有同时运行数、最多等待的运行数，以及一个运行开始而其他运行仍在进行时怎么办。</li>
     <li><strong>webhook</strong> 触发器有一个区块，可按需显示它的地址和令牌、复制它们，并生成新令牌。它需要 <code ngNonBindable>flows:edit</code> 和已保存的流程。见<a routerLink="/docs/flows/triggers">触发器</a>。</li>

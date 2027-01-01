@@ -1,14 +1,14 @@
-<!-- source: 0b6987a797fca8c9 -->
+<!-- source: 1f9f13ab5a256db2 -->
 <h1>快速开始</h1>
-<p>本页安装 Flows 插件，在 Qodalis Console 中构建第一个流程，展示同一个流程的 YAML 写法，并分别从 Console、终端和 API 运行它。大约需要五分钟。想先了解流程是什么，请先阅读<a routerLink="/docs/flows/overview">概览</a>。</p>
+<p>本页安装 flows 插件，在 Qodalis Console 中构建第一个流程，展示同一个流程的 YAML 写法，并分别从 Console、终端和 API 运行它。大约需要五分钟。想先了解流程是什么，请先阅读<a routerLink="/docs/flows/overview">概览</a>。</p>
 <h2 id="install">安装</h2>
-<p>从插件商店安装：打开 Console 的“插件”页面，进入<em>商店</em>标签，安装 <code ngNonBindable>flows</code>。菜单中会出现“流程”页面（分组 <em>Operations</em>）。在代码中安装的方式因服务器而异：</p>
+<p>从插件商店安装：打开 Console 的“插件”页面，进入<em>商店</em>标签页，安装 <code ngNonBindable>flows</code>。菜单中会出现“流程”页面（<em>活动</em>分组）。在代码中安装的方式因服务器而异：</p>
 <table>
     <thead>
         <tr><th>软件包</th><th>Node</th><th>Python</th><th>.NET</th></tr>
     </thead>
     <tbody>
-        <tr><td>Flows（必需）</td><td><code ngNonBindable>&#64;qodalis/server-plugin-flows</code></td><td><code ngNonBindable>qodalis-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows</code></td></tr>
+        <tr><td>flows（必需）</td><td><code ngNonBindable>&#64;qodalis/server-plugin-flows</code></td><td><code ngNonBindable>qodalis-server-plugin-flows</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows</code></td></tr>
         <tr><td>数据库存储</td><td>设置项 <code ngNonBindable>database</code>（databases 插件中的一个数据库）</td><td>设置项 <code ngNonBindable>database</code></td><td><code ngNonBindable>Qodalis.Server.Plugin.Flows.EfCore</code>（SQLite、PostgreSQL、SQL Server）</td></tr>
     </tbody>
 </table>
@@ -32,12 +32,10 @@ mountPlugin(
 // or as a plugin entry, the same package installed from the Plugin store:
 // builder.addPlugin(flowsEntry, &#123; database: 'main' &#125;);</code></pre>
 </div>
-<p class="docs-pending"><em>Python 和 .NET：正在以 Node 参考实现为蓝本移植；这些代码片段依据规范编写，尚未验证。</em></p>
 <div class="code-block">
     <span class="code-label">bash Python</span>
     <pre ngNonBindable><code>pip install qodalis-server-plugin-flows</code></pre>
 </div>
-<p class="docs-pending"><em>Python 和 .NET：正在以 Node 参考实现为蓝本移植；这些代码片段依据规范编写，尚未验证。</em></p>
 <div class="code-block">
     <span class="code-label">bash .NET</span>
     <pre ngNonBindable><code>dotnet add package Qodalis.Server.Plugin.Flows
@@ -53,7 +51,7 @@ dotnet add package Qodalis.Server.Plugin.Flows.EfCore   # flows and runs kept in
 <p>关于存储和相邻插件，有两点需要了解：</p>
 <ul>
     <li><strong>内存还是数据库。</strong>当设置项 <code ngNonBindable>database</code> 为空（代码中为 <code ngNonBindable>useMemory()</code>）时，流程和运行保存在内存中，重启后会丢失，Console 会提示这一点。把 <code ngNonBindable>database</code> 设为 databases 插件中某个数据库的名称即可保留它们（表 <code ngNonBindable>QdFlow*</code>）。只有使用数据库，等待、重试和历史记录才能在重启后保留。</li>
-    <li><strong>其他插件。</strong>Flows 会自动使用它找到的插件，缺少其余插件也能工作。<strong>jobs</strong> 插件（请在 flows 之前添加）负责运行计划触发器，以及每天清理旧的运行记录。<strong>messaging</strong> 插件会添加 <code ngNonBindable>messaging.send</code> 步骤。</li>
+    <li><strong>其他插件。</strong>流程会自动使用它找到的插件，缺少其余插件也能工作。<strong>jobs</strong> 插件（请在 flows 之前添加）负责运行计划触发器，以及每天清理旧的运行记录。<strong>messaging</strong> 插件会添加 <code ngNonBindable>messaging.send</code> 步骤。</li>
 </ul>
 <p>你的账户需要 <code ngNonBindable>flows:read</code> 才能看到该页面，<code ngNonBindable>flows:edit</code> 才能构建，<code ngNonBindable>flows:publish</code> 才能发布，<code ngNonBindable>flows:run</code> 才能运行。见<a routerLink="/docs/flows/permissions">权限</a>。</p>
 <h2 id="build-a-flow-in-the-console">在 Console 中构建流程</h2>

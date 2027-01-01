@@ -44,7 +44,7 @@
   ]
 &#125;</code></pre>
 </div>
-<p><strong>Depuis le code</strong>, quand les données ne sont pas dans une source SQL que l’explorateur de données connaît (un handler qui renvoie les lignes) :</p>
+<p><strong>Depuis le code</strong>, quand les données ne sont pas dans une source SQL que l’explorateur de données connaît (un gestionnaire qui renvoie les lignes) :</p>
 <div class="code-block">
     <span class="code-label">ts Node</span>
 <pre ngNonBindable><code>new QdReportsBuilder()
@@ -95,7 +95,7 @@
     &#125;)
     .AddReport(signupsPerWeek));   // a ReportDefinition: the JSON above with provider "code" and source "app.signups"</code></pre>
 </div>
-<p>(En .NET, un rapport défini dans le code est un objet <code ngNonBindable>ReportDefinition</code> avec les mêmes champs que le JSON.) Le handler renvoie des jours et le <strong>graphique les regroupe par semaine</strong> (<code ngNonBindable>bucket: "week"</code> ; les semaines commencent le lundi dans le fuseau horaire de l’exécution).</p>
+<p>(En .NET, un rapport défini dans le code est un objet <code ngNonBindable>ReportDefinition</code> avec les mêmes champs que le JSON.) Le gestionnaire renvoie des jours et le <strong>graphique les regroupe par semaine</strong> (<code ngNonBindable>bucket: "week"</code> ; les semaines commencent le lundi dans le fuseau horaire de l’exécution).</p>
 <h2 id="sales-by-month-with-the-previous-period">Ventes par mois avec la période précédente</h2>
 <p>Le chiffre d’affaires par mois, et le total comparé à la période précédente. Le <code ngNonBindable>compare</code> d’une statistique exige exactement un paramètre de plage de dates.</p>
 <div class="code-block">

@@ -1,6 +1,6 @@
 <!-- source: 6171165c35a890c7 -->
 <h1>매개변수</h1>
-<p>사람이 시작할 수 있는 모든 것은 같은 방식으로 값을 요청합니다. 바로 <strong>매개변수 목록</strong>입니다. 플로우의 수동 트리거, 사용자 지정 액션, 작업의 폼, 런타임 잡이 모두 같은 목록을 선언하고, 서버는 같은 코드로 값을 검사하며, Console은 그 목록에서 같은 폼을 그립니다.</p>
+<p>사람이 시작할 수 있는 모든 것은 같은 방식으로 값을 요청합니다. 바로 <strong>매개변수 목록</strong>입니다. 플로우의 수동 트리거, 사용자 지정 액션, 작업의 양식, 런타임 잡이 모두 같은 목록을 선언하고, 서버는 같은 코드로 값을 검사하며, Console은 그 목록에서 같은 양식을 그립니다.</p>
 <table>
     <thead>
         <tr><th>위치</th><th>키</th><th>값이 전달되는 형태</th></tr>
@@ -8,7 +8,7 @@
     <tbody>
         <tr><td>플로우의 수동 트리거</td><td><code ngNonBindable>params</code>(YAML에서는 <code ngNonBindable>trigger.params</code>)</td><td><code ngNonBindable>trigger.input</code></td></tr>
         <tr><td>사용자 지정 액션</td><td><code ngNonBindable>inputs</code></td><td>단계의 설정이며, 액션의 <code ngNonBindable>run</code>이 <code ngNonBindable>input.&lt;name&gt;</code>으로 읽습니다</td></tr>
-        <tr><td>작업 폼(<code ngNonBindable>human.task</code>)</td><td><code ngNonBindable>form</code></td><td>단계 출력의 <code ngNonBindable>values</code>이며 <code ngNonBindable>steps.&lt;id&gt;.output.values</code>로 읽습니다</td></tr>
+        <tr><td>작업 양식(<code ngNonBindable>human.task</code>)</td><td><code ngNonBindable>form</code></td><td>단계 출력의 <code ngNonBindable>values</code>이며 <code ngNonBindable>steps.&lt;id&gt;.output.values</code>로 읽습니다</td></tr>
         <tr><td>런타임 잡</td><td><code ngNonBindable>params</code></td><td>잡의 템플릿 안의 <code ngNonBindable>params.&lt;name&gt;</code></td></tr>
     </tbody>
 </table>
@@ -23,7 +23,7 @@
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>name</code></td><td>필수입니다. <code ngNonBindable>^[a-z][a-zA-Z0-9_]&#123;0,39&#125;$</code>: 소문자 하나로 시작하고 이어서 영문자, 숫자, <code ngNonBindable>_</code>를 쓰며 최대 40자입니다. 목록 안에서 고유해야 합니다.</td></tr>
-        <tr><td><code ngNonBindable>title</code></td><td>폼에 표시되는 레이블이며 기본값은 이름입니다. 최대 200자입니다.</td></tr>
+        <tr><td><code ngNonBindable>title</code></td><td>양식에 표시되는 레이블이며 기본값은 이름입니다. 최대 200자입니다.</td></tr>
         <tr><td><code ngNonBindable>description</code></td><td>도움말 텍스트입니다. 최대 2,000자입니다.</td></tr>
         <tr><td><code ngNonBindable>type</code></td><td>필수입니다. 아래 여섯 가지 유형 중 하나입니다.</td></tr>
         <tr><td><code ngNonBindable>required</code></td><td><code ngNonBindable>true</code> 또는 <code ngNonBindable>false</code>입니다. 값도 기본값도 없는 필수 매개변수가 있으면 입력이 거부됩니다.</td></tr>
@@ -35,7 +35,7 @@
 <h3 id="types">유형</h3>
 <table>
     <thead>
-        <tr><th>유형</th><th>받는 값</th><th>폼 필드와 JSON Schema</th></tr>
+        <tr><th>유형</th><th>받는 값</th><th>양식 필드와 JSON Schema</th></tr>
     </thead>
     <tbody>
         <tr><td><code ngNonBindable>string</code></td><td>텍스트</td><td>한 줄, <code ngNonBindable>type: string</code></td></tr>
@@ -47,7 +47,7 @@
     </tbody>
 </table>
 <h2 id="check">값 검사</h2>
-<p>무언가 시작될 때 값은 목록과 대조해 검사됩니다. 결과는 기본값이 적용된 값이며, 값도 기본값도 없는 매개변수는 빠집니다. 실패하면 <code ngNonBindable>field</code>와 함께 <code ngNonBindable>invalid_input</code>(HTTP 400)이 되며, <code ngNonBindable>field</code>는 매개변수의 이름이거나 값이 객체가 아닐 때는 비어 있습니다. 작업의 폼은 <code ngNonBindable>values.&lt;name&gt;</code>으로 보고합니다.</p>
+<p>무언가 시작될 때 값은 목록과 대조해 검사됩니다. 결과는 기본값이 적용된 값이며, 값도 기본값도 없는 매개변수는 빠집니다. 실패하면 <code ngNonBindable>field</code>와 함께 <code ngNonBindable>invalid_input</code>(HTTP 400)이 되며, <code ngNonBindable>field</code>는 매개변수의 이름이거나 값이 객체가 아닐 때는 비어 있습니다. 작업의 양식은 <code ngNonBindable>values.&lt;name&gt;</code>으로 보고합니다.</p>
 <ul>
     <li><strong>목록에 없는 이름은 거부됩니다.</strong> 이름의 오타가 눈에 띄지 않고 넘어가는 일이 없습니다.</li>
     <li><strong>`null`과 빈 텍스트는 모든 유형에서 값이 없는 것으로 칩니다.</strong> 기본값이 쓰이고, 기본값이 없는 필수 매개변수는 누락된 것이 됩니다. 따라서 필수 <code ngNonBindable>string</code>에 빈 텍스트를 줄 수 없습니다.</li>
@@ -167,7 +167,7 @@ result:     [&#123;"name":"a","type":"string"&#125;]</code></pre>
     <pre ngNonBindable><code>parameters: [&#123;"options":["x","y"],"default":"x","required":true,"type":"select","description":"d","title":"t","name":"a"&#125;]
 result:     [&#123;"name":"a","title":"t","description":"d","type":"select","required":true,"default":"x","options":["x","y"]&#125;]</code></pre>
 </div>
-<p>Console의 폼과 플로우의 <code ngNonBindable>inputSchema</code>를 읽는 모든 것은 이 목록에서 만든 JSON Schema를 받습니다. <code ngNonBindable>required</code>에는 기본값이 없는 것만 들어가고, text는 <code ngNonBindable>format: multiline</code>, select는 <code ngNonBindable>enum</code>이며, <code ngNonBindable>json</code> 매개변수에는 <code ngNonBindable>type</code>이 없습니다.</p>
+<p>Console의 양식과 플로우의 <code ngNonBindable>inputSchema</code>를 읽는 모든 것은 이 목록에서 만든 JSON Schema를 받습니다. <code ngNonBindable>required</code>에는 기본값이 없는 것만 들어가고, text는 <code ngNonBindable>format: multiline</code>, select는 <code ngNonBindable>enum</code>이며, <code ngNonBindable>json</code> 매개변수에는 <code ngNonBindable>type</code>이 없습니다.</p>
 <div class="code-block">
     <span class="code-label">json parameters</span>
     <pre ngNonBindable><code>[
@@ -294,7 +294,7 @@ result:     [&#123;"name":"a","title":"t","description":"d","type":"select","req
 </div>
 <h2 id="using">사용하기</h2>
 <h3 id="using-flows">플로우에서</h3>
-<p>수동 트리거는 <code ngNonBindable>params</code> 또는 직접 쓴 <code ngNonBindable>input_schema</code>를 받으며 둘을 함께 쓸 수는 없습니다. 플로우 상세는 <code ngNonBindable>inputSchema</code>(<code ngNonBindable>params</code>에서 만들었거나 직접 쓴 것)를 응답하고, Console의 실행 대화상자는 이를 바탕으로 그려집니다. 실행의 입력은 목록과 대조해 검사되고(기본값 적용, 오류는 <code ngNonBindable>field</code>와 함께 400 <code ngNonBindable>invalid_input</code>) <code ngNonBindable>trigger.input</code>으로 전달되며, 단계는 <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>로 읽습니다. <code ngNonBindable>run_flow</code> 단계로 시작한 플로우도 같은 검사를 거칩니다.</p>
+<p>수동 트리거는 <code ngNonBindable>params</code> 또는 직접 쓴 <code ngNonBindable>input_schema</code>를 받으며 둘을 함께 쓸 수는 없습니다. 플로우 상세는 <code ngNonBindable>inputSchema</code>(<code ngNonBindable>params</code>에서 만들었거나 직접 쓴 것)를 응답하고, Console의 실행 대화 상자는 이를 바탕으로 그려집니다. 실행의 입력은 목록과 대조해 검사되고(기본값 적용, 오류는 <code ngNonBindable>field</code>와 함께 400 <code ngNonBindable>invalid_input</code>) <code ngNonBindable>trigger.input</code>으로 전달되며, 단계는 <code ngNonBindable>&#123;&#123; trigger.input.amount &#125;&#125;</code>로 읽습니다. <code ngNonBindable>run_flow</code> 단계로 시작한 플로우도 같은 검사를 거칩니다.</p>
 <h3 id="using-tasks">작업에서</h3>
 <p><code ngNonBindable>human.task</code>의 <code ngNonBindable>form</code>은 목록입니다. 사람이 작업을 완료할 때 이를 채우며, 답변은 같은 방식으로 검사되어 단계 출력의 <code ngNonBindable>values</code>가 됩니다.</p>
 <h3 id="using-actions">사용자 지정 액션에서</h3>

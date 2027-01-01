@@ -1,5 +1,5 @@
 <!-- source: 0e808ac2cd31fdc0 -->
-<h1>マイワークと通知</h1>
+<h1>自分の作業と通知</h1>
 <p><strong>自分の作業</strong>は、一人ひとりに 1 つある受信箱です。見られるすべてのプロジェクトから、その人を待っているものがすべて集まります。<strong>通知</strong>は、タスクに何か起きたときと、1 日 1 回、期限が近いものと期限超過のものを知らせます。</p>
 <h2 id="my-work">自分の作業</h2>
 <p><code ngNonBindable>GET /my-work</code> は、呼び出し元の項目を、緊急度の高い順に <code ngNonBindable>&#123; total, totals, unavailable, items &#125;</code> の形で返します。<code ngNonBindable>items</code> は 1 ページ分です（<code ngNonBindable>kind</code>、<code ngNonBindable>page</code>、<code ngNonBindable>size</code> で絞り込みとページ指定ができます）。<code ngNonBindable>totals</code> は種類ごとの件数です。項目には <code ngNonBindable>kind</code>、<code ngNonBindable>id</code>、<code ngNonBindable>title</code>、<code ngNonBindable>subtitle</code>、<code ngNonBindable>url</code>、<code ngNonBindable>dueAt</code>、<code ngNonBindable>priority</code>、<code ngNonBindable>state</code>、<code ngNonBindable>source</code>、<code ngNonBindable>createdAt</code> があります。</p>
@@ -12,7 +12,7 @@
         <tr><td><code ngNonBindable>due</code></td><td>自分に割り当てられた未完了のタスクのうち、今日から 3 日後までが期限のものと、期限超過のものすべて（日は<a routerLink="/docs/tasks/projects-and-tasks" fragment="time-zone">タスクのタイムゾーン</a>で数えます）</td></tr>
         <tr><td><code ngNonBindable>mentioned</code></td><td>未読のメンションがあるタスク</td></tr>
         <tr><td><code ngNonBindable>watching</code></td><td>ウォッチしているタスク</td></tr>
-        <tr><td><code ngNonBindable>approval</code></td><td>Flows プラグインがある場合に、そのプラグインが追加します。人が操作できるフローのタスク（待機中のステップ）で、<strong>承認</strong>として表示されます。<a routerLink="/docs/tasks/flows-and-tasks" fragment="approvals">Flows とタスク</a>を参照してください</td></tr>
+        <tr><td><code ngNonBindable>approval</code></td><td>Flows プラグインがある場合に、そのプラグインが追加します。人が操作できるフローのタスク（待機中のステップ）で、<strong>承認</strong>として表示されます。<a routerLink="/docs/tasks/flows-and-tasks" fragment="approvals">フローとタスク</a>を参照してください</td></tr>
         <tr><td>その他</td><td>ほかのプラグインが追加する種類。<a href="#providers">プロバイダー</a>を参照してください</td></tr>
     </tbody>
 </table>
@@ -37,7 +37,7 @@ service.my_work.register(&#123;"source": ..., "kinds": [...], "list": ..., "coun
     <pre ngNonBindable><code>// the shared service "tasks" (context.Provide("tasks", ...)), or TasksService from the container
 TasksService.MyWork.Register(provider);</code></pre>
 </div>
-<p>失敗したプロバイダー、または <strong>2 秒</strong>を超えたプロバイダーは、その応答から外され、<code ngNonBindable>unavailable</code> に名前が示されます。ほかの分は通常どおり返ります。Console では目立たない注記で名前が表示されます。Flows プラグインは、両方のプラグインがあるときにプロバイダーを 1 つ登録します（種類 <code ngNonBindable>approval</code>、<code ngNonBindable>source: flows</code>）。マウントの順序は問いません。プロバイダーは <code ngNonBindable>invalidateOn</code>、つまり自分の件数を変えるイベントの種類を指定することもできます。そのイベントが発行されると、キャッシュされた件数が破棄されます（Flows のプロバイダーは、フローのタスクを開く、担当する、閉じるイベントを指定します）。</p>
+<p>失敗したプロバイダー、または <strong>2 秒</strong>を超えたプロバイダーは、その応答から外され、<code ngNonBindable>unavailable</code> に名前が示されます。ほかの分は通常どおり返ります。Console では目立たない注記で名前が表示されます。Flows プラグインは、両方のプラグインがあるときにプロバイダーを 1 つ登録します（種類 <code ngNonBindable>approval</code>、<code ngNonBindable>source: flows</code>）。マウントの順序は問いません。プロバイダーは <code ngNonBindable>invalidateOn</code>、つまり自分の件数を変えるイベントの種類を指定することもできます。そのイベントが発行されると、キャッシュされた件数が破棄されます（フローのプロバイダーは、フローのタスクを開く、担当する、閉じるイベントを指定します）。</p>
 <h2 id="notifications">通知</h2>
 <p>通知は、サーバーの通知サービス（Console のベルと、本人のメッセージングチャンネル）を通じて、対象の人に、タスクへのリンク（<code ngNonBindable>/x/tasks?task=RB-42</code>）つきで届きます。状況ごとに別々の通知で、キーは種類、タスク、人、起きたこと（タスクのバージョン、コメント）です。そのため、同じことを 2 回知らせても何も変わりません。</p>
 <table>

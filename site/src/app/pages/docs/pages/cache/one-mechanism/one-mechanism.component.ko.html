@@ -1,9 +1,9 @@
 <!-- source: 4a34b1ef2f061fce -->
-<h1>하나의 메커니즘, 여러 복사본</h1>
-<p>같은 서버의 복사본 여러 개가 하나의 주소 뒤에서 실행될 수 있습니다. 그러면 "다시 묻지 않으려고" 값을 보관하는 기능은 모든 복사본에서 똑같이 동작해야 합니다. 그래서 서버에는 이런 값을 보관하는 방법이 <strong>하나</strong>, 곧 <a routerLink="/docs/cache/overview">캐시</a>가 있고, 한 프로세스의 메모리에 남겨도 되는 것에 대한 몇 가지 분명한 규칙이 있습니다. 이 페이지는 플러그인 작성자(규칙과 서버별 예제)와 관리자(Console의 캐시 탭이 보여 주는 것과 모든 복사본에 전달되는 것)를 위한 것입니다.</p>
+<h1>하나의 메커니즘, 여러 사본</h1>
+<p>같은 서버의 사본 여러 개가 하나의 주소 뒤에서 실행될 수 있습니다. 그러면 "다시 묻지 않으려고" 값을 보관하는 기능은 모든 사본에서 똑같이 동작해야 합니다. 그래서 서버에는 이런 값을 보관하는 방법이 <strong>하나</strong>, 곧 <a routerLink="/docs/cache/overview">캐시</a>가 있고, 한 프로세스의 메모리에 남겨도 되는 것에 대한 몇 가지 분명한 규칙이 있습니다. 이 페이지는 플러그인 작성자(규칙과 서버별 예제)와 관리자(Console의 캐시 탭이 보여 주는 것과 모든 사본에 전달되는 것)를 위한 것입니다.</p>
 <p class="note">여기에 나오는 모든 내용은 Node.js, Python, .NET 서버에서 같습니다. 이벤트, 라우트, 이름, 규칙이 같고 공통 테스트 벡터로 검증됩니다. 코드만 다릅니다.</p>
 <h2 id="rule">플러그인 작성자를 위한 규칙</h2>
-<p>값을 다시 계산하거나 다시 가져오지 않으려고 보관하는 것 중 <strong>JSON으로 쓸 수 있는</strong> 것은 모두 캐시를 거칩니다. <code ngNonBindable>context.cache</code>를 쓰고(값이 이 머신에 관한 것이면 <code ngNonBindable>context.cache.local</code>), <code ngNonBindable>getOrCreate</code>, TTL, 태그를 사용합니다. 무효화는 <code ngNonBindable>invalidateOn(&lt;the change event&gt;)</code>으로 하며, <strong>로컬 삭제만으로 하면 안 됩니다</strong>. 로컬 삭제는 복사본 하나만 알 수 있어서, 나머지는 만료될 때까지 이전 값을 계속 가집니다.</p>
+<p>값을 다시 계산하거나 다시 가져오지 않으려고 보관하는 것 중 <strong>JSON으로 쓸 수 있는</strong> 것은 모두 캐시를 거칩니다. <code ngNonBindable>context.cache</code>를 쓰고(값이 이 머신에 관한 것이면 <code ngNonBindable>context.cache.local</code>), <code ngNonBindable>getOrCreate</code>, TTL, 태그를 사용합니다. 무효화는 <code ngNonBindable>invalidateOn(&lt;the change event&gt;)</code>으로 하며, <strong>로컬 삭제만으로 하면 안 됩니다</strong>. 로컬 삭제는 사본 하나만 알 수 있어서, 나머지는 만료될 때까지 이전 값을 계속 가집니다.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>// Node.js
@@ -29,11 +29,11 @@ cache.InvalidateOn("shop:rates-changed", e =&gt; ["rates"]);   // returns an IDi
 <p>캐시를 거치면 안 되는 것도 있습니다. 이런 것은 프로세스의 메모리에 남습니다.</p>
 <ul>
     <li>살아 있는 핸들과 클라이언트(연결, 소켓, 스케줄러)</li>
-    <li>비밀 값</li>
-    <li>스토어를 기다릴 수 없는 동기식 핫 경로(컴파일된 플로 그래프, 파싱된 표현식)</li>
+    <li>시크릿</li>
+    <li>저장소를 기다릴 수 없는 동기식 핫 경로(컴파일된 플로우 그래프, 파싱된 표현식)</li>
     <li>다른 것에서 파생되지 않아 다시 계산할 수 없는 상태(트리거 인덱스, 잠금, 속도 제한)</li>
     <li>영속적인 대체본(파일의 마지막 정상 복사본)</li>
-    <li>이벤트 장치 안의 모든 것(트랜스포트, 버스, 구독자 목록, 이벤트 번호). <strong>이벤트 코드는 캐시를 절대 쓰지 않습니다</strong>. 캐시가 이벤트를 통해 다른 복사본에 알리기 때문에, 이벤트가 의존하는 캐시는 자기 자신을 기다리게 됩니다.</li>
+    <li>이벤트 장치 안의 모든 것(트랜스포트, 버스, 구독자 목록, 이벤트 번호). <strong>이벤트 코드는 캐시를 절대 쓰지 않습니다</strong>. 캐시가 이벤트를 통해 다른 사본에 알리기 때문에, 이벤트가 의존하는 캐시는 자기 자신을 기다리게 됩니다.</li>
 </ul>
 <h3 id="register">로컬 캐시는 등록해서 볼 수 있게 합니다</h3>
 <p>프로세스에 남으면서 캐시인 값(다시 만들 수 있고 크기가 있는 값)은 <strong>스스로 등록</strong>합니다. 그러면 관리자는 서버가 메모리에 무엇을 들고 있는지 궁금해하는 대신 그것을 볼 수 있습니다. 등록 정보는 이름, 제목, 수치를 반환하는 함수이며, 비워도 안전하다면 비우는 함수도 포함합니다.</p>
@@ -75,7 +75,7 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
     <li>서버 자체의 등록: <code ngNonBindable>flows.compiled-graphs</code>, <code ngNonBindable>flows.expressions</code>, <code ngNonBindable>events-database.groups</code>(통계만: 플러그인이 함수를 넘기며, 이벤트 코드는 캐시를 호출하지 않습니다), <code ngNonBindable>docker.folder-checks</code>.</li>
 </ul>
 <h2 id="private">비공개 네임스페이스</h2>
-<p>네임스페이스를 <strong>비공개</strong>로 선언할 수 있으며, 그 안의 모든 네임스페이스도 마찬가지입니다. 그러면 API(<code ngNonBindable>GET /cache/entry</code>), <code ngNonBindable>cache get</code> 명령, MCP, Console은 항목의 키, 크기, 만료, 태그만 보여 주고 <strong>값은 절대 보여 주지 않습니다</strong>. 응답에는 <code ngNonBindable>private: true</code>가 들어 있고, Console은 "이 값은 표시되지 않습니다"라고 표시합니다. 플러그인만 읽어야 하는 것, 예를 들어 플로 단계의 저장된 결과에 사용하세요.</p>
+<p>네임스페이스를 <strong>비공개</strong>로 선언할 수 있으며, 그 안의 모든 네임스페이스도 마찬가지입니다. 그러면 API(<code ngNonBindable>GET /cache/entry</code>), <code ngNonBindable>cache get</code> 명령, MCP, Console은 항목의 키, 크기, 만료, 태그만 보여 주고 <strong>값은 절대 보여 주지 않습니다</strong>. 응답에는 <code ngNonBindable>private: true</code>가 들어 있고, Console은 "이 값은 표시되지 않습니다"라고 표시합니다. 플러그인만 읽어야 하는 것, 예를 들어 플로우 단계의 저장된 결과에 사용하세요.</p>
 <div class="code-block">
     <span class="code-label">ts</span>
     <pre ngNonBindable><code>context.cache.namespace('vault', &#123; private: true &#125;);            // Node.js</code></pre>
@@ -88,86 +88,86 @@ var handle = cache.RegisterLocal(new QdLocalCacheRegistration
     <span class="code-label">csharp</span>
     <pre ngNonBindable><code>cache.Namespace("vault", new QdCacheNamespaceOptions &#123; Private = true &#125;);   // .NET</code></pre>
 </div>
-<p>비공개 네임스페이스는 캐시를 둘러보는 사람에게 값을 숨길 뿐, 암호화하지는 않습니다. Redis 스토어를 쓰면 값은 다른 캐시된 응답과 똑같이 Redis에 저장되어 있으므로, 그 Redis는 서버만 접근할 수 있는 곳에 두세요. users 플러그인의 주체와 토큰별 HTTP 응답도 같은 방식으로 비공개입니다.</p>
-<h2 id="copies">변경이 모든 복사본에 전달되는 방식</h2>
+<p>비공개 네임스페이스는 캐시를 둘러보는 사람에게 값을 숨길 뿐, 암호화하지는 않습니다. Redis 저장소를 쓰면 값은 다른 캐시된 응답과 똑같이 Redis에 저장되어 있으므로, 그 Redis는 서버만 접근할 수 있는 곳에 두세요. users 플러그인의 주체와 토큰별 HTTP 응답도 같은 방식으로 비공개입니다.</p>
+<h2 id="copies">변경이 모든 사본에 전달되는 방식</h2>
 <figure class="diagram">
-    <div class="diagram-scroll" tabindex="0" role="group" aria-label="한 복사본에서 저장한 설정이나 캐시 비우기가 다른 복사본에 전달되는 방식(좁은 화면에서는 옆으로 스크롤됩니다)">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="한 사본에서 저장한 설정이나 캐시 비우기가 다른 사본에 전달되는 방식(좁은 화면에서는 옆으로 스크롤됩니다)">
         <svg viewBox="0 0 780 392" role="img" aria-labelledby="cm-copies-t cm-copies-d" style="min-width: 640px">
-            <title id="cm-copies-t">한 복사본에서 저장한 설정이나 캐시 비우기가 다른 복사본에 전달되는 방식</title>
-            <desc id="cm-copies-d">복사본 A가 설정을 저장하거나 캐시 항목을 비웁니다. 공유 설정 스토어에 섹션을 저장하거나 항목을 삭제한 뒤, 모든 복사본이 공유하는 이벤트 트랜스포트로 변경을 알립니다. 알림은 섹션 이름이 담긴 config:changed이거나, 네임스페이스와 키 또는 태그가 담긴 cache:invalidated입니다. 복사본 B와 C는 이벤트를 받고, 자기가 보낸 것이면 무시하며, 아니면 스토어에서 섹션을 다시 읽거나 자기 스토어에서 같은 항목을 삭제합니다. 또한 5분마다 각 복사본이 설정 섹션의 버전을 스토어와 비교해 뒤처진 섹션을 다시 불러오므로, 유실된 알림도 복구됩니다. 실패한 다시 불러오기는 5초 뒤에 다시 시도하며, 시도할 때마다 두 배로 늘려 최대 5분까지 간격을 둡니다.</desc>
+            <title id="cm-copies-t">한 사본에서 저장한 설정이나 캐시 비우기가 다른 사본에 전달되는 방식</title>
+            <desc id="cm-copies-d">사본 A가 설정을 저장하거나 캐시 항목을 비웁니다. 공유 설정 저장소에 섹션을 저장하거나 항목을 삭제한 뒤, 모든 사본이 공유하는 이벤트 트랜스포트로 변경을 알립니다. 알림은 섹션 이름이 담긴 config:changed이거나, 네임스페이스와 키 또는 태그가 담긴 cache:invalidated입니다. 사본 B와 C는 이벤트를 받고, 자기가 보낸 것이면 무시하며, 아니면 저장소에서 섹션을 다시 읽거나 자기 저장소에서 같은 항목을 삭제합니다. 또한 5분마다 각 사본이 설정 섹션의 버전을 저장소와 비교해 뒤처진 섹션을 다시 불러오므로, 유실된 알림도 복구됩니다. 실패한 다시 불러오기는 5초 뒤에 다시 시도하며, 시도할 때마다 두 배로 늘려 최대 5분까지 간격을 둡니다.</desc>
             <defs><marker id="cm-copies-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="0" width="780" height="40" rx="6" class="dg-box dg-key"/>
-            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">모든 복사본이 공유하는 이벤트 트랜스포트(데이터베이스 또는 RabbitMQ)</tspan></text>
+            <text x="390" y="24.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">모든 사본이 공유하는 이벤트 트랜스포트(데이터베이스 또는 RabbitMQ)</tspan></text>
             <rect x="0" y="110" width="240" height="100" rx="6" class="dg-box "/>
-            <text x="120" y="142" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">복사본 A</tspan><tspan x="120" dy="18" class="dg-s">관리자가 설정을 저장하거나</tspan><tspan x="120" dy="16" class="dg-s">캐시 항목을 비움</tspan></text>
+            <text x="120" y="142" text-anchor="middle"><tspan x="120" dy="0" class="dg-b">사본 A</tspan><tspan x="120" dy="18" class="dg-s">관리자가 설정을 저장하거나</tspan><tspan x="120" dy="16" class="dg-s">캐시 항목을 비움</tspan></text>
             <rect x="270" y="110" width="240" height="100" rx="6" class="dg-box "/>
-            <text x="390" y="142" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">복사본 B</tspan><tspan x="390" dy="18" class="dg-s">섹션을 다시 읽거나</tspan><tspan x="390" dy="16" class="dg-s">같은 항목을 삭제</tspan></text>
+            <text x="390" y="142" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">사본 B</tspan><tspan x="390" dy="18" class="dg-s">섹션을 다시 읽거나</tspan><tspan x="390" dy="16" class="dg-s">같은 항목을 삭제</tspan></text>
             <rect x="540" y="110" width="240" height="100" rx="6" class="dg-box "/>
-            <text x="660" y="142" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">복사본 C</tspan><tspan x="660" dy="18" class="dg-s">섹션을 다시 읽거나</tspan><tspan x="660" dy="16" class="dg-s">같은 항목을 삭제</tspan></text>
+            <text x="660" y="142" text-anchor="middle"><tspan x="660" dy="0" class="dg-b">사본 C</tspan><tspan x="660" dy="18" class="dg-s">섹션을 다시 읽거나</tspan><tspan x="660" dy="16" class="dg-s">같은 항목을 삭제</tspan></text>
             <path d="M120,110 L120,42" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
             <text x="128" y="80" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">1  config:changed 또는 cache:invalidated</tspan></text>
             <path d="M390,42 L390,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
             <path d="M660,42 L660,108" class="dg-line dg-accent" marker-end="url(#cm-copies-a)"/>
-            <text x="398" y="92" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">2  다른 복사본이 모두 적용</tspan></text>
+            <text x="398" y="92" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">2  다른 사본이 모두 적용</tspan></text>
             <rect x="0" y="260" width="780" height="52" rx="6" class="dg-box dg-ok"/>
-            <text x="390" y="282" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">설정 스토어와 캐시 스토어</tspan><tspan x="390" dy="17" class="dg-s">섹션은 버전과 함께 여기에 먼저 저장됩니다. 모든 복사본이 공유하는 스토어(Redis)는 알림이 필요 없습니다.</tspan></text>
+            <text x="390" y="282" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">설정 저장소와 캐시 저장소</tspan><tspan x="390" dy="17" class="dg-s">섹션은 버전과 함께 여기에 먼저 저장됩니다. 모든 사본이 공유하는 저장소(Redis)는 알림이 필요 없습니다.</tspan></text>
             <path d="M120,210 L120,258" class="dg-line dg-dash "/>
             <text x="128" y="240" text-anchor="start" class="dg-label"><tspan x="128" dy="0" class="dg-s">저장, 삭제</tspan></text>
             <path d="M390,258 L390,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
             <path d="M660,258 L660,212" class="dg-line dg-dash " marker-end="url(#cm-copies-a)"/>
             <text x="398" y="240" text-anchor="start" class="dg-label"><tspan x="398" dy="0" class="dg-s">3  섹션 읽기</tspan></text>
             <rect x="0" y="336" width="780" height="52" rx="6" class="dg-box dg-ghost"/>
-            <text x="390" y="358" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">따라잡기</tspan><tspan x="390" dy="17" class="dg-s">5분마다 각 복사본이 섹션 버전을 스토어와 비교해 뒤처진 섹션을 다시 불러옵니다.</tspan></text>
+            <text x="390" y="358" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">따라잡기</tspan><tspan x="390" dy="17" class="dg-s">5분마다 각 사본이 섹션 버전을 저장소와 비교해 뒤처진 섹션을 다시 불러옵니다.</tspan></text>
         </svg>
     </div>
-    <figcaption>복사본 A에서 저장하거나 비우면 한 번 알려지고, 복사본 B와 C가 이를 적용합니다. 유실된 알림은 5분마다 하는 비교로 복구됩니다.</figcaption>
+    <figcaption>사본 A에서 저장하거나 비우면 한 번 알려지고, 사본 B와 C가 이를 적용합니다. 유실된 알림은 5분마다 하는 비교로 복구됩니다.</figcaption>
 </figure>
 <h3 id="settings">설정</h3>
-<p>서버에 저장된 구성과 admin 플러그인의 Console 플러그인 설정은 내부 이벤트 <code ngNonBindable>config:changed</code>를 수신합니다("Reloads changed settings"라는 제목의 시스템 구독). 이 이벤트에는 <strong>섹션 이름과 발행한 복사본의 id가 담기며, 값은 절대 담기지 않습니다</strong>. 다른 복사본에서 이를 받은 복사본은 스토어에서 그 섹션을 다시 읽고, 로컬에서 저장한 것처럼 적용합니다. 이 복사본이 직접 발행한 이벤트는 무시합니다.</p>
+<p>서버에 저장된 구성과 admin 플러그인의 Console 플러그인 설정은 내부 이벤트 <code ngNonBindable>config:changed</code>를 수신합니다("Reloads changed settings"라는 제목의 시스템 구독). 이 이벤트에는 <strong>섹션 이름과 발행한 사본의 id가 담기며, 값은 절대 담기지 않습니다</strong>. 다른 사본에서 이를 받은 사본은 저장소에서 그 섹션을 다시 읽고, 로컬에서 저장한 것처럼 적용합니다. 이 사본이 직접 발행한 이벤트는 무시합니다.</p>
 <ul>
-    <li><strong>다시 불러오기는 이전 값을 그대로 남겨 두지 않습니다.</strong> 한 섹션의 다시 불러오기와 저장은 한 번에 하나씩 실행되며, 다시 불러오기는 자기 차례가 되었을 때 스토어를 읽습니다. 읽은 버전이 이 복사본이 가진 버전보다 클 때만이 아니라 <em>다를</em> 때 적용합니다. 섹션을 잃고 다시 1부터 세는 스토어(영속성 없는 Redis, 복원한 파일)가 있어도 다른 복사본이 이전 값에 머물지 않습니다.</li>
+    <li><strong>다시 불러오기는 이전 값을 그대로 남겨 두지 않습니다.</strong> 한 섹션의 다시 불러오기와 저장은 한 번에 하나씩 실행되며, 다시 불러오기는 자기 차례가 되었을 때 저장소를 읽습니다. 읽은 버전이 이 사본이 가진 버전보다 클 때만이 아니라 <em>다를</em> 때 적용합니다. 섹션을 잃고 다시 1부터 세는 저장소(영속성 없는 Redis, 복원한 파일)가 있어도 다른 사본이 이전 값에 머물지 않습니다.</li>
     <li><strong>실패한 다시 불러오기는 이전 값을 유지하고</strong> 경고를 기록하며, 5초 뒤에 다시 시도합니다. 그다음에는 두 배 간격으로, 최대 5분까지 성공할 때까지 반복합니다. 섹션이 뒤처져 있는 동안 상태 항목 <code ngNonBindable>config:reload</code>("Settings reload")는 실패로 표시됩니다. <a routerLink="/docs/system/health">상태</a>를 참고하세요.</li>
-    <li><strong>따라잡기.</strong> 5분마다 각 복사본이 모든 섹션의 버전을 스토어와 비교하고(가벼운 쿼리 한 번), 버전이 다른 섹션을 다시 불러옵니다. 그래서 유실된 <code ngNonBindable>config:changed</code>도 복구됩니다.</li>
-    <li>설정 <em>파일</em>은 호스트마다 따로입니다. 여러 머신에 복사본이 있으면 공유 스토어가 필요합니다(예: <code ngNonBindable>config-redis</code> 플러그인).</li>
+    <li><strong>따라잡기.</strong> 5분마다 각 사본이 모든 섹션의 버전을 저장소와 비교하고(가벼운 쿼리 한 번), 버전이 다른 섹션을 다시 불러옵니다. 그래서 유실된 <code ngNonBindable>config:changed</code>도 복구됩니다.</li>
+    <li>설정 <em>파일</em>은 호스트마다 따로입니다. 여러 머신에 사본이 있으면 공유 저장소가 필요합니다(예: <code ngNonBindable>config-redis</code> 플러그인).</li>
 </ul>
 <h3 id="clears">캐시의 삭제와 비우기</h3>
-<p>모든 복사본이 공유하는 스토어(Redis)에서는 삭제를 모두가 이미 봅니다. 메모리 스토어에서는 복사본마다 자기 항목을 가지므로, 명시적인 <code ngNonBindable>delete</code>, <code ngNonBindable>deleteByTag</code>, <code ngNonBindable>deleteByPrefix</code>, 비우기는 이벤트 트랜스포트가 복사본들이 공유하는 것(데이터베이스 또는 RabbitMQ)일 때 <strong>알려집니다</strong>. 내부 이벤트 <code ngNonBindable>cache:invalidated</code>가 <code ngNonBindable>&#123; origin, namespace, keys | tags | prefixes | all &#125;</code>를 담고 있고, 다른 모든 복사본이 이를 자기 스토어에 적용합니다.</p>
+<p>모든 사본이 공유하는 저장소(Redis)에서는 삭제를 모두가 이미 봅니다. 메모리 저장소에서는 사본마다 자기 항목을 가지므로, 명시적인 <code ngNonBindable>delete</code>, <code ngNonBindable>deleteByTag</code>, <code ngNonBindable>deleteByPrefix</code>, 비우기는 이벤트 트랜스포트가 사본들이 공유하는 것(데이터베이스 또는 RabbitMQ)일 때 <strong>알려집니다</strong>. 내부 이벤트 <code ngNonBindable>cache:invalidated</code>가 <code ngNonBindable>&#123; origin, namespace, keys | tags | prefixes | all &#125;</code>를 담고 있고, 다른 모든 사본이 이를 자기 저장소에 적용합니다.</p>
 <ul>
     <li>이벤트 하나에 실리는 키는 최대 100개이며, 그보다 많으면 네임스페이스 전체를 뜻하는 <code ngNonBindable>all</code>이 됩니다.</li>
-    <li>복사본은 자기가 보낸 알림을 무시하며, 알림을 적용한 것은 다시 알리지 않습니다.</li>
-    <li>이 타입은 서버 코어가 선언합니다. 내부용이고 기록에 남지 않으며, 어떤 트리거도 이것으로 플로나 잡을 시작할 수 없습니다.</li>
-    <li>2단계 모드(<code ngNonBindable>hybrid</code>)에서는 Redis 앞의 메모리도 같은 이벤트로 알리므로, 모든 복사본이 자기 메모리 단계를 비웁니다. 메모리 이벤트 트랜스포트에서는 복사본이 하나뿐이므로 알릴 대상이 없습니다.</li>
-    <li><code ngNonBindable>invalidateOn</code>은 전과 같이 동작합니다. 변경 이벤트가 도착하면 각 복사본이 태그를 삭제합니다.</li>
-    <li>따라서 플러그인 스토어의 <code ngNonBindable>?refresh=1</code>과 데이터 탐색기의 새로 고침은 모든 복사본을 비웁니다.</li>
+    <li>사본은 자기가 보낸 알림을 무시하며, 알림을 적용한 것은 다시 알리지 않습니다.</li>
+    <li>이 유형은 서버 코어가 선언합니다. 내부용이고 기록에 남지 않으며, 어떤 트리거도 이것으로 플로우나 잡을 시작할 수 없습니다.</li>
+    <li>2단계 모드(<code ngNonBindable>hybrid</code>)에서는 Redis 앞의 메모리도 같은 이벤트로 알리므로, 모든 사본이 자기 메모리 단계를 비웁니다. 메모리 이벤트 트랜스포트에서는 사본이 하나뿐이므로 알릴 대상이 없습니다.</li>
+    <li><code ngNonBindable>invalidateOn</code>은 전과 같이 동작합니다. 변경 이벤트가 도착하면 각 사본이 태그를 삭제합니다.</li>
+    <li>따라서 플러그인 스토어의 <code ngNonBindable>?refresh=1</code>과 데이터 탐색기의 새로 고침은 모든 사본을 비웁니다.</li>
 </ul>
-<p><strong>유실된 알림은 눈에 보입니다.</strong> <code ngNonBindable>cache:invalidated</code>를 발행하지 못하면 캐시는 경고를 기록하고(최대 분당 한 번), <code ngNonBindable>GET /cache/stats</code>의 <code ngNonBindable>announceFailures</code>로 셉니다. 캐시 탭에도 표시됩니다(아래 참고). <code ngNonBindable>QD_INSTANCE_ID</code>를 같이 쓰는 복사본들은 서로의 알림을 무시합니다. 이는 배포 오류이며, 이를 감지하는 것은 없습니다.</p>
+<p><strong>유실된 알림은 눈에 보입니다.</strong> <code ngNonBindable>cache:invalidated</code>를 발행하지 못하면 캐시는 경고를 기록하고(최대 분당 한 번), <code ngNonBindable>GET /cache/stats</code>의 <code ngNonBindable>announceFailures</code>로 셉니다. 캐시 탭에도 표시됩니다(아래 참고). <code ngNonBindable>QD_INSTANCE_ID</code>를 같이 쓰는 사본들은 서로의 알림을 무시합니다. 이는 배포 오류이며, 이를 감지하는 것은 없습니다.</p>
 <h3 id="moved">서버가 이 방식으로 보관하는 것</h3>
 <table>
     <thead>
         <tr><th>대상</th><th>방식</th></tr>
     </thead>
     <tbody>
-        <tr><td>Console과 서버의 마지막 업데이트 확인</td><td>네임스페이스 <code ngNonBindable>admin</code>, 키 <code ngNonBindable>updates</code>, 확인 간격의 두 배 동안 보관합니다. 복사본 하나가 확인하고(먼저 캐시의 락 <code ngNonBindable>admin:updates</code>를 잡습니다) 나머지는 그 결과를 읽습니다. 실패한 확인은 저장하지 않습니다</td></tr>
+        <tr><td>Console과 서버의 마지막 업데이트 확인</td><td>네임스페이스 <code ngNonBindable>admin</code>, 키 <code ngNonBindable>updates</code>, 확인 간격의 두 배 동안 보관합니다. 사본 하나가 확인하고(먼저 캐시의 락 <code ngNonBindable>admin:updates</code>를 잡습니다) 나머지는 그 결과를 읽습니다. 실패한 확인은 저장하지 않습니다</td></tr>
         <tr><td>확인 필요 목록, docker compose 버전 확인</td><td><code ngNonBindable>cache.local</code>: 이 머신에 관한 것이기 때문입니다</td></tr>
-        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>범위당 10초, 태그 <code ngNonBindable>flows:stats</code>. <a routerLink="/docs/flows/stats">플로 현황</a>을 참고하세요</td></tr>
-        <tr><td>캐시된 플로 단계의 결과</td><td>비공개 네임스페이스 <code ngNonBindable>flows.steps</code>. <a routerLink="/docs/flows/caching">플로와 캐시</a>를 참고하세요</td></tr>
-        <tr><td>사용자 지정 플로 액션과 메시징 공급자</td><td>캐시가 아닙니다. 이벤트 <code ngNonBindable>flows:actions-changed</code>와 <code ngNonBindable>messaging:providers-changed</code>가 모든 복사본에서 한꺼번에 다시 불러오게 하며, 기존의 30초와 60초 폴링은 안전망으로 남아 있습니다</td></tr>
+        <tr><td><code ngNonBindable>GET /flows/stats</code></td><td>범위당 10초, 태그 <code ngNonBindable>flows:stats</code>. <a routerLink="/docs/flows/stats">플로우 현황</a>을 참고하세요</td></tr>
+        <tr><td>캐시된 플로우 단계의 결과</td><td>비공개 네임스페이스 <code ngNonBindable>flows.steps</code>. <a routerLink="/docs/flows/caching">플로우와 캐시</a>를 참고하세요</td></tr>
+        <tr><td>사용자 지정 플로우 액션과 메시징 공급자</td><td>캐시가 아닙니다. 이벤트 <code ngNonBindable>flows:actions-changed</code>와 <code ngNonBindable>messaging:providers-changed</code>가 모든 사본에서 한꺼번에 다시 불러오게 하며, 기존의 30초와 60초 폴링은 안전망으로 남아 있습니다</td></tr>
     </tbody>
 </table>
 <h2 id="cache-tab">관리자가 보는 것: 시스템, 캐시</h2>
 <p>Console의 <strong>시스템</strong> 페이지에는 <strong>서버</strong>, <strong>상태</strong>, <strong>캐시</strong> 세 개의 탭이 있습니다. 캐시 탭(<code ngNonBindable>/system/cache</code>, <code ngNonBindable>cache:read</code> 권한)의 설명은 "서버가 나중을 위해 보관하는 것: 백엔드, 네임스페이스, 키"입니다.</p>
 <ul>
-    <li><strong>스토어.</strong> 서버가 가진 캐시 사이를 전환하는 스위치입니다. <strong>기본</strong>(마운트된 스토어이며 종류가 괄호로 붙습니다. 예: "기본 (memory)"), 2단계 모드에서는 이 복사본의 메모리, <strong>로컬(이 프로세스)</strong>이 있습니다. 페이지에는 <strong>백엔드</strong>의 이름과 공유 여부 또는 "이 사본만"이 표시되고, 한도("항목 10,000개 · 64 MB")도 표시됩니다.</li>
+    <li><strong>저장소.</strong> 서버가 가진 캐시 사이를 전환하는 스위치입니다. <strong>기본</strong>(마운트된 저장소이며 종류가 괄호로 붙습니다. 예: "기본 (memory)"), 2단계 모드에서는 이 사본의 메모리, <strong>로컬(이 프로세스)</strong>이 있습니다. 페이지에는 <strong>백엔드</strong>의 이름과 공유 여부 또는 "이 사본만"이 표시되고, 한도("항목 10,000개 · 64 MB")도 표시됩니다.</li>
     <li><strong>수치.</strong> <strong>항목</strong>, <strong>크기</strong>, <strong>적중률</strong> 타일이 있고, 그 아래에 항목·크기·적중·미스·적중률·제거와 <strong>비우기</strong> 버튼이 있는 <strong>네임스페이스</strong> 표가 있습니다.</li>
-    <li><strong>이 프로세스에 보관.</strong> "기능이 캐시 저장소 밖에서 이 서버의 메모리에 보관하는 값입니다. 수치는 이 사본의 것입니다."라는 설명이 붙은 그룹입니다. 등록된 모든 캐시를 이름, 제목, 플러그인, 항목, 크기, 적중률과 함께 나열하며, 캐시가 비우는 방법을 제공했다면 <strong>비우기</strong>도 있습니다. 대화상자는 비우기가 <em>이 복사본에만</em> 적용된다고 알려 주고, 페이지는 복사본이 하트비트에 쓰는 이름으로 "&lt;copy&gt;에서 비웠습니다"라고 응답합니다. 수치를 읽지 못한 캐시는 "사용 불가"로 표시됩니다. 이 캐시들에는 복사본 선택기가 없습니다. 수치는 항상 응답한 복사본의 것입니다.</li>
+    <li><strong>이 프로세스에 보관.</strong> "기능이 캐시 저장소 밖에서 이 서버의 메모리에 보관하는 값입니다. 수치는 이 사본의 것입니다."라는 설명이 붙은 그룹입니다. 등록된 모든 캐시를 이름, 제목, 플러그인, 항목, 크기, 적중률과 함께 나열하며, 캐시가 비우는 방법을 제공했다면 <strong>비우기</strong>도 있습니다. 대화 상자는 비우기가 <em>이 사본에만</em> 적용된다고 알려 주고, 페이지는 사본이 하트비트에 쓰는 이름으로 "&lt;copy&gt;에서 비웠습니다"라고 응답합니다. 수치를 읽지 못한 캐시는 "사용 불가"로 표시됩니다. 이 캐시들에는 사본 선택기가 없습니다. 수치는 항상 응답한 사본의 것입니다.</li>
     <li><strong>키.</strong> 네임스페이스와 검색으로 거르고 페이지를 나눈 목록이며, 행을 누르면 항목이 열립니다. 값을 절대 보여 주지 않는 항목에는 <strong>비공개</strong> 배지가 붙고, 그 항목의 페이지에는 "이 값은 표시되지 않습니다"라는 문구와 키, 크기, 만료, 태그가 표시됩니다.</li>
-    <li><strong>알림 실패.</strong> <code ngNonBindable>announceFailures</code>가 0이 아니면 페이지에 "캐시 비우기 2건을 다른 복사본에 알리지 못했습니다" 같은 알림이 나타납니다. 다른 복사본이 여기서 비운 것을 아직 가지고 있을 수 있다는 뜻입니다. 그 복사본에서도 비우거나, 이벤트 트랜스포트의 상태 항목을 확인하세요.</li>
-    <li><strong>버튼.</strong> <strong>새로 고침</strong>, <strong>태그로 비우기</strong>, <strong>모두 비우기</strong>가 있으며 각각 확인을 거칩니다(<code ngNonBindable>cache:manage</code>). 모두 비우면 캐시된 플로 단계의 저장된 결과와 그 결과의 이름을 정하는 키도 삭제됩니다(새 키는 처음 사용할 때 만들어지며, 잃는 것은 저장된 결과뿐입니다).</li>
+    <li><strong>알림 실패.</strong> <code ngNonBindable>announceFailures</code>가 0이 아니면 페이지에 "캐시 비우기 2건을 다른 사본에 알리지 못했습니다" 같은 알림이 나타납니다. 다른 사본이 여기서 비운 것을 아직 가지고 있을 수 있다는 뜻입니다. 그 사본에서도 비우거나, 이벤트 트랜스포트의 상태 항목을 확인하세요.</li>
+    <li><strong>버튼.</strong> <strong>새로 고침</strong>, <strong>태그로 비우기</strong>, <strong>모두 비우기</strong>가 있으며 각각 확인을 거칩니다(<code ngNonBindable>cache:manage</code>). 모두 비우면 캐시된 플로우 단계의 저장된 결과와 그 결과의 이름을 정하는 키도 삭제됩니다(새 키는 처음 사용할 때 만들어지며, 잃는 것은 저장된 결과뿐입니다).</li>
 </ul>
 <h3 id="api">API와 명령</h3>
 <ul>
     <li><code ngNonBindable>GET /api/v1/qd/cache/stats</code>는 <code ngNonBindable>stores</code>에 캐시를 나열합니다. 등록된 캐시에는 <code ngNonBindable>kind: "registered"</code>, <code ngNonBindable>title</code>, <code ngNonBindable>plugin</code>, <code ngNonBindable>canClear</code>가 있고, <code ngNonBindable>id</code>는 그 이름입니다. <code ngNonBindable>?store=</code>로는 고를 수 없습니다. <code ngNonBindable>announceFailures</code>는 같은 응답에 있습니다.</li>
     <li><code ngNonBindable>&#123; "registered": "&lt;name&gt;" &#125;</code>를 담은 <code ngNonBindable>POST /api/v1/qd/cache/clear</code>는 캐시 하나를 비우고 <code ngNonBindable>&#123; cleared: true, copy, deleted &#125;</code>로 응답합니다(<code ngNonBindable>cache:manage</code>, 감사 로그에는 <code ngNonBindable>cache.clear</code>, "registered &lt;name&gt; (this copy only)"로 기록됩니다).</li>
-    <li>터미널: <code ngNonBindable>cache stats</code>는 등록된 캐시를 "이 프로세스에 보관" 아래에 출력하고, <code ngNonBindable>cache clear --registered &lt;name&gt; --yes</code>는 이 복사본에서 캐시 하나를 비웁니다.</li>
+    <li>터미널: <code ngNonBindable>cache stats</code>는 등록된 캐시를 "이 프로세스에 보관" 아래에 출력하고, <code ngNonBindable>cache clear --registered &lt;name&gt; --yes</code>는 이 사본에서 캐시 하나를 비웁니다.</li>
 </ul>
 <p>라우트와 명령에 대한 더 자세한 내용은 <a routerLink="/docs/cache/configuration">설정, API, 명령</a>을 참고하세요. 시스템 탭 중 캐시 탭의 위치는 <a routerLink="/docs/system/health">상태</a>를 참고하세요.</p>

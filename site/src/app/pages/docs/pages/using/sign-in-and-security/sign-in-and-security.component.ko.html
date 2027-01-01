@@ -22,7 +22,7 @@
     <li><strong>사용자</strong>를 엽니다(보려면 <code ngNonBindable>users:read</code> 권한, 변경하려면 더 많은 권한이 필요합니다). 계정이 소속 그룹과 마지막 로그인과 함께 나열됩니다.</li>
     <li>계정을 만들고 첫 비밀번호를 설정합니다. 기본적으로 임시 비밀번호이며, 처음 로그인할 때 본인이 직접 정합니다.</li>
     <li>계정을 그룹에 넣습니다. 그룹은 권한을 가지며, 사람은 자신이 속한 모든 그룹의 권한을 가집니다.</li>
-    <li>그룹이 Console을 열 수 있게 하려면 <code ngNonBindable>admin:access</code>를 부여합니다. 각 페이지에는 <a routerLink="/docs/console" fragment="plugin-pages">콘솔 둘러보기</a>에 나열된 자체 권한이 필요합니다. 와일드카드도 쓸 수 있습니다. <code ngNonBindable>jobs:*</code>는 잡의 모든 권한이고 <code ngNonBindable>*</code>는 전부입니다.</li>
+    <li>그룹이 Console을 열 수 있게 하려면 <code ngNonBindable>admin:access</code>를 부여합니다. 각 페이지에는 <a routerLink="/docs/console" fragment="plugin-pages">Console 둘러보기</a>에 나열된 자체 권한이 필요합니다. 와일드카드도 쓸 수 있습니다. <code ngNonBindable>jobs:*</code>는 잡의 모든 권한이고 <code ngNonBindable>*</code>는 전부입니다.</li>
 </ol>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/users.webp" alt="사용자 페이지: 소속 그룹과 마지막 로그인이 표시된 계정 네 개" loading="lazy" />
@@ -52,7 +52,7 @@
 <p>
     사용자는 <strong>계정</strong> 페이지(<em>로그인 방법</em>)에서 제공자 계정을 기존 계정에 연결하고 다시 연결을 해제할 수 있습니다.
     관리자는 사용자 페이지에서 사용자의 연결을 보고 제거할 수 있습니다. 플러그인의 경로는 <code ngNonBindable>/api/v1/qd/identity</code> 아래에 있습니다.
-    Plugin store 자체도 이 방식으로 작성자를 로그인시킵니다.
+    플러그인 스토어 자체도 이 방식으로 작성자를 로그인시킵니다.
 </p>
 <figure class="guide-shot">
     <img src="assets/console/sign-in-github.webp" alt="비밀번호 양식과 Continue with GitHub 버튼이 있는 Console 로그인 페이지" loading="lazy" />
@@ -66,7 +66,7 @@
 </p>
 <ul>
     <li>이 권한이 없는 계정은 자신의 로그아웃, 비밀번호, API 토큰, ID 연결과 <code ngNonBindable>GET /auth/me</code>를 제외한 모든 경로와 소켓에서 <code ngNonBindable>403 server_access</code>를 받습니다. <code ngNonBindable>GET /auth/me</code>는 Console에 이 계정에 접근 권한이 없음을 알려 줍니다.</li>
-    <li>Console에서 그 계정에는 <em>이 계정은 이 서버의 콘솔을 사용할 수 없습니다.</em>와 <strong>로그아웃</strong> 버튼이 표시됩니다.</li>
+    <li>Console에서 그 계정에는 “<em>이 계정은 이 서버의 콘솔을 사용할 수 없습니다.</em>”라는 메시지와 <strong>로그아웃</strong> 버튼이 표시됩니다.</li>
     <li><code ngNonBindable>admin</code> 그룹의 구성원과 <code ngNonBindable>*</code>를 가진 계정은 항상 통과합니다.</li>
 </ul>
 
@@ -92,7 +92,7 @@
     <li><strong>로그아웃하면 세션이 끝납니다.</strong> 다른 곳의 세션을 폐기하거나 사용자를 비활성화하면 Console은 다음 요청에서 로그아웃됩니다.</li>
     <li><strong>WebSocket은 보호된 서버에서 주소에 토큰을 싣지 않습니다.</strong> 연결마다 먼저 한 번만 쓰는 티켓을 받습니다.</li>
     <li><strong>CORS를 쓰지 않습니다.</strong> Console은 서버 자신의 출처에서 제공됩니다.</li>
-    <li><strong>엄격한 콘텐츠 정책.</strong> Console 페이지는 서버 자신의 출처와, 터미널의 <code ngNonBindable>pkg add</code>가 쓰는 읽기 전용 패키지 호스트(Plugin store, npm 레지스트리, unpkg, jsDelivr)로만 요청을 허용합니다. 따라서 브랜딩 아이콘은 서버 자체, <code ngNonBindable>data:</code> 주소, 또는 jsDelivr에서 와야 합니다.</li>
+    <li><strong>엄격한 콘텐츠 정책.</strong> Console 페이지는 서버 자신의 출처와, 터미널의 <code ngNonBindable>pkg add</code>가 쓰는 읽기 전용 패키지 호스트(플러그인 스토어, npm 레지스트리, unpkg, jsDelivr)로만 요청을 허용합니다. 따라서 브랜딩 아이콘은 서버 자체, <code ngNonBindable>data:</code> 주소, 또는 jsDelivr에서 와야 합니다.</li>
     <li><strong>Console 플러그인을 설치하는 것은 전체 관리자 수준의 결정입니다.</strong> 플러그인의 코드는 내 세션으로 Console 페이지 안에서 실행되며, 내가 호출할 수 있는 모든 API를 호출할 수 있습니다. 신뢰하는 게시자의 플러그인만 설치하세요. <code ngNonBindable>console:install</code>이 필요합니다.</li>
 </ul>
 
@@ -100,7 +100,7 @@
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">플러그인과 Plugin store</span>
+        <span class="next-step-title">플러그인과 플러그인 스토어</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/appearance">
         <span class="next-step-icon" aria-hidden="true">&#9728;</span>

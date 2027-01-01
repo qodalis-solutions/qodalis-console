@@ -1,8 +1,7 @@
 <!-- source: e7d5ef416ecfd4cd -->
 <h1>地址与主机</h1>
 <p>
-    站点在某个地址上提供访问。本页介绍三种地址、服务器如何决定由哪个站点响应请求，以及在没有登录功能的服务器上该怎么做。本页面向管理员：
-    更改地址需要 <code ngNonBindable>site:admin</code>，因为设置地址的人决定了服务器在该地址上提供什么内容。
+    站点在某个地址上提供访问。本页介绍三种地址、服务器如何决定由哪个站点响应请求，以及在没有登录功能的服务器上该怎么做。本页面向管理员：更改地址需要 <code ngNonBindable>site:admin</code>，因为设置地址的人决定了服务器在该地址上提供什么内容。
 </p>
 
 <h2 id="choose">选择站点的访问位置</h2>
@@ -34,8 +33,7 @@
 <h2 id="public-address">公开地址</h2>
 <p>
     <em>公开地址</em>（<code ngNonBindable>baseUrl</code>，例如 <code ngNonBindable>https://example.com/blog</code>）只用于绝对链接：规范链接和站点地图。
-    Console 会给出一个建议：站点的第一个独立域名，加上你打开 Console 时所用的协议和端口；没有域名时，则是 Console 自己的地址加上路径。如果这个地址只是猜测，Console 会说明。
-    请检查一下，因为协议和端口取决于服务器是如何被访问的。
+    Console 会给出一个建议：站点的第一个独立域名，加上你打开 Console 时所用的协议和端口；没有域名时，则是 Console 自己的地址加上路径。如果这个地址只是猜测，Console 会说明。请检查一下，因为协议和端口取决于服务器是如何被访问的。
 </p>
 
 <h2 id="allowed-hosts">没有登录功能的服务器</h2>
@@ -44,14 +42,12 @@
     <code ngNonBindable>allowedHosts</code> 或 <code ngNonBindable>QD_ALLOWED_HOSTS</code> 中，否则站点会返回 403。有登录功能的服务器不受影响。
 </p>
 <p>
-    要让站点在 <code ngNonBindable>/</code> 上提供访问吗？位于 <code ngNonBindable>/</code> 的已上线站点，优先于 admin 插件的 <code ngNonBindable>redirectRoot</code> 设置（该设置会把 <code ngNonBindable>/</code> 重定向到 Console），而 Console 仍在 <code ngNonBindable>/qd/admin</code>。当 <code ngNonBindable>redirectRoot</code> 开启时，地址检查会告诉你。
-    参见<a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">登录与安全</a>。
+    要让站点在 <code ngNonBindable>/</code> 上提供访问吗？位于 <code ngNonBindable>/</code> 的已上线站点，优先于 admin 插件的 <code ngNonBindable>redirectRoot</code> 设置（该设置会把 <code ngNonBindable>/</code> 重定向到 Console），而 Console 仍在 <code ngNonBindable>/qd/admin</code>。当 <code ngNonBindable>redirectRoot</code> 开启时，地址检查会告诉你。参见<a routerLink="/docs/using/sign-in-and-security" fragment="redirect-root">登录与安全</a>。
 </p>
 
 <h2 id="isolate-host">让 Console 不使用站点的地址</h2>
 <p>
-    站点页面上的脚本运行在其所在地址的源（origin）上。当站点和 Console 在同一个地址上提供访问时，站点上的脚本就可能以管理员的身份执行操作。
-    为避免这种情况，请给站点设置独立域名，并开启<strong>让 Console 不使用此地址</strong>
+    站点页面上的脚本运行在其所在地址的源（origin）上。当站点和 Console 在同一个地址上提供访问时，站点上的脚本就可能以管理员的身份执行操作。为避免这种情况，请给站点设置独立域名，并开启<strong>让 Console 不使用此地址</strong>
     （<code ngNonBindable>isolateHost</code>）。这样，站点自己的域名就只响应站点：不提供 Console、API 或套接字。
 </p>
 <ol>
@@ -63,14 +59,12 @@
 
 <h2 id="moving">移动已上线的站点</h2>
 <p>
-    保存新地址会立即移动已上线的站点。指向旧地址的链接和书签将失效：服务器不会从旧地址重定向。Console 会请你确认，并
-    显示旧地址和新地址。在不负责渲染的服务器上，移动已上线的站点需要发布权限，因为 Console 会重新构建站点。
+    保存新地址会立即移动已上线的站点。指向旧地址的链接和书签将失效：服务器不会从旧地址重定向。Console 会请你确认，并显示旧地址和新地址。在不负责渲染的服务器上，移动已上线的站点需要发布权限，因为 Console 会重新构建站点。
 </p>
 
 <h2 id="proxy">位于反向代理之后</h2>
 <p>
-    某些公开限制（表单提交、按钮点击）按服务器看到的访问者地址来计数。位于代理之后时，看到的是代理的地址，
-    除非服务器信任该代理：Node 上用 <code ngNonBindable>trust proxy</code>（Express 的设置，或 <code ngNonBindable>createQdServer</code> 的选项），Python 上用 <code ngNonBindable>trust_proxy</code>，.NET 上用 <code ngNonBindable>ForwardedHeadersOptions</code>。否则所有访问者共用一个限额，少数几个人就会把它用完。
+    某些公开限制（表单提交、按钮点击）按服务器看到的访问者地址来计数。位于代理之后时，看到的是代理的地址，除非服务器信任该代理：Node 上用 <code ngNonBindable>trust proxy</code>（Express 的设置，或 <code ngNonBindable>createQdServer</code> 的选项），Python 上用 <code ngNonBindable>trust_proxy</code>，.NET 上用 <code ngNonBindable>ForwardedHeadersOptions</code>。否则所有访问者共用一个限额，少数几个人就会把它用完。
 </p>
 
 <h2 id="next">下一步</h2>

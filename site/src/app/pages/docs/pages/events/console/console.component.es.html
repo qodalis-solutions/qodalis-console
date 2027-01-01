@@ -20,10 +20,10 @@
     <figcaption>El catálogo: tipos, audiencia en palabras e insignias</figcaption>
 </figure>
 <h2 id="delivery">Colas</h2>
-<p>El transporte (su nombre, si es duradero, el id de esta copia y el número de copias cuando se conoce) y la tabla de grupos: grupo, patrón, plugin, pendientes, en curso, cartas muertas y última entrega. Un grupo con cartas muertas las abre (<code ngNonBindable>events:admin</code>): paginadas, con tipo, hora, intentos, error y datos y, para quien tiene <code ngNonBindable>events:operate</code>, <strong>Reintentar</strong> y <strong>Descartar</strong> para la selección o para todo el grupo, cada uno tras una confirmación (un grupo del sistema te pide que escribas su nombre). En un transporte que no es duradero, una nota avisa de que los grupos y las cartas muertas se pierden al reiniciar.</p>
+<p>El transporte (su nombre, si es duradero, el id de esta copia y el número de copias cuando se conoce) y la tabla de grupos: grupo, patrón, plugin, pendientes, en curso, mensajes muertos y última entrega. Un grupo con mensajes muertos los abre (<code ngNonBindable>events:admin</code>): paginados, con tipo, hora, intentos, error y datos y, para quien tiene <code ngNonBindable>events:operate</code>, <strong>Reintentar</strong> y <strong>Descartar</strong> para la selección o para todo el grupo, cada uno tras una confirmación (un grupo del sistema te pide que escribas su nombre). En un transporte que no es duradero, una nota avisa de que los grupos y los mensajes muertos se pierden al reiniciar.</p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/guide/events-dead-letters.webp" alt="Las cartas muertas de un grupo" loading="lazy" />
-    <figcaption>Cartas muertas de un grupo, con Reintentar y Descartar</figcaption>
+    <img src="assets/guide/events-dead-letters.webp" alt="Los mensajes muertos de un grupo" loading="lazy" />
+    <figcaption>Mensajes muertos de un grupo, con Reintentar y Descartar</figcaption>
 </figure>
 <h2 id="connections">Conexiones</h2>
 <p>Quién está conectado (<code ngNonBindable>events:admin</code>): usuario, desde cuándo, dirección, protocolo, suscripciones, enviados y descartados, paginado.</p>

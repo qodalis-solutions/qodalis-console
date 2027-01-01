@@ -30,13 +30,13 @@
         <tr><td><code ngNonBindable>assignees</code></td><td>最多 20 人</td></tr>
         <tr><td><code ngNonBindable>reporter</code></td><td>创建它的人</td></tr>
         <tr><td><code ngNonBindable>labels</code></td><td>项目的标签，最多 10 个（一个项目最多有 50 个）</td></tr>
-        <tr><td><code ngNonBindable>dueAt</code>, <code ngNonBindable>startAt</code></td><td>日期，见<a href="#due-dates">截止日期</a></td></tr>
+        <tr><td><code ngNonBindable>dueAt</code>、<code ngNonBindable>startAt</code></td><td>日期，见<a href="#due-dates">截止日期</a></td></tr>
         <tr><td><code ngNonBindable>parent</code></td><td>同一项目中的某个任务。子任务只有<strong>一层</strong>：有父任务的任务不能再当父任务</td></tr>
         <tr><td><code ngNonBindable>version</code></td><td>乐观锁，见<a href="#versions">版本</a></td></tr>
         <tr><td><code ngNonBindable>completedAt</code></td><td>进入 <code ngNonBindable>done</code> 状态的时间，或为 null</td></tr>
     </tbody>
 </table>
-<p>任务还保存 <code ngNonBindable>source</code> 和 <code ngNonBindable>sourceRef</code>，在任务不是由人创建时说明是什么创建了它。由流程创建的任务带有 <code ngNonBindable>source: flows</code>；<code ngNonBindable>tasks.create</code> 步骤会把 <code ngNonBindable>sourceRef</code> 设为 <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>，由步骤运行的命令或工具则设为运行 id（见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">Flows 与任务</a>）。请求体中自带的 <code ngNonBindable>source</code> 会被忽略。它们显示为指向该次运行的链接，绝不决定谁可以查看或更改任务。</p>
+<p>任务还保存 <code ngNonBindable>source</code> 和 <code ngNonBindable>sourceRef</code>，在任务不是由人创建时说明是什么创建了它。由流程创建的任务带有 <code ngNonBindable>source: flows</code>；<code ngNonBindable>tasks.create</code> 步骤会把 <code ngNonBindable>sourceRef</code> 设为 <code ngNonBindable>&lt;runId&gt;:&lt;nodeId&gt;:&lt;visit&gt;</code>，由步骤运行的命令或工具则设为运行 id（见 <a routerLink="/docs/tasks/flows-and-tasks" fragment="limits">流程与任务</a>）。请求体中自带的 <code ngNonBindable>source</code> 会被忽略。它们显示为指向该次运行的链接，绝不决定谁可以查看或更改任务。</p>
 <p><strong>删除任务是软删除。</strong>任务会保留 <code ngNonBindable>deletedTaskDays</code> 天（默认 30 天），然后由每日清理作业彻底删除。</p>
 <h3 id="comments">评论、提及、历史和关注者</h3>
 <ul>
@@ -65,9 +65,9 @@
     <tbody>
         <tr><td><code ngNonBindable>2026-12-30</code></td><td>那一天</td></tr>
         <tr><td><code ngNonBindable>2026-12-30T23:15-08:00</code></td><td>任何 ISO 日期时间：<strong>只保留日期部分，原样不变</strong>（这里是 12 月 30 日）</td></tr>
-        <tr><td><code ngNonBindable>today</code>, <code ngNonBindable>tomorrow</code>, <code ngNonBindable>yesterday</code></td><td>按任务时区从今天起算</td></tr>
-        <tr><td><code ngNonBindable>fri</code>, <code ngNonBindable>friday</code></td><td>今天之后的下一个（如果今天是星期五，就是 7 天后）</td></tr>
-        <tr><td><code ngNonBindable>+3d</code>, <code ngNonBindable>-2d</code>, <code ngNonBindable>+2w</code></td><td>以天或周为单位的偏移（最多 4 位数字）</td></tr>
+        <tr><td><code ngNonBindable>today</code>、<code ngNonBindable>tomorrow</code>、<code ngNonBindable>yesterday</code></td><td>按任务时区从今天起算</td></tr>
+        <tr><td><code ngNonBindable>fri</code>、<code ngNonBindable>friday</code></td><td>今天之后的下一个（如果今天是星期五，就是 7 天后）</td></tr>
+        <tr><td><code ngNonBindable>+3d</code>、<code ngNonBindable>-2d</code>、<code ngNonBindable>+2w</code></td><td>以天或周为单位的偏移（最多 4 位数字）</td></tr>
         <tr><td><code ngNonBindable>null</code></td><td>清除日期</td></tr>
     </tbody>
 </table>

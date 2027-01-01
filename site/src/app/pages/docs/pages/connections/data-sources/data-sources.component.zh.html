@@ -1,6 +1,6 @@
 <!-- source: 2fb0a052b0a83f93 -->
-<h1>数据资源管理器数据源</h1>
-<p>数据资源管理器的<strong>数据源</strong>是一条保存的记录，指向某个<a routerLink="/docs/connections/overview">连接</a>。一个提供程序插件可以服务任意数量的数据源，数据源可以在服务器运行期间添加、修改和移除。</p>
+<h1>数据浏览器数据源</h1>
+<p>数据浏览器的<strong>数据源</strong>是一条保存的记录，指向某个<a routerLink="/docs/connections/overview">连接</a>。一个提供程序插件可以服务任意数量的数据源，数据源可以在服务器运行期间添加、修改和移除。</p>
 <h2 id="what">有什么变化</h2>
 <p>提供程序插件（<code ngNonBindable>data-explorer-postgres</code>、<code ngNonBindable>-mysql</code>、<code ngNonBindable>-mssql</code>、用于 SQLite 的 <code ngNonBindable>-sql</code>、<code ngNonBindable>-mongo</code>、<code ngNonBindable>-redis</code>、<code ngNonBindable>-elasticsearch</code>）不再有自己的设置。每个插件注册一个<strong>数据源类型</strong>和一个连接测试器。数据源说明它读取哪个连接以及如何读取：</p>
 <table>

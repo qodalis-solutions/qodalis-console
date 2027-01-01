@@ -36,7 +36,7 @@
             <text x="590" y="427.5" text-anchor="middle"><tspan x="590" dy="0" class="dg-s">și abonații marcați ca sistem</tspan></text>
             <path d="M510,394 L510,408" class="dg-line dg-dash "/>
             <path d="M670,394 L670,408" class="dg-line dg-dash "/>
-            <text x="30" y="345" text-anchor="start" class="dg-muted"><tspan x="30" dy="0" class="dg-s">Evenimentele amânate așteaptă</tspan><tspan x="30" dy="16" class="dg-s">întâi în stocul programat</tspan></text>
+            <text x="30" y="345" text-anchor="start" class="dg-muted"><tspan x="30" dy="0" class="dg-s">Evenimentele amânate așteaptă</tspan><tspan x="30" dy="16" class="dg-s">întâi în depozitul programat</tspan></text>
             <path d="M60,305 L60,330" class="dg-line dg-dash "/>
             <text x="270" y="330" text-anchor="middle" class="dg-muted"><tspan x="270" dy="0" class="dg-s">Pe transportul în memorie</tspan><tspan x="270" dy="16" class="dg-s">nu există alte copii</tspan></text>
         </svg>
@@ -44,16 +44,16 @@
     <figcaption>Drumul unui eveniment. Tot ce e în stânga transportului se întâmplă pe copia care a publicat; celelalte copii rulează același traseu din dreapta.</figcaption>
 </figure>
 <ol>
-    <li><strong>Publicarea.</strong> Serverul, un plugin, un pas de flux, un job, <code ngNonBindable>events publish</code>, <code ngNonBindable>POST /api/v1/qd/events/publish</code> sau releul outbox dă un eveniment magistralei. O publicare poate indica un moment din viitor: evenimentul așteaptă atunci întâi în stocul programat și este eliberat mai târziu, cu publicul pe care tipul lui îl are <em>atunci</em> (<a routerLink="/docs/events/queues" fragment="delay">evenimente amânate</a>). Un eveniment publicat ca <em>local</em> (cum sunt liniile de jurnal) rămâne în acest proces și nu se numără ca trafic.</li>
+    <li><strong>Publicarea.</strong> Serverul, un plugin, un pas de flux, un job, <code ngNonBindable>events publish</code>, <code ngNonBindable>POST /api/v1/qd/events/publish</code> sau releul outbox dă un eveniment magistralei. O publicare poate indica un moment din viitor: evenimentul așteaptă atunci întâi în depozitul programat și este eliberat mai târziu, cu publicul pe care tipul lui îl are <em>atunci</em> (<a routerLink="/docs/events/queues" fragment="delay">evenimente amânate</a>). Un eveniment publicat ca <em>local</em> (cum sunt liniile de jurnal) rămâne în acest proces și nu se numără ca trafic.</li>
     <li><strong>Magistrala îl verifică.</strong> <code ngNonBindable>type</code> de cel mult 200 de caractere, <code ngNonBindable>data</code> de cel mult 256 KB, publicatorul are voie să publice tipul respectiv, iar lanțul are cel mult 16 evenimente. <code ngNonBindable>publish</code> nu aruncă excepții: un eveniment refuzat este consemnat în jurnal, iar serviciul <code ngNonBindable>events</code> este raportat ca eșuat (ruta, comanda și pasul <code ngNonBindable>publish_event</code> folosesc o publicare verificată, care raportează refuzul apelantului).</li>
     <li><strong>Această copie reacționează imediat.</strong> Abonații broadcast rulează, socket-urile trimit evenimentul persoanelor ale căror permisiuni o permit, iar istoricul îl păstrează. Istoricul ține în memorie ultimele 1.000 de evenimente văzute de această copie.</li>
     <li><strong>Transportul îl duce celorlalți.</strong> Dă evenimentul unui handler din fiecare grup de consumatori și celorlalte copii. Magistrala lor reface pașii 3 și 4 pentru eveniment, pentru proprii abonați și socket-uri.</li>
 </ol>
 <h2 id="kinds">Abonați broadcast și grupuri de consumatori</h2>
 <figure class="diagram">
-    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Un abonat broadcast și un grup de consumatori pe trei copii (se derulează lateral pe un ecran îngust)">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="Un abonat de tip broadcast și un grup de consumatori pe trei copii (se derulează lateral pe un ecran îngust)">
         <svg viewBox="0 0 740 260" role="img" aria-labelledby="ev-groups-t ev-groups-d" style="min-width: 640px">
-            <title id="ev-groups-t">Un abonat broadcast și un grup de consumatori pe trei copii</title>
+            <title id="ev-groups-t">Un abonat de tip broadcast și un grup de consumatori pe trei copii</title>
             <desc id="ev-groups-d">Un eveniment ajunge la handlerul broadcast al fiecărei copii. Același eveniment ajunge la handlerul de grup billing.ledger pe o singură copie; celelalte două copii nu îl rulează.</desc>
             <defs><marker id="ev-groups-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="0" width="740" height="44" rx="6" class="dg-box dg-key"/>
@@ -87,11 +87,11 @@
 </figure>
 <table>
     <thead>
-        <tr><th></th><th>Abonat broadcast</th><th>Grup de consumatori</th></tr>
+        <tr><th></th><th>Abonat de tip broadcast</th><th>Grup de consumatori</th></tr>
     </thead>
     <tbody>
         <tr><td>Cine primește evenimentul</td><td>fiecare copie</td><td>un handler pe o copie</td></tr>
-        <tr><td>Eșec</td><td>consemnat în jurnal, niciodată reîncercat, nu blochează publicatorul</td><td>reîncercat, apoi dead letter (<a routerLink="/docs/events/queues" fragment="life">viața unei livrări</a>)</td></tr>
+        <tr><td>Eșec</td><td>consemnat în jurnal, niciodată reîncercat, nu blochează publicatorul</td><td>reîncercat, apoi mesaj mort (<a routerLink="/docs/events/queues" fragment="life">viața unei livrări</a>)</td></tr>
         <tr><td>Restanță</td><td>niciuna</td><td>număr de livrări în așteptare, în curs și moarte, pe care le vezi, le poți pune în pauză sau goli</td></tr>
         <tr><td>Folosește-l pentru</td><td>a ține la zi vederea sau cache-ul propriu al acestei copii</td><td>muncă reală făcută o singură dată: trimitere, scriere, apel</td></tr>
     </tbody>
@@ -102,12 +102,12 @@
         <tr><th>Transport</th><th>Copiile se văd între ele</th><th>Supraviețuiește unei reporniri</th></tr>
     </thead>
     <tbody>
-        <tr><td>Memorie (implicit)</td><td>nu, un singur proces</td><td>nimic: evenimentele, reîncercările, dead letters, o pauză și evenimentele amânate se pierd</td></tr>
-        <tr><td>Bază de date</td><td>da</td><td>reîncercările, dead letters, o pauză și evenimentele amânate</td></tr>
-        <tr><td>RabbitMQ</td><td>da</td><td>reîncercările, dead letters și o pauză (pauza este o coadă-marcaj din broker); evenimentele amânate au nevoie de o bază de date (setarea <code ngNonBindable>scheduleDatabase</code>)</td></tr>
+        <tr><td>Memorie (implicit)</td><td>nu, un singur proces</td><td>nimic: evenimentele, reîncercările, mesaje moarte, o pauză și evenimentele amânate se pierd</td></tr>
+        <tr><td>Bază de date</td><td>da</td><td>reîncercările, mesaje moarte, o pauză și evenimentele amânate</td></tr>
+        <tr><td>RabbitMQ</td><td>da</td><td>reîncercările, mesaje moarte și o pauză (pauza este o coadă-marcaj din broker); evenimentele amânate au nevoie de o bază de date (setarea <code ngNonBindable>scheduleDatabase</code>)</td></tr>
     </tbody>
 </table>
-<p class="note"><strong>Avertisment:</strong> cu transportul în memorie, o repornire pierde fiecare restanță de grup, dead letter și eveniment amânat, iar o pauză este uitată. Un grup oprit sau limitat ca ritm care se umple acolo (100.000 de evenimente în așteptare) nu face publicarea să eșueze: doar acel grup pierde evenimentele noi, iar serverul consemnează un avertisment o dată pe minut. Folosește un transport pe bază de date sau RabbitMQ pentru tot ce nu poți recalcula. <a routerLink="/docs/events/transports">Transporturi</a> are detaliile și ce costă fiecare.</p>
+<p class="note"><strong>Avertisment:</strong> cu transportul în memorie, o repornire pierde fiecare restanță de grup, mesaj mort și eveniment amânat, iar o pauză este uitată. Un grup oprit sau limitat ca ritm care se umple acolo (100.000 de evenimente în așteptare) nu face publicarea să eșueze: doar acel grup pierde evenimentele noi, iar serverul consemnează un avertisment o dată pe minut. Folosește un transport pe bază de date sau RabbitMQ pentru tot ce nu poți recalcula. <a routerLink="/docs/events/transports">Transporturi</a> are detaliile și ce costă fiecare.</p>
 <h2 id="outbox">Outbox-ul</h2>
 <p>Un eveniment publicat în mijlocul unei modificări a bazei de date se poate pierde dacă modificarea este anulată sau serverul se oprește înainte ca el să fie trimis. <a routerLink="/docs/events/outbox">Outbox-ul</a> scrie evenimentul în aceeași tranzacție cu modificarea; un releu publică apoi rândurile în ordine, de pe o singură copie la un moment dat.</p>
 <h2 id="system">Abonații de sistem: de ce depinde serverul de evenimente</h2>
@@ -116,7 +116,7 @@
     <div class="diagram-scroll" tabindex="0" role="group" aria-label="Ce depinde de evenimente în interiorul serverului (se derulează lateral pe un ecran îngust)">
         <svg viewBox="0 0 740 250" role="img" aria-labelledby="ev-system-t ev-system-d" style="min-width: 640px">
             <title id="ev-system-t">Ce depinde de evenimente în interiorul serverului</title>
-            <desc id="ev-system-d">Un eveniment ca user:updated ajunge la abonații de sistem: cache-ul de principali uită autentificările păstrate, socket-urile de evenimente verifică din nou cui aparțin, iar stocul de cache Redis renunță la intrările invalidate de altă copie. Dacă evenimentele se opresc, acestea păstrează date vechi.</desc>
+            <desc id="ev-system-d">Un eveniment ca user:updated ajunge la abonații de sistem: cache-ul de principali uită autentificările păstrate, socket-urile de evenimente verifică din nou cui aparțin, iar depozitul de cache Redis renunță la intrările invalidate de altă copie. Dacă evenimentele se opresc, acestea păstrează date vechi.</desc>
             <defs><marker id="ev-system-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
             <rect x="0" y="70" width="170" height="90" rx="6" class="dg-box dg-key"/>
             <text x="85" y="95.5" text-anchor="middle"><tspan x="85" dy="0" class="dg-b">Evenimente</tspan><tspan x="85" dy="16" class="dg-s">user:*, group:*,</tspan><tspan x="85" dy="16" class="dg-s">token:*, session:*,</tspan><tspan x="85" dy="16" class="dg-s">cache:invalidated</tspan></text>
@@ -133,7 +133,7 @@
             <text x="650" y="112.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">un socket păstrează evenimente</tspan><tspan x="650" dy="16" class="dg-s">dacă evenimentele se opresc</tspan></text>
             <path d="M500,116 L558,116" class="dg-line dg-dash dg-bad" marker-end="url(#ev-system-a)"/>
             <rect x="280" y="166" width="220" height="56" rx="6" class="dg-box dg-system"/>
-            <text x="390" y="190.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Stoc de cache Redis</tspan><tspan x="390" dy="16" class="dg-s">Renunță la ce au invalidat alții</tspan></text>
+            <text x="390" y="190.5" text-anchor="middle"><tspan x="390" dy="0" class="dg-b">Depozit de cache Redis</tspan><tspan x="390" dy="16" class="dg-s">Renunță la ce au invalidat alții</tspan></text>
             <path d="M170,115 C225,115 225,194 278,194" class="dg-line  " marker-end="url(#ev-system-a)"/>
             <rect x="560" y="166" width="180" height="56" rx="6" class="dg-box dg-warn"/>
             <text x="650" y="190.5" text-anchor="middle"><tspan x="650" dy="0" class="dg-s">intrare de cache veche</tspan><tspan x="650" dy="16" class="dg-s">dacă evenimentele se opresc</tspan></text>
@@ -145,7 +145,7 @@
 <ul>
     <li><strong>Cache-ul de autentificare.</strong> Pluginul users ține minte pentru cine este o sesiune sau un token timp de <code ngNonBindable>principalCacheSeconds</code> (0 până la 60, implicit 10). La o schimbare a unui utilizator, grup, token sau sesiuni, uită intrarea. Cu mai multe copii și transportul <em>în memorie</em>, o altă copie continuă să respecte o sesiune închisă, un token șters sau o permisiune retrasă până la acest interval.</li>
     <li><strong>Socket-urile.</strong> La aceleași evenimente, socket-urile verifică din nou cui aparține fiecare conexiune.</li>
-    <li><strong>Stocul de cache Redis.</strong> Stocul hibrid anunță <code ngNonBindable>cache:invalidated</code>, ca celelalte copii să renunțe la intrarea din memorie.</li>
+    <li><strong>Depozitul de cache Redis.</strong> Depozitul hibrid anunță <code ngNonBindable>cache:invalidated</code>, ca celelalte copii să renunțe la intrarea din memorie.</li>
     <li><strong>Altele:</strong> tipurile proprii de evenimente (<code ngNonBindable>events:types-changed</code>), anunțul de repornire, programările rapoartelor, pluginul identity la <code ngNonBindable>user:deleted</code>.</li>
 </ul>
 <p>Doar distribuirea unică a fiecărui eveniment către socket-uri și abonările scurte ale lui <code ngNonBindable>events tail</code> nu sunt listate.</p>

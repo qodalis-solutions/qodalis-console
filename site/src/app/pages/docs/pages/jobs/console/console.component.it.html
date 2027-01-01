@@ -1,36 +1,36 @@
 <!-- source: b051fe5cdd0d3e21 -->
 <h1>Job nella Console</h1>
 <p>
-    La pagina Jobs mostra i job che il server esegue con una pianificazione, le loro esecuzioni e cosa è andato storto, e permette di avviarli, sospenderli e arrestarli. È aggiunta dal plugin jobs e richiede
+    La pagina Job mostra i job che il server esegue con una pianificazione, le loro esecuzioni e cosa è andato storto, e permette di avviarli, sospenderli e arrestarli. È aggiunta dal plugin jobs e richiede
     <code ngNonBindable>jobs:read</code>; modificare un job richiede permessi più forti. Questa pagina è per gli amministratori. Per definire i job mentre il server è in esecuzione, vedi
-    <a routerLink="/docs/jobs/runtime">Jobs definiti a runtime</a>.
+    <a routerLink="/docs/jobs/runtime">Job definiti a runtime</a>.
 </p>
 <figure class="guide-shot guide-shot--wide">
-    <img src="assets/console/jobs.webp" alt="La pagina Jobs: esecuzioni, tasso di successo, esecuzioni fallite e durata, e ogni job con la sua pianificazione, le ultime esecuzioni e le azioni" loading="lazy" />
-    <figcaption>La pagina Jobs</figcaption>
+    <img src="assets/console/jobs.webp" alt="La pagina Job: esecuzioni, tasso di successo, esecuzioni fallite e durata, e ogni job con la sua pianificazione, le ultime esecuzioni e le azioni" loading="lazy" />
+    <figcaption>La pagina Job</figcaption>
 </figure>
 
 <h2 id="see">Vedere cosa viene eseguito</h2>
 <ol>
-    <li>Apri <strong>Jobs</strong>. Vedi due schede, <em>Jobs</em> ed <em>Esecuzioni recenti</em>. La scheda resta nell'indirizzo.</li>
+    <li>Apri <strong>Job</strong>. Vedi due schede, <em>Job</em> ed <em>Esecuzioni recenti</em>. La scheda resta nell’indirizzo.</li>
     <li>In alto: il tasso di successo, gli errori, la durata media e al 95° percentile, e le esecuzioni nel tempo.</li>
     <li>Filtra i job per ricerca, stato, gruppo, intervallo di tempo e tag (una selezione multipla; ogni tag ha un proprio colore). I filtri si ripiegano e mostrano quanti ne sono attivi.</li>
-    <li>Ogni job mostra la sua pianificazione e le sue ultime esecuzioni come piccole barre. Passa il mouse su una barra per vedere lo stato, la durata, l'errore e le ultime righe di log dell'esecuzione; fai clic per aprirla.</li>
+    <li>Ogni job mostra la sua pianificazione e le sue ultime esecuzioni come piccole barre. Passa il mouse su una barra per vedere lo stato, la durata, l’errore e le ultime righe di log dell’esecuzione; fai clic per aprirla.</li>
 </ol>
 
 <h2 id="control">Controllare un job</h2>
 <p>Ogni job ha un gruppo di pulsanti: avvia, sospendi o riprendi, arresta. Ogni riga delle tabelle delle esecuzioni e della cronologia ha un proprio gruppo, con un menu «⋯» per le azioni meno comuni come Log, Dettagli, Esegui di nuovo ed Elimina.</p>
 <ol>
     <li>Scegli <strong>Avvia</strong> su un job. Vedi comparire una nuova esecuzione, in corso.</li>
-    <li>Apri l'esecuzione per leggerne i log.</li>
+    <li>Apri l’esecuzione per leggerne i log.</li>
     <li>Scegli <strong>Sospendi</strong> per fermare la pianificazione senza perdere il job, e <strong>Riprendi</strong> per farla ripartire.</li>
 </ol>
 
 <h2 id="settings">La pagina di un job</h2>
 <p>
-    Apri un job per vederne le impostazioni, le statistiche e la cronologia. Modifica la pianificazione o l'intervallo, i nuovi tentativi, il timeout, il criterio di sovrapposizione, la concorrenza e i tag in una finestra.
-    La <strong>Conservazione della cronologia</strong> mantiene le esecuzioni di un job per un'età massima e un numero massimo di esecuzioni (separatamente per quelle fallite); la applica il job di pulizia della cronologia.
-    Le esecuzioni si possono eliminare una alla volta, per risultato, oppure tutte quelle terminate; ogni eliminazione viene confermata e ne mostra l'avanzamento.
+    Apri un job per vederne le impostazioni, le statistiche e la cronologia. Modifica la pianificazione o l’intervallo, i nuovi tentativi, il timeout, il criterio di sovrapposizione, la concorrenza e i tag in una finestra.
+    La <strong>Conservazione della cronologia</strong> mantiene le esecuzioni di un job per un’età massima e un numero massimo di esecuzioni (separatamente per quelle fallite); la applica il job di pulizia della cronologia.
+    Le esecuzioni si possono eliminare una alla volta, per risultato, oppure tutte quelle terminate; ogni eliminazione viene confermata e ne mostra l’avanzamento.
 </p>
 
 <h2 id="overview">Nella Panoramica</h2>
@@ -40,11 +40,11 @@
 <div class="next-steps-grid">
     <a class="next-step-card" routerLink="/docs/jobs/runtime">
         <span class="next-step-icon" aria-hidden="true">&#9201;</span>
-        <span class="next-step-title">Jobs definiti a runtime</span>
+        <span class="next-step-title">Job definiti a runtime</span>
     </a>
     <a class="next-step-card" routerLink="/docs/flows/overview">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">Flows</span>
+        <span class="next-step-title">Flussi</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/overview">
         <span class="next-step-icon" aria-hidden="true">&#9829;</span>

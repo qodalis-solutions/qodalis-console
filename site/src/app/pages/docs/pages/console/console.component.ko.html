@@ -45,7 +45,7 @@
         <tr><th>탭</th><th>용도</th></tr>
     </thead>
     <tbody>
-        <tr><td>서버</td><td>서버가 무엇인지, 그리고 실행 중인 사본을 보여 줍니다. <a routerLink="/docs/events/copies">여러 복사본 실행</a>을 참고하세요.</td></tr>
+        <tr><td>서버</td><td>서버가 무엇인지, 그리고 실행 중인 사본을 보여 줍니다. <a routerLink="/docs/events/copies">여러 사본 실행</a>을 참고하세요.</td></tr>
         <tr><td>설정</td><td>서버와 플러그인의 설정입니다. <code>config:read</code> 권한이 필요합니다.</td></tr>
         <tr><td>연결</td><td>서버의 연결을 종류별로 보여 주며 테스트할 수 있습니다. <a routerLink="/docs/connections/overview">연결</a>을 참고하세요.</td></tr>
         <tr><td>시크릿</td><td>볼트입니다. <a routerLink="/docs/secrets/overview">시크릿</a>을 참고하세요.</td></tr>
@@ -66,8 +66,8 @@
         <tr><th>페이지</th><th>플러그인</th><th>권한</th><th>기능</th></tr>
     </thead>
     <tbody>
-        <tr><td><a routerLink="/docs/jobs/console">잡</a></td><td>jobs</td><td><code>jobs:read</code></td><td>잡과 그 실행, 일정, 로그, 동작을 다룹니다. 개요에 작업 수, 실행 차트, 실패한 잡을 추가하고, 명령 팔레트에 잡을 추가합니다.</td></tr>
-        <tr><td><a routerLink="/docs/flows/console">Flows</a></td><td>flows</td><td><code>flows:read</code></td><td>자동화를 만들고, 게시하고, 실행하고, 디버그합니다.</td></tr>
+        <tr><td><a routerLink="/docs/jobs/console">잡</a></td><td>jobs</td><td><code>jobs:read</code></td><td>잡과 그 실행, 일정, 로그, 동작을 다룹니다. 개요에 잡 수, 실행 차트, 실패한 잡을 추가하고, 명령 팔레트에 잡을 추가합니다.</td></tr>
+        <tr><td><a routerLink="/docs/flows/console">플로우</a></td><td>flows</td><td><code>flows:read</code></td><td>자동화를 만들고, 게시하고, 실행하고, 디버그합니다.</td></tr>
         <tr><td><a routerLink="/docs/tasks/console">작업</a></td><td>tasks</td><td><code>tasks:use</code></td><td>보드와 목록이 있는 프로젝트, 내 작업, 작업 서랍을 제공하며, 메뉴 항목 옆에 나를 기다리는 작업의 수가 표시됩니다.</td></tr>
         <tr><td><a routerLink="/docs/reports/console">리포트</a></td><td>reports</td><td><code>reports:read</code></td><td>리포트의 정의, 실행, 내보내기, 일정을 다룹니다.</td></tr>
         <tr><td><a routerLink="/docs/using/data-explorer">데이터 탐색기</a></td><td>서버 코어와 데이터 탐색기 소스</td><td><code>data:query</code></td><td>SQLite, PostgreSQL, MySQL, SQL Server, MongoDB, Redis, Elasticsearch 등의 소스를 다루는 데이터베이스 작업 공간입니다.</td></tr>
@@ -198,7 +198,7 @@ QdServerOptions(console_pages=&#123;"filesystem": "./my-filesystem-build"&#125;)
     </a>
     <a class="next-step-card" routerLink="/docs/using/plugins">
         <span class="next-step-icon" aria-hidden="true">&#9881;</span>
-        <span class="next-step-title">플러그인과 Plugin store</span>
+        <span class="next-step-title">플러그인과 플러그인 스토어</span>
     </a>
     <a class="next-step-card" routerLink="/docs/using/appearance">
         <span class="next-step-icon" aria-hidden="true">&#9728;</span>

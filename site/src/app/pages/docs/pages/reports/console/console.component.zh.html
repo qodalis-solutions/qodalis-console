@@ -1,6 +1,6 @@
-<!-- source: 0859367f073572b1 -->
+<!-- source: f8762a3ab8bc6003 -->
 <h1>Console 中的报表</h1>
-<p>Reports 插件为 <a routerLink="/docs/console">Qodalis Console</a> 带来了自己的页面：<strong>报表</strong>，位于左侧菜单的 <em>Insights</em> 组中，拥有 <code ngNonBindable>reports:read</code> 的人都能看到。它支持 Console 的全部十一种语言。这个页面是插件包的一部分；没有该插件（或软件包中没有内置 Console 构建）的服务器就没有“报表”页面。</p>
+<p>reports 插件为 <a routerLink="/docs/console">Qodalis Console</a> 带来了自己的页面：<strong>报表</strong>，位于左侧菜单的<em>数据</em>分组中，拥有 <code ngNonBindable>reports:read</code> 的人都能看到。它支持 Console 的全部十一种语言。这个页面是插件包的一部分；没有该插件（或软件包中没有内置 Console 构建）的服务器就没有“报表”页面。</p>
 <h2 id="the-list">列表</h2>
 <figure class="guide-shot guide-shot--wide">
     <img src="assets/console/reports-list.webp" alt="报表列表" loading="lazy" />
@@ -30,7 +30,7 @@
 <ol>
     <li><strong>详情</strong>：id、标题、分类、图标、说明和<strong>所需权限</strong>，权限从服务器的权限列表中选择（不是手动输入）。</li>
     <li><strong>参数</strong>：添加参数，设置它的类型、默认值、<code ngNonBindable>required</code>、限制和选项（静态选项，或来自某个数据集）。</li>
-    <li><strong>数据集</strong>：选择<strong>提供程序</strong>和<strong>数据源</strong>（选择器按提供程序对数据源分组），然后使用该数据源允许的模式：- <strong>可视化</strong>，用于方言已知的 SQL 数据源：选择表（来自数据源的架构），添加连接（表、类型、对应的列），选择带聚合或日期分组的列，添加条件（列、运算符、值或报表参数，日期范围用<em>在日期范围内</em>），再设置排序和行数上限。<strong>显示查询</strong>会编译模型并展示查询；<strong>转换为查询</strong>会把它变成查询数据集，不可逆；- <strong>查询</strong>：Console 的 SQL 编辑器（与数据浏览器中的相同），支持 <code ngNonBindable>&#64;parameter</code> 补全；- <strong>代码</strong>数据源两者都没有：它声明的参数可以一键加入报表。</li>
+    <li><strong>数据集</strong>：选择<strong>提供程序</strong>和<strong>数据源</strong>（选择器按提供程序对数据源分组），然后使用该数据源允许的模式：<ul><li><strong>可视化</strong>，用于方言已知的 SQL 数据源：选择表（来自数据源的架构），添加连接（表、类型、对应的列），选择带聚合或日期分组的列，添加条件（列、运算符、值或报表参数，日期范围用<em>在日期范围内</em>），再设置排序和行数上限。<strong>显示查询</strong>会编译模型并展示查询；<strong>转换为查询</strong>会把它变成查询数据集，不可逆。</li><li><strong>查询</strong>：Console 的 SQL 编辑器（与数据浏览器中的相同），支持 <code ngNonBindable>&#64;parameter</code> 补全。</li><li><strong>代码</strong>数据源两者都没有：它声明的参数可以一键加入报表。</li></ul></li>
     <li><strong>区块</strong>：选择类型和数据集；图表表单由预览中的列提供选项（类型、x、系列、拆分、分组、堆叠、格式）。设置 <code ngNonBindable>width</code>，并上下移动区块。</li>
     <li><strong>预览</strong>：每个数据集都有前 200 行的预览，整份报表还有实时预览。</li>
 </ol>
