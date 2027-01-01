@@ -86,11 +86,24 @@ describe('check', () => {
     expect(run().errors.join('\n')).toMatch(/module a: dist\/ holds unexpected file\(s\) extension\.js\.map/);
   });
 
-  it('fails when the entry statically imports the terminal chunk, and counts it toward the entry', () => {
+  it('fails when the entry statically imports the terminal chunk', () => {
     build({ entry: 'import{a}from"./useConsoleCli-abc.js";console.log(a);' });
+    expect(run().errors.join('\n')).toMatch(/imported statically by the entry/);
+  });
+
+  it('counts a static import toward the entry and passes when the sum is under budget', () => {
+    build({ entry: 'import{a}from"./shared-abc.js";console.log(a);' });
+    put('dist/assets/shared-abc.js', 'export const a = 1;');
+    expect(run().errors).toEqual([]);
+  });
+
+  it('fails when entry plus static imports are over budget and lists the files counted', () => {
+    build({ entry: 'import{a}from"./shared-abc.js";console.log(a);' });
+    put('dist/assets/shared-abc.js', randomBytes(4000).toString('hex'));
     const { errors } = run();
-    expect(errors.join('\n')).toMatch(/imported statically by the entry/);
-    expect(errors.join('\n')).toMatch(/imports 1 chunk\(s\) statically/);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/over its budget/);
+    expect(errors[0]).toContain('Files counted: assets/index-abc.js, assets/shared-abc.js');
   });
 
   it('does not count a dynamic import()', () => {
