@@ -1,0 +1,38 @@
+<!-- source: e3cb70a3b6c439ef -->
+<h1>El asistente en la Console</h1>
+<p>Necesitas el permiso <code ngNonBindable>ai:use</code> y un servidor donde el asistente <a routerLink="/docs/assistant/setting-up">esté configurado</a>.</p>
+<h2 id="panel">El panel</h2>
+<p>Pulsa el botón <strong>Asistente</strong> del menú, o <code ngNonBindable>Mod+J</code> (Ctrl+J, o Cmd+J en un Mac). Se abre una columna junto a la página en la que estás, a pantalla completa en un móvil. Se queda abierta cuando cambias de página.</p>
+<ul>
+    <li>Escribe una petición y pulsa <strong>Enviar</strong>. La respuesta llega en streaming.</li>
+    <li>Las llamadas a herramientas aparecen como filas (nombre, un título de una línea, estado). Abre una para ver sus argumentos y su resultado.</li>
+    <li><strong>Detener</strong> termina un turno en marcha.</li>
+    <li>Con un modelo que admite imágenes o archivos, <strong>Adjuntar archivos</strong> envía hasta 4 archivos de 5 MiB cada uno (PNG, JPEG, WebP, GIF, PDF y texto).</li>
+    <li>Si el servidor se reinicia durante un turno, el panel lo dice y la conversación continúa cuando el servidor vuelve. Tras una caída, la conversación queda <em>Interrumpida</em> y <strong>Continuar</strong> la ejecuta de nuevo.</li>
+</ul>
+<h2 id="page-context">La página en la que estás</h2>
+<p>El asistente sabe en qué página estás. Cuando la página muestra un solo elemento, se envía con tu mensaje una etiqueta como «Sobre: flujo Invoice reminders», de modo que «por qué falló esto» se refiere a ese flujo. Quita la etiqueta para no enviarla.</p>
+<p>Tras una llamada que cambió algo, la página en la que estás vuelve a pedir sus datos si sigue las actualizaciones en vivo, así que un formulario a medio rellenar se conserva. Una página que no las sigue se muestra de nuevo una vez, cuando termina la respuesta.</p>
+<h2 id="approvals">Aprobaciones</h2>
+<p>Una llamada que cambia algo te espera. La tarjeta de aprobación muestra lo que se va a ejecutar, los argumentos reales, una clase y, cuando la herramienta puede mostrarlo, una vista previa <strong>Qué ocurrirá</strong> (un plan, un diff, el mensaje ya generado). La vista previa es para ti: nunca se envía al modelo.</p>
+<ul>
+    <li><strong>Ejecutar</strong> ejecuta la llamada una vez.</li>
+    <li><strong>Permitir siempre en esta conversación</strong> la ejecuta y permite esa herramienta durante el resto de la conversación. Solo se ofrece cuando está permitido: nunca para llamadas destructivas, para el shell ni para una herramienta que el administrador puso en «preguntar siempre».</li>
+    <li><strong>No ejecutar</strong> la rechaza. Puedes dar un motivo; se avisa al asistente.</li>
+    <li><strong>Editar argumentos</strong> te deja cambiar los argumentos como formulario o como JSON antes de pulsar <strong>Ejecutar</strong>. La llamada se ejecuta con tu versión y se avisa al asistente. <strong>Usar los argumentos originales</strong> deshace tu edición.</li>
+</ul>
+<p>La clase de una llamada es <em>lectura</em> (no cambia nada, se ejecuta sin preguntar), <em>cambio</em> o <em>destructiva</em> (borra o no se puede deshacer). Las reglas completas están en <a routerLink="/docs/assistant/approvals-and-tools" fragment="approvals">Aprobaciones, shell y herramientas</a>.</p>
+<h2 id="history-usage">Historial y uso</h2>
+<p>Abre <strong>Actividad del asistente</strong> (<code ngNonBindable>/x/ai</code>).</p>
+<ul>
+    <li><strong>Historial</strong> lista tus conversaciones. Busca entre los títulos, abre una para leerla o continuarla en el panel, o elimínala. Las conversaciones inactivas durante más que el periodo de retención se borran.</li>
+    <li><strong>Uso</strong> muestra los últimos 30 días, por día y por modelo, en tokens (y un coste cuando se conoce el precio del modelo). La entrada en caché cuenta una décima parte. Con <code ngNonBindable>ai:audit</code> ves también el uso de todos por persona y las conversaciones de otras personas.</li>
+</ul>
+<p>Cuando queda menos del 20% del presupuesto de hoy, el panel lo avisa.</p>
+<h2 id="tips">Consejos</h2>
+<ul>
+    <li>Di lo que quieres en una sola petición y nombra las cosas (un flujo, un trabajo, un sitio) cuando la página no las muestre.</li>
+    <li>Si es algo grande, pide el primer paso y sigue a partir de la respuesta.</li>
+    <li>Pídele que compruebe o previsualice antes de pedirle que publique.</li>
+</ul>
+<p>Siguiente: <a routerLink="/docs/assistant/terminal">el asistente en el terminal</a>.</p>

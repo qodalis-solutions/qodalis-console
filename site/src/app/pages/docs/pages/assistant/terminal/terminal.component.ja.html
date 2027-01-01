@@ -1,0 +1,35 @@
+<!-- source: 4eb662aef52c5a4b -->
+<h1>ターミナルでの利用</h1>
+<p>Qodalis CLI にも、Console と同じアシスタントがあります。プラグイン <code ngNonBindable>@qodalis/cli-ai</code> が <code ngNonBindable>ai</code> コマンドを追加します。接続先は <code ngNonBindable>ai</code> プラグインのある Qodalis サーバーで、ターミナルがモデルプロバイダーと直接話すことはありません。CLI そのものの説明は <a href="https://cli.qodalis.com" target="_blank" rel="noopener">cli.qodalis.com</a> にあります。</p>
+<h2 id="install">インストール</h2>
+<p>起動中のターミナルで、次のようにします。</p>
+<pre><code ngNonBindable>pkg add ai</code></pre>
+<p>または <code ngNonBindable>npm install @qodalis/cli-ai</code> を実行し、自分のターミナルのモジュールに <code ngNonBindable>aiModule</code> を追加します。</p>
+<p>アシスタントがセットアップ済みの接続済みサーバー（<code ngNonBindable>server add</code> で接続できます）と、そのサーバーでの権限 <code ngNonBindable>ai:use</code> が必要です。コマンドは既定のサーバーに接続します。別のサーバーを選ぶには <code ngNonBindable>--server &lt;name&gt;</code> を使います。</p>
+<h2 id="commands">コマンド</h2>
+<table>
+    <thead>
+        <tr><th>コマンド</th><th>動作</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai &lt;request&gt;</code></td><td>新しい会話で 1 ターン実行し、最後に会話 ID を表示します</td></tr>
+        <tr><td><code ngNonBindable>ai chat [--continue &lt;id&gt;]</code></td><td>会話モード: 1 行を読み、ターンを実行し、これを繰り返します。プロンプトで空行、Ctrl+C、Escape を入力すると終了します。<code ngNonBindable>--continue</code> は会話を続けます（中断された会話は再実行されます）</td></tr>
+        <tr><td><code ngNonBindable>ai history</code></td><td>自分の会話の一覧</td></tr>
+        <tr><td><code ngNonBindable>ai show &lt;id&gt;</code></td><td>会話のメッセージ</td></tr>
+        <tr><td><code ngNonBindable>ai usage</code></td><td>日別のトークン使用量</td></tr>
+    </tbody>
+</table>
+<pre><code ngNonBindable>ai why did the nightly job fail
+ai chat
+ai chat --continue 7f3c...
+ai history --json</code></pre>
+<p><code ngNonBindable>--json</code> を付けると、スクリプト向けに JSON で結果が返ります。</p>
+<h2 id="approvals">ターミナルでの承認</h2>
+<p>ルールは Console と同じです。呼び出しに承認が必要なとき、ターミナルは実行される内容とそのプレビューを表示し、<strong>Run</strong>、<strong>Run, don't ask again</strong>（サーバーがそのツールで許可している場合）、<strong>No</strong> のいずれかを尋ねます。違いは 2 つです。</p>
+<ul>
+    <li>ここでは引数を編集できません。編集が必要なときは Console のパネルを使ってください。</li>
+    <li><code ngNonBindable>--yes</code> はありません。返答なしに変更されることはありません。</li>
+</ul>
+<p><strong>Ctrl+C</strong> は、サーバー上のターンを止めます。失敗したターン、サーバーの再起動、承認待ちの会話はターミナルに表示され、<code ngNonBindable>ai chat --continue &lt;id&gt;</code> で再開できます。会話は Console と共通なので、一方で始めてもう一方で続けられます。</p>
+<h2 id="leaves">サーバーの外に出るもの</h2>
+<p>Console と同じです。会話とツールの結果が、サーバーから管理者が選んだプロバイダーへ送られます。ターミナルが話す相手は Qodalis サーバーだけです。<a routerLink="/docs/assistant/overview" fragment="leaves">サーバーの外に出るもの</a>を参照してください。</p>

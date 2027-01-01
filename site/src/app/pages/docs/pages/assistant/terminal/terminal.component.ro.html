@@ -1,0 +1,35 @@
+<!-- source: 4eb662aef52c5a4b -->
+<h1>Asistentul în terminal</h1>
+<p>Qodalis CLI are același asistent ca Consola. Pluginul <code ngNonBindable>@qodalis/cli-ai</code> adaugă comanda <code ngNonBindable>ai</code>. Vorbește cu un server Qodalis care are pluginul <code ngNonBindable>ai</code>; terminalul nu vorbește niciodată cu un furnizor de modele. CLI-ul în sine este descris la <a href="https://cli.qodalis.com" target="_blank" rel="noopener">cli.qodalis.com</a>.</p>
+<h2 id="install">Instalare</h2>
+<p>Într-un terminal pornit:</p>
+<pre><code ngNonBindable>pkg add ai</code></pre>
+<p>Sau <code ngNonBindable>npm install @qodalis/cli-ai</code> și adaugă <code ngNonBindable>aiModule</code> la modulele propriului tău terminal.</p>
+<p>Ai nevoie de un server conectat, cu asistentul configurat (<code ngNonBindable>server add</code> conectează unul), și de permisiunea <code ngNonBindable>ai:use</code> pe el. Comenzile vorbesc cu serverul implicit; <code ngNonBindable>--server &lt;name&gt;</code> alege altul.</p>
+<h2 id="commands">Comenzi</h2>
+<table>
+    <thead>
+        <tr><th>Comandă</th><th>Ce face</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai &lt;request&gt;</code></td><td>O tură într-o conversație nouă; la final afișează id-ul conversației</td></tr>
+        <tr><td><code ngNonBindable>ai chat [--continue &lt;id&gt;]</code></td><td>O conversație: citește o linie, rulează tura, repetă. O linie goală, Ctrl+C sau Escape la prompt o încheie. <code ngNonBindable>--continue</code> continuă o conversație (una întreruptă rulează din nou)</td></tr>
+        <tr><td><code ngNonBindable>ai history</code></td><td>Conversațiile tale</td></tr>
+        <tr><td><code ngNonBindable>ai show &lt;id&gt;</code></td><td>Mesajele unei conversații</td></tr>
+        <tr><td><code ngNonBindable>ai usage</code></td><td>Utilizarea ta de tokeni, pe zi</td></tr>
+    </tbody>
+</table>
+<pre><code ngNonBindable>ai why did the nightly job fail
+ai chat
+ai chat --continue 7f3c...
+ai history --json</code></pre>
+<p><code ngNonBindable>--json</code> dă un rezultat JSON pentru scripturi.</p>
+<h2 id="approvals">Aprobări în terminal</h2>
+<p>Regulile sunt aceleași ca în Consolă. Când un apel cere aprobare, terminalul arată ce va rula și previzualizarea lui, apoi întreabă <strong>Run</strong>, <strong>Run, don't ask again</strong> (când serverul îl oferă pentru instrumentul respectiv) sau <strong>No</strong>. Două deosebiri:</p>
+<ul>
+    <li>Aici nu poți edita argumentele. Folosește panoul Consolei pentru asta.</li>
+    <li>Nu există <code ngNonBindable>--yes</code>. Nimic nu se schimbă fără un răspuns.</li>
+</ul>
+<p><strong>Ctrl+C</strong> oprește tura pe server. O tură eșuată, o repornire a serverului și o conversație care așteaptă o aprobare sunt raportate în terminal; <code ngNonBindable>ai chat --continue &lt;id&gt;</code> le reia. Conversațiile sunt aceleași ca în Consolă: începi într-una și continui în cealaltă.</p>
+<h2 id="leaves">Ce iese de pe server</h2>
+<p>La fel ca în Consolă: conversația și rezultatele instrumentelor pleacă de pe server către furnizorul ales de administrator. Terminalul vorbește doar cu serverul Qodalis. Vezi <a routerLink="/docs/assistant/overview" fragment="leaves">Ce iese de pe server</a>.</p>

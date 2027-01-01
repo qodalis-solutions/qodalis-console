@@ -1,0 +1,63 @@
+<!-- source: a217e6d449c27e93 -->
+<h1>Настройка ассистента</h1>
+<p>Администратор настраивает ассистента один раз для всего сервера: два плагина, подключение к провайдеру модели, модель и разрешение для тех, кому можно им пользоваться.</p>
+<h2 id="plugins">1. Плагины</h2>
+<p>Добавьте основной плагин <code ngNonBindable>ai</code> и <strong>один</strong> плагин провайдера. Установите их из магазина плагинов (мастер настройки спросит подключение и модель) или добавьте в коде.</p>
+<table>
+    <thead>
+        <tr><th>Плагин провайдера</th><th>Для чего</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai-anthropic</code></td><td>API Anthropic (модели Claude)</td></tr>
+        <tr><td><code ngNonBindable>ai-openai</code></td><td>OpenAI, Azure OpenAI и любой адрес, который повторяет API OpenAI (шлюз или локальный сервер)</td></tr>
+        <tr><td><code ngNonBindable>ai-ollama</code></td><td>Локальные модели, которые отдаёт Ollama</td></tr>
+    </tbody>
+</table>
+<p>Чтобы разговоры и данные об использовании хранились в базе данных, загрузите плагин баз данных раньше <code ngNonBindable>ai</code>. Без базы данных они хранятся в памяти и пропадают при перезапуске.</p>
+<h2 id="connection">2. Подключение</h2>
+<p>На вкладке <strong>Подключения</strong> страницы «Система» создайте подключение типа, который нужен провайдеру. Кнопка <strong>Проверить</strong> у подключения показывает список моделей.</p>
+<ul>
+    <li><strong>Anthropic и OpenAI:</strong> <strong>ключ API</strong>. Он хранится как секрет в хранилище секретов и нигде не показывается и не пишется в журнал. Адрес по умолчанию — адрес самого провайдера, если вы его не меняли.</li>
+    <li><strong>Ollama:</strong> только <strong>базовый URL</strong>, например <code ngNonBindable>http://localhost:11434</code>. Локальной Ollama ключ не нужен. Ключ необязателен: он нужен для защищённого прокси перед Ollama или для облачного API.</li>
+</ul>
+<p>Подробнее о подключениях: <a routerLink="/docs/connections/overview">Подключения</a>. Подробнее о секретах: <a routerLink="/docs/secrets/overview">Секреты</a>.</p>
+<h2 id="model">3. Модель</h2>
+<p>В настройках ассистента (на странице плагина или на странице «Система», раздел «Плагины») выберите <strong>подключение</strong> и <strong>модель</strong>. Модель должна поддерживать инструменты; форма называет возможность, которой не хватает. Для Ollama сначала загрузите модель с возможностью <code ngNonBindable>tools</code>. Локальной модели задайте контекст не меньше 32768 токенов.</p>
+<p>Пока подключение и модель не сохранены, у плагина статус «требуется настройка»: он не загружен. Он загружается после сохранения настроек и перезапуска сервера. Если у загруженного плагина пропало подключение, панель пишет «На этом сервере ассистент ещё не настроен», а человек с <code ngNonBindable>ai:admin</code> видит кнопку <strong>Настроить</strong>.</p>
+<h2 id="permissions">4. Разрешение</h2>
+<p>Выдайте тем, кому можно пользоваться ассистентом, разрешение <code ngNonBindable>ai:use</code>. У плагина нет заранее выбранной группы.</p>
+<table>
+    <thead>
+        <tr><th>Разрешение</th><th>Позволяет человеку</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai:use</code></td><td>Общаться с ассистентом, видеть свои разговоры и своё использование</td></tr>
+        <tr><td><code ngNonBindable>ai:admin</code></td><td>Видеть, какие провайдер и модель используются, получать список моделей провайдера, менять настройки ассистента</td></tr>
+        <tr><td><code ngNonBindable>ai:audit</code></td><td>Читать чужие разговоры и видеть использование всех</td></tr>
+    </tbody>
+</table>
+<p>У ассистента нет прав больше, чем у человека: инструмент, который человеку нельзя использовать, не предлагается модели, а при вызове отклоняется. На сервере без плагина пользователей нет учётных записей; там ассистент открыт так же, как и всё остальное на этом сервере.</p>
+<h2 id="settings">Параметры</h2>
+<table>
+    <thead>
+        <tr><th>Параметр</th><th>По умолчанию</th><th>Значение</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connection</code>, <code ngNonBindable>model</code></td><td>нет</td><td>Провайдер модели и модель ассистента (оба обязательны)</td></tr>
+        <tr><td><code ngNonBindable>smallModel</code></td><td>модель</td><td>Модель для заголовков, кратких изложений и коротких дополнений</td></tr>
+        <tr><td><code ngNonBindable>effort</code></td><td><code ngNonBindable>medium</code></td><td><code ngNonBindable>off</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code> или <code ngNonBindable>high</code>: как долго думает модель, умеющая рассуждать (см. ниже)</td></tr>
+        <tr><td><code ngNonBindable>database</code></td><td>подключение SQL по умолчанию</td><td>Где хранятся разговоры и данные об использовании; «Нет (в памяти)» — они пропадают при перезапуске</td></tr>
+        <tr><td><code ngNonBindable>instructions</code></td><td>пусто</td><td>Текст, который добавляется к инструкциям ассистента</td></tr>
+        <tr><td><code ngNonBindable>tools</code>, <code ngNonBindable>exclude</code></td><td>все, нет</td><td>Список разрешённых и список запрещённых инструментов ассистента</td></tr>
+        <tr><td><code ngNonBindable>alwaysAsk</code></td><td><code ngNonBindable>plugins_install</code>, <code ngNonBindable>plugins_update</code></td><td>Инструменты, которые спрашивают каждый раз, даже после «Всегда разрешать в этом разговоре»</td></tr>
+        <tr><td><code ngNonBindable>shell</code></td><td>выкл.</td><td>Позволяет ассистенту использовать команды оболочки (см. <a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">оболочка</a>)</td></tr>
+        <tr><td><code ngNonBindable>maxSteps</code></td><td>25</td><td>Наибольшее число вызовов модели за один ход</td></tr>
+        <tr><td><code ngNonBindable>dailyTokensPerUser</code></td><td>2000000</td><td>Сколько оплачиваемых токенов один человек может использовать за сутки (UTC); 0 — без ограничения</td></tr>
+        <tr><td><code ngNonBindable>monthlyTokens</code></td><td>0</td><td>Сколько оплачиваемых токенов весь сервер может использовать за месяц; 0 — без ограничения</td></tr>
+        <tr><td><code ngNonBindable>retentionDays</code></td><td>90</td><td>Разговоры, в которых нет активности столько дней, удаляются; 0 — хранить всегда</td></tr>
+    </tbody>
+</table>
+<p>Ассистент не может менять свои настройки, лимиты и списки: вызов, который затрагивает настройки плагинов <code ngNonBindable>ai</code>, отклоняется ещё до подтверждения.</p>
+<h3 id="effort">Усилие</h3>
+<p><strong>Усилие</strong> задаёт, как долго модель, умеющая рассуждать, думает перед ответом. Значения <code ngNonBindable>low</code>, <code ngNonBindable>medium</code> (по умолчанию) и <code ngNonBindable>high</code> дают ей больше простора для планирования. Значение <code ngNonBindable>off</code> означает <strong>без размышлений</strong>: ответы приходят намного быстрее. Для запросов в один шаг («покажи упавшие задания») этого достаточно. В многошаговой работе, например при сборке потока, где помогает планирование, результат слабее. Модель, которая не умеет рассуждать, уровень усилия не принимает.</p>
+<p>Дальше: <a routerLink="/docs/assistant/using">ассистент в Console</a>.</p>

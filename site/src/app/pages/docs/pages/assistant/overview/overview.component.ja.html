@@ -1,0 +1,87 @@
+<!-- source: cef861cf59b4274d -->
+<h1>AI アシスタント</h1>
+<p><strong>アシスタント</strong>を使うと、「weather プラグインをインストールして」「昨夜のジョブはなぜ失敗したの」「未完了タスクのレポートを作って」のように、やりたいことを普通の言葉でサーバーに伝えられます。サーバーは自分のツールとコマンドを使って、<strong>その人として</strong>依頼を実行し、何かを変更する前には確認します。</p>
+<p class="note">アシスタントは、サーバープラグイン（<code ngNonBindable>ai</code>）とモデルプロバイダー用のプラグイン 1 つで構成されます。Node.js、Python、.NET のサーバーで使えます。Console 側の部分は組み込み済みです。</p>
+<h2 id="how">しくみ</h2>
+<figure class="diagram" id="ai-how">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="アシスタントへの依頼が実行されるまで（狭い画面では横にスクロールします）">
+        <svg viewBox="0 0 740 430" role="img" aria-labelledby="ai-how-t ai-how-d" style="min-width: 640px">
+            <title id="ai-how-t">アシスタントへの依頼が実行されるまで</title>
+            <desc id="ai-how-d">人が Console のパネルまたはターミナルで依頼を書きます。Qodalis サーバーの ai プラグインがターンを実行します。会話と、その人が使えるツールの一覧をモデルプロバイダーに送ると、モデルはテキストまたはツール呼び出しで答えます。プラグインは、サーバー自身のツールでツール呼び出しをその人として実行します。何かを変更する呼び出しは、先にその人の承認を待ちます。結果はモデルに返され、答えはその人にストリームされます。</desc>
+            <defs><marker id="ai-how-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="210" y="0" width="320" height="420" rx="6" class="dg-box dg-system"/>
+            <text x="226" y="22" text-anchor="start" class="dg-muted"><tspan x="226" dy="0" class="dg-b">Qodalis サーバー: Node.js、.NET、Python</tspan></text>
+            <text x="75" y="44" text-anchor="middle" class="dg-muted"><tspan x="75" dy="0" class="dg-s">あなた</tspan></text>
+            <rect x="0" y="60" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="75" y="84.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Console のパネル</tspan><tspan x="75" dy="16" class="dg-s">どのページの横でも</tspan></text>
+            <rect x="0" y="136" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="75" y="160.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">ターミナル</tspan><tspan x="75" dy="16" class="dg-s">ai、ai chat</tspan></text>
+            <rect x="230" y="40" width="280" height="136" rx="6" class="dg-box dg-key"/>
+            <text x="370" y="80.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">ai プラグイン: ターンを実行</tspan><tspan x="370" dy="16" class="dg-s">指示、今開いているページ、</tspan><tspan x="370" dy="16" class="dg-s">依頼に合うガイドの項目を追加</tspan><tspan x="370" dy="16" class="dg-s">使えるツールだけを提示</tspan><tspan x="370" dy="16" class="dg-s">変更の前にあなたへ確認</tspan></text>
+            <rect x="230" y="260" width="280" height="120" rx="6" class="dg-box "/>
+            <text x="370" y="292.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">サーバー自身のツール</tspan><tspan x="370" dy="16" class="dg-s">プラグイン · フロー · ジョブ · レポート · データ</tspan><tspan x="370" dy="16" class="dg-s">タスク · サイト · ユーザー · メッセージ</tspan><tspan x="370" dy="16" class="dg-s">コマンド · シェル（有効な場合）</tspan><tspan x="370" dy="16" class="dg-s">あなたの権限で、あなたとして実行</tspan></text>
+            <rect x="590" y="60" width="150" height="96" rx="6" class="dg-box "/>
+            <text x="665" y="96.5" text-anchor="middle"><tspan x="665" dy="0" class="dg-b">モデルプロバイダー</tspan><tspan x="665" dy="16" class="dg-s">Anthropic、OpenAI、</tspan><tspan x="665" dy="16" class="dg-s">Ollama（ローカル）</tspan></text>
+            <path d="M150,88 L228,88" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M150,164 C192,164 186,124 228,124" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M510,84 L588,84" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M590,132 L512,132" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M330,176 L330,258" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M410,260 L410,178" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <text x="322" y="222" text-anchor="end" class="dg-muted"><tspan x="322" dy="0" class="dg-s">ツール呼び出し</tspan></text>
+            <text x="418" y="222" text-anchor="start" class="dg-muted"><tspan x="418" dy="0" class="dg-s">結果</tspan></text>
+            <text x="665" y="180" text-anchor="middle" class="dg-muted"><tspan x="665" dy="0" class="dg-s">送信: 会話と</tspan><tspan x="665" dy="16" class="dg-s">ツールの一覧</tspan><tspan x="665" dy="16" class="dg-s">返答: テキストかツール呼び出し</tspan><tspan x="665" dy="16" class="dg-s">プロバイダープラグイン経由</tspan></text>
+            <text x="75" y="216" text-anchor="middle" class="dg-muted"><tspan x="75" dy="0" class="dg-s">答えも承認の確認も、</tspan><tspan x="75" dy="16" class="dg-s">ひとつのストリームで</tspan><tspan x="75" dy="16" class="dg-s">返ってきます</tspan></text>
+            <text x="370" y="397" text-anchor="middle" class="dg-muted"><tspan x="370" dy="0" class="dg-s">読み取りだけのツールはすぐ実行。</tspan><tspan x="370" dy="15" class="dg-s">変更はあなたの承認を待ちます。</tspan></text>
+        </svg>
+    </div>
+    <figcaption>アシスタントの 1 ターン。ブラウザーとターミナルが話す相手は Qodalis サーバーだけで、モデルプロバイダーと話すのはサーバーだけです。</figcaption>
+</figure>
+<ol>
+    <li><strong>あなたが依頼する。</strong>パネルまたは <code ngNonBindable>ai</code> コマンドが、依頼をサーバーに送ります。</li>
+    <li><strong>プラグインがターンを準備する。</strong>自分の指示、今開いているページ、依頼に合うガイドの部分を追加し、あなたに使う権限のあるツールを選びます。</li>
+    <li><strong>モデルが判断する。</strong>プロバイダーのモデルが、テキストで答えるか、ツールを要求します。</li>
+    <li><strong>サーバーがあなたとしてツールを実行する。</strong>読み取りだけのツールはすぐ実行されます。何かを変更するツールは、行う内容を表示してあなたの返答を待ちます。<a routerLink="/docs/assistant/approvals-and-tools">承認、シェル、ツール</a>を参照してください。</li>
+    <li><strong>結果がモデルに返ります。</strong>モデルが答えを出すまで、手順 3 から 5 を繰り返します。各ステップはその場で見え、ターンはいつでも止められます。</li>
+</ol>
+<h2 id="where">使える場所</h2>
+<ul>
+    <li><strong>パネル:</strong>メニューの<strong>アシスタント</strong>ボタン、または <code ngNonBindable>Mod+J</code> で、どのページの横にも列が開きます（スマートフォンでは全画面）。<a routerLink="/docs/assistant/using">Console での利用</a>を参照してください。</li>
+    <li><strong>ページ:</strong><strong>アシスタントのアクティビティ</strong>（<code ngNonBindable>/x/ai</code>）には、<strong>履歴</strong>（自分の会話。検索できます）と<strong>使用量</strong>（日別・モデル別のトークン）があります。</li>
+    <li><strong>ターミナル:</strong>Qodalis CLI の <code ngNonBindable>ai</code> コマンド。<a routerLink="/docs/assistant/terminal">ターミナルでの利用</a>を参照してください。</li>
+    <li><strong>REST API:</strong><code ngNonBindable>/api/v1/qd/ai</code>。</li>
+</ul>
+<p><code ngNonBindable>ai:use</code> を持たない人には、パネルとページは表示されません。サーバーに <code ngNonBindable>ai</code> プラグインがない場合も同じです。アシスタントの設定は、<a routerLink="/docs/assistant/setting-up">セットアップ</a>を参照してください。</p>
+<h2 id="can-do">扱える範囲</h2>
+<p>アシスタントはサーバーのほかの部分と同じツールとコマンドを使うので、その人が使えるものが対象になります。分野ごとにガイドが付いていて、書き込む前に必ず読み取ります。</p>
+<table>
+    <thead>
+        <tr><th>分野</th><th>例</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>プラグイン</td><td>一覧、インストール、更新、設定、再起動</td></tr>
+        <tr><td>フロー</td><td>フローの読み取りと検証、下書きの保存、テスト実行、公開</td></tr>
+        <tr><td>ジョブ</td><td>ジョブと実行の一覧、ジョブの作成（無効の状態）、テスト、有効化</td></tr>
+        <tr><td>レポート</td><td>レポートのプレビュー、保存、スケジュール</td></tr>
+        <tr><td>データ</td><td>データソースの参照とクエリの実行（読み取りは実行し、変更は確認）</td></tr>
+        <tr><td>タスクとメッセージ</td><td>プロジェクトとタスク、テンプレート、プレビュー、メッセージ</td></tr>
+        <tr><td>コマンド</td><td>その人が実行できるサーバーのコマンドすべて</td></tr>
+        <tr><td>シェル</td><td>管理者が有効にした場合のみ（<a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">シェル</a>を参照）</td></tr>
+        <tr><td>接続とシークレット</td><td>接続の一覧と変更。シークレットの値がアシスタントに表示されることはありません</td></tr>
+        <tr><td>ユーザー</td><td>読み取りのみ: ユーザーの一覧と取得、グループの一覧</td></tr>
+        <tr><td>サイトビルダー</td><td>サイト、ページとブロック、テーマ、メニュー、フォームと送信内容、メンテナンスモード。サイトの公開とサイトスクリプトの設定は、常に承認を求めます</td></tr>
+    </tbody>
+</table>
+<p>作成するものは非公開または無効の状態にし、何も変更しないツールで確認して、公開、有効化、スケジュールはあなたが頼んだときだけ行います。</p>
+<h2 id="leaves">サーバーの外に出るもの</h2>
+<p>会話と<strong>ツールの結果</strong>は、サーバーから、管理者が選んだモデルプロバイダーへ、その接続のアドレスあてに送られます。添付ファイルも同じです。アシスタントの指示も会話の一部で、サーバーの名前とバージョン、インストール済みのプラグイン、あなたの名前と言語、今開いているページが含まれます。ツールの結果にシークレットの値があれば、送信前に取り除かれます。</p>
+<p>ブラウザーとターミナルが話す相手は Qodalis サーバーだけです。プロバイダーと直接話すことはなく、プロバイダーのキーもサーバーに残ります。自分のマシンやネットワーク上の <strong>Ollama</strong> を使う場合、データはそこにとどまります。接続をリモートの Ollama やホスト型のものに向けたときだけ、データは外に出ます。</p>
+<p>データをモデルに渡したくない場合は、そのデータを返すツールを除外してください（<a routerLink="/docs/assistant/setting-up" fragment="settings">設定 <code ngNonBindable>exclude</code></a>）。データエクスプローラーのマスキングと読み取り専用のルールは、ほかの呼び出し元と同じように適用されます。</p>
+<h2 id="limits">知っておきたい制限</h2>
+<ul>
+    <li>アシスタントの力は、モデルしだいです。小さなローカルモデルは、1 ステップの依頼や短い複数ステップの依頼をこなせます。フローやレポートを一から書くには、より大きなモデルが必要になることがあります。</li>
+    <li>間違うこともあります。<strong>実行</strong>を押す前に、実際の引数が表示された承認カードを読んでください。</li>
+    <li>自分の設定、制限、リストは変更できません。予算は、上限に達するとモデルを呼び出す前にターンを止めます。</li>
+    <li>モデルがツールに対応している必要があります。対応していない場合は、設定フォームが知らせます。</li>
+</ul>
+<p>次は<a routerLink="/docs/assistant/setting-up">アシスタントのセットアップ</a>です。</p>

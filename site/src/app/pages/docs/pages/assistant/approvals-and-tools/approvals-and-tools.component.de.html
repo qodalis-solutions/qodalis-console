@@ -1,0 +1,34 @@
+<!-- source: c391a0ab362b5ad5 -->
+<h1>Freigaben, die Shell und Tools</h1>
+<p>Nichts, was der Assistent tut, umgeht die eigenen Prüfungen des Servers: Jeder Aufruf nutzt dieselben Tools wie der MCP-Endpunkt, mit den Berechtigungen, Limits, der Maskierung und dem Audit der Person. Zusätzlich wartet ein Aufruf, der etwas ändert, auf die Person.</p>
+<h2 id="approvals">Freigaben</h2>
+<p>Jeder Aufruf hat eine <strong>Klasse</strong>: <em>read</em> (ändert nichts), <em>change</em> oder <em>destructive</em> (löscht oder lässt sich nicht rückgängig machen). Für jeden Aufruf entscheidet der Assistent in dieser Reihenfolge:</p>
+<ol>
+    <li>Ein Shell-Tool (außer <code ngNonBindable>shell_read</code>): <strong>fragen</strong>.</li>
+    <li>Ein zerstörerischer Aufruf: <strong>fragen</strong>.</li>
+    <li>Ein Tool in der Einstellung <code ngNonBindable>alwaysAsk</code>: <strong>fragen</strong>.</li>
+    <li>Ein lesender Aufruf: <strong>ausführen</strong>.</li>
+    <li>Eine Änderung, die die Person für diese Unterhaltung erlaubt hat: <strong>ausführen</strong>.</li>
+    <li>Alles andere: <strong>fragen</strong>.</li>
+</ol>
+<p>Eine Freigabekarte zeigt, was ausgeführt wird, die echten Argumente (im Console-Panel kannst du sie als Formular oder als JSON bearbeiten) und eine <strong>Vorschau</strong>, wenn das Tool zeigen kann, was der Aufruf bewirken würde (ein Plan, ein Diff, die gerenderte Nachricht). Die Vorschau ist für dich: Sie wird nie an das Modell gesendet. Die Schaltflächen sind:</p>
+<ul>
+    <li><strong>Ausführen</strong>: führt den Aufruf einmal aus, mit den Argumenten wie angezeigt. Wenn du <strong>Argumente bearbeiten</strong> gewählt und sie geändert hast, läuft der Aufruf mit deiner Version, und der Assistent erfährt davon.</li>
+    <li><strong>In diesem Gespräch immer erlauben</strong>: führt den Aufruf aus und erlaubt dieses Tool für den Rest der Unterhaltung. Das wird nie für zerstörerische Aufrufe oder die Shell angeboten. Ein Tool in <code ngNonBindable>alwaysAsk</code> fragt jedes Mal: Für dieses erscheint die Schaltfläche nicht. (Das Terminal nennt sie „Run, don't ask again“.)</li>
+    <li><strong>Nicht ausführen</strong>: Der Assistent erfährt, dass du abgelehnt hast, mit dem Grund, wenn du einen angibst.</li>
+</ul>
+<p>Eine Freigabe ist an die genauen Argumente gebunden. Freigaben und Ablehnungen kommen ins Audit-Protokoll (<code ngNonBindable>ai.approval.approved</code>, <code ngNonBindable>ai.approval.denied</code>); die Aktion selbst wird von ihrer Funktion protokolliert und als über den Assistenten ausgeführt markiert. Offene Freigaben überstehen einen Neustart.</p>
+<p>Eine Datenabfrage wird je Anweisung eingestuft: Ein <code ngNonBindable>SELECT</code> läuft, ein <code ngNonBindable>INSERT</code> oder ein <code ngNonBindable>UPDATE</code> mit Bedingung fragt, ein <code ngNonBindable>DROP</code>, ein <code ngNonBindable>DELETE</code> oder ein <code ngNonBindable>UPDATE</code> ohne <code ngNonBindable>WHERE</code> sowie mehrere Anweisungen auf einmal fragen immer.</p>
+<h2 id="shell">Die Shell</h2>
+<p>Der Assistent kann Shell-Befehle auf dem Server nur ausführen, wenn <strong>alle drei</strong> Bedingungen erfüllt sind: Die Shell des Servers ist eingeschaltet, die Person hat <code ngNonBindable>shell:execute</code>, und die Einstellung <code ngNonBindable>shell</code> des Assistenten ist an. Jeder Shell-Befehl fragt nach einer Freigabe, zeigt die Befehlszeile und das Arbeitsverzeichnis und fällt nie unter „nicht mehr fragen“. Ein Befehl hat kein Terminal und kann keine Eingaben lesen; er endet nach seinem Timeout (60 Sekunden, falls der Assistent keinen anderen verlangt, bis zum Maximum der Shell). Der MCP-Endpunkt bietet die Shell-Tools nur mit seiner Option <code ngNonBindable>mcp.shell</code> an.</p>
+<h2 id="admin">Was die administrierende Person steuert</h2>
+<p><code ngNonBindable>tools</code> und <code ngNonBindable>exclude</code> wählen die Tools, die der Assistent nutzen darf (ein <code ngNonBindable>*</code> am Ende passt auf ein Präfix), <code ngNonBindable>alwaysAsk</code> lässt Tools jedes Mal fragen, <code ngNonBindable>shell</code> öffnet die Shell. Die Budgets (<code ngNonBindable>dailyTokensPerUser</code>, <code ngNonBindable>monthlyTokens</code>) stoppen einen Durchgang vor einem Modellaufruf, wenn sie erreicht sind. Nichts davon kann der Assistent ändern.</p>
+<h2 id="authors">Für Plugin-Autoren</h2>
+<p>Alles, was ein Plugin als Befehl oder MCP-Tool anbietet, steht auch dem Assistenten zur Verfügung. So sorgst du dafür, dass es sich gut verhält:</p>
+<ul>
+    <li><strong>Befehle markieren.</strong> Setze <code ngNonBindable>readOnly</code> auf einen Befehl (und seine Unterbefehle), der nur auflistet, liest, sucht oder einen Status zeigt, und <code ngNonBindable>destructive</code> auf einen, der löscht oder sich nicht rückgängig machen lässt. Ohne Markierung gilt <em>change</em>. Ein Unterbefehl übernimmt die Markierung seines übergeordneten Befehls, sofern er keine eigene setzt; ein Befehl kann nicht beides sein.</li>
+    <li><strong>Tools einstufen.</strong> Ein Tool mit Annotationen bekommt seine Klasse aus ihnen (<code ngNonBindable>destructiveHint</code>, <code ngNonBindable>readOnlyHint</code>). Ein Tool, dessen Klasse von den Argumenten abhängt, setzt <code ngNonBindable>classify(args)</code> und antwortet <code ngNonBindable>read</code>, <code ngNonBindable>change</code> oder <code ngNonBindable>destructive</code>.</li>
+    <li><strong>Eine Vorschau hinzufügen.</strong> <code ngNonBindable>preview(args)</code> ist ein Probelauf, der nichts ändert und Ausgabeblöcke liefert (Text, Tabelle, Schlüssel-Wert, Code, Diff, Hinweis). Er erscheint auf der Freigabekarte und wird nie an das Modell gesendet.</li>
+    <li><strong>Geheimnisse aus Ergebnissen heraushalten.</strong> Werte von Geheimnissen werden aus Tool-Ergebnissen entfernt, bevor sie gespeichert oder gesendet werden, aber ein Tool sollte nie einen zurückgeben.</li>
+</ul>
+<p>Die Console-Seite (ein Panel, das neben jeder Seite bleibt, Seitenkontext, gestreamte Ereignisse) ist unter <a routerLink="/docs/extensions">Erweiterungen</a> beschrieben. Wie Menschen mit den Freigaben arbeiten: <a routerLink="/docs/assistant/using">Den Assistenten in der Console nutzen</a>.</p>

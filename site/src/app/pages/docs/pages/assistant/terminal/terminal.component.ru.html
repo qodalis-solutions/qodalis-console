@@ -1,0 +1,35 @@
+<!-- source: 4eb662aef52c5a4b -->
+<h1>Ассистент в терминале</h1>
+<p>В Qodalis CLI тот же ассистент, что и в Console. Плагин <code ngNonBindable>@qodalis/cli-ai</code> добавляет команду <code ngNonBindable>ai</code>. Она работает с сервером Qodalis, на котором есть плагин <code ngNonBindable>ai</code>; с провайдером модели терминал не общается никогда. Сам CLI описан на <a href="https://cli.qodalis.com" target="_blank" rel="noopener">cli.qodalis.com</a>.</p>
+<h2 id="install">Установка</h2>
+<p>В работающем терминале:</p>
+<pre><code ngNonBindable>pkg add ai</code></pre>
+<p>Или выполните <code ngNonBindable>npm install @qodalis/cli-ai</code> и добавьте <code ngNonBindable>aiModule</code> в модули своего терминала.</p>
+<p>Нужен подключённый сервер с настроенным ассистентом (подключить его можно командой <code ngNonBindable>server add</code>) и разрешение <code ngNonBindable>ai:use</code> на нём. Команды работают с сервером по умолчанию; другой сервер выбирается параметром <code ngNonBindable>--server &lt;name&gt;</code>.</p>
+<h2 id="commands">Команды</h2>
+<table>
+    <thead>
+        <tr><th>Команда</th><th>Что делает</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai &lt;request&gt;</code></td><td>Один ход в новом разговоре; в конце выводит идентификатор разговора</td></tr>
+        <tr><td><code ngNonBindable>ai chat [--continue &lt;id&gt;]</code></td><td>Разговор: читает строку, выполняет ход и так по кругу. Пустая строка, Ctrl+C или Escape в приглашении завершают его. <code ngNonBindable>--continue</code> продолжает разговор (прерванный выполняется заново)</td></tr>
+        <tr><td><code ngNonBindable>ai history</code></td><td>Ваши разговоры</td></tr>
+        <tr><td><code ngNonBindable>ai show &lt;id&gt;</code></td><td>Сообщения разговора</td></tr>
+        <tr><td><code ngNonBindable>ai usage</code></td><td>Ваше использование токенов по дням</td></tr>
+    </tbody>
+</table>
+<pre><code ngNonBindable>ai why did the nightly job fail
+ai chat
+ai chat --continue 7f3c...
+ai history --json</code></pre>
+<p><code ngNonBindable>--json</code> выдаёт результат в JSON для скриптов.</p>
+<h2 id="approvals">Подтверждения в терминале</h2>
+<p>Правила те же, что и в Console. Когда вызову нужно подтверждение, терминал показывает, что будет выполнено, и предпросмотр, а затем спрашивает: <strong>Run</strong>, <strong>Run, don't ask again</strong> (если сервер предлагает это для данного инструмента) или <strong>No</strong>. Два отличия:</p>
+<ul>
+    <li>Аргументы здесь править нельзя. Для этого используйте панель Console.</li>
+    <li>Параметра <code ngNonBindable>--yes</code> нет. Без ответа ничего не меняется.</li>
+</ul>
+<p><strong>Ctrl+C</strong> останавливает ход на сервере. Сбой хода, перезапуск сервера и разговор, который ждёт подтверждения, терминал сообщает сам; продолжить их можно командой <code ngNonBindable>ai chat --continue &lt;id&gt;</code>. Разговоры общие с Console: начните в одном месте и продолжайте в другом.</p>
+<h2 id="leaves">Что уходит с сервера</h2>
+<p>То же, что и в Console: разговор и результаты инструментов отправляются с сервера провайдеру, которого выбрал администратор. Терминал общается только с сервером Qodalis. См. <a routerLink="/docs/assistant/overview" fragment="leaves">Что уходит с сервера</a>.</p>

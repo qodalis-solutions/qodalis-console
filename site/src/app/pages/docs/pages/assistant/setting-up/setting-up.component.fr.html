@@ -1,0 +1,63 @@
+<!-- source: a217e6d449c27e93 -->
+<h1>Configurer l’assistant</h1>
+<p>Un administrateur configure l’assistant une seule fois pour le serveur : deux plugins, une connexion à un fournisseur de modèle, un modèle, et la permission pour les personnes qui peuvent l’utiliser.</p>
+<h2 id="plugins">1. Les plugins</h2>
+<p>Ajoutez le plugin principal <code ngNonBindable>ai</code> et <strong>un seul</strong> plugin de fournisseur. Installez-les depuis la boutique de plugins (l’assistant de configuration demande la connexion et le modèle) ou ajoutez-les dans le code.</p>
+<table>
+    <thead>
+        <tr><th>Plugin de fournisseur</th><th>À utiliser pour</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai-anthropic</code></td><td>L’API Anthropic (modèles Claude)</td></tr>
+        <tr><td><code ngNonBindable>ai-openai</code></td><td>OpenAI, Azure OpenAI et tout point d’accès qui reprend l’API OpenAI (une passerelle ou un serveur local)</td></tr>
+        <tr><td><code ngNonBindable>ai-ollama</code></td><td>Des modèles locaux servis par Ollama</td></tr>
+    </tbody>
+</table>
+<p>Pour garder les conversations et la consommation dans une base de données, chargez le plugin des bases de données avant <code ngNonBindable>ai</code>. Sans base de données, elles restent en mémoire et sont perdues au redémarrage.</p>
+<h2 id="connection">2. Une connexion</h2>
+<p>Dans l’onglet <strong>Connexions</strong> de la page Système, créez une connexion du type du fournisseur. Son bouton <strong>Tester</strong> liste les modèles.</p>
+<ul>
+    <li><strong>Anthropic et OpenAI :</strong> une <strong>clé d’API</strong>. Elle est conservée comme secret dans le coffre et n’est jamais affichée ni journalisée. L’adresse est celle du fournisseur, sauf si vous la changez.</li>
+    <li><strong>Ollama :</strong> seulement une <strong>URL de base</strong>, par exemple <code ngNonBindable>http://localhost:11434</code>. Un Ollama local n’a pas besoin de clé. Une clé est facultative, pour un proxy protégé placé devant Ollama ou pour l’API hébergée.</li>
+</ul>
+<p>Plus sur les connexions : <a routerLink="/docs/connections/overview">Connexions</a>. Plus sur les secrets : <a routerLink="/docs/secrets/overview">Secrets</a>.</p>
+<h2 id="model">3. Le modèle</h2>
+<p>Dans les réglages de l’assistant (la page du plugin, ou la page Système, Plugins), choisissez la <strong>connexion</strong> et un <strong>modèle</strong>. Le modèle doit prendre en charge les outils ; le formulaire nomme la capacité qui manque. Avec Ollama, commencez par récupérer un modèle qui a la capacité <code ngNonBindable>tools</code>. Donnez à un modèle local un contexte d’au moins 32768 jetons.</p>
+<p>Tant qu’une connexion et un modèle ne sont pas enregistrés, le plugin est « à configurer » : il n’est pas chargé. Il se charge une fois les réglages enregistrés et le serveur redémarré. Quand un plugin chargé perd sa connexion, le panneau affiche « L’assistant n’est pas encore configuré sur ce serveur. » et une personne qui a <code ngNonBindable>ai:admin</code> voit un bouton <strong>Configurer</strong>.</p>
+<h2 id="permissions">4. La permission</h2>
+<p>Donnez aux personnes qui peuvent utiliser l’assistant la permission <code ngNonBindable>ai:use</code>. Le plugin n’a aucun groupe présélectionné.</p>
+<table>
+    <thead>
+        <tr><th>Permission</th><th>Permet à une personne de</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai:use</code></td><td>Parler à l’assistant, et voir ses propres conversations et sa propre consommation</td></tr>
+        <tr><td><code ngNonBindable>ai:admin</code></td><td>Voir quel fournisseur et quel modèle sont utilisés, lister les modèles du fournisseur, modifier les réglages de l’assistant</td></tr>
+        <tr><td><code ngNonBindable>ai:audit</code></td><td>Lire les conversations des autres et la consommation de tout le monde</td></tr>
+    </tbody>
+</table>
+<p>L’assistant n’a pas plus de droits que la personne : un outil que la personne ne peut pas utiliser n’est pas proposé au modèle et est refusé s’il est appelé. Un serveur sans le plugin des utilisateurs n’a pas de comptes ; l’assistant y est aussi ouvert que le reste du serveur.</p>
+<h2 id="settings">Réglages</h2>
+<table>
+    <thead>
+        <tr><th>Réglage</th><th>Par défaut</th><th>Signification</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connection</code>, <code ngNonBindable>model</code></td><td>aucun</td><td>Le fournisseur de modèle et le modèle de l’assistant (les deux sont obligatoires)</td></tr>
+        <tr><td><code ngNonBindable>smallModel</code></td><td>le modèle</td><td>Le modèle pour les titres, les résumés et les courtes complétions</td></tr>
+        <tr><td><code ngNonBindable>effort</code></td><td><code ngNonBindable>medium</code></td><td><code ngNonBindable>off</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code> ou <code ngNonBindable>high</code> : combien un modèle qui raisonne réfléchit (voir plus bas)</td></tr>
+        <tr><td><code ngNonBindable>database</code></td><td>la connexion SQL par défaut</td><td>Où les conversations et la consommation sont conservées ; « Aucune (en mémoire) » les perd au redémarrage</td></tr>
+        <tr><td><code ngNonBindable>instructions</code></td><td>vide</td><td>Texte ajouté aux instructions de l’assistant</td></tr>
+        <tr><td><code ngNonBindable>tools</code>, <code ngNonBindable>exclude</code></td><td>tous, aucun</td><td>Liste d’autorisation et liste de refus des outils que l’assistant peut utiliser</td></tr>
+        <tr><td><code ngNonBindable>alwaysAsk</code></td><td><code ngNonBindable>plugins_install</code>, <code ngNonBindable>plugins_update</code></td><td>Outils qui demandent à chaque fois, même après « Toujours autoriser dans cette conversation »</td></tr>
+        <tr><td><code ngNonBindable>shell</code></td><td>désactivé</td><td>Permet à l’assistant d’utiliser des commandes shell (voir <a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">le shell</a>)</td></tr>
+        <tr><td><code ngNonBindable>maxSteps</code></td><td>25</td><td>Le plus grand nombre d’appels au modèle dans un tour</td></tr>
+        <tr><td><code ngNonBindable>dailyTokensPerUser</code></td><td>2000000</td><td>Jetons facturables qu’une personne peut utiliser par jour (UTC) ; 0 signifie aucune limite</td></tr>
+        <tr><td><code ngNonBindable>monthlyTokens</code></td><td>0</td><td>Jetons facturables que tout le serveur peut utiliser par mois ; 0 signifie aucune limite</td></tr>
+        <tr><td><code ngNonBindable>retentionDays</code></td><td>90</td><td>Les conversations inactives depuis ce nombre de jours sont supprimées ; 0 les conserve</td></tr>
+    </tbody>
+</table>
+<p>L’assistant ne peut pas modifier ses propres réglages, limites ou listes : un appel qui vise les réglages des plugins <code ngNonBindable>ai</code> est refusé avant toute approbation.</p>
+<h3 id="effort">Effort</h3>
+<p>L’<strong>effort</strong> fixe combien de temps un modèle capable de raisonner réfléchit avant de répondre. <code ngNonBindable>low</code>, <code ngNonBindable>medium</code> (la valeur par défaut) et <code ngNonBindable>high</code> lui laissent plus de place pour planifier. <code ngNonBindable>off</code> signifie <strong>aucune réflexion</strong> : les réponses arrivent bien plus vite. C’est suffisant pour les demandes en une étape (« liste les jobs en échec »). C’est moins bon pour un travail en plusieurs étapes, comme construire un flux, où la planification aide. Un modèle qui ne sait pas raisonner n’accepte aucun niveau d’effort.</p>
+<p>Suite : <a routerLink="/docs/assistant/using">utiliser l’assistant dans la Console</a>.</p>

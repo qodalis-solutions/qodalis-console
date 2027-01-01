@@ -1,0 +1,38 @@
+<!-- source: e3cb70a3b6c439ef -->
+<h1>Folosirea asistentului în Console</h1>
+<p>Ai nevoie de permisiunea <code ngNonBindable>ai:use</code> și de un server pe care asistentul <a routerLink="/docs/assistant/setting-up">este configurat</a>.</p>
+<h2 id="panel">Panoul</h2>
+<p>Apasă butonul <strong>Asistent</strong> din meniu sau <code ngNonBindable>Mod+J</code> (Ctrl+J, sau Cmd+J pe Mac). O coloană se deschide lângă pagina pe care te afli, pe tot ecranul pe telefon. Rămâne deschisă când treci de la o pagină la alta.</p>
+<ul>
+    <li>Scrie o cerere și apasă <strong>Trimite</strong>. Răspunsul apare pe măsură ce este scris.</li>
+    <li>Apelurile de instrumente apar ca rânduri (nume, un titlu pe o linie, stare). Deschide unul ca să vezi argumentele și rezultatul.</li>
+    <li><strong>Oprește</strong> încheie o tură în curs.</li>
+    <li>Cu un model care acceptă imagini sau fișiere, <strong>Atașează fișiere</strong> trimite până la 4 fișiere de câte 5 MiB (PNG, JPEG, WebP, GIF, PDF și text).</li>
+    <li>Dacă serverul repornește în timpul unei ture, panoul spune asta, iar conversația continuă când serverul revine. După o cădere, conversația este <em>Întreruptă</em>, iar <strong>Continuă</strong> o rulează din nou.</li>
+</ul>
+<h2 id="page-context">Pagina pe care te afli</h2>
+<p>Asistentul știe pe ce pagină te afli. Când pagina arată un singur element, un chip precum „Despre: flux Invoice reminders” este trimis odată cu mesajul tău, așa că „de ce a eșuat asta” înseamnă acel flux. Elimină chipul ca să-l lași deoparte.</p>
+<p>După un apel care a schimbat ceva, pagina pe care te afli își reia datele dacă urmărește actualizările live, așa că un formular completat pe jumătate rămâne. O pagină care nu le urmărește este afișată din nou o singură dată, când răspunsul s-a terminat.</p>
+<h2 id="approvals">Aprobări</h2>
+<p>Un apel care schimbă ceva te așteaptă. Cardul de aprobare arată ce va rula, argumentele reale, o clasă și, când instrumentul poate arăta asta, o previzualizare <strong>Ce se va întâmpla</strong> (un plan, un diff, mesajul randat). Previzualizarea este pentru tine: nu este trimisă niciodată modelului.</p>
+<ul>
+    <li><strong>Rulează</strong> rulează apelul o singură dată.</li>
+    <li><strong>Permite mereu în această conversație</strong> îl rulează și permite instrumentul respectiv pentru restul conversației. Apare doar când este permis: niciodată pentru apelurile distructive, pentru shell sau pentru un instrument pe care administratorul l-a setat să întrebe mereu.</li>
+    <li><strong>Nu rula</strong> refuză. Poți da un motiv; asistentul îl află.</li>
+    <li><strong>Editează argumentele</strong> îți lasă să schimbi argumentele ca formular sau ca JSON înainte să apeși <strong>Rulează</strong>. Apelul rulează cu versiunea ta, iar asistentul este informat. <strong>Folosește argumentele inițiale</strong> anulează editarea.</li>
+</ul>
+<p>Clasa unui apel este <em>read</em> (nu schimbă nimic, rulează fără să întrebe), <em>change</em> (modifică) sau <em>destructive</em> (șterge sau nu mai poate fi anulat). Regulile complete sunt în <a routerLink="/docs/assistant/approvals-and-tools" fragment="approvals">Aprobări, shell și instrumente</a>.</p>
+<h2 id="history-usage">Istoric și utilizare</h2>
+<p>Deschide <strong>Activitatea asistentului</strong> (<code ngNonBindable>/x/ai</code>).</p>
+<ul>
+    <li><strong>Istoric</strong> listează conversațiile tale. Caută în titluri, deschide una ca s-o citești sau s-o continui în panou, sau șterge-o. Conversațiile inactive mai mult decât perioada de păstrare sunt șterse.</li>
+    <li><strong>Utilizare</strong> arată ultimele 30 de zile, pe zi și pe model, în tokeni (și un cost, când prețul modelului este cunoscut). Intrarea din cache se numără ca o zecime. Cu <code ngNonBindable>ai:audit</code> vezi și utilizarea tuturor, pe persoană, și conversațiile altor persoane.</li>
+</ul>
+<p>Când mai rămâne mai puțin de 20% din bugetul de azi, panoul o spune.</p>
+<h2 id="tips">Sfaturi</h2>
+<ul>
+    <li>Spune ce vrei într-o singură cerere și numește lucrurile (un flux, un job, un site) când pagina nu le arată.</li>
+    <li>Pentru ceva mare, cere primul pas și continuă pornind de la răspuns.</li>
+    <li>Cere-i să verifice sau să previzualizeze înainte să-i ceri să publice.</li>
+</ul>
+<p>Mai departe: <a routerLink="/docs/assistant/terminal">asistentul în terminal</a>.</p>

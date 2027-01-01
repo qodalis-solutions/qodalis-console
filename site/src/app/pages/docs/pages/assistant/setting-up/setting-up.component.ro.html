@@ -1,0 +1,63 @@
+<!-- source: a217e6d449c27e93 -->
+<h1>Configurarea asistentului</h1>
+<p>Un administrator configurează asistentul o singură dată pentru server: două pluginuri, o conexiune la un furnizor de modele, un model și permisiunea pentru persoanele care îl pot folosi.</p>
+<h2 id="plugins">1. Pluginurile</h2>
+<p>Adaugă pluginul de bază <code ngNonBindable>ai</code> și <strong>un singur</strong> plugin de furnizor. Instalează-le din magazinul de pluginuri (asistentul de configurare cere conexiunea și modelul) sau adaugă-le în cod.</p>
+<table>
+    <thead>
+        <tr><th>Plugin de furnizor</th><th>Pentru ce îl folosești</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai-anthropic</code></td><td>API-ul Anthropic (modelele Claude)</td></tr>
+        <tr><td><code ngNonBindable>ai-openai</code></td><td>OpenAI, Azure OpenAI și orice endpoint care copiază API-ul OpenAI (un gateway sau un server local)</td></tr>
+        <tr><td><code ngNonBindable>ai-ollama</code></td><td>Modele locale servite de Ollama</td></tr>
+    </tbody>
+</table>
+<p>Ca să păstrezi conversațiile și utilizarea într-o bază de date, încarcă pluginul databases înaintea lui <code ngNonBindable>ai</code>. Fără o bază de date ele se păstrează în memorie și se pierd la repornire.</p>
+<h2 id="connection">2. O conexiune</h2>
+<p>În fila <strong>Conexiuni</strong> a paginii Sistem, creează o conexiune de tipul furnizorului. Butonul ei <strong>Test</strong> listează modelele.</p>
+<ul>
+    <li><strong>Anthropic și OpenAI:</strong> o <strong>cheie API</strong>. Se păstrează ca secret în seif și nu este afișată sau înregistrată niciodată în jurnale. Adresa este cea a furnizorului, dacă nu o schimbi.</li>
+    <li><strong>Ollama:</strong> doar un <strong>URL de bază</strong>, de exemplu <code ngNonBindable>http://localhost:11434</code>. Un Ollama local nu are nevoie de cheie. O cheie este opțională, pentru un proxy protejat în fața lui Ollama sau pentru API-ul găzduit.</li>
+</ul>
+<p>Mai multe despre conexiuni: <a routerLink="/docs/connections/overview">Conexiuni</a>. Mai multe despre secrete: <a routerLink="/docs/secrets/overview">Secrete</a>.</p>
+<h2 id="model">3. Modelul</h2>
+<p>În setările asistentului (pagina pluginului sau pagina Sistem, Pluginuri) alege <strong>conexiunea</strong> și un <strong>model</strong>. Modelul trebuie să accepte instrumente; formularul numește capacitatea care lipsește. Cu Ollama, descarcă mai întâi un model care are capacitatea <code ngNonBindable>tools</code>. Dă unui model local un context de cel puțin 32768 de tokeni.</p>
+<p>Până când o conexiune și un model sunt salvate, pluginul este „needs configuration”: nu este încărcat. Se încarcă după ce setările sunt salvate și serverul repornește. Când un plugin încărcat își pierde conexiunea, panoul spune „Asistentul nu este încă configurat pe acest server”, iar o persoană cu <code ngNonBindable>ai:admin</code> vede un buton <strong>Configurează</strong>.</p>
+<h2 id="permissions">4. Permisiunea</h2>
+<p>Dă persoanelor care pot folosi asistentul permisiunea <code ngNonBindable>ai:use</code>. Pluginul nu are niciun grup presetat.</p>
+<table>
+    <thead>
+        <tr><th>Permisiune</th><th>Îi permite unei persoane să</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai:use</code></td><td>Vorbească cu asistentul și să-și vadă propriile conversații și utilizarea</td></tr>
+        <tr><td><code ngNonBindable>ai:admin</code></td><td>Vadă ce furnizor și ce model sunt folosite, să listeze modelele furnizorului și să schimbe setările asistentului</td></tr>
+        <tr><td><code ngNonBindable>ai:audit</code></td><td>Citească conversațiile altor persoane și utilizarea tuturor</td></tr>
+    </tbody>
+</table>
+<p>Asistentul nu are mai multe drepturi decât persoana: un instrument pe care persoana nu are voie să-l folosească nu este oferit modelului și este refuzat dacă este apelat. Un server fără pluginul users nu are conturi; acolo asistentul este la fel de deschis ca restul serverului.</p>
+<h2 id="settings">Setări</h2>
+<table>
+    <thead>
+        <tr><th>Setare</th><th>Implicit</th><th>Semnificație</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connection</code>, <code ngNonBindable>model</code></td><td>niciuna</td><td>Furnizorul de modele și modelul asistentului (ambele obligatorii)</td></tr>
+        <tr><td><code ngNonBindable>smallModel</code></td><td>modelul</td><td>Modelul pentru titluri, rezumate și completări scurte</td></tr>
+        <tr><td><code ngNonBindable>effort</code></td><td><code ngNonBindable>medium</code></td><td><code ngNonBindable>off</code>, <code ngNonBindable>low</code>, <code ngNonBindable>medium</code> sau <code ngNonBindable>high</code>: cât gândește un model care raționează (vezi mai jos)</td></tr>
+        <tr><td><code ngNonBindable>database</code></td><td>conexiunea SQL implicită</td><td>Unde se păstrează conversațiile și utilizarea; „None (in memory)” le pierde la repornire</td></tr>
+        <tr><td><code ngNonBindable>instructions</code></td><td>gol</td><td>Text adăugat la instrucțiunile asistentului</td></tr>
+        <tr><td><code ngNonBindable>tools</code>, <code ngNonBindable>exclude</code></td><td>toate, niciunul</td><td>Lista de permise și lista de interzise a instrumentelor pe care asistentul le poate folosi</td></tr>
+        <tr><td><code ngNonBindable>alwaysAsk</code></td><td><code ngNonBindable>plugins_install</code>, <code ngNonBindable>plugins_update</code></td><td>Instrumente care întreabă de fiecare dată, chiar și după „Permite mereu în această conversație”</td></tr>
+        <tr><td><code ngNonBindable>shell</code></td><td>oprit</td><td>Îi permite asistentului să folosească comenzi shell (vezi <a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">shell-ul</a>)</td></tr>
+        <tr><td><code ngNonBindable>maxSteps</code></td><td>25</td><td>Cel mai mare număr de apeluri către model într-o tură</td></tr>
+        <tr><td><code ngNonBindable>dailyTokensPerUser</code></td><td>2000000</td><td>Tokeni facturabili pe care o persoană îi poate folosi pe zi (UTC); 0 înseamnă fără limită</td></tr>
+        <tr><td><code ngNonBindable>monthlyTokens</code></td><td>0</td><td>Tokeni facturabili pe care întreg serverul îi poate folosi pe lună; 0 înseamnă fără limită</td></tr>
+        <tr><td><code ngNonBindable>retentionDays</code></td><td>90</td><td>Conversațiile inactive atâta timp sunt șterse; 0 le păstrează</td></tr>
+    </tbody>
+</table>
+<p>Asistentul nu își poate schimba setările, limitele sau listele: un apel care vizează setările pluginurilor <code ngNonBindable>ai</code> este refuzat înainte de orice aprobare.</p>
+<h3 id="effort">Efort</h3>
+<p><strong>Efort</strong> stabilește cât timp gândește un model capabil să raționeze înainte să răspundă. <code ngNonBindable>low</code>, <code ngNonBindable>medium</code> (implicit) și <code ngNonBindable>high</code> îi dau mai mult loc să planifice. <code ngNonBindable>off</code> înseamnă <strong>fără gândire</strong>: răspunsurile vin mult mai repede. Este în regulă pentru cereri dintr-un singur pas („listează joburile eșuate”). Este mai slab la munca în mai mulți pași, de pildă construirea unui flux, unde planificarea ajută. Un model care nu poate raționa nu primește niciun nivel de efort.</p>
+<p>Mai departe: <a routerLink="/docs/assistant/using">folosirea asistentului în Console</a>.</p>

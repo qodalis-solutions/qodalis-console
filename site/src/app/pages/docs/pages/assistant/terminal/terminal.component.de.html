@@ -1,0 +1,35 @@
+<!-- source: 4eb662aef52c5a4b -->
+<h1>Der Assistent im Terminal</h1>
+<p>Die Qodalis CLI hat denselben Assistenten wie die Console. Das Plugin <code ngNonBindable>@qodalis/cli-ai</code> fügt den Befehl <code ngNonBindable>ai</code> hinzu. Er spricht mit einem Qodalis-Server, der das Plugin <code ngNonBindable>ai</code> hat; das Terminal spricht nie mit einem Modellanbieter. Die CLI selbst ist unter <a href="https://cli.qodalis.com" target="_blank" rel="noopener">cli.qodalis.com</a> beschrieben.</p>
+<h2 id="install">Installieren</h2>
+<p>In einem laufenden Terminal:</p>
+<pre><code ngNonBindable>pkg add ai</code></pre>
+<p>Oder <code ngNonBindable>npm install @qodalis/cli-ai</code> ausführen und <code ngNonBindable>aiModule</code> zu den Modulen deines eigenen Terminals hinzufügen.</p>
+<p>Du brauchst einen verbundenen Server, auf dem der Assistent eingerichtet ist (<code ngNonBindable>server add</code> verbindet einen), und dort die Berechtigung <code ngNonBindable>ai:use</code>. Die Befehle sprechen mit dem Standardserver; mit <code ngNonBindable>--server &lt;name&gt;</code> wählst du einen anderen.</p>
+<h2 id="commands">Befehle</h2>
+<table>
+    <thead>
+        <tr><th>Befehl</th><th>Was er tut</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai &lt;request&gt;</code></td><td>Ein Durchgang in einer neuen Unterhaltung; gibt am Ende die ID der Unterhaltung aus</td></tr>
+        <tr><td><code ngNonBindable>ai chat [--continue &lt;id&gt;]</code></td><td>Eine Unterhaltung: liest eine Zeile, führt den Durchgang aus, wiederholt das. Eine leere Zeile, Strg+C oder Escape an der Eingabe beendet sie. <code ngNonBindable>--continue</code> setzt eine Unterhaltung fort (eine unterbrochene läuft erneut)</td></tr>
+        <tr><td><code ngNonBindable>ai history</code></td><td>Deine Unterhaltungen</td></tr>
+        <tr><td><code ngNonBindable>ai show &lt;id&gt;</code></td><td>Die Nachrichten einer Unterhaltung</td></tr>
+        <tr><td><code ngNonBindable>ai usage</code></td><td>Dein Token-Verbrauch pro Tag</td></tr>
+    </tbody>
+</table>
+<pre><code ngNonBindable>ai why did the nightly job fail
+ai chat
+ai chat --continue 7f3c...
+ai history --json</code></pre>
+<p><code ngNonBindable>--json</code> liefert ein JSON-Ergebnis für Skripte.</p>
+<h2 id="approvals">Freigaben im Terminal</h2>
+<p>Es gelten dieselben Regeln wie in der Console. Braucht ein Aufruf eine Freigabe, zeigt das Terminal, was ausgeführt wird, samt Vorschau, und fragt dann <strong>Run</strong>, <strong>Run, don't ask again</strong> (wenn der Server es für dieses Tool anbietet) oder <strong>No</strong>. Zwei Unterschiede:</p>
+<ul>
+    <li>Die Argumente kannst du hier nicht bearbeiten. Nutze dafür das Console-Panel.</li>
+    <li>Es gibt kein <code ngNonBindable>--yes</code>. Ohne Antwort ändert sich nichts.</li>
+</ul>
+<p><strong>Strg+C</strong> hält den Durchgang auf dem Server an. Ein fehlgeschlagener Durchgang, ein Serverneustart und eine Unterhaltung, die auf eine Freigabe wartet, werden im Terminal gemeldet; <code ngNonBindable>ai chat --continue &lt;id&gt;</code> nimmt sie wieder auf. Die Unterhaltungen sind dieselben wie in der Console: Du kannst in der einen beginnen und in der anderen weitermachen.</p>
+<h2 id="leaves">Was den Server verlässt</h2>
+<p>Dasselbe wie in der Console: Die Unterhaltung und die Tool-Ergebnisse gehen vom Server an den Anbieter, den die administrierende Person gewählt hat. Das Terminal spricht nur mit dem Qodalis-Server. Siehe <a routerLink="/docs/assistant/overview" fragment="leaves">Was den Server verlässt</a>.</p>

@@ -1,0 +1,87 @@
+<!-- source: cef861cf59b4274d -->
+<h1>AI 助手</h1>
+<p><strong>助手</strong>让用户用日常语言告诉服务器想做什么：“安装 weather 插件”“昨晚的作业为什么失败了”“做一份未完成任务的报表”。服务器用自己的工具和命令执行请求，<strong>以该用户的身份</strong>，并在更改任何内容之前先询问。</p>
+<p class="note">助手是一个服务器插件（<code ngNonBindable>ai</code>）加上一个模型提供方插件。Node.js、Python 和 .NET 服务器都有。Console 部分是内置的。</p>
+<h2 id="how">工作原理</h2>
+<figure class="diagram" id="ai-how">
+    <div class="diagram-scroll" tabindex="0" role="group" aria-label="助手如何执行一个请求（窄屏上可横向滚动）">
+        <svg viewBox="0 0 740 430" role="img" aria-labelledby="ai-how-t ai-how-d" style="min-width: 640px">
+            <title id="ai-how-t">助手如何执行一个请求</title>
+            <desc id="ai-how-d">用户在 Console 面板或终端中写下请求。Qodalis 服务器上的 ai 插件负责运行这一轮：它把对话和该用户可使用的工具列表发送给模型提供方，模型以文本或工具调用作答。插件用服务器自己的工具、以该用户的身份执行工具调用；会更改内容的调用要先等用户批准。结果回到模型，答案以流的形式返回给用户。</desc>
+            <defs><marker id="ai-how-a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" class="dg-head"/></marker></defs>
+            <rect x="210" y="0" width="320" height="420" rx="6" class="dg-box dg-system"/>
+            <text x="226" y="22" text-anchor="start" class="dg-muted"><tspan x="226" dy="0" class="dg-b">Qodalis 服务器：Node.js、.NET 或 Python</tspan></text>
+            <text x="75" y="44" text-anchor="middle" class="dg-muted"><tspan x="75" dy="0" class="dg-s">你</tspan></text>
+            <rect x="0" y="60" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="75" y="84.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">Console 面板</tspan><tspan x="75" dy="16" class="dg-s">在任意页面旁</tspan></text>
+            <rect x="0" y="136" width="150" height="56" rx="6" class="dg-box "/>
+            <text x="75" y="160.5" text-anchor="middle"><tspan x="75" dy="0" class="dg-b">终端</tspan><tspan x="75" dy="16" class="dg-s">ai, ai chat</tspan></text>
+            <rect x="230" y="40" width="280" height="136" rx="6" class="dg-box dg-key"/>
+            <text x="370" y="80.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">ai 插件：运行这一轮</tspan><tspan x="370" dy="16" class="dg-s">加入指令和你所在的页面</tspan><tspan x="370" dy="16" class="dg-s">以及与请求相关的指南主题</tspan><tspan x="370" dy="16" class="dg-s">只提供你可使用的工具</tspan><tspan x="370" dy="16" class="dg-s">更改之前先询问你</tspan></text>
+            <rect x="230" y="260" width="280" height="120" rx="6" class="dg-box "/>
+            <text x="370" y="292.5" text-anchor="middle"><tspan x="370" dy="0" class="dg-b">服务器自己的工具</tspan><tspan x="370" dy="16" class="dg-s">插件 · 流程 · 作业 · 报表 · 数据</tspan><tspan x="370" dy="16" class="dg-s">任务 · 站点 · 用户 · 消息</tspan><tspan x="370" dy="16" class="dg-s">命令 · Shell（开启时）</tspan><tspan x="370" dy="16" class="dg-s">以你的身份、用你的权限运行</tspan></text>
+            <rect x="590" y="60" width="150" height="96" rx="6" class="dg-box "/>
+            <text x="665" y="96.5" text-anchor="middle"><tspan x="665" dy="0" class="dg-b">模型提供方</tspan><tspan x="665" dy="16" class="dg-s">Anthropic、OpenAI</tspan><tspan x="665" dy="16" class="dg-s">或 Ollama（本地）</tspan></text>
+            <path d="M150,88 L228,88" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M150,164 C192,164 186,124 228,124" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M510,84 L588,84" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M590,132 L512,132" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M330,176 L330,258" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <path d="M410,260 L410,178" class="dg-line " marker-end="url(#ai-how-a)"/>
+            <text x="322" y="222" text-anchor="end" class="dg-muted"><tspan x="322" dy="0" class="dg-s">工具调用</tspan></text>
+            <text x="418" y="222" text-anchor="start" class="dg-muted"><tspan x="418" dy="0" class="dg-s">结果</tspan></text>
+            <text x="665" y="180" text-anchor="middle" class="dg-muted"><tspan x="665" dy="0" class="dg-s">发出：对话</tspan><tspan x="665" dy="16" class="dg-s">和工具列表</tspan><tspan x="665" dy="16" class="dg-s">返回：文本或工具调用</tspan><tspan x="665" dy="16" class="dg-s">经由提供方插件</tspan></text>
+            <text x="75" y="216" text-anchor="middle" class="dg-muted"><tspan x="75" dy="0" class="dg-s">答案和每个</tspan><tspan x="75" dy="16" class="dg-s">审批问题</tspan><tspan x="75" dy="16" class="dg-s">以一个流返回</tspan></text>
+            <text x="370" y="397" text-anchor="middle" class="dg-muted"><tspan x="370" dy="0" class="dg-s">只读取的工具立即运行。</tspan><tspan x="370" dy="15" class="dg-s">更改要等你批准。</tspan></text>
+        </svg>
+    </div>
+    <figcaption>助手的一轮对话。浏览器和终端只与 Qodalis 服务器通信；只有服务器与模型提供方通信。</figcaption>
+</figure>
+<ol>
+    <li><strong>你提问。</strong>面板或 <code ngNonBindable>ai</code> 命令把你的请求发送到服务器。</li>
+    <li><strong>插件准备这一轮。</strong>它加入自己的指令、你所在的页面和与请求匹配的那部分指南，并选出你有权限使用的工具。</li>
+    <li><strong>模型做决定。</strong>提供方的模型以文本作答，或请求使用某个工具。</li>
+    <li><strong>服务器以你的身份运行工具。</strong>只读取的工具立即运行。会更改内容的工具会显示它要做什么，并等你回答。见<a routerLink="/docs/assistant/approvals-and-tools">审批、Shell 和工具</a>。</li>
+    <li><strong>结果回到模型</strong>，第 3 到 5 步重复，直到模型得出答案。每一步发生时你都能看到，也可以随时停止这一轮。</li>
+</ol>
+<h2 id="where">在哪里使用</h2>
+<ul>
+    <li><strong>面板：</strong>菜单中的<strong>助手</strong>按钮或 <code ngNonBindable>Mod+J</code>，会在任意页面旁打开一栏（手机上为全屏）。见<a routerLink="/docs/assistant/using">在 Console 中使用助手</a>。</li>
+    <li><strong>页面：</strong><strong>助手活动</strong>（<code ngNonBindable>/x/ai</code>）有<strong>历史记录</strong>（你的对话，可搜索）和<strong>用量</strong>（按日期和模型统计的令牌）。</li>
+    <li><strong>终端：</strong>Qodalis CLI 的 <code ngNonBindable>ai</code> 命令。见<a routerLink="/docs/assistant/terminal">在终端中使用助手</a>。</li>
+    <li><strong>REST API：</strong> <code ngNonBindable>/api/v1/qd/ai</code>.</li>
+</ul>
+<p>没有 <code ngNonBindable>ai:use</code> 的用户看不到面板和页面，服务器没有 <code ngNonBindable>ai</code> 插件时也看不到。设置助手的方法见<a routerLink="/docs/assistant/setting-up">设置助手</a>。</p>
+<h2 id="can-do">它能处理什么</h2>
+<p>助手使用与服务器其余部分相同的工具和命令，因此它能处理该用户有权使用的内容。每个领域都有一份指南，它会先读后写。</p>
+<table>
+    <thead>
+        <tr><th>领域</th><th>示例</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>插件</td><td>列出、安装、更新、配置和重启</td></tr>
+        <tr><td>流程</td><td>阅读和检查流程、保存草稿、运行测试、发布</td></tr>
+        <tr><td>作业</td><td>列出作业和运行、创建作业（已禁用）、测试、启用</td></tr>
+        <tr><td>报表</td><td>预览报表、保存、设置计划</td></tr>
+        <tr><td>数据</td><td>浏览数据源并运行查询（读取直接运行，更改要询问）</td></tr>
+        <tr><td>任务与消息</td><td>项目和任务、模板、预览、消息</td></tr>
+        <tr><td>命令</td><td>用户可运行的任何服务器命令</td></tr>
+        <tr><td>Shell</td><td>仅当管理员开启时可用（见 <a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">Shell</a>）</td></tr>
+        <tr><td>连接与密钥</td><td>列出和更改连接；密钥值绝不会显示给助手</td></tr>
+        <tr><td>用户</td><td>只读：列出和获取用户、列出用户组</td></tr>
+        <tr><td>站点构建器</td><td>站点、页面和区块、主题、菜单、表单及其提交、维护模式。发布站点和设置站点脚本始终要请求审批</td></tr>
+    </tbody>
+</table>
+<p>它创建的内容默认未发布、已禁用，用不更改任何内容的工具检查，只有你要求时才发布、启用或设置计划。</p>
+<h2 id="leaves">哪些内容会离开服务器</h2>
+<p>对话和<strong>工具的结果</strong>会从服务器发送到管理员选定的模型提供方，发送到其连接所设的地址。附件也会发送。助手的指令是对话的一部分：其中包含服务器名称、版本和已安装的插件、你的名字和语言，以及你所在的页面。工具结果中的密钥值在发送前会被移除。</p>
+<p>浏览器和终端只与 Qodalis 服务器通信。它们从不与提供方通信，提供方的密钥也留在服务器上。如果 <strong>Ollama</strong> 运行在你自己的机器或网络上，数据就留在那里；只有当你把连接指向远程或托管的 Ollama 时，数据才会发往别处。</p>
+<p>要让数据不进入模型，请排除返回这些数据的工具（<a routerLink="/docs/assistant/setting-up" fragment="settings">设置 <code ngNonBindable>exclude</code></a>）。数据浏览器的屏蔽和只读规则与对任何调用者一样适用。</p>
+<h2 id="limits">需要了解的限制</h2>
+<ul>
+    <li>助手的能力取决于它的模型。小型本地模型可以处理一步的请求和较短的多步请求。从零写出整个流程或报表，可能需要更大的模型。</li>
+    <li>它可能出错。点击<strong>运行</strong>之前请先读审批卡片：上面显示的是实际的参数。</li>
+    <li>它无法更改自己的设置、限制或列表。预算达到上限时，会在调用模型之前停止这一轮。</li>
+    <li>它的模型必须支持工具。不支持时，设置表单会说明。</li>
+</ul>
+<p>下一步：<a routerLink="/docs/assistant/setting-up">设置助手</a>。</p>

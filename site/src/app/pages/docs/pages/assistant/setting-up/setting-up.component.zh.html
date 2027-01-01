@@ -1,0 +1,63 @@
+<!-- source: a217e6d449c27e93 -->
+<h1>设置助手</h1>
+<p>管理员为服务器设置一次助手：两个插件、一个到模型提供方的连接、一个模型，以及允许使用它的人员的权限。</p>
+<h2 id="plugins">1. 插件</h2>
+<p>添加核心插件 <code ngNonBindable>ai</code> 和<strong>一个</strong>提供方插件。可以从插件商店安装（设置向导会询问连接和模型），也可以在代码中添加。</p>
+<table>
+    <thead>
+        <tr><th>提供方插件</th><th>用于</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai-anthropic</code></td><td>Anthropic API（Claude 模型）</td></tr>
+        <tr><td><code ngNonBindable>ai-openai</code></td><td>OpenAI、Azure OpenAI，以及任何兼容 OpenAI API 的端点（网关或本地服务器）</td></tr>
+        <tr><td><code ngNonBindable>ai-ollama</code></td><td>由 Ollama 提供的本地模型</td></tr>
+    </tbody>
+</table>
+<p>要把对话和用量保存在数据库中，请在 <code ngNonBindable>ai</code> 之前加载 databases 插件。没有数据库时，它们保存在内存中，重启后丢失。</p>
+<h2 id="connection">2. 连接</h2>
+<p>在“系统”页面的<strong>连接</strong>标签页中，创建提供方类型的连接。它的<strong>测试</strong>按钮会列出模型。</p>
+<ul>
+    <li><strong>Anthropic 和 OpenAI：</strong>一个 <strong>API 密钥</strong>。它作为密钥保存在保管库中，绝不会显示或写入日志。除非你修改，地址就是提供方自己的地址。</li>
+    <li><strong>Ollama：</strong>只需要一个<strong>基础 URL</strong>，例如 <code ngNonBindable>http://localhost:11434</code>。本地 Ollama 不需要密钥。密钥是可选的，用于 Ollama 前面受保护的代理，或托管 API。</li>
+</ul>
+<p>关于连接的更多内容：<a routerLink="/docs/connections/overview">连接</a>。关于密钥的更多内容：<a routerLink="/docs/secrets/overview">密钥</a>。</p>
+<h2 id="model">3. 模型</h2>
+<p>在助手的设置中（插件的页面，或“系统”页面的“插件”），选择<strong>连接</strong>和<strong>模型</strong>。模型必须支持工具；表单会指出缺少哪项能力。使用 Ollama 时，请先拉取带有 <code ngNonBindable>tools</code> 能力的模型。本地模型的上下文至少要有 32768 个令牌。</p>
+<p>在保存连接和模型之前，插件处于“需要配置”状态：不会加载。保存设置并重启服务器后才会加载。已加载的插件失去连接时，面板会显示“此服务器上尚未设置助手。”，拥有 <code ngNonBindable>ai:admin</code> 的人会看到<strong>去设置</strong>按钮。</p>
+<h2 id="permissions">4. 权限</h2>
+<p>给允许使用助手的人授予权限 <code ngNonBindable>ai:use</code>。该插件没有预先选定的用户组。</p>
+<table>
+    <thead>
+        <tr><th>权限</th><th>允许用户</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai:use</code></td><td>与助手对话，并查看自己的对话和用量</td></tr>
+        <tr><td><code ngNonBindable>ai:admin</code></td><td>查看使用的是哪个提供方和模型，列出提供方的模型，更改助手的设置</td></tr>
+        <tr><td><code ngNonBindable>ai:audit</code></td><td>阅读其他人的对话和所有人的用量</td></tr>
+    </tbody>
+</table>
+<p>助手的权限不会超过使用者本人：用户无权使用的工具不会提供给模型，被调用时也会被拒绝。没有 users 插件的服务器没有账户；在那里，助手与该服务器的其他部分一样是开放的。</p>
+<h2 id="settings">设置</h2>
+<table>
+    <thead>
+        <tr><th>设置</th><th>默认值</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connection</code>、<code ngNonBindable>model</code></td><td>无</td><td>模型提供方和助手的模型（两者都必填）</td></tr>
+        <tr><td><code ngNonBindable>smallModel</code></td><td>同 model</td><td>用于标题、摘要和简短补全的模型</td></tr>
+        <tr><td><code ngNonBindable>effort</code></td><td><code ngNonBindable>medium</code></td><td><code ngNonBindable>off</code>、<code ngNonBindable>low</code>、<code ngNonBindable>medium</code> 或 <code ngNonBindable>high</code>：会推理的模型思考多久（见下文）</td></tr>
+        <tr><td><code ngNonBindable>database</code></td><td>默认的 SQL 连接</td><td>对话和用量的保存位置；“None (in memory)”重启后会丢失它们</td></tr>
+        <tr><td><code ngNonBindable>instructions</code></td><td>空</td><td>添加到助手指令中的文本</td></tr>
+        <tr><td><code ngNonBindable>tools</code>、<code ngNonBindable>exclude</code></td><td>全部、无</td><td>助手可使用工具的允许列表和拒绝列表</td></tr>
+        <tr><td><code ngNonBindable>alwaysAsk</code></td><td><code ngNonBindable>plugins_install</code>、<code ngNonBindable>plugins_update</code></td><td>每次都要询问的工具，即使选过“在此对话中始终允许”</td></tr>
+        <tr><td><code ngNonBindable>shell</code></td><td>关闭</td><td>允许助手使用 Shell 命令（见 <a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">Shell</a>）</td></tr>
+        <tr><td><code ngNonBindable>maxSteps</code></td><td>25</td><td>一轮中最多调用模型的次数</td></tr>
+        <tr><td><code ngNonBindable>dailyTokensPerUser</code></td><td>2000000</td><td>每人每天（UTC）可使用的计费令牌数；0 表示不限制</td></tr>
+        <tr><td><code ngNonBindable>monthlyTokens</code></td><td>0</td><td>整个服务器每月可使用的计费令牌数；0 表示不限制</td></tr>
+        <tr><td><code ngNonBindable>retentionDays</code></td><td>90</td><td>闲置这么多天的对话会被删除；0 表示一直保留</td></tr>
+    </tbody>
+</table>
+<p>助手无法更改自己的设置、限制或列表：针对 <code ngNonBindable>ai</code> 插件设置的调用，会在任何审批之前就被拒绝。</p>
+<h3 id="effort">推理强度</h3>
+<p><strong>推理强度</strong>（Effort）决定会推理的模型在回答之前思考多久。<code ngNonBindable>low</code>、<code ngNonBindable>medium</code>（默认）和 <code ngNonBindable>high</code> 让它有更多空间做计划。<code ngNonBindable>off</code> 表示<strong>不思考</strong>：回答快得多。对一步就能完成的请求（“列出失败的作业”）这没有问题。但对多步工作，比如构建流程，这样会较弱，因为那里做计划有帮助。不会推理的模型没有推理强度选项。</p>
+<p>下一步：<a routerLink="/docs/assistant/using">在 Console 中使用助手</a>。</p>

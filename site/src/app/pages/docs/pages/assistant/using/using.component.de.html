@@ -1,0 +1,38 @@
+<!-- source: e3cb70a3b6c439ef -->
+<h1>Den Assistenten in der Console nutzen</h1>
+<p>Du brauchst die Berechtigung <code ngNonBindable>ai:use</code> und einen Server, auf dem der Assistent <a routerLink="/docs/assistant/setting-up">eingerichtet ist</a>.</p>
+<h2 id="panel">Das Panel</h2>
+<p>Klicke im Menü auf <strong>Assistent</strong> oder drücke <code ngNonBindable>Mod+J</code> (Strg+J, auf dem Mac Cmd+J). Neben der aktuellen Seite öffnet sich eine Spalte, auf dem Handy als Vollbild. Sie bleibt offen, wenn du die Seite wechselst.</p>
+<ul>
+    <li>Schreibe eine Anfrage und klicke auf <strong>Senden</strong>. Die Antwort kommt als Stream.</li>
+    <li>Tool-Aufrufe erscheinen als Zeilen (Name, ein einzeiliger Titel, Status). Öffne eine, um Argumente und Ergebnis zu sehen.</li>
+    <li><strong>Anhalten</strong> beendet einen laufenden Durchgang.</li>
+    <li>Bei einem Modell, das Bilder oder Dateien annimmt, sendet <strong>Dateien anhängen</strong> bis zu 4 Dateien mit je 5 MiB (PNG, JPEG, WebP, GIF, PDF und Text).</li>
+    <li>Startet der Server während eines Durchgangs neu, sagt das Panel es, und die Unterhaltung geht weiter, sobald der Server zurück ist. Nach einem Absturz ist die Unterhaltung <em>Unterbrochen</em>, und <strong>Fortsetzen</strong> führt sie erneut aus.</li>
+</ul>
+<h2 id="page-context">Die aktuelle Seite</h2>
+<p>Der Assistent weiß, auf welcher Seite du bist. Zeigt die Seite ein einzelnes Element, geht mit deiner Nachricht ein Chip wie „Betrifft: Flow Invoice reminders“ mit. „Warum ist das fehlgeschlagen“ meint dann diesen Flow. Entferne den Chip, wenn er nicht mitgehen soll.</p>
+<p>Nach einem Aufruf, der etwas geändert hat, lädt die aktuelle Seite ihre Daten neu, wenn sie Live-Updates verfolgt; ein halb ausgefülltes Formular bleibt dabei erhalten. Eine Seite, die das nicht tut, wird einmal neu angezeigt, wenn die Antwort fertig ist.</p>
+<h2 id="approvals">Freigaben</h2>
+<p>Ein Aufruf, der etwas ändert, wartet auf dich. Die Freigabekarte zeigt, was ausgeführt wird, die echten Argumente, eine Klasse und, wenn das Tool es zeigen kann, eine Vorschau <strong>Was passieren wird</strong> (ein Plan, ein Diff, die gerenderte Nachricht). Die Vorschau ist für dich: Sie wird nie an das Modell gesendet.</p>
+<ul>
+    <li><strong>Ausführen</strong> führt den Aufruf einmal aus.</li>
+    <li><strong>In diesem Gespräch immer erlauben</strong> führt ihn aus und erlaubt dieses Tool für den Rest der Unterhaltung. Das wird nur angeboten, wenn es erlaubt ist: nie für zerstörerische Aufrufe, die Shell oder ein Tool, das die administrierende Person auf „immer fragen“ gesetzt hat.</li>
+    <li><strong>Nicht ausführen</strong> lehnt ab. Du kannst einen Grund angeben; der Assistent erfährt ihn.</li>
+    <li><strong>Argumente bearbeiten</strong> lässt dich die Argumente als Formular oder als JSON ändern, bevor du auf <strong>Ausführen</strong> klickst. Der Aufruf läuft mit deiner Version, und der Assistent erfährt davon. <strong>Ursprüngliche Argumente verwenden</strong> macht deine Änderung rückgängig.</li>
+</ul>
+<p>Die Klasse eines Aufrufs ist <em>read</em> (ändert nichts, läuft ohne Rückfrage), <em>change</em> (Änderung) oder <em>destructive</em> (zerstörerisch: löscht oder lässt sich nicht rückgängig machen). Die vollständigen Regeln stehen unter <a routerLink="/docs/assistant/approvals-and-tools" fragment="approvals">Freigaben, Shell und Tools</a>.</p>
+<h2 id="history-usage">Verlauf und Nutzung</h2>
+<p>Öffne <strong>Assistent-Aktivität</strong> (<code ngNonBindable>/x/ai</code>).</p>
+<ul>
+    <li><strong>Verlauf</strong> listet deine Unterhaltungen. Durchsuche die Titel, öffne eine, um sie zu lesen oder im Panel fortzusetzen, oder lösche sie. Unterhaltungen, die länger als die Aufbewahrungsdauer ruhen, werden gelöscht.</li>
+    <li><strong>Nutzung</strong> zeigt die letzten 30 Tage, nach Tag und nach Modell, in Token (und mit Kosten, wenn der Preis des Modells bekannt ist). Zwischengespeicherte Eingaben zählen zu einem Zehntel. Mit <code ngNonBindable>ai:audit</code> siehst du zusätzlich die Nutzung aller nach Person und die Unterhaltungen anderer.</li>
+</ul>
+<p>Bleiben weniger als 20 % des heutigen Budgets übrig, sagt das Panel es.</p>
+<h2 id="tips">Tipps</h2>
+<ul>
+    <li>Sag in einer Anfrage, was du willst, und nenne die Dinge beim Namen (einen Flow, einen Job, eine Website), wenn die Seite sie nicht zeigt.</li>
+    <li>Bei etwas Großem bitte um den ersten Schritt und mach mit der Antwort weiter.</li>
+    <li>Bitte darum, etwas zu prüfen oder in der Vorschau zu zeigen, bevor du darum bittest, es zu veröffentlichen.</li>
+</ul>
+<p>Weiter: <a routerLink="/docs/assistant/terminal">der Assistent im Terminal</a>.</p>

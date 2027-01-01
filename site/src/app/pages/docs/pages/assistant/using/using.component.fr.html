@@ -1,0 +1,38 @@
+<!-- source: e3cb70a3b6c439ef -->
+<h1>Utiliser l’assistant dans la Console</h1>
+<p>Il vous faut la permission <code ngNonBindable>ai:use</code> et un serveur où l’assistant <a routerLink="/docs/assistant/setting-up">est configuré</a>.</p>
+<h2 id="panel">Le panneau</h2>
+<p>Appuyez sur le bouton <strong>Assistant</strong> du menu, ou sur <code ngNonBindable>Mod+J</code> (Ctrl+J, ou Cmd+J sur un Mac). Une colonne s’ouvre à côté de la page où vous êtes, en plein écran sur un téléphone. Elle reste ouverte quand vous changez de page.</p>
+<ul>
+    <li>Écrivez une demande et appuyez sur <strong>Envoyer</strong>. La réponse s’affiche au fur et à mesure.</li>
+    <li>Les appels d’outils apparaissent sous forme de lignes (nom, titre d’une ligne, état). Ouvrez-en une pour voir ses arguments et son résultat.</li>
+    <li><strong>Arrêter</strong> met fin à un tour en cours.</li>
+    <li>Avec un modèle qui accepte les images ou les fichiers, <strong>Joindre des fichiers</strong> envoie jusqu’à 4 fichiers de 5 Mio chacun (PNG, JPEG, WebP, GIF, PDF et texte).</li>
+    <li>Si le serveur redémarre pendant un tour, le panneau l’indique et la conversation reprend au retour du serveur. Après un arrêt brutal, la conversation est <em>Interrompue</em> et <strong>Continuer</strong> la relance.</li>
+</ul>
+<h2 id="page-context">La page où vous êtes</h2>
+<p>L’assistant sait sur quelle page vous êtes. Quand la page montre un seul élément, une pastille telle que « À propos de : flux Rappels de factures » part avec votre message : « pourquoi cela a échoué » désigne alors ce flux. Retirez la pastille pour ne pas l’envoyer.</p>
+<p>Après un appel qui a modifié quelque chose, la page où vous êtes recharge ses données si elle suit les mises à jour en direct : un formulaire à moitié rempli reste donc intact. Une page qui ne les suit pas est affichée de nouveau une fois, quand la réponse est terminée.</p>
+<h2 id="approvals">Approbations</h2>
+<p>Un appel qui modifie quelque chose attend votre réponse. La carte d’approbation montre ce qui va s’exécuter, les arguments réels, une classe et, quand l’outil sait le montrer, un aperçu <strong>Ce qui va se passer</strong> (un plan, un diff, le message rendu). L’aperçu est pour vous : il n’est jamais envoyé au modèle.</p>
+<ul>
+    <li><strong>Exécuter</strong> exécute l’appel une seule fois.</li>
+    <li><strong>Toujours autoriser dans cette conversation</strong> l’exécute et autorise cet outil pour le reste de la conversation. Ce bouton n’apparaît que s’il est permis : jamais pour les appels destructifs, pour le shell ni pour un outil que l’administrateur a réglé sur « toujours demander ».</li>
+    <li><strong>Ne pas exécuter</strong> refuse l’appel. Vous pouvez donner un motif ; l’assistant en est informé.</li>
+    <li><strong>Modifier les arguments</strong> vous laisse changer les arguments sous forme de formulaire ou de JSON avant d’appuyer sur <strong>Exécuter</strong>. L’appel s’exécute avec votre version et l’assistant en est informé. <strong>Utiliser les arguments d’origine</strong> annule votre modification.</li>
+</ul>
+<p>La classe d’un appel est <em>lecture</em> (ne change rien, s’exécute sans demander), <em>modification</em> ou <em>destructif</em> (supprime ou ne peut pas être annulé). Toutes les règles sont dans <a routerLink="/docs/assistant/approvals-and-tools" fragment="approvals">Approbations, shell et outils</a>.</p>
+<h2 id="history-usage">Historique et utilisation</h2>
+<p>Ouvrez <strong>Activité de l’assistant</strong> (<code ngNonBindable>/x/ai</code>).</p>
+<ul>
+    <li><strong>Historique</strong> liste vos conversations. Cherchez dans les titres, ouvrez une conversation pour la lire ou la poursuivre dans le panneau, ou supprimez-la. Les conversations inactives depuis plus longtemps que la durée de conservation sont supprimées.</li>
+    <li><strong>Utilisation</strong> montre les 30 derniers jours, par jour et par modèle, en jetons (et un coût quand le prix du modèle est connu). L’entrée en cache compte pour un dixième. Avec <code ngNonBindable>ai:audit</code>, vous voyez aussi l’utilisation de tout le monde, par personne, et les conversations des autres.</li>
+</ul>
+<p>Quand il reste moins de 20 % du budget du jour, le panneau le signale.</p>
+<h2 id="tips">Conseils</h2>
+<ul>
+    <li>Dites ce que vous voulez en une seule demande, et nommez les éléments (un flux, un job, un site) quand la page ne les montre pas.</li>
+    <li>Pour une tâche importante, demandez d’abord la première étape, puis poursuivez à partir de la réponse.</li>
+    <li>Demandez-lui de vérifier ou d’afficher un aperçu avant de lui demander de publier.</li>
+</ul>
+<p>Suite : <a routerLink="/docs/assistant/terminal">l’assistant dans le terminal</a>.</p>

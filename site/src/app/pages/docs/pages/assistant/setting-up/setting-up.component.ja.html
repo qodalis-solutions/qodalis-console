@@ -1,0 +1,63 @@
+<!-- source: a217e6d449c27e93 -->
+<h1>アシスタントのセットアップ</h1>
+<p>アシスタントは、管理者がサーバーごとに一度セットアップします。必要なのは、2 つのプラグイン、モデルプロバイダーへの接続、モデル、そして使ってよい人への権限です。</p>
+<h2 id="plugins">1. プラグイン</h2>
+<p>コアプラグイン <code ngNonBindable>ai</code> と、プロバイダープラグインを<strong>1 つ</strong>追加します。プラグインストアからインストールするか（セットアップウィザードが接続とモデルを尋ねます）、コードで追加します。</p>
+<table>
+    <thead>
+        <tr><th>プロバイダープラグイン</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai-anthropic</code></td><td>Anthropic API（Claude モデル）</td></tr>
+        <tr><td><code ngNonBindable>ai-openai</code></td><td>OpenAI、Azure OpenAI、そして OpenAI API 互換のエンドポイント（ゲートウェイやローカルサーバー）</td></tr>
+        <tr><td><code ngNonBindable>ai-ollama</code></td><td>Ollama で動かすローカルモデル</td></tr>
+    </tbody>
+</table>
+<p>会話と使用量をデータベースに保存するには、<code ngNonBindable>ai</code> より前に databases プラグインを読み込みます。データベースがない場合、これらはメモリに保持され、再起動で失われます。</p>
+<h2 id="connection">2. 接続</h2>
+<p>システムページの<strong>接続</strong>タブで、プロバイダーの種類の接続を作成します。<strong>テスト</strong>ボタンで、モデルの一覧を確認できます。</p>
+<ul>
+    <li><strong>Anthropic と OpenAI:</strong><strong>API キー</strong>が必要です。キーはシークレットとしてボールトに保存され、表示もログ出力もされません。アドレスは、変更しない限りプロバイダー自身のものです。</li>
+    <li><strong>Ollama:</strong><strong>ベース URL</strong>（例: <code ngNonBindable>http://localhost:11434</code>）だけです。ローカルの Ollama にキーは不要です。キーは省略可能で、Ollama の前段に置く保護されたプロキシや、ホスト型 API に使います。</li>
+</ul>
+<p>接続の詳細は<a routerLink="/docs/connections/overview">接続</a>、シークレットの詳細は<a routerLink="/docs/secrets/overview">シークレット</a>を参照してください。</p>
+<h2 id="model">3. モデル</h2>
+<p>アシスタントの設定（プラグインのページ、またはシステムページの「プラグイン」）で、<strong>接続</strong>と<strong>モデル</strong>を選びます。モデルはツールに対応している必要があり、足りない機能はフォームが示します。Ollama では、先に <code ngNonBindable>tools</code> 機能を持つモデルを pull してください。ローカルモデルには、32768 トークン以上のコンテキストを与えます。</p>
+<p>接続とモデルが保存されるまで、プラグインは「設定が必要」の状態で、読み込まれません。設定を保存してサーバーを再起動すると読み込まれます。読み込み済みのプラグインが接続を失うと、パネルに「このサーバーでは、アシスタントがまだ設定されていません。」と表示され、<code ngNonBindable>ai:admin</code> を持つ人には<strong>設定する</strong>ボタンが表示されます。</p>
+<h2 id="permissions">4. 権限</h2>
+<p>アシスタントを使ってよい人に、権限 <code ngNonBindable>ai:use</code> を付与します。このプラグインには、あらかじめ選択されたグループはありません。</p>
+<table>
+    <thead>
+        <tr><th>権限</th><th>できること</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>ai:use</code></td><td>アシスタントと話し、自分の会話と使用量を見る</td></tr>
+        <tr><td><code ngNonBindable>ai:admin</code></td><td>使用中のプロバイダーとモデルを見る、プロバイダーのモデルを一覧する、アシスタントの設定を変更する</td></tr>
+        <tr><td><code ngNonBindable>ai:audit</code></td><td>ほかの人の会話と、全員の使用量を読む</td></tr>
+    </tbody>
+</table>
+<p>アシスタントの権限は、その人を超えません。その人が使えないツールはモデルに提示されず、呼び出されても拒否されます。users プラグインのないサーバーにはアカウントがなく、そこではアシスタントも、そのサーバーのほかの部分と同じく開放されています。</p>
+<h2 id="settings">設定</h2>
+<table>
+    <thead>
+        <tr><th>設定</th><th>既定</th><th>意味</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code ngNonBindable>connection</code>, <code ngNonBindable>model</code></td><td>なし</td><td>モデルプロバイダーと、アシスタントのモデル（どちらも必須）</td></tr>
+        <tr><td><code ngNonBindable>smallModel</code></td><td>model と同じ</td><td>タイトル、要約、短い補完に使うモデル</td></tr>
+        <tr><td><code ngNonBindable>effort</code></td><td><code ngNonBindable>medium</code></td><td><code ngNonBindable>off</code>、<code ngNonBindable>low</code>、<code ngNonBindable>medium</code>、<code ngNonBindable>high</code>: 推論するモデルがどれだけ考えるか（下記を参照）</td></tr>
+        <tr><td><code ngNonBindable>database</code></td><td>既定の SQL 接続</td><td>会話と使用量の保存先。「なし（メモリ）」にすると再起動で失われます</td></tr>
+        <tr><td><code ngNonBindable>instructions</code></td><td>空</td><td>アシスタントの指示に追加するテキスト</td></tr>
+        <tr><td><code ngNonBindable>tools</code>, <code ngNonBindable>exclude</code></td><td>すべて、なし</td><td>アシスタントが使えるツールの許可リストと拒否リスト</td></tr>
+        <tr><td><code ngNonBindable>alwaysAsk</code></td><td><code ngNonBindable>plugins_install</code>, <code ngNonBindable>plugins_update</code></td><td>「この会話では常に許可」のあとでも、毎回確認するツール</td></tr>
+        <tr><td><code ngNonBindable>shell</code></td><td>オフ</td><td>アシスタントがシェルコマンドを使えるようにする（<a routerLink="/docs/assistant/approvals-and-tools" fragment="shell">シェル</a>を参照）</td></tr>
+        <tr><td><code ngNonBindable>maxSteps</code></td><td>25</td><td>1 ターンでのモデル呼び出しの最大回数</td></tr>
+        <tr><td><code ngNonBindable>dailyTokensPerUser</code></td><td>2000000</td><td>1 人が 1 日（UTC）に使える課金対象トークン数。0 は無制限</td></tr>
+        <tr><td><code ngNonBindable>monthlyTokens</code></td><td>0</td><td>サーバー全体が 1 か月に使える課金対象トークン数。0 は無制限</td></tr>
+        <tr><td><code ngNonBindable>retentionDays</code></td><td>90</td><td>この日数のあいだ動きのない会話は削除されます。0 なら保持します</td></tr>
+    </tbody>
+</table>
+<p>アシスタントは自分の設定、制限、リストを変更できません。<code ngNonBindable>ai</code> プラグインの設定を対象にする呼び出しは、承認の前に拒否されます。</p>
+<h3 id="effort">Effort</h3>
+<p><strong>Effort</strong> は、推論できるモデルが答える前にどれだけ考えるかを決めます。<code ngNonBindable>low</code>、<code ngNonBindable>medium</code>（既定）、<code ngNonBindable>high</code> は、計画する余裕を多く与えます。<code ngNonBindable>off</code> は<strong>考えない</strong>設定で、答えがずっと速くなります。「失敗したジョブを一覧して」のような 1 ステップの依頼には十分です。フローの構築のように、計画が役立つ複数ステップの作業には向きません。推論できないモデルには、effort のレベルはありません。</p>
+<p>次は <a routerLink="/docs/assistant/using">Console での利用</a>です。</p>

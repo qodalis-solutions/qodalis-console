@@ -1,0 +1,34 @@
+<!-- source: c391a0ab362b5ad5 -->
+<h1>Aprovações, shell e ferramentas</h1>
+<p>Nada do que o assistente faz contorna as verificações do próprio servidor: cada chamada usa as mesmas ferramentas do endpoint MCP, com as permissões, os limites, o mascaramento e a auditoria da pessoa. Além disso, uma chamada que altera algo espera pela pessoa.</p>
+<h2 id="approvals">Aprovações</h2>
+<p>Cada chamada tem uma <strong>classe</strong>: <em>leitura</em> (não altera nada), <em>alteração</em> ou <em>destrutiva</em> (exclui ou não pode ser desfeita). Para cada chamada, o assistente decide nesta ordem:</p>
+<ol>
+    <li>Uma ferramenta de shell (exceto <code ngNonBindable>shell_read</code>): <strong>pergunta</strong>.</li>
+    <li>Uma chamada destrutiva: <strong>pergunta</strong>.</li>
+    <li>Uma ferramenta da configuração <code ngNonBindable>alwaysAsk</code>: <strong>pergunta</strong>.</li>
+    <li>Uma chamada de leitura: <strong>executa</strong>.</li>
+    <li>Uma alteração que a pessoa permitiu para esta conversa: <strong>executa</strong>.</li>
+    <li>Qualquer outra: <strong>pergunta</strong>.</li>
+</ol>
+<p>Um cartão de aprovação mostra o que será executado, os argumentos reais (você pode editá-los como formulário ou como JSON no painel da Console) e uma <strong>prévia</strong> quando a ferramenta consegue mostrar o que a chamada faria (um plano, um diff, a mensagem renderizada). A prévia é para você: nunca é enviada ao modelo. Os botões são:</p>
+<ul>
+    <li><strong>Executar</strong>: executa a chamada uma vez, com os argumentos como estão. Se você escolheu <strong>Editar argumentos</strong> e os alterou, a chamada usa a sua versão e o assistente é avisado.</li>
+    <li><strong>Permitir sempre nesta conversa</strong>: executa a chamada e permite essa ferramenta pelo resto da conversa. Nunca é oferecido para chamadas destrutivas nem para o shell. Uma ferramenta em <code ngNonBindable>alwaysAsk</code> pergunta sempre: este botão não aparece para ela. (O terminal o chama de "Executar, não perguntar de novo".)</li>
+    <li><strong>Não executar</strong>: o assistente é avisado de que você recusou, com o motivo, se você der um.</li>
+</ul>
+<p>Uma aprovação vale para os argumentos exatos. Aprovações e recusas são auditadas (<code ngNonBindable>ai.approval.approved</code>, <code ngNonBindable>ai.approval.denied</code>); a ação em si é auditada pelo recurso que a executa e marcada como feita por meio do assistente. As aprovações pendentes sobrevivem a uma reinicialização.</p>
+<p>Uma consulta a dados é classificada por instrução: um <code ngNonBindable>SELECT</code> executa, um <code ngNonBindable>INSERT</code> ou um <code ngNonBindable>UPDATE</code> com condição pergunta, e um <code ngNonBindable>DROP</code>, um <code ngNonBindable>DELETE</code>, um <code ngNonBindable>UPDATE</code> sem <code ngNonBindable>WHERE</code> ou várias instruções de uma vez sempre perguntam.</p>
+<h2 id="shell">O shell</h2>
+<p>O assistente só pode executar comandos de shell no servidor quando <strong>as três</strong> condições valem: o servidor está com o shell ligado, a pessoa tem <code ngNonBindable>shell:execute</code> e a configuração <code ngNonBindable>shell</code> do assistente está ligada. Todo comando de shell pede aprovação, mostra a linha de comando e o diretório de trabalho e nunca entra em "não perguntar de novo". Um comando não tem terminal e não pode ler entrada; ele termina ao fim do seu tempo limite (60 segundos, a menos que o assistente peça outro, até o máximo do shell). O endpoint MCP só oferece as ferramentas de shell com a sua opção <code ngNonBindable>mcp.shell</code>.</p>
+<h2 id="admin">O que a administração controla</h2>
+<p><code ngNonBindable>tools</code> e <code ngNonBindable>exclude</code> escolhem as ferramentas que o assistente pode usar (um <code ngNonBindable>*</code> no fim vale para um prefixo), <code ngNonBindable>alwaysAsk</code> faz ferramentas perguntarem sempre, <code ngNonBindable>shell</code> abre o shell. Os orçamentos (<code ngNonBindable>dailyTokensPerUser</code>, <code ngNonBindable>monthlyTokens</code>) interrompem um turno antes de uma chamada ao modelo quando são atingidos. O assistente não pode alterar nenhum desses itens.</p>
+<h2 id="authors">Para autores de plugins</h2>
+<p>Tudo o que um plugin oferece como comando ou como ferramenta MCP também fica disponível para o assistente. Faça-o se comportar bem:</p>
+<ul>
+    <li><strong>Marque os comandos.</strong> Use <code ngNonBindable>readOnly</code> em um comando (e nos seus subcomandos) que só lista, obtém, busca ou mostra o estado, e <code ngNonBindable>destructive</code> em um que exclui ou não pode ser desfeito. Sem marca, vale <em>alteração</em>. Um subcomando herda a marca do comando pai, a menos que defina a sua; um comando não pode ter as duas.</li>
+    <li><strong>Classifique as ferramentas.</strong> Uma ferramenta com anotações recebe a classe delas (<code ngNonBindable>destructiveHint</code>, <code ngNonBindable>readOnlyHint</code>). Uma ferramenta cuja classe depende dos argumentos define <code ngNonBindable>classify(args)</code> e responde <code ngNonBindable>read</code>, <code ngNonBindable>change</code> ou <code ngNonBindable>destructive</code>.</li>
+    <li><strong>Adicione uma prévia.</strong> <code ngNonBindable>preview(args)</code> é uma simulação que não altera nada e responde com blocos de saída (texto, tabela, chave-valor, código, diff, destaque). Ela aparece no cartão de aprovação e nunca é enviada ao modelo.</li>
+    <li><strong>Mantenha segredos fora dos resultados.</strong> Os valores de segredos são removidos dos resultados das ferramentas antes de serem guardados ou enviados, mas uma ferramenta nunca deve devolver um.</li>
+</ul>
+<p>O lado da Console (um painel que fica ao lado de cada página, o contexto da página, eventos em streaming) está descrito em <a routerLink="/docs/extensions">extensões</a>. Como as pessoas usam as aprovações: <a routerLink="/docs/assistant/using">Usar o assistente na Console</a>.</p>
