@@ -8,6 +8,7 @@ import type { ConsolePanelMount } from '@qodalis/console-kit';
 import Sidebar from './Sidebar';
 import ConsoleLayout from '../layouts/ConsoleLayout';
 import { PANEL_DEFAULT_WIDTH, PANEL_STATE_KEY, PanelHost, PanelsProvider } from './ExtensionPanels';
+import { CLI_PANEL_STATE_KEY } from './cliPanelPrefs';
 import { AuthProvider } from '../context/AuthContext';
 import { ExtensionsProvider } from '../context/ExtensionsContext';
 import { I18nProvider, useI18n } from '../i18n';
@@ -366,6 +367,8 @@ describe('the layout and a side panel', () => {
     ['left', 480, { right: '', top: '', bottom: '' }],
   ])('keeps clear of a CLI panel docked %s (%ipx)', async (side, px, edges) => {
     cli.reserve = { side, px };
+    // A panel left open loads at once (a hidden one is only its tab until opened)
+    localStorage.setItem(CLI_PANEL_STATE_KEY, JSON.stringify({ hidden: false, collapsed: false }));
     localStorage.setItem(PANEL_STATE_KEY, JSON.stringify({ open: 'ask', width: 500 }));
     const { container } = bare();
     const panel = await screen.findByRole('complementary', { name: PANEL });
