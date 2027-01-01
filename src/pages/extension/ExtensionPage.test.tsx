@@ -193,6 +193,13 @@ describe('ExtensionPage', () => {
     expect(screen.queryByText('Marketplace could not be loaded')).toBeNull();
   });
 
+  it('shows a module\'s "needs a newer Console" message to the person as it is', async () => {
+    vi.mocked(loadExtension).mockRejectedValue(new Error('This page needs Qodalis Console 3.8.0 or newer (this one is 3.7.2).'));
+    renderPage('/x/marketplace');
+    expect(await screen.findByText('Marketplace could not be loaded')).toBeTruthy();
+    expect(screen.getByText('This page needs Qodalis Console 3.8.0 or newer (this one is 3.7.2).')).toBeTruthy();
+  });
+
   it('shows the error panel when mount throws', async () => {
     vi.mocked(loadExtension).mockResolvedValue({ mount: () => { throw new Error('boom'); } });
     renderPage('/x/hello');

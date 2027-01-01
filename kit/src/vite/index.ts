@@ -86,11 +86,11 @@ export async function exportsOf(entry: string): Promise<string[]> {
     return [...output.exports].filter((name) => name !== 'default').sort();
 }
 
-/** The export names of an installed package as the module's bundler sees them (its CommonJS keys: React is not ESM). */
+/** The export names of an installed package as the module's bundler sees them (its CommonJS keys: React is not ESM); React's private `__…` internals are not passed on. */
 function packageExports(specifier: string, root: string): string[] {
     const require = createRequire(join(root, 'noop.js'));
     const loaded = require(specifier) as Record<string, unknown>;
-    return Object.keys(loaded).filter((name) => name !== 'default' && name !== '__esModule' && IDENTIFIER.test(name)).sort();
+    return Object.keys(loaded).filter((name) => name !== 'default' && !name.startsWith('__') && IDENTIFIER.test(name)).sort();
 }
 
 /** The code every shim starts from: the registry, checked. Its messages are those of `needsRuntimeMessage`. */
