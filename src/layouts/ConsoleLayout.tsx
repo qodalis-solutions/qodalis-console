@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import Sidebar from '../components/Sidebar';
 import NavDrawer from '../components/NavDrawer';
@@ -8,6 +8,7 @@ import AppLogo from '../components/AppLogo';
 import AccountMenu from '../components/AccountMenu';
 import type { PanelReserve } from '../components/cliPanelPrefs';
 import CliPanelBoundary from '../components/CliPanelBoundary';
+import CliPanelLauncher from '../components/CliPanelLauncher';
 import { useShowCliPanel } from '../components/useCanUseCliPanel';
 import { PanelButtons, PanelHost, PanelsProvider, usePanels } from '../components/ExtensionPanels';
 import RestartBanner from '../components/RestartBanner';
@@ -27,8 +28,7 @@ import { useSidebarShortcut } from '../components/sidebarPrefs';
 import { pageKey } from './pageKey';
 import { isEmbedded } from '@qodalis/console-kit';
 
-// The CLI (xterm.js and the engine) is a chunk of its own, loaded on the first page that shows the panel
-const ConsoleCliPanel = lazy(() => import('../components/ConsoleCliPanel'));
+// The CLI panel's tab is drawn here; the terminal's code (xterm.js and the engine) is a chunk of its own, loaded when the panel is opened
 
 /**
  * The layout with the server's restarts (the banner, the confirmation and the overlay while it restarts) and its
@@ -154,7 +154,7 @@ function FullLayout() {
       <IdentityErrorNotice />
       {showPanel && (
         <CliPanelBoundary>
-          <Suspense fallback={null}><ConsoleCliPanel onReserve={setReserve} /></Suspense>
+          <CliPanelLauncher onReserve={setReserve} />
         </CliPanelBoundary>
       )}
     </div>
