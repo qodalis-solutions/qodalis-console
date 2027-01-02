@@ -31,6 +31,8 @@ beforeEach(() => {
   localStorage.setItem('qd_admin_locale', 'en');
   document.documentElement.dataset.qdTheme = 'light';
   engine.setTheme.mockClear();
+  // the options the terminal got are read after it appeared: no leftovers of an earlier test
+  delete seen.options;
 });
 afterEach(cleanup);
 
@@ -40,7 +42,8 @@ describe('TerminalPage theme', () => {
     await screen.findByText('terminal');
     expect(seen.options?.theme).toBe('light');
     // On light the Console's own terminal colors go over the CLI's light theme
-    expect(engine.setTheme).toHaveBeenCalledTimes(1);
+    // onReady runs in the terminal's passive effect, which may come after the element showed up
+    await vi.waitFor(() => expect(engine.setTheme).toHaveBeenCalledTimes(1));
     expect(engine.setTheme).toHaveBeenLastCalledWith(terminalTheme('light'));
 
     setScheme('dark');
@@ -68,16 +71,18 @@ describe('TerminalPage theme', () => {
     }
   });
 
-  it('opens the terminal with a monospace UI font and a contrast floor', () => {
+  it('opens the terminal with a monospace UI font and a contrast floor', async () => {
     render(<I18nProvider><TerminalPage /></I18nProvider>);
+    await screen.findByText('terminal');
     const options = (seen.options as { terminalOptions?: { fontFamily?: string; fontSize?: number; minimumContrastRatio?: number } }).terminalOptions;
     expect(options?.fontFamily).toMatch(/^ui-monospace/);
     expect(options?.fontSize).toBe(14);
     expect(options?.minimumContrastRatio).toBe(4.5);
   });
 
-  it('shows the CLI\'s welcome banner once per browser, not on every open', () => {
+  it('shows the CLI\'s welcome banner once per browser, not on every open', async () => {
     render(<I18nProvider><TerminalPage /></I18nProvider>);
+    await screen.findByText('terminal');
     expect((seen.options as { welcome?: unknown }).welcome).toEqual({ show: 'once' });
   });
 
