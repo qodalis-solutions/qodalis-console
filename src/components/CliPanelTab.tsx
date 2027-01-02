@@ -13,7 +13,12 @@ import type { CliPanelSide } from './cliPanelPrefs';
 const SHOW_CLI_TITLE = 'Show CLI';
 const DEFAULT_TITLE = 'CLI';
 
-const CHEVRON: Record<CliPanelSide, string> = {
+/** The docked side a hidden panel's tab sits on: a panel left floating hides to the bottom edge (CLI 3.7). */
+export function tabSide(position: CliPanelSide): Exclude<CliPanelSide, 'floating'> {
+  return position === 'floating' ? 'bottom' : position;
+}
+
+const CHEVRON: Record<Exclude<CliPanelSide, 'floating'>, string> = {
   top: '6 9 12 15 18 9',
   left: '9 18 15 12 9 6',
   right: '15 6 9 12 15 18',
@@ -31,11 +36,12 @@ function themeStyles(scheme: ConsoleTheme): CSSProperties {
 const SVG = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
 export default function CliPanelTab({ position, scheme, onOpen }: { position: CliPanelSide; scheme: ConsoleTheme; onOpen: () => void }) {
+  const side = tabSide(position);
   const title = getBranding().cli?.name?.trim() || DEFAULT_TITLE;
   return (
     <button
       className="cli-panel-hide-tab"
-      data-position={position}
+      data-position={side}
       data-hide-align="center"
       style={themeStyles(scheme)}
       title={SHOW_CLI_TITLE}
@@ -47,7 +53,7 @@ export default function CliPanelTab({ position, scheme, onOpen }: { position: Cl
       </svg>
       <span className="cli-panel-hide-tab-label">{title}</span>
       <svg className="cli-panel-hide-tab-arrow" {...SVG} width="14" height="14" strokeWidth="2.5">
-        <polyline points={CHEVRON[position]} />
+        <polyline points={CHEVRON[side]} />
       </svg>
     </button>
   );

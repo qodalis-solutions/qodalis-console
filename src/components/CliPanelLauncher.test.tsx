@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { resolvePanelTheme } from '@qodalis/cli-core';
 import CliPanelLauncher from './CliPanelLauncher';
 import { CLI_PANEL_STATE_KEY } from './cliPanelPrefs';
 
@@ -40,7 +41,7 @@ describe('CliPanelLauncher', () => {
     expect(tab.getAttribute('data-position')).toBe('bottom');
     expect(tab.getAttribute('data-hide-align')).toBe('center');
     // The panel's dark colors, as custom properties on the tab
-    expect(tab.style.getPropertyValue('--cli-panel-bg')).toBe('#070b14');
+    expect(tab.style.getPropertyValue('--cli-panel-bg')).toBe(resolvePanelTheme('dark', true).styles['--cli-panel-bg']);
     expect(onReserve).toHaveBeenLastCalledWith({ side: 'bottom', px: 0 });
     await act(async () => {});
     expect(loaded.count).toBe(0);
@@ -52,7 +53,15 @@ describe('CliPanelLauncher', () => {
     render(<CliPanelLauncher onReserve={vi.fn()} />);
     const tab = screen.getByRole('button', { name: 'CLI' });
     expect(tab.getAttribute('data-position')).toBe('right');
-    expect(tab.style.getPropertyValue('--cli-panel-bg')).toBe('#f7f8fa');
+    expect(tab.style.getPropertyValue('--cli-panel-bg')).toBe(resolvePanelTheme('light', false).styles['--cli-panel-bg']);
+  });
+
+  it('draws a hidden panel left floating as the tab of the bottom edge, with no room reserved', () => {
+    state({ hidden: true, position: 'floating' });
+    const onReserve = vi.fn();
+    render(<CliPanelLauncher onReserve={onReserve} />);
+    expect(screen.getByRole('button', { name: 'CLI' }).getAttribute('data-position')).toBe('bottom');
+    expect(onReserve).toHaveBeenLastCalledWith({ side: 'bottom', px: 0 });
   });
 
   it('fetches the terminal when the tab is opened, then the real panel takes over with no tab left', async () => {
@@ -79,6 +88,15 @@ describe('CliPanelLauncher', () => {
     cleanup();
     state({ hidden: false, collapsed: true });
     render(<CliPanelLauncher onReserve={vi.fn()} />);
+    expect(await screen.findByText('real panel')).toBeTruthy();
+  });
+
+  it('fetches the terminal at once for a visible floating panel, taking no room', async () => {
+    state({ hidden: false, collapsed: false, position: 'floating' });
+    const onReserve = vi.fn();
+    render(<CliPanelLauncher onReserve={onReserve} />);
+    expect(screen.queryByRole('button', { name: 'CLI' })).toBeNull();
+    expect(onReserve).toHaveBeenCalledWith({ side: 'bottom', px: 0 });
     expect(await screen.findByText('real panel')).toBeTruthy();
   });
 

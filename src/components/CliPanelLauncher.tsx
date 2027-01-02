@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { useDocumentTheme } from '../pages/extension/useDocumentTheme';
-import CliPanelTab from './CliPanelTab';
+import CliPanelTab, { tabSide } from './CliPanelTab';
 import { panelReserve, readCliPanelState, saveCliPanelState, type PanelReserve } from './cliPanelPrefs';
 
 type PanelProps = { onReserve: (reserve: PanelReserve) => void };
@@ -41,7 +41,7 @@ export default function CliPanelLauncher({ onReserve }: PanelProps) {
 
   // Before the real panel is there: the room the saved state asks for once it was wanted, nothing for the tab
   useEffect(() => {
-    if (!Panel) onReserve(wanted ? panelReserve(readCliPanelState()) : { side: position, px: 0 });
+    if (!Panel) onReserve(wanted ? panelReserve(readCliPanelState()) : { side: tabSide(position), px: 0 });
   }, [Panel, wanted, position, onReserve]);
   useEffect(() => () => onReserve({ side: 'bottom', px: 0 }), [onReserve]);
 
