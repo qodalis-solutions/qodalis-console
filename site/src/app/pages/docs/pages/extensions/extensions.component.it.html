@@ -1,4 +1,4 @@
-<!-- source: ca716db464972a3b -->
+<!-- source: 26ba05f862d6e9b9 -->
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
 <p>
@@ -156,25 +156,32 @@ export default &#123;
 </div>
 <p>
     Il kit imposta l’attributo da sé, a partire dall’id che la tua build ha messo nel CSS, così l’attributo e il selettore non possono
-    divergere qualunque id registri l’host: aggiungi lo stesso id al bundle nella configurazione di Vite con
-    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> (una build registrata con
-    più id li passa tutti a <code>extensionScope</code> come array). Senza di esso il kit usa l’id con cui la Console
-    monta il modulo, che deve allora coincidere con quello in <code>extensionScope(...)</code>. Un modulo costruito con un
+    divergere qualunque id registri l’host: passa lo stesso id al plugin della build nella configurazione di Vite, <code>qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)</code> (passo 3; una build registrata con
+    più id li passa tutti come array, a <code>ids</code> e a <code>extensionScope</code>). Senza di esso il kit usa l’id con cui la Console
+    monta il modulo, che deve allora coincidere con quello in <code>extensionScope(...)</code>. Un modulo costruito alla vecchia maniera (vedi il passo 3) mette l’id nel bundle con
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code>. Un modulo costruito con un
     kit più vecchio continua a funzionare, e le sue regole non valgono dentro le finestre di dialogo di un modulo costruito con uno più recente.
 </p>
 <h3 id="own-step-3">Passo 3: compila e servi i file</h3>
 <div class="code-block">
     <span class="code-label">vite.config.ts</span>
     
-    <pre><code>export default defineConfig(&#123;
-    plugins: [react()],
+    <pre><code>import &#123; defineConfig &#125; from 'vite';
+import react from '&#64;vitejs/plugin-react';
+import &#123; qodalisConsoleRuntime &#125; from '&#64;qodalis/console-kit/vite';
+
+export default defineConfig(&#123;
+    plugins: [react(), qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)],
     define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
     build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
 &#125;);</code></pre>
 </div>
 <p>
+    Un modulo viene costruito per il runtime condiviso della Console (Console API 2, da Console 3.8.0): la Console fornisce React, React DOM e <code>&#64;qodalis/console-kit</code> una sola volta a ogni modulo, e il plugin <code>qodalisConsoleRuntime</code> di <code>&#64;qodalis/console-kit/vite</code> trasforma quegli import in letture di ciò che la Console fornisce. I suoi <code>ids</code> sono quelli a cui è limitato il foglio di stile, gli stessi di <code>extensionScope(...)</code>. Dichiaralo nel package.json del modulo con <code>"qodalis": &#123; "consoleApi": 2 &#125;</code>. <code>qd init --kind console</code> genera questa build. Un modulo così richiede una Console almeno recente quanto il kit con cui è stato costruito: su una Console più vecchia la pagina mostra "This page needs Qodalis Console 3.8.0 or newer." (oppure "This page needs Qodalis Console X or newer (this one is Y)."). Un modulo costruito alla vecchia maniera, con il proprio React e il proprio kit nel bundle, <code>__QD_EXTENSION_IDS__</code> e Console API 1, continua a funzionare: è la strada per un modulo che deve girare anche su Console precedenti alla 3.8.0.
+</p>
+<p>
     <code>vite build</code> scrive <code>dist/extension.js</code> e <code>dist/extension.css</code>; servili entrambi agli
-    <code>entry</code> e <code>styles</code> che hai registrato (React e il kit sono inclusi nel bundle). Le pagine di un plugin del server
+    <code>entry</code> e <code>styles</code> che hai registrato (il file contiene solo il codice e le librerie proprie del modulo: React, React DOM e il kit arrivano dalla Console). Le pagine di un plugin del server
     possono usare gli helper dei server, che servono una build con URL versionati e la registrano: in Node
     <code>consoleModulePage(dir, info)</code> nei <code>consolePages</code> del plugin, in .NET
     <code>cli.AddConsoleModule(module, fileProvider)</code>, in Python <code>console_module_page(dir, prefix, extension)</code>.
@@ -399,7 +406,7 @@ export default &#123;
 </div>
 <h3 id="a-side-panel">Un pannello laterale e il contesto della pagina</h3>
 <p>
-    Con <code>widgets: ["panel"]</code>, il <code>panel</code> dell'estensione aggiunge al menu un pulsante che apre una colonna accanto a ogni pagina (a schermo intero su un telefono; il pannello aperto e la sua larghezza restano salvati nel browser). La Console monta un pannello con <code>ConsolePanelMount</code> (<code>mount(element, context, onClose)</code>), come monta una pagina: in una radice React con il React proprio del modulo. <code>panel.component</code> è ancora accettato: <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> avvolge un componente React <code>(&#123; context, onClose &#125;)</code> in un <code>ConsolePanelMount</code>. <code>shortcut</code> (per esempio <code>Mod+J</code>) lo apre e lo chiude, e <code>badge(context)</code> mette un conteggio sul pulsante. La Console sposta il focus nel pannello, lo restituisce alla chiusura e mostra un avvio fallito con "Riprova".
+    Con <code>widgets: ["panel"]</code>, il <code>panel</code> dell'estensione aggiunge al menu un pulsante che apre una colonna accanto a ogni pagina (a schermo intero su un telefono; il pannello aperto e la sua larghezza restano salvati nel browser). La Console monta un pannello con <code>ConsolePanelMount</code> (<code>mount(element, context, onClose)</code>), come monta una pagina: in una radice React. <code>panel.component</code> è ancora accettato: <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> avvolge un componente React <code>(&#123; context, onClose &#125;)</code> in un <code>ConsolePanelMount</code>. <code>shortcut</code> (per esempio <code>Mod+J</code>) lo apre e lo chiude, e <code>badge(context)</code> mette un conteggio sul pulsante. La Console sposta il focus nel pannello, lo restituisce alla chiusura e mostra un avvio fallito con "Riprova".
 </p>
 <ul>
     <li><code>context.page()</code> c'è sempre: la route e l'elemento pubblicato dalla pagina sullo schermo. Una pagina lo pubblica con <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code> del kit, per esempio <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>. Viene cancellato quando la pagina si smonta.</li>
@@ -422,7 +429,7 @@ export default &#123;
 </p>
 <h2 id="3-the-kit-qodalisconsole-kit">3. Il kit (<code>&#64;qodalis/console-kit</code>)</h2>
 <p>
-    Un workspace del repository della Console (<code>kit/</code>), con la versione della Console e pubblicato con essa. Le estensioni lo incorporano (insieme al proprio React; <code>react</code>/<code>react-dom</code> sono peer dependency). La Console importa da esso gli stessi componenti, quindi le pagine integrate e le estensioni hanno lo stesso aspetto.
+    Un workspace del repository della Console (<code>kit/</code>), con la versione della Console e pubblicato con essa. I moduli costruiti per il runtime condiviso lo ricevono, insieme a React, dalla Console (3.8.0 o successiva); i moduli costruiti alla vecchia maniera lo incorporano insieme al proprio React (<code>react</code>/<code>react-dom</code> sono peer dependency). La Console importa da esso gli stessi componenti, quindi le pagine integrate e le estensioni hanno lo stesso aspetto.
 </p>
 <ul>
     <li><code>defineExtension(App)</code>: la <code>ConsoleExtension</code> per un componente React; monta una radice React con il contesto in un provider e si ridisegna quando cambiano tema, lingua e percorso. <code>useConsole()</code> restituisce il contesto; <code>useApi()</code> dà gli helper <code>get/post/put/patch/del</code> che restituiscono JSON già interpretato e lanciano <code>&#123; status, error &#125;</code>; <code>useServerEvents(patterns, reload)</code> chiama <code>reload</code> dopo gli eventi del server (una raffica genera una sola chiamata), per le pagine che restano in tempo reale; <code>useExtensionConfig()</code> dà le impostazioni di un plugin dello store dei plugin e si ridisegna quando cambiano; <code>useOpenSocket()</code> apre un WebSocket con ticket verso un percorso del server (vedi il README del kit).</li>

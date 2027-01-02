@@ -1,4 +1,4 @@
-<!-- source: ca716db464972a3b -->
+<!-- source: 26ba05f862d6e9b9 -->
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
 <p>
@@ -138,21 +138,29 @@ export default &#123;
 &#125;;</code></pre>
 </div>
 <p>
-    工具包会根据你的构建写入 CSS 的 id 自己设置这个属性，所以无论宿主用什么 id 注册，属性和选择器都不会不一致：请在 Vite 配置中用
-    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> 把同一个 id 加到打包结果中（如果一个构建以多个 id 注册，就把它们作为数组全部传给 <code>extensionScope</code>）。没有这一项时，工具包会使用 Console 挂载该模块时用的 id，此时它必须与 <code>extensionScope(...)</code> 中的 id 相同。用较旧工具包构建的模块仍可正常工作，但它的规则不会作用于用较新工具包构建的模块的对话框内部。
+    工具包会根据你的构建写入 CSS 的 id 自己设置这个属性，所以无论宿主用什么 id 注册，属性和选择器都不会不一致：请在 Vite 配置中把同一个 id 传给构建的插件，即
+    <code>qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)</code>（第 3 步；如果一个构建以多个 id 注册，就把它们作为数组全部传给 <code>ids</code> 和 <code>extensionScope</code>）。没有这一项时，工具包会使用 Console 挂载该模块时用的 id，此时它必须与 <code>extensionScope(...)</code> 中的 id 相同。按旧方式构建的模块（见第 3 步）则改用
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> 把 id 加到打包结果中。用较旧工具包构建的模块仍可正常工作，但它的规则不会作用于用较新工具包构建的模块的对话框内部。
 </p>
 <h3 id="own-step-3">第 3 步：构建并提供文件</h3>
 <div class="code-block">
     <span class="code-label">vite.config.ts</span>
-    <pre><code>export default defineConfig(&#123;
-    plugins: [react()],
+    <pre><code>import &#123; defineConfig &#125; from 'vite';
+import react from '&#64;vitejs/plugin-react';
+import &#123; qodalisConsoleRuntime &#125; from '&#64;qodalis/console-kit/vite';
+
+export default defineConfig(&#123;
+    plugins: [react(), qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)],
     define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
     build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
 &#125;);</code></pre>
 </div>
 <p>
+    模块是为 Console 的共享运行时构建的（Console API 2，自 Console 3.8.0 起）：Console 只向每个模块提供一次 React、React DOM 和 <code>&#64;qodalis/console-kit</code>，而 <code>&#64;qodalis/console-kit/vite</code> 中的插件 <code>qodalisConsoleRuntime</code> 会把这些导入改成读取 Console 提供的内容。它的 <code>ids</code> 是样式表所限定的 id，与 <code>extensionScope(...)</code> 中的相同。请在模块的 package.json 中用 <code>"qodalis": &#123; "consoleApi": 2 &#125;</code> 声明。<code>qd init --kind console</code> 会生成这种构建。这样的模块需要不低于其构建所用工具包版本的 Console：在较旧的 Console 上，页面会显示 "This page needs Qodalis Console 3.8.0 or newer."（或 "This page needs Qodalis Console X or newer (this one is Y)."）。按旧方式构建的模块（把自己的 React 和工具包打包进去，使用 <code>__QD_EXTENSION_IDS__</code>，即 Console API 1）仍可正常工作，需要同时在 3.8.0 之前的 Console 上运行的模块应使用这种方式。
+</p>
+<p>
     <code>vite build</code> 会写出 <code>dist/extension.js</code> 和 <code>dist/extension.css</code>；请在你注册的
-    <code>entry</code> 和 <code>styles</code> 地址上提供这两个文件（React 和工具包已打包在内）。服务器插件的页面可以使用各服务器的辅助函数，它们会用带版本号的 URL 提供构建结果并注册它：Node 在插件的 <code>consolePages</code> 中用
+    <code>entry</code> 和 <code>styles</code> 地址上提供这两个文件（文件中只有模块自己的代码和库：React、React DOM 和工具包由 Console 提供）。服务器插件的页面可以使用各服务器的辅助函数，它们会用带版本号的 URL 提供构建结果并注册它：Node 在插件的 <code>consolePages</code> 中用
     <code>consoleModulePage(dir, info)</code>，.NET 用
     <code>cli.AddConsoleModule(module, fileProvider)</code>，Python 用 <code>console_module_page(dir, prefix, extension)</code>。
 </p>
@@ -369,7 +377,7 @@ export default &#123;
 </div>
 <h3 id="a-side-panel">侧边面板和页面上下文</h3>
 <p>
-    使用 <code>widgets: ["panel"]</code> 时，扩展的 <code>panel</code> 会在菜单中添加一个按钮，点击后在每个页面旁边打开一列（手机上为全屏；打开的面板及其宽度保存在浏览器中）。Console 通过 <code>ConsolePanelMount</code>（<code>mount(element, context, onClose)</code>）挂载面板，方式与挂载页面相同：挂载到使用模块自带 React 的 React 根中。仍然接受 <code>panel.component</code>：<code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> 会把 React 组件 <code>(&#123; context, onClose &#125;)</code> 包装成 <code>ConsolePanelMount</code>。<code>shortcut</code>（例如 <code>Mod+J</code>）用来打开和关闭面板，<code>badge(context)</code> 在按钮上显示数字。Console 会把焦点移入面板，关闭时再还回去，启动失败时会显示“重试”。
+    使用 <code>widgets: ["panel"]</code> 时，扩展的 <code>panel</code> 会在菜单中添加一个按钮，点击后在每个页面旁边打开一列（手机上为全屏；打开的面板及其宽度保存在浏览器中）。Console 通过 <code>ConsolePanelMount</code>（<code>mount(element, context, onClose)</code>）挂载面板，方式与挂载页面相同：挂载到 React 根中。仍然接受 <code>panel.component</code>：<code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> 会把 React 组件 <code>(&#123; context, onClose &#125;)</code> 包装成 <code>ConsolePanelMount</code>。<code>shortcut</code>（例如 <code>Mod+J</code>）用来打开和关闭面板，<code>badge(context)</code> 在按钮上显示数字。Console 会把焦点移入面板，关闭时再还回去，启动失败时会显示“重试”。
 </p>
 <ul>
     <li><code>context.page()</code> 始终存在：当前屏幕上页面发布的路由和条目。页面通过套件的 <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code> 发布它，例如 <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>。页面卸载时它会被清除。</li>
@@ -391,7 +399,7 @@ export default &#123;
 </p>
 <h2 id="3-the-kit-qodalisconsole-kit">3. 工具包（<code>&#64;qodalis/console-kit</code>）</h2>
 <p>
-    Console 仓库的一个工作区（<code>kit/</code>），与 Console 使用同一个版本号，一起发布。扩展会把它打包进去（连同它们自己的 React；<code>react</code>/<code>react-dom</code> 是对等依赖）。Console 从它导入同样的组件，所以内置页面和扩展看起来一样。
+    Console 仓库的一个工作区（<code>kit/</code>），与 Console 使用同一个版本号，一起发布。为共享运行时构建的模块从 Console（3.8.0 或更高版本）获得它和 React；按旧方式构建的模块会把它连同自己的 React 一起打包（<code>react</code>/<code>react-dom</code> 是对等依赖）。Console 从它导入同样的组件，所以内置页面和扩展看起来一样。
 </p>
 <ul>
     <li><code>defineExtension(App)</code>：为一个 React 组件生成 <code>ConsoleExtension</code>；把上下文放入一个提供者，挂载一个 React 根节点，并在主题、语言和路径变化时重新渲染。<code>useConsole()</code> 返回上下文；<code>useApi()</code> 提供 <code>get/post/put/patch/del</code> 辅助函数，它们返回解析后的 JSON，出错时抛出 <code>&#123; status, error &#125;</code>；<code>useServerEvents(patterns, reload)</code> 在服务器事件之后调用 <code>reload</code>（一阵事件只调用一次），用于需要保持实时的页面；<code>useExtensionConfig()</code> 提供 插件商店 插件的设置，并在设置变化时重新渲染；<code>useOpenSocket()</code> 向服务器路径打开一个带票据的 WebSocket（见工具包 README）。</li>
