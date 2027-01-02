@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { renderPreviewDocument as renderPreview } from '@qodalis/site-engine';
+import { renderPreviewBlock, renderPreviewDocument as renderPreview } from '@qodalis/site-engine';
 import { renderSite, unmountSite } from './test/mount';
 
 vi.mock('@qodalis/site-engine', async orig => {
   const real = await orig<typeof import('@qodalis/site-engine')>();
-  return { ...real, renderPreviewDocument: vi.fn(real.renderPreviewDocument) };
+  return { ...real, renderPreviewDocument: vi.fn(real.renderPreviewDocument), renderPreviewBlock: vi.fn(real.renderPreviewBlock) };
 });
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   unmountSite();
+  vi.mocked(renderPreviewBlock).mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -86,6 +87,13 @@ describe('preview without reloading', () => {
   it('keeps the last page under the notice when the engine fails', async () => {
     const doc = await openLoaded();
     const heading = doc.body.querySelector('h1, h2, h3')!;
+    // The Title field here is the selected block's: an edit of one block is drawn on its own (`renderPreviewBlock`) when the
+    // frame is loaded, and only when it is not is the whole page rendered. Whether the frame counts as loaded at this moment
+    // depends on when jsdom's own `load` of the blank frame came, so the block render fails too: the page is rendered whole
+    // in both cases (as it is when the engine cannot render the block alone) and the engine's failure is the one that is shown.
+    vi.mocked(renderPreviewBlock).mockImplementation(() => {
+      throw new Error('no block');
+    });
     vi.mocked(renderPreview).mockImplementationOnce(() => {
       throw new Error('Engine broke');
     });
