@@ -61,3 +61,8 @@ export function panelReserve(state: CliPanelState): PanelReserve {
   return { side: state.position, px };
 }
 
+
+/** The docked side a hidden panel's tab sits on: a panel left floating hides to the bottom edge (CLI 3.7). */
+export function tabSide(position: CliPanelSide): Exclude<CliPanelSide, 'floating'> {
+  return position === 'floating' ? 'bottom' : position;
+}

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { useDocumentTheme } from '../pages/extension/useDocumentTheme';
-import CliPanelTab, { tabSide } from './CliPanelTab';
-import { panelReserve, readCliPanelState, saveCliPanelState, type PanelReserve } from './cliPanelPrefs';
+import CliPanelTab from './CliPanelTab';
+import { panelReserve, tabSide, readCliPanelState, saveCliPanelState, type PanelReserve } from './cliPanelPrefs';
 
 type PanelProps = { onReserve: (reserve: PanelReserve) => void };
 
