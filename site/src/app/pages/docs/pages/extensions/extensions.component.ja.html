@@ -1,4 +1,4 @@
-<!-- source: ca716db464972a3b -->
+<!-- source: 26ba05f862d6e9b9 -->
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
 <p>
@@ -134,20 +134,28 @@ export default &#123;
 &#125;;</code></pre>
 </div>
 <p>
-    属性はキットが自分で設定します。ビルド時に CSS に入れた id から設定するので、ホストがどの id で登録しても、属性とセレクターが食い違うことはありません。Vite の設定で、同じ id をバンドルに加えます:
-    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code>（複数の id で登録されるビルドは、それらすべてを配列として <code>extensionScope</code> に渡します）。これを指定しない場合、キットは Console がモジュールをマウントするときの id を使います。その id は <code>extensionScope(...)</code> の id と一致している必要があります。古いキットで作ったモジュールも引き続き動作しますが、そのルールは、新しいキットで作ったモジュールのダイアログ内には適用されません。
+    属性はキットが自分で設定します。ビルド時に CSS に入れた id から設定するので、ホストがどの id で登録しても、属性とセレクターが食い違うことはありません。Vite の設定で、同じ id をビルドのプラグインに渡します:
+    <code>qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)</code>（ステップ 3。複数の id で登録されるビルドは、それらすべてを配列として <code>ids</code> と <code>extensionScope</code> に渡します）。これを指定しない場合、キットは Console がモジュールをマウントするときの id を使います。その id は <code>extensionScope(...)</code> の id と一致している必要があります。従来の方法で作ったモジュール（ステップ 3 を参照）は、代わりに
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> で id をバンドルに入れます。古いキットで作ったモジュールも引き続き動作しますが、そのルールは、新しいキットで作ったモジュールのダイアログ内には適用されません。
 </p>
 <h3 id="own-step-3">ステップ 3: ビルドしてファイルを配信する</h3>
 <div class="code-block">
     <span class="code-label">vite.config.ts</span>
-    <pre><code>export default defineConfig(&#123;
-    plugins: [react()],
+    <pre><code>import &#123; defineConfig &#125; from 'vite';
+import react from '&#64;vitejs/plugin-react';
+import &#123; qodalisConsoleRuntime &#125; from '&#64;qodalis/console-kit/vite';
+
+export default defineConfig(&#123;
+    plugins: [react(), qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)],
     define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
     build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
 &#125;);</code></pre>
 </div>
 <p>
-    <code>vite build</code> は <code>dist/extension.js</code> と <code>dist/extension.css</code> を出力します。どちらも、登録した <code>entry</code> と <code>styles</code> のパスで配信してください（React とキットはバンドルに含まれています）。サーバープラグインのページでは、各サーバーのヘルパーを使えます。ヘルパーは、バージョン付きの URL でビルドを配信し、登録も行います。Node は、プラグインの <code>consolePages</code> で
+    モジュールは Console の共有ランタイム向けにビルドします（Console API 2、Console 3.8.0 以降）。Console は React、React DOM、<code>&#64;qodalis/console-kit</code> をすべてのモジュールに一度だけ提供し、<code>&#64;qodalis/console-kit/vite</code> のプラグイン <code>qodalisConsoleRuntime</code> が、それらのインポートを Console が提供するものの読み取りに置き換えます。その <code>ids</code> は、スタイルシートのスコープに使う id で、<code>extensionScope(...)</code> と同じものです。モジュールの package.json に <code>"qodalis": &#123; "consoleApi": 2 &#125;</code> と宣言してください。<code>qd init --kind console</code> はこのビルドを生成します。このようなモジュールには、ビルドに使ったキットと同じかそれより新しい Console が必要です。古い Console では、ページに "This page needs Qodalis Console 3.8.0 or newer."（または "This page needs Qodalis Console X or newer (this one is Y)."）と表示されます。自前の React とキットをバンドルに含め、<code>__QD_EXTENSION_IDS__</code> を使う従来の方法（Console API 1）で作ったモジュールも引き続き動作します。3.8.0 より前の Console でも動かす必要があるモジュールには、この方法を使います。
+</p>
+<p>
+    <code>vite build</code> は <code>dist/extension.js</code> と <code>dist/extension.css</code> を出力します。どちらも、登録した <code>entry</code> と <code>styles</code> のパスで配信してください（ファイルに入るのはモジュール自身のコードとライブラリだけで、React、React DOM、キットは Console から提供されます）。サーバープラグインのページでは、各サーバーのヘルパーを使えます。ヘルパーは、バージョン付きの URL でビルドを配信し、登録も行います。Node は、プラグインの <code>consolePages</code> で
     <code>consoleModulePage(dir, info)</code>、.NET は
     <code>cli.AddConsoleModule(module, fileProvider)</code>、Python は <code>console_module_page(dir, prefix, extension)</code> です。
 </p>
@@ -363,7 +371,7 @@ export default &#123;
 </div>
 <h3 id="a-side-panel">サイドパネルとページコンテキスト</h3>
 <p>
-    <code>widgets: ["panel"]</code> を指定すると、拡張の <code>panel</code> がメニューにボタンを追加し、押すとすべてのページの横に列を開きます（スマートフォンでは全画面。開いているパネルとその幅はブラウザーに保存されます）。Console は、ページをマウントするのと同じ方法で、<code>ConsolePanelMount</code>（<code>mount(element, context, onClose)</code>）を通してパネルをマウントします。モジュール自身の React を使う React ルートの中です。<code>panel.component</code> も引き続き使えます。<code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> は、React コンポーネント <code>(&#123; context, onClose &#125;)</code> を <code>ConsolePanelMount</code> で包みます。<code>shortcut</code>（例: <code>Mod+J</code>）で開閉し、<code>badge(context)</code> でボタンに件数を付けられます。Console はフォーカスをパネルの中へ移し、閉じるときに戻します。開始に失敗した場合は「再試行」を表示します。
+    <code>widgets: ["panel"]</code> を指定すると、拡張の <code>panel</code> がメニューにボタンを追加し、押すとすべてのページの横に列を開きます（スマートフォンでは全画面。開いているパネルとその幅はブラウザーに保存されます）。Console は、ページをマウントするのと同じ方法で、<code>ConsolePanelMount</code>（<code>mount(element, context, onClose)</code>）を通してパネルをマウントします。React ルートの中です。<code>panel.component</code> も引き続き使えます。<code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> は、React コンポーネント <code>(&#123; context, onClose &#125;)</code> を <code>ConsolePanelMount</code> で包みます。<code>shortcut</code>（例: <code>Mod+J</code>）で開閉し、<code>badge(context)</code> でボタンに件数を付けられます。Console はフォーカスをパネルの中へ移し、閉じるときに戻します。開始に失敗した場合は「再試行」を表示します。
 </p>
 <ul>
     <li><code>context.page()</code> は常に使えます。現在の route と、表示中のページが公開した項目です。ページはキットの <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code> で公開します。例: <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>。ページがアンマウントされると消えます。</li>
@@ -385,7 +393,7 @@ export default &#123;
 </p>
 <h2 id="3-the-kit-qodalisconsole-kit">3. キット（<code>&#64;qodalis/console-kit</code>）</h2>
 <p>
-    Console のリポジトリのワークスペース（<code>kit/</code>）で、Console と同じバージョンが付き、Console と一緒に公開されます。拡張機能はこれをバンドルします（React も自前でバンドルします。<code>react</code> と <code>react-dom</code> はピア依存関係です）。Console も同じコンポーネントをここからインポートするので、組み込みのページと拡張機能の見た目は揃います。
+    Console のリポジトリのワークスペース（<code>kit/</code>）で、Console と同じバージョンが付き、Console と一緒に公開されます。共有ランタイム向けにビルドしたモジュールは、これと React を Console（3.8.0 以降）から受け取ります。従来の方法で作ったモジュールは、これと自前の React をバンドルします（<code>react</code> と <code>react-dom</code> はピア依存関係です）。Console も同じコンポーネントをここからインポートするので、組み込みのページと拡張機能の見た目は揃います。
 </p>
 <ul>
     <li><code>defineExtension(App)</code>: React コンポーネントから <code>ConsoleExtension</code> を作ります。コンテキストをプロバイダーに入れて React のルートをマウントし、テーマ、言語、パスが変わると再描画します。<code>useConsole()</code> はコンテキストを返します。<code>useApi()</code> は <code>get/post/put/patch/del</code> のヘルパーを返し、パース済みの JSON を返して、失敗時は <code>&#123; status, error &#125;</code> を throw します。<code>useServerEvents(patterns, reload)</code> は、サーバーイベントのあとに <code>reload</code> を呼び出します（イベントが続いても呼び出しは 1 回です）。ライブで更新し続けるページ向けです。<code>useExtensionConfig()</code> はプラグインストアのプラグインの設定を返し、変更されると再描画します。<code>useOpenSocket()</code> は、サーバーのパスへのチケット付き WebSocket を開きます（キットの README を参照）。</li>

@@ -1,4 +1,4 @@
-<!-- source: ca716db464972a3b -->
+<!-- source: 26ba05f862d6e9b9 -->
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
 <p>
@@ -152,24 +152,31 @@ export default &#123;
 </div>
 <p>
     Kitul setează singur atributul, din id-ul pe care build-ul tău l-a pus în CSS, deci atributul și selectorul nu pot
-    diferi, oricare ar fi id-ul pe care îl înregistrează gazda: adaugă același id în bundle, în configurația Vite, cu
-    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> (un build înregistrat sub
-    mai multe id-uri le dă pe toate lui <code>extensionScope</code> ca un array). Fără el, kitul folosește id-ul sub care Consola
-    montează modulul, care trebuie atunci să fie egal cu cel din <code>extensionScope(...)</code>. Un modul construit cu un
+    diferi, oricare ar fi id-ul pe care îl înregistrează gazda: dă același id plugin-ului build-ului, în configurația Vite, cu <code>qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)</code> (pasul 3; un build înregistrat sub
+    mai multe id-uri le dă pe toate ca un array, lui <code>ids</code> și lui <code>extensionScope</code>). Fără el, kitul folosește id-ul sub care Consola
+    montează modulul, care trebuie atunci să fie egal cu cel din <code>extensionScope(...)</code>. Un modul construit în vechiul fel (vezi pasul 3) pune id-ul în bundle cu
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code>. Un modul construit cu un
     kit mai vechi continuă să funcționeze, iar regulile lui nu se aplică în dialogurile unui modul construit cu unul mai nou.
 </p>
 <h3 id="own-step-3">Pasul 3: construiește-o și servește fișierele</h3>
 <div class="code-block">
     <span class="code-label">vite.config.ts</span>
-    <pre><code>export default defineConfig(&#123;
-    plugins: [react()],
+    <pre><code>import &#123; defineConfig &#125; from 'vite';
+import react from '&#64;vitejs/plugin-react';
+import &#123; qodalisConsoleRuntime &#125; from '&#64;qodalis/console-kit/vite';
+
+export default defineConfig(&#123;
+    plugins: [react(), qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)],
     define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
     build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
 &#125;);</code></pre>
 </div>
 <p>
+    Un modul se construiește pentru mediul de execuție comun al Consolei (Console API 2, de la Console 3.8.0): Consola dă React, React DOM și <code>&#64;qodalis/console-kit</code> o singură dată fiecărui modul, iar plugin-ul <code>qodalisConsoleRuntime</code> din <code>&#64;qodalis/console-kit/vite</code> transformă acele importuri în citiri ale a ceea ce oferă Consola. <code>ids</code> sunt id-urile la care este limitată foaia de stil, aceleași ca în <code>extensionScope(...)</code>. Declară-l în package.json al modulului cu <code>"qodalis": &#123; "consoleApi": 2 &#125;</code>. <code>qd init --kind console</code> generează acest build. Un astfel de modul are nevoie de o Consolă cel puțin la fel de nouă ca kitul cu care a fost construit: pe o Consolă mai veche pagina arată "This page needs Qodalis Console 3.8.0 or newer." (sau "This page needs Qodalis Console X or newer (this one is Y)."). Un modul construit în vechiul fel, cu propriul React și propriul kit în bundle, <code>__QD_EXTENSION_IDS__</code> și Console API 1, continuă să funcționeze: este calea pentru un modul care trebuie să ruleze și pe Console anterioare lui 3.8.0.
+</p>
+<p>
     <code>vite build</code> scrie <code>dist/extension.js</code> și <code>dist/extension.css</code>; servește-le pe amândouă la
-    <code>entry</code> și <code>styles</code> pe care le-ai înregistrat (React și kitul sunt incluse în bundle). Paginile unui plugin de server
+    <code>entry</code> și <code>styles</code> pe care le-ai înregistrat (fișierul conține doar codul și bibliotecile proprii ale modulului: React, React DOM și kitul vin de la Consolă). Paginile unui plugin de server
     pot folosi ajutoarele serverelor, care servesc un build cu URL-uri versionate și îl înregistrează: Node
     <code>consoleModulePage(dir, info)</code> în <code>consolePages</code> ale pluginului, .NET
     <code>cli.AddConsoleModule(module, fileProvider)</code>, Python <code>console_module_page(dir, prefix, extension)</code>.
@@ -389,7 +396,7 @@ export default &#123;
 </div>
 <h3 id="a-side-panel">Un panou lateral și contextul paginii</h3>
 <p>
-    Cu <code>widgets: ["panel"]</code>, <code>panel</code> al extensiei adaugă în meniu un buton care deschide o coloană lângă fiecare pagină (pe tot ecranul pe telefon; panoul deschis și lățimea lui sunt păstrate în browser). Console montează un panou prin <code>ConsolePanelMount</code> (<code>mount(element, context, onClose)</code>), la fel cum montează o pagină: într-o rădăcină React cu React-ul propriu al modulului. <code>panel.component</code> este încă acceptat: <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> înfășoară o componentă React <code>(&#123; context, onClose &#125;)</code> într-un <code>ConsolePanelMount</code>. <code>shortcut</code> (de exemplu <code>Mod+J</code>) îl deschide și îl închide, iar <code>badge(context)</code> pune o numărătoare pe buton. Console mută focusul în panou, îl dă înapoi la închidere și arată o pornire eșuată cu „Reîncearcă”.
+    Cu <code>widgets: ["panel"]</code>, <code>panel</code> al extensiei adaugă în meniu un buton care deschide o coloană lângă fiecare pagină (pe tot ecranul pe telefon; panoul deschis și lățimea lui sunt păstrate în browser). Console montează un panou prin <code>ConsolePanelMount</code> (<code>mount(element, context, onClose)</code>), la fel cum montează o pagină: într-o rădăcină React. <code>panel.component</code> este încă acceptat: <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> înfășoară o componentă React <code>(&#123; context, onClose &#125;)</code> într-un <code>ConsolePanelMount</code>. <code>shortcut</code> (de exemplu <code>Mod+J</code>) îl deschide și îl închide, iar <code>badge(context)</code> pune o numărătoare pe buton. Console mută focusul în panou, îl dă înapoi la închidere și arată o pornire eșuată cu „Reîncearcă”.
 </p>
 <ul>
     <li><code>context.page()</code> este mereu disponibil: ruta și elementul pe care pagina de pe ecran le-a publicat. O pagină îl publică cu <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code> din kit, de exemplu <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>. Este șters când pagina se demontează.</li>
@@ -411,7 +418,7 @@ export default &#123;
 </p>
 <h2 id="3-the-kit-qodalisconsole-kit">3. Kitul (<code>&#64;qodalis/console-kit</code>)</h2>
 <p>
-    Un workspace al repository-ului Consolei (<code>kit/</code>), versionat împreună cu Consola și publicat odată cu ea. Extensiile îl includ în bundle (și propriul React; <code>react</code>/<code>react-dom</code> sunt dependențe peer). Consola importă din el aceleași componente, așa că paginile încorporate și extensiile arată la fel.
+    Un workspace al repository-ului Consolei (<code>kit/</code>), versionat împreună cu Consola și publicat odată cu ea. Modulele construite pentru mediul comun îl primesc, împreună cu React, de la Consolă (3.8.0 sau mai nouă); modulele construite în vechiul fel îl includ în bundle împreună cu propriul React (<code>react</code>/<code>react-dom</code> sunt dependențe peer). Consola importă din el aceleași componente, așa că paginile încorporate și extensiile arată la fel.
 </p>
 <ul>
     <li><code>defineExtension(App)</code>: <code>ConsoleExtension</code> pentru o componentă React; montează o rădăcină React cu contextul într-un provider și se randează din nou la schimbarea temei, a limbii și a căii. <code>useConsole()</code> returnează contextul; <code>useApi()</code> oferă ajutoarele <code>get/post/put/patch/del</code>, care returnează JSON parsat și aruncă <code>&#123; status, error &#125;</code>; <code>useServerEvents(patterns, reload)</code> apelează <code>reload</code> după evenimentele serverului (o rafală face un singur apel), pentru paginile care rămân live; <code>useExtensionConfig()</code> dă setările unui plugin din magazinul de pluginuri și se randează din nou când se schimbă; <code>useOpenSocket()</code> deschide un WebSocket cu tichet către o cale a serverului (vezi README-ul kitului).</li>

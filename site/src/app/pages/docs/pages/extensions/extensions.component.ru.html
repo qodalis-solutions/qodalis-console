@@ -1,4 +1,4 @@
-<!-- source: ca716db464972a3b -->
+<!-- source: 26ba05f862d6e9b9 -->
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
 <p>
@@ -152,24 +152,31 @@ export default &#123;
 </div>
 <p>
     Атрибут kit ставит сам, исходя из id, который ваша сборка записала в CSS, поэтому атрибут и селектор не могут
-    разойтись, какой бы id ни зарегистрировал хост: добавьте тот же id в сборку в конфигурации Vite через
-    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code> (сборка, зарегистрированная под
-    несколькими id, передаёт их все в <code>extensionScope</code> массивом). Без этого kit использует id, под которым Console
-    подключает модуль, и он должен совпадать с id в <code>extensionScope(...)</code>. Модуль, собранный со старым
+    разойтись, какой бы id ни зарегистрировал хост: передайте тот же id плагину сборки в конфигурации Vite, <code>qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)</code> (шаг 3; сборка, зарегистрированная под
+    несколькими id, передаёт их все массивом, и в <code>ids</code>, и в <code>extensionScope</code>). Без этого kit использует id, под которым Console
+    подключает модуль, и он должен совпадать с id в <code>extensionScope(...)</code>. Модуль, собранный по-старому (см. шаг 3), кладёт id в сборку через
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code>. Модуль, собранный со старым
     kit, продолжает работать, а его правила не действуют внутри диалогов модуля, собранного с более новым.
 </p>
 <h3 id="own-step-3">Шаг 3. Соберите страницу и отдайте файлы</h3>
 <div class="code-block">
     <span class="code-label">vite.config.ts</span>
-    <pre><code>export default defineConfig(&#123;
-    plugins: [react()],
+    <pre><code>import &#123; defineConfig &#125; from 'vite';
+import react from '&#64;vitejs/plugin-react';
+import &#123; qodalisConsoleRuntime &#125; from '&#64;qodalis/console-kit/vite';
+
+export default defineConfig(&#123;
+    plugins: [react(), qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)],
     define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
     build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
 &#125;);</code></pre>
 </div>
 <p>
+    Модуль собирается для общей среды выполнения Console (Console API 2, начиная с Console 3.8.0): Console один раз отдаёт React, React DOM и <code>&#64;qodalis/console-kit</code> каждому модулю, а плагин <code>qodalisConsoleRuntime</code> из <code>&#64;qodalis/console-kit/vite</code> превращает эти импорты в чтение того, что предоставляет Console. Его <code>ids</code> — те id, которыми ограничена таблица стилей, те же, что в <code>extensionScope(...)</code>. Объявите это в package.json модуля: <code>"qodalis": &#123; "consoleApi": 2 &#125;</code>. <code>qd init --kind console</code> создаёт такую сборку. Такому модулю нужна Console не старше kit, с которым он собран: на более старой Console страница показывает "This page needs Qodalis Console 3.8.0 or newer." (или "This page needs Qodalis Console X or newer (this one is Y)."). Модуль, собранный по-старому, со своими React и kit внутри сборки, с <code>__QD_EXTENSION_IDS__</code> и Console API 1, продолжает работать: так делают модуль, который должен работать и на Console старше 3.8.0.
+</p>
+<p>
     <code>vite build</code> создаёт <code>dist/extension.js</code> и <code>dist/extension.css</code>; отдайте оба файла по
-    путям <code>entry</code> и <code>styles</code>, которые вы зарегистрировали (React и kit уже внутри сборки). Страницы серверного плагина
+    путям <code>entry</code> и <code>styles</code>, которые вы зарегистрировали (в файле только собственный код модуля и его библиотеки: React, React DOM и kit приходят из Console). Страницы серверного плагина
     могут использовать помощники серверов, которые отдают сборку с версионированными URL и регистрируют её: в Node
     <code>consoleModulePage(dir, info)</code> в <code>consolePages</code> плагина, в .NET
     <code>cli.AddConsoleModule(module, fileProvider)</code>, в Python <code>console_module_page(dir, prefix, extension)</code>.
@@ -389,7 +396,7 @@ export default &#123;
 </div>
 <h3 id="a-side-panel">Боковая панель и контекст страницы</h3>
 <p>
-    С <code>widgets: ["panel"]</code> поле <code>panel</code> расширения добавляет в меню кнопку, которая открывает колонку рядом с каждой страницей (на телефоне на весь экран; открытая панель и её ширина сохраняются в браузере). Console монтирует панель через <code>ConsolePanelMount</code> (<code>mount(element, context, onClose)</code>), так же как монтирует страницу: в корне React с собственным React модуля. <code>panel.component</code> по-прежнему принимается: <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> оборачивает React-компонент <code>(&#123; context, onClose &#125;)</code> в <code>ConsolePanelMount</code>. <code>shortcut</code> (например, <code>Mod+J</code>) открывает и закрывает панель, а <code>badge(context)</code> ставит на кнопку число. Console переносит фокус в панель, возвращает его при закрытии и показывает неудачный запуск с кнопкой «Повторить».
+    С <code>widgets: ["panel"]</code> поле <code>panel</code> расширения добавляет в меню кнопку, которая открывает колонку рядом с каждой страницей (на телефоне на весь экран; открытая панель и её ширина сохраняются в браузере). Console монтирует панель через <code>ConsolePanelMount</code> (<code>mount(element, context, onClose)</code>), так же как монтирует страницу: в корне React. <code>panel.component</code> по-прежнему принимается: <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code> оборачивает React-компонент <code>(&#123; context, onClose &#125;)</code> в <code>ConsolePanelMount</code>. <code>shortcut</code> (например, <code>Mod+J</code>) открывает и закрывает панель, а <code>badge(context)</code> ставит на кнопку число. Console переносит фокус в панель, возвращает его при закрытии и показывает неудачный запуск с кнопкой «Повторить».
 </p>
 <ul>
     <li><code>context.page()</code> есть всегда: маршрут и элемент, которые опубликовала страница на экране. Страница публикует его через <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code> из набора, например <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>. При размонтировании страницы он очищается.</li>
@@ -411,7 +418,7 @@ export default &#123;
 </p>
 <h2 id="3-the-kit-qodalisconsole-kit">3. Kit (<code>&#64;qodalis/console-kit</code>)</h2>
 <p>
-    Рабочее пространство репозитория Console (<code>kit/</code>), версионируется и публикуется вместе с Console. Расширения включают его в свою сборку (и собственный React; <code>react</code> и <code>react-dom</code> — пиринговые зависимости). Console импортирует из него те же компоненты, поэтому встроенные страницы и расширения выглядят одинаково.
+    Рабочее пространство репозитория Console (<code>kit/</code>), версионируется и публикуется вместе с Console. Модули, собранные для общей среды выполнения, получают его и React из Console (3.8.0 или новее); модули, собранные по-старому, включают его в свою сборку вместе с собственным React (<code>react</code> и <code>react-dom</code> — пиринговые зависимости). Console импортирует из него те же компоненты, поэтому встроенные страницы и расширения выглядят одинаково.
 </p>
 <ul>
     <li><code>defineExtension(App)</code>: <code>ConsoleExtension</code> для компонента React; подключает корень React с контекстом в провайдере и перерисовывает при смене темы, языка и пути. <code>useConsole()</code> возвращает контекст; <code>useApi()</code> даёт помощники <code>get/post/put/patch/del</code>, которые возвращают разобранный JSON и выбрасывают <code>&#123; status, error &#125;</code>; <code>useServerEvents(patterns, reload)</code> вызывает <code>reload</code> после событий сервера (серия событий даёт один вызов) для страниц, которые остаются «живыми»; <code>useExtensionConfig()</code> даёт настройки плагина из магазина плагинов и перерисовывается при их изменении; <code>useOpenSocket()</code> открывает WebSocket с тикетом к пути сервера (см. README kit).</li>

@@ -1,4 +1,4 @@
-<!-- source: ca716db464972a3b -->
+<!-- source: 26ba05f862d6e9b9 -->
 <h1>{{ 'docs.extensions.title' | translate }}</h1>
 <p>{{ 'docs.extensions.intro' | translate }}</p>
 <p>
@@ -149,23 +149,31 @@ export default &#123;
 </div>
 <p>
     키트는 빌드가 CSS에 넣은 id를 바탕으로 속성을 직접 설정하므로, 호스트가 어떤 id로 등록하든 속성과 선택자가 어긋나지 않습니다.
-    Vite 설정에서 같은 id를 번들에 추가하세요:
-    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code>(여러 id로 등록되는 빌드는 모든 id를
-    배열로 <code>extensionScope</code>에 넘깁니다). 이를 지정하지 않으면 키트는 Console이 모듈을 마운트하는 id를 사용하며, 그 id가
-    <code>extensionScope(...)</code>의 id와 같아야 합니다. 이전 키트로 빌드한 모듈은 계속 동작하지만, 그 모듈의 규칙은 새 키트로 빌드한 모듈의 대화 상자 안에는 적용되지 않습니다.
+    Vite 설정에서 같은 id를 빌드의 플러그인에 넘기세요:
+    <code>qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)</code>(3단계. 여러 id로 등록되는 빌드는 모든 id를
+    배열로 <code>ids</code>와 <code>extensionScope</code>에 넘깁니다). 이를 지정하지 않으면 키트는 Console이 모듈을 마운트하는 id를 사용하며, 그 id가
+    <code>extensionScope(...)</code>의 id와 같아야 합니다. 이전 방식으로 빌드한 모듈(3단계 참고)은 대신
+    <code>define: &#123; __QD_EXTENSION_IDS__: JSON.stringify(['billing']) &#125;</code>로 id를 번들에 넣습니다. 이전 키트로 빌드한 모듈은 계속 동작하지만, 그 모듈의 규칙은 새 키트로 빌드한 모듈의 대화 상자 안에는 적용되지 않습니다.
 </p>
 <h3 id="own-step-3">3단계: 빌드하고 파일 제공하기</h3>
 <div class="code-block">
     <span class="code-label">vite.config.ts</span>
-    <pre><code>export default defineConfig(&#123;
-    plugins: [react()],
+    <pre><code>import &#123; defineConfig &#125; from 'vite';
+import react from '&#64;vitejs/plugin-react';
+import &#123; qodalisConsoleRuntime &#125; from '&#64;qodalis/console-kit/vite';
+
+export default defineConfig(&#123;
+    plugins: [react(), qodalisConsoleRuntime(&#123; ids: ['billing'] &#125;)],
     define: &#123; 'process.env.NODE_ENV': JSON.stringify('production') &#125;,
     build: &#123; lib: &#123; entry: 'src/index.tsx', formats: ['es'], fileName: () =&gt; 'extension.js', cssFileName: 'extension' &#125; &#125;,
 &#125;);</code></pre>
 </div>
 <p>
+    모듈은 Console의 공유 런타임용으로 빌드합니다(Console API 2, Console 3.8.0부터). Console은 React, React DOM, <code>&#64;qodalis/console-kit</code>를 모든 모듈에 한 번만 제공하고, <code>&#64;qodalis/console-kit/vite</code>의 플러그인 <code>qodalisConsoleRuntime</code>이 그 import를 Console이 제공하는 것을 읽는 코드로 바꿉니다. 이 플러그인의 <code>ids</code>는 스타일시트의 범위가 되는 id이며, <code>extensionScope(...)</code>에 쓴 것과 같습니다. 모듈의 package.json에 <code>"qodalis": &#123; "consoleApi": 2 &#125;</code>로 선언하세요. <code>qd init --kind console</code>이 이 빌드를 생성합니다. 이런 모듈은 빌드에 쓴 키트와 같거나 더 새로운 Console이 필요합니다. 더 오래된 Console에서는 페이지에 "This page needs Qodalis Console 3.8.0 or newer."(또는 "This page needs Qodalis Console X or newer (this one is Y).")라고 표시됩니다. 자체 React와 키트를 번들에 포함하고 <code>__QD_EXTENSION_IDS__</code>를 쓰는 이전 방식(Console API 1)으로 빌드한 모듈도 계속 동작합니다. 3.8.0 이전 Console에서도 실행되어야 하는 모듈은 이 방식을 쓰세요.
+</p>
+<p>
     <code>vite build</code>는 <code>dist/extension.js</code>와 <code>dist/extension.css</code>를 만듭니다. 두 파일을 등록한
-    <code>entry</code>와 <code>styles</code> 주소에서 제공하세요(React와 키트는 번들에 들어 있습니다). 서버 플러그인의 페이지는
+    <code>entry</code>와 <code>styles</code> 주소에서 제공하세요(파일에는 모듈 자체의 코드와 라이브러리만 들어 있고, React, React DOM, 키트는 Console이 제공합니다). 서버 플러그인의 페이지는
     서버의 헬퍼를 쓸 수 있습니다. 헬퍼는 버전이 붙은 URL로 빌드를 제공하고 등록합니다. Node는 플러그인의 <code>consolePages</code>에서
     <code>consoleModulePage(dir, info)</code>, .NET은
     <code>cli.AddConsoleModule(module, fileProvider)</code>, Python은 <code>console_module_page(dir, prefix, extension)</code>입니다.
@@ -385,7 +393,7 @@ export default &#123;
 </div>
 <h3 id="a-side-panel">사이드 패널과 페이지 컨텍스트</h3>
 <p>
-    <code>widgets: ["panel"]</code>를 쓰면 확장의 <code>panel</code>이 메뉴에 버튼을 추가하고, 이 버튼은 모든 페이지 옆에 열을 엽니다(휴대폰에서는 전체 화면이며, 열린 패널과 너비는 브라우저에 저장됩니다). Console은 페이지를 마운트하는 방식으로 <code>ConsolePanelMount</code>(<code>mount(element, context, onClose)</code>)를 통해 패널을 마운트합니다. 즉 모듈 자체의 React로 만든 React 루트에 마운트합니다. <code>panel.component</code>도 계속 받아들여집니다. <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code>는 React 컴포넌트 <code>(&#123; context, onClose &#125;)</code>를 <code>ConsolePanelMount</code>로 감쌉니다. <code>shortcut</code>(예: <code>Mod+J</code>)은 패널을 열고 닫으며, <code>badge(context)</code>는 버튼에 개수를 표시합니다. Console은 포커스를 패널 안으로 옮기고, 닫을 때 되돌려 주며, 시작에 실패하면 "다시 시도"와 함께 보여 줍니다.
+    <code>widgets: ["panel"]</code>를 쓰면 확장의 <code>panel</code>이 메뉴에 버튼을 추가하고, 이 버튼은 모든 페이지 옆에 열을 엽니다(휴대폰에서는 전체 화면이며, 열린 패널과 너비는 브라우저에 저장됩니다). Console은 페이지를 마운트하는 방식으로 <code>ConsolePanelMount</code>(<code>mount(element, context, onClose)</code>)를 통해 패널을 마운트합니다. 즉 React 루트에 마운트합니다. <code>panel.component</code>도 계속 받아들여집니다. <code>defineExtension(App, &#123; panel: &#123; label, icon, shortcut, component &#125; &#125;)</code>는 React 컴포넌트 <code>(&#123; context, onClose &#125;)</code>를 <code>ConsolePanelMount</code>로 감쌉니다. <code>shortcut</code>(예: <code>Mod+J</code>)은 패널을 열고 닫으며, <code>badge(context)</code>는 버튼에 개수를 표시합니다. Console은 포커스를 패널 안으로 옮기고, 닫을 때 되돌려 주며, 시작에 실패하면 "다시 시도"와 함께 보여 줍니다.
 </p>
 <ul>
     <li><code>context.page()</code>는 항상 있습니다. 화면에 있는 페이지가 게시한 경로와 항목입니다. 페이지는 키트의 <code>usePageContext(&#123; plugin, kind, id, title, data? &#125;)</code>로 이를 게시합니다(예: <code>&#123; plugin: 'flows', kind: 'flow', id &#125;</code>). 페이지가 언마운트되면 지워집니다.</li>
@@ -407,7 +415,7 @@ export default &#123;
 </p>
 <h2 id="3-the-kit-qodalisconsole-kit">3. 키트(<code>&#64;qodalis/console-kit</code>)</h2>
 <p>
-    Console 저장소의 워크스페이스(<code>kit/</code>)이며 Console과 같은 버전을 쓰고 함께 게시됩니다. 확장은 키트를 번들에 포함합니다(그리고 자체 React도. <code>react</code>와 <code>react-dom</code>은 피어 종속성입니다). Console도 같은 컴포넌트를 키트에서 가져오므로 기본 제공 페이지와 확장의 모습이 같습니다.
+    Console 저장소의 워크스페이스(<code>kit/</code>)이며 Console과 같은 버전을 쓰고 함께 게시됩니다. 공유 런타임용으로 빌드한 모듈은 키트와 React를 Console(3.8.0 이상)에서 받고, 이전 방식으로 빌드한 모듈은 키트와 자체 React를 번들에 포함합니다(<code>react</code>와 <code>react-dom</code>은 피어 종속성입니다). Console도 같은 컴포넌트를 키트에서 가져오므로 기본 제공 페이지와 확장의 모습이 같습니다.
 </p>
 <ul>
     <li><code>defineExtension(App)</code>: React 컴포넌트를 위한 <code>ConsoleExtension</code>. 컨텍스트를 프로바이더에 담아 React 루트를 마운트하고, 테마, 언어, 경로가 바뀌면 다시 렌더링합니다. <code>useConsole()</code>은 컨텍스트를 반환하고, <code>useApi()</code>는 파싱된 JSON을 반환하고 <code>&#123; status, error &#125;</code>를 던지는 <code>get/post/put/patch/del</code> 헬퍼를 제공합니다. <code>useServerEvents(patterns, reload)</code>는 서버 이벤트 뒤에 <code>reload</code>를 호출하며(이벤트가 몰리면 한 번만 호출), 실시간으로 유지되는 페이지를 위한 것입니다. <code>useExtensionConfig()</code>는 플러그인 스토어 플러그인의 설정을 제공하고 설정이 바뀌면 다시 렌더링합니다. <code>useOpenSocket()</code>은 서버 경로로 티켓이 있는 WebSocket을 엽니다(키트 README 참고).</li>
