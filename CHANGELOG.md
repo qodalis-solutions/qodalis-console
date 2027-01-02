@@ -3,6 +3,15 @@
 This document records all notable changes to `@qodalis/console` (before the rename `@qodalis/cli-server-dashboard`), Qodalis Console, the admin UI of the Qodalis CLI servers.
 This project adheres to [Semantic Versioning](https://semver.org/). Each version has a `## <version>` section; when the version reaches `main`, its section becomes the GitHub release notes (`tools/release-notes.js`).
 
+## 3.8.0
+
+- **The Console loads faster.** The script every page loads went from 495 KB to about 178 KB gzipped. The terminal's code (about 271 KB gzipped) is fetched when you open the terminal panel, not on every page: a hidden panel is drawn as its small tab by the Console itself and looks the same as before, and a panel you left open or collapsed loads at once. The Console loads the texts of the language you use (about 35 KB gzipped) instead of all eleven, and the terminal loads only the CLI language pack of that language.
+- **Console API 2, the shared runtime.** The Console now gives React and the kit to the modules. A module built with `qodalisConsoleRuntime` from `@qodalis/console-kit/vite` holds only its own code: the sixteen modules went from about 4.7 MB to 2.1 MB gzipped together. Modules built the old way keep working, each with its own copy of React. A module built for the runtime needs Console 3.8.0 or newer and says so on an older one (the page shows "This page needs Qodalis Console 3.8.0 or newer."). The extensions guide and the kit's README describe how to build a module for the runtime.
+- **Fixed:** the SQL editor pulled CodeMirror into every module built the old way; it no longer does.
+- **CI:** size budgets (`npm run check:sizes`, `tools/size-budgets.json`) fail a build when the entry script, the terminal, a language's texts, the runtime or a module grows past its budget.
+- **Qodalis CLI 3.8.0:** the terminal runs on Qodalis CLI 3.8.0 (new look, restored tabs and floating panel came with 3.7.0).
+- **Action needed:** none for an installed Console. Authors of modules: rebuild with `qodalisConsoleRuntime` to make them smaller; a module built that way cannot be used with a Console older than 3.8.0.
+
 ## 3.7.0
 
 - **Terminal with the new look of Qodalis CLI 3.7.0.** The terminal page and the panel beside every page now run Qodalis CLI 3.7.0: new colours for the default and light themes, a one-line welcome banner, the prompt `path ❯`, the new output view and the new input controls. A theme you chose with the `theme` command is kept.
