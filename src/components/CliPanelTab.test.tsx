@@ -14,8 +14,8 @@ afterEach(cleanup);
 /** The tab is drawn by the Console so the terminal's code can wait: it must stay the one `CliPanel` draws for a hidden panel. */
 describe('CliPanelTab', () => {
   for (const scheme of ['dark', 'light'] as const) {
-    for (const position of ['bottom', 'top', 'left', 'right'] as CliPanelSide[]) {
-      it(`is the tab of the real hidden panel (${scheme}, ${position})`, () => {
+    for (const position of ['bottom', 'top', 'left', 'right', 'floating'] as CliPanelSide[]) {
+      it(`is the tab of the real CLI 3.7 hidden panel (${scheme}, ${position})`, () => {
         const real = render(
           <CliConfigProvider options={{}} services={{}}>
             <CliPanel modules={[]} options={{ isHidden: true, isCollapsed: true, position, hideable: true, closable: false, resizable: true, theme: scheme }} position={position} />
