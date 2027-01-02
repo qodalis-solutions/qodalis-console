@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { resolvePanelTheme } from '@qodalis/cli-core';
 import type { ConsoleTheme } from '@qodalis/console-kit';
 import { getBranding } from '../branding';
-import type { CliPanelSide } from './cliPanelPrefs';
+import { tabSide, type CliPanelSide } from './cliPanelPrefs';
 
 /**
  * The small tab of a hidden CLI panel, drawn by the Console itself so the terminal's code (xterm, the CLI, its modules)
@@ -12,11 +12,6 @@ import type { CliPanelSide } from './cliPanelPrefs';
  */
 const SHOW_CLI_TITLE = 'Show CLI';
 const DEFAULT_TITLE = 'CLI';
-
-/** The docked side a hidden panel's tab sits on: a panel left floating hides to the bottom edge (CLI 3.7). */
-export function tabSide(position: CliPanelSide): Exclude<CliPanelSide, 'floating'> {
-  return position === 'floating' ? 'bottom' : position;
-}
 
 const CHEVRON: Record<Exclude<CliPanelSide, 'floating'>, string> = {
   top: '6 9 12 15 18 9',
